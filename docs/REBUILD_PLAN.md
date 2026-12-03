@@ -361,6 +361,14 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 - **The ground the gate stands on** (`mount.ts`) is procedural too: its edge rolls gently from the seed (level under
   the ring or the platform) and it carries the biome's things, bigger as they come nearer, never on the platform or
   its stairs. An ocean world's gate stands on a sand islet with foam along its shore, the sea on either side.
+- **Around the gate, on some seeds** (`surroundings` in `mount.ts`): a dense clearing, a few, or nothing (the gate
+  alone in the open), with odds by biome (forests and jungles often enclosed, grassland mostly open): trees, or dead
+  trees, palms on an ocean islet, boulders, spires or crystals on barren worlds. Behind the gate (smaller and few right
+  behind the ring, so the view through it stays open), beside it and in the foreground corners (never in front of the
+  ring or on the platform), nearer ones bigger, the nearest running off the screen. Trees big on screen are drawn in
+  detail (`near*` in `shapes.ts`): tiered, drooping conifers with jagged needle edges, broadleaf trees with forked
+  trunks and crowns of 10 to 16 lobes, palms with ringed trunks and feathery fronds, branching dead trees; in bark,
+  foliage in shade and highlights from the upper left. The gate's light falls on them at night.
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

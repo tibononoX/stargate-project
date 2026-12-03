@@ -334,3 +334,26 @@ describe('the ground the gate stands on', () => {
     expect(Math.min(...xs)).toBeLessThan(gate.cx - gate.size / 2);
   });
 });
+
+describe('around the gate', () => {
+  const gate = { cx: 960, top: 54, size: 650 };
+  const build = (seed: number, biome: Environment['biome'] = 'forest') =>
+    buildMount({ seed, environment: { ...base, biome, mount: 'buried' }, gate, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 });
+  const trees = (m: ReturnType<typeof build>) => [...m.shapes, ...m.behind].filter((sh) => sh.fill === 'tree0' || sh.fill === 'tree1' || sh.stroke === 'tree0' || sh.stroke === 'tree1');
+
+  it('surrounds the gate with trees on some seeds and leaves it alone in the open on others', () => {
+    const counts = Array.from({ length: 40 }, (_, seed) => trees(build(seed)).length);
+    expect(counts.some((c) => c === 0)).toBe(true);
+    expect(counts.some((c) => c > 10)).toBe(true);
+  });
+
+  it('never puts a near tree in front of the ring', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const sh of build(seed).shapes.filter((x) => x.fill === 'tree0' || x.fill === 'tree1')) {
+        const xs = [...sh.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[1]));
+        const nearest = Math.min(...xs.map((x) => Math.abs(x - gate.cx)));
+        expect(nearest, `seed ${seed}`).toBeGreaterThan(0.45 * gate.size);
+      }
+    }
+  });
+});

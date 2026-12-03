@@ -11,7 +11,7 @@ import { stonePalette } from './mount.ts';
 import { broadleaf, circle, cloudPath, conifer, crystal, deadTree, ellipse, f, fern, mound, palm, pebbles as pebbleCluster, poly, reeds, rock, spire, tuft } from './shapes.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
-export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark';
+export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark';
 /** Their own light: shown more at night. */
 export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
 
@@ -126,6 +126,10 @@ export function buildScene(input: SceneInput): SceneGeometry {
     f2: slot(base.f[2]!, frontColor, 0.9),
     water: mix(frontColor, hex('#ffffff'), 0.35),
     ...stonePalette(env.biome),
+    // The trees near the gate: the far trees' colours, not veiled by the air.
+    tree0: slot(base.m[0]!, midColor, 0.8),
+    tree1: slot(base.m[1]!, midColor, 1.05),
+    bark: shade(mix(hex('#4a3828'), midColor, 0.12), 1),
   };
 
   const far: Shape[] = [];

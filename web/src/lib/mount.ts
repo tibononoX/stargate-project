@@ -3,7 +3,8 @@
 // a stretch of near ground, the planet's ground colour from the gate's foot to the bottom of the screen.
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
-import { circle, crystal, ellipse, f, pebbles as pebbleCluster, poly, reeds, rock, rocks, tuft } from './shapes.ts';
+import { frontRidge, ridgeAt } from './landscape.ts';
+import { broadleaf, circle, conifer, crystal, deadTree, ellipse, f, nearBroadleaf, nearConifer, nearDeadTree, nearPalm, palm, pebbles as pebbleCluster, poly, reeds, rock, rocks, spire, tuft, type NearTree } from './shapes.ts';
 import type { LitSlot, Shape } from './scene.ts';
 
 type LitSlotName = LitSlot;
@@ -202,6 +203,138 @@ function groundDetails(
   }
 }
 
+/** How each biome surrounds its gate on some seeds: the odds of a dense ring, of a few, and what stands there. */
+const SURROUND: Record<Biome, { dense: number; some: number; kind: 'conifer' | 'broadleaf' | 'jungle' | 'dead' | 'palm' | 'rock' | 'spire' | 'crystal' }> = {
+  forest: { dense: 0.5, some: 0.3, kind: 'conifer' },
+  jungle: { dense: 0.6, some: 0.25, kind: 'jungle' },
+  plains: { dense: 0.12, some: 0.35, kind: 'broadleaf' },
+  swamp: { dense: 0.4, some: 0.3, kind: 'dead' },
+  ocean: { dense: 0.25, some: 0.4, kind: 'palm' },
+  rocky: { dense: 0.35, some: 0.35, kind: 'rock' },
+  desert: { dense: 0.12, some: 0.3, kind: 'rock' },
+  volcanic: { dense: 0.3, some: 0.3, kind: 'rock' },
+  ice: { dense: 0.3, some: 0.3, kind: 'spire' },
+  crystal: { dense: 0.4, some: 0.3, kind: 'crystal' },
+};
+
+/**
+ * Trees (or boulders, spires, crystals) close to the gate, on some seeds: a clearing in a forest, a few
+ * trees, or none (the gate alone in the open). Behind the gate on the ground between the far hills and the
+ * ring; beside it and in the foreground corners, never in front of the ring or on the platform. Nearer
+ * things bigger: the foreground ones may run off the screen.
+ */
+function surroundings(
+  input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number },
+  edge: [number, number][],
+  view: { width: number; height: number },
+  keepOut: (x: number, y: number) => boolean,
+  isle: { contains: (x: number, y: number) => boolean } | null,
+): { behind: Shape[]; front: Shape[] } {
+  const { gate } = input;
+  const s = gate.size;
+  const pick = seededRandom(input.seed, 40);
+  const rule = SURROUND[input.environment.biome];
+  const roll = pick();
+  const amount = roll < rule.dense ? 1 : roll < rule.dense + rule.some ? 0.35 : 0;
+  if (amount === 0) return { behind: [], front: [] };
+  const random = seededRandom(input.seed, 41);
+  const n = (count: number) => Math.round(count * amount * (0.5 + input.environment.detail));
+  const ring = 0.52 * s; // keep the ring's width clear
+  const horizon = ridgeAt(frontRidge(input.seed, input.viewportWidth ?? input.width), 50) / 100 * input.height;
+  const cut = gate.top + (398 + 0.58 * 378) / 800 * s;
+
+  const thing = (x: number, y: number, h: number): string => {
+    switch (rule.kind) {
+      case 'conifer':
+        return random() < 0.8 ? conifer(x, y, h) : broadleaf(x, y, h * 0.8, random);
+      case 'broadleaf':
+        return broadleaf(x, y, h * 0.8, random);
+      case 'jungle':
+        return random() < 0.6 ? broadleaf(x, y, h, random) : palm(x, y, h, random() - 0.5);
+      case 'dead':
+        return deadTree(x, y, h, random);
+      case 'palm':
+        return palm(x, y, h * 0.9, random() - 0.5);
+      case 'rock':
+        return rock(x, y, h * 0.9, h * 0.45, random);
+      case 'spire':
+        return spire(x, y, h * 0.8, random);
+      case 'crystal':
+        return crystal(x, y, h * 0.7, (random() - 0.5) * 0.5);
+    }
+  };
+  /** A tree big enough on screen to show its trunk, its shade and its light. */
+  const nearTree = (x: number, y: number, h: number): NearTree | null => {
+    switch (rule.kind) {
+      case 'conifer':
+        return random() < 0.8 ? nearConifer(x, y, h, random) : nearBroadleaf(x, y, h * 0.85, random);
+      case 'broadleaf':
+        return nearBroadleaf(x, y, h * 0.85, random);
+      case 'jungle':
+        return random() < 0.6 ? nearBroadleaf(x, y, h, random) : nearPalm(x, y, h, random);
+      case 'dead':
+        return nearDeadTree(x, y, h, random);
+      case 'palm':
+        return nearPalm(x, y, h * 0.9, random);
+      default:
+        return null;
+    }
+  };
+  const BIG = 0.3 * s;
+  const stroke = rule.kind === 'dead';
+  const tall = ['conifer', 'broadleaf', 'jungle', 'dead', 'palm'].includes(rule.kind);
+  const sized = (base: number) => (tall ? base : base * 0.35);
+  const style = (slot: LitSlot): Partial<Shape> => (stroke ? { stroke: slot, width: Math.max(2, s * 0.008) } : { fill: slot });
+  const palette: LitSlot[] = tall ? ['tree0', 'tree1'] : ['stone', 'stoneDark'];
+
+  // Behind the gate: from the near ground's horizon down to the ring's foot, bigger as they come nearer.
+  const behind: string[][] = [[], []];
+  const behindNear: NearTree[] = [];
+  if (!isle) {
+    for (let i = 0; i < n(18); i++) {
+      const x = random() * view.width;
+      const t = random();
+      const y = horizon + t * Math.max(0, cut - horizon - 4);
+      // Right behind the ring only small, distant ones, and few: the view through the gate stays open.
+      if (Math.abs(x - gate.cx) < ring + 0.15 * s && (t > 0.4 || random() < 0.6)) continue;
+      const h = sized(s * (0.25 + 0.45 * t));
+      const big = h > BIG ? nearTree(x, y, h) : null;
+      if (big) behindNear.push(big);
+      else behind[i % 2]!.push(thing(x, y, h));
+    }
+  }
+  // Beside the gate and in the foreground: on the near ground, outside the ring's width, off the platform.
+  const front: { y: number; d: string; t: number; tree: NearTree | null }[] = [];
+  for (let i = 0; i < n(14) * 3 && front.length < n(14); i++) {
+    const side = random() < 0.5 ? -1 : 1;
+    const t = Math.pow(random(), 1.4);
+    const h = sized(s * (0.55 + 1.1 * t));
+    // Far enough from the centre that even its crown leaves the ring clear.
+    const x = gate.cx + side * (ring + 0.06 * s + 0.32 * h + random() * Math.max(0.15 * s, view.width / 2 - ring - 0.32 * h));
+    if (x < -0.2 * s || x > view.width + 0.2 * s) continue;
+    const top = edgeAt(edge, x);
+    const y = top + 6 + t * Math.max(0, view.height - top - 6) * 0.9;
+    if (keepOut(x, y) || (isle && !isle.contains(x, y))) continue;
+    const tree = h > BIG ? nearTree(x, y, h) : null;
+    front.push({ y, t, tree, d: tree ? '' : thing(x, y, h) });
+  }
+  front.sort((a, b) => a.y - b.y);
+  // A near tree: bark, then its foliage in shade, then its highlights (a dead tree is all bark).
+  const layers = (tree: NearTree): Shape[] =>
+    [
+      { d: tree.bark, fill: 'bark' as const },
+      { d: tree.shade, fill: 'tree0' as const },
+      { d: tree.light, fill: 'tree1' as const },
+    ].filter((sh) => sh.d);
+  return {
+    behind: [
+      ...behind.map((items, i) => ({ d: items.join(''), ...style(palette[i]!) }) as Shape).filter((sh) => sh.d),
+      ...behindNear.flatMap(layers),
+    ],
+    front: front.flatMap((item, i) => (item.tree ? layers(item.tree) : [{ d: item.d, ...style(palette[i % 2]!) } as Shape])),
+  };
+}
+
 export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number; viewportHeight?: number }): MountGeometry {
   const { gate, width, height } = input;
   const view = { width: Math.min(width, input.viewportWidth ?? width), height: Math.min(height, input.viewportHeight ?? height) };
@@ -227,7 +360,8 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     else shapes.push({ d: near.filter((_, i) => i % 2 === 0).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
     // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
     shapes.unshift(...groundDetails(input.environment.biome, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (isle ? !isle.contains(x, y) : false)));
-    return { ground: clip(ground), shapes, behind: [], inFront: true, cut };
+    const around = surroundings(input, edge, view, () => false, isle);
+    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -313,7 +447,8 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const stairsBottom = P(0, 0, end)[1];
   const reach = (W / 2) * m * 1.03;
   shapes.push(...groundDetails(input.environment.biome, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4) || (isle ? !isle.contains(x, y) : false)));
-  return { ground: clip(ground), shapes, behind, inFront: true, cut };
+  const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, isle);
+  return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: [...behind, ...around.behind], inFront: true, cut };
 }
 
 function clip(points: [number, number][]): string {

@@ -195,3 +195,129 @@ export function cloudPath(random: () => number): string {
   }
   return d;
 }
+
+// ------------------------------------------------------------------------------------------ near trees
+// Trees close to the viewer, drawn with more of what the eye sees at that size: a tapered trunk and its
+// branches (bark), the foliage in its shade, and highlights where the light comes from (upper left).
+
+export type NearTree = { bark: string; shade: string; light: string };
+
+const taper = (x: number, y: number, h: number, base: number, top: number, bend = 0) =>
+  `M${f(x - base)},${f(y + 2)}Q${f(x - top + bend * 0.5)},${f(y - h * 0.5)} ${f(x - top + bend)},${f(y - h)}L${f(x + top + bend)},${f(y - h)}Q${f(x + top + bend * 0.5)},${f(y - h * 0.5)} ${f(x + base)},${f(y + 2)}Z`;
+
+export function nearConifer(x: number, y: number, h: number, random: () => number): NearTree {
+  const tiers = 7 + Math.floor(random() * 4);
+  const bark = taper(x, y, h * 0.32, h * 0.028, h * 0.016);
+  let shade = '';
+  let light = '';
+  for (let i = 0; i < tiers; i++) {
+    const u = (i + 1) / tiers;
+    const top = y - h + (i / tiers) * h * 0.78;
+    const bottom = top + h * (0.13 + 0.05 * u);
+    const w = h * (0.05 + 0.27 * Math.pow(u, 0.9)) * (0.88 + random() * 0.24);
+    const droop = h * 0.025 * (0.5 + u);
+    // The skirt's lower edge, jagged with clumps of needles, from the left tip to the right tip.
+    const teeth = 6 + Math.floor(u * 8);
+    const edge: [number, number][] = [];
+    for (let j = 0; j <= teeth; j++) {
+      const t = j / teeth;
+      const ex = x - w + 2 * w * t;
+      const sag = Math.sin(t * Math.PI) * droop * 0.6;
+      const tooth = j % 2 === 0 ? h * 0.012 * (0.6 + random()) : -h * 0.008;
+      edge.push([ex, bottom + droop * (1 - Math.sin(t * Math.PI)) - sag + tooth]);
+    }
+    shade += poly([[x + (random() - 0.5) * h * 0.01, top], ...edge.reverse()]);
+    // Highlight on the lit (left) half of the tier.
+    const lit = edge.reverse().filter(([ex]) => ex <= x - w * 0.15);
+    if (lit.length > 1) light += poly([[x, top + h * 0.01], [x - w * 0.12, bottom - droop * 0.2], ...lit.reverse()]);
+  }
+  return { bark, shade, light };
+}
+
+export function nearBroadleaf(x: number, y: number, h: number, random: () => number): NearTree {
+  const lean = (random() - 0.5) * h * 0.06;
+  const crownY = y - h * (0.6 + random() * 0.06);
+  const R = h * (0.3 + random() * 0.06);
+  let bark = taper(x, y, h * 0.5, h * 0.05, h * 0.026, lean);
+  // Two or three limbs forking into the crown.
+  const limbs = 2 + Math.floor(random() * 2);
+  for (let i = 0; i < limbs; i++) {
+    const side = i % 2 ? 1 : -1;
+    const sx = x + lean;
+    const sy = y - h * (0.42 + random() * 0.08);
+    const ex = sx + side * R * (0.4 + random() * 0.35);
+    const ey = crownY - R * (0.1 + random() * 0.3);
+    const w = h * 0.012;
+    bark += `M${f(sx - w)},${f(sy)}Q${f((sx + ex) / 2 - w)},${f((sy + ey) / 2 + h * 0.03)} ${f(ex)},${f(ey)}Q${f((sx + ex) / 2 + w)},${f((sy + ey) / 2 + h * 0.03)} ${f(sx + w)},${f(sy)}Z`;
+  }
+  // The crown: 10 to 16 overlapping lobes in an irregular dome, lit from the upper left.
+  const lobes = 10 + Math.floor(random() * 7);
+  let shade = '';
+  let light = '';
+  for (let i = 0; i < lobes; i++) {
+    const a = (i / lobes) * Math.PI * 2 + random() * 0.5;
+    const d = R * (0.35 + random() * 0.55);
+    const lx = x + lean + Math.cos(a) * d * 1.15;
+    const ly = crownY + Math.sin(a) * d * 0.8;
+    const r = R * (0.32 + random() * 0.26);
+    shade += circle(lx, ly, r);
+    if (Math.cos(a) < 0.2 && Math.sin(a) < 0.3) light += circle(lx - r * 0.18, ly - r * 0.22, r * 0.72);
+  }
+  shade += circle(x + lean, crownY, R * 0.75);
+  return { bark, shade, light };
+}
+
+export function nearPalm(x: number, y: number, h: number, random: () => number): NearTree {
+  const bend = (random() - 0.5) * h * 0.45;
+  const tx = x + bend;
+  const ty = y - h;
+  let bark = taper(x, y, h, h * 0.035, h * 0.022, bend);
+  // Rings on the trunk.
+  for (let i = 1; i < 14; i++) {
+    const t = i / 14;
+    const cx = x + bend * t * t;
+    const cy = y - h * t;
+    const w = h * (0.035 - 0.013 * t);
+    bark += `M${f(cx - w)},${f(cy)}h${f(2 * w)}v${f(h * 0.004)}h${f(-2 * w)}Z`;
+  }
+  // Fronds: a curved spine with leaflets either side.
+  let shade = '';
+  let light = '';
+  const fronds = 9 + Math.floor(random() * 4);
+  for (let i = 0; i < fronds; i++) {
+    const a = -Math.PI / 2 + (i / (fronds - 1) - 0.5) * Math.PI * 1.7 + (random() - 0.5) * 0.2;
+    const len = h * (0.42 + random() * 0.14);
+    const pts: [number, number][] = [];
+    for (let j = 0; j <= 10; j++) {
+      const t = j / 10;
+      const droop = t * t * len * 0.55;
+      pts.push([tx + Math.cos(a) * len * t, ty + Math.sin(a) * len * t + droop]);
+    }
+    let leaf = '';
+    for (let j = 1; j < pts.length; j++) {
+      const [px, py] = pts[j]!;
+      const [qx, qy] = pts[j - 1]!;
+      const nx = -(py - qy);
+      const ny = px - qx;
+      const k = (h * 0.05 * Math.sin((j / pts.length) * Math.PI)) / Math.max(1e-6, Math.hypot(nx, ny));
+      leaf += poly([[qx, qy], [px + nx * k + (px - qx) * 0.6, py + ny * k + (py - qy) * 0.6 + h * 0.01], [px, py], [px - nx * k + (px - qx) * 0.6, py - ny * k + (py - qy) * 0.6 + h * 0.01]]);
+    }
+    if (Math.cos(a) < 0) light += leaf;
+    else shade += leaf;
+  }
+  return { bark, shade, light };
+}
+
+export function nearDeadTree(x: number, y: number, h: number, random: () => number): NearTree {
+  let bark = taper(x, y, h * 0.7, h * 0.035, h * 0.012, (random() - 0.5) * h * 0.08);
+  const branch = (sx: number, sy: number, a: number, len: number, w: number, depth: number) => {
+    if (depth === 0 || len < h * 0.04) return;
+    const ex = sx + Math.cos(a) * len;
+    const ey = sy + Math.sin(a) * len;
+    bark += poly([[sx - w, sy], [ex, ey], [sx + w, sy]]);
+    branch(ex, ey, a - 0.4 - random() * 0.4, len * 0.65, w * 0.6, depth - 1);
+    branch(ex, ey, a + 0.3 + random() * 0.4, len * 0.6, w * 0.6, depth - 1);
+  };
+  for (let i = 0; i < 3; i++) branch(x, y - h * (0.45 + i * 0.12), -Math.PI / 2 + (i - 1) * 0.7 + (random() - 0.5) * 0.3, h * 0.28, h * 0.012, 3);
+  return { bark, shade: '', light: '' };
+}
