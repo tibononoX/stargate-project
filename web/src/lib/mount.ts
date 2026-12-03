@@ -44,6 +44,9 @@ export const RING_METRES = 6.7;
  */
 export const PLATFORM = { width: 7.6, height: 1.02, landing: 1.6, stairWidth: 4, rise: 0.17, tread: 0.3, wall: 0.35 };
 
+/** Where the platform is seen from: a person's eyes (1.7 m above the ground), 12 m in front of the gate. */
+export const VIEW = { eye: 1.7, distance: 12 };
+
 /** Stone that suits the ground: sandstone on deserts, basalt on volcanic worlds... */
 export const STONE: Record<Biome, string> = {
   desert: '#b59a6e',
@@ -115,14 +118,14 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     return { ground: clip(ground), shapes, behind: [], inFront: true, cut };
   }
 
-  // A stone platform the ring is set into, built to human measures and drawn in a light perspective:
-  // metres across, height above the ground, depth towards the viewer (nearer: lower and a little wider).
-  const m = (0.945 * s) / RING_METRES; // px per metre, from the ring's outer diameter
-  const look = 0.25; // how much of a metre of depth shows, looking slightly down
+  // A stone platform the ring is set into, built to human measures and seen as a person standing in front
+  // of it would: true perspective from eye height. x across, h above the ground, z towards the viewer, metres.
+  const m = (0.945 * s) / RING_METRES; // px per metre in the ring's plane
   const H = PLATFORM.height;
+  const { eye, distance: D } = VIEW;
   const P = (x: number, h: number, z: number): [number, number] => {
-    const k = 1 + 0.03 * z;
-    return [gate.cx + x * m * k, cut + look * m * z + (H - h) * m * k];
+    const k = D / (D - z);
+    return [gate.cx + x * m * k, cut + m * D * ((eye - h) / (D - z) - (eye - H) / D)];
   };
   const quad = (a: [number, number], b: [number, number], c: [number, number], d: [number, number]) => poly([a, b, c, d]);
   const line = (a: [number, number], b: [number, number]) => `M${f(a[0])},${f(a[1])}L${f(b[0])},${f(b[1])}`;
@@ -159,6 +162,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   shapes.push({ d: quad(P(-W / 2, 0.12, L), P(W / 2, 0.12, L), P(W / 2, 0, L), P(-W / 2, 0, L)), fill: 'stoneDark', opacity: 0.35 });
 
   // The stairs: risers and treads, from the landing down to the ground, nearest drawn last.
+  const stairsFrom = shapes.length;
   for (let i = 0; i < steps; i++) {
     const z = L + i * T;
     const h = H - i * R;
@@ -168,12 +172,16 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   }
   const end = L + steps * T;
 
-  // Cheek walls on each side, sloping with the stairs, solid down to the ground.
+  // Cheek walls on each side, sloping with the stairs, solid down to the ground. Their inner faces show
+  // above the stairs (in perspective, from the middle), so they are drawn first, stepped like the stairs.
   for (const side of [-1, 1]) {
     const inner = (side * Ws) / 2;
     const outer = side * (Ws / 2 + Wc);
     const top0 = H + 0.12;
     const top1 = 0.3;
+    const profile: [number, number][] = [P(inner, H, L)];
+    for (let i = 0; i < steps; i++) profile.push(P(inner, H - (i + 1) * R, L + i * T), P(inner, H - (i + 1) * R, L + (i + 1) * T));
+    shapes.splice(stairsFrom, 0, { d: poly([P(inner, top0, L), P(inner, top1, end), P(inner, 0, end), ...profile.reverse()]), fill: 'stoneDark' });
     shapes.push({ d: quad(P(inner, top0, L), P(outer, top0, L), P(outer, top1, end), P(inner, top1, end)), fill: 'stoneTop' });
     shapes.push({ d: quad(P(inner, top1, end), P(outer, top1, end), P(outer, 0, end), P(inner, 0, end)), fill: 'stone' });
     shapes.push({ d: line(P(inner, top0, L), P(inner, top1, end)), stroke: 'stoneDark', width: 1.2, opacity: 0.5 });

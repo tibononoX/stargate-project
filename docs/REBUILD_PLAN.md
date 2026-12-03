@@ -322,7 +322,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 - **The gate stands on something** (`web/src/lib/mount.ts`, `features/useGateBox.ts`), no longer floating. Both
   ways cut the ring at the same level, the owner's ruler: 58 % of the ring's radius below its centre (`GROUND_LINE`,
   77 % of the gate art's height), which hides the bottom fifth of the ring. `ramp`: a solid stone platform built to
-  human measures (`PLATFORM`, in metres, the ring being 6.7 m across) and drawn in a light perspective: 7.6 m wide,
+  human measures (`PLATFORM`, in metres, the ring being 6.7 m across), seen in true perspective from a person's eyes
+  (`VIEW`: 1.7 m above the ground, 12 m away), so the landing and treads are thin strips: 7.6 m wide,
   1 m high, a 1.6 m landing in front of the event horizon, six 17 × 30 cm steps 4 m wide between cheek walls, a face
   of block courses down to the ground, the top continuing behind the ring (drawn behind the gate); stone to suit the
   biome (sandstone, basalt...). `buried`:

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
-import { GROUND_LINE, PLATFORM, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
+import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
@@ -153,6 +153,9 @@ describe('what the gate stands on', () => {
     const foot = Math.max(...ys(face.d));
     expect(Math.abs(groundTop(m.ground, gate.cx) - foot)).toBeLessThan(0.006 * gate.size); // the edge has a little noise
     expect(foot - cut).toBeGreaterThan(0.1 * gate.size);
+    // Seen from eye height (1.7 m), the 1.6 m landing, 0.7 m below the eyes, is only a thin strip.
+    expect(VIEW.eye).toBeCloseTo(1.7);
+    expect(Math.max(...ys(m.shapes[0]!.d)) - cut).toBeLessThan(0.03 * gate.size);
   });
 
   it('follows the gate and has no broken numbers', () => {
