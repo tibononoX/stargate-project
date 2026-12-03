@@ -1299,17 +1299,14 @@ svg.scene-layer {
 
 .scene-glow path { filter: drop-shadow(0 0 4px var(--lava)); }
 
-/* Weather: tiled masks (rain, snow, dust, ash, fog banks) moved by whole tiles, so they loop seamlessly;
-   oversized, so a layer turned for the wind still covers the corners. */
-/* Weather: tiled masks (rain, snow, dust, ash, fog banks) on a layer that slides by one whole tile (a GPU
+/* Weather: tiled images (rain, snow, dust, ash, fog banks) on a layer that slides by one whole tile (a GPU
    transform, so it loops seamlessly and never repaints); turned for the wind, oversized to cover the corners. */
 .scene-weather { position: absolute; pointer-events: none; overflow: hidden; }
 .scene-weather-move {
   position: absolute;
   right: 0;
   bottom: 0;
-  mask-repeat: repeat;
-  -webkit-mask-repeat: repeat;
+  background-repeat: repeat;
   will-change: transform;
   animation: scene-weather-move 1s linear infinite;
 }

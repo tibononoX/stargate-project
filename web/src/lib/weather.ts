@@ -36,7 +36,7 @@ export function weatherLook(look: SkyLook, w: Weather): SkyLook {
   };
 }
 
-/** A tiled layer: its mask tile and size, how far the tile moves per cycle (whole tiles, so it loops), the turn. */
+/** A tiled layer: its tile (white, see `tinted`) and size, how far the tile moves per cycle (whole tiles, so it loops), the turn. */
 export type FallLayer = { color: string; opacity: number; tile: string; size: [number, number]; duration: number; move: [number, number]; angle: number };
 
 export type WeatherLayers = {
@@ -96,8 +96,20 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb): WeatherLa
 }
 
 // ------------------------------------------------------------------------------------------ tiles
-// White on transparent: used as CSS masks, so a layer's colour (the light of the hour) changes for free.
+// White on transparent; `tinted` paints a tile in a layer's colour (the light of the hour) to draw it as an image.
 // Each tile repeats seamlessly: a streak that crosses an edge is drawn on the other side too.
+
+/**
+ * A white tile in an opaque colour (any CSS rgb()/rgba() string; its alpha is ignored, the layer has its own
+ * opacity). Rounded to steps of 4 so the slow change of the light makes a new image only now and then.
+ */
+export function tinted(tile: string, color: string): string {
+  const hex = (color.match(/[\d.]+/g) ?? [])
+    .slice(0, 3)
+    .map((v) => Math.min(255, Math.round(Number(v) / 4) * 4).toString(16).padStart(2, '0'))
+    .join('');
+  return hex.length === 6 ? tile.replaceAll('%23fff', `%23${hex}`) : tile;
+}
 
 /** A seeded generator for the tiles (fixed: every player's rain looks the same). */
 function rng(seed: number) {

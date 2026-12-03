@@ -12,7 +12,7 @@ import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
-import { FOG, SNOW_PATCHES, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
+import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { cloudShows, cloudWeights } from '../lib/clouds.ts';
 
 const subscribe = (onChange: () => void) => {
@@ -230,15 +230,15 @@ function Fall({ layer }: { layer: FallLayer }) {
   const [dx, dy] = layer.move;
   // The texture is fixed on an inner layer one loop larger than the box, which slides by exactly one loop:
   // a transform the GPU composites, never a repaint (animating the mask's position repainted every frame).
+  // The tile is an image in the layer's colour, not a mask over a colour: Firefox applied the mask again on
+  // every frame on the processor (the fog banks of an ash fall: 15 fps), an image it just moves.
+  const image = useMemo(() => tinted(layer.tile, layer.color), [layer.tile, layer.color]);
   const outer = { opacity: layer.opacity, inset: layer.angle ? '-25%' : 0, transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined } as CSSProperties;
   const inner = {
     left: -dx,
     top: -dy,
-    background: layer.color,
-    maskImage: layer.tile,
-    WebkitMaskImage: layer.tile,
-    maskSize: `${w}px ${h}px`,
-    WebkitMaskSize: `${w}px ${h}px`,
+    backgroundImage: image,
+    backgroundSize: `${w}px ${h}px`,
     '--wx': `${dx}px`,
     '--wy': `${dy}px`,
     animationDuration: `${layer.duration}s`,

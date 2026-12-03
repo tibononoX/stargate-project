@@ -1,7 +1,7 @@
 import { ATMOSPHERE_PRESETS, deriveEnvironment, skyClock, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { skyLook } from '../src/lib/atmosphere.ts';
-import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
+import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, tinted, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
 
 const env: Environment = {
   ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }),
@@ -66,6 +66,18 @@ describe('how the weather looks', () => {
 
   it('blooms the gate light more in fog than in clear air', () => {
     expect(at('fog').layers.bloom).toBeGreaterThan(at('clear').layers.bloom + 0.3);
+  });
+
+  it('paints a white tile in a layer colour, rounded so the light makes few new images', () => {
+    for (const t of [RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, ASH, DUST, FOG]) {
+      expect(t).toContain('%23fff');
+      const red = tinted(t, 'rgba(201, 100, 3, 1.000)');
+      expect(red).not.toContain('%23fff"');
+      expect(decodeURIComponent(red)).toContain('#c86404');
+    }
+    expect(tinted(RAIN_FAR, 'rgb(201, 100, 3)')).toBe(tinted(RAIN_FAR, 'rgb(200, 101, 4)'));
+    expect(tinted(RAIN_FAR, 'rgb(255, 255, 255)')).toContain('%23ffffff');
+    expect(tinted(RAIN_FAR, 'transparent')).toBe(RAIN_FAR);
   });
 
   it('builds its tiles as SVG images with no broken numbers', () => {

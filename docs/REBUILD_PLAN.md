@@ -444,6 +444,10 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   - Rain, snow, dust and ash: each tiled layer slides by exactly one tile as a transform (`scene-weather-move`), not
     by animating the mask's position. Rain went from about 22 to about 126 fps, storm 126, snow 117, fog 124, dust
     and ash over 140.
+  - The tiles are images painted in the layer's colour (`tinted`, rounded to steps of 4 so the changing light
+    makes a new image only now and then), not masks over a colour: Firefox (and Floorp) applied the mask again on
+    the processor every frame, so an ash fall's fog banks fell to 11-17 fps at full window; as images, 144 fps,
+    the same pixels (at most 10/255 at the soft edges). Measured in Floorp (Firefox 161) and Chromium.
   - Twinkling stars, drifting clouds and other animated shapes get their own small SVGs (`Shapes` splits shapes into
     runs by class); rain rings on puddles are HTML rings scaled by the GPU.
   - The sky updates (sun, light, colours) adapt their rate to what a frame costs (`useSkyTicks`).
