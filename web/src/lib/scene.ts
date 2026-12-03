@@ -8,6 +8,7 @@ import { averageColor, normalizedGases, plantColor, seededRandom, type Biome, ty
 export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
 import { stonePalette } from './mount.ts';
+import { broadleaf, circle, cloudPath, conifer, crystal, deadTree, ellipse, f, fern, mound, palm, pebbles as pebbleCluster, poly, reeds, rock, spire, tuft } from './shapes.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
 export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark';
@@ -62,151 +63,6 @@ const hex = (value: string): Rgb => {
 };
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 const shade = (a: Rgb, k: number): Rgb => ({ r: Math.min(255, a.r * k), g: Math.min(255, a.g * k), b: Math.min(255, a.b * k) });
-const f = (n: number) => Math.round(n * 10) / 10;
-
-
-// ------------------------------------------------------------------------------------------ shapes
-
-const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2 * r)},0Z`;
-const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
-const poly = (points: [number, number][]) => `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}Z`;
-
-function conifer(x: number, y: number, h: number): string {
-  const w = h * 0.42;
-  return poly([
-    [x, y - h], [x + w * 0.42, y - h * 0.52], [x + w * 0.24, y - h * 0.54], [x + w * 0.62, y - h * 0.18],
-    [x + w * 0.07, y - h * 0.18], [x + w * 0.07, y + 2], [x - w * 0.07, y + 2], [x - w * 0.07, y - h * 0.18],
-    [x - w * 0.62, y - h * 0.18], [x - w * 0.24, y - h * 0.54], [x - w * 0.42, y - h * 0.52],
-  ]);
-}
-
-function broadleaf(x: number, y: number, h: number, random: () => number): string {
-  const r = h * 0.3;
-  const trunk = poly([[x - h * 0.04, y + 2], [x - h * 0.03, y - h * 0.55], [x + h * 0.03, y - h * 0.55], [x + h * 0.04, y + 2]]);
-  const crown = [
-    circle(x, y - h + r, r),
-    circle(x - r * (0.6 + random() * 0.3), y - h + r * 1.6, r * (0.7 + random() * 0.2)),
-    circle(x + r * (0.6 + random() * 0.3), y - h + r * 1.5, r * (0.7 + random() * 0.2)),
-  ];
-  return trunk + crown.join('');
-}
-
-function palm(x: number, y: number, h: number, lean: number): string {
-  const tx = x + lean * h * 0.35;
-  const ty = y - h;
-  const trunk = `M${f(x - 3)},${f(y + 2)}Q${f(x + lean * h * 0.05)},${f(y - h * 0.5)} ${f(tx - 1.5)},${f(ty)}L${f(tx + 1.5)},${f(ty)}Q${f(x + lean * h * 0.1 + 3)},${f(y - h * 0.5)} ${f(x + 3)},${f(y + 2)}Z`;
-  const fronds = [-2.6, -1.9, -1.1, -0.4, 0.4, 1.1, 1.9, 2.6].map((a) => {
-    const len = h * (0.42 + 0.08 * Math.cos(a * 2));
-    const ex = tx + Math.sin(a) * len;
-    const ey = ty - Math.cos(a) * len * 0.45 + len * 0.18;
-    const cx = tx + Math.sin(a) * len * 0.5;
-    const cy = ty - len * 0.32;
-    return `M${f(tx)},${f(ty)}Q${f(cx)},${f(cy - 4)} ${f(ex)},${f(ey)}Q${f(cx)},${f(cy + 3)} ${f(tx)},${f(ty)}Z`;
-  });
-  return trunk + fronds.join('');
-}
-
-/**
- * A rock or boulder. On a slope (`ground`, the ridge's height at any x), its base follows the ground under
- * its whole width and sinks a little into it, so no side hangs in the air.
- */
-function rock(x: number, y: number, w: number, h: number, random: () => number, ground?: (x: number) => number): string {
-  const base = (px: number) => (ground ? ground(px) + Math.max(3, h * 0.25) : y + 2);
-  const pts: [number, number][] = [[x - w / 2, base(x - w / 2)]];
-  const n = 5;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const px = x - w / 2 + w * t;
-    const bump = Math.sin(t * Math.PI);
-    const floor = ground ? Math.min(y, ground(px)) : y;
-    pts.push([px, floor - h * bump * (0.75 + random() * 0.4)]);
-  }
-  pts.push([x + w / 2, base(x + w / 2)]);
-  if (ground) for (let i = n - 1; i > 0; i--) pts.push([x - w / 2 + (w * i) / n, base(x - w / 2 + (w * i) / n)]);
-  return poly(pts);
-}
-
-/** A low mound (a dune, a snowdrift) lying on the ground under its whole width. */
-function mound(x: number, w: number, h: number, ground: (x: number) => number): string {
-  const steps = 8;
-  const top: string[] = [];
-  const bottom: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const px = x - w / 2 + w * t;
-    const g = ground(px);
-    top.push(`${f(px)},${f(g + 2 - h * Math.pow(Math.sin(t * Math.PI), 1.4))}`);
-    bottom.unshift(`${f(px)},${f(g + 6)}`);
-  }
-  return `M${top.join('L')}L${bottom.join('L')}Z`;
-}
-
-function crystal(x: number, y: number, h: number, tilt: number): string {
-  const w = h * 0.16;
-  const tip: [number, number] = [x + tilt * h, y - h];
-  const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
-  return poly([[x - w, foot], [x - w, y - h * 0.2], [tip[0] - w * 0.35, tip[1] + h * 0.12], tip, [tip[0] + w * 0.35, tip[1] + h * 0.12], [x + w, y - h * 0.2], [x + w, foot]]);
-}
-
-function spire(x: number, y: number, h: number, random: () => number): string {
-  const w = h * (0.12 + random() * 0.1);
-  const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
-  return poly([[x - w, foot], [x - w * 0.4, y - h * 0.6], [x + (random() - 0.5) * w, y - h], [x + w * 0.5, y - h * 0.55], [x + w, foot]]);
-}
-
-function deadTree(x: number, y: number, h: number, random: () => number): string {
-  let d = `M${f(x)},${f(y + 2)}L${f(x + (random() - 0.5) * 4)},${f(y - h)}`;
-  for (let i = 0; i < 3; i++) {
-    const by = y - h * (0.35 + i * 0.2);
-    const side = i % 2 ? 1 : -1;
-    d += `M${f(x)},${f(by)}l${f(side * h * (0.2 + random() * 0.15))},${f(-h * (0.15 + random() * 0.15))}`;
-  }
-  return d;
-}
-
-function tuft(x: number, y: number, h: number, random: () => number): string {
-  let d = '';
-  const blades = 3 + Math.floor(random() * 3);
-  for (let i = 0; i < blades; i++) {
-    const lean = (i - (blades - 1) / 2) * h * 0.25 + (random() - 0.5) * h * 0.2;
-    const bx = x + (i - (blades - 1) / 2) * 2;
-    d += poly([[bx - 1.4, y + 1], [bx + lean, y - h * (0.6 + random() * 0.4)], [bx + 1.4, y + 1]]);
-  }
-  return d;
-}
-
-function reeds(x: number, y: number, h: number, random: () => number): string {
-  let d = '';
-  for (let i = 0; i < 4; i++) {
-    const bx = x + (i - 1.5) * 3;
-    const top = y - h * (0.6 + random() * 0.4);
-    d += `M${f(bx)},${f(y + 1)}Q${f(bx + 2)},${f((y + top) / 2)} ${f(bx + (random() - 0.5) * 8)},${f(top)}`;
-    if (random() < 0.5) d += ellipse(bx + 1, top + 6, 1.8, 5);
-  }
-  return d;
-}
-
-function fern(x: number, y: number, h: number): string {
-  return [-1.2, -0.6, 0, 0.6, 1.2]
-    .map((a) => {
-      const ex = x + Math.sin(a) * h;
-      const ey = y - Math.cos(a) * h * 0.8;
-      return `M${f(x)},${f(y + 1)}Q${f(x + Math.sin(a) * h * 0.3 - 4)},${f(y - h * 0.6)} ${f(ex)},${f(ey)}Q${f(x + Math.sin(a) * h * 0.3 + 4)},${f(y - h * 0.5)} ${f(x)},${f(y + 1)}Z`;
-    })
-    .join('');
-}
-
-function cloudPath(random: () => number): string {
-  const puffs = 4 + Math.floor(random() * 4);
-  let d = ellipse(0, 0, 90 + random() * 50, 16);
-  for (let i = 0; i < puffs; i++) {
-    const x = (i / (puffs - 1) - 0.5) * 150;
-    const r = 18 + random() * 26 * (1 - Math.abs(x) / 160);
-    d += circle(x, -r * 0.55, r);
-  }
-  return d;
-}
-
 // ------------------------------------------------------------------------------------------ biomes
 
 type Place = { x: number; y: number };
@@ -457,6 +313,95 @@ export function buildScene(input: SceneInput): SceneGeometry {
       }
       break;
     }
+  }
+
+  // More layers between the far ridge and the near ground: the far hills' slope, then more stones and
+  // grass on the near ground, nearer things bigger. Merged into one path per colour, so they stay cheap.
+  const frontGround = (x: number) => (ridgeAt(front, (x / input.width) * 100) / 100) * input.height;
+  const slopePlaces = (n: number) =>
+    Array.from({ length: perScreen(n) }, (_, i) => {
+      const x = ((i + random()) / Math.max(1, perScreen(n))) * visible;
+      const r = 0.15 + random() * 0.6;
+      const top = midGround(x);
+      return { x, y: top + r * Math.max(0, frontGround(x) - 4 - top), r };
+    });
+  const near = (n: number) => frontPlaces(n);
+  const pebbles = (places: Place[], size: number) => places.map((p) => pebbleCluster(p.x, p.y, 1.6 * depth(p) * size, random)).join('');
+  // Far things first: shapes in the far hills' colours (m*) go before the first near-ground shape (f*).
+  const isFar = (sh: Shape) => String(sh.fill ?? sh.stroke ?? '').startsWith('m');
+  const layer = (shapes: Shape[]) => {
+    for (const sh of shapes.filter((x) => x.d.length > 0)) {
+      const at = details.findIndex((d) => !isFar(d));
+      if (isFar(sh) && at !== -1) details.splice(at, 0, sh);
+      else details.push(sh);
+    }
+  };
+  switch (env.biome) {
+    case 'forest':
+      layer([
+        { d: slopePlaces(36).map((p) => conifer(p.x, p.y, (20 + random() * 22) * k * (0.6 + p.r))).join(''), fill: 'm1' },
+        { d: near(24).map((p) => rock(p.x, p.y, 10 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' },
+        { d: near(40).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'jungle':
+      layer([
+        { d: slopePlaces(26).map((p) => broadleaf(p.x, p.y, (26 + random() * 24) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: near(30).map((p) => fern(p.x, p.y, 14 * k * depth(p))).join(''), fill: 'f2' },
+        { d: near(14).map((p) => rock(p.x, p.y, 10 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' },
+      ]);
+      break;
+    case 'plains':
+      layer([
+        { d: slopePlaces(50).map((p) => tuft(p.x, p.y, 6 * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: slopePlaces(6).map((p) => broadleaf(p.x, p.y, (18 + random() * 12) * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
+        { d: near(18).map((p) => rock(p.x, p.y, 9 * k * depth(p), 5 * k * depth(p), random)).join(''), fill: 'f2' },
+        { d: near(50).map((p) => circle(p.x, p.y - 2 * k, 1.6 * k * depth(p))).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'swamp':
+      layer([
+        { d: slopePlaces(14).map((p) => deadTree(p.x, p.y, (18 + random() * 20) * k * (0.6 + p.r), random)).join(''), stroke: 'm2', width: 2 * k },
+        { d: slopePlaces(24).map((p) => reeds(p.x, p.y, 12 * k * (0.6 + p.r), random)).join(''), stroke: 'm1', width: 1.2 * k },
+        { d: near(14).map((p) => rock(p.x, p.y, 9 * k * depth(p), 5 * k * depth(p), random)).join(''), fill: 'f2' },
+      ]);
+      break;
+    case 'desert':
+      layer([
+        { d: slopePlaces(16).map((p) => rock(p.x, p.y, (12 + random() * 14) * k * (0.6 + p.r), (6 + random() * 6) * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
+        { d: slopePlaces(10).map((p) => tuft(p.x, p.y, 5 * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
+        { d: pebbles(near(30), k), fill: 'f2' },
+      ]);
+      break;
+    case 'ice':
+      layer([
+        { d: slopePlaces(16).map((p) => spire(p.x, p.y, (14 + random() * 18) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: slopePlaces(10).map((p) => mound(p.x, (40 + random() * 50) * k * (0.6 + p.r), 6 * k, (x) => midGround(x) + p.r * Math.max(0, frontGround(x) - 4 - midGround(x)))).join(''), fill: 'm2' },
+        { d: near(16).map((p) => rock(p.x, p.y, 12 * k * depth(p), 7 * k * depth(p), random)).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'ocean':
+      layer([{ d: slopePlaces(10).map((p) => rock(p.x, p.y, (10 + random() * 10) * k * (0.6 + p.r), 6 * k * (0.6 + p.r), random)).join(''), fill: 'm1' }]);
+      break;
+    case 'volcanic':
+      layer([
+        { d: slopePlaces(18).map((p) => rock(p.x, p.y, (12 + random() * 16) * k * (0.6 + p.r), (7 + random() * 8) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: pebbles(near(36), k), fill: 'f2' },
+      ]);
+      break;
+    case 'rocky':
+      layer([
+        { d: slopePlaces(26).map((p) => rock(p.x, p.y, (14 + random() * 20) * k * (0.6 + p.r), (8 + random() * 10) * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
+        { d: pebbles(near(44), k), fill: 'f0' },
+        { d: near(10).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'crystal':
+      layer([
+        { d: slopePlaces(18).map((p) => crystal(p.x, p.y, (12 + random() * 16) * k * (0.6 + p.r), (random() - 0.5) * 0.5)).join(''), fill: 'm1', opacity: 0.85 },
+        { d: pebbles(near(24), k), fill: 'f2' },
+      ]);
+      break;
   }
 
   // Night life where things grow.

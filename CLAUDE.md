@@ -52,7 +52,8 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
-                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), mount.ts (the
+                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), shapes.ts (trees, rocks,
+                      pebbles, grass as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,

@@ -3,7 +3,10 @@
 // a stretch of near ground, the planet's ground colour from the gate's foot to the bottom of the screen.
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
-import type { Shape } from './scene.ts';
+import { circle, crystal, ellipse, f, pebbles as pebbleCluster, poly, reeds, rock, rocks, tuft } from './shapes.ts';
+import type { LitSlot, Shape } from './scene.ts';
+
+type LitSlotName = LitSlot;
 
 export type GateBox = {
   /** Centre of the gate, px. */
@@ -68,34 +71,140 @@ export function stonePalette(biome: Biome): { stone: Rgb; stoneTop: Rgb; stoneDa
   return { stone, stoneTop: k(1.22), stoneDark: k(0.62) };
 }
 
-const f = (n: number) => Math.round(n * 10) / 10;
-const poly = (points: [number, number][]) => `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}Z`;
-
-function tuft(x: number, y: number, h: number, random: () => number): string {
-  let d = '';
-  const blades = 3 + Math.floor(random() * 3);
-  for (let i = 0; i < blades; i++) {
-    const bx = x + (i - (blades - 1) / 2) * 2.2;
-    const lean = (i - (blades - 1) / 2) * h * 0.28 + (random() - 0.5) * h * 0.2;
-    d += poly([[bx - 1.4, y + 1], [bx + lean, y - h * (0.6 + random() * 0.4)], [bx + 1.4, y + 1]]);
+/** The near ground's edge at `x`, between its points. */
+function edgeAt(edge: [number, number][], x: number): number {
+  for (let i = 1; i < edge.length; i++) {
+    const [x1, y1] = edge[i]!;
+    const [x0, y0] = edge[i - 1]!;
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1);
   }
-  return d;
+  return edge[edge.length - 1]![1];
 }
 
-/** The near ground's top edge: level at `crest` within `flat` of the gate, easing to `far` by `spread`. */
-function groundEdge(width: number, gate: GateBox, far: number, crest: number, flat: number, spread: number, random: () => number) {
+/**
+ * The near ground's top edge: level at `crest` within `flat` of the gate (under the ring or the
+ * platform), easing to `far` by `spread`, and rolling gently beyond, in the seed's own way.
+ */
+function groundEdge(width: number, gate: GateBox, far: number, crest: number, flat: number, spread: number, random: () => number, seed: number) {
+  const roll = seededRandom(seed, 21);
+  const [p1, p2, p3] = [roll() * 6.28, roll() * 6.28, roll() * 6.28];
+  const amp = gate.size * (0.02 + roll() * 0.03);
   const points: [number, number][] = [];
   const step = Math.max(8, width / 80);
   for (let x = 0; x <= width + step; x += step) {
-    const t = Math.min(1, Math.max(0, Math.abs(x - gate.cx) - flat) / (spread - flat));
+    const off = Math.max(0, Math.abs(x - gate.cx) - flat);
+    const t = Math.min(1, off / (spread - flat));
     const bell = (Math.cos(Math.PI * t) + 1) / 2;
-    points.push([Math.min(x, width), far - (far - crest) * bell + (random() - 0.5) * gate.size * 0.004]);
+    const away = Math.min(1, off / (0.4 * gate.size));
+    const rolling = amp * away * (0.55 * Math.sin(x / (0.9 * gate.size) + p1) + 0.3 * Math.sin(x / (0.41 * gate.size) + p2) + 0.15 * Math.sin(x / (0.17 * gate.size) + p3));
+    points.push([Math.min(x, width), far - (far - crest) * bell + rolling + (random() - 0.5) * gate.size * 0.004]);
   }
   return points;
 }
 
-export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number }): MountGeometry {
+/**
+ * On an ocean world the gate stands on a sand islet: the near ground only around the gate, widening
+ * towards the viewer, with foam along its shore; the sea shows on either side.
+ */
+function islet(edge: [number, number][], gate: GateBox, height: number, shapes: Shape[], half = 0.55 * gate.size): { shore: [number, number][]; contains: (x: number, y: number) => boolean } {
+  const reach = half + 0.25 * gate.size;
+  const top = edge.filter(([x]) => Math.abs(x - gate.cx) <= reach);
+  const spread = reach + 0.45 * gate.size;
+  // The shore wanders a little on its way down to the viewer.
+  const side = (from: [number, number], to: [number, number], phase: number): [number, number][] =>
+    Array.from({ length: 9 }, (_, i) => {
+      const t = i / 8;
+      const wobble = Math.sin(t * Math.PI * 2.3 + phase) * gate.size * 0.035 * Math.sin(t * Math.PI);
+      return [from[0] + (to[0] - from[0]) * t + wobble, from[1] + (to[1] - from[1]) * t] as [number, number];
+    });
+  const right = side(top[top.length - 1]!, [gate.cx + spread, height], 0.7);
+  const left = side(top[0]!, [gate.cx - spread, height], 2.1);
+  const shore: [number, number][] = [...top, ...right.slice(1), ...left.slice(1).reverse()];
+  const line = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}`;
+  const foam = line(right) + line(left);
+  shapes.push({ d: foam, stroke: 'water', width: Math.max(2, gate.size * 0.008), opacity: 0.8, className: 'scene-shimmer' });
+  const topY = top[0]![1];
+  const contains = (x: number, y: number) => Math.abs(x - gate.cx) < reach + ((spread - reach) * Math.max(0, y - topY)) / Math.max(1, height - topY) - 0.03 * gate.size;
+  return { shore, contains };
+}
+
+/**
+ * What lies on the ground the gate stands on, from its edge to the bottom of the screen, nearer things
+ * bigger: grass, flowers and bushes where plants grow, stones and pebbles, snow and ice, crystals, reeds
+ * and puddles, shells on a beach. `keepOut`: the platform's footprint (nothing grows on the stairs).
+ */
+function groundDetails(
+  biome: Biome,
+  edge: [number, number][],
+  view: { width: number; height: number },
+  s: number,
+  density: number,
+  random: () => number,
+  keepOut: (x: number, y: number) => boolean,
+): Shape[] {
+  const k = s / 650;
+  const places = (n: number) => {
+    const out: { x: number; y: number; d: number }[] = [];
+    for (let i = 0; i < Math.round(n * 1.8 * density * (view.width / 1920 + 0.4)); i++) {
+      const x = random() * view.width;
+      const top = edgeAt(edge, x);
+      const t = Math.pow(random(), 1.3);
+      const y = top + 4 + t * Math.max(0, view.height - top - 4);
+      if (!keepOut(x, y)) out.push({ x, y, d: (0.7 + 2.3 * t) * k });
+    }
+    return out;
+  };
+  // Each kind is split between tones, so no two neighbours look alike.
+  const tones = (items: string[], fills: LitSlotName[]) => fills.map((fill, t) => ({ d: items.filter((_, i) => i % fills.length === t).join(''), fill }));
+  const stoneTones: LitSlotName[] = ['stone', 'stoneDark', 'f2'];
+  const stones = (n: number, fill: LitSlotName) => tones(places(n).map((p) => rocks(p.x, p.y, 16 * p.d, 9 * p.d, random)), fill === 'stone' ? stoneTones : [fill, 'stoneDark']);
+  const pebbles = (n: number, fill: LitSlotName) => tones(places(n).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
+  const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']);
+  const clumps = (n: number, fill: LitSlotName) => ({
+    d: places(n).map((p) => tuft(p.x - 6 * p.d, p.y, 10 * p.d, random) + tuft(p.x, p.y + p.d, 15 * p.d, random) + tuft(p.x + 6 * p.d, p.y, 9 * p.d, random)).join(''),
+    fill,
+  });
+  const bushes = (n: number, fill: LitSlotName) => ({
+    d: places(n).map((p) => circle(p.x - 6 * p.d, p.y - 5 * p.d, 7 * p.d) + circle(p.x + 5 * p.d, p.y - 6 * p.d, 8 * p.d) + circle(p.x, p.y - 11 * p.d, 8 * p.d)).join(''),
+    fill,
+  });
+  const flowers = (n: number) => ({ d: places(n).map((p) => circle(p.x, p.y - 3 * p.d, 1.6 * p.d)).join(''), fill: 'f1' as const });
+  const all = (...groups: (Shape | Shape[])[]): Shape[] => groups.flat().filter((sh) => sh.d.length > 0);
+  switch (biome) {
+    case 'forest':
+      return all(bushes(8, 'f2'), stones(10, 'stone'), clumps(30, 'f0'), grass(60, 'f1'), flowers(14));
+    case 'jungle':
+      return all(bushes(14, 'f2'), clumps(36, 'f0'), grass(40, 'f1', 16), stones(6, 'stone'));
+    case 'plains':
+      return all(stones(8, 'stone'), clumps(26, 'f0'), grass(90, 'f1'), flowers(50));
+    case 'swamp':
+      return all(
+        { d: places(10).map((p) => ellipse(p.x, p.y, 34 * p.d, 4 * p.d)).join(''), fill: 'water', opacity: 0.55 },
+        { d: places(24).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
+        grass(30, 'f1'),
+      );
+    case 'desert':
+      return all(stones(12, 'stone'), pebbles(30, 'f2'), grass(10, 'f2', 9));
+    case 'ocean':
+      return all(pebbles(26, 'f2'), grass(16, 'f0', 14), { d: places(12).map((p) => circle(p.x, p.y, 1.8 * p.d)).join(''), fill: 'stoneTop' });
+    case 'ice':
+      return all(
+        { d: places(10).map((p) => ellipse(p.x, p.y, 30 * p.d, 4 * p.d)).join(''), fill: 'f1', opacity: 0.8 },
+        { d: places(12).map((p) => rock(p.x, p.y, 14 * p.d, 9 * p.d, random)).join(''), fill: 'f2' },
+        pebbles(14, 'f2'),
+      );
+    case 'volcanic':
+      return all(stones(14, 'stone'), pebbles(40, 'stoneDark'));
+    case 'rocky':
+      return all(stones(18, 'stone'), pebbles(40, 'f2'), grass(14, 'f1', 9));
+    case 'crystal':
+      return all({ d: places(16).map((p) => crystal(p.x, p.y, 16 * p.d, (random() - 0.5) * 0.6)).join(''), fill: 'f0' }, pebbles(24, 'f2'));
+  }
+}
+
+export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number; viewportHeight?: number }): MountGeometry {
   const { gate, width, height } = input;
+  const view = { width: Math.min(width, input.viewportWidth ?? width), height: Math.min(height, input.viewportHeight ?? height) };
   const random = seededRandom(input.seed, 20);
   const s = gate.size;
   // Where the ground (or the platform's top) cuts the ring: the owner's ruler, the bottom fifth of the ring hidden.
@@ -107,14 +216,17 @@ export function buildMount(input: { seed: number; environment: Environment; gate
 
   if (input.environment.mount === 'buried') {
     // Level ground across the whole ring, easing down a little away from it.
-    const edge = groundEdge(width, gate, cut + 0.06 * s, cut, 0.58 * s, 1.25 * s, random);
-    const ground = [...edge, [width, height], [0, height]] as [number, number][];
+    const edge = groundEdge(width, gate, cut + 0.06 * s, cut, 0.58 * s, 1.25 * s, random, input.seed);
+    const isle = input.environment.biome === 'ocean' ? islet(edge, gate, height, shapes) : null;
+    const ground = isle ? isle.shore : ([...edge, [width, height], [0, height]] as [number, number][]);
     // A darker rim of disturbed earth where the ring goes in, and grass or stones along it.
     const rim = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.5 * s);
     shapes.push({ d: `M${rim.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`, stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
     else shapes.push({ d: near.filter((_, i) => i % 2 === 0).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
+    // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
+    shapes.unshift(...groundDetails(input.environment.biome, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (isle ? !isle.contains(x, y) : false)));
     return { ground: clip(ground), shapes, behind: [], inFront: true, cut };
   }
 
@@ -189,13 +301,18 @@ export function buildMount(input: { seed: number; environment: Environment; gate
 
   // The ground meets the platform's foot; the stairs come forward over it.
   const foot = P(0, 0, L)[1];
-  const edge = groundEdge(width, gate, foot + 0.02 * s, foot, (W / 2) * m, (W / 2) * m + 0.5 * s, random);
-  const ground = [...edge, [width, height], [0, height]] as [number, number][];
+  const edge = groundEdge(width, gate, foot + 0.02 * s, foot, (W / 2) * m, (W / 2) * m + 0.5 * s, random, input.seed);
+  const isle = input.environment.biome === 'ocean' ? islet(edge, gate, height, shapes, (W / 2) * m) : null;
+  const ground = isle ? isle.shore : ([...edge, [width, height], [0, height]] as [number, number][]);
   if (lush) {
-    const besides = edge.filter(([x]) => Math.abs(x - gate.cx) > (W / 2) * m * 0.97 && Math.abs(x - gate.cx) < (W / 2) * m + 0.4 * s);
+    const besides = edge.filter(([x, y]) => Math.abs(x - gate.cx) > (W / 2) * m * 0.97 && Math.abs(x - gate.cx) < (W / 2) * m + 0.4 * s && (!isle || isle.contains(x, y + 1)));
     shapes.push({ d: tufts(besides, 1, s * 0.026), fill: 'f0' });
     shapes.push({ d: tufts([-1, 1].map((side) => P(side * (Ws / 2 + Wc + 0.15), 0, end)), 1, s * 0.022), fill: 'f0' });
   }
+  // The ground around and in front of the platform, but nothing on the platform or the stairs.
+  const stairsBottom = P(0, 0, end)[1];
+  const reach = (W / 2) * m * 1.03;
+  shapes.push(...groundDetails(input.environment.biome, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4) || (isle ? !isle.contains(x, y) : false)));
   return { ground: clip(ground), shapes, behind, inFront: true, cut };
 }
 

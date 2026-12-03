@@ -157,8 +157,8 @@ export function PlanetScene({
     [planet.seed, planet.colors, env, width, height, vw, vh, temperature],
   );
   const mount = useMemo(
-    () => (gate ? buildMount({ seed: planet.seed, environment: env, gate, width, height }) : null),
-    [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height],
+    () => (gate ? buildMount({ seed: planet.seed, environment: env, gate, width, height, viewportWidth: vw, viewportHeight: vh }) : null),
+    [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height, vw, vh],
   );
   const clock = skyClock(env, planet.seed, now);
   const look = skyLook(env, clock);
@@ -215,7 +215,9 @@ export function PlanetScene({
     for (const [slot, c] of Object.entries(geometry.palette)) vars[`--${slot}`] = rgb({ r: Math.min(255, c.r * e.color[0]), g: Math.min(255, c.g * e.color[1]), b: Math.min(255, c.b * e.color[2]) });
     return vars as CSSProperties;
   };
-  const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front, filter: landFilter }} />;
+  // An ocean planet's gate stands on a sand islet (the sea shows around it).
+  const groundFill = env.biome === 'ocean' ? 'linear-gradient(0deg, rgb(196, 174, 128) 0%, rgb(226, 207, 160) 40%)' : planet.colors.front;
+  const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />;
 
   return (
     <>
@@ -342,7 +344,7 @@ export function PlanetScene({
             e,
             i,
             <>
-              <div className="scene-layer" style={{ clipPath: mount.ground, background: planet.colors.front, filter: `url(#${emitId}-${i})` }} />
+              <div className="scene-layer" style={{ clipPath: mount.ground, background: groundFill, filter: `url(#${emitId}-${i})` }} />
               <div className="scene-layer" style={litBy(e)}>
                 <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
               </div>

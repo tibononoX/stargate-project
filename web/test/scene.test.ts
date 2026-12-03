@@ -292,3 +292,45 @@ describe("the gate's own lights", () => {
     expect(gateEmitters(gate, gateLights(0, false, true), cut, 0.2)[0]!.color[2]).toBeLessThan(horizon!.color[2]); // dimmer by day
   });
 });
+
+describe('the ground the gate stands on', () => {
+  const gate = { cx: 960, top: 54, size: 650 };
+  const cut = gate.top + GROUND_LINE * gate.size;
+  const build = (biome: Environment['biome'], mount: Environment['mount'], seed = 7) =>
+    buildMount({ seed, environment: { ...base, biome, mount }, gate, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 });
+  const points = (clip: string) => [...clip.matchAll(/([\d.]+)px ([\d.]+)px/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+
+  it('rolls differently from seed to seed, but stays level under the gate', () => {
+    const edge = (seed: number) => points(build('plains', 'buried', seed).ground).filter(([, y]) => y < 1080);
+    const a = edge(1);
+    const b = edge(2);
+    expect(a.map(([, y]) => Math.round(y))).not.toEqual(b.map(([, y]) => Math.round(y)));
+    for (const [x, y] of a) if (Math.abs(x - gate.cx) < 0.5 * gate.size) expect(Math.abs(y - cut)).toBeLessThan(0.006 * gate.size);
+  });
+
+  it("has the biome's things on it, and nothing on the platform or its stairs", () => {
+    for (const biome of BIOMES) {
+      for (const mount of ['ramp', 'buried'] as const) {
+        const m = build(biome, mount);
+        expect(m.shapes.length, `${biome} ${mount}`).toBeGreaterThan(3);
+        for (const sh of m.shapes) expect(sh.d, `${biome} ${mount}`).not.toMatch(/NaN|undefined/);
+      }
+    }
+    const grass = build('plains', 'ramp').shapes.filter((sh) => sh.fill === 'f1');
+    const stairsBottom = cut + 0.25 * gate.size;
+    for (const sh of grass) {
+      for (const sub of sh.d.split('M').filter(Boolean)) {
+        const [x, y] = (sub.match(/-?[\d.]+/g) ?? []).map(Number);
+        if (Math.abs(x! - gate.cx) < 0.3 * gate.size) expect(y!).toBeGreaterThan(stairsBottom - 0.06 * gate.size);
+      }
+    }
+  });
+
+  it("stands an ocean world's gate on a sand islet, with the sea on either side", () => {
+    const shore = points(build('ocean', 'buried').ground);
+    const xs = shore.map(([x]) => x);
+    expect(Math.min(...xs)).toBeGreaterThan(0);
+    expect(Math.max(...xs)).toBeLessThan(1920);
+    expect(Math.min(...xs)).toBeLessThan(gate.cx - gate.size / 2);
+  });
+});

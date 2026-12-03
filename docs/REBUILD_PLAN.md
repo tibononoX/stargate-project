@@ -353,6 +353,14 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice); the glow of the
   air (the bloom) depends on the air (`airGlow`: pressure, haze, dust, wet clouds), faint in clear air, none without
   air. Chevron positions were measured from the art (`CHEVRON_CENTERS`).
+- **Layers of detail** (`web/src/lib/scene.ts`, shapes in `shapes.ts`): the far ridge, the far hills' slope (a
+  middle row, smaller and veiled by the air) and the near ground, drawn far to near; trees, rocks, pebbles, grass,
+  flowers, reeds and crystals by biome. No two alike: rocks have 4 to 8 corners, off-centre peaks, slabs or points,
+  sometimes in clusters; pebbles are irregular turned blobs in clusters of 1 to 5; grass tufts have 2 to 7 curved
+  blades of uneven height, some leaning; each kind is split across two or three tones.
+- **The ground the gate stands on** (`mount.ts`) is procedural too: its edge rolls gently from the seed (level under
+  the ring or the platform) and it carries the biome's things, bigger as they come nearer, never on the platform or
+  its stairs. An ocean world's gate stands on a sand islet with foam along its shore, the sea on either side.
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature
