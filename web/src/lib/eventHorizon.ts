@@ -146,11 +146,11 @@ float hash(vec3 p) {
   return fract((p.x + p.y) * p.z);
 }
 
-// Smooth value noise in 3D.
+// Smooth value noise in 3D. The quintic blend keeps the cells' edges from showing as a grid.
 float noise(vec3 x) {
   vec3 i = floor(x);
   vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(
     mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
     mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
@@ -164,27 +164,33 @@ void main() {
   if (edge <= 0.0) discard;
   float t = u_time;
 
-  // The waves: one field over the whole surface, bent by a slow warp into squiggles and crescents, two layers
-  // drifting against each other so the glints keep changing shape (no rings: the light gathers in the middle
-  // without any circular pattern).
+  // The waves: one field over the whole surface, bent by a warp into squiggles and crescents (no rings: the
+  // light gathers in the middle without any circular pattern). Nothing steps through the noise in time: that
+  // made the whole surface sharpen and soften together, a breathing. Instead every layer drifts across at its
+  // own speed and heading, the two wave layers against each other and the warp under both, so the glints keep
+  // changing shape, continuously and never all at once.
+  // Each layer is turned to its own angle, so the noise's cells never line up into a grid.
   vec2 q = p * u_scale;
-  vec2 warp = vec2(noise(vec3(q * 0.42 + vec2(3.1, 7.7), t * 0.16)), noise(vec3(q * 0.42 + vec2(9.2, 1.3), -t * 0.13))) - 0.5;
-  float n1 = noise(vec3(q + warp * u_warp + vec2(t * 0.05, -t * 0.03), t * 0.34));
-  float n2 = noise(vec3(q * 2.1 + warp * u_warp * 0.68 + 17.0 - vec2(t * 0.04, t * 0.06), -t * 0.29));
+  vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
+  vec2 qb = mat2(0.622, -0.783, 0.783, 0.622) * q;
+  vec2 qc = mat2(0.267, 0.964, -0.964, 0.267) * q;
+  vec2 warp = vec2(noise(vec3(qc * 0.42 + vec2(3.1, 7.7) + vec2(0.11, 0.07) * t, 0.0)), noise(vec3(qb * 0.42 + vec2(9.2, 1.3) + vec2(-0.08, 0.1) * t, 5.0))) - 0.5;
+  float n1 = noise(vec3(qa + warp * u_warp + vec2(0.34, -0.21) * t, 1.0));
+  float n2 = noise(vec3(qb * 2.1 + warp * u_warp * 0.68 + 17.0 + vec2(-0.29, -0.4) * t, 9.0));
   float h = n1 * 0.6 + n2 * 0.4;
 
   // Glints where the waves crest, gathered in the middle: the crest they need rises outward, so they thin out;
   // the cluster's edge wanders, so it is not a circle. Each glint is the rim of a wave top (a crescent or a
   // squiggle with dark between, as much as u_hollow says), with a soft halo.
-  float wander = (noise(vec3(p * 2.6 + 40.0, t * 0.05)) - 0.5) * u_wander;
+  float wander = (noise(vec3(p * 2.6 + 40.0 + vec2(0.02, -0.015) * t, 3.0)) - 0.5) * u_wander;
   float spread = smoothstep(u_from, max(u_to, u_from + 0.01), r + wander);
   float th = u_density + u_thin * spread;
   float glint = smoothstep(th, th + u_sharp, h) * (1.0 - smoothstep(th + u_sharp + 0.06, th + u_sharp + 0.13, h) * u_hollow);
   float halo = smoothstep(th - 0.12, th + 0.02, h) * (1.0 - spread);
 
-  // The body: a deep, even blue, darker towards the rim; a soft pale glow behind the glints.
+  // The body: a deep, even blue, darker towards the rim; a soft pale glow behind the glints, steady.
   vec3 col = mix(u_body, u_deep, smoothstep(0.2, 1.0, r));
-  col += u_core * exp(-r * r * u_glowSize) * (u_glow + 0.03 * sin(t * 0.9));
+  col += u_core * exp(-r * r * u_glowSize) * u_glow;
   // The ripples everywhere, faint: a shade lighter on the crests, darker in the troughs.
   col += vec3(0.035, 0.055, 0.1) * u_ripples * (smoothstep(0.35, 0.8, h) - 0.4);
 

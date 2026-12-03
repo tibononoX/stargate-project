@@ -496,8 +496,12 @@ sent as the target (references only: nothing taken from them):
 - `web/src/lib/eventHorizon.ts`: a WebGL fragment shader. A deep, even navy, darker at the rim, with a soft pale glow
   in the middle; faint ripples over all of it; in the middle a loose cluster of white glints where the little waves
   crest (crescents and squiggles: one warped wave field, two layers drifting against each other), thinning out
-  towards the rim along a wandering edge, with no circular pattern (the owner's note). Fades in over 0.4 s, out over
-  the last 0.5 s of closing (`horizonAlpha`, tested).
+  towards the rim along a wandering edge, with no circular pattern (the owner's note). It moves continuously: every
+  noise layer drifts across at its own speed and heading (stepping the noise through time made the whole surface
+  sharpen and soften together, a breathing the owner saw; measured over 15 s, the glints' share of the disc swung
+  ±16 % on a ~3 s beat, now ±6 % with no beat), and the glow is steady. Layers are turned to different angles and
+  the noise blends quintically, so its cells don't show. Fades in over 0.4 s, out over the last 0.5 s of closing
+  (`horizonAlpha`, tested).
 - Every number of the look is a setting, `HORIZON_DEFAULTS` (colours, glow, wave scale, squiggle, density, how it
   thins out, softness, crescents, halo, ripples, rim shadow, speed), one shader uniform each, read every frame.
 - `web/horizon.html` (`src/tuner/HorizonTuner.tsx`, development only, not in the build): the gate with the live
