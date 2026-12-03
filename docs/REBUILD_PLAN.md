@@ -179,6 +179,25 @@ Each phase ends with `npm run check` passing.
      `Host` (`changeOrigin: false`) so the origin check works in development too.
 5. **Realtime.** Presence, planet rooms, a gate runtime (engine + timers) per planet, links between two gates, iris, travel
    (saves the location of logged-in users), chat. Integration tests with real socket.io clients.
+   **Done 2026-12-03** (`server/src/realtime`, protocol in `packages/shared/src/protocol.ts`; 12 integration tests with
+   real socket.io clients at 1/100 of the timings, 4 unit tests on a fake clock; tried live through the Vite proxy).
+   - One `GateRuntime` for the whole network (the engine is network-wide): every intent and deadline goes through
+     `step()`, with one timer for `nextWakeAt()`. A late timer catches up in one step, so a room may get the final
+     state without a short phase in between; the cues (sounds) are all sent.
+   - Identity comes from the session cookie at the handshake; guests get `Guest1000`–`Guest9999`. The client never
+     sends a name. Sockets opened from another site are refused. Intents are checked with zod and rate-limited per
+     socket (gates: bursts of 20, 10/s; chat: bursts of 5, one per 2 s), each answered through an ack.
+   - The iris works for logged-in players only, as before. A traveller may close the wormhole from the other side.
+     Travel saves logged-in players' location.
+   - Chat: Global and planet channels, the old server notices (connected, joined, left, disconnected, incoming
+     activation, wormhole opened/closed, vortex closing), the last 1,500 messages in memory. New messages are sent
+     one by one (the old app re-sent the whole log), planet messages only to that planet; arrivals get the last 100
+     of Global and of their planet.
+   - Gates keep running when their planet empties; their timeouts clean up. (The old app tried to close the gate when
+     the last player left, but sent it only to the empty room, so the other side stayed open.)
+   - A signup reloads the planet list in the runtime and sends `planets:changed`.
+   - `npm audit` reports `ws` 8.21.3 inside `socket.io-client`, which only the tests use. Production dependencies have
+     no advisories (the server's `ws` is 8.23.1). It goes away when `engine.io-client` updates its `ws` range.
 6. **Web shell.** Store, socket client, routes, panels, login/logout, signup with the planet designer (seed, colours, address, dial mode).
 7. **Gate visuals and audio.** SVG split, chevrons, ring, wormhole, iris, AudioManager, backgrounds. Compare screenshots
    against the old app: idle, each chevron, locked, open, iris closed.

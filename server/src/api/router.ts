@@ -28,6 +28,8 @@ export type ApiDeps = {
   /** Where new players arrive (the old app: Earth, id 1). */
   startPlanetId: number;
   limits: RateLimits;
+  /** A planet was created (realtime reloads the planet list). */
+  onPlanetCreated?: () => void;
 };
 
 export function apiRouter(deps: ApiDeps) {
@@ -90,6 +92,7 @@ export function apiRouter(deps: ApiDeps) {
           return created;
         }),
       );
+      deps.onPlanetCreated?.();
       dropSession(repos, req);
       startSession(repos, res, user.id, now(), deps.session);
       res.status(201).json({ user: meView(repos, user) });
@@ -125,6 +128,7 @@ export function apiRouter(deps: ApiDeps) {
     const conflicts = planetConflicts(repos, input);
     if (Object.keys(conflicts).length > 0) throw conflict(conflicts);
     const planet = createOrConflict(() => repos.transaction(() => createPlanet(repos, input, user.id)));
+    deps.onPlanetCreated?.();
     res.status(201).json({ planet: planetView(planet), user: meView(repos, user) });
   });
 

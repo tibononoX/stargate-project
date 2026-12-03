@@ -16,5 +16,8 @@
     "build": "tsc -p tsconfig.build.json",
     "check": "tsc -p tsconfig.json && vitest run",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

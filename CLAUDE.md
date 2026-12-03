@@ -33,7 +33,11 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       src/cli: import-legacy, verify-password, seed-dev (npm run <name> -w @stargate/server)
                       src/api: router.ts (REST under /api, rate limits, same-origin writes), schemas.ts (zod), views.ts
                       src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB)
-                      createApp(config, { repos, now?, limits? }); tests build it with test/helpers.ts testApp()
+                      createApp(config, { repos, now?, limits?, onPlanetCreated? }); tests build it with test/helpers.ts testApp()
+                      src/realtime: server.ts (attachRealtime: socket.io, players, rooms `planet:<id>`, travel, chat
+                      notices), gateRuntime.ts (engine + one timer), chat.ts, rateLimit.ts (token bucket)
+                      test/realtime.test.ts: real server on port 0 + socket.io-client, timings scaled 1/100
+packages/shared/src/protocol.ts  socket events: zod schemas for client intents, types for server messages
                       DATA_DIR/stargate.db is the database; the server opens (and migrates) it at startup
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000

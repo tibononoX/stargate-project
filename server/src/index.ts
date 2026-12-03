@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import path from 'node:path';
 import { DB_FILE_NAME, openDatabase } from './db/database.js';
 import { createRepositories } from './db/repositories.js';
+import { attachRealtime, type Realtime } from './realtime/server.js';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 
@@ -19,16 +20,21 @@ if (!repos.planets.findById(config.startPlanetId)) {
       'Import the old database (npm run import:legacy) or seed a dev one (npm run seed:dev).',
   );
 }
-const app = createApp(config, { repos });
+let realtime: Realtime | undefined;
+const app = createApp(config, { repos, onPlanetCreated: () => realtime?.planetsChanged() });
 
 const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);
 });
+// socket.io on the same server and port: /socket.io
+realtime = attachRealtime(server, { repos, startPlanetId: config.startPlanetId });
 
 const stop = () => {
-  server.close(() => {
-    db.close();
-    process.exit(0);
+  void realtime?.close().finally(() => {
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
   });
 };
 process.on('SIGINT', stop);

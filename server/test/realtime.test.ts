@@ -1,0 +1,320 @@
+import type { AddressInfo } from 'node:net';
+import {
+  TIMINGS,
+  dialSequence,
+  glyphByLetter,
+  type Ack,
+  type ChatMessage,
+  type ClientToServer,
+  type CueMessage,
+  type GateState,
+  type ServerToClient,
+  type Snapshot,
+  type Timings,
+} from '@stargate/shared';
+import request from 'supertest';
+import { io as connect, type Socket } from 'socket.io-client';
+import { afterEach, describe, expect, it } from 'vitest';
+import { hashToken } from '../src/auth/sessions.js';
+import { toPlanetInfo } from '../src/db/repositories.js';
+import { attachRealtime, type Realtime } from '../src/realtime/server.js';
+import { testApp } from './helpers.js';
+
+type Client = Socket<ServerToClient, ClientToServer>;
+
+/** Every duration divided by 100: a full EARTH dial takes a few dozen milliseconds. */
+function scaled(t: Timings, factor = 0.01): Timings {
+  const scale = (v: unknown): unknown =>
+    typeof v === 'number' ? v * factor : Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, scale(x)]));
+  return scale(t) as Timings;
+}
+
+const open: { realtime: Realtime; clients: Client[]; close: () => Promise<void> }[] = [];
+afterEach(async () => {
+  while (open.length > 0) await open.pop()!.close();
+});
+
+async function start() {
+  const t = testApp();
+  const http = t.app.listen(0);
+  await new Promise<void>((resolve) => http.once('listening', () => resolve()));
+  const realtime = attachRealtime(http, { repos: t.repos, startPlanetId: 1, timings: scaled(TIMINGS) });
+  const url = `http://localhost:${(http.address() as AddressInfo).port}`;
+  const clients: Client[] = [];
+  open.push({
+    realtime,
+    clients,
+    close: async () => {
+      for (const c of clients) c.disconnect();
+      await realtime.close();
+    },
+  });
+
+  let sessions = 0;
+  /** A logged-in player: a user and a session made directly in the database. */
+  function account(username: string, currentPlanetId = 1) {
+    const user = t.repos.users.create({
+      username,
+      email: `${username.toLowerCase()}@example.test`,
+      passwordHash: 'unused',
+      createdAt: '2026-12-03T12:00:00.000Z',
+      currentPlanetId,
+    });
+    const token = `token-${++sessions}`;
+    t.repos.sessions.create({
+      tokenHash: hashToken(token),
+      userId: user.id,
+      createdAt: '2026-12-03T12:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
+    });
+    return { user, cookie: `sg_session=${token}` };
+  }
+
+  /** Connects and waits for the first snapshot. Records every event it gets. */
+  async function join(cookie?: string, headers: Record<string, string> = {}) {
+    const socket: Client = connect(url, {
+      transports: ['websocket'],
+      forceNew: true,
+      extraHeaders: { ...(cookie ? { cookie } : {}), ...headers },
+    });
+    clients.push(socket);
+    const seen = { states: [] as { planetId: number; gate: GateState }[], cues: [] as CueMessage[], chat: [] as ChatMessage[], snapshots: [] as Snapshot[] };
+    socket.on('gate:state', (m) => seen.states.push(m));
+    socket.on('gate:cue', (m) => seen.cues.push(m));
+    socket.on('chat:message', (m) => seen.chat.push(m));
+    socket.on('world:snapshot', (s) => seen.snapshots.push(s));
+    const snapshot = await new Promise<Snapshot>((resolve, reject) => {
+      socket.once('world:snapshot', resolve);
+      socket.once('connect_error', reject);
+    });
+    const send = <E extends keyof ClientToServer>(event: E, payload: Parameters<ClientToServer[E]>[0]) =>
+      new Promise<Ack>((resolve) => (socket.emit as (e: string, p: unknown, a: (x: Ack) => void) => void)(event, payload, resolve));
+    /**
+     * Waits for a state of this gate that matches: the latest one already received, or any received
+     * after the call (short phases can be replaced before the test looks).
+     */
+    const waitGate = (planetId: number, ok: (g: GateState) => boolean, ms = 2000) => {
+      const latest = seen.states.findLastIndex((s) => s.planetId === planetId);
+      const from = latest === -1 ? seen.states.length : latest;
+      return waitFor(() => seen.states.slice(from).find((s) => s.planetId === planetId && ok(s.gate))?.gate, ms).catch(() => {
+        const phases = seen.states.filter((s) => s.planetId === planetId).map((s) => s.gate.phase);
+        throw new Error(`gate ${planetId} never matched; it went through: ${phases.join(' > ')}`);
+      });
+    };
+    return { socket, snapshot, seen, send, waitGate };
+  }
+
+  /** Presses each glyph and waits for its chevron (the server ignores presses while one is encoding). */
+  async function dial(player: Awaited<ReturnType<typeof join>>, letters: string) {
+    const planetId = player.snapshot.planetId;
+    for (const [i, letter] of [...letters].entries()) {
+      expect(await player.send('gate:press', { glyph: glyphByLetter(letter)!.id })).toEqual({ ok: true, outcome: 'done' });
+      if (i < 6) await player.waitGate(planetId, (g) => g.phase === 'dialing' && g.chevrons === i + 1);
+    }
+  }
+
+  return { ...t, url, realtime, account, join, dial };
+}
+
+async function waitFor<T>(get: () => T | undefined, ms = 2000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const value = get();
+    if (value !== undefined) return value;
+    if (Date.now() > end) throw new Error('timed out waiting');
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
+const EARTH = 1;
+const ABYDOS = 2;
+
+describe('joining', () => {
+  it('a guest gets a name, starts on Earth, and sees the gate, players and chat', async () => {
+    const s = await start();
+    const guest = await s.join();
+    expect(guest.snapshot).toMatchObject({ protocol: 1, planetId: EARTH, you: { role: 'guest', userId: null, planetId: EARTH } });
+    expect(guest.snapshot.you.name).toMatch(/^Guest\d{4}$/);
+    expect(guest.snapshot.gate).toMatchObject({ planetId: EARTH, phase: 'idle', iris: { closed: false } });
+    expect(guest.snapshot.players).toEqual([
+      { id: guest.snapshot.you.id, name: guest.snapshot.you.name, role: 'guest', planetId: EARTH },
+    ]);
+    // The notices about this arrival come right after the snapshot.
+    await waitFor(() => (guest.seen.chat.length >= 2 ? true : undefined));
+    expect(guest.seen.chat.map((m) => [m.channel, m.kind, m.text])).toEqual([
+      ['global', 'info', `${guest.snapshot.you.name} connected`],
+      [EARTH, 'info', `${guest.snapshot.you.name} joined Earth`],
+    ]);
+  });
+
+  it('a logged-in player gets their name and role from the session and starts where they were', async () => {
+    const s = await start();
+    const { user, cookie } = s.account('Hammond', ABYDOS);
+    const player = await s.join(cookie);
+    expect(player.snapshot.you).toMatchObject({ name: 'Hammond', role: 'user', userId: user.id, planetId: ABYDOS });
+    expect(player.snapshot.gate.iris).toBeNull(); // Abydos has no iris
+  });
+
+  it('everyone sees players come and go', async () => {
+    const s = await start();
+    const a = await s.join();
+    const presence: number[] = [];
+    a.socket.on('presence', (m) => presence.push(m.players.length));
+    const b = await s.join();
+    await waitFor(() => (presence.at(-1) === 2 ? true : undefined));
+    b.socket.disconnect();
+    await waitFor(() => (presence.at(-1) === 1 ? true : undefined));
+    await waitFor(() => a.seen.chat.find((m) => m.text === `${b.snapshot.you.name} disconnected`));
+  });
+
+  it('refuses a socket opened from another site', async () => {
+    const s = await start();
+    await expect(s.join(undefined, { origin: 'https://evil.test' })).rejects.toThrow();
+  });
+});
+
+describe('dialling, travel and the iris', () => {
+  it('dials from Earth to Abydos: both rooms follow, the wormhole opens, the player travels and is saved there', async () => {
+    const s = await start();
+    const { user, cookie } = s.account('Hammond', EARTH);
+    const dialer = await s.join(cookie);
+    const watcher = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const earth = toPlanetInfo(s.repos.planets.findById(EARTH)!);
+    const abydos = toPlanetInfo(s.repos.planets.findById(ABYDOS)!);
+
+    await s.dial(dialer, dialSequence(earth, abydos)!);
+    // The destination saw our chevrons, then the lock, and got the alert.
+    await watcher.waitGate(ABYDOS, (g) => g.direction === 'inbound' && g.phase === 'locked' && g.chevrons === 6);
+    expect(watcher.seen.states.some((m) => m.gate.phase === 'dialing' && m.gate.direction === 'inbound')).toBe(true);
+    await waitFor(() => watcher.seen.chat.find((m) => m.channel === ABYDOS && m.text === 'Incoming offworld activation !'));
+    await dialer.waitGate(EARTH, (g) => g.phase === 'locked');
+
+    expect(await dialer.send('gate:activate', {})).toEqual({ ok: true, outcome: 'done' });
+    await dialer.waitGate(EARTH, (g) => g.phase === 'open');
+    await watcher.waitGate(ABYDOS, (g) => g.phase === 'open');
+    expect(dialer.seen.chat.some((m) => m.text === 'Hammond opened wormhole to Abydos')).toBe(true);
+    expect(watcher.seen.cues.some((c) => c.name === 'gateOpen' && c.planetId === ABYDOS)).toBe(true);
+
+    expect(await dialer.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
+    const arrived = await waitFor(() => dialer.seen.snapshots.at(-1)?.planetId === ABYDOS ? dialer.seen.snapshots.at(-1) : undefined);
+    expect(arrived.gate).toMatchObject({ phase: 'open', direction: 'inbound', peer: EARTH });
+    expect(arrived.players.find((p) => p.name === 'Hammond')?.planetId).toBe(ABYDOS);
+    expect(s.repos.users.findById(user.id)!.currentPlanetId).toBe(ABYDOS);
+    await waitFor(() => watcher.seen.cues.find((c) => c.name === 'travelWormhole'));
+    await waitFor(() => watcher.seen.chat.find((m) => m.text === 'Hammond joined Abydos'));
+
+    // The traveller may close the wormhole from this side; the player who was already there may not.
+    expect(await watcher.send('gate:activate', {})).toEqual({ ok: false, error: 'ignored', reason: 'inbound' });
+    expect(await dialer.send('gate:activate', {})).toEqual({ ok: true, outcome: 'done' });
+    await watcher.waitGate(ABYDOS, (g) => g.phase === 'idle');
+    expect(watcher.seen.cues.some((c) => c.name === 'gateClose' && c.planetId === ABYDOS)).toBe(true);
+    await waitFor(() => watcher.seen.chat.find((m) => m.channel === ABYDOS && m.text === 'Offworld vortex closing'));
+  });
+
+  it('runs timeouts on the server: a lock nobody opens resets both gates without any client', async () => {
+    const s = await start();
+    const dialer = await s.join(s.account('Hammond', ABYDOS).cookie);
+    const watcher = await s.join(); // a guest on Earth
+    await s.dial(dialer, `${s.repos.planets.findById(EARTH)!.gateAddress}n`);
+    await watcher.waitGate(EARTH, (g) => g.phase === 'locked');
+    dialer.socket.disconnect(); // nobody left on Abydos
+    await watcher.waitGate(EARTH, (g) => g.phase === 'idle');
+    const phases = watcher.seen.states.filter((m) => m.planetId === EARTH).map((m) => m.gate.phase);
+    // A late timer catches up in one step (the room may get 'idle' without 'failing'); the cues are all sent.
+    const after = phases.slice(phases.indexOf('locked') + 1);
+    expect(after.at(-1)).toBe('idle');
+    expect(after.every((p) => p === 'failing' || p === 'idle')).toBe(true);
+    expect(watcher.seen.cues.filter((c) => c.planetId === EARTH).map((c) => c.name)).toContain('dialFail');
+  });
+
+  it('the iris: logged-in players only; a closed iris stops travellers', async () => {
+    const s = await start();
+    const guard = await s.join(s.account('Hammond', EARTH).cookie);
+    const guest = await s.join();
+    expect(await guest.send('gate:iris', {})).toEqual({ ok: false, error: 'not_allowed', reason: 'log_in' });
+    expect(await guard.send('gate:iris', {})).toEqual({ ok: true, outcome: 'done' });
+    await guest.waitGate(EARTH, (g) => g.iris?.closed === true && g.iris.movingUntil === null);
+
+    const traveller = await s.join(s.account('Daniel', ABYDOS).cookie);
+    await s.dial(traveller, `${s.repos.planets.findById(EARTH)!.gateAddress}n`);
+    await traveller.waitGate(ABYDOS, (g) => g.phase === 'locked');
+    await traveller.send('gate:activate', {});
+    await traveller.waitGate(ABYDOS, (g) => g.phase === 'open');
+    expect(await traveller.send('gate:enter', {})).toEqual({ ok: true, outcome: 'irisHit' });
+    // The traveller hears their death; Earth hears the hit; only the traveller gets the "actor" cues.
+    await waitFor(() => traveller.seen.cues.find((c) => c.name === 'death'));
+    await waitFor(() => guard.seen.cues.find((c) => c.name === 'irisHit' && c.planetId === EARTH));
+    expect(guard.seen.cues.some((c) => c.name === 'death')).toBe(false);
+    expect(traveller.seen.snapshots).toHaveLength(1); // still on Abydos
+  });
+
+  it('answers bad, ignored and too-fast intents through the ack', async () => {
+    const s = await start();
+    const p = await s.join();
+    expect(await p.send('gate:press', { glyph: 'A' as unknown as number })).toEqual({ ok: false, error: 'invalid' });
+    expect(await p.send('gate:press', { glyph: 40 })).toEqual({ ok: false, error: 'ignored', reason: 'not_on_dhd' });
+    expect(await p.send('gate:enter', {})).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    const answers = await Promise.all(Array.from({ length: 30 }, () => p.send('gate:enter', {})));
+    expect(answers.filter((a) => !a.ok && a.error === 'rate_limited').length).toBeGreaterThan(0);
+  });
+});
+
+describe('chat', () => {
+  it('global reaches everyone, the planet channel only that planet; the server names the author', async () => {
+    const s = await start();
+    const onEarth = await s.join(s.account('Hammond', EARTH).cookie);
+    const onAbydos = await s.join(s.account('Daniel', ABYDOS).cookie);
+    expect(await onEarth.send('chat:send', { channel: 'global', text: '  Hello all  ' })).toEqual({ ok: true });
+    expect(await onEarth.send('chat:send', { channel: 'planet', text: 'Hello Earth' })).toEqual({ ok: true });
+    const global = await waitFor(() => onAbydos.seen.chat.find((m) => m.kind === 'message'));
+    expect(global).toMatchObject({ channel: 'global', text: 'Hello all', author: { name: 'Hammond', role: 'user' } });
+    await waitFor(() => onEarth.seen.chat.find((m) => m.text === 'Hello Earth' && m.channel === EARTH));
+    expect(onAbydos.seen.chat.some((m) => m.text === 'Hello Earth')).toBe(false);
+  });
+
+  it('refuses a spoofed author, empty or long messages, and floods', async () => {
+    const s = await start();
+    const p = await s.join();
+    const send = (payload: unknown) => p.send('chat:send', payload as { channel: 'global'; text: string });
+    expect(await send({ channel: 'global', text: 'hi', author: 'Tibuntu' })).toEqual({ ok: false, error: 'invalid' });
+    expect(await send({ channel: 'global', text: '   ' })).toEqual({ ok: false, error: 'invalid' });
+    expect(await send({ channel: 'global', text: 'x'.repeat(301) })).toEqual({ ok: false, error: 'invalid' });
+    const s2 = await start();
+    const q = await s2.join();
+    const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => q.send('chat:send', { channel: 'global', text: `m${i}` })));
+    expect(answers.filter((a) => a.ok)).toHaveLength(5);
+  });
+
+  it('a new player gets the recent messages of Global and of their planet', async () => {
+    const s = await start();
+    const a = await s.join(s.account('Hammond', EARTH).cookie);
+    await a.send('chat:send', { channel: 'planet', text: 'only on Earth' });
+    const b = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const c = await s.join(s.account('Sam', EARTH).cookie);
+    expect(b.snapshot.chat.some((m) => m.text === 'only on Earth')).toBe(false);
+    expect(c.snapshot.chat.some((m) => m.text === 'only on Earth')).toBe(true);
+  });
+});
+
+describe('new planets', () => {
+  it('a signup makes the planet dialable at once and tells clients to refetch', async () => {
+    const s = await start();
+    const p = await s.join();
+    let changed = 0;
+    p.socket.on('planets:changed', () => changed++);
+    // The app was built without the hook: wire it like index.ts does.
+    const res = await request(s.url)
+      .post('/api/auth/signup')
+      .send({
+        username: 'Carter',
+        email: 'carter@example.test',
+        password: 'correct horse battery',
+        planet: { name: 'Chulak', seed: 1, colors: { front: 'red', mid: 'red', sky: 'red' }, address: 'MNOPQR', poo: 19, dialMode: 'dhd' },
+      });
+    expect(res.status).toBe(201);
+    s.realtime.planetsChanged();
+    await waitFor(() => (changed > 0 ? true : undefined));
+    await s.dial(p, 'MNOPQ');
+    await p.waitGate(EARTH, (g) => g.peer === res.body.user.planetId);
+  });
+});

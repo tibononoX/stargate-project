@@ -1,0 +1,268 @@
+// Realtime: socket.io on the same HTTP server. Players connect (identity from the session cookie, or a
+// guest name), sit in their planet's room, send intents, and get gate states, cues, presence and chat.
+// The server runs every gate (GateRuntime); nothing a client says about a gate is trusted.
+import crypto from 'node:crypto';
+import type { Server as HttpServer, IncomingMessage } from 'node:http';
+import {
+  CHAT_SNAPSHOT,
+  PROTOCOL_VERSION,
+  clientEvents,
+  gateOf,
+  type Ack,
+  type ChatMessage,
+  type ClientEventName,
+  type ClientPayload,
+  type ClientToServer,
+  type GateEvent,
+  type GateState,
+  type GateWorld,
+  type PlanetInfo,
+  type PlayerView,
+  type Role,
+  type ServerToClient,
+  type StepResult,
+  type Timings,
+} from '@stargate/shared';
+import { Server, type Socket } from 'socket.io';
+import { sessionUser } from '../auth/sessions.js';
+import { toPlanetInfo, type Planet, type Repositories } from '../db/repositories.js';
+import { ChatLog } from './chat.js';
+import { GateRuntime, realClock, type Clock } from './gateRuntime.js';
+import { TokenBucket } from './rateLimit.js';
+
+export type RealtimeDeps = {
+  repos: Repositories;
+  startPlanetId: number;
+  clock?: Clock;
+  timings?: Timings;
+};
+
+export type Realtime = {
+  io: Server<ClientToServer, ServerToClient>;
+  /** Reload the planet list (after a signup) and tell clients to refetch it. */
+  planetsChanged(): void;
+  close(): Promise<void>;
+};
+
+type Player = PlayerView & {
+  userId: number | null;
+  socket: Socket<ClientToServer, ServerToClient>;
+  /** The planet this player came from through the gate they're standing at, if any: lets them close it. */
+  arrivedFrom: number | null;
+  gateBucket: TokenBucket;
+  chatBucket: TokenBucket;
+};
+
+const room = (planetId: number) => `planet:${planetId}`;
+const LINKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
+
+export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
+  const clock = deps.clock ?? realClock;
+  const io = new Server<ClientToServer, ServerToClient>(http, {
+    serveClient: false,
+    maxHttpBufferSize: 16 * 1024,
+    allowRequest: (req, callback) => {
+      const problem = sameOrigin(req);
+      callback(problem, problem === null);
+    },
+  });
+
+  let planets = new Map<number, Planet>();
+  let infos = new Map<number, PlanetInfo>();
+  const loadPlanets = () => {
+    planets = new Map(deps.repos.planets.list().map((p) => [p.id, p]));
+    infos = new Map([...planets.values()].map((p) => [p.id, toPlanetInfo(p)]));
+    return infos;
+  };
+
+  const players = new Map<string, Player>();
+  const chat = new ChatLog(() => clock.now());
+  const runtimeOptions = deps.timings ? { clock, timings: deps.timings } : { clock };
+  const runtime = new GateRuntime<Player>(loadPlanets(), onStep, runtimeOptions);
+
+  const planetName = (id: number) => planets.get(id)?.name ?? `planet ${id}`;
+  const playerList = (): PlayerView[] =>
+    [...players.values()].map(({ id, name, role, planetId }) => ({ id, name, role, planetId }));
+  const broadcastPresence = () => io.emit('presence', { players: playerList() });
+
+  function say(channel: ChatMessage['channel'], kind: ChatMessage['kind'], text: string, author: Player | null = null) {
+    const message = chat.add({ kind, channel, text, author: author ? { name: author.name, role: author.role } : null });
+    if (channel === 'global') io.emit('chat:message', message);
+    else io.to(room(channel)).emit('chat:message', message);
+  }
+
+  function snapshotFor(player: Player) {
+    player.socket.emit('world:snapshot', {
+      protocol: PROTOCOL_VERSION,
+      serverTime: clock.now(),
+      you: { id: player.id, name: player.name, role: player.role, planetId: player.planetId, userId: player.userId },
+      planetId: player.planetId,
+      gate: runtime.gate(player.planetId)!,
+      players: playerList(),
+      chat: chat.recent(['global', player.planetId], CHAT_SNAPSHOT),
+    });
+  }
+
+  // ------------------------------------------------------------------------ gate results -> clients
+
+  function onStep(result: StepResult, before: GateWorld, actor: Player | undefined, now: number) {
+    for (const planetId of result.changed) {
+      const gate = gateOf(result.world, planetId, infos);
+      if (!gate) continue;
+      io.to(room(planetId)).emit('gate:state', { planetId, gate, serverTime: now });
+      const previous = gateOf(before, planetId, infos);
+      if (previous) notices(previous, gate, actor);
+    }
+    for (const cue of result.cues) {
+      const message = { planetId: cue.planetId, name: cue.name, delayMs: Math.max(0, cue.at - now), ...(cue.n === undefined ? {} : { n: cue.n }) };
+      if (cue.audience === 'actor') actor?.socket.emit('gate:cue', message);
+      else io.to(room(cue.planetId)).emit('gate:cue', message);
+    }
+  }
+
+  /** The old app's server notices in the planet channels. */
+  function notices(before: GateState, after: GateState, actor: Player | undefined) {
+    const id = after.planetId;
+    const who = actor?.name;
+    if (after.direction === 'inbound' && after.phase === 'locked' && !(before.direction === 'inbound' && LINKED.has(before.phase))) {
+      say(id, 'alert', 'Incoming offworld activation !');
+    }
+    if (after.direction === 'outbound' && after.phase === 'opening' && before.phase !== 'opening' && after.peer !== null) {
+      say(id, 'alert', `${who ?? 'Someone'} opened wormhole to ${planetName(after.peer)}`);
+    }
+    if (after.phase === 'closing' && before.phase === 'open' && before.peer !== null) {
+      if (after.direction === 'outbound') {
+        say(id, 'alert', who ? `${who} closed wormhole to ${planetName(before.peer)}` : `Wormhole to ${planetName(before.peer)} closed`);
+      } else {
+        say(id, 'alert', 'Offworld vortex closing');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------ connections
+
+  io.on('connection', (socket) => {
+    const now = new Date(clock.now());
+    const user = sessionUser(deps.repos, socket.request, now);
+    const startPlanet =
+      user && planets.has(user.currentPlanetId) ? user.currentPlanetId : deps.startPlanetId;
+    const role: Role = user ? user.role : 'guest';
+    const player: Player = {
+      id: crypto.randomUUID(),
+      name: user ? user.username : `Guest${crypto.randomInt(1000, 10_000)}`,
+      role,
+      planetId: startPlanet,
+      userId: user?.id ?? null,
+      socket,
+      arrivedFrom: null,
+      // Gate intents: bursts of 20, 10 a second. Chat: bursts of 5, one every 2 seconds.
+      gateBucket: new TokenBucket(20, 10, () => clock.now()),
+      chatBucket: new TokenBucket(5, 0.5, () => clock.now()),
+    };
+    players.set(socket.id, player);
+    socket.join(room(player.planetId));
+    snapshotFor(player);
+    broadcastPresence();
+    say('global', 'info', `${player.name} connected`);
+    say(player.planetId, 'info', `${player.name} joined ${planetName(player.planetId)}`);
+
+    const gateIntent = (event: GateEvent): Ack => {
+      const result = runtime.apply(event, player);
+      const outcome = result.outcome;
+      if (outcome.kind === 'ignored') return { ok: false, error: 'ignored', reason: outcome.reason };
+      if (outcome.kind === 'travel') travel(player, outcome.to);
+      return { ok: true, outcome: outcome.kind };
+    };
+
+    on(socket, 'gate:press', player.gateBucket, ({ glyph }) =>
+      gateIntent({ type: 'pressGlyph', planetId: player.planetId, glyph }),
+    );
+    on(socket, 'gate:activate', player.gateBucket, () => {
+      const gate = runtime.gate(player.planetId);
+      const canCloseInbound =
+        player.arrivedFrom !== null && gate?.direction === 'inbound' && gate.peer === player.arrivedFrom;
+      return gateIntent({ type: 'pressActivate', planetId: player.planetId, canCloseInbound });
+    });
+    on(socket, 'gate:iris', player.gateBucket, () => {
+      // As in the old app, only logged-in players may work the iris.
+      if (player.userId === null) return { ok: false, error: 'not_allowed', reason: 'log_in' };
+      return gateIntent({ type: 'toggleIris', planetId: player.planetId });
+    });
+    on(socket, 'gate:enter', player.gateBucket, () => gateIntent({ type: 'enterWormhole', planetId: player.planetId }));
+    on(socket, 'chat:send', player.chatBucket, ({ channel, text }) => {
+      say(channel === 'global' ? 'global' : player.planetId, 'message', text, player);
+      return { ok: true };
+    });
+
+    socket.on('disconnect', () => {
+      players.delete(socket.id);
+      broadcastPresence();
+      say(player.planetId, 'info', `${player.name} left ${planetName(player.planetId)}`);
+      say('global', 'info', `${player.name} disconnected`);
+    });
+  });
+
+  /** Moves a player through the wormhole: new room, saved location, fresh snapshot. */
+  function travel(player: Player, to: number) {
+    const from = player.planetId;
+    player.socket.leave(room(from));
+    say(from, 'info', `${player.name} left ${planetName(from)}`);
+    player.planetId = to;
+    player.arrivedFrom = from;
+    player.socket.join(room(to));
+    if (player.userId !== null) deps.repos.users.setCurrentPlanet(player.userId, to);
+    snapshotFor(player);
+    broadcastPresence();
+    say(to, 'info', `${player.name} joined ${planetName(to)}`);
+  }
+
+  return {
+    io,
+    planetsChanged() {
+      runtime.setPlanets(loadPlanets());
+      io.emit('planets:changed');
+    },
+    close() {
+      runtime.stop();
+      return new Promise((resolve) => {
+        io.close(() => resolve());
+      });
+    },
+  };
+}
+
+/**
+ * Registers a client event: payload checked with its zod schema, rate-limited, answered through the ack
+ * (if the client asked for one). A handler error is logged and answered as `ignored`, never thrown.
+ */
+function on<E extends ClientEventName>(
+  socket: Socket<ClientToServer, ServerToClient>,
+  event: E,
+  bucket: TokenBucket,
+  handler: (payload: ClientPayload<E>) => Ack,
+) {
+  const listener = (payload: unknown, ack?: unknown) => {
+    const reply = typeof ack === 'function' ? (ack as (a: Ack) => void) : () => {};
+    if (!bucket.take()) return reply({ ok: false, error: 'rate_limited' });
+    const parsed = clientEvents[event].safeParse(payload);
+    if (!parsed.success) return reply({ ok: false, error: 'invalid' });
+    try {
+      reply(handler(parsed.data as ClientPayload<E>));
+    } catch (error) {
+      console.error('[realtime]', event, error);
+      reply({ ok: false, error: 'ignored', reason: 'server_error' });
+    }
+  };
+  (socket as unknown as { on(e: string, l: (...args: unknown[]) => void): void }).on(event, listener);
+}
+
+/** Browsers send Origin on the handshake: it must be this site (no cross-site sockets). */
+function sameOrigin(req: IncomingMessage): string | null {
+  const origin = req.headers.origin;
+  if (origin === undefined) return null;
+  try {
+    return new URL(origin).host === req.headers.host ? null : 'bad origin';
+  } catch {
+    return 'bad origin';
+  }
+}

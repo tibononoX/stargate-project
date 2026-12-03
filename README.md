@@ -46,6 +46,13 @@ JSON under `/api`: `GET health`, `GET glyphs`, `GET planets`, `GET planets/:id`,
 account without one). Errors are `{ error: { code, message, fields? } }`. The session is an httpOnly, SameSite=Strict
 cookie; writes from another site are refused; login, signup and the whole API are rate-limited per IP.
 
+## Realtime
+
+socket.io on the same origin (`/socket.io`). The server runs every gate; the page sends intents only:
+`gate:press { glyph }`, `gate:activate`, `gate:iris`, `gate:enter`, `chat:send { channel, text }` (each answered
+through an ack). It receives `world:snapshot` (on arrival and after travel), `gate:state`, `gate:cue` (sounds),
+`presence`, `chat:message` and `planets:changed`. Types and schemas: `packages/shared/src/protocol.ts`.
+
 ## Layout
 
 - `packages/shared`: the game rules shared by server and page (pure TypeScript, no IO)

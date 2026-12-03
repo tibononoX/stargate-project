@@ -45,8 +45,9 @@ export function endSession(repos: Repositories, req: Request, res: Response, opt
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'strict', secure: options.secure, path: '/' });
 }
 
-/** The logged-in user, or `undefined` for a guest (no cookie, unknown or expired token). */
-export function sessionUser(repos: Repositories, req: Request, now: Date): User | undefined {
+/** The logged-in user, or `undefined` for a guest (no cookie, unknown or expired token). Works for HTTP
+ * requests and for socket.io handshakes (both carry the Cookie header). */
+export function sessionUser(repos: Repositories, req: Pick<Request, 'headers'>, now: Date): User | undefined {
   const token = readCookie(req, SESSION_COOKIE);
   if (!token) return undefined;
   const session = repos.sessions.findValid(hashToken(token), now.toISOString());
