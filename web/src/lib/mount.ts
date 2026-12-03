@@ -21,6 +21,10 @@ export type MountGeometry = {
   shapes: Shape[];
   /** Drawn in front of the gate (both mounts hide the ring's foot). */
   inFront: boolean;
+  /** Everything it draws (ground and platform), as a clip-path polygon: where the gate's light falls on it. */
+  lit: string;
+  /** The level where the ring meets it, px. */
+  cut: number;
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
@@ -99,7 +103,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
     else shapes.push({ d: near.filter((_, i) => i % 2 === 0).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
-    return { ground: clip(ground), shapes, inFront: true };
+    return { ground: clip(ground), shapes, inFront: true, lit: clip(ground), cut };
   }
 
   // A stone platform the ring is set into (its foot hidden behind the platform's top), steps down
@@ -150,7 +154,8 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     const foot = edge.filter(([x]) => Math.abs(x - gate.cx) > half && Math.abs(x - gate.cx) < 1.1 * s);
     shapes.push({ d: tufts(foot, 1, s * 0.026), fill: 'f0' });
   }
-  return { ground: clip(ground), shapes, inFront: true };
+  const covered = ground.map(([x, y]) => [x, Math.abs(x - gate.cx) <= half + wall ? Math.min(y, back) : y] as [number, number]);
+  return { ground: clip(ground), shapes, inFront: true, lit: clip(covered), cut };
 }
 
 function clip(points: [number, number][]): string {

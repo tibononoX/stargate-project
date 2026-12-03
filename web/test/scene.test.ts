@@ -2,7 +2,7 @@ import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type S
 import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
-import { gateShade } from '../src/lib/gateLight.ts';
+import { CHEVRON_CENTERS, gateLights, gateShade, glowStrength } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
@@ -165,5 +165,32 @@ describe('the gate at night', () => {
     expect(Math.min(...night)).toBeGreaterThanOrEqual(0.16);
     const [r, , b] = gateShade({ r: 200, g: 120, b: 80 })!;
     expect(r).toBeGreaterThan(b);
+  });
+});
+
+describe("the gate's own lights", () => {
+  it('lights the chevrons in locking order, then the lock chevron', () => {
+    expect(gateLights(0, false, false)).toEqual({ chevrons: [], horizon: false });
+    expect(gateLights(3, false, false).chevrons).toEqual([0, 1, 2]);
+    expect(gateLights(7, true, true)).toEqual({ chevrons: [0, 1, 2, 3, 4, 5, 6, 8], horizon: true });
+    expect(CHEVRON_CENTERS[8]).toEqual([400, 36]);
+    // Chevrons 3 and 4 are the low ones beside the ground; 7 and 8 are under it.
+    expect(CHEVRON_CENTERS[2]![1]).toBeLessThan(GROUND_LINE * 800);
+    expect(CHEVRON_CENTERS[6]![1]).toBeGreaterThan(GROUND_LINE * 800);
+  });
+
+  it('glows faintly by day and fully at night', () => {
+    expect(glowStrength({ r: 255, g: 255, b: 255 })).toBeCloseTo(0.25);
+    expect(glowStrength({ r: 0, g: 0, b: 0 })).toBe(1);
+    expect(glowStrength(null)).toBeGreaterThan(0.25);
+  });
+
+  it('lights the platform as well as the ground in front of the gate', () => {
+    const gate = { cx: 960, top: 54, size: 650 };
+    const ramp = buildMount({ seed: 7, environment: { ...base, mount: 'ramp' }, gate, width: 1920, height: 1080 });
+    const ys = (clip: string, x: number) =>
+      [...clip.matchAll(/([\d.]+)px ([\d.]+)px/g)].map((p) => [Number(p[1]), Number(p[2])] as const).filter(([px]) => Math.abs(px - x) < 15).map(([, y]) => y);
+    expect(Math.min(...ys(ramp.lit, gate.cx))).toBeLessThan(ramp.cut);
+    expect(Math.min(...ys(ramp.ground, gate.cx))).toBeGreaterThan(ramp.cut);
   });
 });

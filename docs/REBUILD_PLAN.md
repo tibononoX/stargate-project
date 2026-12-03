@@ -331,6 +331,11 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   multiplies the stone (back rings, glyph ring, frame) by it with an SVG colour matrix, a little brighter than the land
   so the glyphs stay readable (16 % at the darkest). No filter in full daylight. The wormhole and lit chevrons keep
   their own light. Earth's gate room is unchanged.
+- **The gate's own lights** (`web/src/lib/gateLight.ts`): lit chevrons glow orange and the open event horizon blue,
+  on the gate's stone (screen-blended in the gate art, the inner rim lit blue) and on the land: a glow on the hills
+  behind, a blue pool on the ground or platform in front of the open gate, orange pools under the low chevrons (3, 4,
+  and faintly 7, 8 under the ground). Faint by day, full at night; the horizon's light ripples gently. Chevron
+  positions were measured from the art (`CHEVRON_CENTERS`).
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

@@ -2,7 +2,8 @@
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
 import { useState } from 'react';
-import { lockChevron } from '../lib/gateGeometry.ts';
+import { lockChevron, wormholeVisible } from '../lib/gateGeometry.ts';
+import { gateLights } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
@@ -13,6 +14,9 @@ import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useSounds } from './useSounds.ts';
+
+/** Phases in which the lock chevron is lit (the address locked, the gate opening or open). */
+const LOCKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 export function GatePage() {
   const planet = useStore(currentPlanet);
@@ -31,7 +35,14 @@ export function GatePage() {
 
   return (
     <div className="page">
-      {planet && <PlanetScene planet={planet} gate={gateBox} onLight={setLight} />}
+      {planet && (
+        <PlanetScene
+          planet={planet}
+          gate={gateBox}
+          onLight={setLight}
+          lights={gateLights(gate?.chevrons ?? 0, !!gate && (LOCKED.has(gate.phase) || lockChevron(gate, planet.dialMode, serverNow()).lit), wormholeVisible(gate))}
+        />
+      )}
       {width >= MOBILE_MAX && (
         <div className="volumeControl">
           <label className="volumeRange">

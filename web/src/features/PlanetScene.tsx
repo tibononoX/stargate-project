@@ -8,6 +8,7 @@ import { memo, useEffect, useId, useMemo, useState, useSyncExternalStore, type C
 import type { Planet } from '../lib/api.ts';
 import { skyLook, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
+import { CHEVRON_CENTERS, CHEVRON_LIGHT, GATE_CENTER, HORIZON_LIGHT, type GateLights } from '../lib/gateLight.ts';
 import { buildMount, type GateBox } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -57,6 +58,38 @@ function slotColors(geometry: SceneGeometry, look: SkyLook): CSSProperties {
   return vars as CSSProperties;
 }
 
+const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
+
+/** Light around the gate, on what's behind it: a glow per lit chevron, and the event horizon's blue. */
+function castLights(gate: GateBox, lights: GateLights): { around: string; horizon: string | null } {
+  const s = gate.size;
+  const chevrons = lights.chevrons.map((i) => {
+    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
+    return `radial-gradient(circle ${Math.round(0.24 * s)}px at ${Math.round(x)}px ${Math.round(y)}px, rgba(${CHEVRON_LIGHT}, 0.5), rgba(${CHEVRON_LIGHT}, 0.12) 45%, transparent)`;
+  });
+  const [cx, cy] = at(gate, GATE_CENTER);
+  const horizon = lights.horizon
+    ? `radial-gradient(ellipse ${Math.round(0.95 * s)}px ${Math.round(0.75 * s)}px at ${Math.round(cx)}px ${Math.round(cy)}px, rgba(${HORIZON_LIGHT}, 0.45), rgba(${HORIZON_LIGHT}, 0.14) 50%, transparent)`
+    : null;
+  return { around: chevrons.length ? chevrons.join(', ') : 'none', horizon };
+}
+
+/** Pools of light on the ground (or platform) in front: blue before the open gate, orange under the low chevrons. */
+function castPools(gate: GateBox, lights: GateLights, cut: number): string {
+  const s = gate.size;
+  const pools: string[] = [];
+  if (lights.horizon) {
+    pools.push(`radial-gradient(ellipse ${Math.round(0.62 * s)}px ${Math.round(0.16 * s)}px at ${Math.round(gate.cx)}px ${Math.round(cut + 0.03 * s)}px, rgba(${HORIZON_LIGHT}, 0.7), rgba(${HORIZON_LIGHT}, 0.2) 55%, transparent)`);
+  }
+  for (const i of lights.chevrons) {
+    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
+    if (y < cut - 0.3 * s) continue; // too high to light the ground
+    const buried = y > cut;
+    pools.push(`radial-gradient(ellipse ${Math.round(0.2 * s)}px ${Math.round(0.06 * s)}px at ${Math.round(x)}px ${Math.round(cut + 0.012 * s)}px, rgba(${CHEVRON_LIGHT}, ${buried ? 0.45 : 0.7}), transparent)`);
+  }
+  return pools.length ? pools.join(', ') : 'none';
+}
+
 /** Each channel times the light, then mixed towards `haze` by `veil`. */
 function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
   const k = (c: number) => ((c / 255) * (1 - veil)).toFixed(4);
@@ -98,6 +131,7 @@ export function PlanetScene({
   frame,
   gate,
   onLight,
+  lights,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -110,6 +144,8 @@ export function PlanetScene({
   gate?: GateBox | null;
   /** The light of the hour, for the gate art (null: none, as on Earth). */
   onLight?: (light: Rgb | null) => void;
+  /** The gate's own lights (lit chevrons, the event horizon), cast on the land around it. */
+  lights?: GateLights;
 }) {
   const winW = useViewportWidth();
   const winH = useViewportHeight();
@@ -167,6 +203,9 @@ export function PlanetScene({
   const veiled = look.aerial > 0.01;
   const landFilter = lightIsWhite ? undefined : `url(#${landId})`;
   const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
+  // The gate's lights on the land: screen-blended glows, strongest at night.
+  const castOpacity = 0.25 + 0.75 * look.night;
+  const cast = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? castLights(gate, lights) : null;
   const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front, filter: landFilter }} />;
 
   return (
@@ -245,6 +284,8 @@ export function PlanetScene({
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
       </div>
+      {cast && <div className="scene-layer scene-cast" style={{ background: cast.around, opacity: castOpacity }} />}
+      {cast?.horizon && <div className="scene-layer scene-cast scene-horizon-light" style={{ background: cast.horizon, opacity: castOpacity }} />}
       <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
         {geometry.particles.map((p, i) => (
           <span
@@ -265,6 +306,9 @@ export function PlanetScene({
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
         {ground(mount.ground)}
         <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
+        {cast && gate && (
+          <div className="scene-layer scene-cast" style={{ clipPath: mount.lit, background: castPools(gate, lights!, mount.cut), opacity: castOpacity }} />
+        )}
       </div>
     )}
     </>
