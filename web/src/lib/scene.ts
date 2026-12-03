@@ -282,15 +282,27 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const peaks = 3 + Math.floor(random() * 4);
       const width = visible * (0.35 + random() * 0.3);
       const left = cx - width / 2;
-      const pts: [number, number][] = [[left, foot]];
+      const tops: [number, number][] = [];
       const snow: string[] = [];
       for (let i = 0; i < peaks; i++) {
         const px = left + ((i + 0.5) / peaks) * width;
         const ph = (90 + random() * 130) * k;
-        pts.push([px - width / peaks / 2, baseY - ph * 0.35], [px, baseY - ph]);
+        tops.push([px, baseY - ph]);
         snow.push(poly([[px, baseY - ph], [px + ph * 0.22, baseY - ph * 0.72], [px + ph * 0.05, baseY - ph * 0.76], [px - ph * 0.1, baseY - ph * 0.7], [px - ph * 0.22, baseY - ph * 0.74]]));
       }
-      pts.push([left + width, foot]);
+      // Flanks that slope down to the foot on both ends (no cut-off side), saddles between the peaks.
+      const flank = 1.15;
+      const first = tops[0]!;
+      const last = tops[tops.length - 1]!;
+      const pts: [number, number][] = [[first[0] - flank * (foot - first[1]), foot]];
+      tops.forEach(([x, y], i) => {
+        if (i > 0) {
+          const [prevX, prevY] = tops[i - 1]!;
+          pts.push([(prevX + x) / 2, Math.max(prevY, y) + (baseY - Math.max(prevY, y)) * 0.65]);
+        }
+        pts.push([x, y]);
+      });
+      pts.push([last[0] + flank * (foot - last[1]), foot]);
       far.push({ d: poly(pts), fill: 'far' }, { d: snow.join(''), fill: 'farSnow' });
     } else if (kind === 'mesa') {
       for (let i = 0; i < 2; i++) {

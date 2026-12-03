@@ -127,6 +127,19 @@ describe('the biome scene', () => {
     }
   });
 
+  it('gives mountain ranges sloping flanks, never a vertical side', () => {
+    for (const seed of [1, 7, 42, 4242, 12487]) {
+      for (const shape of scene('ice', { seed }).far.filter((f) => f.fill === 'far')) {
+        const pts = [...shape.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+        for (let i = 1; i < pts.length; i++) {
+          const [x0, y0] = pts[i - 1]!;
+          const [x1, y1] = pts[i]!;
+          if (Math.abs(y1 - y0) > 20) expect(Math.abs(x1 - x0), `seed ${seed}`).toBeGreaterThan(5);
+        }
+      }
+    }
+  });
+
   it('keeps the old hills exactly: same clip paths for the same seed', () => {
     expect(midClipPath(12487, 1920)).toBe(midClipPath(12487, 1920));
     const ridge = midRidge(12487, 1920);
