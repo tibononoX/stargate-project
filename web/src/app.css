@@ -1346,7 +1346,7 @@ svg.scene-layer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer { animation: none; }
+  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars { animation: none; }
   .scene-particles { display: none; }
 }
 
@@ -1447,4 +1447,17 @@ svg.scene-layer {
 /* The gate's lights on the land: added like light (screen), never darkening. */
 .scene-cast {
   mix-blend-mode: screen;
+}
+
+/* The star field turns once per planet day (duration and phase set inline, from the server's clock). */
+.scene-stars {
+  animation-name: scene-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes scene-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

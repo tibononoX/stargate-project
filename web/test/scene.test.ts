@@ -82,6 +82,19 @@ describe('the biome scene', () => {
     }
   });
 
+  it('stands far features on the ground: their feet go below the lowest point of the far hills', () => {
+    for (const seed of [1, 7, 42, 4242, 12487]) {
+      for (const biome of ['ice', 'rocky', 'volcanic', 'desert', 'forest'] as const) {
+        const s = scene(biome, { seed });
+        const deepest = (Math.max(...midRidge(seed, 1920).map((p) => p.y)) / 100) * 1080;
+        for (const shape of s.far.filter((f) => f.fill === 'far')) {
+          const ys = [...shape.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
+          expect(Math.max(...ys), `${biome} ${seed}`).toBeGreaterThan(deepest);
+        }
+      }
+    }
+  });
+
   it('keeps the old hills exactly: same clip paths for the same seed', () => {
     expect(midClipPath(12487, 1920)).toBe(midClipPath(12487, 1920));
     const ridge = midRidge(12487, 1920);

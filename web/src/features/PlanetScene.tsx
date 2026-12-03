@@ -4,7 +4,7 @@
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
 import { planetEnvironment, skyClock, surfaceTemperature, type Environment, type Rgb } from '@stargate/shared';
-import { memo, useEffect, useId, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { skyLook, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
@@ -20,16 +20,45 @@ const subscribe = (onChange: () => void) => {
 export const useViewportWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
 const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
-/** The server's time, refreshed every `ms` (the sky moves slowly: a few seconds is smooth enough). */
-function useServerNow(ms: number, frozen: number | undefined): number {
-  const [now, setNow] = useState(() => frozen ?? serverNow());
+/**
+ * Re-renders the sky as often as it visibly changes: it measures how fast the colours and the sun and
+ * moons move, and waits until the next change would be about half a colour step or half a pixel. Every
+ * 3 s at noon, much more often at dusk and dawn, never more than ~12 times a second.
+ */
+function useSkyTicks(frozen: boolean, now: number, signature: { current: number[] | null }) {
+  const [, setTick] = useState(0);
+  const last = useRef<{ t: number; sig: number[] } | null>(null);
+  const wait = useRef(250);
   useEffect(() => {
-    if (frozen !== undefined) return;
-    setNow(serverNow());
-    const id = window.setInterval(() => setNow(serverNow()), ms);
-    return () => window.clearInterval(id);
-  }, [ms, frozen]);
-  return frozen ?? now;
+    if (frozen) return;
+    const sig = signature.current;
+    const prev = last.current;
+    if (sig && prev && now > prev.t) {
+      let change = 0;
+      sig.forEach((v, i) => (change = Math.max(change, Math.abs(v - (prev.sig[i] ?? v)))));
+      const rate = change / (now - prev.t);
+      wait.current = rate > 0 ? Math.min(3000, Math.max(80, 0.5 / rate)) : 3000;
+    }
+    if (sig && (!prev || now > prev.t)) last.current = { t: now, sig };
+    const id = window.setTimeout(() => setTick((n) => n + 1), wait.current);
+    return () => window.clearTimeout(id);
+  });
+}
+
+/**
+ * The stars turn with the planet: one CSS rotation per planet day around the pole, set going in step with
+ * the server's clock when the field appears. Turning on the compositor, they never jump.
+ */
+function StarField({ dayMs, phase, pole, width, height, dim, bright, k }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number }) {
+  const [delay] = useState(() => -phase * dayMs);
+  return (
+    <div className="scene-layer scene-stars" style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms` }}>
+      <svg className="scene-layer" width={width} height={height}>
+        <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
+        <path d={bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" className="scene-twinkle" />
+      </svg>
+    </div>
+  );
 }
 
 const GLOW_COLORS: Record<GlowSlot, string> = {
@@ -128,7 +157,9 @@ export function PlanetScene({
     () => environment ?? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: stored ?? null }),
     [environment, stored, planet.seed, planet.colors],
   );
-  const now = useServerNow(3000, time);
+  const now = time ?? serverNow();
+  const signature = useRef<number[] | null>(null);
+  useSkyTicks(time !== undefined, now, signature);
   const uid = useId().replace(/:/g, '');
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
@@ -160,6 +191,14 @@ export function PlanetScene({
     y: horizon - (body.altitude / 90) * horizon * 0.95,
   });
   const sun = place(clock.sun);
+  // What the eye would see change: the light, the sky's colours, where the sun and moons are.
+  const sig = [look.light.r, look.light.g, look.light.b, sun.x, sun.y];
+  for (const stop of look.stops) for (const n of stop.color.match(/[\d.]+/g) ?? []) sig.push(Number(n));
+  for (const moon of clock.moons) {
+    const p = place(moon);
+    sig.push(p.x, p.y);
+  }
+  signature.current = sig;
   const glowY = Math.max(sun.y, horizon - 20);
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 252 && look.light.g > 252 && look.light.b > 252;
@@ -205,12 +244,28 @@ export function PlanetScene({
         }}
       />
       {look.stars > 0.01 && (
-        <svg className="scene-layer" width={width} height={height} style={{ opacity: look.stars }}>
-          <g transform={`rotate(${clock.starRotation} ${geometry.stars.pole.x} ${geometry.stars.pole.y})`}>
-            <path d={geometry.stars.dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
-            <path d={geometry.stars.bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" className="scene-twinkle" />
-          </g>
-        </svg>
+        <div className="scene-layer" style={{ opacity: look.stars }}>
+          {time === undefined ? (
+            <StarField
+              key={`${env.day.minutes}:${env.day.offset}:${vw}x${vh}`}
+              dayMs={env.day.minutes * 60_000}
+              phase={clock.phase}
+              pole={geometry.stars.pole}
+              width={width}
+              height={height}
+              dim={geometry.stars.dim}
+              bright={geometry.stars.bright}
+              k={k}
+            />
+          ) : (
+            <svg className="scene-layer" width={width} height={height}>
+              <g transform={`rotate(${clock.starRotation} ${geometry.stars.pole.x} ${geometry.stars.pole.y})`}>
+                <path d={geometry.stars.dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
+                <path d={geometry.stars.bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" />
+              </g>
+            </svg>
+          )}
+        </div>
       )}
       {geometry.aurora && look.night > 0.6 && (
         <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties} />

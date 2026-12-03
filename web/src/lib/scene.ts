@@ -239,6 +239,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const mid = midRidge(seed, input.viewportWidth);
   const front = frontRidge(seed, input.viewportWidth);
   const horizon = ((mid.reduce((sum, p) => sum + p.y, 0) / mid.length) / 100) * input.height;
+  /** The lowest point of the far hills' ridge, px. */
+  const deepest = (Math.max(...mid.map((p) => p.y)) / 100) * input.height;
   const density = env.detail;
   const perScreen = (n: number) => Math.round(n * density * (visible / 1920) * (0.5 + 0.5 * scale));
 
@@ -274,11 +276,13 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const farFeature = (kind: 'peaks' | 'mesa' | 'volcano' | 'pyramid') => {
     const cx = visible * (0.12 + random() * 0.76);
     const baseY = horizon + 30 * k;
+    // Their feet go down below the lowest point of the far hills, which hide them: nothing floats.
+    const foot = deepest + 40 * k;
     if (kind === 'peaks') {
       const peaks = 3 + Math.floor(random() * 4);
       const width = visible * (0.35 + random() * 0.3);
       const left = cx - width / 2;
-      const pts: [number, number][] = [[left, baseY]];
+      const pts: [number, number][] = [[left, foot]];
       const snow: string[] = [];
       for (let i = 0; i < peaks; i++) {
         const px = left + ((i + 0.5) / peaks) * width;
@@ -286,20 +290,21 @@ export function buildScene(input: SceneInput): SceneGeometry {
         pts.push([px - width / peaks / 2, baseY - ph * 0.35], [px, baseY - ph]);
         snow.push(poly([[px, baseY - ph], [px + ph * 0.22, baseY - ph * 0.72], [px + ph * 0.05, baseY - ph * 0.76], [px - ph * 0.1, baseY - ph * 0.7], [px - ph * 0.22, baseY - ph * 0.74]]));
       }
-      pts.push([left + width, baseY]);
+      pts.push([left + width, foot]);
       far.push({ d: poly(pts), fill: 'far' }, { d: snow.join(''), fill: 'farSnow' });
     } else if (kind === 'mesa') {
       for (let i = 0; i < 2; i++) {
         const w = (120 + random() * 160) * k;
         const h = (50 + random() * 60) * k;
         const x = cx + (i - 0.5) * w * 1.4;
-        far.push({ d: poly([[x - w / 2 - h * 0.5, baseY], [x - w / 2, baseY - h], [x + w / 2, baseY - h * (0.95 + random() * 0.1)], [x + w / 2 + h * 0.6, baseY]]), fill: 'far' });
+        far.push({ d: poly([[x - w / 2 - h * 0.5, foot], [x - w / 2, baseY - h], [x + w / 2, baseY - h * (0.95 + random() * 0.1)], [x + w / 2 + h * 0.6, foot]]), fill: 'far' });
       }
     } else if (kind === 'volcano') {
       const w = (320 + random() * 200) * k;
       const h = (150 + random() * 90) * k;
       const crater = w * 0.12;
-      far.push({ d: poly([[cx - w / 2, baseY], [cx - crater, baseY - h], [cx + crater, baseY - h * 0.97], [cx + w / 2, baseY]]), fill: 'far' });
+      const spread = ((w / 2 - crater) / h) * (foot - baseY);
+      far.push({ d: poly([[cx - w / 2 - spread, foot], [cx - crater, baseY - h], [cx + crater, baseY - h * 0.97], [cx + w / 2 + spread, foot]]), fill: 'far' });
       glow.push({ d: ellipse(cx, baseY - h * 0.985, crater * 0.95, 5 * k), fill: 'lava', className: 'scene-pulse' });
       glow.push({ d: poly([[cx - crater * 0.5, baseY - h], [cx - crater * 0.1, baseY - h * 0.7], [cx + crater * 0.15, baseY - h * 0.85], [cx + crater * 0.4, baseY - h]]), fill: 'lava', opacity: 0.7 });
       for (let i = 0; i < 10; i++) {
@@ -308,8 +313,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
     } else {
       const w = (190 + random() * 90) * k;
       const h = w * 0.62;
-      far.push({ d: poly([[cx - w / 2, baseY], [cx, baseY - h], [cx + w / 2, baseY]]), fill: 'far' });
-      far.push({ d: poly([[cx, baseY - h], [cx + w / 2, baseY], [cx + w * 0.12, baseY]]), fill: 'farSnow', opacity: 0.18 });
+      const spread = ((w / 2) / h) * (foot - baseY);
+      far.push({ d: poly([[cx - w / 2 - spread, foot], [cx, baseY - h], [cx + w / 2 + spread, foot]]), fill: 'far' });
+      far.push({ d: poly([[cx, baseY - h], [cx + w / 2 + spread, foot], [cx + (w * 0.12 * (h + foot - baseY)) / h, foot]]), fill: 'farSnow', opacity: 0.18 });
     }
   };
 

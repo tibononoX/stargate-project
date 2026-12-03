@@ -311,7 +311,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   from O₂), dust (Mars: butterscotch sky, bluish forward glow) and haze (Titan: orange), a multiple-scattering term
   for thick skies, the star as a blackbody white-balanced on the Sun, an eye that adapts to dim worlds and to night.
   Checked: an Earth-like sky is blue with orange sunsets, Mars-like butterscotch, Titan-like orange, Venus-like pale
-  and overcast, an airless sky black with stars by day. It is recomputed every 3 s, with a few hundred exp() calls.
+  and overcast, an airless sky black with stars by day. It is recomputed as often as it visibly changes (every 3 s at noon, up to ~12 times a second at dusk), with a few hundred exp() calls each time; the star field turns as a CSS rotation of one planet day, so it never jumps. Far features (peaks, mesas, volcano, pyramid) reach below the lowest point of the far hills, which hide their feet.
 - **Biome scene** (`web/src/lib/scene.ts`, `features/PlanetScene.tsx`): far features (peaks, mesas, a volcano with
   smoke, a pyramid), details on the far ridge and the ground (conifers, broadleaf trees, palms, dunes, ice spires,
   crystals, rocks, grass, ferns, reeds, puddles, waves, lava cracks), drifting clouds, an aurora on cold or
