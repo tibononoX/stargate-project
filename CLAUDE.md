@@ -22,6 +22,8 @@ package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, c
 tsconfig.base.json    strict, noUncheckedIndexedAccess
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
+                      src: glyphs, address (rules), timings, gate (engine); tests in test/ (fake clock: Sim in test/fixtures.ts)
+                      tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
 web/                  @stargate/web: React 19 + Vite 8; dev on :5174, forwards /api and /socket.io to the server on :8000

@@ -6,9 +6,8 @@
     "lib": ["ES2023"],
     "types": [],
     "declaration": true,
-    "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "noEmit": true
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "include": ["src", "test"]
 }

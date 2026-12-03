@@ -25,17 +25,19 @@ stargate/                       one repo, npm workspaces
   In the rebuild, clients only send intents (press a glyph, press the red button, toggle the iris, step into
   the wormhole). The server checks them, runs the sequence with real timers, and broadcasts the gate state.
   The host model, the relayed client state and the stale-closure bugs all go away, and players can't cheat by sending fake events.
-- **The gate engine is pure and shared.** It's `step(state, event, now) -> { state, cues, timers }`, unit-tested with fake
+- **The gate engine is pure and shared.** It's `step(world, event, ctx) -> { world, cues, changed, outcome }` over every gate at once, unit-tested with fake
   clocks, the same way Questline's quest engine is. The server runs it. The web app only draws `state` and plays `cues`.
 - **Data-driven special cases.** Earth/Abydos ids, the exclusive glyphs A/n, the Earth-only iris, the SGC alarms and the
   admin colour (today hard-coded as username "Tibuntu") become data: glyph and planet columns, plus the user's role.
 
 ### Gate engine (packages/shared)
 
-- `GateState`: `phase` (`idle | dialing | locked | opening | open | closing | resetting`), `direction`
-  (`outbound | inbound`), `dialed: GlyphId[]`, `chevronsLit`, `ring` (`{ from, to, startedAt, durationMs }` so a player
-  who joins mid-roll sees the ring at the right angle), `peerPlanetId`, `iris` (`open | closed | moving`), `deadline`.
-- Events: `pressGlyph`, `pressActivate`, `toggleIris`, `enterWormhole`; internal events `rollDone`, `lockDone`, `timeout`, `peerUpdate`.
+- `GateState`: `phase` (`idle | dialing | encoding | locking | sealing | failed | locked | opening | open | closing |
+  failing | resetting`), `direction` (`outbound | inbound`), `dialed: GlyphId[]`, `chevrons`, `ring`
+  (`{ from, to, startedAt, durationMs }` so a player who joins mid-roll sees the ring at the right angle), `peer`,
+  `iris` (`{ closed, movingUntil }`), `since` / `until` / `litAt` / `timeoutAt`.
+- Events: `pressGlyph`, `pressActivate`, `toggleIris`, `enterWormhole`, `tick`. `step(world, event, { now, planets })`
+  first plays every deadline due by `now`, so timers are just "call `tick` at `nextWakeAt(world)`".
 - Both dial modes: **EARTH** (the ring rolls to each symbol, the chevron locks, the red button opens the gate) and
   **DHD** (instant chevrons, a sound for each press).
 - Rules kept exactly as today: 6 distinct symbols + the current planet's point of origin. While you dial, the destination's
@@ -134,6 +136,18 @@ Each phase ends with `npm run check` passing.
    GitHub until it's done; it gets checked on the owner's CapRover test app.
 2. **Shared domain.** Glyph catalog, address rules (reachable / one-way / unreachable), gate engine and its tests: both dial
    modes, wrong point of origin, busy destination, iris block, every timeout. No IO.
+   **Done 2026-12-03** (`packages/shared/src`: `glyphs.ts`, `address.ts`, `timings.ts`, `gate.ts`; 35 tests in `packages/shared/test`).
+   The engine works on the whole network at once (`GateWorld`, a sparse map of non-idle gates), so a link between two
+   gates is one pure step and needs no `peerUpdate` messages. The server calls `step()` for each intent and again at
+   `nextWakeAt()`. Cues carry an absolute time `at`; the server turns it into a delay when it emits them.
+   Where the old code only worked by accident, the engine makes a choice (each is commented in `gate.ts`):
+   - DHD press sounds play `dhd_usual_<n>` for glyph n. The old app played n+1, so `dhd_usual_1` never played.
+   - Dialling out from a gate that shows an incoming preview cancels the preview. The old app mixed both on one gate.
+   - A lock that takes over a gate which was itself dialling out also clears that gate's preview on its own target. The old app left it lit.
+   - The destination is claimed at the lock check, so two diallers can't both get it. Its `dhdLock` sound keeps the old delay.
+   - The 30 s idle timeout counts from the last glyph pressed.
+   - Nobody can travel once closing starts. The old app allowed it for the first 2.4 s.
+   - Roll time uses exactly 360/39° per slot; the old app divided by 9.23 (0.008 % apart).
 3. **Data.** Schema, repositories, importer. *Done when* the production dump imports with matching counts and a known
    account's old password verifies.
 4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
