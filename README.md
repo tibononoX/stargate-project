@@ -15,7 +15,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open http://localhost:5174. The server runs on port 8000; Vite forwards `/api` and `/socket.io` to it.
+Open http://localhost:5180. The server runs on port 8000; Vite forwards `/api` and `/socket.io` to it.
 Server settings: copy `server/.env.example` to `server/.env`.
 
 ## Scripts

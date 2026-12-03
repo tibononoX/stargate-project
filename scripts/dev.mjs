@@ -1,4 +1,4 @@
-// `npm run dev`: the server (tsx watch, port 8000) and the web dev server (Vite, port 5174) together.
+// `npm run dev`: the server (tsx watch, port 8000) and the web dev server (Vite, port 5180) together.
 // Vite forwards /api and /socket.io to the server. Ctrl+C stops both.
 import { spawn } from 'node:child_process';
 
