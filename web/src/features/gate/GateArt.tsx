@@ -47,7 +47,11 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
             <stop offset="0.35" stopColor={`rgb(${CHEVRON_LIGHT})`} stopOpacity="0.35" />
             <stop offset="1" stopColor={`rgb(${CHEVRON_LIGHT})`} stopOpacity="0" />
           </radialGradient>
-          {/* The event horizon lights the inner rim of the ring and a halo around it. */}
+          {/* The lights fall on the stone only: the glow of the air is the landscape's (it depends on the air). */}
+          <clipPath id={`stone-${uid}`}>
+            <path d="M400 6a392 392 0 1 0 0.01 0ZM400 116a282 282 0 1 1-0.01 0Z" clipRule="evenodd" />
+          </clipPath>
+          {/* The event horizon lights the inner rim of the ring. */}
           <radialGradient id={`horizon-glow-${uid}`}>
             <stop offset="0.7" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0" />
             <stop offset="0.76" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0.7" />
@@ -68,7 +72,7 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
           <GateFrame locking={lock.locking} />
         </g>
         {(horizon || glowing.length > 0) && (
-          <g style={{ mixBlendMode: 'screen' }} opacity={strength} pointerEvents="none">
+          <g style={{ mixBlendMode: 'screen' }} opacity={strength} pointerEvents="none" clipPath={`url(#stone-${uid})`}>
             {horizon && <circle cx={GATE_CENTER[0]} cy={GATE_CENTER[1]} r={380} fill={`url(#horizon-glow-${uid})`} className="gate-horizon-light" />}
             {glowing.map(([x, y]) => (
               <circle key={`${x},${y}`} cx={x} cy={y} r={95} fill={`url(#chev-glow-${uid})`} />

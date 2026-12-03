@@ -43,3 +43,15 @@ export function glowStrength(light: { r: number; g: number; b: number } | null):
   const lum = (0.2126 * light.r + 0.7152 * light.g + 0.0722 * light.b) / 255;
   return Math.round((0.25 + 0.75 * (1 - lum)) * 1000) / 1000;
 }
+
+/**
+ * How much the air around the gate glows from its lights (light scattered towards the eye): little in clear
+ * air, a bloom in haze, dust, cloud or wet air, none without air. 0 to 1. Earth-like air ≈ 0.15.
+ */
+export function airGlow(atmosphere: { pressure: number; dust: number; haze: number; clouds: number; gases: { h2o: number } }): number {
+  if (atmosphere.pressure <= 0) return 0;
+  const air = 0.06 * Math.min(3, atmosphere.pressure);
+  const wet = Math.min(1, atmosphere.gases.h2o / 0.03) * Math.max(0, atmosphere.clouds - 0.3) * 0.4;
+  const value = air + 0.55 * atmosphere.haze + 0.4 * atmosphere.dust + wet;
+  return Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+}
