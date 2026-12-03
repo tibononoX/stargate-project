@@ -125,27 +125,52 @@ function palm(x: number, y: number, h: number, lean: number): string {
   return trunk + fronds.join('');
 }
 
-function rock(x: number, y: number, w: number, h: number, random: () => number): string {
-  const pts: [number, number][] = [[x - w / 2, y + 2]];
+/**
+ * A rock or boulder. On a slope (`ground`, the ridge's height at any x), its base follows the ground under
+ * its whole width and sinks a little into it, so no side hangs in the air.
+ */
+function rock(x: number, y: number, w: number, h: number, random: () => number, ground?: (x: number) => number): string {
+  const base = (px: number) => (ground ? ground(px) + Math.max(3, h * 0.25) : y + 2);
+  const pts: [number, number][] = [[x - w / 2, base(x - w / 2)]];
   const n = 5;
   for (let i = 0; i <= n; i++) {
     const t = i / n;
+    const px = x - w / 2 + w * t;
     const bump = Math.sin(t * Math.PI);
-    pts.push([x - w / 2 + w * t, y - h * bump * (0.75 + random() * 0.4)]);
+    const floor = ground ? Math.min(y, ground(px)) : y;
+    pts.push([px, floor - h * bump * (0.75 + random() * 0.4)]);
   }
-  pts.push([x + w / 2, y + 2]);
+  pts.push([x + w / 2, base(x + w / 2)]);
+  if (ground) for (let i = n - 1; i > 0; i--) pts.push([x - w / 2 + (w * i) / n, base(x - w / 2 + (w * i) / n)]);
   return poly(pts);
+}
+
+/** A low mound (a dune, a snowdrift) lying on the ground under its whole width. */
+function mound(x: number, w: number, h: number, ground: (x: number) => number): string {
+  const steps = 8;
+  const top: string[] = [];
+  const bottom: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const px = x - w / 2 + w * t;
+    const g = ground(px);
+    top.push(`${f(px)},${f(g + 2 - h * Math.pow(Math.sin(t * Math.PI), 1.4))}`);
+    bottom.unshift(`${f(px)},${f(g + 6)}`);
+  }
+  return `M${top.join('L')}L${bottom.join('L')}Z`;
 }
 
 function crystal(x: number, y: number, h: number, tilt: number): string {
   const w = h * 0.16;
   const tip: [number, number] = [x + tilt * h, y - h];
-  return poly([[x - w, y + 2], [x - w, y - h * 0.2], [tip[0] - w * 0.35, tip[1] + h * 0.12], tip, [tip[0] + w * 0.35, tip[1] + h * 0.12], [x + w, y - h * 0.2], [x + w, y + 2]]);
+  const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
+  return poly([[x - w, foot], [x - w, y - h * 0.2], [tip[0] - w * 0.35, tip[1] + h * 0.12], tip, [tip[0] + w * 0.35, tip[1] + h * 0.12], [x + w, y - h * 0.2], [x + w, foot]]);
 }
 
 function spire(x: number, y: number, h: number, random: () => number): string {
   const w = h * (0.12 + random() * 0.1);
-  return poly([[x - w, y + 2], [x - w * 0.4, y - h * 0.6], [x + (random() - 0.5) * w, y - h], [x + w * 0.5, y - h * 0.55], [x + w, y + 2]]);
+  const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
+  return poly([[x - w, foot], [x - w * 0.4, y - h * 0.6], [x + (random() - 0.5) * w, y - h], [x + w * 0.5, y - h * 0.55], [x + w, foot]]);
 }
 
 function deadTree(x: number, y: number, h: number, random: () => number): string {
@@ -356,7 +381,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
   }
 
-  // Along the far hills' ridge.
+  // Along the far hills' ridge (and the ridge's height at any x, for shapes wider than a trunk).
+  const midGround = (x: number) => (ridgeAt(mid, (x / input.width) * 100) / 100) * input.height;
   const midPlaces = (n: number) => along(mid, box, perScreen(n), random);
   // On the ground, from its ridge down to the bottom of the screen.
   const groundDepth = Math.max(40, input.viewportHeight - (ridgeAt(front, 50) / 100) * input.height);
@@ -394,11 +420,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
     }
     case 'desert': {
-      const dunes = midPlaces(9).map((p) => {
-        const w = (160 + random() * 220) * k;
-        const h = (14 + random() * 22) * k;
-        return `M${f(p.x - w / 2)},${f(p.y + 4)}Q${f(p.x - w * 0.1)},${f(p.y - h * 1.6)} ${f(p.x + w / 2)},${f(p.y + 4)}Z`;
-      });
+      const dunes = midPlaces(9).map((p) => mound(p.x, (160 + random() * 220) * k, (14 + random() * 22) * k * 1.2, midGround));
       details.push({ d: dunes.join(''), fill: 'm0', opacity: 0.75 });
       details.push({ d: frontPlaces(26).map((p) => `M${f(p.x - 60 * k)},${f(p.y)}q${f(30 * k)},${f(-5 * k)} ${f(60 * k)},0t${f(60 * k)},0`).join(''), stroke: 'f1', width: 2 * k, opacity: 0.6 });
       details.push({ d: frontPlaces(16).map((p) => rock(p.x, p.y, 14 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'f0' });
@@ -407,7 +429,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
     case 'ice': {
       details.push({ d: midPlaces(20).map((p) => spire(p.x, p.y, (30 + random() * 50) * k, random)).join(''), fill: 'm0' });
-      details.push({ d: midPlaces(14).map((p) => ellipse(p.x, p.y, (50 + random() * 70) * k, 10 * k)).join(''), fill: 'm2' });
+      details.push({ d: midPlaces(14).map((p) => mound(p.x, (100 + random() * 140) * k, 12 * k, midGround)).join(''), fill: 'm2' });
       details.push({ d: frontPlaces(18).map((p) => ellipse(p.x, p.y, 50 * k * depth(p), 5 * k * depth(p))).join(''), fill: 'f0', opacity: 0.85 });
       details.push({ d: frontPlaces(16).map((p) => crystal(p.x, p.y, 12 * k * depth(p), (random() - 0.5) * 0.4)).join(''), fill: 'f1' });
       break;
@@ -438,7 +460,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
     }
     case 'rocky': {
-      details.push({ d: midPlaces(16).map((p) => rock(p.x, p.y, (40 + random() * 50) * k, (18 + random() * 22) * k, random)).join(''), fill: 'm0' });
+      details.push({ d: midPlaces(16).map((p) => rock(p.x, p.y, (40 + random() * 50) * k, (18 + random() * 22) * k, random, midGround)).join(''), fill: 'm0' });
       details.push({ d: frontPlaces(40).map((p) => rock(p.x, p.y, 12 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' });
       break;
     }

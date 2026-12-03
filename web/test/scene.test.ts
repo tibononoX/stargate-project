@@ -127,6 +127,22 @@ describe('the biome scene', () => {
     }
   });
 
+  it('sits boulders on the ridge under their whole width, even on a slope', () => {
+    for (const seed of [1, 7, 42, 4242, 12487]) {
+      const ridge = midRidge(seed, 1920);
+      const ground = (x: number) => (ridgeAt(ridge, (x / 1920) * 100) / 100) * 1080;
+      const rocks = scene('rocky', { seed }).details.find((d) => d.fill === 'm0')!;
+      for (const sub of rocks.d.split('Z').filter(Boolean)) {
+        const pts = [...sub.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+        const xs = pts.map(([x]) => x);
+        for (const x of [Math.min(...xs), Math.max(...xs)]) {
+          const lowest = Math.max(...pts.filter(([px]) => Math.abs(px - x) < 0.5).map(([, y]) => y));
+          expect(lowest, `seed ${seed}`).toBeGreaterThanOrEqual(ground(x));
+        }
+      }
+    }
+  });
+
   it('gives mountain ranges sloping flanks, never a vertical side', () => {
     for (const seed of [1, 7, 42, 4242, 12487]) {
       for (const shape of scene('ice', { seed }).far.filter((f) => f.fill === 'far')) {
