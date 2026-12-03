@@ -121,8 +121,10 @@ function ColorControl(props: { label: string; value: Color; changed: boolean; on
 
 function load(): HorizonParams {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<HorizonParams> | null;
-    return { ...HORIZON_DEFAULTS, ...(saved ?? {}) };
+    const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;
+    // Only the settings that still exist (older saves hold some that were since fixed in the shader).
+    const known = Object.entries(saved ?? {}).filter(([k]) => k in HORIZON_DEFAULTS);
+    return { ...HORIZON_DEFAULTS, ...(Object.fromEntries(known) as Partial<HorizonParams>) };
   } catch {
     return HORIZON_DEFAULTS;
   }
@@ -160,7 +162,8 @@ export function Tuner() {
     // Accepts the copied code or plain JSON.
     const body = paste.slice(paste.indexOf('{'), paste.lastIndexOf('}') + 1).replace(/(\w+):/g, '"$1":').replace(/,(\s*})/g, '$1');
     try {
-      setParams({ ...HORIZON_DEFAULTS, ...(JSON.parse(body) as Partial<HorizonParams>) });
+      const pasted = Object.entries(JSON.parse(body) as Record<string, unknown>).filter(([k]) => k in HORIZON_DEFAULTS);
+      setParams({ ...HORIZON_DEFAULTS, ...(Object.fromEntries(pasted) as Partial<HorizonParams>) });
       setCopied('Applied.');
     } catch {
       setCopied('Could not read that.');

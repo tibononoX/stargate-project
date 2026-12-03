@@ -506,11 +506,13 @@ sent as the target (references only: nothing taken from them):
   thresholds keep their meaning). Layers are turned to different angles, so no lattice lines up. Drawn at twice the screen's pixels (up to 3×) and
   scaled down, which smooths the fine glints. Fades in over 0.4 s, out over the last 0.5 s of closing
   (`horizonAlpha`, tested).
-- Every number of the look is a setting, `HORIZON_DEFAULTS`, one shader uniform each, read every frame, in groups:
-  the colours; glow (strength, tightness); glints (scale, share of small ones, squiggle, brightness, dimming outward,
-  softness, crescents and their width, halo strength and width); the cluster (glints in the middle, thinning outward,
-  centre concentration, where it starts and ends, edge wander, position); the surface (ripples and their own size,
-  rim shadow); speed. The defaults are the look the owner tuned on the tuning page (2026-12-03).
+- The look's settings, `HORIZON_DEFAULTS` (one shader uniform each, read every frame), are the look the owner
+  tuned on the tuning page (2026-12-03): the four colours; glow (strength, tightness); glints (scale, small ones,
+  brightness, softness, halo); the cluster (glints in the middle, size, centre concentration, thinning outward);
+  ripples; speed. The settings the owner left at nothing (squiggle, edge wander, position, rim shadow) were removed,
+  and those the owner was done with are fixed in the shader (crescents, halo width, dimming outward, ripple size,
+  thinning from 40 % of the cluster's size): 17 settings instead of 28, the same pixels (at most 1/255 apart),
+  fewer noise samples per pixel (5 instead of 8).
 - `web/horizon.html` (`src/tuner/main.tsx` + `HorizonTuner.tsx`, development only, not in the build): the gate with the live
   surface and a slider for each setting (each colour has a picker and hue, saturation and lightness sliders, its hue held to cyan through deep blue), a
   size, a resolution and a background; kept in the browser, "Copy settings" gives the code for `HORIZON_DEFAULTS`.
