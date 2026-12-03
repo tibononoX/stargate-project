@@ -147,7 +147,9 @@ export function Tuner() {
   const [paste, setPaste] = useState('');
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(params)), [params]);
   const set = <K extends keyof HorizonParams>(key: K, value: HorizonParams[K]) => setParams((p) => ({ ...p, [key]: value }));
-  const changed = (key: keyof HorizonParams) => JSON.stringify(params[key]) !== JSON.stringify(HORIZON_DEFAULTS[key]);
+  // Compared as "Copy settings" writes them (3 decimals), so a value copied into the defaults is not marked.
+  const rounded = (v: HorizonParams[keyof HorizonParams]) => JSON.stringify(Array.isArray(v) ? v.map(round) : round(v));
+  const changed = (key: keyof HorizonParams) => rounded(params[key]) !== rounded(HORIZON_DEFAULTS[key]);
 
   const copy = async () => {
     const text = asCode(params);
