@@ -165,24 +165,26 @@ void main() {
   float t = u_time;
 
   // The waves: one field over the whole surface, bent by a warp into squiggles and crescents (no rings: the
-  // light gathers in the middle without any circular pattern). Nothing steps through the noise in time: that
-  // made the whole surface sharpen and soften together, a breathing. Instead every layer drifts across at its
-  // own speed and heading, the two wave layers against each other and the warp under both, so the glints keep
-  // changing shape, continuously and never all at once.
-  // Each layer is turned to its own angle, so the noise's cells never line up into a grid.
+  // light gathers in the middle without any circular pattern). Nothing flows: the layers stay in place and
+  // change through the noise's third axis, each place at its own moment (a slow, fixed phase that varies over
+  // the surface), so the surface shimmers where it is, with no drift, and never sharpens and softens all at
+  // once (which, with one moment for all, made it breathe).
   vec2 q = p * u_scale;
+  // Each layer is turned to its own angle, so the noise's cells never line up into a grid.
   vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
   vec2 qb = mat2(0.622, -0.783, 0.783, 0.622) * q;
   vec2 qc = mat2(0.267, 0.964, -0.964, 0.267) * q;
-  vec2 warp = vec2(noise(vec3(qc * 0.42 + vec2(3.1, 7.7) + vec2(0.11, 0.07) * t, 0.0)), noise(vec3(qb * 0.42 + vec2(9.2, 1.3) + vec2(-0.08, 0.1) * t, 5.0))) - 0.5;
-  float n1 = noise(vec3(qa + warp * u_warp + vec2(0.34, -0.21) * t, 1.0));
-  float n2 = noise(vec3(qb * 2.1 + warp * u_warp * 0.68 + 17.0 + vec2(-0.29, -0.4) * t, 9.0));
+  float phase = noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
+  vec2 warp = vec2(noise(vec3(qc * 0.42 + vec2(3.1, 7.7), t * 0.13 + phase)), noise(vec3(qb * 0.42 + vec2(9.2, 1.3), -t * 0.11 + phase + 5.0))) - 0.5;
+  float n1 = noise(vec3(qa + warp * u_warp, t * 0.3 + phase + 1.0));
+  // The second layer half a step out of phase with the first, so their sharpest moments alternate.
+  float n2 = noise(vec3(qb * 2.1 + warp * u_warp * 0.68 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));
   float h = n1 * 0.6 + n2 * 0.4;
 
   // Glints where the waves crest, gathered in the middle: the crest they need rises outward, so they thin out;
   // the cluster's edge wanders, so it is not a circle. Each glint is the rim of a wave top (a crescent or a
   // squiggle with dark between, as much as u_hollow says), with a soft halo.
-  float wander = (noise(vec3(p * 2.6 + 40.0 + vec2(0.02, -0.015) * t, 3.0)) - 0.5) * u_wander;
+  float wander = (noise(vec3(p * 2.6 + 40.0, t * 0.03 + 3.0)) - 0.5) * u_wander;
   float spread = smoothstep(u_from, max(u_to, u_from + 0.01), r + wander);
   float th = u_density + u_thin * spread;
   float glint = smoothstep(th, th + u_sharp, h) * (1.0 - smoothstep(th + u_sharp + 0.06, th + u_sharp + 0.13, h) * u_hollow);

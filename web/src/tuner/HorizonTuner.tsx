@@ -3,7 +3,7 @@
 // copied out, to become the defaults in lib/eventHorizon.ts.
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { EventHorizon } from '../features/gate/EventHorizon.tsx';
+import { EventHorizon, horizonResolution } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 
@@ -19,6 +19,75 @@ const BACKDROPS: Record<string, string> = {
 const toHex = (c: Color) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
 const fromHex = (hex: string): Color => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Color;
 const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/** RGB (0-1) to hue (0-360), saturation and lightness (0-100), and back. */
+function toHsl([r, g, b]: Color): [number, number, number] {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return [0, 0, l * 100];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s * 100, l * 100];
+}
+function fromHsl([h, s, l]: [number, number, number]): Color {
+  const S = s / 100;
+  const L = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = S * Math.min(L, 1 - L);
+  const f = (n: number) => L - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0), f(8), f(4)];
+}
+
+const HSL_SLIDERS = [
+  { label: 'Hue', max: 360, step: 0.5, unit: '°' },
+  { label: 'Saturation', max: 100, step: 0.25, unit: '%' },
+  { label: 'Lightness', max: 100, step: 0.1, unit: '%' },
+] as const;
+
+/** A colour: its picker, and a hue, saturation and lightness slider each, for fine changes. */
+function ColorControl(props: { label: string; value: Color; changed: boolean; onChange: (c: Color) => void; onReset: () => void }) {
+  // The sliders keep their own HSL, so a grey's hue (or a black's saturation) does not jump while moving another.
+  const [hsl, setHsl] = useState(() => toHsl(props.value));
+  const shown = fromHsl(hsl);
+  useEffect(() => {
+    if (props.value.some((v, i) => Math.abs(v - shown[i]!) > 0.002)) setHsl(toHsl(props.value));
+  }, [props.value]);
+  const move = (i: number, v: number) => {
+    const next = [...hsl] as [number, number, number];
+    next[i] = v;
+    setHsl(next);
+    props.onChange(fromHsl(next));
+  };
+  return (
+    <div style={{ margin: '0 0 12px', padding: '6px 8px', background: '#2a2e34', borderRadius: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span>
+          {props.label} {props.changed && '•'}
+        </span>
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {props.changed && (
+            <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={props.onReset}>
+              ↺
+            </button>
+          )}
+          <input type="color" value={toHex(props.value)} onChange={(e) => props.onChange(fromHex(e.target.value))} />
+        </span>
+      </div>
+      {HSL_SLIDERS.map(({ label, max, step, unit }, i) => (
+        <label key={label} style={{ display: 'grid', gridTemplateColumns: '72px 1fr 48px', alignItems: 'center', gap: 6, fontSize: 12 }}>
+          <span style={{ color: '#9aa0aa' }}>{label}</span>
+          <input type="range" min={0} max={max} step={step} value={hsl[i]} onChange={(e) => move(i, e.target.valueAsNumber)} />
+          <output style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            {hsl[i]!.toFixed(i === 0 ? 0 : 1)}
+            {unit}
+          </output>
+        </label>
+      ))}
+    </div>
+  );
+}
 
 function load(): HorizonParams {
   try {
@@ -39,6 +108,7 @@ function Tuner() {
   const [params, setParams] = useState<HorizonParams>(load);
   const [size, setSize] = useState(620);
   const [backdrop, setBackdrop] = useState('Studio');
+  const [resolution, setResolution] = useState(0);
   const [replay, setReplay] = useState(0);
   const [copied, setCopied] = useState('');
   const [paste, setPaste] = useState('');
@@ -71,7 +141,7 @@ function Tuner() {
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden', position: 'sticky', top: 0, height: '100vh' }}>
         <div style={{ position: 'relative', width: size, height: size }}>
-          <EventHorizon key={replay} size={size} untilDark={() => null} params={params} />
+          <EventHorizon key={replay} size={size} untilDark={() => null} params={params} {...(resolution ? { resolution } : {})} />
           <div style={{ position: 'absolute', left: 0, top: 0 }}>
             <GateArt size={size} still />
           </div>
@@ -90,12 +160,7 @@ function Tuner() {
 
         <h2 style={{ fontSize: 13, margin: '12px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Colours</h2>
         {HORIZON_COLORS.map(({ key, label }) => (
-          <label key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '4px 0' }}>
-            <span>
-              {label} {changed(key) && '•'}
-            </span>
-            <input type="color" value={toHex(params[key])} onChange={(e) => set(key, fromHex(e.target.value))} />
-          </label>
+          <ColorControl key={key} label={label} value={params[key]} changed={changed(key)} onChange={(c) => set(key, c)} onReset={() => set(key, HORIZON_DEFAULTS[key])} />
         ))}
 
         <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Shape and motion</h2>
@@ -126,6 +191,17 @@ function Tuner() {
             <output>{size} px</output>
           </span>
           <input type="range" min={250} max={1000} step={10} value={size} onChange={(e) => setSize(e.target.valueAsNumber)} style={{ width: '100%' }} />
+        </label>
+        <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
+          <span>Resolution (pixels drawn per screen pixel)</span>
+          <select value={resolution} onChange={(e) => setResolution(Number(e.target.value))}>
+            <option value={0}>As in the game ({horizonResolution()}×)</option>
+            {[1, 1.5, 2, 3, 4].map((r) => (
+              <option key={r} value={r}>
+                {r}×
+              </option>
+            ))}
+          </select>
         </label>
         <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 12px' }}>
           <span>Background</span>

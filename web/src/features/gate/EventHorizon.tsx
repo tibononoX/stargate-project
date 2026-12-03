@@ -26,11 +26,17 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
 }
 
 /**
+ * Pixels drawn per CSS pixel: twice the screen's, up to 3 (the browser scales it down, which smooths the fine
+ * glints: drawn at the screen's own resolution they flickered at their edges).
+ */
+export const horizonResolution = () => Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 2));
+
+/**
  * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
  * the clock, read every frame), else null. `params`: the look (the defaults unless the tuning page sets them),
- * read every frame, so they change live.
+ * read every frame, so they change live. `resolution`: pixels drawn per CSS pixel (`horizonResolution` by default).
  */
-export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS }: { size: number; untilDark: () => number | null; params?: HorizonParams }) {
+export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS, resolution }: { size: number; untilDark: () => number | null; params?: HorizonParams; resolution?: number }) {
   const look = useRef(params);
   look.current = params;
   const box = useRef<HTMLDivElement>(null);
@@ -47,7 +53,7 @@ export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS }: { s
     const el = document.createElement('canvas');
     el.style.cssText = 'display:block;width:100%;height:100%';
     holder.append(el);
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = resolution ?? horizonResolution();
     const px = Math.max(1, Math.round(diameter * ratio));
     el.width = px;
     el.height = px;
@@ -114,7 +120,7 @@ export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS }: { s
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       el.remove();
     };
-  }, [diameter]);
+  }, [diameter, resolution]);
 
   return (
     <div
