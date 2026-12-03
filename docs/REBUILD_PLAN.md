@@ -301,7 +301,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup show them as swatches. The sky can still be painted. A planet that never chose an environment keeps the
   biome its old colours suggest, then gets that biome's colours; the old colour columns stay in the database.
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
-  jungle, grassland, ice, ocean, volcanic, rocky, crystal, swamp), detail, sky mode (computed from the air, or the
+  jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp; `ocean`, the beach's first name, is read as beach), detail, sky mode (computed from the air, or the
   painted sky by day), atmosphere (pressure in bar; N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star
   (temperature, light received), day (length in real minutes, offset, latitude of the gate) and moons (0 to 3).
 - **Stored** in `planets.environment` (migration 2, JSON, append-only `ALTER TABLE`). NULL means never chosen: the
@@ -360,15 +360,24 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   blades of uneven height, some leaning; each kind is split across two or three tones.
 - **The ground the gate stands on** (`mount.ts`) is procedural too: its edge rolls gently from the seed (level under
   the ring or the platform) and it carries the biome's things, bigger as they come nearer, never on the platform or
-  its stairs. An ocean world's gate stands on a sand islet with foam along its shore, the sea on either side.
-- **Around the gate, on some seeds** (`surroundings` in `mount.ts`): a dense clearing, a few, or nothing (the gate
-  alone in the open), with odds by biome (forests and jungles often enclosed, grassland mostly open): trees, or dead
-  trees, palms on an ocean islet, boulders, spires or crystals on barren worlds. Behind the gate (smaller and few right
+  its stairs.
+- **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
+  horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
+  the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it
+  on some seeds. Golden, pale coral or black volcanic sand, with turquoise, blue or dark sea to match. The gate stands on
+  dry sand with shells, pebbles, dune grass, driftwood and dried seaweed.
+- **Around the gate, on some seeds** (`surroundings` in `mount.ts`, `surroundOf`): a wall of tall trees closing the
+  view all round (behind the ring too, well over the gate's height), a dense clearing, a few, or nothing (the gate
+  alone in the open), with odds by biome (forests and jungles often enclosed or walled, grassland never walled): trees,
+  or dead trees, palms on a beach, boulders, spires or crystals on barren worlds. Behind the gate (smaller and few right
   behind the ring, so the view through it stays open), beside it and in the foreground corners (never in front of the
   ring or on the platform), nearer ones bigger, the nearest running off the screen. Trees big on screen are drawn in
   detail (`near*` in `shapes.ts`): tiered, drooping conifers with jagged needle edges, broadleaf trees with forked
   trunks and crowns of 10 to 16 lobes, palms with ringed trunks and feathery fronds, branching dead trees; in bark,
-  foliage in shade and highlights from the upper left. The gate's light falls on them at night.
+  foliage in shade and highlights from the upper left. Each kind has variants (spruce, fir, pine, young conifer; oak,
+  poplar, birch, bush) and every tree its own lean, width and crown. Trees are drawn far to near and coloured by
+  distance (three bands: far ones lighter and greyer through the air, near ones darker) in two tints each, so trees
+  overlapping in perspective stay apart. No crown ever reaches in front of the ring. The gate's light falls on them at night.
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

@@ -1,5 +1,5 @@
 // A planet's hills and ground colours, from its biome (and its star, for what grows): sand for deserts,
-// snow for ice, basalt for volcanic worlds, sea for oceans, plants for forests, jungles, grassland and
+// snow for ice, basalt for volcanic worlds, sand and sea for beaches, plants for forests, jungles, grassland and
 // swamps, coloured by the light they grow under. The seed varies them a little, so two deserts differ.
 // The colours are the two-stop gradients the landscape layers have always used.
 import type { Rgb } from './color.js';
@@ -59,11 +59,13 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number): Pair {
     }
     case 'ice':
       return { ground: [hex('#dfe8f0'), hex('#f3f7fa')], hills: [hex('#cddbe8'), hex('#e6eef5')] };
-    case 'ocean': {
-      // The near ground is the sea; the far hills are islands, green where plants grow.
-      const sea = mix(hex('#1d5a80'), hex('#1f6d78'), random());
-      const isle = mix(plants, hex('#d9c79a'), 0.35);
-      return { ground: [shade(sea, 0.85), shade(sea, 1.35)], hills: [shade(isle, 1.05), shade(isle, 1.35)] };
+    case 'beach': {
+      // The near ground is the sand, the middle layer the sea: turquoise over pale coral sand, deeper blue
+      // over golden sand, dark over black volcanic sand on one seed in six.
+      const kind = random();
+      const sand = kind < 0.17 ? hex('#4a4440') : kind < 0.5 ? hex('#ece1c4') : mix(hex('#d8be86'), hex('#e3cc98'), random());
+      const sea = kind < 0.17 ? hex('#1c4a66') : kind < 0.5 ? mix(hex('#1c8a9a'), hex('#2a9aa8'), random()) : mix(hex('#1d5a80'), hex('#1f6d88'), random());
+      return { ground: [shade(sand, 0.88), shade(sand, 1.05)], hills: [shade(sea, 0.8), shade(sea, 1.2)] };
     }
     case 'volcanic':
       return { ground: [hex('#2a2523'), hex('#3d3531')], hills: [hex('#4a403a'), hex('#5a4d45')] };

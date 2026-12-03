@@ -4,7 +4,7 @@ import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, starColor } from '
 import { skyClock } from '@stargate/shared';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
-import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount } from '../src/lib/mount.ts';
+import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount, surroundOf } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
@@ -326,12 +326,15 @@ describe('the ground the gate stands on', () => {
     }
   });
 
-  it("stands an ocean world's gate on a sand islet, with the sea on either side", () => {
-    const shore = points(build('ocean', 'buried').ground);
+  it("stands a beach's gate on sand across the whole width, the sea flat behind it", () => {
+    const shore = points(build('beach', 'buried').ground);
     const xs = shore.map(([x]) => x);
-    expect(Math.min(...xs)).toBeGreaterThan(0);
-    expect(Math.max(...xs)).toBeLessThan(1920);
-    expect(Math.min(...xs)).toBeLessThan(gate.cx - gate.size / 2);
+    expect(Math.min(...xs)).toBeLessThanOrEqual(0);
+    expect(Math.max(...xs)).toBeGreaterThanOrEqual(1920);
+    const env = { ...base, biome: 'beach' as const };
+    const scene = buildScene({ seed: 5, environment: env, colors: COLORS, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080, temperature: 20 });
+    expect(scene.sea?.y).toBe(scene.horizon);
+    expect(buildScene({ seed: 5, environment: { ...env, biome: 'forest' }, colors: { front: 'green', mid: 'green', sky: 'blue' }, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080, temperature: 20 }).sea).toBeNull();
   });
 });
 
@@ -339,7 +342,8 @@ describe('around the gate', () => {
   const gate = { cx: 960, top: 54, size: 650 };
   const build = (seed: number, biome: Environment['biome'] = 'forest') =>
     buildMount({ seed, environment: { ...base, biome, mount: 'buried' }, gate, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 });
-  const trees = (m: ReturnType<typeof build>) => [...m.shapes, ...m.behind].filter((sh) => sh.fill === 'tree0' || sh.fill === 'tree1' || sh.stroke === 'tree0' || sh.stroke === 'tree1');
+  const isTree = (slot?: string) => !!slot && /^(tree|t\d[ab][sl]$)/.test(slot);
+  const trees = (m: ReturnType<typeof build>) => [...m.shapes, ...m.behind].filter((sh) => isTree(sh.fill) || isTree(sh.stroke));
 
   it('surrounds the gate with trees on some seeds and leaves it alone in the open on others', () => {
     const counts = Array.from({ length: 40 }, (_, seed) => trees(build(seed)).length);
@@ -347,9 +351,23 @@ describe('around the gate', () => {
     expect(counts.some((c) => c > 10)).toBe(true);
   });
 
+  it('walls some gates in with tall trees, far ones lighter than near ones, drawn far to near', () => {
+    const walled = Array.from({ length: 60 }, (_, seed) => seed).filter((seed) => surroundOf(seed, 'forest') === 'wall');
+    expect(walled.length).toBeGreaterThan(5);
+    const m = build(walled[0]!);
+    const tall = trees(m).filter((sh) => {
+      const ys = [...sh.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((x) => Number(x[2]));
+      return Math.min(...ys) < gate.top + 0.2 * gate.size;
+    });
+    expect(tall.length).toBeGreaterThan(5);
+    // Behind the ring too: the view is closed.
+    expect(m.behind.filter((sh) => isTree(sh.fill)).length).toBeGreaterThan(60);
+    expect(Array.from({ length: 60 }, (_, seed) => surroundOf(seed, 'plains')).includes('wall')).toBe(false);
+  });
+
   it('never puts a near tree in front of the ring', () => {
     for (let seed = 0; seed < 30; seed++) {
-      for (const sh of build(seed).shapes.filter((x) => x.fill === 'tree0' || x.fill === 'tree1')) {
+      for (const sh of build(seed).shapes.filter((x) => isTree(x.fill))) {
         const xs = [...sh.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[1]));
         const nearest = Math.min(...xs.map((x) => Math.abs(x - gate.cx)));
         expect(nearest, `seed ${seed}`).toBeGreaterThan(0.45 * gate.size);

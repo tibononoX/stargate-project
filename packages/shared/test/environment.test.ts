@@ -52,7 +52,7 @@ describe('old planets', () => {
     expect(ground('#1a1414')).toBe('volcanic');
     expect(ground('#2c5a2a')).toMatch(/forest|jungle/);
     expect(ground('#8cc85a')).toBe('plains');
-    expect(ground('#2a5a9a')).toBe('ocean');
+    expect(ground('#2a5a9a')).toBe('beach');
     expect(ground('#9a5ac8')).toBe('crystal');
     expect(ground('#3e4a3a')).toBe('swamp');
   });
@@ -138,6 +138,13 @@ describe('climate', () => {
   });
 });
 
+describe('the beach biome', () => {
+  it("reads planets saved as 'ocean' (its first name) as beaches", () => {
+    const saved = { ...deriveEnvironment(3, SAND), biome: 'ocean' };
+    expect(environmentSchema.parse(saved).biome).toBe('beach');
+  });
+});
+
 describe("the land takes the biome's colours", () => {
   const env = (biome: Environment['biome'], temperature = 5778): Environment => ({ ...deriveEnvironment(1, SAND), biome, star: { temperature, insolation: 1 } });
   const ground = (biome: Environment['biome'], temperature?: number) => toHsl(averageColor(biomeColors(env(biome, temperature), 7).front));
@@ -155,9 +162,14 @@ describe("the land takes the biome's colours", () => {
   it('looks like the biome: white ice, dark basalt, blue sea, sandy desert, green forest', () => {
     expect(ground('ice').l).toBeGreaterThan(0.85);
     expect(ground('volcanic').l).toBeLessThan(0.25);
-    const sea = ground('ocean');
-    expect(sea.h).toBeGreaterThan(180);
-    expect(sea.h).toBeLessThan(220);
+    // A beach: sand in front, the sea behind it (the middle layer).
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const c = biomeColors(env('beach'), seed);
+      const sea = toHsl(averageColor(c.mid));
+      expect(sea.h, `seed ${seed}`).toBeGreaterThan(180);
+      expect(sea.h, `seed ${seed}`).toBeLessThan(215);
+      expect(toHsl(averageColor(c.front)).l, `seed ${seed}`).toBeGreaterThan(toHsl(averageColor(c.mid)).l - 0.15);
+    }
     const sand = ground('desert');
     expect(sand.h).toBeGreaterThan(10);
     expect(sand.h).toBeLessThan(50);

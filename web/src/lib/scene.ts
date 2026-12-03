@@ -11,7 +11,7 @@ import { stonePalette } from './mount.ts';
 import { broadleaf, circle, cloudPath, conifer, crystal, deadTree, ellipse, f, fern, mound, palm, pebbles as pebbleCluster, poly, reeds, rock, spire, tuft } from './shapes.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
-export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark';
+export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b'}${'s' | 'l'}`;
 /** Their own light: shown more at night. */
 export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
 
@@ -41,6 +41,8 @@ export type SceneGeometry = {
   palette: Record<LitSlot, Rgb>;
   /** The y of the horizon (the far hills' mean ridge), px. */
   horizon: number;
+  /** A beach's sea: flat from the horizon (y, px) down, drawn as the middle layer in place of the hills. */
+  sea: { y: number } | null;
 };
 
 export type SceneInput = {
@@ -84,7 +86,7 @@ const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
   jungle: { m: ['#24502a', '#2f6a2e', '#4a3a24'], f: ['#2f6a2e', '#3f7f34', '#5a5040'] },
   plains: { m: ['#4a6a30', '#5f7f3a', '#5a4630'], f: ['#6b8a3a', '#d8c86a', '#7a6e5e'] },
   ice: { m: ['#dfeaf4', '#b9cfe2', '#f6f9fc'], f: ['#f4f8fb', '#cfe0ee', '#a9c3da'] },
-  ocean: { m: ['#2f5a2a', '#6b5a3a', '#e6d6a8'], f: ['#e8f4ff', '#9cc8e8', '#e6d6a8'] },
+  beach: { m: ['#2f5a2a', '#6b5a3a', '#e6d6a8'], f: ['#a8916a', '#f6f2e6', '#7f8a4a'] },
   volcanic: { m: ['#2a2522', '#3a302a', '#4a3e36'], f: ['#2a2522', '#4a3e36', '#615048'] },
   rocky: { m: ['#6d645a', '#857a6c', '#544c44'], f: ['#6d645a', '#8f8476', '#4c463f'] },
   crystal: { m: ['#b58cff', '#8f6ae0', '#5a4a7a'], f: ['#c9a8ff', '#7a5ac8', '#5a4a6a'] },
@@ -92,6 +94,30 @@ const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
 };
 
 /** Builds everything a planet's biome draws, for one box size. Deterministic. */
+/**
+ * Tree colours by distance and tint: far trees lighter and greyer (the air between), near ones darker and
+ * richer; tint b leans towards olive, so trees side by side differ. Highlights are the shade, brighter.
+ */
+function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
+  const air = hex('#9fb0bf');
+  const out: Partial<Record<LitSlot, Rgb>> = {};
+  const tints = { a: leaf, b: mix(leaf, hex('#5d6431'), 0.3) };
+  const bands = [
+    (c: Rgb) => shade(mix(c, air, 0.32), 1.12),
+    (c: Rgb) => c,
+    (c: Rgb) => shade(c, 0.72),
+  ];
+  bands.forEach((band, i) => {
+    out[`bark${i}` as LitSlot] = band(bark);
+    for (const [tint, c] of Object.entries(tints) as ['a' | 'b', Rgb][]) {
+      const body = band(c);
+      out[`t${i}${tint}s` as LitSlot] = body;
+      out[`t${i}${tint}l` as LitSlot] = shade(body, 1.32);
+    }
+  });
+  return out;
+}
+
 export function buildScene(input: SceneInput): SceneGeometry {
   const { seed, environment: env } = input;
   const random = seededRandom(seed, 10);
@@ -130,7 +156,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
     tree0: slot(base.m[0]!, midColor, 0.8),
     tree1: slot(base.m[1]!, midColor, 1.05),
     bark: shade(mix(hex('#4a3828'), midColor, 0.12), 1),
-  };
+    ...treePalette(slot(base.m[0]!, midColor, 0.85), shade(mix(hex('#4a3828'), midColor, 0.12), 1)),
+  } as Record<LitSlot, Rgb>;
 
   const far: Shape[] = [];
   const details: Shape[] = [];
@@ -139,11 +166,29 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const k = scale;
 
   // Far features, standing on the horizon behind the far hills.
-  const farFeature = (kind: 'peaks' | 'mesa' | 'volcano' | 'pyramid') => {
+  const farFeature = (kind: 'peaks' | 'mesa' | 'volcano' | 'pyramid' | 'isles') => {
     const cx = visible * (0.12 + random() * 0.76);
     const baseY = horizon + 30 * k;
     // Their feet go down below the lowest point of the far hills, which hide them: nothing floats.
     const foot = deepest + 40 * k;
+    if (kind === 'isles') {
+      // Islands or a headland on the sea's horizon: low humps whose feet the sea hides.
+      const count = 1 + Math.floor(random() * 3);
+      for (let i = 0; i < count; i++) {
+        const w = (90 + random() * 320) * k;
+        const h = (10 + random() * 38) * k;
+        const x = i === 0 ? cx : random() * visible;
+        const sea = horizon + 3 * k;
+        const pts: [number, number][] = [[x - w / 2, sea]];
+        for (let j = 1; j < 8; j++) {
+          const t = j / 8;
+          pts.push([x - w / 2 + t * w, sea - h * Math.pow(Math.sin(Math.PI * t), 0.6) * (0.75 + random() * 0.25)]);
+        }
+        pts.push([x + w / 2, sea]);
+        far.push({ d: poly(pts), fill: 'far' });
+      }
+      return;
+    }
     if (kind === 'peaks') {
       const peaks = 3 + Math.floor(random() * 4);
       const width = visible * (0.35 + random() * 0.3);
@@ -218,6 +263,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'crystal':
       if (random() < 0.5) farFeature('mesa');
       break;
+    case 'beach':
+      if (random() < 0.6) farFeature('isles');
+      break;
     default:
       break;
   }
@@ -275,15 +323,36 @@ export function buildScene(input: SceneInput): SceneGeometry {
       details.push({ d: frontPlaces(16).map((p) => crystal(p.x, p.y, 12 * k * depth(p), (random() - 0.5) * 0.4)).join(''), fill: 'f1' });
       break;
     }
-    case 'ocean': {
-      details.push({ d: midPlaces(8).map((p) => palm(p.x, p.y, (34 + random() * 30) * k, random() - 0.5)).join(''), fill: 'm0' });
-      details.push({
-        d: frontPlaces(50).map((p) => { const w = 34 * k * depth(p); return `M${f(p.x - w)},${f(p.y)}q${f(w / 2)},${f(-4 * k)} ${f(w)},0t${f(w)},0`; }).join(''),
-        stroke: 'water',
-        width: 1.6 * k,
-        opacity: 0.7,
-        className: 'scene-shimmer',
-      });
+    case 'beach': {
+      // The sea: glints on the water, more and finer towards the horizon; the shore along the sand's edge,
+      // wet sand darker below it and surf above, a second line of foam further out; palms on some beaches.
+      const shore = (x: number) => (ridgeAt(front, (x / input.width) * 100) / 100) * input.height;
+      const glints: string[] = [];
+      const reach = shore(visible / 2) - horizon;
+      for (let i = 0; i < perScreen(90); i++) {
+        const t = Math.pow(random(), 1.5);
+        const y = horizon + 2 + t * reach;
+        const x = random() * visible;
+        if (y > shore(x) - 3) continue;
+        const w = (4 + 22 * t) * k;
+        glints.push(`M${f(x - w)},${f(y)}l${f(2 * w)},0`);
+      }
+      details.push({ d: glints.join(''), stroke: 'water', width: 1.1 * k, opacity: 0.55, className: 'scene-shimmer' });
+      const line = (dy: (x: number) => number) => {
+        const pts: string[] = [];
+        for (let x = 0; x <= input.width; x += 12) pts.push(`${f(x)},${f(shore(x) + dy(x))}`);
+        return pts;
+      };
+      const p1 = random() * 6;
+      const p2 = random() * 6;
+      const wet = [...line(() => 1), ...line((x) => (6 + 3 * Math.sin(x / 70 + p1)) * k).reverse()];
+      details.push({ d: `M${wet.join('L')}Z`, fill: 'f0', opacity: 0.55 });
+      details.push({ d: `M${line((x) => (-1.5 - 1.5 * Math.sin(x / 45 + p2)) * k).join('L')}`, stroke: 'water', width: 2.4 * k, opacity: 0.9, className: 'scene-shimmer' });
+      const out = Math.min(reach * 0.4, 14 * k);
+      details.push({ d: `M${line((x) => -out - 2 * k * Math.sin(x / 33 + p1)).join('L')}`, stroke: 'water', width: 1.4 * k, opacity: 0.5, className: 'scene-shimmer' });
+      if (random() < 0.5) details.push({ d: along(front, box, perScreen(10), random).map((p) => palm(p.x, p.y + 2 * k, (30 + random() * 30) * k, random() - 0.5)).join(''), fill: 'm0' });
+      details.push({ d: frontPlaces(20).map((p) => tuft(p.x, p.y, 8 * k * depth(p), random)).join(''), fill: 'f2' });
+      details.push({ d: frontPlaces(16).map((p) => ellipse(p.x, p.y, 2 * k * depth(p), 1.2 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
     case 'volcanic': {
@@ -384,8 +453,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
         { d: near(16).map((p) => rock(p.x, p.y, 12 * k * depth(p), 7 * k * depth(p), random)).join(''), fill: 'f1' },
       ]);
       break;
-    case 'ocean':
-      layer([{ d: slopePlaces(10).map((p) => rock(p.x, p.y, (10 + random() * 10) * k * (0.6 + p.r), 6 * k * (0.6 + p.r), random)).join(''), fill: 'm1' }]);
+    case 'beach':
+      // The sea has no slope: a few rocks standing in the shallows.
+      layer([{ d: slopePlaces(4).filter((p) => p.r > 0.5).map((p) => rock(p.x, p.y, (8 + random() * 10) * k * (0.6 + p.r), 5 * k * (0.6 + p.r), random)).join(''), fill: 'stoneDark' }]);
       break;
     case 'volcanic':
       layer([
@@ -472,5 +542,5 @@ export function buildScene(input: SceneInput): SceneGeometry {
     aurora = { color };
   }
 
-  return { far, details, glow, clouds, particles, stars: { dim, bright, pole }, aurora, palette, horizon };
+  return { far, details, glow, clouds, particles, stars: { dim, bright, pole }, aurora, palette, horizon, sea: env.biome === 'beach' ? { y: horizon } : null };
 }

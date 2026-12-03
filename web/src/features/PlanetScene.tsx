@@ -215,8 +215,11 @@ export function PlanetScene({
     for (const [slot, c] of Object.entries(geometry.palette)) vars[`--${slot}`] = rgb({ r: Math.min(255, c.r * e.color[0]), g: Math.min(255, c.g * e.color[1]), b: Math.min(255, c.b * e.color[2]) });
     return vars as CSSProperties;
   };
-  // An ocean planet's gate stands on a sand islet (the sea shows around it).
-  const groundFill = env.biome === 'ocean' ? 'linear-gradient(0deg, rgb(196, 174, 128) 0%, rgb(226, 207, 160) 40%)' : planet.colors.front;
+  const groundFill = planet.colors.front;
+  // A beach looks out to sea: the middle layer is flat water from the horizon down, the sky's horizon
+  // colour reflected on it near the horizon (water reflects more at grazing angles).
+  const seaTop = geometry.sea ? (geometry.sea.y / height) * 100 : 0;
+  const midClip = geometry.sea ? `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)` : mid;
   const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />;
 
   return (
@@ -310,7 +313,13 @@ export function PlanetScene({
           <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, veiled ? look.aerial : 0)} />
         </filter>
       </svg>
-      <div className="scene-layer" style={{ clipPath: mid, background: planet.colors.mid, filter: farFilter }} />
+      <div className="scene-layer" style={{ clipPath: midClip, background: planet.colors.mid, filter: farFilter }} />
+      {geometry.sea && (
+        <div
+          className="scene-layer"
+          style={{ clipPath: midClip, background: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)`, opacity: 0.6 }}
+        />
+      )}
       <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: landFilter }} />
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>

@@ -205,67 +205,89 @@ export type NearTree = { bark: string; shade: string; light: string };
 const taper = (x: number, y: number, h: number, base: number, top: number, bend = 0) =>
   `M${f(x - base)},${f(y + 2)}Q${f(x - top + bend * 0.5)},${f(y - h * 0.5)} ${f(x - top + bend)},${f(y - h)}L${f(x + top + bend)},${f(y - h)}Q${f(x + top + bend * 0.5)},${f(y - h * 0.5)} ${f(x + base)},${f(y + 2)}Z`;
 
-export function nearConifer(x: number, y: number, h: number, random: () => number): NearTree {
-  const tiers = 7 + Math.floor(random() * 4);
-  const bark = taper(x, y, h * 0.32, h * 0.028, h * 0.016);
+export type ConiferKind = 'spruce' | 'fir' | 'pine' | 'young';
+
+/**
+ * A conifer up close. No two alike: spruces narrow and dense, firs wide, pines a tall bare trunk under a
+ * high crown, young ones small and sparse; and each varies its tiers, width, droop, lean and tip.
+ */
+export function nearConifer(x: number, y: number, h: number, random: () => number, kind?: ConiferKind): NearTree {
+  const type: ConiferKind = kind ?? (['spruce', 'spruce', 'fir', 'pine', 'young'] as const)[Math.floor(random() * 5)]!;
+  const width = { spruce: 0.75, fir: 1.2, pine: 0.95, young: 0.9 }[type] * (0.85 + random() * 0.3);
+  const crownFrom = type === 'pine' ? 0.4 + random() * 0.15 : 0; // pines: no branches on the lower trunk
+  const tiers = { spruce: 9, fir: 8, pine: 6, young: 5 }[type] + Math.floor(random() * 4);
+  const droopK = { spruce: 1.1, fir: 0.8, pine: 0.5, young: 0.9 }[type] * (0.7 + random() * 0.6);
+  const lean = (random() - 0.5) * h * 0.05;
+  const crownH = h * (1 - crownFrom) * 0.86;
+  const trunkTop = type === 'pine' ? h * (crownFrom + 0.05) : h * (0.18 + random() * 0.12);
+  const bark = taper(x, y, trunkTop + h * 0.05, h * (type === 'pine' ? 0.022 : 0.028), h * 0.015, lean * 0.5);
   let shade = '';
   let light = '';
+  const tipBend = (random() - 0.5) * h * 0.03;
   for (let i = 0; i < tiers; i++) {
+    if (type === 'young' && i > 1 && random() < 0.2) continue; // sparse
     const u = (i + 1) / tiers;
-    const top = y - h + (i / tiers) * h * 0.78;
-    const bottom = top + h * (0.13 + 0.05 * u);
-    const w = h * (0.05 + 0.27 * Math.pow(u, 0.9)) * (0.88 + random() * 0.24);
-    const droop = h * 0.025 * (0.5 + u);
-    // The skirt's lower edge, jagged with clumps of needles, from the left tip to the right tip.
-    const teeth = 6 + Math.floor(u * 8);
+    const top = y - h + (i / tiers) * crownH + (i === 0 ? 0 : (random() - 0.5) * h * 0.01);
+    const bottom = top + crownH / tiers * (1.5 + 0.6 * u);
+    const cx = x + lean * (1 - u) + (i === 0 ? tipBend : (random() - 0.5) * h * 0.015);
+    const w = h * width * (0.04 + 0.26 * Math.pow(u, type === 'pine' ? 0.6 : 0.9)) * (0.82 + random() * 0.36);
+    const skew = (random() - 0.5) * 0.3; // one side longer than the other
+    const droop = h * 0.025 * droopK * (0.5 + u);
+    const teeth = 5 + Math.floor(u * 9 + random() * 3);
     const edge: [number, number][] = [];
     for (let j = 0; j <= teeth; j++) {
       const t = j / teeth;
-      const ex = x - w + 2 * w * t;
+      const ex = cx - w * (1 + skew) + 2 * w * t + (random() - 0.5) * (w / teeth);
       const sag = Math.sin(t * Math.PI) * droop * 0.6;
-      const tooth = j % 2 === 0 ? h * 0.012 * (0.6 + random()) : -h * 0.008;
+      const tooth = j % 2 === 0 ? h * 0.013 * (0.4 + random()) : -h * 0.006 * random();
       edge.push([ex, bottom + droop * (1 - Math.sin(t * Math.PI)) - sag + tooth]);
     }
-    shade += poly([[x + (random() - 0.5) * h * 0.01, top], ...edge.reverse()]);
-    // Highlight on the lit (left) half of the tier.
-    const lit = edge.reverse().filter(([ex]) => ex <= x - w * 0.15);
-    if (lit.length > 1) light += poly([[x, top + h * 0.01], [x - w * 0.12, bottom - droop * 0.2], ...lit.reverse()]);
+    shade += poly([[cx, top], ...[...edge].reverse()]);
+    const lit = edge.filter(([ex]) => ex <= cx - w * (0.1 + random() * 0.15));
+    if (lit.length > 1 && random() > 0.15) light += poly([[cx, top + h * 0.01], [cx - w * 0.1, bottom - droop * 0.3], ...[...lit].reverse()]);
   }
   return { bark, shade, light };
 }
 
-export function nearBroadleaf(x: number, y: number, h: number, random: () => number): NearTree {
-  const lean = (random() - 0.5) * h * 0.06;
-  const crownY = y - h * (0.6 + random() * 0.06);
-  const R = h * (0.3 + random() * 0.06);
-  let bark = taper(x, y, h * 0.5, h * 0.05, h * 0.026, lean);
-  // Two or three limbs forking into the crown.
-  const limbs = 2 + Math.floor(random() * 2);
+export type BroadleafKind = 'oak' | 'poplar' | 'birch' | 'bush';
+
+/** A broadleaf tree up close: oak wide and round, poplar a tall column, birch slender and airy, or a bush. */
+export function nearBroadleaf(x: number, y: number, h: number, random: () => number, kind?: BroadleafKind): NearTree {
+  const type: BroadleafKind = kind ?? (['oak', 'oak', 'poplar', 'birch', 'bush'] as const)[Math.floor(random() * 5)]!;
+  const tall = type === 'bush' ? h * 0.45 : h;
+  const lean = (random() - 0.5) * tall * 0.07;
+  const rx = tall * { oak: 0.36, poplar: 0.16, birch: 0.24, bush: 0.55 }[type] * (0.85 + random() * 0.3);
+  const ry = tall * { oak: 0.3, poplar: 0.42, birch: 0.3, bush: 0.42 }[type] * (0.85 + random() * 0.3);
+  const crownY = y - tall + ry * (type === 'poplar' ? 1.05 : 1.15);
+  const trunkW = tall * { oak: 0.05, poplar: 0.03, birch: 0.022, bush: 0.02 }[type];
+  let bark = type === 'bush' ? '' : taper(x, y, y - crownY + ry * 0.2, trunkW, trunkW * 0.5, lean);
+  const limbs = type === 'bush' ? 0 : type === 'poplar' ? 1 : 2 + Math.floor(random() * 3);
   for (let i = 0; i < limbs; i++) {
     const side = i % 2 ? 1 : -1;
-    const sx = x + lean;
-    const sy = y - h * (0.42 + random() * 0.08);
-    const ex = sx + side * R * (0.4 + random() * 0.35);
-    const ey = crownY - R * (0.1 + random() * 0.3);
-    const w = h * 0.012;
-    bark += `M${f(sx - w)},${f(sy)}Q${f((sx + ex) / 2 - w)},${f((sy + ey) / 2 + h * 0.03)} ${f(ex)},${f(ey)}Q${f((sx + ex) / 2 + w)},${f((sy + ey) / 2 + h * 0.03)} ${f(sx + w)},${f(sy)}Z`;
+    const sx = x + lean * 0.7;
+    const sy = crownY + ry * (0.3 + random() * 0.4);
+    const ex = sx + side * rx * (0.35 + random() * 0.4);
+    const ey = crownY - ry * (0.05 + random() * 0.35);
+    const w = trunkW * 0.35;
+    bark += `M${f(sx - w)},${f(sy)}Q${f((sx + ex) / 2 - w)},${f((sy + ey) / 2 + ry * 0.1)} ${f(ex)},${f(ey)}Q${f((sx + ex) / 2 + w)},${f((sy + ey) / 2 + ry * 0.1)} ${f(sx + w)},${f(sy)}Z`;
   }
-  // The crown: 10 to 16 overlapping lobes in an irregular dome, lit from the upper left.
-  const lobes = 10 + Math.floor(random() * 7);
+  const lobes = { oak: 14, poplar: 12, birch: 10, bush: 9 }[type] + Math.floor(random() * 6);
   let shade = '';
   let light = '';
   for (let i = 0; i < lobes; i++) {
-    const a = (i / lobes) * Math.PI * 2 + random() * 0.5;
-    const d = R * (0.35 + random() * 0.55);
-    const lx = x + lean + Math.cos(a) * d * 1.15;
-    const ly = crownY + Math.sin(a) * d * 0.8;
-    const r = R * (0.32 + random() * 0.26);
+    const a = random() * Math.PI * 2;
+    const d = Math.sqrt(random());
+    const lx = x + lean + Math.cos(a) * d * rx * 0.85;
+    const ly = crownY + Math.sin(a) * d * ry * 0.85;
+    const r = Math.min(rx, ry) * (type === 'birch' ? 0.3 + random() * 0.25 : 0.38 + random() * 0.3);
     shade += circle(lx, ly, r);
-    if (Math.cos(a) < 0.2 && Math.sin(a) < 0.3) light += circle(lx - r * 0.18, ly - r * 0.22, r * 0.72);
+    if (Math.cos(a) < 0.3 && Math.sin(a) < 0.2 && random() > 0.2) light += circle(lx - r * 0.2, ly - r * 0.25, r * (0.55 + random() * 0.2));
   }
-  shade += circle(x + lean, crownY, R * 0.75);
+  if (type !== 'birch') shade += ellipseShape(x + lean, crownY + ry * 0.1, rx * 0.7, ry * 0.65);
   return { bark, shade, light };
 }
+
+const ellipseShape = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
 
 export function nearPalm(x: number, y: number, h: number, random: () => number): NearTree {
   const bend = (random() - 0.5) * h * 0.45;

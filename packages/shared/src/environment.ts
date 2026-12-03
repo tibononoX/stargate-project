@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { averageColor, toHsl } from './color.js';
 
-export const BIOMES = ['desert', 'forest', 'jungle', 'plains', 'ice', 'ocean', 'volcanic', 'rocky', 'crystal', 'swamp'] as const;
+export const BIOMES = ['desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp'] as const;
 export type Biome = (typeof BIOMES)[number];
 
 export const BIOME_LABELS: Record<Biome, string> = {
@@ -15,7 +15,7 @@ export const BIOME_LABELS: Record<Biome, string> = {
   jungle: 'Jungle',
   plains: 'Grassland',
   ice: 'Ice',
-  ocean: 'Ocean',
+  beach: 'Beach',
   volcanic: 'Volcanic',
   rocky: 'Rocky',
   crystal: 'Crystal',
@@ -58,7 +58,8 @@ export const atmosphereSchema = z.strictObject({
 });
 
 export const environmentSchema = z.strictObject({
-  biome: z.enum(BIOMES),
+  /** 'ocean' was the beach biome's first name: planets saved with it read as beaches. */
+  biome: z.preprocess((v) => (v === 'ocean' ? 'beach' : v), z.enum(BIOMES)),
   /** How much the biome draws: 0 bare hills, 1 dense. */
   detail: fraction,
   /** 'atmosphere': the sky is computed from the gases. 'painted': the planet's sky colour is the daytime sky. */
@@ -132,7 +133,7 @@ export function seededRandom(seed: number, salt = 0): () => number {
   };
 }
 
-/** The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: ocean...). */
+/** The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: a beach by the sea...). */
 export function biomeForColors(colors: { front: string; mid: string }, seed: number): Biome {
   const ground = toHsl(averageColor(colors.front));
   const hills = toHsl(averageColor(colors.mid));
@@ -149,7 +150,7 @@ export function biomeForColors(colors: { front: string; mid: string }, seed: num
     if (l > 0.5) return 'plains';
     return random() < 0.4 && s > 0.45 ? 'jungle' : 'forest';
   }
-  if (h < 255) return l > 0.75 ? 'ice' : 'ocean';
+  if (h < 255) return l > 0.75 ? 'ice' : 'beach';
   return 'crystal';
 }
 
@@ -159,7 +160,7 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   jungle: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.03 }, dust: 0.02, haze: 0.15, clouds: 0.6 },
   plains: { pressure: 1, gases: EARTH_AIR, dust: 0.06, haze: 0, clouds: 0.35 },
   ice: { pressure: 0.8, gases: { ...EARTH_AIR, h2o: 0.001 }, dust: 0.01, haze: 0, clouds: 0.25 },
-  ocean: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.02 }, dust: 0.02, haze: 0.05, clouds: 0.5 },
+  beach: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.02 }, dust: 0.02, haze: 0.05, clouds: 0.5 },
   volcanic: { pressure: 1.5, gases: gases({ n2: 0.6, co2: 0.3, h2o: 0.04, so2: 0.02, ar: 0.01, o2: 0.03 }), dust: 0.3, haze: 0.25, clouds: 0.5 },
   rocky: { pressure: 0.4, gases: gases({ n2: 0.9, ar: 0.05, co2: 0.05 }), dust: 0.2, haze: 0, clouds: 0.1 },
   crystal: { pressure: 1.2, gases: gases({ n2: 0.7, ar: 0.25, o2: 0.05 }), dust: 0.02, haze: 0.15, clouds: 0.15 },
@@ -167,14 +168,14 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
 };
 
 const BIOME_INSOLATION: Record<Biome, number> = {
-  desert: 1.2, forest: 1, jungle: 1.15, plains: 1, ice: 0.6, ocean: 1, volcanic: 1, rocky: 0.9, crystal: 1, swamp: 1.05,
+  desert: 1.2, forest: 1, jungle: 1.15, plains: 1, ice: 0.6, beach: 1, volcanic: 1, rocky: 0.9, crystal: 1, swamp: 1.05,
 };
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 
 /** How often each biome's gates are sunk in the ground rather than on a platform. */
 const BURIED: Record<Biome, number> = {
-  desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, ocean: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
+  desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, beach: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
 };
 
 /**
@@ -321,7 +322,7 @@ export function realismNotes(environment: Environment): RealismNote[] {
   const t = surfaceTemperature(environment);
   const { biome, atmosphere } = environment;
   const x = normalizedGases(atmosphere);
-  const wet = ['forest', 'jungle', 'plains', 'ocean', 'swamp'].includes(biome);
+  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp'].includes(biome);
   if (wet && t < -5) notes.push('too_cold_for_water');
   if (wet && t > 70) notes.push('too_hot_for_water');
   if (wet && atmosphere.pressure < 0.03) notes.push('too_thin_for_water');
