@@ -1,5 +1,6 @@
 // The gate, drawn with the live app's art (./art), layered as its SG1Render.jsx: gradients, wormhole,
-// iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons.
+// iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons. The
+// wormhole's surface ripples (EventHorizon, the owner's request), over the art's flat gradient.
 // Everything it shows comes from the server's gate state.
 import { ringAngleAt, type GateState } from '@stargate/shared';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import Iris from './art/Iris.tsx';
 import Ring from './art/Ring.tsx';
 import SvgDef from './art/SvgDef.tsx';
 import Wormhole from './art/Wormhole.tsx';
+import { EventHorizon } from './EventHorizon.tsx';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
@@ -33,6 +35,7 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   const lit = gate?.chevrons ?? 0;
   const shade = gateShade(light);
   const filterId = `gate-light-${useId().replace(/:/g, '')}`;
+  const open = wormholeVisible(gate);
 
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
   const art = (children: React.ReactNode, style?: React.CSSProperties) => (
@@ -41,7 +44,8 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
     </svg>
   );
 
-  // Three stacked layers, in the art's order: the wormhole and iris, the stone, the lit chevrons. The stone's
+  // Stacked layers, in the art's order: the wormhole (its rippling surface on a canvas over it), the iris, the
+  // stone, the lit chevrons. The stone's
   // light is a filter applied from outside, to its own GPU layer: a filter inside the SVG made the browser
   // redraw all of the gate's paths each time the hour's light changed; from outside, the drawn stone is
   // only re-filtered. Clicks go through the upper layers to the wormhole.
@@ -55,9 +59,16 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
               <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
             </filter>
           )}
-          {wormholeVisible(gate) && <Wormhole onEnter={() => void send('gate:enter', {})} />}
-          <Iris irisAnim={gate?.iris?.closed === true} />
+          {open && <Wormhole onEnter={() => void send('gate:enter', {})} />}
         </svg>
+        {open && <EventHorizon size={size} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
+        {art(
+          // Only the blades catch clicks, as when they shared the wormhole's SVG.
+          <g style={{ pointerEvents: 'visiblePainted' }}>
+            <Iris irisAnim={gate?.iris?.closed === true} />
+          </g>,
+          layer,
+        )}
         <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: shade ? `url(#${filterId})` : undefined }}>
           {art(
             <>

@@ -4,9 +4,10 @@ Hand-coded Stargate SG-1 dial simulator (multiplayer). Live: https://stargate.ti
 A clean rebuild is under way on the `rebuild` branch, following `docs/REBUILD_PLAN.md`. The old app is kept in `legacy/` for
 reference until cutover. **`legacy/` is branch `main`, but production runs branch `dev`** (14 more commits: animated iris, SGC
 sequence display, EARTH auto-dial). For how the live app looks or behaves, read `git show origin/dev:frontend/...` or the
-site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art. The one owner-made
-exception: the planet landscape was reworked (biomes, atmosphere, day/night; plan section "Planet environments"), keeping
-the old seeded hills and colours.
+site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art. The owner-made
+exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; plan section "Planet environments"), keeping
+the old seeded hills and colours; and the event horizon ripples (plan section "Event horizon"), drawn over the art's own
+flat gradient, which stays as the fallback.
 
 ## Working rules (the owner's, same as Questline)
 
@@ -62,6 +63,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
+                      lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
+                      shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient)
                       app.css: the live SCSS flattened (same class names and values, original radii)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check

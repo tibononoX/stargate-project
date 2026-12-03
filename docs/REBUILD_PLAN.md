@@ -488,6 +488,22 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.
   Not measured: frame rate on a real phone (the emulated pane throttles), Safari.
 
+### Event horizon (the owner's request of 2026-12-03)
+
+The live app's wormhole is a flat radial gradient. The owner asked for the look of a close-up of the show's "puddle"
+(the video "Stargate Puddle Close-Up Loop" by David Gian-Cursio, as a reference only: nothing taken from it):
+- `web/src/lib/eventHorizon.ts`: a WebGL fragment shader. Deep blue at the rim, brighter inward, a pale glow in the
+  middle; the surface broken into glints where its little waves crest, stretched along the rings (the waves are
+  sampled around the circle and along the radius, faster outward), bent into squiggles by a slow warp, finer and a
+  little warm towards the rim; two wave layers turning against each other keep them changing shape, and rings of
+  light run outward. Fades in over 0.4 s, out over the last 0.5 s of closing (`horizonAlpha`, tested).
+- `web/src/features/gate/EventHorizon.tsx`: its canvas sits exactly over the art's disc, between the wormhole path (still
+  the click target, and the fallback when WebGL is missing or its context is lost) and the iris, which now has its own
+  SVG layer above it (only its blades catch clicks, as before). At most 60 frames a second; one still frame with
+  reduced motion; each mount makes its own canvas and releases its context.
+- Cost: none measurable on the gate page (140 fps with it, 138 without, desktop Chromium). Not tried yet: Firefox /
+  Floorp, a phone, Safari.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.
