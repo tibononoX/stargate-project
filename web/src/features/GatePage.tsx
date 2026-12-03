@@ -1,5 +1,7 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
+import type { Rgb } from '@stargate/shared';
+import { useState } from 'react';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
@@ -24,11 +26,12 @@ export function GatePage() {
   const width = useViewportWidth();
   useSounds();
   const [gateRef, gateBox] = useGateBox();
+  const [light, setLight] = useState<Rgb | null>(null);
   const head = topInfo(gate, planet, planets);
 
   return (
     <div className="page">
-      {planet && <PlanetScene planet={planet} gate={gateBox} />}
+      {planet && <PlanetScene planet={planet} gate={gateBox} onLight={setLight} />}
       {width >= MOBILE_MAX && (
         <div className="volumeControl">
           <label className="volumeRange">
@@ -68,7 +71,7 @@ export function GatePage() {
             <span className={`headText ${head.kind}`}>{head.text}</span>
           </p>
           <div className="stargate" ref={gateRef}>
-            <GateArt size={width >= MOBILE_MAX ? 650 : width} />
+            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} />
           </div>
           <Dhd />
         </div>

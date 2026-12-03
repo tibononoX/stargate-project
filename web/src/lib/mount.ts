@@ -17,14 +17,19 @@ export type GateBox = {
 export type MountGeometry = {
   /** The near ground, as a clip-path polygon (filled with the planet's ground colour). */
   ground: string;
-  /** Platform, steps, rims, tufts: behind the gate (ramp) or in front of it (buried). */
+  /** Platform, steps, rims, tufts, drawn in front of the gate's foot. */
   shapes: Shape[];
-  /** True when it is drawn in front of the gate (a buried ring). */
+  /** Drawn in front of the gate (both mounts hide the ring's foot). */
   inFront: boolean;
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
 export const RING_BOTTOM = 776 / 800;
+/**
+ * Where the ground or the platform's top cuts the gate, from its top, in gate sizes: 58 % of the
+ * ring's radius below its centre (the owner's ruler, 2026-12-03), hiding the bottom fifth of the ring.
+ */
+export const GROUND_LINE = (398 + 0.58 * 378) / 800;
 
 /** Stone that suits the ground: sandstone on deserts, basalt on volcanic worlds... */
 export const STONE: Record<Biome, string> = {
@@ -61,14 +66,14 @@ function tuft(x: number, y: number, h: number, random: () => number): string {
   return d;
 }
 
-/** The near ground's top edge: `far` away from the gate, rising (or not) to `crest` around it. */
-function groundEdge(width: number, gate: GateBox, far: number, crest: number, spread: number, random: () => number) {
+/** The near ground's top edge: level at `crest` within `flat` of the gate, easing to `far` by `spread`. */
+function groundEdge(width: number, gate: GateBox, far: number, crest: number, flat: number, spread: number, random: () => number) {
   const points: [number, number][] = [];
-  const step = Math.max(8, width / 64);
+  const step = Math.max(8, width / 80);
   for (let x = 0; x <= width + step; x += step) {
-    const t = Math.min(1, Math.abs(x - gate.cx) / spread);
+    const t = Math.min(1, Math.max(0, Math.abs(x - gate.cx) - flat) / (spread - flat));
     const bell = (Math.cos(Math.PI * t) + 1) / 2;
-    points.push([Math.min(x, width), far - (far - crest) * bell + (random() - 0.5) * gate.size * 0.008]);
+    points.push([Math.min(x, width), far - (far - crest) * bell + (random() - 0.5) * gate.size * 0.004]);
   }
   return points;
 }
@@ -77,18 +82,18 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const { gate, width, height } = input;
   const random = seededRandom(input.seed, 20);
   const s = gate.size;
-  const base = gate.top + RING_BOTTOM * s;
+  // Where the ground (or the platform's top) cuts the ring: the owner's ruler, the bottom fifth of the ring hidden.
+  const cut = gate.top + GROUND_LINE * s;
   const shapes: Shape[] = [];
   const tufts = (points: [number, number][], every: number, h: number) =>
     points.filter((_, i) => i % every === 0).map(([x, y]) => tuft(x + (random() - 0.5) * 10, y + 1, h * (0.7 + random() * 0.6), random)).join('');
   const lush = !['volcanic', 'ice', 'crystal'].includes(input.environment.biome);
 
   if (input.environment.mount === 'buried') {
-    // The ring sinks into a low rise of ground, as on so many planets of the show.
-    const crest = base - 0.11 * s;
-    const edge = groundEdge(width, gate, base + 0.07 * s, crest, 0.85 * s, random);
+    // Level ground across the whole ring, easing down a little away from it.
+    const edge = groundEdge(width, gate, cut + 0.06 * s, cut, 0.58 * s, 1.25 * s, random);
     const ground = [...edge, [width, height], [0, height]] as [number, number][];
-    // A darker rim of disturbed earth where the ring goes in, and grass or stones along the crest.
+    // A darker rim of disturbed earth where the ring goes in, and grass or stones along it.
     const rim = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.5 * s);
     shapes.push({ d: `M${rim.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`, stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
@@ -97,28 +102,29 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     return { ground: clip(ground), shapes, inFront: true };
   }
 
-  // A platform under the ring, steps down towards the viewer, side walls, all in the local stone.
-  const platTop = base - 0.012 * s;
-  const backTop = platTop - 0.03 * s;
-  const half = 0.36 * s;
-  const face = 0.05 * s;
-  shapes.push({ d: poly([[gate.cx - half * 0.92, backTop], [gate.cx + half * 0.92, backTop], [gate.cx + half, platTop], [gate.cx - half, platTop]]), fill: 'stoneTop' });
-  shapes.push({ d: poly([[gate.cx - half, platTop], [gate.cx + half, platTop], [gate.cx + half, platTop + face], [gate.cx - half, platTop + face]]), fill: 'stone' });
+  // A stone platform the ring is set into (its foot hidden behind the platform's top), steps down
+  // towards the viewer, side walls, all in the local stone.
+  const back = cut - 0.012 * s;
+  const front = cut + 0.012 * s;
+  const half = 0.52 * s;
+  const face = 0.06 * s;
+  shapes.push({ d: poly([[gate.cx - half * 0.97, back], [gate.cx + half * 0.97, back], [gate.cx + half, front], [gate.cx - half, front]]), fill: 'stoneTop' });
+  shapes.push({ d: poly([[gate.cx - half, front], [gate.cx + half, front], [gate.cx + half, front + face], [gate.cx - half, front + face]]), fill: 'stone' });
   // Blocks on the platform's face.
-  let joints = `M${f(gate.cx - half)},${f(platTop + face / 2)}H${f(gate.cx + half)}`;
-  for (let i = 1; i < 8; i++) {
-    const x = gate.cx - half + ((2 * half) / 8) * i;
-    joints += `M${f(x + (i % 2 ? 0 : 6))},${f(platTop)}v${f(face / 2)}M${f(x + (i % 2 ? 6 : 0))},${f(platTop + face / 2)}v${f(face / 2)}`;
+  let joints = `M${f(gate.cx - half)},${f(front + face / 2)}H${f(gate.cx + half)}`;
+  for (let i = 1; i < 10; i++) {
+    const x = gate.cx - half + ((2 * half) / 10) * i;
+    joints += `M${f(x + (i % 2 ? 0 : 8))},${f(front)}v${f(face / 2)}M${f(x + (i % 2 ? 8 : 0))},${f(front + face / 2)}v${f(face / 2)}`;
   }
   shapes.push({ d: joints, stroke: 'stoneDark', width: 1, opacity: 0.6 });
-  // A soft shadow where the ring meets the platform.
-  shapes.push({ d: `M${f(gate.cx - 0.22 * s)},${f(platTop - 0.004 * s)}a${f(0.22 * s)},${f(0.012 * s)} 0 1,0 ${f(0.44 * s)},0a${f(0.22 * s)},${f(0.012 * s)} 0 1,0 ${f(-0.44 * s)},0Z`, fill: 'stoneDark', opacity: 0.45 });
+  // A thin shadow line where the ring goes into the platform.
+  shapes.push({ d: `M${f(gate.cx - 0.47 * s)},${f(back + 1)}H${f(gate.cx + 0.47 * s)}`, stroke: 'stoneDark', width: Math.max(1.5, s * 0.004), opacity: 0.7 });
 
   const steps = 6;
-  const stairTop = platTop + face;
+  const stairTop = front + face;
   const stairHeight = 0.2 * s;
   const stepH = stairHeight / steps;
-  const stairHalf = (i: number) => 0.28 * s + (0.2 * s * i) / steps;
+  const stairHalf = (i: number) => 0.3 * s + (0.16 * s * i) / steps;
   const wall = 0.045 * s;
   for (let i = 0; i < steps; i++) {
     const y = stairTop + i * stepH;
@@ -128,28 +134,23 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     shapes.push({ d: poly([[gate.cx - w - 2, y + tread], [gate.cx + w + 2, y + tread], [gate.cx + w + 2, y + stepH], [gate.cx - w - 2, y + stepH]]), fill: 'stoneDark' });
   }
   const bottom = stairTop + stairHeight;
-  // The side walls of the stair, sloping from the platform to the ground.
+  // The side walls of the stair, sloping from the platform's corners down to the ground.
   for (const side of [-1, 1]) {
-    const inner = (y: number, i: number) => gate.cx + side * (stairHalf(i) + 2);
+    const inner = (i: number) => gate.cx + side * (stairHalf(i) + 2);
     const outerTop = gate.cx + side * half;
     shapes.push({
-      d: poly([[outerTop, stairTop], [inner(stairTop, 0), stairTop], [inner(bottom, steps), bottom], [inner(bottom, steps) + side * wall, bottom], [outerTop + side * wall * 0.4, stairTop]]),
+      d: poly([[outerTop, stairTop], [inner(0), stairTop], [inner(steps), bottom], [inner(steps) + side * wall, bottom], [outerTop, stairTop + face * 0.3]]),
       fill: 'stone',
     });
-    shapes.push({ d: `M${f(outerTop + side * wall * 0.4)},${f(stairTop)}L${f(inner(bottom, steps) + side * wall)},${f(bottom)}`, stroke: 'stoneTop', width: Math.max(1.5, s * 0.004) });
+    shapes.push({ d: `M${f(outerTop)},${f(stairTop)}L${f(inner(steps) + side * wall)},${f(bottom)}`, stroke: 'stoneTop', width: Math.max(1.5, s * 0.004) });
   }
-  const edge = groundEdge(width, gate, bottom + 0.02 * s, bottom - 0.004 * s, 0.9 * s, random);
+  const edge = groundEdge(width, gate, bottom + 0.02 * s, stairTop + 0.02 * s, 0.6 * s, 1.2 * s, random);
   const ground = [...edge, [width, height], [0, height]] as [number, number][];
-  const foot = edge.filter(([x]) => Math.abs(x - gate.cx) > stairHalf(steps) && Math.abs(x - gate.cx) < 0.95 * s);
-  if (lush) shapes.push({ d: tufts(foot, 1, s * 0.028), fill: 'f0' });
-  // Grass or dust at the foot of the platform, on each side of the stair.
-  const platFoot: [number, number][] = [];
-  for (let i = 0; i < 10; i++) {
-    const side = i % 2 ? 1 : -1;
-    platFoot.push([gate.cx + side * (half + random() * 0.08 * s), platTop + face - 1]);
+  if (lush) {
+    const foot = edge.filter(([x]) => Math.abs(x - gate.cx) > half && Math.abs(x - gate.cx) < 1.1 * s);
+    shapes.push({ d: tufts(foot, 1, s * 0.026), fill: 'f0' });
   }
-  if (lush) shapes.push({ d: tufts(platFoot, 1, s * 0.02), fill: 'f0' });
-  return { ground: clip(ground), shapes, inFront: false };
+  return { ground: clip(ground), shapes, inFront: true };
 }
 
 function clip(points: [number, number][]): string {

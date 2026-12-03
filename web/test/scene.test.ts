@@ -2,7 +2,8 @@ import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type S
 import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
-import { RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
+import { gateShade } from '../src/lib/gateLight.ts';
+import { GROUND_LINE, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
@@ -118,20 +119,31 @@ describe('what the gate stands on', () => {
     const points = [...clip.matchAll(/([\d.]+)px ([\d.]+)px/g)].map((p) => [Number(p[1]), Number(p[2])] as const);
     return points.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
   };
-  const ringBottom = gate.top + RING_BOTTOM * gate.size;
+  const cut = gate.top + GROUND_LINE * gate.size;
+  const radius = (378 / 800) * gate.size;
 
-  it('sinks the ring in a rise of ground drawn in front of it', () => {
-    const m = mount('buried');
-    expect(m.inFront).toBe(true);
-    expect(groundTop(m.ground, gate.cx)).toBeLessThan(ringBottom - 0.05 * gate.size);
-    expect(groundTop(m.ground, 0)).toBeGreaterThan(ringBottom);
+  it('cuts the ring where the owner put the ruler: 58 % of its radius below the centre', () => {
+    expect(GROUND_LINE * 800).toBeCloseTo(398 + 0.58 * 378, 5);
+    expect(RING_BOTTOM - GROUND_LINE).toBeGreaterThan(0.18);
   });
 
-  it('stands it on a stone platform with steps, behind it, on ground below the steps', () => {
+  it('sinks the ring in level ground, drawn in front of it, across its whole width', () => {
+    const m = mount('buried');
+    expect(m.inFront).toBe(true);
+    for (const dx of [0, -0.4 * gate.size, 0.4 * gate.size, -radius, radius]) {
+      expect(Math.abs(groundTop(m.ground, gate.cx + dx) - cut)).toBeLessThan(0.006 * gate.size);
+    }
+    expect(groundTop(m.ground, 0)).toBeGreaterThan(cut);
+  });
+
+  it('sets it into a stone platform in front of its foot, with steps down to the ground', () => {
     const m = mount('ramp');
-    expect(m.inFront).toBe(false);
+    expect(m.inFront).toBe(true);
+    const top = m.shapes[0]!.d.match(/[\d.]+/g)!.map(Number);
+    expect(Math.min(...top.filter((_, i) => i % 2 === 1))).toBeCloseTo(cut - 0.012 * gate.size, 0);
     expect(m.shapes.filter((s) => s.fill === 'stoneTop').length).toBeGreaterThan(6);
-    expect(groundTop(m.ground, gate.cx)).toBeGreaterThan(ringBottom + 0.15 * gate.size);
+    // The ground meets the platform's face (its foot); the steps come forward over it.
+    expect(groundTop(m.ground, gate.cx)).toBeGreaterThan(cut + 0.07 * gate.size);
   });
 
   it('follows the gate and has no broken numbers', () => {
@@ -140,6 +152,18 @@ describe('what the gate stands on', () => {
       for (const s of m.shapes) expect(s.d).not.toMatch(/NaN|undefined/);
     }
     const small = buildMount({ seed: 7, environment: { ...base, mount: 'buried' }, gate: { cx: 187, top: 49, size: 375 }, width: 1920, height: 1080 });
-    expect(groundTop(small.ground, 187)).toBeLessThan(49 + RING_BOTTOM * 375);
+    expect(groundTop(small.ground, 187)).toBeCloseTo(49 + GROUND_LINE * 375, -1);
+  });
+});
+
+describe('the gate at night', () => {
+  it('keeps full daylight unfiltered, darkens with the land, stays readable at night, warms at sunset', () => {
+    expect(gateShade(null)).toBeNull();
+    expect(gateShade({ r: 255, g: 255, b: 255 })).toBeNull();
+    const night = gateShade(skyLook(world('earth'), at(-30)).light)!;
+    expect(Math.max(...night)).toBeLessThan(0.35);
+    expect(Math.min(...night)).toBeGreaterThanOrEqual(0.16);
+    const [r, , b] = gateShade({ r: 200, g: 120, b: 80 })!;
+    expect(r).toBeGreaterThan(b);
   });
 });

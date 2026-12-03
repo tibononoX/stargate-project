@@ -319,11 +319,18 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   night). Plants take the star's colour (dark under red dwarfs). The land is lit by the hour (a multiply layer), the far
   hills veiled by the air. Light on phones: a few merged SVG paths, CSS animations on transform and opacity only, no
   per-frame JavaScript, no animation with `prefers-reduced-motion`.
-- **The gate stands on something** (`web/src/lib/mount.ts`, `features/useGateBox.ts`), no longer floating: a stone
-  platform with steps down to the ground (stone to suit the biome: sandstone, basalt...), or the ring's foot sunk in a
-  rise of the planet's own ground (drawn in front of the gate, clicks pass through). Both rest on near ground in the
-  ground colour, lit by the hour, drawn around the gate's measured position (desktop and phone). `environment.mount`,
-  `ramp` or `buried`; derived from the seed with a biome bias, environments saved before it read as `ramp`.
+- **The gate stands on something** (`web/src/lib/mount.ts`, `features/useGateBox.ts`), no longer floating. Both
+  ways cut the ring at the same level, the owner's ruler: 58 % of the ring's radius below its centre (`GROUND_LINE`,
+  77 % of the gate art's height), which hides the bottom fifth of the ring. `ramp`: a stone platform in front of the
+  ring's foot (stone to suit the biome: sandstone, basalt...), steps down towards the viewer, side walls. `buried`:
+  level ground across the ring, easing down away from it, a rim of darker earth and grass. Both are drawn in front of
+  the gate (clicks pass through), on near ground in the ground colour, lit by the hour, around the gate's measured
+  position (desktop and phone). `environment.mount`; derived from the seed with a biome bias, environments saved
+  before it read as `ramp`.
+- **The gate darkens with the hour** (`web/src/lib/gateLight.ts`): the scene hands its light to the gate art, which
+  multiplies the stone (back rings, glyph ring, frame) by it with an SVG colour matrix, a little brighter than the land
+  so the glyphs stay readable (16 % at the darkest). No filter in full daylight. The wormhole and lit chevrons keep
+  their own light. Earth's gate room is unchanged.
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

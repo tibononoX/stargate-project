@@ -2,8 +2,9 @@
 // iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons.
 // Everything it shows comes from the server's gate state.
 import { ringAngleAt, type GateState } from '@stargate/shared';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
+import { gateShade } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -16,8 +17,12 @@ import Wormhole from './art/Wormhole.tsx';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
-/** `still`: the idle gate, not the planet's and not clickable (the planet editor's preview). */
-export function GateArt({ size, still = false }: { size: number; still?: boolean }) {
+/**
+ * `still`: the idle gate, not the planet's and not clickable (the planet editor's preview).
+ * `light`: the light of the planet's hour (0-255 per channel), multiplied onto the stone: the gate darkens
+ * at night like the land around it. The wormhole, the iris and lit chevrons keep their own light.
+ */
+export function GateArt({ size, still = false, light = null }: { size: number; still?: boolean; light?: { r: number; g: number; b: number } | null }) {
   const live = useStore((s) => s.world.gate);
   const gate = still ? null : live;
   const planet = useStore(currentPlanet);
@@ -25,16 +30,25 @@ export function GateArt({ size, still = false }: { size: number; still?: boolean
   const ring = useRingTransition(gate);
   const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
   const lit = gate?.chevrons ?? 0;
+  const shade = gateShade(light);
+  const filterId = `gate-light-${useId().replace(/:/g, '')}`;
 
   return (
     <div className="gateContainer">
       <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" role="img" aria-label="The stargate">
         <SvgDef />
+        {shade && (
+          <filter id={filterId} colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
+          </filter>
+        )}
         {wormholeVisible(gate) && <Wormhole onEnter={() => void send('gate:enter', {})} />}
         <Iris irisAnim={gate?.iris?.closed === true} />
-        <GateBg />
-        <Ring angle={ring.angle} durationMs={ring.durationMs} />
-        <GateFrame locking={lock.locking} />
+        <g filter={shade ? `url(#${filterId})` : undefined}>
+          <GateBg />
+          <Ring angle={ring.angle} durationMs={ring.durationMs} />
+          <GateFrame locking={lock.locking} />
+        </g>
         {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
         {lock.lit && <ChevNine locking={lock.locking} />}
       </svg>

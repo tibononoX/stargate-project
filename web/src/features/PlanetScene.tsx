@@ -90,6 +90,7 @@ export function PlanetScene({
   time,
   frame,
   gate,
+  onLight,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -100,6 +101,8 @@ export function PlanetScene({
   frame?: SceneFrame;
   /** Where the gate is, to stand it on something. */
   gate?: GateBox | null;
+  /** The light of the hour, for the gate art (null: none, as on Earth). */
+  onLight?: (light: Rgb | null) => void;
 }) {
   const winW = useViewportWidth();
   const winH = useViewportHeight();
@@ -124,10 +127,15 @@ export function PlanetScene({
     () => (gate ? buildMount({ seed: planet.seed, environment: env, gate, width, height }) : null),
     [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height],
   );
-  if (planet.alarm) return null;
-
   const clock = skyClock(env, planet.seed, now);
   const look = skyLook(env, clock);
+  const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
+  useEffect(() => {
+    onLight?.(lightKey ? look.light : null);
+  }, [lightKey]);
+  useEffect(() => () => onLight?.(null), []);
+  if (planet.alarm) return null;
+
   const k = vw > 650 ? 1 : vw / 638;
   const horizon = geometry.horizon;
   const place = (body: { altitude: number; across: number }) => ({
