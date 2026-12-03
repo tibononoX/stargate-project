@@ -378,6 +378,14 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   poplar, birch, bush) and every tree its own lean, width and crown. Trees are drawn far to near and coloured by
   distance (three bands: far ones lighter and greyer through the air, near ones darker) in two tints each, so trees
   overlapping in perspective stay apart. No crown ever reaches in front of the ring. The gate's light falls on them at night.
+  Up close they gain detail in three levels by size on screen: the biggest few (about eight in front, six behind,
+  those seen through the ring first; fewer on a phone) are drawn leaf by leaf: broadleaf crowns as leafy clumps over
+  the crown's dark inside, which shows through the gaps, lit clumps and single glinting leaves on the sunny side;
+  conifer tiers as branches with drooping needle sprays over a dark core. Mid-size trees get round scalloped clumps,
+  never plain circles; small ones stay silhouettes. Trunks show furrows; birches white bark with dark marks; palms
+  ringed trunks, midribs and dry fronds; young conifers are short. Tree counts follow the screen's width in gate
+  widths, so a phone draws about a third of a wide screen's trees (a walled jungle: about 0.9 MB of path on a wide
+  screen, under 0.3 MB on a phone).
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

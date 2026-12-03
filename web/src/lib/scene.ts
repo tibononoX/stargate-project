@@ -11,7 +11,7 @@ import { stonePalette } from './mount.ts';
 import { broadleaf, circle, cloudPath, conifer, crystal, deadTree, ellipse, f, fern, mound, palm, pebbles as pebbleCluster, poly, reeds, rock, spire, tuft } from './shapes.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
-export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b'}${'s' | 'l'}`;
+export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `bark${0 | 1 | 2}d` | `birch${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b'}${'s' | 'd' | 'l'}`;
 /** Their own light: shown more at night. */
 export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
 
@@ -96,7 +96,8 @@ const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
 /** Builds everything a planet's biome draws, for one box size. Deterministic. */
 /**
  * Tree colours by distance and tint: far trees lighter and greyer (the air between), near ones darker and
- * richer; tint b leans towards olive, so trees side by side differ. Highlights are the shade, brighter.
+ * richer; tint b leans towards olive, so trees side by side differ. Highlights are the shade, brighter;
+ * pockets inside the foliage and bark furrows darker; birch bark white.
  */
 function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
   const air = hex('#9fb0bf');
@@ -109,9 +110,12 @@ function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
   ];
   bands.forEach((band, i) => {
     out[`bark${i}` as LitSlot] = band(bark);
+    out[`bark${i}d` as LitSlot] = band(shade(bark, 0.55));
+    out[`birch${i}` as LitSlot] = band(hex('#d9d4c6'));
     for (const [tint, c] of Object.entries(tints) as ['a' | 'b', Rgb][]) {
       const body = band(c);
       out[`t${i}${tint}s` as LitSlot] = body;
+      out[`t${i}${tint}d` as LitSlot] = shade(body, 0.66);
       out[`t${i}${tint}l` as LitSlot] = shade(body, 1.32);
     }
   });

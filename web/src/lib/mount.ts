@@ -232,9 +232,11 @@ function nearestTo(d: string, x: number): number {
 }
 
 /** The slots of a tree at a distance (0 far, 1, 2 near) in one of two tints. */
-const treeSlots = (band: number, tint: 'a' | 'b') => ({
-  bark: `bark${band}` as LitSlot,
+const treeSlots = (band: number, tint: 'a' | 'b', pale = false) => ({
+  bark: (pale ? `birch${band}` : `bark${band}`) as LitSlot,
+  barkDark: `bark${band}d` as LitSlot,
   shade: `t${band}${tint}s` as LitSlot,
+  dark: `t${band}${tint}d` as LitSlot,
   light: `t${band}${tint}l` as LitSlot,
 });
 
@@ -259,7 +261,9 @@ function surroundings(
   const wall = mode === 'wall';
   const amount = mode === 'some' ? 0.35 : 1;
   const random = seededRandom(input.seed, 41);
-  const n = (count: number) => Math.round(count * amount * (0.5 + input.environment.detail));
+  // As many per gate width on every screen: a phone shows about one gate width, a wide screen three.
+  const across = Math.min(1.3, Math.max(0.4, view.width / (3 * s)));
+  const n = (count: number) => Math.round(count * amount * across * (0.5 + input.environment.detail));
   const ring = 0.52 * s; // keep the ring's width clear in front of it
   const horizon = (ridgeAt(frontRidge(input.seed, input.viewportWidth ?? input.width), 50) / 100) * input.height;
   const cut = gate.top + ((398 + 0.58 * 378) / 800) * s;
@@ -285,14 +289,14 @@ function surroundings(
     }
   };
   /** A tree big enough on screen to show its trunk, its shade and its light. */
-  const nearTree = (x: number, y: number, h: number): NearTree | null => {
+  const nearTree = (x: number, y: number, h: number, fine: boolean): NearTree | null => {
     switch (rule.kind) {
       case 'conifer':
-        return random() < 0.82 ? nearConifer(x, y, h, random) : nearBroadleaf(x, y, h * 0.85, random);
+        return random() < 0.82 ? nearConifer(x, y, h, random, undefined, fine) : nearBroadleaf(x, y, h * 0.85, random, undefined, fine);
       case 'broadleaf':
-        return nearBroadleaf(x, y, h * 0.85, random);
+        return nearBroadleaf(x, y, h * 0.85, random, undefined, fine);
       case 'jungle':
-        return random() < 0.6 ? nearBroadleaf(x, y, h, random, random() < 0.5 ? 'oak' : 'bush') : nearPalm(x, y, h, random);
+        return random() < 0.6 ? nearBroadleaf(x, y, h, random, random() < 0.5 ? 'oak' : 'bush', fine) : nearPalm(x, y, h, random);
       case 'dead':
         return nearDeadTree(x, y, h, random);
       case 'palm':
@@ -301,7 +305,7 @@ function surroundings(
         return null;
     }
   };
-  const BIG = 0.22 * s;
+  const BIG = 0.14 * s;
   const stroke = rule.kind === 'dead';
   const tall = ['conifer', 'broadleaf', 'jungle', 'dead', 'palm'].includes(rule.kind);
   const sized = (base: number) => (tall ? base : base * 0.35);
@@ -309,28 +313,27 @@ function surroundings(
   const palette: LitSlot[] = tall ? ['tree0', 'tree1'] : ['stone', 'stoneDark'];
 
   type Item = { y: number; depth: number; d: string; tree: NearTree | null; tint: 'a' | 'b' };
-  const place = (x: number, y: number, h: number, depth: number): Item => {
-    const tree = h > BIG ? nearTree(x, y, h) : null;
+  type Spot = { x: number; y: number; h: number; depth: number };
+  const place = ({ x, y, h, depth }: Spot, fine: boolean): Item => {
+    const tree = h > BIG ? nearTree(x, y, h, fine) : null;
     return { y, depth, tree, tint: random() < 0.5 ? 'a' : 'b', d: tree ? '' : thing(x, y, h) };
   };
 
   // Behind the gate: from the near ground's horizon down to the ring's foot, bigger as they come nearer.
   // A wall fills it with tall trees, right behind the ring too.
-  const behind: Item[] = [];
-  {
-    for (let i = 0; i < n(wall ? 60 : 18); i++) {
-      const x = random() * view.width;
-      const t = wall ? Math.sqrt(random()) : random();
-      const y = horizon + t * Math.max(0, cut - horizon - 4);
-      if (!wall && Math.abs(x - gate.cx) < ring + 0.15 * s && (t > 0.4 || random() < 0.6)) continue; // the view through stays open
-      const h = sized(s * (wall ? 0.6 + 1.3 * t : 0.25 + 0.45 * t) * (0.8 + random() * 0.4));
-      behind.push(place(x, y, h, 0.5 * t));
-    }
+  const behindSpots: Spot[] = [];
+  for (let i = 0; i < n(wall ? 48 : 18); i++) {
+    const x = random() * view.width;
+    const t = wall ? Math.sqrt(random()) : random();
+    const y = horizon + t * Math.max(0, cut - horizon - 4);
+    if (!wall && Math.abs(x - gate.cx) < ring + 0.15 * s && (t > 0.4 || random() < 0.6)) continue; // the view through stays open
+    const h = sized(s * (wall ? 0.6 + 1.3 * t : 0.25 + 0.45 * t) * (0.8 + random() * 0.4));
+    behindSpots.push({ x, y, h, depth: 0.5 * t });
   }
   // Beside the gate and in the foreground: on the near ground, outside the ring's width, off the platform.
-  const front: Item[] = [];
   const wanted = n(wall ? 22 : 14);
-  for (let i = 0; i < wanted * 3 && front.length < wanted; i++) {
+  const frontSpots: Spot[] = [];
+  for (let i = 0; i < wanted * 3; i++) {
     const side = random() < 0.5 ? -1 : 1;
     const t = Math.pow(random(), 1.4);
     const h = sized(s * (wall ? 0.9 + 1.7 * t : 0.55 + 1.1 * t) * (0.8 + random() * 0.4));
@@ -340,23 +343,41 @@ function surroundings(
     const top = edgeAt(edge, x);
     const y = top + 6 + t * Math.max(0, view.height - top - 6) * 0.9;
     if (keepOut(x, y)) continue;
-    const item = place(x, y, h, 0.5 + 0.5 * t);
+    frontSpots.push({ x, y, h, depth: 0.5 + 0.5 * t });
+  }
+  // Leaf by leaf only for the biggest on screen, wherever they stand: drawing every tree that finely
+  // would cost a lot, for leaves too small to see.
+  // The biggest few in the foreground and behind the gate (fewer on a phone).
+  // Seen through the ring counts double: it is where the eye goes.
+  const seen = (p: Spot) => p.h * (Math.abs(p.x - gate.cx) < ring + 0.2 * p.h ? 2 : 1);
+  const behindSizes = behindSpots.map(seen).sort((p, q) => q - p);
+  const fineBehind = Math.max(0.6 * s, behindSizes[view.width < 700 ? 3 : 7] ?? 0);
+  const fineFrom = Math.max(0.6 * s, frontSpots.slice(0, wanted * 2).map((p) => p.h).sort((p, q) => q - p)[view.width < 700 ? 4 : 8] ?? 0);
+  const behind = behindSpots.map((p) => place(p, seen(p) >= fineBehind));
+  const front: Item[] = [];
+  for (const spot of frontSpots) {
+    if (front.length >= wanted) break;
+    const item = place(spot, spot.h >= fineFrom);
     // However wide its crown grew, it must leave the ring clear.
-    const drawn = item.tree ? item.tree.bark + item.tree.shade + item.tree.light : item.d;
+    const drawn = item.tree ? item.tree.bark + item.tree.deep + item.tree.shade + item.tree.light : item.d;
     if (nearestTo(drawn, gate.cx) < ring - 0.04 * s) continue;
     front.push(item);
   }
   const byDepth = (a: Item, b: Item) => a.y - b.y;
   behind.sort(byDepth);
   front.sort(byDepth);
-  // A tree drawn as bark, then foliage in shade, then highlights, in its distance's colours.
+  // A tree drawn as bark and its furrows, then foliage in shade, its shadowed pockets, then the lit leaves,
+  // in its distance's colours.
   const layers = (item: Item): Shape[] => {
     if (!item.tree) return [{ d: item.d, ...style(palette[item.tint === 'a' ? 0 : 1]!) } as Shape];
     const band = item.depth < 0.34 ? 0 : item.depth < 0.67 ? 1 : 2;
-    const slots = treeSlots(band, item.tint);
+    const slots = treeSlots(band, item.tint, item.tree.pale);
     return [
       { d: item.tree.bark, fill: slots.bark },
+      { d: item.tree.barkDark, fill: slots.barkDark },
+      { d: item.tree.deep, fill: slots.dark },
       { d: item.tree.shade, fill: slots.shade },
+      { d: item.tree.dark, fill: slots.dark },
       { d: item.tree.light, fill: slots.light },
     ].filter((sh) => sh.d);
   };
