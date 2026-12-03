@@ -45,8 +45,6 @@ export type WeatherLayers = {
   /** Falling or blowing things: far (fine, faint, behind the near ground) and near (over everything). */
   far: FallLayer[];
   near: FallLayer[];
-  /** How much more the gate's light blooms in the wet or dusty air. */
-  bloom: number;
 };
 
 /**
@@ -91,7 +89,6 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb): WeatherLa
     fog: { color, far: clamp(thick * 1.1), mid: clamp(thick * 0.7), near: clamp(thick * 0.4) },
     far,
     near,
-    bloom: clamp(w.fog * 0.7 + w.rain * 0.3 + w.snow * 0.3 + w.dust * 0.4),
   };
 }
 

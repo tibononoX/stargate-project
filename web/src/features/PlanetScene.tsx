@@ -4,11 +4,12 @@
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
 import { averageColor, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
-import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights, gateLightAt } from '../lib/gateLight.ts';
+import { gateEmitters, type Emitter, type GateLights, gateLightAt } from '../lib/gateLight.ts';
+import { DEFAULT_GLOW_COLOR, FLICKER_MAX, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -335,6 +336,42 @@ function boltPath(x: number, top: number, bottom: number, id: number): string {
   return d + branch;
 }
 
+/**
+ * The event horizon's light (lib/horizonGlow.ts): its colour as state (rounded, so it changes rarely) and its
+ * flicker set straight on the layers it lights, every frame, without a render. Those layers are drawn at the
+ * flicker's top (FLICKER_MAX) and shown at level / FLICKER_MAX.
+ */
+/** How much of the event horizon's light on the ground shows in its own colour rather than the ground's. */
+const HORIZON_OWN = 0.5;
+const luminance01 = (c: Rgb) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+
+function useHorizonGlow(): [Rgb01, (el: HTMLElement | null) => (() => void) | undefined] {
+  const [color, setColor] = useState<Rgb01>(DEFAULT_GLOW_COLOR);
+  const layers = useRef(new Set<HTMLElement>());
+  const opacity = useRef('');
+  useEffect(
+    () =>
+      subscribeGlow((glow) => {
+        if (glow) {
+          const c = glow.color.map((v) => Math.round(v * 50) / 50) as Rgb01;
+          setColor((was) => (was.every((v, i) => v === c[i]) ? was : c));
+        }
+        opacity.current = (Math.round(((glow ? glow.level : 1) / FLICKER_MAX) * 200) / 200).toString();
+        for (const el of layers.current) if (el.style.opacity !== opacity.current) el.style.opacity = opacity.current;
+      }),
+    [],
+  );
+  const cast = useCallback((el: HTMLElement | null) => {
+    if (!el) return undefined;
+    el.style.opacity = opacity.current;
+    layers.current.add(el);
+    return () => {
+      layers.current.delete(el);
+    };
+  }, []);
+  return [color, cast];
+}
+
 export function PlanetScene({
   planet,
   environment,
@@ -377,6 +414,7 @@ export function PlanetScene({
   const wait = useRef(250);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
+  const [horizonGlow, cast] = useHorizonGlow();
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
   const farId = `far-light-${uid}`;
@@ -455,7 +493,6 @@ export function PlanetScene({
   const exposure = 0.2 + 0.8 * look.night;
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
   const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
-  const bloom = gate && shining ? airBloom(gate, shining, Math.min(1, airGlow(env.atmosphere) + rain.bloom)) : null;
   const fog = rgb(rain.fog.color);
   const frontTop = (horizon + height * 0.53) / 2;
   const flash = lightning && lightning.brightness > 0 ? lightning : null;
@@ -476,12 +513,23 @@ export function PlanetScene({
       {flash && <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.22 }} />}
     </>
   );
-  const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure) : [];
+  // The event horizon's light flickers with its surface (drawn at the flicker's top, shown at its level); the
+  // chevrons' is steady.
+  const glowAtTop = horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01;
+  const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure, glowAtTop) : [];
   const emitted = (e: Emitter, i: number, layers: React.ReactNode) => (
-    <div key={i} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
+    <div key={i} ref={e.horizon ? cast : undefined} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
       {layers}
     </div>
   );
+  // How a light colours the ground it falls on: times the ground's colour. The event horizon's, half of it in its
+  // own colour at the ground's brightness: else a warm ground (sand) under a blue light turned grey-teal, not the
+  // blue of the surface it comes from (the owner's request: the light in the horizon's colour).
+  const groundLum = luminance01(averageColor(planet.colors.front));
+  const castTint = (e: Emitter): Tint =>
+    e.horizon
+      ? { k: e.color.map((c) => c * (1 - HORIZON_OWN)) as Tint['k'], o: e.color.map((c) => c * HORIZON_OWN * groundLum) as Tint['o'] }
+      : { k: e.color, o: [0, 0, 0] };
   const litBy = (e: Emitter) => {
     const vars: Record<string, string> = {};
     for (const [slot, c] of Object.entries(geometry.palette)) vars[`--${slot}`] = rgb({ r: Math.min(255, c.r * e.color[0]), g: Math.min(255, c.g * e.color[1]), b: Math.min(255, c.b * e.color[2]) });
@@ -497,7 +545,7 @@ export function PlanetScene({
   // What a rain ring on a puddle reflects: the sky above it, a lightning flash, the gate's light where it falls.
   const ringLight = (p: Puddle): Rgb => {
     const f = flash ? flash.brightness : 0;
-    const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, p.x, p.y) : [0, 0, 0];
+    const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, p.x, p.y, horizonGlow) : [0, 0, 0];
     const ch = (sky: number, bolt: number, gateLight: number) => Math.min(255, sky + f * bolt + gateLight * 255);
     return { r: ch(skyShine.r, 215, g[0]!), g: ch(skyShine.g, 225, g[1]!), b: ch(skyShine.b, 255, g[2]!) };
   };
@@ -665,8 +713,7 @@ export function PlanetScene({
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
       </div>
-      {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, { k: e.color, o: [0, 0, 0] }, `url(#${emitId}-${i})`) }} />))}
-      {bloom && <div className="scene-layer scene-cast scene-horizon-light" style={{ background: bloom, opacity: 0.25 + 0.75 * look.night }} />}
+      {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, castTint(e), `url(#${emitId}-${i})`) }} />))}
       <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
         {geometry.particles.map((p, i) => (
           <span
@@ -709,7 +756,7 @@ export function PlanetScene({
             e,
             i,
             <>
-              <div className="scene-layer" style={{ clipPath: mount.ground, ...lit(groundFill, { k: e.color, o: [0, 0, 0] }, `url(#${emitId}-${i})`) }} />
+              <div className="scene-layer" style={{ clipPath: mount.ground, ...lit(groundFill, castTint(e), `url(#${emitId}-${i})`) }} />
               <div className="scene-layer" style={litBy(e)}>
                 <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
               </div>

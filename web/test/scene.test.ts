@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
-import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
+import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount, surroundOf } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
@@ -266,15 +266,6 @@ describe("the gate's own lights", () => {
     // Chevrons 3 and 4 are the low ones beside the ground; 7 and 8 are under it.
     expect(CHEVRON_CENTERS[2]![1]).toBeLessThan(GROUND_LINE * 800);
     expect(CHEVRON_CENTERS[6]![1]).toBeGreaterThan(GROUND_LINE * 800);
-  });
-
-  it('makes the air glow only as much as it scatters: faint in clear air, a bloom in haze, none without air', () => {
-    const earth = airGlow(ATMOSPHERE_PRESETS.earth.atmosphere);
-    expect(earth).toBeGreaterThan(0);
-    expect(earth).toBeLessThan(0.2);
-    expect(airGlow(ATMOSPHERE_PRESETS.titan.atmosphere)).toBeGreaterThan(0.4);
-    expect(airGlow({ ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.9, gases: { ...ATMOSPHERE_PRESETS.earth.atmosphere.gases, h2o: 0.04 } })).toBeGreaterThan(earth);
-    expect(airGlow(ATMOSPHERE_PRESETS.airless.atmosphere)).toBe(0);
   });
 
   it('casts light that falls off with distance, from the event horizon and the low chevrons only', () => {

@@ -1,6 +1,7 @@
 // The rippling event horizon (lib/eventHorizon.ts), a WebGL canvas over the art's wormhole disc. Without
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { GlowMeter, discAverage, publishGlow } from '../../lib/horizonGlow.ts';
 import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, PHASE_SHADER, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
 
 function program(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
@@ -34,6 +35,80 @@ export const horizonResolution = () => Math.min(3, Math.max(2, window.devicePixe
 
 /** What the gate can do with the surface: ripple it from a point on the screen (a click). */
 export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void };
+
+/** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
+const METER_PX = 48;
+
+/**
+ * Measures the surface's light without stalling: after each frame, the surface is drawn again into a small
+ * texture, copied into a buffer the GPU fills on its own time, and read a frame or two later, once a fence
+ * says it is there (WebGL2 only; under WebGL1 the light stays steady).
+ */
+function lightMeter(gl: WebGL2RenderingContext) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, METER_PX, METER_PX, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const bytes = METER_PX * METER_PX * 4;
+  const free: WebGLBuffer[] = [0, 1, 2].map(() => {
+    const b = gl.createBuffer()!;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
+    return b;
+  });
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  const pending: { buf: WebGLBuffer; sync: WebGLSync; at: number }[] = [];
+  const pixels = new Uint8Array(bytes);
+  return {
+    /** Draws the small copy (`draw` draws the surface into whatever is bound) and asks for it back. */
+    sample(draw: () => void, at: number) {
+      const buf = free.pop();
+      if (!buf) return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, METER_PX, METER_PX);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      draw();
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+      gl.readPixels(0, 0, METER_PX, METER_PX, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (sync) pending.push({ buf, sync, at });
+      else free.push(buf);
+    },
+    /** The measurements that have arrived, oldest first: when each was asked for, and the surface's average colour. */
+    collect(take: (at: number, avg: [number, number, number]) => void) {
+      while (pending.length) {
+        const first = pending[0]!;
+        const state = gl.clientWaitSync(first.sync, 0, 0);
+        if (state === gl.TIMEOUT_EXPIRED) return;
+        pending.shift();
+        gl.deleteSync(first.sync);
+        if (state !== gl.WAIT_FAILED) {
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, first.buf);
+          gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+          take(first.at, discAverage(pixels, METER_PX));
+        }
+        free.push(first.buf);
+      }
+    },
+    release() {
+      for (const p of pending) {
+        gl.deleteSync(p.sync);
+        free.push(p.buf);
+      }
+      for (const b of free) gl.deleteBuffer(b);
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+    },
+  };
+}
 
 /**
  * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
@@ -93,7 +168,10 @@ export function EventHorizon({
     const px = Math.max(1, Math.round(diameter * ratio));
     el.width = px;
     el.height = px;
-    const gl = el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    const attributes: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' };
+    // WebGL2 when there is one (the light meter needs it; the shaders are the same), else WebGL1.
+    const gl2 = el.getContext('webgl2', attributes);
+    const gl: WebGLRenderingContext | null = gl2 ?? el.getContext('webgl', attributes);
     const prog = gl && program(gl, FRAGMENT_SHADER);
     const phaseProg = gl && program(gl, PHASE_SHADER);
     if (!gl || !prog || !phaseProg) {
@@ -133,7 +211,8 @@ export function EventHorizon({
     const uLook = HORIZON_UNIFORMS.map((key) => [key, gl.getUniformLocation(prog, `u_${key}`)] as const);
     const uAlpha = gl.getUniformLocation(prog, 'u_alpha');
     const uWaves = gl.getUniformLocation(prog, 'u_waves');
-    gl.uniform1f(gl.getUniformLocation(prog, 'u_px'), 2 / px);
+    const uPx = gl.getUniformLocation(prog, 'u_px');
+    gl.uniform1f(uPx, 2 / px);
     gl.clearColor(0, 0, 0, 0);
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,9 +227,22 @@ export function EventHorizon({
     // At most 60 frames a second on any screen (the owner's rule): a frame is drawn once a 60th of a second has
     // passed since the last one's slot, keeping the beat on 90, 120 or 144 Hz screens (never above 60).
     let drawnAt = -Infinity;
+    // The light it casts (lib/horizonGlow.ts): measured from a small copy of each frame, at full strength (the
+    // fade is applied to the result), so the fade in and out don't disturb the mean the flicker is taken from.
+    const meter = gl2 && lightMeter(gl2);
+    // Making the meter bound its own texture: the phase map goes back on the shader's unit.
+    gl.bindTexture(gl.TEXTURE_2D, phaseMap);
+    const glow = new GlowMeter();
+    let measuredAt = -Infinity;
+    let alpha = 0;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (lost) return;
+      meter?.collect((at, avg) => {
+        const g = glow.add(avg, measuredAt > -Infinity ? (at - measuredAt) / 1000 : 0);
+        measuredAt = at;
+        publishGlow({ color: g.color, level: g.level * alpha });
+      });
       if (last > -Infinity) {
         const since = now - last;
         if (since < FRAME_MS - 1) return;
@@ -161,7 +253,7 @@ export function EventHorizon({
       const p = look.current;
       if (!still && drawnAt > -Infinity) clock += (Math.min(now - drawnAt, 100) / 1000) * p.speed;
       drawnAt = now;
-      const alpha = horizonAlpha(now - shown, dark.current());
+      alpha = horizonAlpha(now - shown, dark.current());
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const [key, at] of uLook) {
         const v = p[key];
@@ -172,6 +264,15 @@ export function EventHorizon({
       gl.uniform1f(uAlpha, alpha);
       gl.uniform4fv(uWaves, waveUniforms(waves.current, now));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (meter && !still) {
+        gl.uniform1f(uAlpha, 1);
+        gl.uniform1f(uPx, 2 / METER_PX);
+        meter.sample(() => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), now);
+        gl.viewport(0, 0, px, px);
+        gl.uniform1f(uPx, 2 / px);
+      }
+      // Nothing measured (reduced motion, or WebGL1): the default light, steady, faded with the surface.
+      if (still || !meter) publishGlow({ ...glow.glow(), level: alpha });
       // With reduced motion, one frame once it has faded in (and the fade out while closing).
       if (still && alpha >= 1 && dark.current() === null) cancelAnimationFrame(frame);
     };
@@ -184,6 +285,8 @@ export function EventHorizon({
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      publishGlow(null);
+      meter?.release();
       el.removeEventListener('webglcontextlost', onLost);
       gl.deleteBuffer(buffer);
       gl.deleteTexture(phaseMap);

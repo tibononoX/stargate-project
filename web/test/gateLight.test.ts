@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gateLightAt, gateLights } from '../src/lib/gateLight.ts';
+import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
 const cut = 54 + 650 * 0.95;
@@ -13,8 +14,9 @@ describe('gateLightAt (the gate light that a puddle reflects)', () => {
     const lights = gateLights(0, false, true);
     const at = (x: number, y: number) => gateLightAt(gate, lights, cut, 1, x, y);
     const here = at(960, cut);
-    expect(here[2]).toBeCloseTo((255 / 255) * 1.1, 5);
-    expect(here[0]).toBeCloseTo((95 / 255) * 1.1, 5);
+    expect(here).toEqual(DEFAULT_GLOW_COLOR);
+    // In the surface's own colour, when it is given (measured from it).
+    expect(gateLightAt(gate, lights, cut, 1, 960, cut, [0.2, 0.5, 1.1])).toEqual([0.2, 0.5, 1.1]);
     expect(at(960 + 200, cut)[2]).toBeLessThan(here[2]);
     expect(at(960 + 200, cut)[2]).toBeGreaterThan(0);
     expect(at(960 + 2000, cut)).toEqual([0, 0, 0]);

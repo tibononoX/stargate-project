@@ -64,10 +64,6 @@ describe('how the weather looks', () => {
     }
   });
 
-  it('blooms the gate light more in fog than in clear air', () => {
-    expect(at('fog').layers.bloom).toBeGreaterThan(at('clear').layers.bloom + 0.3);
-  });
-
   it('paints a white tile in a layer colour, rounded so the light makes few new images', () => {
     for (const t of [RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, ASH, DUST, FOG]) {
       expect(t).toContain('%23fff');

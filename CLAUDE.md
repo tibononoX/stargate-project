@@ -58,6 +58,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
+                      horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)

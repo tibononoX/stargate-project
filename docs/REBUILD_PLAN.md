@@ -366,12 +366,15 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 - **The gate's own lights** (`web/src/lib/gateLight.ts`): lit chevrons (orange) and the open event horizon
   (blue-white) light the ground and the platform around the gate's foot the way light does: each light is drawn as the
   ground (and the platform's stone) lit by that light only, masked by a falloff in 1 / (1 + (d/d₀)²), flattened by
-  perspective, and added on top. So it takes the colour of what it falls on (blue light on sand reads pale), is
-  brightest at the foot and fades with distance. Only the low chevrons (3, 4, and 7, 8 under the ground, dimmer) reach
+  perspective, and added on top. So it takes the colour of what it falls on, is brightest at the foot and fades with
+  distance. The event horizon's light is measured from the surface itself (`web/src/lib/horizonGlow.ts`: a 48 px copy
+  of each frame read back without stalling through WebGL2): its colour is the surface's average hue, half of it shown
+  in its own colour at the ground's brightness (so sand under it reads blue, not grey-teal); its strength flickers with
+  the surface's light (shimmer, a click's ripple), made larger so it shows. The chevrons' light is steady. Only the low chevrons (3, 4, and 7, 8 under the ground, dimmer) reach
   the ground; high chevrons and distant hills are too far. The same light shows far more at night (the eye's
-  adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice); the glow of the
-  air (the bloom) depends on the air (`airGlow`: pressure, haze, dust, wet clouds), faint in clear air, none without
-  air. Chevron positions were measured from the art (`CHEVRON_CENTERS`).
+  adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice), and the air
+  around the gate and the chevrons does not glow (the halos were removed at the owner's request: only the light on
+  the ground stays). Chevron positions were measured from the art (`CHEVRON_CENTERS`).
 - **Layers of detail** (`web/src/lib/scene.ts`, shapes in `shapes.ts`): the far ridge, the far hills' slope (a
   middle row, smaller and veiled by the air) and the near ground, drawn far to near; trees, rocks, pebbles, grass,
   flowers, reeds and crystals by biome. No two alike: rocks have 4 to 8 corners, off-centre peaks, slabs or points,
@@ -410,8 +413,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     land, then the middle ground, a light veil before the gate, with drifting banks. Rain, snow, dust and ash are
     tiled white masks (data-URI SVG, allowed by the CSP's img-src) moved by CSS, coloured by the light of the hour,
     a fine layer behind the near ground and a coarse one over everything, slanted or blown by the wind. Lightning
-    lights the sky and the land with a bolt, at moments every client computes alike. The gate's light blooms more in
-    fog, rain and dust. Reduced motion stops the animations.
+    lights the sky and the land with a bolt, at moments every client computes alike. Reduced motion stops the animations.
   - The editor previews each weather, shows the weather now and the biome's usual mix.
 - **Wet ground and puddles** (`groundWetness` in `weather.ts`, puddle spots in `mount.ts`): the ground's wetness
   and its puddles follow the rain of the last spells, from the server clock (the same for every player): the

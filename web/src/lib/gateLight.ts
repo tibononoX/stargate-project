@@ -1,5 +1,6 @@
 // The gate and its lights: its stone under the planet's light (features/gate/GateArt.tsx applies it as an
 // SVG colour matrix), and what its lit chevrons and event horizon cast around it (features/PlanetScene.tsx).
+import { DEFAULT_GLOW_COLOR, type Rgb01 } from './horizonGlow.ts';
 import type { GateBox } from './mount.ts';
 
 /**
@@ -38,45 +39,16 @@ export function gateLights(count: number, lockLit: boolean, horizon: boolean): G
 }
 
 export const CHEVRON_LIGHT = '255, 140, 45';
-export const HORIZON_LIGHT = '95, 155, 255';
-
-/**
- * How much the air around the gate glows from its lights (light scattered towards the eye): little in clear
- * air, a bloom in haze, dust, cloud or wet air, none without air. 0 to 1. Earth-like air ≈ 0.15.
- */
-export function airGlow(atmosphere: { pressure: number; dust: number; haze: number; clouds: number; gases: { h2o: number } }): number {
-  if (atmosphere.pressure <= 0) return 0;
-  const air = 0.06 * Math.min(3, atmosphere.pressure);
-  const wet = Math.min(1, atmosphere.gases.h2o / 0.03) * Math.max(0, atmosphere.clouds - 0.3) * 0.4;
-  const value = air + 0.55 * atmosphere.haze + 0.4 * atmosphere.dust + wet;
-  return Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
-}
 
 const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
-
-/** The glow of the air itself around the gate's lights, sized and strengthened by how much the air scatters (0 to 1). */
-export function airBloom(gate: GateBox, lights: GateLights, glow: number): string | null {
-  if (glow <= 0.01) return null;
-  const s = gate.size;
-  const px = (n: number) => Math.round(n);
-  const a = (k: number) => (k * Math.min(1, 0.25 + glow)).toFixed(3);
-  const air: string[] = [];
-  for (const i of lights.chevrons) {
-    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
-    air.push(`radial-gradient(circle ${px((0.07 + 0.12 * glow) * s)}px at ${px(x)}px ${px(y)}px, rgba(${CHEVRON_LIGHT}, ${a(0.45)}), transparent)`);
-  }
-  if (lights.horizon) {
-    const [cx, cy] = at(gate, GATE_CENTER);
-    air.push(`radial-gradient(circle ${px((0.52 + 0.3 * glow) * s)}px at ${px(cx)}px ${px(cy)}px, rgba(${HORIZON_LIGHT}, ${a(0.35)}) ${px(0.45 * s)}px, transparent)`);
-  }
-  return air.length ? air.join(', ') : null;
-}
 
 export type Emitter = {
   /** The light's colour times its strength (1 = as bright, on a white surface, as the day's light at noon). */
   color: [number, number, number];
   /** Where it falls: CSS mask layers, alpha = how much arrives. */
   mask: string;
+  /** The event horizon's light (it flickers with the surface), else the chevrons' (steady). */
+  horizon: boolean;
 };
 
 /**
@@ -101,23 +73,18 @@ function poolAt(x: number, y: number, cx: number, cy: number, rx: number, ry: nu
   return 0;
 }
 
+const scaled = (c: Rgb01, k: number): [number, number, number] => [c[0] * k, c[1] * k, c[2] * k];
 const rgb01 = (css: string, k: number): [number, number, number] => css.split(',').map((c) => (Number(c) / 255) * k) as [number, number, number];
 
-/**
- * The gate's lights as they reach the ground around its foot: the event horizon's blue-white over a wide
- * pool, the chevrons near the ground (3, 4, and the buried 7, 8 dimmer) in small orange pools. High
- * chevrons and distant hills are too far to be lit noticeably. `exposure`: the eye's adaptation (the
- * same light shows far more at night than by day).
- */
 /**
  * The gate's light arriving at a point of the ground (0-1 per channel, as an emitter's colour times its pool
  * there): what `gateEmitters` paints, as a number, for what reflects it (the rain rings on a puddle).
  */
-export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, exposure: number, x: number, y: number): [number, number, number] {
+export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, exposure: number, x: number, y: number, horizon: Rgb01 = DEFAULT_GLOW_COLOR): [number, number, number] {
   const s = gate.size;
   const out: [number, number, number] = [0, 0, 0];
   const add = (color: [number, number, number], k: number) => color.forEach((c, i) => (out[i] = out[i]! + c * k));
-  if (lights.horizon) add(rgb01(HORIZON_LIGHT, 1.1 * exposure), poolAt(x, y, gate.cx, cut, 0.85 * s, 0.3 * s, 1));
+  if (lights.horizon) add(scaled(horizon, exposure), poolAt(x, y, gate.cx, cut, 0.85 * s, 0.3 * s, 1));
   let chevrons = 0;
   for (const i of lights.chevrons) {
     const [cx, cy] = at(gate, CHEVRON_CENTERS[i]!);
@@ -127,16 +94,23 @@ export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, expo
   return out;
 }
 
-export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exposure: number): Emitter[] {
+/**
+ * The gate's lights as they reach the ground around its foot: the event horizon's blue-white over a wide
+ * pool, the chevrons near the ground (3, 4, and the buried 7, 8 dimmer) in small orange pools. High
+ * chevrons and distant hills are too far to be lit noticeably. `exposure`: the eye's adaptation (the
+ * same light shows far more at night than by day). `horizon`: the event horizon's light at strength 1, its
+ * own colour as measured from it (lib/horizonGlow.ts); its flicker is applied by the page, on the layer.
+ */
+export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exposure: number, horizon: Rgb01 = DEFAULT_GLOW_COLOR): Emitter[] {
   const s = gate.size;
   const out: Emitter[] = [];
   if (lights.horizon) {
-    out.push({ color: rgb01(HORIZON_LIGHT, 1.1 * exposure), mask: pool(gate.cx, cut, 0.85 * s, 0.3 * s, 1) });
+    out.push({ color: scaled(horizon, exposure), mask: pool(gate.cx, cut, 0.85 * s, 0.3 * s, 1), horizon: true });
   }
   const low = lights.chevrons
     .map((i) => at(gate, CHEVRON_CENTERS[i]!))
     .filter(([, y]) => y > cut - 0.32 * s)
     .map(([x, y]) => pool(x, cut, 0.22 * s, 0.075 * s, y > cut ? 0.45 : 1));
-  if (low.length) out.push({ color: rgb01(CHEVRON_LIGHT, 0.9 * exposure), mask: low.join(', ') });
+  if (low.length) out.push({ color: rgb01(CHEVRON_LIGHT, 0.9 * exposure), mask: low.join(', '), horizon: false });
   return out;
 }
