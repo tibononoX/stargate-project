@@ -219,11 +219,11 @@ Each phase ends with `npm run check` passing.
      once the lock seals, and a failed lock shows NO LOCK. The queue is server state (engine event `queueGlyphs`, intent
      `gate:queue`), so everyone on the planet sees the same one. DHD-mode planets dial one press at a time, as before.
      Tried in the browser: Earth to Abydos dials all 7 chevrons and opens by itself.
-   - Signup colours: the live app uses `react-best-gradient-color-picker` (not in the stack). For now a basic picker with
+   - Signup colours: the live app uses `react-best-gradient-color-picker` (not in the stack). Instead, a basic picker with
      no dependency (`features/GradientPicker.tsx`, model in `lib/gradient.ts`): per layer, a top and a bottom colour
      (native colour inputs) and where the blend starts and ends, with a live preview of the real landscape. The CSS stays
-     editable for anything else (more stops, transparency); the server's colour rules are unchanged. A full gradient
-     editor (the live package or a hand-made one) is still open. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
+     editable for anything else (more stops, transparency); the server's colour rules are unchanged. The owner chose to keep
+     this basic picker (2026-12-03) rather than add the live package. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
      shrinking it needs SVGO, a new dependency.
 7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris and backgrounds are in since Phase 6. Left:
    the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), optionally SVGO.
