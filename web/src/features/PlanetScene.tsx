@@ -137,10 +137,22 @@ function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
 const paint = (slot: LitSlot | GlowSlot | undefined) => (slot ? `var(--${slot})` : 'none');
 
 const Shapes = memo(function Shapes({ shapes, width, height, className }: { shapes: Shape[]; width: number; height: number; className: string }) {
+  const uid = useId().replace(/:/g, '');
   if (shapes.length === 0) return null;
-  const path = (s: Shape, i: number) => (
-    <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }} />
-  );
+  const path = (s: Shape, i: number, run: number) => {
+    const drawn = <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }} />;
+    if (!s.clip) return drawn;
+    // Drawn inside another path (snow on its mountain): clipped to it.
+    const id = `${uid}-clip-${run}-${i}`;
+    return (
+      <g key={i} clipPath={`url(#${id})`}>
+        <clipPath id={id}>
+          <path d={s.clip} />
+        </clipPath>
+        {drawn}
+      </g>
+    );
+  };
   // An animated shape inside a big SVG makes the browser repaint all of it every frame (every tree, every
   // stone); so animated shapes get their own SVG, animated as a whole (a composited opacity or transform).
   // Runs of still shapes share one, and the drawing order is kept.
@@ -154,7 +166,7 @@ const Shapes = memo(function Shapes({ shapes, width, height, className }: { shap
     <>
       {runs.map((run, r) => (
         <svg key={r} className={run.animation ? `${className} ${run.animation}` : className} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-          {run.shapes.map(path)}
+          {run.shapes.map((s, i) => path(s, i, r))}
         </svg>
       ))}
     </>

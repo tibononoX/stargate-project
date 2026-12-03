@@ -101,6 +101,19 @@ describe('the biome scene', () => {
   const scene = (biome: Environment['biome'], over: Partial<Parameters<typeof buildScene>[0]> = {}) =>
     buildScene({ seed: 4242, environment: { ...base, biome }, colors: COLORS, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080, temperature: 15, ...over });
 
+  it("keeps snow caps and a cliff's beds inside their mountain, at any width", () => {
+    for (const viewportWidth of [360, 700, 1274, 1920]) {
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        for (const biome of ['ice', 'desert'] as const) {
+          const far = scene(biome, { seed, viewportWidth, width: Math.max(1920, viewportWidth) }).far;
+          for (const s of far.filter((x) => x.fill === 'farSnow' && x.opacity === undefined)) expect(far.some((m) => m.fill === 'far' && m.d === s.clip)).toBe(true);
+          for (const s of far.filter((x) => x.stroke === 'farShade' && x.opacity === 0.55)) expect(far.some((m) => m.fill === 'far' && m.d === s.clip)).toBe(true);
+        }
+      }
+    }
+    expect(scene('ice').far.some((s) => s.fill === 'farSnow' && s.clip)).toBe(true);
+  });
+
   it('is the same for the same planet, different for another seed', () => {
     expect(scene('forest')).toEqual(scene('forest'));
     expect(scene('forest', { seed: 4243 }).details).not.toEqual(scene('forest').details);

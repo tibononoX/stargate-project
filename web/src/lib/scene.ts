@@ -27,6 +27,8 @@ export type Shape = {
   opacity?: number;
   /** A CSS class for an animation (lava pulse, wave shimmer). */
   className?: string;
+  /** A path it is drawn inside of (snow on a mountain, beds in a cliff: never past its outline). */
+  clip?: string;
 };
 
 export type { Cloud } from './clouds.ts';
@@ -183,6 +185,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const particles: Particle[] = [];
   const k = scale;
 
+  // A fixed ragged pattern, -1 to 1 (not drawn from `random`, so the rest of the scene stays as it was).
+  const jag = (n: number) => Math.sin(n * 12.9898 + seed * 0.001) * 0.7 + Math.sin(n * 4.1414) * 0.3;
   // Far features, standing on the horizon behind the far hills.
   const farFeature = (kind: 'peaks' | 'crags' | 'mesa' | 'volcano' | 'pyramid' | 'isles' | 'domes' | 'karst' | 'columns') => {
     const cx = visible * (0.12 + random() * 0.76);
@@ -266,7 +270,16 @@ export function buildScene(input: SceneInput): SceneGeometry {
         tops.push([px, baseY - ph]);
         // Slate and schist break into jagged teeth along the ridge.
         if (crags) tops.push([px + (width / peaks) * 0.22, baseY - ph * (0.7 + random() * 0.15)], [px + (width / peaks) * 0.33, baseY - ph * (0.82 + random() * 0.12)]);
-        snow.push(poly([[px, baseY - ph], [px + ph * 0.22, baseY - ph * 0.72], [px + ph * 0.05, baseY - ph * 0.76], [px - ph * 0.1, baseY - ph * 0.7], [px - ph * 0.22, baseY - ph * 0.74]]));
+        // Its snow: everything of the range above a ragged snow line about a quarter of the way down, across the
+        // peak's own stretch of the range (clipped to the range below, so it follows the flanks exactly, whatever
+        // their slope). The stretch ends at the saddles, far below the snow line.
+        const reach = width / peaks / 2;
+        const from = i === 0 ? px - width : px - reach;
+        const to = i === peaks - 1 ? px + width : px + reach;
+        const line = baseY - ph * 0.72;
+        const ragged: [number, number][] = [];
+        for (let j = 0; j <= 8; j++) ragged.push([to - ((to - from) * j) / 8, line + ph * 0.05 * jag(i * 9 + j)]);
+        snow.push(poly([[from, baseY - ph - 2], [to, baseY - ph - 2], ...ragged]));
       }
       // Flanks that slope down to the foot on both ends (no cut-off side), saddles between the peaks.
       const flank = 1.15;
@@ -281,13 +294,17 @@ export function buildScene(input: SceneInput): SceneGeometry {
         pts.push([x, y]);
       });
       pts.push([last[0] + flank * (foot - last[1]), foot]);
-      far.push({ d: poly(pts), fill: 'far' }, { d: snow.join(''), fill: 'farSnow' });
+      // The caps are drawn inside the range's outline: with the peaks close together (a narrow screen), its
+      // flanks are steeper than a cap, whose corners would stick out past them.
+      const range = poly(pts);
+      far.push({ d: range, fill: 'far' }, { d: snow.join(''), fill: 'farSnow', clip: range });
     } else if (kind === 'mesa') {
       for (let i = 0; i < 2; i++) {
         const w = (120 + random() * 160) * k;
         const h = (50 + random() * 60) * k;
         const x = cx + (i - 0.5) * w * 1.4;
-        far.push({ d: poly([[x - w / 2 - h * 0.5, foot], [x - w / 2, baseY - h], [x + w / 2, baseY - h * (0.95 + random() * 0.1)], [x + w / 2 + h * 0.6, foot]]), fill: 'far' });
+        const mesa = poly([[x - w / 2 - h * 0.5, foot], [x - w / 2, baseY - h], [x + w / 2, baseY - h * (0.95 + random() * 0.1)], [x + w / 2 + h * 0.6, foot]]);
+        far.push({ d: mesa, fill: 'far' });
         // Sandstone lies in beds: the cliff shows them as bands.
         let strata = '';
         for (let j = 1; j < 5; j++) {
@@ -295,7 +312,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
           const inset = ((h * j) / 5) * 0.5 * (0.9 + random() * 0.2);
           strata += `M${f(x - w / 2 - inset)},${f(yy)}L${f(x + w / 2 + inset * 1.2)},${f(yy + (random() - 0.5) * 2 * k)}`;
         }
-        far.push({ d: strata, stroke: 'farShade', width: 1.4 * k, opacity: 0.55 });
+        far.push({ d: strata, stroke: 'farShade', width: 1.4 * k, opacity: 0.55, clip: mesa });
       }
     } else if (kind === 'volcano') {
       const w = (320 + random() * 200) * k;

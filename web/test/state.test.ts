@@ -29,13 +29,16 @@ import {
   initialUi,
   initialWorld,
   planetInfo,
+  planetClock,
   pressedSoFar,
   redButtonClass,
+  searchAddresses,
   selectAddress,
   showChannel,
   sgcDisplay,
   topInfo,
   togglePanel,
+  untilNextPlanetMinute,
   type World,
 } from '../src/lib/state.ts';
 
@@ -195,6 +198,21 @@ describe('address book', () => {
     expect(addressBook(PLANETS, EARTH, { oneWay: true, unreachable: false }).find((e) => e.planet.name === 'Oneway')?.kind).toBe('oneWay');
   });
 
+  it('searches names without case or accents, and addresses glyph for glyph', () => {
+    const eden = planet(8, 'Éden Prime', 'abcdeF', 'B');
+    const entries = addressBook([...PLANETS, eden], EARTH, { oneWay: true, unreachable: true });
+    const names = (q: string) => searchAddresses(entries, q).map((e) => e.planet.name);
+    expect(names('')).toHaveLength(entries.length);
+    expect(names('   ')).toHaveLength(entries.length);
+    expect(names('ABY')).toEqual(['Abydos']);
+    expect(names('eden')).toEqual(['Éden Prime']);
+    expect(names(' chul ')).toEqual(['chulak']);
+    // Glyph letters are two glyphs by case: "aGO" is Abydos's, "ago" is no one's.
+    expect(names('aGO')).toEqual(['Abydos']);
+    expect(names('MNOP')).toEqual(['chulak']);
+    expect(names('zzz')).toEqual([]);
+  });
+
   it('selects a sequence ending with our point of origin; clicking again or on ourselves clears it', () => {
     const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true });
     const abydos = entries.find((e) => e.planet.id === 2)!;
@@ -352,5 +370,22 @@ describe('gate drawing helpers', () => {
       }
     }
     expect(new SeededRandom(0).next()).toBe(new SeededRandom(2147483646).next());
+  });
+});
+
+describe('the planet clock in the DHD dock', () => {
+  it('shows the planet hour as a 24-hour clock', () => {
+    expect(planetClock(0)).toBe('00:00');
+    expect(planetClock(7.0834)).toBe('07:05');
+    expect(planetClock(13.5)).toBe('13:30');
+    expect(planetClock(23.999)).toBe('23:59');
+    expect(planetClock(24)).toBe('00:00');
+  });
+
+  it('ticks when the planet clock moves to its next minute', () => {
+    const day = 1440 * 1000; // a day of 24 real minutes: a planet minute is a real second
+    expect(untilNextPlanetMinute(0, day)).toBeCloseTo(1000, 6);
+    expect(untilNextPlanetMinute(0.25 / 1440, day)).toBeCloseTo(750, 6);
+    expect(untilNextPlanetMinute(0.5, day)).toBeCloseTo(1000, 6);
   });
 });

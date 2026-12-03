@@ -268,6 +268,20 @@ body,
   color: rgb(238, 127, 79);
 }
 
+/* The planet's local time, beside the Show/Hide tab (the owner's request). */
+.dhd .planetClock {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 96px);
+  background-color: rgba(61, 58, 58, 0.7);
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 6px 6px 0 0;
+  color: rgb(160, 155, 150);
+  padding: 2px 10px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
 .dhd form {
   text-align: center;
 }
@@ -517,6 +531,22 @@ body,
   flex-direction: column;
   margin-top: 4px;
   margin-bottom: 6px;
+}
+
+.addressBook .addressSearch {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  background-color: rgb(49, 47, 47);
+  border: solid 1px rgb(116, 98, 83);
+  border-radius: 4px;
+  color: rgb(214, 214, 214);
+  font: inherit;
+}
+
+.addressBook .addressSearch:focus {
+  outline: none;
+  border-color: rgb(231, 89, 26);
 }
 
 .addressBook .oneWayText {

@@ -1,8 +1,9 @@
 // The address book, as in the live app (components/AddressBook.jsx): the one-way / unreachable filters,
 // the count, every planet alphabetically. Clicking an address highlights its sequence on the DHD.
 import { glyphById, glyphByLetter } from '@stargate/shared';
+import { useState } from 'react';
 import { send } from '../lib/socket.ts';
-import { addressBook, selectAddress, type AddressEntry } from '../lib/state.ts';
+import { addressBook, searchAddresses, selectAddress, type AddressEntry } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
 
 const KIND_CLASS: Record<AddressEntry['kind'], string> = {
@@ -21,7 +22,9 @@ export function AddressBook() {
   const gate = useStore((s) => s.world.gate);
   const open = ui.panels.addressBook;
 
-  const entries = planet ? addressBook(planets, planet, ui.addressFilters) : [];
+  const [query, setQuery] = useState('');
+  const all = planet ? addressBook(planets, planet, ui.addressFilters) : [];
+  const entries = searchAddresses(all, query);
   /** Highlights the sequence; on an EARTH-mode planet it also becomes the auto-dial queue (live app). */
   const pick = (entry: AddressEntry) => {
     const next = selectAddress(ui, entry);
@@ -60,7 +63,16 @@ export function AddressBook() {
             X
           </button>
         </div>
-        <p>Number of addresses: {entries.length}</p>
+        <input
+          type="search"
+          className="addressSearch"
+          placeholder="Search a planet or an address"
+          aria-label="Search the address book"
+          value={query}
+          maxLength={60}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <p>Number of addresses: {query.trim() ? `${entries.length} of ${all.length}` : all.length}</p>
       </header>
       <ul className="planetList">
         {entries.map((entry) => (

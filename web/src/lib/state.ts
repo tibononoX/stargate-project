@@ -142,6 +142,21 @@ export function addressBook(planets: readonly Planet[], current: Planet, filters
     .sort((a, b) => a.planet.name.toLowerCase().localeCompare(b.planet.name.toLowerCase()));
 }
 
+/** Text compared without case or accents ("Abydos" finds "abydos", "Éden" finds "eden"). */
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/**
+ * The address book's search: the entries whose planet's name holds the query (any case, accents or not), or
+ * whose address holds it as typed (glyph letters are case-sensitive: "a" and "A" are two glyphs). An empty
+ * query keeps them all.
+ */
+export function searchAddresses(entries: AddressEntry[], query: string): AddressEntry[] {
+  const q = fold(query);
+  if (!q) return entries;
+  const typed = query.trim();
+  return entries.filter((e) => fold(e.planet.name).includes(q) || e.planet.address.includes(typed));
+}
+
 /** Clicking an address highlights its sequence; clicking it again (or the current planet) clears it. */
 export function selectAddress(ui: Ui, entry: AddressEntry): Ui {
   if (entry.kind === 'self' || ui.selected === entry.sequence) return { ...ui, selected: '' };
@@ -243,4 +258,17 @@ export function sgcDisplay(gate: GateState | null, lockLit: boolean): SgcBox[] {
     const lit = done && (i < 6 ? i < (gate?.chevrons ?? 0) : lockLit);
     return { letter, state: lit ? 'active' : '' };
   });
+}
+
+/** A planet's local time (its hour, 0 to 24) as a 24-hour clock: "07:05". */
+export function planetClock(hour: number): string {
+  const minutes = Math.floor((((hour % 24) + 24) % 24) * 60 + 1e-6);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Real milliseconds until a planet's clock shows its next minute: `phase` of its day (0 to 1), its day in real ms. */
+export function untilNextPlanetMinute(phase: number, dayMs: number): number {
+  const minute = dayMs / 1440;
+  const into = phase * 1440;
+  return (1 - (into - Math.floor(into))) * minute;
 }

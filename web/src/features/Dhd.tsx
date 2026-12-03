@@ -1,11 +1,12 @@
 // The DHD, as in the live app (components/stargate/Dhd.jsx): a drawer with a button per glyph (the
 // planet's exclusive glyph only on its own planet), the iris switch and the big red button. It only
 // sends intents; the server's gate state says what happened.
-import { GLYPHS, type Glyph } from '@stargate/shared';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { GLYPHS, planetEnvironment, skyClock, type Glyph } from '@stargate/shared';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { Planet } from '../lib/api.ts';
 import { send } from '../lib/socket.ts';
-import { afterPress, dhdButton, dhdGlyphs, pressedSoFar, redButtonClass, type DhdButton } from '../lib/state.ts';
-import { currentPlanet, isMobile, useStore } from '../lib/store.ts';
+import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
+import { currentPlanet, isMobile, serverNow, useStore } from '../lib/store.ts';
 
 const BUTTON_CLASS: Record<DhdButton, string> = {
   next: 'symbButton next',
@@ -13,6 +14,33 @@ const BUTTON_CLASS: Record<DhdButton, string> = {
   disabled: 'symbButton noClick',
   idle: 'symbButton',
 };
+
+/**
+ * The planet's local time (its own day length, from the server's clock, as its sky), ticking each of its
+ * minutes. Null on a planet without a sky (Earth's SGC).
+ */
+function usePlanetClock(planet: Planet | null): string | null {
+  const env = useMemo(
+    () => (planet && !planet.alarm ? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: planet.environment ?? null }) : null),
+    [planet?.seed, planet?.colors, planet?.environment, planet?.alarm],
+  );
+  const seed = planet?.seed ?? 0;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!env) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const phase = skyClock(env, seed, serverNow()).phase;
+      timer = setTimeout(() => {
+        tick((n) => n + 1);
+        next();
+      }, Math.max(250, untilNextPlanetMinute(phase, env.day.minutes * 60_000) + 20));
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [env, seed]);
+  return env ? planetClock(skyClock(env, seed, serverNow()).hour) : null;
+}
 
 export function Dhd() {
   const planet = useStore(currentPlanet);
@@ -24,6 +52,7 @@ export function Dhd() {
   const setUi = useStore((s) => s.setUi);
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
+  const clock = usePlanetClock(planet ?? null);
 
   // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22)).
   useLayoutEffect(() => {
@@ -55,6 +84,11 @@ export function Dhd() {
       <button type="button" className={open ? 'showHide hide' : 'showHide'} onClick={() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen }))}>
         {open ? 'Hide DHD' : 'Show DHD'}
       </button>
+      {clock && (
+        <time className="planetClock" title={`Local time on ${planet.name}`} aria-label={`Local time on ${planet.name}: ${clock}`}>
+          {clock}
+        </time>
+      )}
       <form onSubmit={red}>
         <ul className="buttonList">
           {dhdGlyphs(GLYPHS, planet).map((glyph) => (
