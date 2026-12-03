@@ -270,6 +270,12 @@ Each phase ends with `npm run check` passing.
      the address book, else the user list).
    - Left for the owner (needs a real account): login and starting where you last were, signup on the test app, the
      iris. Sounds on a phone and in Safari.
+   - Rebuilt there with the planet work (biomes, bedrock, seeded worlds, weather, clouds, wet ground), checked
+     2026-12-03: migration 2 on the imported data (235 planets, all with valid derived environments and computed
+     skies; Abydos desert with its gate sunk in the sand, Tollan rocky and airless), CSP / HSTS / HTTPS redirect
+     unchanged, the weather's data-URI masks allowed by the CSP, Earth auto-dials Abydos, travel, the Abydos night
+     scene lit by the open wormhole, phone layout, no console errors. Not checked there: a weather other than clear
+     (the gate page can't force one), the planet editor (needs an account), a real phone, Safari.
 9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.
    **Rollback** = point the domain back at the old app, which is untouched along with its database. Remove MySQL once the new version has run cleanly for a while.
 
