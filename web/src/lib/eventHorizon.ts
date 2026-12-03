@@ -179,21 +179,30 @@ uniform float u_ripples;
 uniform float u_rippleScale;
 uniform float u_rimShadow;
 
-float hash(vec3 p) {
+// A random gradient for each corner of the noise's lattice.
+vec3 hash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
-  return fract((p.x + p.y) * p.z);
+  return -1.0 + 2.0 * fract((p.xxy + p.yxx) * p.zyx);
 }
 
-// Smooth value noise in 3D. The quintic blend keeps the cells' edges from showing as a grid.
+// Gradient noise in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise was (its thresholds keep their meaning).
 float noise(vec3 x) {
   vec3 i = floor(x);
   vec3 f = fract(x);
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-    mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
-    f.z);
+  vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hash3(i), f);
+  float b = dot(hash3(i + vec3(1.0, 0.0, 0.0)), f - vec3(1.0, 0.0, 0.0));
+  float c = dot(hash3(i + vec3(0.0, 1.0, 0.0)), f - vec3(0.0, 1.0, 0.0));
+  float d = dot(hash3(i + vec3(1.0, 1.0, 0.0)), f - vec3(1.0, 1.0, 0.0));
+  float e = dot(hash3(i + vec3(0.0, 0.0, 1.0)), f - vec3(0.0, 0.0, 1.0));
+  float g = dot(hash3(i + vec3(1.0, 0.0, 1.0)), f - vec3(1.0, 0.0, 1.0));
+  float k = dot(hash3(i + vec3(0.0, 1.0, 1.0)), f - vec3(0.0, 1.0, 1.0));
+  float l = dot(hash3(i + vec3(1.0, 1.0, 1.0)), f - vec3(1.0, 1.0, 1.0));
+  float n = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
 }
 
 void main() {

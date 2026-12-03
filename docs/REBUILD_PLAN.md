@@ -500,8 +500,10 @@ sent as the target (references only: nothing taken from them):
   flows (drifting the layers gave a net motion the owner saw, up and a little left: measured 1 px left and 2 px up
   every quarter second, now 0), and nothing beats in step (stepping all the surface through the noise's time axis
   at once made it sharpen and soften together, a breathing): every place changes through the noise's third axis at
-  its own fixed phase, which varies over the surface. The glow is steady. Layers are turned to different angles
-  and the noise blends quintically, so its cells don't show. Drawn at twice the screen's pixels (up to 3×) and
+  its own fixed phase, which varies over the surface. The glow is steady. The noise is gradient noise (as Perlin's):
+  the value noise used first left square glints along its grid (the owner's screenshot); gradient noise has no
+  flat cells, so the shapes cut from it are round and wavy, spread as before (sd 0.19 against 0.20, so the
+  thresholds keep their meaning). Layers are turned to different angles, so no lattice lines up. Drawn at twice the screen's pixels (up to 3×) and
   scaled down, which smooths the fine glints. Fades in over 0.4 s, out over the last 0.5 s of closing
   (`horizonAlpha`, tested).
 - Every number of the look is a setting, `HORIZON_DEFAULTS`, one shader uniform each, read every frame, in groups:
