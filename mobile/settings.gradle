@@ -1,0 +1,16 @@
+// The Android app: a Trusted Web Activity (Chrome showing the game's website full screen). See docs/REBUILD_PLAN.md.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'stargate'
+include ':app'

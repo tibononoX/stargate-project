@@ -554,6 +554,24 @@ sent as the target (references only: nothing taken from them):
 - Cost: none measurable on the gate page (140 fps with it, 138 without, desktop Chromium). Not tried yet: Firefox /
   Floorp, a phone, Safari.
 
+### Android app (the owner's request of 2026-12-04)
+
+Firefox for Android ran the scenes at 7-13 fps on the owner's Note 9 where Chrome ran them at 56-60 (see "Cheaper on
+phones"). An APK wrapping the site in Android's WebView (Capacitor, tried first) reached only 14-33 fps on the same
+phone (WebView draws through the app's own view, a slower path than Chrome's), so the app is a **Trusted Web
+Activity**: Chrome itself shows the site, full screen.
+- `mobile/`: a small Gradle project (no npm): `LauncherActivity` from Google's androidbrowserhelper 2.8.0 opens the
+  site in `site.json` (the rebuild's test app until cutover; `-PstargateUrl=...` for another), with a Custom Tab
+  as the fallback on a phone without a browser that supports TWAs. Its own side of the Digital Asset Links (it trusts
+  the site), a gate icon (adaptive, drawn), minimum Android 8.
+- The server serves `/.well-known/assetlinks.json` (the site's side: it names the app and its signing keys) from
+  `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256` (comma-separated SHA-256 fingerprints, checked at startup); none
+  set: 404. Until it is set, Chrome shows a thin address bar over the app. Tested.
+- Debug builds are signed with the machine's debug key; a release for the Play Store needs a signing key the owner
+  creates and keeps (never in the repo: `*.jks` and `*.keystore` are ignored), its fingerprint added to
+  `ANDROID_CERT_SHA256`.
+- Tried on the Note 9: installs, opens the test app in Chrome (Chrome's CustomTabActivity, so Chrome's speed).
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

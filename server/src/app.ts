@@ -50,10 +50,26 @@ export function createApp(config: Config, deps: AppDeps) {
     }),
   );
 
+  serveAssetLinks(app, config.android);
   serveWeb(app, config.webDir);
 
   app.use(errorHandler);
   return app;
+}
+
+// The Android app (mobile/) is a Trusted Web Activity: Chrome shows the site full screen, without its address
+// bar, only if the site names the app and the keys it is signed with (Digital Asset Links). None set: 404.
+function serveAssetLinks(app: express.Express, android: Config['android']) {
+  app.get('/.well-known/assetlinks.json', (_req, res, next) => {
+    if (android.certFingerprints.length === 0) return next(new HttpError(404, 'not_found', 'No Android app is configured'));
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: android.package, sha256_cert_fingerprints: android.certFingerprints },
+      },
+    ]);
+  });
 }
 
 // Vite's hashed files (assets/) are kept a year; the page itself is checked every time, so a new

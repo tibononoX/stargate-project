@@ -68,6 +68,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built)
                       app.css: the live SCSS flattened (same class names and values, original radii)
+mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
+                      min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
+                      once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the
+                      signing key. Not a workspace, not in CI or Docker. Build: mobile\gradlew.bat assembleDebug
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check
 ```

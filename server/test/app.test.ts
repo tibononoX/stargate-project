@@ -80,3 +80,34 @@ describe('config', () => {
     expect(loadConfig({}).startPlanetId).toBe(1);
   });
 });
+
+describe('the Android app (Digital Asset Links)', () => {
+  const key = 'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89';
+
+  it('names the app and its signing keys at /.well-known/assetlinks.json, so Chrome shows it full screen', async () => {
+    const { app } = testApp({ config: { android: { package: 'fr.tibuntu.stargate', certFingerprints: [key] } } });
+    const res = await request(app).get('/.well-known/assetlinks.json');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/json/);
+    expect(res.body).toEqual([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: 'fr.tibuntu.stargate', sha256_cert_fingerprints: [key] },
+      },
+    ]);
+  });
+
+  it('is not there (404, not the web page) when no key is configured', async () => {
+    const { app } = testApp();
+    const res = await request(app).get('/.well-known/assetlinks.json');
+    expect(res.status).toBe(404);
+    expect(res.body.error?.code ?? res.body.code).toBe('not_found');
+  });
+
+  it('reads the keys from the environment, in any case, comma or space separated, and refuses a bad one', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    expect(loadConfig({}).android).toEqual({ package: 'fr.tibuntu.stargate', certFingerprints: [] });
+    expect(loadConfig({ ANDROID_CERT_SHA256: `${key.toLowerCase()}, ${key}`, ANDROID_PACKAGE: 'x.y' }).android).toEqual({ package: 'x.y', certFingerprints: [key, key] });
+    expect(() => loadConfig({ ANDROID_CERT_SHA256: 'AB:CD' })).toThrow(/ANDROID_CERT_SHA256/);
+  });
+});

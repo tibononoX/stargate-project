@@ -9,7 +9,19 @@ export type Config = {
   trustProxy: boolean; // behind CapRover's nginx: use the real client address for rate limits
   cookieSecure: boolean; // session cookie only over HTTPS (production)
   startPlanetId: number; // where new players and guests arrive (Earth)
+  /** The Android app (a Trusted Web Activity, mobile/): its package and signing keys, for /.well-known/assetlinks.json. */
+  android: { package: string; certFingerprints: string[] };
 };
+
+/** A signing certificate's SHA-256 fingerprint, as `keytool` prints it: 32 hex bytes joined by colons. */
+const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
+function fingerprints(value: string | undefined): string[] {
+  const list = (value ?? '').split(/[\s,]+/).filter(Boolean).map((f) => f.toUpperCase());
+  const bad = list.find((f) => !FINGERPRINT.test(f));
+  if (bad) throw new Error(`ANDROID_CERT_SHA256: "${bad}" is not a SHA-256 fingerprint (AA:BB:... 32 bytes)`);
+  return list;
+}
 
 // server/src or server/dist -> the repo's web/dist
 const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
@@ -22,5 +34,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: env.TRUST_PROXY === '1',
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === '1' : env.NODE_ENV === 'production',
     startPlanetId: Number(env.START_PLANET_ID) || 1,
+    android: { package: env.ANDROID_PACKAGE || 'fr.tibuntu.stargate', certFingerprints: fingerprints(env.ANDROID_CERT_SHA256) },
   };
 }

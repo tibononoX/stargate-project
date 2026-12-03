@@ -1,0 +1,46 @@
+// The app opens the site in site.json, or the one given with -PstargateUrl=https://... (the rebuild's test app
+// now; production after cutover). Chrome shows it without an address bar once the site lists this app's signing
+// key in /.well-known/assetlinks.json (the server's ANDROID_CERT_SHA256).
+plugins {
+    id 'com.android.application'
+}
+
+def site = new groovy.json.JsonSlurper().parse(rootProject.file('site.json'))
+def url = (project.findProperty('stargateUrl') ?: site.url) as String
+def host = new URI(url).host
+// The app's side of the Digital Asset Links: it trusts this site (the site's side is assetlinks.json).
+def assetStatements = '[{\\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://' + host + '\\"}}]'
+
+android {
+    namespace = 'fr.tibuntu.stargate'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'fr.tibuntu.stargate'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '0.1.0'
+        manifestPlaceholders = [hostName: host, defaultUrl: url]
+        resValue 'string', 'asset_statements', assetStatements
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
