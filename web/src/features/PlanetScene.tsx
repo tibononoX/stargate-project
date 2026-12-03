@@ -6,7 +6,7 @@
 import { planetEnvironment, skyClock, surfaceTemperature, type Environment, type Rgb } from '@stargate/shared';
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
-import { skyLook, type SkyLook } from '../lib/atmosphere.ts';
+import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '../lib/gateLight.ts';
 import { buildMount, type GateBox } from '../lib/mount.ts';
@@ -20,26 +20,11 @@ const subscribe = (onChange: () => void) => {
 export const useViewportWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
 const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
-/**
- * Re-renders the sky as often as it visibly changes: it measures how fast the colours and the sun and
- * moons move, and waits until the next change would be about half a colour step or half a pixel. Every
- * 3 s at noon, much more often at dusk and dawn, never more than ~12 times a second.
- */
-function useSkyTicks(frozen: boolean, now: number, signature: { current: number[] | null }) {
+/** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
+function useSkyTicks(frozen: boolean, wait: { current: number }) {
   const [, setTick] = useState(0);
-  const last = useRef<{ t: number; sig: number[] } | null>(null);
-  const wait = useRef(250);
   useEffect(() => {
     if (frozen) return;
-    const sig = signature.current;
-    const prev = last.current;
-    if (sig && prev && now > prev.t) {
-      let change = 0;
-      sig.forEach((v, i) => (change = Math.max(change, Math.abs(v - (prev.sig[i] ?? v)))));
-      const rate = change / (now - prev.t);
-      wait.current = rate > 0 ? Math.min(3000, Math.max(80, 0.5 / rate)) : 3000;
-    }
-    if (sig && (!prev || now > prev.t)) last.current = { t: now, sig };
     const id = window.setTimeout(() => setTick((n) => n + 1), wait.current);
     return () => window.clearTimeout(id);
   });
@@ -158,8 +143,8 @@ export function PlanetScene({
     [environment, stored, planet.seed, planet.colors],
   );
   const now = time ?? serverNow();
-  const signature = useRef<number[] | null>(null);
-  useSkyTicks(time !== undefined, now, signature);
+  const wait = useRef(250);
+  useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
@@ -191,17 +176,17 @@ export function PlanetScene({
     y: horizon - (body.altitude / 90) * horizon * 0.95,
   });
   const sun = place(clock.sun);
-  // What the eye would see change: the light, the sky's colours, where the sun and moons are.
-  const sig = [look.light.r, look.light.g, look.light.b, sun.x, sun.y];
-  for (const stop of look.stops) for (const n of stop.color.match(/[\d.]+/g) ?? []) sig.push(Number(n));
-  for (const moon of clock.moons) {
-    const p = place(moon);
-    sig.push(p.x, p.y);
+  // The sky is a function of time: look 2 s ahead to know how soon it will have visibly changed.
+  if (time === undefined) {
+    const ahead = skyClock(env, planet.seed, now + LOOKAHEAD);
+    wait.current = nextWait(
+      skySignature(look, [sun, ...clock.moons.map(place)]),
+      skySignature(skyLook(env, ahead), [place(ahead.sun), ...ahead.moons.map(place)]),
+    );
   }
-  signature.current = sig;
   const glowY = Math.max(sun.y, horizon - 20);
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
-  const lightIsWhite = look.light.r > 252 && look.light.g > 252 && look.light.b > 252;
+  const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
   const style = { width, height, ...slotColors(geometry, look) } as CSSProperties;
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);

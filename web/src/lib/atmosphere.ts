@@ -123,14 +123,42 @@ function irradiance(env: Environment, altitude: number, o?: Optics): V3 {
   return map3((c) => star[c] * k);
 }
 
-/** Direct plus sky light on the ground, linear. */
+/**
+ * The light on the ground (and on the gate), linear: the sun's direct light after crossing the air (it
+ * reddens as the path lengthens), plus the light of the whole sky dome: radiance sampled at three heights
+ * towards, across and away from the sun, weighted by the solid angle and the angle onto the ground
+ * (irradiance = ∫ L cos θ dΩ). Under cloud, the direct light the clouds stop comes back as diffuse light,
+ * coloured by the sun and the clouds.
+ */
 function groundLight(o: Optics, env: Environment, altitude: number): V3 {
   const e = irradiance(env, altitude, o);
   const ms = airMass(altitude);
   // Low sun: the land's slopes and faces still catch it (the warm light of sunset).
-  const sun = Math.max(0, Math.sin(altitude * RAD)) + 0.12 * smoothstep(-3, 2, altitude) * (1 - smoothstep(10, 25, altitude));
-  const sky = radiance(o, e, altitude, 35, Math.sin(35 * RAD) * Math.sin(altitude * RAD));
-  return map3((c) => e[c] * Math.exp(-o.extinction[c] * Math.min(ms, o.maxPath)) * sun * Math.exp(-0.4 * Math.min(1, o.pressure) * env.atmosphere.clouds) + 5 * sky[c]);
+  const facing = Math.max(0, Math.sin(altitude * RAD)) + 0.12 * smoothstep(-3, 2, altitude) * (1 - smoothstep(10, 25, altitude));
+  const clouds = env.atmosphere.clouds * Math.min(1, o.pressure * 4);
+  const cover = 1 - Math.exp(-1.6 * clouds);
+  const through = map3((c) => Math.exp(-o.extinction[c] * Math.min(ms, o.maxPath)));
+  const direct = map3((c) => e[c] * through[c] * facing);
+  const sinH = Math.sin(altitude * RAD);
+  const cosH = Math.cos(altitude * RAD);
+  const dome: V3 = [0, 0, 0];
+  let weights = 0;
+  for (const el of [12, 40, 72]) {
+    // A band of sky at this height: solid angle ∝ cos(el), falls on the ground at sin(el).
+    const w = Math.cos(el * RAD) * Math.sin(el * RAD);
+    for (const az of [0, 90, 180]) {
+      const cosTheta = Math.sin(el * RAD) * sinH + Math.cos(el * RAD) * cosH * Math.cos(az * RAD);
+      const l = radiance(o, e, altitude, el, cosTheta);
+      const share = az === 90 ? 2 : 1; // across the sun counts twice (left and right)
+      for (const c of [0, 1, 2] as const) dome[c] += l[c] * w * share;
+      weights += w * share;
+    }
+  }
+  const sky = map3((c) => (dome[c] / weights) * Math.PI);
+  // Clouds: some of the direct light is lost upwards, the rest scatters down, grey-white.
+  const lum3 = (v: V3) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  const diffuse = lum3(direct) * cover * 0.55;
+  return map3((c) => direct[c] * (1 - cover) + sky[c] * (1 - 0.5 * cover) + diffuse * (0.85 * through[c] / Math.max(1e-6, lum3(through)) * 0.5 + 0.5));
 }
 
 const EARTH: Environment = {
@@ -216,7 +244,7 @@ export function skyLook(env: Environment, clock: SkyClock): SkyLook {
   const toward = (deg: number) => tone(at(glowAt, Math.cos(deg * RAD)));
   const inner = toward(4);
   const outer = toward(30);
-  const alpha = (v: V3) => clamp((lum(v) - lum(base)) * 2.2 + 0.15 * (lum(v) > lum(base) ? 1 : 0)) * airy;
+  const alpha = (v: V3) => clamp((lum(v) - lum(base)) * 2.2 + 0.15 * smoothstep(0, 0.03, lum(v) - lum(base))) * airy;
 
   // The sun's disc: its light after crossing the air, and its size from the star's brightness and colour.
   const ms = airMass(h);
@@ -233,11 +261,12 @@ export function skyLook(env: Environment, clock: SkyClock): SkyLook {
   const ground = groundLight(o, env, h);
   const noon = lum(cached.noonLight);
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
-  const light = map3((c) => {
-    const relative = (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]);
-    const moon = moonlight[c] * 150;
-    return clamp(Math.pow(Math.max(0, relative + moon), 0.4) + 0.12 * [0.5, 0.65, 1][c]!);
-  });
+  // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
+  // channel's share, so a golden hour stays golden and a Martian noon stays ochre.
+  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + moonlight[c] * 150);
+  const y = Math.max(1e-9, lum(relative));
+  const seen = Math.pow(y, 0.4) / y;
+  const light = map3((c) => clamp(relative[c] * seen + 0.12 * [0.5, 0.65, 1][c]!));
 
   const horizon = tone(at(1, away(1)));
   const aerial = clamp(1 - Math.exp(-0.8 * (o.rayleigh[1] + o.dust[1] + o.haze[1])), 0, 0.6);
@@ -261,4 +290,24 @@ export function skyLook(env: Environment, clock: SkyClock): SkyLook {
     cloud: { r: cloud[0] * 255, g: cloud[1] * 255, b: cloud[2] * 255 },
     night: 1 - dayness,
   };
+}
+
+/** What the eye would see change: the light, the sky's colours, the glow, where the sun and moons are. */
+export function skySignature(look: SkyLook, bodies: { x: number; y: number }[]): number[] {
+  const sig = [look.light.r, look.light.g, look.light.b, look.stars * 255, look.night * 255];
+  for (const css of [...look.stops.map((st) => st.color), look.glow.inner, look.glow.outer, look.sun.color]) {
+    // Always four numbers per colour (rgb() and rgba() alike), so two moments line up.
+    const n = (css.match(/[\d.]+/g) ?? []).map(Number);
+    sig.push(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, (n[3] ?? 1) * 255);
+  }
+  for (const b of bodies) sig.push(b.x, b.y);
+  return sig;
+}
+
+/** How long until the sky has visibly changed: half a colour step or half a pixel, between 50 ms and 2 s. */
+export const LOOKAHEAD = 2000;
+export function nextWait(a: number[], b: number[]): number {
+  let change = 0;
+  a.forEach((v, i) => (change = Math.max(change, Math.abs((b[i] ?? v) - v))));
+  return change > 0 ? Math.min(LOOKAHEAD, Math.max(50, (LOOKAHEAD * 0.5) / change)) : LOOKAHEAD;
 }

@@ -311,7 +311,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   from O₂), dust (Mars: butterscotch sky, bluish forward glow) and haze (Titan: orange), a multiple-scattering term
   for thick skies, the star as a blackbody white-balanced on the Sun, an eye that adapts to dim worlds and to night.
   Checked: an Earth-like sky is blue with orange sunsets, Mars-like butterscotch, Titan-like orange, Venus-like pale
-  and overcast, an airless sky black with stars by day. It is recomputed as often as it visibly changes (every 3 s at noon, up to ~12 times a second at dusk), with a few hundred exp() calls each time; the star field turns as a CSS rotation of one planet day, so it never jumps. Far features (peaks, mesas, volcano, pyramid) reach below the lowest point of the far hills, which hide their feet.
+  and overcast, an airless sky black with stars by day. It is recomputed as often as it visibly changes (it looks 2 s ahead and waits for half a colour step or half a pixel: every 2 s at noon, up to 20 times a second at a fast dusk), with a few hundred exp() calls each time; the star field turns as a CSS rotation of one planet day, so it never jumps. Far features (peaks, mesas, volcano, pyramid) reach below the lowest point of the far hills, which hide their feet.
 - **Biome scene** (`web/src/lib/scene.ts`, `features/PlanetScene.tsx`): far features (peaks, mesas, a volcano with
   smoke, a pyramid), details on the far ridge and the ground (conifers, broadleaf trees, palms, dunes, ice spires,
   crystals, rocks, grass, ferns, reeds, puddles, waves, lava cracks), drifting clouds, an aurora on cold or
@@ -331,9 +331,12 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   the gate (clicks pass through), on near ground in the ground colour, lit by the hour, around the gate's measured
   position (desktop and phone). `environment.mount`; derived from the seed with a biome bias, environments saved
   before it read as `ramp`.
-- **The gate darkens with the hour** (`web/src/lib/gateLight.ts`): the scene hands its light to the gate art, which
-  multiplies the stone (back rings, glyph ring, frame) by it with an SVG colour matrix, a little brighter than the land
-  so the glyphs stay readable (16 % at the darkest). No filter in full daylight. The wormhole and lit chevrons keep
+- **The light on the land and the gate** (`groundLight` in `atmosphere.ts`): the sun's direct light after crossing
+  the air, plus the whole sky dome (nine directions towards, across and away from the sun, weighted as irradiance),
+  with the light clouds stop coming back as diffuse light. The eye's adaptation compresses brightness but keeps colour,
+  so a golden hour is warm, a twilight blue, a Titan noon orange, a red dwarf's afternoon amber; Earth's noon stays
+  white. The gate art takes the same light, day and night (`gateShade`, an SVG colour matrix on the stone, with a 12 %
+  floor so the glyphs stay readable at night). No filter only under a white light. The wormhole and lit chevrons keep
   their own light. Earth's gate room is unchanged.
 - **The gate's own lights** (`web/src/lib/gateLight.ts`): lit chevrons (orange) and the open event horizon
   (blue-white) light the ground and the platform around the gate's foot the way light does: each light is drawn as the

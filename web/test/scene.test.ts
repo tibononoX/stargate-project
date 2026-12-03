@@ -1,6 +1,7 @@
 import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
+import { skyClock } from '@stargate/shared';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount } from '../src/lib/mount.ts';
@@ -45,6 +46,16 @@ describe('the atmosphere', () => {
     expect(sg).toBeGreaterThan(sb);
   });
 
+  it('lights the land (and the gate) warm in the golden hour, orange under a red dwarf, ochre under Titan haze', () => {
+    const golden = skyLook(world('earth'), at(4)).light;
+    expect(golden.r).toBeGreaterThan(golden.b);
+    const dwarf = skyLook(world('earth', 1, 3200), at(30)).light;
+    expect(dwarf.r - dwarf.b).toBeGreaterThan(60);
+    const titan = skyLook(world('titan', 0.011), at(60)).light;
+    expect(titan.r).toBeGreaterThan(titan.b * 1.5);
+    expect(gateShade(dwarf)![0]).toBeGreaterThan(gateShade(dwarf)![2]);
+  });
+
   it('lights the land white at an Earth noon, darker and warmer near sunset', () => {
     expect(skyLook(world('earth'), at(60)).light).toEqual({ r: 255, g: 255, b: 255 });
     const dusk = skyLook(world('earth'), at(1)).light;
@@ -57,6 +68,27 @@ describe('the atmosphere', () => {
     expect(skyLook(painted, at(50)).computedOpacity).toBe(0);
     expect(skyLook(painted, at(-20)).computedOpacity).toBe(1);
     expect(skyLook(world('earth'), at(50)).computedOpacity).toBe(1);
+  });
+
+  it('changes smoothly through a sunset: no jump between moments 100 ms apart', () => {
+    const env: Environment = { ...world('earth'), day: { minutes: 30, offset: 0, latitude: 20 } };
+    const sig = (t: number) => skySignature(skyLook(env, skyClock(env, 1, t)), []);
+    // Hour 17 to 19 of a 30-minute day, in steps of 100 ms.
+    const day = 30 * 60_000;
+    let worst = 0;
+    let prev = sig((17 / 24) * day);
+    for (let t = (17 / 24) * day; t < (19 / 24) * day; t += 100) {
+      const next = sig(t + 100);
+      next.forEach((v, i) => (worst = Math.max(worst, Math.abs(v - prev[i]!))));
+      prev = next;
+    }
+    expect(worst).toBeLessThanOrEqual(2);
+  });
+
+  it('updates as soon as the sky would visibly change, rarely when it does not', () => {
+    expect(nextWait([0, 0], [0, 0])).toBe(LOOKAHEAD);
+    expect(nextWait([0, 0], [0, 10])).toBe(100);
+    expect(nextWait([0], [1000])).toBe(50);
   });
 
   it('uses real air masses', () => {
@@ -187,7 +219,7 @@ describe('the gate at night', () => {
     expect(gateShade({ r: 255, g: 255, b: 255 })).toBeNull();
     const night = gateShade(skyLook(world('earth'), at(-30)).light)!;
     expect(Math.max(...night)).toBeLessThan(0.35);
-    expect(Math.min(...night)).toBeGreaterThanOrEqual(0.16);
+    expect(Math.min(...night)).toBeGreaterThanOrEqual(0.12);
     const [r, , b] = gateShade({ r: 200, g: 120, b: 80 })!;
     expect(r).toBeGreaterThan(b);
   });

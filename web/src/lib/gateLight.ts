@@ -3,12 +3,13 @@
 import type { GateBox } from './mount.ts';
 
 /**
- * How much of each channel the stone keeps: the land's light, a little brighter (the gate stays readable at
- * night), or null at full daylight (no filter at all).
+ * How much of each channel the stone keeps: the same light as the land around it, day and night (a golden
+ * hour, a blue shade, an ochre Martian noon), with a small floor so the glyphs stay readable at night.
+ * Null only under a white light (no filter at all).
  */
 export function gateShade(light: { r: number; g: number; b: number } | null): [number, number, number] | null {
-  if (!light || (light.r > 250 && light.g > 250 && light.b > 250)) return null;
-  const k = (v: number) => Math.round(Math.min(1, 0.16 + 0.9 * Math.pow(v / 255, 0.85)) * 1000) / 1000;
+  if (!light || (light.r > 254.5 && light.g > 254.5 && light.b > 254.5)) return null;
+  const k = (v: number) => Math.round(Math.min(1, 0.12 + 0.88 * (v / 255)) * 1000) / 1000;
   return [k(light.r), k(light.g), k(light.b)];
 }
 
