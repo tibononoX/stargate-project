@@ -142,7 +142,7 @@ body,
   position: absolute;
   top: 1.5%;
   right: 12%;
-  z-index: 2;
+  z-index: 4; /* above the landscape in front of the gate (3) */
 }
 
 .displayContainer .inputSequence {
@@ -195,7 +195,7 @@ body,
   font-size: 2rem;
   padding: 8px;
   margin-top: 8px;
-  z-index: 2;
+  z-index: 4;
 }
 
 .topInfo .headText {
