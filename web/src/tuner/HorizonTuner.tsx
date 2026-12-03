@@ -40,19 +40,35 @@ function fromHsl([h, s, l]: [number, number, number]): Color {
   return [f(0), f(8), f(4)];
 }
 
+/** Hues from cyan to deep blue only: the event horizon is blue. */
+const HUE_MIN = 180;
+const HUE_MAX = 240;
+
 const HSL_SLIDERS = [
-  { label: 'Hue', max: 360, step: 0.5, unit: '°' },
-  { label: 'Saturation', max: 100, step: 0.25, unit: '%' },
-  { label: 'Lightness', max: 100, step: 0.1, unit: '%' },
+  { label: 'Hue', min: HUE_MIN, max: HUE_MAX, step: 0.1, unit: '°' },
+  { label: 'Saturation', min: 0, max: 100, step: 0.25, unit: '%' },
+  { label: 'Lightness', min: 0, max: 100, step: 0.1, unit: '%' },
 ] as const;
+
+/** A colour's HSL, its hue held to the blues (a grey's hue means nothing, so it starts in the middle). */
+function blueHsl(c: Color): [number, number, number] {
+  const [h, s, l] = toHsl(c);
+  return [s < 0.5 ? (HUE_MIN + HUE_MAX) / 2 : Math.min(HUE_MAX, Math.max(HUE_MIN, h)), s, l];
+}
+
+function hueStrip([, sat, light]: [number, number, number]): string {
+  const s = Math.max(sat, 35);
+  const l = Math.min(70, Math.max(30, light));
+  return `linear-gradient(to right, hsl(${HUE_MIN} ${s}% ${l}%), hsl(${(HUE_MIN + HUE_MAX) / 2} ${s}% ${l}%), hsl(${HUE_MAX} ${s}% ${l}%))`;
+}
 
 /** A colour: its picker, and a hue, saturation and lightness slider each, for fine changes. */
 function ColorControl(props: { label: string; value: Color; changed: boolean; onChange: (c: Color) => void; onReset: () => void }) {
   // The sliders keep their own HSL, so a grey's hue (or a black's saturation) does not jump while moving another.
-  const [hsl, setHsl] = useState(() => toHsl(props.value));
+  const [hsl, setHsl] = useState(() => blueHsl(props.value));
   const shown = fromHsl(hsl);
   useEffect(() => {
-    if (props.value.some((v, i) => Math.abs(v - shown[i]!) > 0.002)) setHsl(toHsl(props.value));
+    if (props.value.some((v, i) => Math.abs(v - shown[i]!) > 0.002)) setHsl(blueHsl(props.value));
   }, [props.value]);
   const move = (i: number, v: number) => {
     const next = [...hsl] as [number, number, number];
@@ -72,15 +88,30 @@ function ColorControl(props: { label: string; value: Color; changed: boolean; on
               ↺
             </button>
           )}
-          <input type="color" value={toHex(props.value)} onChange={(e) => props.onChange(fromHex(e.target.value))} />
+          <input
+            type="color"
+            value={toHex(props.value)}
+            onChange={(e) => {
+              // A colour picked outside the blues comes back with its hue brought into them.
+              const next = blueHsl(fromHex(e.target.value));
+              setHsl(next);
+              props.onChange(fromHsl(next));
+            }}
+          />
         </span>
       </div>
-      {HSL_SLIDERS.map(({ label, max, step, unit }, i) => (
+      {HSL_SLIDERS.map(({ label, min, max, step, unit }, i) => (
         <label key={label} style={{ display: 'grid', gridTemplateColumns: '72px 1fr 48px', alignItems: 'center', gap: 6, fontSize: 12 }}>
           <span style={{ color: '#9aa0aa' }}>{label}</span>
-          <input type="range" min={0} max={max} step={step} value={hsl[i]} onChange={(e) => move(i, e.target.valueAsNumber)} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <input type="range" min={min} max={max} step={step} value={hsl[i]} onChange={(e) => move(i, e.target.valueAsNumber)} />
+            {i === 0 && (
+              // The hues the slider covers, at this colour's saturation (its lightness held readable).
+              <span style={{ height: 4, margin: '0 7px', borderRadius: 2, background: hueStrip(hsl) }} />
+            )}
+          </span>
           <output style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-            {hsl[i]!.toFixed(i === 0 ? 0 : 1)}
+            {hsl[i]!.toFixed(1)}
             {unit}
           </output>
         </label>

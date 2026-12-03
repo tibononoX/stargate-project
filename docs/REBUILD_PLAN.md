@@ -507,7 +507,7 @@ sent as the target (references only: nothing taken from them):
 - Every number of the look is a setting, `HORIZON_DEFAULTS` (colours, glow, wave scale, squiggle, density, how it
   thins out, softness, crescents, halo, ripples, rim shadow, speed), one shader uniform each, read every frame.
 - `web/horizon.html` (`src/tuner/HorizonTuner.tsx`, development only, not in the build): the gate with the live
-  surface and a slider for each setting (each colour has a picker and hue, saturation and lightness sliders), a
+  surface and a slider for each setting (each colour has a picker and hue, saturation and lightness sliders, its hue held to cyan through deep blue), a
   size, a resolution and a background; kept in the browser, "Copy settings" gives the code for `HORIZON_DEFAULTS`.
 - `web/src/features/gate/EventHorizon.tsx`: its canvas sits exactly over the art's disc, between the wormhole path (still
   the click target, and the fallback when WebGL is missing or its context is lost) and the iris, which now has its own
