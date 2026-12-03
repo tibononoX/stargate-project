@@ -18,11 +18,33 @@ npm.cmd run dev
 Open http://localhost:5180. The server runs on port 8000; Vite forwards `/api` and `/socket.io` to it.
 Server settings: copy `server/.env.example` to `server/.env`.
 
+The database is `server/data/stargate.db` (created on first start). Give it planets one of two ways:
+
+```powershell
+npm.cmd run seed:dev -w @stargate/server
+```
+
+adds Earth, Abydos and Tollan, so you can sign up at once. Or import a dump of the old MySQL database
+(it holds real players' data, so keep it out of the repo):
+
+```powershell
+npm.cmd run import:legacy -w @stargate/server -- --dump <stargate.sql.gz> --force
+```
+
+`npm.cmd run verify-password -w @stargate/server -- --email <email>` checks an account's password at a hidden prompt.
+
 ## Scripts
 
 - `npm run check`: typecheck and tests for every workspace (run it before every commit)
 - `npm run build`: builds `packages/shared`, `web` and `server`
 - `npm start`: runs the built server, which also serves the built page
+
+## API
+
+JSON under `/api`: `GET health`, `GET glyphs`, `GET planets`, `GET planets/:id`, `GET me` (`{ user: null }` for a guest),
+`POST auth/signup` (user and planet together), `POST auth/login`, `POST auth/logout`, `POST me/planet` (for an
+account without one). Errors are `{ error: { code, message, fields? } }`. The session is an httpOnly, SameSite=Strict
+cookie; writes from another site are refused; login, signup and the whole API are rate-limited per IP.
 
 ## Layout
 

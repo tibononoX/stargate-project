@@ -1,19 +1,37 @@
-// Errors as JSON `{ error: { code, message } }`. Never a stack trace in an answer.
+// Errors as JSON `{ error: { code, message, fields? } }`. Never a stack trace or a database message in an answer.
 import type { ErrorRequestHandler } from 'express';
+import type { z } from 'zod';
 
 export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    /** For validation errors: field path -> what's wrong. */
+    readonly fields?: Record<string, string>,
   ) {
     super(message);
   }
 }
 
+/** Validates a request body; a 400 `invalid` error lists every bad field. */
+export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.infer<S> {
+  const result = schema.safeParse(body);
+  if (result.success) return result.data;
+  const fields: Record<string, string> = {};
+  for (const issue of result.error.issues) {
+    const key = issue.path.join('.') || '_';
+    fields[key] ??= issue.message;
+  }
+  throw new HttpError(400, 'invalid', 'Some fields are not valid', fields);
+}
+
+
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    const body: { code: string; message: string; fields?: Record<string, string> } = { code: err.code, message: err.message };
+    if (err.fields) body.fields = err.fields;
+    res.status(err.status).json({ error: body });
     return;
   }
   // body-parser's errors (bad JSON, too large) carry their own 4xx status
@@ -24,6 +42,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       ? { code: 'server_error', message: 'Something went wrong' }
       : status === 404
         ? { code: 'not_found', message: 'Not found' } // a missing static file
-        : { code: 'bad_request', message: 'Bad request' };
+        : status === 413
+          ? { code: 'too_large', message: 'Request too large' }
+          : { code: 'bad_request', message: 'Bad request' };
   res.status(status).json({ error });
 };

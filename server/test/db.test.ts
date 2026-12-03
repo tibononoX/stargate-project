@@ -132,3 +132,17 @@ describe('repositories', () => {
     expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 0 });
   });
 });
+
+describe('built-in planets', () => {
+  it('seed an empty database once', async () => {
+    const { seedBuiltinPlanets } = await import('../src/db/builtins.js');
+    const repos = createRepositories(fresh());
+    expect(seedBuiltinPlanets(repos)).toBe(3);
+    expect(seedBuiltinPlanets(repos)).toBe(0);
+    expect(repos.planets.list().map((p) => [p.id, p.name, p.hasIris])).toEqual([
+      [1, 'Earth', true],
+      [2, 'Abydos', false],
+      [3, 'Tollan', false],
+    ]);
+  });
+});

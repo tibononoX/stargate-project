@@ -1,23 +1,16 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION } from '@stargate/shared';
-import { createApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
+import { fakeWebBuild, testApp } from './helpers.js';
 
-// a fake web build: the page and one hashed asset
-let webDir: string;
+let web: ReturnType<typeof fakeWebBuild>;
 beforeAll(() => {
-  webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stargate-web-'));
-  fs.writeFileSync(path.join(webDir, 'index.html'), '<!doctype html><title>Stargate</title>');
-  fs.mkdirSync(path.join(webDir, 'assets'));
-  fs.writeFileSync(path.join(webDir, 'assets', 'app-abc123.js'), 'console.log(1)');
+  web = fakeWebBuild();
 });
-afterAll(() => fs.rmSync(webDir, { recursive: true, force: true }));
+afterAll(() => web.remove());
 
-const app = () => createApp({ ...loadConfig({}), webDir });
+const app = () => testApp({ config: { webDir: web.dir } }).app;
 
 describe('api', () => {
   it('answers the health check with the protocol version', async () => {
@@ -59,7 +52,7 @@ describe('web app', () => {
   });
 
   it('says when the web app is not built', async () => {
-    const res = await request(createApp({ ...loadConfig({}), webDir: path.join(webDir, 'missing') })).get('/');
+    const res = await request(testApp({ config: { webDir: path.join(web.dir, 'missing') } }).app).get('/');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('no_web_build');
   });
@@ -74,5 +67,16 @@ describe('security headers', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('unsafe');
     expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
+describe('config', () => {
+  it('marks cookies Secure in production unless told otherwise', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    expect(loadConfig({}).cookieSecure).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'production' }).cookieSecure).toBe(true);
+    expect(loadConfig({ NODE_ENV: 'production', COOKIE_SECURE: '0' }).cookieSecure).toBe(false);
+    expect(loadConfig({ COOKIE_SECURE: '1' }).cookieSecure).toBe(true);
+    expect(loadConfig({}).startPlanetId).toBe(1);
   });
 });

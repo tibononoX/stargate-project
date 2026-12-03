@@ -4,14 +4,22 @@ import { loadConfig } from './config.js';
 import { createApp } from './app.js';
 import path from 'node:path';
 import { DB_FILE_NAME, openDatabase } from './db/database.js';
+import { createRepositories } from './db/repositories.js';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 
 const config = loadConfig();
 fs.mkdirSync(config.dataDir, { recursive: true });
-// Opening the database brings its schema up to date (migrations). Routes use it from Phase 4.
+// Opening the database brings its schema up to date (migrations).
 const db = openDatabase(path.join(config.dataDir, DB_FILE_NAME));
-const app = createApp(config);
+const repos = createRepositories(db);
+if (!repos.planets.findById(config.startPlanetId)) {
+  console.warn(
+    `[server] planet ${config.startPlanetId} (START_PLANET_ID) doesn't exist: signup will fail. ` +
+      'Import the old database (npm run import:legacy) or seed a dev one (npm run seed:dev).',
+  );
+}
+const app = createApp(config, { repos });
 
 const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);

@@ -4,7 +4,11 @@ import react from '@vitejs/plugin-react';
 // Port 5180 so it can run next to Questline's web dev servers (5173 and 5174).
 // The page, the API and the socket share one origin in production; in development Vite forwards
 // /api and /socket.io to the server (npm run dev starts both).
-const server = 'http://localhost:8000';
+// changeOrigin stays false: the server checks that a write's Origin matches its Host, so the Host the
+// browser sent (localhost:5180) must reach it unchanged, as CapRover's nginx does in production.
+// (Vite's string shorthand `'/api': url` would turn changeOrigin on.)
+const target = 'http://localhost:8000';
+const api = { target, changeOrigin: false };
 
 export default defineConfig({
   plugins: [react()],
@@ -12,10 +16,10 @@ export default defineConfig({
     port: 5180,
     strictPort: true,
     proxy: {
-      '/api': server,
-      '/socket.io': { target: server, ws: true },
+      '/api': api,
+      '/socket.io': { ...api, ws: true },
     },
   },
-  preview: { port: 5180, strictPort: true, proxy: { '/api': server } },
+  preview: { port: 5180, strictPort: true, proxy: { '/api': api } },
   build: { sourcemap: false, assetsInlineLimit: 0 }, // fonts and sounds stay files (CSP: font-src, media-src 'self')
 });

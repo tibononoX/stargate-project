@@ -3,9 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
-import { PROTOCOL_VERSION } from '@stargate/shared';
+import { apiRouter, DEFAULT_LIMITS, type RateLimits } from './api/router.js';
 import type { Config } from './config.js';
+import type { Repositories } from './db/repositories.js';
 import { errorHandler, HttpError } from './http.js';
+
+export type AppDeps = {
+  repos: Repositories;
+  /** The clock (tests move it). */
+  now?: () => Date;
+  limits?: Partial<RateLimits>;
+};
 
 // One origin for the page, the API and the socket: everything is 'self'. Sounds are files (media-src).
 export const CSP = {
@@ -22,19 +30,23 @@ export const CSP = {
   formAction: ["'self'"],
 };
 
-export function createApp(config: Config) {
+export function createApp(config: Config, deps: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1); // only CapRover's nginx in front
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
   app.use(express.json({ limit: '16kb' }));
 
-  const api = express.Router();
-  api.get('/health', (_req, res) => {
-    res.json({ ok: true, protocol: PROTOCOL_VERSION });
-  });
-  api.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'Not found')));
-  app.use('/api', api);
+  app.use(
+    '/api',
+    apiRouter({
+      repos: deps.repos,
+      now: deps.now ?? (() => new Date()),
+      session: { secure: config.cookieSecure },
+      startPlanetId: config.startPlanetId,
+      limits: { ...DEFAULT_LIMITS, ...deps.limits },
+    }),
+  );
 
   serveWeb(app, config.webDir);
 

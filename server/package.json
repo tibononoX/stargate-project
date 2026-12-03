@@ -12,13 +12,15 @@
     "check": "tsc --noEmit && vitest run",
     "test": "vitest run",
     "import:legacy": "tsx --conditions=development src/cli/import-legacy.ts",
-    "verify-password": "tsx --conditions=development src/cli/verify-password.ts"
+    "verify-password": "tsx --conditions=development src/cli/verify-password.ts",
+    "seed:dev": "tsx --conditions=development src/cli/seed-dev.ts"
   },
   "dependencies": {
     "@stargate/shared": "0.1.0",
     "argon2": "^0.45.2",
     "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "zod": "^4.6.7"
   },

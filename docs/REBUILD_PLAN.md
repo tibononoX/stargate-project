@@ -163,6 +163,20 @@ Each phase ends with `npm run check` passing.
      prints OK for your old password.
 4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
    zod validation, helmet + CSP, rate limits on auth, errors that don't leak internals. Tested with supertest.
+   **Done 2026-12-03** (`server/src/api`, `server/src/auth`; endpoints listed in the README; 23 API tests, and tried
+   end to end through the Vite dev proxy).
+   - Sessions: 32 random bytes in an httpOnly, SameSite=Strict cookie `sg_session` (Secure when `NODE_ENV=production`),
+     30 days, only the SHA-256 stored. Logout deletes the row. Writes whose `Origin` isn't this site get 403.
+   - Passwords: argon2id at OWASP's settings (19 MiB, t=2). Old hashes verify and are rehashed on the next login.
+     A wrong password and an unknown email give the same 401, and take the same time.
+   - Signup: one request, user and planet in one transaction, new players start on `START_PLANET_ID` (Earth), as before.
+     Every field is checked (shared address rules, colours must be CSS colours or gradients: no `url()`), and every
+     conflict (email, planet name, address) comes back at once as a 409. Guest-like names (`Guest1234`) are reserved.
+     All 705 production colours and every production name pass the new rules.
+   - `POST /api/me/planet` lets the 23 old accounts without a planet create one.
+   - Rate limits per IP: 10 failed logins / 15 min, 5 signups / hour, 300 API requests / minute.
+   - Dev: `npm run seed:dev` gives an empty database the three built-in planets. The Vite proxy keeps the browser's
+     `Host` (`changeOrigin: false`) so the origin check works in development too.
 5. **Realtime.** Presence, planet rooms, a gate runtime (engine + timers) per planet, links between two gates, iris, travel
    (saves the location of logged-in users), chat. Integration tests with real socket.io clients.
 6. **Web shell.** Store, socket client, routes, panels, login/logout, signup with the planet designer (seed, colours, address, dial mode).
