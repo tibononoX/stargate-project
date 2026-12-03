@@ -250,8 +250,8 @@ Each phase ends with `npm run check` passing.
      final lock, the DHD sound, the gate opening, the wormhole hum), travel (teleport, alarm stops, hum continues on
      Abydos), closing (gate close, loops stop), the volume slider. Not tried in the browser: the iris and DHD-mode dialling
      sounds (covered by the cue map tests), Safari and phones.
-   Left for this phase: optionally SVGO (a new dependency, needs the owner's OK), and a screenshot comparison against the
-   live app: idle, each chevron, locked, open, iris closed.
+   The screenshot comparison was started (idle matched: gate, ring, SGC panel, headline, menu) and then dropped as not
+   needed (owner, 2026-12-03). Left, optional: SVGO (a new dependency, needs the owner's OK).
 8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
    on an imported copy of the data, with two browsers dialling each other.
 9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.
