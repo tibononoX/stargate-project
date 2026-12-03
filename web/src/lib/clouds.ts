@@ -55,8 +55,10 @@ const SKIES: Record<Biome, Partial<Record<CloudKind, number>>> = {
 const SHEETS: CloudKind[] = ['stratus', 'nimbostratus', 'haze'];
 
 const f = (n: number) => Math.round(n * 10) / 10;
-const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2 * r)},0Z`;
-const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
+// Every part of a cloud is drawn clockwise: a body is many overlapping parts in one path, and with the
+// nonzero fill rule two parts turning opposite ways cancel where they overlap (holes in the cloud).
+const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,1 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,1 ${f(-2 * r)},0Z`;
+const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
 const rect = (x: number, y: number, w: number, h: number) => `M${f(x)},${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`;
 /** A bar with round ends (a cloud's flat base, never a square corner). */
 const capsule = (x: number, y: number, w: number, h: number) => {

@@ -2,8 +2,10 @@
 // Shared by the biome scene (scene.ts) and the ground the gate stands on (mount.ts).
 
 export const f = (n: number) => Math.round(n * 10) / 10;
-export const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2 * r)},0Z`;
-export const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
+// Shapes are drawn clockwise: many are merged into one path, and with the nonzero fill rule two shapes
+// turning opposite ways cancel where they overlap, leaving holes.
+export const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,1 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,1 ${f(-2 * r)},0Z`;
+export const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
 export const poly = (points: [number, number][]) => `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}Z`;
 
 /** A conifer silhouette; `narrow` below 1 for the slender spires of boreal spruce. */
@@ -411,7 +413,7 @@ export function leaf(x: number, y: number, l: number, a: number, w = 0.38): stri
   const ny = c * l * w;
   // Whole pixels: leaves come by the thousand, and a tenth of a pixel shows on none of them.
   const r = Math.round;
-  return `M${r(x)},${r(y)}Q${r(mx + nx)},${r(my + ny)} ${r(x + c * l)},${r(y + sn * l)}Q${r(mx - nx)},${r(my - ny)} ${r(x)},${r(y)}Z`;
+  return `M${r(x)},${r(y)}Q${r(mx - nx)},${r(my - ny)} ${r(x + c * l)},${r(y + sn * l)}Q${r(mx + nx)},${r(my + ny)} ${r(x)},${r(y)}Z`;
 }
 
 /** A clump of foliage seen from further: no single leaves, a scalloped edge of leaf-sized bumps. */
@@ -682,7 +684,7 @@ export function nearBroadleaf(x: number, y: number, h: number, random: () => num
   return { bark, barkDark, deep, shade, dark: '', light, pale: type === 'birch', tint: type === 'olive' ? 'c' : undefined };
 }
 
-const ellipseShape = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
+const ellipseShape = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
 
 export function nearPalm(x: number, y: number, h: number, random: () => number): NearTree {
   const bend = (random() - 0.5) * h * 0.45;
@@ -719,7 +721,7 @@ export function nearPalm(x: number, y: number, h: number, random: () => number):
       const nx = -(py - qy);
       const ny = px - qx;
       const k = (h * 0.05 * Math.sin((j / pts.length) * Math.PI)) / Math.max(1e-6, Math.hypot(nx, ny));
-      blade += poly([[qx, qy], [px + nx * k + (px - qx) * 0.6, py + ny * k + (py - qy) * 0.6 + h * 0.01], [px, py], [px - nx * k + (px - qx) * 0.6, py - ny * k + (py - qy) * 0.6 + h * 0.01]]);
+      blade += poly([[qx, qy], [px - nx * k + (px - qx) * 0.6, py - ny * k + (py - qy) * 0.6 + h * 0.01], [px, py], [px + nx * k + (px - qx) * 0.6, py + ny * k + (py - qy) * 0.6 + h * 0.01]]);
     }
     if (Math.cos(a) < 0) light += blade;
     else shade += blade;
