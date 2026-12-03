@@ -306,6 +306,10 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   by the seed. They are no longer picked by hand: the API returns them (`planetView`), saves store them, the editor and
   signup show them as swatches. A planet that never chose an environment keeps the
   biome its old colours suggest, then gets that biome's colours; the old colour columns stay in the database.
+  Planets that kept the old signup's untouched default ground and hills (108 of the 235 live ones; they chose nothing)
+  get a biome picked by their seed instead, living worlds most often (`hasDefaultColors`, `biomeForColors`); Abydos,
+  default colours too, stays a desert. Live planets then: desert 48, grassland 39, forest 20, beach 19, rocky 17,
+  volcanic 17, jungle 12, tundra 11, taiga, swamp, Mediterranean and savanna 10 each, ice 8, crystal 3.
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
   jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp, savanna, taiga, tundra, Mediterranean scrub; `ocean`, the
   beach's first name, is read as beach), bedrock (optional, see below), detail, sky mode, atmosphere (pressure in bar;

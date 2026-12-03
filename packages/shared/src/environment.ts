@@ -160,8 +160,40 @@ export function seededRandom(seed: number, salt = 0): () => number {
   };
 }
 
-/** The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: a beach by the sea...). */
+/** The ground and hill colours the old signup started with: most players never changed them. */
+const OLD_DEFAULT = {
+  front: 'linear-gradient(0deg, rgb(201, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)',
+  mid: 'linear-gradient(0deg, rgb(255, 235, 199) 0%, rgb(255, 193, 136) 50%)',
+};
+/** Abydos (the show's desert world) has the default colours and keeps its sands. */
+const ABYDOS_SEED = 12487;
+
+/** How often a planet that never chose its colours gets each biome: living worlds most. */
+const SEEDED_BIOMES: [Biome, number][] = [
+  ['plains', 1], ['forest', 1], ['mediterranean', 1], ['savanna', 1], ['beach', 1], ['jungle', 0.8], ['taiga', 0.8], ['desert', 0.8],
+  ['swamp', 0.6], ['tundra', 0.6], ['rocky', 0.6], ['ice', 0.5], ['volcanic', 0.5], ['crystal', 0.3],
+];
+
+const sameColor = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
+
+/** Whether a planet still has the old signup's untouched ground and hill colours. */
+export function hasDefaultColors(colors: { front: string; mid: string }): boolean {
+  return sameColor(colors.front, OLD_DEFAULT.front) && sameColor(colors.mid, OLD_DEFAULT.mid);
+}
+
+/**
+ * The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: a beach by the sea...).
+ * A planet that kept the default colours chose nothing: its seed picks its biome (Abydos stays a desert).
+ */
 export function biomeForColors(colors: { front: string; mid: string }, seed: number): Biome {
+  if (hasDefaultColors(colors) && seed !== ABYDOS_SEED) {
+    const total = SEEDED_BIOMES.reduce((sum, [, w]) => sum + w, 0);
+    let roll = seededRandom(seed, 3)() * total;
+    for (const [biome, w] of SEEDED_BIOMES) {
+      if ((roll -= w) < 0) return biome;
+    }
+    return 'plains';
+  }
   const ground = toHsl(averageColor(colors.front));
   const hills = toHsl(averageColor(colors.mid));
   const random = seededRandom(seed, 1);

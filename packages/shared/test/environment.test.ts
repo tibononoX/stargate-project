@@ -11,6 +11,7 @@ import {
   plantColor,
   toHsl,
   biomeForColors,
+  hasDefaultColors,
   cssColors,
   deriveEnvironment,
   environmentSchema,
@@ -286,5 +287,23 @@ describe('seeded worlds', () => {
     const volcanic = seededWorld(3, 'volcanic').atmosphere;
     expect(volcanic.gases.co2).toBeGreaterThan(0.3);
     expect(volcanic.gases.so2).toBeGreaterThan(0.004);
+  });
+});
+
+describe('planets that kept the default colours', () => {
+  it('get a biome from their seed, living worlds most often; Abydos stays a desert', () => {
+    expect(hasDefaultColors(SAND)).toBe(true);
+    expect(biomeForColors(SAND, 12487)).toBe('desert');
+    const biomes = Array.from({ length: 300 }, (_, seed) => biomeForColors(SAND, seed + 1));
+    expect(new Set(biomes).size).toBeGreaterThan(10);
+    expect(biomes.filter((b) => b === 'desert').length / biomes.length).toBeLessThan(0.15);
+    expect(biomes.filter((b) => ['plains', 'forest', 'savanna', 'mediterranean', 'beach', 'jungle', 'taiga', 'swamp', 'tundra'].includes(b)).length / biomes.length).toBeGreaterThan(0.6);
+    expect(biomeForColors(SAND, 42)).toBe(biomeForColors({ front: SAND.front.replace(/ /g, ''), mid: SAND.mid }, 42));
+  });
+
+  it('keep the biome their colours suggest once the player changed them', () => {
+    const ownHills = { front: SAND.front, mid: 'linear-gradient(0deg, rgb(120, 90, 60) 0%, rgb(150, 110, 80) 50%)' };
+    expect(hasDefaultColors(ownHills)).toBe(false);
+    for (let seed = 1; seed < 20; seed++) expect(biomeForColors(ownHills, seed)).toBe('desert');
   });
 });
