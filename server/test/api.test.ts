@@ -315,7 +315,10 @@ describe('planet environments and the planet editor', () => {
     await admin.post('/api/auth/login').send({ email: 'admin@example.test', password: PASSWORD });
     expect((await admin.put('/api/planets/2').send(look())).status).toBe(200);
     expect((await admin.put(`/api/planets/${user.planetId}`).send(look())).status).toBe(200);
-    expect(repos.planets.findById(2)?.environment).toEqual(EARTHLIKE);
+    // Saved without a mount: the gate gets a platform.
+    expect(repos.planets.findById(2)?.environment).toEqual({ ...EARTHLIKE, mount: 'ramp' });
+    expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'buried' } }))).body.planet.environment.mount).toBe('buried');
+    expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'floating' } }))).status).toBe(400);
   });
 });
 

@@ -64,10 +64,19 @@ describe('old planets', () => {
     expect(newPlanetEnvironment(12487, SAND).sky).toBe('atmosphere');
   });
 
-  it('give every one of many seeds a valid environment', () => {
+  it('give every one of many seeds a valid environment, gates on platforms and in the ground', () => {
+    const mounts = new Set<string>();
     for (let seed = -500; seed < 500; seed += 7) {
-      expect(environmentSchema.safeParse(deriveEnvironment(seed, TOLLAN)).success).toBe(true);
+      const env = deriveEnvironment(seed, TOLLAN);
+      expect(environmentSchema.safeParse(env).success).toBe(true);
+      mounts.add(env.mount);
     }
+    expect([...mounts].sort()).toEqual(['buried', 'ramp']);
+  });
+
+  it('read environments saved before gates had a mount as standing on a platform', () => {
+    const { mount: _, ...old } = deriveEnvironment(1, SAND);
+    expect(environmentSchema.parse(old).mount).toBe('ramp');
   });
 });
 

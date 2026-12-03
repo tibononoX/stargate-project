@@ -141,6 +141,7 @@ const EARTH: Environment = {
   star: { temperature: 5778, insolation: 1 },
   day: { minutes: 30, offset: 0, latitude: 0 },
   moons: 0,
+  mount: 'ramp',
 };
 const EARTH_NOON_LIGHT = groundLight(optics(EARTH.atmosphere), EARTH, 60);
 /** The reference brightness: the sky 32° up, away from a sun 60° up. */

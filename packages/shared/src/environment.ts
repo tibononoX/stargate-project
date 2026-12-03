@@ -22,6 +22,10 @@ export const BIOME_LABELS: Record<Biome, string> = {
   swamp: 'Swamp',
 };
 
+/** What the gate stands on: a stone platform with steps, or the ground, the ring's foot buried in it. */
+export const MOUNTS = ['ramp', 'buried'] as const;
+export type Mount = (typeof MOUNTS)[number];
+
 export const GASES = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
 export type Gas = (typeof GASES)[number];
 
@@ -75,10 +79,14 @@ export const environmentSchema = z.strictObject({
     latitude: z.number().min(-80).max(80),
   }),
   moons: z.number().int().min(0).max(3),
+  /** Environments saved before this existed get a ramp. */
+  mount: z.enum(MOUNTS).default('ramp'),
 });
 
 export type Atmosphere = z.infer<typeof atmosphereSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
+/** What the editor and the API accept (the mount may be left out). */
+export type EnvironmentInput = z.input<typeof environmentSchema>;
 
 // ------------------------------------------------------------------------------------------ presets
 
@@ -164,6 +172,11 @@ const BIOME_INSOLATION: Record<Biome, number> = {
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 
+/** How often each biome's gates are sunk in the ground rather than on a platform. */
+const BURIED: Record<Biome, number> = {
+  desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, ocean: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
+};
+
 /**
  * The environment of a planet that has none stored: biome from its ground colour, an atmosphere that
  * suits the biome, the planet's own painted sky as its daytime sky, and a star and a day from its seed.
@@ -184,6 +197,7 @@ export function deriveEnvironment(seed: number, colors: { front: string; mid: st
     },
     day: { minutes: round(12 + random() * 48, 1), offset: round(random(), 0.001), latitude: round(random() * 110 - 55, 1) },
     moons: [0, 1, 1, 1, 2, 2, 3][Math.floor(random() * 7)]!,
+    mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp',
   };
 }
 

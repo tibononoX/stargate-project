@@ -8,6 +8,7 @@ import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import { Dhd } from './Dhd.tsx';
 import { GateArt } from './gate/GateArt.tsx';
 import { Menu } from './Menu.tsx';
+import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useSounds } from './useSounds.ts';
 
@@ -22,11 +23,12 @@ export function GatePage() {
   const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
   useSounds();
+  const [gateRef, gateBox] = useGateBox();
   const head = topInfo(gate, planet, planets);
 
   return (
     <div className="page">
-      {planet && <PlanetScene planet={planet} />}
+      {planet && <PlanetScene planet={planet} gate={gateBox} />}
       {width >= MOBILE_MAX && (
         <div className="volumeControl">
           <label className="volumeRange">
@@ -65,7 +67,7 @@ export function GatePage() {
           <p className="topInfo">
             <span className={`headText ${head.kind}`}>{head.text}</span>
           </p>
-          <div className="stargate">
+          <div className="stargate" ref={gateRef}>
             <GateArt size={width >= MOBILE_MAX ? 650 : width} />
           </div>
           <Dhd />

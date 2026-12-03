@@ -5,9 +5,10 @@
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
 import { averageColor, normalizedGases, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
+import { stonePalette } from './mount.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
-export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water';
+export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark';
 /** Their own light: shown more at night. */
 export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
 
@@ -260,6 +261,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     f1: slot(base.f[1]!, frontColor, 1.05),
     f2: slot(base.f[2]!, frontColor, 0.9),
     water: mix(frontColor, hex('#ffffff'), 0.35),
+    ...stonePalette(env.biome),
   };
 
   const far: Shape[] = [];

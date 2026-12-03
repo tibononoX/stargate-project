@@ -51,7 +51,8 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
-                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed)
+                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), mount.ts (the
+                      platform or buried foot under the gate, placed by features/useGateBox.ts)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)

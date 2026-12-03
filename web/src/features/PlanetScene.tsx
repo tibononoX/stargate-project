@@ -1,12 +1,14 @@
 // A planet's landscape: its sky (computed from the atmosphere, or the painted one by day), the sun, moons
 // and stars where the planet's day puts them, clouds, the biome's far features, the two seeded hill
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
-// weather. The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
+// weather, and what the gate stands on (a platform or the ground, around the gate's real position).
+// The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
 import { planetEnvironment, skyClock, surfaceTemperature, type Environment, type Rgb } from '@stargate/shared';
 import { memo, useEffect, useId, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { skyLook, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
+import { buildMount, type GateBox } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
 
@@ -87,6 +89,7 @@ export function PlanetScene({
   environment,
   time,
   frame,
+  gate,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -95,6 +98,8 @@ export function PlanetScene({
   time?: number;
   /** A fixed box (the editor's preview), instead of the window. */
   frame?: SceneFrame;
+  /** Where the gate is, to stand it on something. */
+  gate?: GateBox | null;
 }) {
   const winW = useViewportWidth();
   const winH = useViewportHeight();
@@ -115,6 +120,10 @@ export function PlanetScene({
     () => buildScene({ seed: planet.seed, environment: env, colors: planet.colors, width, height, viewportWidth: vw, viewportHeight: vh, temperature }),
     [planet.seed, planet.colors, env, width, height, vw, vh, temperature],
   );
+  const mount = useMemo(
+    () => (gate ? buildMount({ seed: planet.seed, environment: env, gate, width, height }) : null),
+    [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height],
+  );
   if (planet.alarm) return null;
 
   const clock = skyClock(env, planet.seed, now);
@@ -134,7 +143,15 @@ export function PlanetScene({
   const front = frontClipPath(planet.seed, vw);
   const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
 
+  const ground = (clip: string) => (
+    <>
+      <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front }} />
+      {!lightIsWhite && <div className="scene-layer scene-light" style={{ clipPath: clip, background: rgb(look.light) }} />}
+    </>
+  );
+
   return (
+    <>
     <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={style} aria-hidden="true">
       {env.sky === 'painted' && <div className="scene-layer" style={{ background: planet.colors.sky }} />}
       <div className="scene-layer" style={{ background: `linear-gradient(to bottom, ${skyStops})`, opacity: look.computedOpacity }} />
@@ -212,6 +229,19 @@ export function PlanetScene({
           />
         ))}
       </div>
+      {mount && !mount.inFront && (
+        <>
+          {ground(mount.ground)}
+          <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
+        </>
+      )}
     </div>
+    {mount?.inFront && (
+      <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
+        {ground(mount.ground)}
+        <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
+      </div>
+    )}
+    </>
   );
 }

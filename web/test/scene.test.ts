@@ -2,6 +2,7 @@ import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type S
 import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
+import { RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
@@ -107,5 +108,38 @@ describe('the biome scene', () => {
     expect(sun.g).toBeGreaterThan(sun.r);
     const dwarf = plantColor(3000);
     expect(dwarf.r + dwarf.g + dwarf.b).toBeLessThan(sun.r + sun.g + sun.b);
+  });
+});
+
+describe('what the gate stands on', () => {
+  const gate = { cx: 960, top: 54, size: 650 };
+  const mount = (m: Environment['mount']) => buildMount({ seed: 7, environment: { ...base, mount: m }, gate, width: 1920, height: 1080 });
+  const groundTop = (clip: string, x: number) => {
+    const points = [...clip.matchAll(/([\d.]+)px ([\d.]+)px/g)].map((p) => [Number(p[1]), Number(p[2])] as const);
+    return points.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
+  };
+  const ringBottom = gate.top + RING_BOTTOM * gate.size;
+
+  it('sinks the ring in a rise of ground drawn in front of it', () => {
+    const m = mount('buried');
+    expect(m.inFront).toBe(true);
+    expect(groundTop(m.ground, gate.cx)).toBeLessThan(ringBottom - 0.05 * gate.size);
+    expect(groundTop(m.ground, 0)).toBeGreaterThan(ringBottom);
+  });
+
+  it('stands it on a stone platform with steps, behind it, on ground below the steps', () => {
+    const m = mount('ramp');
+    expect(m.inFront).toBe(false);
+    expect(m.shapes.filter((s) => s.fill === 'stoneTop').length).toBeGreaterThan(6);
+    expect(groundTop(m.ground, gate.cx)).toBeGreaterThan(ringBottom + 0.15 * gate.size);
+  });
+
+  it('follows the gate and has no broken numbers', () => {
+    for (const m of [mount('ramp'), mount('buried')]) {
+      expect(m.ground).not.toMatch(/NaN/);
+      for (const s of m.shapes) expect(s.d).not.toMatch(/NaN|undefined/);
+    }
+    const small = buildMount({ seed: 7, environment: { ...base, mount: 'buried' }, gate: { cx: 187, top: 49, size: 375 }, width: 1920, height: 1080 });
+    expect(groundTop(small.ground, 187)).toBeLessThan(49 + RING_BOTTOM * 375);
   });
 });

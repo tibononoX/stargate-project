@@ -319,6 +319,11 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   night). Plants take the star's colour (dark under red dwarfs). The land is lit by the hour (a multiply layer), the far
   hills veiled by the air. Light on phones: a few merged SVG paths, CSS animations on transform and opacity only, no
   per-frame JavaScript, no animation with `prefers-reduced-motion`.
+- **The gate stands on something** (`web/src/lib/mount.ts`, `features/useGateBox.ts`), no longer floating: a stone
+  platform with steps down to the ground (stone to suit the biome: sandstone, basalt...), or the ring's foot sunk in a
+  rise of the planet's own ground (drawn in front of the gate, clicks pass through). Both rest on near ground in the
+  ground colour, lit by the hour, drawn around the gate's measured position (desktop and phone). `environment.mount`,
+  `ramp` or `buried`; derived from the seed with a biome bias, environments saved before it read as `ramp`.
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

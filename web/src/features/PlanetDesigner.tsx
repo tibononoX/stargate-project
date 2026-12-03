@@ -19,6 +19,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_COLORS } from '../lib/gradient.ts';
 import { serverNow } from '../lib/store.ts';
+import { GateArt } from './gate/GateArt.tsx';
 import { GradientPicker } from './GradientPicker.tsx';
 import { PlanetScene } from './PlanetScene.tsx';
 
@@ -79,6 +80,9 @@ function Slider(props: {
   );
 }
 
+/** Where the gate page puts the gate on a 1920 × 1080 screen. */
+const PREVIEW_GATE = { cx: 960, top: 54, size: 650 };
+
 /** The preview box: the real scene, scaled down, at the hour the slider picks (or now). */
 export function PlanetPreview({ look }: { look: PlanetLook }) {
   const box = useRef<HTMLDivElement>(null);
@@ -109,7 +113,11 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
             environment={env}
             {...(time === undefined ? {} : { time })}
             frame={{ width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 }}
+            gate={PREVIEW_GATE}
           />
+          <div className="designer-gate" style={{ left: PREVIEW_GATE.cx - PREVIEW_GATE.size / 2, top: PREVIEW_GATE.top }}>
+            <GateArt size={PREVIEW_GATE.size} still />
+          </div>
         </div>
       </div>
       <div className="designer-time">
@@ -168,6 +176,14 @@ export function PlanetDesigner({ look, onChange, errors = {} }: { look: PlanetLo
             ))}
           </select>
         </label>
+        <div className="dial-mode" role="radiogroup" aria-label="The gate stands">
+          <label>
+            <input type="radio" name="mount" checked={env.mount === 'ramp'} onChange={() => setEnv({ mount: 'ramp' })} /> Gate on a stone platform with steps
+          </label>
+          <label>
+            <input type="radio" name="mount" checked={env.mount === 'buried'} onChange={() => setEnv({ mount: 'buried' })} /> Gate sunk in the ground
+          </label>
+        </div>
         <Slider label="Detail" value={env.detail} shown={`${Math.round(env.detail * 100)} %`} onChange={(detail) => setEnv({ detail })} />
         {(['mid', 'front'] as const).map((key) => (
           <GradientPicker

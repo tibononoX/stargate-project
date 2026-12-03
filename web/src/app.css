@@ -1427,3 +1427,14 @@ svg.scene-layer {
     grid-row: 2;
   }
 }
+
+/* A buried gate: the ground in front of the ring's foot, above the gate, below the DHD and menu. */
+.planet-scene.planet-scene-front {
+  z-index: 3;
+}
+
+.designer-gate {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}

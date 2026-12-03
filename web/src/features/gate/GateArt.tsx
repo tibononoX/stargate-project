@@ -16,8 +16,10 @@ import Wormhole from './art/Wormhole.tsx';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
-export function GateArt({ size }: { size: number }) {
-  const gate = useStore((s) => s.world.gate);
+/** `still`: the idle gate, not the planet's and not clickable (the planet editor's preview). */
+export function GateArt({ size, still = false }: { size: number; still?: boolean }) {
+  const live = useStore((s) => s.world.gate);
+  const gate = still ? null : live;
   const planet = useStore(currentPlanet);
   const now = useServerClock(gate);
   const ring = useRingTransition(gate);
