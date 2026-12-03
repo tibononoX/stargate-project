@@ -154,7 +154,7 @@ Each phase ends with `npm run check` passing.
    - Roll time uses exactly 360/39° per slot; the old app divided by 9.23 (0.008 % apart).
 3. **Data.** Schema, repositories, importer. *Done when* the production dump imports with matching counts and a known
    account's old password verifies.
-   **Done 2026-12-03**, except the password check, which only the owner can run (see below).
+   **Done 2026-12-03**, the owner's password check included.
    - `server/src/db`: migrations (append-only, the 40 glyphs seeded in migration 1), `openDatabase` (WAL, foreign keys,
      refuses a database newer than the code), repositories for users, planets, glyphs, sessions (token hashes only).
    - `server/src/import`: a mysqldump reader and the importer (zod on every row, one transaction, foreign-key and integrity
@@ -164,8 +164,8 @@ Each phase ends with `npm run check` passing.
      `SET time_zone = "+00:00"`). The phpMyAdmin export of 2026-12-03 imports the same way: 255 users, 235 planets,
      nothing rejected; the only change since 2026-11-28 is one player's saved location.
      Every user and planet column matches the dump after conversion (compared by digest), and all 255 hashes are kept as they are.
-   - Still to check (owner only), on the fresh import at cutover or on staging: `npm.cmd run verify-password -w @stargate/server -- --db <imported.db> --email <your email>`
-     prints OK for your old password. (The scratch import of 2026-12-03 was deleted: it held real data and is rebuilt from the dump on every run.)
+   - The owner's old password verifies against the import of the 2026-12-03 export (`npm.cmd run verify-password -w
+     @stargate/server -- --db <imported.db> --email <email>` printed OK), so the argon2 hashes carry over unchanged.
 4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
    zod validation, helmet + CSP, rate limits on auth, errors that don't leak internals. Tested with supertest.
    **Done 2026-12-03** (`server/src/api`, `server/src/auth`; endpoints listed in the README; 23 API tests, and tried
