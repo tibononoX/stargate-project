@@ -1,0 +1,237 @@
+// Typed access to the tables. Statements are prepared once per database; rows are mapped to camelCase.
+// Times are ISO-8601 strings passed in by the caller, so the repositories never read the clock.
+import type { DialMode, PlanetInfo } from '@stargate/shared';
+import type { Db } from './database.js';
+
+export type Role = 'admin' | 'user';
+
+export type User = {
+  id: number;
+  username: string;
+  email: string;
+  passwordHash: string;
+  role: Role;
+  createdAt: string;
+  currentPlanetId: number;
+};
+
+export type NewUser = Omit<User, 'id' | 'role'> & { id?: number; role?: Role };
+
+export type Planet = {
+  id: number;
+  name: string;
+  seed: number;
+  frontColor: string;
+  midColor: string;
+  skyColor: string;
+  gateAddress: string;
+  pooGlyphId: number;
+  dialMode: DialMode;
+  ownerId: number | null;
+  hasIris: boolean;
+  alarm: boolean;
+};
+
+export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm'> & { id?: number; hasIris?: boolean; alarm?: boolean };
+
+export type GlyphRow = { id: number; letter: string; label: string; ringSlot: number; exclusive: boolean };
+
+export type Session = { tokenHash: string; userId: number; createdAt: string; expiresAt: string };
+
+type UserRow = {
+  id: number;
+  username: string;
+  email: string;
+  password_hash: string;
+  role: Role;
+  created_at: string;
+  current_planet_id: number;
+};
+
+type PlanetRow = {
+  id: number;
+  name: string;
+  seed: number;
+  front_color: string;
+  mid_color: string;
+  sky_color: string;
+  gate_address: string;
+  poo_glyph_id: number;
+  dial_mode: DialMode;
+  owner_id: number | null;
+  has_iris: number;
+  alarm: number;
+};
+
+const toUser = (r: UserRow): User => ({
+  id: r.id,
+  username: r.username,
+  email: r.email,
+  passwordHash: r.password_hash,
+  role: r.role,
+  createdAt: r.created_at,
+  currentPlanetId: r.current_planet_id,
+});
+
+const toPlanet = (r: PlanetRow): Planet => ({
+  id: r.id,
+  name: r.name,
+  seed: r.seed,
+  frontColor: r.front_color,
+  midColor: r.mid_color,
+  skyColor: r.sky_color,
+  gateAddress: r.gate_address,
+  pooGlyphId: r.poo_glyph_id,
+  dialMode: r.dial_mode,
+  ownerId: r.owner_id,
+  hasIris: r.has_iris === 1,
+  alarm: r.alarm === 1,
+});
+
+/** What the gate engine needs to know about a planet. */
+export function toPlanetInfo(planet: Planet): PlanetInfo {
+  return {
+    id: planet.id,
+    address: planet.gateAddress,
+    poo: planet.pooGlyphId,
+    dialMode: planet.dialMode,
+    hasIris: planet.hasIris,
+  };
+}
+
+export function createRepositories(db: Db) {
+  const user = {
+    byId: db.prepare<[number], UserRow>('SELECT * FROM users WHERE id = ?'),
+    byEmail: db.prepare<[string], UserRow>('SELECT * FROM users WHERE email = ?'),
+    insert: db.prepare<[number | null, string, string, string, Role, string, number], UserRow>(
+      `INSERT INTO users (id, username, email, password_hash, role, created_at, current_planet_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    ),
+    setPlanet: db.prepare<[number, number]>('UPDATE users SET current_planet_id = ? WHERE id = ?'),
+    setPassword: db.prepare<[string, number]>('UPDATE users SET password_hash = ? WHERE id = ?'),
+    count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM users'),
+  };
+
+  const planet = {
+    all: db.prepare<[], PlanetRow>('SELECT * FROM planets ORDER BY id'),
+    byId: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE id = ?'),
+    byOwner: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE owner_id = ?'),
+    nameTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE name = ?'),
+    addressTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE gate_address = ?'),
+    insert: db.prepare<
+      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number],
+      PlanetRow
+    >(
+      `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode,
+                            owner_id, has_iris, alarm)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    ),
+    count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM planets'),
+  };
+
+  const glyph = {
+    all: db.prepare<[], { id: number; letter: string; label: string; ring_slot: number; exclusive: number }>(
+      'SELECT * FROM glyphs ORDER BY id',
+    ),
+  };
+
+  const session = {
+    insert: db.prepare<[string, number, string, string]>(
+      'INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
+    ),
+    valid: db.prepare<[string, string], { token_hash: string; user_id: number; created_at: string; expires_at: string }>(
+      'SELECT * FROM sessions WHERE token_hash = ? AND expires_at > ?',
+    ),
+    delete: db.prepare<[string]>('DELETE FROM sessions WHERE token_hash = ?'),
+    deleteForUser: db.prepare<[number]>('DELETE FROM sessions WHERE user_id = ?'),
+    deleteExpired: db.prepare<[string]>('DELETE FROM sessions WHERE expires_at <= ?'),
+  };
+
+  return {
+    /** Runs `fn` in one transaction (nested calls join the outer one). */
+    transaction<T>(fn: () => T): T {
+      return db.transaction(fn)();
+    },
+
+    users: {
+      findById: (id: number): User | undefined => mapOpt(user.byId.get(id), toUser),
+      /** Case-insensitive, like the old MySQL collation. */
+      findByEmail: (email: string): User | undefined => mapOpt(user.byEmail.get(email), toUser),
+      create: (u: NewUser): User =>
+        toUser(
+          user.insert.get(u.id ?? null, u.username, u.email, u.passwordHash, u.role ?? 'user', u.createdAt, u.currentPlanetId)!,
+        ),
+      setCurrentPlanet: (userId: number, planetId: number): void => {
+        user.setPlanet.run(planetId, userId);
+      },
+      setPasswordHash: (userId: number, hash: string): void => {
+        user.setPassword.run(hash, userId);
+      },
+      count: (): number => user.count.get()!.n,
+    },
+
+    planets: {
+      list: (): Planet[] => planet.all.all().map(toPlanet),
+      findById: (id: number): Planet | undefined => mapOpt(planet.byId.get(id), toPlanet),
+      findByOwner: (userId: number): Planet | undefined => mapOpt(planet.byOwner.get(userId), toPlanet),
+      /** Case-insensitive. */
+      isNameTaken: (name: string): boolean => planet.nameTaken.get(name) !== undefined,
+      /** Case-sensitive: "a" and "A" are different glyphs. */
+      isAddressTaken: (address: string): boolean => planet.addressTaken.get(address) !== undefined,
+      create: (p: NewPlanet): Planet =>
+        toPlanet(
+          planet.insert.get(
+            p.id ?? null,
+            p.name,
+            p.seed,
+            p.frontColor,
+            p.midColor,
+            p.skyColor,
+            p.gateAddress,
+            p.pooGlyphId,
+            p.dialMode,
+            p.ownerId,
+            p.hasIris ? 1 : 0,
+            p.alarm ? 1 : 0,
+          )!,
+        ),
+      count: (): number => planet.count.get()!.n,
+    },
+
+    glyphs: {
+      list: (): GlyphRow[] =>
+        glyph.all.all().map((r) => ({
+          id: r.id,
+          letter: r.letter,
+          label: r.label,
+          ringSlot: r.ring_slot,
+          exclusive: r.exclusive === 1,
+        })),
+    },
+
+    sessions: {
+      create: (s: Session): void => {
+        session.insert.run(s.tokenHash, s.userId, s.createdAt, s.expiresAt);
+      },
+      /** The session if it exists and hasn't expired at `now`. */
+      findValid: (tokenHash: string, now: string): Session | undefined =>
+        mapOpt(session.valid.get(tokenHash, now), (r) => ({
+          tokenHash: r.token_hash,
+          userId: r.user_id,
+          createdAt: r.created_at,
+          expiresAt: r.expires_at,
+        })),
+      delete: (tokenHash: string): void => {
+        session.delete.run(tokenHash);
+      },
+      deleteForUser: (userId: number): number => session.deleteForUser.run(userId).changes,
+      deleteExpired: (now: string): number => session.deleteExpired.run(now).changes,
+    },
+  };
+}
+
+export type Repositories = ReturnType<typeof createRepositories>;
+
+function mapOpt<R, T>(row: R | undefined, map: (row: R) => T): T | undefined {
+  return row === undefined ? undefined : map(row);
+}

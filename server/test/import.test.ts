@@ -1,0 +1,130 @@
+import fs from 'node:fs';
+import argon2 from 'argon2';
+import { describe, expect, it } from 'vitest';
+import { openDatabase } from '../src/db/database.js';
+import { createRepositories } from '../src/db/repositories.js';
+import { formatReport, importLegacy, mysqlTimestampToIso } from '../src/import/legacy.js';
+import { readDump } from '../src/import/mysqlDump.js';
+
+const dump = fs.readFileSync(new URL('./fixtures/legacy-dump.sql', import.meta.url), 'utf8');
+const NOW = new Date('2026-12-03T12:00:00.000Z');
+
+function run(sql = dump) {
+  const db = openDatabase(':memory:');
+  const report = importLegacy(db, sql, { now: NOW });
+  return { db, report, repos: createRepositories(db) };
+}
+
+describe('readDump', () => {
+  it('reads only the requested database of an all-databases dump', () => {
+    const { tables, utcTimestamps } = readDump(dump, 'stargate_db');
+    expect(utcTimestamps).toBe(true);
+    expect(tables.get('user')?.map((u) => u.id)).toEqual([1, 2, 3, 4, 5]); // not mysql.user
+    expect(tables.get('planet')).toHaveLength(8); // two INSERT statements
+    expect(readDump(dump, 'mysql').tables.get('user')).toEqual([
+      { Host: 'localhost', User: 'root' },
+      { Host: '%', User: 'root' },
+    ]);
+    expect(() => readDump(dump, 'nope')).toThrow(/no database "nope"/);
+  });
+
+  it('decodes mysqldump escapes, NULL and negative numbers', () => {
+    const users = readDump(dump, 'stargate_db').tables.get('user')!;
+    expect(users.map((u) => u.username)).toEqual(['Hammond', "O'Neill", 'Carter', 'Teal\\c', 'Daniel\nJackson']);
+    expect(users[4]!.creationDate).toBeNull();
+    expect(readDump(dump, 'stargate_db').tables.get('planet')![3]!.seed).toBe(-9);
+  });
+
+  it('reads a one-database dump with column lists and doubled quotes', () => {
+    const sql = "INSERT INTO `t` (`a`, `b`) VALUES (1,'it''s'),(2.5,NULL);\n";
+    expect(readDump(sql, 'whatever').tables.get('t')).toEqual([
+      { a: 1, b: "it's" },
+      { a: 2.5, b: null },
+    ]);
+    expect(() => readDump('INSERT INTO `t` VALUES (1);\n', 'x')).toThrow(/without a column list/);
+    expect(() => readDump('INSERT INTO `t` (`a`) VALUES (0x41);\n', 'x')).toThrow(/unsupported value 0x41/);
+    expect(() => readDump("INSERT INTO `t` (`a`) VALUES ('open);\n", 'x')).toThrow(/unterminated/);
+  });
+});
+
+describe('importLegacy', () => {
+  it('imports the rows, keeps the ids, and reports every fix and rejection by id', () => {
+    const { report } = run();
+    expect(report.counts).toEqual({
+      users: { read: 5, imported: 4, rejected: 1 },
+      planets: { read: 8, imported: 5, rejected: 3 },
+      glyphs: { read: 3, differ: [2] },
+    });
+    expect(report.rejected).toEqual({
+      planet_address_duplicate: [5],
+      planet_address_length: [6],
+      planet_name_duplicate: [8],
+      user_email_duplicate: [3],
+    });
+    expect(report.fixed).toEqual({
+      planet_name_trimmed: [4],
+      user_location_missing: [4],
+      user_created_at_missing: [5],
+      planet_owner_missing: [7],
+    });
+    expect(report.notes).toEqual({ user_email_not_an_address: 1, user_without_planet: 3 });
+  });
+
+  it('converts the old columns to the new ones', () => {
+    const { repos } = run();
+    expect(repos.users.findById(1)).toMatchObject({
+      role: 'admin',
+      createdAt: '2022-11-09T10:12:33.000Z',
+      currentPlanetId: 4,
+    });
+    expect(repos.users.findById(4)).toMatchObject({ username: 'Teal\\c', role: 'user', currentPlanetId: 1 });
+    expect(repos.users.findById(5)?.createdAt).toBe(NOW.toISOString());
+    expect(repos.planets.findById(1)).toMatchObject({ name: 'Earth', dialMode: 'earth', hasIris: true, alarm: true });
+    expect(repos.planets.findById(2)).toMatchObject({ pooGlyphId: 40, dialMode: 'dhd', hasIris: false, alarm: false });
+    expect(repos.planets.findById(4)).toMatchObject({ name: 'Chulak', seed: -9, ownerId: 1 });
+    expect(repos.planets.findById(7)).toMatchObject({ seed: 1110110000, ownerId: null });
+    expect(repos.planets.findById(1)?.skyColor).toBe('linear-gradient(0deg, #87ceeb 0%, #1e90ff 100%)');
+  });
+
+  it('keeps the argon2id hashes as they are: old passwords still verify', async () => {
+    const { repos } = run();
+    const user = repos.users.findByEmail('JACK@example.test')!; // case-insensitive, like MySQL
+    expect(user.id).toBe(2);
+    expect(await argon2.verify(user.passwordHash, 'legacy-test-password')).toBe(true);
+    expect(await argon2.verify(user.passwordHash, 'wrong')).toBe(false);
+  });
+
+  it('prints a report with ids and counts only, no personal data', () => {
+    const text = formatReport(run().report);
+    expect(text).toContain('users        5 read,     4 imported, 1 rejected');
+    expect(text).not.toMatch(/@|Hammond|O'Neill|argon2id\$/);
+  });
+
+  it('refuses dumps it cannot trust and databases that are not empty', () => {
+    expect(() => run(dump.replace("SET TIME_ZONE='+00:00'", "SET TIME_ZONE='+02:00'"))).toThrow(/UTC/);
+    expect(() => run(dump.replace("'Earth','bZEjKc',1", "'Earth','bZEjK',1"))).toThrow(/Earth/);
+    const { db } = run();
+    expect(() => importLegacy(db, dump, { now: NOW })).toThrow(/not empty/);
+  });
+
+  it('is all or nothing', () => {
+    // Make the database refuse the last planet: the users already inserted must go too.
+    const db = openDatabase(':memory:');
+    db.exec("CREATE TRIGGER refuse BEFORE INSERT ON planets WHEN NEW.id = 7 BEGIN SELECT RAISE(ABORT, 'refused'); END");
+    expect(() => importLegacy(db, dump, { now: NOW })).toThrow(/refused/);
+    const repos = createRepositories(db);
+    expect(repos.users.count()).toBe(0);
+    expect(repos.planets.count()).toBe(0);
+  });
+
+  it('rejects a planet name too long for the new schema instead of failing', () => {
+    const { report } = run(dump.replace("'Tollan'", `'${'T'.repeat(256)}'`));
+    expect(report.rejected.planet_name_length).toEqual([3]);
+  });
+
+  it('reads MySQL timestamps as UTC', () => {
+    expect(mysqlTimestampToIso('2022-11-09 10:12:33')).toBe('2022-11-09T10:12:33.000Z');
+    expect(mysqlTimestampToIso('0000-00-00 00:00:00')).toBeNull();
+    expect(mysqlTimestampToIso('yesterday')).toBeNull();
+  });
+});

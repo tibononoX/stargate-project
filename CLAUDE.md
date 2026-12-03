@@ -28,6 +28,11 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
+                      src/db: migrations.ts (append-only), database.ts (openDatabase: WAL, FKs, migrate), repositories.ts
+                      src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
+                      src/cli: import-legacy, verify-password (npm run import:legacy / verify-password -w @stargate/server)
+                      DATA_DIR/stargate.db is the database; the server opens (and migrates) it at startup
+                      The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check

@@ -1,0 +1,134 @@
+import { GLYPHS } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { migrate, openDatabase, type Db } from '../src/db/database.js';
+import { MIGRATIONS } from '../src/db/migrations.js';
+import { createRepositories, toPlanetInfo, type NewPlanet } from '../src/db/repositories.js';
+
+const fresh = () => openDatabase(':memory:');
+
+const planet = (over: Partial<NewPlanet> = {}): NewPlanet => ({
+  name: 'Earth',
+  seed: 0,
+  frontColor: 'rgba(1,1,1,1)',
+  midColor: 'rgba(2,2,2,1)',
+  skyColor: 'rgba(3,3,3,1)',
+  gateAddress: 'bZEjKc',
+  pooGlyphId: 1,
+  dialMode: 'earth',
+  ownerId: null,
+  ...over,
+});
+
+function withEarthAndUser(db: Db) {
+  const repos = createRepositories(db);
+  const earth = repos.planets.create(planet({ id: 1, hasIris: true, alarm: true }));
+  const user = repos.users.create({
+    username: 'Hammond',
+    email: 'Hammond@Example.test',
+    passwordHash: '$argon2id$x',
+    createdAt: '2026-12-03T10:00:00.000Z',
+    currentPlanetId: earth.id,
+  });
+  return { repos, earth, user };
+}
+
+describe('migrations', () => {
+  it('apply once, in a fresh database, and are recorded', () => {
+    const db = fresh();
+    const rows = db.prepare('SELECT version, name FROM schema_migrations').all();
+    expect(rows).toEqual(MIGRATIONS.map((m) => ({ version: m.version, name: m.name })));
+    expect(migrate(db)).toEqual([]);
+  });
+
+  it('refuse a database that is newer than the code', () => {
+    const db = fresh();
+    db.prepare("INSERT INTO schema_migrations VALUES (999, 'from the future', '2030-01-01')").run();
+    expect(() => migrate(db)).toThrow(/migration 999/);
+  });
+
+  it('roll back a migration that fails', () => {
+    const db = openDatabase(':memory:', []);
+    expect(() => migrate(db, [{ version: 1, name: 'broken', sql: 'CREATE TABLE a (x); SELECT nope FROM nowhere;' }])).toThrow();
+    expect(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'a'").get()).toEqual({ n: 0 });
+    expect(db.prepare('SELECT count(*) AS n FROM schema_migrations').get()).toEqual({ n: 0 });
+  });
+
+  it('seed the glyph table with exactly the shared catalog', () => {
+    expect(createRepositories(fresh()).glyphs.list()).toEqual(
+      GLYPHS.map((g) => ({ id: g.id, letter: g.letter, label: g.label, ringSlot: g.ringSlot, exclusive: g.exclusive })),
+    );
+  });
+
+  it('turn foreign keys and WAL on (WAL only for files)', () => {
+    const db = fresh();
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
+  });
+});
+
+describe('constraints', () => {
+  it('emails are unique ignoring case; usernames are not unique', () => {
+    const { repos, earth } = withEarthAndUser(fresh());
+    const again = { passwordHash: 'h', createdAt: '2026-12-03T10:00:00.000Z', currentPlanetId: earth.id };
+    expect(() => repos.users.create({ ...again, username: 'Other', email: 'hammond@example.TEST' })).toThrow(/UNIQUE/);
+    expect(() => repos.users.create({ ...again, username: 'Hammond', email: 'other@example.test' })).not.toThrow();
+  });
+
+  it('planet names are unique ignoring case and must be trimmed; addresses are case-sensitive', () => {
+    const { repos } = withEarthAndUser(fresh());
+    expect(() => repos.planets.create(planet({ name: 'EARTH', gateAddress: 'MNOPQR', pooGlyphId: 2 }))).toThrow(/UNIQUE/);
+    expect(() => repos.planets.create(planet({ name: ' Chulak', gateAddress: 'MNOPQR', pooGlyphId: 2 }))).toThrow(/CHECK/);
+    // "bZEjKc" is taken, "BzeJkC" is a different address.
+    expect(() => repos.planets.create(planet({ name: 'Chulak', gateAddress: 'bZEjKc', pooGlyphId: 2 }))).toThrow(/UNIQUE/);
+    expect(repos.planets.create(planet({ name: 'Chulak', gateAddress: 'BzeJkC', pooGlyphId: 2 })).id).toBe(2);
+    expect(repos.planets.isAddressTaken('BzeJkC')).toBe(true);
+    expect(repos.planets.isAddressTaken('bzejkc')).toBe(false);
+    expect(repos.planets.isNameTaken('chulak')).toBe(true);
+  });
+
+  it('references must exist: glyphs at once, the current planet at commit', () => {
+    const { repos, user } = withEarthAndUser(fresh());
+    expect(() => repos.planets.create(planet({ name: 'X', gateAddress: 'MNOPQR', pooGlyphId: 99 }))).toThrow(/FOREIGN KEY/);
+    expect(() =>
+      repos.transaction(() => repos.users.setCurrentPlanet(user.id, 404)),
+    ).toThrow(/FOREIGN KEY/);
+    expect(repos.users.findById(user.id)?.currentPlanetId).toBe(1);
+  });
+
+  it('a player owns at most one planet', () => {
+    const { repos, user } = withEarthAndUser(fresh());
+    repos.planets.create(planet({ name: 'A', gateAddress: 'MNOPQR', pooGlyphId: 2, ownerId: user.id }));
+    expect(() => repos.planets.create(planet({ name: 'B', gateAddress: 'STUVWX', pooGlyphId: 2, ownerId: user.id }))).toThrow(
+      /UNIQUE/,
+    );
+    expect(repos.planets.findByOwner(user.id)?.name).toBe('A');
+  });
+});
+
+describe('repositories', () => {
+  it('map rows to camelCase and back', () => {
+    const { repos, earth, user } = withEarthAndUser(fresh());
+    expect(repos.users.findByEmail('hammond@example.test')).toEqual(user);
+    expect(user).toMatchObject({ role: 'user', currentPlanetId: 1 });
+    expect(repos.planets.findById(1)).toEqual(earth);
+    expect(earth).toMatchObject({ hasIris: true, alarm: true, ownerId: null });
+    expect(toPlanetInfo(earth)).toEqual({ id: 1, address: 'bZEjKc', poo: 1, dialMode: 'earth', hasIris: true });
+    expect(repos.users.findById(404)).toBeUndefined();
+  });
+
+  it('sessions: valid until they expire, removed with their user', () => {
+    const db = fresh();
+    const { repos, user } = withEarthAndUser(db);
+    const s = { tokenHash: 'h1', userId: user.id, createdAt: '2026-12-03T10:00:00.000Z', expiresAt: '2026-12-10T10:00:00.000Z' };
+    repos.sessions.create(s);
+    repos.sessions.create({ ...s, tokenHash: 'h2', expiresAt: '2026-12-04T10:00:00.000Z' });
+    expect(repos.sessions.findValid('h1', '2026-12-05T00:00:00.000Z')).toEqual(s);
+    expect(repos.sessions.findValid('h2', '2026-12-05T00:00:00.000Z')).toBeUndefined();
+    expect(repos.sessions.deleteExpired('2026-12-05T00:00:00.000Z')).toBe(1);
+    repos.sessions.delete('h1');
+    expect(repos.sessions.findValid('h1', '2026-12-05T00:00:00.000Z')).toBeUndefined();
+
+    repos.sessions.create({ ...s, tokenHash: 'h3' });
+    db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+    expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 0 });
+  });
+});

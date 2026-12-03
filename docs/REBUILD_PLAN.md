@@ -91,7 +91,8 @@ MySQL 8.0.31, database `stargate_db`): exactly these three tables and columns, u
   - 23 users have no planet: signups where the second request (`POST /planets`) failed, spread over 2022–2026.
     Import them, make the planet optional, and offer to create one on their next login.
   - Usernames aren't unique: 49 users share a name with someone else (ignoring case). Logging in uses the email, so
-    nothing breaks, but the rebuild can't add a unique index on names without renaming people (decide in Phase 3).
+    nothing breaks, but the rebuild can't add a unique index on names without renaming people. Decided in Phase 3: names stay
+    non-unique, as today (the user list may need to show something extra to tell two players apart).
   - 2 emails don't look like emails. Import them as they are, since they're those players' login.
   - 9 planet names have spaces at the start or end. Trimming them creates no duplicates.
   - Colours aren't only gradients: 574 `linear-gradient(`, 128 `rgba(`, 3 `radial-gradient(`, at most 169 characters.
@@ -105,14 +106,15 @@ MySQL 8.0.31, database `stargate_db`): exactly these three tables and columns, u
 | `user.password` (argon2id) | same | Existing hashes keep working: nobody has to reset their password |
 | `user.creationDate`, `current_location_id`, `role` `Admin/User` | `created_at`, `current_planet_id`, `role` `admin/user` | renamed during import |
 | `planet.*` | same columns + `UNIQUE(gate_address)`, `UNIQUE(planet_name)`, foreign keys to user and glyph | gradients kept as CSS strings |
-| `glyph(id, letter, label)` | + `ring_position`, `exclusive` | ring positions come from today's `gateSymbols.js` |
+| `glyph(id, letter, label)` | `glyphs` + `ring_slot`, `exclusive` | ring positions come from today's `gateSymbols.js` |
 | — | `session(token_hash, user_id, expires_at)` | revocable sessions replace the stateless JWT; everyone logs in once after cutover |
-| — | planet flags `has_iris`, `alarm_set` | replaces hard-coded Earth checks |
+| — | planet flags `has_iris`, `alarm` | replaces hard-coded Earth checks |
 
 Ids are kept as they are, so links between users and planets survive unchanged.
 
-**Importer** (`npm run import:legacy -- --from mysql://readonly@...`):
-- Reads the old database with a **read-only** account, so it never writes to it.
+**Importer** (`npm run import:legacy -w @stargate/server -- --dump <dump.sql[.gz]> [--out <file.db>] [--force]`):
+- Reads a **mysqldump file** (all databases or just `stargate_db`), not a live connection: it can't write to the old
+  database, and it needs no MySQL driver. At cutover: take a fresh `mysqldump` in the old container, then run it again.
 - Validates every row with zod and writes a fresh SQLite file in one transaction (MySQL `TIMESTAMP` → ISO-8601 text, enums → lowercase text with `CHECK`).
 - Prints a report: counts per table, then rows it rejected or fixed and why.
 - Re-runnable from scratch, so the final import at cutover is the same command run once more.
@@ -150,6 +152,15 @@ Each phase ends with `npm run check` passing.
    - Roll time uses exactly 360/39° per slot; the old app divided by 9.23 (0.008 % apart).
 3. **Data.** Schema, repositories, importer. *Done when* the production dump imports with matching counts and a known
    account's old password verifies.
+   **Done 2026-12-03**, except the password check, which only the owner can run (see below).
+   - `server/src/db`: migrations (append-only, the 40 glyphs seeded in migration 1), `openDatabase` (WAL, foreign keys,
+     refuses a database newer than the code), repositories for users, planets, glyphs, sessions (token hashes only).
+   - `server/src/import`: a mysqldump reader and the importer (zod on every row, one transaction, foreign-key and integrity
+     checks, report by id and reason only). CLIs in `server/src/cli`: `import:legacy` and `verify-password` (hidden prompt).
+   - The 2026-11-28 production dump imports in under a second: 255 users, 235 planets, 40 glyphs, nothing rejected, 9 names trimmed.
+     Every user and planet column matches the dump after conversion (compared by digest), and all 255 hashes are kept as they are.
+   - Still to check (owner only): `npm.cmd run verify-password -w @stargate/server -- --db <imported.db> --email <your email>`
+     prints OK for your old password.
 4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
    zod validation, helmet + CSP, rate limits on auth, errors that don't leak internals. Tested with supertest.
 5. **Realtime.** Presence, planet rooms, a gate runtime (engine + timers) per planet, links between two gates, iris, travel
