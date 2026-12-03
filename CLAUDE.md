@@ -12,8 +12,10 @@ reference until cutover; production still deploys the old app from `main`.
 - `npm run check` must pass before saying work is done. Every rule and route comes with tests.
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
-- **The rebuild stays private until it's done:** never push `rebuild` to GitHub (the repo is public), and never touch `main` unasked.
-  A push to `main` deploys production (CapRover webhook). The owner sets up a CapRover test app for the rebuild when needed.
+- **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
+  private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
+  (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up
+  a CapRover test app for the rebuild when needed.
 
 ## Rebuild layout (npm workspaces, Node >= 22, ESM)
 
