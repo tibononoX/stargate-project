@@ -285,6 +285,7 @@ export function PlanetScene({
           />
         ))}
       </div>
+      {mount && mount.behind.length > 0 && <Shapes shapes={mount.behind} width={width} height={height} className="scene-layer" />}
       {mount && !mount.inFront && (
         <>
           {ground(mount.ground)}

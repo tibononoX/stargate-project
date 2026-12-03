@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
-import { GROUND_LINE, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
+import { GROUND_LINE, PLATFORM, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
@@ -136,14 +136,23 @@ describe('what the gate stands on', () => {
     expect(groundTop(m.ground, 0)).toBeGreaterThan(cut);
   });
 
-  it('sets it into a stone platform in front of its foot, with steps down to the ground', () => {
+  it('sets it into a solid stone platform built for people: a landing, then gentle stairs to the ground', () => {
     const m = mount('ramp');
     expect(m.inFront).toBe(true);
-    const top = m.shapes[0]!.d.match(/[\d.]+/g)!.map(Number);
-    expect(Math.min(...top.filter((_, i) => i % 2 === 1))).toBeCloseTo(cut - 0.012 * gate.size, 0);
-    expect(m.shapes.filter((s) => s.fill === 'stoneTop').length).toBeGreaterThan(6);
-    // The ground meets the platform's face (its foot); the steps come forward over it.
-    expect(groundTop(m.ground, gate.cx)).toBeGreaterThan(cut + 0.07 * gate.size);
+    const ys = (d: string) => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((p) => Number(p[2]));
+    // The landing starts where the ring goes in; the platform's top continues behind it, behind the gate.
+    expect(Math.min(...ys(m.shapes[0]!.d))).toBeCloseTo(cut, 0);
+    expect(Math.max(...ys(m.behind[0]!.d))).toBeCloseTo(cut, 0);
+    // Six risers of 17 cm and a 1.6 m landing: steps a person can walk, a landing to step out onto.
+    expect(Math.round(PLATFORM.height / PLATFORM.rise)).toBe(6);
+    expect(PLATFORM.rise).toBeLessThanOrEqual(0.18);
+    expect(PLATFORM.tread).toBeGreaterThanOrEqual(0.28);
+    expect(PLATFORM.landing).toBeGreaterThan(1.2);
+    // The face is solid to the ground: the ground meets the platform's foot, below the landing.
+    const face = m.shapes.find((sh) => sh.fill === 'stone')!;
+    const foot = Math.max(...ys(face.d));
+    expect(Math.abs(groundTop(m.ground, gate.cx) - foot)).toBeLessThan(0.006 * gate.size); // the edge has a little noise
+    expect(foot - cut).toBeGreaterThan(0.1 * gate.size);
   });
 
   it('follows the gate and has no broken numbers', () => {
