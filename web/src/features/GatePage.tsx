@@ -9,6 +9,7 @@ import { Dhd } from './Dhd.tsx';
 import { GateArt } from './gate/GateArt.tsx';
 import { Menu } from './Menu.tsx';
 import { PlanetBackground, useViewportWidth } from './PlanetBackground.tsx';
+import { useSounds } from './useSounds.ts';
 
 export function GatePage() {
   const planet = useStore(currentPlanet);
@@ -20,6 +21,7 @@ export function GatePage() {
   const volume = useStore((s) => s.settings.volume);
   const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
+  useSounds();
   const head = topInfo(gate, planet, planets);
 
   return (

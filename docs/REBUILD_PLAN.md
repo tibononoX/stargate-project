@@ -225,10 +225,30 @@ Each phase ends with `npm run check` passing.
      editable for anything else (more stops, transparency); the server's colour rules are unchanged. The owner chose to keep
      this basic picker (2026-12-03) rather than add the live package. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
      shrinking it needs SVGO, a new dependency.
-7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris and backgrounds are in since Phase 6. Left:
-   the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), optionally SVGO.
-   (The EARTH auto-dial is in since Phase 6.) Compare screenshots against the live app: idle, each chevron, locked,
-   open, iris closed.
+7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris, backgrounds and the EARTH auto-dial are in since Phase 6.
+   **Audio done 2026-12-03** (`web/src/lib/audio.ts`, `web/src/lib/sounds.ts`, `web/src/features/useSounds.ts`; 4 web tests).
+   - One AudioManager on the Web Audio API: each file fetched and decoded once, one master gain for the volume slider.
+     Browsers only allow sound after an interaction, so it starts on the first click or key; until then one-off sounds
+     are dropped and the loops wait, then start.
+   - What plays when is pure code (`sounds.ts`), mapped from the live `audio.js` and the components that called it:
+     every server cue (DHD presses, chevrons, locks, open/close, dial fail, iris, travel, death, start of the auto-dial),
+     the ring roll for as long as the ring turns (the reset roll has its own sound), the wormhole hum while it shows,
+     and the chat notification when an unread count goes up (if the player left it on). Cues come with the server's
+     delay, so every player on a planet hears them at the same moment.
+   - SGC alarms on planets with the `alarm` flag (Earth): the dialling alarm while the SGC dials out (until the gate is
+     idle again), the offworld alarm while a gate dials in. The live app also played the offworld alarm on every other
+     planet, through a precedence slip (`offworld || (offworldIncoming && earth)`); here it is the SGC's only.
+   - Sounds: the 40 files the live app plays, as mp3 (wav converted at 128 kb/s stereo, 96 kb/s mono with ffmpeg, which
+     is a local tool, not a dependency; the existing mp3s copied as they are), served from `web/src/assets/sounds` with
+     hashed names. 2.3 MB instead of 18 MB; the 10 unused alarms, the test and spare chevron files are dropped. Chrome
+     decodes the converted loops at their exact original length, so they loop without a gap.
+   - Tried in the browser (sounds logged as they started, since the pane has no speakers): Earth's auto-dial to Abydos
+     (start sound, alarm, 7 ring rolls each stopped when the ring stops, 6 chevron locks at the end of each roll, the
+     final lock, the DHD sound, the gate opening, the wormhole hum), travel (teleport, alarm stops, hum continues on
+     Abydos), closing (gate close, loops stop), the volume slider. Not tried in the browser: the iris and DHD-mode dialling
+     sounds (covered by the cue map tests), Safari and phones.
+   Left for this phase: optionally SVGO (a new dependency, needs the owner's OK), and a screenshot comparison against the
+   live app: idle, each chevron, locked, open, iris closed.
 8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
    on an imported copy of the data, with two browsers dialling each other.
 9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.

@@ -43,7 +43,9 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
                       DATA_DIR/stargate.db is the database; the server opens (and migrates) it at startup
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
-                      src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts, gradient.ts (signup picker, tested)
+                      src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
+                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager)
+                      src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
                       app.css: the live SCSS flattened (same class names and values, original radii)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
