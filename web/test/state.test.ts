@@ -16,7 +16,7 @@ import type { Planet } from '../src/lib/api.ts';
 import { lockChevron, wormholeVisible } from '../src/lib/gateGeometry.ts';
 import { SeededRandom, frontClipPath, midClipPath } from '../src/lib/landscape.ts';
 import { routeOf } from '../src/lib/router.ts';
-import { readSettings, writeSettings } from '../src/lib/settings.ts';
+import { readLayout, readSettings, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
 import {
   addChat,
   addressBook,
@@ -57,6 +57,7 @@ const UNREACH = planet(5, 'Bad', 'BCDHIJ', 'U'); // contains nothing of Earth's.
 const ONEWAY = planet(7, 'Oneway', 'UVWXYZ', 'E'); // E is in Earth's address
 const PLANETS = [EARTH, ABYDOS, CHULAK, UNREACH, ONEWAY];
 const INFOS = new Map(PLANETS.map((p) => [p.id, planetInfo(p)]));
+const CLOSED: Layout = { panels: { addressBook: false, chat: false, users: false }, dhdOpen: false };
 
 /** Real gate states from the shared engine. */
 function run(events: Parameters<typeof step>[1][], at: number[]): { world: GateWorld } {
@@ -131,7 +132,7 @@ describe('server messages', () => {
 
   it('counts unread messages per channel, unless that channel is on screen', () => {
     const world: World = applySnapshot(initialWorld, snapshot(1, restingGate(planetInfo(EARTH))), 0);
-    let state = { world, ui: { ...initialUi(true) } }; // chat closed
+    let state = { world, ui: { ...initialUi(CLOSED) } }; // chat closed
     state = addChat(state.world, state.ui, msg(1, 'global'));
     state = addChat(state.world, state.ui, msg(2, 1));
     state = addChat(state.world, state.ui, msg(3, 2)); // another planet: dropped
@@ -149,16 +150,21 @@ describe('server messages', () => {
 
 describe('panels', () => {
   it('opens one panel at a time on a phone, several on a computer', () => {
-    const ui = initialUi(true);
+    const ui = initialUi(CLOSED);
     const desktop = togglePanel(togglePanel(ui, 'addressBook', false), 'users', false);
     expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true });
     const phone = togglePanel(togglePanel(ui, 'addressBook', true), 'users', true);
     expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true });
   });
 
-  it('opens the chat for guests only', () => {
-    expect(initialUi(false).panels.chat).toBe(true);
-    expect(initialUi(true).panels.chat).toBe(false);
+  it('remembers which panels and whether the DHD were open, under the live keys (all open at first)', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readLayout(storage)).toEqual({ panels: { addressBook: true, chat: true, users: true }, dhdOpen: true });
+    writeLayout(storage, { panels: { addressBook: false, chat: true, users: false }, dhdOpen: false });
+    expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', dhdOpen: 'false' });
+    expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false }, dhdOpen: false });
+    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false });
   });
 });
 
@@ -179,7 +185,7 @@ describe('address book', () => {
     const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true });
     const abydos = entries.find((e) => e.planet.id === 2)!;
     const self = entries.find((e) => e.kind === 'self')!;
-    const ui = selectAddress(initialUi(true), abydos);
+    const ui = selectAddress(initialUi(CLOSED), abydos);
     expect(ui).toMatchObject({ selected: 'aGOfLdA', dhdOpen: true });
     expect(selectAddress(ui, abydos).selected).toBe('');
     expect(selectAddress(ui, self).selected).toBe('');
@@ -211,7 +217,7 @@ describe('DHD', () => {
   });
 
   it('keeps the highlight while the player follows it, and closes the book on a phone', () => {
-    const ui = { ...initialUi(true), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false } };
+    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false } };
     expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { addressBook: false } });
     expect(afterPress(ui, 'a', 0, false).panels.addressBook).toBe(true);
     expect(afterPress(ui, 'M', 0, false).selected).toBe('');

@@ -19,3 +19,22 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(VOLUME_KEY, String(settings.volume));
   storage.setItem(CHAT_SOUND_KEY, String(settings.chatSound));
 }
+
+/** Which panels and whether the DHD were open, remembered between visits as the live app does. */
+export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean }; dhdOpen: boolean };
+
+/** The live app's keys. Everything is open on a first visit, as there. */
+const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', dhdOpen: 'dhdOpen' } as const;
+
+export function readLayout(storage: KeyValueStore): Layout {
+  const flag = (key: string) => storage.getItem(key) !== 'false';
+  return {
+    panels: { addressBook: flag(LAYOUT_KEYS.addressBook), chat: flag(LAYOUT_KEYS.chat), users: flag(LAYOUT_KEYS.users) },
+    dhdOpen: flag(LAYOUT_KEYS.dhdOpen),
+  };
+}
+
+export function writeLayout(storage: KeyValueStore, layout: Layout): void {
+  for (const panel of ['addressBook', 'chat', 'users'] as const) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
+  storage.setItem(LAYOUT_KEYS.dhdOpen, String(layout.dhdOpen));
+}

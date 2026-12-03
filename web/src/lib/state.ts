@@ -13,6 +13,7 @@ import {
   type Snapshot,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
+import type { Layout } from './settings.ts';
 
 export const CHAT_KEEP = 500;
 
@@ -56,11 +57,11 @@ export const initialWorld: World = {
   arrivals: 0,
 };
 
-/** The old app opens the chat for guests and nothing else. */
-export function initialUi(loggedIn: boolean): Ui {
+/** The panels and the DHD start as the player left them (settings.ts, readLayout). */
+export function initialUi(layout: Layout): Ui {
   return {
-    panels: { addressBook: false, chat: !loggedIn, users: false },
-    dhdOpen: false,
+    panels: { ...layout.panels },
+    dhdOpen: layout.dhdOpen,
     selected: '',
     chatChannel: 'global',
     unread: { global: 0, planet: 0 },

@@ -204,6 +204,9 @@ Each phase ends with `npm run check` passing.
    **Done 2026-12-03** (`web/src`; 18 web tests on the pure state logic, tried in the browser against the dev servers).
    - zustand store over pure functions (`lib/state.ts`), socket client, a small History-API router (no router package),
      settings under the old localStorage keys (`volume`, `chatAudio`), the old menu icons and glyph font.
+   - The browser remembers which panels and whether the DHD were open, under the live app's keys (`chatOpen`,
+     `userListOpen`, `addressBookOpen`, `dhdOpen`), so players keep their layout across the cutover. Everything is open
+     on a first visit, as on the live app (owner's request, 2026-12-03).
    - **The production app runs branch `dev`, not `main`.** `dev` has 14 commits `main` never got (image of 2023-10-16):
      the animated iris, the SGC sequence display, "OFFWORLD INCOMING / WORMHOLE" headlines, and an EARTH-mode auto-dial
      (pick the symbols, the gate dials them). `legacy/` is `main`, so it is older than production. The visual target is `dev`.

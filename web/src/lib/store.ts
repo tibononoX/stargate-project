@@ -3,7 +3,7 @@
 import type { ChatMessage, GateState, PlayerView, Snapshot } from '@stargate/shared';
 import { create } from 'zustand';
 import type { Me, Planet } from './api.ts';
-import { readSettings, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
+import { readLayout, readSettings, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
 import {
   addChat,
   applyGateState,
@@ -46,13 +46,10 @@ export const useStore = create<Store>()((set, get) => ({
   me: undefined,
   planets: [],
   world: initialWorld,
-  ui: initialUi(false),
+  ui: initialUi(readLayout(localStorage)),
   settings: readSettings(localStorage, window.innerWidth),
 
-  setMe: (me) => {
-    const first = get().me === undefined;
-    set(first ? { me, ui: initialUi(me !== null) } : { me });
-  },
+  setMe: (me) => set({ me }),
   setPlanets: (planets) => set({ planets }),
   setConnection: (connection) => set((s) => ({ world: { ...s.world, connection } })),
   snapshot: (snapshot) =>
@@ -83,6 +80,13 @@ export const useStore = create<Store>()((set, get) => ({
     set({ settings });
   },
 }));
+
+// The open panels and the DHD are remembered in the browser, as the live app does.
+useStore.subscribe((s, prev) => {
+  if (s.ui.panels !== prev.ui.panels || s.ui.dhdOpen !== prev.ui.dhdOpen) {
+    writeLayout(localStorage, { panels: s.ui.panels, dhdOpen: s.ui.dhdOpen });
+  }
+});
 
 /** The server's clock, as far as we can tell. */
 export function serverNow(): number {
