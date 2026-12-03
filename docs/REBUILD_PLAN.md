@@ -316,8 +316,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   smoke, a pyramid), details on the far ridge and the ground (conifers, broadleaf trees, palms, dunes, ice spires,
   crystals, rocks, grass, ferns, reeds, puddles, waves, lava cracks), drifting clouds, an aurora on cold or
   high-latitude worlds (green with O₂, violet with N₂), weather (snow, rain, embers, ash, dust, spores, fireflies at
-  night). Plants take the star's colour (dark under red dwarfs). The land is lit by the hour (a multiply layer), the far
-  hills veiled by the air. Light on phones: a few merged SVG paths, CSS animations on transform and opacity only, no
+  night). Plants take the star's colour (dark under red dwarfs). The land is lit by the hour, the far
+  hills veiled by the air (an SVG colour matrix on each layer, applied before its clip, so edges stay clean). Light on phones: a few merged SVG paths, CSS animations on transform and opacity only, no
   per-frame JavaScript, no animation with `prefers-reduced-motion`.
 - **The gate stands on something** (`web/src/lib/mount.ts`, `features/useGateBox.ts`), no longer floating. Both
   ways cut the ring at the same level, the owner's ruler: 58 % of the ring's radius below its centre (`GROUND_LINE`,

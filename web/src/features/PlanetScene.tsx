@@ -57,6 +57,13 @@ function slotColors(geometry: SceneGeometry, look: SkyLook): CSSProperties {
   return vars as CSSProperties;
 }
 
+/** Each channel times the light, then mixed towards `haze` by `veil`. */
+function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
+  const k = (c: number) => ((c / 255) * (1 - veil)).toFixed(4);
+  const o = (c: number) => ((c / 255) * veil).toFixed(4);
+  return `${k(light.r)} 0 0 0 ${o(haze.r)} 0 ${k(light.g)} 0 0 ${o(haze.g)} 0 0 ${k(light.b)} 0 ${o(haze.b)} 0 0 0 1 0`;
+}
+
 const paint = (slot: LitSlot | GlowSlot | undefined) => (slot ? `var(--${slot})` : 'none');
 
 const Shapes = memo(function Shapes({ shapes, width, height, className }: { shapes: Shape[]; width: number; height: number; className: string }) {
@@ -116,7 +123,10 @@ export function PlanetScene({
     [environment, stored, planet.seed, planet.colors],
   );
   const now = useServerNow(3000, time);
-  const bloomId = `sun-bloom-${useId().replace(/:/g, '')}`;
+  const uid = useId().replace(/:/g, '');
+  const bloomId = `sun-bloom-${uid}`;
+  const landId = `land-light-${uid}`;
+  const farId = `far-light-${uid}`;
 
   const temperature = useMemo(() => surfaceTemperature(env), [env]);
   const geometry = useMemo(
@@ -151,12 +161,13 @@ export function PlanetScene({
   const front = frontClipPath(planet.seed, vw);
   const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
 
-  const ground = (clip: string) => (
-    <>
-      <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front }} />
-      {!lightIsWhite && <div className="scene-layer scene-light" style={{ clipPath: clip, background: rgb(look.light) }} />}
-    </>
-  );
+  // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip
+  // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
+  const haze = times(look.horizon, look.light);
+  const veiled = look.aerial > 0.01;
+  const landFilter = lightIsWhite ? undefined : `url(#${landId})`;
+  const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
+  const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front, filter: landFilter }} />;
 
   return (
     <>
@@ -220,10 +231,16 @@ export function PlanetScene({
       ))}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
       <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer" />
-      <div className="scene-layer" style={{ clipPath: mid, background: planet.colors.mid }} />
-      {look.aerial > 0.01 && <div className="scene-layer" style={{ clipPath: mid, background: rgb(times(look.horizon, look.light)), opacity: look.aerial }} />}
-      <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front }} />
-      {!lightIsWhite && <div className="scene-layer scene-light" style={{ clipPath: mid, background: rgb(look.light) }} />}
+      <svg className="scene-filters" width="0" height="0" aria-hidden="true">
+        <filter id={landId} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, 0)} />
+        </filter>
+        <filter id={farId} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, veiled ? look.aerial : 0)} />
+        </filter>
+      </svg>
+      <div className="scene-layer" style={{ clipPath: mid, background: planet.colors.mid, filter: farFilter }} />
+      <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: landFilter }} />
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
