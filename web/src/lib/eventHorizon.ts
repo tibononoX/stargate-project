@@ -75,6 +75,7 @@ export type HorizonParams = {
   waveStrength: number;
   waveSpeed: number;
   waveLength: number;
+  waveTurb: number;
 };
 
 /**
@@ -103,6 +104,7 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   waveStrength: 1,
   waveSpeed: 0.55,
   waveLength: 0.16,
+  waveTurb: 0.8,
 };
 
 export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor'; label: string }[] = [
@@ -134,6 +136,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
   { key: 'waveStrength', group: 'Click ripples', label: 'Strength', min: 0, max: 3, step: 0.01, hint: 'how much a click ripples the surface (click the gate to try)' },
   { key: 'waveSpeed', group: 'Click ripples', label: 'Speed', min: 0.1, max: 2, step: 0.01, hint: 'how fast the ripple spreads (radii a second)' },
   { key: 'waveLength', group: 'Click ripples', label: 'Wavelength', min: 0.04, max: 0.5, step: 0.005, hint: 'the distance between its rings (share of the radius)' },
+  { key: 'waveTurb', group: 'Click ripples', label: 'Turbulence', min: 0, max: 2, step: 0.01, hint: 'how irregular it is: a wobbly front, eddies, stronger and weaker arcs' },
 ];
 
 /** The uniforms of the shader, one per setting (but the speed, which scales the time given to it; the click ripples' timing comes in u_waves). */
@@ -168,6 +171,7 @@ uniform float u_ripples;
 uniform float u_waveStrength;
 uniform float u_waveSpeed;
 uniform float u_waveLength;
+uniform float u_waveTurb;
 // Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
 uniform vec4 u_waves[4];
 
@@ -221,11 +225,19 @@ void main() {
     if (w.w <= 0.0) continue;
     vec2 d = p - w.xy;
     float dist = length(d);
-    float x = dist - w.z * u_waveSpeed;
+    vec2 dir = dist > 0.0001 ? d / dist : vec2(1.0, 0.0);
+    // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
+    // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
+    float seed = w.x * 13.1 + w.y * 7.7;
+    float wobble = noise(vec3(dir * 1.2 + seed, w.z * 0.8)) - 0.5 + (noise(vec3(dir * 2.6 + seed + 4.0, w.z * 1.2)) - 0.5) * 0.25;
+    float eddy = noise(vec3(p * 9.0 + seed, w.z * 1.5)) - 0.5;
+    float x = dist - w.z * u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * u_waveTurb;
     float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
-    float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z);
+    float arcs = mix(1.0, clamp(0.2 + 1.6 * noise(vec3(dir * 2.2 + seed + 9.0, w.z * 0.6)), 0.0, 1.6), min(u_waveTurb, 1.0));
+    float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
     float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
-    bend += (dist > 0.0001 ? d / dist : vec2(0.0)) * wave * 0.05;
+    // Bent outward, and a little sideways where it wobbles.
+    bend += (dir + vec2(-dir.y, dir.x) * wobble * u_waveTurb) * wave * 0.05;
     crest += wave;
     swell += band * fade;
   }
