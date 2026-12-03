@@ -403,6 +403,15 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     lights the sky and the land with a bolt, at moments every client computes alike. The gate's light blooms more in
     fog, rain and dust. Reduced motion stops the animations.
   - The editor previews each weather, shows the weather now and the biome's usual mix.
+- **Clouds of real kinds** (`web/src/lib/clouds.ts`): cumulus (flat shaded bases, lit domes), towering congestus,
+  cumulonimbus with anvils on the horizon, stratocumulus rolls, mackerel-sky altocumulus, cirrus wisps, flat stratus,
+  the ragged grey nimbostratus of steady rain, lenticular lenses over mountains; amber haze bands on a Titan, faint
+  icy cirrus in a thin Martian air, iridescent altocumulus on crystal worlds. Each biome's sky holds its own mix
+  (beaches trade-wind cumulus, jungles towers and storms, tundra and taiga stratocumulus and stratus, deserts
+  cirrus), seeded; the weather of the moment fades each kind in or out (`cloudWeights`: cumulus on fair days, sheets
+  when overcast, anvils with lightning, stratus in fog). Low clouds are smaller and flatter towards the horizon.
+  Each cloud is a body, a shaded underside and a sunlit top clipped to it, coloured by the hour's light; they drift
+  across under the overcast deck, sheets stay still.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

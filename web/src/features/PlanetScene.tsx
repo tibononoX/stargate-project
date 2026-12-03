@@ -13,6 +13,7 @@ import { buildMount, type GateBox } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
 import { FOG, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
+import { cloudWeights } from '../lib/clouds.ts';
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
@@ -68,7 +69,15 @@ function slotColors(geometry: SceneGeometry, look: SkyLook): CSSProperties {
     vars[`--${slot}`] = rgb(mixRgb(lit, times(look.horizon, look.light), veil));
   }
   for (const [slot, color] of Object.entries(GLOW_COLORS)) vars[`--${slot}`] = color;
-  vars['--cloud'] = rgb(look.cloud);
+  // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
+  const cloud = look.cloud;
+  const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
+  vars['--cloud'] = rgb(cloud);
+  vars['--cloud-shade'] = rgb(mixRgb(lift(cloud, 0.7), times(look.horizon, look.light), 0.25));
+  vars['--cloud-lit'] = rgb(mixRgb(lift(cloud, 1.14), lift(look.light, 1), 0.2));
+  vars['--cloud-amber'] = rgb(mixRgb(cloud, times({ r: 214, g: 150, b: 80 }, look.light), 0.6));
+  vars['--cloud-iris'] = rgb(mixRgb(cloud, times({ r: 205, g: 180, b: 255 }, look.light), 0.4));
+  vars['--cloud-ice'] = rgb(mixRgb(cloud, times({ r: 210, g: 228, b: 255 }, look.light), 0.45));
   vars['--night'] = look.night.toFixed(3);
   return vars as CSSProperties;
 }
@@ -244,6 +253,7 @@ export function PlanetScene({
   const sky = weatherAt(env, planet.seed, now, weather);
   const look = weatherLook(skyLook(weatherAir(env, sky), clock), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
+  const clouds = cloudWeights(sky, env.atmosphere.clouds);
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   useEffect(() => {
     onLight?.(lightKey ? look.light : null);
@@ -391,18 +401,38 @@ export function PlanetScene({
           );
         })}
       </svg>
-      {geometry.clouds.map((c, i) => (
-        <div
-          key={i}
-          className="scene-cloud"
-          style={{ top: c.y, '--span': vw + 400, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, opacity: Math.min(1, c.opacity * (1 + sky.cover * 0.6)) } as CSSProperties}
-        >
-          <svg width={360 * c.scale} height={140 * c.scale} viewBox="-180 -100 360 140">
-            <path d={c.d} style={{ fill: 'var(--cloud)' }} />
-          </svg>
-        </div>
-      ))}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
+      {/* Clouds below the overcast deck, each kind as the weather shows it. */}
+      {geometry.clouds.map((c, i) => {
+        const opacity = c.opacity * clouds[c.kind];
+        if (opacity < 0.02) return null;
+        const clip = `${uid}-cloud-${i}`;
+        const art = (
+          <svg width={c.width} height={c.height} viewBox={`0 0 ${c.width} ${c.height}`} style={{ overflow: 'visible', ...(c.blur ? { filter: `blur(${c.blur * k}px)` } : {}) }}>
+            <defs>
+              <clipPath id={clip}>
+                <path d={c.body} />
+              </clipPath>
+            </defs>
+            <path d={c.body} style={{ fill: c.tint ? `var(--cloud-${c.tint})` : 'var(--cloud)' }} />
+            {c.shade && <path d={c.shade} clipPath={`url(#${clip})`} style={{ fill: 'var(--cloud-shade)' }} />}
+            {c.light && <path d={c.light} clipPath={`url(#${clip})`} style={{ fill: 'var(--cloud-lit)' }} />}
+          </svg>
+        );
+        return c.duration === 0 ? (
+          <div key={i} className="scene-cloud-still" style={{ top: c.y, left: c.width > vw ? (vw - c.width) / 2 : c.x * (vw - c.width), opacity }}>
+            {art}
+          </div>
+        ) : (
+          <div
+            key={i}
+            className="scene-cloud"
+            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, opacity } as CSSProperties}
+          >
+            {art}
+          </div>
+        );
+      })}
       {flash && (
         <>
           <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.45 }} />

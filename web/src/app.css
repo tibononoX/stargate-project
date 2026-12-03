@@ -1264,9 +1264,11 @@ svg.scene-layer {
 }
 
 @keyframes scene-drift {
-  from { transform: translateX(-400px); }
+  from { transform: translateX(calc(var(--w, 400) * -1px)); }
   to { transform: translateX(calc(var(--span) * 1px)); }
 }
+
+.scene-cloud-still { position: absolute; }
 
 .scene-aurora {
   position: absolute;

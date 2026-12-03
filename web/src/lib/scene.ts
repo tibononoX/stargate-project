@@ -7,9 +7,10 @@ import { averageColor, normalizedGases, plantColor, rockOf, seededRandom, type B
 
 export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
+import { buildClouds, type Cloud } from './clouds.ts';
 import { hasCacti, stonePalette } from './mount.ts';
 import {
-  acacia, baobab, bigLeaves, broadleaf, cactus, circle, cloudPath, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
+  acacia, baobab, bigLeaves, broadleaf, cactus, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
   pebbles as pebbleCluster, poly, reeds, rock, spire, stone, termiteMound, tuft, umbrellaPine,
 } from './shapes.ts';
 
@@ -28,7 +29,7 @@ export type Shape = {
   className?: string;
 };
 
-export type Cloud = { d: string; x: number; y: number; scale: number; duration: number; delay: number; opacity: number };
+export type { Cloud } from './clouds.ts';
 export type Particle = { kind: 'snow' | 'rain' | 'ember' | 'ash' | 'dust' | 'spore' | 'firefly'; x: number; y: number; size: number; duration: number; delay: number; drift: number };
 
 export type SceneGeometry = {
@@ -666,20 +667,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
   }
 
-  // Clouds, drifting across.
-  const clouds: Cloud[] = [];
-  const cloudCount = air.pressure < 0.003 ? 0 : Math.round(air.clouds * 9);
-  for (let i = 0; i < cloudCount; i++) {
-    clouds.push({
-      d: cloudPath(random),
-      x: random(),
-      y: horizon * (0.12 + random() * 0.55),
-      scale: (0.6 + random() * 0.9) * (0.6 + 0.4 * scale),
-      duration: 140 + random() * 160,
-      delay: -random() * 300,
-      opacity: 0.55 + random() * 0.4,
-    });
-  }
+  // Clouds of the kinds the biome's sky holds (clouds.ts); the weather decides which show.
+  const clouds: Cloud[] = buildClouds({ env, random: seededRandom(seed, 80), horizon, visible, scale, perScreen });
 
   // Stars around the pole (above the horizon on the side of the gate's hemisphere).
   const pole = { x: input.viewportWidth * 0.5, y: horizon * (1 - Math.abs(env.day.latitude) / 90) };
