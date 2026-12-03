@@ -41,7 +41,7 @@ stargate/                       one repo, npm workspaces
 - Rules kept exactly as today: 6 distinct symbols + the current planet's point of origin. While you dial, the destination's
   chevrons light up once the symbols so far match only one planet. A busy destination fails the lock. Travelling with the
   destination's iris closed plays the "death" sound on your side and the iris hit on theirs.
-- All timings live in one `timings.ts`: roll speed (400 ms per symbol, today `VITE_GATE_ROLL_SPEED`), 15 s locked-but-not-opened,
+- All timings live in one `timings.ts`: roll speed (**330 ms per symbol**, production's `VITE_GATE_ROLL_SPEED`; the sample env says 400), 15 s locked-but-not-opened,
   15.8 s inbound timeout, 30 s idle dialing, 38 min wormhole auto-close.
 
 ### Socket protocol (typed with zod in shared)
@@ -75,8 +75,28 @@ CapRover persistent volume, the entrypoint hands the folder to the `node` user, 
 Schema changes go through numbered SQL migrations applied at startup and recorded in a `schema_migrations` table.
 Backups are a nightly `VACUUM INTO` copy of the file. MySQL is only read once, by the importer.
 
-Current schema (`backend/database.sql`): `user`, `planet`, `glyph`. **Production was built from `serverdb.sql`, which isn't in the repo**,
-so step 0 dumps the real schema before anything relies on this description.
+Current schema (`legacy/backend/database.sql`): `user`, `planet`, `glyph`. **Confirmed against production** (dump of 2026-11-28,
+MySQL 8.0.31, database `stargate_db`): exactly these three tables and columns, utf8mb4, no foreign keys, no unique constraints.
+
+### What the production data looks like (audit of the 2026-11-28 dump, run 2026-12-03)
+
+- 255 users (ids 1–255), 235 planets (ids 1–235), 40 glyphs (ids 1–40, letters `A`–`Z`, `a`–`n`). One Admin.
+- Every password is `$argon2id$v=19$m=4096,t=3,p=1`: argon2 verifies them as they are.
+- No duplicate emails (even ignoring case), gate addresses or planet names. Every `current_location_id` points at a real planet.
+  Every address is 6 distinct known letters, none uses A or n, none contains its own point of origin.
+  Only Earth (poo 1) and Abydos (poo 40) use the exclusive glyphs. Planets 1–3 have no owner (the built-in planets).
+- **To handle in the importer:**
+  - 23 users have no planet: signups where the second request (`POST /planets`) failed, spread over 2022–2026.
+    Import them, make the planet optional, and offer to create one on their next login.
+  - Usernames aren't unique: 49 users share a name with someone else (ignoring case). Logging in uses the email, so
+    nothing breaks, but the rebuild can't add a unique index on names without renaming people (decide in Phase 3).
+  - 2 emails don't look like emails. Import them as they are, since they're those players' login.
+  - 9 planet names have spaces at the start or end. Trimming them creates no duplicates.
+  - Colours aren't only gradients: 574 `linear-gradient(`, 128 `rgba(`, 3 `radial-gradient(`, at most 169 characters.
+    Validate them as "a CSS colour or gradient", not as a gradient.
+  - Seeds go from -9 to 1110110000: the background generator must keep its handling of seeds of 0 or less.
+- Production settings worth knowing (already gone in the rebuild): the JWT lasts 30 days but the cookie only ~2.7 days, the cookie isn't
+  marked Secure, the app connects to MySQL as root, and the CORS list only has localhost (it worked because everything shares one origin).
 
 | Today | Rebuild | Note |
 |---|---|---|
@@ -105,9 +125,13 @@ Each phase ends with `npm run check` passing.
 
 0. **Safety.** Rotate the admin password, since its hash and your email are public in `database.sql`. Dump the production
    schema and data. Run the audit queries. Tag the current code `legacy-v1`.
+   **Partly done 2026-12-03:** the dump exists (VPS backup of 2026-11-28, outside the repo) and is audited (section 2).
+   Still to do: rotate the admin password; change the MySQL root password and the JWT secret
+   (both were shared in a chat; changing the JWT secret logs everyone out); tag `legacy-v1`; take a fresh dump at cutover.
 1. **Skeleton.** Workspaces, tsconfig, Vitest, `check` scripts, a GitHub Actions CI on Node 22, a Dockerfile in the Questline style.
    **Done 2026-12-03** on branch `rebuild` (old app moved to `legacy/`). Verified locally: check, build, the built server and the dev servers.
-   Not yet verified: the Docker image (no Docker on the dev PC; the CI's docker job builds and health-checks it).
+   Not yet verified: the Docker image. There's no Docker on the dev PC, and the CI can't run because the rebuild stays off
+   GitHub until it's done; it gets checked on the owner's CapRover test app.
 2. **Shared domain.** Glyph catalog, address rules (reachable / one-way / unreachable), gate engine and its tests: both dial
    modes, wrong point of origin, busy destination, iris block, every timeout. No IO.
 3. **Data.** Schema, repositories, importer. *Done when* the production dump imports with matching counts and a known
