@@ -513,6 +513,12 @@ sent as the target (references only: nothing taken from them):
   and those the owner was done with are fixed in the shader (crescents, halo width, dimming outward, ripple size,
   thinning from 40 % of the cluster's size): 17 settings instead of 28, the same pixels (at most 1/255 apart),
   fewer noise samples per pixel (5 instead of 8).
+- Click ripples (the owner's request): a press on the wormhole (or on the tuner's disc) sends a ring of small waves
+  out from where it landed, longer behind its front than ahead, gone in about two seconds; at most 4 at once
+  (`waveUniforms`, tested; the shader's `u_waves`). Not drawn on its own (the owner's note): it moves the surface's
+  own waves, lifting and lowering them as it passes (glints flare where it meets a crest and go out in its
+  troughs; the ripples on the blue swell with it) and bending them a little. Settings: strength, speed,
+  wavelength. None with reduced motion. The click still steps through the gate.
 - `web/horizon.html` (`src/tuner/main.tsx` + `HorizonTuner.tsx`, development only, not in the build): the gate with the live
   surface and a slider for each setting (each colour has a picker and hue, saturation and lightness sliders, its hue held to cyan through deep blue), a
   size, a resolution and a background; kept in the browser, "Copy settings" gives the code for `HORIZON_DEFAULTS`.

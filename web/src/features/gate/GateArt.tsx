@@ -15,7 +15,7 @@ import Iris from './art/Iris.tsx';
 import Ring from './art/Ring.tsx';
 import SvgDef from './art/SvgDef.tsx';
 import Wormhole from './art/Wormhole.tsx';
-import { EventHorizon } from './EventHorizon.tsx';
+import { EventHorizon, type HorizonHandle } from './EventHorizon.tsx';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
@@ -36,6 +36,7 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   const shade = gateShade(light);
   const filterId = `gate-light-${useId().replace(/:/g, '')}`;
   const open = wormholeVisible(gate);
+  const horizon = useRef<HorizonHandle>(null);
 
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
   const art = (children: React.ReactNode, style?: React.CSSProperties) => (
@@ -52,7 +53,20 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   return (
     <div className="gateContainer">
       <div style={{ position: 'relative', width: size, height: size }}>
-        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" role="img" aria-label="The stargate" style={{ overflow: 'visible' }}>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={size}
+          height={size}
+          version="1.1"
+          viewBox="0 0 800 800"
+          role="img"
+          aria-label="The stargate"
+          style={{ overflow: 'visible' }}
+          // A press on the wormhole ripples its surface from there (the click itself steps through).
+          onPointerDown={(e) => {
+            if ((e.target as Element).classList?.contains('wormhole')) horizon.current?.ripple(e.clientX, e.clientY);
+          }}
+        >
           <SvgDef />
           {shade && (
             <filter id={filterId} colorInterpolationFilters="sRGB">
@@ -61,7 +75,7 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
           )}
           {open && <Wormhole onEnter={() => void send('gate:enter', {})} />}
         </svg>
-        {open && <EventHorizon size={size} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
+        {open && <EventHorizon ref={horizon} size={size} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
         {art(
           // Only the blades catch clicks, as when they shared the wormhole's SVG.
           <g style={{ pointerEvents: 'visiblePainted' }}>

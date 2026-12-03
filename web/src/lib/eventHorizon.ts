@@ -26,6 +26,23 @@ export function horizonAlpha(sinceShown: number, untilDark: number | null): numb
 /** Frames are drawn at most this often (the surface moves slowly: more would only spend power). */
 export const FRAME_MS = 1000 / 60;
 
+/** Click ripples drawn at once (the oldest gives way), and how long one lasts. */
+export const MAX_WAVES = 4;
+export const WAVE_SECONDS = 3;
+
+/**
+ * The u_waves values for the ripples alive at `now` (ms): where each is (disc coordinates, y up), its age in
+ * seconds, its strength; unused slots are zero. Pure, so it is tested.
+ */
+export function waveUniforms(waves: { x: number; y: number; at: number }[], now: number): Float32Array {
+  const out = new Float32Array(MAX_WAVES * 4);
+  waves
+    .filter((w) => now - w.at < WAVE_SECONDS * 1000 && now >= w.at)
+    .slice(-MAX_WAVES)
+    .forEach((w, i) => out.set([w.x, w.y, (now - w.at) / 1000, 1], i * 4));
+  return out;
+}
+
 export const VERTEX_SHADER = `
 attribute vec2 a_pos;
 varying vec2 v_p;
@@ -55,6 +72,9 @@ export type HorizonParams = {
   thin: number;
   ripples: number;
   speed: number;
+  waveStrength: number;
+  waveSpeed: number;
+  waveLength: number;
 };
 
 /**
@@ -63,23 +83,26 @@ export type HorizonParams = {
  * halo width, dimming outward, ripple size, where the cluster starts thinning against its size).
  */
 export const HORIZON_DEFAULTS: HorizonParams = {
-  deep: [0.08, 0.118, 0.268],
-  body: [0.1, 0.19, 0.4],
-  core: [0.486, 0.492, 0.528],
-  glintColor: [0.771, 0.771, 0.771],
-  glow: 0.51,
-  glowSize: 5.3,
-  scale: 29.5,
-  detail: 0.26,
-  glintBright: 0.65,
-  sharp: 0.172,
-  halo: 0.06,
-  density: 0.6,
-  size: 1.12,
-  focus: 2.3,
-  thin: 0.45,
+  deep: [0.092, 0.151, 0.256],
+  body: [0.173, 0.296, 0.549],
+  core: [0.67, 0.715, 0.886],
+  glintColor: [1, 1, 1],
+  glow: 0.24,
+  glowSize: 10.2,
+  scale: 31,
+  detail: 0.12,
+  glintBright: 0.29,
+  sharp: 0.108,
+  halo: 0.56,
+  density: 0.865,
+  size: 0.88,
+  focus: 2.05,
+  thin: 0.12,
   ripples: 0.2,
-  speed: 4.7,
+  speed: 5.4,
+  waveStrength: 1,
+  waveSpeed: 0.55,
+  waveLength: 0.16,
 };
 
 export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor'; label: string }[] = [
@@ -92,7 +115,7 @@ export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor'; lab
 type NumberKey = Exclude<keyof HorizonParams, 'deep' | 'body' | 'core' | 'glintColor'>;
 
 /** The groups the tuning page shows the sliders in, in order. */
-export const HORIZON_GROUPS = ['Glow', 'Glints', 'Cluster', 'Surface and motion'] as const;
+export const HORIZON_GROUPS = ['Glow', 'Glints', 'Cluster', 'Surface and motion', 'Click ripples'] as const;
 
 export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[number]; label: string; min: number; max: number; step: number; hint: string }[] = [
   { key: 'glow', group: 'Glow', label: 'Strength', min: 0, max: 1.5, step: 0.01, hint: 'the pale light in the middle' },
@@ -108,9 +131,12 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
   { key: 'thin', group: 'Cluster', label: 'Thinning outward', min: 0, max: 0.6, step: 0.005, hint: 'how fast they fade towards its edge' },
   { key: 'ripples', group: 'Surface and motion', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'the faint texture everywhere' },
   { key: 'speed', group: 'Surface and motion', label: 'Speed', min: 0, max: 8, step: 0.05, hint: 'how fast it all shimmers' },
+  { key: 'waveStrength', group: 'Click ripples', label: 'Strength', min: 0, max: 3, step: 0.01, hint: 'how much a click ripples the surface (click the gate to try)' },
+  { key: 'waveSpeed', group: 'Click ripples', label: 'Speed', min: 0.1, max: 2, step: 0.01, hint: 'how fast the ripple spreads (radii a second)' },
+  { key: 'waveLength', group: 'Click ripples', label: 'Wavelength', min: 0.04, max: 0.5, step: 0.005, hint: 'the distance between its rings (share of the radius)' },
 ];
 
-/** The uniforms of the shader, one per setting (but the speed, which scales the time given to it). */
+/** The uniforms of the shader, one per setting (but the speed, which scales the time given to it; the click ripples' timing comes in u_waves). */
 export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed')];
 
 export const FRAGMENT_SHADER = `
@@ -139,6 +165,11 @@ uniform float u_size;
 uniform float u_focus;
 uniform float u_thin;
 uniform float u_ripples;
+uniform float u_waveStrength;
+uniform float u_waveSpeed;
+uniform float u_waveLength;
+// Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
+uniform vec4 u_waves[4];
 
 // A random gradient for each corner of the noise's lattice.
 vec3 hash3(vec3 p) {
@@ -178,16 +209,38 @@ void main() {
   // its own moment (a slow, fixed phase that varies over the surface), so the surface shimmers where it is, with
   // no drift, and never sharpens and softens all at once (which, with one moment for all, made it breathe).
   // Each layer is turned to its own angle, so the noise's lattices never line up.
-  vec2 q = p * u_scale;
+  // Ripples from clicks: a ring of small waves runs out from each click, longer behind its front than ahead, and
+  // dies away in about two seconds. It is not drawn on its own: it moves the surface's own waves. It lifts and
+  // lowers them where it passes (so glints flare up where it meets a crest and go out in its troughs, and the
+  // ripples on the blue swell with it), and bends them a little, as light through moving water.
+  vec2 bend = vec2(0.0);
+  float crest = 0.0;
+  float swell = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 w = u_waves[i];
+    if (w.w <= 0.0) continue;
+    vec2 d = p - w.xy;
+    float dist = length(d);
+    float x = dist - w.z * u_waveSpeed;
+    float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
+    float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z);
+    float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
+    bend += (dist > 0.0001 ? d / dist : vec2(0.0)) * wave * 0.05;
+    crest += wave;
+    swell += band * fade;
+  }
+  vec2 ps = p + bend;
+
+  vec2 q = ps * u_scale;
   vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
   vec2 qb = mat2(0.622, -0.783, 0.783, 0.622) * q;
   float phase = noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
   float n1 = noise(vec3(qa, t * 0.3 + phase + 1.0));
   // The finer layer half a step out of phase with the first, so their sharpest moments alternate.
   float n2 = noise(vec3(qb * 2.1 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));
-  float h = mix(n1, n2, u_detail);
+  float h = mix(n1, n2, u_detail) + crest * 0.18;
   // The ripples on the blue: the main wave layer, a little finer.
-  float hr = noise(vec3(qa * 1.24, t * 0.3 + phase + 1.0));
+  float hr = noise(vec3(qa * 1.24, t * 0.3 + phase + 1.0)) + crest * 0.25;
 
   // Glints where the waves crest, gathered in the middle: the crest they need rises outward, so they thin out
   // from 40 % of the cluster's size to its edge; the concentration bends the distance from the middle (higher:
@@ -202,7 +255,8 @@ void main() {
   vec3 col = mix(u_body, u_deep, smoothstep(0.2, 1.0, r));
   col += u_core * exp(-r * r * u_glowSize) * u_glow;
   // The ripples everywhere, faint: a shade lighter on the crests, darker in the troughs.
-  col += vec3(0.035, 0.055, 0.1) * u_ripples * (smoothstep(0.35, 0.8, hr) - 0.4);
+  // A click's ripple stirs them up as it passes: the same ripples, stronger where it is.
+  col += vec3(0.035, 0.055, 0.1) * u_ripples * (1.0 + swell * 8.0) * (smoothstep(0.35, 0.8, hr) - 0.4);
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
 

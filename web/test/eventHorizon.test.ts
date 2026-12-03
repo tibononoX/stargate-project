@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FADE_IN_MS, FADE_OUT_MS, FRAGMENT_SHADER, HORIZON, HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_SLIDERS, HORIZON_UNIFORMS, VERTEX_SHADER, horizonAlpha } from '../src/lib/eventHorizon.ts';
+import { FADE_IN_MS, FADE_OUT_MS, FRAGMENT_SHADER, HORIZON, HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_SLIDERS, HORIZON_UNIFORMS, MAX_WAVES, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms } from '../src/lib/eventHorizon.ts';
 
 describe('event horizon', () => {
   it('fades in when the gate opens and stays while it is open', () => {
@@ -49,5 +49,17 @@ describe('event horizon', () => {
       expect(HORIZON_DEFAULTS[key], key).toBeLessThanOrEqual(max);
     }
     for (const { key } of HORIZON_COLORS) for (const v of HORIZON_DEFAULTS[key]) expect(v).toBeGreaterThanOrEqual(0), expect(v).toBeLessThanOrEqual(1);
+  });
+
+  it('passes the click ripples alive to the shader: where, how old, at most a few, gone once spent', () => {
+    const at = 10_000;
+    const u = waveUniforms([{ x: 0.2, y: -0.4, at }], at + 500);
+    expect(Array.from(u.slice(0, 4))).toEqual([expect.closeTo(0.2), expect.closeTo(-0.4), expect.closeTo(0.5), 1]);
+    expect(Array.from(u.slice(4))).toEqual(new Array((MAX_WAVES - 1) * 4).fill(0));
+    expect(waveUniforms([{ x: 0, y: 0, at }], at + WAVE_SECONDS * 1000).every((v) => v === 0)).toBe(true);
+    const many = Array.from({ length: MAX_WAVES + 2 }, (_, i) => ({ x: i / 10, y: 0, at: at + i }));
+    const kept = waveUniforms(many, at + 100);
+    expect(kept[0]).toBeCloseTo(0.2); // the two oldest gave way
+    expect(FRAGMENT_SHADER).toContain(`uniform vec4 u_waves[${MAX_WAVES}];`);
   });
 });

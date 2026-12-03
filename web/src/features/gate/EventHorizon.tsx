@@ -1,7 +1,7 @@
 // The rippling event horizon (lib/eventHorizon.ts), a WebGL canvas over the art's wormhole disc. Without
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
-import { useEffect, useRef } from 'react';
-import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, VERTEX_SHADER, horizonAlpha, type HorizonParams } from '../../lib/eventHorizon.ts';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
 
 function program(gl: WebGLRenderingContext): WebGLProgram | null {
   const shader = (type: number, source: string) => {
@@ -31,12 +31,29 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
  */
 export const horizonResolution = () => Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 2));
 
+/** What the gate can do with the surface: ripple it from a point on the screen (a click). */
+export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void };
+
 /**
  * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
  * the clock, read every frame), else null. `params`: the look (the defaults unless the tuning page sets them),
  * read every frame, so they change live. `resolution`: pixels drawn per CSS pixel (`horizonResolution` by default).
+ * `ref`: `ripple(x, y)` sends a ripple out from that point of the screen, if it is on the surface.
  */
-export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS, resolution }: { size: number; untilDark: () => number | null; params?: HorizonParams; resolution?: number }) {
+export function EventHorizon({
+  size,
+  untilDark,
+  params = HORIZON_DEFAULTS,
+  resolution,
+  ref,
+}: {
+  size: number;
+  untilDark: () => number | null;
+  params?: HorizonParams;
+  resolution?: number;
+  ref?: Ref<HorizonHandle>;
+}) {
+  const waves = useRef<{ x: number; y: number; at: number }[]>([]);
   const look = useRef(params);
   look.current = params;
   const box = useRef<HTMLDivElement>(null);
@@ -44,6 +61,24 @@ export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS, resol
   dark.current = untilDark;
   const k = size / 800;
   const diameter = HORIZON.r * 2 * k;
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      ripple(clientX, clientY) {
+        const rect = box.current?.getBoundingClientRect();
+        if (!rect || rect.width === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const half = rect.width / 2;
+        // Disc coordinates as the shader's, y up.
+        const x = (clientX - rect.left - half) / half;
+        const y = -(clientY - rect.top - half) / half;
+        if (x * x + y * y > 1) return;
+        const now = performance.now();
+        waves.current = [...waves.current.filter((w) => now - w.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     // Each run makes its own canvas and lets go of it at the end: a canvas whose context was let go of
@@ -73,6 +108,7 @@ export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS, resol
     const uTime = gl.getUniformLocation(prog, 'u_time');
     const uLook = HORIZON_UNIFORMS.map((key) => [key, gl.getUniformLocation(prog, `u_${key}`)] as const);
     const uAlpha = gl.getUniformLocation(prog, 'u_alpha');
+    const uWaves = gl.getUniformLocation(prog, 'u_waves');
     gl.uniform1f(gl.getUniformLocation(prog, 'u_px'), 2 / px);
     gl.viewport(0, 0, px, px);
     gl.clearColor(0, 0, 0, 0);
@@ -101,6 +137,7 @@ export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS, resol
       }
       gl.uniform1f(uTime, clock);
       gl.uniform1f(uAlpha, alpha);
+      gl.uniform4fv(uWaves, waveUniforms(waves.current, now));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // With reduced motion, one frame once it has faded in (and the fade out while closing).
       if (still && alpha >= 1 && dark.current() === null) cancelAnimationFrame(frame);

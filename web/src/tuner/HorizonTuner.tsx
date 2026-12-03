@@ -1,8 +1,8 @@
 // Development page (web/horizon.html via main.tsx, not part of the build): the gate with its rippling event horizon, and a
 // slider or a colour for each of its settings, changed live. The values are kept in this browser and can be
 // copied out, to become the defaults in lib/eventHorizon.ts.
-import { useEffect, useState } from 'react';
-import { EventHorizon, horizonResolution } from '../features/gate/EventHorizon.tsx';
+import { useEffect, useRef, useState } from 'react';
+import { EventHorizon, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 
@@ -141,6 +141,7 @@ export function Tuner() {
   const [size, setSize] = useState(620);
   const [backdrop, setBackdrop] = useState('Studio');
   const [resolution, setResolution] = useState(0);
+  const horizon = useRef<HorizonHandle>(null);
   const [replay, setReplay] = useState(0);
   const [copied, setCopied] = useState('');
   const [paste, setPaste] = useState('');
@@ -173,8 +174,9 @@ export function Tuner() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden', position: 'sticky', top: 0, height: '100vh' }}>
-        <div style={{ position: 'relative', width: size, height: size }}>
-          <EventHorizon key={replay} size={size} untilDark={() => null} params={params} {...(resolution ? { resolution } : {})} />
+        {/* A press on the surface ripples it, as on the gate page. */}
+        <div style={{ position: 'relative', width: size, height: size, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
+          <EventHorizon ref={horizon} key={replay} size={size} untilDark={() => null} params={params} {...(resolution ? { resolution } : {})} />
           <div style={{ position: 'absolute', left: 0, top: 0 }}>
             <GateArt size={size} still />
           </div>
@@ -182,7 +184,7 @@ export function Tuner() {
       </div>
       <div style={{ width: 360, padding: '14px 16px', overflowY: 'auto', height: '100vh', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>
         <h1 style={{ fontSize: 16, margin: '0 0 4px' }}>Event horizon</h1>
-        <p style={{ margin: '0 0 12px', color: '#9aa0aa' }}>Changes show live and are kept in this browser. A setting changed from the default is marked •.</p>
+        <p style={{ margin: '0 0 12px', color: '#9aa0aa' }}>Changes show live and are kept in this browser. A setting changed from the default is marked •. Click the surface to ripple it.</p>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
           <button type="button" onClick={() => void copy()}>Copy settings</button>
