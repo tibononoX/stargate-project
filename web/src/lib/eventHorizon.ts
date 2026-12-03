@@ -45,6 +45,7 @@ export type HorizonParams = {
   glow: number;
   glowSize: number;
   scale: number;
+  detail: number;
   warp: number;
   density: number;
   thin: number;
@@ -53,8 +54,16 @@ export type HorizonParams = {
   wander: number;
   sharp: number;
   hollow: number;
+  crescent: number;
+  glintBright: number;
+  glintFade: number;
   halo: number;
+  haloWidth: number;
+  focus: number;
+  offsetX: number;
+  offsetY: number;
   ripples: number;
+  rippleScale: number;
   rimShadow: number;
   speed: number;
 };
@@ -67,6 +76,7 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   glow: 0.34,
   glowSize: 6,
   scale: 21,
+  detail: 0.4,
   warp: 2.2,
   density: 0.55,
   thin: 0.3,
@@ -75,8 +85,16 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   wander: 0.2,
   sharp: 0.04,
   hollow: 0.85,
+  crescent: 0.06,
+  glintBright: 1,
+  glintFade: 0.55,
   halo: 0.24,
+  haloWidth: 0.12,
+  focus: 1,
+  offsetX: 0,
+  offsetY: 0,
   ripples: 1,
+  rippleScale: 1,
   rimShadow: 0.35,
   speed: 1,
 };
@@ -90,22 +108,34 @@ export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor'; lab
 
 type NumberKey = Exclude<keyof HorizonParams, 'deep' | 'body' | 'core' | 'glintColor'>;
 
-export const HORIZON_SLIDERS: { key: NumberKey; label: string; min: number; max: number; step: number; hint: string }[] = [
-  { key: 'glow', label: 'Glow strength', min: 0, max: 1.5, step: 0.01, hint: 'the pale light in the middle' },
-  { key: 'glowSize', label: 'Glow tightness', min: 0.5, max: 30, step: 0.1, hint: 'higher: a smaller glow' },
-  { key: 'scale', label: 'Wave scale', min: 4, max: 60, step: 0.5, hint: 'higher: smaller, more numerous glints' },
-  { key: 'warp', label: 'Squiggle', min: 0, max: 6, step: 0.05, hint: 'how much the waves are bent' },
-  { key: 'density', label: 'Glints in the middle', min: 0.3, max: 0.9, step: 0.005, hint: 'lower: more glints' },
-  { key: 'thin', label: 'Thinning outward', min: 0, max: 0.6, step: 0.005, hint: 'how fast they fade towards the rim' },
-  { key: 'from', label: 'Cluster starts thinning at', min: 0, max: 1, step: 0.01, hint: 'share of the radius' },
-  { key: 'to', label: 'Cluster gone by', min: 0.05, max: 1.5, step: 0.01, hint: 'share of the radius' },
-  { key: 'wander', label: 'Cluster edge wander', min: 0, max: 0.8, step: 0.01, hint: 'how far from round the cluster is' },
-  { key: 'sharp', label: 'Glint softness', min: 0.002, max: 0.2, step: 0.002, hint: 'higher: softer edges' },
-  { key: 'hollow', label: 'Crescents', min: 0, max: 1, step: 0.01, hint: '0: filled blobs, 1: hollow crescents' },
-  { key: 'halo', label: 'Halo round glints', min: 0, max: 1, step: 0.01, hint: 'the haze of the cluster' },
-  { key: 'ripples', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'the faint texture everywhere' },
-  { key: 'rimShadow', label: 'Rim shadow', min: 0, max: 1, step: 0.01, hint: 'darker under the ring' },
-  { key: 'speed', label: 'Speed', min: 0, max: 5, step: 0.05, hint: 'how fast it all moves' },
+/** The groups the tuning page shows the sliders in, in order. */
+export const HORIZON_GROUPS = ['Glow', 'Glints', 'Cluster', 'Surface', 'Motion'] as const;
+
+export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[number]; label: string; min: number; max: number; step: number; hint: string }[] = [
+  { key: 'glow', group: 'Glow', label: 'Glow strength', min: 0, max: 1.5, step: 0.01, hint: 'the pale light in the middle' },
+  { key: 'glowSize', group: 'Glow', label: 'Glow tightness', min: 0.5, max: 30, step: 0.1, hint: 'higher: a smaller glow' },
+  { key: 'scale', group: 'Glints', label: 'Glint scale', min: 4, max: 80, step: 0.5, hint: 'higher: smaller, more numerous glints' },
+  { key: 'detail', group: 'Glints', label: 'Small glints', min: 0, max: 1, step: 0.01, hint: 'the share of the fine wave layer: more tiny glints among the big ones' },
+  { key: 'warp', group: 'Glints', label: 'Squiggle', min: 0, max: 6, step: 0.05, hint: 'how much the waves are bent' },
+  { key: 'glintBright', group: 'Glints', label: 'Glint brightness', min: 0, max: 2, step: 0.01, hint: 'how bright the glints are' },
+  { key: 'glintFade', group: 'Glints', label: 'Glints dim outward', min: 0, max: 1, step: 0.01, hint: 'how much dimmer they are towards the edge of the cluster' },
+  { key: 'sharp', group: 'Glints', label: 'Glint softness', min: 0.002, max: 0.2, step: 0.002, hint: 'higher: softer edges' },
+  { key: 'hollow', group: 'Glints', label: 'Crescents', min: 0, max: 1, step: 0.01, hint: '0: filled blobs, 1: hollow crescents' },
+  { key: 'crescent', group: 'Glints', label: 'Crescent width', min: 0.005, max: 0.3, step: 0.005, hint: 'how thick the bright rim of a crescent is' },
+  { key: 'halo', group: 'Glints', label: 'Halo strength', min: 0, max: 1, step: 0.01, hint: 'the haze round the glints of the cluster' },
+  { key: 'haloWidth', group: 'Glints', label: 'Halo width', min: 0.01, max: 0.4, step: 0.005, hint: 'how far the haze reaches round each glint' },
+  { key: 'density', group: 'Cluster', label: 'Glints in the middle', min: 0.3, max: 0.9, step: 0.005, hint: 'lower: more glints' },
+  { key: 'thin', group: 'Cluster', label: 'Thinning outward', min: 0, max: 0.6, step: 0.005, hint: 'how fast they fade towards the rim' },
+  { key: 'focus', group: 'Cluster', label: 'Centre concentration', min: 0.25, max: 4, step: 0.01, hint: 'higher: the glints pack tighter into the middle; lower: they spread out' },
+  { key: 'from', group: 'Cluster', label: 'Starts thinning at', min: 0, max: 1, step: 0.01, hint: 'share of the radius' },
+  { key: 'to', group: 'Cluster', label: 'Gone by', min: 0.05, max: 1.5, step: 0.01, hint: 'share of the radius' },
+  { key: 'wander', group: 'Cluster', label: 'Edge wander', min: 0, max: 0.8, step: 0.01, hint: 'how far from round the cluster is' },
+  { key: 'offsetX', group: 'Cluster', label: 'Position, left / right', min: -0.5, max: 0.5, step: 0.005, hint: 'moves the cluster and the glow (share of the radius)' },
+  { key: 'offsetY', group: 'Cluster', label: 'Position, down / up', min: -0.5, max: 0.5, step: 0.005, hint: 'moves the cluster and the glow (share of the radius)' },
+  { key: 'ripples', group: 'Surface', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'the faint texture everywhere' },
+  { key: 'rippleScale', group: 'Surface', label: 'Ripple size', min: 0.2, max: 4, step: 0.01, hint: 'against the glints: higher, finer ripples' },
+  { key: 'rimShadow', group: 'Surface', label: 'Rim shadow', min: 0, max: 1, step: 0.01, hint: 'darker under the ring' },
+  { key: 'speed', group: 'Motion', label: 'Speed', min: 0, max: 5, step: 0.05, hint: 'how fast it all shimmers' },
 ];
 
 /** The uniforms of the shader, one per setting (but the speed, which scales the time given to it). */
@@ -128,6 +158,7 @@ uniform vec3 u_glintColor;
 uniform float u_glow;
 uniform float u_glowSize;
 uniform float u_scale;
+uniform float u_detail;
 uniform float u_warp;
 uniform float u_density;
 uniform float u_thin;
@@ -136,8 +167,16 @@ uniform float u_to;
 uniform float u_wander;
 uniform float u_sharp;
 uniform float u_hollow;
+uniform float u_crescent;
+uniform float u_glintBright;
+uniform float u_glintFade;
 uniform float u_halo;
+uniform float u_haloWidth;
+uniform float u_focus;
+uniform float u_offsetX;
+uniform float u_offsetY;
 uniform float u_ripples;
+uniform float u_rippleScale;
 uniform float u_rimShadow;
 
 float hash(vec3 p) {
@@ -179,24 +218,31 @@ void main() {
   float n1 = noise(vec3(qa + warp * u_warp, t * 0.3 + phase + 1.0));
   // The second layer half a step out of phase with the first, so their sharpest moments alternate.
   float n2 = noise(vec3(qb * 2.1 + warp * u_warp * 0.68 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));
-  float h = n1 * 0.6 + n2 * 0.4;
+  float h = mix(n1, n2, u_detail);
+  // The ripples on the blue: the main wave layer, at their own size.
+  float hr = noise(vec3(qa * u_rippleScale + warp * u_warp, t * 0.3 + phase + 1.0));
 
   // Glints where the waves crest, gathered in the middle: the crest they need rises outward, so they thin out;
   // the cluster's edge wanders, so it is not a circle. Each glint is the rim of a wave top (a crescent or a
   // squiggle with dark between, as much as u_hollow says), with a soft halo.
+  // The cluster can sit off the middle; the concentration bends the distance from its centre (higher: the
+  // glints pack into the middle, lower: they spread out).
+  vec2 pc = p - vec2(u_offsetX, u_offsetY);
+  float rc = length(pc);
+  float rf = pow(rc, 1.0 / u_focus);
   float wander = (noise(vec3(p * 2.6 + 40.0, t * 0.03 + 3.0)) - 0.5) * u_wander;
-  float spread = smoothstep(u_from, max(u_to, u_from + 0.01), r + wander);
+  float spread = smoothstep(u_from, max(u_to, u_from + 0.01), rf + wander);
   float th = u_density + u_thin * spread;
-  float glint = smoothstep(th, th + u_sharp, h) * (1.0 - smoothstep(th + u_sharp + 0.06, th + u_sharp + 0.13, h) * u_hollow);
-  float halo = smoothstep(th - 0.12, th + 0.02, h) * (1.0 - spread);
+  float glint = smoothstep(th, th + u_sharp, h) * (1.0 - smoothstep(th + u_sharp + u_crescent, th + u_sharp + u_crescent + 0.07, h) * u_hollow);
+  float halo = smoothstep(th - u_haloWidth, th + 0.02, h) * (1.0 - spread);
 
   // The body: a deep, even blue, darker towards the rim; a soft pale glow behind the glints, steady.
   vec3 col = mix(u_body, u_deep, smoothstep(0.2, 1.0, r));
-  col += u_core * exp(-r * r * u_glowSize) * u_glow;
+  col += u_core * exp(-rc * rc * u_glowSize) * u_glow;
   // The ripples everywhere, faint: a shade lighter on the crests, darker in the troughs.
-  col += vec3(0.035, 0.055, 0.1) * u_ripples * (smoothstep(0.35, 0.8, h) - 0.4);
+  col += vec3(0.035, 0.055, 0.1) * u_ripples * (smoothstep(0.35, 0.8, hr) - 0.4);
 
-  col += u_glintColor * (glint * (1.0 - 0.55 * spread) + halo * u_halo);
+  col += u_glintColor * (glint * u_glintBright * (1.0 - u_glintFade * spread) + halo * u_halo);
   // In the ring's shadow at the very rim.
   col *= 1.0 - u_rimShadow * smoothstep(0.86, 1.0, r);
 

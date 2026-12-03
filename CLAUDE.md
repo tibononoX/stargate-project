@@ -65,7 +65,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
                       shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
-                      its look is HORIZON_DEFAULTS, tuned live on the dev page web/horizon.html (src/tuner, not built)
+                      its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
+                      (src/tuner, not built)
                       app.css: the live SCSS flattened (same class names and values, original radii)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check

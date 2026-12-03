@@ -1,11 +1,10 @@
-// Development page (web/horizon.html, not part of the build): the gate with its rippling event horizon, and a
+// Development page (web/horizon.html via main.tsx, not part of the build): the gate with its rippling event horizon, and a
 // slider or a colour for each of its settings, changed live. The values are kept in this browser and can be
 // copied out, to become the defaults in lib/eventHorizon.ts.
-import { StrictMode, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import { EventHorizon, horizonResolution } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
-import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
+import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 
 const STORE = 'stargate-horizon-tuner';
 
@@ -135,7 +134,7 @@ function asCode(p: HorizonParams): string {
   return `export const HORIZON_DEFAULTS: HorizonParams = {\n${lines.join('\n')}\n};`;
 }
 
-function Tuner() {
+export function Tuner() {
   const [params, setParams] = useState<HorizonParams>(load);
   const [size, setSize] = useState(620);
   const [backdrop, setBackdrop] = useState('Studio');
@@ -194,25 +193,29 @@ function Tuner() {
           <ColorControl key={key} label={label} value={params[key]} changed={changed(key)} onChange={(c) => set(key, c)} onReset={() => set(key, HORIZON_DEFAULTS[key])} />
         ))}
 
-        <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Shape and motion</h2>
-        {HORIZON_SLIDERS.map(({ key, label, min, max, step, hint }) => (
-          <label key={key} style={{ display: 'block', margin: '0 0 10px' }}>
-            <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>
-                {label} {changed(key) && '•'}
-              </span>
-              <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <output style={{ fontVariantNumeric: 'tabular-nums' }}>{round(params[key])}</output>
-                {changed(key) && (
-                  <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={(e) => (e.preventDefault(), set(key, HORIZON_DEFAULTS[key]))}>
-                    ↺
-                  </button>
-                )}
-              </span>
-            </span>
-            <input type="range" min={min} max={max} step={step} value={params[key]} onChange={(e) => set(key, e.target.valueAsNumber)} style={{ width: '100%' }} />
-            <span style={{ color: '#7d838d', fontSize: 11 }}>{hint}</span>
-          </label>
+        {HORIZON_GROUPS.map((group) => (
+          <section key={group}>
+            <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>{group}</h2>
+            {HORIZON_SLIDERS.filter((x) => x.group === group).map(({ key, label, min, max, step, hint }) => (
+              <label key={key} style={{ display: 'block', margin: '0 0 10px' }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>
+                    {label} {changed(key) && '•'}
+                  </span>
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <output style={{ fontVariantNumeric: 'tabular-nums' }}>{round(params[key])}</output>
+                    {changed(key) && (
+                      <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={(e) => (e.preventDefault(), set(key, HORIZON_DEFAULTS[key]))}>
+                        ↺
+                      </button>
+                    )}
+                  </span>
+                </span>
+                <input type="range" min={min} max={max} step={step} value={params[key]} onChange={(e) => set(key, e.target.valueAsNumber)} style={{ width: '100%' }} />
+                <span style={{ color: '#7d838d', fontSize: 11 }}>{hint}</span>
+              </label>
+            ))}
+          </section>
         ))}
 
         <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Preview</h2>
@@ -252,9 +255,3 @@ function Tuner() {
     </div>
   );
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Tuner />
-  </StrictMode>,
-);
