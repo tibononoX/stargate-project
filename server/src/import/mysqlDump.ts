@@ -27,7 +27,8 @@ export function readDump(sql: string, database: string): DumpDatabase {
   }
 
   const tables = new Map<string, DumpRow[]>();
-  const insert = /^INSERT INTO `([^`]+)`(?: \(([^)]*)\))? VALUES /gm;
+  // mysqldump: `VALUES (..),(..);` on one line; phpMyAdmin: `VALUES` then one row per line.
+  const insert = /^INSERT INTO `([^`]+)`(?: \(([^)]*)\))? VALUES\s/gm;
   let match: RegExpExecArray | null;
   while ((match = insert.exec(section))) {
     const table = match[1]!;
@@ -47,8 +48,9 @@ export function readDump(sql: string, database: string): DumpDatabase {
     tables.set(table, list);
   }
 
-  // mysqldump writes `/*!40103 SET TIME_ZONE='+00:00' */;` near the top of the file.
-  const utcTimestamps = /SET TIME_ZONE='\+00:00'/.test(sql.slice(0, 4096));
+  // mysqldump writes `/*!40103 SET TIME_ZONE='+00:00' */;` near the top of the file, phpMyAdmin
+  // `SET time_zone = "+00:00";`: either way the TIMESTAMP values were written in UTC.
+  const utcTimestamps = /SET\s+TIME_ZONE\s*=\s*(['"])\+00:00\1/i.test(sql.slice(0, 4096));
   return { tables, columns, utcTimestamps };
 }
 
@@ -79,6 +81,7 @@ function parseValues(text: string, start: number): { rows: DumpValue[][]; end: n
     i++;
     const row: DumpValue[] = [];
     for (;;) {
+      while (text[i] === ' ') i++; // phpMyAdmin writes `(1, 'a', NULL)`
       if (text[i] === "'") {
         i++;
         let value = '';

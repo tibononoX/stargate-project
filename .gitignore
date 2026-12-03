@@ -4,3 +4,10 @@ data
 .env
 *.log
 .DS_Store
+
+# Database dumps and SQLite files hold personal data: never in this public repo.
+/*.sql
+*.sql.gz
+*.db
+*.db-wal
+*.db-shm

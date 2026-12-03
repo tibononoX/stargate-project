@@ -160,6 +160,9 @@ Each phase ends with `npm run check` passing.
    - `server/src/import`: a mysqldump reader and the importer (zod on every row, one transaction, foreign-key and integrity
      checks, report by id and reason only). CLIs in `server/src/cli`: `import:legacy` and `verify-password` (hidden prompt).
    - The 2026-11-28 production dump imports in under a second: 255 users, 235 planets, 40 glyphs, nothing rejected, 9 names trimmed.
+   - The importer also reads phpMyAdmin exports (`VALUES` then one row per line, spaces after commas, its
+     `SET time_zone = "+00:00"`). The phpMyAdmin export of 2026-12-03 imports the same way: 255 users, 235 planets,
+     nothing rejected; the only change since 2026-11-28 is one player's saved location.
      Every user and planet column matches the dump after conversion (compared by digest), and all 255 hashes are kept as they are.
    - Still to check (owner only), on the fresh import at cutover or on staging: `npm.cmd run verify-password -w @stargate/server -- --db <imported.db> --email <your email>`
      prints OK for your old password. (The scratch import of 2026-12-03 was deleted: it held real data and is rebuilt from the dump on every run.)

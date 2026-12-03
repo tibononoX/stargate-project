@@ -45,6 +45,33 @@ describe('readDump', () => {
     expect(() => readDump('INSERT INTO `t` (`a`) VALUES (0x41);\n', 'x')).toThrow(/unsupported value 0x41/);
     expect(() => readDump("INSERT INTO `t` (`a`) VALUES ('open);\n", 'x')).toThrow(/unterminated/);
   });
+
+  it('reads a phpMyAdmin export: spaces after commas, one row per line, its UTC line', () => {
+    const sql = [
+      '-- phpMyAdmin SQL Dump',
+      'SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";',
+      'START TRANSACTION;',
+      'SET time_zone = "+00:00";',
+      'CREATE TABLE `t` (',
+      '  `a` int NOT NULL,',
+      '  `b` varchar(9) DEFAULT NULL',
+      ') ENGINE=InnoDB;',
+      'INSERT INTO `t` (`a`, `b`) VALUES',
+      "(1, 'x, y'),",
+      '(2, NULL),',
+      "(-3, 'it''s');",
+      'COMMIT;',
+    ].join('\r\n');
+    const { tables, utcTimestamps } = readDump(sql, 'stargate_db');
+    expect(utcTimestamps).toBe(true);
+    expect(tables.get('t')).toEqual([
+      { a: 1, b: 'x, y' },
+      { a: 2, b: null },
+      { a: -3, b: "it's" },
+    ]);
+    expect(readDump("SET time_zone = '+01:00';\n", 'x').utcTimestamps).toBe(false);
+    expect(readDump('SET time_zone = "+00:00\';\n', 'x').utcTimestamps).toBe(false);
+  });
 });
 
 describe('importLegacy', () => {
