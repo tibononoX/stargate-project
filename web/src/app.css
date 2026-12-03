@@ -1479,6 +1479,9 @@ svg.scene-layer {
   to { transform: rotate(360deg); }
 }
 
+.designer-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 0; }
+.designer-facts dt { opacity: 0.7; }
+.designer-facts dd { margin: 0; }
 .designer-land {
   display: flex;
   align-items: center;

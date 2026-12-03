@@ -1,7 +1,7 @@
 import argon2 from 'argon2';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { biomeColors, type Environment } from '@stargate/shared';
+import { biomeColors, environmentSchema, resolveEnvironment, type Environment } from '@stargate/shared';
 import { hashToken } from '../src/auth/sessions.js';
 import { testApp } from './helpers.js';
 
@@ -255,6 +255,8 @@ describe('planet environments and the planet editor', () => {
     day: { minutes: 20, offset: 0.25, latitude: 40 },
     moons: 2,
   };
+  /** What the server keeps of an environment sent: the choices; the air, star, day and moons from the seed. */
+  const seeded = (env: unknown, seed: number) => resolveEnvironment(environmentSchema.parse(env), seed);
   const look = (over: Record<string, unknown> = {}) => ({
     seed: 77,
     colors: { front: 'rgb(40, 90, 40)', mid: 'rgb(60, 110, 60)', sky: '#87ceeb' },
@@ -266,7 +268,7 @@ describe('planet environments and the planet editor', () => {
     const res = await request(testApp().app).get('/api/planets');
     const abydos = res.body.planets.find((p: { name: string }) => p.name === 'Abydos');
     expect(abydos.environmentChosen).toBe(false);
-    expect(abydos.environment).toMatchObject({ biome: 'desert', sky: 'painted' });
+    expect(abydos.environment).toMatchObject({ biome: 'desert', sky: 'atmosphere' });
     expect(abydos.colors).toEqual({ ...biomeColors(abydos.environment, 12487), sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)' });
     // The same answer every time: the day stays where it was.
     expect((await request(testApp().app).get('/api/planets/2')).body.planet.environment).toEqual(abydos.environment);
@@ -277,8 +279,8 @@ describe('planet environments and the planet editor', () => {
     const res = await request(app).post('/api/auth/signup').send(signup({}, { environment: EARTHLIKE }));
     expect(res.status).toBe(201);
     const planet = (await request(app).get(`/api/planets/${res.body.user.planetId}`)).body.planet;
-    expect(planet).toMatchObject({ environment: EARTHLIKE, environmentChosen: true });
-    expect(planet.colors.front).toBe(biomeColors(EARTHLIKE as Environment, 4242).front);
+    expect(planet).toMatchObject({ environment: seeded(EARTHLIKE, 4242), environmentChosen: true });
+    expect(planet.colors.front).toBe(biomeColors(seeded(EARTHLIKE, 4242), 4242).front);
   });
 
   it("lets the owner change the seed, colours and environment, not the name or address", async () => {
@@ -288,9 +290,12 @@ describe('planet environments and the planet editor', () => {
     const before = changes.count;
     const res = await agent.put(`/api/planets/${id}`).send(look());
     expect(res.status).toBe(200);
-    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 77, environment: EARTHLIKE, environmentChosen: true });
-    // The hills and ground follow the biome, whatever colours are sent; the sky is kept.
-    expect(res.body.planet.colors).toEqual({ ...biomeColors(EARTHLIKE as Environment, 77), sky: '#87ceeb' });
+    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 77, environment: seeded(EARTHLIKE, 77), environmentChosen: true });
+    // The choices are kept (biome, detail); the air, star and day come from the seed, whatever is sent.
+    expect(res.body.planet.environment).toMatchObject({ biome: 'forest', detail: 0.8 });
+    expect(res.body.planet.environment.star).not.toEqual(EARTHLIKE.star);
+    // The hills and ground follow the biome, whatever colours are sent; the sky colour is kept.
+    expect(res.body.planet.colors).toEqual({ ...biomeColors(seeded(EARTHLIKE, 77), 77), sky: '#87ceeb' });
     expect(res.body.planet.colors.front).not.toBe('rgb(40, 90, 40)');
     expect(changes.count).toBe(before + 1);
     expect((await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }))).status).toBe(400);
@@ -319,7 +324,7 @@ describe('planet environments and the planet editor', () => {
     const res = await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'taiga', rock: 'slate' } }));
     expect(res.status).toBe(200);
     expect(res.body.planet.environment).toMatchObject({ biome: 'taiga', rock: 'slate' });
-    expect(res.body.planet.colors.front).toBe(biomeColors({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' } as Environment, 77).front);
+    expect(res.body.planet.colors.front).toBe(biomeColors(seeded({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' }, 77), 77).front);
     expect((await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'ocean' } }))).body.planet.environment.biome).toBe('beach');
     expect(repos.planets.findById(id)?.environment?.biome).toBe('beach');
   });
@@ -334,7 +339,7 @@ describe('planet environments and the planet editor', () => {
     expect((await admin.put('/api/planets/2').send(look())).status).toBe(200);
     expect((await admin.put(`/api/planets/${user.planetId}`).send(look())).status).toBe(200);
     // Saved without a mount: the gate gets a platform.
-    expect(repos.planets.findById(2)?.environment).toEqual({ ...EARTHLIKE, mount: 'ramp' });
+    expect(repos.planets.findById(2)?.environment).toEqual(seeded({ ...EARTHLIKE, mount: 'ramp' }, 77));
     expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'buried' } }))).body.planet.environment.mount).toBe('buried');
     expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'floating' } }))).status).toBe(400);
   });

@@ -4,6 +4,7 @@ import {
   BIOMES,
   ROCKS,
   rockOf,
+  seededWorld,
   averageColor,
   biomeColors,
   isPlanetColor,
@@ -59,16 +60,23 @@ describe('old planets', () => {
     expect(ground('#3e4a3a')).toBe('swamp');
   });
 
-  it('get a valid environment, always the same one, that keeps their painted sky', () => {
+  it('get a valid environment, always the same one, its sky computed from its seeded air', () => {
     const a = deriveEnvironment(12487, SAND);
     expect(environmentSchema.parse(a)).toEqual(a);
     expect(deriveEnvironment(12487, SAND)).toEqual(a);
-    expect(a.sky).toBe('painted');
+    expect(a.sky).toBe('atmosphere');
     expect(deriveEnvironment(12488, SAND)).not.toEqual(a);
     expect(planetEnvironment({ seed: 12487, colors: SAND, environment: null })).toEqual(a);
-    const chosen = { ...a, biome: 'ice' as const };
-    expect(planetEnvironment({ seed: 12487, colors: SAND, environment: chosen })).toBe(chosen);
-    expect(newPlanetEnvironment(12487, SAND).sky).toBe('atmosphere');
+    expect(newPlanetEnvironment(12487, SAND)).toEqual(a);
+  });
+
+  it('keep the choices of a stored environment and take the rest from the seed', () => {
+    const a = deriveEnvironment(12487, SAND);
+    const chosen: Environment = { ...a, biome: 'ice', detail: 0.9, mount: 'buried', rock: 'slate', sky: 'painted', moons: 3, atmosphere: ATMOSPHERE_PRESETS.venus.atmosphere };
+    const resolved = planetEnvironment({ seed: 12487, colors: SAND, environment: chosen });
+    expect(resolved).toMatchObject({ biome: 'ice', detail: 0.9, mount: 'buried', rock: 'slate', sky: 'atmosphere' });
+    expect(resolved).toEqual({ ...chosen, ...seededWorld(12487, 'ice') });
+    expect(resolved.atmosphere).not.toEqual(ATMOSPHERE_PRESETS.venus.atmosphere);
   });
 
   it('give every one of many seeds a valid environment, gates on platforms and in the ground', () => {
@@ -227,5 +235,56 @@ describe('bedrock and the new biomes', () => {
     expect(realismNotes(env({ ...earth, biome: 'tundra', star: { temperature: 5778, insolation: 1.4 } }))).toContain('too_warm_for_tundra');
     expect(realismNotes(env({ ...earth, biome: 'savanna', star: { temperature: 5778, insolation: 0.45 } }))).toContain('too_cold_for_trees');
     expect(realismNotes(env({ ...earth, biome: 'taiga', star: { temperature: 5778, insolation: 0.75 } }))).not.toContain('too_cold_for_trees');
+  });
+});
+
+describe('seeded worlds', () => {
+  const temperatureRange: Partial<Record<Environment['biome'], [number, number]>> = {
+    jungle: [24, 30], desert: [-70, 42], forest: [8, 15], taiga: [-4, 3], tundra: [-12, -5], ice: [-185, -14], volcanic: [35, 90], mediterranean: [15, 21],
+  };
+
+  it('are realistic for their biome: valid, the right temperature, no realism warnings', () => {
+    for (const biome of BIOMES) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const env: Environment = { biome, detail: 0.6, mount: 'ramp', ...seededWorld(seed, biome) };
+        expect(environmentSchema.safeParse(env).success, `${biome} ${seed}`).toBe(true);
+        expect(realismNotes(env), `${biome} ${seed}`).toEqual([]);
+        const range = temperatureRange[biome];
+        if (range) {
+          const t = surfaceTemperature(env);
+          expect(t, `${biome} ${seed}`).toBeGreaterThanOrEqual(range[0] - 0.5);
+          expect(t, `${biome} ${seed}`).toBeLessThanOrEqual(range[1] + 0.5);
+        }
+      }
+    }
+  });
+
+  it('give living worlds breathable air, and vary from seed to seed', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { atmosphere } = seededWorld(seed, 'forest');
+      expect(atmosphere.pressure).toBeGreaterThanOrEqual(0.6);
+      expect(atmosphere.pressure).toBeLessThanOrEqual(1.8);
+      expect(atmosphere.gases.o2).toBeGreaterThanOrEqual(0.16);
+    }
+    const stars = new Set(Array.from({ length: 20 }, (_, seed) => seededWorld(seed, 'forest').star.temperature));
+    expect(stars.size).toBeGreaterThan(10);
+    expect(new Set(Array.from({ length: 20 }, (_, seed) => seededWorld(seed, 'forest').moons)).size).toBeGreaterThan(2);
+  });
+
+  it('put tropical gates near the equator and polar ones far from it', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      expect(Math.abs(seededWorld(seed, 'jungle').day.latitude)).toBeLessThanOrEqual(15);
+      expect(Math.abs(seededWorld(seed, 'tundra').day.latitude)).toBeGreaterThanOrEqual(58);
+    }
+  });
+
+  it('make some rocky worlds airless, some ice worlds Titans, volcanic ones thick with CO2 and sulphur', () => {
+    const rocky = Array.from({ length: 60 }, (_, seed) => seededWorld(seed, 'rocky').atmosphere.pressure);
+    expect(rocky.some((p) => p === 0)).toBe(true);
+    expect(rocky.some((p) => p > 0.03)).toBe(true);
+    expect(Array.from({ length: 60 }, (_, seed) => seededWorld(seed, 'ice').atmosphere.gases.ch4).some((x) => x > 0.01)).toBe(true);
+    const volcanic = seededWorld(3, 'volcanic').atmosphere;
+    expect(volcanic.gases.co2).toBeGreaterThan(0.3);
+    expect(volcanic.gases.so2).toBeGreaterThan(0.004);
   });
 });

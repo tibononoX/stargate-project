@@ -1,10 +1,8 @@
-// The planet designer: the landscape (seed, biome, bedrock, detail; the hills and ground take the biome's colours),
-// the sky (computed or painted), the
-// atmosphere (presets, pressure, gases, dust, haze, clouds), the star and the day, with a live preview
-// and a time slider and a weather preview. Used by signup and by the planet editor. Hints say where the choices disagree with
-// physics (a forest at −60 °C); nothing is refused for that.
+// The planet designer: what the player chooses (seed, biome, bedrock, mount, detail) and what the seed makes
+// of it, shown, not set by hand: the hills and ground take the biome's colours, and the air, sky, star, day
+// and moons are rolled by the seed to suit the biome. A live preview with an hour slider and a weather
+// preview. Used by signup and by the planet editor.
 import {
-  ATMOSPHERE_PRESETS,
   BIOMES,
   BIOME_LABELS,
   GASES,
@@ -19,34 +17,21 @@ import {
   biomeColors,
   normalizedGases,
   realismNotes,
+  resolveEnvironment,
   rockOf,
   surfaceTemperature,
-  type AtmospherePreset,
   type Environment,
-  type Gas,
   type Rgb,
   type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_COLORS } from '../lib/gradient.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
-import { GradientPicker } from './GradientPicker.tsx';
 import { PlanetScene } from './PlanetScene.tsx';
 
 export type PlanetLook = { seed: number; colors: { front: string; mid: string; sky: string }; environment: Environment };
 
 const randomSeed = () => Math.floor(Math.random() * 1_000_000);
-
-// Log sliders: 0 is "none", then a range of powers of ten.
-const logSlider = (lo: number, hi: number) => ({
-  toValue: (p: number) => (p <= 0 ? 0 : Math.pow(10, lo + (hi - lo) * p)),
-  toPosition: (v: number) => (v <= 0 ? 0 : Math.max(0.001, Math.min(1, (Math.log10(v) - lo) / (hi - lo)))),
-});
-const PRESSURE = logSlider(-3, 2);
-const GAS = logSlider(-6, 0);
-const INSOLATION = logSlider(-2, Math.log10(5));
-const DAY = logSlider(Math.log10(2), Math.log10(1440));
 
 const round = (v: number, digits = 3) => Number(v.toPrecision(digits));
 
@@ -167,14 +152,16 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
 
 export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { look: PlanetLook; onChange: (look: PlanetLook) => void; errors?: Record<string, string | undefined> }) {
   // The hills and ground always follow the biome (and the star, for plants) and the seed.
-  const withLand = (l: PlanetLook): PlanetLook => ({ ...l, colors: { ...biomeColors(l.environment, l.seed), sky: l.colors.sky } });
+  // The air, sky, star, day and moons come from the seed (for the biome), the hills and ground from the biome.
+  const withLand = (l: PlanetLook): PlanetLook => {
+    const environment = resolveEnvironment(l.environment, l.seed);
+    return { ...l, environment, colors: { ...biomeColors(environment, l.seed), sky: l.colors.sky } };
+  };
   const look = withLand(given);
   const onChange = (next: PlanetLook) => emit(withLand(next));
   const env = look.environment;
   const air = env.atmosphere;
   const setEnv = (patch: Partial<Environment>) => onChange({ ...look, environment: { ...env, ...patch } });
-  const setAir = (patch: Partial<Environment['atmosphere']>) => setEnv({ atmosphere: { ...air, ...patch } });
-  const setGas = (gas: Gas, value: number) => setAir({ gases: { ...air.gases, [gas]: round(value, 4) } });
   const mix = normalizedGases(air);
   const temperature = surfaceTemperature(env);
   const notes = realismNotes(env);
@@ -243,61 +230,42 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
       </fieldset>
 
       <fieldset>
-        <legend>Sky and atmosphere</legend>
-        <div className="dial-mode" role="radiogroup" aria-label="Sky">
-          <label>
-            <input type="radio" name="sky" checked={env.sky === 'atmosphere'} onChange={() => setEnv({ sky: 'atmosphere' })} /> Computed from the air
-          </label>
-          <label>
-            <input type="radio" name="sky" checked={env.sky === 'painted'} onChange={() => setEnv({ sky: 'painted' })} /> Painted by day
-          </label>
-        </div>
-        {env.sky === 'painted' && (
-          <GradientPicker
-            label="Sky colour"
-            value={look.colors.sky}
-            fallback={DEFAULT_COLORS.sky}
-            error={errors['planet.colors.sky']}
-            onChange={(css) => onChange({ ...look, colors: { ...look.colors, sky: css } })}
-          />
-        )}
-        <div className="designer-presets">
-          {(Object.entries(ATMOSPHERE_PRESETS) as [AtmospherePreset, (typeof ATMOSPHERE_PRESETS)[AtmospherePreset]][]).map(([key, preset]) => (
-            <button key={key} type="button" onClick={() => setEnv({ atmosphere: structuredClone(preset.atmosphere) })}>
-              {preset.label}
-            </button>
-          ))}
-        </div>
-        <Slider label="Pressure" value={PRESSURE.toPosition(air.pressure)} shown={air.pressure <= 0 ? 'none' : `${round(air.pressure, 2)} bar`} onChange={(p) => setAir({ pressure: round(PRESSURE.toValue(p), 3) })} />
-        {GASES.map((gas) => (
-          <Slider key={gas} label={GAS_LABELS[gas]} value={GAS.toPosition(air.gases[gas])} shown={percent(mix[gas])} onChange={(p) => setGas(gas, GAS.toValue(p))} />
-        ))}
-        <Slider label="Dust" value={air.dust} shown={`${Math.round(air.dust * 100)} %`} onChange={(dust) => setAir({ dust })} />
-        <Slider label="Haze" value={air.haze} shown={`${Math.round(air.haze * 100)} %`} onChange={(haze) => setAir({ haze })} />
-        <Slider label="Clouds" value={air.clouds} shown={`${Math.round(air.clouds * 100)} %`} onChange={(clouds) => setAir({ clouds })} />
-      </fieldset>
-
-      <fieldset>
-        <legend>Star and day</legend>
-        <Slider
-          label="Star temperature"
-          value={env.star.temperature}
-          min={2400}
-          max={12000}
-          step={50}
-          shown={`${env.star.temperature} K (${starClass(env.star.temperature)})`}
-          onChange={(temperature) => setEnv({ star: { ...env.star, temperature } })}
-        />
-        <Slider
-          label="Starlight (Earth = 1)"
-          value={INSOLATION.toPosition(env.star.insolation)}
-          min={0.001}
-          shown={`× ${round(env.star.insolation, 2)}`}
-          onChange={(p) => setEnv({ star: { ...env.star, insolation: round(Math.max(0.01, INSOLATION.toValue(p)), 3) } })}
-        />
-        <Slider label="Length of a day" value={DAY.toPosition(env.day.minutes)} min={0.001} shown={duration(env.day.minutes)} onChange={(p) => setEnv({ day: { ...env.day, minutes: round(Math.max(2, DAY.toValue(p)), 3) } })} />
-        <Slider label="Latitude of the gate" value={env.day.latitude} min={-80} max={80} step={1} shown={`${env.day.latitude}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
-        <Slider label="Moons" value={env.moons} min={0} max={3} step={1} shown={String(env.moons)} onChange={(moons) => setEnv({ moons })} />
+        <legend>The world</legend>
+        <p className="hint">
+          Rolled by the seed to suit the biome, like a real planet's: its air, sky, star, day and moons. Change the seed to roll another world.
+        </p>
+        <dl className="designer-facts">
+          <dt>Air</dt>
+          <dd>
+            {air.pressure <= 0
+              ? 'None: an airless world, black sky'
+              : `${round(air.pressure, 2)} bar: ${GASES.filter((g) => mix[g] >= 0.001)
+                  .sort((a, b) => mix[b] - mix[a])
+                  .slice(0, 4)
+                  .map((g) => `${GAS_LABELS[g].split(' ').slice(0, -1).join(' ').toLowerCase()} ${percent(mix[g])}`)
+                  .join(', ')}`}
+          </dd>
+          {air.pressure > 0 && (
+            <>
+              <dt>Sky</dt>
+              <dd>
+                {air.clouds < 0.15 ? 'Mostly clear' : air.clouds < 0.45 ? 'Some cloud' : air.clouds < 0.7 ? 'Often cloudy' : 'Overcast'}
+                {air.dust >= 0.25 ? ', dusty' : ''}
+                {air.haze >= 0.3 ? ', hazy' : ''}
+              </dd>
+            </>
+          )}
+          <dt>Star</dt>
+          <dd>
+            {env.star.temperature} K ({starClass(env.star.temperature)}), light × {round(env.star.insolation, 2)}
+          </dd>
+          <dt>Day</dt>
+          <dd>
+            {duration(env.day.minutes)}, the gate at {Math.abs(Math.round(env.day.latitude))}° {env.day.latitude < 0 ? 'south' : 'north'}
+          </dd>
+          <dt>Moons</dt>
+          <dd>{env.moons === 0 ? 'None' : env.moons}</dd>
+        </dl>
       </fieldset>
     </div>
   );

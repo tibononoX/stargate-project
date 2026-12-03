@@ -1,7 +1,6 @@
-// The planet editor (/planet): a player changes their planet's look (seed, colours, biome, atmosphere,
-// star, day). Admins may edit any planet (/planet?id=2). Saving tells every player: those standing on the
+// The planet editor (/planet): a player changes their planet's look (seed, biome, bedrock, mount, detail;
+// the air, star and day follow from the seed). Admins may edit any planet (/planet?id=2). Saving tells every player: those standing on the
 // planet see the change at once. The name and gate address can't change here.
-import { deriveEnvironment } from '@stargate/shared';
 import { useEffect, useState } from 'react';
 import { PlanetDesigner, type PlanetLook } from '../features/PlanetDesigner.tsx';
 import { api, ApiError, type Planet } from '../lib/api.ts';
@@ -73,7 +72,7 @@ export function PlanetEditorPage() {
         {planet.alarm && <p className="hint">This planet has the SGC alarm: players see the gate room there, not its landscape.</p>}
         {!planet.environmentChosen && (
           <p className="hint">
-            Your planet's biome, air and day were worked out from its seed and old colours. Change anything and save to make them yours.
+            Your planet's biome was worked out from its old colours. Change anything and save to make it yours.
           </p>
         )}
         <PlanetDesigner look={look} onChange={setLook} errors={fieldErrors} />
@@ -84,13 +83,6 @@ export function PlanetEditorPage() {
           </button>
           <button type="button" className="link" onClick={() => setLook(lookOf(planet))}>
             Undo changes
-          </button>
-          <button
-            type="button"
-            className="link"
-            onClick={() => setLook({ ...look, environment: { ...deriveEnvironment(look.seed, look.colors), biome: look.environment.biome, sky: look.environment.sky } })}
-          >
-            Default air, star and day
           </button>
           <button type="button" className="link" onClick={() => navigate('/')}>
             Back to the gate

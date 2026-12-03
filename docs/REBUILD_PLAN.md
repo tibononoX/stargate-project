@@ -298,17 +298,25 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   snow, basalt, sea, stone, crystal, and for forests, jungles, grassland and swamps the colour plants take under the
   planet's star (green under a Sun, near black under a red dwarf, orange-brown under a hotter star), varied a little
   by the seed. They are no longer picked by hand: the API returns them (`planetView`), saves store them, the editor and
-  signup show them as swatches. The sky can still be painted. A planet that never chose an environment keeps the
+  signup show them as swatches. A planet that never chose an environment keeps the
   biome its old colours suggest, then gets that biome's colours; the old colour columns stay in the database.
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
   jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp, savanna, taiga, tundra, Mediterranean scrub; `ocean`, the
-  beach's first name, is read as beach), bedrock (optional, see below), detail, sky mode (computed from the air, or the
-  painted sky by day), atmosphere (pressure in bar; N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star
-  (temperature, light received), day (length in real minutes, offset, latitude of the gate) and moons (0 to 3).
+  beach's first name, is read as beach), bedrock (optional, see below), detail, sky mode, atmosphere (pressure in bar;
+  N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star (temperature, light received), day (length in
+  real minutes, offset, latitude of the gate) and moons (0 to 3).
+- **Only the choices are the player's** (biome, bedrock, mount, detail); everything else comes from the seed,
+  realistic for the biome (`seededWorld`, applied by `resolveEnvironment` wherever an environment is read or saved,
+  whatever a client sends). Living worlds breathe oxygen-rich air (16 to 28 % O₂, 0.6 to 1.8 bar) as wet as their
+  biome; some deserts are thin, dusty, Martian; some ice worlds are Titans of nitrogen and methane at −180 °C;
+  volcanic worlds are thick with CO₂ and sulphur; rocky worlds airless, Martian or thin nitrogen; crystal worlds
+  argon-rich. The star's colour is drawn from a range that suits the biome, and its light is solved so the air
+  brings the surface to a temperature the biome lives at (jungle 24 to 30 °C, taiga −4 to 3 °C...), so no realism
+  hint fires. The gate's latitude follows the biome (tropics near the equator, tundra and ice far from it); day
+  length and moons by seed. The sky is always computed from the air (the painted sky is gone).
 - **Stored** in `planets.environment` (migration 2, JSON, append-only `ALTER TABLE`). NULL means never chosen: the
-  server derives one from the seed and colours (biome from the ground colour, air to suit it, the painted sky by day,
-  star, day and moons from the seed). Every imported planet starts that way, so the cutover needs nothing new and old
-  planets look as before by day. Saving in the editor stores it. A stored value that no longer fits the schema reads as
+  server derives one from the seed and colours (biome from the ground colour, the rest from the seed). Every imported
+  planet starts that way, so the cutover needs nothing new. Saving in the editor stores it. A stored value that no longer fits the schema reads as
   NULL (derived) instead of breaking the planet.
 - **Day and night, from the server:** the planet's hour is `server time / day length + offset`, so all players on a
   planet see the same hour, across restarts. Sun and moons follow the gate's latitude (sun height, day length), moons
@@ -420,10 +428,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   ringed trunks, midribs and dry fronds; young conifers are short. Tree counts follow the screen's width in gate
   widths, so a phone draws about a third of a wide screen's trees (a walled jungle: about 0.9 MB of path on a wide
   screen, under 0.3 MB on a phone).
-- **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
-  hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
-  Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature
-  (grey greenhouse) and hints where biome and air disagree (nothing refused). `PUT /api/planets/:id` (owner or admin,
+- **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, bedrock,
+  mount, detail; the world the seed rolls shown, not set (air, sky, star, day, moons); hill and ground colours as
+  swatches; live preview with an hour slider and a weather preview; a rough surface temperature (grey greenhouse). `PUT /api/planets/:id` (owner or admin,
   20 per minute; name and address can't change), then every client refetches the planets. Signup uses the same designer.
 - Tried in the browser: every biome at several hours in the preview, a full-screen planet on desktop and phone,
   signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.

@@ -200,10 +200,6 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   mediterranean: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.01 }, dust: 0.08, haze: 0.04, clouds: 0.15 },
 };
 
-const BIOME_INSOLATION: Record<Biome, number> = {
-  desert: 1.2, forest: 1, jungle: 1.15, plains: 1, ice: 0.6, beach: 1, volcanic: 1, rocky: 0.9, crystal: 1, swamp: 1.05,
-  savanna: 1.15, taiga: 0.75, tundra: 0.6, mediterranean: 1.1,
-};
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 
@@ -213,28 +209,156 @@ const BURIED: Record<Biome, number> = {
   savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4,
 };
 
+// ------------------------------------------------------------------------------------------ seeded worlds
+// Everything about a world but its biome, bedrock, mount and detail comes from its seed, chosen to be
+// realistic for the biome: its air (pressure, gases, dust, haze, clouds), its star (colour, and the light
+// it gets, solved so the air brings the surface to a temperature that suits the biome), the gate's latitude,
+// the length of its day and its moons. The sky is always computed from that air.
+
+type Range = [number, number];
+
+/** How warm each biome's world is at the surface (°C), its kind of star (K), how far the gate is from the
+ * equator (degrees), and how much water vapour its air holds. */
+const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; humidity: Range }> = {
+  jungle: { temperature: [24, 30], star: [5200, 6600], latitude: [0, 15], humidity: [0.025, 0.04] },
+  savanna: { temperature: [22, 30], star: [5000, 6600], latitude: [5, 22], humidity: [0.008, 0.015] },
+  desert: { temperature: [26, 42], star: [5000, 7000], latitude: [15, 32], humidity: [0.001, 0.004] },
+  beach: { temperature: [20, 28], star: [4800, 6400], latitude: [0, 30], humidity: [0.015, 0.025] },
+  swamp: { temperature: [16, 26], star: [4600, 6400], latitude: [20, 40], humidity: [0.02, 0.035] },
+  mediterranean: { temperature: [15, 21], star: [5000, 6400], latitude: [32, 44], humidity: [0.006, 0.012] },
+  forest: { temperature: [8, 15], star: [4600, 6200], latitude: [38, 55], humidity: [0.01, 0.018] },
+  plains: { temperature: [10, 18], star: [4600, 6400], latitude: [30, 50], humidity: [0.006, 0.012] },
+  taiga: { temperature: [-4, 3], star: [3800, 6000], latitude: [50, 64], humidity: [0.004, 0.008] },
+  tundra: { temperature: [-12, -5], star: [3400, 6000], latitude: [58, 70], humidity: [0.002, 0.004] },
+  ice: { temperature: [-38, -14], star: [3000, 6200], latitude: [55, 72], humidity: [0.0005, 0.002] },
+  volcanic: { temperature: [35, 90], star: [3000, 9000], latitude: [0, 60], humidity: [0.02, 0.05] },
+  rocky: { temperature: [-60, 15], star: [3000, 9500], latitude: [0, 60], humidity: [0, 0.001] },
+  crystal: { temperature: [-10, 28], star: [3200, 11000], latitude: [0, 60], humidity: [0.001, 0.006] },
+};
+
+const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean'];
+
+/** The light received (× Earth's) that brings this air to `target` °C, found by bisection. */
+function solveInsolation(env: Environment, target: number): number {
+  let lo = Math.log(0.01);
+  let hi = Math.log(5);
+  for (let i = 0; i < 36; i++) {
+    const mid = (lo + hi) / 2;
+    const t = surfaceTemperature({ ...env, star: { ...env.star, insolation: Math.exp(mid) } });
+    if (t < target) lo = mid;
+    else hi = mid;
+  }
+  return Math.min(5, Math.max(0.01, round(Math.exp((lo + hi) / 2), 0.001)));
+}
+
 /**
- * The environment of a planet that has none stored: biome from its ground colour, an atmosphere that
- * suits the biome, the planet's own painted sky as its daytime sky, and a star and a day from its seed.
+ * A world's air, star, day and moons from its seed, realistic for its biome. Living worlds breathe an
+ * oxygen-rich air (16 to 28 % O₂, 0.6 to 1.8 bar) as wet as their biome; some deserts are thin, dusty,
+ * Martian worlds; some ice worlds Titans of nitrogen and methane; volcanic worlds thick with CO₂ and sulphur;
+ * rocky worlds airless, Martian or thin nitrogen; crystal worlds argon-rich.
+ */
+export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky' | 'atmosphere' | 'star' | 'day' | 'moons'> {
+  const random = seededRandom(seed, 70);
+  const pick = ([lo, hi]: Range) => lo + random() * (hi - lo);
+  const logPick = ([lo, hi]: Range) => Math.exp(Math.log(lo) + random() * (Math.log(hi) - Math.log(lo)));
+  const world = WORLDS[biome];
+  const base = BIOME_AIR[biome];
+  let temperature = world.temperature;
+  let star = world.star;
+  let g: Partial<Record<Gas, number>>;
+  let pressure: number;
+  let dust = base.dust * pick([0.6, 1.4]);
+  let haze = Math.min(0.3, base.haze * pick([0.5, 1.5]));
+  let clouds = Math.min(1, base.clouds * pick([0.7, 1.3]));
+  const variant = random();
+  const martian = () => {
+    pressure = logPick([0.004, 0.08]);
+    const ar = pick([0.01, 0.03]);
+    const co2 = pick([0.9, 0.97]);
+    g = { co2, ar, n2: 1 - co2 - ar, h2o: pick([0.0001, 0.0005]) };
+    dust = pick([0.3, 0.6]);
+    haze = 0;
+    clouds = pick([0.02, 0.08]);
+    temperature = [-70, -30];
+  };
+  if (LIVING.includes(biome) || (biome === 'desert' && variant < 0.7) || (biome === 'ice' && variant < 0.75)) {
+    pressure = logPick([0.6, 1.8]);
+    const o2 = pick([0.16, 0.28]);
+    const ar = pick([0.005, 0.02]);
+    const co2 = logPick([0.0002, 0.004]);
+    const ch4 = logPick(biome === 'swamp' ? [1e-5, 1e-4] : [1e-6, 4e-6]);
+    const h2o = pick(world.humidity);
+    g = { o2, ar, co2, ch4, h2o, n2: 1 - o2 - ar - co2 - ch4 - h2o };
+  } else if (biome === 'desert') {
+    martian();
+  } else if (biome === 'ice') {
+    // A Titan: thick nitrogen, methane, orange haze, around −180 °C under any star.
+    pressure = pick([1, 1.6]);
+    const ch4 = pick([0.02, 0.06]);
+    g = { ch4, ar: 0.001, n2: 1 - ch4 - 0.001 };
+    haze = pick([0.5, 0.85]);
+    clouds = pick([0.1, 0.3]);
+    dust = 0;
+    temperature = [-185, -170];
+  } else if (biome === 'volcanic') {
+    pressure = logPick([1, 6]);
+    const co2 = pick([0.4, 0.9]);
+    const so2 = pick([0.005, 0.03]);
+    const h2o = pick(world.humidity);
+    const o2 = pick([0.001, 0.01]);
+    g = { co2, so2, h2o, o2, n2: 1 - co2 - so2 - h2o - o2 };
+    dust = pick([0.2, 0.4]);
+    haze = pick([0.1, 0.3]);
+    clouds = pick([0.35, 0.7]);
+  } else if (biome === 'rocky') {
+    if (variant < 0.35) {
+      pressure = 0;
+      g = { n2: 1 };
+      dust = 0;
+      haze = 0;
+      clouds = 0;
+    } else if (variant < 0.65) martian();
+    else {
+      pressure = logPick([0.05, 0.5]);
+      const ar = pick([0.03, 0.1]);
+      const co2 = pick([0.001, 0.03]);
+      g = { ar, co2, n2: 1 - ar - co2 };
+      dust = pick([0.1, 0.25]);
+      clouds = pick([0.05, 0.15]);
+    }
+  } else {
+    // Crystal: argon-rich, a little oxygen.
+    pressure = logPick([0.7, 1.6]);
+    const ar = pick([0.15, 0.35]);
+    const o2 = pick([0.02, 0.08]);
+    const h2o = pick(world.humidity);
+    g = { ar, o2, h2o, n2: 1 - ar - o2 - h2o };
+    dust = pick([0.01, 0.04]);
+    haze = pick([0.05, 0.2]);
+    clouds = pick([0.1, 0.25]);
+  }
+  const all = gases(Object.fromEntries(Object.entries(g!).map(([k, v]) => [k, Number(Math.max(0, v).toPrecision(3))])));
+  const atmosphere: Atmosphere = { pressure: Number(pressure!.toPrecision(3)), gases: all, dust: round(dust, 0.01), haze: round(haze, 0.01), clouds: round(clouds, 0.01) };
+  const starTemperature = round(pick(star), 10);
+  const target = pick(temperature);
+  const sign = random() < 0.5 ? -1 : 1;
+  const day = { minutes: round(12 + random() * 48, 1), offset: round(random(), 0.001), latitude: round(sign * pick(world.latitude), 0.1) };
+  const moons = [0, 1, 1, 1, 2, 2, 3][Math.floor(random() * 7)]!;
+  const draft: Environment = { biome, detail: 0.6, sky: 'atmosphere', atmosphere, star: { temperature: starTemperature, insolation: 1 }, day, moons, mount: 'ramp' };
+  return { sky: 'atmosphere', atmosphere, star: { temperature: starTemperature, insolation: solveInsolation(draft, target) }, day, moons };
+}
+
+/** A planet's environment with everything but its choices (biome, bedrock, mount, detail) from its seed. */
+export function resolveEnvironment(environment: Environment, seed: number): Environment {
+  return { ...environment, ...seededWorld(seed, environment.biome) };
+}
+
+/**
+ * The environment of a planet that has none stored: biome from its ground colour, the rest from its seed.
  */
 export function deriveEnvironment(seed: number, colors: { front: string; mid: string; sky: string }): Environment {
-  const random = seededRandom(seed, 2);
   const biome = biomeForColors(colors, seed);
-  const stars = [4600, 5200, 5600, 5800, 5800, 6100, 6500];
-  const air = BIOME_AIR[biome];
-  return {
-    biome,
-    detail: 0.6,
-    sky: 'painted',
-    atmosphere: { ...air, gases: { ...air.gases }, clouds: round(Math.min(1, air.clouds * (0.6 + random() * 0.8)), 0.01) },
-    star: {
-      temperature: stars[Math.floor(random() * stars.length)]! + round(random() * 300 - 150, 10),
-      insolation: round(BIOME_INSOLATION[biome] * (0.9 + random() * 0.2), 0.01),
-    },
-    day: { minutes: round(12 + random() * 48, 1), offset: round(random(), 0.001), latitude: round(random() * 110 - 55, 1) },
-    moons: [0, 1, 1, 1, 2, 2, 3][Math.floor(random() * 7)]!,
-    mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp',
-  };
+  return { biome, detail: 0.6, mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp', ...seededWorld(seed, biome) };
 }
 
 /** The rocks each biome usually stands on, the first the likeliest. */
@@ -262,14 +386,14 @@ export function rockOf(environment: Environment, seed: number): Rock {
   return rocks[Math.floor(seededRandom(seed, 5)() * rocks.length)]!;
 }
 
-/** The stored environment if there is one, otherwise the derived one. */
+/** The stored choices if there are any, otherwise the derived ones; the world itself from the seed. */
 export function planetEnvironment(planet: { seed: number; colors: { front: string; mid: string; sky: string }; environment?: Environment | null }): Environment {
-  return planet.environment ?? deriveEnvironment(planet.seed, planet.colors);
+  return planet.environment ? resolveEnvironment(planet.environment, planet.seed) : deriveEnvironment(planet.seed, planet.colors);
 }
 
-/** The environment a new planet starts with: the derived one, with a computed sky. */
+/** The environment a new planet starts with: the derived one. */
 export function newPlanetEnvironment(seed: number, colors: { front: string; mid: string; sky: string }): Environment {
-  return { ...deriveEnvironment(seed, colors), sky: 'atmosphere' };
+  return deriveEnvironment(seed, colors);
 }
 
 // ------------------------------------------------------------------------------------------ the clock

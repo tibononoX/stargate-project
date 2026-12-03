@@ -1,6 +1,6 @@
 // The REST API under /api: health, glyphs, planets (and the planet editor), signup, login, logout, me.
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
-import { PROTOCOL_VERSION, biomeColors } from '@stargate/shared';
+import { PROTOCOL_VERSION, biomeColors, resolveEnvironment } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
@@ -143,14 +143,16 @@ export function apiRouter(deps: ApiDeps) {
     if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
     if (planet.ownerId !== user.id && user.role !== 'admin') throw new HttpError(403, 'not_yours', 'This planet is not yours');
     const input = parseBody(planetLookInput, req.body);
-    // The hills and ground follow the biome; only the sky is the player's (shown when painted).
-    const land = biomeColors(input.environment, input.seed);
+    // The player chooses the biome, bedrock, mount and detail; the air, sky, star, day and moons come from
+    // the seed, whatever is sent. The hills and ground follow the biome (and the star, for plants).
+    const environment = resolveEnvironment(input.environment, input.seed);
+    const land = biomeColors(environment, input.seed);
     const updated = repos.planets.updateLook(planet.id, {
       seed: input.seed,
       frontColor: land.front,
       midColor: land.mid,
       skyColor: input.colors.sky,
-      environment: input.environment,
+      environment,
     })!;
     deps.onPlanetsChanged?.();
     res.json({ planet: planetView(updated) });
@@ -169,7 +171,8 @@ export function apiRouter(deps: ApiDeps) {
 function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) {
   // With an environment, the hills and ground are its biome's colours; without one (old clients), the
   // colours given choose the biome later, as for imported planets.
-  const land = input.environment ? biomeColors(input.environment, input.seed) : input.colors;
+  const environment = input.environment ? resolveEnvironment(input.environment, input.seed) : null;
+  const land = environment ? biomeColors(environment, input.seed) : input.colors;
   return repos.planets.create({
     name: input.name,
     seed: input.seed,
@@ -180,7 +183,7 @@ function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) 
     pooGlyphId: input.poo,
     dialMode: input.dialMode,
     ownerId,
-    environment: input.environment ?? null,
+    environment,
   });
 }
 
