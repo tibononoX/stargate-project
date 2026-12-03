@@ -1439,8 +1439,7 @@ svg.scene-layer {
   pointer-events: none;
 }
 
-/* The event horizon's light ripples a little, as the puddle does. */
-.gate-horizon-light,
+/* The event horizon's glow in the air ripples a little, as the puddle does. */
 .scene-horizon-light {
   animation: scene-pulse 3.2s ease-in-out infinite alternate;
 }

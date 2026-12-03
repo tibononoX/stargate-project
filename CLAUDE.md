@@ -53,7 +53,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
-                      gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light)
+                      gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)

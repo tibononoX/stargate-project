@@ -1,4 +1,6 @@
-// The gate's stone under the planet's light (features/gate/GateArt.tsx applies it as an SVG colour matrix).
+// The gate and its lights: its stone under the planet's light (features/gate/GateArt.tsx applies it as an
+// SVG colour matrix), and what its lit chevrons and event horizon cast around it (features/PlanetScene.tsx).
+import type { GateBox } from './mount.ts';
 
 /**
  * How much of each channel the stone keeps: the land's light, a little brighter (the gate stays readable at
@@ -37,13 +39,6 @@ export function gateLights(count: number, lockLit: boolean, horizon: boolean): G
 export const CHEVRON_LIGHT = '255, 140, 45';
 export const HORIZON_LIGHT = '95, 155, 255';
 
-/** How strongly the gate's own lights show: faint by day, full at night (null light: indoors, Earth). */
-export function glowStrength(light: { r: number; g: number; b: number } | null): number {
-  if (!light) return 0.45;
-  const lum = (0.2126 * light.r + 0.7152 * light.g + 0.0722 * light.b) / 255;
-  return Math.round((0.25 + 0.75 * (1 - lum)) * 1000) / 1000;
-}
-
 /**
  * How much the air around the gate glows from its lights (light scattered towards the eye): little in clear
  * air, a bloom in haze, dust, cloud or wet air, none without air. 0 to 1. Earth-like air ≈ 0.15.
@@ -54,4 +49,62 @@ export function airGlow(atmosphere: { pressure: number; dust: number; haze: numb
   const wet = Math.min(1, atmosphere.gases.h2o / 0.03) * Math.max(0, atmosphere.clouds - 0.3) * 0.4;
   const value = air + 0.55 * atmosphere.haze + 0.4 * atmosphere.dust + wet;
   return Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+}
+
+const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
+
+/** The glow of the air itself around the gate's lights, sized and strengthened by how much the air scatters (0 to 1). */
+export function airBloom(gate: GateBox, lights: GateLights, glow: number): string | null {
+  if (glow <= 0.01) return null;
+  const s = gate.size;
+  const px = (n: number) => Math.round(n);
+  const a = (k: number) => (k * Math.min(1, 0.25 + glow)).toFixed(3);
+  const air: string[] = [];
+  for (const i of lights.chevrons) {
+    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
+    air.push(`radial-gradient(circle ${px((0.07 + 0.12 * glow) * s)}px at ${px(x)}px ${px(y)}px, rgba(${CHEVRON_LIGHT}, ${a(0.45)}), transparent)`);
+  }
+  if (lights.horizon) {
+    const [cx, cy] = at(gate, GATE_CENTER);
+    air.push(`radial-gradient(circle ${px((0.52 + 0.3 * glow) * s)}px at ${px(cx)}px ${px(cy)}px, rgba(${HORIZON_LIGHT}, ${a(0.35)}) ${px(0.45 * s)}px, transparent)`);
+  }
+  return air.length ? air.join(', ') : null;
+}
+
+export type Emitter = {
+  /** The light's colour times its strength (1 = as bright, on a white surface, as the day's light at noon). */
+  color: [number, number, number];
+  /** Where it falls: CSS mask layers, alpha = how much arrives. */
+  mask: string;
+};
+
+/**
+ * A light on the ground falls off with the square of the distance; seen from the front, a circle on the
+ * ground is a flattened ellipse. These stops follow 1 / (1 + (d/d0)²) and reach 0 at the edge.
+ */
+function pool(x: number, y: number, rx: number, ry: number, peak: number): string {
+  const stop = (k: number, at: number) => `rgba(0, 0, 0, ${(peak * k).toFixed(3)}) ${at}%`;
+  return `radial-gradient(ellipse ${Math.round(rx)}px ${Math.round(ry)}px at ${Math.round(x)}px ${Math.round(y)}px, ${stop(1, 0)}, ${stop(0.62, 12)}, ${stop(0.34, 28)}, ${stop(0.16, 48)}, ${stop(0.05, 72)}, transparent 100%)`;
+}
+
+const rgb01 = (css: string, k: number): [number, number, number] => css.split(',').map((c) => (Number(c) / 255) * k) as [number, number, number];
+
+/**
+ * The gate's lights as they reach the ground around its foot: the event horizon's blue-white over a wide
+ * pool, the chevrons near the ground (3, 4, and the buried 7, 8 dimmer) in small orange pools. High
+ * chevrons and distant hills are too far to be lit noticeably. `exposure`: the eye's adaptation (the
+ * same light shows far more at night than by day).
+ */
+export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exposure: number): Emitter[] {
+  const s = gate.size;
+  const out: Emitter[] = [];
+  if (lights.horizon) {
+    out.push({ color: rgb01(HORIZON_LIGHT, 1.1 * exposure), mask: pool(gate.cx, cut, 0.85 * s, 0.3 * s, 1) });
+  }
+  const low = lights.chevrons
+    .map((i) => at(gate, CHEVRON_CENTERS[i]!))
+    .filter(([, y]) => y > cut - 0.32 * s)
+    .map(([x, y]) => pool(x, cut, 0.22 * s, 0.075 * s, y > cut ? 0.45 : 1));
+  if (low.length) out.push({ color: rgb01(CHEVRON_LIGHT, 0.9 * exposure), mask: low.join(', ') });
+  return out;
 }

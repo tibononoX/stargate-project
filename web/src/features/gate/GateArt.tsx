@@ -4,7 +4,7 @@
 import { ringAngleAt, type GateState } from '@stargate/shared';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
-import { CHEVRON_CENTERS, CHEVRON_LIGHT, GATE_CENTER, HORIZON_LIGHT, gateShade, glowStrength } from '../../lib/gateLight.ts';
+import { gateShade } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -20,7 +20,8 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
 /**
  * `still`: the idle gate, not the planet's and not clickable (the planet editor's preview).
  * `light`: the light of the planet's hour (0-255 per channel), multiplied onto the stone: the gate darkens
- * at night like the land around it. The wormhole, the iris and lit chevrons keep their own light.
+ * at night like the land around it. The wormhole, the iris and lit chevrons keep their own light; what
+ * they cast falls on the land around (PlanetScene), not on the gate's own stone (the owner's choice).
  */
 export function GateArt({ size, still = false, light = null }: { size: number; still?: boolean; light?: { r: number; g: number; b: number } | null }) {
   const live = useStore((s) => s.world.gate);
@@ -31,34 +32,12 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
   const lit = gate?.chevrons ?? 0;
   const shade = gateShade(light);
-  const uid = useId().replace(/:/g, '');
-  const filterId = `gate-light-${uid}`;
-  const horizon = wormholeVisible(gate);
-  const glowing = [...CHEVRON_CENTERS.slice(0, Math.min(8, lit)), ...(lock.lit ? [CHEVRON_CENTERS[8]!] : [])];
-  const strength = glowStrength(light);
+  const filterId = `gate-light-${useId().replace(/:/g, '')}`;
 
   return (
     <div className="gateContainer">
       <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" role="img" aria-label="The stargate" style={{ overflow: 'visible' }}>
         <SvgDef />
-        <defs>
-          <radialGradient id={`chev-glow-${uid}`}>
-            <stop offset="0" stopColor={`rgb(${CHEVRON_LIGHT})`} stopOpacity="0.9" />
-            <stop offset="0.35" stopColor={`rgb(${CHEVRON_LIGHT})`} stopOpacity="0.35" />
-            <stop offset="1" stopColor={`rgb(${CHEVRON_LIGHT})`} stopOpacity="0" />
-          </radialGradient>
-          {/* The lights fall on the stone only: the glow of the air is the landscape's (it depends on the air). */}
-          <clipPath id={`stone-${uid}`}>
-            <path d="M400 6a392 392 0 1 0 0.01 0ZM400 116a282 282 0 1 1-0.01 0Z" clipRule="evenodd" />
-          </clipPath>
-          {/* The event horizon lights the inner rim of the ring. */}
-          <radialGradient id={`horizon-glow-${uid}`}>
-            <stop offset="0.7" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0" />
-            <stop offset="0.76" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0.7" />
-            <stop offset="0.86" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0.28" />
-            <stop offset="1" stopColor={`rgb(${HORIZON_LIGHT})`} stopOpacity="0" />
-          </radialGradient>
-        </defs>
         {shade && (
           <filter id={filterId} colorInterpolationFilters="sRGB">
             <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
@@ -71,14 +50,6 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
           <Ring angle={ring.angle} durationMs={ring.durationMs} />
           <GateFrame locking={lock.locking} />
         </g>
-        {(horizon || glowing.length > 0) && (
-          <g style={{ mixBlendMode: 'screen' }} opacity={strength} pointerEvents="none" clipPath={`url(#stone-${uid})`}>
-            {horizon && <circle cx={GATE_CENTER[0]} cy={GATE_CENTER[1]} r={380} fill={`url(#horizon-glow-${uid})`} className="gate-horizon-light" />}
-            {glowing.map(([x, y]) => (
-              <circle key={`${x},${y}`} cx={x} cy={y} r={95} fill={`url(#chev-glow-${uid})`} />
-            ))}
-          </g>
-        )}
         {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
         {lock.lit && <ChevNine locking={lock.locking} />}
       </svg>

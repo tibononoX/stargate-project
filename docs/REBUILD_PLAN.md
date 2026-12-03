@@ -331,12 +331,15 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   multiplies the stone (back rings, glyph ring, frame) by it with an SVG colour matrix, a little brighter than the land
   so the glyphs stay readable (16 % at the darkest). No filter in full daylight. The wormhole and lit chevrons keep
   their own light. Earth's gate room is unchanged.
-- **The gate's own lights** (`web/src/lib/gateLight.ts`): lit chevrons glow orange and the open event horizon blue,
-  on the gate's stone (screen-blended in the gate art, clipped to the ring, the inner rim lit blue) and on the land:
-  the hills behind, a blue pool on the ground or platform in front of the open gate, orange pools under the low
-  chevrons (3, 4, and faintly 7, 8 under the ground). The glow of the air itself (the bloom) depends on the air
-  (`airGlow`: pressure, haze, dust, wet clouds): faint in clear Earth-like air, a bloom in haze, none without air. Faint by day, full at night; the horizon's light ripples gently. Chevron
-  positions were measured from the art (`CHEVRON_CENTERS`).
+- **The gate's own lights** (`web/src/lib/gateLight.ts`): lit chevrons (orange) and the open event horizon
+  (blue-white) light the ground and the platform around the gate's foot the way light does: each light is drawn as the
+  ground (and the platform's stone) lit by that light only, masked by a falloff in 1 / (1 + (d/d₀)²), flattened by
+  perspective, and added on top. So it takes the colour of what it falls on (blue light on sand reads pale), is
+  brightest at the foot and fades with distance. Only the low chevrons (3, 4, and 7, 8 under the ground, dimmer) reach
+  the ground; high chevrons and distant hills are too far. The same light shows far more at night (the eye's
+  adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice); the glow of the
+  air (the bloom) depends on the air (`airGlow`: pressure, haze, dust, wet clouds), faint in clear air, none without
+  air. Chevron positions were measured from the art (`CHEVRON_CENTERS`).
 - **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
   hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
   Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature

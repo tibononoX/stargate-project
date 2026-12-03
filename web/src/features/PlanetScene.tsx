@@ -8,7 +8,7 @@ import { memo, useEffect, useId, useMemo, useState, useSyncExternalStore, type C
 import type { Planet } from '../lib/api.ts';
 import { skyLook, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { CHEVRON_CENTERS, CHEVRON_LIGHT, GATE_CENTER, HORIZON_LIGHT, airGlow, type GateLights } from '../lib/gateLight.ts';
+import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '../lib/gateLight.ts';
 import { buildMount, type GateBox } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -58,54 +58,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook): CSSProperties {
   return vars as CSSProperties;
 }
 
-const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
-
-/**
- * The gate's lights around it. `air`: the glow of the air itself, sized and strengthened by how much the
- * air scatters (`glow`, 0 clear to 1 hazy; none without air). `land`: the light falling on the hills
- * behind, clipped to them, whatever the air.
- */
-function castLights(gate: GateBox, lights: GateLights, glow: number): { air: string | null; land: string | null } {
-  const s = gate.size;
-  const [cx, cy] = at(gate, GATE_CENTER);
-  const px = (n: number) => Math.round(n);
-  const air: string[] = [];
-  const land: string[] = [];
-  if (glow > 0.01) {
-    const a = (k: number) => (k * Math.min(1, 0.25 + glow)).toFixed(3);
-    for (const i of lights.chevrons) {
-      const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
-      air.push(`radial-gradient(circle ${px((0.07 + 0.12 * glow) * s)}px at ${px(x)}px ${px(y)}px, rgba(${CHEVRON_LIGHT}, ${a(0.45)}), transparent)`);
-    }
-    if (lights.horizon) {
-      air.push(`radial-gradient(circle ${px((0.52 + 0.3 * glow) * s)}px at ${px(cx)}px ${px(cy)}px, rgba(${HORIZON_LIGHT}, ${a(0.35)}) ${px(0.45 * s)}px, transparent)`);
-    }
-  }
-  for (const i of lights.chevrons) {
-    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
-    land.push(`radial-gradient(circle ${px(0.22 * s)}px at ${px(x)}px ${px(y)}px, rgba(${CHEVRON_LIGHT}, 0.35), transparent)`);
-  }
-  if (lights.horizon) {
-    land.push(`radial-gradient(ellipse ${px(0.9 * s)}px ${px(0.6 * s)}px at ${px(cx)}px ${px(cy)}px, rgba(${HORIZON_LIGHT}, 0.4), rgba(${HORIZON_LIGHT}, 0.12) 50%, transparent)`);
-  }
-  return { air: air.length ? air.join(', ') : null, land: land.length ? land.join(', ') : null };
-}
-
-/** Pools of light on the ground (or platform) in front: blue before the open gate, orange under the low chevrons. */
-function castPools(gate: GateBox, lights: GateLights, cut: number): string {
-  const s = gate.size;
-  const pools: string[] = [];
-  if (lights.horizon) {
-    pools.push(`radial-gradient(ellipse ${Math.round(0.62 * s)}px ${Math.round(0.16 * s)}px at ${Math.round(gate.cx)}px ${Math.round(cut + 0.03 * s)}px, rgba(${HORIZON_LIGHT}, 0.7), rgba(${HORIZON_LIGHT}, 0.2) 55%, transparent)`);
-  }
-  for (const i of lights.chevrons) {
-    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
-    if (y < cut - 0.3 * s) continue; // too high to light the ground
-    const buried = y > cut;
-    pools.push(`radial-gradient(ellipse ${Math.round(0.2 * s)}px ${Math.round(0.06 * s)}px at ${Math.round(x)}px ${Math.round(cut + 0.012 * s)}px, rgba(${CHEVRON_LIGHT}, ${buried ? 0.45 : 0.7}), transparent)`);
-  }
-  return pools.length ? pools.join(', ') : 'none';
-}
+const emitMatrix = ([r, g, b]: [number, number, number]) => `${r.toFixed(4)} 0 0 0 0 0 ${g.toFixed(4)} 0 0 0 0 0 ${b.toFixed(4)} 0 0 0 0 0 1 0`;
 
 /** Each channel times the light, then mixed towards `haze` by `veil`. */
 function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
@@ -180,6 +133,7 @@ export function PlanetScene({
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
   const farId = `far-light-${uid}`;
+  const emitId = `emit-${uid}`;
 
   const temperature = useMemo(() => surfaceTemperature(env), [env]);
   const geometry = useMemo(
@@ -221,8 +175,22 @@ export function PlanetScene({
   const landFilter = lightIsWhite ? undefined : `url(#${landId})`;
   const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
   // The gate's lights on the land: screen-blended glows, strongest at night.
-  const castOpacity = 0.25 + 0.75 * look.night;
-  const cast = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? castLights(gate, lights, airGlow(env.atmosphere)) : null;
+  // Each light adds what it brings, times the colour of what it falls on: the ground (and the platform) is
+  // drawn again, lit by that light only, masked by its falloff, and added (screen) on top.
+  const exposure = 0.2 + 0.8 * look.night;
+  const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
+  const bloom = gate && shining ? airBloom(gate, shining, airGlow(env.atmosphere)) : null;
+  const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure) : [];
+  const emitted = (e: Emitter, i: number, layers: React.ReactNode) => (
+    <div key={i} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
+      {layers}
+    </div>
+  );
+  const litBy = (e: Emitter) => {
+    const vars: Record<string, string> = {};
+    for (const [slot, c] of Object.entries(geometry.palette)) vars[`--${slot}`] = rgb({ r: Math.min(255, c.r * e.color[0]), g: Math.min(255, c.g * e.color[1]), b: Math.min(255, c.b * e.color[2]) });
+    return vars as CSSProperties;
+  };
   const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: planet.colors.front, filter: landFilter }} />;
 
   return (
@@ -291,6 +259,11 @@ export function PlanetScene({
         <filter id={landId} colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, 0)} />
         </filter>
+        {emitters.map((e, i) => (
+          <filter key={i} id={`${emitId}-${i}`} colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values={emitMatrix(e.color)} />
+          </filter>
+        ))}
         <filter id={farId} colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, veiled ? look.aerial : 0)} />
         </filter>
@@ -301,8 +274,8 @@ export function PlanetScene({
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
       </div>
-      {cast?.air && <div className="scene-layer scene-cast scene-horizon-light" style={{ background: cast.air, opacity: castOpacity }} />}
-      {cast?.land && <div className="scene-layer scene-cast" style={{ clipPath: mid, background: cast.land, opacity: castOpacity }} />}
+      {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: `url(#${emitId}-${i})` }} />))}
+      {bloom && <div className="scene-layer scene-cast scene-horizon-light" style={{ background: bloom, opacity: 0.25 + 0.75 * look.night }} />}
       <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
         {geometry.particles.map((p, i) => (
           <span
@@ -323,8 +296,17 @@ export function PlanetScene({
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
         {ground(mount.ground)}
         <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
-        {cast && gate && (
-          <div className="scene-layer scene-cast" style={{ clipPath: mount.lit, background: castPools(gate, lights!, mount.cut), opacity: castOpacity }} />
+        {emitters.map((e, i) =>
+          emitted(
+            e,
+            i,
+            <>
+              <div className="scene-layer" style={{ clipPath: mount.ground, background: planet.colors.front, filter: `url(#${emitId}-${i})` }} />
+              <div className="scene-layer" style={litBy(e)}>
+                <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
+              </div>
+            </>,
+          ),
         )}
       </div>
     )}

@@ -2,7 +2,7 @@ import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type S
 import { describe, expect, it } from 'vitest';
 import { airMass, skyLook, starColor } from '../src/lib/atmosphere.ts';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
-import { CHEVRON_CENTERS, airGlow, gateLights, gateShade, glowStrength } from '../src/lib/gateLight.ts';
+import { CHEVRON_CENTERS, airGlow, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, RING_BOTTOM, buildMount } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 
@@ -188,18 +188,21 @@ describe("the gate's own lights", () => {
     expect(airGlow(ATMOSPHERE_PRESETS.airless.atmosphere)).toBe(0);
   });
 
-  it('glows faintly by day and fully at night', () => {
-    expect(glowStrength({ r: 255, g: 255, b: 255 })).toBeCloseTo(0.25);
-    expect(glowStrength({ r: 0, g: 0, b: 0 })).toBe(1);
-    expect(glowStrength(null)).toBeGreaterThan(0.25);
-  });
-
-  it('lights the platform as well as the ground in front of the gate', () => {
+  it('casts light that falls off with distance, from the event horizon and the low chevrons only', () => {
     const gate = { cx: 960, top: 54, size: 650 };
-    const ramp = buildMount({ seed: 7, environment: { ...base, mount: 'ramp' }, gate, width: 1920, height: 1080 });
-    const ys = (clip: string, x: number) =>
-      [...clip.matchAll(/([\d.]+)px ([\d.]+)px/g)].map((p) => [Number(p[1]), Number(p[2])] as const).filter(([px]) => Math.abs(px - x) < 15).map(([, y]) => y);
-    expect(Math.min(...ys(ramp.lit, gate.cx))).toBeLessThan(ramp.cut);
-    expect(Math.min(...ys(ramp.ground, gate.cx))).toBeGreaterThan(ramp.cut);
+    const cut = gate.top + GROUND_LINE * gate.size;
+    const none = gateEmitters(gate, gateLights(0, false, false), cut, 1);
+    expect(none).toEqual([]);
+    const high = gateEmitters(gate, gateLights(2, false, false), cut, 1);
+    expect(high).toEqual([]); // chevrons 1 and 2 are too high to light the ground
+    const open = gateEmitters(gate, gateLights(8, true, true), cut, 1); // an eight-chevron dial
+    expect(open).toHaveLength(2);
+    const [horizon, chevrons] = open;
+    expect(horizon!.color[2]).toBeGreaterThan(horizon!.color[0]); // blue-white
+    expect(chevrons!.color[0]).toBeGreaterThan(chevrons!.color[2]); // orange
+    expect(chevrons!.mask.split('radial-gradient').length - 1).toBe(4); // chevrons 3, 4, 7, 8
+    const alphas = [...horizon!.mask.matchAll(/rgba\(0, 0, 0, ([\d.]+)\)/g)].map((m) => Number(m[1]));
+    expect(alphas).toEqual([...alphas].sort((a, b) => b - a)); // brightest at the gate's foot
+    expect(gateEmitters(gate, gateLights(0, false, true), cut, 0.2)[0]!.color[2]).toBeLessThan(horizon!.color[2]); // dimmer by day
   });
 });
