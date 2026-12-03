@@ -101,4 +101,13 @@ CREATE INDEX sessions_user ON sessions (user_id);
 CREATE INDEX sessions_expires ON sessions (expires_at);
 `,
   },
+  {
+    version: 2,
+    name: 'planet environment',
+    // The planet's biome, atmosphere, star and day, as JSON (shared/src/environment.ts). NULL: none chosen
+    // yet, the app derives one from the seed and colours (every imported planet starts that way).
+    sql: `
+ALTER TABLE planets ADD COLUMN environment TEXT CHECK (environment IS NULL OR (json_valid(environment) AND length(environment) <= 4096));
+`,
+  },
 ];

@@ -1,6 +1,6 @@
 // Typed access to the tables. Statements are prepared once per database; rows are mapped to camelCase.
 // Times are ISO-8601 strings passed in by the caller, so the repositories never read the clock.
-import type { DialMode, PlanetInfo } from '@stargate/shared';
+import { environmentSchema, type DialMode, type Environment, type PlanetInfo } from '@stargate/shared';
 import type { Db } from './database.js';
 
 export type Role = 'admin' | 'user';
@@ -30,9 +30,19 @@ export type Planet = {
   ownerId: number | null;
   hasIris: boolean;
   alarm: boolean;
+  /** Null: never chosen (derived from the seed and colours when shown). */
+  environment: Environment | null;
 };
 
-export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm'> & { id?: number; hasIris?: boolean; alarm?: boolean };
+export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment'> & {
+  id?: number;
+  hasIris?: boolean;
+  alarm?: boolean;
+  environment?: Environment | null;
+};
+
+/** What a planet's owner may change: not its name or address (they're in other players' address books). */
+export type PlanetLook = Pick<Planet, 'seed' | 'frontColor' | 'midColor' | 'skyColor'> & { environment: Environment };
 
 export type GlyphRow = { id: number; letter: string; label: string; ringSlot: number; exclusive: boolean };
 
@@ -61,6 +71,7 @@ type PlanetRow = {
   owner_id: number | null;
   has_iris: number;
   alarm: number;
+  environment: string | null;
 };
 
 const toUser = (r: UserRow): User => ({
@@ -86,7 +97,19 @@ const toPlanet = (r: PlanetRow): Planet => ({
   ownerId: r.owner_id,
   hasIris: r.has_iris === 1,
   alarm: r.alarm === 1,
+  environment: readEnvironment(r.environment),
 });
+
+/** A stored environment that no longer fits the schema is treated as none (the derived one shows). */
+function readEnvironment(json: string | null): Environment | null {
+  if (json === null) return null;
+  try {
+    const parsed = environmentSchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 /** What the gate engine needs to know about a planet. */
 export function toPlanetInfo(planet: Planet): PlanetInfo {
@@ -119,12 +142,15 @@ export function createRepositories(db: Db) {
     nameTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE name = ?'),
     addressTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE gate_address = ?'),
     insert: db.prepare<
-      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number],
+      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number, string | null],
       PlanetRow
     >(
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode,
-                            owner_id, has_iris, alarm)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+                            owner_id, has_iris, alarm, environment)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    ),
+    updateLook: db.prepare<[number, string, string, string, string, number], PlanetRow>(
+      `UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, sky_color = ?, environment = ? WHERE id = ? RETURNING *`,
     ),
     count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM planets'),
   };
@@ -193,8 +219,12 @@ export function createRepositories(db: Db) {
             p.ownerId,
             p.hasIris ? 1 : 0,
             p.alarm ? 1 : 0,
+            p.environment ? JSON.stringify(p.environment) : null,
           )!,
         ),
+      /** Changes a planet's look; undefined if there is no such planet. */
+      updateLook: (id: number, look: PlanetLook): Planet | undefined =>
+        mapOpt(planet.updateLook.get(look.seed, look.frontColor, look.midColor, look.skyColor, JSON.stringify(look.environment), id), toPlanet),
       count: (): number => planet.count.get()!.n,
     },
 

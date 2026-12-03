@@ -6,6 +6,7 @@ import {
   PLANET_NAME_MAX,
   USERNAME_MAX,
   checkAddress,
+  environmentSchema,
   isGuestLikeName,
   isPlanetColor,
 } from '@stargate/shared';
@@ -26,6 +27,8 @@ export const planetInput = z
       .refine(printable, 'No control characters'),
     seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
     colors: z.strictObject({ front: color, mid: color, sky: color }),
+    /** Optional: without one, the planet gets the environment derived from its seed and colours. */
+    environment: environmentSchema.optional(),
     address: z.string().length(ADDRESS_LENGTH, `${ADDRESS_LENGTH} glyphs`),
     poo: z.number().int(),
     dialMode: z.enum(['earth', 'dhd']),
@@ -70,6 +73,13 @@ export const loginInput = z.strictObject({
   // Not checked as an email: two production accounts log in with something else.
   email: z.string().trim().min(1).max(255),
   password: z.string().min(1).max(PASSWORD_MAX),
+});
+
+/** PUT /api/planets/:id: what the planet editor changes. */
+export const planetLookInput = z.strictObject({
+  seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
+  colors: z.strictObject({ front: color, mid: color, sky: color }),
+  environment: environmentSchema,
 });
 
 export type PlanetInput = z.infer<typeof planetInput>;

@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ATMOSPHERE_PRESETS,
+  averageColor,
+  biomeForColors,
+  cssColors,
+  deriveEnvironment,
+  environmentSchema,
+  newPlanetEnvironment,
+  planetEnvironment,
+  realismNotes,
+  skyClock,
+  surfaceTemperature,
+  type Environment,
+} from '../src/index.js';
+
+const SAND = {
+  front: 'linear-gradient(0deg, rgb(201, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)',
+  mid: 'linear-gradient(0deg, rgb(255, 235, 199) 0%, rgb(255, 193, 136) 50%)',
+  sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)',
+};
+const TOLLAN = {
+  front: 'linear-gradient(0deg, rgb(181 179 175) 0%, rgb(233 233 233) 40%)',
+  mid: 'linear-gradient(0deg, rgb(195 190 182) 0%, rgb(175 175 175) 50%)',
+  sky: 'linear-gradient(0deg, rgba(218,213,223,1) 0%, rgba(186,223,255,1) 100%)',
+};
+const ground = (front: string) => biomeForColors({ front, mid: front }, 1);
+
+describe('colours', () => {
+  it('reads every colour syntax planets use', () => {
+    expect(cssColors('#abc')).toEqual([{ r: 170, g: 187, b: 204, a: 1 }]);
+    expect(cssColors('#11223380')[0]).toMatchObject({ r: 17, g: 34, b: 51 });
+    expect(cssColors('rgba(10, 20, 30, 0.5)')).toEqual([{ r: 10, g: 20, b: 30, a: 0.5 }]);
+    expect(cssColors('rgb(181 179 175)')).toEqual([{ r: 181, g: 179, b: 175, a: 1 }]);
+    expect(cssColors('hsl(120, 100%, 25%)')[0]).toMatchObject({ r: 0, g: 127.5, b: 0 });
+    expect(cssColors('radial-gradient(circle, white 0%, black 100%)').map((c) => c.r)).toEqual([255, 0]);
+    expect(averageColor('linear-gradient(0deg, rgb(0,0,0) 0%, rgb(200,100,50) 100%)')).toEqual({ r: 100, g: 50, b: 25 });
+    expect(averageColor('nothing here', { r: 1, g: 2, b: 3 })).toEqual({ r: 1, g: 2, b: 3 });
+  });
+});
+
+describe('old planets', () => {
+  it('get the biome their ground colour suggests', () => {
+    expect(biomeForColors(SAND, 12487)).toBe('desert');
+    expect(biomeForColors(TOLLAN, 5268)).toBe('rocky');
+    expect(ground('#f4f8fb')).toBe('ice');
+    expect(ground('#1a1414')).toBe('volcanic');
+    expect(ground('#2c5a2a')).toMatch(/forest|jungle/);
+    expect(ground('#8cc85a')).toBe('plains');
+    expect(ground('#2a5a9a')).toBe('ocean');
+    expect(ground('#9a5ac8')).toBe('crystal');
+    expect(ground('#3e4a3a')).toBe('swamp');
+  });
+
+  it('get a valid environment, always the same one, that keeps their painted sky', () => {
+    const a = deriveEnvironment(12487, SAND);
+    expect(environmentSchema.parse(a)).toEqual(a);
+    expect(deriveEnvironment(12487, SAND)).toEqual(a);
+    expect(a.sky).toBe('painted');
+    expect(deriveEnvironment(12488, SAND)).not.toEqual(a);
+    expect(planetEnvironment({ seed: 12487, colors: SAND, environment: null })).toEqual(a);
+    const chosen = { ...a, biome: 'ice' as const };
+    expect(planetEnvironment({ seed: 12487, colors: SAND, environment: chosen })).toBe(chosen);
+    expect(newPlanetEnvironment(12487, SAND).sky).toBe('atmosphere');
+  });
+
+  it('give every one of many seeds a valid environment', () => {
+    for (let seed = -500; seed < 500; seed += 7) {
+      expect(environmentSchema.safeParse(deriveEnvironment(seed, TOLLAN)).success).toBe(true);
+    }
+  });
+});
+
+describe('the day', () => {
+  const env: Environment = { ...deriveEnvironment(1, SAND), day: { minutes: 24, offset: 0, latitude: 0 }, moons: 1 };
+  const minute = 60_000;
+
+  it('runs on the server clock: same time, same sky, for everyone', () => {
+    expect(skyClock(env, 1, 123_456_789)).toEqual(skyClock(env, 1, 123_456_789));
+    expect(skyClock(env, 1, 0).hour).toBe(0);
+    expect(skyClock(env, 1, 6 * minute).hour).toBeCloseTo(6);
+    expect(skyClock(env, 1, 24 * minute).hour).toBeCloseTo(0);
+    expect(skyClock({ ...env, day: { ...env.day, offset: 0.5 } }, 1, 0).hour).toBeCloseTo(12);
+  });
+
+  it('puts the sun up by day, down at night, east in the morning', () => {
+    const noon = skyClock(env, 1, 12 * minute).sun;
+    const midnight = skyClock(env, 1, 0).sun;
+    expect(noon.altitude).toBeGreaterThan(60);
+    expect(midnight.altitude).toBeLessThan(-60);
+    expect(skyClock(env, 1, 9 * minute).sun.across).toBeLessThan(0);
+    expect(skyClock(env, 1, 15 * minute).sun.across).toBeGreaterThan(0);
+    // Far from the equator the sun climbs less high.
+    const north = { ...env, day: { ...env.day, latitude: 70 } };
+    expect(skyClock(north, 1, 12 * minute).sun.altitude).toBeLessThan(45);
+  });
+
+  it('gives moons phases: full when opposite the sun', () => {
+    for (let t = 0; t < 2000; t += 37) {
+      const moon = skyClock(env, 1, t * minute).moons[0]!;
+      expect(moon.illumination).toBeGreaterThanOrEqual(0);
+      expect(moon.illumination).toBeLessThanOrEqual(1);
+    }
+    expect(skyClock({ ...env, moons: 3 }, 1, 0).moons).toHaveLength(3);
+  });
+});
+
+describe('climate', () => {
+  const at = (preset: keyof typeof ATMOSPHERE_PRESETS, insolation: number) =>
+    surfaceTemperature({ ...deriveEnvironment(1, SAND), atmosphere: ATMOSPHERE_PRESETS[preset].atmosphere, star: { temperature: 5778, insolation } });
+
+  it('is close to the real worlds the presets copy', () => {
+    expect(at('earth', 1)).toBeGreaterThan(0);
+    expect(at('earth', 1)).toBeLessThan(25);
+    expect(at('mars', 0.43)).toBeLessThan(-30);
+    expect(at('venus', 1.9)).toBeGreaterThan(350);
+    expect(at('titan', 0.011)).toBeLessThan(-150);
+  });
+
+  it('notes what does not fit, without refusing it', () => {
+    const forest: Environment = { ...deriveEnvironment(1, SAND), biome: 'forest', atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere, star: { temperature: 5778, insolation: 0.43 } };
+    expect(realismNotes(forest)).toEqual(expect.arrayContaining(['too_cold_for_water', 'too_thin_for_water', 'life_without_oxygen']));
+    expect(realismNotes({ ...forest, atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere, star: { temperature: 5778, insolation: 1 } })).toEqual([]);
+  });
+});

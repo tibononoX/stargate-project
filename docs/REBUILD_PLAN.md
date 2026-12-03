@@ -276,7 +276,7 @@ Each phase ends with `npm run check` passing.
 ### Parity checklist
 
 - [ ] Guests get a random name and start on Earth; logged-in users start where they last were.
-- [ ] Signup: name, email, password, planet name, seed, three gradient colours with a live preview, address + point of origin, dial mode.
+- [ ] Signup: name, email, password, planet name, seed, three gradient colours with a live preview, address + point of origin, dial mode (now inside the planet designer, with the environment).
 - [ ] Address book: alphabetical, one-way / unreachable filters with their colours, address count, clicking an address highlights its sequence on the DHD (and closes the book on mobile after the first symbol).
 - [ ] DHD: the current planet's exclusive glyph only shows on that planet; next-symbol highlight; red button lit when ready.
 - [ ] EARTH dialling: ring roll with sound, chevron lock animation, lock / fail sounds, red button to open.
@@ -289,7 +289,46 @@ Each phase ends with `npm run check` passing.
 - [ ] User list with planet filter and role colours; user count on the menu button.
 - [ ] Volume slider and notification setting kept in localStorage; mobile layout below 650 px.
 
+### Planet environments (the owner's request of 2026-12-03, ahead of parity)
+
+The landscape behind the gate, reworked on the owner's request. **Done 2026-12-03** (`npm run check` passes).
+- Kept: the seed and the two seeded hill layers of the old app, unchanged (same generator, same clip paths), and the
+  planet's three colours. Earth (the `alarm` planet) still shows the gate room, no landscape.
+- Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
+  jungle, grassland, ice, ocean, volcanic, rocky, crystal, swamp), detail, sky mode (computed from the air, or the
+  painted sky by day), atmosphere (pressure in bar; N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star
+  (temperature, light received), day (length in real minutes, offset, latitude of the gate) and moons (0 to 3).
+- **Stored** in `planets.environment` (migration 2, JSON, append-only `ALTER TABLE`). NULL means never chosen: the
+  server derives one from the seed and colours (biome from the ground colour, air to suit it, the painted sky by day,
+  star, day and moons from the seed). Every imported planet starts that way, so the cutover needs nothing new and old
+  planets look as before by day. Saving in the editor stores it. A stored value that no longer fits the schema reads as
+  NULL (derived) instead of breaking the planet.
+- **Day and night, from the server:** the planet's hour is `server time / day length + offset`, so all players on a
+  planet see the same hour, across restarts. Sun and moons follow the gate's latitude (sun height, day length), moons
+  have phases, the stars turn around the pole.
+- **Sky** (`web/src/lib/atmosphere.ts`): single scattering in a uniform layer at 680/550/440 nm. Rayleigh by each
+  gas (∝ 1/λ⁴, per-gas cross-sections, fewer molecules per bar for heavy air), absorption (CH₄ red, SO₂ violet, ozone
+  from O₂), dust (Mars: butterscotch sky, bluish forward glow) and haze (Titan: orange), a multiple-scattering term
+  for thick skies, the star as a blackbody white-balanced on the Sun, an eye that adapts to dim worlds and to night.
+  Checked: an Earth-like sky is blue with orange sunsets, Mars-like butterscotch, Titan-like orange, Venus-like pale
+  and overcast, an airless sky black with stars by day. It is recomputed every 3 s, with a few hundred exp() calls.
+- **Biome scene** (`web/src/lib/scene.ts`, `features/PlanetScene.tsx`): far features (peaks, mesas, a volcano with
+  smoke, a pyramid), details on the far ridge and the ground (conifers, broadleaf trees, palms, dunes, ice spires,
+  crystals, rocks, grass, ferns, reeds, puddles, waves, lava cracks), drifting clouds, an aurora on cold or
+  high-latitude worlds (green with O₂, violet with N₂), weather (snow, rain, embers, ash, dust, spores, fireflies at
+  night). Plants take the star's colour (dark under red dwarfs). The land is lit by the hour (a multiply layer), the far
+  hills veiled by the air. Light on phones: a few merged SVG paths, CSS animations on transform and opacity only, no
+  per-frame JavaScript, no animation with `prefers-reduced-motion`.
+- **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, detail,
+  hill and ground colours, sky mode (and its painted colour), atmosphere presets (Earth, Mars, Titan, Venus, early
+  Earth, airless) and every value, star, day, moons; live preview with an hour slider; a rough surface temperature
+  (grey greenhouse) and hints where biome and air disagree (nothing refused). `PUT /api/planets/:id` (owner or admin,
+  20 per minute; name and address can't change), then every client refetches the planets. Signup uses the same designer.
+- Tried in the browser: every biome at several hours in the preview, a full-screen planet on desktop and phone,
+  signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.
+  Not measured: frame rate on a real phone (the emulated pane throttles), Safari.
+
 ### Out of scope until parity ships
 
-Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page, more planet generation.
+Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.
 The engine and the glyph/planet data should leave room for these without a rewrite.

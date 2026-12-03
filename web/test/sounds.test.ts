@@ -1,4 +1,4 @@
-import { EMPTY_WORLD, TIMINGS, gateOf, glyphByLetter, restingGate, step, type CueName } from '@stargate/shared';
+import { EMPTY_WORLD, deriveEnvironment, TIMINGS, gateOf, glyphByLetter, restingGate, step, type CueName } from '@stargate/shared';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,8 @@ const EARTH: Planet = {
   dialMode: 'earth',
   hasIris: true,
   alarm: true,
+  environment: deriveEnvironment(1, { front: 'red', mid: 'green', sky: 'blue' }),
+  environmentChosen: false,
 };
 const ABYDOS: Planet = { ...EARTH, id: 2, name: 'Abydos', address: 'aGOfLd', poo: glyphByLetter('n')!.id, dialMode: 'dhd', hasIris: false, alarm: false };
 const INFOS = new Map([EARTH, ABYDOS].map((p) => [p.id, planetInfo(p)]));

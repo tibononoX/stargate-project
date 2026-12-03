@@ -8,7 +8,7 @@ import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import { Dhd } from './Dhd.tsx';
 import { GateArt } from './gate/GateArt.tsx';
 import { Menu } from './Menu.tsx';
-import { PlanetBackground, useViewportWidth } from './PlanetBackground.tsx';
+import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useSounds } from './useSounds.ts';
 
 export function GatePage() {
@@ -26,7 +26,7 @@ export function GatePage() {
 
   return (
     <div className="page">
-      {planet && <PlanetBackground planet={planet} />}
+      {planet && <PlanetScene planet={planet} />}
       {width >= MOBILE_MAX && (
         <div className="volumeControl">
           <label className="volumeRange">

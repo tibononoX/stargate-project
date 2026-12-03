@@ -1,3 +1,4 @@
+import { deriveEnvironment } from '@stargate/shared';
 import {
   EMPTY_WORLD,
   GLYPHS,
@@ -43,6 +44,8 @@ const planet = (id: number, name: string, address: string, pooLetter: string, di
   name,
   seed: id,
   colors: { front: 'red', mid: 'green', sky: 'blue' },
+  environment: deriveEnvironment(id, { front: 'red', mid: 'green', sky: 'blue' }),
+  environmentChosen: false,
   address,
   poo: glyphByLetter(pooLetter)!.id,
   dialMode,
@@ -92,6 +95,7 @@ describe('routes and settings', () => {
   it('maps addresses like the old app', () => {
     expect(routeOf('/')).toBe('gate');
     expect(routeOf('/login')).toBe('login');
+    expect(routeOf('/planet/')).toBe('planet');
     expect(routeOf('/Login/')).toBe('login');
     expect(routeOf('/logout')).toBe('logout');
     expect(routeOf('/signup')).toBe('signup');

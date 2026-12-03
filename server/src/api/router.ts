@@ -1,4 +1,4 @@
-// The REST API under /api: health, glyphs, planets, signup, login, logout, me.
+// The REST API under /api: health, glyphs, planets (and the planet editor), signup, login, logout, me.
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
 import { PROTOCOL_VERSION } from '@stargate/shared';
 import express, { type Request } from 'express';
@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from '../auth/passwords.js';
 import { dropSession, endSession, sessionUser, startSession, type SessionOptions } from '../auth/sessions.js';
 import type { Repositories, User } from '../db/repositories.js';
 import { HttpError, parseBody } from '../http.js';
-import { loginInput, planetInput, signupInput, type PlanetInput } from './schemas.js';
+import { loginInput, planetInput, planetLookInput, signupInput, type PlanetInput } from './schemas.js';
 import { meView, planetView } from './views.js';
 
 export type RateLimits = {
@@ -17,9 +17,11 @@ export type RateLimits = {
   signup: number;
   /** Any API request per IP per minute. */
   api: number;
+  /** Planet edits per IP per minute. */
+  edit: number;
 };
 
-export const DEFAULT_LIMITS: RateLimits = { login: 10, signup: 5, api: 300 };
+export const DEFAULT_LIMITS: RateLimits = { login: 10, signup: 5, api: 300, edit: 20 };
 
 export type ApiDeps = {
   repos: Repositories;
@@ -28,8 +30,8 @@ export type ApiDeps = {
   /** Where new players arrive (the old app: Earth, id 1). */
   startPlanetId: number;
   limits: RateLimits;
-  /** A planet was created (realtime reloads the planet list). */
-  onPlanetCreated?: () => void;
+  /** A planet was created or changed (realtime reloads the planet list and tells the clients). */
+  onPlanetsChanged?: () => void;
 };
 
 export function apiRouter(deps: ApiDeps) {
@@ -92,7 +94,7 @@ export function apiRouter(deps: ApiDeps) {
           return created;
         }),
       );
-      deps.onPlanetCreated?.();
+      deps.onPlanetsChanged?.();
       dropSession(repos, req);
       startSession(repos, res, user.id, now(), deps.session);
       res.status(201).json({ user: meView(repos, user) });
@@ -128,8 +130,28 @@ export function apiRouter(deps: ApiDeps) {
     const conflicts = planetConflicts(repos, input);
     if (Object.keys(conflicts).length > 0) throw conflict(conflicts);
     const planet = createOrConflict(() => repos.transaction(() => createPlanet(repos, input, user.id)));
-    deps.onPlanetCreated?.();
+    deps.onPlanetsChanged?.();
     res.status(201).json({ planet: planetView(planet), user: meView(repos, user) });
+  });
+
+  // The planet editor: its owner (or an admin) changes the seed, colours and environment. The name and
+  // address stay: they're in other players' address books.
+  api.put('/planets/:id', limiter(60_000, deps.limits.edit), (req, res) => {
+    const user = requireUser(req);
+    const id = Number(req.params.id);
+    const planet = Number.isSafeInteger(id) ? repos.planets.findById(id) : undefined;
+    if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
+    if (planet.ownerId !== user.id && user.role !== 'admin') throw new HttpError(403, 'not_yours', 'This planet is not yours');
+    const input = parseBody(planetLookInput, req.body);
+    const updated = repos.planets.updateLook(planet.id, {
+      seed: input.seed,
+      frontColor: input.colors.front,
+      midColor: input.colors.mid,
+      skyColor: input.colors.sky,
+      environment: input.environment,
+    })!;
+    deps.onPlanetsChanged?.();
+    res.json({ planet: planetView(updated) });
   });
 
   api.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'Not found')));
@@ -153,6 +175,7 @@ function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) 
     pooGlyphId: input.poo,
     dialMode: input.dialMode,
     ownerId,
+    environment: input.environment ?? null,
   });
 }
 

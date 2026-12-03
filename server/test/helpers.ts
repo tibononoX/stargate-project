@@ -23,10 +23,12 @@ export function testApp(options: { config?: Partial<Config>; limits?: AppDeps['l
   seedBuiltinPlanets(repos);
   const clock = { now: new Date('2026-12-03T12:00:00.000Z') };
   const config = { ...loadConfig({}), webDir: path.join(os.tmpdir(), 'stargate-no-web'), ...options.config };
+  const changes = { count: 0 };
   const app = createApp(config, {
     repos,
     now: () => clock.now,
-    limits: { login: 1000, signup: 1000, api: 100_000, ...options.limits },
+    limits: { login: 1000, signup: 1000, api: 100_000, edit: 1000, ...options.limits },
+    onPlanetsChanged: () => changes.count++,
   });
-  return { app, db, repos, clock };
+  return { app, db, repos, clock, changes };
 }

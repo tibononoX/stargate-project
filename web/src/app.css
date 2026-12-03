@@ -1225,3 +1225,205 @@ body,
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------------ planet scene (biomes, sky, day) */
+/* The same box as the old hill layers (at least 1920 × 1080 from the top left), behind the gate. */
+.planet-scene {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.planet-scene.framed {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.scene-layer {
+  position: absolute;
+  inset: 0;
+}
+
+svg.scene-layer {
+  overflow: visible;
+}
+
+.scene-light {
+  mix-blend-mode: multiply;
+}
+
+.scene-cloud {
+  position: absolute;
+  left: 0;
+  animation: scene-drift linear infinite;
+  will-change: transform;
+}
+
+@keyframes scene-drift {
+  from { transform: translateX(-400px); }
+  to { transform: translateX(calc(var(--span) * 1px)); }
+}
+
+.scene-aurora {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  background:
+    repeating-linear-gradient(100deg, transparent 0 6%, var(--aurora) 9%, transparent 14% 22%),
+    linear-gradient(to bottom, transparent, var(--aurora) 45%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
+  filter: blur(6px);
+  animation: scene-aurora 18s ease-in-out infinite alternate;
+}
+
+@keyframes scene-aurora {
+  from { transform: translateX(-3%) skewX(-6deg); }
+  to { transform: translateX(3%) skewX(6deg); }
+}
+
+.scene-twinkle { animation: scene-twinkle 3.5s ease-in-out infinite alternate; }
+@keyframes scene-twinkle { from { opacity: 1; } to { opacity: 0.55; } }
+
+.scene-pulse { animation: scene-pulse 4s ease-in-out infinite alternate; }
+@keyframes scene-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+
+.scene-shimmer { animation: scene-shimmer 5s ease-in-out infinite alternate; }
+@keyframes scene-shimmer { from { opacity: 0.35; transform: translateX(-6px); } to { opacity: 0.8; transform: translateX(6px); } }
+
+.scene-glow path { filter: drop-shadow(0 0 4px var(--lava)); }
+
+.scene-particles {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-p {
+  position: absolute;
+  border-radius: 50%;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  will-change: transform, opacity;
+}
+
+.scene-p-snow { background: rgba(255, 255, 255, 0.9); animation-name: scene-fall; }
+.scene-p-rain { background: rgba(200, 215, 235, 0.55); border-radius: 1px; animation-name: scene-fall; }
+.scene-p-ember { background: var(--ember); box-shadow: 0 0 6px var(--ember); animation-name: scene-rise; }
+.scene-p-ash { background: radial-gradient(circle, rgba(90, 84, 80, 0.55), transparent 70%); animation-name: scene-smoke; }
+.scene-p-dust { background: rgba(230, 200, 150, 0.45); animation-name: scene-blow; }
+.scene-p-spore { background: var(--spore); box-shadow: 0 0 8px var(--spore); animation-name: scene-rise; }
+.scene-p-firefly { background: var(--firefly); box-shadow: 0 0 8px var(--firefly); animation-name: scene-wander; animation-timing-function: ease-in-out; }
+
+@keyframes scene-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(var(--drift) * 1px), calc(var(--fall) * 1px), 0); }
+}
+@keyframes scene-rise {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate3d(calc(var(--drift) * 1px), -320px, 0); opacity: 0; }
+}
+@keyframes scene-smoke {
+  0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate3d(calc(var(--drift) * 1px), -260px, 0) scale(3.5); opacity: 0; }
+}
+@keyframes scene-blow {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate3d(calc(var(--drift) * 1px), -30px, 0); opacity: 0; }
+}
+@keyframes scene-wander {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  30% { opacity: var(--night); }
+  50% { transform: translate3d(calc(var(--drift) * 1px), -24px, 0); opacity: calc(var(--night) * 0.3); }
+  70% { opacity: var(--night); }
+  100% { transform: translate3d(0, 0, 0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer { animation: none; }
+  .scene-particles { display: none; }
+}
+
+/* ------------------------------------------------------------------ planet designer (signup, /planet) */
+.designer {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.designer-preview {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.designer-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(20, 20, 24);
+}
+
+.designer-time {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.designer-time .designer-slider {
+  flex: 1;
+}
+
+.designer-slider {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) 1fr minmax(5.5rem, auto);
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.designer-slider output {
+  color: rgb(238, 127, 79);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.designer-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.designer-climate {
+  display: grid;
+  gap: 0.2rem;
+  color: rgb(238, 127, 79);
+}
+
+.designer-notes {
+  display: grid;
+  gap: 0.1rem;
+  color: rgb(230, 200, 120);
+  font-size: 0.85rem;
+}
+
+.designer fieldset {
+  display: grid;
+  gap: 0.55rem;
+}
+
+@media (max-width: 520px) {
+  .designer-slider {
+    grid-template-columns: 1fr auto;
+  }
+  .designer-slider input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

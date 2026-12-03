@@ -244,6 +244,81 @@ describe('a planet for an account without one', () => {
   });
 });
 
+describe('planet environments and the planet editor', () => {
+  const EARTHLIKE = {
+    biome: 'forest',
+    detail: 0.8,
+    sky: 'atmosphere',
+    atmosphere: { pressure: 1, gases: { n2: 0.78, o2: 0.21, ar: 0.01, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.03, haze: 0, clouds: 0.4 },
+    star: { temperature: 5800, insolation: 1 },
+    day: { minutes: 20, offset: 0.25, latitude: 40 },
+    moons: 2,
+  };
+  const look = (over: Record<string, unknown> = {}) => ({
+    seed: 77,
+    colors: { front: 'rgb(40, 90, 40)', mid: 'rgb(60, 110, 60)', sky: '#87ceeb' },
+    environment: EARTHLIKE,
+    ...over,
+  });
+
+  it('gives planets without one an environment from their seed and colours', async () => {
+    const res = await request(testApp().app).get('/api/planets');
+    const abydos = res.body.planets.find((p: { name: string }) => p.name === 'Abydos');
+    expect(abydos.environmentChosen).toBe(false);
+    expect(abydos.environment).toMatchObject({ biome: 'desert', sky: 'painted' });
+    // The same answer every time: the day stays where it was.
+    expect((await request(testApp().app).get('/api/planets/2')).body.planet.environment).toEqual(abydos.environment);
+  });
+
+  it('stores the environment chosen at signup', async () => {
+    const { app } = testApp();
+    const res = await request(app).post('/api/auth/signup').send(signup({}, { environment: EARTHLIKE }));
+    expect(res.status).toBe(201);
+    const planet = (await request(app).get(`/api/planets/${res.body.user.planetId}`)).body.planet;
+    expect(planet).toMatchObject({ environment: EARTHLIKE, environmentChosen: true });
+  });
+
+  it("lets the owner change the seed, colours and environment, not the name or address", async () => {
+    const { app, changes } = testApp();
+    const agent = request.agent(app);
+    const id = (await agent.post('/api/auth/signup').send(signup())).body.user.planetId;
+    const before = changes.count;
+    const res = await agent.put(`/api/planets/${id}`).send(look());
+    expect(res.status).toBe(200);
+    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 77, environment: EARTHLIKE, environmentChosen: true });
+    expect(res.body.planet.colors.front).toBe('rgb(40, 90, 40)');
+    expect(changes.count).toBe(before + 1);
+    expect((await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }))).status).toBe(400);
+  });
+
+  it('refuses strangers, other players and bad values', async () => {
+    const { app } = testApp();
+    expect((await request(app).put('/api/planets/2').send(look())).status).toBe(401);
+    const agent = request.agent(app);
+    await agent.post('/api/auth/signup').send(signup());
+    expect((await agent.put('/api/planets/2').send(look())).body.error.code).toBe('not_yours');
+    expect((await agent.put('/api/planets/99').send(look())).status).toBe(404);
+    const bad = async (environment: unknown) => (await agent.put('/api/planets/4').send(look({ environment }))).status;
+    expect(await bad({ ...EARTHLIKE, biome: 'lava-lamp' })).toBe(400);
+    expect(await bad({ ...EARTHLIKE, atmosphere: { ...EARTHLIKE.atmosphere, pressure: 1000 } })).toBe(400);
+    expect(await bad({ ...EARTHLIKE, day: { ...EARTHLIKE.day, minutes: 0 } })).toBe(400);
+    expect(await bad({ ...EARTHLIKE, extra: true })).toBe(400);
+    expect((await agent.put('/api/planets/4').send(look({ colors: { front: 'url(x)', mid: 'red', sky: 'red' } }))).status).toBe(400);
+  });
+
+  it('lets an admin edit any planet', async () => {
+    const { app, repos } = testApp();
+    const agent = request.agent(app);
+    const user = (await agent.post('/api/auth/signup').send(signup())).body.user;
+    repos.users.create({ username: 'Admin', email: 'admin@example.test', passwordHash: await argon2.hash(PASSWORD), createdAt: '2026-01-01T00:00:00.000Z', currentPlanetId: 1, role: 'admin' });
+    const admin = request.agent(app);
+    await admin.post('/api/auth/login').send({ email: 'admin@example.test', password: PASSWORD });
+    expect((await admin.put('/api/planets/2').send(look())).status).toBe(200);
+    expect((await admin.put(`/api/planets/${user.planetId}`).send(look())).status).toBe(200);
+    expect(repos.planets.findById(2)?.environment).toEqual(EARTHLIKE);
+  });
+});
+
 describe('protections', () => {
   it('refuses writes from another site', async () => {
     const { app } = testApp();

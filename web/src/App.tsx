@@ -4,6 +4,7 @@ import { GatePage } from './features/GatePage.tsx';
 import { useRoute } from './lib/router.ts';
 import { startSession } from './lib/session.ts';
 import { LoginPage, LogoutPage } from './pages/AuthPages.tsx';
+import { PlanetEditorPage } from './pages/PlanetEditorPage.tsx';
 import { SignupPage } from './pages/SignupPage.tsx';
 
 let started = false;
@@ -28,6 +29,8 @@ function page(route: ReturnType<typeof useRoute>) {
       return <LogoutPage />;
     case 'signup':
       return <SignupPage />;
+    case 'planet':
+      return <PlanetEditorPage />;
     default:
       return <GatePage />;
   }

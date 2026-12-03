@@ -20,22 +20,42 @@ export class SeededRandom {
 }
 
 /** The live app scales the hill heights below 650 px (with a 638 px reference width). */
-function band(width: number, low: number, high: number): [number, number] {
+export function band(width: number, low: number, high: number): [number, number] {
   return width > 650 ? [low, high] : [low * (width / 638), high * (width / 638)];
 }
 
-function clipPath(seed: number, step: number, [min, max]: [number, number]): string {
+export type HillPoint = { x: number; y: number };
+
+/** The ridge of a hill layer: x and y in % of the landscape box, left to right. */
+function ridge(seed: number, step: number, [min, max]: [number, number]): HillPoint[] {
   const random = new SeededRandom(seed);
-  const points: { x: number; y: number }[] = [];
+  const points: HillPoint[] = [];
   for (let x = 0; x <= 100; x += step) points.push({ x, y: random.nextInt(min, max) });
-  points.push({ x: 100, y: 100 }, { x: 0, y: 100 }, { x: 0, y: 5 });
-  return `polygon(${points.map((p) => `${p.x}% ${p.y}%`).join(', ')})`;
+  return points;
+}
+
+export const frontRidge = (seed: number, viewportWidth: number) => ridge(seed, 5, band(viewportWidth, 52, 53));
+export const midRidge = (seed: number, viewportWidth: number) => ridge(seed, 10, band(viewportWidth, 38, 48));
+
+function clipPath(points: HillPoint[]): string {
+  const all = [...points, { x: 100, y: 100 }, { x: 0, y: 100 }, { x: 0, y: 5 }];
+  return `polygon(${all.map((p) => `${p.x}% ${p.y}%`).join(', ')})`;
 }
 
 export function frontClipPath(seed: number, viewportWidth: number): string {
-  return clipPath(seed, 5, band(viewportWidth, 52, 53));
+  return clipPath(frontRidge(seed, viewportWidth));
 }
 
 export function midClipPath(seed: number, viewportWidth: number): string {
-  return clipPath(seed, 10, band(viewportWidth, 38, 48));
+  return clipPath(midRidge(seed, viewportWidth));
+}
+
+/** The ridge's height (in % of the box) at `x` (in %), between its points. */
+export function ridgeAt(points: HillPoint[], x: number): number {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    if (x <= b.x) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x || 1);
+  }
+  return points[points.length - 1]!.y;
 }

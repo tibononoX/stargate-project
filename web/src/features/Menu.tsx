@@ -6,6 +6,7 @@ import chatIcon from '../assets/icons/chat.png';
 import chatIconOn from '../assets/icons/active/chat.png';
 import loginIcon from '../assets/icons/login.png';
 import logoutIcon from '../assets/icons/logout.png';
+import planetIcon from '../assets/icons/planet.svg';
 import signupIcon from '../assets/icons/signup.png';
 import usersIcon from '../assets/icons/users.png';
 import usersIconOn from '../assets/icons/active/users.png';
@@ -39,7 +40,10 @@ export function Menu() {
         <NavButton label="Players online" active={panels.users} icon={panels.users ? usersIconOn : usersIcon} count={players > 1 ? players : 0} onClick={() => toggle('users')} />
         <NavButton label="Chat" active={panels.chat} icon={panels.chat ? chatIconOn : chatIcon} count={chatCount} onClick={() => toggle('chat')} />
         {me ? (
-          <NavButton label="Log out" icon={logoutIcon} onClick={() => navigate('/logout')} />
+          <>
+            {me.planetId !== null && <NavButton label="Planet editor" icon={planetIcon} onClick={() => navigate('/planet')} />}
+            <NavButton label="Log out" icon={logoutIcon} onClick={() => navigate('/logout')} />
+          </>
         ) : (
           <>
             <NavButton label="Log in" icon={loginIcon} onClick={() => navigate('/login')} />

@@ -1,4 +1,5 @@
 import { GLYPHS } from '@stargate/shared';
+import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { migrate, openDatabase, type Db } from '../src/db/database.js';
 import { MIGRATIONS } from '../src/db/migrations.js';
@@ -38,6 +39,18 @@ describe('migrations', () => {
     const rows = db.prepare('SELECT version, name FROM schema_migrations').all();
     expect(rows).toEqual(MIGRATIONS.map((m) => ({ version: m.version, name: m.name })));
     expect(migrate(db)).toEqual([]);
+  });
+
+  it('migrate a version 1 database (production) without touching its planets: they have no environment yet', () => {
+    const db = new Database(':memory:');
+    migrate(db, MIGRATIONS.slice(0, 1));
+    db.prepare(
+      `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
+       VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
+    ).run();
+    expect(migrate(db)).toEqual([2]);
+    const abydos = createRepositories(db).planets.findById(2)!;
+    expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null });
   });
 
   it('refuse a database that is newer than the code', () => {

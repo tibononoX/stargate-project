@@ -1,5 +1,5 @@
 // The REST API (server/src/api/router.ts). Same origin, so the session cookie goes along by itself.
-import type { GlyphId } from '@stargate/shared';
+import type { Environment, GlyphId } from '@stargate/shared';
 
 export type Role = 'admin' | 'user';
 
@@ -23,9 +23,13 @@ export type Planet = {
   dialMode: 'earth' | 'dhd';
   hasIris: boolean;
   alarm: boolean;
+  /** Stored, or derived from the seed and colours (old planets). */
+  environment: Environment;
+  environmentChosen: boolean;
 };
 
-export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm'>;
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen'> & { environment?: Environment };
+export type PlanetLookInput = Pick<Planet, 'seed' | 'colors' | 'environment'>;
 
 export class ApiError extends Error {
   constructor(
@@ -38,7 +42,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
   if (body !== undefined) {
     init.headers = { ...init.headers, 'Content-Type': 'application/json' };
@@ -68,4 +72,5 @@ export const api = {
   signup: (input: { username: string; email: string; password: string; planet: PlanetInput }) =>
     call<{ user: Me }>('POST', '/auth/signup', input).then((r) => r.user),
   createPlanet: (planet: PlanetInput) => call<{ planet: Planet; user: Me }>('POST', '/me/planet', planet),
+  updatePlanet: (id: number, look: PlanetLookInput) => call<{ planet: Planet }>('PUT', `/planets/${id}`, look).then((r) => r.planet),
 };

@@ -1,0 +1,331 @@
+// A planet's environment: its biome, its atmosphere (pressure, gases, dust, haze, clouds), its star and
+// its day. The server stores it per planet; planets made before it existed (every imported one) get one
+// derived from their seed and colours, so they keep their look and gain a sky, a biome and a day.
+// The clock is anchored to the server's time, so every player on a planet sees the same hour, across
+// restarts too. Pure: the sky colours themselves are computed by the web app (web/src/lib/atmosphere.ts).
+import { z } from 'zod';
+import { averageColor, toHsl } from './color.js';
+
+export const BIOMES = ['desert', 'forest', 'jungle', 'plains', 'ice', 'ocean', 'volcanic', 'rocky', 'crystal', 'swamp'] as const;
+export type Biome = (typeof BIOMES)[number];
+
+export const BIOME_LABELS: Record<Biome, string> = {
+  desert: 'Desert',
+  forest: 'Forest',
+  jungle: 'Jungle',
+  plains: 'Grassland',
+  ice: 'Ice',
+  ocean: 'Ocean',
+  volcanic: 'Volcanic',
+  rocky: 'Rocky',
+  crystal: 'Crystal',
+  swamp: 'Swamp',
+};
+
+export const GASES = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
+export type Gas = (typeof GASES)[number];
+
+export const GAS_LABELS: Record<Gas, string> = {
+  n2: 'Nitrogen N₂',
+  o2: 'Oxygen O₂',
+  ar: 'Argon Ar',
+  co2: 'Carbon dioxide CO₂',
+  ch4: 'Methane CH₄',
+  h2o: 'Water vapour H₂O',
+  so2: 'Sulfur dioxide SO₂',
+};
+
+/** g/mol, for the column of gas a pressure holds (heavier gas: fewer molecules for the same pressure). */
+export const MOLAR_MASS: Record<Gas, number> = { n2: 28, o2: 32, ar: 40, co2: 44, ch4: 16, h2o: 18, so2: 64 };
+
+const fraction = z.number().min(0).max(1);
+
+export const atmosphereSchema = z.strictObject({
+  /** Surface pressure in bar (Earth 1, Mars 0.006, Titan 1.5, Venus 92). */
+  pressure: z.number().min(0).max(100),
+  /** Volume fractions; they are normalised when used, so they needn't add up to exactly 1. */
+  gases: z.strictObject({ n2: fraction, o2: fraction, ar: fraction, co2: fraction, ch4: fraction, h2o: fraction, so2: fraction }),
+  /** Suspended dust (Mars), 0 to 1: optical depth up to 2. */
+  dust: fraction,
+  /** Photochemical haze (Titan's tholins, smog), 0 to 1. */
+  haze: fraction,
+  /** Cloud cover, 0 clear to 1 overcast. */
+  clouds: fraction,
+});
+
+export const environmentSchema = z.strictObject({
+  biome: z.enum(BIOMES),
+  /** How much the biome draws: 0 bare hills, 1 dense. */
+  detail: fraction,
+  /** 'atmosphere': the sky is computed from the gases. 'painted': the planet's sky colour is the daytime sky. */
+  sky: z.enum(['atmosphere', 'painted']),
+  atmosphere: atmosphereSchema,
+  star: z.strictObject({
+    /** Kelvin: 3000 red dwarf, 5800 the Sun, 10000 blue-white. */
+    temperature: z.number().min(2000).max(15000),
+    /** Light received, times Earth's. */
+    insolation: z.number().min(0.01).max(5),
+  }),
+  day: z.strictObject({
+    /** One full day, in real minutes. */
+    minutes: z.number().min(2).max(1440),
+    /** Where in its day the planet was at the epoch, 0 to 1. */
+    offset: fraction,
+    /** Latitude of the gate in degrees: how high the sun climbs and how long days and nights are. */
+    latitude: z.number().min(-80).max(80),
+  }),
+  moons: z.number().int().min(0).max(3),
+});
+
+export type Atmosphere = z.infer<typeof atmosphereSchema>;
+export type Environment = z.infer<typeof environmentSchema>;
+
+// ------------------------------------------------------------------------------------------ presets
+
+const gases = (g: Partial<Record<Gas, number>>): Atmosphere['gases'] => ({ n2: 0, o2: 0, ar: 0, co2: 0, ch4: 0, h2o: 0, so2: 0, ...g });
+
+const EARTH_AIR = gases({ n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0.0000018, h2o: 0.01 });
+
+export const ATMOSPHERE_PRESETS = {
+  earth: { label: 'Earth-like', atmosphere: { pressure: 1, gases: EARTH_AIR, dust: 0.03, haze: 0, clouds: 0.4 } },
+  mars: { label: 'Mars-like', atmosphere: { pressure: 0.006, gases: gases({ co2: 0.95, n2: 0.028, ar: 0.02, o2: 0.002 }), dust: 0.45, haze: 0, clouds: 0.05 } },
+  titan: { label: 'Titan-like', atmosphere: { pressure: 1.47, gases: gases({ n2: 0.95, ch4: 0.049, ar: 0.001 }), dust: 0, haze: 0.8, clouds: 0.1 } },
+  venus: { label: 'Venus-like', atmosphere: { pressure: 92, gases: gases({ co2: 0.965, n2: 0.035, so2: 0.00015 }), dust: 0, haze: 0.2, clouds: 1 } },
+  archean: { label: 'Early Earth', atmosphere: { pressure: 1.2, gases: gases({ n2: 0.88, co2: 0.1, ch4: 0.01, h2o: 0.01 }), dust: 0.05, haze: 0.35, clouds: 0.35 } },
+  airless: { label: 'Airless', atmosphere: { pressure: 0, gases: gases({ n2: 1 }), dust: 0, haze: 0, clouds: 0 } },
+} satisfies Record<string, { label: string; atmosphere: Atmosphere }>;
+
+export type AtmospherePreset = keyof typeof ATMOSPHERE_PRESETS;
+
+/** Volume fractions that add up to 1 (all nitrogen if none is given). */
+export function normalizedGases(atmosphere: Atmosphere): Record<Gas, number> {
+  const total = GASES.reduce((sum, gas) => sum + atmosphere.gases[gas], 0);
+  if (total <= 0) return { ...gases({ n2: 1 }) };
+  return Object.fromEntries(GASES.map((gas) => [gas, atmosphere.gases[gas] / total])) as Record<Gas, number>;
+}
+
+/** Mean molar mass of the air, g/mol. */
+export function meanMolarMass(atmosphere: Atmosphere): number {
+  const x = normalizedGases(atmosphere);
+  return GASES.reduce((sum, gas) => sum + x[gas] * MOLAR_MASS[gas], 0);
+}
+
+// ------------------------------------------------------------------------------------------ old planets
+
+/** A small, good PRNG (mulberry32): the derived values use their own stream, so the hills don't change. */
+export function seededRandom(seed: number, salt = 0): () => number {
+  let a = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca77)) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: ocean...). */
+export function biomeForColors(colors: { front: string; mid: string }, seed: number): Biome {
+  const ground = toHsl(averageColor(colors.front));
+  const hills = toHsl(averageColor(colors.mid));
+  const random = seededRandom(seed, 1);
+  const { h, s, l } = ground;
+  if (l > 0.82 && s < 0.5) return 'ice';
+  if (l < 0.14) return 'volcanic';
+  if (s < 0.12) return l > 0.86 ? 'ice' : 'rocky';
+  if (h >= 330 || h < 15) return s > 0.45 && l < 0.42 ? 'volcanic' : 'desert';
+  if (h < 50) return l < 0.28 ? 'rocky' : 'desert';
+  if (h < 70) return l < 0.32 ? 'swamp' : 'plains';
+  if (h < 170) {
+    if (s < 0.22 || (l < 0.2 && hills.l < 0.3)) return 'swamp';
+    if (l > 0.5) return 'plains';
+    return random() < 0.4 && s > 0.45 ? 'jungle' : 'forest';
+  }
+  if (h < 255) return l > 0.75 ? 'ice' : 'ocean';
+  return 'crystal';
+}
+
+const BIOME_AIR: Record<Biome, Atmosphere> = {
+  desert: { pressure: 0.9, gases: { ...EARTH_AIR, h2o: 0.002 }, dust: 0.15, haze: 0, clouds: 0.05 },
+  forest: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.015 }, dust: 0.03, haze: 0.05, clouds: 0.45 },
+  jungle: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.03 }, dust: 0.02, haze: 0.15, clouds: 0.6 },
+  plains: { pressure: 1, gases: EARTH_AIR, dust: 0.06, haze: 0, clouds: 0.35 },
+  ice: { pressure: 0.8, gases: { ...EARTH_AIR, h2o: 0.001 }, dust: 0.01, haze: 0, clouds: 0.25 },
+  ocean: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.02 }, dust: 0.02, haze: 0.05, clouds: 0.5 },
+  volcanic: { pressure: 1.5, gases: gases({ n2: 0.6, co2: 0.3, h2o: 0.04, so2: 0.02, ar: 0.01, o2: 0.03 }), dust: 0.3, haze: 0.25, clouds: 0.5 },
+  rocky: { pressure: 0.4, gases: gases({ n2: 0.9, ar: 0.05, co2: 0.05 }), dust: 0.2, haze: 0, clouds: 0.1 },
+  crystal: { pressure: 1.2, gases: gases({ n2: 0.7, ar: 0.25, o2: 0.05 }), dust: 0.02, haze: 0.15, clouds: 0.15 },
+  swamp: { pressure: 1.2, gases: gases({ n2: 0.75, o2: 0.15, co2: 0.02, ch4: 0.01, h2o: 0.04, ar: 0.01 }), dust: 0.02, haze: 0.2, clouds: 0.6 },
+};
+
+const BIOME_INSOLATION: Record<Biome, number> = {
+  desert: 1.2, forest: 1, jungle: 1.15, plains: 1, ice: 0.6, ocean: 1, volcanic: 1, rocky: 0.9, crystal: 1, swamp: 1.05,
+};
+
+const round = (n: number, step: number) => Math.round(n / step) * step;
+
+/**
+ * The environment of a planet that has none stored: biome from its ground colour, an atmosphere that
+ * suits the biome, the planet's own painted sky as its daytime sky, and a star and a day from its seed.
+ */
+export function deriveEnvironment(seed: number, colors: { front: string; mid: string; sky: string }): Environment {
+  const random = seededRandom(seed, 2);
+  const biome = biomeForColors(colors, seed);
+  const stars = [4600, 5200, 5600, 5800, 5800, 6100, 6500];
+  const air = BIOME_AIR[biome];
+  return {
+    biome,
+    detail: 0.6,
+    sky: 'painted',
+    atmosphere: { ...air, gases: { ...air.gases }, clouds: round(Math.min(1, air.clouds * (0.6 + random() * 0.8)), 0.01) },
+    star: {
+      temperature: stars[Math.floor(random() * stars.length)]! + round(random() * 300 - 150, 10),
+      insolation: round(BIOME_INSOLATION[biome] * (0.9 + random() * 0.2), 0.01),
+    },
+    day: { minutes: round(12 + random() * 48, 1), offset: round(random(), 0.001), latitude: round(random() * 110 - 55, 1) },
+    moons: [0, 1, 1, 1, 2, 2, 3][Math.floor(random() * 7)]!,
+  };
+}
+
+/** The stored environment if there is one, otherwise the derived one. */
+export function planetEnvironment(planet: { seed: number; colors: { front: string; mid: string; sky: string }; environment?: Environment | null }): Environment {
+  return planet.environment ?? deriveEnvironment(planet.seed, planet.colors);
+}
+
+/** The environment a new planet starts with: the derived one, with a computed sky. */
+export function newPlanetEnvironment(seed: number, colors: { front: string; mid: string; sky: string }): Environment {
+  return { ...deriveEnvironment(seed, colors), sky: 'atmosphere' };
+}
+
+// ------------------------------------------------------------------------------------------ the clock
+
+export type Body = {
+  /** Degrees above the horizon (negative: below). */
+  altitude: number;
+  /** Where it is across the sky, -1 east (left) to 1 west (right). */
+  across: number;
+};
+
+export type MoonView = Body & {
+  /** Lit fraction of the disc, 0 new to 1 full. */
+  illumination: number;
+  /** Waxing (lit on the right, as seen from the north) or waning. */
+  waxing: boolean;
+  /** Apparent size, times the Sun's. */
+  size: number;
+  /** Surface tint, 0 grey to 1 ochre. */
+  tint: number;
+};
+
+export type SkyClock = {
+  /** 0 midnight, 0.5 noon. */
+  phase: number;
+  /** Local time, 0 to 24. */
+  hour: number;
+  sun: Body;
+  moons: MoonView[];
+  /** Rotation of the star field, degrees. */
+  starRotation: number;
+};
+
+const RAD = Math.PI / 180;
+
+function bodyAt(hourAngle: number, declination: number, latitude: number): Body {
+  const phi = latitude * RAD;
+  const delta = declination * RAD;
+  const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(hourAngle);
+  return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: Math.sin(hourAngle) };
+}
+
+/** The seeded details of a planet's sky that the editor doesn't expose: the sun's declination, the moons. */
+export function skyTraits(seed: number, moons: number) {
+  const random = seededRandom(seed, 3);
+  const declination = random() * 40 - 20;
+  const list = Array.from({ length: moons }, () => ({
+    /** Synodic period, in planet days. */
+    period: 2 + random() * 10,
+    offset: random(),
+    declination: random() * 50 - 25,
+    size: 0.5 + random() * 1.6,
+    tint: random(),
+  }));
+  return { declination, moons: list };
+}
+
+/** Where a planet is in its day at `now` (server time, ms). Everyone on the planet gets the same answer. */
+export function skyClock(environment: Environment, seed: number, now: number): SkyClock {
+  const dayMs = environment.day.minutes * 60_000;
+  const days = now / dayMs + environment.day.offset;
+  const phase = days - Math.floor(days);
+  const traits = skyTraits(seed, environment.moons);
+  const latitude = environment.day.latitude;
+  const sunHour = (phase - 0.5) * 2 * Math.PI;
+  const moons = traits.moons.map((moon) => {
+    const orbit = days / moon.period + moon.offset;
+    const elongation = (orbit - Math.floor(orbit)) * 2 * Math.PI;
+    return {
+      ...bodyAt(sunHour - elongation, moon.declination, latitude),
+      illumination: (1 - Math.cos(elongation)) / 2,
+      waxing: elongation < Math.PI,
+      size: moon.size,
+      tint: moon.tint,
+    };
+  });
+  return { phase, hour: phase * 24, sun: bodyAt(sunHour, traits.declination, latitude), moons, starRotation: phase * 360 };
+}
+
+// ------------------------------------------------------------------------------------------ climate
+
+/**
+ * A rough surface temperature (°C): equilibrium temperature from the starlight and the cloud albedo,
+ * warmed by a grey greenhouse whose infrared optical depth grows with pressure, CO₂, CH₄ and water.
+ * Earth ≈ 10 °C, Mars ≈ −60 °C, Venus ≈ 450 °C, Titan ≈ −180 °C at their own insolation.
+ */
+export function surfaceTemperature(environment: Environment): number {
+  const { atmosphere, star } = environment;
+  const x = normalizedGases(atmosphere);
+  const p = atmosphere.pressure;
+  const albedo = 0.08 + 0.7 * Math.pow(atmosphere.clouds * Math.min(1, p * 2), 1.2) + 0.1 * atmosphere.haze;
+  const equilibrium = 278 * Math.pow(star.insolation, 0.25) * Math.pow(1 - Math.min(0.9, albedo), 0.25);
+  const tau = p * (1.5 * Math.sqrt(x.co2) + 2 * Math.sqrt(x.ch4) + 60 * x.h2o + 0.25 * x.n2 * p) - 0.5 * atmosphere.haze * Math.min(1, p);
+  return equilibrium * Math.pow(1 + 0.75 * Math.max(0, tau), 0.25) - 273.15;
+}
+
+export type RealismNote =
+  | 'too_cold_for_water'
+  | 'too_hot_for_water'
+  | 'too_thin_for_water'
+  | 'life_without_oxygen'
+  | 'too_warm_for_ice'
+  | 'wet_desert'
+  | 'lava_needs_heat'
+  | 'clouds_without_air';
+
+/** Where the chosen biome and the atmosphere disagree (the editor shows these as hints, nothing is refused). */
+export function realismNotes(environment: Environment): RealismNote[] {
+  const notes: RealismNote[] = [];
+  const t = surfaceTemperature(environment);
+  const { biome, atmosphere } = environment;
+  const x = normalizedGases(atmosphere);
+  const wet = ['forest', 'jungle', 'plains', 'ocean', 'swamp'].includes(biome);
+  if (wet && t < -5) notes.push('too_cold_for_water');
+  if (wet && t > 70) notes.push('too_hot_for_water');
+  if (wet && atmosphere.pressure < 0.03) notes.push('too_thin_for_water');
+  if (['forest', 'jungle', 'plains', 'swamp'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
+  if (biome === 'ice' && t > 5) notes.push('too_warm_for_ice');
+  if (biome === 'desert' && x.h2o > 0.02 && atmosphere.clouds > 0.6) notes.push('wet_desert');
+  if (biome === 'volcanic' && t < -100) notes.push('lava_needs_heat');
+  if (atmosphere.clouds > 0.1 && atmosphere.pressure < 0.003) notes.push('clouds_without_air');
+  return notes;
+}
+
+export const REALISM_MESSAGES: Record<RealismNote, string> = {
+  too_cold_for_water: 'Too cold for liquid water: plants, seas and swamps would freeze.',
+  too_hot_for_water: 'Hot enough to boil seas away under this pressure.',
+  too_thin_for_water: 'Air this thin can\'t hold liquid water: it would boil off.',
+  life_without_oxygen: 'Plant life like this fills the air with oxygen over time.',
+  too_warm_for_ice: 'Warm enough for the ice to melt.',
+  wet_desert: 'A desert under humid, cloudy skies would not stay a desert.',
+  lava_needs_heat: 'Surface lava would freeze over at this temperature.',
+  clouds_without_air: 'Clouds need an atmosphere to float in.',
+};

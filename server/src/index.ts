@@ -21,7 +21,7 @@ if (!repos.planets.findById(config.startPlanetId)) {
   );
 }
 let realtime: Realtime | undefined;
-const app = createApp(config, { repos, onPlanetCreated: () => realtime?.planetsChanged() });
+const app = createApp(config, { repos, onPlanetsChanged: () => realtime?.planetsChanged() });
 
 const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);

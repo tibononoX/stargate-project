@@ -13,7 +13,7 @@ export type AppDeps = {
   /** The clock (tests move it). */
   now?: () => Date;
   limits?: Partial<RateLimits>;
-  onPlanetCreated?: () => void;
+  onPlanetsChanged?: () => void;
 };
 
 // One origin for the page, the API and the socket: everything is 'self'. Sounds are files (media-src).
@@ -46,7 +46,7 @@ export function createApp(config: Config, deps: AppDeps) {
       session: { secure: config.cookieSecure },
       startPlanetId: config.startPlanetId,
       limits: { ...DEFAULT_LIMITS, ...deps.limits },
-      ...(deps.onPlanetCreated ? { onPlanetCreated: deps.onPlanetCreated } : {}),
+      ...(deps.onPlanetsChanged ? { onPlanetsChanged: deps.onPlanetsChanged } : {}),
     }),
   );
 

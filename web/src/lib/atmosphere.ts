@@ -1,0 +1,263 @@
+// The sky, computed from the atmosphere: single scattering in a uniform layer, for three wavelengths
+// (red 680 nm, green 550 nm, blue 440 nm). Rayleigh scattering by the gases (∝ 1/λ⁴, stronger for CO₂,
+// CH₄, SO₂, weaker per bar for heavy air), absorption (CH₄ eats red, SO₂ blue, ozone from O₂ some
+// green: the blue hour), and Mie-like dust (Mars: butterscotch sky, blue sunsets) and haze (Titan:
+// orange). The star is a blackbody seen by an eye that adapted to the Sun. A handful of exp() per frame:
+// cheap enough for phones, and recomputed every few seconds only.
+import { meanMolarMass, normalizedGases, type Environment, type Rgb, type SkyClock } from '@stargate/shared';
+
+type V3 = [number, number, number];
+
+const LAMBDA: V3 = [680e-9, 550e-9, 440e-9];
+/** Vertical Rayleigh optical depth of Earth's air at 1 bar. */
+const RAYLEIGH_EARTH: V3 = [0.04, 0.097, 0.236];
+/** Rayleigh cross-section of each gas, relative to N₂ (∝ (n − 1)²). */
+const SCATTER = { n2: 1, o2: 0.87, ar: 0.86, co2: 2.5, ch4: 2.2, h2o: 0.6, so2: 5 };
+const EARTH_SCATTER = 0.78 * 1 + 0.21 * 0.87 + 0.0093 * 0.86;
+/** Absorption per unit column, per gas (CH₄ bands in the red, SO₂ in the violet, H₂O a little red). */
+const ABSORB = { ch4: [2, 0.25, 0.01] as V3, so2: [0, 0.4, 8] as V3, h2o: [2, 0.1, 0] as V3 };
+/** Ozone (made from O₂ by sunlight): the Chappuis band, Earth's amount. */
+const OZONE: V3 = [0.015, 0.035, 0.002];
+const DUST_ALBEDO: V3 = [0.97, 0.85, 0.6];
+/** Forward scattering per channel: dust sends blue light forward the most (Mars's blue sunsets). */
+const DUST_G: V3 = [0.62, 0.7, 0.8];
+const HAZE_ALBEDO: V3 = [0.95, 0.72, 0.42];
+const HAZE_G = 0.6;
+/** Airglow and starlight: the darkest a sky with air gets. */
+const NIGHT_GLOW: V3 = [0.00005, 0.00008, 0.0002];
+const EXPOSURE = 98;
+
+const RAD = Math.PI / 180;
+const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+export const smoothstep = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const map3 = (f: (c: 0 | 1 | 2) => number): V3 => [f(0), f(1), f(2)];
+const lum = (v: V3) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+
+export type Optics = {
+  rayleigh: V3;
+  absorb: V3;
+  dust: V3;
+  haze: V3;
+  extinction: V3;
+  pressure: number;
+  /**
+   * Longest sun path used: in a thick or dusty sky, light scattered many times still arrives along
+   * shorter paths, which single scattering alone misses (it would turn a Martian sunset black).
+   */
+  maxPath: number;
+  /** 0 clear to 1 opaque: under a thick sky, brightness follows the sun's height (the light diffuses). */
+  thick: number;
+};
+
+export function optics(atmosphere: Environment['atmosphere']): Optics {
+  const x = normalizedGases(atmosphere);
+  const p = atmosphere.pressure;
+  const column = p * (29 / meanMolarMass(atmosphere));
+  const scatter = (x.n2 * SCATTER.n2 + x.o2 * SCATTER.o2 + x.ar * SCATTER.ar + x.co2 * SCATTER.co2 + x.ch4 * SCATTER.ch4 + x.h2o * SCATTER.h2o + x.so2 * SCATTER.so2) / EARTH_SCATTER;
+  const rayleigh = map3((c) => RAYLEIGH_EARTH[c] * column * scatter);
+  const ozone = (x.o2 / 0.209) * Math.min(1, column);
+  const absorb = map3((c) => column * (x.ch4 * ABSORB.ch4[c] + x.so2 * ABSORB.so2[c] + x.h2o * ABSORB.h2o[c]) + ozone * OZONE[c]);
+  // Dust and haze need air to stay up.
+  const lofted = smoothstep(0, 0.004, p);
+  const dust = map3((c) => atmosphere.dust * 1.2 * lofted * [0.9, 1, 1.1][c]!);
+  const haze = map3((c) => atmosphere.haze * 3 * smoothstep(0, 0.05, p) * [0.6, 1, 1.6][c]!);
+  const extinction = map3((c) => rayleigh[c] + absorb[c] + dust[c] + haze[c]);
+  const mean = (extinction[0] + extinction[1] + extinction[2]) / 3;
+  return { rayleigh, absorb, dust, haze, extinction, pressure: p, maxPath: Math.min(40, 6 / Math.max(1e-6, mean)), thick: smoothstep(0.5, 3, mean) };
+}
+
+/** Relative air mass at an altitude in degrees (Kasten and Young); the horizon's ≈ 38. */
+export function airMass(altitude: number): number {
+  const a = Math.max(0, altitude);
+  return 1 / (Math.sin(a * RAD) + 0.50572 * Math.pow(a + 6.07995, -1.6364));
+}
+
+function planck(lambda: number, t: number): number {
+  return 1 / (Math.pow(lambda, 5) * (Math.exp(0.014388 / (lambda * t)) - 1));
+}
+
+/** The star's colour outside the air, white-balanced on the Sun, luminance 1. */
+export function starColor(temperature: number): V3 {
+  const rgb = map3((c) => planck(LAMBDA[c], temperature) / planck(LAMBDA[c], 5778));
+  const l = lum(rgb);
+  return map3((c) => rgb[c] / l);
+}
+
+const rayleighPhase = (cos: number) => (3 / (16 * Math.PI)) * (1 + cos * cos);
+const hgPhase = (g: number, cos: number) => (1 - g * g) / (4 * Math.PI * Math.pow(1 + g * g - 2 * g * cos, 1.5));
+
+/**
+ * Light scattered towards the eye from a view `elevation` degrees up, at `cosTheta` from the light, the
+ * light (irradiance `e`) being `lightAltitude` degrees up. Single scattering in a uniform slab, plus a
+ * flat term for the light scattered many times (what whitens thick skies).
+ */
+function radiance(o: Optics, e: V3, lightAltitude: number, elevation: number, cosTheta: number): V3 {
+  const mv = airMass(elevation);
+  // Light reaching high up (what the upper sky scatters) has crossed less air than light near the ground.
+  const ms = Math.min(o.maxPath, airMass(lightAltitude) * (0.35 + 0.65 * (1 - Math.sin(Math.max(0, elevation) * RAD))));
+  return map3((c) => {
+    const t = o.extinction[c];
+    if (t < 1e-7) return 0;
+    const phase =
+      o.rayleigh[c] * rayleighPhase(cosTheta) +
+      o.dust[c] * DUST_ALBEDO[c] * hgPhase(DUST_G[c], cosTheta) +
+      o.haze[c] * HAZE_ALBEDO[c] * hgPhase(HAZE_G, cosTheta);
+    const path = Math.abs(mv - ms) < 1e-3 ? t * mv * Math.exp(-t * mv) : (mv / (mv - ms)) * (Math.exp(-t * ms) - Math.exp(-t * mv));
+    const scattered = o.rayleigh[c] + o.dust[c] * DUST_ALBEDO[c] + o.haze[c] * HAZE_ALBEDO[c];
+    // Light scattered many times: coloured by the air's albedo, it fills thick skies (Titan, Venus).
+    const multiple = 0.03 * (scattered / t) * (1 - Math.exp(-scattered)) * Math.exp(-1.66 * o.absorb[c]) * Math.max(0.05, Math.sin(Math.max(0, lightAltitude) * RAD));
+    return e[c] * ((phase / t) * path + multiple);
+  });
+}
+
+/** Sunlight below the horizon still lights the air above for a while (twilight ends at −18°). */
+const twilight = (altitude: number) => (altitude >= 0 ? 1 : Math.exp(altitude * 0.55));
+
+function irradiance(env: Environment, altitude: number, o?: Optics): V3 {
+  const star = starColor(env.star.temperature);
+  const diffused = o ? 1 - o.thick + o.thick * Math.pow(Math.max(0.02, Math.sin(Math.max(0, altitude) * RAD)), 0.7) : 1;
+  const k = env.star.insolation * twilight(altitude) * diffused;
+  return map3((c) => star[c] * k);
+}
+
+/** Direct plus sky light on the ground, linear. */
+function groundLight(o: Optics, env: Environment, altitude: number): V3 {
+  const e = irradiance(env, altitude, o);
+  const ms = airMass(altitude);
+  // Low sun: the land's slopes and faces still catch it (the warm light of sunset).
+  const sun = Math.max(0, Math.sin(altitude * RAD)) + 0.12 * smoothstep(-3, 2, altitude) * (1 - smoothstep(10, 25, altitude));
+  const sky = radiance(o, e, altitude, 35, Math.sin(35 * RAD) * Math.sin(altitude * RAD));
+  return map3((c) => e[c] * Math.exp(-o.extinction[c] * Math.min(ms, o.maxPath)) * sun * Math.exp(-0.4 * Math.min(1, o.pressure) * env.atmosphere.clouds) + 5 * sky[c]);
+}
+
+const EARTH: Environment = {
+  biome: 'plains',
+  detail: 0.5,
+  sky: 'atmosphere',
+  atmosphere: { pressure: 1, gases: { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.05, haze: 0, clouds: 0 },
+  star: { temperature: 5778, insolation: 1 },
+  day: { minutes: 30, offset: 0, latitude: 0 },
+  moons: 0,
+};
+const EARTH_NOON_LIGHT = groundLight(optics(EARTH.atmosphere), EARTH, 60);
+/** The reference brightness: the sky 32° up, away from a sun 60° up. */
+const AWAY_32_60 = Math.sin(32 * RAD) * Math.sin(60 * RAD) + Math.cos(32 * RAD) * Math.cos(60 * RAD) * Math.cos(150 * RAD);
+const noonSky = (o: Optics, env: Environment) => lum(radiance(o, irradiance(env, 60, o), 60, 32, AWAY_32_60));
+const EARTH_NOON_SKY = noonSky(optics(EARTH.atmosphere), EARTH);
+
+export type SkyLook = {
+  /** The sky, top to horizon, as CSS stops placed in % of the horizon height. */
+  stops: { color: string; at: number }[];
+  /** Painted planets: how much of the computed sky shows over the painted one (twilight and night). */
+  computedOpacity: number;
+  /** The glow around the sun (or where it set), two colours with alpha. */
+  glow: { inner: string; outer: string };
+  sun: { color: string; opacity: number; radius: number; bloom: string };
+  /** Multiplied onto the land: white at an Earth noon. */
+  light: Rgb;
+  /** Colour of the far air, and how much of it veils the far hills. */
+  horizon: Rgb;
+  aerial: number;
+  stars: number;
+  overcast: { color: string; opacity: number };
+  cloud: Rgb;
+  /** 0 full day, 1 full night: emissive details (lava, crystals, fireflies) show more at night. */
+  night: number;
+};
+
+const toByte = (v: number) => Math.round(clamp(v) * 255);
+const css = (v: V3, a = 1) => (a >= 1 ? `rgb(${toByte(v[0])}, ${toByte(v[1])}, ${toByte(v[2])})` : `rgba(${toByte(v[0])}, ${toByte(v[1])}, ${toByte(v[2])}, ${a.toFixed(3)})`);
+
+const planetCache = new WeakMap<Environment['atmosphere'], { noonSky: number; noonLight: V3 }>();
+
+/** The look of a planet's sky at a moment of its day. */
+export function skyLook(env: Environment, clock: SkyClock): SkyLook {
+  const o = optics(env.atmosphere);
+  const h = clock.sun.altitude;
+  let cached = planetCache.get(env.atmosphere);
+  if (!cached) {
+    cached = {
+      noonSky: noonSky(o, env),
+      noonLight: groundLight(o, env, 60),
+    };
+    planetCache.set(env.atmosphere, cached);
+  }
+  const dayness = smoothstep(-8, 6, h);
+  // The eye adapts: a bit to a dim world, more to the night.
+  const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
+  const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, h)) + 4 * (1 - smoothstep(-12, -1, h)));
+  const airy = smoothstep(0, 0.02, o.pressure);
+  const tone = (v: V3): V3 => map3((c) => 1 - Math.exp(-EXPOSURE * adapt * v[c]));
+
+  const e = irradiance(env, h, o);
+  const moonlight: V3 = [0, 0, 0];
+  for (const moon of clock.moons) {
+    if (moon.altitude <= 0) continue;
+    const k = 0.003 * moon.illumination * moon.size * Math.sin(moon.altitude * RAD);
+    const m = radiance(o, irradiance(env, 30, o), moon.altitude, 30, 0);
+    for (const c of [0, 1, 2] as const) moonlight[c] += k * m[c] * 1.2;
+  }
+  const at = (elevation: number, cos: number): V3 => {
+    const sky = radiance(o, e, h, elevation, cos);
+    return map3((c) => sky[c] + (NIGHT_GLOW[c] * airy) / planetAdapt + moonlight[c]);
+  };
+  const sinH = Math.sin(h * RAD);
+  const cosH = Math.cos(h * RAD);
+  // The base gradient looks away from the sun (150° round from it); the glow adds the sun's side.
+  const away = (el: number) => Math.sin(el * RAD) * sinH + Math.cos(el * RAD) * cosH * Math.cos(150 * RAD);
+  const elevations = [58, 32, 16, 7, 2];
+  const stops = elevations.map((el) => ({ color: css(tone(at(el, away(el)))), at: Math.round((1 - el / 62) * 100) }));
+  const base = tone(at(3, away(3)));
+  const glowAt = Math.max(3, h);
+  const toward = (deg: number) => tone(at(glowAt, Math.cos(deg * RAD)));
+  const inner = toward(4);
+  const outer = toward(30);
+  const alpha = (v: V3) => clamp((lum(v) - lum(base)) * 2.2 + 0.15 * (lum(v) > lum(base) ? 1 : 0)) * airy;
+
+  // The sun's disc: its light after crossing the air, and its size from the star's brightness and colour.
+  const ms = airMass(h);
+  const through = map3((c) => Math.exp(-o.extinction[c] * Math.min(ms, o.maxPath)));
+  const star = starColor(env.star.temperature);
+  const discRaw = map3((c) => star[c] * through[c]);
+  const discMax = Math.max(...discRaw, 1e-9);
+  const disc = map3((c) => Math.pow(discRaw[c] / discMax, 0.45));
+  const radius = clamp(16 * Math.sqrt(env.star.insolation) * Math.pow(5778 / env.star.temperature, 2), 5, 90);
+  const overcastOpacity = smoothstep(0.55, 1, env.atmosphere.clouds) * 0.95 * airy;
+  const sunOpacity = clamp(lum(through) * 3) * (1 - overcastOpacity) * smoothstep(-1.5, 0.5, h);
+
+  // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
+  const ground = groundLight(o, env, h);
+  const noon = lum(cached.noonLight);
+  const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
+  const light = map3((c) => {
+    const relative = (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]);
+    const moon = moonlight[c] * 150;
+    return clamp(Math.pow(Math.max(0, relative + moon), 0.4) + 0.12 * [0.5, 0.65, 1][c]!);
+  });
+
+  const horizon = tone(at(1, away(1)));
+  const aerial = clamp(1 - Math.exp(-0.8 * (o.rayleigh[1] + o.dust[1] + o.haze[1])), 0, 0.6);
+  const zenith = lum(tone(at(80, away(80))));
+  const stars = clamp(1 - 4 * zenith) * (1 - overcastOpacity) * Math.exp(-1.5 * (o.haze[1] + o.dust[1]) - 0.05 * o.rayleigh[1]);
+
+  const x = normalizedGases(env.atmosphere);
+  const tint: V3 = x.so2 > 1e-4 ? [1, 0.93, 0.72] : env.atmosphere.haze > 0.4 ? [1, 0.85, 0.6] : [1, 1, 1];
+  const cloud = map3((c) => clamp(light[c] * 1.08 * tint[c] + (1 - dayness) * 0.04));
+
+  return {
+    stops,
+    computedOpacity: env.sky === 'atmosphere' ? 1 : 1 - dayness,
+    glow: { inner: css(inner, alpha(inner)), outer: css(outer, alpha(outer) * 0.6) },
+    sun: { color: css(disc), opacity: sunOpacity, radius, bloom: css(disc, 0.35 * sunOpacity) },
+    light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
+    horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
+    aerial: aerial * (0.4 + 0.6 * dayness),
+    stars,
+    overcast: { color: css(cloud), opacity: overcastOpacity },
+    cloud: { r: cloud[0] * 255, g: cloud[1] * 255, b: cloud[2] * 255 },
+    night: 1 - dayness,
+  };
+}

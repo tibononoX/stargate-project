@@ -12,13 +12,13 @@ import {
   isGuestLikeName,
   isOnDhd,
   isPlanetColor,
+  newPlanetEnvironment,
   type AddressProblem,
 } from '@stargate/shared';
 import { useState, type FormEvent } from 'react';
-import { GradientPicker } from '../features/GradientPicker.tsx';
+import { PlanetDesigner } from '../features/PlanetDesigner.tsx';
 import { api, ApiError, type PlanetInput } from '../lib/api.ts';
 import { DEFAULT_COLORS } from '../lib/gradient.ts';
-import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
@@ -48,6 +48,7 @@ export function SignupPage() {
   const [name, setName] = useState('');
   const [seed, setSeed] = useState(randomSeed);
   const [colors, setColors] = useState(DEFAULT_COLORS);
+  const [environment, setEnvironment] = useState(() => newPlanetEnvironment(seed, DEFAULT_COLORS));
   const [sequence, setSequence] = useState(''); // address letters, then the point of origin
   const [dialMode, setDialMode] = useState<'dhd' | 'earth'>('dhd');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -93,7 +94,7 @@ export function SignupPage() {
     if (!ready) return;
     setBusy(true);
     setErrors({});
-    const planet: PlanetInput = { name, seed, colors, address, poo, dialMode };
+    const planet: PlanetInput = { name, seed, colors, environment, address, poo, dialMode };
     try {
       if (planetOnly) await api.createPlanet(planet);
       else await api.signup({ username: account.username, email: account.email, password: account.password, planet });
@@ -138,31 +139,17 @@ export function SignupPage() {
           <Field label="Name" error={shown['planet.name']}>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={PLANET_NAME_MAX + 10} required />
           </Field>
-          <Field label="Seed (shapes the landscape)" error={shown['planet.seed']}>
-            <span className="row">
-              <input type="number" value={seed} onChange={(e) => setSeed(Math.trunc(Number(e.target.value)) || 0)} />
-              <button type="button" onClick={() => setSeed(randomSeed())}>
-                Random
-              </button>
-            </span>
-          </Field>
-          <div className="planet-preview" aria-hidden="true">
-            <div style={{ background: isPlanetColor(colors.sky) ? colors.sky : undefined }} />
-            <div style={{ clipPath: midClipPath(seed, 1920), background: isPlanetColor(colors.mid) ? colors.mid : undefined }} />
-            <div style={{ clipPath: frontClipPath(seed, 1920), background: isPlanetColor(colors.front) ? colors.front : undefined }} />
-          </div>
-          {(['sky', 'mid', 'front'] as const).map((key) => (
-            <GradientPicker
-              key={key}
-              label={{ sky: 'Sky colour', mid: 'Hills colour', front: 'Ground colour' }[key]}
-              value={colors[key]}
-              fallback={DEFAULT_COLORS[key]}
-              error={shown[`planet.colors.${key}`]}
-              onChange={(css) => setColors((c) => ({ ...c, [key]: css }))}
-            />
-          ))}
-          <button type="button" className="link" onClick={() => setColors(DEFAULT_COLORS)}>
-            Reset the colours
+          <PlanetDesigner
+            look={{ seed, colors, environment }}
+            onChange={(look) => {
+              setSeed(look.seed);
+              setColors(look.colors);
+              setEnvironment(look.environment);
+            }}
+            errors={shown}
+          />
+          <button type="button" className="link" onClick={() => { setColors(DEFAULT_COLORS); setEnvironment(newPlanetEnvironment(seed, DEFAULT_COLORS)); }}>
+            Reset the colours and air
           </button>
         </fieldset>
 

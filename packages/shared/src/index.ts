@@ -9,3 +9,5 @@ export * from './timings.js';
 export * from './gate.js';
 export * from './planet.js';
 export * from './protocol.js';
+export * from './color.js';
+export * from './environment.js';

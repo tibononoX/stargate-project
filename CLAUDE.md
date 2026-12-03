@@ -4,7 +4,9 @@ Hand-coded Stargate SG-1 dial simulator (multiplayer). Live: https://stargate.ti
 A clean rebuild is under way on the `rebuild` branch, following `docs/REBUILD_PLAN.md`. The old app is kept in `legacy/` for
 reference until cutover. **`legacy/` is branch `main`, but production runs branch `dev`** (14 more commits: animated iris, SGC
 sequence display, EARTH auto-dial). For how the live app looks or behaves, read `git show origin/dev:frontend/...` or the
-site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art.
+site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art. The one owner-made
+exception: the planet landscape was reworked (biomes, atmosphere, day/night; plan section "Planet environments"), keeping
+the old seeded hills and colours.
 
 ## Working rules (the owner's, same as Questline)
 
@@ -26,16 +28,20 @@ package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, c
 tsconfig.base.json    strict, noUncheckedIndexedAccess
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
-                      src: glyphs, address (rules), timings, gate (engine); tests in test/ (fake clock: Sim in test/fixtures.ts)
+                      src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), environment
+                      (biome/atmosphere/star/day schema, derived default for planets without one, skyClock, climate);
+                      tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
-                      src/db: migrations.ts (append-only), database.ts (openDatabase: WAL, FKs, migrate), repositories.ts
+                      src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived), database.ts
+                      (openDatabase: WAL, FKs, migrate), repositories.ts
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
                       src/cli: import-legacy, verify-password, seed-dev (npm run <name> -w @stargate/server)
-                      src/api: router.ts (REST under /api, rate limits, same-origin writes), schemas.ts (zod), views.ts
+                      src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
+                      editor, owner or admin), schemas.ts (zod), views.ts (planet views carry the resolved environment)
                       src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB)
-                      createApp(config, { repos, now?, limits?, onPlanetCreated? }); tests build it with test/helpers.ts testApp()
+                      createApp(config, { repos, now?, limits?, onPlanetsChanged? }); tests build it with test/helpers.ts testApp()
                       src/realtime: server.ts (attachRealtime: socket.io, players, rooms `planet:<id>`, travel, chat
                       notices), gateRuntime.ts (engine + one timer), chat.ts, rateLimit.ts (token bucket)
                       test/realtime.test.ts: real server on port 0 + socket.io-client, timings scaled 1/100
@@ -44,7 +50,10 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
-                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager)
+                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
+                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed)
+                      features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
+                      weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
                       app.css: the live SCSS flattened (same class names and values, original radii)

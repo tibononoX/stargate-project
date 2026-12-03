@@ -1,5 +1,6 @@
 // What the API sends back. Password hashes never leave the server; other players' emails and planet
 // owners aren't listed.
+import { planetEnvironment, type Environment } from '@stargate/shared';
 import type { Planet, Repositories, User } from '../db/repositories.js';
 
 export type MeView = {
@@ -23,6 +24,10 @@ export type PlanetView = {
   dialMode: Planet['dialMode'];
   hasIris: boolean;
   alarm: boolean;
+  /** The stored environment, or the one derived from the seed and colours (the planet's day runs on it either way). */
+  environment: Environment;
+  /** Whether the owner has chosen it (false: derived). */
+  environmentChosen: boolean;
 };
 
 export function meView(repos: Repositories, user: User): MeView {
@@ -48,5 +53,7 @@ export function planetView(planet: Planet): PlanetView {
     dialMode: planet.dialMode,
     hasIris: planet.hasIris,
     alarm: planet.alarm,
+    environment: planetEnvironment({ seed: planet.seed, colors: { front: planet.frontColor, mid: planet.midColor, sky: planet.skyColor }, environment: planet.environment }),
+    environmentChosen: planet.environment !== null,
   };
 }
