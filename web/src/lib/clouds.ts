@@ -26,6 +26,8 @@ export type Cloud = {
   duration: number;
   delay: number;
   opacity: number;
+  /** Its place in its kind's queue, 0..1: it shows once the weather wants more of its kind than that. */
+  rank: number;
   /** Softness of its edges, px. */
   blur: number;
   /** A colour of its own: amber haze (Titan), iridescent (crystal worlds), icy blue (thin cold air). */
@@ -56,13 +58,18 @@ const f = (n: number) => Math.round(n * 10) / 10;
 const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2 * r)},0Z`;
 const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,0 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,0 ${f(-2 * rx)},0Z`;
 const rect = (x: number, y: number, w: number, h: number) => `M${f(x)},${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`;
+/** A bar with round ends (a cloud's flat base, never a square corner). */
+const capsule = (x: number, y: number, w: number, h: number) => {
+  const r = h / 2;
+  return `M${f(x + r)},${f(y)}h${f(w - 2 * r)}a${f(r)},${f(r)} 0 0,1 0,${f(h)}h${f(-(w - 2 * r))}a${f(r)},${f(r)} 0 0,1 0,${f(-h)}Z`;
+};
 
 type Shape = { body: string; shade: string; light: string; width: number; height: number };
 
 /** Puffs along a flat base: the body of every cumuliform cloud. `tall`: how high the middle domes rise. */
 function heap(w: number, h: number, random: () => number, tall = 1): Shape {
   const base = h * 0.94;
-  let body = rect(w * 0.08, base - h * 0.2, w * 0.84, h * 0.2);
+  let body = capsule(w * 0.1, base - h * 0.2, w * 0.8, h * 0.2);
   let light = '';
   const n = 5 + Math.floor(random() * 4);
   for (let i = 0; i < n; i++) {
@@ -71,7 +78,8 @@ function heap(w: number, h: number, random: () => number, tall = 1): Shape {
     // Domes no wider than the cloud allows: a tall heap is a tower, not a ball.
     const r = Math.min(w * 0.17, h * (0.18 + 0.32 * bell * tall) * (0.8 + random() * 0.4));
     const x = w * (0.08 + 0.84 * t) + (random() - 0.5) * w * 0.05;
-    const y = base - r * 0.7 - (random() * 0.15 + 0.1 * bell) * h * Math.min(1, tall);
+    // No dome hangs below the flat base.
+    const y = Math.min(base - r, base - r * 0.7 - (random() * 0.15 + 0.1 * bell) * h * Math.min(1, tall));
     body += circle(x, y, r);
     light += circle(x - r * 0.18, y - r * 0.22, r * 0.72);
     // A second, smaller dome on top of the middle ones.
@@ -82,7 +90,7 @@ function heap(w: number, h: number, random: () => number, tall = 1): Shape {
     }
   }
   // Under a flat base, the cloud is in its own shadow.
-  const shade = rect(0, base - h * 0.32, w, h * 0.4);
+  const shade = rect(0, base - h * 0.34, w, h * 0.34 + 4);
   return { body, shade, light, width: w, height: h };
 }
 
@@ -248,7 +256,7 @@ export function buildClouds({ env, random, horizon, visible, scale, perScreen }:
   const out: Cloud[] = [];
   const add = (kind: CloudKind, shape: Shape, y: number, duration: number, blur: number, opacity: number) => {
     const tint: Cloud['tint'] = titan && kind === 'haze' ? 'amber' : env.biome === 'crystal' && (kind === 'altocumulus' || kind === 'lenticular') ? 'iris' : thin ? 'ice' : undefined;
-    out.push({ kind, ...shape, y, x: random(), duration, delay: -random() * duration, opacity, blur, ...(tint ? { tint } : {}) });
+    out.push({ kind, ...shape, y, x: random(), duration, delay: -random() * duration, opacity, rank: random(), blur, ...(tint ? { tint } : {}) });
   };
   for (const [kind, count] of Object.entries(kinds) as [CloudKind, number][]) {
     const n = SHEETS.includes(kind) ? count : Math.max(count > 0 ? 1 : 0, perScreen(count * amount * 2.2));
@@ -320,23 +328,31 @@ export function buildClouds({ env, random, horizon, visible, scale, perScreen }:
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
- * How much of each kind shows in this weather: fair-weather cumulus on clear and cloudy days, fading under
- * an overcast; stratocumulus as the cover thickens; nimbostratus with steady rain or snow; cumulonimbus
- * with lightning; stratus in fog; cirrus and lenticular clouds in clear skies. `clouds`: the planet's
- * usual cloudiness.
+ * How much of each kind's clouds show in this weather, 0..1 (the share of them in the sky, not their
+ * transparency): none in a clear sky but a rare thin cirrus or a lens over the mountains; a few cumulus
+ * with few clouds; many, with mackerel skies, when scattered; stratocumulus under an overcast, with some
+ * cumulus below it; the nimbostratus sheet with steady rain or snow; cumulonimbus with lightning; stratus
+ * in fog.
  */
-export function cloudWeights(w: Weather, clouds: number): Record<CloudKind, number> {
+export function cloudWeights(w: Weather): Record<CloudKind, number> {
   const wet = clamp(w.rain + w.snow);
+  const c = w.cover;
+  const fair = c <= 0.55 ? clamp((c - 0.08) * 2.2) : clamp(0.8 - (c - 0.55) * 1.6);
   return {
-    cumulus: clamp(0.4 + clouds) * (1 - wet * 0.85) * (1 - w.fog * 0.6) * (1 - clamp((w.cover - 0.75) * 3)),
-    congestus: clamp(0.2 + w.cover * 0.8 + w.lightning) * (1 - w.fog * 0.6) * (1 - wet * 0.4),
-    cumulonimbus: clamp(w.lightning * 1.3 + Math.max(0, w.cover - 0.6) * 0.8),
-    stratocumulus: clamp((w.cover - 0.3) * 1.8) * (1 - wet * 0.3),
-    altocumulus: clamp(0.2 + w.cover * 0.6) * (1 - wet) * (1 - w.fog),
-    cirrus: clamp(0.9 - w.cover * 0.9),
-    stratus: clamp(w.fog * 1.3 + (w.cover > 0.85 ? 0.3 : 0)),
+    cumulus: fair * (1 - wet * 0.8) * (1 - w.fog * 0.6),
+    congestus: clamp((c - 0.4) * 1.6 + w.lightning) * (1 - w.fog * 0.6),
+    cumulonimbus: clamp(w.lightning * 1.3),
+    stratocumulus: clamp((c - 0.45) * 2.5) * (1 - wet * 0.3),
+    altocumulus: clamp((c - 0.25) * 2.5) * (1 - clamp((c - 0.7) * 3)) * (1 - wet) * (1 - w.fog),
+    cirrus: c < 0.45 ? 0.12 + c : clamp(0.57 - (c - 0.45) * 1.5),
+    stratus: clamp(w.fog * 1.3 + (c > 0.85 ? 0.3 : 0)),
     nimbostratus: clamp(wet * 1.3),
-    lenticular: clamp(0.8 - w.cover) * (1 - wet),
+    lenticular: c < 0.5 ? 0.2 + c * 0.6 : 0,
     haze: 1,
   };
+}
+
+/** How visible a cloud is under these weights: its kind's share decides whether it is in the sky, fading in at the edge. */
+export function cloudShows(cloud: Cloud, weights: Record<CloudKind, number>): number {
+  return cloud.opacity * clamp((weights[cloud.kind] - cloud.rank) * 6);
 }

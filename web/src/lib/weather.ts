@@ -11,14 +11,15 @@ const css = (c: Rgb, a = 1) => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${M
 const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g * light.g) / 255, b: (c.b * light.b) / 255 });
 
 /**
- * The air as the weather leaves it, for the sky's colours and light: clouds from the spell (a clear spell
- * thins the planet's usual cloud, a cloudy one adds to it; fog greys the sky as cloud does), blown dust.
+ * The air as the weather leaves it, for the sky's colours and light: the spell's own cloud (none when clear,
+ * a few, scattered, an overcast; fog greys the sky as cloud does), blown dust.
  */
 export function weatherAir(env: Environment, w: Weather): Environment {
   const air = env.atmosphere;
   // Fog and ash are drawn as their own layers: water droplets scatter every colour alike (white, grey),
   // unlike the model's haze, which is orange organic smog; so they only add (grey) cloud here.
-  const clouds = clamp(1 - (1 - air.clouds * 0.6) * (1 - Math.max(w.cover, w.fog * 0.6)));
+  // The spell's own cloud: a clear spell is cloudless, whatever the planet's usual cloudiness.
+  const clouds = clamp(Math.max(w.cover, w.fog * 0.6));
   return { ...env, atmosphere: { ...air, clouds, dust: clamp(air.dust + w.dust * 0.45) } };
 }
 
@@ -183,3 +184,19 @@ function fogTile(seed: number): string {
 }
 
 export const FOG = fogTile(79);
+
+/** Snow lying in patches before it covers the ground: soft flat blobs (seen from eye height). */
+function snowPatchTile(seed: number): string {
+  const r = rng(seed);
+  let blobs = '';
+  for (let i = 0; i < 28; i++) {
+    const x = r() * 600;
+    const y = r() * 300;
+    const rx = 20 + r() * 70;
+    const ry = rx * (0.18 + r() * 0.12);
+    for (const [dx, dy] of [[0, 0], [-600, 0], [600, 0], [0, -300], [0, 300]]) blobs += `<ellipse cx="${(x + dx!).toFixed(0)}" cy="${(y + dy!).toFixed(0)}" rx="${rx.toFixed(0)}" ry="${ry.toFixed(0)}"/>`;
+  }
+  return url(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300"><filter id="b"><feGaussianBlur stdDeviation="3"/></filter><g fill="#fff" filter="url(#b)">${blobs}</g></svg>`);
+}
+
+export const SNOW_PATCHES = snowPatchTile(97);

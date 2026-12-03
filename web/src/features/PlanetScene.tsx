@@ -12,8 +12,8 @@ import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
-import { FOG, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
-import { cloudWeights } from '../lib/clouds.ts';
+import { FOG, SNOW_PATCHES, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
+import { cloudShows, cloudWeights } from '../lib/clouds.ts';
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
@@ -60,15 +60,32 @@ const rgb = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.roun
 const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g * light.g) / 255, b: (c.b * light.b) / 255 });
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 
+const SNOW: Rgb = { r: 240, g: 244, b: 250 };
+
+/** How much settled snow covers a slot's things, at full snow. */
+function snowyness(slot: string): number {
+  if (slot === 'stoneTop' || slot === 'farSnow') return 0.85;
+  if (/^t\d[abc]l$/.test(slot)) return 0.55;
+  if (/^t\d[abc]s$/.test(slot) || slot.startsWith('tree')) return 0.25;
+  if (slot.startsWith('f') || slot.startsWith('m')) return 0.55;
+  if (slot === 'far') return 0.45;
+  if (slot.startsWith('stone')) return 0.35;
+  return 0;
+}
+
 /** The palette slots, lit for this moment: far ones veiled more by the air than near ones. */
-function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0): CSSProperties {
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): CSSProperties {
   const vars: Record<string, string> = {};
   for (const [slot, color] of Object.entries(geometry.palette) as [LitSlot, Rgb][]) {
     const lit = times(color, look.light);
     const veil = slot.startsWith('far') ? Math.min(0.85, look.aerial * 2.2 + 0.25) : slot.startsWith('m') ? look.aerial : 0;
     // Wet ground, stone and bark go darker (water fills the pores and the light goes in).
     const soaked = slot.startsWith('f') || slot.startsWith('stone') || slot.startsWith('bark') ? 1 - 0.3 * wet : 1;
-    vars[`--${slot}`] = rgb(mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, times(look.horizon, look.light), veil));
+    // Settled snow whitens what it lies on: the ground's details (grass pokes through), the top of stone,
+    // the far hills' details, the lit tops of trees.
+    const white = snow * snowyness(slot);
+    const ground = mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, times(SNOW, look.light), white);
+    vars[`--${slot}`] = rgb(mixRgb(ground, times(look.horizon, look.light), veil));
   }
   for (const [slot, color] of Object.entries(GLOW_COLORS)) vars[`--${slot}`] = color;
   // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
@@ -299,7 +316,7 @@ export function PlanetScene({
   const sky = weatherAt(env, planet.seed, now, weather);
   const look = weatherLook(skyLook(weatherAir(env, sky), clock), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
-  const clouds = cloudWeights(sky, env.atmosphere.clouds);
+  const clouds = cloudWeights(sky);
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   useEffect(() => {
     onLight?.(lightKey ? look.light : null);
@@ -327,7 +344,7 @@ export function PlanetScene({
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
   const soil = groundWetness(env, planet.seed, now, weather);
-  const style = { width, height, ...slotColors(geometry, look, soil.wet) } as CSSProperties;
+  const style = { width, height, ...slotColors(geometry, look, soil.wet, soil.snow) } as CSSProperties;
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);
   const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
@@ -383,13 +400,26 @@ export function PlanetScene({
   const midClip = geometry.sea ? `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)` : mid;
   // Wet ground reflects the sky a little, more towards the distance (a grazing view); puddles reflect it whole.
   const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
+  const snowLit = rgb(mixRgb(times(SNOW, look.light), times(look.horizon, look.light), 0.12));
+  // Snow on a layer of land: patches first, then all of it.
+  const snowOn = (clip: string, veil = 0) =>
+    soil.snow > 0.02 && (
+      <>
+        <div
+          className="scene-layer"
+          style={{ clipPath: clip, background: snowLit, opacity: Math.min(1, soil.snow * 1.8) * (1 - veil * 0.5), maskImage: SNOW_PATCHES, WebkitMaskImage: SNOW_PATCHES, maskSize: '600px 300px', WebkitMaskSize: '600px 300px' }}
+        />
+        <div className="scene-layer" style={{ clipPath: clip, background: snowLit, opacity: Math.min(1, Math.max(0, (soil.snow - 0.35) * 1.6)) * (1 - veil * 0.5) }} />
+      </>
+    );
   const ground = (clip: string) => (
     <>
       <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />
+      {snowOn(clip)}
       {soil.wet > 0.02 && (
         <div className="scene-layer" style={{ clipPath: clip, background: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)`, opacity: 0.22 * soil.wet }} />
       )}
-      {soil.puddles > 0.01 && mount && <Puddles puddles={mount.puddles} level={soil.puddles} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} width={width} height={height} />}
+      {soil.puddles > 0.01 && soil.snow < 0.3 && mount && <Puddles puddles={mount.puddles} level={soil.puddles * (1 - soil.snow * 3)} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} width={width} height={height} />}
     </>
   );
 
@@ -461,7 +491,7 @@ export function PlanetScene({
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
       {/* Clouds below the overcast deck, each kind as the weather shows it. */}
       {geometry.clouds.map((c, i) => {
-        const opacity = c.opacity * clouds[c.kind];
+        const opacity = cloudShows(c, clouds);
         if (opacity < 0.02) return null;
         const clip = `${uid}-cloud-${i}`;
         const art = (
@@ -470,9 +500,15 @@ export function PlanetScene({
               <clipPath id={clip}>
                 <path d={c.body} />
               </clipPath>
+              {/* The underside's shadow deepens downwards: no edge where it starts. */}
+              <linearGradient id={`${clip}-shade`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 0 }} />
+                <stop offset="0.55" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 0.85 }} />
+                <stop offset="1" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 1 }} />
+              </linearGradient>
             </defs>
             <path d={c.body} style={{ fill: c.tint ? `var(--cloud-${c.tint})` : 'var(--cloud)' }} />
-            {c.shade && <path d={c.shade} clipPath={`url(#${clip})`} style={{ fill: 'var(--cloud-shade)' }} />}
+            {c.shade && <path d={c.shade} clipPath={`url(#${clip})`} fill={`url(#${clip}-shade)`} />}
             {c.light && <path d={c.light} clipPath={`url(#${clip})`} style={{ fill: 'var(--cloud-lit)' }} />}
           </svg>
         );
@@ -519,9 +555,11 @@ export function PlanetScene({
           style={{ clipPath: midClip, background: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)`, opacity: 0.6 }}
         />
       )}
+      {snowOn(midClip, look.aerial)}
       {fogLayer(rain.fog.far, horizon * 0.35, horizon + 10)}
       {fogBank(rain.fog.far * 0.5)}
       <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: landFilter }} />
+      {snowOn(front)}
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />

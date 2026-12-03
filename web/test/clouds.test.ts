@@ -1,10 +1,10 @@
 import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, seededRandom, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { buildClouds, cloudWeights } from '../src/lib/clouds.ts';
+import { buildClouds, cloudShows, cloudWeights } from '../src/lib/clouds.ts';
 
 const base: Environment = { ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }), atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.5 } };
 const clouds = (env: Environment, seed = 3) => buildClouds({ env, random: seededRandom(seed, 80), horizon: 520, visible: 1920, scale: 1, perScreen: (n) => Math.round(n) });
-const weights = (kind: WeatherKind) => cloudWeights(weatherAt(base, 1, 0, kind), 0.5);
+const weights = (kind: WeatherKind) => cloudWeights(weatherAt(base, 1, 0, kind));
 
 describe('the clouds', () => {
   it("draws each biome's own kinds, with no broken numbers", () => {
@@ -34,13 +34,28 @@ describe('the clouds', () => {
   });
 
   it('shows the kinds the weather makes', () => {
-    expect(weights('clear').cumulus).toBeGreaterThan(0.7);
-    expect(weights('clear').cirrus).toBeGreaterThan(0.6);
-    expect(weights('clear').nimbostratus).toBe(0);
+    // A clear sky is cloudless but for a rare thin cirrus or a lens over the mountains.
+    for (const kind of ['cumulus', 'congestus', 'cumulonimbus', 'stratocumulus', 'altocumulus', 'stratus', 'nimbostratus'] as const) expect(weights('clear')[kind], kind).toBe(0);
+    expect(weights('clear').cirrus).toBeLessThan(0.2);
+    expect(weights('few').cumulus).toBeGreaterThan(0.1);
+    expect(weights('few').cumulus).toBeLessThan(0.5);
+    expect(weights('scattered').cumulus).toBeGreaterThan(0.6);
+    expect(weights('scattered').altocumulus).toBeGreaterThan(weights('few').altocumulus);
     expect(weights('rain').nimbostratus).toBeGreaterThan(0.6);
     expect(weights('rain').cumulus).toBeLessThan(0.3);
     expect(weights('storm').cumulonimbus).toBeGreaterThan(0.8);
     expect(weights('fog').stratus).toBeGreaterThan(0.6);
-    expect(weights('cloudy').stratocumulus).toBeGreaterThan(weights('clear').stratocumulus);
+    expect(weights('cloudy').stratocumulus).toBeGreaterThan(weights('scattered').stratocumulus);
+  });
+
+  it('shows more clouds, not fainter ones, as the sky fills', () => {
+    const sky = clouds({ ...base, biome: 'plains' });
+    const count = (kind: WeatherKind) => sky.filter((c) => cloudShows(c, weights(kind)) > 0.5).length;
+    expect(count('clear')).toBeLessThan(count('few'));
+    expect(count('few')).toBeLessThan(count('scattered'));
+    for (const c of sky) {
+      const shown = cloudShows(c, weights('scattered'));
+      expect(shown === 0 || shown > 0.5 || Math.abs(weights('scattered')[c.kind] - c.rank) < 0.17).toBe(true);
+    }
   });
 });

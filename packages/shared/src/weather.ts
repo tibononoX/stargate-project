@@ -3,14 +3,16 @@
 // is cold, methane rain on a Titan, dust storms even in a thin Martian air). Like the sky clock, it is a
 // function of the server's time and the planet's seed: every player on a planet sees the same weather,
 // the same flash of lightning, without the server keeping any state. Pure.
-import { normalizedGases, seededRandom, surfaceTemperature, type Biome, type Environment } from './environment.js';
+import { normalizedGases, seededRandom, skyClock, surfaceTemperature, type Biome, type Environment } from './environment.js';
 
-export const WEATHERS = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard', 'dust', 'ash'] as const;
+export const WEATHERS = ['clear', 'few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard', 'dust', 'ash'] as const;
 export type WeatherKind = (typeof WEATHERS)[number];
 
 export const WEATHER_LABELS: Record<WeatherKind, string> = {
   clear: 'Clear',
-  cloudy: 'Cloudy',
+  few: 'Few clouds',
+  scattered: 'Scattered clouds',
+  cloudy: 'Overcast',
   rain: 'Rain',
   storm: 'Thunderstorm',
   fog: 'Fog',
@@ -66,7 +68,7 @@ export const CLIMATES: Record<Biome, Partial<Record<WeatherKind, number>>> = {
   crystal: { clear: 0.5, cloudy: 0.2, mist: 0.3 },
 };
 
-const WET: WeatherKind[] = ['cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard'];
+const WET: WeatherKind[] = ['few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard'];
 
 /** What the air turns a weather into, or forbids: rain freezes to snow, no rain without water... */
 function allowed(kind: WeatherKind, env: Environment, temperature: number): WeatherKind {
@@ -75,7 +77,7 @@ function allowed(kind: WeatherKind, env: Environment, temperature: number): Weat
   const p = air.pressure;
   if (p < 0.003) return 'clear'; // no air, no weather
   if (kind === 'dust') return air.dust > 0.01 || env.biome === 'desert' || env.biome === 'rocky' ? 'dust' : 'clear';
-  if (p < 0.05) return kind === 'cloudy' && air.clouds > 0.05 ? 'cloudy' : 'clear'; // too thin for rain or fog
+  if (p < 0.05) return (kind === 'cloudy' || kind === 'few' || kind === 'scattered') && air.clouds > 0.05 ? 'few' : 'clear'; // too thin for rain or fog: wisps at most
   const methane = x.ch4 > 0.01 && temperature < -150;
   const water = x.h2o > 0.001 && temperature > -1 && temperature < 100;
   const ice = x.h2o > 0.0003 && temperature <= -1 && temperature > -120;
@@ -107,7 +109,14 @@ export function climate(env: Environment): Partial<Record<WeatherKind, number>> 
   const dustiness = 1 + env.atmosphere.dust * 4;
   const out: Partial<Record<WeatherKind, number>> = {};
   let total = 0;
+  // Fair weather is clear, few clouds or scattered clouds: dry worlds mostly clear, others in thirds.
+  const dry = ['desert', 'rocky', 'ice', 'mediterranean'].includes(env.biome);
+  const shares: [WeatherKind, number][] = [];
   for (const [kind, share] of Object.entries(CLIMATES[env.biome]) as [WeatherKind, number][]) {
+    if (kind !== 'clear') shares.push([kind, share]);
+    else shares.push(['clear', share * (dry ? 0.6 : 0.34)], ['few', share * (dry ? 0.25 : 0.33)], ['scattered', share * (dry ? 0.15 : 0.33)]);
+  }
+  for (const [kind, share] of shares) {
     const scaled = share * (WET.includes(kind) ? wetness : kind === 'dust' ? dustiness : 1);
     if (scaled <= 0) continue;
     const becomes = allowed(kind, env, temperature);
@@ -130,8 +139,12 @@ function partsOf(kind: WeatherKind, i: number): Parts {
   switch (kind) {
     case 'clear':
       return none;
+    case 'few':
+      return { ...none, cover: 0.15 + 0.1 * i, wind: 0.15 };
+    case 'scattered':
+      return { ...none, cover: 0.35 + 0.15 * i, wind: 0.2 };
     case 'cloudy':
-      return { ...none, cover: 0.5 + 0.35 * i, wind: 0.2 };
+      return { ...none, cover: 0.75 + 0.2 * i, wind: 0.2 };
     case 'rain':
       return { ...none, cover: 0.8 + 0.2 * i, rain: 0.35 + 0.55 * i, fog: 0.12 * i, wind: 0.25 + 0.2 * i, dark: 0.25 * i };
     case 'storm':
@@ -246,32 +259,64 @@ const step = (value: number, target: number, dt: number, tau: number) => target 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
- * How wet the ground is (0 dry, 1 soaked: darker, glossy) and how full its puddles are, from the rain of the
- * last few spells: the surface darkens within a minute or so of rain, puddles fill only under steady rain,
- * and both dry slowly once it stops, faster in heat, wind and on sand that drains, slower in the cold and in
- * a swamp. Every player computes the same. `forced`: the editor's preview of a weather (soaked under rain).
+ * The temperature at the gate at a moment (°C): the planet's mean, warmer by day and colder by night, by
+ * a few degrees under a moist air, much more under a dry or thin one (a desert, Mars).
  */
-export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): { wet: number; puddles: number } {
+export function localTemperature(env: Environment, seed: number, now: number, mean = surfaceTemperature(env)): number {
+  const air = env.atmosphere;
+  const x = normalizedGases(air);
+  const swing = Math.min(25, 4 + 10 * Math.max(0, 1 - air.pressure) + (x.h2o < 0.005 ? 4 : 0));
+  const altitude = skyClock(env, seed, now).sun.altitude;
+  return mean + swing * Math.max(-1, Math.min(1, altitude / 35));
+}
+
+/**
+ * The ground, from the weather of the last few spells (every player computes the same):
+ * - `wet` (0 dry, 1 soaked: darker, glossy) darkens within a minute or so of rain;
+ * - `puddles` fill only under steady rain; both dry slowly once it stops, faster in heat, wind and on sand
+ *   that drains, slower in the cold and in a swamp;
+ * - `snow` settles while it snows and melts when the day warms above 0 °C (faster the warmer, wetting the
+ *   ground as it goes); below freezing it lasts, slowly wasting away.
+ * `forced`: the editor's preview of a weather (soaked under rain, white under snow).
+ */
+export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): { wet: number; puddles: number; snow: number } {
   const sandy = env.biome === 'desert' || env.biome === 'beach' || env.biome === 'savanna';
   const drain = sandy ? 0.35 : env.biome === 'swamp' ? 1.3 : 1;
-  const target = (p: Parts) => ({ wet: clamp01(p.rain * 1.4 + p.fog * 0.25), puddles: clamp01(((p.rain - 0.3) / 0.5) * drain) });
+  const target = (p: Parts) => ({ wet: clamp01(p.rain * 1.4 + p.fog * 0.25), puddles: clamp01(((p.rain - 0.3) / 0.5) * drain), snow: clamp01(p.snow * 1.2) });
   if (forced) return target(partsOf(forced, 0.6));
-  const temperature = surfaceTemperature(env);
+  const mean = surfaceTemperature(env);
   const odds = climate(env);
+  const length = spellMs(env);
   // Time constants, in spells: wetting is quick, drying slow.
-  const warmth = temperature > 25 ? 0.6 : temperature < 5 ? 1.6 : 1;
+  const warmth = mean > 25 ? 0.6 : mean < 5 ? 1.6 : 1;
   const dry = 0.9 * warmth * (sandy ? 0.6 : env.biome === 'swamp' ? 1.6 : 1);
-  const at = now / spellMs(env) + seededRandom(seed, 61)();
+  const offset = seededRandom(seed, 61)();
+  const at = now / length + offset;
   const n = Math.floor(at);
   let wet = 0;
   let puddles = 0;
+  let snow = 0;
   for (let m = n - 6; m <= n; m++) {
     const parts = spell(env, seed, m, odds).parts;
-    const dt = m === n ? at - n : 1;
+    const span = m === n ? at - n : 1;
     const goal = target(parts);
     const tau = dry * (1 - parts.wind * 0.3);
-    wet = step(wet, goal.wet, dt, goal.wet > wet ? 0.06 : tau);
-    puddles = step(puddles, goal.puddles, dt, goal.puddles > puddles ? 0.25 : tau * 1.6);
+    // In three steps per spell, so a spell's day and night both count for the snow.
+    for (let j = 0; j < 3; j++) {
+      const dt = span / 3;
+      const time = (m + ((j + 0.5) * span) / 3 - offset) * length;
+      const t = localTemperature(env, seed, time, mean);
+      let melt = 0;
+      if (goal.snow > snow) snow = step(snow, goal.snow, dt, 0.3);
+      else if (t > 0) {
+        const before = snow;
+        snow = step(snow, 0, dt, 0.4 / Math.min(3, Math.max(0.2, t / 5)));
+        melt = before - snow;
+      } else snow = step(snow, 0, dt, 15);
+      const wetGoal = Math.max(goal.wet, melt > 0.001 ? Math.min(0.9, 0.4 + snow) : 0);
+      wet = step(wet, wetGoal, dt, wetGoal > wet ? 0.06 : tau);
+      puddles = step(puddles, goal.puddles, dt, goal.puddles > puddles ? 0.25 : tau * 1.6);
+    }
   }
-  return { wet: clamp01(wet), puddles: clamp01(puddles) };
+  return { wet: clamp01(wet), puddles: clamp01(puddles), snow: clamp01(snow) };
 }

@@ -386,7 +386,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   slate flat plates, quartz shards) and the far land: granite domes and inselbergs, basalt escarpments of columns,
   sandstone mesas showing their beds, limestone karst towers, slate crags. Rocky worlds take the bedrock's colour.
 - **Weather** (`packages/shared/src/weather.ts`, drawn by `web/src/lib/weather.ts` and `PlanetScene`): spells of
-  clear, cloudy, rain, thunderstorm, fog, shimmering mist (crystal worlds), snow, blizzard, dust storm or ash fall,
+  clear (cloudless), few clouds, scattered clouds, overcast, rain, thunderstorm, fog, shimmering mist (crystal worlds), snow, blizzard, dust storm or ash fall,
   each about a third of a planet day (4 to 20 minutes), changing gradually over a tenth of a day or so; rain comes in
   gusts. Like the day, a function of the server's time and the seed: everyone on a planet sees the same weather and
   the same lightning, and the server keeps no state.
@@ -410,13 +410,21 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   and in swamps; puddles outlast the wet look. Wet ground, stone and bark are darker, with a faint sky sheen;
   puddles (seeded, off the platform and stairs, flatter further away) grow one by one as the level rises,
   reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain.
+  - **Settled snow** (`snow` in `groundWetness`): builds up while it snows and melts when the gate's local temperature
+    (`localTemperature`: the planet's mean, warmer by day, colder by night, a few degrees under moist air, up to
+    25 °C in thin dry air) rises above 0 °C, faster the warmer, wetting the ground as it goes; below freezing it
+    lasts, slowly wasting away. Drawn as patches spreading into a full cover on the near ground, the front ridge and
+    the far hills; it whitens the platform's top, the ground's details (grass pokes through), the far details and the
+    lit tops of trees, and hides the puddles.
 - **Clouds of real kinds** (`web/src/lib/clouds.ts`): cumulus (flat shaded bases, lit domes), towering congestus,
   cumulonimbus with anvils on the horizon, stratocumulus rolls, mackerel-sky altocumulus, cirrus wisps, flat stratus,
   the ragged grey nimbostratus of steady rain, lenticular lenses over mountains; amber haze bands on a Titan, faint
   icy cirrus in a thin Martian air, iridescent altocumulus on crystal worlds. Each biome's sky holds its own mix
   (beaches trade-wind cumulus, jungles towers and storms, tundra and taiga stratocumulus and stratus, deserts
   cirrus), seeded; the weather of the moment fades each kind in or out (`cloudWeights`: cumulus on fair days, sheets
-  when overcast, anvils with lightning, stratus in fog). Low clouds are smaller and flatter towards the horizon.
+  when overcast, anvils with lightning, stratus in fog) by how many of them are in the sky, not by fading them: a
+  clear sky has none but a rare thin cirrus. Low clouds are smaller and flatter towards the horizon; cumulus have
+  flat bases, their undersides shaded by a soft gradient.
   Each cloud is a body, a shaded underside and a sunlit top clipped to it, coloured by the hour's light; they drift
   across under the overcast deck, sheets stay still.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's

@@ -6,6 +6,7 @@ import {
   WEATHERS,
   climate,
   groundWetness,
+  localTemperature,
   deriveEnvironment,
   lightningAt,
   nextLightning,
@@ -53,7 +54,9 @@ describe('the climate', () => {
     expect(wet('jungle')).toBeGreaterThan(wet('forest'));
     expect(wet('forest')).toBeGreaterThan(wet('desert'));
     expect(climate(earth('swamp')).fog!).toBeGreaterThan(climate(earth('forest')).fog!);
-    expect(climate(earth('desert')).clear!).toBeGreaterThan(0.6);
+    const desert = climate(earth('desert'));
+    expect(desert.clear! + desert.few!).toBeGreaterThan(0.6);
+    expect(desert.clear!).toBeGreaterThan(desert.scattered!);
     expect(climate(earth('desert')).dust!).toBeGreaterThan(0.1);
   });
 
@@ -184,8 +187,73 @@ describe('wet ground', () => {
   });
 
   it('is dry on a dry world and in the preview of a clear day, soaked in the preview of rain', () => {
-    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0 });
-    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0 });
+    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0, snow: 0 });
+    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0, snow: 0 });
     expect(groundWetness(env, 1, NOW, 'storm').wet).toBe(1);
+  });
+});
+
+describe('fair weather', () => {
+  it('is clear (cloudless), few clouds or scattered clouds before an overcast', () => {
+    const cover = (k: WeatherKind) => weatherAt(earth('forest'), 1, NOW, k).cover;
+    expect(cover('clear')).toBe(0);
+    expect(cover('few')).toBeGreaterThan(0);
+    expect(cover('scattered')).toBeGreaterThan(cover('few'));
+    expect(cover('cloudy')).toBeGreaterThan(cover('scattered'));
+    const odds = climate(earth('forest'));
+    expect(odds.few!).toBeGreaterThan(0.05);
+    expect(odds.scattered!).toBeGreaterThan(0.05);
+  });
+});
+
+describe('settled snow', () => {
+  // A world just below freezing on average, and a deeply frozen one.
+  const atTemperature = (env: Environment, target: number): Environment => {
+    let lo = 0.05;
+    let hi = 3;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (surfaceTemperature({ ...env, star: { ...env.star, insolation: mid } }) < target) lo = mid;
+      else hi = mid;
+    }
+    return { ...env, star: { ...env.star, insolation: lo } };
+  };
+  const near = atTemperature(earth('taiga', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.6, gases: { ...ATMOSPHERE_PRESETS.earth.atmosphere.gases, h2o: 0.004 } } }), -2);
+  const frozen = earth('tundra', { star: { temperature: 5778, insolation: 0.6 } });
+  const afterSnow = (env: Environment) => {
+    const step = spellMs(env);
+    for (let i = 0; i < 600; i++) {
+      const end = NOW + (i + 0.97) * step;
+      const w = weatherAt(env, 4, end - 0.2 * step);
+      const next = [1, 2, 3].map((k) => weatherAt(env, 4, end + (k - 0.5) * step).snow);
+      if (w.snow > 0.5 && next.every((x) => x === 0)) return end;
+    }
+    throw new Error('no snow then dry spell');
+  };
+
+  it('settles while it snows, white in the preview of snow', () => {
+    expect(groundWetness(near, 1, NOW, 'snow').snow).toBeGreaterThan(0.5);
+    expect(groundWetness(near, 1, NOW, 'rain').snow).toBe(0);
+    expect(groundWetness(frozen, 4, afterSnow(frozen)).snow).toBeGreaterThan(0.5);
+  });
+
+  it('melts when the days warm above freezing, wetting the ground, and lasts in the deep cold', () => {
+    expect(surfaceTemperature(near)).toBeLessThan(-1);
+    const temps = Array.from({ length: 48 }, (_, h) => localTemperature(near, 4, NOW + (h / 48) * near.day.minutes * 60_000));
+    expect(Math.max(...temps)).toBeGreaterThan(0);
+    const end = afterSnow(near);
+    const step = spellMs(near);
+    const later = groundWetness(near, 4, end + 3 * step);
+    expect(later.snow).toBeLessThan(groundWetness(near, 4, end).snow * 0.8);
+    const coldEnd = afterSnow(frozen);
+    expect(groundWetness(frozen, 4, coldEnd + 3 * spellMs(frozen)).snow).toBeGreaterThan(groundWetness(frozen, 4, coldEnd).snow * 0.7);
+  });
+
+  it('swings more between day and night in a thin dry air', () => {
+    const swing = (env: Environment) => {
+      const temps = Array.from({ length: 48 }, (_, h) => localTemperature(env, 4, NOW + (h / 48) * env.day.minutes * 60_000));
+      return Math.max(...temps) - Math.min(...temps);
+    };
+    expect(swing(earth('desert', { atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere }))).toBeGreaterThan(swing(earth('jungle')) * 2);
   });
 });
