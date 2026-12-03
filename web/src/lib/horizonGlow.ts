@@ -86,3 +86,17 @@ export function subscribeGlow(listen: (glow: HorizonGlow | null) => void): () =>
   listen(current);
   return () => listeners.delete(listen);
 }
+
+/**
+ * The other way: a lightning flash, from the landscape to the surface, which catches it as water does (read by
+ * the surface every frame). `brightness` 0 to 1 (0: none); `side`: where the bolt is, from -1 (far left of the
+ * gate) to 1 (far right).
+ */
+export type Flash = { brightness: number; side: number };
+let flash: Flash = { brightness: 0, side: 0 };
+export function publishFlash(f: Flash) {
+  flash = f;
+}
+export function currentFlash(): Flash {
+  return flash;
+}

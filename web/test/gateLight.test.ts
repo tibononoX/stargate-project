@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateLightAt, gateLights } from '../src/lib/gateLight.ts';
+import { gateLightAt, gateLights, gateMatrix, gateVeil } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
@@ -28,5 +28,27 @@ describe('gateLightAt (the gate light that a puddle reflects)', () => {
     expect(day[2]).toBeCloseTo(night[2] * 0.2, 5);
     const chevrons = gateLightAt(gate, gateLights(7, true, false), cut, 1, 960 - 300, cut);
     expect(chevrons[0]).toBeGreaterThan(chevrons[2]);
+  });
+});
+
+describe('the air in front of the gate (gateVeil, gateMatrix)', () => {
+  const fog = { color: { r: 200, g: 205, b: 210 }, mid: 0.7, near: 0.4 };
+
+  it('veils the gate as much as the air between: none in clear air, more in thick fog, never all of it', () => {
+    expect(gateVeil({ ...fog, mid: 0, near: 0 })).toBeNull();
+    const thick = gateVeil(fog)!;
+    expect(thick.color).toEqual(fog.color);
+    expect(thick.amount).toBeCloseTo(0.47, 3);
+    expect(gateVeil({ ...fog, mid: 0.2, near: 0.1 })!.amount).toBeLessThan(thick.amount);
+    expect(gateVeil({ ...fog, mid: 1, near: 1 })!.amount).toBeLessThanOrEqual(0.85);
+  });
+
+  it("mixes the stone's light of the hour with the fog's colour, and the gate's lights less", () => {
+    expect(gateMatrix(null, null)).toBeNull();
+    expect(gateMatrix([0.5, 0.6, 0.7], null)).toBe('0.5 0 0 0 0 0 0.6 0 0 0 0 0 0.7 0 0 0 0 0 1 0');
+    const veil = { color: { r: 255, g: 0, b: 102 }, amount: 0.5 };
+    expect(gateMatrix([0.5, 0.6, 0.7], veil)).toBe('0.25 0 0 0 0.5 0 0.3 0 0 0 0 0 0.35 0 0.2 0 0 0 1 0');
+    // A light shines through: half the veil hides it, half as much.
+    expect(gateMatrix(null, veil, 0.5)).toBe('0.75 0 0 0 0.25 0 0.75 0 0 0 0 0 0.75 0 0.1 0 0 0 1 0');
   });
 });

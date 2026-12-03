@@ -203,6 +203,10 @@ export const FRAGMENT_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
 uniform float u_time;
 uniform float u_alpha;
 uniform float u_px;
+// A lightning flash caught by the surface: x its brightness (0: none), y the bolt's side (-1 left, 1 right).
+uniform vec2 u_sheen;
+// The air in front (fog, dust, ash haze): rgb its colour, a how much of the surface it hides.
+uniform vec4 u_veil;
 uniform sampler2D u_phaseMap;
 uniform vec3 u_deep;
 uniform vec3 u_body;
@@ -299,6 +303,16 @@ void main() {
   col += vec3(0.035, 0.055, 0.1) * u_ripples * (1.0 + swell * 8.0) * (smoothstep(0.35, 0.8, hr) - 0.4);
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
+
+  // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)
+  // and the bolt's side the most, with a faint sheen over the whole of it.
+  if (u_sheen.x > 0.0) {
+    float facing = clamp(0.55 + 0.35 * p.y + 0.25 * p.x * u_sheen.y, 0.0, 1.0);
+    col += vec3(0.84, 0.88, 1.0) * u_sheen.x * facing * (0.08 + 0.38 * smoothstep(0.5, 0.9, hr));
+  }
+  // The air in front softens it, lit by the surface's own light (its body and glow), so it glows through the fog
+  // rather than going grey.
+  if (u_veil.a > 0.0) col = mix(col, u_veil.rgb + (u_body + u_core * u_glow * 0.5) * 0.8, u_veil.a);
 
   float a = u_alpha * edge;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);

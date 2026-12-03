@@ -1462,7 +1462,6 @@ svg.scene-layer {
   pointer-events: none;
 }
 
-/* The event horizon's glow in the air ripples a little, as the puddle does. */
 /* The gate's lights on the land: added like light (screen), never darkening. */
 .scene-cast {
   mix-blend-mode: screen;

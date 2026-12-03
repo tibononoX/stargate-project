@@ -5,7 +5,7 @@
 import { ringAngleAt, type GateState } from '@stargate/shared';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
-import { gateShade } from '../../lib/gateLight.ts';
+import { LIGHTS_THROUGH_VEIL, gateMatrix, gateShade, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -24,8 +24,20 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
  * `light`: the light of the planet's hour (0-255 per channel), multiplied onto the stone: the gate darkens
  * at night like the land around it. The wormhole, the iris and lit chevrons keep their own light; what
  * they cast falls on the land around (PlanetScene), not on the gate's own stone (the owner's choice).
+ * `veil`: the air in front of the gate (fog, a dust storm, ash haze): it hides the stone and the iris, and the
+ * gate's lights less (they shine through it).
  */
-export function GateArt({ size, still = false, light = null }: { size: number; still?: boolean; light?: { r: number; g: number; b: number } | null }) {
+export function GateArt({
+  size,
+  still = false,
+  light = null,
+  veil = null,
+}: {
+  size: number;
+  still?: boolean;
+  light?: { r: number; g: number; b: number } | null;
+  veil?: Veil | null;
+}) {
   const live = useStore((s) => s.world.gate);
   const gate = still ? null : live;
   const planet = useStore(currentPlanet);
@@ -33,8 +45,15 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   const ring = useRingTransition(gate);
   const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
   const lit = gate?.chevrons ?? 0;
-  const shade = gateShade(light);
-  const filterId = `gate-light-${useId().replace(/:/g, '')}`;
+  const uid = useId().replace(/:/g, '');
+  // The stone: the hour's light and the veil; the iris: the veil; the lit chevrons and the event horizon: part of it.
+  const filters = [
+    [`gate-light-${uid}`, gateMatrix(gateShade(light), veil)],
+    [`gate-iris-${uid}`, gateMatrix(null, veil)],
+    [`gate-lights-${uid}`, gateMatrix(null, veil, LIGHTS_THROUGH_VEIL)],
+  ] as const;
+  const filterOf = (i: number) => (filters[i]![1] ? `url(#${filters[i]![0]})` : undefined);
+  const horizonVeil = veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null;
   const open = wormholeVisible(gate);
   const horizon = useRef<HorizonHandle>(null);
 
@@ -68,22 +87,25 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
           }}
         >
           <SvgDef />
-          {shade && (
-            <filter id={filterId} colorInterpolationFilters="sRGB">
-              <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
-            </filter>
+          {filters.map(
+            ([id, values]) =>
+              values && (
+                <filter key={id} id={id} colorInterpolationFilters="sRGB">
+                  <feColorMatrix type="matrix" values={values} />
+                </filter>
+              ),
           )}
           {open && <Wormhole onEnter={() => void send('gate:enter', {})} />}
         </svg>
-        {open && <EventHorizon ref={horizon} size={size} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
+        {open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
         {art(
           // Only the blades catch clicks, as when they shared the wormhole's SVG.
           <g style={{ pointerEvents: 'visiblePainted' }}>
             <Iris irisAnim={gate?.iris?.closed === true} />
           </g>,
-          layer,
+          { ...layer, filter: filterOf(1) },
         )}
-        <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: shade ? `url(#${filterId})` : undefined }}>
+        <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: filterOf(0) }}>
           {art(
             <>
               <GateBg />
@@ -98,7 +120,7 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
               {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
               {lock.lit && <ChevNine locking={lock.locking} />}
             </>,
-            layer,
+            { ...layer, filter: filterOf(2) },
           )}
       </div>
     </div>

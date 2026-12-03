@@ -374,7 +374,12 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   the ground; high chevrons and distant hills are too far. The same light shows far more at night (the eye's
   adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice), and the air
   around the gate and the chevrons does not glow (the halos were removed at the owner's request: only the light on
-  the ground stays). Chevron positions were measured from the art (`CHEVRON_CENTERS`).
+  the ground stays). The air between the eye and the gate veils it (`gateVeil`, `gateMatrix`: fog, a dust storm,
+  ash haze, about as much as the middle distance): the stone and the iris fully, in the stone's own colour matrix;
+  the lit chevrons and the event horizon about half (they shine through), the horizon's veil lit by its own light so
+  it glows through fog rather than going grey. A lightning flash is caught by the event horizon as by water: its
+  ripples light up, most towards the sky and the bolt's side (the scene publishes the flash, the shader reads it).
+  Chevron positions were measured from the art (`CHEVRON_CENTERS`).
 - **Layers of detail** (`web/src/lib/scene.ts`, shapes in `shapes.ts`): the far ridge, the far hills' slope (a
   middle row, smaller and veiled by the air) and the near ground, drawn far to near; trees, rocks, pebbles, grass,
   flowers, reeds and crystals by biome. No two alike: rocks have 4 to 8 corners, off-centre peaks, slabs or points,

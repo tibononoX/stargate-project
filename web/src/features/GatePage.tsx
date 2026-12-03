@@ -3,7 +3,7 @@
 import type { Rgb } from '@stargate/shared';
 import { useState } from 'react';
 import { lockChevron, wormholeVisible } from '../lib/gateGeometry.ts';
-import { gateLights } from '../lib/gateLight.ts';
+import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
@@ -31,6 +31,7 @@ export function GatePage() {
   useSounds();
   const [gateRef, gateBox] = useGateBox();
   const [light, setLight] = useState<Rgb | null>(null);
+  const [veil, setVeil] = useState<Veil | null>(null);
   const head = topInfo(gate, planet, planets);
 
   return (
@@ -39,7 +40,10 @@ export function GatePage() {
         <PlanetScene
           planet={planet}
           gate={gateBox}
-          onLight={setLight}
+          onLight={(l, v) => {
+            setLight(l);
+            setVeil(v);
+          }}
           lights={gateLights(gate?.chevrons ?? 0, !!gate && (LOCKED.has(gate.phase) || lockChevron(gate, planet.dialMode, serverNow()).lit), wormholeVisible(gate))}
         />
       )}
@@ -82,7 +86,7 @@ export function GatePage() {
             <span className={`headText ${head.kind}`}>{head.text}</span>
           </p>
           <div className="stargate" ref={gateRef}>
-            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} />
+            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} />
           </div>
           <Dhd />
         </div>

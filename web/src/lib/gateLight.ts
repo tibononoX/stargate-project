@@ -15,6 +15,35 @@ export function gateShade(light: { r: number; g: number; b: number } | null): [n
 }
 
 /**
+ * The air between the eye and the gate (fog, a dust storm, ash haze): its colour, and how much of the gate it
+ * hides (0 to 1). The gate stands before the far hills, about where the middle fog lies, a little behind the
+ * near ground.
+ */
+export type Veil = { color: { r: number; g: number; b: number }; amount: number };
+
+export function gateVeil(fog: { color: { r: number; g: number; b: number }; mid: number; near: number }): Veil | null {
+  const amount = Math.round(Math.min(0.85, fog.mid * 0.5 + fog.near * 0.3) * 1000) / 1000;
+  return amount > 0.01 ? { color: fog.color, amount } : null;
+}
+
+/** The share of the veil that hides the gate's own lights (the event horizon, lit chevrons): they shine through. */
+export const LIGHTS_THROUGH_VEIL = 0.55;
+
+/**
+ * The colour matrix (feColorMatrix values) of a part of the gate: its stone's light of the hour (`shade`, per
+ * channel, or null for none) and the air in front of it (`veil`, times `share` for a part that shines through).
+ * Null when it changes nothing.
+ */
+export function gateMatrix(shade: [number, number, number] | null, veil: Veil | null, share = 1): string | null {
+  const v = veil ? veil.amount * share : 0;
+  if (!shade && v <= 0.001) return null;
+  const k = (i: number) => +(((shade ? shade[i]! : 1) * (1 - v)).toFixed(4));
+  const c = veil ? [veil.color.r, veil.color.g, veil.color.b] : [0, 0, 0];
+  const o = (i: number) => +(((c[i]! / 255) * v).toFixed(4));
+  return `${k(0)} 0 0 0 ${o(0)} 0 ${k(1)} 0 0 ${o(1)} 0 0 ${k(2)} 0 ${o(2)} 0 0 0 1 0`;
+}
+
+/**
  * Centres of the chevrons in the gate art (800 × 800), measured from the art: chevrons 1 to 8 in the order
  * they lock, then the lock chevron at the top. 7 and 8 are below the ground line on planets.
  */

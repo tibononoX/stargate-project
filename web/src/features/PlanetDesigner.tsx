@@ -25,6 +25,7 @@ import {
   type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
+import type { Veil } from '../lib/gateLight.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
 import { PlanetScene } from './PlanetScene.tsx';
@@ -85,6 +86,7 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
   const [scale, setScale] = useState(0.25);
   const [hour, setHour] = useState<number | null>(null);
   const [light, setLight] = useState<Rgb | null>(null);
+  const [veil, setVeil] = useState<Veil | null>(null);
   const [weather, setWeather] = useState<WeatherKind | ''>('');
   useEffect(() => {
     const el = box.current;
@@ -112,11 +114,14 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
             {...(time === undefined ? {} : { time })}
             frame={{ width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 }}
             gate={PREVIEW_GATE}
-            onLight={setLight}
+            onLight={(l, v) => {
+              setLight(l);
+              setVeil(v);
+            }}
             {...(weather ? { weather } : {})}
           />
           <div className="designer-gate" style={{ left: PREVIEW_GATE.cx - PREVIEW_GATE.size / 2, top: PREVIEW_GATE.top }}>
-            <GateArt size={PREVIEW_GATE.size} still light={light} />
+            <GateArt size={PREVIEW_GATE.size} still light={light} veil={veil} />
           </div>
         </div>
       </div>

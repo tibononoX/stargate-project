@@ -8,8 +8,8 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSync
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { gateEmitters, type Emitter, type GateLights, gateLightAt } from '../lib/gateLight.ts';
-import { DEFAULT_GLOW_COLOR, FLICKER_MAX, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
+import { gateEmitters, gateVeil, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
+import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -391,8 +391,8 @@ export function PlanetScene({
   frame?: SceneFrame;
   /** Where the gate is, to stand it on something. */
   gate?: GateBox | null;
-  /** The light of the hour, for the gate art (null: none, as on Earth). */
-  onLight?: (light: Rgb | null) => void;
+  /** The light of the hour (null: none, as on Earth) and the air in front of the gate (null: clear), for the gate art. */
+  onLight?: (light: Rgb | null, veil: Veil | null) => void;
   /** The gate's own lights (lit chevrons, the event horizon), cast on the land around it. */
   lights?: GateLights;
   /** The editor's preview of one weather, instead of the planet's own. */
@@ -435,11 +435,15 @@ export function PlanetScene({
   const look = weatherLook(skyLook(weatherAir(env, sky), clock), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
   const clouds = cloudWeights(sky);
+  const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
+  // The air between the eye and the gate, for the gate to veil itself with.
+  const veil = planet.alarm ? null : gateVeil(rain.fog);
+  const veilKey = veil ? `${Math.round(veil.color.r)},${Math.round(veil.color.g)},${Math.round(veil.color.b)},${veil.amount.toFixed(2)}` : '';
   useEffect(() => {
-    onLight?.(lightKey ? look.light : null);
-  }, [lightKey]);
-  useEffect(() => () => onLight?.(null), []);
+    onLight?.(lightKey ? look.light : null, veil);
+  }, [lightKey, veilKey]);
+  useEffect(() => () => onLight?.(null, null), []);
   if (planet.alarm) return null;
 
   const k = vw > 650 ? 1 : vw / 638;
@@ -492,10 +496,14 @@ export function PlanetScene({
   // drawn again, lit by that light only, masked by its falloff, and added (screen) on top.
   const exposure = 0.2 + 0.8 * look.night;
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
-  const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
   const fog = rgb(rain.fog.color);
   const frontTop = (horizon + height * 0.53) / 2;
   const flash = lightning && lightning.brightness > 0 ? lightning : null;
+  // The flash, for the event horizon to catch (it reads it every frame).
+  const flashSide = flash && gate ? Math.max(-1, Math.min(1, (flash.x * vw - gate.cx) / gate.size)) : 0;
+  const flashBrightness = flash ? flash.brightness : 0;
+  useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
+  useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   // Fog thickest far away: over the far land, then the middle ground, then a veil before the gate.
   const fogLayer = (opacity: number, from: number, to: number) =>
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;

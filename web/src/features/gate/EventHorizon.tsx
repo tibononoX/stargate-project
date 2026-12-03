@@ -1,7 +1,8 @@
 // The rippling event horizon (lib/eventHorizon.ts), a WebGL canvas over the art's wormhole disc. Without
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
-import { GlowMeter, discAverage, publishGlow } from '../../lib/horizonGlow.ts';
+import type { Veil } from '../../lib/gateLight.ts';
+import { GlowMeter, currentFlash, discAverage, publishGlow } from '../../lib/horizonGlow.ts';
 import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, PHASE_SHADER, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
 
 function program(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
@@ -121,14 +122,19 @@ export function EventHorizon({
   untilDark,
   params = HORIZON_DEFAULTS,
   resolution,
+  veil = null,
   ref,
 }: {
   size: number;
   untilDark: () => number | null;
   params?: HorizonParams;
   resolution?: number;
+  /** The air in front of the gate (lib/gateLight.ts Veil), already reduced to what hides the surface. */
+  veil?: Veil | null;
   ref?: Ref<HorizonHandle>;
 }) {
+  const air = useRef(veil);
+  air.current = veil;
   const waves = useRef<{ x: number; y: number; at: number }[]>([]);
   const look = useRef(params);
   look.current = params;
@@ -212,6 +218,8 @@ export function EventHorizon({
     const uAlpha = gl.getUniformLocation(prog, 'u_alpha');
     const uWaves = gl.getUniformLocation(prog, 'u_waves');
     const uPx = gl.getUniformLocation(prog, 'u_px');
+    const uSheen = gl.getUniformLocation(prog, 'u_sheen');
+    const uVeil = gl.getUniformLocation(prog, 'u_veil');
     gl.uniform1f(uPx, 2 / px);
     gl.clearColor(0, 0, 0, 0);
 
@@ -263,9 +271,16 @@ export function EventHorizon({
       gl.uniform1f(uTime, clock);
       gl.uniform1f(uAlpha, alpha);
       gl.uniform4fv(uWaves, waveUniforms(waves.current, now));
+      const lightning = currentFlash();
+      gl.uniform2f(uSheen, still ? 0 : lightning.brightness, lightning.side);
+      const v = air.current;
+      gl.uniform4f(uVeil, v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (meter && !still) {
+        // Its own light only: a flash it reflects, or the air in front, is not light it gives off.
         gl.uniform1f(uAlpha, 1);
+        gl.uniform2f(uSheen, 0, 0);
+        gl.uniform4f(uVeil, 0, 0, 0, 0);
         gl.uniform1f(uPx, 2 / METER_PX);
         meter.sample(() => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), now);
         gl.viewport(0, 0, px, px);

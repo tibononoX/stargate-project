@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLICKER_MAX, FLICKER_MIN, GLOW_PEAK, GlowMeter, discAverage, lightColor, publishGlow, subscribeGlow } from '../src/lib/horizonGlow.ts';
+import { FLICKER_MAX, FLICKER_MIN, GLOW_PEAK, GlowMeter, currentFlash, discAverage, lightColor, publishFlash, publishGlow, subscribeGlow } from '../src/lib/horizonGlow.ts';
 
 /** A square image of a disc of one premultiplied colour, transparent outside. */
 function disc(size: number, rgb: [number, number, number]): Uint8Array {
@@ -56,5 +56,14 @@ describe('the event horizon light (lib/horizonGlow.ts)', () => {
     publishGlow({ color: [0.4, 0.6, 1.1], level: 1 });
     expect(seen).toEqual([null, 0.8, null]);
     publishGlow(null);
+  });
+});
+
+describe('the lightning flash the event horizon catches', () => {
+  it('holds the last flash until the next', () => {
+    publishFlash({ brightness: 0.8, side: -0.5 });
+    expect(currentFlash()).toEqual({ brightness: 0.8, side: -0.5 });
+    publishFlash({ brightness: 0, side: 0 });
+    expect(currentFlash().brightness).toBe(0);
   });
 });
