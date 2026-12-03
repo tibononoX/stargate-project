@@ -3,7 +3,7 @@
 import type { ChatMessage, GateState, PlayerView, Snapshot } from '@stargate/shared';
 import { create } from 'zustand';
 import type { Me, Planet } from './api.ts';
-import { readLayout, readSettings, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
+import { layoutFor, readLayout, readSettings, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
 import {
   addChat,
   applyGateState,
@@ -46,7 +46,7 @@ export const useStore = create<Store>()((set, get) => ({
   me: undefined,
   planets: [],
   world: initialWorld,
-  ui: initialUi(readLayout(localStorage)),
+  ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX)),
   settings: readSettings(localStorage, window.innerWidth),
 
   setMe: (me) => set({ me }),

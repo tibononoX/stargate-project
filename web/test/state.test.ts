@@ -16,7 +16,7 @@ import type { Planet } from '../src/lib/api.ts';
 import { lockChevron, wormholeVisible } from '../src/lib/gateGeometry.ts';
 import { SeededRandom, frontClipPath, midClipPath } from '../src/lib/landscape.ts';
 import { routeOf } from '../src/lib/router.ts';
-import { readLayout, readSettings, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
+import { layoutFor, readLayout, readSettings, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
 import {
   addChat,
   addressBook,
@@ -165,6 +165,16 @@ describe('panels', () => {
     expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', dhdOpen: 'false' });
     expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false }, dhdOpen: false });
     expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false });
+  });
+
+  it('opens one remembered panel only on a phone: the chat, else the address book, else the user list', () => {
+    const all: Layout = { panels: { addressBook: true, chat: true, users: true }, dhdOpen: true };
+    expect(layoutFor(all, false)).toBe(all);
+    expect(layoutFor(all, true)).toEqual({ panels: { addressBook: false, chat: true, users: false }, dhdOpen: true });
+    const noChat = { ...all, panels: { addressBook: true, chat: false, users: true } };
+    expect(layoutFor(noChat, true).panels).toEqual({ addressBook: true, chat: false, users: false });
+    const none = { panels: { addressBook: false, chat: false, users: false }, dhdOpen: false };
+    expect(layoutFor(none, true)).toEqual(none);
   });
 });
 

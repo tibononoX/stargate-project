@@ -255,8 +255,21 @@ Each phase ends with `npm run check` passing.
      sounds (covered by the cue map tests), Safari and phones.
    The screenshot comparison was started (idle matched: gate, ring, SGC panel, headline, menu) and then dropped as not
    needed (owner, 2026-12-03). Left, optional: SVGO (a new dependency, needs the owner's OK).
-8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
-   on an imported copy of the data, with two browsers dialling each other.
+8. **Parity pass.** Go through the checklist below on a staging CapRover app, running on an imported copy of the data,
+   with two browsers dialling each other.
+   **Under way 2026-12-03** on `stargate-app-rebuild.dev.tibuntu.fr` (CapRover app `stargate-app-rebuild`, branch `rebuild`,
+   deploy key "CapRover stargate-app-rebuild" (read-only), persistent volume `stargate-app-rebuild-data` at `/app/data`,
+   no environment variables). The database is the import of the live phpMyAdmin export of 2026-12-03 (235 planets).
+   - Checked there: health, HTTPS redirect, CSP and HSTS headers, the websocket through CapRover's nginx (held 30 s),
+     no console errors. Two guests: Earth auto-dials Abydos (shared queue on the SGC panel, chevrons, auto-open, both
+     Earth players see the wormhole), one walks through (OFFWORLD WORMHOLE on Abydos, Abydos's own glyph on its DHD,
+     not Earth's), closes it from the far side, dials Earth back in DHD mode (Earth: OFFWORLD INCOMING, OFFWRLD on the
+     SGC panel, dark "offworld" red button), opens it; the inbound side can't travel, the dialler can. Planet chat
+     notices for all of it. Tutorial lines on the first planet. Phone layout.
+   - Fixed: on a phone, a remembered layout with several panels open stacked them; only one opens now (the chat, else
+     the address book, else the user list).
+   - Left for the owner (needs a real account): login and starting where you last were, signup on the test app, the
+     iris. Sounds on a phone and in Safari.
 9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.
    **Rollback** = point the domain back at the old app, which is untouched along with its database. Remove MySQL once the new version has run cleanly for a while.
 

@@ -34,6 +34,16 @@ export function readLayout(storage: KeyValueStore): Layout {
   };
 }
 
+/**
+ * On a phone panels cover each other, so only one opens at a time: of the remembered ones, the chat, else
+ * the address book, else the user list.
+ */
+export function layoutFor(layout: Layout, mobile: boolean): Layout {
+  if (!mobile) return layout;
+  const keep = (['chat', 'addressBook', 'users'] as const).find((panel) => layout.panels[panel]);
+  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users' } };
+}
+
 export function writeLayout(storage: KeyValueStore, layout: Layout): void {
   for (const panel of ['addressBook', 'chat', 'users'] as const) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
   storage.setItem(LAYOUT_KEYS.dhdOpen, String(layout.dhdOpen));
