@@ -659,15 +659,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const air = env.atmosphere;
   const x = normalizedGases(air);
   const vh = input.viewportHeight;
-  if (air.pressure > 0.01 && (env.biome === 'ice' || (input.temperature < 0 && air.clouds > 0.3 && x.h2o > 0.0005))) {
-    for (let i = 0; i < 40; i++) {
-      particles.push({ kind: 'snow', x: random() * visible, y: -20, size: (2 + random() * 3) * k, duration: 9 + random() * 9, delay: -random() * 18, drift: (random() - 0.5) * 120 });
-    }
-  } else if (input.temperature > 2 && air.clouds > 0.7 && x.h2o > 0.02 && air.pressure > 0.3) {
-    for (let i = 0; i < 36; i++) {
-      particles.push({ kind: 'rain', x: random() * visible, y: -40, size: (12 + random() * 10) * k, duration: 0.7 + random() * 0.5, delay: -random() * 1.2, drift: -30 });
-    }
-  } else if (air.dust > 0.15 && air.pressure > 0.003) {
+  // Rain, snow, storms and fog come and go with the weather (weather.ts); the dust always in the air stays.
+  if (air.dust > 0.15 && air.pressure > 0.003) {
     for (let i = 0; i < Math.round(14 + air.dust * 20); i++) {
       particles.push({ kind: 'dust', x: random() * visible, y: horizon + random() * (vh - horizon), size: (1.5 + random() * 2) * k, duration: 8 + random() * 8, delay: -random() * 16, drift: 140 + random() * 160 });
     }

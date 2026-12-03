@@ -1,0 +1,78 @@
+import { ATMOSPHERE_PRESETS, deriveEnvironment, skyClock, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { skyLook } from '../src/lib/atmosphere.ts';
+import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
+
+const env: Environment = {
+  ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }),
+  biome: 'forest',
+  sky: 'atmosphere',
+  atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere },
+  star: { temperature: 5778, insolation: 1 },
+  day: { minutes: 24, offset: 0, latitude: 20 },
+};
+const noon = (12 / 24) * 24 * 60_000;
+const midnight = 0;
+const ground = { r: 90, g: 120, b: 60 };
+const at = (kind: WeatherKind, time = noon) => {
+  const w = weatherAt(env, 1, time, kind);
+  const look = weatherLook(skyLook(weatherAir(env, w), skyClock(env, 1, time)), w);
+  return { w, look, layers: weatherLayers(w, look, ground) };
+};
+const lum = (css: string) => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).reduce((a, b) => a + b, 0);
+
+describe('how the weather looks', () => {
+  it('draws nothing on a clear day', () => {
+    const { layers } = at('clear');
+    expect(layers.far).toHaveLength(0);
+    expect(layers.near).toHaveLength(0);
+    expect(layers.fog.far).toBe(0);
+  });
+
+  it('thickens the fog with distance', () => {
+    const { fog } = at('fog').layers;
+    expect(fog.far).toBeGreaterThan(fog.mid);
+    expect(fog.mid).toBeGreaterThan(fog.near);
+    expect(fog.near).toBeGreaterThan(0);
+  });
+
+  it('clouds the sky and darkens storms', () => {
+    expect(weatherAir(env, at('cloudy').w).atmosphere.clouds).toBeGreaterThan(env.atmosphere.clouds);
+    expect(weatherAir(env, at('clear').w).atmosphere.clouds).toBeLessThan(env.atmosphere.clouds);
+    const storm = at('storm').look.light;
+    const clear = at('clear').look.light;
+    expect(storm.r + storm.g + storm.b).toBeLessThan(0.75 * (clear.r + clear.g + clear.b));
+  });
+
+  it('lights the rain by the sky: pale by day, dark at night; amber when it is methane', () => {
+    const day = at('rain').layers.near[0]!;
+    const night = at('rain', midnight).layers.near[0]!;
+    expect(lum(night.color)).toBeLessThan(lum(day.color) * 0.5);
+    const titan = weatherLayers({ ...at('rain').w, liquid: 'methane' }, at('rain').look, ground).near[0]!;
+    const [r, , b] = (titan.color.match(/[\d.]+/g) ?? []).map(Number);
+    expect(r!).toBeGreaterThan(b! + 40);
+  });
+
+  it('slants the rain with the wind, blows the snow sideways in a blizzard, and moves by whole tiles', () => {
+    expect(Math.abs(at('storm').layers.near[0]!.angle)).toBeGreaterThan(Math.abs(at('rain').layers.near[0]!.angle));
+    const blizzard = at('blizzard').layers.near[0]!;
+    expect(blizzard.move[0]).toBeGreaterThan(0);
+    for (const kind of ['rain', 'storm', 'snow', 'blizzard', 'dust', 'ash'] as const) {
+      for (const layer of [...at(kind).layers.far, ...at(kind).layers.near]) {
+        expect(layer.move[0] % layer.size[0], kind).toBe(0);
+        expect(layer.move[1] % layer.size[1], kind).toBe(0);
+      }
+    }
+  });
+
+  it('blooms the gate light more in fog than in clear air', () => {
+    expect(at('fog').layers.bloom).toBeGreaterThan(at('clear').layers.bloom + 0.3);
+  });
+
+  it('builds its tiles as SVG images with no broken numbers', () => {
+    for (const t of [RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, ASH, DUST, FOG]) {
+      expect(t.startsWith('url("data:image/svg+xml,')).toBe(true);
+      expect(decodeURIComponent(t)).not.toMatch(/NaN|undefined/);
+    }
+  });
+});

@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, type Environment, type SkyClock } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
@@ -172,10 +172,13 @@ describe('the biome scene', () => {
     expect(airless.aurora).toBeNull();
   });
 
-  it('snows on ice worlds, rains on warm wet ones', () => {
-    expect(scene('ice').particles.some((p) => p.kind === 'snow')).toBe(true);
-    const wet = { ...base, biome: 'jungle' as const, atmosphere: { ...base.atmosphere, clouds: 0.9, pressure: 1, gases: { ...base.atmosphere.gases, h2o: 0.04 } } };
-    expect(scene('jungle', { environment: wet, temperature: 25 }).particles.some((p) => p.kind === 'rain')).toBe(true);
+  it('leaves rain and snow to the weather, which snows on ice worlds and rains on warm wet ones', () => {
+    expect(scene('ice').particles.some((p) => p.kind === 'snow' || p.kind === 'rain')).toBe(false);
+    const ice = { ...base, biome: 'ice' as const, atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere }, star: { temperature: 5778, insolation: 0.6 } };
+    expect((climate(ice).snow ?? 0) + (climate(ice).blizzard ?? 0)).toBeGreaterThan(0.2);
+    const wet = { ...base, biome: 'jungle' as const, atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.6 }, star: { temperature: 5778, insolation: 1.2 } };
+    expect(surfaceTemperature(wet)).toBeGreaterThan(5);
+    expect(climate(wet).rain ?? 0).toBeGreaterThan(0.2);
   });
 
   it('greens plants under the Sun, darkens them under red dwarfs', () => {

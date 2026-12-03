@@ -1,0 +1,185 @@
+// How the weather looks: the sky it makes (more cloud, storm clouds darker, the light dimmer), the fog
+// thicker with distance, rain, snow, blown dust and ash as tiled layers moved by CSS (no element per
+// drop), and the tiles themselves. Pure, so it is tested; PlanetScene draws it.
+import { type Environment, type Rgb, type Weather } from '@stargate/shared';
+import type { SkyLook } from './atmosphere.ts';
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const scale = (c: Rgb, k: number): Rgb => ({ r: c.r * k, g: c.g * k, b: c.b * k });
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
+const css = (c: Rgb, a = 1) => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${a.toFixed(3)})`;
+const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g * light.g) / 255, b: (c.b * light.b) / 255 });
+
+/**
+ * The air as the weather leaves it, for the sky's colours and light: clouds from the spell (a clear spell
+ * thins the planet's usual cloud, a cloudy one adds to it; fog greys the sky as cloud does), blown dust.
+ */
+export function weatherAir(env: Environment, w: Weather): Environment {
+  const air = env.atmosphere;
+  // Fog and ash are drawn as their own layers: water droplets scatter every colour alike (white, grey),
+  // unlike the model's haze, which is orange organic smog; so they only add (grey) cloud here.
+  const clouds = clamp(1 - (1 - air.clouds * 0.6) * (1 - Math.max(w.cover, w.fog * 0.6)));
+  return { ...env, atmosphere: { ...air, clouds, dust: clamp(air.dust + w.dust * 0.45) } };
+}
+
+/** The sky's look under the weather: storm clouds dark, the light dimmed under them. */
+export function weatherLook(look: SkyLook, w: Weather): SkyLook {
+  if (w.dark <= 0.001) return look;
+  const cloud = scale(look.cloud, 1 - 0.6 * w.dark);
+  return {
+    ...look,
+    light: scale(look.light, 1 - 0.4 * w.dark),
+    cloud,
+    horizon: scale(look.horizon, 1 - 0.35 * w.dark),
+    overcast: { color: css(cloud), opacity: Math.max(look.overcast.opacity, 0.6 * w.dark) },
+  };
+}
+
+/** A tiled layer: its mask tile and size, how far the tile moves per cycle (whole tiles, so it loops), the turn. */
+export type FallLayer = { color: string; opacity: number; tile: string; size: [number, number]; duration: number; move: [number, number]; angle: number };
+
+export type WeatherLayers = {
+  /** Fog's colour (the sky near the horizon, lit), and how thick it is far, at middle distance, near. */
+  fog: { color: Rgb; far: number; mid: number; near: number };
+  /** Falling or blowing things: far (fine, faint, behind the near ground) and near (over everything). */
+  far: FallLayer[];
+  near: FallLayer[];
+  /** How much more the gate's light blooms in the wet or dusty air. */
+  bloom: number;
+};
+
+/**
+ * What to draw for a weather, under a sky. `ground`: the land's colour, for the dust a storm lifts.
+ * Rain is lit by the sky (dark at night), slanted by the wind; methane rain is amber.
+ */
+export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb): WeatherLayers {
+  const light = look.light;
+  const lum = (light.r + light.g + light.b) / (3 * 255);
+  const fogColor = mix(times(look.horizon, light), scale({ r: 200, g: 205, b: 210 }, lum), 0.35);
+  const far: FallLayer[] = [];
+  const near: FallLayer[] = [];
+  const angle = w.wind * 22;
+  if (w.rain > 0.02) {
+    const drop = w.liquid === 'methane' ? { r: 225, g: 170, b: 105 } : { r: 205, g: 215, b: 230 };
+    const color = css(mix(times(drop, light), drop, 0.15));
+    far.push({ color, opacity: clamp(w.rain * 0.55), tile: RAIN_FAR, size: [180, 360], duration: 0.55, move: [0, 360], angle });
+    near.push({ color, opacity: clamp(w.rain * 0.75), tile: RAIN_NEAR, size: [320, 640], duration: 0.42, move: [0, 640], angle });
+  }
+  if (w.snow > 0.02) {
+    const color = css(mix(times({ r: 250, g: 252, b: 255 }, light), { r: 250, g: 252, b: 255 }, 0.12));
+    // Blown sideways by whole tiles per fall, more in a blizzard.
+    const across = Math.round(w.wind * 3);
+    far.push({ color, opacity: clamp(w.snow * 0.7), tile: SNOW_FAR, size: [240, 240], duration: 6 - w.wind * 3, move: [240 * across, 240], angle: 0 });
+    near.push({ color, opacity: clamp(w.snow * 0.9), tile: SNOW_NEAR, size: [420, 420], duration: 4.5 - w.wind * 2.5, move: [420 * across, 420], angle: 0 });
+  }
+  if (w.dust > 0.02) {
+    const sand = times(mix(ground, { r: 196, g: 160, b: 112 }, 0.5), light);
+    far.push({ color: css(sand), opacity: clamp(w.dust * 0.6), tile: DUST, size: [520, 260], duration: 1.6 - w.wind * 0.7, move: [520, 0], angle: 0 });
+    near.push({ color: css(sand), opacity: clamp(w.dust * 0.5), tile: DUST, size: [900, 450], duration: 1.1 - w.wind * 0.4, move: [900, 0], angle: 0 });
+  }
+  if (w.ash > 0.02) {
+    const ash = css(times({ r: 110, g: 104, b: 98 }, light));
+    far.push({ color: ash, opacity: clamp(w.ash * 0.6), tile: SNOW_FAR, size: [260, 260], duration: 16, move: [260, 260], angle: 0 });
+    near.push({ color: ash, opacity: clamp(w.ash * 0.8), tile: ASH, size: [460, 460], duration: 12, move: [460, 460], angle: 0 });
+  }
+  // A dust storm is also a fog, sand-coloured; ash fall a grey haze.
+  const dustFog = w.dust * 0.95;
+  const color = dustFog > w.fog ? mix(fogColor, times(mix(ground, { r: 196, g: 160, b: 112 }, 0.5), light), clamp(dustFog * 1.2)) : fogColor;
+  const thick = clamp(Math.max(w.fog, dustFog) + w.ash * 0.25);
+  return {
+    fog: { color, far: clamp(thick * 1.1), mid: clamp(thick * 0.7), near: clamp(thick * 0.4) },
+    far,
+    near,
+    bloom: clamp(w.fog * 0.7 + w.rain * 0.3 + w.snow * 0.3 + w.dust * 0.4),
+  };
+}
+
+// ------------------------------------------------------------------------------------------ tiles
+// White on transparent: used as CSS masks, so a layer's colour (the light of the hour) changes for free.
+// Each tile repeats seamlessly: a streak that crosses an edge is drawn on the other side too.
+
+/** A seeded generator for the tiles (fixed: every player's rain looks the same). */
+function rng(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
+const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const svg = (w: number, h: number, inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+
+/** Rain: thin streaks, falling straight down in the tile (the layer is turned for the wind). */
+function rainTile(w: number, h: number, count: number, length: [number, number], width: number, seed: number): string {
+  const r = rng(seed);
+  let d = '';
+  for (let i = 0; i < count; i++) {
+    const x = r() * w;
+    const y = r() * h;
+    const l = length[0] + r() * (length[1] - length[0]);
+    for (const dy of [0, -h]) if (y + dy + l > 0 && y + dy < h) d += `M${x.toFixed(1)},${(y + dy).toFixed(1)}v${l.toFixed(1)}`;
+  }
+  return url(svg(w, h, `<path d="${d}" stroke="#fff" stroke-width="${width}" stroke-linecap="round" opacity="0.9"/>`));
+}
+
+/** Snow or ash: round flakes of a few sizes. */
+function flakeTile(w: number, h: number, count: number, radius: [number, number], seed: number, ragged = false): string {
+  const r = rng(seed);
+  let d = '';
+  for (let i = 0; i < count; i++) {
+    const x = r() * w;
+    const y = r() * h;
+    const rad = radius[0] + r() * (radius[1] - radius[0]);
+    for (const [dx, dy] of [[0, 0], [-w, 0], [0, -h], [-w, -h]]) {
+      const cx = x + dx!;
+      const cy = y + dy!;
+      if (cx + rad < 0 || cy + rad < 0 || cx - rad > w || cy - rad > h) continue;
+      if (ragged) d += `M${(cx - rad).toFixed(1)},${cy.toFixed(1)}l${(rad * 0.8).toFixed(1)},${(-rad).toFixed(1)}l${(rad * 1.3).toFixed(1)},${(rad * 0.4).toFixed(1)}l${(-rad * 0.6).toFixed(1)},${(rad * 1.1).toFixed(1)}Z`;
+      else d += `M${(cx - rad).toFixed(1)},${cy.toFixed(1)}a${rad.toFixed(1)},${rad.toFixed(1)} 0 1,0 ${(2 * rad).toFixed(1)},0a${rad.toFixed(1)},${rad.toFixed(1)} 0 1,0 ${(-2 * rad).toFixed(1)},0Z`;
+    }
+  }
+  return url(svg(w, h, `<path d="${d}" fill="#fff"/>`));
+}
+
+/** Blown dust: short wisps of different thickness, slightly rising or falling, and many grains. */
+function dustTile(w: number, h: number, seed: number): string {
+  const r = rng(seed);
+  let wisps = '';
+  let grains = '';
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w;
+    const y = r() * h;
+    const l = 18 + r() * 50;
+    const rise = (r() - 0.5) * 8;
+    const width = 0.8 + r() * 2.2;
+    for (const dx of [0, -w]) {
+      if (x + dx + l > 0 && x + dx < w) wisps += `<path d="M${(x + dx).toFixed(1)},${y.toFixed(1)}q${(l / 2).toFixed(1)},${(rise - 2).toFixed(1)} ${l.toFixed(1)},${rise.toFixed(1)}" stroke-width="${width.toFixed(1)}"/>`;
+    }
+  }
+  for (let i = 0; i < 140; i++) grains += `M${(r() * w).toFixed(1)},${(r() * h).toFixed(1)}h${(1 + r() * 2).toFixed(1)}`;
+  return url(svg(w, h, `<g fill="none" stroke="#fff" stroke-linecap="round" opacity="0.35">${wisps}</g><path d="${grains}" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`));
+}
+
+export const RAIN_FAR = rainTile(180, 360, 70, [14, 26], 1, 11);
+export const RAIN_NEAR = rainTile(320, 640, 34, [34, 60], 1.6, 23);
+export const SNOW_FAR = flakeTile(240, 240, 95, [0.8, 1.8], 37);
+export const SNOW_NEAR = flakeTile(420, 420, 42, [1.8, 3.8], 41);
+export const ASH = flakeTile(460, 460, 30, [1.5, 3.5], 53, true);
+export const DUST = dustTile(520, 260, 67);
+
+/** Fog banks: soft wide wisps, drifting slowly across (stretched to the scene's height). */
+function fogTile(seed: number): string {
+  const r = rng(seed);
+  let wisps = '';
+  for (let i = 0; i < 9; i++) {
+    const x = r() * 1600;
+    const y = 300 + r() * 600;
+    const rx = 160 + r() * 260;
+    const ry = 30 + r() * 60;
+    for (const dx of [0, -1600, 1600]) wisps += `<ellipse cx="${(x + dx).toFixed(0)}" cy="${y.toFixed(0)}" rx="${rx.toFixed(0)}" ry="${ry.toFixed(0)}"/>`;
+  }
+  return url(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" preserveAspectRatio="none"><filter id="b" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="40"/></filter><g fill="#fff" opacity="0.7" filter="url(#b)">${wisps}</g></svg>`);
+}
+
+export const FOG = fogTile(79);

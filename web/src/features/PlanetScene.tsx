@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { planetEnvironment, skyClock, surfaceTemperature, type Environment, type Rgb } from '@stargate/shared';
+import { averageColor, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -12,6 +12,7 @@ import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '
 import { buildMount, type GateBox } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
+import { FOG, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
@@ -108,6 +109,81 @@ function moonPath(x: number, y: number, r: number, lit: number, waxing: boolean)
 
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
 
+/** A tiled layer of rain, snow, dust or ash, moved by CSS, turned for the wind. */
+function Fall({ layer }: { layer: FallLayer }) {
+  const [w, h] = layer.size;
+  const style = {
+    background: layer.color,
+    opacity: layer.opacity,
+    maskImage: layer.tile,
+    WebkitMaskImage: layer.tile,
+    maskSize: `${w}px ${h}px`,
+    WebkitMaskSize: `${w}px ${h}px`,
+    '--wx': `${layer.move[0]}px`,
+    '--wy': `${layer.move[1]}px`,
+    animationDuration: `${layer.duration}s`,
+    transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined,
+  } as CSSProperties;
+  return <div className="scene-weather" style={style} />;
+}
+
+/**
+ * The storm's lightning at this moment, re-rendering for each flash (its times come from the server's
+ * clock and the seed, so every player sees the same flash). Null outside storms.
+ */
+function useLightning(env: Environment, seed: number, strength: number) {
+  const [, redraw] = useState(0);
+  const key = Math.round(strength * 10);
+  useEffect(() => {
+    if (key <= 0) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    let stopped = false;
+    const schedule = () => {
+      if (stopped) return;
+      const now = serverNow();
+      const next = nextLightning(env, seed, now, key / 10);
+      if (next === null) {
+        timer = setTimeout(schedule, 10_000);
+        return;
+      }
+      timer = setTimeout(() => {
+        const end = serverNow() + 300;
+        const loop = () => {
+          redraw((n) => n + 1);
+          if (!stopped && serverNow() < end) frame = requestAnimationFrame(loop);
+          else schedule();
+        };
+        loop();
+      }, next - now);
+    };
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [env, seed, key]);
+  return key > 0 ? lightningAt(env, seed, serverNow(), key / 10) : null;
+}
+
+/** A lightning bolt from the clouds to the horizon: a jagged main stroke and a branch, by its flash. */
+function boltPath(x: number, top: number, bottom: number, id: number): string {
+  let s = id * 9301 + 49297;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let d = `M${x.toFixed(0)},${top.toFixed(0)}`;
+  let bx = x;
+  let branch = '';
+  const steps = 9;
+  for (let i = 1; i <= steps; i++) {
+    bx += (r() - 0.5) * 60;
+    const y = top + ((bottom - top) * i) / steps;
+    d += `L${bx.toFixed(0)},${y.toFixed(0)}`;
+    if (i === 3) branch = `M${bx.toFixed(0)},${y.toFixed(0)}l${((r() - 0.3) * 90).toFixed(0)},${((bottom - top) * 0.18).toFixed(0)}l${((r() - 0.5) * 40).toFixed(0)},${((bottom - top) * 0.12).toFixed(0)}`;
+  }
+  return d + branch;
+}
+
 export function PlanetScene({
   planet,
   environment,
@@ -116,6 +192,7 @@ export function PlanetScene({
   gate,
   onLight,
   lights,
+  weather,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -130,6 +207,8 @@ export function PlanetScene({
   onLight?: (light: Rgb | null) => void;
   /** The gate's own lights (lit chevrons, the event horizon), cast on the land around it. */
   lights?: GateLights;
+  /** The editor's preview of one weather, instead of the planet's own. */
+  weather?: WeatherKind;
 }) {
   const winW = useViewportWidth();
   const winH = useViewportHeight();
@@ -161,7 +240,10 @@ export function PlanetScene({
     [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height, vw, vh],
   );
   const clock = skyClock(env, planet.seed, now);
-  const look = skyLook(env, clock);
+  // The weather of the moment changes the air the sky is computed from, then darkens it under storms.
+  const sky = weatherAt(env, planet.seed, now, weather);
+  const look = weatherLook(skyLook(weatherAir(env, sky), clock), sky);
+  const lightning = useLightning(env, planet.seed, sky.lightning);
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   useEffect(() => {
     onLight?.(lightKey ? look.light : null);
@@ -179,9 +261,10 @@ export function PlanetScene({
   // The sky is a function of time: look 2 s ahead to know how soon it will have visibly changed.
   if (time === undefined) {
     const ahead = skyClock(env, planet.seed, now + LOOKAHEAD);
+    const aheadSky = weatherAt(env, planet.seed, now + LOOKAHEAD, weather);
     wait.current = nextWait(
       skySignature(look, [sun, ...clock.moons.map(place)]),
-      skySignature(skyLook(env, ahead), [place(ahead.sun), ...ahead.moons.map(place)]),
+      skySignature(weatherLook(skyLook(weatherAir(env, aheadSky), ahead), aheadSky), [place(ahead.sun), ...ahead.moons.map(place)]),
     );
   }
   const glowY = Math.max(sun.y, horizon - 20);
@@ -203,7 +286,28 @@ export function PlanetScene({
   // drawn again, lit by that light only, masked by its falloff, and added (screen) on top.
   const exposure = 0.2 + 0.8 * look.night;
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
-  const bloom = gate && shining ? airBloom(gate, shining, airGlow(env.atmosphere)) : null;
+  const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
+  const bloom = gate && shining ? airBloom(gate, shining, Math.min(1, airGlow(env.atmosphere) + rain.bloom)) : null;
+  const fog = rgb(rain.fog.color);
+  const frontTop = (horizon + height * 0.53) / 2;
+  const flash = lightning && lightning.brightness > 0 ? lightning : null;
+  // Fog thickest far away: over the far land, then the middle ground, then a veil before the gate.
+  const fogLayer = (opacity: number, from: number, to: number) =>
+    opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
+  const fogBank = (opacity: number) =>
+    opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} />;
+  const nearWeather = (
+    <>
+      {rain.fog.near > 0.01 && (
+        <div className="scene-layer" style={{ background: `linear-gradient(to top, ${fog} 0, ${fog} 18%, transparent 75%)`, opacity: rain.fog.near }} />
+      )}
+      {rain.fog.near > 0.01 && <div className="scene-layer" style={{ background: fog, opacity: rain.fog.near * 0.45 }} />}
+      {rain.near.map((l, i) => (
+        <Fall key={i} layer={l} />
+      ))}
+      {flash && <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.22 }} />}
+    </>
+  );
   const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure) : [];
   const emitted = (e: Emitter, i: number, layers: React.ReactNode) => (
     <div key={i} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
@@ -291,7 +395,7 @@ export function PlanetScene({
         <div
           key={i}
           className="scene-cloud"
-          style={{ top: c.y, '--span': vw + 400, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, opacity: c.opacity } as CSSProperties}
+          style={{ top: c.y, '--span': vw + 400, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, opacity: Math.min(1, c.opacity * (1 + sky.cover * 0.6)) } as CSSProperties}
         >
           <svg width={360 * c.scale} height={140 * c.scale} viewBox="-180 -100 360 140">
             <path d={c.d} style={{ fill: 'var(--cloud)' }} />
@@ -299,6 +403,14 @@ export function PlanetScene({
         </div>
       ))}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
+      {flash && (
+        <>
+          <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.45 }} />
+          <svg className="scene-layer" width={width} height={height}>
+            <path d={boltPath(flash.x * vw, horizon * 0.05, horizon + 10, flash.id)} className="scene-bolt" style={{ opacity: flash.brightness }} strokeWidth={2.4 * k} />
+          </svg>
+        </>
+      )}
       <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer" />
       <svg className="scene-filters" width="0" height="0" aria-hidden="true">
         <filter id={landId} colorInterpolationFilters="sRGB">
@@ -320,6 +432,8 @@ export function PlanetScene({
           style={{ clipPath: midClip, background: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)`, opacity: 0.6 }}
         />
       )}
+      {fogLayer(rain.fog.far, horizon * 0.35, horizon + 10)}
+      {fogBank(rain.fog.far * 0.5)}
       <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: landFilter }} />
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
@@ -336,13 +450,19 @@ export function PlanetScene({
           />
         ))}
       </div>
+      {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
+      {rain.far.map((l, i) => (
+        <Fall key={i} layer={l} />
+      ))}
       {mount && mount.behind.length > 0 && <Shapes shapes={mount.behind} width={width} height={height} className="scene-layer" />}
+      {fogBank(rain.fog.mid * 0.6)}
       {mount && !mount.inFront && (
         <>
           {ground(mount.ground)}
           <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
         </>
       )}
+      {!mount?.inFront && nearWeather}
     </div>
     {mount?.inFront && (
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
@@ -360,6 +480,7 @@ export function PlanetScene({
             </>,
           ),
         )}
+        {nearWeather}
       </div>
     )}
     </>

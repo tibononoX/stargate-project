@@ -377,6 +377,24 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   platform too), shapes the loose stones (granite rounded boulders, basalt faceted blocks, sandstone slabs in layers,
   slate flat plates, quartz shards) and the far land: granite domes and inselbergs, basalt escarpments of columns,
   sandstone mesas showing their beds, limestone karst towers, slate crags. Rocky worlds take the bedrock's colour.
+- **Weather** (`packages/shared/src/weather.ts`, drawn by `web/src/lib/weather.ts` and `PlanetScene`): spells of
+  clear, cloudy, rain, thunderstorm, fog, shimmering mist (crystal worlds), snow, blizzard, dust storm or ash fall,
+  each about a third of a planet day (4 to 20 minutes), changing gradually over a tenth of a day or so; rain comes in
+  gusts. Like the day, a function of the server's time and the seed: everyone on a planet sees the same weather and
+  the same lightning, and the server keeps no state.
+  - Each biome has its climate (`CLIMATES`: rainforest wet and stormy, swamps foggy, deserts clear with dust storms,
+    savannas with wet-season thunderstorms, the Mediterranean dry, tundra and ice snowy). The air decides what can
+    happen (`climate`): no weather without air; in a thin Martian air only dust storms and thin cloud; rain freezes to
+    snow below 0 °C; methane rain (amber) on a world as cold as Titan; a sky set cloudless stays dry; dust storms more
+    often in dusty air.
+  - The sky is computed from the air as the weather leaves it (more or less cloud, blown dust), storm clouds darkened
+    and the light dimmed under them. Fog is neutral grey (cloud, not the model's orange haze): thickest over the far
+    land, then the middle ground, a light veil before the gate, with drifting banks. Rain, snow, dust and ash are
+    tiled white masks (data-URI SVG, allowed by the CSP's img-src) moved by CSS, coloured by the light of the hour,
+    a fine layer behind the near ground and a coarse one over everything, slanted or blown by the wind. Lightning
+    lights the sky and the land with a bolt, at moments every client computes alike. The gate's light blooms more in
+    fog, rain and dust. Reduced motion stops the animations.
+  - The editor previews each weather, shows the weather now and the biome's usual mix.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

@@ -30,7 +30,8 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       default -> dist (production; `npm run check` builds it first)
                       src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
                       hills and ground colours of each biome, plants by star), environment
-                      (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate);
+                      (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
+                      weather (spells by biome climate and server time, lightning);
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
@@ -55,7 +56,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), shapes.ts (trees, rocks,
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
-                      gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground)
+                      gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
+                      weather.ts (fog, rain, snow, dust, ash layers and their tiles)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)

@@ -1,7 +1,7 @@
 // The planet designer: the landscape (seed, biome, bedrock, detail; the hills and ground take the biome's colours),
 // the sky (computed or painted), the
 // atmosphere (presets, pressure, gases, dust, haze, clouds), the star and the day, with a live preview
-// and a time slider. Used by signup and by the planet editor. Hints say where the choices disagree with
+// and a time slider and a weather preview. Used by signup and by the planet editor. Hints say where the choices disagree with
 // physics (a forest at −60 °C); nothing is refused for that.
 import {
   ATMOSPHERE_PRESETS,
@@ -12,6 +12,10 @@ import {
   REALISM_MESSAGES,
   ROCKS,
   ROCK_LABELS,
+  WEATHERS,
+  WEATHER_LABELS,
+  climate,
+  weatherAt,
   biomeColors,
   normalizedGases,
   realismNotes,
@@ -21,6 +25,7 @@ import {
   type Environment,
   type Gas,
   type Rgb,
+  type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_COLORS } from '../lib/gradient.ts';
@@ -95,6 +100,7 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
   const [scale, setScale] = useState(0.25);
   const [hour, setHour] = useState<number | null>(null);
   const [light, setLight] = useState<Rgb | null>(null);
+  const [weather, setWeather] = useState<WeatherKind | ''>('');
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -122,6 +128,7 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
             frame={{ width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 }}
             gate={PREVIEW_GATE}
             onLight={setLight}
+            {...(weather ? { weather } : {})}
           />
           <div className="designer-gate" style={{ left: PREVIEW_GATE.cx - PREVIEW_GATE.size / 2, top: PREVIEW_GATE.top }}>
             <GateArt size={PREVIEW_GATE.size} still light={light} />
@@ -134,6 +141,26 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
           Now
         </button>
       </div>
+      <label className="field designer-weather">
+        <span>Weather</span>
+        <select value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind | '')}>
+          <option value="">As it is now ({WEATHER_LABELS[weatherAt(env, look.seed, time ?? serverNow()).kind]})</option>
+          {WEATHERS.map((w) => (
+            <option key={w} value={w}>
+              Preview: {WEATHER_LABELS[w]}
+            </option>
+          ))}
+        </select>
+        <span className="hint">
+          Usual here:{' '}
+          {Object.entries(climate(env))
+            .sort((a, b) => b[1] - a[1])
+            .filter(([, share]) => share >= 0.01)
+            .map(([w, share]) => `${WEATHER_LABELS[w as WeatherKind].toLowerCase()} ${Math.round(share * 100)} %`)
+            .join(', ')}
+          . The weather follows the biome and the air, the same for everyone on the planet.
+        </span>
+      </label>
     </div>
   );
 }
