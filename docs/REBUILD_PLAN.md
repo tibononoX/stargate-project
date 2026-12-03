@@ -132,8 +132,8 @@ Each phase ends with `npm run check` passing.
    (both were shared in a chat; changing the JWT secret logs everyone out); tag `legacy-v1`; take a fresh dump at cutover.
 1. **Skeleton.** Workspaces, tsconfig, Vitest, `check` scripts, a GitHub Actions CI on Node 22, a Dockerfile in the Questline style.
    **Done 2026-12-03** on branch `rebuild` (old app moved to `legacy/`). Verified locally: check, build, the built server and the dev servers.
-   Not yet verified: the Docker image. There's no Docker on the dev PC, and the CI can't run because the rebuild stays off
-   GitHub until it's done; it gets checked on the owner's CapRover test app.
+   The Docker image is verified by GitHub Actions since `rebuild` was pushed (2026-12-03): docker build plus a health check pass.
+   It still gets a real run on the owner's CapRover test app.
 2. **Shared domain.** Glyph catalog, address rules (reachable / one-way / unreachable), gate engine and its tests: both dial
    modes, wrong point of origin, busy destination, iris block, every timeout. No IO.
    **Done 2026-12-03** (`packages/shared/src`: `glyphs.ts`, `address.ts`, `timings.ts`, `gate.ts`; 35 tests in `packages/shared/test`).
