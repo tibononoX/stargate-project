@@ -15,19 +15,14 @@ import {
   type AddressProblem,
 } from '@stargate/shared';
 import { useState, type FormEvent } from 'react';
+import { GradientPicker } from '../features/GradientPicker.tsx';
 import { api, ApiError, type PlanetInput } from '../lib/api.ts';
+import { DEFAULT_COLORS } from '../lib/gradient.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
 import { AuthFrame } from './AuthPages.tsx';
-
-/** The old signup form's starting colours. */
-export const DEFAULT_COLORS = {
-  front: 'linear-gradient(0deg, rgb(201, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)',
-  mid: 'linear-gradient(0deg, rgb(255, 235, 199) 0%, rgb(255, 193, 136) 50%)',
-  sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)',
-};
 
 const ADDRESS_MESSAGES: Record<AddressProblem, string> = {
   length: `Pick ${ADDRESS_LENGTH} glyphs, then a point of origin`,
@@ -157,9 +152,14 @@ export function SignupPage() {
             <div style={{ clipPath: frontClipPath(seed, 1920), background: isPlanetColor(colors.front) ? colors.front : undefined }} />
           </div>
           {(['sky', 'mid', 'front'] as const).map((key) => (
-            <Field key={key} label={{ sky: 'Sky colour', mid: 'Background colour', front: 'Foreground colour' }[key]} error={shown[`planet.colors.${key}`]}>
-              <input value={colors[key]} onChange={(e) => setColors({ ...colors, [key]: e.target.value })} spellCheck={false} />
-            </Field>
+            <GradientPicker
+              key={key}
+              label={{ sky: 'Sky colour', mid: 'Hills colour', front: 'Ground colour' }[key]}
+              value={colors[key]}
+              fallback={DEFAULT_COLORS[key]}
+              error={shown[`planet.colors.${key}`]}
+              onChange={(css) => setColors((c) => ({ ...c, [key]: css }))}
+            />
           ))}
           <button type="button" className="link" onClick={() => setColors(DEFAULT_COLORS)}>
             Reset the colours

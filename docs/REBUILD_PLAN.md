@@ -161,8 +161,8 @@ Each phase ends with `npm run check` passing.
      checks, report by id and reason only). CLIs in `server/src/cli`: `import:legacy` and `verify-password` (hidden prompt).
    - The 2026-11-28 production dump imports in under a second: 255 users, 235 planets, 40 glyphs, nothing rejected, 9 names trimmed.
      Every user and planet column matches the dump after conversion (compared by digest), and all 255 hashes are kept as they are.
-   - Still to check (owner only): `npm.cmd run verify-password -w @stargate/server -- --db <imported.db> --email <your email>`
-     prints OK for your old password.
+   - Still to check (owner only), on the fresh import at cutover or on staging: `npm.cmd run verify-password -w @stargate/server -- --db <imported.db> --email <your email>`
+     prints OK for your old password. (The scratch import of 2026-12-03 was deleted: it held real data and is rebuilt from the dump on every run.)
 4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
    zod validation, helmet + CSP, rate limits on auth, errors that don't leak internals. Tested with supertest.
    **Done 2026-12-03** (`server/src/api`, `server/src/auth`; endpoints listed in the README; 23 API tests, and tried
@@ -219,8 +219,11 @@ Each phase ends with `npm run check` passing.
      once the lock seals, and a failed lock shows NO LOCK. The queue is server state (engine event `queueGlyphs`, intent
      `gate:queue`), so everyone on the planet sees the same one. DHD-mode planets dial one press at a time, as before.
      Tried in the browser: Earth to Abydos dials all 7 chevrons and opens by itself.
-   - Not done: the live signup's colour pickers (they need a picker package, not in the stack); signup uses text fields
-     with a live preview of the real landscape. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
+   - Signup colours: the live app uses `react-best-gradient-color-picker` (not in the stack). For now a basic picker with
+     no dependency (`features/GradientPicker.tsx`, model in `lib/gradient.ts`): per layer, a top and a bottom colour
+     (native colour inputs) and where the blend starts and ends, with a live preview of the real landscape. The CSS stays
+     editable for anything else (more stops, transparency); the server's colour rules are unchanged. A full gradient
+     editor (the live package or a hand-made one) is still open. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
      shrinking it needs SVGO, a new dependency.
 7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris and backgrounds are in since Phase 6. Left:
    the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), optionally SVGO.

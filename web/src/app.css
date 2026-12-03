@@ -1157,3 +1157,71 @@ body,
   position: absolute;
   inset: 0;
 }
+
+/* The basic colour picker (signup): the layer's gradient, its two colours and where they blend. */
+.gradient-picker {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.gradient-title {
+  color: rgb(238, 127, 79);
+}
+
+.gradient-body {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.gradient-swatch {
+  width: 64px;
+  min-height: 100%;
+  flex: none;
+  border: solid 1px rgb(83, 81, 81);
+  border-radius: 4px;
+}
+
+.gradient-controls {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.4rem 1rem;
+}
+
+.gradient-controls label {
+  font-size: 0.85rem;
+}
+
+.gradient-controls input[type='color'] {
+  width: 56px;
+  height: 28px;
+  padding: 0;
+  border: solid 1px rgb(83, 81, 81);
+  background: none;
+  cursor: pointer;
+}
+
+.gradient-controls input[type='range'] {
+  accent-color: rgb(231, 89, 26);
+}
+
+.gradient-picker details summary {
+  cursor: pointer;
+  color: rgb(168, 168, 168);
+  font-size: 0.85rem;
+}
+
+.gradient-picker details input {
+  width: 100%;
+  margin-top: 0.3rem;
+}
+
+.gradient-picker.invalid details input {
+  border-color: rgb(194, 42, 42);
+}
+
+@media (max-width: 650px) {
+  .gradient-controls {
+    grid-template-columns: 1fr;
+  }
+}
