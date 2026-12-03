@@ -28,7 +28,8 @@ package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, c
 tsconfig.base.json    strict, noUncheckedIndexedAccess
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
-                      src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), environment
+                      src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
+                      hills and ground colours of each biome, plants by star), environment
                       (biome/atmosphere/star/day schema, derived default for planets without one, skyClock, climate);
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist

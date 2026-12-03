@@ -1,4 +1,5 @@
-// The planet designer: the landscape (seed, biome, detail, colours), the sky (computed or painted), the
+// The planet designer: the landscape (seed, biome, detail; the hills and ground take the biome's colours),
+// the sky (computed or painted), the
 // atmosphere (presets, pressure, gases, dust, haze, clouds), the star and the day, with a live preview
 // and a time slider. Used by signup and by the planet editor. Hints say where the choices disagree with
 // physics (a forest at −60 °C); nothing is refused for that.
@@ -9,6 +10,7 @@ import {
   GASES,
   GAS_LABELS,
   REALISM_MESSAGES,
+  biomeColors,
   normalizedGases,
   realismNotes,
   surfaceTemperature,
@@ -111,7 +113,7 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
       <div className="designer-frame" ref={box}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0', width: 1920, height: 1080, position: 'absolute' }}>
           <PlanetScene
-            planet={{ seed: look.seed, colors: look.colors, alarm: false }}
+            planet={{ seed: look.seed, colors: { ...biomeColors(env, look.seed), sky: look.colors.sky }, alarm: false }}
             environment={env}
             {...(time === undefined ? {} : { time })}
             frame={{ width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 }}
@@ -133,7 +135,11 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
   );
 }
 
-export function PlanetDesigner({ look, onChange, errors = {} }: { look: PlanetLook; onChange: (look: PlanetLook) => void; errors?: Record<string, string | undefined> }) {
+export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { look: PlanetLook; onChange: (look: PlanetLook) => void; errors?: Record<string, string | undefined> }) {
+  // The hills and ground always follow the biome (and the star, for plants) and the seed.
+  const withLand = (l: PlanetLook): PlanetLook => ({ ...l, colors: { ...biomeColors(l.environment, l.seed), sky: l.colors.sky } });
+  const look = withLand(given);
+  const onChange = (next: PlanetLook) => emit(withLand(next));
   const env = look.environment;
   const air = env.atmosphere;
   const setEnv = (patch: Partial<Environment>) => onChange({ ...look, environment: { ...env, ...patch } });
@@ -188,16 +194,11 @@ export function PlanetDesigner({ look, onChange, errors = {} }: { look: PlanetLo
           </label>
         </div>
         <Slider label="Detail" value={env.detail} shown={`${Math.round(env.detail * 100)} %`} onChange={(detail) => setEnv({ detail })} />
-        {(['mid', 'front'] as const).map((key) => (
-          <GradientPicker
-            key={key}
-            label={{ mid: 'Hills colour', front: 'Ground colour' }[key]}
-            value={look.colors[key]}
-            fallback={DEFAULT_COLORS[key]}
-            error={errors[`planet.colors.${key}`]}
-            onChange={(css) => onChange({ ...look, colors: { ...look.colors, [key]: css } })}
-          />
-        ))}
+        <div className="designer-land" aria-label="Colours of the land">
+          <span className="designer-swatch" style={{ background: look.colors.mid }} title="Hills" />
+          <span className="designer-swatch" style={{ background: look.colors.front }} title="Ground" />
+          <span className="hint">Hills and ground take the biome's colours (plants grow the colour of their star's light).</span>
+        </div>
       </fieldset>
 
       <fieldset>

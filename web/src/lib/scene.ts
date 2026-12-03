@@ -3,7 +3,9 @@
 // waves, lava cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the
 // same, and from its own stream of random numbers, so the hills themselves don't change.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
-import { averageColor, normalizedGases, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
+import { averageColor, normalizedGases, plantColor, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
+
+export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
 import { stonePalette } from './mount.ts';
 
@@ -62,27 +64,6 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: 
 const shade = (a: Rgb, k: number): Rgb => ({ r: Math.min(255, a.r * k), g: Math.min(255, a.g * k), b: Math.min(255, a.b * k) });
 const f = (n: number) => Math.round(n * 10) / 10;
 
-/**
- * The colour plants would take under a star: green under the Sun, darker and purple-black under red
- * dwarfs (they'd absorb every photon they can), orange-brown under hotter, bluer stars.
- */
-export function plantColor(temperature: number): Rgb {
-  const stops: [number, string][] = [
-    [3000, '#241c2a'],
-    [4200, '#3a3424'],
-    [5000, '#34482a'],
-    [5800, '#2f5128'],
-    [6600, '#4f5426'],
-    [8000, '#6e4a24'],
-  ];
-  if (temperature <= stops[0]![0]) return hex(stops[0]![1]);
-  for (let i = 1; i < stops.length; i++) {
-    const [t1, c1] = stops[i]!;
-    const [t0, c0] = stops[i - 1]!;
-    if (temperature <= t1) return mix(hex(c0), hex(c1), (temperature - t0) / (t1 - t0));
-  }
-  return hex(stops[stops.length - 1]![1]);
-}
 
 // ------------------------------------------------------------------------------------------ shapes
 

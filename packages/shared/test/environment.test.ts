@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   ATMOSPHERE_PRESETS,
+  BIOMES,
   averageColor,
+  biomeColors,
+  isPlanetColor,
+  plantColor,
+  toHsl,
   biomeForColors,
   cssColors,
   deriveEnvironment,
@@ -130,5 +135,46 @@ describe('climate', () => {
     const forest: Environment = { ...deriveEnvironment(1, SAND), biome: 'forest', atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere, star: { temperature: 5778, insolation: 0.43 } };
     expect(realismNotes(forest)).toEqual(expect.arrayContaining(['too_cold_for_water', 'too_thin_for_water', 'life_without_oxygen']));
     expect(realismNotes({ ...forest, atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere, star: { temperature: 5778, insolation: 1 } })).toEqual([]);
+  });
+});
+
+describe("the land takes the biome's colours", () => {
+  const env = (biome: Environment['biome'], temperature = 5778): Environment => ({ ...deriveEnvironment(1, SAND), biome, star: { temperature, insolation: 1 } });
+  const ground = (biome: Environment['biome'], temperature?: number) => toHsl(averageColor(biomeColors(env(biome, temperature), 7).front));
+
+  it('gives every biome valid colours, the same for the same seed, a little different for another', () => {
+    for (const biome of BIOMES) {
+      const c = biomeColors(env(biome), 7);
+      expect(isPlanetColor(c.front), biome).toBe(true);
+      expect(isPlanetColor(c.mid), biome).toBe(true);
+      expect(biomeColors(env(biome), 7)).toEqual(c);
+    }
+    expect(biomeColors(env('desert'), 7)).not.toEqual(biomeColors(env('desert'), 8));
+  });
+
+  it('looks like the biome: white ice, dark basalt, blue sea, sandy desert, green forest', () => {
+    expect(ground('ice').l).toBeGreaterThan(0.85);
+    expect(ground('volcanic').l).toBeLessThan(0.25);
+    const sea = ground('ocean');
+    expect(sea.h).toBeGreaterThan(180);
+    expect(sea.h).toBeLessThan(220);
+    const sand = ground('desert');
+    expect(sand.h).toBeGreaterThan(10);
+    expect(sand.h).toBeLessThan(50);
+    const forest = ground('forest');
+    expect(forest.h).toBeGreaterThan(60);
+    expect(forest.h).toBeLessThan(150);
+  });
+
+  it('grows plants the colour of their star: green under the Sun, near black under a red dwarf', () => {
+    const sun = plantColor(5800);
+    expect(sun.g).toBeGreaterThan(sun.r);
+    expect(ground('forest', 3000).l).toBeLessThan(ground('forest', 5800).l);
+  });
+
+  it("keeps an old planet's biome (from its old colours), then gives it that biome's colours", () => {
+    const abydos = deriveEnvironment(12487, SAND);
+    expect(abydos.biome).toBe('desert');
+    expect(toHsl(averageColor(biomeColors(abydos, 12487).front)).h).toBeLessThan(50);
   });
 });

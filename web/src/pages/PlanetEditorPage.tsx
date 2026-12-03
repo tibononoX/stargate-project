@@ -73,7 +73,7 @@ export function PlanetEditorPage() {
         {planet.alarm && <p className="hint">This planet has the SGC alarm: players see the gate room there, not its landscape.</p>}
         {!planet.environmentChosen && (
           <p className="hint">
-            Your planet's biome, air and day were worked out from its seed and colours. Change anything and save to make them yours.
+            Your planet's biome, air and day were worked out from its seed and old colours. Change anything and save to make them yours.
           </p>
         )}
         <PlanetDesigner look={look} onChange={setLook} errors={fieldErrors} />
@@ -85,8 +85,12 @@ export function PlanetEditorPage() {
           <button type="button" className="link" onClick={() => setLook(lookOf(planet))}>
             Undo changes
           </button>
-          <button type="button" className="link" onClick={() => setLook({ ...look, environment: deriveEnvironment(look.seed, look.colors) })}>
-            Default for these colours
+          <button
+            type="button"
+            className="link"
+            onClick={() => setLook({ ...look, environment: { ...deriveEnvironment(look.seed, look.colors), biome: look.environment.biome, sky: look.environment.sky } })}
+          >
+            Default air, star and day
           </button>
           <button type="button" className="link" onClick={() => navigate('/')}>
             Back to the gate

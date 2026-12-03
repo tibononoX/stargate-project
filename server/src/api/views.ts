@@ -1,6 +1,6 @@
 // What the API sends back. Password hashes never leave the server; other players' emails and planet
 // owners aren't listed.
-import { planetEnvironment, type Environment } from '@stargate/shared';
+import { biomeColors, planetEnvironment, type Environment } from '@stargate/shared';
 import type { Planet, Repositories, User } from '../db/repositories.js';
 
 export type MeView = {
@@ -42,18 +42,24 @@ export function meView(repos: Repositories, user: User): MeView {
   };
 }
 
+/**
+ * The hills and ground are the biome's colours (they are no longer picked by hand). A planet that never
+ * chose an environment gets the biome its old colours suggest, then that biome's colours; the old colour
+ * columns stay in the database untouched.
+ */
 export function planetView(planet: Planet): PlanetView {
+  const environment = planetEnvironment({ seed: planet.seed, colors: { front: planet.frontColor, mid: planet.midColor, sky: planet.skyColor }, environment: planet.environment });
   return {
     id: planet.id,
     name: planet.name,
     seed: planet.seed,
-    colors: { front: planet.frontColor, mid: planet.midColor, sky: planet.skyColor },
+    colors: { ...biomeColors(environment, planet.seed), sky: planet.skyColor },
     address: planet.gateAddress,
     poo: planet.pooGlyphId,
     dialMode: planet.dialMode,
     hasIris: planet.hasIris,
     alarm: planet.alarm,
-    environment: planetEnvironment({ seed: planet.seed, colors: { front: planet.frontColor, mid: planet.midColor, sky: planet.skyColor }, environment: planet.environment }),
+    environment,
     environmentChosen: planet.environment !== null,
   };
 }

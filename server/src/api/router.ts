@@ -1,6 +1,6 @@
 // The REST API under /api: health, glyphs, planets (and the planet editor), signup, login, logout, me.
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
-import { PROTOCOL_VERSION } from '@stargate/shared';
+import { PROTOCOL_VERSION, biomeColors } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
@@ -143,10 +143,12 @@ export function apiRouter(deps: ApiDeps) {
     if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
     if (planet.ownerId !== user.id && user.role !== 'admin') throw new HttpError(403, 'not_yours', 'This planet is not yours');
     const input = parseBody(planetLookInput, req.body);
+    // The hills and ground follow the biome; only the sky is the player's (shown when painted).
+    const land = biomeColors(input.environment, input.seed);
     const updated = repos.planets.updateLook(planet.id, {
       seed: input.seed,
-      frontColor: input.colors.front,
-      midColor: input.colors.mid,
+      frontColor: land.front,
+      midColor: land.mid,
       skyColor: input.colors.sky,
       environment: input.environment,
     })!;
@@ -165,11 +167,14 @@ export function apiRouter(deps: ApiDeps) {
 }
 
 function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) {
+  // With an environment, the hills and ground are its biome's colours; without one (old clients), the
+  // colours given choose the biome later, as for imported planets.
+  const land = input.environment ? biomeColors(input.environment, input.seed) : input.colors;
   return repos.planets.create({
     name: input.name,
     seed: input.seed,
-    frontColor: input.colors.front,
-    midColor: input.colors.mid,
+    frontColor: land.front,
+    midColor: land.mid,
     skyColor: input.colors.sky,
     gateAddress: input.address,
     pooGlyphId: input.poo,

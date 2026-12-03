@@ -1,6 +1,7 @@
 import argon2 from 'argon2';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
+import { biomeColors, type Environment } from '@stargate/shared';
 import { hashToken } from '../src/auth/sessions.js';
 import { testApp } from './helpers.js';
 
@@ -261,11 +262,12 @@ describe('planet environments and the planet editor', () => {
     ...over,
   });
 
-  it('gives planets without one an environment from their seed and colours', async () => {
+  it("gives planets without one an environment from their seed and colours, then the biome's colours", async () => {
     const res = await request(testApp().app).get('/api/planets');
     const abydos = res.body.planets.find((p: { name: string }) => p.name === 'Abydos');
     expect(abydos.environmentChosen).toBe(false);
     expect(abydos.environment).toMatchObject({ biome: 'desert', sky: 'painted' });
+    expect(abydos.colors).toEqual({ ...biomeColors(abydos.environment, 12487), sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)' });
     // The same answer every time: the day stays where it was.
     expect((await request(testApp().app).get('/api/planets/2')).body.planet.environment).toEqual(abydos.environment);
   });
@@ -276,6 +278,7 @@ describe('planet environments and the planet editor', () => {
     expect(res.status).toBe(201);
     const planet = (await request(app).get(`/api/planets/${res.body.user.planetId}`)).body.planet;
     expect(planet).toMatchObject({ environment: EARTHLIKE, environmentChosen: true });
+    expect(planet.colors.front).toBe(biomeColors(EARTHLIKE as Environment, 4242).front);
   });
 
   it("lets the owner change the seed, colours and environment, not the name or address", async () => {
@@ -286,7 +289,9 @@ describe('planet environments and the planet editor', () => {
     const res = await agent.put(`/api/planets/${id}`).send(look());
     expect(res.status).toBe(200);
     expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 77, environment: EARTHLIKE, environmentChosen: true });
-    expect(res.body.planet.colors.front).toBe('rgb(40, 90, 40)');
+    // The hills and ground follow the biome, whatever colours are sent; the sky is kept.
+    expect(res.body.planet.colors).toEqual({ ...biomeColors(EARTHLIKE as Environment, 77), sky: '#87ceeb' });
+    expect(res.body.planet.colors.front).not.toBe('rgb(40, 90, 40)');
     expect(changes.count).toBe(before + 1);
     expect((await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }))).status).toBe(400);
   });

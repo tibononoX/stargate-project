@@ -149,7 +149,7 @@ export function SignupPage() {
             errors={shown}
           />
           <button type="button" className="link" onClick={() => { setColors(DEFAULT_COLORS); setEnvironment(newPlanetEnvironment(seed, DEFAULT_COLORS)); }}>
-            Reset the colours and air
+            Reset the sky and air
           </button>
         </fieldset>
 

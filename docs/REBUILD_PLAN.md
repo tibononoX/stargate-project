@@ -292,8 +292,14 @@ Each phase ends with `npm run check` passing.
 ### Planet environments (the owner's request of 2026-12-03, ahead of parity)
 
 The landscape behind the gate, reworked on the owner's request. **Done 2026-12-03** (`npm run check` passes).
-- Kept: the seed and the two seeded hill layers of the old app, unchanged (same generator, same clip paths), and the
-  planet's three colours. Earth (the `alarm` planet) still shows the gate room, no landscape.
+- Kept: the seed and the two seeded hill layers of the old app, unchanged (same generator, same clip paths). Earth
+  (the `alarm` planet) still shows the gate room, no landscape.
+- **The hills and ground take the biome's colours** (`packages/shared/src/palette.ts`, the owner's request): sand,
+  snow, basalt, sea, stone, crystal, and for forests, jungles, grassland and swamps the colour plants take under the
+  planet's star (green under a Sun, near black under a red dwarf, orange-brown under a hotter star), varied a little
+  by the seed. They are no longer picked by hand: the API returns them (`planetView`), saves store them, the editor and
+  signup show them as swatches. The sky can still be painted. A planet that never chose an environment keeps the
+  biome its old colours suggest, then gets that biome's colours; the old colour columns stay in the database.
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
   jungle, grassland, ice, ocean, volcanic, rocky, crystal, swamp), detail, sky mode (computed from the air, or the
   painted sky by day), atmosphere (pressure in bar; N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star
