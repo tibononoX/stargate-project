@@ -70,6 +70,14 @@ export interface GateState {
   readonly ring: RingMotion;
   /** `null` when the gate has no iris. */
   readonly iris: IrisState | null;
+  /** EARTH mode: the glyphs picked for the auto-dial (up to 7), before and while it runs. */
+  readonly queued: readonly GlyphId[];
+  /** EARTH mode: the auto-dial is running. */
+  readonly auto: boolean;
+  /** Auto-dial: when the next queued glyph is dialled. */
+  readonly autoAt: number | null;
+  /** The red button stopped an auto-dial: the gate fails once the glyph in progress is done. */
+  readonly aborting: boolean;
 }
 
 /** Gates not in the map are idle and at rest. */
@@ -95,7 +103,9 @@ export type CueName =
   | 'irisClose'
   | 'irisHit'
   | 'travelWormhole'
-  | 'death';
+  | 'death'
+  /** EARTH mode: the auto-dial starts (a UI sound). */
+  | 'startAutoDial';
 
 /**
  * A sound (or one-off effect) to play on a planet at time `at`. `n` is the chevron number for `dhdInput`
@@ -110,7 +120,10 @@ export interface Cue {
 }
 
 export type GateEvent =
+  /** A DHD glyph: dialled at once on a DHD-mode planet, queued for the auto-dial on an EARTH-mode one. */
   | { readonly type: 'pressGlyph'; readonly planetId: number; readonly glyph: GlyphId }
+  /** EARTH mode: replace the queue (an address picked in the address book, or [] to clear it). */
+  | { readonly type: 'queueGlyphs'; readonly planetId: number; readonly glyphs: readonly GlyphId[] }
   /** The red button. `canCloseInbound`: the player came through this wormhole, so may close it from here. */
   | { readonly type: 'pressActivate'; readonly planetId: number; readonly canCloseInbound?: boolean }
   | { readonly type: 'toggleIris'; readonly planetId: number }
@@ -128,7 +141,9 @@ export type IgnoreReason =
   | 'inbound'
   | 'no_iris'
   | 'iris_moving'
-  | 'no_wormhole';
+  | 'no_wormhole'
+  | 'not_earth'
+  | 'queue_full';
 
 export type Outcome =
   | { readonly kind: 'done' }
@@ -158,6 +173,9 @@ export interface StepResult {
 const LINKED: ReadonlySet<GatePhase> = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 const MAX_TRANSITIONS_PER_STEP = 10_000;
+
+/** A gate with no auto-dial in any state. */
+const NO_AUTO = { queued: [], auto: false, autoAt: null, aborting: false } as const;
 
 // ---------------------------------------------------------------------------------------------- queries
 
@@ -204,6 +222,10 @@ export function restingGate(planet: PlanetInfo): GateState {
     peer: null,
     ring: { from: home, to: home, startedAt: 0, durationMs: 0 },
     iris: planet.hasIris ? { closed: false, movingUntil: null } : null,
+    queued: [],
+    auto: false,
+    autoAt: null,
+    aborting: false,
   };
 }
 
@@ -221,13 +243,14 @@ const DONE: Outcome = { kind: 'done' };
 const ignored = (reason: IgnoreReason): Outcome => ({ kind: 'ignored', reason });
 
 type Draft = { -readonly [K in keyof GateState]: GateState[K] };
-type DeadlineKind = 'lit' | 'until' | 'timeout' | 'iris';
+type DeadlineKind = 'lit' | 'until' | 'auto' | 'timeout' | 'iris';
 
 function earliestDeadline(gate: GateState): { at: number; kind: DeadlineKind } | null {
   // Tie order: a chevron lights before its step ends, a step ends before a timeout, the iris last.
   const candidates: [number | null, DeadlineKind][] = [
     [gate.litAt, 'lit'],
     [gate.until, 'until'],
+    [gate.autoAt, 'auto'],
     [gate.timeoutAt, 'timeout'],
     [gate.iris?.movingUntil ?? null, 'iris'],
   ];
@@ -342,6 +365,10 @@ class Run {
         g.until = null;
         this.endOfStep(g);
         return;
+      case 'auto':
+        g.autoAt = null;
+        this.autoNext(g);
+        return;
       case 'timeout':
         g.timeoutAt = null;
         this.timedOut(g);
@@ -353,6 +380,9 @@ class Run {
     switch (g.phase) {
       case 'encoding':
         this.setPhase(g, 'dialing');
+        // Auto-dial: an abort waits for the glyph in progress; otherwise the next glyph follows.
+        if (g.aborting) this.fail(g);
+        else if (g.auto && g.dialed.length < g.queued.length) g.autoAt = this.now + this.t.autoDialNext;
         return;
       case 'locking':
         this.checkLock(g);
@@ -360,6 +390,8 @@ class Run {
       case 'sealing':
         this.setPhase(g, 'locked');
         g.timeoutAt = this.now + this.t.lockedTimeout;
+        // An EARTH gate opens by itself once locked (the live app's auto-dial).
+        if (g.direction === 'outbound' && this.planetOf(g)?.dialMode === 'earth') this.openLink(g);
         return;
       case 'opening':
         this.setPhase(g, 'open');
@@ -407,6 +439,8 @@ class Run {
     switch (event.type) {
       case 'pressGlyph':
         return this.pressGlyph(event.planetId, event.glyph);
+      case 'queueGlyphs':
+        return this.queueGlyphs(current, event.glyphs);
       case 'pressActivate':
         return this.pressActivate(current, event.canCloseInbound ?? false);
       case 'toggleIris':
@@ -422,6 +456,7 @@ class Run {
     const glyph = glyphById(glyphId);
     if (!glyph) return ignored('unknown_glyph');
     if (!isOnDhd(glyph, planet.poo)) return ignored('not_on_dhd');
+    if (planet.dialMode === 'earth') return this.queueGlyphs(current, [...current.queued, glyphId]);
 
     const previewed = current.direction === 'inbound' && current.phase === 'dialing';
     if (!previewed && current.phase !== 'idle' && current.phase !== 'dialing') return ignored('busy');
@@ -433,6 +468,47 @@ class Run {
       // (The old app mixed both on one gate.) Their lock can still take this gate over later.
       Object.assign(g, { direction: null, peer: null, chevrons: 0 });
     }
+    return this.dial(g, glyphId);
+  }
+
+  /** EARTH mode: set the glyphs to auto-dial. Only while nothing is dialling out from this gate. */
+  private queueGlyphs(current: GateState, glyphs: readonly GlyphId[]): Outcome {
+    const planet = this.planetOf(current)!;
+    if (planet.dialMode !== 'earth') return ignored('not_earth');
+    const free = current.phase === 'idle' || (current.direction === 'inbound' && current.phase === 'dialing');
+    if (!free || current.auto) return ignored('busy');
+    if (glyphs.length > ADDRESS_LENGTH + 1) return ignored('queue_full');
+    for (const id of glyphs) {
+      const glyph = glyphById(id);
+      if (!glyph) return ignored('unknown_glyph');
+      if (!isOnDhd(glyph, planet.poo)) return ignored('not_on_dhd');
+    }
+    if (new Set(glyphs).size !== glyphs.length) return ignored('repeated_glyph');
+    this.edit(current.planetId)!.queued = [...glyphs];
+    return DONE;
+  }
+
+  /** The red button with seven glyphs queued: dial them one by one. */
+  private startAuto(g: Draft): void {
+    if (g.direction === 'inbound') Object.assign(g, { direction: null, peer: null, chevrons: 0 }); // our dial wins over a preview
+    Object.assign(g, { direction: 'outbound', auto: true, aborting: false, dialed: [] });
+    this.setPhase(g, 'dialing');
+    g.autoAt = this.now + this.t.autoDialFirst;
+    g.timeoutAt = this.now + this.t.idleDialTimeout;
+    this.cue(g.planetId, 'startAutoDial');
+  }
+
+  private autoNext(g: Draft): void {
+    if (!g.auto || g.aborting || g.phase !== 'dialing' || g.direction !== 'outbound') return;
+    const next = g.queued[g.dialed.length];
+    if (next !== undefined) this.dial(g, next);
+  }
+
+  /** Dials one glyph from this gate (DHD press, or the auto-dial's next glyph). */
+  private dial(g: Draft, glyphId: GlyphId): Outcome {
+    const planetId = g.planetId;
+    const planet = this.planetOf(g)!;
+    const glyph = glyphById(glyphId)!;
     g.direction = 'outbound';
     g.dialed = [...g.dialed, glyphId];
     g.timeoutAt = this.now + this.t.idleDialTimeout;
@@ -467,6 +543,23 @@ class Run {
   }
 
   private pressActivate(current: GateState, canCloseInbound: boolean): Outcome {
+    if (this.planetOf(current)?.dialMode === 'earth') {
+      const free = current.phase === 'idle' || (current.direction === 'inbound' && current.phase === 'dialing');
+      if (free && current.queued.length > 0 && !current.auto) {
+        // Fewer than seven glyphs: the red button clears them. Seven: the auto-dial starts.
+        const g = this.edit(current.planetId)!;
+        if (current.queued.length < ADDRESS_LENGTH + 1) g.queued = [];
+        else this.startAuto(g);
+        return DONE;
+      }
+      if (current.direction === 'outbound' && current.auto && (current.phase === 'dialing' || current.phase === 'encoding')) {
+        // "ABORTING SEQUENCE": the glyph in progress finishes, then the dial fails.
+        const g = this.edit(current.planetId)!;
+        Object.assign(g, { auto: false, autoAt: null, aborting: true });
+        if (current.phase === 'dialing') this.fail(g);
+        return DONE;
+      }
+    }
     if (current.direction === 'inbound') {
       if (current.phase === 'open' && canCloseInbound) {
         this.forLink(this.edit(current.planetId)!, (gate) => this.close(gate));
@@ -489,12 +582,7 @@ class Run {
         this.fail(g);
         return DONE;
       case 'locked':
-        this.cue(g.planetId, 'dhdOpen');
-        this.forLink(g, (gate) => {
-          this.cue(gate.planetId, 'gateOpen');
-          this.setPhase(gate, 'opening', this.now + this.t.open);
-          gate.timeoutAt = null;
-        });
+        this.openLink(g);
         return DONE;
       case 'open':
         this.forLink(g, (gate) => this.close(gate));
@@ -577,6 +665,7 @@ class Run {
     const addressOk = destination !== undefined && glyphLetters(g.dialed.slice(0, ADDRESS_LENGTH)) === destination.address;
     const busy = destination !== undefined && LINKED.has(this.read(destination.id)!.phase);
 
+    g.auto = false;
     if (!destination || !pooOk || !addressOk || busy) {
       // A busy or unknown destination is forgotten; a wrong point of origin keeps it (and its preview),
       // as in the old app. Either way the gate waits for the red button or the idle timeout.
@@ -613,12 +702,24 @@ class Run {
       chevrons: ADDRESS_LENGTH,
       litAt: null,
       timeoutAt: this.now + delay + this.t.inboundLockedTimeout,
+      ...NO_AUTO,
     });
     this.cue(destId, 'dhdLock', this.now + delay);
   }
 
+  /** The red button's dhdOpen sound, then both gates open. */
+  private openLink(g: Draft): void {
+    this.cue(g.planetId, 'dhdOpen');
+    this.forLink(g, (gate) => {
+      this.cue(gate.planetId, 'gateOpen');
+      this.setPhase(gate, 'opening', this.now + this.t.open);
+      gate.timeoutAt = null;
+    });
+  }
+
   /** `dialFail`, then reset. */
   private fail(g: Draft): void {
+    Object.assign(g, { auto: false, autoAt: null });
     this.holdRing(g);
     this.cue(g.planetId, 'dialFail');
     this.setPhase(g, 'failing', this.now + this.t.fail);
@@ -637,7 +738,7 @@ class Run {
     if (!planet) return;
     if (g.direction === 'outbound' && g.peer !== null) this.stopPreview(g.peer, g.planetId);
     const roll = this.rollTo(g, homeAngle(planet));
-    Object.assign(g, { direction: null, peer: null, dialed: [], chevrons: 0, litAt: null, timeoutAt: null });
+    Object.assign(g, { direction: null, peer: null, dialed: [], chevrons: 0, litAt: null, timeoutAt: null, ...NO_AUTO });
     this.cue(g.planetId, 'chevEnd', this.now + Math.max(0, roll - this.t.chevEndBeforeRollEnd));
     if (roll > 0) this.setPhase(g, 'resetting', this.now + roll);
     else this.setPhase(g, 'idle');
@@ -686,5 +787,6 @@ class Run {
 function isAtRest(gate: GateState, planet: PlanetInfo, now: number): boolean {
   if (gate.phase !== 'idle' || gate.timeoutAt !== null || gate.until !== null) return false;
   if (gate.iris && (gate.iris.closed || gate.iris.movingUntil !== null)) return false;
+  if (gate.queued.length > 0 || gate.auto || gate.autoAt !== null || gate.aborting) return false;
   return gate.ring.to === homeAngle(planet) && now >= gate.ring.startedAt + gate.ring.durationMs;
 }

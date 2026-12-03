@@ -81,6 +81,23 @@ export class Sim {
     }
   }
 
+  /**
+   * EARTH mode: queues the letters (each press only queues), presses the red button, and waits until the
+   * auto-dial is over (opening, failed or reset).
+   */
+  autoDial(planetId: number, letters: string): void {
+    for (const letter of letters) {
+      const result = this.press(planetId, letter);
+      if (result.outcome.kind !== 'done') throw new Error(`queue ${letter}: ${JSON.stringify(result.outcome)}`);
+    }
+    const red = this.red(planetId);
+    if (red.outcome.kind !== 'done') throw new Error(`red: ${JSON.stringify(red.outcome)}`);
+    const dialling = new Set(['dialing', 'encoding', 'locking', 'sealing']);
+    for (let i = 0; i < 200 && this.gate(planetId).direction === 'outbound' && dialling.has(this.gate(planetId).phase); i++) {
+      this.wake();
+    }
+  }
+
   gate(planetId: number): GateState {
     return gateOf(this.world, planetId, PLANETS)!;
   }

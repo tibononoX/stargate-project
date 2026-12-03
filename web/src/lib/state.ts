@@ -159,6 +159,12 @@ export function dhdGlyphs(glyphs: readonly Glyph[], planet: Planet): Glyph[] {
 }
 
 export function dhdButton(glyph: Glyph, gate: GateState | null, selected: string): DhdButton {
+  // EARTH mode (live app: Dhd.jsx): presses build the queue; the queue is what the DHD shows.
+  if (gate && (gate.queued.length > 0 || gate.auto)) {
+    if (gate.queued.includes(glyph.id)) return 'active';
+    if (gate.queued.length === 7 || gate.auto) return 'disabled';
+    if (selected.charAt(gate.queued.length) === glyph.letter) return 'next';
+  }
   const dialed = gate?.direction === 'outbound' ? gate.dialed : [];
   const outboundBusy = gate !== null && gate.direction === 'outbound' && BUSY.has(gate.phase);
   if (!outboundBusy && selected.charAt(dialed.length) === glyph.letter) return 'next';
@@ -174,15 +180,37 @@ export function afterPress(ui: Ui, letter: string, dialedBefore: number, mobile:
   return { ...ui, selected: onTrack ? ui.selected : '', panels };
 }
 
-/** The red button lights when it would do something: open a lock, close a wormhole we may close. */
-export function redButtonLit(gate: GateState | null, cameFrom: number | null): boolean {
-  if (!gate) return false;
-  if (gate.direction === 'outbound') return gate.phase === 'locked' || gate.phase === 'open';
-  return gate.direction === 'inbound' && gate.phase === 'open' && gate.peer !== null && gate.peer === cameFrom;
+/** How many glyphs the next press adds to: the queue on EARTH-mode planets, the dial otherwise. */
+export function pressedSoFar(gate: GateState | null, earth: boolean): number {
+  if (!gate) return 0;
+  if (earth) return gate.queued.length;
+  return gate.direction === 'outbound' ? gate.dialed.length : 0;
+}
+
+const LINKED_PHASES = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
+
+/**
+ * The red button's classes, as in the live app: "next" (outlined) when pressing it starts a picked
+ * address's auto-dial, "active" (lit) while a link holds, "offworld" on the far side of a wormhole we
+ * can't close.
+ */
+export function redButtonClass(gate: GateState | null, cameFrom: number | null, selected: string): string {
+  if (!gate) return 'dhdButton';
+  const free = gate.phase === 'idle' || (gate.direction === 'inbound' && gate.phase === 'dialing');
+  if (free && gate.queued.length === 7 && !gate.auto && selected !== '') return 'dhdButton next';
+  if (!LINKED_PHASES.has(gate.phase)) return 'dhdButton';
+  if (selected !== '') return 'dhdButton active next';
+  const farSide = gate.direction === 'inbound' && !(gate.phase === 'open' && gate.peer !== null && gate.peer === cameFrom);
+  return farSide ? 'dhdButton active offworld' : 'dhdButton active';
 }
 
 /** The headline above the gate (live app: Stargate.jsx handleTopInfo). */
-export function topInfo(gate: GateState | null, planet: Planet | undefined, planets: readonly Planet[]): { text: string; kind: 'planet' | 'offworld' } {
+export function topInfo(
+  gate: GateState | null,
+  planet: Planet | undefined,
+  planets: readonly Planet[],
+): { text: string; kind: 'planet' | 'offworld' | 'abort' } {
+  if (gate?.aborting) return { text: 'ABORTING SEQUENCE', kind: 'abort' };
   if (gate?.direction === 'inbound' && gate.phase === 'open') return { text: 'OFFWORLD WORMHOLE', kind: 'offworld' };
   if (gate?.direction === 'inbound' && gate.phase !== 'idle' && gate.phase !== 'closing') return { text: 'OFFWORLD INCOMING', kind: 'offworld' };
   if (gate?.direction === 'outbound' && gate.phase === 'open' && gate.peer !== null) {
@@ -204,11 +232,14 @@ const NO_LOCK = ['N', 'O', '', 'L', 'O', 'C', 'K'];
 export function sgcDisplay(gate: GateState | null, lockLit: boolean): SgcBox[] {
   if (gate?.direction === 'inbound' && gate.phase !== 'idle') return OFFWORLD.map((letter) => ({ letter, state: 'offworld' }));
   if (gate?.direction === 'outbound' && gate.phase === 'failed') return NO_LOCK.map((letter) => ({ letter, state: 'fail' }));
+  // The queued sequence (auto-dial), each glyph lit once its chevron locks; or the glyphs dialled so far.
   const dialed = gate?.direction === 'outbound' ? gate.dialed : [];
+  const shown = gate && gate.queued.length > 0 ? gate.queued : dialed;
   return Array.from({ length: 7 }, (_, i) => {
-    const id = dialed[i];
+    const id = shown[i];
     const letter = id === undefined ? '' : (glyphById(id)?.letter ?? '');
-    const lit = i < 6 ? i < (gate?.chevrons ?? 0) && letter !== '' : lockLit && letter !== '';
+    const done = id !== undefined && dialed[i] === id;
+    const lit = done && (i < 6 ? i < (gate?.chevrons ?? 0) : lockLit);
     return { letter, state: lit ? 'active' : '' };
   });
 }

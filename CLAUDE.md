@@ -45,7 +45,7 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
-                      app.css: the live SCSS flattened (same class names), no border-radius
+                      app.css: the live SCSS flattened (same class names and values, original radii)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check
 ```

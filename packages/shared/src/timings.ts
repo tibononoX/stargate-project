@@ -44,6 +44,13 @@ export interface Timings {
   readonly travelDeath: number;
   readonly irisHit: number;
 
+  /**
+   * EARTH auto-dial: the first glyph this long after the red button, each next one this long after the
+   * previous chevron locked (the live app polled at these intervals).
+   */
+  readonly autoDialFirst: number;
+  readonly autoDialNext: number;
+
   /** Dialling started but no lock: reset after this long without progress. */
   readonly idleDialTimeout: number;
   /** Locked but the red button wasn't pressed. */
@@ -75,6 +82,8 @@ export const TIMINGS: Timings = {
   irisOpen: 2800,
   travelDeath: 100,
   irisHit: 500,
+  autoDialFirst: 1400,
+  autoDialNext: 1000,
   idleDialTimeout: 30_000,
   lockedTimeout: 15_000,
   inboundLockedTimeout: 15_800,

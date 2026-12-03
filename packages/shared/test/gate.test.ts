@@ -92,89 +92,113 @@ describe('DHD mode', () => {
   });
 });
 
-describe('EARTH mode', () => {
-  it('rolls the ring to each glyph, at 330 ms per slot, before the chevron locks', () => {
+describe('EARTH mode: the auto-dial', () => {
+  it('queues the glyphs pressed, without dialling; refuses repeats and an eighth; the red button clears a short queue', () => {
     const sim = new Sim();
-    expect(sim.gate(EARTH.id).ring.to).toBe(0);
-    sim.press(EARTH.id, 'a'); // glyph 27: 13 slots from glyph 1
-    const roll = 13 * TIMINGS.rollMsPerSlot;
-    const gate = sim.gate(EARTH.id);
-    expect(gate.ring).toEqual({ from: 0, to: angleOf('a'), startedAt: 0, durationMs: roll });
-    expect(gate.litAt).toBe(roll + TIMINGS.earthEncode.litAfterRoll);
-    expect(gate.until).toBe(roll + TIMINGS.earthEncode.doneAfterRoll);
-    expect(sim.cues).toEqual([{ planetId: EARTH.id, name: 'earthChev', at: roll - 50, audience: 'planet' }]);
+    expect(sim.press(EARTH.id, 'a').outcome).toEqual({ kind: 'done' });
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'idle', direction: null, dialed: [], queued: [glyphByLetter('a')!.id] });
+    expect(sim.cues).toEqual([]);
+    expect(sim.press(EARTH.id, 'a').outcome).toEqual({ kind: 'ignored', reason: 'repeated_glyph' });
+    expect(sim.press(EARTH.id, 'n').outcome).toEqual({ kind: 'ignored', reason: 'not_on_dhd' });
+    for (const l of 'GOfLdA') sim.press(EARTH.id, l);
+    expect(sim.press(EARTH.id, 'M').outcome).toEqual({ kind: 'ignored', reason: 'queue_full' });
 
-    sim.advance(roll + TIMINGS.earthEncode.litAfterRoll);
-    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'encoding', chevrons: 1 });
-    expect(sim.press(EARTH.id, 'G').outcome).toEqual({ kind: 'ignored', reason: 'busy' });
-    sim.advance(TIMINGS.earthEncode.doneAfterRoll - TIMINGS.earthEncode.litAfterRoll);
-    expect(sim.gate(EARTH.id).phase).toBe('dialing');
-    // Earth's own chevrons make no DHD sound.
+    const short = new Sim();
+    short.press(EARTH.id, 'a');
+    short.press(EARTH.id, 'G');
+    short.red(EARTH.id);
+    expect(short.gate(EARTH.id).queued).toEqual([]);
+    expect(short.world.gates).toEqual({});
+  });
+
+  it('takes a whole sequence from the address book, on EARTH-mode planets only', () => {
+    const sim = new Sim();
+    const ids = [...toAbydosFromEarth].map((l) => glyphByLetter(l)!.id);
+    expect(sim.send({ type: 'queueGlyphs', planetId: EARTH.id, glyphs: ids }).outcome).toEqual({ kind: 'done' });
+    expect(sim.gate(EARTH.id).queued).toEqual(ids);
+    expect(sim.send({ type: 'queueGlyphs', planetId: EARTH.id, glyphs: [] }).outcome).toEqual({ kind: 'done' });
+    expect(sim.gate(EARTH.id).queued).toEqual([]);
+    expect(sim.send({ type: 'queueGlyphs', planetId: ABYDOS.id, glyphs: ids }).outcome).toEqual({ kind: 'ignored', reason: 'not_earth' });
+    expect(sim.send({ type: 'queueGlyphs', planetId: EARTH.id, glyphs: [ids[0]!, ids[0]!] }).outcome).toEqual({
+      kind: 'ignored',
+      reason: 'repeated_glyph',
+    });
+  });
+
+  it('dials the queue one glyph at a time: 1.4 s after the red button, then 1 s after each chevron', () => {
+    const sim = new Sim();
+    for (const l of toAbydosFromEarth) sim.press(EARTH.id, l);
+    sim.red(EARTH.id);
+    expect(sim.takeCues(EARTH.id)).toEqual(['startAutoDial']);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'dialing', direction: 'outbound', auto: true, autoAt: TIMINGS.autoDialFirst });
+    expect(sim.press(EARTH.id, 'M').outcome).toEqual({ kind: 'ignored', reason: 'busy' });
+
+    sim.advance(TIMINGS.autoDialFirst);
+    const first = sim.gate(EARTH.id);
+    const roll = 13 * TIMINGS.rollMsPerSlot; // glyph 27 is 13 slots from glyph 1
+    expect(first).toMatchObject({ phase: 'encoding', dialed: [glyphByLetter('a')!.id] });
+    expect(first.ring).toEqual({ from: 0, to: angleOf('a'), startedAt: TIMINGS.autoDialFirst, durationMs: roll });
     expect(sim.takeCues(EARTH.id)).toEqual(['earthChev']);
+
+    sim.advance(roll + TIMINGS.earthEncode.doneAfterRoll);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'dialing', chevrons: 1, autoAt: sim.now + TIMINGS.autoDialNext });
+    sim.advance(TIMINGS.autoDialNext);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'encoding', dialed: [glyphByLetter('a')!.id, glyphByLetter('G')!.id] });
   });
 
-  it('rolls to the point of origin, then locks with earthLock', () => {
+  it('rolls to the point of origin, locks with earthLock, and opens by itself', () => {
     const sim = new Sim();
-    sim.dial(EARTH.id, ABYDOS.address);
-    sim.clearCues();
-    const before = sim.gate(EARTH.id).ring.to;
-    sim.press(EARTH.id, 'A');
-    const roll = Math.round((before / (360 / 39)) * TIMINGS.rollMsPerSlot);
-    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'locking', until: sim.now + roll });
-    expect(sim.gate(ABYDOS.id).phase).toBe('dialing'); // not claimed before the check
-
-    sim.advance(roll);
-    expect(sim.gate(EARTH.id).phase).toBe('sealing');
-    expect(sim.gate(ABYDOS.id).phase).toBe('locked');
-    sim.advance(TIMINGS.earthLock.total);
-    expect(sim.gate(EARTH.id).phase).toBe('locked');
-    expect(sim.takeCues(EARTH.id)).toEqual(['earthLock']);
-    expect(sim.cues.filter((c) => c.planetId === ABYDOS.id)).toEqual([
-      { planetId: ABYDOS.id, name: 'dhdLock', at: sim.now - TIMINGS.earthLock.total + TIMINGS.earthLock.destDelay, audience: 'planet' },
-    ]);
+    sim.autoDial(EARTH.id, toAbydosFromEarth);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'opening', direction: 'outbound', peer: ABYDOS.id, auto: false });
+    expect(sim.gate(ABYDOS.id)).toMatchObject({ phase: 'opening', direction: 'inbound', peer: EARTH.id });
+    const cues = sim.takeCues(EARTH.id);
+    expect(cues.filter((c) => c === 'earthChev')).toHaveLength(6);
+    expect(cues.slice(-3)).toEqual(['earthLock', 'dhdOpen', 'gateOpen']);
+    sim.advance(TIMINGS.open);
+    expect(sim.gate(EARTH.id).phase).toBe('open');
   });
 
-  it('a wrong point of origin fails the lock; the red button then resets and rolls home', () => {
+  it('a wrong point of origin: NO LOCK until the red button resets the gate and clears the queue', () => {
     const sim = new Sim();
-    sim.dial(EARTH.id, ABYDOS.address);
-    sim.clearCues();
-    sim.press(EARTH.id, 'B');
-    sim.settle(EARTH.id);
-    expect(sim.gate(EARTH.id).phase).toBe('failed');
-    expect(sim.takeCues(EARTH.id)).toEqual(['earthLockFail']);
-    // The destination keeps its preview until the gate resets, as in the old app.
-    expect(sim.gate(ABYDOS.id).phase).toBe('dialing');
-
+    sim.autoDial(EARTH.id, ABYDOS.address + 'B');
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'failed', auto: false });
+    expect(sim.takeCues(EARTH.id)).toContain('earthLockFail');
+    expect(sim.gate(ABYDOS.id).phase).toBe('dialing'); // the preview stays until the reset, as before
+    sim.advance(TIMINGS.earthLockFail);
     sim.red(EARTH.id);
     expect(sim.gate(EARTH.id).phase).toBe('failing');
-    const at = sim.gate(EARTH.id).ring.to;
-    sim.advance(TIMINGS.fail);
-    const reset = sim.gate(EARTH.id);
-    expect(reset).toMatchObject({ phase: 'resetting', chevrons: 0, dialed: [], peer: null });
-    expect(reset.ring).toMatchObject({ from: at, to: 0 });
-    expect(sim.gate(ABYDOS.id).phase).toBe('idle');
     sim.settle(EARTH.id);
-    expect(sim.gate(EARTH.id).phase).toBe('idle');
-    expect(sim.takeCues(EARTH.id)).toEqual(['dialFail', 'chevEnd']);
-    expect(sim.takeCues(ABYDOS.id)).toEqual(['chevEnd']);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'idle', queued: [], dialed: [], chevrons: 0 });
+    expect(sim.gate(ABYDOS.id).phase).toBe('idle');
     expect(sim.world.gates).toEqual({});
   });
 
-  it('the red button mid-roll fails the dial and the ring rolls home from where it stopped', () => {
+  it('the red button aborts: the glyph in progress finishes, then the dial fails and the ring rolls home', () => {
     const sim = new Sim();
-    sim.press(EARTH.id, 'a');
-    const roll = sim.gate(EARTH.id).ring.durationMs;
-    sim.advance(roll / 2);
+    for (const l of toAbydosFromEarth) sim.press(EARTH.id, l);
     sim.red(EARTH.id);
-    const failing = sim.gate(EARTH.id);
-    expect(failing.phase).toBe('failing');
-    expect(failing.ring.from).toBeCloseTo(angleOf('a') / 2, 6);
-    expect(failing.ring.durationMs).toBe(0);
-    expect(failing.litAt).toBeNull();
-    sim.advance(TIMINGS.fail);
-    expect(sim.gate(EARTH.id).ring.durationMs).toBe(Math.round(roll / 2));
+    sim.advance(TIMINGS.autoDialFirst + 1000); // mid-roll of the first glyph
+    sim.red(EARTH.id);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'encoding', aborting: true, auto: false });
     sim.settle(EARTH.id);
-    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'idle', chevrons: 0 });
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'idle', aborting: false, queued: [], chevrons: 0 });
+    expect(sim.takeCues(EARTH.id)).toEqual(['startAutoDial', 'earthChev', 'dialFail', 'chevEnd']);
+  });
+
+  it('aborting between two glyphs fails at once', () => {
+    const sim = new Sim();
+    for (const l of toAbydosFromEarth) sim.press(EARTH.id, l);
+    sim.red(EARTH.id);
+    sim.red(EARTH.id); // before the first glyph
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'failing', aborting: true });
+  });
+
+  it('an incoming lock takes over an auto-dialling gate and clears its queue', () => {
+    const sim = new Sim();
+    for (const l of toAbydosFromEarth) sim.press(EARTH.id, l);
+    sim.red(EARTH.id);
+    sim.dial(ABYDOS.id, toEarthFromAbydos);
+    expect(sim.gate(EARTH.id)).toMatchObject({ phase: 'locked', direction: 'inbound', auto: false, queued: [], autoAt: null });
   });
 });
 
@@ -216,14 +240,23 @@ describe('links', () => {
 
   it('dialling out from a gate that shows an incoming preview cancels the preview', () => {
     const sim = new Sim();
+    sim.dial(ABYDOS.id, 'Fg'); // Tollan (DHD mode) sees Abydos's chevrons
+    expect(sim.gate(TOLLAN.id).direction).toBe('inbound');
+    expect(sim.press(TOLLAN.id, 'M').outcome).toEqual({ kind: 'done' });
+    expect(sim.gate(TOLLAN.id)).toMatchObject({ direction: 'outbound', dialed: [glyphByLetter('M')!.id], chevrons: 0 });
+    // Abydos keeps its destination; Tollan stays busy dialling, so no more preview.
+    sim.dial(ABYDOS.id, 'a');
+    expect(sim.gate(ABYDOS.id).peer).toBe(TOLLAN.id);
+    expect(sim.gate(TOLLAN.id).direction).toBe('outbound');
+  });
+
+  it('an EARTH gate under an incoming preview can still queue and start its own auto-dial', () => {
+    const sim = new Sim();
     sim.dial(ABYDOS.id, 'bZ');
+    for (const l of toAbydosFromEarth) expect(sim.press(EARTH.id, l).outcome).toEqual({ kind: 'done' });
     expect(sim.gate(EARTH.id).direction).toBe('inbound');
-    expect(sim.press(EARTH.id, 'a').outcome).toEqual({ kind: 'done' });
-    expect(sim.gate(EARTH.id)).toMatchObject({ direction: 'outbound', dialed: [glyphByLetter('a')!.id], chevrons: 0 });
-    // Abydos keeps its destination; Earth stays busy dialling, so no more preview.
-    sim.dial(ABYDOS.id, 'E');
-    expect(sim.gate(ABYDOS.id).peer).toBe(EARTH.id);
-    expect(sim.gate(EARTH.id).direction).toBe('outbound');
+    sim.red(EARTH.id);
+    expect(sim.gate(EARTH.id)).toMatchObject({ direction: 'outbound', auto: true, chevrons: 0, peer: null });
   });
 
   it('the inbound side ignores the red button, unless the player came through', () => {
@@ -340,13 +373,12 @@ describe('timeouts', () => {
     expect(sim.takeCues(EARTH.id)).toEqual(['dialFail', 'chevEnd']);
   });
 
-  it('the inbound safety timeout lands with the outbound one in EARTH mode (both at lock + 16.2 s)', () => {
+  it('the inbound safety timeout: a DHD lock nobody opens resets the destination too', () => {
     const sim = new Sim();
-    sim.dial(EARTH.id, toAbydosFromEarth);
-    const lockedAt = sim.gate(EARTH.id).since; // end of sealing
-    const checkAt = lockedAt - TIMINGS.earthLock.total;
-    expect(sim.gate(EARTH.id).timeoutAt).toBe(checkAt + 1200 + 15_000);
-    expect(sim.gate(ABYDOS.id).timeoutAt).toBe(checkAt + 400 + 15_800);
+    sim.dial(ABYDOS.id, toEarthFromAbydos);
+    const claimedAt = sim.now - TIMINGS.dhdLock;
+    expect(sim.gate(EARTH.id).timeoutAt).toBe(claimedAt + TIMINGS.dhdLock + TIMINGS.inboundLockedTimeout);
+    expect(sim.gate(ABYDOS.id).timeoutAt).toBe(sim.now + TIMINGS.lockedTimeout);
   });
 
   it('a wormhole closes itself after 38 minutes', () => {
@@ -367,10 +399,11 @@ describe('the clock', () => {
     const fine = new Sim();
     const coarse = new Sim();
     for (const sim of [fine, coarse]) {
-      sim.press(EARTH.id, 'a');
+      for (const l of toAbydosFromEarth) sim.press(EARTH.id, l);
+      sim.red(EARTH.id);
     }
-    for (let i = 0; i < 400; i++) fine.advance(25);
-    coarse.advance(10_000);
+    for (let i = 0; i < 2400; i++) fine.advance(25);
+    coarse.advance(60_000);
     expect(coarse.world).toEqual(fine.world);
     expect(coarse.cues).toEqual(fine.cues);
   });

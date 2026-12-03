@@ -67,7 +67,8 @@ stargate/                       one repo, npm workspaces
 - Only the `sg1Glyph` font is used, so the 6 other fonts are dropped. Assets are imported through Vite (hashed, cached for a year).
 - The planet background keeps **the same seeded generator**, so every existing planet looks the same after migration.
 - One breakpoint (650 px). Plain CSS (Sass isn't in the stack): the live app's SCSS flattened, same class names and
-  values, without rounded corners (owner's choice, 2026-12-03). Same layout on mobile and desktop as today.
+  values, rounded corners included (the owner first asked for none, then for the original styling back, 2026-12-03).
+  Same layout on mobile and desktop as today.
 
 ---
 
@@ -210,13 +211,20 @@ Each phase ends with `npm run check` passing.
      (`web/src/features/gate/art`: gradients, frame, ring, chevrons, lock chevron, wormhole, animated iris), layered as
      its SG1Render and driven by the server's state; the seeded planet landscape (same hills for the same seed, tested
      against the live code); the live page layout and styles. Compared side by side with stargate.tibuntu.fr at 1440x900.
-   - The SGC display shows the glyphs as they are dialled (the rebuild has no auto-dial yet), OFFWORLD, NO LOCK.
+   - The SGC display shows the queued or dialled glyphs (lit once their chevron locks), OFFWORLD, NO LOCK.
+   - EARTH auto-dial, as on `dev` (owner's OK, 2026-12-03). On an EARTH-mode planet, DHD presses queue up to 7 distinct
+     glyphs and picking an address queues its whole sequence. The red button clears a queue of fewer than 7, starts the
+     dial with 7, and aborts a running dial ("ABORTING SEQUENCE": the glyph in progress finishes, then the dial fails).
+     The first glyph rolls 1.4 s after the start, each next one 1 s after the previous encode; the gate opens by itself
+     once the lock seals, and a failed lock shows NO LOCK. The queue is server state (engine event `queueGlyphs`, intent
+     `gate:queue`), so everyone on the planet sees the same one. DHD-mode planets dial one press at a time, as before.
+     Tried in the browser: Earth to Abydos dials all 7 chevrons and opens by itself.
    - Not done: the live signup's colour pickers (they need a picker package, not in the stack); signup uses text fields
      with a live preview of the real landscape. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
      shrinking it needs SVGO, a new dependency.
 7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris and backgrounds are in since Phase 6. Left:
-   the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), decide on the
-   live app's EARTH auto-dial, optionally SVGO. Compare screenshots against the live app: idle, each chevron, locked,
+   the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), optionally SVGO.
+   (The EARTH auto-dial is in since Phase 6.) Compare screenshots against the live app: idle, each chevron, locked,
    open, iris closed.
 8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
    on an imported copy of the data, with two browsers dialling each other.

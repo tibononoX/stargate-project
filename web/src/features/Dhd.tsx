@@ -4,7 +4,7 @@
 import { GLYPHS, type Glyph } from '@stargate/shared';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { send } from '../lib/socket.ts';
-import { afterPress, dhdButton, dhdGlyphs, redButtonLit, type DhdButton } from '../lib/state.ts';
+import { afterPress, dhdButton, dhdGlyphs, pressedSoFar, redButtonClass, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, useStore } from '../lib/store.ts';
 
 const BUTTON_CLASS: Record<DhdButton, string> = {
@@ -39,7 +39,7 @@ export function Dhd() {
   if (!planet) return null;
 
   const press = (glyph: Glyph) => {
-    const dialedBefore = gate?.direction === 'outbound' ? gate.dialed.length : 0;
+    const dialedBefore = pressedSoFar(gate, planet.dialMode === 'earth');
     void send('gate:press', { glyph: glyph.id }).then((ack) => {
       if (ack.ok) setUi((ui) => afterPress(ui, glyph.letter, dialedBefore, isMobile()));
     });
@@ -48,7 +48,6 @@ export function Dhd() {
     event.preventDefault();
     void send('gate:activate', {});
   };
-  const lit = redButtonLit(gate, cameFrom);
   const irisClosed = gate?.iris?.closed === true || (gate?.iris?.movingUntil ?? null) !== null;
 
   return (
@@ -76,7 +75,7 @@ export function Dhd() {
             IRIS
           </button>
         )}
-        <button type="submit" title="Big red button woosh woosh" className={lit ? (selected ? 'dhdButton active next' : 'dhdButton active') : 'dhdButton'} />
+        <button type="submit" title="Big red button woosh woosh" className={redButtonClass(gate, cameFrom, selected)} />
       </form>
     </div>
   );

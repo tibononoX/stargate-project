@@ -13,6 +13,8 @@ export const CHAT_SNAPSHOT = 100;
 
 export const clientEvents = {
   'gate:press': z.strictObject({ glyph: z.number().int() }),
+  /** EARTH mode: queue a whole sequence for the auto-dial (an address picked in the address book), or [] to clear. */
+  'gate:queue': z.strictObject({ glyphs: z.array(z.number().int()).max(7) }),
   'gate:activate': z.strictObject({}),
   'gate:iris': z.strictObject({}),
   'gate:enter': z.strictObject({}),

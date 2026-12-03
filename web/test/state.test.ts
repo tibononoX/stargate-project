@@ -28,7 +28,8 @@ import {
   initialUi,
   initialWorld,
   planetInfo,
-  redButtonLit,
+  pressedSoFar,
+  redButtonClass,
   selectAddress,
   showChannel,
   sgcDisplay,
@@ -216,20 +217,37 @@ describe('DHD', () => {
     expect(afterPress(ui, 'M', 0, false).selected).toBe('');
   });
 
-  it('lights the red button only when it would do something', () => {
+  it('classes the red button as the live app: start (next), lit (active), far side (offworld)', () => {
     const gate = restingGate(planetInfo(EARTH));
-    expect(redButtonLit(null, null)).toBe(false);
-    expect(redButtonLit(gate, null)).toBe(false);
-    expect(redButtonLit({ ...gate, direction: 'outbound', phase: 'locked' }, null)).toBe(true);
-    expect(redButtonLit({ ...gate, direction: 'outbound', phase: 'open' }, null)).toBe(true);
-    expect(redButtonLit({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, null)).toBe(false);
-    expect(redButtonLit({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, 2)).toBe(true);
+    const seven = [...'aGOfLdA'].map((l) => glyphByLetter(l)!.id);
+    expect(redButtonClass(null, null, '')).toBe('dhdButton');
+    expect(redButtonClass(gate, null, '')).toBe('dhdButton');
+    expect(redButtonClass({ ...gate, queued: seven }, null, 'aGOfLdA')).toBe('dhdButton next');
+    expect(redButtonClass({ ...gate, queued: seven, auto: true, direction: 'outbound', phase: 'dialing' }, null, 'aGOfLdA')).toBe('dhdButton');
+    expect(redButtonClass({ ...gate, queued: seven, direction: 'outbound', phase: 'open' }, null, '')).toBe('dhdButton active');
+    expect(redButtonClass({ ...gate, direction: 'outbound', phase: 'open' }, null, '')).toBe('dhdButton active');
+    expect(redButtonClass({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, null, '')).toBe('dhdButton active offworld');
+    expect(redButtonClass({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, 2, '')).toBe('dhdButton active');
+  });
+
+  it('EARTH mode: the DHD shows the queue, outlines the next glyph of the pick, and locks when full or dialling', () => {
+    const g = (l: string) => glyphByLetter(l)!;
+    const gate = { ...restingGate(planetInfo(EARTH)), queued: [g('a').id, g('G').id] };
+    expect(dhdButton(g('a'), gate, 'aGOfLdA')).toBe('active');
+    expect(dhdButton(g('O'), gate, 'aGOfLdA')).toBe('next');
+    expect(dhdButton(g('M'), gate, 'aGOfLdA')).toBe('idle');
+    const full = { ...gate, queued: [...'aGOfLdA'].map((l) => g(l).id) };
+    expect(dhdButton(g('M'), full, '')).toBe('disabled');
+    expect(pressedSoFar(gate, true)).toBe(2);
+    expect(pressedSoFar({ ...gate, direction: 'outbound', dialed: [g('b').id] }, false)).toBe(1);
   });
 });
 
 describe('gate drawing helpers', () => {
   it('moves and lights the lock chevron on the live timings (EARTH mode)', () => {
-    const { world } = run([press(1, 'a')], [0]); // Earth: the ring rolls 13 slots
+    // Earth's auto-dial: queue the sequence, red button, the first glyph rolls 13 slots after 1.4 s.
+    const events = [...[...'aGOfLdA'].map((l) => press(1, l)), { type: 'pressActivate' as const, planetId: 1 }, { type: 'tick' as const }];
+    const { world } = run(events, [0, 0, 0, 0, 0, 0, 0, 0, TIMINGS.autoDialFirst]);
     const gate = gateOf(world, 1, INFOS)!;
     const roll = gate.ring.durationMs;
     const at = (ms: number) => lockChevron(gate, 'earth', gate.since + ms);
@@ -258,10 +276,20 @@ describe('gate drawing helpers', () => {
 
   it('writes the headline as the live app does', () => {
     const gate = restingGate(planetInfo(EARTH));
+    expect(topInfo({ ...gate, aborting: true, direction: 'outbound', phase: 'failing' }, EARTH, PLANETS)).toEqual({ text: 'ABORTING SEQUENCE', kind: 'abort' });
     expect(topInfo(gate, EARTH, PLANETS)).toEqual({ text: 'Current planet: Earth', kind: 'planet' });
     expect(topInfo({ ...gate, direction: 'inbound', phase: 'dialing' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD INCOMING', kind: 'offworld' });
     expect(topInfo({ ...gate, direction: 'inbound', phase: 'open' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD WORMHOLE', kind: 'offworld' });
     expect(topInfo({ ...gate, direction: 'outbound', phase: 'open', peer: 2 }, EARTH, PLANETS).text).toBe('Wormhole open to Abydos');
+  });
+
+  it('fills the SGC display with the auto-dial queue, lighting each glyph once its chevron locks', () => {
+    const ids = [...'aGOfLdA'].map((l) => glyphByLetter(l)!.id);
+    const gate = { ...restingGate(planetInfo(EARTH)), queued: ids };
+    expect(sgcDisplay(gate, false).map((b) => b.letter).join('')).toBe('aGOfLdA');
+    expect(sgcDisplay(gate, false).every((b) => b.state === '')).toBe(true);
+    const running = { ...gate, auto: true, direction: 'outbound' as const, phase: 'encoding' as const, dialed: ids.slice(0, 2), chevrons: 1 };
+    expect(sgcDisplay(running, false).map((b) => b.state)).toEqual(['active', '', '', '', '', '', '']);
   });
 
   it('fills the SGC display: dialled glyphs, lit as they lock; OFFWORLD; NO LOCK', () => {

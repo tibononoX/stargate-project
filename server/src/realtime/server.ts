@@ -76,6 +76,8 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   };
 
   const players = new Map<string, Player>();
+  /** Who started each running auto-dial: the gate opens by itself, but the notice names them. */
+  const autoDialers = new Map<number, string>();
   const chat = new ChatLog(() => clock.now());
   const runtimeOptions = deps.timings ? { clock, timings: deps.timings } : { clock };
   const runtime = new GateRuntime<Player>(loadPlanets(), onStep, runtimeOptions);
@@ -123,15 +125,18 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   /** The old app's server notices in the planet channels. */
   function notices(before: GateState, after: GateState, actor: Player | undefined) {
     const id = after.planetId;
-    const who = actor?.name;
-    if (after.direction === 'inbound' && after.phase === 'locked' && !(before.direction === 'inbound' && LINKED.has(before.phase))) {
+    const who = actor?.name ?? autoDialers.get(id);
+    if (after.phase === 'idle' || (after.direction === 'inbound' && before.direction !== 'inbound')) autoDialers.delete(id);
+    if (after.direction === 'inbound' && LINKED.has(after.phase) && !(before.direction === 'inbound' && LINKED.has(before.phase))) {
       say(id, 'alert', 'Incoming offworld activation !');
     }
-    if (after.direction === 'outbound' && after.phase === 'opening' && before.phase !== 'opening' && after.peer !== null) {
+    // Phases are compared as groups: a step that catches up late can pass several at once.
+    const OPEN = new Set(['opening', 'open']);
+    if (after.direction === 'outbound' && OPEN.has(after.phase) && !OPEN.has(before.phase) && after.peer !== null) {
       say(id, 'alert', `${who ?? 'Someone'} opened wormhole to ${planetName(after.peer)}`);
     }
-    if (after.phase === 'closing' && before.phase === 'open' && before.peer !== null) {
-      if (after.direction === 'outbound') {
+    if (OPEN.has(before.phase) && !OPEN.has(after.phase) && after.phase !== 'failing' && before.peer !== null) {
+      if (before.direction === 'outbound') {
         say(id, 'alert', who ? `${who} closed wormhole to ${planetName(before.peer)}` : `Wormhole to ${planetName(before.peer)} closed`);
       } else {
         say(id, 'alert', 'Offworld vortex closing');
@@ -177,11 +182,16 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     on(socket, 'gate:press', player.gateBucket, ({ glyph }) =>
       gateIntent({ type: 'pressGlyph', planetId: player.planetId, glyph }),
     );
+    on(socket, 'gate:queue', player.gateBucket, ({ glyphs }) =>
+      gateIntent({ type: 'queueGlyphs', planetId: player.planetId, glyphs }),
+    );
     on(socket, 'gate:activate', player.gateBucket, () => {
       const gate = runtime.gate(player.planetId);
       const canCloseInbound =
         player.arrivedFrom !== null && gate?.direction === 'inbound' && gate.peer === player.arrivedFrom;
-      return gateIntent({ type: 'pressActivate', planetId: player.planetId, canCloseInbound });
+      const ack = gateIntent({ type: 'pressActivate', planetId: player.planetId, canCloseInbound });
+      if (runtime.gate(player.planetId)?.auto) autoDialers.set(player.planetId, player.name);
+      return ack;
     });
     on(socket, 'gate:iris', player.gateBucket, () => {
       // As in the old app, only logged-in players may work the iris.

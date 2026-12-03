@@ -1,6 +1,7 @@
 // The address book, as in the live app (components/AddressBook.jsx): the one-way / unreachable filters,
 // the count, every planet alphabetically. Clicking an address highlights its sequence on the DHD.
-import { glyphById } from '@stargate/shared';
+import { glyphById, glyphByLetter } from '@stargate/shared';
+import { send } from '../lib/socket.ts';
 import { addressBook, selectAddress, type AddressEntry } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
 
@@ -17,9 +18,19 @@ export function AddressBook() {
   const ui = useStore((s) => s.ui);
   const setUi = useStore((s) => s.setUi);
   const close = useStore((s) => s.closePanel);
+  const gate = useStore((s) => s.world.gate);
   const open = ui.panels.addressBook;
 
   const entries = planet ? addressBook(planets, planet, ui.addressFilters) : [];
+  /** Highlights the sequence; on an EARTH-mode planet it also becomes the auto-dial queue (live app). */
+  const pick = (entry: AddressEntry) => {
+    const next = selectAddress(ui, entry);
+    setUi(() => next);
+    const free = gate !== null && !gate.auto && (gate.phase === 'idle' || (gate.direction === 'inbound' && gate.phase === 'dialing'));
+    if (planet?.dialMode !== 'earth' || !free) return;
+    const glyphs = [...next.selected].map((l) => glyphByLetter(l)?.id ?? 0);
+    void send('gate:queue', { glyphs });
+  };
   const setFilter = (key: 'oneWay' | 'unreachable', value: boolean) =>
     setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: value } }));
 
@@ -57,7 +68,7 @@ export function AddressBook() {
             key={entry.planet.id}
             title="Click to highlight dialing sequence"
             className={`${KIND_CLASS[entry.kind]}${ui.selected === entry.sequence ? ' selected' : ''}`}
-            onClick={() => setUi((u) => selectAddress(u, entry))}
+            onClick={() => pick(entry)}
           >
             <h3>
               {entry.planet.name} {entry.kind === 'self' ? '(current location)' : ''}

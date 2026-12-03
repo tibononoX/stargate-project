@@ -113,7 +113,14 @@ async function start() {
     }
   }
 
-  return { ...t, url, realtime, account, join, dial };
+  /** EARTH mode: queue the whole sequence, then the red button starts the auto-dial. */
+  async function autoDial(player: Awaited<ReturnType<typeof join>>, letters: string) {
+    const glyphs = [...letters].map((l) => glyphByLetter(l)!.id);
+    expect(await player.send('gate:queue', { glyphs })).toEqual({ ok: true, outcome: 'done' });
+    expect(await player.send('gate:activate', {})).toEqual({ ok: true, outcome: 'done' });
+  }
+
+  return { ...t, url, realtime, account, join, dial, autoDial };
 }
 
 async function waitFor<T>(get: () => T | undefined, ms = 2000): Promise<T> {
@@ -182,17 +189,17 @@ describe('dialling, travel and the iris', () => {
     const earth = toPlanetInfo(s.repos.planets.findById(EARTH)!);
     const abydos = toPlanetInfo(s.repos.planets.findById(ABYDOS)!);
 
-    await s.dial(dialer, dialSequence(earth, abydos)!);
+    // Earth dials in EARTH mode: the sequence is queued, the red button starts the auto-dial, and the
+    // gate opens by itself once locked.
+    await s.autoDial(dialer, dialSequence(earth, abydos)!);
+    await waitFor(() => dialer.seen.cues.find((c) => c.name === 'startAutoDial'));
+    await dialer.waitGate(EARTH, (g) => g.phase === 'open', 5000);
     // The destination saw our chevrons, then the lock, and got the alert.
-    await watcher.waitGate(ABYDOS, (g) => g.direction === 'inbound' && g.phase === 'locked' && g.chevrons === 6);
     expect(watcher.seen.states.some((m) => m.gate.phase === 'dialing' && m.gate.direction === 'inbound')).toBe(true);
+    expect(watcher.seen.states.some((m) => m.gate.direction === 'inbound' && m.gate.chevrons === 6)).toBe(true);
     await waitFor(() => watcher.seen.chat.find((m) => m.channel === ABYDOS && m.text === 'Incoming offworld activation !'));
-    await dialer.waitGate(EARTH, (g) => g.phase === 'locked');
-
-    expect(await dialer.send('gate:activate', {})).toEqual({ ok: true, outcome: 'done' });
-    await dialer.waitGate(EARTH, (g) => g.phase === 'open');
     await watcher.waitGate(ABYDOS, (g) => g.phase === 'open');
-    expect(dialer.seen.chat.some((m) => m.text === 'Hammond opened wormhole to Abydos')).toBe(true);
+    await waitFor(() => dialer.seen.chat.find((m) => m.text === 'Hammond opened wormhole to Abydos'));
     expect(watcher.seen.cues.some((c) => c.name === 'gateOpen' && c.planetId === ABYDOS)).toBe(true);
 
     expect(await dialer.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
@@ -314,7 +321,7 @@ describe('new planets', () => {
     expect(res.status).toBe(201);
     s.realtime.planetsChanged();
     await waitFor(() => (changed > 0 ? true : undefined));
-    await s.dial(p, 'MNOPQ');
-    await p.waitGate(EARTH, (g) => g.peer === res.body.user.planetId);
+    await s.autoDial(p, 'MNOPQRA'); // Earth's point of origin is A
+    await p.waitGate(EARTH, (g) => g.peer === res.body.user.planetId, 5000);
   });
 });

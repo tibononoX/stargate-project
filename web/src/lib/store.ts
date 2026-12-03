@@ -60,7 +60,17 @@ export const useStore = create<Store>()((set, get) => ({
       world: applySnapshot(s.world, snapshot, Date.now()),
       ui: { ...s.ui, selected: '', unread: { ...s.ui.unread, planet: 0 } },
     })),
-  gateState: (message) => set((s) => ({ world: applyGateState(s.world, message, Date.now()) })),
+  gateState: (message) =>
+    set((s) => {
+      const world = applyGateState(s.world, message, Date.now());
+      // A dial that ended (reset to idle) or opened drops the address highlight, as in the live app.
+      const OPEN = new Set(['opening', 'open']);
+      const before = s.world.gate?.phase;
+      const after = world.gate?.phase;
+      const ended =
+        before !== undefined && after !== undefined && before !== after && (after === 'idle' || (OPEN.has(after) && !OPEN.has(before)));
+      return ended ? { world, ui: { ...s.ui, selected: '' } } : { world };
+    }),
   presence: (players) => set((s) => ({ world: { ...s.world, players } })),
   chat: (message) => set((s) => addChat(s.world, s.ui, message)),
   togglePanel: (panel) => set((s) => ({ ui: togglePanel(s.ui, panel, isMobile()) })),
