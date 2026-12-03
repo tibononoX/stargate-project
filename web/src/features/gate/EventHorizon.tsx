@@ -1,7 +1,7 @@
 // The rippling event horizon (lib/eventHorizon.ts), a WebGL canvas over the art's wormhole disc. Without
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
 import { useEffect, useRef } from 'react';
-import { FRAGMENT_SHADER, FRAME_MS, HORIZON, VERTEX_SHADER, horizonAlpha } from '../../lib/eventHorizon.ts';
+import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, VERTEX_SHADER, horizonAlpha, type HorizonParams } from '../../lib/eventHorizon.ts';
 
 function program(gl: WebGLRenderingContext): WebGLProgram | null {
   const shader = (type: number, source: string) => {
@@ -27,9 +27,12 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
 
 /**
  * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
- * the clock, read every frame), else null.
+ * the clock, read every frame), else null. `params`: the look (the defaults unless the tuning page sets them),
+ * read every frame, so they change live.
  */
-export function EventHorizon({ size, untilDark }: { size: number; untilDark: () => number | null }) {
+export function EventHorizon({ size, untilDark, params = HORIZON_DEFAULTS }: { size: number; untilDark: () => number | null; params?: HorizonParams }) {
+  const look = useRef(params);
+  look.current = params;
   const box = useRef<HTMLDivElement>(null);
   const dark = useRef(untilDark);
   dark.current = untilDark;
@@ -62,6 +65,7 @@ export function EventHorizon({ size, untilDark }: { size: number; untilDark: () 
     gl.enableVertexAttribArray(pos);
     gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
     const uTime = gl.getUniformLocation(prog, 'u_time');
+    const uLook = HORIZON_UNIFORMS.map((key) => [key, gl.getUniformLocation(prog, `u_${key}`)] as const);
     const uAlpha = gl.getUniformLocation(prog, 'u_alpha');
     gl.uniform1f(gl.getUniformLocation(prog, 'u_px'), 2 / px);
     gl.viewport(0, 0, px, px);
@@ -73,14 +77,23 @@ export function EventHorizon({ size, untilDark }: { size: number; untilDark: () 
     const offset = Math.random() * 1000;
     let frame = 0;
     let last = -Infinity;
+    // The surface's own clock, run at the look's speed (so a change of speed does not jump).
+    let clock = offset;
     let lost = false;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (lost || now - last < FRAME_MS - 2) return;
+      const p = look.current;
+      if (!still && last > -Infinity) clock += (Math.min(now - last, 100) / 1000) * p.speed;
       last = now;
       const alpha = horizonAlpha(now - shown, dark.current());
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uTime, still ? offset : offset + (now - shown) / 1000);
+      for (const [key, at] of uLook) {
+        const v = p[key];
+        if (Array.isArray(v)) gl.uniform3f(at, v[0], v[1], v[2]);
+        else gl.uniform1f(at, v);
+      }
+      gl.uniform1f(uTime, clock);
       gl.uniform1f(uAlpha, alpha);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // With reduced motion, one frame once it has faded in (and the fade out while closing).

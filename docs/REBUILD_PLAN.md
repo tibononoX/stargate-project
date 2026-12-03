@@ -490,13 +490,19 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 
 ### Event horizon (the owner's request of 2026-12-03)
 
-The live app's wormhole is a flat radial gradient. The owner asked for the look of a close-up of the show's "puddle"
-(the video "Stargate Puddle Close-Up Loop" by David Gian-Cursio, as a reference only: nothing taken from it):
-- `web/src/lib/eventHorizon.ts`: a WebGL fragment shader. Deep blue at the rim, brighter inward, a pale glow in the
-  middle; the surface broken into glints where its little waves crest, stretched along the rings (the waves are
-  sampled around the circle and along the radius, faster outward), bent into squiggles by a slow warp, finer and a
-  little warm towards the rim; two wave layers turning against each other keep them changing shape, and rings of
-  light run outward. Fades in over 0.4 s, out over the last 0.5 s of closing (`horizonAlpha`, tested).
+The live app's wormhole is a flat radial gradient. The owner asked for the look of the show's "puddle", first from a
+video close-up ("Stargate Puddle Close-Up Loop" by David Gian-Cursio), then from a still of two rendered gates the owner
+sent as the target (references only: nothing taken from them):
+- `web/src/lib/eventHorizon.ts`: a WebGL fragment shader. A deep, even navy, darker at the rim, with a soft pale glow
+  in the middle; faint ripples over all of it; in the middle a loose cluster of white glints where the little waves
+  crest (crescents and squiggles: one warped wave field, two layers drifting against each other), thinning out
+  towards the rim along a wandering edge, with no circular pattern (the owner's note). Fades in over 0.4 s, out over
+  the last 0.5 s of closing (`horizonAlpha`, tested).
+- Every number of the look is a setting, `HORIZON_DEFAULTS` (colours, glow, wave scale, squiggle, density, how it
+  thins out, softness, crescents, halo, ripples, rim shadow, speed), one shader uniform each, read every frame.
+- `web/horizon.html` (`src/tuner/HorizonTuner.tsx`, development only, not in the build): the gate with the live
+  surface and a slider or colour for each setting, a size and a background; kept in the browser, "Copy settings"
+  gives the code for `HORIZON_DEFAULTS`.
 - `web/src/features/gate/EventHorizon.tsx`: its canvas sits exactly over the art's disc, between the wormhole path (still
   the click target, and the fallback when WebGL is missing or its context is lost) and the iris, which now has its own
   SVG layer above it (only its blades catch clicks, as before). At most 60 frames a second; one still frame with
