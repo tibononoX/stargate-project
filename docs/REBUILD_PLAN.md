@@ -510,7 +510,7 @@ sent as the target (references only: nothing taken from them):
   the colours; glow (strength, tightness); glints (scale, share of small ones, squiggle, brightness, dimming outward,
   softness, crescents and their width, halo strength and width); the cluster (glints in the middle, thinning outward,
   centre concentration, where it starts and ends, edge wander, position); the surface (ripples and their own size,
-  rim shadow); speed.
+  rim shadow); speed. The defaults are the look the owner tuned on the tuning page (2026-12-03).
 - `web/horizon.html` (`src/tuner/main.tsx` + `HorizonTuner.tsx`, development only, not in the build): the gate with the live
   surface and a slider for each setting (each colour has a picker and hue, saturation and lightness sliders, its hue held to cyan through deep blue), a
   size, a resolution and a background; kept in the browser, "Copy settings" gives the code for `HORIZON_DEFAULTS`.
