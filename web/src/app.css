@@ -1,0 +1,29 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: rgb(121, 110, 103); /* the legacy page's background */
+  color: #f2f2f2;
+  font-family: system-ui, sans-serif;
+}
+
+.placeholder {
+  display: grid;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.health.ok {
+  color: #9be59b;
+}
+
+.health.down,
+.health.mismatch {
+  color: #ffb3a3;
+}

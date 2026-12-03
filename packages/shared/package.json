@@ -1,0 +1,20 @@
+{
+  "name": "@stargate/shared",
+  "version": "0.1.0",
+  "description": "Pure game rules shared by the server and the web app (no IO)",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit && vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests"
+  }
+}

@@ -1,58 +1,32 @@
-# production environment
-FROM node:16.15.0
-# Create app directory
-RUN mkdir /usr/src/app
-WORKDIR /usr/src/app
-# Create env variables
-ENV PATH /usr/src/app/node_modules/.bin:$PATH
-ARG GENERATE_SOURCEMAP=${GENERATE_SOURCEMAP}
-ENV GENERATE_SOURCEMAP=${GENERATE_SOURCEMAP}
+# stargate image (deployed with CapRover): one Node process serves the page, /api and /socket.io.
+# Build stage: installs every workspace, builds shared, web and server, then keeps production packages only.
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+# compilers, in case argon2 / better-sqlite3 have no ready-made binary for this platform
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/
+COPY server/package.json server/
+COPY web/package.json web/
+RUN npm ci
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY server server
+COPY web web
+RUN npm run build && npm prune --omit=dev
 
-ARG VITE_BACKEND_URL=${VITE_BACKEND_URL}
-ENV VITE_BACKEND_URL=${VITE_BACKEND_URL}
-ARG VITE_BACKEND=${VITE_BACKEND}
-ENV VITE_BACKEND=${VITE_BACKEND}
-ARG VITE_GATE_ROLL_SPEED=${VITE_GATE_ROLL_SPEED}
-ENV VITE_GATE_ROLL_SPEED=${VITE_GATE_ROLL_SPEED}
-
-ARG APP_PORT=${APP_PORT}
-ENV APP_PORT=${APP_PORT}
-
-ARG DB_HOST=${DB_HOST}
-ENV DB_HOST=${DB_HOST}
-ARG DB_USER=${DB_USER}
-ENV DB_USER=${DB_USER}
-ARG DB_PASSWORD=${DB_PASSWORD}
-ENV DB_PASSWORD=${DB_PASSWORD}
-ARG DB_NAME=${DB_NAME}
-ENV DB_NAME=${DB_NAME}
-
-ARG ACCESS_JWT_SAMESITE=${ACCESS_JWT_SAMESITE}
-ENV ACCESS_JWT_SAMESITE=${ACCESS_JWT_SAMESITE}
-ARG ACCESS_JWT_SECRET=${ACCESS_JWT_SECRET}
-ENV ACCESS_JWT_SECRET=${ACCESS_JWT_SECRET}
-ARG ACCESS_JWT_EXPIRESIN=${ACCESS_JWT_EXPIRESIN}
-ENV ACCESS_JWT_EXPIRESIN=${ACCESS_JWT_EXPIRESIN}
-ARG ACCESS_JWT_SECURE=${ACCESS_JWT_SECURE}
-ENV ACCESS_JWT_SECURE=${ACCESS_JWT_SECURE}
-ARG ACCESS_JWT_COOKIE_MAXAGE=${ACCESS_JWT_COOKIE_MAXAGE}
-ENV ACCESS_JWT_COOKIE_MAXAGE=${ACCESS_JWT_COOKIE_MAXAGE}
-
-ARG FRONTEND_URL=${FRONTEND_URL}
-ENV FRONTEND_URL=${FRONTEND_URL}
-
-ARG VITE_FRONTEND_SRC_URL=${VITE_FRONTEND_SRC_URL}
-ENV VITE_FRONTEND_SRC_URL=${VITE_FRONTEND_SRC_URL}
-
-
-COPY ./ /usr/src/app
-RUN npm install -g pnpm
-# Create front app
-RUN cd ./frontend && pnpm i && pnpm build
-RUN mkdir -p ./frontend/dist/src && cp -r ./frontend/src/assets ./frontend/dist/src
-# Create back app
-RUN cd ./backend && pnpm i --prod
-
-# expose full app on APP_PORT
-EXPOSE ${APP_PORT}
-CMD ["node", "backend/index.js"]
+# Run stage: just Node, the compiled code and its packages. No sources, no dev tools.
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production PORT=8000 DATA_DIR=/app/data WEB_DIR=/app/web/dist TRUST_PROXY=1
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages/shared/package.json packages/shared/
+COPY --from=build /app/packages/shared/dist packages/shared/dist
+COPY --from=build /app/server/package.json server/
+COPY --from=build /app/server/dist server/dist
+COPY --from=build /app/web/dist web/dist
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh && mkdir -p /app/data
+EXPOSE 8000
+ENTRYPOINT ["./docker-entrypoint.sh"]

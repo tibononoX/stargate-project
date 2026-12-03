@@ -1,21 +1,28 @@
 {
-  "name": "template-fullstack",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "stargate",
+  "version": "0.1.0",
+  "description": "Stargate dial simulator (rebuild): shared engine, server, web",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "web"
+  ],
   "scripts": {
-    "setup": "npm i && husky install && npm --prefix ./frontend i && npm --prefix ./backend i",
-    "dev": "concurrently -n front,back -c green,yellow -t \"HH:mm:ss\" -p \"{name} {time}\" \"npm --prefix ./frontend run dev\" \"npm --prefix ./backend run dev\"",
-    "dev-front": "npm --prefix ./frontend run dev",
-    "dev-back": "npm --prefix ./backend run dev",
-    "lint": "npm --prefix ./frontend run lint && npm --prefix ./backend run lint",
-    "fix": "npm --prefix ./frontend run fix && npm --prefix ./backend run fix"
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @stargate/shared && npm run build -w @stargate/web && npm run build -w @stargate/server",
+    "check": "npm run build -w @stargate/shared && npm run check --workspaces",
+    "test": "npm run test --workspaces",
+    "start": "node server/dist/index.js"
   },
-  "keywords": [],
-  "author": "Wild Code School",
-  "license": "ISC",
   "devDependencies": {
-    "concurrently": "^7.0.0",
-    "husky": "^7.0.0"
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

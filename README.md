@@ -1,57 +1,33 @@
-# Stargate REACT
+# Stargate
 
-Personal project aimed at recreating an interactive dialing simulator based on the principles of the Stargate device as seen in the Stargate SG-1 franchise.
-Initially started as a small personal project, I made it grow over the years and added features like online client-synching and social features.
+A multiplayer Stargate dial simulator: dial addresses on the DHD, open wormholes, travel between player-made planets, chat.
+This branch is a clean rebuild ([plan](docs/REBUILD_PLAN.md)). The original app lives in [`legacy/`](legacy/README.md)
+until the rebuild reaches feature parity.
 
-## Features
+Live: https://stargate.tibuntu.fr
 
-- Ability to activate and operate the stargate and go through it to reach another planet.
-- Dynamic client hosting for network synchronisation
-- Create an account and name your own planet/destination
-- In-game chat, global & per planet
-- Mobile compatibility (browser app)
+## Run it locally
 
-## Technologies used
+Node 22 or newer.
 
-- **Frontend :** React, Vite, SCSS, Axios, Socket.io
-- **Backend :** Node.js, Express, MySQL, MVC architecture
-- **Déploiement :** VPS, Docker & Caprover
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
 
-## Installation
+Open http://localhost:5174. The server runs on port 8000; Vite forwards `/api` and `/socket.io` to it.
+Server settings: copy `server/.env.example` to `server/.env`.
 
-1. Clone the repository :
+## Scripts
 
-   ```bash
-   git clone https://github.com/tibononoX/stargate-project
-   cd stargate-project
-   ```
+- `npm run check`: typecheck and tests for every workspace (run it before every commit)
+- `npm run build`: builds `packages/shared`, `web` and `server`
+- `npm start`: runs the built server, which also serves the built page
 
-2. Install dependancies :
+## Layout
 
-   ```bash
-   pnpm install
-   ```
+- `packages/shared`: the game rules shared by server and page (pure TypeScript, no IO)
+- `server`: Express API, realtime gates, serves the page
+- `web`: React + Vite page
 
-3. Run the development server locally :
-
-   ```bash
-   pnpm run dev
-   ```
-
-## Usage
-
-- You'll initially appear on Earth by default, you can open the address book, the DHD keyboard and the chatbox. You can also see who it connected (wether it's a guest or not).
-- Dial the gate by selecting an address in the address book or by inputing manually a sequence on the DHD. Earth-type gates will wait for you to initiate the dialing by pressing the red button on the DHD, while normal ones will input the sequence directly.
-- Have fun!
-
-## Links
-
-- **Deployed web-app :** [https://stargate.tibuntu.fr/](https://stargate.tibuntu.fr/)
-
-## Author
-
-- **tibononox** - [GitHub](https://github.com/tibononox)
-
-## Licence
-
-This project is purely made for fun and is not destined to be distributed or used in any commercial manner.
+Deployed with CapRover from the `Dockerfile` (one image; data in a persistent volume at `/app/data`).

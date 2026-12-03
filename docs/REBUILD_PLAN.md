@@ -1,0 +1,146 @@
+# Stargate rebuild plan
+
+Goal: rebuild Stargate React from scratch as a clean, typed, data-driven app, with **feature parity first**
+and **every existing account and planet carried over** from the current database. New features come after parity.
+
+Conventions follow Questline so both projects work the same way: TypeScript (ESM), Node 22, npm with a lockfile,
+Express 5 + zod + helmet + express-rate-limit + argon2, **SQLite via better-sqlite3**, Vitest (+ supertest),
+`npm run check` = `tsc --noEmit` + tests, multi-stage non-root Docker images deployed with CapRover.
+
+---
+
+## 1. Target architecture
+
+```
+stargate/                       one repo, npm workspaces
+  packages/shared/              pure TypeScript, no IO: glyph catalog, address rules, gate engine, socket event types (zod)
+  server/                       Express 5 (REST) + socket.io (realtime) + DB + static web files
+  web/                          React 19 + Vite 8 + zustand
+  scripts/import-legacy.ts      one-shot importer from the current MySQL database
+```
+
+- **One image, one CapRover app, one origin.** The server serves the built web files, `/api` and `/socket.io`.
+  No CORS, cookie `SameSite=Strict`, CSP `connect-src 'self'`. No `VITE_*` URLs left: everything is relative.
+- **The server owns the gates.** Today each client runs the dial sequence and the first client on a planet "hosts" it.
+  In the rebuild, clients only send intents (press a glyph, press the red button, toggle the iris, step into
+  the wormhole). The server checks them, runs the sequence with real timers, and broadcasts the gate state.
+  The host model, the relayed client state and the stale-closure bugs all go away, and players can't cheat by sending fake events.
+- **The gate engine is pure and shared.** It's `step(state, event, now) -> { state, cues, timers }`, unit-tested with fake
+  clocks, the same way Questline's quest engine is. The server runs it. The web app only draws `state` and plays `cues`.
+- **Data-driven special cases.** Earth/Abydos ids, the exclusive glyphs A/n, the Earth-only iris, the SGC alarms and the
+  admin colour (today hard-coded as username "Tibuntu") become data: glyph and planet columns, plus the user's role.
+
+### Gate engine (packages/shared)
+
+- `GateState`: `phase` (`idle | dialing | locked | opening | open | closing | resetting`), `direction`
+  (`outbound | inbound`), `dialed: GlyphId[]`, `chevronsLit`, `ring` (`{ from, to, startedAt, durationMs }` so a player
+  who joins mid-roll sees the ring at the right angle), `peerPlanetId`, `iris` (`open | closed | moving`), `deadline`.
+- Events: `pressGlyph`, `pressActivate`, `toggleIris`, `enterWormhole`; internal events `rollDone`, `lockDone`, `timeout`, `peerUpdate`.
+- Both dial modes: **EARTH** (the ring rolls to each symbol, the chevron locks, the red button opens the gate) and
+  **DHD** (instant chevrons, a sound for each press).
+- Rules kept exactly as today: 6 distinct symbols + the current planet's point of origin. While you dial, the destination's
+  chevrons light up once the symbols so far match only one planet. A busy destination fails the lock. Travelling with the
+  destination's iris closed plays the "death" sound on your side and the iris hit on theirs.
+- All timings live in one `timings.ts`: roll speed (400 ms per symbol, today `VITE_GATE_ROLL_SPEED`), 15 s locked-but-not-opened,
+  15.8 s inbound timeout, 30 s idle dialing, 38 min wormhole auto-close.
+
+### Socket protocol (typed with zod in shared)
+
+- client → server: `gate:pressGlyph`, `gate:activate`, `gate:iris`, `gate:enter`, `chat:send`.
+- server → client: `world:snapshot` (you, your planet, its gate, who's there, recent chat), `gate:state`, `gate:cue`
+  (one-off sounds and animations), `presence`, `chat:message` (only the new message, not the whole log), `planets:changed`.
+- Identity comes from the handshake: the session cookie gives a user, otherwise the server assigns a guest name.
+  Chat names are never sent by the client. Rooms use the planet id, not the name. Each event type is rate-limited per socket.
+
+### Web
+
+- Zustand store fed by socket events. Components are thin views over it (address book, DHD, chat, user list, menu).
+- **Gate SVG**: run SVGO on the Inkscape art. The static layers (background, frame) become one optimised `.svg` asset.
+  The dynamic parts are small components: the ring (CSS rotation driven by `ring`), one `<Chevron index>` repeated over
+  8 angles, the lock chevron, the wormhole and the iris. Expected: ~17.7k lines of JSX down to a few hundred, with no visual change.
+- **Audio**: one `AudioManager` built on the Web Audio API. Each sound is decoded once and cached, with a master volume,
+  unlocked on the first click. A data map links each cue to a file. Convert .wav to .mp3 and drop the unused files: of
+  the 12 alarms only `sgc_alarm` and `sgc_offworld-alarm` are used, and there are spare chevron/test files. Assets go
+  from ~25 MB to roughly 2–3 MB.
+- Only the `sg1Glyph` font is used, so the 6 other fonts are dropped. Assets are imported through Vite (hashed, cached for a year).
+- The planet background keeps **the same seeded generator**, so every existing planet looks the same after migration.
+- One breakpoint (650 px) defined once in SCSS. Same layout on mobile and desktop as today.
+
+---
+
+## 2. Database and migration
+
+**Engine: SQLite** (decided 2026-12-03), the same setup as Questline: better-sqlite3, one file in `DATA_DIR` on a
+CapRover persistent volume, the entrypoint hands the folder to the `node` user, WAL mode, foreign keys on.
+Schema changes go through numbered SQL migrations applied at startup and recorded in a `schema_migrations` table.
+Backups are a nightly `VACUUM INTO` copy of the file. MySQL is only read once, by the importer.
+
+Current schema (`backend/database.sql`): `user`, `planet`, `glyph`. **Production was built from `serverdb.sql`, which isn't in the repo**,
+so step 0 dumps the real schema before anything relies on this description.
+
+| Today | Rebuild | Note |
+|---|---|---|
+| `user.password` (argon2id) | same | Existing hashes keep working: nobody has to reset their password |
+| `user.creationDate`, `current_location_id`, `role` `Admin/User` | `created_at`, `current_planet_id`, `role` `admin/user` | renamed during import |
+| `planet.*` | same columns + `UNIQUE(gate_address)`, `UNIQUE(planet_name)`, foreign keys to user and glyph | gradients kept as CSS strings |
+| `glyph(id, letter, label)` | + `ring_position`, `exclusive` | ring positions come from today's `gateSymbols.js` |
+| — | `session(token_hash, user_id, expires_at)` | revocable sessions replace the stateless JWT; everyone logs in once after cutover |
+| — | planet flags `has_iris`, `alarm_set` | replaces hard-coded Earth checks |
+
+Ids are kept as they are, so links between users and planets survive unchanged.
+
+**Importer** (`npm run import:legacy -- --from mysql://readonly@...`):
+- Reads the old database with a **read-only** account, so it never writes to it.
+- Validates every row with zod and writes a fresh SQLite file in one transaction (MySQL `TIMESTAMP` → ISO-8601 text, enums → lowercase text with `CHECK`).
+- Prints a report: counts per table, then rows it rejected or fixed and why.
+- Re-runnable from scratch, so the final import at cutover is the same command run once more.
+- Audit checks: duplicate emails/addresses/names, users with no planet (half-finished signups), addresses that aren't 6
+  distinct letters or that contain their own point of origin, `current_location_id` pointing at no planet.
+
+---
+
+## 3. Phases
+
+Each phase ends with `npm run check` passing.
+
+0. **Safety.** Rotate the admin password, since its hash and your email are public in `database.sql`. Dump the production
+   schema and data. Run the audit queries. Tag the current code `legacy-v1`.
+1. **Skeleton.** Workspaces, tsconfig, Vitest, `check` scripts, a GitHub Actions CI on Node 22, a Dockerfile in the Questline style.
+   **Done 2026-12-03** on branch `rebuild` (old app moved to `legacy/`). Verified locally: check, build, the built server and the dev servers.
+   Not yet verified: the Docker image (no Docker on the dev PC; the CI's docker job builds and health-checks it).
+2. **Shared domain.** Glyph catalog, address rules (reachable / one-way / unreachable), gate engine and its tests: both dial
+   modes, wrong point of origin, busy destination, iris block, every timeout. No IO.
+3. **Data.** Schema, repositories, importer. *Done when* the production dump imports with matching counts and a known
+   account's old password verifies.
+4. **HTTP API.** Signup (user + planet **in one transaction**, one request), login, logout, `me`, planets, glyphs.
+   zod validation, helmet + CSP, rate limits on auth, errors that don't leak internals. Tested with supertest.
+5. **Realtime.** Presence, planet rooms, a gate runtime (engine + timers) per planet, links between two gates, iris, travel
+   (saves the location of logged-in users), chat. Integration tests with real socket.io clients.
+6. **Web shell.** Store, socket client, routes, panels, login/logout, signup with the planet designer (seed, colours, address, dial mode).
+7. **Gate visuals and audio.** SVG split, chevrons, ring, wormhole, iris, AudioManager, backgrounds. Compare screenshots
+   against the old app: idle, each chevron, locked, open, iris closed.
+8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
+   on an imported copy of the data, with two browsers dialling each other.
+9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.
+   **Rollback** = point the domain back at the old app, which is untouched along with its database. Remove MySQL once the new version has run cleanly for a while.
+
+### Parity checklist
+
+- [ ] Guests get a random name and start on Earth; logged-in users start where they last were.
+- [ ] Signup: name, email, password, planet name, seed, three gradient colours with a live preview, address + point of origin, dial mode.
+- [ ] Address book: alphabetical, one-way / unreachable filters with their colours, address count, clicking an address highlights its sequence on the DHD (and closes the book on mobile after the first symbol).
+- [ ] DHD: the current planet's exclusive glyph only shows on that planet; next-symbol highlight; red button lit when ready.
+- [ ] EARTH dialling: ring roll with sound, chevron lock animation, lock / fail sounds, red button to open.
+- [ ] DHD dialling: a sound for each symbol, instant chevrons.
+- [ ] Inbound: the destination's chevrons light up while you dial, offworld banner, gate opens on both sides, SGC alarms on Earth.
+- [ ] Wormhole loop sound, click to travel, travel sounds for players on both planets, the vortex closes for everyone.
+- [ ] Iris (Earth, logged in): open/close with sound, synced to the planet, travellers hit it.
+- [ ] Every timeout from `timings.ts` behaves as today.
+- [ ] Chat: Global + planet channels, server notices (joined / left / wormhole), unread counters, notification sound toggle, tutorial messages on first visit.
+- [ ] User list with planet filter and role colours; user count on the menu button.
+- [ ] Volume slider and notification setting kept in localStorage; mobile layout below 650 px.
+
+### Out of scope until parity ships
+
+Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page, more planet generation.
+The engine and the glyph/planet data should leave room for these without a rewrite.

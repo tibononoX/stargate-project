@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rebuild]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  docker:
+    name: Docker image builds and starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t stargate .
+      - name: Health check
+        run: |
+          docker run -d --name stargate -p 8000:8000 stargate
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/api/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs stargate
+          exit 1
