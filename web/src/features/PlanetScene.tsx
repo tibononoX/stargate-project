@@ -12,6 +12,7 @@ import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
+import { tintFill, type Tint } from '../lib/tint.ts';
 import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { cloudShows, cloudWeights } from '../lib/clouds.ts';
 
@@ -21,6 +22,13 @@ const subscribe = (onChange: () => void) => {
 };
 export const useViewportWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
 const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
+
+/**
+ * A steady (linear) animation stepped 60 times a second: what a 60 Hz screen shows, and no more on faster
+ * screens (the owner's rule: at most 60 frames a second). Only for animations of two keyframes: steps() apply to
+ * each stretch between keyframes.
+ */
+const at60 = (seconds: number) => `steps(${Math.max(1, Math.round(seconds * 60))}, end)`;
 
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
@@ -51,7 +59,7 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
 function StarField({ dayMs, phase, pole, width, height, dim, bright, k }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number }) {
   const [delay] = useState(() => -phase * dayMs);
   return (
-    <div className="scene-layer scene-stars" style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms` }}>
+    <div className="scene-layer scene-stars" style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: at60(dayMs / 1000) }}>
       <svg className="scene-layer" width={width} height={height}>
         <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
       </svg>
@@ -242,6 +250,7 @@ function Fall({ layer }: { layer: FallLayer }) {
     '--wx': `${dx}px`,
     '--wy': `${dy}px`,
     animationDuration: `${layer.duration}s`,
+    animationTimingFunction: at60(layer.duration),
   } as CSSProperties;
   return (
     <div className="scene-weather" style={outer}>
@@ -406,6 +415,20 @@ export function PlanetScene({
   const veiled = look.aerial > 0.01;
   const landFilter = lightIsWhite && soil.wet < 0.01 ? undefined : `url(#${landId})`;
   const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
+  // The same light, as a tint of each layer's own colours (lib/tint.ts): the filter stays only for a fill
+  // whose colours can't be read. The matrices below are the filters' (lightMatrix, emitMatrix).
+  const wetLight = { r: look.light.r * (1 - 0.3 * soil.wet), g: look.light.g * (1 - 0.3 * soil.wet), b: look.light.b * (1 - 0.3 * soil.wet) };
+  const landTint: Tint = { k: [wetLight.r / 255, wetLight.g / 255, wetLight.b / 255], o: [0, 0, 0] };
+  const farVeil = veiled ? look.aerial : 0;
+  const farTint: Tint = {
+    k: [(look.light.r / 255) * (1 - farVeil), (look.light.g / 255) * (1 - farVeil), (look.light.b / 255) * (1 - farVeil)],
+    o: [(haze.r / 255) * farVeil, (haze.g / 255) * farVeil, (haze.b / 255) * farVeil],
+  };
+  const lit = (fill: string, tint: Tint, filter: string | undefined): CSSProperties => {
+    if (!filter) return { background: fill };
+    const tinted = tintFill(fill, tint);
+    return tinted ? { background: tinted } : { background: fill, filter };
+  };
   // The gate's lights on the land: screen-blended glows, strongest at night.
   // Each light adds what it brings, times the colour of what it falls on: the ground (and the platform) is
   // drawn again, lit by that light only, masked by its falloff, and added (screen) on top.
@@ -465,7 +488,7 @@ export function PlanetScene({
     );
   const ground = (clip: string) => (
     <>
-      <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />
+      <div className="scene-layer" style={{ clipPath: clip, ...lit(groundFill, landTint, landFilter) }} />
       {snowOn(clip)}
       {soil.wet > 0.02 && (
         <div className="scene-layer" style={{ clipPath: clip, background: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)`, opacity: 0.22 * soil.wet }} />
@@ -571,7 +594,7 @@ export function PlanetScene({
           <div
             key={i}
             className="scene-cloud"
-            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, opacity } as CSSProperties}
+            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, animationTimingFunction: at60(c.duration), opacity } as CSSProperties}
           >
             {art}
           </div>
@@ -599,7 +622,7 @@ export function PlanetScene({
           <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, veiled ? look.aerial : 0)} />
         </filter>
       </svg>
-      <div className="scene-layer" style={{ clipPath: midClip, background: planet.colors.mid, filter: farFilter }} />
+      <div className="scene-layer" style={{ clipPath: midClip, ...lit(planet.colors.mid, farTint, farFilter) }} />
       {geometry.sea && (
         <div
           className="scene-layer"
@@ -609,20 +632,30 @@ export function PlanetScene({
       {snowOn(midClip, look.aerial)}
       {fogLayer(rain.fog.far, horizon * 0.35, horizon + 10)}
       {fogBank(rain.fog.far * 0.5)}
-      <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: landFilter }} />
+      <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, landTint, landFilter) }} />
       {snowOn(front)}
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
       <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
       </div>
-      {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, background: planet.colors.front, filter: `url(#${emitId}-${i})` }} />))}
+      {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, { k: e.color, o: [0, 0, 0] }, `url(#${emitId}-${i})`) }} />))}
       {bloom && <div className="scene-layer scene-cast scene-horizon-light" style={{ background: bloom, opacity: 0.25 + 0.75 * look.night }} />}
       <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
         {geometry.particles.map((p, i) => (
           <span
             key={i}
             className={`scene-p scene-p-${p.kind}`}
-            style={{ left: p.x, top: p.y, width: p.kind === 'rain' ? 1.2 : p.size, height: p.size, animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s`, '--drift': p.drift } as CSSProperties}
+            style={{
+              left: p.x,
+              top: p.y,
+              width: p.kind === 'rain' ? 1.2 : p.size,
+              height: p.size,
+              animationDuration: `${p.duration}s`,
+              animationDelay: `${p.delay}s`,
+              // Falling rain and snow (two keyframes) step at 60 a second; the others fade in on keyframes of their own.
+              ...(p.kind === 'rain' || p.kind === 'snow' ? { animationTimingFunction: at60(p.duration) } : {}),
+              '--drift': p.drift,
+            } as CSSProperties}
           />
         ))}
       </div>
@@ -649,7 +682,7 @@ export function PlanetScene({
             e,
             i,
             <>
-              <div className="scene-layer" style={{ clipPath: mount.ground, background: groundFill, filter: `url(#${emitId}-${i})` }} />
+              <div className="scene-layer" style={{ clipPath: mount.ground, ...lit(groundFill, { k: e.color, o: [0, 0, 0] }, `url(#${emitId}-${i})`) }} />
               <div className="scene-layer" style={litBy(e)}>
                 <Shapes shapes={mount.shapes} width={width} height={height} className="scene-layer" />
               </div>

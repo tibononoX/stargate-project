@@ -142,39 +142,15 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
 /** The uniforms of the shader, one per setting (but the speed, which scales the time given to it; the click ripples' timing comes in u_waves). */
 export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed')];
 
-export const FRAGMENT_SHADER = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
+const PRECISION = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 v_p;
-uniform float u_time;
-uniform float u_alpha;
-uniform float u_px;
-uniform vec3 u_deep;
-uniform vec3 u_body;
-uniform vec3 u_core;
-uniform vec3 u_glintColor;
-uniform float u_glow;
-uniform float u_glowSize;
-uniform float u_scale;
-uniform float u_detail;
-uniform float u_glintBright;
-uniform float u_sharp;
-uniform float u_halo;
-uniform float u_density;
-uniform float u_size;
-uniform float u_focus;
-uniform float u_thin;
-uniform float u_ripples;
-uniform float u_waveStrength;
-uniform float u_waveSpeed;
-uniform float u_waveLength;
-uniform float u_waveTurb;
-// Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
-uniform vec4 u_waves[4];
+`;
 
+/** The noise both shaders use. */
+const NOISE = `
 // A random gradient for each corner of the noise's lattice.
 vec3 hash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -200,7 +176,57 @@ float noise(vec3 x) {
   float n = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
   return 0.5 + 1.05 * n;
 }
+`;
 
+/** The phase's range, for packing it into two bytes (the noise is about 0.5 ± 0.91, so 7× + 3× lies in -4.1…14.1). */
+const PHASE = `
+#define PHASE_LOW 5.0
+#define PHASE_SPAN 20.0
+`;
+
+/**
+ * Drawn once, when the canvas is made: each place's phase (when it shimmers), which never changes. The main
+ * shader reads it instead of working it out every frame (two of its five noise samples a pixel), the same value
+ * to 1/3000 of a step.
+ */
+export const PHASE_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
+${NOISE}
+void main() {
+  vec2 p = v_p;
+  float phase = noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
+  float v = clamp((phase + PHASE_LOW) / PHASE_SPAN, 0.0, 1.0) * 255.0;
+  float hi = floor(v);
+  gl_FragColor = vec4(hi / 255.0, v - hi, 0.0, 1.0);
+}`;
+
+export const FRAGMENT_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
+uniform float u_time;
+uniform float u_alpha;
+uniform float u_px;
+uniform sampler2D u_phaseMap;
+uniform vec3 u_deep;
+uniform vec3 u_body;
+uniform vec3 u_core;
+uniform vec3 u_glintColor;
+uniform float u_glow;
+uniform float u_glowSize;
+uniform float u_scale;
+uniform float u_detail;
+uniform float u_glintBright;
+uniform float u_sharp;
+uniform float u_halo;
+uniform float u_density;
+uniform float u_size;
+uniform float u_focus;
+uniform float u_thin;
+uniform float u_ripples;
+uniform float u_waveStrength;
+uniform float u_waveSpeed;
+uniform float u_waveLength;
+uniform float u_waveTurb;
+// Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
+uniform vec4 u_waves[4];
+${NOISE}
 void main() {
   vec2 p = v_p;
   float r = length(p);
@@ -246,7 +272,9 @@ void main() {
   vec2 q = ps * u_scale;
   vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
   vec2 qb = mat2(0.622, -0.783, 0.783, 0.622) * q;
-  float phase = noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
+  // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
+  vec4 ph = texture2D(u_phaseMap, p * 0.5 + 0.5);
+  float phase = (ph.r * 255.0 + ph.g) / 255.0 * PHASE_SPAN - PHASE_LOW;
   float n1 = noise(vec3(qa, t * 0.3 + phase + 1.0));
   // The finer layer half a step out of phase with the first, so their sharpest moments alternate.
   float n2 = noise(vec3(qb * 2.1 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));

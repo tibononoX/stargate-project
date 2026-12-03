@@ -455,6 +455,20 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     unchanged art (GateArt: wormhole and iris, stone, lit chevrons in three stacked layers): changing the filter
     inside the art re-rendered all of it (about 21 ms a change), from outside it costs almost nothing. An hour change
     went from about 35 to about 16 ms. A real phone and Safari are not measured yet.
+- **Cheaper on phones** (the owner saw a Note 9 in Firefox slow on planets, 2026-12-03), with the same pixels:
+  - The land's light (the hour's colour, the far haze, the gate's lights cast on the ground) tints the layers'
+    own colours (`lib/tint.ts`, tested) instead of an SVG colour-matrix filter on each: the same affine change of a
+    gradient's stops gives the same gradient, but the filter cost a re-render of layers of millions of pixels at
+    every change of light, on the processor in Firefox. Compared at dusk: 99.8 % of pixels within 3/255 (rounding),
+    a few edge pixels within 9. The filter stays only for a fill whose colours can't be read.
+  - The event horizon draws its fixed per-place phase once into a texture (two of its five noise samples a pixel),
+    the same frames to 1/255; and on screens already 2× or denser draws at their own resolution, not above it
+    (a Note 9 drew 3× against its 2.6×, 30 % more pixels than it shows).
+  - At most 60 frames a second on any screen (the owner's rule): the event horizon keeps a 60 Hz beat on 90 to
+    144 Hz screens (measured 60.0 a second on 144 Hz), and the steady animations of two keyframes (weather, cloud
+    drift, falling rain and snow, the star field's turn) step 60 times a second. Eased animations and particles
+    that fade in on keyframes of their own run at the screen's rate (on a 60 Hz phone, 60).
+  - Not measured on a real phone yet.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

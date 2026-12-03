@@ -1,9 +1,9 @@
 // The rippling event horizon (lib/eventHorizon.ts), a WebGL canvas over the art's wormhole disc. Without
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
-import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
+import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, PHASE_SHADER, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
 
-function program(gl: WebGLRenderingContext): WebGLProgram | null {
+function program(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
   const shader = (type: number, source: string) => {
     const s = gl.createShader(type);
     if (!s) return null;
@@ -16,7 +16,7 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
     return s;
   };
   const vs = shader(gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  const fs = shader(gl.FRAGMENT_SHADER, fragment);
   const p = gl.createProgram();
   if (!vs || !fs || !p) return null;
   gl.attachShader(p, vs);
@@ -26,10 +26,11 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
 }
 
 /**
- * Pixels drawn per CSS pixel: twice the screen's, up to 3 (the browser scales it down, which smooths the fine
- * glints: drawn at the screen's own resolution they flickered at their edges).
+ * Pixels drawn per CSS pixel: at least 2 (on a screen of 1 or 1.5 the browser scales it down, which smooths the
+ * fine glints: drawn at such a screen's own resolution they flickered at their edges); on a screen already that
+ * dense (phones), its own resolution, up to 3: more is drawn and then thrown away.
  */
-export const horizonResolution = () => Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 2));
+export const horizonResolution = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
 
 /** What the gate can do with the surface: ripple it from a point on the screen (a click). */
 export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void };
@@ -93,24 +94,46 @@ export function EventHorizon({
     el.width = px;
     el.height = px;
     const gl = el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-    const prog = gl && program(gl);
-    if (!gl || !prog) {
+    const prog = gl && program(gl, FRAGMENT_SHADER);
+    const phaseProg = gl && program(gl, PHASE_SHADER);
+    if (!gl || !prog || !phaseProg) {
       el.remove();
       return;
     }
-    gl.useProgram(prog);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const pos = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+    const quad = (pr: WebGLProgram) => {
+      const pos = gl.getAttribLocation(pr, 'a_pos');
+      gl.enableVertexAttribArray(pos);
+      gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+    };
+    gl.viewport(0, 0, px, px);
+    // The phase of each place, drawn once into a texture the size of the canvas (PHASE_SHADER).
+    const phaseMap = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, phaseMap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, px, px, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, phaseMap, 0);
+    gl.useProgram(phaseProg);
+    quad(phaseProg);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fbo);
+    gl.deleteProgram(phaseProg);
+    gl.useProgram(prog);
+    quad(prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, phaseMap);
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_phaseMap'), 0);
     const uTime = gl.getUniformLocation(prog, 'u_time');
     const uLook = HORIZON_UNIFORMS.map((key) => [key, gl.getUniformLocation(prog, `u_${key}`)] as const);
     const uAlpha = gl.getUniformLocation(prog, 'u_alpha');
     const uWaves = gl.getUniformLocation(prog, 'u_waves');
     gl.uniform1f(gl.getUniformLocation(prog, 'u_px'), 2 / px);
-    gl.viewport(0, 0, px, px);
     gl.clearColor(0, 0, 0, 0);
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -122,12 +145,22 @@ export function EventHorizon({
     // The surface's own clock, run at the look's speed (so a change of speed does not jump).
     let clock = offset;
     let lost = false;
+    // At most 60 frames a second on any screen (the owner's rule): a frame is drawn once a 60th of a second has
+    // passed since the last one's slot, keeping the beat on 90, 120 or 144 Hz screens (never above 60).
+    let drawnAt = -Infinity;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      if (lost || now - last < FRAME_MS - 2) return;
+      if (lost) return;
+      if (last > -Infinity) {
+        const since = now - last;
+        if (since < FRAME_MS - 1) return;
+        // The slot moves on by whole 60ths of a second (at most one frame per slot); after a long stall, from now.
+        last += FRAME_MS * Math.max(1, Math.floor((since + 1) / FRAME_MS));
+        if (now - last > FRAME_MS) last = now;
+      } else last = now;
       const p = look.current;
-      if (!still && last > -Infinity) clock += (Math.min(now - last, 100) / 1000) * p.speed;
-      last = now;
+      if (!still && drawnAt > -Infinity) clock += (Math.min(now - drawnAt, 100) / 1000) * p.speed;
+      drawnAt = now;
       const alpha = horizonAlpha(now - shown, dark.current());
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const [key, at] of uLook) {
@@ -153,6 +186,7 @@ export function EventHorizon({
       cancelAnimationFrame(frame);
       el.removeEventListener('webglcontextlost', onLost);
       gl.deleteBuffer(buffer);
+      gl.deleteTexture(phaseMap);
       gl.deleteProgram(prog);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       el.remove();
