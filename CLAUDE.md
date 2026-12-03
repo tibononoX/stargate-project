@@ -30,7 +30,7 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       default -> dist (production; `npm run check` builds it first)
                       src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
                       hills and ground colours of each biome, plants by star), environment
-                      (biome/atmosphere/star/day schema, derived default for planets without one, skyClock, climate);
+                      (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate);
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
@@ -53,7 +53,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), shapes.ts (trees, rocks,
-                      pebbles, grass as SVG paths), mount.ts (the
+                      pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground)
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,

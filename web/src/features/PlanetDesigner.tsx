@@ -1,4 +1,4 @@
-// The planet designer: the landscape (seed, biome, detail; the hills and ground take the biome's colours),
+// The planet designer: the landscape (seed, biome, bedrock, detail; the hills and ground take the biome's colours),
 // the sky (computed or painted), the
 // atmosphere (presets, pressure, gases, dust, haze, clouds), the star and the day, with a live preview
 // and a time slider. Used by signup and by the planet editor. Hints say where the choices disagree with
@@ -10,9 +10,12 @@ import {
   GASES,
   GAS_LABELS,
   REALISM_MESSAGES,
+  ROCKS,
+  ROCK_LABELS,
   biomeColors,
   normalizedGases,
   realismNotes,
+  rockOf,
   surfaceTemperature,
   type AtmospherePreset,
   type Environment,
@@ -181,6 +184,17 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
             {BIOMES.map((b) => (
               <option key={b} value={b}>
                 {BIOME_LABELS[b]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Bedrock (the stones, and the shapes of the far land)</span>
+          <select value={env.rock ?? ''} onChange={(e) => setEnv({ rock: (e.target.value || undefined) as Environment['rock'] })}>
+            <option value="">Usual for the biome ({ROCK_LABELS[rockOf({ ...env, rock: undefined }, look.seed)]})</option>
+            {ROCKS.map((r) => (
+              <option key={r} value={r}>
+                {ROCK_LABELS[r]}
               </option>
             ))}
           </select>

@@ -308,7 +308,20 @@ describe('planet environments and the planet editor', () => {
     expect(await bad({ ...EARTHLIKE, atmosphere: { ...EARTHLIKE.atmosphere, pressure: 1000 } })).toBe(400);
     expect(await bad({ ...EARTHLIKE, day: { ...EARTHLIKE.day, minutes: 0 } })).toBe(400);
     expect(await bad({ ...EARTHLIKE, extra: true })).toBe(400);
+    expect(await bad({ ...EARTHLIKE, rock: 'marble' })).toBe(400);
     expect((await agent.put('/api/planets/4').send(look({ colors: { front: 'url(x)', mid: 'red', sky: 'red' } }))).status).toBe(400);
+  });
+
+  it('saves a new biome and a chosen bedrock, and keeps planets saved as ocean as beaches', async () => {
+    const { app, repos } = testApp();
+    const agent = request.agent(app);
+    const id = (await agent.post('/api/auth/signup').send(signup())).body.user.planetId;
+    const res = await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'taiga', rock: 'slate' } }));
+    expect(res.status).toBe(200);
+    expect(res.body.planet.environment).toMatchObject({ biome: 'taiga', rock: 'slate' });
+    expect(res.body.planet.colors.front).toBe(biomeColors({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' } as Environment, 77).front);
+    expect((await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'ocean' } }))).body.planet.environment.biome).toBe('beach');
+    expect(repos.planets.findById(id)?.environment?.biome).toBe('beach');
   });
 
   it('lets an admin edit any planet', async () => {

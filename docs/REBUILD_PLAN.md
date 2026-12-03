@@ -301,7 +301,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup show them as swatches. The sky can still be painted. A planet that never chose an environment keeps the
   biome its old colours suggest, then gets that biome's colours; the old colour columns stay in the database.
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
-  jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp; `ocean`, the beach's first name, is read as beach), detail, sky mode (computed from the air, or the
+  jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp, savanna, taiga, tundra, Mediterranean scrub; `ocean`, the
+  beach's first name, is read as beach), bedrock (optional, see below), detail, sky mode (computed from the air, or the
   painted sky by day), atmosphere (pressure in bar; N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star
   (temperature, light received), day (length in real minutes, offset, latitude of the gate) and moons (0 to 3).
 - **Stored** in `planets.environment` (migration 2, JSON, append-only `ALTER TABLE`). NULL means never chosen: the
@@ -361,6 +362,21 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 - **The ground the gate stands on** (`mount.ts`) is procedural too: its edge rolls gently from the seed (level under
   the ring or the platform) and it carries the biome's things, bigger as they come nearer, never on the platform or
   its stairs.
+- **Biomes from real ones** (Whittaker and WWF biome classes): each draws the species that tell it apart.
+  - Forest is temperate mixed woodland (broadleaf crowns, birches and conifers; ferns, bushes, fallen branches).
+  - Taiga is boreal: narrow spruce spires shoulder to shoulder, birches, moss, lichen-covered granite, logs.
+  - Jungle has emergent giants above the canopy, palms, banana and elephant-ear leaves, ferns.
+  - Savanna: flat-topped acacias, the odd baobab, golden grass, red earth, termite mounds, granite kopjes.
+  - Mediterranean scrub: cypresses, stone pines, silvery olives, maquis, lavender, limestone.
+  - Tundra: no trees; lichen, sedge and cotton grass, russet dwarf shrubs, frost polygons, erratic boulders, old snow.
+  - Swamp: snags hung with moss, lily pads, cattails, reeds. Desert: on some seeds column cacti, on others dry shrubs.
+  - Volcanic: basalt, cinders, the first ferns on old flows.
+  The editor warns when the climate disagrees (a tundra too warm, trees too cold to grow).
+- **Bedrock** (`rock` in the environment, optional; `rockOf` gives the biome's usual rock by seed when none is
+  chosen; the editor offers it): granite, basalt, sandstone, limestone, slate or quartz. It colours the stone (the
+  platform too), shapes the loose stones (granite rounded boulders, basalt faceted blocks, sandstone slabs in layers,
+  slate flat plates, quartz shards) and the far land: granite domes and inselbergs, basalt escarpments of columns,
+  sandstone mesas showing their beds, limestone karst towers, slate crags. Rocky worlds take the bedrock's colour.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

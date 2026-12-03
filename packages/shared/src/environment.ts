@@ -6,7 +6,10 @@
 import { z } from 'zod';
 import { averageColor, toHsl } from './color.js';
 
-export const BIOMES = ['desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp'] as const;
+export const BIOMES = [
+  'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
+  'savanna', 'taiga', 'tundra', 'mediterranean',
+] as const;
 export type Biome = (typeof BIOMES)[number];
 
 export const BIOME_LABELS: Record<Biome, string> = {
@@ -20,6 +23,28 @@ export const BIOME_LABELS: Record<Biome, string> = {
   rocky: 'Rocky',
   crystal: 'Crystal',
   swamp: 'Swamp',
+  savanna: 'Savanna',
+  taiga: 'Taiga (boreal forest)',
+  tundra: 'Tundra',
+  mediterranean: 'Mediterranean scrub',
+};
+
+/**
+ * The bedrock, which shapes the stones and the far landforms: granite weathers into rounded boulders, tors
+ * and domes; basalt breaks into dark angular blocks and columns; sandstone into layered slabs, mesas and
+ * buttes; limestone into pale pitted rock and karst towers; slate into thin flat shards and jagged crags;
+ * quartz into glassy shards.
+ */
+export const ROCKS = ['granite', 'basalt', 'sandstone', 'limestone', 'slate', 'quartz'] as const;
+export type Rock = (typeof ROCKS)[number];
+
+export const ROCK_LABELS: Record<Rock, string> = {
+  granite: 'Granite',
+  basalt: 'Basalt',
+  sandstone: 'Sandstone',
+  limestone: 'Limestone',
+  slate: 'Slate',
+  quartz: 'Quartz',
 };
 
 /** What the gate stands on: a stone platform with steps, or the ground, the ring's foot buried in it. */
@@ -60,6 +85,8 @@ export const atmosphereSchema = z.strictObject({
 export const environmentSchema = z.strictObject({
   /** 'ocean' was the beach biome's first name: planets saved with it read as beaches. */
   biome: z.preprocess((v) => (v === 'ocean' ? 'beach' : v), z.enum(BIOMES)),
+  /** The bedrock; absent: the biome's usual rock, by seed (`rockOf`). */
+  rock: z.enum(ROCKS).optional(),
   /** How much the biome draws: 0 bare hills, 1 dense. */
   detail: fraction,
   /** 'atmosphere': the sky is computed from the gases. 'painted': the planet's sky colour is the daytime sky. */
@@ -165,10 +192,17 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   rocky: { pressure: 0.4, gases: gases({ n2: 0.9, ar: 0.05, co2: 0.05 }), dust: 0.2, haze: 0, clouds: 0.1 },
   crystal: { pressure: 1.2, gases: gases({ n2: 0.7, ar: 0.25, o2: 0.05 }), dust: 0.02, haze: 0.15, clouds: 0.15 },
   swamp: { pressure: 1.2, gases: gases({ n2: 0.75, o2: 0.15, co2: 0.02, ch4: 0.01, h2o: 0.04, ar: 0.01 }), dust: 0.02, haze: 0.2, clouds: 0.6 },
+  // Dry-season haze and dust over the grass; cold dry air over the boreal forest and the tundra; clear
+  // summer skies over Mediterranean scrub.
+  savanna: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.012 }, dust: 0.12, haze: 0.06, clouds: 0.25 },
+  taiga: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.006 }, dust: 0.02, haze: 0.04, clouds: 0.5 },
+  tundra: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.003 }, dust: 0.02, haze: 0.02, clouds: 0.55 },
+  mediterranean: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.01 }, dust: 0.08, haze: 0.04, clouds: 0.15 },
 };
 
 const BIOME_INSOLATION: Record<Biome, number> = {
   desert: 1.2, forest: 1, jungle: 1.15, plains: 1, ice: 0.6, beach: 1, volcanic: 1, rocky: 0.9, crystal: 1, swamp: 1.05,
+  savanna: 1.15, taiga: 0.75, tundra: 0.6, mediterranean: 1.1,
 };
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
@@ -176,6 +210,7 @@ const round = (n: number, step: number) => Math.round(n / step) * step;
 /** How often each biome's gates are sunk in the ground rather than on a platform. */
 const BURIED: Record<Biome, number> = {
   desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, beach: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
+  savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4,
 };
 
 /**
@@ -200,6 +235,31 @@ export function deriveEnvironment(seed: number, colors: { front: string; mid: st
     moons: [0, 1, 1, 1, 2, 2, 3][Math.floor(random() * 7)]!,
     mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp',
   };
+}
+
+/** The rocks each biome usually stands on, the first the likeliest. */
+const BIOME_ROCKS: Record<Biome, Rock[]> = {
+  desert: ['sandstone', 'sandstone', 'granite', 'limestone'],
+  forest: ['granite', 'slate', 'limestone', 'sandstone'],
+  jungle: ['limestone', 'granite', 'basalt'],
+  plains: ['limestone', 'granite', 'sandstone'],
+  ice: ['granite', 'slate', 'basalt'],
+  beach: ['limestone', 'granite', 'basalt', 'sandstone'],
+  volcanic: ['basalt'],
+  rocky: ['granite', 'sandstone', 'slate', 'limestone', 'basalt'],
+  crystal: ['quartz'],
+  swamp: ['limestone', 'slate'],
+  savanna: ['granite', 'sandstone', 'granite'],
+  taiga: ['granite', 'granite', 'slate'],
+  tundra: ['granite', 'slate', 'basalt'],
+  mediterranean: ['limestone', 'limestone', 'sandstone', 'slate'],
+};
+
+/** The planet's bedrock: the chosen one, or its biome's usual rock, picked by the seed. */
+export function rockOf(environment: Environment, seed: number): Rock {
+  if (environment.rock) return environment.rock;
+  const rocks = BIOME_ROCKS[environment.biome];
+  return rocks[Math.floor(seededRandom(seed, 5)() * rocks.length)]!;
 }
 
 /** The stored environment if there is one, otherwise the derived one. */
@@ -313,6 +373,8 @@ export type RealismNote =
   | 'life_without_oxygen'
   | 'too_warm_for_ice'
   | 'wet_desert'
+  | 'too_warm_for_tundra'
+  | 'too_cold_for_trees'
   | 'lava_needs_heat'
   | 'clouds_without_air';
 
@@ -322,12 +384,14 @@ export function realismNotes(environment: Environment): RealismNote[] {
   const t = surfaceTemperature(environment);
   const { biome, atmosphere } = environment;
   const x = normalizedGases(atmosphere);
-  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp'].includes(biome);
+  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'mediterranean'].includes(biome);
   if (wet && t < -5) notes.push('too_cold_for_water');
   if (wet && t > 70) notes.push('too_hot_for_water');
   if (wet && atmosphere.pressure < 0.03) notes.push('too_thin_for_water');
-  if (['forest', 'jungle', 'plains', 'swamp'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
+  if (['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
   if (biome === 'ice' && t > 5) notes.push('too_warm_for_ice');
+  if (biome === 'tundra' && t > 12) notes.push('too_warm_for_tundra');
+  if (['forest', 'jungle', 'savanna', 'mediterranean'].includes(biome) && t < -2) notes.push('too_cold_for_trees');
   if (biome === 'desert' && x.h2o > 0.02 && atmosphere.clouds > 0.6) notes.push('wet_desert');
   if (biome === 'volcanic' && t < -100) notes.push('lava_needs_heat');
   if (atmosphere.clouds > 0.1 && atmosphere.pressure < 0.003) notes.push('clouds_without_air');
@@ -341,6 +405,8 @@ export const REALISM_MESSAGES: Record<RealismNote, string> = {
   life_without_oxygen: 'Plant life like this fills the air with oxygen over time.',
   too_warm_for_ice: 'Warm enough for the ice to melt.',
   wet_desert: 'A desert under humid, cloudy skies would not stay a desert.',
+  too_warm_for_tundra: 'Warm enough for the permafrost to thaw and trees to move in.',
+  too_cold_for_trees: 'Too cold for these trees: the treeline would leave taiga or tundra.',
   lava_needs_heat: 'Surface lava would freeze over at this temperature.',
   clouds_without_air: 'Clouds need an atmosphere to float in.',
 };

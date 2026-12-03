@@ -1,9 +1,10 @@
 // A planet's hills and ground colours, from its biome (and its star, for what grows): sand for deserts,
-// snow for ice, basalt for volcanic worlds, sand and sea for beaches, plants for forests, jungles, grassland and
+// snow for ice, basalt for volcanic worlds, sand and sea for beaches, golden grass for savannas, moss for
+// taiga, lichen for tundra, dry earth and maquis for Mediterranean scrub, the bedrock for rocky worlds, plants for forests, jungles, grassland and
 // swamps, coloured by the light they grow under. The seed varies them a little, so two deserts differ.
 // The colours are the two-stop gradients the landscape layers have always used.
 import type { Rgb } from './color.js';
-import { seededRandom, type Biome, type Environment } from './environment.js';
+import { rockOf, seededRandom, type Biome, type Environment, type Rock } from './environment.js';
 
 const hex = (value: string): Rgb => {
   const n = parseInt(value.slice(1), 16);
@@ -35,10 +36,20 @@ export function plantColor(temperature: number): Rgb {
   return hex(stops[stops.length - 1]![1]);
 }
 
+/** The colour of each rock, freshly broken (weathered surfaces are mixed towards the soil and the air). */
+export const ROCK_COLORS: Record<Rock, string> = {
+  granite: '#9b958d',
+  basalt: '#45423f',
+  sandstone: '#b07a52',
+  limestone: '#cdc6b5',
+  slate: '#5d6267',
+  quartz: '#c9c3d8',
+};
+
 type Pair = { ground: [Rgb, Rgb]; hills: [Rgb, Rgb] };
 
 /** Each biome's ground and hills, bottom and top of the gradient, before the seed's variation. */
-function basePalette(biome: Biome, plants: Rgb, random: () => number): Pair {
+function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock): Pair {
   const soil = hex('#6b5a44');
   const straw = hex('#c9b36a');
   switch (biome) {
@@ -70,7 +81,8 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number): Pair {
     case 'volcanic':
       return { ground: [hex('#2a2523'), hex('#3d3531')], hills: [hex('#4a403a'), hex('#5a4d45')] };
     case 'rocky': {
-      const stone = mix(hex('#8a8178'), hex('#8c7a66'), random());
+      // Bare rock: the bedrock's colour, weathered a little towards brown.
+      const stone = mix(mix(hex('#8a8178'), hex('#8c7a66'), random()), hex(ROCK_COLORS[rock]), 0.55);
       return { ground: [shade(stone, 0.8), shade(stone, 1.1)], hills: [shade(stone, 0.95), shade(stone, 1.15)] };
     }
     case 'crystal': {
@@ -81,6 +93,28 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number): Pair {
       const mire = mix(plants, hex('#4c4a32'), 0.5);
       return { ground: [shade(mire, 0.8), shade(mire, 1.15)], hills: [shade(plants, 0.85), shade(plants, 1.1)] };
     }
+    case 'savanna': {
+      // Tall grass gone golden in the dry season over red laterite soil; hills of olive scrub and grass.
+      const grass = mix(hex('#c9a95c'), hex('#b88a4a'), random() * 0.6);
+      const scrub = mix(plants, hex('#a89058'), 0.55);
+      return { ground: [shade(grass, 0.86), shade(grass, 1.08)], hills: [shade(scrub, 0.95), shade(scrub, 1.2)] };
+    }
+    case 'taiga': {
+      // Moss, needles and lichen on the floor; hills black-green with spruce.
+      const floor = mix(plants, hex('#5a5236'), 0.45 + random() * 0.15);
+      return { ground: [shade(floor, 0.85), shade(floor, 1.2)], hills: [shade(plants, 0.62), shade(plants, 0.85)] };
+    }
+    case 'tundra': {
+      // Lichen, sedge and dwarf shrubs in olive, russet and grey; snow lies on the far hills.
+      const heath = mix(mix(plants, hex('#8a7a52'), 0.6), hex('#9a6a48'), random() * 0.35);
+      return { ground: [shade(heath, 0.9), shade(heath, 1.2)], hills: [mix(heath, hex('#c9ccc8'), 0.35), mix(heath, hex('#e8ecef'), 0.55)] };
+    }
+    case 'mediterranean': {
+      // Sun-dried ochre earth between the shrubs; hills of dusty sage-green maquis.
+      const earth = mix(hex('#c2a675'), hex('#b8875a'), random() * 0.5);
+      const maquis = mix(plants, hex('#8a8f6a'), 0.5);
+      return { ground: [shade(earth, 0.88), shade(earth, 1.08)], hills: [shade(maquis, 0.9), shade(maquis, 1.15)] };
+    }
   }
 }
 
@@ -88,7 +122,7 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number): Pair {
 export function biomeColors(environment: Environment, seed: number): { front: string; mid: string } {
   const random = seededRandom(seed, 30);
   const plants = plantColor(environment.star.temperature);
-  const { ground, hills } = basePalette(environment.biome, plants, random);
+  const { ground, hills } = basePalette(environment.biome, plants, random, rockOf(environment, seed));
   // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
   const k = 0.94 + random() * 0.12;
   return {

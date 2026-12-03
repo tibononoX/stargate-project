@@ -3,15 +3,18 @@
 // waves, lava cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the
 // same, and from its own stream of random numbers, so the hills themselves don't change.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
-import { averageColor, normalizedGases, plantColor, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
+import { averageColor, normalizedGases, plantColor, rockOf, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
 
 export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
-import { stonePalette } from './mount.ts';
-import { broadleaf, circle, cloudPath, conifer, crystal, deadTree, ellipse, f, fern, mound, palm, pebbles as pebbleCluster, poly, reeds, rock, spire, tuft } from './shapes.ts';
+import { hasCacti, stonePalette } from './mount.ts';
+import {
+  acacia, baobab, bigLeaves, broadleaf, cactus, circle, cloudPath, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
+  pebbles as pebbleCluster, poly, reeds, rock, spire, stone, termiteMound, tuft, umbrellaPine,
+} from './shapes.ts';
 
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
-export type LitSlot = 'far' | 'farSnow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `bark${0 | 1 | 2}d` | `birch${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b'}${'s' | 'd' | 'l'}`;
+export type LitSlot = 'far' | 'farSnow' | 'farShade' | 'plant' | 'snow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `bark${0 | 1 | 2}d` | `birch${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b' | 'c'}${'s' | 'd' | 'l'}`;
 /** Their own light: shown more at night. */
 export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
 
@@ -91,6 +94,10 @@ const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
   rocky: { m: ['#6d645a', '#857a6c', '#544c44'], f: ['#6d645a', '#8f8476', '#4c463f'] },
   crystal: { m: ['#b58cff', '#8f6ae0', '#5a4a7a'], f: ['#c9a8ff', '#7a5ac8', '#5a4a6a'] },
   swamp: { m: ['#3b3a2c', '#4c4a32', '#2c3326'], f: ['#6b6a3c', '#3e4a3a', '#4a4632'] },
+  savanna: { m: ['#5a6a34', '#7a6a3a', '#b89a5a'], f: ['#a8873e', '#d8bf6a', '#8a4e32'] },
+  taiga: { m: ['#1f3a26', '#2a4a2e', '#5a5a4a'], f: ['#4a5a32', '#6b7a3a', '#9a9a88'] },
+  tundra: { m: ['#6a6a50', '#8a8a70', '#e8ecef'], f: ['#7a6a44', '#c8c4a8', '#8a4a3a'] },
+  mediterranean: { m: ['#2f4428', '#5a6a44', '#c9c0aa'], f: ['#6a7048', '#9a80b8', '#d8cfb8'] },
 };
 
 /** Builds everything a planet's biome draws, for one box size. Deterministic. */
@@ -102,7 +109,8 @@ const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
 function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
   const air = hex('#9fb0bf');
   const out: Partial<Record<LitSlot, Rgb>> = {};
-  const tints = { a: leaf, b: mix(leaf, hex('#5d6431'), 0.3) };
+  // c: the silvery grey-green of olive leaves.
+  const tints = { a: leaf, b: mix(leaf, hex('#5d6431'), 0.3), c: mix(leaf, hex('#9aa38c'), 0.55) };
   const bands = [
     (c: Rgb) => shade(mix(c, air, 0.32), 1.12),
     (c: Rgb) => c,
@@ -112,7 +120,7 @@ function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
     out[`bark${i}` as LitSlot] = band(bark);
     out[`bark${i}d` as LitSlot] = band(shade(bark, 0.55));
     out[`birch${i}` as LitSlot] = band(hex('#d9d4c6'));
-    for (const [tint, c] of Object.entries(tints) as ['a' | 'b', Rgb][]) {
+    for (const [tint, c] of Object.entries(tints) as ['a' | 'b' | 'c', Rgb][]) {
       const body = band(c);
       out[`t${i}${tint}s` as LitSlot] = body;
       out[`t${i}${tint}d` as LitSlot] = shade(body, 0.66);
@@ -140,7 +148,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const frontColor = averageColor(input.colors.front);
   const base = BIOME_COLORS[env.biome];
   const plants = plantColor(env.star.temperature);
-  const leafy = ['forest', 'jungle', 'plains', 'swamp'].includes(env.biome);
+  const leafy = ['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean'].includes(env.biome);
+  const bedrock = rockOf(env, seed);
   const slot = (c: string, layer: Rgb, k: number) => {
     const color = leafy && c.startsWith('#') && hex(c).g > hex(c).r ? mix(hex(c), plants, 0.55) : hex(c);
     return shade(mix(color, layer, 0.3), k);
@@ -148,6 +157,10 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const palette: Record<LitSlot, Rgb> = {
     far: shade(mix(midColor, hex('#8090a0'), 0.35), 0.9),
     farSnow: hex('#f2f6fa'),
+    farShade: shade(mix(midColor, hex('#8090a0'), 0.35), 0.72),
+    // Green things on any ground (cacti, shrubs, ferns on lava), the colour plants take under this star.
+    plant: shade(mix(mix(hex('#4f6a3a'), plants, 0.55), frontColor, 0.15), 1),
+    snow: hex('#eef3f7'),
     m0: slot(base.m[0]!, midColor, 0.9),
     m1: slot(base.m[1]!, midColor, 1),
     m2: slot(base.m[2]!, midColor, 0.85),
@@ -155,7 +168,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     f1: slot(base.f[1]!, frontColor, 1.05),
     f2: slot(base.f[2]!, frontColor, 0.9),
     water: mix(frontColor, hex('#ffffff'), 0.35),
-    ...stonePalette(env.biome),
+    ...stonePalette(env.biome, bedrock),
     // The trees near the gate: the far trees' colours, not veiled by the air.
     tree0: slot(base.m[0]!, midColor, 0.8),
     tree1: slot(base.m[1]!, midColor, 1.05),
@@ -170,7 +183,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const k = scale;
 
   // Far features, standing on the horizon behind the far hills.
-  const farFeature = (kind: 'peaks' | 'mesa' | 'volcano' | 'pyramid' | 'isles') => {
+  const farFeature = (kind: 'peaks' | 'crags' | 'mesa' | 'volcano' | 'pyramid' | 'isles' | 'domes' | 'karst' | 'columns') => {
     const cx = visible * (0.12 + random() * 0.76);
     const baseY = horizon + 30 * k;
     // Their feet go down below the lowest point of the far hills, which hide them: nothing floats.
@@ -193,7 +206,54 @@ export function buildScene(input: SceneInput): SceneGeometry {
       }
       return;
     }
-    if (kind === 'peaks') {
+    if (kind === 'domes') {
+      // Granite domes and inselbergs: smooth, steep-sided, rounded by sheets peeling off them.
+      const count = 1 + Math.floor(random() * 3);
+      for (let i = 0; i < count; i++) {
+        const w = (140 + random() * 220) * k;
+        const h = (50 + random() * 90) * k;
+        const x = cx + (i - (count - 1) / 2) * w * (0.8 + random() * 0.5);
+        const pts: [number, number][] = [];
+        for (let j = 0; j <= 14; j++) {
+          const t = j / 14;
+          const u = Math.abs(t - 0.5) * 2;
+          pts.push([x - w / 2 + w * t, baseY - h * Math.pow(1 - Math.pow(u, 2.6), 0.55)]);
+        }
+        far.push({ d: poly([[x - w / 2 - 10 * k, foot], ...pts, [x + w / 2 + 10 * k, foot]]), fill: 'far' });
+        far.push({ d: pts.slice(3, 11).map(([px, py], j) => `M${f(px)},${f(py + 4 * k)}l${f(w * 0.05)},${f(h * 0.12 * (j < 4 ? 1 : -1) + 6 * k)}`).join(''), stroke: 'farShade', width: 1.5 * k, opacity: 0.6 });
+      }
+      return;
+    }
+    if (kind === 'karst') {
+      // Limestone towers: steep, round-topped, standing close together, green where things grow on them.
+      const count = 4 + Math.floor(random() * 6);
+      const spread = visible * (0.3 + random() * 0.35);
+      for (let i = 0; i < count; i++) {
+        const x = cx + (random() - 0.5) * spread;
+        const w = (36 + random() * 60) * k;
+        const h = (80 + random() * 140) * k;
+        const lean = (random() - 0.5) * w * 0.3;
+        far.push({
+          d: `M${f(x - w / 2)},${f(foot)}C${f(x - w * 0.62)},${f(baseY - h * 0.6)} ${f(x - w * 0.4 + lean)},${f(baseY - h * 1.05)} ${f(x + lean)},${f(baseY - h)}C${f(x + w * 0.4 + lean)},${f(baseY - h * 1.02)} ${f(x + w * 0.62)},${f(baseY - h * 0.5)} ${f(x + w / 2)},${f(foot)}Z`,
+          fill: i % 2 ? 'far' : 'farShade',
+        });
+      }
+      return;
+    }
+    if (kind === 'columns') {
+      // A basalt escarpment: a flat-topped cliff of vertical columns, scree at its foot.
+      const w = visible * (0.25 + random() * 0.25);
+      const h = (60 + random() * 70) * k;
+      const left = cx - w / 2;
+      const top: [number, number][] = [];
+      const cols = Math.round(w / (9 * k));
+      for (let i = 0; i <= cols; i++) top.push([left + (i / cols) * w, baseY - h + (random() - 0.5) * 6 * k]);
+      far.push({ d: poly([[left - h * 0.6, foot], ...top, [left + w + h * 0.6, foot]]), fill: 'far' });
+      far.push({ d: top.filter((_, i) => i % 2).map(([px, py]) => `M${f(px)},${f(py + 3 * k)}L${f(px + (random() - 0.5) * 2 * k)},${f(baseY - h * 0.15)}`).join(''), stroke: 'farShade', width: 1.6 * k, opacity: 0.7 });
+      return;
+    }
+    if (kind === 'peaks' || kind === 'crags') {
+      const crags = kind === 'crags';
       const peaks = 3 + Math.floor(random() * 4);
       const width = visible * (0.35 + random() * 0.3);
       const left = cx - width / 2;
@@ -201,8 +261,10 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const snow: string[] = [];
       for (let i = 0; i < peaks; i++) {
         const px = left + ((i + 0.5) / peaks) * width;
-        const ph = (90 + random() * 130) * k;
+        const ph = (crags ? 70 + random() * 100 : 90 + random() * 130) * k;
         tops.push([px, baseY - ph]);
+        // Slate and schist break into jagged teeth along the ridge.
+        if (crags) tops.push([px + (width / peaks) * 0.22, baseY - ph * (0.7 + random() * 0.15)], [px + (width / peaks) * 0.33, baseY - ph * (0.82 + random() * 0.12)]);
         snow.push(poly([[px, baseY - ph], [px + ph * 0.22, baseY - ph * 0.72], [px + ph * 0.05, baseY - ph * 0.76], [px - ph * 0.1, baseY - ph * 0.7], [px - ph * 0.22, baseY - ph * 0.74]]));
       }
       // Flanks that slope down to the foot on both ends (no cut-off side), saddles between the peaks.
@@ -225,6 +287,14 @@ export function buildScene(input: SceneInput): SceneGeometry {
         const h = (50 + random() * 60) * k;
         const x = cx + (i - 0.5) * w * 1.4;
         far.push({ d: poly([[x - w / 2 - h * 0.5, foot], [x - w / 2, baseY - h], [x + w / 2, baseY - h * (0.95 + random() * 0.1)], [x + w / 2 + h * 0.6, foot]]), fill: 'far' });
+        // Sandstone lies in beds: the cliff shows them as bands.
+        let strata = '';
+        for (let j = 1; j < 5; j++) {
+          const yy = baseY - h + (h * j) / 5;
+          const inset = ((h * j) / 5) * 0.5 * (0.9 + random() * 0.2);
+          strata += `M${f(x - w / 2 - inset)},${f(yy)}L${f(x + w / 2 + inset * 1.2)},${f(yy + (random() - 0.5) * 2 * k)}`;
+        }
+        far.push({ d: strata, stroke: 'farShade', width: 1.4 * k, opacity: 0.55 });
       }
     } else if (kind === 'volcano') {
       const w = (320 + random() * 200) * k;
@@ -246,23 +316,43 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
   };
 
+  // The landform the bedrock makes, where the biome lets the far land show.
+  const landform = ({ granite: 'domes', basalt: 'columns', sandstone: 'mesa', limestone: 'karst', slate: 'crags', quartz: 'mesa' } as const)[bedrock];
   switch (env.biome) {
     case 'ice':
-      farFeature('peaks');
+      farFeature(bedrock === 'slate' ? 'crags' : 'peaks');
       if (random() < 0.5) farFeature('peaks');
       break;
     case 'rocky':
-      farFeature(random() < 0.6 ? 'mesa' : 'peaks');
+      farFeature(random() < 0.7 ? landform : 'peaks');
       break;
     case 'volcanic':
       farFeature('volcano');
+      if (random() < 0.4) farFeature('columns');
       break;
     case 'desert':
-      farFeature(random() < 0.45 ? 'pyramid' : 'mesa');
+      farFeature(random() < 0.4 ? 'pyramid' : bedrock === 'granite' ? 'domes' : 'mesa');
       break;
     case 'forest':
     case 'plains':
-      if (random() < 0.5) farFeature('peaks');
+      if (random() < 0.5) farFeature(bedrock === 'limestone' && random() < 0.4 ? 'karst' : bedrock === 'slate' ? 'crags' : 'peaks');
+      break;
+    case 'taiga':
+      if (random() < 0.6) farFeature(bedrock === 'slate' ? 'crags' : 'peaks');
+      break;
+    case 'tundra':
+      if (random() < 0.6) farFeature('peaks');
+      break;
+    case 'savanna':
+      // Kopjes and inselbergs rising from the grass, or a table mountain.
+      if (random() < 0.7) farFeature(bedrock === 'sandstone' ? 'mesa' : 'domes');
+      break;
+    case 'mediterranean':
+      if (random() < 0.6) farFeature(bedrock === 'limestone' ? (random() < 0.5 ? 'karst' : 'crags') : landform);
+      break;
+    case 'jungle':
+      // Tropical limestone weathers into towers (karst) rising out of the forest.
+      if (bedrock === 'limestone' && random() < 0.55) farFeature('karst');
       break;
     case 'crystal':
       if (random() < 0.5) farFeature('mesa');
@@ -285,7 +375,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
 
   switch (env.biome) {
     case 'forest': {
-      const trees = midPlaces(60).map((p) => conifer(p.x, p.y, (38 + random() * 42) * k));
+      // Temperate mixed woodland: round broadleaf crowns with conifers among them.
+      const trees = midPlaces(60).map((p) => (random() < 0.55 ? broadleaf(p.x, p.y, (34 + random() * 30) * k, random) : conifer(p.x, p.y, (38 + random() * 42) * k)));
       details.push({ d: trees.filter((_, i) => i % 2 === 0).join(''), fill: 'm0' }, { d: trees.filter((_, i) => i % 2 === 1).join(''), fill: 'm1' });
       details.push({ d: frontPlaces(30).map((p) => broadleaf(p.x, p.y, 30 * k * depth(p), random)).join(''), fill: 'f2' });
       details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f0' });
@@ -295,6 +386,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const places = midPlaces(44);
       details.push({ d: places.filter((_, i) => i % 3 !== 0).map((p) => broadleaf(p.x, p.y, (50 + random() * 45) * k, random)).join(''), fill: 'm0' });
       details.push({ d: places.filter((_, i) => i % 3 === 0).map((p) => palm(p.x, p.y, (60 + random() * 40) * k, random() - 0.5)).join(''), fill: 'm1' });
+      // Emergents: the few giants standing well above the canopy.
+      details.push({ d: midPlaces(5).map((p) => broadleaf(p.x, p.y, (110 + random() * 50) * k, random)).join(''), fill: 'm0' });
+      details.push({ d: frontPlaces(14).map((p) => bigLeaves(p.x, p.y, 28 * k * depth(p), random)).join(''), fill: 'f1' });
       details.push({ d: frontPlaces(40).map((p) => fern(p.x, p.y, 22 * k * depth(p))).join(''), fill: 'f0' });
       details.push({ d: frontPlaces(30).map((p) => palm(p.x, p.y, 45 * k * depth(p), random() - 0.5)).join(''), fill: 'f1' });
       break;
@@ -306,13 +400,17 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
     }
     case 'swamp': {
-      details.push({ d: midPlaces(18).map((p) => deadTree(p.x, p.y, (34 + random() * 40) * k, random)).join(''), stroke: 'm0', width: 3 * k });
+      // Bald cypress and dead snags hung with moss.
+      const snags = midPlaces(18).map((p) => ({ p, h: (34 + random() * 40) * k }));
+      details.push({ d: snags.map(({ p, h }) => deadTree(p.x, p.y, h, random)).join(''), stroke: 'm0', width: 3 * k });
+      details.push({ d: snags.filter(() => random() < 0.6).map(({ p, h }) => hangingMoss(p.x + (random() - 0.5) * h * 0.3, p.y - h * (0.55 + random() * 0.3), h * 0.25, h * 0.3, random)).join(''), fill: 'm2', opacity: 0.85 });
       details.push({ d: midPlaces(20).map((p) => broadleaf(p.x, p.y, (24 + random() * 16) * k, random)).join(''), fill: 'm2' });
       details.push({ d: frontPlaces(14).map((p) => ellipse(p.x, p.y, (40 + random() * 60) * k * depth(p), 5 * k * depth(p))).join(''), fill: 'water', opacity: 0.55 });
       details.push({ d: frontPlaces(40).map((p) => reeds(p.x, p.y, 22 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.6 * k });
       break;
     }
     case 'desert': {
+      if (hasCacti(seed)) details.push({ d: midPlaces(10).map((p) => cactus(p.x, p.y, (20 + random() * 18) * k, random)).join(''), fill: 'plant' });
       const dunes = midPlaces(9).map((p) => mound(p.x, (160 + random() * 220) * k, (14 + random() * 22) * k * 1.2, midGround));
       details.push({ d: dunes.join(''), fill: 'm0', opacity: 0.75 });
       details.push({ d: frontPlaces(26).map((p) => `M${f(p.x - 60 * k)},${f(p.y)}q${f(30 * k)},${f(-5 * k)} ${f(60 * k)},0t${f(60 * k)},0`).join(''), stroke: 'f1', width: 2 * k, opacity: 0.6 });
@@ -361,7 +459,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
     case 'volcanic': {
       details.push({ d: midPlaces(22).map((p) => spire(p.x, p.y, (24 + random() * 40) * k, random)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(16).map((p) => rock(p.x, p.y, 22 * k * depth(p), 12 * k * depth(p), random)).join(''), fill: 'f1' });
+      details.push({ d: frontPlaces(16).map((p) => stone(bedrock, p.x, p.y, 22 * k * depth(p), 12 * k * depth(p), random)).join(''), fill: 'f1' });
       const cracks = frontPlaces(12).map((p) => {
         let d = `M${f(p.x)},${f(p.y)}`;
         for (let i = 0; i < 5; i++) d += `l${f((10 + random() * 26) * k)},${f((random() - 0.5) * 10 * k)}`;
@@ -375,7 +473,48 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
     case 'rocky': {
       details.push({ d: midPlaces(16).map((p) => rock(p.x, p.y, (40 + random() * 50) * k, (18 + random() * 22) * k, random, midGround)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(40).map((p) => rock(p.x, p.y, 12 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' });
+      details.push({ d: frontPlaces(40).map((p) => stone(bedrock, p.x, p.y, 12 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' });
+      break;
+    }
+    case 'savanna': {
+      // Scattered flat-topped acacias, the odd baobab, termite mounds in the golden grass.
+      details.push({ d: midPlaces(14).map((p) => (random() < 0.88 ? acacia(p.x, p.y, (30 + random() * 22) * k, random) : baobab(p.x, p.y, (34 + random() * 16) * k, random))).join(''), fill: 'm0' });
+      details.push({ d: frontPlaces(8).map((p) => termiteMound(p.x, p.y, 16 * k * depth(p), random)).join(''), fill: 'f2' });
+      details.push({ d: frontPlaces(120).map((p) => tuft(p.x, p.y, 13 * k * depth(p), random)).join(''), fill: 'f1' });
+      details.push({ d: frontPlaces(5).map((p) => acacia(p.x, p.y, 40 * k * depth(p), random)).join(''), fill: 'plant' });
+      for (let i = 0; i < perScreen(14); i++) {
+        particles.push({ kind: 'dust', x: random() * visible, y: horizon + random() * groundDepth, size: (1.5 + random() * 1.5) * k, duration: 10 + random() * 8, delay: -random() * 18, drift: 100 + random() * 120 });
+      }
+      break;
+    }
+    case 'taiga': {
+      // Endless spruce: narrow dark spires shoulder to shoulder on the hills.
+      const trees = midPlaces(90).map((p) => conifer(p.x, p.y, (34 + random() * 46) * k, 0.55 + random() * 0.2));
+      details.push({ d: trees.filter((_, i) => i % 2 === 0).join(''), fill: 'm0' }, { d: trees.filter((_, i) => i % 2 === 1).join(''), fill: 'm1' });
+      details.push({ d: frontPlaces(20).map((p) => conifer(p.x, p.y, 34 * k * depth(p), 0.6)).join(''), fill: 'm0' });
+      details.push({ d: frontPlaces(14).map((p) => stone(bedrock, p.x, p.y, 16 * k * depth(p), 9 * k * depth(p), random)).join(''), fill: 'stone' });
+      details.push({ d: frontPlaces(40).map((p) => ellipse(p.x, p.y, 22 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f1', opacity: 0.6 });
+      break;
+    }
+    case 'tundra': {
+      // Treeless: snow left in the hollows of the hills, erratic boulders, lichen and sedge.
+      details.push({ d: midPlaces(14).map((p) => mound(p.x, (60 + random() * 120) * k, (4 + random() * 6) * k, midGround)).join(''), fill: 'snow', opacity: 0.85 });
+      details.push({ d: midPlaces(8).map((p) => stone(bedrock, p.x, p.y, (14 + random() * 10) * k, (9 + random() * 6) * k, random)).join(''), fill: 'm1' });
+      details.push({ d: frontPlaces(30).map((p) => ellipse(p.x, p.y, 26 * k * depth(p), 3.5 * k * depth(p))).join(''), fill: 'f2', opacity: 0.6 });
+      details.push({ d: frontPlaces(12).map((p) => stone(bedrock, p.x, p.y, 18 * k * depth(p), 11 * k * depth(p), random)).join(''), fill: 'stone' });
+      details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f0' });
+      break;
+    }
+    case 'mediterranean': {
+      // Cypresses standing dark against the hills, stone pines, olive groves, maquis.
+      const r = () => random();
+      details.push({
+        d: midPlaces(26).map((p) => { const t = r(); return t < 0.4 ? cypress(p.x, p.y, (60 + r() * 40) * k, random) : t < 0.65 ? umbrellaPine(p.x, p.y, (44 + r() * 22) * k, random) : olive(p.x, p.y, (24 + r() * 12) * k, random); }).join(''),
+        fill: 'm0',
+      });
+      details.push({ d: frontPlaces(26).map((p) => broadleaf(p.x, p.y, 12 * k * depth(p), random)).join(''), fill: 'f0' });
+      details.push({ d: frontPlaces(16).map((p) => stone(bedrock, p.x, p.y, 14 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'f2' });
+      details.push({ d: frontPlaces(40).map((p) => circle(p.x, p.y - 4 * k, 1.5 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
     case 'crystal': {
@@ -469,9 +608,36 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
     case 'rocky':
       layer([
-        { d: slopePlaces(26).map((p) => rock(p.x, p.y, (14 + random() * 20) * k * (0.6 + p.r), (8 + random() * 10) * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
+        { d: slopePlaces(26).map((p) => stone(bedrock, p.x, p.y, (14 + random() * 20) * k * (0.6 + p.r), (8 + random() * 10) * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
         { d: pebbles(near(44), k), fill: 'f0' },
         { d: near(10).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'savanna':
+      layer([
+        { d: slopePlaces(40).map((p) => tuft(p.x, p.y, 7 * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
+        { d: slopePlaces(5).map((p) => acacia(p.x, p.y, (18 + random() * 12) * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
+        { d: near(10).map((p) => stone(bedrock, p.x, p.y, 12 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'stone' },
+      ]);
+      break;
+    case 'taiga':
+      layer([
+        { d: slopePlaces(44).map((p) => conifer(p.x, p.y, (22 + random() * 22) * k * (0.6 + p.r), 0.6)).join(''), fill: 'm1' },
+        { d: near(16).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1' },
+      ]);
+      break;
+    case 'tundra':
+      layer([
+        { d: slopePlaces(12).map((p) => stone(bedrock, p.x, p.y, (10 + random() * 10) * k * (0.6 + p.r), (6 + random() * 6) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: slopePlaces(30).map((p) => tuft(p.x, p.y, 5 * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
+        { d: near(30).map((p) => circle(p.x, p.y - 6 * k, 1.4 * k * depth(p))).join(''), fill: 'snow' },
+      ]);
+      break;
+    case 'mediterranean':
+      layer([
+        { d: slopePlaces(20).map((p) => broadleaf(p.x, p.y, (10 + random() * 8) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
+        { d: slopePlaces(6).map((p) => cypress(p.x, p.y, (22 + random() * 14) * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
+        { d: pebbles(near(20), k), fill: 'f2' },
       ]);
       break;
     case 'crystal':
@@ -483,7 +649,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
   }
 
   // Night life where things grow.
-  if (['forest', 'jungle', 'swamp', 'plains'].includes(env.biome)) {
+  if (['forest', 'jungle', 'swamp', 'plains', 'savanna', 'mediterranean'].includes(env.biome)) {
     for (let i = 0; i < perScreen(14); i++) {
       particles.push({ kind: 'firefly', x: random() * visible, y: horizon + random() * groundDepth * 0.8, size: 2.5 * k, duration: 5 + random() * 6, delay: -random() * 11, drift: (random() - 0.5) * 50 });
     }

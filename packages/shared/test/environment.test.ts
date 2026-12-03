@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ATMOSPHERE_PRESETS,
   BIOMES,
+  ROCKS,
+  rockOf,
   averageColor,
   biomeColors,
   isPlanetColor,
@@ -188,5 +190,42 @@ describe("the land takes the biome's colours", () => {
     const abydos = deriveEnvironment(12487, SAND);
     expect(abydos.biome).toBe('desert');
     expect(toHsl(averageColor(biomeColors(abydos, 12487).front)).h).toBeLessThan(50);
+  });
+});
+
+describe('bedrock and the new biomes', () => {
+  const env = (patch: Partial<Environment>): Environment => ({ ...deriveEnvironment(1, SAND), ...patch });
+
+  it("takes the biome's usual rock unless one is chosen, the same for the same seed", () => {
+    expect(rockOf(env({ biome: 'volcanic' }), 9)).toBe('basalt');
+    expect(rockOf(env({ biome: 'crystal' }), 9)).toBe('quartz');
+    expect(rockOf(env({ biome: 'volcanic', rock: 'limestone' }), 9)).toBe('limestone');
+    for (const biome of BIOMES) expect(ROCKS, biome).toContain(rockOf(env({ biome }), 3));
+    expect(rockOf(env({ biome: 'rocky' }), 3)).toBe(rockOf(env({ biome: 'rocky' }), 3));
+  });
+
+  it('stores the rock as an optional field: old environments without one still read', () => {
+    const old = env({ biome: 'forest' });
+    delete (old as { rock?: string }).rock;
+    expect(environmentSchema.parse(old).rock).toBeUndefined();
+    expect(environmentSchema.parse({ ...old, rock: 'slate' }).rock).toBe('slate');
+    expect(environmentSchema.safeParse({ ...old, rock: 'marble' }).success).toBe(false);
+  });
+
+  it('colours the new biomes: golden savanna, dark taiga, Mediterranean earth', () => {
+    const hsl = (biome: Environment['biome'], layer: 'front' | 'mid') => toHsl(averageColor(biomeColors(env({ biome, star: { temperature: 5778, insolation: 1 } }), 7)[layer]));
+    const savanna = hsl('savanna', 'front');
+    expect(savanna.h).toBeGreaterThan(25);
+    expect(savanna.h).toBeLessThan(55);
+    expect(hsl('taiga', 'mid').l).toBeLessThan(hsl('forest', 'mid').l);
+    expect(hsl('mediterranean', 'front').h).toBeGreaterThan(20);
+    expect(hsl('mediterranean', 'front').h).toBeLessThan(50);
+  });
+
+  it('notes a warm tundra and trees too cold to grow', () => {
+    const earth = { atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
+    expect(realismNotes(env({ ...earth, biome: 'tundra', star: { temperature: 5778, insolation: 1.4 } }))).toContain('too_warm_for_tundra');
+    expect(realismNotes(env({ ...earth, biome: 'savanna', star: { temperature: 5778, insolation: 0.45 } }))).toContain('too_cold_for_trees');
+    expect(realismNotes(env({ ...earth, biome: 'taiga', star: { temperature: 5778, insolation: 0.75 } }))).not.toContain('too_cold_for_trees');
   });
 });

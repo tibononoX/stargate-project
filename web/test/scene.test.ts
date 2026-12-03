@@ -342,7 +342,7 @@ describe('around the gate', () => {
   const gate = { cx: 960, top: 54, size: 650 };
   const build = (seed: number, biome: Environment['biome'] = 'forest') =>
     buildMount({ seed, environment: { ...base, biome, mount: 'buried' }, gate, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 });
-  const isTree = (slot?: string) => !!slot && /^(tree|t\d[ab][sdl]$)/.test(slot);
+  const isTree = (slot?: string) => !!slot && /^(tree|t\d[abc][sdl]$)/.test(slot);
   const trees = (m: ReturnType<typeof build>) => [...m.shapes, ...m.behind].filter((sh) => isTree(sh.fill) || isTree(sh.stroke));
 
   it('surrounds the gate with trees on some seeds and leaves it alone in the open on others', () => {
