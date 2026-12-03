@@ -101,10 +101,10 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   thin: 0.12,
   ripples: 0.2,
   speed: 5.4,
-  waveStrength: 1,
-  waveSpeed: 0.55,
-  waveLength: 0.16,
-  waveTurb: 0.8,
+  waveStrength: 0.59,
+  waveSpeed: 0.56,
+  waveLength: 0.145,
+  waveTurb: 0.41,
 };
 
 export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor'; label: string }[] = [
