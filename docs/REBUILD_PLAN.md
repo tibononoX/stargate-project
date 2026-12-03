@@ -403,6 +403,13 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     lights the sky and the land with a bolt, at moments every client computes alike. The gate's light blooms more in
     fog, rain and dust. Reduced motion stops the animations.
   - The editor previews each weather, shows the weather now and the biome's usual mix.
+- **Wet ground and puddles** (`groundWetness` in `weather.ts`, puddle spots in `mount.ts`): the ground's wetness
+  and its puddles follow the rain of the last spells, from the server clock (the same for every player): the
+  surface darkens within a minute or so of rain, puddles fill only under steady rain, and both dry slowly once it
+  stops, faster in heat, wind and on draining sand (desert, beach, savanna: fewer puddles), slower in the cold
+  and in swamps; puddles outlast the wet look. Wet ground, stone and bark are darker, with a faint sky sheen;
+  puddles (seeded, off the platform and stairs, flatter further away) grow one by one as the level rises,
+  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain.
 - **Clouds of real kinds** (`web/src/lib/clouds.ts`): cumulus (flat shaded bases, lit domes), towering congestus,
   cumulonimbus with anvils on the horizon, stratocumulus rolls, mackerel-sky altocumulus, cirrus wisps, flat stratus,
   the ragged grey nimbostratus of steady rain, lenticular lenses over mountains; amber haze bands on a Titan, faint

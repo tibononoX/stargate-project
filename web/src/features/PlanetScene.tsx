@@ -3,13 +3,13 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '../lib/gateLight.ts';
-import { buildMount, type GateBox } from '../lib/mount.ts';
+import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
 import { FOG, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
@@ -61,12 +61,14 @@ const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g 
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 
 /** The palette slots, lit for this moment: far ones veiled more by the air than near ones. */
-function slotColors(geometry: SceneGeometry, look: SkyLook): CSSProperties {
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0): CSSProperties {
   const vars: Record<string, string> = {};
   for (const [slot, color] of Object.entries(geometry.palette) as [LitSlot, Rgb][]) {
     const lit = times(color, look.light);
     const veil = slot.startsWith('far') ? Math.min(0.85, look.aerial * 2.2 + 0.25) : slot.startsWith('m') ? look.aerial : 0;
-    vars[`--${slot}`] = rgb(mixRgb(lit, times(look.horizon, look.light), veil));
+    // Wet ground, stone and bark go darker (water fills the pores and the light goes in).
+    const soaked = slot.startsWith('f') || slot.startsWith('stone') || slot.startsWith('bark') ? 1 - 0.3 * wet : 1;
+    vars[`--${slot}`] = rgb(mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, times(look.horizon, look.light), veil));
   }
   for (const [slot, color] of Object.entries(GLOW_COLORS)) vars[`--${slot}`] = color;
   // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
@@ -117,6 +119,50 @@ function moonPath(x: number, y: number, r: number, lit: number, waxing: boolean)
 }
 
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
+
+/**
+ * Puddles on the near ground, as full as the rain left them: each grows from nothing once the level passes
+ * its own threshold, reflects the sky (part of it: water shows its dark bottom too), has a dark wet rim;
+ * rain drops ring them while it rains.
+ */
+function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle[]; level: number; rain: number; sky: Rgb; width: number; height: number }) {
+  const shown = puddles
+    .map((p) => ({ p, fill: Math.min(1, (level - p.at) / 0.3) }))
+    .filter(({ fill }) => fill > 0.02);
+  if (shown.length === 0) return null;
+  const color = rgb(sky);
+  return (
+    <svg className="scene-layer" width={width} height={height}>
+      {shown.map(({ p, fill }, i) => {
+        const k = Math.sqrt(fill);
+        const rx = p.rx * k;
+        const ry = p.ry * k;
+        return (
+          <g key={i}>
+            <ellipse cx={p.x} cy={p.y} rx={rx * 1.12} ry={ry * 1.3} style={{ fill: 'var(--f0)' }} opacity={0.55} />
+            <ellipse cx={p.x} cy={p.y} rx={rx} ry={ry} fill={color} opacity={0.9} />
+            <ellipse cx={p.x - rx * 0.2} cy={p.y - ry * 0.25} rx={rx * 0.55} ry={ry * 0.35} fill="#ffffff" opacity={0.08} />
+            {rain > 0.1 &&
+              [0, 1, 2].map((j) => (
+                <ellipse
+                  key={j}
+                  className="scene-ripple"
+                  cx={p.x + (((i * 7 + j * 13) % 10) / 10 - 0.5) * rx}
+                  cy={p.y + (((i * 3 + j * 7) % 10) / 10 - 0.5) * ry * 0.8}
+                  rx={Math.min(rx * 0.35, 18)}
+                  ry={Math.min(ry * 0.35, 18) * 0.9}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth={1}
+                  style={{ animationDelay: `${-((i * 0.37 + j * 0.53) % 1.4)}s`, opacity: 0.6 * Math.min(1, rain * 1.5) }}
+                />
+              ))}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 /** A tiled layer of rain, snow, dust or ash, moved by CSS, turned for the wind. */
 function Fall({ layer }: { layer: FallLayer }) {
@@ -280,7 +326,8 @@ export function PlanetScene({
   const glowY = Math.max(sun.y, horizon - 20);
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
-  const style = { width, height, ...slotColors(geometry, look) } as CSSProperties;
+  const soil = groundWetness(env, planet.seed, now, weather);
+  const style = { width, height, ...slotColors(geometry, look, soil.wet) } as CSSProperties;
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);
   const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
@@ -289,7 +336,7 @@ export function PlanetScene({
   // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
   const haze = times(look.horizon, look.light);
   const veiled = look.aerial > 0.01;
-  const landFilter = lightIsWhite ? undefined : `url(#${landId})`;
+  const landFilter = lightIsWhite && soil.wet < 0.01 ? undefined : `url(#${landId})`;
   const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
   // The gate's lights on the land: screen-blended glows, strongest at night.
   // Each light adds what it brings, times the colour of what it falls on: the ground (and the platform) is
@@ -334,7 +381,17 @@ export function PlanetScene({
   // colour reflected on it near the horizon (water reflects more at grazing angles).
   const seaTop = geometry.sea ? (geometry.sea.y / height) * 100 : 0;
   const midClip = geometry.sea ? `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)` : mid;
-  const ground = (clip: string) => <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />;
+  // Wet ground reflects the sky a little, more towards the distance (a grazing view); puddles reflect it whole.
+  const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
+  const ground = (clip: string) => (
+    <>
+      <div className="scene-layer" style={{ clipPath: clip, background: groundFill, filter: landFilter }} />
+      {soil.wet > 0.02 && (
+        <div className="scene-layer" style={{ clipPath: clip, background: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)`, opacity: 0.22 * soil.wet }} />
+      )}
+      {soil.puddles > 0.01 && mount && <Puddles puddles={mount.puddles} level={soil.puddles} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} width={width} height={height} />}
+    </>
+  );
 
   return (
     <>
@@ -444,7 +501,7 @@ export function PlanetScene({
       <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer" />
       <svg className="scene-filters" width="0" height="0" aria-hidden="true">
         <filter id={landId} colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, 0)} />
+          <feColorMatrix type="matrix" values={lightMatrix({ r: look.light.r * (1 - 0.3 * soil.wet), g: look.light.g * (1 - 0.3 * soil.wet), b: look.light.b * (1 - 0.3 * soil.wet) }, haze, 0)} />
         </filter>
         {emitters.map((e, i) => (
           <filter key={i} id={`${emitId}-${i}`} colorInterpolationFilters="sRGB">

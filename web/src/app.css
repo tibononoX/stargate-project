@@ -1314,6 +1314,9 @@ svg.scene-layer {
   to { mask-position: var(--wx) var(--wy); -webkit-mask-position: var(--wx) var(--wy); }
 }
 .scene-flash { background: #eef2ff; mix-blend-mode: screen; }
+/* Rain drops ringing a puddle. */
+.scene-ripple { transform-box: fill-box; transform-origin: center; animation: scene-ripple 1.4s ease-out infinite; }
+@keyframes scene-ripple { from { transform: scale(0.15); } 70% { stroke-opacity: 0.8; } to { transform: scale(1); stroke-opacity: 0; } }
 .scene-bolt { fill: none; stroke: #f4f6ff; stroke-linejoin: round; filter: drop-shadow(0 0 6px #b8c8ff) drop-shadow(0 0 18px #8fa8ff); }
 
 .scene-particles {
@@ -1365,7 +1368,7 @@ svg.scene-layer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather { animation: none; }
+  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather, .scene-ripple { animation: none; }
   .scene-particles { display: none; }
 }
 

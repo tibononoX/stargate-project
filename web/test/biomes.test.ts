@@ -89,3 +89,19 @@ describe('trees of the new biomes', () => {
     expect(width(trunk('baobab'))).toBeGreaterThan(2.5 * width(trunk('oak')));
   });
 });
+
+describe('puddles', () => {
+  it('lie on the near ground, never on the platform or its stairs, flatter further away', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = mount({ ...base, biome: 'forest', mount: 'ramp' }, seed);
+      expect(m.puddles.length).toBeGreaterThan(3);
+      for (const p of m.puddles) {
+        const onStairs = Math.abs(p.x - gate.cx) < 0.25 * gate.size && p.y < m.cut + 0.12 * gate.size;
+        expect(onStairs, `seed ${seed}`).toBe(false);
+        expect(p.ry).toBeLessThan(p.rx * 0.3);
+      }
+      const [near, far] = [m.puddles[m.puddles.length - 1]!, m.puddles[0]!];
+      expect(near.ry / near.rx).toBeGreaterThanOrEqual(far.ry / far.rx - 0.02);
+    }
+  });
+});

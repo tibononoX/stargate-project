@@ -239,3 +239,39 @@ export function nextLightning(env: Environment, seed: number, now: number, stren
   }
   return null;
 }
+
+// ------------------------------------------------------------------------------------------ wet ground
+
+const step = (value: number, target: number, dt: number, tau: number) => target + (value - target) * Math.exp(-dt / tau);
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * How wet the ground is (0 dry, 1 soaked: darker, glossy) and how full its puddles are, from the rain of the
+ * last few spells: the surface darkens within a minute or so of rain, puddles fill only under steady rain,
+ * and both dry slowly once it stops, faster in heat, wind and on sand that drains, slower in the cold and in
+ * a swamp. Every player computes the same. `forced`: the editor's preview of a weather (soaked under rain).
+ */
+export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): { wet: number; puddles: number } {
+  const sandy = env.biome === 'desert' || env.biome === 'beach' || env.biome === 'savanna';
+  const drain = sandy ? 0.35 : env.biome === 'swamp' ? 1.3 : 1;
+  const target = (p: Parts) => ({ wet: clamp01(p.rain * 1.4 + p.fog * 0.25), puddles: clamp01(((p.rain - 0.3) / 0.5) * drain) });
+  if (forced) return target(partsOf(forced, 0.6));
+  const temperature = surfaceTemperature(env);
+  const odds = climate(env);
+  // Time constants, in spells: wetting is quick, drying slow.
+  const warmth = temperature > 25 ? 0.6 : temperature < 5 ? 1.6 : 1;
+  const dry = 0.9 * warmth * (sandy ? 0.6 : env.biome === 'swamp' ? 1.6 : 1);
+  const at = now / spellMs(env) + seededRandom(seed, 61)();
+  const n = Math.floor(at);
+  let wet = 0;
+  let puddles = 0;
+  for (let m = n - 6; m <= n; m++) {
+    const parts = spell(env, seed, m, odds).parts;
+    const dt = m === n ? at - n : 1;
+    const goal = target(parts);
+    const tau = dry * (1 - parts.wind * 0.3);
+    wet = step(wet, goal.wet, dt, goal.wet > wet ? 0.06 : tau);
+    puddles = step(puddles, goal.puddles, dt, goal.puddles > puddles ? 0.25 : tau * 1.6);
+  }
+  return { wet: clamp01(wet), puddles: clamp01(puddles) };
+}

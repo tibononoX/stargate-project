@@ -5,6 +5,7 @@ import {
   CLIMATES,
   WEATHERS,
   climate,
+  groundWetness,
   deriveEnvironment,
   lightningAt,
   nextLightning,
@@ -138,5 +139,53 @@ describe('lightning', () => {
     expect(next).toBeGreaterThan(NOW);
     expect(lightningAt(env, 2, next + 10, 1).brightness).toBeGreaterThan(0.8);
     expect(nextLightning(env, 2, NOW, 0)).toBeNull();
+  });
+});
+
+describe('wet ground', () => {
+  const env = earth('forest');
+  const step = spellMs(env);
+  // Moments at the end of a rainy spell followed by dry ones.
+  const afterRain = () => {
+    for (let i = 0; i < 400; i++) {
+      const end = NOW + (i + 0.97) * step;
+      const w = weatherAt(env, 4, end - 0.2 * step);
+      const next = [1, 2, 3].map((k) => weatherAt(env, 4, end + (k - 0.5) * step).rain);
+      if (w.kind === 'rain' && w.rain > 0.5 && next.every((r) => r === 0)) return end;
+    }
+    throw new Error('no rain then dry spell found');
+  };
+
+  it('soaks under steady rain and fills the puddles', () => {
+    const end = afterRain();
+    const soil = groundWetness(env, 4, end);
+    expect(soil.wet).toBeGreaterThan(0.6);
+    expect(soil.puddles).toBeGreaterThan(0.3);
+  });
+
+  it('dries slowly once the rain has stopped, the puddles last', () => {
+    const end = afterRain();
+    const at = (spells: number) => groundWetness(env, 4, end + spells * step);
+    expect(at(0.5).wet).toBeLessThan(at(0).wet);
+    expect(at(0.5).wet).toBeGreaterThan(0.2);
+    expect(at(2.5).wet).toBeLessThan(at(0.5).wet);
+    expect(at(0.5).puddles / at(0).puddles).toBeGreaterThan(at(0.5).wet / at(0).wet);
+  });
+
+  it('changes smoothly, and drains faster on sand', () => {
+    let prev = groundWetness(env, 4, NOW);
+    for (let t = 2000; t < step * 8; t += 2000) {
+      const soil = groundWetness(env, 4, NOW + t);
+      expect(Math.abs(soil.wet - prev.wet)).toBeLessThan(0.08);
+      expect(Math.abs(soil.puddles - prev.puddles)).toBeLessThan(0.04);
+      prev = soil;
+    }
+    expect(groundWetness(earth('beach'), 1, NOW, 'rain').puddles).toBeLessThan(groundWetness(earth('forest'), 1, NOW, 'rain').puddles);
+  });
+
+  it('is dry on a dry world and in the preview of a clear day, soaked in the preview of rain', () => {
+    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0 });
+    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0 });
+    expect(groundWetness(env, 1, NOW, 'storm').wet).toBe(1);
   });
 });
