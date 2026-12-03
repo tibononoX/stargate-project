@@ -419,7 +419,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   stops, faster in heat, wind and on draining sand (desert, beach, savanna: fewer puddles), slower in the cold
   and in swamps; puddles outlast the wet look. Wet ground, stone and bark are darker, with a faint sky sheen;
   puddles (seeded, off the platform and stairs, flatter further away) grow one by one as the level rises,
-  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain. Puddles that overlap merge:
+  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain; the rain rings show only by
+  the light they reflect (the owner's note): the sky above, a lightning flash, the gate's light where it falls
+  (`gateLightAt`, tested), so dark on a dark night. Puddles that overlap merge:
   all the rims, then all the water, are drawn as groups with one opacity each.
   - **Settled snow** (`snow` in `groundWetness`): builds up while it snows and melts when the gate's local temperature
     (`localTemperature`: the planet's mean, warmer by day, colder by night, a few degrees under moist air, up to
@@ -468,7 +470,14 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     144 Hz screens (measured 60.0 a second on 144 Hz), and the steady animations of two keyframes (weather, cloud
     drift, falling rain and snow, the star field's turn) step 60 times a second. Eased animations and particles
     that fade in on keyframes of their own run at the screen's rate (on a 60 Hz phone, 60).
-  - Not measured on a real phone yet.
+  - Measured on the owner's Note 9 (Mali-G72, 60 Hz), over adb, a storm on a volcanic planet: Chrome 59-60 fps,
+    Firefox 160 7-13 fps (45-50 with the weather held still). In Firefox even empty moving layers are slow,
+    whatever their size (sized to the screen, see below), timing (linear or stepped), keyframes or content (SVG
+    tiles, bitmaps, a plain colour), and hiding the static land or vector shapes barely helps: the cost is in how
+    Firefox composites this phone (its graphics report is masked, "Mali-G51, or similar"), not in the scene.
+    Chrome-based browsers (Chrome, Samsung Internet, an Android WebView) run it at full speed.
+  - The weather layers cover the screen, not the scene's whole box (a turned one, the smallest turned box that
+    still covers it): the same pixels, far smaller layers.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

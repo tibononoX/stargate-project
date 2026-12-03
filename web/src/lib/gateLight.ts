@@ -88,6 +88,19 @@ function pool(x: number, y: number, rx: number, ry: number, peak: number): strin
   return `radial-gradient(ellipse ${Math.round(rx)}px ${Math.round(ry)}px at ${Math.round(x)}px ${Math.round(y)}px, ${stop(1, 0)}, ${stop(0.62, 12)}, ${stop(0.34, 28)}, ${stop(0.16, 48)}, ${stop(0.05, 72)}, transparent 100%)`;
 }
 
+/** The falloff `pool` draws (alpha by distance, 0 at the centre, 1 at the ellipse's edge), as a number. */
+const POOL_STOPS: [number, number][] = [[0, 1], [0.12, 0.62], [0.28, 0.34], [0.48, 0.16], [0.72, 0.05], [1, 0]];
+function poolAt(x: number, y: number, cx: number, cy: number, rx: number, ry: number, peak: number): number {
+  const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
+  if (d >= 1) return 0;
+  for (let i = 1; i < POOL_STOPS.length; i++) {
+    const [d1, a1] = POOL_STOPS[i]!;
+    const [d0, a0] = POOL_STOPS[i - 1]!;
+    if (d <= d1) return peak * (a0 + ((a1 - a0) * (d - d0)) / (d1 - d0));
+  }
+  return 0;
+}
+
 const rgb01 = (css: string, k: number): [number, number, number] => css.split(',').map((c) => (Number(c) / 255) * k) as [number, number, number];
 
 /**
@@ -96,6 +109,24 @@ const rgb01 = (css: string, k: number): [number, number, number] => css.split(',
  * chevrons and distant hills are too far to be lit noticeably. `exposure`: the eye's adaptation (the
  * same light shows far more at night than by day).
  */
+/**
+ * The gate's light arriving at a point of the ground (0-1 per channel, as an emitter's colour times its pool
+ * there): what `gateEmitters` paints, as a number, for what reflects it (the rain rings on a puddle).
+ */
+export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, exposure: number, x: number, y: number): [number, number, number] {
+  const s = gate.size;
+  const out: [number, number, number] = [0, 0, 0];
+  const add = (color: [number, number, number], k: number) => color.forEach((c, i) => (out[i] = out[i]! + c * k));
+  if (lights.horizon) add(rgb01(HORIZON_LIGHT, 1.1 * exposure), poolAt(x, y, gate.cx, cut, 0.85 * s, 0.3 * s, 1));
+  let chevrons = 0;
+  for (const i of lights.chevrons) {
+    const [cx, cy] = at(gate, CHEVRON_CENTERS[i]!);
+    if (cy > cut - 0.32 * s) chevrons += poolAt(x, y, cx, cut, 0.22 * s, 0.075 * s, cy > cut ? 0.45 : 1);
+  }
+  if (chevrons > 0) add(rgb01(CHEVRON_LIGHT, 0.9 * exposure), Math.min(1, chevrons));
+  return out;
+}
+
 export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exposure: number): Emitter[] {
   const s = gate.size;
   const out: Emitter[] = [];

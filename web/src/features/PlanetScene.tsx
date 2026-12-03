@@ -8,7 +8,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights } from '../lib/gateLight.ts';
+import { airBloom, airGlow, gateEmitters, type Emitter, type GateLights, gateLightAt } from '../lib/gateLight.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -174,7 +174,7 @@ export type SceneFrame = { width: number; height: number; viewportWidth: number;
  * its own threshold, reflects the sky (part of it: water shows its dark bottom too), has a dark wet rim;
  * rain drops ring them while it rains.
  */
-function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle[]; level: number; rain: number; sky: Rgb; width: number; height: number }) {
+function Puddles({ puddles, level, rain, sky, ring, width, height }: { puddles: Puddle[]; level: number; rain: number; sky: Rgb; ring: (p: Puddle) => Rgb; width: number; height: number }) {
   const shown = puddles
     .map((p) => ({ p, fill: Math.min(1, (level - p.at) / 0.3) }))
     .filter(({ fill }) => fill > 0.02);
@@ -207,6 +207,7 @@ function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle
       <div className="scene-layer">
         {shown.slice(-8).flatMap(({ p, fill }, i) => {
           const k = Math.sqrt(fill);
+          const c = ring(p);
           return [0, 1].map((j) => {
             const rx = Math.min(p.rx * k * 0.35, 18);
             const ry = Math.min(p.ry * k * 0.35, 18) * 0.9;
@@ -220,6 +221,8 @@ function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle
                   width: rx * 2,
                   height: ry * 2,
                   animationDelay: `${-((i * 0.37 + j * 0.53) % 1.4)}s`,
+                  // A ring shows only by the light it reflects: the sky, a flash, the gate's light where it falls.
+                  borderColor: `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, 0.85)`,
                   opacity: 0.6 * Math.min(1, rain * 1.5),
                 }}
               />
@@ -233,7 +236,7 @@ function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle
 }
 
 /** A tiled layer of rain, snow, dust or ash, moved by CSS, turned for the wind. */
-function Fall({ layer }: { layer: FallLayer }) {
+function Fall({ layer, view }: { layer: FallLayer; view: { width: number; height: number } }) {
   const [w, h] = layer.size;
   const [dx, dy] = layer.move;
   // The texture is fixed on an inner layer one loop larger than the box, which slides by exactly one loop:
@@ -241,7 +244,23 @@ function Fall({ layer }: { layer: FallLayer }) {
   // The tile is an image in the layer's colour, not a mask over a colour: Firefox applied the mask again on
   // every frame on the processor (the fog banks of an ash fall: 15 fps), an image it just moves.
   const image = useMemo(() => tinted(layer.tile, layer.color), [layer.tile, layer.color]);
-  const outer = { opacity: layer.opacity, inset: layer.angle ? '-25%' : 0, transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined } as CSSProperties;
+  // The layer covers what is on screen (the scene is fixed at the top left), not the whole scene: Firefox only
+  // moves a layer on the GPU if it is not much larger than the screen, and the scene's box (1920 wide or more,
+  // half as much again for a turned layer) is several screens on a phone: it was repainted every frame (7 fps on
+  // a Note 9 in a storm). Turned for the wind, it is the smallest turned box that still covers the screen.
+  const turn = (layer.angle * Math.PI) / 180;
+  const c = Math.abs(Math.cos(turn));
+  const sn = Math.abs(Math.sin(turn));
+  const ow = layer.angle ? view.width * c + view.height * sn : view.width;
+  const oh = layer.angle ? view.width * sn + view.height * c : view.height;
+  const outer = {
+    opacity: layer.opacity,
+    left: (view.width - ow) / 2,
+    top: (view.height - oh) / 2,
+    width: ow,
+    height: oh,
+    transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined,
+  } as CSSProperties;
   const inner = {
     left: -dx,
     top: -dy,
@@ -346,6 +365,7 @@ export function PlanetScene({
   const winH = useViewportHeight();
   const vw = frame?.viewportWidth ?? winW;
   const vh = frame?.viewportHeight ?? winH;
+  const view = useMemo(() => ({ width: vw, height: vh }), [vw, vh]);
   const width = frame?.width ?? Math.max(1920, winW);
   const height = frame?.height ?? Math.max(1080, winH);
   const stored = planet.environment;
@@ -443,7 +463,7 @@ export function PlanetScene({
   const fogLayer = (opacity: number, from: number, to: number) =>
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
   const fogBank = (opacity: number) =>
-    opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} />;
+    opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} view={view} />;
   const nearWeather = (
     <>
       {rain.fog.near > 0.01 && (
@@ -451,7 +471,7 @@ export function PlanetScene({
       )}
       {rain.fog.near > 0.01 && <div className="scene-layer" style={{ background: fog, opacity: rain.fog.near * 0.45 }} />}
       {rain.near.map((l, i) => (
-        <Fall key={i} layer={l} />
+        <Fall key={i} layer={l} view={view} />
       ))}
       {flash && <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.22 }} />}
     </>
@@ -474,6 +494,13 @@ export function PlanetScene({
   const midClip = geometry.sea ? `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)` : mid;
   // Wet ground reflects the sky a little, more towards the distance (a grazing view); puddles reflect it whole.
   const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
+  // What a rain ring on a puddle reflects: the sky above it, a lightning flash, the gate's light where it falls.
+  const ringLight = (p: Puddle): Rgb => {
+    const f = flash ? flash.brightness : 0;
+    const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, p.x, p.y) : [0, 0, 0];
+    const ch = (sky: number, bolt: number, gateLight: number) => Math.min(255, sky + f * bolt + gateLight * 255);
+    return { r: ch(skyShine.r, 215, g[0]!), g: ch(skyShine.g, 225, g[1]!), b: ch(skyShine.b, 255, g[2]!) };
+  };
   const snowLit = rgb(mixRgb(times(SNOW, look.light), times(look.horizon, look.light), 0.12));
   // Snow on a layer of land: patches first, then all of it.
   const snowOn = (clip: string, veil = 0) =>
@@ -493,7 +520,7 @@ export function PlanetScene({
       {soil.wet > 0.02 && (
         <div className="scene-layer" style={{ clipPath: clip, background: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)`, opacity: 0.22 * soil.wet }} />
       )}
-      {soil.puddles > 0.01 && soil.snow < 0.3 && mount && <Puddles puddles={mount.puddles} level={soil.puddles * (1 - soil.snow * 3)} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} width={width} height={height} />}
+      {soil.puddles > 0.01 && soil.snow < 0.3 && mount && <Puddles puddles={mount.puddles} level={soil.puddles * (1 - soil.snow * 3)} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} ring={ringLight} width={width} height={height} />}
     </>
   );
 
@@ -661,7 +688,7 @@ export function PlanetScene({
       </div>
       {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
       {rain.far.map((l, i) => (
-        <Fall key={i} layer={l} />
+        <Fall key={i} layer={l} view={view} />
       ))}
       {mount && mount.behind.length > 0 && <Shapes shapes={mount.behind} width={width} height={height} className="scene-layer" />}
       {fogBank(rain.fog.mid * 0.6)}
