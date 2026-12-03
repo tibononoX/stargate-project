@@ -1,0 +1,94 @@
+// Login and logout. After either, the socket is reopened so the server sees the new identity.
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, ApiError } from '../lib/api.ts';
+import { navigate } from '../lib/router.ts';
+import { sessionChanged } from '../lib/session.ts';
+import { useStore } from '../lib/store.ts';
+
+export function LoginPage() {
+  const me = useStore((s) => s.me);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.login(email, password);
+      await sessionChanged();
+      navigate('/', { replace: true });
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.code === 'rate_limited' ? 'Too many attempts, try again later' : e.message) : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (me) {
+    return (
+      <AuthFrame title="Log in">
+        <p>You are logged in as {me.username}.</p>
+        <button type="button" onClick={() => navigate('/')}>
+          Back to the gate
+        </button>
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame title="Log in">
+      <form className="form" onSubmit={(e) => void submit(e)}>
+        <label>
+          Email
+          <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>
+        {error && <p className="form-error">{error}</p>}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Logging in...' : 'Log in'}
+        </button>
+      </form>
+      <p>
+        No account?{' '}
+        <button type="button" className="link" onClick={() => navigate('/signup')}>
+          Sign up
+        </button>{' '}
+        or{' '}
+        <button type="button" className="link" onClick={() => navigate('/')}>
+          play as a guest
+        </button>
+      </p>
+    </AuthFrame>
+  );
+}
+
+export function LogoutPage() {
+  useEffect(() => {
+    void api
+      .logout()
+      .catch(() => undefined)
+      .then(() => sessionChanged())
+      .then(() => navigate('/', { replace: true }));
+  }, []);
+  return (
+    <AuthFrame title="Log out">
+      <p>Logging out...</p>
+    </AuthFrame>
+  );
+}
+
+export function AuthFrame(props: { title: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={props.wide ? 'auth-page wide' : 'auth-page'}>
+      <section className="auth-card">
+        <h1>{props.title}</h1>
+        {props.children}
+      </section>
+    </div>
+  );
+}

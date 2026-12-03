@@ -9,13 +9,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && vitest run --passWithNoTests",
-    "test": "vitest run --passWithNoTests"
+    "check": "tsc --noEmit && vitest run",
+    "test": "vitest run"
   },
   "dependencies": {
     "@stargate/shared": "0.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

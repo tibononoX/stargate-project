@@ -1,0 +1,84 @@
+// The zustand store: what the server said (world), what the player has open (ui), who they are (me),
+// the planet list and the settings. Components read slices with useStore(selector).
+import type { ChatMessage, GateState, PlayerView, Snapshot } from '@stargate/shared';
+import { create } from 'zustand';
+import type { Me, Planet } from './api.ts';
+import { readSettings, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
+import {
+  addChat,
+  applyGateState,
+  applySnapshot,
+  initialUi,
+  initialWorld,
+  showChannel,
+  togglePanel,
+  type ChatChannel,
+  type Panel,
+  type Ui,
+  type World,
+} from './state.ts';
+
+export type Store = {
+  /** undefined while loading, null for a guest. */
+  me: Me | null | undefined;
+  planets: Planet[];
+  world: World;
+  ui: Ui;
+  settings: Settings;
+
+  setMe(me: Me | null): void;
+  setPlanets(planets: Planet[]): void;
+  setConnection(connection: World['connection']): void;
+  snapshot(snapshot: Snapshot): void;
+  gateState(message: { planetId: number; gate: GateState; serverTime: number }): void;
+  presence(players: PlayerView[]): void;
+  chat(message: ChatMessage): void;
+  togglePanel(panel: Panel): void;
+  closePanel(panel: Panel): void;
+  showChannel(channel: ChatChannel): void;
+  setUi(update: (ui: Ui) => Ui): void;
+  setSettings(update: Partial<Settings>): void;
+};
+
+export const isMobile = () => window.innerWidth < MOBILE_MAX;
+
+export const useStore = create<Store>()((set, get) => ({
+  me: undefined,
+  planets: [],
+  world: initialWorld,
+  ui: initialUi(false),
+  settings: readSettings(localStorage, window.innerWidth),
+
+  setMe: (me) => {
+    const first = get().me === undefined;
+    set(first ? { me, ui: initialUi(me !== null) } : { me });
+  },
+  setPlanets: (planets) => set({ planets }),
+  setConnection: (connection) => set((s) => ({ world: { ...s.world, connection } })),
+  snapshot: (snapshot) =>
+    set((s) => ({
+      world: applySnapshot(s.world, snapshot, Date.now()),
+      ui: { ...s.ui, selected: '', unread: { ...s.ui.unread, planet: 0 } },
+    })),
+  gateState: (message) => set((s) => ({ world: applyGateState(s.world, message, Date.now()) })),
+  presence: (players) => set((s) => ({ world: { ...s.world, players } })),
+  chat: (message) => set((s) => addChat(s.world, s.ui, message)),
+  togglePanel: (panel) => set((s) => ({ ui: togglePanel(s.ui, panel, isMobile()) })),
+  closePanel: (panel) => set((s) => ({ ui: { ...s.ui, panels: { ...s.ui.panels, [panel]: false } } })),
+  showChannel: (channel) => set((s) => ({ ui: showChannel(s.ui, channel) })),
+  setUi: (update) => set((s) => ({ ui: update(s.ui) })),
+  setSettings: (update) => {
+    const settings = { ...get().settings, ...update };
+    writeSettings(localStorage, settings);
+    set({ settings });
+  },
+}));
+
+/** The server's clock, as far as we can tell. */
+export function serverNow(): number {
+  return Date.now() + useStore.getState().world.clockOffset;
+}
+
+export function currentPlanet(store: Pick<Store, 'planets' | 'world'>): Planet | undefined {
+  return store.planets.find((p) => p.id === store.world.planetId);
+}

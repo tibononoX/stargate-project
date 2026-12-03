@@ -1,0 +1,308 @@
+import {
+  EMPTY_WORLD,
+  GLYPHS,
+  TIMINGS,
+  gateOf,
+  glyphByLetter,
+  restingGate,
+  step,
+  type ChatMessage,
+  type GateState,
+  type GateWorld,
+  type Snapshot,
+} from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import type { Planet } from '../src/lib/api.ts';
+import { lockChevron, wormholeVisible } from '../src/lib/gateGeometry.ts';
+import { SeededRandom, frontClipPath, midClipPath } from '../src/lib/landscape.ts';
+import { routeOf } from '../src/lib/router.ts';
+import { readSettings, writeSettings } from '../src/lib/settings.ts';
+import {
+  addChat,
+  addressBook,
+  afterPress,
+  applyGateState,
+  applySnapshot,
+  dhdButton,
+  dhdGlyphs,
+  initialUi,
+  initialWorld,
+  planetInfo,
+  redButtonLit,
+  selectAddress,
+  showChannel,
+  sgcDisplay,
+  topInfo,
+  togglePanel,
+  type World,
+} from '../src/lib/state.ts';
+
+const planet = (id: number, name: string, address: string, pooLetter: string, dialMode: Planet['dialMode'] = 'dhd'): Planet => ({
+  id,
+  name,
+  seed: id,
+  colors: { front: 'red', mid: 'green', sky: 'blue' },
+  address,
+  poo: glyphByLetter(pooLetter)!.id,
+  dialMode,
+  hasIris: id === 1,
+  alarm: id === 1,
+});
+
+const EARTH = planet(1, 'Earth', 'bZEjKc', 'A', 'earth');
+const ABYDOS = planet(2, 'Abydos', 'aGOfLd', 'n');
+const CHULAK = planet(4, 'chulak', 'MNOPQR', 'S'); // lower case: sorting ignores case
+const UNREACH = planet(5, 'Bad', 'BCDHIJ', 'U'); // contains nothing of Earth's...
+const ONEWAY = planet(7, 'Oneway', 'UVWXYZ', 'E'); // E is in Earth's address
+const PLANETS = [EARTH, ABYDOS, CHULAK, UNREACH, ONEWAY];
+const INFOS = new Map(PLANETS.map((p) => [p.id, planetInfo(p)]));
+
+/** Real gate states from the shared engine. */
+function run(events: Parameters<typeof step>[1][], at: number[]): { world: GateWorld } {
+  let world = EMPTY_WORLD;
+  events.forEach((event, i) => {
+    world = step(world, event, { now: at[i]!, planets: INFOS }).world;
+  });
+  return { world };
+}
+const press = (planetId: number, letter: string) => ({ type: 'pressGlyph' as const, planetId, glyph: glyphByLetter(letter)!.id });
+
+const snapshot = (planetId: number, gate: GateState, chat: ChatMessage[] = []): Snapshot => ({
+  protocol: 1,
+  serverTime: 10_000,
+  you: { id: 'p1', name: 'Guest1234', role: 'guest', planetId, userId: null },
+  planetId,
+  gate,
+  players: [],
+  chat,
+});
+
+const msg = (id: number, channel: ChatMessage['channel']): ChatMessage => ({
+  id,
+  at: '2026-12-03T12:00:00.000Z',
+  kind: 'message',
+  channel,
+  author: { name: 'Hammond', role: 'user' },
+  text: `m${id}`,
+});
+
+describe('routes and settings', () => {
+  it('maps addresses like the old app', () => {
+    expect(routeOf('/')).toBe('gate');
+    expect(routeOf('/login')).toBe('login');
+    expect(routeOf('/Login/')).toBe('login');
+    expect(routeOf('/logout')).toBe('logout');
+    expect(routeOf('/signup')).toBe('signup');
+    expect(routeOf('/anything/else')).toBe('gate');
+  });
+
+  it('reads the old keys, with the old defaults', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true });
+    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true });
+    store.set('volume', '0.3');
+    store.set('chatAudio', 'false');
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false });
+    store.set('volume', '7');
+    expect(readSettings(storage, 1200).volume).toBe(1);
+    writeSettings(storage, { volume: 0.25, chatSound: true });
+    expect([store.get('volume'), store.get('chatAudio')]).toEqual(['0.25', 'true']);
+  });
+});
+
+describe('server messages', () => {
+  it('a snapshot replaces the world and sets the clock offset; travel remembers where we came from', () => {
+    const idle = restingGate(planetInfo(EARTH));
+    let world = applySnapshot(initialWorld, snapshot(1, idle), 9_000);
+    expect(world).toMatchObject({ planetId: 1, connection: 'online', clockOffset: 1_000, arrivals: 1, cameFrom: null });
+    world = applySnapshot(world, snapshot(2, restingGate(planetInfo(ABYDOS))), 9_500);
+    expect(world).toMatchObject({ planetId: 2, cameFrom: 1, arrivals: 2 });
+  });
+
+  it("ignores a gate state that isn't for our planet", () => {
+    const world = applySnapshot(initialWorld, snapshot(1, restingGate(planetInfo(EARTH))), 0);
+    const other = { planetId: 2, gate: restingGate(planetInfo(ABYDOS)), serverTime: 5 };
+    expect(applyGateState(world, other, 0)).toBe(world);
+    const mine = { ...other, planetId: 1, gate: { ...world.gate!, chevrons: 3 } };
+    expect(applyGateState(world, mine, 0).gate?.chevrons).toBe(3);
+  });
+
+  it('counts unread messages per channel, unless that channel is on screen', () => {
+    const world: World = applySnapshot(initialWorld, snapshot(1, restingGate(planetInfo(EARTH))), 0);
+    let state = { world, ui: { ...initialUi(true) } }; // chat closed
+    state = addChat(state.world, state.ui, msg(1, 'global'));
+    state = addChat(state.world, state.ui, msg(2, 1));
+    state = addChat(state.world, state.ui, msg(3, 2)); // another planet: dropped
+    state = addChat(state.world, state.ui, msg(2, 1)); // the same message twice: once
+    expect(state.world.chat.map((m) => m.id)).toEqual([1, 2]);
+    expect(state.ui.unread).toEqual({ global: 1, planet: 1 });
+
+    const open = togglePanel(state.ui, 'chat', false); // opening shows Global: read
+    expect(open.unread).toEqual({ global: 0, planet: 1 });
+    expect(showChannel(open, 'planet').unread).toEqual({ global: 0, planet: 0 });
+    const next = addChat(state.world, open, msg(4, 'global'));
+    expect(next.ui.unread.global).toBe(0);
+  });
+});
+
+describe('panels', () => {
+  it('opens one panel at a time on a phone, several on a computer', () => {
+    const ui = initialUi(true);
+    const desktop = togglePanel(togglePanel(ui, 'addressBook', false), 'users', false);
+    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true });
+    const phone = togglePanel(togglePanel(ui, 'addressBook', true), 'users', true);
+    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true });
+  });
+
+  it('opens the chat for guests only', () => {
+    expect(initialUi(false).panels.chat).toBe(true);
+    expect(initialUi(true).panels.chat).toBe(false);
+  });
+});
+
+describe('address book', () => {
+  it('sorts by name, ignoring case, and filters one-way and unreachable addresses', () => {
+    const tollan = planet(3, 'Tollan', 'FgakKR', 'B');
+    const fromTollan = (filters = { oneWay: true, unreachable: false }) =>
+      addressBook([...PLANETS, tollan], tollan, filters).map((e) => `${e.planet.name}:${e.kind}`);
+    // From Tollan (point of origin B), "Bad" (BCDHIJ) is unreachable.
+    expect(fromTollan()).toEqual(['Abydos:twoWay', 'chulak:twoWay', 'Earth:twoWay', 'Oneway:twoWay', 'Tollan:self']);
+    expect(fromTollan({ oneWay: true, unreachable: true })).toContain('Bad:unreachable');
+    const fromEarth = addressBook(PLANETS, EARTH, { oneWay: false, unreachable: false }).map((e) => e.planet.name);
+    expect(fromEarth).not.toContain('Oneway');
+    expect(addressBook(PLANETS, EARTH, { oneWay: true, unreachable: false }).find((e) => e.planet.name === 'Oneway')?.kind).toBe('oneWay');
+  });
+
+  it('selects a sequence ending with our point of origin; clicking again or on ourselves clears it', () => {
+    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true });
+    const abydos = entries.find((e) => e.planet.id === 2)!;
+    const self = entries.find((e) => e.kind === 'self')!;
+    const ui = selectAddress(initialUi(true), abydos);
+    expect(ui).toMatchObject({ selected: 'aGOfLdA', dhdOpen: true });
+    expect(selectAddress(ui, abydos).selected).toBe('');
+    expect(selectAddress(ui, self).selected).toBe('');
+  });
+});
+
+describe('DHD', () => {
+  it('shows an exclusive glyph only on its planet', () => {
+    expect(dhdGlyphs(GLYPHS, EARTH).map((g) => g.letter)).toContain('A');
+    expect(dhdGlyphs(GLYPHS, EARTH).map((g) => g.letter)).not.toContain('n');
+    expect(dhdGlyphs(GLYPHS, ABYDOS).map((g) => g.letter)).toContain('n');
+    expect(dhdGlyphs(GLYPHS, CHULAK)).toHaveLength(38);
+  });
+
+  it('highlights the next glyph of the selection, marks dialled ones, and locks the rest when busy', () => {
+    const { world } = run([press(2, 'b')], [0]);
+    const gate = gateOf(world, 2, INFOS)!;
+    const g = (l: string) => glyphByLetter(l)!;
+    expect(dhdButton(g('b'), gate, 'bZEjKcn')).toBe('active');
+    expect(dhdButton(g('Z'), gate, 'bZEjKcn')).toBe('next');
+    expect(dhdButton(g('M'), gate, 'bZEjKcn')).toBe('idle');
+
+    // Locked (or any timed step): no "next" highlight, every other glyph disabled.
+    const locked = { ...gate, phase: 'locked' as const };
+    expect(dhdButton(g('Z'), locked, 'bZEjKcn')).toBe('disabled');
+    expect(dhdButton(g('b'), locked, 'bZEjKcn')).toBe('active');
+    // An incoming wormhole: nothing to press.
+    expect(dhdButton(g('M'), { ...gate, direction: 'inbound', phase: 'open', dialed: [] }, '')).toBe('disabled');
+  });
+
+  it('keeps the highlight while the player follows it, and closes the book on a phone', () => {
+    const ui = { ...initialUi(true), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false } };
+    expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { addressBook: false } });
+    expect(afterPress(ui, 'a', 0, false).panels.addressBook).toBe(true);
+    expect(afterPress(ui, 'M', 0, false).selected).toBe('');
+  });
+
+  it('lights the red button only when it would do something', () => {
+    const gate = restingGate(planetInfo(EARTH));
+    expect(redButtonLit(null, null)).toBe(false);
+    expect(redButtonLit(gate, null)).toBe(false);
+    expect(redButtonLit({ ...gate, direction: 'outbound', phase: 'locked' }, null)).toBe(true);
+    expect(redButtonLit({ ...gate, direction: 'outbound', phase: 'open' }, null)).toBe(true);
+    expect(redButtonLit({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, null)).toBe(false);
+    expect(redButtonLit({ ...gate, direction: 'inbound', phase: 'open', peer: 2 }, 2)).toBe(true);
+  });
+});
+
+describe('gate drawing helpers', () => {
+  it('moves and lights the lock chevron on the live timings (EARTH mode)', () => {
+    const { world } = run([press(1, 'a')], [0]); // Earth: the ring rolls 13 slots
+    const gate = gateOf(world, 1, INFOS)!;
+    const roll = gate.ring.durationMs;
+    const at = (ms: number) => lockChevron(gate, 'earth', gate.since + ms);
+    expect(at(roll)).toEqual({ locking: false, lit: false });
+    expect(at(roll + 370)).toEqual({ locking: true, lit: false });
+    expect(at(roll + 670)).toEqual({ locking: true, lit: true });
+    expect(at(roll + 1420)).toEqual({ locking: false, lit: true });
+    expect(at(roll + 1720)).toEqual({ locking: false, lit: false });
+    // DHD mode: no lock chevron movement while dialling.
+    expect(lockChevron({ ...gate, ring: { ...gate.ring, durationMs: 0 } }, 'dhd', gate.since + 500)).toEqual({ locking: false, lit: false });
+  });
+
+  it('lights the lock chevron while a link holds; pulls it in after a refused EARTH lock', () => {
+    const gate = restingGate(planetInfo(EARTH));
+    expect(lockChevron(gate, 'earth', 0)).toEqual({ locking: false, lit: false });
+    expect(lockChevron({ ...gate, phase: 'locked', direction: 'inbound' }, 'earth', 0).lit).toBe(true);
+    expect(lockChevron({ ...gate, phase: 'open', direction: 'outbound' }, 'dhd', 0).lit).toBe(true);
+    expect(lockChevron({ ...gate, phase: 'failed', direction: 'outbound' }, 'earth', 0)).toEqual({ locking: true, lit: false });
+    const sealing = { ...gate, phase: 'sealing' as const, direction: 'outbound' as const, since: 1000 };
+    expect(lockChevron(sealing, 'earth', 1200)).toEqual({ locking: true, lit: false });
+    expect(lockChevron(sealing, 'earth', 1500)).toEqual({ locking: true, lit: true });
+    expect(lockChevron(sealing, 'earth', 2100)).toEqual({ locking: false, lit: true });
+    expect(wormholeVisible({ ...gate, phase: 'opening' })).toBe(false);
+    expect(wormholeVisible({ ...gate, phase: 'open' })).toBe(true);
+  });
+
+  it('writes the headline as the live app does', () => {
+    const gate = restingGate(planetInfo(EARTH));
+    expect(topInfo(gate, EARTH, PLANETS)).toEqual({ text: 'Current planet: Earth', kind: 'planet' });
+    expect(topInfo({ ...gate, direction: 'inbound', phase: 'dialing' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD INCOMING', kind: 'offworld' });
+    expect(topInfo({ ...gate, direction: 'inbound', phase: 'open' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD WORMHOLE', kind: 'offworld' });
+    expect(topInfo({ ...gate, direction: 'outbound', phase: 'open', peer: 2 }, EARTH, PLANETS).text).toBe('Wormhole open to Abydos');
+  });
+
+  it('fills the SGC display: dialled glyphs, lit as they lock; OFFWORLD; NO LOCK', () => {
+    const gate = restingGate(planetInfo(EARTH));
+    const ids = [...'aGOfLdA'].map((l) => glyphByLetter(l)!.id);
+    const dialing = { ...gate, direction: 'outbound' as const, phase: 'dialing' as const, dialed: ids.slice(0, 3), chevrons: 2 };
+    expect(sgcDisplay(dialing, false).map((b) => `${b.letter}${b.state ? ':' + b.state : ''}`)).toEqual(['a:active', 'G:active', 'O', '', '', '', '']);
+    const locked = { ...dialing, phase: 'locked' as const, dialed: ids, chevrons: 6 };
+    expect(sgcDisplay(locked, true).every((b) => b.state === 'active')).toBe(true);
+    expect(sgcDisplay({ ...gate, direction: 'inbound', phase: 'locked' }, true).map((b) => b.letter).join('')).toBe('OFFWRLD');
+    expect(sgcDisplay({ ...locked, phase: 'failed' }, false).map((b) => b.letter).join('')).toBe('NOLOCK');
+    expect(sgcDisplay(gate, false).every((b) => b.letter === '' && b.state === '')).toBe(true);
+  });
+
+  it('draws the same hills as the live app for the same seed', () => {
+    // The live app's generator, verbatim (PlanetBackground.jsx), to compare against.
+    function Random(this: { seed: number }, seed: number) {
+      this.seed = seed % 2147483647;
+      if (this.seed <= 0) this.seed += 2147483646;
+    }
+    Random.prototype.next = function (this: { seed: number }) {
+      return (this.seed = (this.seed * 16807) % 2147483647);
+    };
+    Random.prototype.nextInt = function (this: { next(): number }, min: number, max: number) {
+      return Math.floor((this.next() / 2147483647) * (max - min + 1) + min);
+    };
+    const legacy = (seed: number, step: number, lo: number, hi: number, w: number) => {
+      const random = new (Random as unknown as new (s: number) => { nextInt(a: number, b: number): number })(seed);
+      const points: { x: number; y: number }[] = [];
+      for (let x = 0; x <= 100; x += step) {
+        points.push({ x, y: random.nextInt(w > 650 ? lo : lo * (w / 638), w > 650 ? hi : hi * (w / 638)) });
+      }
+      points.push({ x: 100, y: 100 }, { x: 0, y: 100 }, { x: 0, y: 5 });
+      return `polygon(${points.map((p) => `${p.x}% ${p.y}%`).join(', ')})`;
+    };
+    for (const seed of [-9, 0, 1, 4242, 12487, 1110110000]) {
+      for (const width of [1440, 400]) {
+        expect(frontClipPath(seed, width)).toBe(legacy(seed, 5, 52, 53, width));
+        expect(midClipPath(seed, width)).toBe(legacy(seed, 10, 38, 48, width));
+      }
+    }
+    expect(new SeededRandom(0).next()).toBe(new SeededRandom(2147483646).next());
+  });
+});

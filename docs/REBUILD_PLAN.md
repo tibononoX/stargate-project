@@ -66,7 +66,8 @@ stargate/                       one repo, npm workspaces
   from ~25 MB to roughly 2–3 MB.
 - Only the `sg1Glyph` font is used, so the 6 other fonts are dropped. Assets are imported through Vite (hashed, cached for a year).
 - The planet background keeps **the same seeded generator**, so every existing planet looks the same after migration.
-- One breakpoint (650 px) defined once in SCSS. Same layout on mobile and desktop as today.
+- One breakpoint (650 px). Plain CSS (Sass isn't in the stack): the live app's SCSS flattened, same class names and
+  values, without rounded corners (owner's choice, 2026-12-03). Same layout on mobile and desktop as today.
 
 ---
 
@@ -199,8 +200,24 @@ Each phase ends with `npm run check` passing.
    - `npm audit` reports `ws` 8.21.3 inside `socket.io-client`, which only the tests use. Production dependencies have
      no advisories (the server's `ws` is 8.23.1). It goes away when `engine.io-client` updates its `ws` range.
 6. **Web shell.** Store, socket client, routes, panels, login/logout, signup with the planet designer (seed, colours, address, dial mode).
-7. **Gate visuals and audio.** SVG split, chevrons, ring, wormhole, iris, AudioManager, backgrounds. Compare screenshots
-   against the old app: idle, each chevron, locked, open, iris closed.
+   **Done 2026-12-03** (`web/src`; 18 web tests on the pure state logic, tried in the browser against the dev servers).
+   - zustand store over pure functions (`lib/state.ts`), socket client, a small History-API router (no router package),
+     settings under the old localStorage keys (`volume`, `chatAudio`), the old menu icons and glyph font.
+   - **The production app runs branch `dev`, not `main`.** `dev` has 14 commits `main` never got (image of 2023-10-16):
+     the animated iris, the SGC sequence display, "OFFWORLD INCOMING / WORMHOLE" headlines, and an EARTH-mode auto-dial
+     (pick the symbols, the gate dials them). `legacy/` is `main`, so it is older than production. The visual target is `dev`.
+   - Pulled forward from Phase 7 at the owner's request: the live gate art, copied unchanged from `dev`
+     (`web/src/features/gate/art`: gradients, frame, ring, chevrons, lock chevron, wormhole, animated iris), layered as
+     its SG1Render and driven by the server's state; the seeded planet landscape (same hills for the same seed, tested
+     against the live code); the live page layout and styles. Compared side by side with stargate.tibuntu.fr at 1440x900.
+   - The SGC display shows the glyphs as they are dialled (the rebuild has no auto-dial yet), OFFWORLD, NO LOCK.
+   - Not done: the live signup's colour pickers (they need a picker package, not in the stack); signup uses text fields
+     with a live preview of the real landscape. The gate art ships as JSX as in the live app (830 kB JS, 149 kB gzipped);
+     shrinking it needs SVGO, a new dependency.
+7. **Gate visuals and audio.** The art, ring, chevrons, wormhole, iris and backgrounds are in since Phase 6. Left:
+   the AudioManager (every cue, the ring roll, the wormhole loop, the SGC alarms, chat notification), decide on the
+   live app's EARTH auto-dial, optionally SVGO. Compare screenshots against the live app: idle, each chevron, locked,
+   open, iris closed.
 8. **Parity pass.** Go through the checklist below on a staging CapRover app (e.g. `stargate-dev.tibuntu.fr`), running
    on an imported copy of the data, with two browsers dialling each other.
 9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain.

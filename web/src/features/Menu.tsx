@@ -1,0 +1,64 @@
+// The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
+// middle (address book, chat, players), "Connected as ..." in the corner. It rises with the DHD.
+import addressIcon from '../assets/icons/addressbook.png';
+import addressIconOn from '../assets/icons/active/addressbook.png';
+import chatIcon from '../assets/icons/chat.png';
+import chatIconOn from '../assets/icons/active/chat.png';
+import loginIcon from '../assets/icons/login.png';
+import logoutIcon from '../assets/icons/logout.png';
+import signupIcon from '../assets/icons/signup.png';
+import usersIcon from '../assets/icons/users.png';
+import usersIconOn from '../assets/icons/active/users.png';
+import { navigate } from '../lib/router.ts';
+import { useStore } from '../lib/store.ts';
+import { AddressBook } from './AddressBook.tsx';
+import { Chat } from './Chat.tsx';
+import { UserList } from './UserList.tsx';
+
+export function Menu() {
+  const panels = useStore((s) => s.ui.panels);
+  const unread = useStore((s) => s.ui.unread);
+  const dhdOpen = useStore((s) => s.ui.dhdOpen);
+  const players = useStore((s) => s.world.players.length);
+  const me = useStore((s) => s.me);
+  const you = useStore((s) => s.world.you);
+  const toggle = useStore((s) => s.togglePanel);
+  const chatCount = unread.global + unread.planet;
+
+  return (
+    <div className={dhdOpen ? 'menuContainer dhdOpened' : 'menuContainer'}>
+      <ul className="navMenu left">
+        <NavButton label="Address book" active={panels.addressBook} icon={panels.addressBook ? addressIconOn : addressIcon} onClick={() => toggle('addressBook')} />
+      </ul>
+      <div className="menuMid">
+        <AddressBook />
+        <Chat />
+        <UserList />
+      </div>
+      <ul className="navMenu right">
+        <NavButton label="Players online" active={panels.users} icon={panels.users ? usersIconOn : usersIcon} count={players > 1 ? players : 0} onClick={() => toggle('users')} />
+        <NavButton label="Chat" active={panels.chat} icon={panels.chat ? chatIconOn : chatIcon} count={chatCount} onClick={() => toggle('chat')} />
+        {me ? (
+          <NavButton label="Log out" icon={logoutIcon} onClick={() => navigate('/logout')} />
+        ) : (
+          <>
+            <NavButton label="Log in" icon={loginIcon} onClick={() => navigate('/login')} />
+            <NavButton label="Sign up" icon={signupIcon} onClick={() => navigate('/signup')} />
+          </>
+        )}
+      </ul>
+      <p className="connectedInfo">Connected as {you?.name ?? '...'}</p>
+    </div>
+  );
+}
+
+function NavButton(props: { label: string; icon: string; active?: boolean; count?: number; onClick: () => void }) {
+  return (
+    <li className={props.active ? 'navButton active' : 'navButton'}>
+      <button type="button" className="navButtonLink" onClick={props.onClick} title={props.label} aria-label={props.label} aria-pressed={props.active}>
+        <img src={props.icon} className="menuIcon" alt="" />
+        {props.count ? <p className="menuCounter">{props.count}</p> : null}
+      </button>
+    </li>
+  );
+}

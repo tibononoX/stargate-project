@@ -1,0 +1,63 @@
+// The socket.io connection. Identity comes from the session cookie when the socket opens, so it is
+// reopened after login, signup and logout. Server messages go into the store; cues go to listeners
+// (the audio and animations, Phase 7).
+import {
+  PROTOCOL_VERSION,
+  type Ack,
+  type ClientToServer,
+  type CueMessage,
+  type ServerToClient,
+} from '@stargate/shared';
+import { io, type Socket } from 'socket.io-client';
+import { api } from './api.ts';
+import { useStore } from './store.ts';
+
+let socket: Socket<ServerToClient, ClientToServer> | null = null;
+const cueListeners = new Set<(cue: CueMessage) => void>();
+
+export function onCue(listener: (cue: CueMessage) => void): () => void {
+  cueListeners.add(listener);
+  return () => cueListeners.delete(listener);
+}
+
+export function connect(): void {
+  socket?.disconnect();
+  const store = useStore.getState();
+  store.setConnection('connecting');
+  const s: Socket<ServerToClient, ClientToServer> = io({ path: '/socket.io' });
+  socket = s;
+  s.on('connect', () => store.setConnection('online'));
+  s.on('disconnect', () => store.setConnection('offline'));
+  s.on('connect_error', () => store.setConnection('offline'));
+  s.on('world:snapshot', (snapshot) => {
+    if (snapshot.protocol !== PROTOCOL_VERSION) return reloadForNewVersion();
+    useStore.getState().snapshot(snapshot);
+  });
+  s.on('gate:state', (message) => useStore.getState().gateState(message));
+  s.on('presence', ({ players }) => useStore.getState().presence(players));
+  s.on('chat:message', (message) => useStore.getState().chat(message));
+  s.on('gate:cue', (cue) => {
+    for (const listener of cueListeners) listener(cue);
+  });
+  s.on('planets:changed', () => {
+    void api.planets().then((planets) => useStore.getState().setPlanets(planets));
+  });
+}
+
+/** Sends an intent; resolves with the server's answer (or `offline`). */
+export function send<E extends keyof ClientToServer>(event: E, payload: Parameters<ClientToServer[E]>[0]): Promise<Ack> {
+  const s = socket;
+  if (!s?.connected) return Promise.resolve({ ok: false, error: 'ignored', reason: 'offline' });
+  return new Promise((resolve) => {
+    (s.timeout(5000).emit as (e: string, p: unknown, cb: (err: Error | null, ack: Ack) => void) => void)(event, payload, (err, ack) =>
+      resolve(err ? { ok: false, error: 'ignored', reason: 'timeout' } : ack),
+    );
+  });
+}
+
+/** A new server version speaks a new protocol: reload once to get the new page. */
+function reloadForNewVersion() {
+  if (sessionStorage.getItem('reloadedForProtocol') === String(PROTOCOL_VERSION)) return;
+  sessionStorage.setItem('reloadedForProtocol', String(PROTOCOL_VERSION));
+  location.reload();
+}

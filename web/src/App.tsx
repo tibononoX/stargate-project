@@ -1,32 +1,34 @@
-// Phase 1 placeholder: proves the page, the shared package and the API are wired together.
-import { useEffect, useState } from 'react';
-import { PROTOCOL_VERSION } from '@stargate/shared';
+// The app: starts the session (account, planets, socket) once, then shows the page for the address.
+import { useEffect } from 'react';
+import { GatePage } from './features/GatePage.tsx';
+import { useRoute } from './lib/router.ts';
+import { startSession } from './lib/session.ts';
+import { LoginPage, LogoutPage } from './pages/AuthPages.tsx';
+import { SignupPage } from './pages/SignupPage.tsx';
 
-type Health = 'checking' | 'ok' | 'down' | 'mismatch';
+let started = false;
 
 export function App() {
-  const [health, setHealth] = useState<Health>('checking');
-
+  const route = useRoute();
   useEffect(() => {
-    let cancelled = false;
-    fetch('/api/health')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((body: { protocol?: number }) => {
-        if (!cancelled) setHealth(body.protocol === PROTOCOL_VERSION ? 'ok' : 'mismatch');
-      })
-      .catch(() => {
-        if (!cancelled) setHealth('down');
-      });
-    return () => {
-      cancelled = true;
-    };
+    // Once per page load (React's StrictMode runs effects twice in development).
+    if (started) return;
+    started = true;
+    void startSession();
   }, []);
 
-  return (
-    <main className="placeholder">
-      <h1>Stargate</h1>
-      <p>Rebuild in progress.</p>
-      <p className={`health ${health}`}>Server: {health}</p>
-    </main>
-  );
+  return <div className="App">{page(route)}</div>;
+}
+
+function page(route: ReturnType<typeof useRoute>) {
+  switch (route) {
+    case 'login':
+      return <LoginPage />;
+    case 'logout':
+      return <LogoutPage />;
+    case 'signup':
+      return <SignupPage />;
+    default:
+      return <GatePage />;
+  }
 }

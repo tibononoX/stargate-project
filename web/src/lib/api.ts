@@ -1,0 +1,71 @@
+// The REST API (server/src/api/router.ts). Same origin, so the session cookie goes along by itself.
+import type { GlyphId } from '@stargate/shared';
+
+export type Role = 'admin' | 'user';
+
+export type Me = {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+  createdAt: string;
+  currentPlanetId: number;
+  planetId: number | null;
+};
+
+export type Planet = {
+  id: number;
+  name: string;
+  seed: number;
+  colors: { front: string; mid: string; sky: string };
+  address: string;
+  poo: GlyphId;
+  dialMode: 'earth' | 'dhd';
+  hasIris: boolean;
+  alarm: boolean;
+};
+
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm'>;
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+  if (body !== undefined) {
+    init.headers = { ...init.headers, 'Content-Type': 'application/json' };
+    init.body = JSON.stringify(body);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, 'offline', "Can't reach the server");
+  }
+  if (res.status === 204) return undefined as T;
+  const json = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; fields?: Record<string, string> } };
+  if (!res.ok) {
+    const e = json.error ?? { code: 'server_error', message: 'Something went wrong' };
+    throw new ApiError(res.status, e.code, e.message, e.fields);
+  }
+  return json as T;
+}
+
+export const api = {
+  me: () => call<{ user: Me | null }>('GET', '/me').then((r) => r.user),
+  planets: () => call<{ planets: Planet[] }>('GET', '/planets').then((r) => r.planets),
+  login: (email: string, password: string) =>
+    call<{ user: Me }>('POST', '/auth/login', { email, password }).then((r) => r.user),
+  logout: () => call<void>('POST', '/auth/logout'),
+  signup: (input: { username: string; email: string; password: string; planet: PlanetInput }) =>
+    call<{ user: Me }>('POST', '/auth/signup', input).then((r) => r.user),
+  createPlanet: (planet: PlanetInput) => call<{ planet: Planet; user: Me }>('POST', '/me/planet', planet),
+};

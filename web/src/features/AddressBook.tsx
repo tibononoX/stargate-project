@@ -1,0 +1,78 @@
+// The address book, as in the live app (components/AddressBook.jsx): the one-way / unreachable filters,
+// the count, every planet alphabetically. Clicking an address highlights its sequence on the DHD.
+import { glyphById } from '@stargate/shared';
+import { addressBook, selectAddress, type AddressEntry } from '../lib/state.ts';
+import { currentPlanet, useStore } from '../lib/store.ts';
+
+const KIND_CLASS: Record<AddressEntry['kind'], string> = {
+  self: 'planet unreachable',
+  twoWay: 'planet',
+  oneWay: 'planet oneway',
+  unreachable: 'planet unreachable',
+};
+
+export function AddressBook() {
+  const planets = useStore((s) => s.planets);
+  const planet = useStore(currentPlanet);
+  const ui = useStore((s) => s.ui);
+  const setUi = useStore((s) => s.setUi);
+  const close = useStore((s) => s.closePanel);
+  const open = ui.panels.addressBook;
+
+  const entries = planet ? addressBook(planets, planet, ui.addressFilters) : [];
+  const setFilter = (key: 'oneWay' | 'unreachable', value: boolean) =>
+    setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: value } }));
+
+  return (
+    <div className={open ? 'addressBook open' : 'addressBook'} aria-hidden={!open}>
+      <header className="filters">
+        <div className="filterContainer">
+          <label>
+            <input
+              type="checkbox"
+              checked={ui.addressFilters.oneWay}
+              title="Tip: Those destinations point of origin is also in your current planet's address, you can travel to them, but can not come back."
+              onChange={(e) => setFilter('oneWay', e.target.checked)}
+            />
+            Show <span className="oneWayText">one-way</span> addresses
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={ui.addressFilters.unreachable}
+              title="Tip: Those destinations are not reachable, you can not travel to them because your point of origin is also in those destinations addresses."
+              onChange={(e) => setFilter('unreachable', e.target.checked)}
+            />
+            Show <span className="unreachableText">unreachable</span> addresses
+          </label>
+          <button type="button" className="closeChat" onClick={() => close('addressBook')} aria-label="Close the address book">
+            X
+          </button>
+        </div>
+        <p>Number of addresses: {entries.length}</p>
+      </header>
+      <ul className="planetList">
+        {entries.map((entry) => (
+          <li
+            key={entry.planet.id}
+            title="Click to highlight dialing sequence"
+            className={`${KIND_CLASS[entry.kind]}${ui.selected === entry.sequence ? ' selected' : ''}`}
+            onClick={() => setUi((u) => selectAddress(u, entry))}
+          >
+            <h3>
+              {entry.planet.name} {entry.kind === 'self' ? '(current location)' : ''}
+            </h3>
+            <h4>
+              Address: <span className="glyphs">{entry.planet.address}</span>
+            </h4>
+            {entry.kind === 'self' && (
+              <h4>
+                Point of Origin: <span className="glyphs">{glyphById(entry.planet.poo)?.letter}</span>
+              </h4>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

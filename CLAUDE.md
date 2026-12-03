@@ -2,7 +2,9 @@
 
 Hand-coded Stargate SG-1 dial simulator (multiplayer). Live: https://stargate.tibuntu.fr (VPS shared with Questline, CapRover).
 A clean rebuild is under way on the `rebuild` branch, following `docs/REBUILD_PLAN.md`. The old app is kept in `legacy/` for
-reference until cutover; production still deploys the old app from `main`.
+reference until cutover. **`legacy/` is branch `main`, but production runs branch `dev`** (14 more commits: animated iris, SGC
+sequence display, EARTH auto-dial). For how the live app looks or behaves, read `git show origin/dev:frontend/...` or the
+site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art.
 
 ## Working rules (the owner's, same as Questline)
 
@@ -41,6 +43,9 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
                       DATA_DIR/stargate.db is the database; the server opens (and migrates) it at startup
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
+                      src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts
+                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
+                      app.css: the live SCSS flattened (same class names), no border-radius
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check
 ```
