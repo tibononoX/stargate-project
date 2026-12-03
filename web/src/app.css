@@ -1301,22 +1301,26 @@ svg.scene-layer {
 
 /* Weather: tiled masks (rain, snow, dust, ash, fog banks) moved by whole tiles, so they loop seamlessly;
    oversized, so a layer turned for the wind still covers the corners. */
-.scene-weather {
+/* Weather: tiled masks (rain, snow, dust, ash, fog banks) on a layer that slides by one whole tile (a GPU
+   transform, so it loops seamlessly and never repaints); turned for the wind, oversized to cover the corners. */
+.scene-weather { position: absolute; pointer-events: none; overflow: hidden; }
+.scene-weather-move {
   position: absolute;
-  inset: -30%;
-  pointer-events: none;
+  right: 0;
+  bottom: 0;
   mask-repeat: repeat;
   -webkit-mask-repeat: repeat;
-  animation: scene-weather 1s linear infinite;
+  will-change: transform;
+  animation: scene-weather-move 1s linear infinite;
 }
-@keyframes scene-weather {
-  from { mask-position: 0 0; -webkit-mask-position: 0 0; }
-  to { mask-position: var(--wx) var(--wy); -webkit-mask-position: var(--wx) var(--wy); }
+@keyframes scene-weather-move {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--wx), var(--wy), 0); }
 }
 .scene-flash { background: #eef2ff; mix-blend-mode: screen; }
-/* Rain drops ringing a puddle. */
-.scene-ripple { transform-box: fill-box; transform-origin: center; animation: scene-ripple 1.4s ease-out infinite; }
-@keyframes scene-ripple { from { transform: scale(0.15); } 70% { stroke-opacity: 0.8; } to { transform: scale(1); stroke-opacity: 0; } }
+/* Rain drops ringing a puddle: HTML rings, scaled and faded by the GPU. */
+.scene-ripple { position: absolute; border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 50%; animation: scene-ripple 1.4s ease-out infinite; will-change: transform, opacity; }
+@keyframes scene-ripple { from { transform: scale(0.15); } 70% { opacity: 0.6; } to { transform: scale(1); opacity: 0; } }
 .scene-bolt { fill: none; stroke: #f4f6ff; stroke-linejoin: round; filter: drop-shadow(0 0 6px #b8c8ff) drop-shadow(0 0 18px #8fa8ff); }
 
 .scene-particles {
@@ -1368,7 +1372,7 @@ svg.scene-layer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather, .scene-ripple { animation: none; }
+  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather-move, .scene-ripple { animation: none; }
   .scene-particles { display: none; }
 }
 

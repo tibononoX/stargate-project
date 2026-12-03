@@ -68,10 +68,10 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb): WeatherLa
   }
   if (w.snow > 0.02) {
     const color = css(mix(times({ r: 250, g: 252, b: 255 }, light), { r: 250, g: 252, b: 255 }, 0.12));
-    // Blown sideways by whole tiles per fall, more in a blizzard.
-    const across = Math.round(w.wind * 3);
-    far.push({ color, opacity: clamp(w.snow * 0.7), tile: SNOW_FAR, size: [240, 240], duration: 6 - w.wind * 3, move: [240 * across, 240], angle: 0 });
-    near.push({ color, opacity: clamp(w.snow * 0.9), tile: SNOW_NEAR, size: [420, 420], duration: 4.5 - w.wind * 2.5, move: [420 * across, 420], angle: 0 });
+    // Driven slantwise by the wind, nearly flat in a blizzard (the layer turned, so it stays one tile to move).
+    const slant = w.wind * 55;
+    far.push({ color, opacity: clamp(w.snow * 0.7), tile: SNOW_FAR, size: [240, 240], duration: 6 - w.wind * 3, move: [0, 240], angle: slant });
+    near.push({ color, opacity: clamp(w.snow * 0.9), tile: SNOW_NEAR, size: [420, 420], duration: 4.5 - w.wind * 2.5, move: [0, 420], angle: slant });
   }
   if (w.dust > 0.02) {
     const sand = times(mix(ground, { r: 196, g: 160, b: 112 }, 0.5), light);
@@ -80,8 +80,8 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb): WeatherLa
   }
   if (w.ash > 0.02) {
     const ash = css(times({ r: 110, g: 104, b: 98 }, light));
-    far.push({ color: ash, opacity: clamp(w.ash * 0.6), tile: SNOW_FAR, size: [260, 260], duration: 16, move: [260, 260], angle: 0 });
-    near.push({ color: ash, opacity: clamp(w.ash * 0.8), tile: ASH, size: [460, 460], duration: 12, move: [460, 460], angle: 0 });
+    far.push({ color: ash, opacity: clamp(w.ash * 0.6), tile: SNOW_FAR, size: [260, 260], duration: 16, move: [0, 260], angle: 8 });
+    near.push({ color: ash, opacity: clamp(w.ash * 0.8), tile: ASH, size: [460, 460], duration: 12, move: [0, 460], angle: 8 });
   }
   // A dust storm is also a fog, sand-coloured; ash fall a grey haze.
   const dustFog = w.dust * 0.95;

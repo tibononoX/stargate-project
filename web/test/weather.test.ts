@@ -55,8 +55,7 @@ describe('how the weather looks', () => {
 
   it('slants the rain with the wind, blows the snow sideways in a blizzard, and moves by whole tiles', () => {
     expect(Math.abs(at('storm').layers.near[0]!.angle)).toBeGreaterThan(Math.abs(at('rain').layers.near[0]!.angle));
-    const blizzard = at('blizzard').layers.near[0]!;
-    expect(blizzard.move[0]).toBeGreaterThan(0);
+    expect(Math.abs(at('blizzard').layers.near[0]!.angle)).toBeGreaterThan(Math.abs(at('snow').layers.near[0]!.angle) + 10);
     for (const kind of ['rain', 'storm', 'snow', 'blizzard', 'dust', 'ash'] as const) {
       for (const layer of [...at(kind).layers.far, ...at(kind).layers.near]) {
         expect(layer.move[0] % layer.size[0], kind).toBe(0);

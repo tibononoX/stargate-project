@@ -419,7 +419,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   stops, faster in heat, wind and on draining sand (desert, beach, savanna: fewer puddles), slower in the cold
   and in swamps; puddles outlast the wet look. Wet ground, stone and bark are darker, with a faint sky sheen;
   puddles (seeded, off the platform and stairs, flatter further away) grow one by one as the level rises,
-  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain.
+  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain. Puddles that overlap merge:
+  all the rims, then all the water, are drawn as groups with one opacity each.
   - **Settled snow** (`snow` in `groundWetness`): builds up while it snows and melts when the gate's local temperature
     (`localTemperature`: the planet's mean, warmer by day, colder by night, a few degrees under moist air, up to
     25 °C in thin dry air) rises above 0 °C, faster the warmer, wetting the ground as it goes; below freezing it
@@ -437,6 +438,19 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   flat bases, their undersides shaded by a soft gradient.
   Each cloud is a body, a shaded underside and a sunlit top clipped to it, coloured by the hour's light; they drift
   across under the overcast deck, sheets stay still.
+- **Rendering cost** (measured 2026-12-03 in the editor preview at full 1920 × 1080, desktop Chrome): the browser
+  animates only transforms and opacity, on layers it composites, and nothing that animates sits inside a big SVG
+  (that repaints the whole SVG every frame).
+  - Rain, snow, dust and ash: each tiled layer slides by exactly one tile as a transform (`scene-weather-move`), not
+    by animating the mask's position. Rain went from about 22 to about 126 fps, storm 126, snow 117, fog 124, dust
+    and ash over 140.
+  - Twinkling stars, drifting clouds and other animated shapes get their own small SVGs (`Shapes` splits shapes into
+    runs by class); rain rings on puddles are HTML rings scaled by the GPU.
+  - The sky updates (sun, light, colours) adapt their rate to what a frame costs (`useSkyTicks`).
+  - The gate's stone is darkened by the hour through a filter applied from outside, on its own layer, around the
+    unchanged art (GateArt: wormhole and iris, stone, lit chevrons in three stacked layers): changing the filter
+    inside the art re-rendered all of it (about 21 ms a change), from outside it costs almost nothing. An hour change
+    went from about 35 to about 16 ms. A real phone and Safari are not measured yet.
 - **Beach** (was "ocean"): the gate looks out to sea. The middle layer is flat water from the horizon down (the sky's
   horizon colour reflected near it), glints on the water, islands or a headland on the horizon on some seeds, rocks in
   the shallows; the seeded front ridge is the shore, with wet sand below its edge and two lines of surf; palms along it

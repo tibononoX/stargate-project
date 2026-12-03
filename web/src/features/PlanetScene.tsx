@@ -25,10 +25,22 @@ const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.inn
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
   const [, setTick] = useState(0);
+  // What a sky update costs here: how much longer than a normal frame the frame after it took (each update
+  // repaints every shape). A fast machine updates as often as the sky changes; a slow one waits longer
+  // between updates, so repainting never takes more than about a twelfth of its time.
+  const cost = useRef(0);
   useEffect(() => {
     if (frozen) return;
-    const id = window.setTimeout(() => setTick((n) => n + 1), wait.current);
-    return () => window.clearTimeout(id);
+    let frame = requestAnimationFrame((a) => {
+      frame = requestAnimationFrame((b) => {
+        cost.current = cost.current * 0.6 + Math.max(0, b - a - 17) * 0.4;
+      });
+    });
+    const id = window.setTimeout(() => setTick((n) => n + 1), Math.max(wait.current, Math.min(1500, cost.current * 12)));
+    return () => {
+      window.clearTimeout(id);
+      cancelAnimationFrame(frame);
+    };
   });
 }
 
@@ -42,7 +54,10 @@ function StarField({ dayMs, phase, pole, width, height, dim, bright, k }: { dayM
     <div className="scene-layer scene-stars" style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms` }}>
       <svg className="scene-layer" width={width} height={height}>
         <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
-        <path d={bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" className="scene-twinkle" />
+      </svg>
+      {/* Twinkling as a layer of its own (an animated shape would repaint the whole field every frame). */}
+      <svg className="scene-layer scene-twinkle" width={width} height={height}>
+        <path d={bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" />
       </svg>
     </div>
   );
@@ -114,17 +129,26 @@ const paint = (slot: LitSlot | GlowSlot | undefined) => (slot ? `var(--${slot})`
 
 const Shapes = memo(function Shapes({ shapes, width, height, className }: { shapes: Shape[]; width: number; height: number; className: string }) {
   if (shapes.length === 0) return null;
+  const path = (s: Shape, i: number) => (
+    <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }} />
+  );
+  // An animated shape inside a big SVG makes the browser repaint all of it every frame (every tree, every
+  // stone); so animated shapes get their own SVG, animated as a whole (a composited opacity or transform).
+  // Runs of still shapes share one, and the drawing order is kept.
+  const runs: { animation?: string; shapes: Shape[] }[] = [];
+  for (const shape of shapes) {
+    const last = runs[runs.length - 1];
+    if (last && last.animation === shape.className) last.shapes.push(shape);
+    else runs.push({ animation: shape.className, shapes: [shape] });
+  }
   return (
-    <svg className={className} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      {shapes.map((s, i) => (
-        <path
-          key={i}
-          d={s.d}
-          className={s.className}
-          style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }}
-        />
+    <>
+      {runs.map((run, r) => (
+        <svg key={r} className={run.animation ? `${className} ${run.animation}` : className} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+          {run.shapes.map(path)}
+        </svg>
       ))}
-    </svg>
+    </>
   );
 });
 
@@ -148,55 +172,82 @@ function Puddles({ puddles, level, rain, sky, width, height }: { puddles: Puddle
     .filter(({ fill }) => fill > 0.02);
   if (shown.length === 0) return null;
   const color = rgb(sky);
+  const sized = shown.map(({ p, fill }) => ({ p, rx: p.rx * Math.sqrt(fill), ry: p.ry * Math.sqrt(fill) }));
   return (
+    <>
     <svg className="scene-layer" width={width} height={height}>
-      {shown.map(({ p, fill }, i) => {
-        const k = Math.sqrt(fill);
-        const rx = p.rx * k;
-        const ry = p.ry * k;
-        return (
-          <g key={i}>
-            <ellipse cx={p.x} cy={p.y} rx={rx * 1.12} ry={ry * 1.3} style={{ fill: 'var(--f0)' }} opacity={0.55} />
-            <ellipse cx={p.x} cy={p.y} rx={rx} ry={ry} fill={color} opacity={0.9} />
-            <ellipse cx={p.x - rx * 0.2} cy={p.y - ry * 0.25} rx={rx * 0.55} ry={ry * 0.35} fill="#ffffff" opacity={0.08} />
-            {rain > 0.1 &&
-              [0, 1, 2].map((j) => (
-                <ellipse
-                  key={j}
-                  className="scene-ripple"
-                  cx={p.x + (((i * 7 + j * 13) % 10) / 10 - 0.5) * rx}
-                  cy={p.y + (((i * 3 + j * 7) % 10) / 10 - 0.5) * ry * 0.8}
-                  rx={Math.min(rx * 0.35, 18)}
-                  ry={Math.min(ry * 0.35, 18) * 0.9}
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth={1}
-                  style={{ animationDelay: `${-((i * 0.37 + j * 0.53) % 1.4)}s`, opacity: 0.6 * Math.min(1, rain * 1.5) }}
-                />
-              ))}
-          </g>
-        );
-      })}
+      {/* Each layer is drawn whole, with its opacity on the group: puddles that overlap share one wet patch
+          and one sheet of water, instead of one puddle's rim covering the other's water. */}
+      <g opacity={0.55} style={{ fill: 'var(--f0)' }}>
+        {sized.map(({ p, rx, ry }, i) => (
+          <ellipse key={i} cx={p.x} cy={p.y} rx={rx * 1.12} ry={ry * 1.3} />
+        ))}
+      </g>
+      <g opacity={0.9} fill={color}>
+        {sized.map(({ p, rx, ry }, i) => (
+          <ellipse key={i} cx={p.x} cy={p.y} rx={rx} ry={ry} />
+        ))}
+      </g>
+      <g opacity={0.08} fill="#ffffff">
+        {sized.map(({ p, rx, ry }, i) => (
+          <ellipse key={i} cx={p.x - rx * 0.2} cy={p.y - ry * 0.25} rx={rx * 0.55} ry={ry * 0.35} />
+        ))}
+      </g>
     </svg>
+    {rain > 0.1 && (
+      // Rings of rain drops: small HTML rings scaled by the GPU (scaling SVG shapes repainted the whole SVG).
+      <div className="scene-layer">
+        {shown.slice(-8).flatMap(({ p, fill }, i) => {
+          const k = Math.sqrt(fill);
+          return [0, 1].map((j) => {
+            const rx = Math.min(p.rx * k * 0.35, 18);
+            const ry = Math.min(p.ry * k * 0.35, 18) * 0.9;
+            return (
+              <span
+                key={`${i}-${j}`}
+                className="scene-ripple"
+                style={{
+                  left: p.x + (((i * 7 + j * 13) % 10) / 10 - 0.5) * p.rx * k - rx,
+                  top: p.y + (((i * 3 + j * 7) % 10) / 10 - 0.5) * p.ry * k * 0.8 - ry,
+                  width: rx * 2,
+                  height: ry * 2,
+                  animationDelay: `${-((i * 0.37 + j * 0.53) % 1.4)}s`,
+                  opacity: 0.6 * Math.min(1, rain * 1.5),
+                }}
+              />
+            );
+          });
+        })}
+      </div>
+    )}
+    </>
   );
 }
 
 /** A tiled layer of rain, snow, dust or ash, moved by CSS, turned for the wind. */
 function Fall({ layer }: { layer: FallLayer }) {
   const [w, h] = layer.size;
-  const style = {
+  const [dx, dy] = layer.move;
+  // The texture is fixed on an inner layer one loop larger than the box, which slides by exactly one loop:
+  // a transform the GPU composites, never a repaint (animating the mask's position repainted every frame).
+  const outer = { opacity: layer.opacity, inset: layer.angle ? '-25%' : 0, transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined } as CSSProperties;
+  const inner = {
+    left: -dx,
+    top: -dy,
     background: layer.color,
-    opacity: layer.opacity,
     maskImage: layer.tile,
     WebkitMaskImage: layer.tile,
     maskSize: `${w}px ${h}px`,
     WebkitMaskSize: `${w}px ${h}px`,
-    '--wx': `${layer.move[0]}px`,
-    '--wy': `${layer.move[1]}px`,
+    '--wx': `${dx}px`,
+    '--wy': `${dy}px`,
     animationDuration: `${layer.duration}s`,
-    transform: layer.angle ? `rotate(${layer.angle}deg)` : undefined,
   } as CSSProperties;
-  return <div className="scene-weather" style={style} />;
+  return (
+    <div className="scene-weather" style={outer}>
+      <div className="scene-weather-move" style={inner} />
+    </div>
+  );
 }
 
 /**

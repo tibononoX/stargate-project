@@ -34,25 +34,48 @@ export function GateArt({ size, still = false, light = null }: { size: number; s
   const shade = gateShade(light);
   const filterId = `gate-light-${useId().replace(/:/g, '')}`;
 
+  const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
+  const art = (children: React.ReactNode, style?: React.CSSProperties) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" aria-hidden="true" style={{ overflow: 'visible', ...style }}>
+      {children}
+    </svg>
+  );
+
+  // Three stacked layers, in the art's order: the wormhole and iris, the stone, the lit chevrons. The stone's
+  // light is a filter applied from outside, to its own GPU layer: a filter inside the SVG made the browser
+  // redraw all of the gate's paths each time the hour's light changed; from outside, the drawn stone is
+  // only re-filtered. Clicks go through the upper layers to the wormhole.
   return (
     <div className="gateContainer">
-      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" role="img" aria-label="The stargate" style={{ overflow: 'visible' }}>
-        <SvgDef />
-        {shade && (
-          <filter id={filterId} colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
-          </filter>
-        )}
-        {wormholeVisible(gate) && <Wormhole onEnter={() => void send('gate:enter', {})} />}
-        <Iris irisAnim={gate?.iris?.closed === true} />
-        <g filter={shade ? `url(#${filterId})` : undefined}>
-          <GateBg />
-          <Ring angle={ring.angle} durationMs={ring.durationMs} />
-          <GateFrame locking={lock.locking} />
-        </g>
-        {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
-        {lock.lit && <ChevNine locking={lock.locking} />}
-      </svg>
+      <div style={{ position: 'relative', width: size, height: size }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" role="img" aria-label="The stargate" style={{ overflow: 'visible' }}>
+          <SvgDef />
+          {shade && (
+            <filter id={filterId} colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values={`${shade[0]} 0 0 0 0 0 ${shade[1]} 0 0 0 0 0 ${shade[2]} 0 0 0 0 0 1 0`} />
+            </filter>
+          )}
+          {wormholeVisible(gate) && <Wormhole onEnter={() => void send('gate:enter', {})} />}
+          <Iris irisAnim={gate?.iris?.closed === true} />
+        </svg>
+        <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: shade ? `url(#${filterId})` : undefined }}>
+          {art(
+            <>
+              <GateBg />
+              <Ring angle={ring.angle} durationMs={ring.durationMs} />
+              <GateFrame locking={lock.locking} />
+            </>,
+          )}
+        </div>
+        {(lit > 0 || lock.lit) &&
+          art(
+            <>
+              {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
+              {lock.lit && <ChevNine locking={lock.locking} />}
+            </>,
+            layer,
+          )}
+      </div>
     </div>
   );
 }
