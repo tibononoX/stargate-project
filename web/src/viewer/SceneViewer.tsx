@@ -15,6 +15,7 @@ import {
   WEATHERS,
   WEATHER_LABELS,
   biomeColors,
+  OLD_DEFAULT,
   planetEnvironment,
   skyClock,
   surfaceTemperature,
@@ -193,7 +194,7 @@ export function SceneViewer() {
   const planet = planets.find((p) => p.id === s.planetId) ?? null;
   const seed = planet ? planet.seed : s.seed;
   const base = useMemo(
-    () => (planet ? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: planet.environment ?? null }) : planetEnvironment({ seed: s.seed, colors: { front: '#806040', mid: '#a08060', sky: '#87ceeb' } })),
+    () => (planet ? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: planet.environment ?? null }) : planetEnvironment({ seed: s.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
     [planet, s.seed],
   );
   const env = s.env ?? base;

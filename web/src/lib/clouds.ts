@@ -50,6 +50,9 @@ const SKIES: Record<Biome, Partial<Record<CloudKind, number>>> = {
   volcanic: { cumulus: 3, stratocumulus: 3, cumulonimbus: 1, nimbostratus: 1 },
   rocky: { cirrus: 3, lenticular: 1, altocumulus: 1 },
   crystal: { altocumulus: 4, cirrus: 3, lenticular: 1, cumulus: 2 },
+  fungal: { stratus: 3, stratocumulus: 4, nimbostratus: 1, altocumulus: 1 },
+  frond: { cumulus: 7, congestus: 3, cumulonimbus: 1, cirrus: 2, stratocumulus: 1 },
+  lantern: { stratus: 3, stratocumulus: 3, cumulus: 2, nimbostratus: 1, altocumulus: 1 },
 };
 
 const SHEETS: CloudKind[] = ['stratus', 'nimbostratus', 'haze'];

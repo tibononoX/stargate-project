@@ -3,11 +3,13 @@
 // waves, lava cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the
 // same, and from its own stream of random numbers, so the hills themselves don't change.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
-import { averageColor, normalizedGases, plantColor, rockOf, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
+import { alienPigment, averageColor, normalizedGases, plantColor, rockOf, seededRandom, type Biome, type Environment, type Rgb } from '@stargate/shared';
 
 export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
 import { buildClouds, type Cloud } from './clouds.ts';
+import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
+import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 import { hasCacti, stonePalette } from './mount.ts';
 import {
   acacia, baobab, bigLeaves, broadleaf, cactus, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
@@ -17,7 +19,8 @@ import {
 /** Lit by the day (multiplied by the light; the hill ones also veiled by the far air). */
 export type LitSlot = 'far' | 'farSnow' | 'farShade' | 'plant' | 'snow' | 'm0' | 'm1' | 'm2' | 'f0' | 'f1' | 'f2' | 'water' | 'stone' | 'stoneTop' | 'stoneDark' | 'tree0' | 'tree1' | 'bark' | `bark${0 | 1 | 2}` | `bark${0 | 1 | 2}d` | `birch${0 | 1 | 2}` | `t${0 | 1 | 2}${'a' | 'b' | 'c'}${'s' | 'd' | 'l'}`;
 /** Their own light: shown more at night. */
-export type GlowSlot = 'lava' | 'crystal' | 'ember' | 'firefly' | 'spore';
+export const GLOW_SLOTS = ['lava', 'crystal', 'ember', 'firefly', 'spore', 'foxfire', 'abyssal', 'lantern'] as const;
+export type GlowSlot = (typeof GLOW_SLOTS)[number];
 
 export type Shape = {
   d: string;
@@ -32,7 +35,19 @@ export type Shape = {
 };
 
 export type { Cloud } from './clouds.ts';
-export type Particle = { kind: 'snow' | 'rain' | 'ember' | 'ash' | 'dust' | 'spore' | 'firefly'; x: number; y: number; size: number; duration: number; delay: number; drift: number };
+export type Particle = {
+  kind: 'snow' | 'rain' | 'ember' | 'ash' | 'dust' | 'spore' | 'firefly';
+  x: number;
+  y: number;
+  size: number;
+  duration: number;
+  delay: number;
+  drift: number;
+  /** A firefly's species (fireflies.ts): its colour, how it flashes and how it flies. */
+  firefly?: Firefly;
+  /** A colour of its own (glowing spores). */
+  color?: string;
+};
 
 export type SceneGeometry = {
   far: Shape[];
@@ -49,6 +64,8 @@ export type SceneGeometry = {
   horizon: number;
   /** A beach's sea: flat from the horizon (y, px) down, drawn as the middle layer in place of the hills. */
   sea: { y: number } | null;
+  /** The colours this planet's living things glow in, where the seed changes them (alien worlds). */
+  lum: Partial<Record<GlowSlot, string>>;
 };
 
 export type SceneInput = {
@@ -86,7 +103,35 @@ function along(points: HillPoint[], box: { width: number; height: number; visibl
   return out;
 }
 
-const BIOME_COLORS: Record<Biome, { m: string[]; f: string[] }> = {
+/** Where fireflies can live (on some planets only: fireflies.ts FIREFLY_ODDS). */
+const FIREFLY_BIOMES: Biome[] = ['forest', 'jungle', 'swamp', 'plains', 'savanna', 'mediterranean', 'fungal', 'frond', 'lantern'];
+
+/** What glows on the alien worlds, by seed: foxfire green or teal, blue polyps, amber or coral fruit. */
+function lumOf(biome: Biome, seed: number): Partial<Record<GlowSlot, string>> {
+  const random = seededRandom(seed, 32);
+  const pick = (list: string[]) => list[Math.floor(random() * list.length)]!;
+  if (biome === 'fungal') return { foxfire: pick(['#9dff6a', '#6affc0', '#c4ff5a', '#7ae8ff']) };
+  if (biome === 'frond') return { abyssal: pick(['#5ad8ff', '#6affd8', '#8aa8ff', '#9a8aff']) };
+  if (biome === 'lantern') return { lantern: pick(['#ffc46a', '#ff8a6a', '#d8ff6a', '#ffd88a']), abyssal: pick(['#4fc8ff', '#5affe0', '#6a9aff']) };
+  return {};
+}
+
+const toHex = (c: Rgb) => `#${[c.r, c.g, c.b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+
+/** An alien world's things to draw in, from its own pigment (palette.ts `alienPigment`). */
+function alienColors(biome: Biome, seed: number): { m: string[]; f: string[] } {
+  const p = alienPigment(biome, seed);
+  // Fungal: the columns in the fungus's colour and a paler one, lichen and moss darker; on the ground humus, pale caps.
+  if (biome === 'fungal') return { m: [toHex(p), toHex(mix(p, hex('#d8ccb4'), 0.35)), toHex(mix(shade(p, 0.55), hex('#4a5a3a'), 0.4))], f: ['#4a3c40', toHex(mix(p, hex('#d8cab0'), 0.6)), '#2c2426'] };
+  if (biome === 'frond') return { m: [toHex(p), toHex(shade(p, 1.25)), toHex(shade(p, 0.55))], f: [toHex(shade(p, 0.9)), toHex(mix(p, hex('#c8b898'), 0.45)), '#3a3430'] };
+  return { m: ['#1c2a28', '#c8b07a', toHex(shade(p, 0.8))], f: ['#2c3c34', toHex(mix(p, hex('#7a3a4a'), 0.55)), '#1a2220'] };
+}
+
+const ALIEN: Biome[] = ['fungal', 'frond', 'lantern'];
+
+/** The colours of what each biome draws (the alien worlds' come from their seed: `alienColors`). */
+type EarthBiome = Exclude<Biome, 'fungal' | 'frond' | 'lantern'>;
+const BIOME_COLORS: Record<EarthBiome, { m: string[]; f: string[] }> = {
   desert: { m: ['#e3c58e', '#b48a55', '#7b6a44'], f: ['#8f6f4a', '#c9a46c', '#6f6440'] },
   forest: { m: ['#2f4a2a', '#3d5a33', '#4a3a28'], f: ['#3b5a2e', '#5a7a3a', '#6b6258'] },
   jungle: { m: ['#24502a', '#2f6a2e', '#4a3a24'], f: ['#2f6a2e', '#3f7f34', '#5a5040'] },
@@ -149,7 +194,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
 
   const midColor = averageColor(input.colors.mid);
   const frontColor = averageColor(input.colors.front);
-  const base = BIOME_COLORS[env.biome];
+  const base = ALIEN.includes(env.biome) ? alienColors(env.biome, seed) : BIOME_COLORS[env.biome as EarthBiome];
   const plants = plantColor(env.star.temperature);
   const leafy = ['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean'].includes(env.biome);
   const bedrock = rockOf(env, seed);
@@ -378,6 +423,12 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'beach':
       if (random() < 0.6) farFeature('isles');
       break;
+    case 'frond':
+      if (random() < 0.5) farFeature(landform);
+      break;
+    case 'lantern':
+      if (random() < 0.3) farFeature(bedrock === 'slate' ? 'crags' : 'domes');
+      break;
     default:
       break;
   }
@@ -390,6 +441,24 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const frontPlaces = (n: number) =>
     along(front, box, perScreen(n), random).map((p) => ({ x: p.x, y: p.y + Math.pow(random(), 1.6) * groundDepth * 0.9 }));
   const depth = (p: Place) => 1 + ((p.y - (ridgeAt(front, 50) / 100) * input.height) / groundDepth) * 1.5;
+
+  // What glows of its own: drawn over everything the biome draws, brighter at night (app.css .scene-lum).
+  const lum: Shape[] = [];
+  /** Alien plants in the far hills' colours (`m`) or the ground's (`f`): bodies in two tones, their
+   * darker side, their glow. */
+  const alienDraw = (items: Parts[], layer: 'm' | 'f', o: { body?: LitSlot; glow?: GlowSlot; opacity?: number; shadeStroke?: number; shadeOpacity?: number } = {}) => {
+    const tone = (i: number) => (o.body ?? (`${layer}${i % 2}` as LitSlot));
+    for (const t of [0, 1]) details.push({ d: items.filter((_, i) => i % 2 === t).map((p) => p.body).join(''), fill: tone(t) });
+    const shadeSlot = `${layer}2` as LitSlot;
+    details.push(o.shadeStroke ? { d: mergeParts(items).shade, stroke: shadeSlot, width: o.shadeStroke, opacity: 0.7 } : { d: mergeParts(items).shade, fill: shadeSlot, opacity: o.shadeOpacity ?? 0.85 });
+    if (o.glow) lum.push({ d: mergeParts(items).glow, fill: o.glow, opacity: o.opacity, className: 'scene-lum' });
+  };
+  /** Fronds: blades in two tones, their branches and midribs, the glowing polyps. */
+  const frondDraw = (items: ReturnType<typeof frond>[], layer: 'm' | 'f', width: number) => {
+    for (const t of [0, 1]) details.push({ d: items.filter((_, i) => i % 2 === t).map((p) => p.body).join(''), fill: `${layer}${t}` as LitSlot });
+    details.push({ d: items.map((p) => p.ribs).join(''), stroke: `${layer}2` as LitSlot, width: width * 0.8, opacity: 0.75 });
+    lum.push({ d: items.map((p) => p.polyps).join(''), fill: 'abyssal', className: 'scene-lum' });
+  };
 
   switch (env.biome) {
     case 'forest': {
@@ -535,6 +604,63 @@ export function buildScene(input: SceneInput): SceneGeometry {
       details.push({ d: frontPlaces(40).map((p) => circle(p.x, p.y - 4 * k, 1.5 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
+    case 'fungal': {
+      // A forest of fungi as Earth's land had before trees: columns of Prototaxites standing over the hills,
+      // bracket fungi on them, cushions of lichen and moss between; mushrooms of their real size on the
+      // ground, puffballs, threads of mycelium, all of it glowing faintly at night (foxfire on the rotting
+      // columns, the brackets' undersides, gills and caps), spores rising.
+      details.push({ d: midPlaces(16).map((p) => mound(p.x, (40 + random() * 70) * k, (5 + random() * 7) * k, midGround)).join(''), fill: 'm2', opacity: 0.8 });
+      const columns = midPlaces(40).map((p) => prototaxites(p.x, p.y, (26 + random() * 70) * k, random));
+      alienDraw(columns, 'm', { glow: 'foxfire', opacity: 0.75, shadeOpacity: 0.4 });
+      alienDraw(frontPlaces(6).map((p) => mushroom(p.x, p.y, 14 * k * depth(p), random, 'dome')), 'f', { glow: 'foxfire' });
+      alienDraw(frontPlaces(18).map((p) => mushroomCluster(p.x, p.y, 16 * k * depth(p), random)), 'f', { glow: 'foxfire' });
+      alienDraw(frontPlaces(14).map((p) => puffball(p.x, p.y, 4.5 * k * depth(p), random)), 'f', { body: 'f1' });
+      details.push({ d: frontPlaces(26).map((p) => ellipse(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
+      lum.push({ d: frontPlaces(12).map((p) => mycelium(p.x, p.y, 26 * k * depth(p), random)).join(''), stroke: 'foxfire', width: 0.9 * k, opacity: 0.4, className: 'scene-lum' });
+      // Spores drift up, glowing faintly.
+      const spore = lumOf(env.biome, seed).foxfire;
+      for (let i = 0; i < perScreen(22); i++) {
+        particles.push({ kind: 'spore', x: random() * visible, y: horizon + random() * groundDepth, size: (1.5 + random() * 2) * k, duration: 12 + random() * 12, delay: -random() * 24, drift: (random() - 0.5) * 60, color: spore });
+      }
+      break;
+    }
+    case 'frond': {
+      // A forest of fronds like sea pens, feathered blades on bare stalks swaying over the hills, their
+      // polyps glowing blue at night; sea fans, barrel sponges and clumps of tubes below.
+      const fronds = [...midPlaces(60), ...midPlaces(6)].map((p, i) => frond(p.x, p.y, (i >= 60 ? 130 + random() * 60 : 55 + random() * 80) * k, random, (random() - 0.5) * 0.7));
+      frondDraw(fronds, 'm', 0.8 * k);
+      details.push({ d: midPlaces(10).map((p) => fan(p.x, p.y, (24 + random() * 20) * k, random)).join(''), stroke: 'm1', width: 1.4 * k, opacity: 0.85 });
+      alienDraw(frontPlaces(7).map((p) => barrel(p.x, p.y, 20 * k * depth(p), random)), 'f', { body: 'f1', shadeStroke: 1.2 * k });
+      alienDraw(frontPlaces(12).map((p) => tubes(p.x, p.y, 22 * k * depth(p), random)), 'f', { glow: 'abyssal' });
+      details.push({ d: frontPlaces(8).map((p) => fan(p.x, p.y, 26 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.6 * k });
+      frondDraw(frontPlaces(16).map((p) => frond(p.x, p.y, (30 + random() * 30) * k * depth(p), random, (random() - 0.5) * 0.6)), 'f', 1 * k);
+      break;
+    }
+    case 'lantern': {
+      // A marsh at night lit by its own life: lantern stalks hung with glowing fruit, pitcher plants with
+      // glowing lips, fiddleheads uncurling, and the water glowing blue at its edges where it moves.
+      const stalks = midPlaces(26).map((p) => lanternStalk(p.x, p.y, (40 + random() * 50) * k, random));
+      details.push({ d: midPlaces(22).map((p) => reeds(p.x, p.y, (14 + random() * 12) * k, random)).join(''), stroke: 'm2', width: 1.4 * k });
+      details.push({ d: stalks.map((p) => p.body).join(''), stroke: 'm0', width: 1.6 * k, opacity: 0.95 });
+      details.push({ d: stalks.map((p) => p.shade).join(''), fill: 'm1' });
+      lum.push({ d: stalks.map((p) => p.glow).join(''), fill: 'lantern', className: 'scene-lum' });
+      alienDraw(midPlaces(8).map((p) => pitcher(p.x, p.y, (18 + random() * 16) * k, random)), 'm', { body: 'm2', glow: 'abyssal' });
+      const pools = frontPlaces(14).map((p) => ({ x: p.x, y: p.y, rx: (40 + random() * 60) * k * depth(p), ry: 5 * k * depth(p) }));
+      details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx, p.ry)).join(''), fill: 'water', opacity: 0.5 });
+      // The near edge of each pool glows, broken where the water is still.
+      lum.push({
+        d: pools.map((p) => `M${f(p.x - p.rx * 0.9)},${f(p.y + p.ry * 0.3)}Q${f(p.x - p.rx * 0.3)},${f(p.y + p.ry * 1.25)} ${f(p.x + (random() - 0.2) * p.rx * 0.6)},${f(p.y + p.ry * 0.95)}`).join(''),
+        stroke: 'abyssal', width: 1.4 * k, opacity: 0.75, className: 'scene-lum',
+      });
+      details.push({ d: frontPlaces(30).map((p) => reeds(p.x, p.y, 20 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.5 * k });
+      details.push({ d: frontPlaces(14).map((p) => fiddlehead(p.x, p.y, 16 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.4 * k });
+      alienDraw(frontPlaces(10).map((p) => pitcher(p.x, p.y, 22 * k * depth(p), random)), 'f', { body: 'f1', glow: 'abyssal' });
+      const near = frontPlaces(8).map((p) => lanternStalk(p.x, p.y, 46 * k * depth(p), random));
+      details.push({ d: near.map((p) => p.body).join(''), stroke: 'f2', width: 1.8 * k });
+      details.push({ d: near.map((p) => p.shade).join(''), fill: 'm1' });
+      lum.push({ d: near.map((p) => p.glow).join(''), fill: 'lantern', className: 'scene-lum' });
+      break;
+    }
     case 'crystal': {
       const shards = midPlaces(30).map((p) => crystal(p.x, p.y, (30 + random() * 50) * k, (random() - 0.5) * 0.5));
       details.push({ d: shards.join(''), fill: 'm0', opacity: 0.9 });
@@ -658,6 +784,30 @@ export function buildScene(input: SceneInput): SceneGeometry {
         { d: pebbles(near(20), k), fill: 'f2' },
       ]);
       break;
+    case 'fungal': {
+      const small = slopePlaces(26).map((p) => prototaxites(p.x, p.y, (14 + random() * 26) * k * (0.6 + p.r), random));
+      layer([{ d: small.map((p) => p.body).join(''), fill: 'm1' }, { d: small.map((p) => p.shade).join(''), fill: 'm2', opacity: 0.4 }]);
+      lum.push({ d: mergeParts(small).glow, fill: 'foxfire', opacity: 0.8, className: 'scene-lum' });
+      layer([{ d: near(6).map((p) => brackets(p.x, p.y, 12 * k * depth(p), random).body).join(''), fill: 'f1' }]);
+      break;
+    }
+    case 'frond': {
+      const small = slopePlaces(40).map((p) => frond(p.x, p.y, (22 + random() * 30) * k * (0.6 + p.r), random, (random() - 0.5) * 0.6));
+      layer([{ d: small.map((p) => p.body).join(''), fill: 'm1' }, { d: slopePlaces(10).map((p) => tubes(p.x, p.y, 10 * k * (0.6 + p.r), random).body).join(''), fill: 'm0' }]);
+      lum.push({ d: small.map((p) => p.polyps).join(''), fill: 'abyssal', opacity: 0.7, className: 'scene-lum' });
+      layer([{ d: pebbles(near(16), k), fill: 'f2' }]);
+      break;
+    }
+    case 'lantern': {
+      const small = slopePlaces(16).map((p) => lanternStalk(p.x, p.y, (16 + random() * 16) * k * (0.6 + p.r), random));
+      layer([
+        { d: slopePlaces(30).map((p) => reeds(p.x, p.y, 10 * k * (0.6 + p.r), random)).join(''), stroke: 'm2', width: 1.1 * k },
+        { d: small.map((p) => p.body).join(''), stroke: 'm0', width: 1.2 * k },
+        { d: small.map((p) => p.shade).join(''), fill: 'm1' },
+      ]);
+      lum.push({ d: small.map((p) => p.glow).join(''), fill: 'lantern', opacity: 0.85, className: 'scene-lum' });
+      break;
+    }
     case 'crystal':
       layer([
         { d: slopePlaces(18).map((p) => crystal(p.x, p.y, (12 + random() * 16) * k * (0.6 + p.r), (random() - 0.5) * 0.5)).join(''), fill: 'm1', opacity: 0.85 },
@@ -666,11 +816,15 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
   }
 
-  // Night life where things grow.
-  if (['forest', 'jungle', 'swamp', 'plains', 'savanna', 'mediterranean'].includes(env.biome)) {
+  // Night life where things grow: the planet's own species of fireflies (fireflies.ts), each flashing in its
+  // own way. Placed from the scene's stream as they always were; their species from a stream of their own.
+  if (FIREFLY_BIOMES.includes(env.biome)) {
+    const flies: Particle[] = [];
     for (let i = 0; i < perScreen(14); i++) {
-      particles.push({ kind: 'firefly', x: random() * visible, y: horizon + random() * groundDepth * 0.8, size: 2.5 * k, duration: 5 + random() * 6, delay: -random() * 11, drift: (random() - 0.5) * 50 });
+      flies.push({ kind: 'firefly', x: random() * visible, y: horizon + random() * groundDepth * 0.8, size: 2.5 * k, duration: 5 + random() * 6, delay: -random() * 11, drift: (random() - 0.5) * 50 });
     }
+    // Only where the air and the climate would let them live.
+    particles.push(...fireflies(seed, env.biome, flies, { horizon, groundDepth, visible, k, extra: perScreen(10) }, lifeFor(env, input.temperature)));
   }
 
   // Weather.
@@ -711,5 +865,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
     aurora = { color };
   }
 
-  return { far, details, glow, clouds, particles, stars: { dim, bright, pole }, aurora, palette, horizon, sea: env.biome === 'beach' ? { y: horizon } : null };
+  details.push(...lum.filter((sh) => sh.d.length > 0));
+  return { far, details, glow, clouds, particles, stars: { dim, bright, pole }, aurora, palette, horizon, sea: env.biome === 'beach' ? { y: horizon } : null, lum: lumOf(env.biome, seed) };
 }

@@ -31,6 +31,25 @@ describe('the atmosphere', () => {
     expect(Math.max(...zenith(world('earth'), -25))).toBeLessThan(40);
   });
 
+  it('draws the sun as a light: brighter than the sky round it at noon, at sunset and through dust, white-hot inside', () => {
+    const lum = ([r, g, b]: number[]) => 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    const dusty = { ...world('mars'), atmosphere: { ...world('mars').atmosphere, dust: 0.9 } };
+    for (const [name, env] of [['earth', world('earth')], ['mars', world('mars')], ['dusty', dusty]] as const) {
+      for (const altitude of [60, 8, 1]) {
+        const look = skyLook(env, at(altitude));
+        // Its middle clearly brighter than the glow round it (or as white as a screen shows).
+        expect(lum(rgb(look.sun.core)), `${name} at ${altitude}°`).toBeGreaterThan(Math.min(245, lum(rgb(look.glow.inner)) * Number(look.glow.inner.split(',')[3]!.replace(')', '')) + 40));
+        expect(lum(rgb(look.sun.core)), `${name} at ${altitude}°`).toBeGreaterThanOrEqual(lum(rgb(look.sun.color)));
+        // Low in clear air, still a whole light (not faded with the sunset).
+        if (name === 'earth') expect(look.sun.opacity, `earth at ${altitude}°`).toBeGreaterThan(0.9);
+      }
+    }
+    // Orange at sunset, white at noon.
+    const [r, , b] = rgb(skyLook(world('earth'), at(1)).sun.color);
+    expect(r - b).toBeGreaterThan(60);
+    expect(Math.min(...rgb(skyLook(world('earth'), at(60)).sun.core))).toBeGreaterThan(230);
+  });
+
   it("lights the night with a gas giant's light, in its colour, more when it is fuller and bigger", () => {
     const night = at(-30);
     const env = world('earth');

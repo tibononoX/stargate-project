@@ -8,6 +8,63 @@ export const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}
 export const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
 export const poly = (points: [number, number][]) => `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}Z`;
 
+export type ShrubKind = 'round' | 'cushion' | 'sprawl' | 'twiggy';
+
+/**
+ * A shrub on the ground, `size` about its height, never twice the same: `round` a leafy bush of three to
+ * six lobes of different sizes; `cushion` a low dome with a bumpy top (saltbush, heather, cushion plants);
+ * `sprawl` low and wide, lobes trailing to one side (scrub); `twiggy` a dry desert shrub, thin stems
+ * fanning out from its foot, sparse leaves at their tips (creosote, sagebrush).
+ */
+export function shrub(x: number, y: number, size: number, random: () => number, kind: ShrubKind = 'round'): string {
+  const s = size * (0.7 + random() * 0.6);
+  if (kind === 'cushion') {
+    const w = s * (1.4 + random() * 1.2);
+    const h = s * (0.45 + random() * 0.35);
+    const bumps = 4 + Math.floor(random() * 5);
+    let d = `M${f(x - w / 2)},${f(y + 1)}`;
+    for (let i = 0; i < bumps; i++) {
+      const t0 = i / bumps;
+      const t1 = (i + 1) / bumps;
+      const top = (t: number) => y - h * Math.pow(Math.sin(Math.PI * t), 0.7);
+      const mx = x - w / 2 + w * (t0 + t1) / 2;
+      d += `Q${f(mx)},${f(top((t0 + t1) / 2) - h * (0.15 + random() * 0.25))} ${f(x - w / 2 + w * t1)},${f(top(t1))}`;
+    }
+    return `${d}Z`;
+  }
+  if (kind === 'twiggy') {
+    const stems = 5 + Math.floor(random() * 6);
+    let d = '';
+    for (let i = 0; i < stems; i++) {
+      const a = (i / (stems - 1) - 0.5) * (1.5 + random() * 0.6) + (random() - 0.5) * 0.25;
+      const len = s * (0.6 + random() * 0.6) * (1 - Math.abs(a) * 0.3);
+      const ex = x + Math.sin(a) * len;
+      const ey = y - Math.cos(a) * len;
+      const t = Math.max(0.4, s * 0.035);
+      d += poly([[x - t, y + 1], [ex - t * 0.3, ey], [ex + t * 0.3, ey], [x + t, y + 1]]);
+      // A few small leaves or buds near the tip.
+      if (random() < 0.7) d += ellipse(ex, ey, s * (0.06 + random() * 0.08), s * (0.04 + random() * 0.05));
+    }
+    return d;
+  }
+  // Round and sprawling: overlapping lobes resting on the ground, the biggest and highest near the middle
+  // (or towards one side, sprawling).
+  const sprawl = kind === 'sprawl';
+  const lobes = (sprawl ? 4 : 3) + Math.floor(random() * 4);
+  const R = s * (sprawl ? 0.3 : 0.42);
+  const lean = sprawl ? (random() < 0.5 ? -1 : 1) * 0.35 : (random() - 0.5) * 0.3;
+  let d = '';
+  for (let i = 0; i < lobes; i++) {
+    const t = (i / (lobes - 1)) * 2 - 1;
+    const off = Math.min(1, Math.abs(t - lean));
+    const r = R * (1 - 0.45 * off) * (0.8 + random() * 0.4);
+    const lx = x + t * R * (lobes - 1) * (sprawl ? 0.5 : 0.36) + (random() - 0.5) * R * 0.2;
+    const ly = y - r * (sprawl ? 0.5 : 0.62) - (1 - off) * R * (sprawl ? 0.25 : 0.55) * (0.7 + random() * 0.6);
+    d += random() < 0.5 ? circle(lx, ly, r) : ellipse(lx, ly, r * (1 + random() * 0.3), r * (0.82 + random() * 0.18));
+  }
+  return d;
+}
+
 /** A conifer silhouette; `narrow` below 1 for the slender spires of boreal spruce. */
 export function conifer(x: number, y: number, h: number, narrow = 1): string {
   const w = h * 0.42 * narrow;
@@ -150,11 +207,11 @@ export function deadTree(x: number, y: number, h: number, random: () => number):
   return d;
 }
 
-export function tuft(x: number, y: number, h: number, random: () => number): string {
-  // 2 to 7 curved blades of uneven height; some tufts lean with the wind.
+export function tuft(x: number, y: number, h: number, random: () => number, lean = 0): string {
+  // 2 to 7 curved blades of uneven height; some tufts lean with the wind (`lean`: a wind of its own, -1 to 1).
   let d = '';
   const blades = 2 + Math.floor(random() * 6);
-  const wind = (random() - 0.5) * h * 0.6;
+  const wind = (random() - 0.5) * h * 0.6 + lean * h * 0.5;
   const height = h * (0.6 + random() * 0.6);
   for (let i = 0; i < blades; i++) {
     const spread = i - (blades - 1) / 2;

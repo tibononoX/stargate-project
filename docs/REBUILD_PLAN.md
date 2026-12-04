@@ -310,8 +310,12 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   get a biome picked by their seed instead, living worlds most often (`hasDefaultColors`, `biomeForColors`); Abydos,
   default colours too, stays a desert. Live planets then: desert 48, grassland 39, forest 20, beach 19, rocky 17,
   volcanic 17, jungle 12, tundra 11, taiga, swamp, Mediterranean and savanna 10 each, ice 8, crystal 3.
+  With the alien worlds (below), about one untouched planet in six rolls one instead, on a stream of its own, so every
+  other planet keeps its biome: 21 of the 235 live ones (frond forest 10, lantern marsh 6, fungal forest 5). A dark
+  violet ground chosen by a player reads as a fungal forest, a dark blue-green one as a lantern marsh (none live).
 - Each planet has an **environment** (`packages/shared/src/environment.ts`, validated by zod): biome (desert, forest,
-  jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp, savanna, taiga, tundra, Mediterranean scrub; `ocean`, the
+  jungle, grassland, ice, beach, volcanic, rocky, crystal, swamp, savanna, taiga, tundra, Mediterranean scrub, and the
+  alien fungal forest, frond forest and lantern marsh; `ocean`, the
   beach's first name, is read as beach), bedrock (optional, see below), detail, sky mode, atmosphere (pressure in bar;
   N₂, O₂, Ar, CO₂, CH₄, H₂O, SO₂ fractions; dust, haze, clouds), star (temperature, light received), day (length in
   real minutes, offset, latitude of the gate) and moons (0 to 3).
@@ -399,6 +403,27 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   - Swamp: snags hung with moss, lily pads, cattails, reeds. Desert: on some seeds column cacti, on others dry shrubs.
   - Volcanic: basalt, cinders, the first ferns on old flows.
   The editor warns when the climate disagrees (a tundra too warm, trees too cold to grow).
+- **Alien worlds** (the owner's request: alien, close to realistic, things that could be; no giant mushrooms):
+  `web/src/lib/alien.ts`, colours from the seed (`alienPigment`: no chlorophyll green), glow hues from the seed
+  (`SceneGeometry.lum`), glowing parts drawn faint by day and bright at night (`.scene-lum`).
+  - Fungal forest: columns of Prototaxites (the fungus that stood up to 8 m tall on Earth's early land) with bracket
+    fungi and specks of foxfire where they rot; mushrooms of their real size (domes, parasols, clusters of glowing
+    bell caps), puffballs, glowing threads of mycelium, glowing spores. Damp, foggy, more CO₂; grows under dim stars.
+  - Frond forest: fronds like sea pens grown on land (a feather, a whip with a plume, a fan of fronds from one foot),
+    their polyps glowing blue; sea fans, barrel sponges, clumps of tubes with glowing mouths. Warm and wet.
+  - Lantern marsh: stalks curled like shepherd's crooks hung with glowing fruit, pitcher plants with glowing lips,
+    fiddleheads, reeds, black pools glowing blue at their edges where the water moves. Misty, marsh gas.
+- **Variety near the gate**: shrubs in four forms (round, cushion, sprawling, twiggy desert brush), picked by biome,
+  each of its own size and lobes; the grass along the gate's foot takes its height, unevenness, thickness, clumps, scatter
+  and wind from the seed (`grassLine`), thinner on dry ground.
+- **Fireflies** (`web/src/lib/fireflies.ts`): only where the air and climate would let animals live (`lifeFor`: oxygen
+  to breathe, a sane pressure, warm nights, damp air) and then on some planets only, by biome (`FIREFLY_ODDS`:
+  most rainforests and marshes, few dry scrublands). A planet that has them has one to three species, each with its
+  own colour, flash and flight: meadow (pulse), J-stroke (flash while climbing), double flasher, amber flickerer,
+  blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
+  azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
+- **The sun** is a light: always brighter than the sky round it, white-hot in the middle, its edge the colour the
+  air leaves it (orange at sunset), a tight glare round the disc; it fades only where almost no light comes through.
 - **Bedrock** (`rock` in the environment, optional; `rockOf` gives the biome's usual rock by seed when none is
   chosen; the editor offers it): granite, basalt, sandstone, limestone, slate or quartz. It colours the stone (the
   platform too), shapes the loose stones (granite rounded boulders, basalt faceted blocks, sandstone slabs in layers,

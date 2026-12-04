@@ -3,7 +3,7 @@
 import { BIOMES, ROCKS, biomeColors, deriveEnvironment, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { buildMount } from '../src/lib/mount.ts';
-import { buildScene } from '../src/lib/scene.ts';
+import { GLOW_SLOTS, buildScene } from '../src/lib/scene.ts';
 import { nearBroadleaf, stone } from '../src/lib/shapes.ts';
 import { seededRandom } from '@stargate/shared';
 
@@ -31,7 +31,7 @@ describe('every biome on every rock', () => {
           const all = [...s.far, ...s.details, ...m.shapes, ...m.behind].map((sh) => sh.d).join('');
           expect(all, `${biome} ${rock}`).not.toMatch(/NaN|Infinity|undefined/);
           for (const sh of [...s.details, ...m.shapes, ...m.behind]) {
-            for (const slot of [sh.fill, sh.stroke]) if (slot) expect(s.palette[slot as keyof typeof s.palette] ?? (slot === 'lava' || slot === 'crystal' ? 1 : undefined), `${biome}: slot ${slot}`).toBeDefined();
+            for (const slot of [sh.fill, sh.stroke]) if (slot) expect(s.palette[slot as keyof typeof s.palette] ?? ((GLOW_SLOTS as readonly string[]).includes(slot) ? 1 : undefined), `${biome}: slot ${slot}`).toBeDefined();
           }
         }
       }

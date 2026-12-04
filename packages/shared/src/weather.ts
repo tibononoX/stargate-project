@@ -66,6 +66,10 @@ export const CLIMATES: Record<Biome, Partial<Record<WeatherKind, number>>> = {
   volcanic: { clear: 0.4, cloudy: 0.2, ash: 0.3, storm: 0.1 },
   rocky: { clear: 0.6, cloudy: 0.15, dust: 0.25 },
   crystal: { clear: 0.5, cloudy: 0.2, mist: 0.3 },
+  // Damp, still air under the caps; tropical showers over the fronds; mist and fog on the marsh.
+  fungal: { clear: 0.18, cloudy: 0.22, rain: 0.2, fog: 0.25, mist: 0.15 },
+  frond: { clear: 0.36, cloudy: 0.18, rain: 0.24, fog: 0.08, mist: 0.04, storm: 0.1 },
+  lantern: { clear: 0.16, cloudy: 0.18, rain: 0.2, fog: 0.28, mist: 0.14, storm: 0.04 },
 };
 
 const WET: WeatherKind[] = ['few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard'];

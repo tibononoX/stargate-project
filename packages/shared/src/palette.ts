@@ -46,10 +46,28 @@ export const ROCK_COLORS: Record<Rock, string> = {
   quartz: '#c9c3d8',
 };
 
+/**
+ * The colour of an alien world's living things, by seed: the caps of a fungal forest (mauve, rust, cream or
+ * slate blue: fungi have no chlorophyll, their colours are their own), the fronds of a frond forest (rose,
+ * teal, ochre or violet pigments, as red and brown algae have, not green), the sedge of a lantern marsh.
+ */
+export function alienPigment(biome: Biome, seed: number): Rgb {
+  const random = seededRandom(seed, 31);
+  const pick = (list: string[]) => hex(list[Math.floor(random() * list.length)]!);
+  switch (biome) {
+    case 'fungal':
+      return mix(pick(['#8a5a6e', '#a2683e', '#c2ad86', '#5e6a8a', '#7a4a3a']), hex('#6a5a5a'), random() * 0.25);
+    case 'frond':
+      return mix(pick(['#9a3e52', '#2e7470', '#a8602e', '#6a4a8a', '#8a3a2e']), hex('#5a5a4a'), random() * 0.2);
+    default:
+      return mix(pick(['#24403e', '#2a3a48', '#34442e']), hex('#2a3434'), random() * 0.3);
+  }
+}
+
 type Pair = { ground: [Rgb, Rgb]; hills: [Rgb, Rgb] };
 
 /** Each biome's ground and hills, bottom and top of the gradient, before the seed's variation. */
-function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock): Pair {
+function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock, alien: Rgb): Pair {
   const soil = hex('#6b5a44');
   const straw = hex('#c9b36a');
   switch (biome) {
@@ -115,6 +133,22 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock
       const maquis = mix(plants, hex('#8a8f6a'), 0.5);
       return { ground: [shade(earth, 0.88), shade(earth, 1.08)], hills: [shade(maquis, 0.9), shade(maquis, 1.15)] };
     }
+    case 'fungal': {
+      // Dark humus felted with pale mycelium under the caps; hills of caps, crowding each other.
+      const humus = mix(hex('#3d3034'), hex('#4a3a2c'), random());
+      const caps = mix(alien, humus, 0.25);
+      return { ground: [shade(humus, 0.9), shade(mix(humus, hex('#a8988a'), 0.18), 1.15)], hills: [shade(caps, 0.78), shade(caps, 1.02)] };
+    }
+    case 'frond': {
+      // Pale silt between the stalks, tinged by fallen fronds; hills feathered with them.
+      const silt = mix(mix(hex('#b9aa8c'), hex('#a09684'), random()), alien, 0.18);
+      return { ground: [shade(silt, 0.82), shade(silt, 1.02)], hills: [shade(alien, 0.82), shade(alien, 1.08)] };
+    }
+    case 'lantern': {
+      // Black peat and dark moss, blue-green sedge on the far banks.
+      const peat = mix(hex('#26332f'), hex('#2e2c26'), random() * 0.5);
+      return { ground: [shade(peat, 0.85), shade(peat, 1.3)], hills: [shade(alien, 0.85), shade(alien, 1.15)] };
+    }
   }
 }
 
@@ -122,7 +156,7 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock
 export function biomeColors(environment: Environment, seed: number): { front: string; mid: string } {
   const random = seededRandom(seed, 30);
   const plants = plantColor(environment.star.temperature);
-  const { ground, hills } = basePalette(environment.biome, plants, random, rockOf(environment, seed));
+  const { ground, hills } = basePalette(environment.biome, plants, random, rockOf(environment, seed), alienPigment(environment.biome, seed));
   // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
   const k = 0.94 + random() * 0.12;
   return {

@@ -30,7 +30,7 @@ tsconfig.base.json    strict, noUncheckedIndexedAccess
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
                       src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
-                      hills and ground colours of each biome, plants by star), environment
+                      hills and ground colours of each biome, plants by star, alien pigments), environment
                       (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
                       weather (spells by biome climate and server time, lightning);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun);
@@ -55,7 +55,9 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
-                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), shapes.ts (trees, rocks,
+                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), alien.ts (the
+                      alien worlds' flora: Prototaxites, real-sized mushrooms, fronds, tubes, lantern stalks, pitchers),
+                      fireflies.ts (species by seed, only where life could live), shapes.ts (trees, rocks, shrubs,
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),

@@ -8,7 +8,7 @@ import { averageColor, toHsl } from './color.js';
 
 export const BIOMES = [
   'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
-  'savanna', 'taiga', 'tundra', 'mediterranean',
+  'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern',
 ] as const;
 export type Biome = (typeof BIOMES)[number];
 
@@ -27,7 +27,18 @@ export const BIOME_LABELS: Record<Biome, string> = {
   taiga: 'Taiga (boreal forest)',
   tundra: 'Tundra',
   mediterranean: 'Mediterranean scrub',
+  fungal: 'Fungal forest',
+  frond: 'Frond forest',
+  lantern: 'Lantern marsh',
 };
+
+/**
+ * The biomes of no Earth (the owner's alien worlds, near enough to real life): a forest of giant fungi
+ * glowing in the dark as foxfire does; a forest of tall feathery fronds, like the sea pens and the first
+ * life of Earth's oceans grown on land, their midribs glowing blue; a marsh whose water glows where it
+ * moves, as plankton does, among stalks hung with glowing lanterns and pitcher plants.
+ */
+export const ALIEN_BIOMES: readonly Biome[] = ['fungal', 'frond', 'lantern'];
 
 /**
  * The bedrock, which shapes the stones and the far landforms: granite weathers into rounded boulders, tors
@@ -161,7 +172,7 @@ export function seededRandom(seed: number, salt = 0): () => number {
 }
 
 /** The ground and hill colours the old signup started with: most players never changed them. */
-const OLD_DEFAULT = {
+export const OLD_DEFAULT = {
   front: 'linear-gradient(0deg, rgb(201, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)',
   mid: 'linear-gradient(0deg, rgb(255, 235, 199) 0%, rgb(255, 193, 136) 50%)',
 };
@@ -173,6 +184,21 @@ const SEEDED_BIOMES: [Biome, number][] = [
   ['plains', 1], ['forest', 1], ['mediterranean', 1], ['savanna', 1], ['beach', 1], ['jungle', 0.8], ['taiga', 0.8], ['desert', 0.8],
   ['swamp', 0.6], ['tundra', 0.6], ['rocky', 0.6], ['ice', 0.5], ['volcanic', 0.5], ['crystal', 0.3],
 ];
+
+/**
+ * How often such a planet is an alien world instead, and which: rolled on a stream of its own, so every
+ * other planet keeps the biome it had.
+ */
+const ALIEN_ODDS = 0.16;
+const SEEDED_ALIENS: [Biome, number][] = [['fungal', 1], ['frond', 1], ['lantern', 1]];
+
+const pickWeighted = (list: [Biome, number][], roll: number): Biome => {
+  let left = roll * list.reduce((sum, [, w]) => sum + w, 0);
+  for (const [biome, w] of list) {
+    if ((left -= w) < 0) return biome;
+  }
+  return list[0]![0];
+};
 
 const sameColor = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
 
@@ -187,12 +213,9 @@ export function hasDefaultColors(colors: { front: string; mid: string }): boolea
  */
 export function biomeForColors(colors: { front: string; mid: string }, seed: number): Biome {
   if (hasDefaultColors(colors) && seed !== ABYDOS_SEED) {
-    const total = SEEDED_BIOMES.reduce((sum, [, w]) => sum + w, 0);
-    let roll = seededRandom(seed, 3)() * total;
-    for (const [biome, w] of SEEDED_BIOMES) {
-      if ((roll -= w) < 0) return biome;
-    }
-    return 'plains';
+    const alien = seededRandom(seed, 6);
+    if (alien() < ALIEN_ODDS) return pickWeighted(SEEDED_ALIENS, alien());
+    return pickWeighted(SEEDED_BIOMES, seededRandom(seed, 3)());
   }
   const ground = toHsl(averageColor(colors.front));
   const hills = toHsl(averageColor(colors.mid));
@@ -209,8 +232,9 @@ export function biomeForColors(colors: { front: string; mid: string }, seed: num
     if (l > 0.5) return 'plains';
     return random() < 0.4 && s > 0.45 ? 'jungle' : 'forest';
   }
-  if (h < 255) return l > 0.75 ? 'ice' : 'beach';
-  return 'crystal';
+  // Dark blue-green ground: a glowing marsh; dark violet: a fungal forest.
+  if (h < 255) return l > 0.75 ? 'ice' : l < 0.25 && h < 215 ? 'lantern' : 'beach';
+  return l < 0.3 && h < 320 ? 'fungal' : 'crystal';
 }
 
 const BIOME_AIR: Record<Biome, Atmosphere> = {
@@ -230,6 +254,10 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   taiga: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.006 }, dust: 0.02, haze: 0.04, clouds: 0.5 },
   tundra: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.003 }, dust: 0.02, haze: 0.02, clouds: 0.55 },
   mediterranean: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.01 }, dust: 0.08, haze: 0.04, clouds: 0.15 },
+  // Spores and damp under a dim star; warm wet air over the fronds; marsh gas over the lantern marsh.
+  fungal: { pressure: 1.2, gases: { ...EARTH_AIR, co2: 0.006, h2o: 0.03 }, dust: 0.03, haze: 0.22, clouds: 0.6 },
+  frond: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.025 }, dust: 0.02, haze: 0.08, clouds: 0.45 },
+  lantern: { pressure: 1.2, gases: { ...EARTH_AIR, ch4: 0.00005, h2o: 0.035 }, dust: 0.02, haze: 0.18, clouds: 0.55 },
 };
 
 
@@ -238,7 +266,7 @@ const round = (n: number, step: number) => Math.round(n / step) * step;
 /** How often each biome's gates are sunk in the ground rather than on a platform. */
 const BURIED: Record<Biome, number> = {
   desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, beach: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
-  savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4,
+  savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4, fungal: 0.65, frond: 0.5, lantern: 0.7,
 };
 
 // ------------------------------------------------------------------------------------------ seeded worlds
@@ -266,9 +294,13 @@ const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; 
   volcanic: { temperature: [35, 90], star: [3000, 9000], latitude: [0, 60], humidity: [0.02, 0.05] },
   rocky: { temperature: [-60, 15], star: [3000, 9500], latitude: [0, 60], humidity: [0, 0.001] },
   crystal: { temperature: [-10, 28], star: [3200, 11000], latitude: [0, 60], humidity: [0.001, 0.006] },
+  // Fungi need no light: their forests grow under dim red and orange dwarfs too.
+  fungal: { temperature: [10, 22], star: [3000, 5400], latitude: [10, 50], humidity: [0.02, 0.035] },
+  frond: { temperature: [18, 28], star: [4200, 7600], latitude: [0, 30], humidity: [0.018, 0.03] },
+  lantern: { temperature: [14, 26], star: [3200, 6200], latitude: [10, 45], humidity: [0.025, 0.04] },
 };
 
-const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean'];
+const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern'];
 
 /** The light received (× Earth's) that brings this air to `target` °C, found by bisection. */
 function solveInsolation(env: Environment, target: number): number {
@@ -317,8 +349,9 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
     pressure = logPick([0.6, 1.8]);
     const o2 = pick([0.16, 0.28]);
     const ar = pick([0.005, 0.02]);
-    const co2 = logPick([0.0002, 0.004]);
-    const ch4 = logPick(biome === 'swamp' ? [1e-5, 1e-4] : [1e-6, 4e-6]);
+    // Fungi breathe out what they feed on: more CO₂ in their forests; marsh gas over swamps and marshes.
+    const co2 = logPick(biome === 'fungal' ? [0.002, 0.012] : [0.0002, 0.004]);
+    const ch4 = logPick(biome === 'swamp' || biome === 'lantern' ? [1e-5, 1e-4] : [1e-6, 4e-6]);
     const h2o = pick(world.humidity);
     g = { o2, ar, co2, ch4, h2o, n2: 1 - o2 - ar - co2 - ch4 - h2o };
   } else if (biome === 'desert') {
@@ -409,6 +442,9 @@ const BIOME_ROCKS: Record<Biome, Rock[]> = {
   taiga: ['granite', 'granite', 'slate'],
   tundra: ['granite', 'slate', 'basalt'],
   mediterranean: ['limestone', 'limestone', 'sandstone', 'slate'],
+  fungal: ['limestone', 'basalt', 'slate'],
+  frond: ['sandstone', 'limestone', 'basalt'],
+  lantern: ['slate', 'basalt', 'limestone'],
 };
 
 /** The planet's bedrock: the chosen one, or its biome's usual rock, picked by the seed. */
@@ -540,14 +576,14 @@ export function realismNotes(environment: Environment): RealismNote[] {
   const t = surfaceTemperature(environment);
   const { biome, atmosphere } = environment;
   const x = normalizedGases(atmosphere);
-  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'mediterranean'].includes(biome);
+  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'mediterranean', 'fungal', 'frond', 'lantern'].includes(biome);
   if (wet && t < -5) notes.push('too_cold_for_water');
   if (wet && t > 70) notes.push('too_hot_for_water');
   if (wet && atmosphere.pressure < 0.03) notes.push('too_thin_for_water');
-  if (['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
+  if (['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'frond', 'lantern'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
   if (biome === 'ice' && t > 5) notes.push('too_warm_for_ice');
   if (biome === 'tundra' && t > 12) notes.push('too_warm_for_tundra');
-  if (['forest', 'jungle', 'savanna', 'mediterranean'].includes(biome) && t < -2) notes.push('too_cold_for_trees');
+  if (['forest', 'jungle', 'savanna', 'mediterranean', 'fungal', 'frond'].includes(biome) && t < -2) notes.push('too_cold_for_trees');
   if (biome === 'desert' && x.h2o > 0.02 && atmosphere.clouds > 0.6) notes.push('wet_desert');
   if (biome === 'volcanic' && t < -100) notes.push('lava_needs_heat');
   if (atmosphere.clouds > 0.1 && atmosphere.pressure < 0.003) notes.push('clouds_without_air');

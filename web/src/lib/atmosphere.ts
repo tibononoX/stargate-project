@@ -219,7 +219,12 @@ export type SkyLook = {
   computedOpacity: number;
   /** The glow around the sun (or where it set), two colours with alpha. */
   glow: { inner: string; outer: string };
-  sun: { color: string; opacity: number; radius: number; bloom: string };
+  /**
+   * The sun: a light source, always far brighter than the sky round it. `core` its overexposed middle (near
+   * white, tinted only by the air it shines through), `color` its edge (the colour the air leaves it),
+   * `corona` the tight glare round the disc, `bloom` the wider one.
+   */
+  sun: { color: string; core: string; corona: string; opacity: number; radius: number; bloom: string };
   /** Multiplied onto the land: white at an Earth noon. */
   light: Rgb;
   /** Colour of the far air, and how much of it veils the far hills. */
@@ -324,10 +329,28 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const star = starColor(env.star.temperature);
   const discRaw = map3((c) => star[c] * through[c]);
   const discMax = Math.max(...discRaw, 1e-9);
-  const disc = map3((c) => Math.pow(discRaw[c] / discMax, 0.45));
+  const hue = map3((c) => Math.pow(discRaw[c] / discMax, 0.45));
   const radius = sunRadius(env);
   const overcastOpacity = smoothstep(0.55, 1, env.atmosphere.clouds) * 0.95 * airy;
-  const sunOpacity = clamp(lum(through) * 3) * (1 - overcastOpacity) * smoothstep(-1.5, 0.5, h);
+  // A light source: however reddened and dimmed by the air, it stays the brightest thing in the sky, so it
+  // only fades where almost nothing comes through (a thick haze, a Venus), not as the sun gets low.
+  const passing = lum(through);
+  const sunOpacity = smoothstep(0, 0.0015, passing) * (1 - overcastOpacity) * smoothstep(-1.5, 0.5, h);
+  // Overexposed: white in the middle while it is bright, its colour showing more as the air dims it.
+  const whiteness = 0.3 + 0.65 * clamp(passing * 3);
+  // The sky round it as drawn: the glow blended over the gradient.
+  const glowAlpha = alpha(inner);
+  const around = lum(base) * (1 - glowAlpha) + lum(inner) * glowAlpha;
+  const lift = (v: V3, w: number): V3 => map3((c) => v[c] + (1 - v[c]) * w);
+  const tinted = lift(hue, whiteness * 0.45);
+  // Lifted towards white just enough to stand out of the glow (smoothly: luminance is linear in the lift).
+  const want = Math.min(0.97, around + 0.22);
+  // The edge keeps the colour the air gives it (a sunset sun is orange round its rim); the middle is lifted
+  // as far as it takes to outshine the glow, and white-hot while the sun is bright.
+  const disc = tinted;
+  const hot = lift(tinted, 0.35 + 0.5 * whiteness);
+  const L = lum(hot);
+  const core = lift(hot, L >= want ? 0 : (want - L) / Math.max(1e-6, 1 - L));
 
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
   const lit = groundLight(o, env, h);
@@ -356,7 +379,14 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     // The glow round the sun is its light scattered in the air around us: in an eclipse's shadow, the sun no
     // longer lights that air, and it goes (faster than the light: it needs the sun itself, not the sky).
     glow: { inner: css(inner, alpha(inner) * sunLeft * sunLeft), outer: css(outer, alpha(outer) * 0.6 * sunLeft * sunLeft) },
-    sun: { color: css(disc), opacity: sunOpacity, radius, bloom: css(disc, 0.35 * sunOpacity * sunLeft) },
+    sun: {
+      color: css(disc),
+      core: css(core),
+      corona: css(lift(disc, 0.3), 0.75 * sunOpacity * sunLeft),
+      opacity: sunOpacity,
+      radius,
+      bloom: css(disc, 0.35 * sunOpacity * sunLeft),
+    },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
     aerial: aerial * (0.4 + 0.6 * dayness),

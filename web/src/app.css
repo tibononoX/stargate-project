@@ -1408,6 +1408,8 @@ svg.scene-layer {
 @keyframes scene-shimmer { from { opacity: 0.35; transform: translateX(-6px); } to { opacity: 0.8; transform: translateX(6px); } }
 
 .scene-glow path { filter: drop-shadow(0 0 4px var(--lava)); }
+/* What alien life glows with (scene.ts, mount.ts): faint by day, bright at night, a soft halo round it. */
+.scene-lum { opacity: calc(0.03 + 0.97 * var(--night)); filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.35)) drop-shadow(0 0 5px var(--lum-halo, rgba(150, 255, 210, 0.5))); }
 
 /* Weather: tiled images (rain, snow, dust, ash, fog banks) on a layer that slides by one whole tile (a GPU
    transform, so it loops seamlessly and never repaints); turned for the wind, oversized to cover the corners. */
@@ -1449,7 +1451,12 @@ svg.scene-layer {
 .scene-p-ash { background: radial-gradient(circle, rgba(90, 84, 80, 0.55), transparent 70%); animation-name: scene-smoke; }
 .scene-p-dust { background: rgba(230, 200, 150, 0.45); animation-name: scene-blow; }
 .scene-p-spore { background: var(--spore); box-shadow: 0 0 8px var(--spore); animation-name: scene-rise; }
-.scene-p-firefly { background: var(--firefly); box-shadow: 0 0 8px var(--firefly); animation-name: scene-wander; animation-timing-function: ease-in-out; }
+.scene-p-firefly {
+  background: var(--ff, var(--firefly));
+  box-shadow: 0 0 calc(var(--halo, 8px) * 0.5) 1px var(--ff, var(--firefly)), 0 0 var(--halo, 8px) var(--ff, var(--firefly));
+  animation-name: scene-wander;
+  animation-timing-function: ease-in-out;
+}
 
 @keyframes scene-fall {
   from { transform: translate3d(0, 0, 0); }
@@ -1469,6 +1476,57 @@ svg.scene-layer {
   0% { transform: translate3d(0, 0, 0); opacity: 0; }
   20% { opacity: 1; }
   100% { transform: translate3d(calc(var(--drift) * 1px), -30px, 0); opacity: 0; }
+}
+/* Fireflies of a species (web/src/lib/fireflies.ts): a flight (transform) and a blink (opacity, by the night). */
+@keyframes ff-move-wander {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(calc(var(--drift) * 1px), -24px, 0); }
+}
+@keyframes ff-move-hover {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  35% { transform: translate3d(calc(var(--drift) * 0.5px), -5px, 0); }
+  70% { transform: translate3d(calc(var(--drift) * 0.8px), 3px, 0); }
+}
+/* The J-stroke: a dip, then a climb (it flashes on the way up). */
+@keyframes ff-move-climb {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(calc(var(--drift) * 0.3px), 10px, 0); }
+  65% { transform: translate3d(calc(var(--drift) * 0.7px), -34px, 0); }
+}
+@keyframes ff-move-dart {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(calc(var(--drift) * 1px), -12px, 0); }
+  45% { transform: translate3d(calc(var(--drift) * -0.6px), -22px, 0); }
+  70% { transform: translate3d(calc(var(--drift) * 0.4px), -4px, 0); }
+}
+@keyframes ff-blink-pulse {
+  0%, 100% { opacity: 0; }
+  30%, 70% { opacity: var(--night); }
+  50% { opacity: calc(var(--night) * 0.3); }
+}
+@keyframes ff-blink-flash {
+  0%, 74%, 92%, 100% { opacity: 0; }
+  80% { opacity: var(--night); }
+  86% { opacity: calc(var(--night) * 0.85); }
+}
+@keyframes ff-blink-double {
+  0%, 66%, 72%, 78%, 86%, 100% { opacity: 0; }
+  69% { opacity: var(--night); }
+  81% { opacity: var(--night); }
+}
+@keyframes ff-blink-glow {
+  0%, 100% { opacity: calc(var(--night) * 0.2); }
+  50% { opacity: calc(var(--night) * 0.85); }
+}
+@keyframes ff-blink-burst {
+  0%, 6%, 14%, 22%, 30%, 38%, 46%, 100% { opacity: 0; }
+  3%, 11%, 19%, 27%, 35%, 43% { opacity: var(--night); }
+}
+@keyframes ff-blink-flicker {
+  0%, 30%, 58%, 68%, 100% { opacity: 0; }
+  8%, 15% { opacity: var(--night); }
+  12% { opacity: calc(var(--night) * 0.2); }
+  62% { opacity: calc(var(--night) * 0.8); }
 }
 @keyframes scene-wander {
   0% { transform: translate3d(0, 0, 0); opacity: 0; }

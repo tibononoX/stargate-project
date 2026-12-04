@@ -80,6 +80,10 @@ const GLOW_COLORS: Record<GlowSlot, string> = {
   ember: '#ffb347',
   firefly: '#e8ff7a',
   spore: '#c8a0ff',
+  // The alien worlds' own light (each planet's hue from its seed: SceneGeometry.lum).
+  foxfire: '#9dff6a',
+  abyssal: '#5ad8ff',
+  lantern: '#ffc46a',
 };
 
 const rgb = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
@@ -113,7 +117,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): 
     const ground = mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, times(SNOW, look.light), white);
     vars[`--${slot}`] = rgb(mixRgb(ground, times(look.horizon, look.light), veil));
   }
-  for (const [slot, color] of Object.entries(GLOW_COLORS)) vars[`--${slot}`] = color;
+  for (const [slot, color] of Object.entries({ ...GLOW_COLORS, ...geometry.lum })) vars[`--${slot}`] = color;
   // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
   const cloud = look.cloud;
   const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
@@ -732,12 +736,23 @@ export function PlanetScene({
                 <stop offset="0" stopColor={look.sun.bloom} />
                 <stop offset="1" stopColor={look.sun.bloom} stopOpacity={0} />
               </radialGradient>
+              {/* The glare hugging the disc, and the disc: white-hot in the middle, its colour at the edge. */}
+              <radialGradient id={`${bloomId}-corona`}>
+                <stop offset="0.45" stopColor={look.sun.corona} />
+                <stop offset="1" stopColor={look.sun.corona} stopOpacity={0} />
+              </radialGradient>
+              <radialGradient id={`${bloomId}-disc`}>
+                <stop offset="0" stopColor={look.sun.core} />
+                <stop offset="0.62" stopColor={look.sun.core} />
+                <stop offset="1" stopColor={look.sun.color} />
+              </radialGradient>
             </defs>
             {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
             {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
             <g clipPath={clipOf('sun')}>
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={look.sun.color} opacity={look.sun.opacity} />
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.2 * k} fill={`url(#${bloomId}-corona)`} />
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
             </g>
           </>
         )}
@@ -860,10 +875,18 @@ export function PlanetScene({
               top: p.y,
               width: p.kind === 'rain' ? 1.2 : p.size,
               height: p.size,
-              animationDuration: `${p.duration}s`,
-              animationDelay: `${p.delay}s`,
+              ...(p.firefly ? {} : { animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }),
               // Falling rain and snow (two keyframes) step at 60 a second; the others fade in on keyframes of their own.
               ...(p.kind === 'rain' || p.kind === 'snow' ? { animationTimingFunction: at60(p.duration) } : {}),
+              // A firefly flies on one clock and blinks on another, its species' (fireflies.ts).
+              ...(p.firefly
+                ? {
+                    animation: `ff-move-${p.firefly.move} ${p.duration}s ease-in-out ${p.delay}s infinite, ff-blink-${p.firefly.blink} ${p.firefly.period}s linear ${p.firefly.phase}s infinite`,
+                    '--ff': p.firefly.color,
+                    '--halo': `${p.firefly.halo}px`,
+                  }
+                : {}),
+              ...(p.color ? { '--spore': p.color } : {}),
               '--drift': p.drift,
             } as CSSProperties}
           />

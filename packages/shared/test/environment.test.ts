@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALIEN_BIOMES,
   ATMOSPHERE_PRESETS,
+  alienPigment,
+  climate,
+  normalizedGases,
+  seededRandom,
   BIOMES,
   ROCKS,
   rockOf,
@@ -305,5 +310,64 @@ describe('planets that kept the default colours', () => {
     const ownHills = { front: SAND.front, mid: 'linear-gradient(0deg, rgb(120, 90, 60) 0%, rgb(150, 110, 80) 50%)' };
     expect(hasDefaultColors(ownHills)).toBe(false);
     for (let seed = 1; seed < 20; seed++) expect(biomeForColors(ownHills, seed)).toBe('desert');
+  });
+});
+
+describe('the alien worlds (fungal forest, frond forest, lantern marsh)', () => {
+  // The roll every untouched planet had before they existed.
+  const OLD: [string, number][] = [
+    ['plains', 1], ['forest', 1], ['mediterranean', 1], ['savanna', 1], ['beach', 1], ['jungle', 0.8], ['taiga', 0.8], ['desert', 0.8],
+    ['swamp', 0.6], ['tundra', 0.6], ['rocky', 0.6], ['ice', 0.5], ['volcanic', 0.5], ['crystal', 0.3],
+  ];
+  const oldBiome = (seed: number) => {
+    let roll = seededRandom(seed, 3)() * OLD.reduce((a, [, w]) => a + w, 0);
+    for (const [b, w] of OLD) if ((roll -= w) < 0) return b;
+    return 'plains';
+  };
+
+  it('are what about one untouched planet in six rerolls into; every other keeps its biome', () => {
+    const seeds = Array.from({ length: 2000 }, (_, i) => i + 1).filter((seed) => seed !== 12487);
+    const now = seeds.map((seed) => biomeForColors(SAND, seed));
+    const alien = now.filter((b) => ALIEN_BIOMES.includes(b)).length / seeds.length;
+    expect(alien).toBeGreaterThan(0.12);
+    expect(alien).toBeLessThan(0.2);
+    for (const biome of ALIEN_BIOMES) expect(now.filter((b) => b === biome).length, biome).toBeGreaterThan(seeds.length * 0.03);
+    seeds.forEach((seed, i) => {
+      if (!ALIEN_BIOMES.includes(now[i]!)) expect(now[i], `seed ${seed}`).toBe(oldBiome(seed));
+    });
+  });
+
+  it('come from a dark violet ground (fungi) or a dark blue-green one (the marsh) when a player chose it', () => {
+    const ground = (rgb: string) => ({ front: `linear-gradient(0deg, ${rgb} 0%, ${rgb} 40%)`, mid: `linear-gradient(0deg, ${rgb} 0%, ${rgb} 50%)` });
+    expect(biomeForColors(ground('rgb(60, 30, 80)'), 5)).toBe('fungal');
+    expect(biomeForColors(ground('rgb(20, 60, 60)'), 5)).toBe('lantern');
+    expect(biomeForColors(ground('rgb(160, 120, 220)'), 5)).toBe('crystal');
+  });
+
+  it('breathe living air, the fungal forest more CO₂, the marsh more methane, mostly misty and wet', () => {
+    for (const biome of ALIEN_BIOMES) {
+      for (let seed = 1; seed < 30; seed++) {
+        const world = seededWorld(seed, biome);
+        expect(normalizedGases(world.atmosphere).o2, biome).toBeGreaterThan(0.15);
+        const t = surfaceTemperature({ ...deriveEnvironment(seed, SAND), biome, ...world });
+        expect(t, `${biome} ${seed}`).toBeGreaterThan(5);
+        expect(t, `${biome} ${seed}`).toBeLessThan(32);
+      }
+    }
+    const co2 = (biome: 'fungal' | 'frond') => seededWorld(9, biome).atmosphere.gases.co2;
+    expect(co2('fungal')).toBeGreaterThan(co2('frond'));
+    const fungal = climate({ ...deriveEnvironment(9, SAND), biome: 'fungal', ...seededWorld(9, 'fungal') });
+    expect((fungal.fog ?? 0) + (fungal.mist ?? 0)).toBeGreaterThan(0.2);
+    // Fungi grow under dim red and orange dwarfs too.
+    expect(Math.min(...Array.from({ length: 40 }, (_, s) => seededWorld(s, 'fungal').star.temperature))).toBeLessThan(4000);
+  });
+
+  it('take colours of their own from the seed, not green', () => {
+    const pigments = new Set(Array.from({ length: 40 }, (_, seed) => JSON.stringify(alienPigment('frond', seed))));
+    expect(pigments.size).toBeGreaterThan(3);
+    for (let seed = 1; seed < 20; seed++) {
+      const p = alienPigment('fungal', seed);
+      expect(p.g, `seed ${seed}`).toBeLessThanOrEqual(Math.max(p.r, p.b) + 10);
+    }
   });
 });
