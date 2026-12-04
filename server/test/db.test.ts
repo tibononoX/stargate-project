@@ -48,7 +48,7 @@ describe('migrations', () => {
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
        VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
     ).run();
-    expect(migrate(db)).toEqual([2]);
+    expect(migrate(db)).toEqual([2, 3]);
     const abydos = createRepositories(db).planets.findById(2)!;
     expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null });
   });
@@ -143,6 +143,29 @@ describe('repositories', () => {
     repos.sessions.create({ ...s, tokenHash: 'h3' });
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
     expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 0 });
+  });
+
+  it('password resets: used once, valid for their hour, counted per account, removed with their user', () => {
+    const db = fresh();
+    const { repos, user } = withEarthAndUser(db);
+    const r = { tokenHash: 'r1', userId: user.id, createdAt: '2026-12-03T10:00:00.000Z', expiresAt: '2026-12-03T11:00:00.000Z' };
+    repos.passwordResets.create(r);
+    repos.passwordResets.create({ ...r, tokenHash: 'r2', createdAt: '2026-12-03T10:30:00.000Z', expiresAt: '2026-12-03T11:30:00.000Z' });
+    expect(repos.passwordResets.countSince(user.id, '2026-12-03T10:10:00.000Z')).toBe(1);
+    expect(repos.passwordResets.countSince(user.id, '2026-12-03T09:00:00.000Z')).toBe(2);
+    expect(repos.passwordResets.findValid('r1', '2026-12-03T10:59:00.000Z')).toBe(user.id);
+    expect(repos.passwordResets.findValid('r1', '2026-12-03T11:00:00.000Z')).toBeUndefined();
+    expect(repos.passwordResets.consume('r1', '2026-12-03T11:00:00.000Z')).toBeUndefined(); // expired
+    expect(repos.passwordResets.consume('r2', '2026-12-03T11:00:00.000Z')).toBe(user.id);
+    expect(repos.passwordResets.consume('r2', '2026-12-03T11:00:00.000Z')).toBeUndefined(); // once
+    expect(repos.passwordResets.deleteExpired('2026-12-03T11:00:00.000Z')).toBe(1);
+
+    repos.passwordResets.create({ ...r, tokenHash: 'r3' });
+    repos.passwordResets.create({ ...r, tokenHash: 'r4' });
+    expect(repos.passwordResets.deleteForUser(user.id)).toBe(2);
+    repos.passwordResets.create({ ...r, tokenHash: 'r5' });
+    db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+    expect(db.prepare('SELECT count(*) AS n FROM password_resets').get()).toEqual({ n: 0 });
   });
 });
 

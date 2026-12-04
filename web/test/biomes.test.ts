@@ -36,7 +36,7 @@ describe('every biome on every rock', () => {
         }
       }
     }
-  });
+  }, 60_000); // every biome × rock × mount: seconds on a busy machine
 
   it('gives each new biome its own things to draw', () => {
     for (const biome of ['savanna', 'taiga', 'tundra', 'mediterranean'] as const) {

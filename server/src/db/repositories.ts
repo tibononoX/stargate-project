@@ -47,6 +47,8 @@ export type PlanetLook = Pick<Planet, 'seed' | 'frontColor' | 'midColor' | 'skyC
 export type GlyphRow = { id: number; letter: string; label: string; ringSlot: number; exclusive: boolean };
 
 export type Session = { tokenHash: string; userId: number; createdAt: string; expiresAt: string };
+/** A password reset link (only its token's hash is kept). */
+export type PasswordReset = Session;
 
 type UserRow = {
   id: number;
@@ -173,6 +175,23 @@ export function createRepositories(db: Db) {
     deleteExpired: db.prepare<[string]>('DELETE FROM sessions WHERE expires_at <= ?'),
   };
 
+  const reset = {
+    insert: db.prepare<[string, number, string, string]>(
+      'INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
+    ),
+    countSince: db.prepare<[number, string], { n: number }>(
+      'SELECT count(*) AS n FROM password_resets WHERE user_id = ? AND created_at > ?',
+    ),
+    valid: db.prepare<[string, string], { user_id: number }>(
+      'SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?',
+    ),
+    consume: db.prepare<[string, string], { user_id: number }>(
+      'DELETE FROM password_resets WHERE token_hash = ? AND expires_at > ? RETURNING user_id',
+    ),
+    deleteForUser: db.prepare<[number]>('DELETE FROM password_resets WHERE user_id = ?'),
+    deleteExpired: db.prepare<[string]>('DELETE FROM password_resets WHERE expires_at <= ?'),
+  };
+
   return {
     /** Runs `fn` in one transaction (nested calls join the outer one). */
     transaction<T>(fn: () => T): T {
@@ -256,6 +275,20 @@ export function createRepositories(db: Db) {
       },
       deleteForUser: (userId: number): number => session.deleteForUser.run(userId).changes,
       deleteExpired: (now: string): number => session.deleteExpired.run(now).changes,
+    },
+
+    passwordResets: {
+      create: (r: PasswordReset): void => {
+        reset.insert.run(r.tokenHash, r.userId, r.createdAt, r.expiresAt);
+      },
+      /** How many links the account was sent after `since` (that haven't been used or expired since). */
+      countSince: (userId: number, since: string): number => reset.countSince.get(userId, since)!.n,
+      /** The account a link opens, if it exists and hasn't expired at `now`. */
+      findValid: (tokenHash: string, now: string): number | undefined => reset.valid.get(tokenHash, now)?.user_id,
+      /** Uses a link up: deletes it and gives its account, at most once (two requests racing: one wins). */
+      consume: (tokenHash: string, now: string): number | undefined => reset.consume.get(tokenHash, now)?.user_id,
+      deleteForUser: (userId: number): number => reset.deleteForUser.run(userId).changes,
+      deleteExpired: (now: string): number => reset.deleteExpired.run(now).changes,
     },
   };
 }

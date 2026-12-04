@@ -6,6 +6,7 @@ import { loadConfig, type Config } from '../src/config.js';
 import { seedBuiltinPlanets } from '../src/db/builtins.js';
 import { openDatabase } from '../src/db/database.js';
 import { createRepositories } from '../src/db/repositories.js';
+import type { Mail } from '../src/mail/mailer.js';
 
 /** A fake web build: the page and one hashed asset. */
 export function fakeWebBuild(): { dir: string; remove: () => void } {
@@ -16,19 +17,31 @@ export function fakeWebBuild(): { dir: string; remove: () => void } {
   return { dir, remove: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-/** An app on a fresh in-memory database holding the built-in planets, with a clock tests can move. */
-export function testApp(options: { config?: Partial<Config>; limits?: AppDeps['limits'] } = {}) {
+/**
+ * An app on a fresh in-memory database holding the built-in planets, with a clock tests can move. Its emails are
+ * kept in `mails` (a failing mailer: `mailFails`), the accounts it signed out in `signedOut`.
+ */
+export function testApp(options: { config?: Partial<Config>; limits?: AppDeps['limits']; mailFails?: boolean } = {}) {
   const db = openDatabase(':memory:');
   const repos = createRepositories(db);
   seedBuiltinPlanets(repos);
   const clock = { now: new Date('2026-12-03T12:00:00.000Z') };
   const config = { ...loadConfig({}), webDir: path.join(os.tmpdir(), 'stargate-no-web'), ...options.config };
   const changes = { count: 0 };
+  const mails: Mail[] = [];
+  const signedOut: number[] = [];
   const app = createApp(config, {
     repos,
     now: () => clock.now,
-    limits: { login: 1000, signup: 1000, api: 100_000, edit: 1000, ...options.limits },
+    limits: { login: 1000, signup: 1000, api: 100_000, edit: 1000, recovery: 1000, ...options.limits },
     onPlanetsChanged: () => changes.count++,
+    onSignedOut: (userId) => signedOut.push(userId),
+    mailer: {
+      send: async (mail) => {
+        mails.push(mail);
+        if (options.mailFails) throw new Error('SMTP: RCPT TO refused (550)');
+      },
+    },
   });
-  return { app, db, repos, clock, changes };
+  return { app, db, repos, clock, changes, mails, signedOut };
 }

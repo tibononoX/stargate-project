@@ -27,7 +27,20 @@ export function connect(): void {
   const s: Socket<ServerToClient, ClientToServer> = io({ path: '/socket.io' });
   socket = s;
   s.on('connect', () => store.setConnection('online'));
-  s.on('disconnect', () => store.setConnection('offline'));
+  s.on('disconnect', (reason) => {
+    store.setConnection('offline');
+    // The server itself cut it: the account's sessions ended (a new password, chosen elsewhere). socket.io doesn't
+    // reconnect after that by itself: reconnect as what the cookie now says (logged out, most likely).
+    if (reason === 'io server disconnect' && socket === s) {
+      void api
+        .me()
+        .catch(() => null)
+        .then((me) => {
+          useStore.getState().setMe(me);
+          if (socket === s) connect();
+        });
+    }
+  });
   s.on('connect_error', () => store.setConnection('offline'));
   s.on('world:snapshot', (snapshot) => {
     if (snapshot.protocol !== PROTOCOL_VERSION) return reloadForNewVersion();

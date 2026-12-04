@@ -69,6 +69,11 @@ export const api = {
   login: (email: string, password: string) =>
     call<{ user: Me }>('POST', '/auth/login', { email, password }).then((r) => r.user),
   logout: () => call<void>('POST', '/auth/logout'),
+  /** Whether this server can send recovery emails. */
+  recoveryAvailable: () => call<{ available: boolean }>('GET', '/auth/recovery').then((r) => r.available),
+  forgotPassword: (email: string) => call<{ ok: true }>('POST', '/auth/forgot', { email }),
+  resetPassword: (token: string, password: string) =>
+    call<{ user: Me }>('POST', '/auth/reset', { token, password }).then((r) => r.user),
   signup: (input: { username: string; email: string; password: string; planet: PlanetInput }) =>
     call<{ user: Me }>('POST', '/auth/signup', input).then((r) => r.user),
   createPlanet: (planet: PlanetInput) => call<{ planet: Planet; user: Me }>('POST', '/me/planet', planet),

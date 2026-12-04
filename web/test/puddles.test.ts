@@ -1,7 +1,7 @@
 import { deriveEnvironment, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { buildMount } from '../src/lib/mount.ts';
-import { FLOOD_COVER, levelFor, outlinePath, outlines, puddleCover, puddleField, ringSpots, type PuddleField } from '../src/lib/puddles.ts';
+import { FLOOD_COVER, levelFor, outlinePath, outlines, puddleCapacity, puddleCover, puddleField, ringSpots, type PuddleField } from '../src/lib/puddles.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
 const box = { width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 };
@@ -80,10 +80,12 @@ describe('puddles', () => {
   });
 
   it('hold as much as the planet allows (by seed and soil); only a flood covers most of the ground', () => {
-    const caps = Array.from({ length: 30 }, (_, i) => ground(i + 1).field.capacity);
+    // The planet's own (puddleCapacity: no field to build), the same as its field's.
+    const caps = Array.from({ length: 30 }, (_, i) => puddleCapacity(i + 1, 'forest'));
     expect(Math.max(...caps) / Math.min(...caps)).toBeGreaterThan(3);
     for (const c of caps) expect(c).toBeLessThan(0.2);
-    const mean = (biome: Biome) => Array.from({ length: 12 }, (_, i) => ground(i + 1, biome).field.capacity).reduce((a, b) => a + b, 0) / 12;
+    expect(ground(3).field.capacity).toBe(puddleCapacity(3, 'forest'));
+    const mean = (biome: Biome) => Array.from({ length: 12 }, (_, i) => puddleCapacity(i + 1, biome)).reduce((a, b) => a + b, 0) / 12;
     expect(mean('desert')).toBeLessThan(mean('forest'));
     expect(mean('swamp')).toBeGreaterThan(mean('forest'));
     const { field } = ground(7);

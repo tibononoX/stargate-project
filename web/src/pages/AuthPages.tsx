@@ -5,12 +5,28 @@ import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
 
+/** The address typed on the login page, carried over to /forgot (pages/RecoveryPages.tsx; in memory only). */
+let typedEmail = '';
+export const emailTypedAtLogin = (): string => typedEmail;
+
 export function LoginPage() {
   const me = useStore((s) => s.me);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // "Forgot your password?" only where the server can send the email (SMTP set up).
+  const [recovery, setRecovery] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void api
+      .recoveryAvailable()
+      .then((available) => live && setRecovery(available))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -48,6 +64,20 @@ export function LoginPage() {
           Password
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
+        {recovery && (
+          <p className="forgotLink">
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                typedEmail = email.trim();
+                navigate('/forgot');
+              }}
+            >
+              Forgot your password?
+            </button>
+          </p>
+        )}
         {error && <p className="form-error">{error}</p>}
         <button type="submit" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}

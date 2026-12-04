@@ -21,7 +21,13 @@ if (!repos.planets.findById(config.startPlanetId)) {
   );
 }
 let realtime: Realtime | undefined;
-const app = createApp(config, { repos, onPlanetsChanged: () => realtime?.planetsChanged() });
+const app = createApp(config, {
+  repos,
+  onPlanetsChanged: () => realtime?.planetsChanged(),
+  onSignedOut: (userId) => realtime?.signOut(userId),
+});
+if (config.recovery?.smtp === null) console.log('[server] no SMTP_HOST: recovery emails are printed here instead of sent');
+else if (!config.recovery) console.warn('[server] no SMTP_HOST: password recovery is off');
 
 const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);

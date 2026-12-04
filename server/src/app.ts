@@ -7,6 +7,7 @@ import { apiRouter, DEFAULT_LIMITS, type RateLimits } from './api/router.js';
 import type { Config } from './config.js';
 import type { Repositories } from './db/repositories.js';
 import { errorHandler, HttpError } from './http.js';
+import { consoleMailer, smtpMailer, type Mailer } from './mail/mailer.js';
 
 export type AppDeps = {
   repos: Repositories;
@@ -14,6 +15,10 @@ export type AppDeps = {
   now?: () => Date;
   limits?: Partial<RateLimits>;
   onPlanetsChanged?: () => void;
+  /** An account's sessions all ended (a password reset): realtime disconnects its sockets. */
+  onSignedOut?: (userId: number) => void;
+  /** Sends the emails instead of the configured mail server (tests). */
+  mailer?: Mailer;
 };
 
 // One origin for the page, the API and the socket: everything is 'self'. Sounds are files (media-src).
@@ -47,7 +52,12 @@ export function createApp(config: Config, deps: AppDeps) {
       startPlanetId: config.startPlanetId,
       contactEmail: config.contactEmail,
       limits: { ...DEFAULT_LIMITS, ...deps.limits },
+      recovery: config.recovery && {
+        publicUrl: config.recovery.publicUrl,
+        mailer: deps.mailer ?? (config.recovery.smtp ? smtpMailer(config.recovery.smtp) : consoleMailer()),
+      },
       ...(deps.onPlanetsChanged ? { onPlanetsChanged: deps.onPlanetsChanged } : {}),
+      ...(deps.onSignedOut ? { onSignedOut: deps.onSignedOut } : {}),
     }),
   );
 

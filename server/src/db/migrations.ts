@@ -110,4 +110,21 @@ CREATE INDEX sessions_expires ON sessions (expires_at);
 ALTER TABLE planets ADD COLUMN environment TEXT CHECK (environment IS NULL OR (json_valid(environment) AND length(environment) <= 4096));
 `,
   },
+  {
+    version: 3,
+    name: 'password resets',
+    // A link to choose a new password (POST /api/auth/forgot). As for sessions, only a SHA-256 of its token is
+    // kept, so a copy of the database can't use one. Deleted once used or expired (an hour).
+    sql: `
+CREATE TABLE password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX password_resets_user ON password_resets (user_id);
+CREATE INDEX password_resets_expires ON password_resets (expires_at);
+`,
+  },
 ];

@@ -116,7 +116,8 @@ export function LegalPage() {
           <h3>What is kept, and why</h3>
           <ul>
             <li>
-              <strong>Your account</strong>, if you create one: your username, your email address (to log in), your password
+              <strong>Your account</strong>, if you create one: your username, your email address (to log in, and to send you
+              a link to choose a new password if you ask for one), your password
               (only as a one-way argon2id hash: it cannot be read back), the date you signed up, your planet (its name, address
               and look) and the planet you are on. Needed to give you your account and your planet.
             </li>
@@ -124,6 +125,12 @@ export function LegalPage() {
               <strong>A session cookie</strong> (<code>sg_session</code>), when you log in: it keeps you logged in for up to 30
               days. The server keeps only a fingerprint of it. It is strictly necessary for logging in, so no consent is asked
               for it. There are no other cookies.
+            </li>
+            <li>
+              <strong>A password recovery</strong>, if you ask for one (&ldquo;Forgot your password?&rdquo;): the server
+              emails your account&apos;s address a link and keeps only a fingerprint of it and which account it is for, for an
+              hour at most (it is deleted once used). The email leaves through the website&apos;s email provider, which
+              handles your address only to deliver it. Asking for an address that has no account sends nothing.
             </li>
             <li>
               <strong>Chat messages</strong>: shown to everyone in the channel, with your name. They are kept in the
@@ -142,7 +149,8 @@ export function LegalPage() {
           </ul>
           <p>
             There is no advertising, no analytics, no tracking and nothing loaded from other websites. Your data stays on the
-            server that runs this website, where only its author can reach it.
+            server that runs this website, where only its author can reach it; only a recovery email you ask for leaves it,
+            to reach you.
           </p>
           <h3>Your rights</h3>
           <p>

@@ -1,13 +1,17 @@
-// The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me.
+// The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me,
+// password recovery (forgot, reset).
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
 import { PROTOCOL_VERSION, biomeColors, resolveEnvironment } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
-import { dropSession, endSession, sessionUser, startSession, type SessionOptions } from '../auth/sessions.js';
+import { newResetToken, recoveryMail, resetLink, RESET_TTL_MS, RESETS_PER_HOUR } from '../auth/recovery.js';
+import { dropSession, endSession, hashToken, sessionUser, startSession, type SessionOptions } from '../auth/sessions.js';
 import type { Repositories, User } from '../db/repositories.js';
 import { HttpError, parseBody } from '../http.js';
-import { loginInput, planetInput, planetLookInput, signupInput, type PlanetInput } from './schemas.js';
+import type { Mailer } from '../mail/mailer.js';
+import { isSendableAddress } from '../mail/smtp.js';
+import { forgotInput, loginInput, planetInput, planetLookInput, resetInput, signupInput, type PlanetInput } from './schemas.js';
 import { meView, planetView } from './views.js';
 
 export type RateLimits = {
@@ -19,9 +23,11 @@ export type RateLimits = {
   api: number;
   /** Planet edits per IP per minute. */
   edit: number;
+  /** Recovery emails asked for per IP per hour (each account also gets at most RESETS_PER_HOUR). */
+  recovery: number;
 };
 
-export const DEFAULT_LIMITS: RateLimits = { login: 10, signup: 5, api: 300, edit: 20 };
+export const DEFAULT_LIMITS: RateLimits = { login: 10, signup: 5, api: 300, edit: 20, recovery: 5 };
 
 export type ApiDeps = {
   repos: Repositories;
@@ -34,6 +40,10 @@ export type ApiDeps = {
   onPlanetsChanged?: () => void;
   /** The legal page's contact address (CONTACT_EMAIL), or null. */
   contactEmail: string | null;
+  /** Password recovery: the site's address for the links, and how emails leave. Null: this server sends none. */
+  recovery: { publicUrl: string; mailer: Mailer } | null;
+  /** Every session of this account was ended (a new password): realtime disconnects its sockets. */
+  onSignedOut?: (userId: number) => void;
 };
 
 export function apiRouter(deps: ApiDeps) {
@@ -128,6 +138,65 @@ export function apiRouter(deps: ApiDeps) {
     endSession(repos, req, res, deps.session);
     res.status(204).end();
   });
+
+  // Password recovery (auth/recovery.ts). Whether this server can send the emails (the login page's link).
+  api.get('/auth/recovery', (_req, res) => {
+    res.json({ available: deps.recovery !== null });
+  });
+
+  // A link by email. The answer is the same, and as quick, whether an account uses the address or not (the email
+  // leaves after it): nobody learns from it who plays here.
+  api.post('/auth/forgot', limiter(3_600_000, deps.limits.recovery), (req, res) => {
+    const recovery = deps.recovery;
+    if (!recovery) throw new HttpError(503, 'unavailable', "This server can't send emails");
+    const input = parseBody(forgotInput, req.body);
+    const at = now();
+    repos.passwordResets.deleteExpired(at.toISOString());
+    const user = repos.users.findByEmail(input.email);
+    const since = new Date(at.getTime() - RESET_TTL_MS).toISOString();
+    if (user && isSendableAddress(user.email) && repos.passwordResets.countSince(user.id, since) < RESETS_PER_HOUR) {
+      const { token, tokenHash } = newResetToken();
+      repos.passwordResets.create({
+        tokenHash,
+        userId: user.id,
+        createdAt: at.toISOString(),
+        expiresAt: new Date(at.getTime() + RESET_TTL_MS).toISOString(),
+      });
+      const mail = recoveryMail(user.username, user.email, resetLink(recovery.publicUrl, token));
+      recovery.mailer.send(mail).catch((error: unknown) => {
+        console.error('[mail] a recovery email was not sent:', error instanceof Error ? error.message : 'unknown error');
+      });
+    }
+    res.status(202).json({ ok: true });
+  });
+
+  // A new password with the emailed link. The link is used up, and with the old password go the account's other
+  // links and every session (a thief still logged in is logged out); this browser is logged in.
+  api.post(
+    '/auth/reset',
+    limiter(15 * 60_000, deps.limits.login, true),
+    async (req, res) => {
+      const input = parseBody(resetInput, req.body);
+      const tokenHash = hashToken(input.token);
+      const expired = () => new HttpError(400, 'invalid_token', 'This link has expired or was already used: ask for a new one');
+      if (repos.passwordResets.findValid(tokenHash, now().toISOString()) === undefined) throw expired();
+      const passwordHash = await hashPassword(input.password);
+      // Checked again as it is used up: of two requests with one link, only one changes the password.
+      const user = repos.transaction(() => {
+        const userId = repos.passwordResets.consume(tokenHash, now().toISOString());
+        if (userId === undefined) return undefined;
+        repos.users.setPasswordHash(userId, passwordHash);
+        repos.passwordResets.deleteForUser(userId);
+        repos.sessions.deleteForUser(userId);
+        return repos.users.findById(userId);
+      });
+      if (!user) throw expired();
+      deps.onSignedOut?.(user.id);
+      dropSession(repos, req);
+      startSession(repos, res, user.id, now(), deps.session);
+      res.json({ user: meView(repos, user) });
+    },
+  );
 
   // For accounts without a planet (old signups whose second request failed).
   api.post('/me/planet', limiter(3_600_000, deps.limits.signup), (req, res) => {

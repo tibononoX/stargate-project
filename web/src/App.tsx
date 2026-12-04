@@ -8,6 +8,7 @@ import { startSession } from './lib/session.ts';
 import { LoginPage, LogoutPage } from './pages/AuthPages.tsx';
 import { LegalPage } from './pages/LegalPage.tsx';
 import { PlanetEditorPage } from './pages/PlanetEditorPage.tsx';
+import { ForgotPage, ResetPage } from './pages/RecoveryPages.tsx';
 import { SignupPage } from './pages/SignupPage.tsx';
 
 // The scene viewer (/viewer): its own chunk, loaded only there.
@@ -49,6 +50,10 @@ function page(route: ReturnType<typeof useRoute>) {
       return <LogoutPage />;
     case 'signup':
       return <SignupPage />;
+    case 'forgot':
+      return <ForgotPage />;
+    case 'reset':
+      return <ResetPage />;
     case 'planet':
       return <PlanetEditorPage />;
     case 'legal':

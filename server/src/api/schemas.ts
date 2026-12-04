@@ -75,6 +75,17 @@ export const loginInput = z.strictObject({
   password: z.string().min(1).max(PASSWORD_MAX),
 });
 
+/** POST /api/auth/forgot: the account's email (like login, not checked as one). */
+export const forgotInput = z.strictObject({
+  email: z.string().trim().min(1, 'Your email').max(255),
+});
+
+/** POST /api/auth/reset: the token from the emailed link and the new password. */
+export const resetInput = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/, 'Not a recovery link'),
+  password,
+});
+
 /** PUT /api/planets/:id: what the planet editor changes. */
 export const planetLookInput = z.strictObject({
   seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),

@@ -1,6 +1,7 @@
 // Server settings, read once from the environment (.env in development). Every variable is in .env.example.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAddress, type SmtpSettings } from './mail/smtp.js';
 
 export type Config = {
   port: number;
@@ -16,6 +17,11 @@ export type Config = {
    * CapRover, not in the repository (it is public: no emails in it).
    */
   contactEmail: string | null;
+  /**
+   * Password recovery by email: the site's address (the links in the emails start with it) and the mail server
+   * (null: onto the console, in development only). Null: no recovery (production without SMTP_HOST).
+   */
+  recovery: { publicUrl: string; smtp: SmtpSettings | null } | null;
 };
 
 /** A plausible email address (no spaces, one @, a dot in the domain). */
@@ -38,6 +44,42 @@ function fingerprints(value: string | undefined): string[] {
   return list;
 }
 
+/** The site's own address, nothing after it: https://stargate.tibuntu.fr. */
+function publicUrl(value: string | undefined): string | null {
+  const text = (value ?? '').trim();
+  if (!text) return null;
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new Error(`PUBLIC_URL: "${text}" is not an address`);
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.pathname !== '/' || url.search || url.hash || url.username) {
+    throw new Error(`PUBLIC_URL: "${text}" should be the site's address only, like https://stargate.tibuntu.fr`);
+  }
+  return url.origin;
+}
+
+/**
+ * The mail server, from SMTP_HOST, SMTP_PORT (587, or 465 with SMTP_SECURE=1), SMTP_USER, SMTP_PASS and MAIL_FROM.
+ * Without SMTP_HOST: the console in development, no recovery in production. A half-set one stops the server.
+ */
+function recovery(env: NodeJS.ProcessEnv): Config['recovery'] {
+  const host = (env.SMTP_HOST ?? '').trim();
+  const url = publicUrl(env.PUBLIC_URL);
+  if (!host) return env.NODE_ENV === 'production' ? null : { publicUrl: url ?? 'http://localhost:5180', smtp: null };
+  if (!url) throw new Error('PUBLIC_URL: needed with SMTP_HOST (the links in the emails start with it), like https://stargate.tibuntu.fr');
+  const from = parseAddress(env.MAIL_FROM ?? '');
+  if (!from) throw new Error('MAIL_FROM: needed with SMTP_HOST, as "Stargate <no-reply@example.com>" or an address');
+  const port = Number(env.SMTP_PORT) || (env.SMTP_SECURE === '1' ? 465 : 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error(`SMTP_PORT: "${env.SMTP_PORT}" is not a port`);
+  const user = (env.SMTP_USER ?? '').trim() || null;
+  const pass = env.SMTP_PASS || null;
+  if (user && !pass) throw new Error('SMTP_PASS: needed with SMTP_USER');
+  const secure = env.SMTP_SECURE ? env.SMTP_SECURE === '1' : port === 465;
+  return { publicUrl: url, smtp: { host, port, secure, user, pass, from } };
+}
+
 // server/src or server/dist -> the repo's web/dist
 const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -51,5 +93,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     startPlanetId: Number(env.START_PLANET_ID) || 1,
     android: { package: env.ANDROID_PACKAGE || 'fr.tibuntu.stargate', certFingerprints: fingerprints(env.ANDROID_CERT_SHA256) },
     contactEmail: contactEmail(env.CONTACT_EMAIL),
+    recovery: recovery(env),
   };
 }

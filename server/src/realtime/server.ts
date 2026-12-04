@@ -41,6 +41,8 @@ export type Realtime = {
   io: Server<ClientToServer, ServerToClient>;
   /** Reload the planet list (after a signup) and tell clients to refetch it. */
   planetsChanged(): void;
+  /** Disconnects every socket of this account (its sessions just ended): those pages reconnect as they now are. */
+  signOut(userId: number): void;
   close(): Promise<void>;
 };
 
@@ -231,6 +233,9 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     planetsChanged() {
       runtime.setPlanets(loadPlanets());
       io.emit('planets:changed');
+    },
+    signOut(userId) {
+      for (const player of [...players.values()]) if (player.userId === userId) player.socket.disconnect(true);
     },
     close() {
       runtime.stop();

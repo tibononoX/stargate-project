@@ -105,6 +105,8 @@ describe('routes and settings', () => {
     expect(routeOf('/Login/')).toBe('login');
     expect(routeOf('/logout')).toBe('logout');
     expect(routeOf('/signup')).toBe('signup');
+    expect(routeOf('/forgot')).toBe('forgot');
+    expect(routeOf('/reset')).toBe('reset');
     expect(routeOf('/anything/else')).toBe('gate');
   });
 

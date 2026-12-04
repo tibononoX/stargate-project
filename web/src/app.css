@@ -2060,3 +2060,6 @@ svg.scene-layer {
   border: solid 1px rgb(30, 30, 30);
   flex: none;
 }
+
+/* Login: "Forgot your password?" under the password field, on the right. */
+.forgotLink { margin: -0.4em 0 0; text-align: right; font-size: 0.82rem; }

@@ -685,6 +685,31 @@ Activity**: Chrome itself shows the site, full screen.
   `ANDROID_CERT_SHA256`.
 - Tried on the Note 9: installs, opens the test app in Chrome (Chrome's CustomTabActivity, so Chrome's speed).
 
+### Password recovery (the owner's request of 2026-12-04)
+
+A player who forgot their password (a friend of the owner's, whose account has an email on file) gets a link by email.
+The old app had nothing for it.
+- "Forgot your password?" on the login page (shown only when the server can send emails) leads to `/forgot`; the
+  emailed link opens `/reset#<token>`, where the new password is chosen (checked like signup's), and the player is
+  logged in. The token travels after the `#`, so it never reaches a server log or a Referer; the page takes it out of
+  the address bar at once.
+- `POST /api/auth/forgot`: the same 202 for any address (nobody learns who plays here), the email leaving after the
+  answer; at most 3 links an hour per account and 5 requests an hour per IP. A link is 32 random bytes, kept as a
+  SHA-256 (migration 3, `password_resets`), valid for an hour, once. `POST /api/auth/reset`: the new password ends
+  every session and every other link of the account, and realtime cuts its sockets (the pages reconnect as guests).
+  Its failures count against the login limit.
+- Emails leave by SMTP through a small client of our own (`server/src/mail/smtp.ts`, Node's net and tls: no package):
+  STARTTLS on 587 or TLS on 465, the certificate checked, AUTH PLAIN or LOGIN, nothing sent in clear except to this
+  machine. Settings in CapRover: `PUBLIC_URL` (the links start with it, never with the request's Host), `SMTP_HOST`,
+  `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`; a half-set one stops the server. Without
+  `SMTP_HOST`: in development the emails are printed on the server's console, in production there is no recovery.
+- The privacy notice says it (the email is used for recovery links; a request keeps a fingerprint for an hour; the
+  email leaves through the site's email provider). When the provider is chosen, name it there.
+- Tested: routes (supertest, a recording mailer), the SMTP client against a local fake server (STARTTLS, TLS, both
+  AUTHs, a refused certificate, refusals, hang-ups, timeouts), the sockets cut; tried in the browser on a throwaway
+  database (login link, /forgot, the console email, /reset, the other tab reconnected, the link refused a second time).
+  Not tried: a real provider's SMTP server.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

@@ -49,16 +49,25 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
-                      src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived), database.ts
+                      src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived; 3 = password_resets), database.ts
                       (openDatabase: WAL, FKs, migrate), repositories.ts
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
                       src/cli: import-legacy, verify-password, seed-dev (npm run <name> -w @stargate/server)
                       src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
                       editor, owner or admin), schemas.ts (zod), views.ts (planet views carry the resolved environment)
-                      src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB)
-                      createApp(config, { repos, now?, limits?, onPlanetsChanged? }); tests build it with test/helpers.ts testApp()
+                      src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB),
+                      recovery.ts (password recovery: POST /api/auth/forgot emails a one-hour, single-use link
+                      PUBLIC_URL/reset#<token>, sha256 in DB, same answer for any address, 3 links an hour per account;
+                      POST /api/auth/reset sets the password, ends every session and link of the account, logs in)
+                      src/mail: smtp.ts (a small SMTP client on node:net/tls, no package: STARTTLS or TLS, AUTH PLAIN/LOGIN,
+                      certificate checked, nothing in clear except to this machine), mailer.ts (SMTP, or the console in
+                      development without SMTP_HOST); SMTP_* / MAIL_FROM / PUBLIC_URL set in CapRover (.env.example)
+                      createApp(config, { repos, now?, limits?, onPlanetsChanged?, onSignedOut?, mailer? }); tests build it with
+                      test/helpers.ts testApp() (its emails in `mails`); test/fakeSmtp.ts is a local mail server for smtp.ts
+                      (test-only certificate in test/fixtures/smtp-localhost.*)
                       src/realtime: server.ts (attachRealtime: socket.io, players, rooms `planet:<id>`, travel, chat
-                      notices), gateRuntime.ts (engine + one timer), chat.ts, rateLimit.ts (token bucket)
+                      notices; signOut(userId) cuts an account's sockets after a new password), gateRuntime.ts (engine +
+                      one timer), chat.ts, rateLimit.ts (token bucket)
                       test/realtime.test.ts: real server on port 0 + socket.io-client, timings scaled 1/100
 packages/shared/src/protocol.ts  socket events: zod schemas for client intents, types for server messages
                       DATA_DIR/stargate.db is the database; the server opens (and migrates) it at startup
@@ -82,6 +91,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
+                      pages/RecoveryPages.tsx (/forgot asks for the link, /reset sets the new password; the login page
+                      links to /forgot when GET /api/auth/recovery says the server can send emails)
                       pages/LegalPage.tsx (/legal: fan-project notice, credits and licences of the gate SVG
                       (CC BY-SA 3.0) and the CAP sounds (CC BY-NC-SA 4.0), privacy, terms; linked at the foot of every
                       AuthFrame page, never from the gate; no game session started there). Its contact email comes

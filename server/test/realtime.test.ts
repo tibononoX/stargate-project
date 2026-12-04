@@ -174,6 +174,20 @@ describe('joining', () => {
     await waitFor(() => a.seen.chat.find((m) => m.text === `${b.snapshot.you.name} disconnected`));
   });
 
+  it("a new password signs the account out everywhere: its sockets are cut, nobody else's", async () => {
+    const s = await start();
+    const { user, cookie } = s.account('Hammond');
+    const tabs = [await s.join(cookie), await s.join(cookie)];
+    const guest = await s.join();
+    const reasons: string[] = [];
+    for (const tab of tabs) tab.socket.on('disconnect', (reason) => reasons.push(reason));
+    s.realtime.signOut(user.id);
+    await waitFor(() => (reasons.length === 2 ? true : undefined));
+    // The server's own disconnect: the page reconnects by itself, with what its cookie now says (web lib/socket.ts).
+    expect(reasons).toEqual(['io server disconnect', 'io server disconnect']);
+    expect(guest.socket.connected).toBe(true);
+  });
+
   it('refuses a socket opened from another site', async () => {
     const s = await start();
     await expect(s.join(undefined, { origin: 'https://evil.test' })).rejects.toThrow();
