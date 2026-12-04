@@ -3,7 +3,14 @@
 // and before the clouds: its dark side (`part="dark"`, drawn over the sky: it hides the stars at night), and
 // its light (`part="light"`, added to the sky's own light: PlanetScene draws it in a screen-blended layer, so
 // by day the bright sky washes it out, as a daytime moon, and at night it shows whole).
-import { GIANT_COLORS, type GasGiant } from '@stargate/shared';
+import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
+
+/** A colour made brighter or darker (`k` times). */
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.round(Math.min(255, v * k));
+  return `rgb(${c((n >> 16) & 255)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`;
+}
 
 /** The lit part of a disc of radius 1 whose sun is to the right (+x): `lit` 0 new to 1 full. */
 function litShape(lit: number): string {
@@ -46,34 +53,49 @@ export function GasGiantSky({
   // Rings: a band tilted with the giant. Drawn whole behind the body, then again only where its near half
   // (below its axis) crosses in front of the body: cutting the ring in two halves along its axis left a thin
   // seam there; the ring crosses its axis only outside the body, where nothing is drawn twice.
-  const ring = (half: 'back' | 'front') =>
-    rings && colors.rings ? (
+  const ring = (half: 'back' | 'front') => {
+    if (!rings) return null;
+    const look = RING_COLORS[rings.material];
+    const span = rings.outer - rings.inner;
+    // A metallic ring glints on the side facing the sun: a gradient across it, towards the sun (in the
+    // rings' own turned and squashed frame).
+    const towardRings = ((sunDeg - giant.tilt) * Math.PI) / 180;
+    const ringlets = (stroke: (shade: number) => string, k = 1) =>
+      rings.ringlets.map((l, i) => (
+        <circle key={i} r={rings.inner + (span * (l.from + l.to)) / 2} fill="none" stroke={stroke(l.shade)} strokeWidth={span * (l.to - l.from)} opacity={l.opacity * k} />
+      ));
+    return (
       <g
         transform={`rotate(${giant.tilt})`}
         clipPath={half === 'front' ? `url(#${id}-front)` : undefined}
         opacity={opacity * (0.45 + 0.55 * Math.min(1, lit * 2 + 0.3))}
       >
         <g clipPath={half === 'front' ? `url(#${id}-disc)` : undefined}>
-          {/* Flat circular bands, seen at an angle: drawn as circles, then squashed as a whole (so a band is wide
-              at the sides and thin at the top and bottom, as a real ring). */}
+          {/* Flat circular ringlets, seen at an angle: drawn as circles, then squashed as a whole (so a ring is
+              wide at the sides and thin at the top and bottom, as a real one), gaps between them. */}
           <g transform={`scale(1 ${rings.open})`}>
-            {[0, 0.25, 0.5, 0.75].map((t) => {
-              const rad = rings.inner + (rings.outer - rings.inner) * (t + 0.125);
-              return (
-                <circle
-                  key={t}
-                  r={rad}
-                  fill="none"
-                  stroke={colors.rings!}
-                  strokeWidth={((rings.outer - rings.inner) / 4) * (t === 0.5 ? 0.5 : 0.95)}
-                  opacity={t === 0.75 ? 0.55 : 0.85}
-                />
-              );
-            })}
+            {look.sheen && (
+              <defs>
+                <linearGradient
+                  id={`${id}-sheen-${half}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={-Math.cos(towardRings) * rings.outer}
+                  y1={(-Math.sin(towardRings) * rings.outer) / rings.open}
+                  x2={Math.cos(towardRings) * rings.outer}
+                  y2={(Math.sin(towardRings) * rings.outer) / rings.open}
+                >
+                  <stop offset={0.45} stopColor={look.sheen} stopOpacity={0} />
+                  <stop offset={1} stopColor={look.sheen} stopOpacity={0.85} />
+                </linearGradient>
+              </defs>
+            )}
+            {ringlets((k) => shade(look.color, k))}
+            {look.sheen && ringlets(() => `url(#${id}-sheen-${half})`, 0.9)}
           </g>
         </g>
       </g>
-    ) : null;
+    );
+  };
 
   return (
     <g transform={`translate(${x} ${y}) scale(${r})`}>

@@ -19,11 +19,21 @@ export const GIANT_LABELS: Record<GiantKind, string> = {
 };
 
 /** The colours of each kind's cloud bands, and of its storm spot and rings (none: it has none). */
-export const GIANT_COLORS: Record<GiantKind, { bands: string[]; spot: string | null; rings: string | null }> = {
-  jovian: { bands: ['#e8d8bc', '#c99a6b', '#f1e6d0', '#b5764a', '#e3c9a0', '#a86a45', '#d8b88e'], spot: '#c0583a', rings: null },
-  saturnian: { bands: ['#eadcb2', '#d9c48f', '#f0e4c0', '#cdb27a', '#e6d3a3', '#c9a96c'], spot: null, rings: '#d9c79c' },
-  ice: { bands: ['#bfe6ea', '#b2dfe5', '#c9ecef', '#a9d8df'], spot: null, rings: '#cfe4e8' },
-  neptunian: { bands: ['#4a78d8', '#3a63c2', '#5b8ae6', '#2f54ad', '#4f80dc'], spot: '#1f3a80', rings: null },
+export const GIANT_COLORS: Record<GiantKind, { bands: string[]; spot: string | null }> = {
+  jovian: { bands: ['#e8d8bc', '#c99a6b', '#f1e6d0', '#b5764a', '#e3c9a0', '#a86a45', '#d8b88e'], spot: '#c0583a' },
+  saturnian: { bands: ['#eadcb2', '#d9c48f', '#f0e4c0', '#cdb27a', '#e6d3a3', '#c9a96c'], spot: null },
+  ice: { bands: ['#bfe6ea', '#b2dfe5', '#c9ecef', '#a9d8df'], spot: null },
+  neptunian: { bands: ['#4a78d8', '#3a63c2', '#5b8ae6', '#2f54ad', '#4f80dc'], spot: '#1f3a80' },
+};
+
+/**
+ * The colour of each ring material in sunlight, and of its glint: water ice bright and creamy, rock and dust
+ * dark and brown, metal grey-bronze with a bright sheen on the side facing the sun.
+ */
+export const RING_COLORS: Record<RingMaterial, { color: string; sheen: string | null }> = {
+  icy: { color: '#e4dccb', sheen: null },
+  rocky: { color: '#8a7564', sheen: null },
+  metallic: { color: '#9d978c', sheen: '#f2ead8' },
 };
 
 /** How often a planet is a giant's moon. */
@@ -63,8 +73,8 @@ export type GasGiant = {
   bands: { from: number; color: string }[];
   /** A storm: centre (units of the radius) and size, or none. */
   spot: { x: number; y: number; w: number; h: number } | null;
-  /** Its rings: inner and outer radius (units of its radius) and how open they look (minor / major axis). */
-  rings: { inner: number; outer: number; open: number } | null;
+  /** Its rings, or none. */
+  rings: Rings | null;
   /** How it moves in the sky (`giantNow` places it at a moment). */
   motion: GiantMotion;
 };
@@ -79,6 +89,29 @@ export type GasGiant = {
 export type GiantMotion =
   | { kind: 'locked'; sway: number; phase: number }
   | { kind: 'free'; orbit: number; declination: number; offset: number };
+
+/** What a ring system is made of, which shows in its colour and its shine. */
+export const RING_MATERIALS = ['icy', 'rocky', 'metallic'] as const;
+export type RingMaterial = (typeof RING_MATERIALS)[number];
+
+export const RING_LABELS: Record<RingMaterial, string> = {
+  icy: 'bright rings of water ice',
+  rocky: 'dark rings of rock and dust',
+  metallic: 'metallic rings, the debris of a shattered metal-rich moon',
+};
+
+/**
+ * A ring system: from `inner` to `outer` (units of the giant's radius), how open it looks (minor / major
+ * axis), what it is made of, and its ringlets, each from `from` to `to` (shares of the span, gaps between),
+ * how dense (opacity) and how bright (shade, times its material's colour).
+ */
+export type Rings = {
+  inner: number;
+  outer: number;
+  open: number;
+  material: RingMaterial;
+  ringlets: { from: number; to: number; opacity: number; shade: number }[];
+};
 
 /** Still, exactly where it is placed (the scene viewer's hand-placed giants). */
 export const STILL: GiantMotion = { kind: 'locked', sway: 0, phase: 0 };
@@ -102,7 +135,8 @@ export function gasGiant(seed: number): GasGiant | null {
   const orbit: GiantOrbit = roll < ORBIT_SIZES.far.odds ? 'far' : roll < ORBIT_SIZES.far.odds + ORBIT_SIZES.close.odds ? 'close' : 'very close';
   const [lo, hi] = ORBIT_SIZES[orbit].size;
   const size = lo + random() * (hi - lo);
-  const giant: Omit<GasGiant, 'motion'> = {
+  // The rings rolled here are only kept for how open they look (their draws keep the stream as it was).
+  const giant: Omit<GasGiant, 'motion' | 'rings'> & { rings: { inner: number; outer: number; open: number } | null } = {
     kind,
     orbit,
     size,
@@ -114,9 +148,56 @@ export function gasGiant(seed: number): GasGiant | null {
     spot: colors.spot ? { x: (random() - 0.5) * 0.8, y: 0.2 + random() * 0.3, w: 0.16 + random() * 0.12, h: 0.08 + random() * 0.05 } : null,
     rings: ringed ? (kind === 'saturnian' ? { inner: 1.25, outer: 2.1 + random() * 0.3, open: 0.18 + random() * 0.22 } : { inner: 1.5, outer: 1.75, open: 0.12 + random() * 0.3 }) : null,
   };
-  // Drawn last from the stream, so everything above stays as it was before giants moved.
-  return { ...giant, motion: giantMotion(orbit, random) };
+  // Drawn last from the stream, so everything above stays as it was before giants moved and rings varied.
+  const motion = giantMotion(orbit, random);
+  return { ...giant, motion, rings: ringSystem(kind, giant.rings?.open ?? null, random) };
 }
+
+/**
+ * A giant's rings, of its own: Saturn's kind always has a broad bright system of many ringlets; an ice giant
+ * often a few narrow rings; a banded or deep blue giant sometimes faint dusty ones (Jupiter and Neptune do).
+ * Their spans, the number of ringlets, their widths, the gaps between them (a wide one now and then, like
+ * Saturn's Cassini division) and their density vary from giant to giant, and so does what they are made of.
+ * `open`: how open the rings rolled earlier look, or null when that roll gave none.
+ */
+function ringSystem(kind: GiantKind, open: number | null, random: () => number): Rings | null {
+  const faint = open === null;
+  const roll = random();
+  if (faint && (kind === 'saturnian' || kind === 'ice' || roll >= 0.35)) return null;
+  const pick = (odds: [RingMaterial, number][]) => {
+    let r = random();
+    for (const [m, w] of odds) if ((r -= w) < 0) return m;
+    return odds[0]![0];
+  };
+  const material = faint
+    ? pick([['rocky', 0.85], ['icy', 0.15]])
+    : kind === 'saturnian'
+      ? pick([['icy', 0.7], ['rocky', 0.15], ['metallic', 0.15]])
+      : pick([['icy', 0.4], ['rocky', 0.45], ['metallic', 0.15]]);
+  const broad = kind === 'saturnian';
+  const inner = broad ? 1.15 + random() * 0.35 : 1.3 + random() * 0.8;
+  const outer = inner + (broad ? 0.4 + random() * 1.0 : faint ? 0.1 + random() * 0.4 : 0.08 + random() * 0.45);
+  const count = broad ? 3 + Math.floor(random() * 6) : faint ? 1 + Math.floor(random() * 2) : 1 + Math.floor(random() * 4);
+  // Widths and gaps as weights, then fitted to the span.
+  const parts: { ring: number; gap: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const wide = random() < 0.25;
+    parts.push({ ring: 0.3 + random(), gap: i === count - 1 ? 0 : wide ? 0.4 + random() * 0.5 : broad ? random() * 0.12 : 0.3 + random() * 1.2 });
+  }
+  const total = parts.reduce((sum, p) => sum + p.ring + p.gap, 0);
+  let at = 0;
+  const ringlets = parts.map((p) => {
+    const from = at / total;
+    at += p.ring;
+    const to = at / total;
+    at += p.gap;
+    const dense = faint ? 0.08 + random() * 0.14 : material === 'rocky' ? 0.3 + random() * 0.4 : 0.45 + random() * 0.5;
+    return { from: round3(from), to: round3(to), opacity: round3(dense), shade: round3(0.8 + random() * 0.35) };
+  });
+  return { inner: round3(inner), outer: round3(outer), open: open ?? round3(0.1 + random() * 0.3), material, ringlets };
+}
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** How often a giant's moon turns on its own instead of keeping one face to it, by orbit: tides lock close moons. */
 const FREE_ODDS: Record<GiantOrbit, number> = { 'very close': 0, close: 0.15, far: 0.5 };

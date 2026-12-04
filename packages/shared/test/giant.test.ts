@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantColor, giantCycle, giantNow, giantPhase, type Environment } from '../src/index.js';
+import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, RING_COLORS, RING_MATERIALS, deriveEnvironment, gasGiant, giantColor, giantCycle, giantNow, giantPhase, type Environment } from '../src/index.js';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
@@ -26,7 +26,8 @@ describe('gas giants in the sky', () => {
       expect(g.bands[0]!.from).toBe(-1);
       for (let i = 1; i < g.bands.length; i++) expect(g.bands[i]!.from).toBeGreaterThan(g.bands[i - 1]!.from);
       if (g.kind === 'saturnian') expect(g.rings).not.toBeNull();
-      if (g.kind === 'jovian' || g.kind === 'neptunian') expect(g.rings).toBeNull();
+      // Jupiter's and Neptune's kinds: none, or faint dusty rings.
+      if ((g.kind === 'jovian' || g.kind === 'neptunian') && g.rings) for (const l of g.rings.ringlets) expect(l.opacity).toBeLessThan(0.25);
       if (g.rings) expect(g.rings.outer).toBeGreaterThan(g.rings.inner);
     }
   });
@@ -104,6 +105,35 @@ describe('how a gas giant moves', () => {
       expect(lit).toBeLessThanOrEqual(1);
     }
     expect(giantCycle(giants.find((x) => x.g.motion.kind === 'locked')!.g)).toBeNull();
+  });
+});
+
+describe("a gas giant's rings", () => {
+  const rings = seeds.map(gasGiant).flatMap((g) => (g?.rings ? [{ kind: g.kind, r: g.rings }] : []));
+
+  it('vary: their span, how many ringlets, their widths, the gaps between, how dense; ordered inside their span', () => {
+    expect(new Set(rings.map((x) => x.r.ringlets.length)).size).toBeGreaterThanOrEqual(5);
+    const spans = rings.map((x) => x.r.outer - x.r.inner);
+    expect(Math.max(...spans) / Math.min(...spans)).toBeGreaterThan(5);
+    for (const { r } of rings) {
+      expect(r.ringlets[0]!.from).toBe(0);
+      expect(r.ringlets.at(-1)!.to).toBe(1);
+      for (let i = 0; i < r.ringlets.length; i++) {
+        const l = r.ringlets[i]!;
+        expect(l.to).toBeGreaterThan(l.from);
+        if (i > 0) expect(l.from).toBeGreaterThanOrEqual(r.ringlets[i - 1]!.to);
+      }
+    }
+    // Some have a wide gap (like Saturn's Cassini division).
+    expect(rings.some(({ r }) => r.ringlets.some((l, i) => i > 0 && l.from - r.ringlets[i - 1]!.to > 0.08))).toBe(true);
+  });
+
+  it('are icy, rocky or metallic: Saturns mostly icy, faint rings dusty, some banded giants ringed faintly', () => {
+    for (const m of RING_MATERIALS) expect(rings.some((x) => x.r.material === m), m).toBe(true);
+    const saturns = rings.filter((x) => x.kind === 'saturnian');
+    expect(saturns.filter((x) => x.r.material === 'icy').length / saturns.length).toBeGreaterThan(0.5);
+    expect(rings.some((x) => x.kind === 'jovian')).toBe(true);
+    expect(RING_COLORS.metallic.sheen).not.toBeNull();
   });
 });
 
