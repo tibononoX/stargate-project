@@ -533,6 +533,78 @@ body,
   margin-bottom: 6px;
 }
 
+/* The planet details: in the address book's place, the same look (the owner's request). */
+.planetDetails {
+  position: absolute;
+  bottom: 0;
+  background-color: rgb(65, 63, 63);
+  color: white;
+  border-radius: 4px;
+  transform: translateX(-120%);
+  transition: 200ms;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  height: 200%;
+  max-height: 48vh;
+  filter: opacity(0%);
+  pointer-events: auto;
+}
+
+.planetDetails.open {
+  transform: translateX(0);
+  filter: opacity(100%);
+}
+
+.planetDetails .detailsHeader {
+  position: relative;
+  padding: 6px 28px 6px 10px;
+  border-bottom: solid 1px rgb(231, 89, 26);
+}
+
+.planetDetails .detailsHeader h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.planetDetails .detailsBody {
+  overflow-y: auto;
+  padding: 4px 10px 10px;
+  color: rgb(214, 214, 214);
+}
+
+.planetDetails section + section {
+  margin-top: 8px;
+  border-top: solid 1px rgb(116, 98, 83);
+  padding-top: 6px;
+}
+
+.planetDetails h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgb(238, 127, 79);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 2px 0 4px;
+}
+
+.planetDetails .detailsRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  padding: 1px 0;
+}
+
+.planetDetails dt {
+  color: rgb(170, 165, 160);
+}
+
+.planetDetails dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .addressBook .addressSearch {
   width: 100%;
   margin-bottom: 6px;
@@ -880,7 +952,8 @@ body,
     transform: translateX(0);
   }
 
-  .addressBook {
+  .addressBook,
+  .planetDetails {
     left: 0;
     bottom: 30px;
     width: 25%;

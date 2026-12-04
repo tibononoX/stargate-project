@@ -63,7 +63,7 @@ const UNREACH = planet(5, 'Bad', 'BCDHIJ', 'U'); // contains nothing of Earth's.
 const ONEWAY = planet(7, 'Oneway', 'UVWXYZ', 'E'); // E is in Earth's address
 const PLANETS = [EARTH, ABYDOS, CHULAK, UNREACH, ONEWAY];
 const INFOS = new Map(PLANETS.map((p) => [p.id, planetInfo(p)]));
-const CLOSED: Layout = { panels: { addressBook: false, chat: false, users: false }, dhdOpen: false };
+const CLOSED: Layout = { panels: { addressBook: false, chat: false, users: false, planet: false }, dhdOpen: false };
 
 /** Real gate states from the shared engine. */
 function run(events: Parameters<typeof step>[1][], at: number[]): { world: GateWorld } {
@@ -159,28 +159,34 @@ describe('panels', () => {
   it('opens one panel at a time on a phone, several on a computer', () => {
     const ui = initialUi(CLOSED);
     const desktop = togglePanel(togglePanel(ui, 'addressBook', false), 'users', false);
-    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true });
+    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true, planet: false });
     const phone = togglePanel(togglePanel(ui, 'addressBook', true), 'users', true);
-    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true });
+    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true, planet: false });
+    // The planet details take the address book's place: opening one closes the other, closing leaves it closed.
+    const details = togglePanel(desktop, 'planet', false);
+    expect(details.panels).toEqual({ addressBook: false, chat: false, users: true, planet: true });
+    expect(togglePanel(details, 'addressBook', false).panels).toMatchObject({ addressBook: true, planet: false });
+    expect(togglePanel(details, 'planet', false).panels).toMatchObject({ addressBook: false, planet: false });
   });
 
   it('remembers which panels and whether the DHD were open, under the live keys (all open at first)', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    expect(readLayout(storage)).toEqual({ panels: { addressBook: true, chat: true, users: true }, dhdOpen: true });
-    writeLayout(storage, { panels: { addressBook: false, chat: true, users: false }, dhdOpen: false });
-    expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', dhdOpen: 'false' });
-    expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false }, dhdOpen: false });
-    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false });
+    // The planet details are new: closed at first (the address book is open in their place).
+    expect(readLayout(storage)).toEqual({ panels: { addressBook: true, chat: true, users: true, planet: false }, dhdOpen: true });
+    writeLayout(storage, { panels: { addressBook: false, chat: true, users: false, planet: true }, dhdOpen: false });
+    expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', planetDetailsOpen: 'true', dhdOpen: 'false' });
+    expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false, planet: true }, dhdOpen: false });
+    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false, planet: true });
   });
 
   it('opens one remembered panel only on a phone: the chat, else the address book, else the user list', () => {
-    const all: Layout = { panels: { addressBook: true, chat: true, users: true }, dhdOpen: true };
+    const all: Layout = { panels: { addressBook: true, chat: true, users: true, planet: false }, dhdOpen: true };
     expect(layoutFor(all, false)).toBe(all);
-    expect(layoutFor(all, true)).toEqual({ panels: { addressBook: false, chat: true, users: false }, dhdOpen: true });
-    const noChat = { ...all, panels: { addressBook: true, chat: false, users: true } };
-    expect(layoutFor(noChat, true).panels).toEqual({ addressBook: true, chat: false, users: false });
-    const none = { panels: { addressBook: false, chat: false, users: false }, dhdOpen: false };
+    expect(layoutFor(all, true)).toEqual({ panels: { addressBook: false, chat: true, users: false, planet: false }, dhdOpen: true });
+    const noChat = { ...all, panels: { addressBook: true, chat: false, users: true, planet: false } };
+    expect(layoutFor(noChat, true).panels).toEqual({ addressBook: true, chat: false, users: false, planet: false });
+    const none = { panels: { addressBook: false, chat: false, users: false, planet: false }, dhdOpen: false };
     expect(layoutFor(none, true)).toEqual(none);
   });
 });
@@ -249,7 +255,7 @@ describe('DHD', () => {
   });
 
   it('keeps the highlight while the player follows it, and closes the book on a phone', () => {
-    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false } };
+    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false, planet: false } };
     expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { addressBook: false } });
     expect(afterPress(ui, 'a', 0, false).panels.addressBook).toBe(true);
     expect(afterPress(ui, 'M', 0, false).selected).toBe('');

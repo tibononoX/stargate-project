@@ -17,7 +17,7 @@ import type { Layout } from './settings.ts';
 
 export const CHAT_KEEP = 500;
 
-export type Panel = 'addressBook' | 'chat' | 'users';
+export type Panel = 'addressBook' | 'chat' | 'users' | 'planet';
 export type ChatChannel = 'global' | 'planet';
 
 export type World = {
@@ -112,10 +112,20 @@ export function addChat(world: World, ui: Ui, message: ChatMessage): { world: Wo
 
 // ----------------------------------------------------------------------------- panels
 
-/** On a phone, one panel at a time (as in the old app). Opening the chat marks its channel read. */
+/** Panels that share a place on the screen: opening one closes the other (the address book and the planet details). */
+const SAME_PLACE: Partial<Record<Panel, Panel>> = { addressBook: 'planet', planet: 'addressBook' };
+
+/**
+ * On a phone, one panel at a time (as in the old app); elsewhere, one per place. Opening the chat marks its
+ * channel read.
+ */
 export function togglePanel(ui: Ui, panel: Panel, mobile: boolean): Ui {
   const open = !ui.panels[panel];
-  const panels = mobile && open ? { addressBook: false, chat: false, users: false, [panel]: true } : { ...ui.panels, [panel]: open };
+  const other = SAME_PLACE[panel];
+  const panels =
+    mobile && open
+      ? { addressBook: false, chat: false, users: false, planet: false, [panel]: true }
+      : { ...ui.panels, ...(open && other ? { [other]: false } : {}), [panel]: open };
   const unread = panel === 'chat' && open ? { ...ui.unread, [ui.chatChannel]: 0 } : ui.unread;
   return { ...ui, panels, unread };
 }

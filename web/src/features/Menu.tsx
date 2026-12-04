@@ -7,6 +7,8 @@ import chatIconOn from '../assets/icons/active/chat.png';
 import loginIcon from '../assets/icons/login.png';
 import logoutIcon from '../assets/icons/logout.png';
 import planetIcon from '../assets/icons/planet.svg';
+import detailsIcon from '../assets/icons/planetinfo.svg';
+import detailsIconOn from '../assets/icons/active/planetinfo.svg';
 import signupIcon from '../assets/icons/signup.png';
 import usersIcon from '../assets/icons/users.png';
 import usersIconOn from '../assets/icons/active/users.png';
@@ -14,6 +16,7 @@ import { navigate } from '../lib/router.ts';
 import { useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
 import { Chat } from './Chat.tsx';
+import { PlanetDetails } from './PlanetDetails.tsx';
 import { UserList } from './UserList.tsx';
 
 export function Menu() {
@@ -30,9 +33,11 @@ export function Menu() {
     <div className={dhdOpen ? 'menuContainer dhdOpened' : 'menuContainer'}>
       <ul className="navMenu left">
         <NavButton label="Address book" active={panels.addressBook} icon={panels.addressBook ? addressIconOn : addressIcon} onClick={() => toggle('addressBook')} />
+        <NavButton label="Planet details" active={panels.planet} icon={panels.planet ? detailsIconOn : detailsIcon} onClick={() => toggle('planet')} />
       </ul>
       <div className="menuMid">
         <AddressBook />
+        <PlanetDetails />
         <Chat />
         <UserList />
       </div>

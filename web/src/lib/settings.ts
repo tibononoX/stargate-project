@@ -21,15 +21,21 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */
-export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean }; dhdOpen: boolean };
+export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean; planet: boolean }; dhdOpen: boolean };
 
 /** The live app's keys. Everything is open on a first visit, as there. */
-const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', dhdOpen: 'dhdOpen' } as const;
+const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', planet: 'planetDetailsOpen', dhdOpen: 'dhdOpen' } as const;
 
 export function readLayout(storage: KeyValueStore): Layout {
   const flag = (key: string) => storage.getItem(key) !== 'false';
   return {
-    panels: { addressBook: flag(LAYOUT_KEYS.addressBook), chat: flag(LAYOUT_KEYS.chat), users: flag(LAYOUT_KEYS.users) },
+    // The planet details (new, in the address book's place) start closed, and close if the book is open.
+    panels: {
+      addressBook: flag(LAYOUT_KEYS.addressBook),
+      chat: flag(LAYOUT_KEYS.chat),
+      users: flag(LAYOUT_KEYS.users),
+      planet: storage.getItem(LAYOUT_KEYS.planet) === 'true' && storage.getItem(LAYOUT_KEYS.addressBook) === 'false',
+    },
     dhdOpen: flag(LAYOUT_KEYS.dhdOpen),
   };
 }
@@ -40,11 +46,11 @@ export function readLayout(storage: KeyValueStore): Layout {
  */
 export function layoutFor(layout: Layout, mobile: boolean): Layout {
   if (!mobile) return layout;
-  const keep = (['chat', 'addressBook', 'users'] as const).find((panel) => layout.panels[panel]);
-  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users' } };
+  const keep = (['chat', 'addressBook', 'users', 'planet'] as const).find((panel) => layout.panels[panel]);
+  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users', planet: keep === 'planet' } };
 }
 
 export function writeLayout(storage: KeyValueStore, layout: Layout): void {
-  for (const panel of ['addressBook', 'chat', 'users'] as const) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
+  for (const panel of ['addressBook', 'chat', 'users', 'planet'] as const) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
   storage.setItem(LAYOUT_KEYS.dhdOpen, String(layout.dhdOpen));
 }

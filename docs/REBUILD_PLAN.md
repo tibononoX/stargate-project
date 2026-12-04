@@ -283,7 +283,7 @@ Each phase ends with `npm run check` passing.
 
 - [ ] Guests get a random name and start on Earth; logged-in users start where they last were.
 - [ ] Signup: name, email, password, planet name, seed, three gradient colours with a live preview, address + point of origin, dial mode (now inside the planet designer, with the environment).
-- [ ] Address book: alphabetical, one-way / unreachable filters with their colours, address count, clicking an address highlights its sequence on the DHD (and closes the book on mobile after the first symbol). Added at the owner's request: a search box (planet names without case or accents, addresses glyph for glyph), and the planet's local time beside the DHD's Show/Hide tab.
+- [ ] Address book: alphabetical, one-way / unreachable filters with their colours, address count, clicking an address highlights its sequence on the DHD (and closes the book on mobile after the first symbol). Added at the owner's request: a search box (planet names without case or accents, addresses glyph for glyph), and the planet's local time beside the DHD's Show/Hide tab. A planet details panel (button under the address book's, in its place on the left; `lib/planetDetails.ts`): biome, bedrock, mean temperature, weather now, local time, day length, latitude, moons; pressure and the gases most first, dust, haze, clouds; the star's class, temperature and light; how the gate dials, its iris, how it stands.
 - [ ] DHD: the current planet's exclusive glyph only shows on that planet; next-symbol highlight; red button lit when ready.
 - [ ] EARTH dialling: ring roll with sound, chevron lock animation, lock / fail sounds, red button to open.
 - [ ] DHD dialling: a sound for each symbol, instant chevrons.
