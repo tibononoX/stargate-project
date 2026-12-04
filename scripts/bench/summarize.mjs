@@ -16,6 +16,8 @@ const mean = (all) => {
 const fmt = (x, w = 5) => (Number.isFinite(x) ? x.toFixed(0) : '-').padStart(w);
 /** The browser's load around `t` (Windows is read about every two seconds). */
 const loadAt = (t) => mean(gpu.filter(([at]) => at > t - 1500 && at <= t + 500).map(([, b]) => b));
+/** The processor time the browser used around `t`, % of one core (older readings have none). */
+const cpuAt = (t) => mean(gpu.filter(([at]) => at > t - 1500 && at <= t + 500).map(([, , , c]) => c));
 
 for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boolean)) {
   const r = JSON.parse(line);
@@ -25,15 +27,15 @@ for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boole
     if (run.cells) {
       // The matrix: each weather and variant (rows) at each moment of the day (columns): frames a second, card load.
       const times = [...new Set(run.cells.map((c) => c.time))];
-      console.log(`${run.label}: frames a second / graphics card %, held a few seconds each`);
-      console.log(`  ${'weather, variant'.padEnd(26)}${times.map((t) => t.padStart(13)).join('')}`);
+      console.log(`${run.label}: game frames a second / graphics card % / processor % of a core, held a few seconds each`);
+      console.log(`  ${'weather, variant'.padEnd(26)}${times.map((t) => t.padStart(19)).join('')}`);
       const rows = [...new Set(run.cells.map((c) => `${c.weather}, ${c.variant}`))];
       for (const row of rows) {
         const line = times.map((t) => {
           const c = run.cells.find((x) => `${x.weather}, ${x.variant}` === row && x.time === t);
-          if (!c) return ''.padStart(13);
-          const s = c.samples.map((x) => ({ ...x, gpu: loadAt(x.t) }));
-          return `${fmt(mean(s.map((x) => x.beats)), 4)} /${fmt(mean(s.map((x) => x.gpu)), 4)}%`.padStart(13);
+          if (!c) return ''.padStart(19);
+          const s = c.samples.map((x) => ({ ...x, gpu: loadAt(x.t), cpu: cpuAt(x.t) }));
+          return `${fmt(mean(s.map((x) => x.beats)), 4)} /${fmt(mean(s.map((x) => x.gpu)), 4)}% /${fmt(mean(s.map((x) => x.cpu)), 4)}%`.padStart(19);
         });
         console.log(`  ${row.padEnd(26)}${line.join('')}`);
       }
@@ -41,10 +43,10 @@ for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boole
     }
     if (run.parts) {
       // An ablation: the planet held at one hour, each part off in turn.
-      console.log(`${run.label} at ${run.hour}h, each part off in turn:     fps   p95  gpu%`);
+      console.log(`${run.label} at ${run.hour}h, each part off in turn:            fps   p95  gpu%  cpu%`);
       for (const part of run.parts) {
-        const s = part.samples.map((x) => ({ ...x, gpu: loadAt(x.t) }));
-        console.log(`  ${part.name.padEnd(30)} ${fmt(mean(s.map((x) => x.beats)))} ${fmt(mean(s.map((x) => x.p95)))} ${fmt(mean(s.map((x) => x.gpu)), 6)}`);
+        const s = part.samples.map((x) => ({ ...x, gpu: loadAt(x.t), cpu: cpuAt(x.t) }));
+        console.log(`  ${part.name.padEnd(38)} ${fmt(mean(s.map((x) => x.beats)))} ${fmt(mean(s.map((x) => x.p95)))} ${fmt(mean(s.map((x) => x.gpu)), 6)} ${fmt(mean(s.map((x) => x.cpu)), 5)}`);
       }
       continue;
     }

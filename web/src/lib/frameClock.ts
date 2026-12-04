@@ -34,24 +34,40 @@ export type Moving = {
   finish(): void;
 };
 
+/** An animation held by the clock: where it started (its timeline's time) and where it ends (Infinity: never). */
+export type Held = { start: number; end: number };
+
 /**
- * Moves the page's animations to the beat at `now`: each one found running is held (paused, its start kept in
- * `held`), then set to where it would be at that moment; one that is over is finished (its end events fire).
+ * Moves the page's animations to the beat at `now`: each one found running is held (paused, its start and end kept
+ * in `held`), then set to where it would be at that moment; one that is over is finished (its end events fire).
  * One started again by its owner (a style change) is held again from its new start.
+ * Everything is read first, then everything written: Firefox brings the page's style up to date when an
+ * animation's state is read, so reading each one after writing the last restyled the page once per animation, every
+ * beat (the session log of 2026-12-04: some 1,860 restyles a second on a planet with 46 animations).
  */
-export function holdAt(animations: Iterable<Moving>, now: number, held: WeakMap<Moving, number>): void {
+export function holdAt(animations: Iterable<Moving>, now: number, held: WeakMap<Moving, Held>): void {
+  // Reads.
+  const moves: { a: Moving; hold: Held; fresh: boolean }[] = [];
   for (const a of animations) {
-    let start = held.get(a);
-    if (start === undefined || a.playState === 'running') {
-      // Pending (not started yet): next beat.
-      if (a.playState !== 'running' || a.startTime === null) continue;
-      start = Number(a.startTime);
-      held.set(a, start);
+    const state = a.playState;
+    const kept = held.get(a);
+    if (kept !== undefined && state !== 'running') {
+      moves.push({ a, hold: kept, fresh: false });
+      continue;
+    }
+    // Pending (not started yet): next beat.
+    if (state !== 'running' || a.startTime === null) continue;
+    const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
+    moves.push({ a, hold: { start: Number(a.startTime), end }, fresh: true });
+  }
+  // Writes.
+  for (const { a, hold, fresh } of moves) {
+    if (fresh) {
+      held.set(a, hold);
       a.pause();
     }
-    const time = (now - start) * a.playbackRate;
-    const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
-    if (time >= end) {
+    const time = (now - hold.start) * a.playbackRate;
+    if (time >= hold.end) {
       held.delete(a);
       a.finish();
       continue;
@@ -61,13 +77,13 @@ export function holdAt(animations: Iterable<Moving>, now: number, held: WeakMap<
 }
 
 /** Gives the held animations back to the browser, where they would have been. */
-export function releaseAll(animations: Iterable<Moving>, held: WeakMap<Moving, number>): void {
+export function releaseAll(animations: Iterable<Moving>, held: WeakMap<Moving, Held>): void {
   for (const a of animations) {
-    const start = held.get(a);
-    if (start === undefined) continue;
+    const hold = held.get(a);
+    if (hold === undefined) continue;
     held.delete(a);
     a.play();
-    a.startTime = start;
+    a.startTime = hold.start;
   }
 }
 
@@ -80,7 +96,7 @@ let limit: number | null = DEFAULT_FPS;
 let locking = false;
 let frame = 0;
 let last = -Infinity;
-const held = new WeakMap<Moving, number>();
+const held = new WeakMap<Moving, Held>();
 
 const period = () => (limit === null ? 0 : 1000 / limit);
 const animations = () => (typeof document.getAnimations === 'function' ? (document.getAnimations() as unknown as Moving[]) : []);

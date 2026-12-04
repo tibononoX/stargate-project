@@ -104,7 +104,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       sessions, 2 h each, a piece every 10 s; a session is kept from its first piece);
                       features/SessionLogPanel.tsx (Settings > Display: on/off, mark, save/delete each kept session),
                       features/PerfOverlay.tsx (the log's figures and a minute's graph in the counter's corner);
-                      scripts/bench/sessionlog.mjs reads a saved log; puddles.ts (the near ground's relief,
+                      scripts/bench/sessionlog.mjs reads a saved log; svgImage.ts (shapes drawn once as a data:
+                      image: the star field's layers, turned whole; Firefox redrew an inline SVG at every step);
+                      puddles.ts (the near ground's relief,
                       filled from its lowest hollows: puddle shapes, floods, rain rings),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
@@ -132,7 +134,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
                       minute, the game page with ?ui, a weather x time matrix with ?matrix, layers off one by one with
-                      ?ablate; scripts/bench/daynight.ps1 runs it in a throwaway browser profile, reads the graphics card's
+                      ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile, reads the graphics card's
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (hour, day, weather, puddles (the

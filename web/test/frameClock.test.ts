@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdAt, nextBeat, releaseAll, type Moving } from '../src/lib/frameClock.ts';
+import { holdAt, nextBeat, releaseAll, type Held, type Moving } from '../src/lib/frameClock.ts';
 
 /** The beats a clock of `fps` gives on a screen of `hz`, over `seconds`. */
 function beatsOver(fps: number | null, hz: number, seconds: number): number[] {
@@ -63,7 +63,7 @@ function animation(startTime: number | null, end = Infinity, rate = 1) {
 
 describe('holdAt (every animation moved on the beat)', () => {
   it('holds a running animation and sets it where it would be at the beat', () => {
-    const held = new WeakMap<Moving, number>();
+    const held = new WeakMap<Moving, Held>();
     const a = animation(1000);
     holdAt([a], 1500, held);
     expect(a.calls).toEqual(['pause']);
@@ -78,7 +78,7 @@ describe('holdAt (every animation moved on the beat)', () => {
   });
 
   it('leaves one not started yet for the next beat; finishes one that is over (its end events fire)', () => {
-    const held = new WeakMap<Moving, number>();
+    const held = new WeakMap<Moving, Held>();
     const pending = animation(null);
     holdAt([pending], 100, held);
     expect(pending.calls).toEqual([]);
@@ -89,7 +89,7 @@ describe('holdAt (every animation moved on the beat)', () => {
   });
 
   it('holds again from its new start one its owner started again; gives them all back where they would be', () => {
-    const held = new WeakMap<Moving, number>();
+    const held = new WeakMap<Moving, Held>();
     const a = animation(0);
     holdAt([a], 100, held);
     a.playState = 'running';
@@ -101,5 +101,29 @@ describe('holdAt (every animation moved on the beat)', () => {
     expect(a.startTime).toBe(90);
     // Released: no longer moved by the clock (held again only once found running anew).
     expect(held.has(a)).toBe(false);
+  });
+
+  it('reads every animation before writing any (Firefox restyles the page on each read after a write)', () => {
+    const log: string[] = [];
+    const watched = (name: string, start: number) => {
+      const a = animation(start);
+      let state = a.playState;
+      let current: number | null = null;
+      let timings = 0;
+      Object.defineProperty(a, 'playState', { get: () => (log.push(`read ${name}`), state), set: (v: string) => (state = v) });
+      Object.defineProperty(a, 'currentTime', { get: () => current, set: (v: number) => (log.push(`write ${name}`), (current = v)) });
+      a.effect.getComputedTiming = () => (timings++, { endTime: Infinity });
+      return Object.assign(a, { timings: () => timings });
+    };
+    const list = [watched('a', 0), watched('b', 10), watched('c', 20)];
+    const held = new WeakMap<Moving, Held>();
+    for (const now of [100, 116, 133]) {
+      log.length = 0;
+      holdAt(list, now, held);
+      expect(log).toEqual(['read a', 'read b', 'read c', 'write a', 'write b', 'write c']);
+    }
+    expect(list.map((a) => a.currentTime)).toEqual([133, 123, 113]);
+    // Each one's end is asked once, when it is first held, not on every beat.
+    expect(list.map((a) => a.timings())).toEqual([1, 1, 1]);
   });
 });

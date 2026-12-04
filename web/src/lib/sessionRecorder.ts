@@ -110,6 +110,9 @@ function record(): () => void {
   pending = empty();
   beginSession();
   void describeLater();
+  // The clock's and the scene's counts start now (not with the page): the first second is a second.
+  takeClockWork();
+  takeSceneWork();
   const frames = new FrameWindow();
   const off = new AbortController();
   const signal = off.signal;

@@ -1760,8 +1760,11 @@ svg.scene-layer {
 
 /* The stars' twinkle, the lava's pulse and the water's shimmer, eased as ease-in-out was (as ten straight stretches,
    within half a percent of it), each stretch stepped in even steps of a fortieth of the swing (a few colour levels,
-   a quarter of a pixel): ten-odd times a second instead of on every frame (web/src/lib/pace.ts says why). */
-.scene-twinkle { animation: scene-twinkle 3.5s linear infinite alternate; }
+   a quarter of a pixel): ten-odd times a second instead of on every frame (web/src/lib/pace.ts says why).
+   On layers of their own (will-change): held to the game clock, they are not running animations to the browser,
+   and Firefox otherwise folds the opacity into the SVG and paints it again (the whole sky's stars, the lava's glow)
+   at every step (the profile of 2026-12-04: thousands of SVG rasterizations a second). */
+.scene-twinkle { animation: scene-twinkle 3.5s linear infinite alternate; will-change: opacity; }
 @keyframes scene-twinkle {
   0% { opacity: 1; animation-timing-function: steps(1); }
   10% { opacity: 0.991; animation-timing-function: steps(2); }
@@ -1776,7 +1779,7 @@ svg.scene-layer {
   100% { opacity: 0.55; }
 }
 
-.scene-pulse { animation: scene-pulse 4s linear infinite alternate; }
+.scene-pulse { animation: scene-pulse 4s linear infinite alternate; will-change: opacity; }
 @keyframes scene-pulse {
   0% { opacity: 1; animation-timing-function: steps(1); }
   10% { opacity: 0.991; animation-timing-function: steps(2); }
@@ -1791,7 +1794,7 @@ svg.scene-layer {
   100% { opacity: 0.55; }
 }
 
-.scene-shimmer { animation: scene-shimmer 5s linear infinite alternate; }
+.scene-shimmer { animation: scene-shimmer 5s linear infinite alternate; will-change: transform, opacity; }
 @keyframes scene-shimmer {
   0% { opacity: 0.35; transform: translateX(-6px); animation-timing-function: steps(1); }
   10% { opacity: 0.359; transform: translateX(-5.763px); animation-timing-function: steps(3); }

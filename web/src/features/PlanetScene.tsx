@@ -17,6 +17,7 @@ import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCove
 import { litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
 import { atRate, farthest, paced } from '../lib/pace.ts';
+import { svgImage } from '../lib/svgImage.ts';
 import { FrameCounter, fpsColor } from '../lib/fps.ts';
 import { onBeat } from '../lib/frameClock.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
@@ -62,10 +63,16 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
 /**
  * The stars turn with the planet: one CSS rotation per planet day around the pole, set going in step with
  * the server's clock when the field appears. Turning on the compositor, they never jump.
+ * Each layer is its shapes drawn once as an image (lib/svgImage.ts): turned as a picture, where Firefox drew the
+ * inline SVG's stars again at every step of the turn (most of the graphics card's load at night).
  */
 function StarField({ dayMs, phase, pole, width, height, dim, bright, k, turn, reach }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number; turn: number; reach: number }) {
   const [delay] = useState(() => -phase * dayMs);
   const fps = useStore((s) => s.settings.fpsLimit);
+  // A margin wider than half the widest stroke, for the round ends at the edges.
+  const pad = Math.ceil(2 * k) + 2;
+  const dimImage = useMemo(() => svgImage(width, height, pad, `<path d="${dim}" stroke="#dfe8ff" stroke-width="${1.4 * k}" stroke-linecap="round" opacity="0.7"/>`), [width, height, pad, dim, k]);
+  const brightImage = useMemo(() => svgImage(width, height, pad, `<path d="${bright}" stroke="#ffffff" stroke-width="${2.4 * k}" stroke-linecap="round"/>`), [width, height, pad, bright, k]);
   // Stepped each time its outermost stars (`reach` from the pole) have moved a quarter of a pixel (lib/pace.ts):
   // in an hour-long day, ten times a second.
   return (
@@ -73,13 +80,9 @@ function StarField({ dayMs, phase, pole, width, height, dim, bright, k, turn, re
       className="scene-layer scene-stars"
       style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: paced(dayMs / 1000, reach * 2 * Math.PI, 0.25, fps), animationDirection: turn < 0 ? 'reverse' : 'normal' }}
     >
-      <svg className="scene-layer" width={width} height={height}>
-        <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
-      </svg>
+      <img className="scene-layer" src={dimImage.src} style={dimImage.box} alt="" draggable={false} />
       {/* Twinkling as a layer of its own (an animated shape would repaint the whole field every frame). */}
-      <svg className="scene-layer scene-twinkle" width={width} height={height}>
-        <path d={bright} stroke="#ffffff" strokeWidth={2.4 * k} strokeLinecap="round" />
-      </svg>
+      <img className="scene-layer scene-twinkle" src={brightImage.src} style={brightImage.box} alt="" draggable={false} />
     </div>
   );
 }

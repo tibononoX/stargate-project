@@ -769,6 +769,25 @@ so the game itself records how it runs, for any player who turns it on.
   browser on the built site (on/off, readout, overlay over a scene, marks, saving this and a past session, reloads
   keeping the five newest, the counter's toggle).
 
+### What the first logs found (2026-12-04)
+
+The owner's and a friend's session logs and a Floorp profile, on the friend's planet (Mentula volcanica: a 30-minute
+day, a ringed giant, ash): the game made 38 to 45 beats a second instead of 60, each frame 8 to 12 ms of the page's
+work; Firefox restyled the page some 1,860 times a second and rasterized SVG shapes 3,500 times a second (37 s of
+processor time in 50 s). The bench reproduced it once given the live planet (36 to 57 beats, the graphics card at
+44 to 73 %, 2 to 3 processor cores) and found, part by part:
+- **The frame clock restyled the page once per animation per beat**: it read each animation's state (which makes
+  Firefox bring the style up to date) after moving the one before. It now reads them all, then moves them all, and
+  asks each one's end only once (frameClock.ts, tested).
+- **The turning star field**: Firefox drew the inline SVG's dim stars again at every step of the turn, most of the
+  graphics card's load at night (73 % with them, 26 % still). The star field's two layers are now the same SVG drawn
+  once as an image (lib/svgImage.ts), turned whole: 25 %.
+- The stepped opacity animations (twinkle, lava pulse, water shimmer) are on layers of their own (`will-change`).
+- After: 60 beats in every case measured (scene and game page, ash and few clouds, night and day), the graphics card
+  at 16 to 27 %, the processor at about 2 cores.
+- **Left: the gas giant's masks** (its blurred terminator and the air's veil), redrawn on the processor at every sky
+  update: about one core, day and night (106 % without them, 177 % with). Not changed yet.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

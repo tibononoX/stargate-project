@@ -72,12 +72,22 @@ const VARIANTS: Record<string, string> = {
 const GATE_OPEN = q.get('gate') !== 'closed';
 
 /** What the ablation switches off, one at a time (by the scene's class names), between whole runs. */
-const PARTS: [string, string][] = [
+// A part may also run code while it is off (true) and on again (false): the frame clock letting go of the animations.
+type Part = [string, string, ((off: boolean) => void)?];
+const PARTS: Part[] = [
   ['all', ''],
+  ['animations on the browser (no limit)', '', (off) => setFrameLimit(off ? null : FPS > 0 ? FPS : null)],
   ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}'],
   ['no event horizon', '.designer-gate canvas{display:none!important}'],
   ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
   ['no stars', '.scene-stars,.scene-twinkle{display:none!important}'],
+  ['stars: no twinkle', '.scene-twinkle{display:none!important}'],
+  ['stars: still (no turning)', '.scene-stars{animation:none!important}'],
+  ['stars: no dim ones', '.scene-stars>:first-child{display:none!important}'],
+  ['giant: no blend', '.scene-giant{mix-blend-mode:normal!important}'],
+  ['giant: sharp terminator (no blur)', '.scene-giant mask path{filter:none!important}'],
+  ['giant: no rings', '.scene-giant circle[fill="none"]{display:none!important}'],
+  ['giant: no masks', '.scene-giant g{mask:none!important}'],
   ['no gas giant', '.scene-giant{display:none!important}'],
   ['no moons', '.scene-moons{display:none!important}'],
   ['no aurora', '.scene-aurora{display:none!important}'],
@@ -90,7 +100,7 @@ const PARTS: [string, string][] = [
 ];
 
 /** The game page's parts, one at a time. */
-const UI_PARTS: [string, string][] = [
+const UI_PARTS: Part[] = [
   ['all', ''],
   ['no DHD', '.dhd{display:none!important}'],
   ['no address book', '.addressBook{display:none!important}'],
@@ -299,11 +309,16 @@ function Bench() {
         if (ABLATE !== null) {
           setClock(start, 1);
           const parts: unknown[] = [];
-          for (const [name, css] of run.page === 'game' ? UI_PARTS : PARTS) {
+          // ?only=stars,giant: the parts whose name holds one of these, with 'all' first.
+          const only = q.get('only')?.split(',');
+          const chosen = (run.page === 'game' ? UI_PARTS : PARTS).filter(([name], i) => !only || i === 0 || only.some((o) => name.includes(o)));
+          for (const [name, css, code] of chosen) {
             style.textContent = css;
+            code?.(true);
             setStatus(`${run.label}: ${name}`);
             await new Promise((r) => setTimeout(r, 2500));
             parts.push({ name, samples: await sample(run, HOLD * 1000) });
+            code?.(false);
           }
           style.textContent = '';
           (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, hour: Number(ABLATE), parts });
