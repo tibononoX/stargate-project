@@ -30,7 +30,7 @@ import { PlanetScene } from '../features/PlanetScene.tsx';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { planetClock } from '../lib/state.ts';
-import { GIANT_KINDS, giantFor, timeAt, type GiantChoice } from './conditions.ts';
+import { GIANT_KINDS, decodeView, encodeView, giantFor, hourAndDay, timeAt, type GiantChoice } from './conditions.ts';
 import './viewer.css';
 
 const STORE = 'stargate-scene-viewer';
@@ -71,7 +71,32 @@ const DEFAULTS: Settings = {
   frame: 'Desktop 1920 × 1080',
 };
 
+/** A view shared by link (`/viewer#v=...`), if the page was opened from one: it wins over what was kept. */
+function fromLink(): Settings | null {
+  const match = /^#v=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  const view = match ? decodeView(match[1]!) : null;
+  if (!view) return null;
+  // Opened, the link's part goes from the address bar (edits are kept as usual from then on).
+  history.replaceState(null, '', location.pathname);
+  const { hour, days } = hourAndDay(view.env, view.at);
+  return {
+    planetId: view.planetId,
+    seed: view.seed,
+    env: view.env,
+    hour,
+    days,
+    live: false,
+    weather: view.weather as WeatherKind | '',
+    giant: view.giant,
+    open: view.open,
+    chevrons: view.chevrons,
+    frame: view.frame in FRAMES ? (view.frame as FrameName) : DEFAULTS.frame,
+  };
+}
+
 function load(): Settings {
+  const shared = fromLink();
+  if (shared) return shared;
   try {
     return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>) };
   } catch {
@@ -180,6 +205,15 @@ export function SceneViewer() {
   const setGiant = (patch: Partial<Extract<GiantChoice, { mode: 'kind' }>>) =>
     set({ giant: { mode: 'kind', kind: 'jovian', size: 300, altitude: 25, across: -0.3, tilt: 12, ...giantKind, ...patch } });
   const totalGas = GASES.reduce((t, g) => t + env.atmosphere.gases[g], 0) || 1;
+  // The share link: this exact view (planet, conditions, moment), in the link itself.
+  const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
+  const share = () => {
+    const link = `${location.origin}/viewer#v=${encodeView({ planetId: s.planetId, seed, env, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame })}`;
+    navigator.clipboard?.writeText(link).then(
+      () => setShared({ link, copied: true }),
+      () => setShared({ link, copied: false }),
+    ) ?? setShared({ link, copied: false });
+  };
 
   return (
     <div className="vw">
@@ -208,6 +242,13 @@ export function SceneViewer() {
 
       <aside className="vw-panel">
         <h1>Scene viewer</h1>
+        <div className="vw-share">
+          <button type="button" onClick={share}>
+            Share this view
+          </button>
+          {shared && <span>{shared.copied ? 'Link copied: send it to a friend.' : 'Copy this link:'}</span>}
+          {shared && !shared.copied && <input readOnly value={shared.link} onFocus={(e) => e.target.select()} autoFocus />}
+        </div>
         <Group title="Planet">
           <label className="vw-row">
             <span>Planet</span>

@@ -43,26 +43,34 @@ export function GasGiantSky({
   const colors = GIANT_COLORS[giant.kind];
   const sunDeg = (toward * 180) / Math.PI;
   const rings = giant.rings;
-  // Rings: an ellipse band, tilted with the giant; the half above its axis passes behind the body.
+  // Rings: a band tilted with the giant. Drawn whole behind the body, then again only where its near half
+  // (below its axis) crosses in front of the body: cutting the ring in two halves along its axis left a thin
+  // seam there; the ring crosses its axis only outside the body, where nothing is drawn twice.
   const ring = (half: 'back' | 'front') =>
     rings && colors.rings ? (
-      <g transform={`rotate(${giant.tilt})`} clipPath={`url(#${id}-${half})`} opacity={opacity * (0.45 + 0.55 * Math.min(1, lit * 2 + 0.3))}>
-        {/* Flat circular bands, seen at an angle: drawn as circles, then squashed as a whole (so a band is wide
-            at the sides and thin at the top and bottom, as a real ring). */}
-        <g transform={`scale(1 ${rings.open})`}>
-          {[0, 0.25, 0.5, 0.75].map((t) => {
-            const rad = rings.inner + (rings.outer - rings.inner) * (t + 0.125);
-            return (
-              <circle
-                key={t}
-                r={rad}
-                fill="none"
-                stroke={colors.rings!}
-                strokeWidth={((rings.outer - rings.inner) / 4) * (t === 0.5 ? 0.5 : 0.95)}
-                opacity={t === 0.75 ? 0.55 : 0.85}
-              />
-            );
-          })}
+      <g
+        transform={`rotate(${giant.tilt})`}
+        clipPath={half === 'front' ? `url(#${id}-front)` : undefined}
+        opacity={opacity * (0.45 + 0.55 * Math.min(1, lit * 2 + 0.3))}
+      >
+        <g clipPath={half === 'front' ? `url(#${id}-disc)` : undefined}>
+          {/* Flat circular bands, seen at an angle: drawn as circles, then squashed as a whole (so a band is wide
+              at the sides and thin at the top and bottom, as a real ring). */}
+          <g transform={`scale(1 ${rings.open})`}>
+            {[0, 0.25, 0.5, 0.75].map((t) => {
+              const rad = rings.inner + (rings.outer - rings.inner) * (t + 0.125);
+              return (
+                <circle
+                  key={t}
+                  r={rad}
+                  fill="none"
+                  stroke={colors.rings!}
+                  strokeWidth={((rings.outer - rings.inner) / 4) * (t === 0.5 ? 0.5 : 0.95)}
+                  opacity={t === 0.75 ? 0.55 : 0.85}
+                />
+              );
+            })}
+          </g>
         </g>
       </g>
     ) : null;
@@ -72,9 +80,6 @@ export function GasGiantSky({
       <defs>
         <clipPath id={`${id}-disc`}>
           <circle r={1} />
-        </clipPath>
-        <clipPath id={`${id}-back`}>
-          <rect x={-4} y={-4} width={8} height={4} />
         </clipPath>
         <clipPath id={`${id}-front`}>
           <rect x={-4} y={0} width={8} height={4} />

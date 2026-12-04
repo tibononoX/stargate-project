@@ -96,3 +96,34 @@
   margin: 4px 0 0;
   color: #999;
 }
+
+.vw-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.vw-share button {
+  background: rgb(231, 89, 26);
+  color: #fff;
+  border: none;
+  border-radius: 3px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.vw-share span {
+  color: #aaa;
+}
+
+.vw-share input {
+  width: 100%;
+  background: #2a2a2e;
+  color: #ddd;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 2px 4px;
+}
