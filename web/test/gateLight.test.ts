@@ -65,14 +65,21 @@ describe('the glow of the gate lights in thick air', () => {
   const thick = { color: { r: 200, g: 200, b: 200 }, amount: 0.6 };
   const radius = (css: string) => Number(/circle (\d+)px/.exec(css)![1]);
 
-  it('haloes the lit chevrons above the ground, wider in thicker air, none in clear air', () => {
+  it('glows round the lit chevrons above the ground in their own shape, wider in thicker air, none in clear air', () => {
     const lit = gateLights(8, true, true);
     expect(chevronBloom(gate, lit, null, cut)).toBeNull();
     expect(chevronBloom(gate, gateLights(0, false, true), thick, cut)).toBeNull();
-    const halo = chevronBloom(gate, lit, thick, cut)!;
-    // The lock chevron and the six above the ground; 7 and 8 are buried.
-    expect(halo.split('radial-gradient')).toHaveLength(8);
-    expect(radius(halo)).toBeGreaterThan(radius(chevronBloom(gate, lit, thin, cut)!));
+    const glow = chevronBloom(gate, lit, thick, cut)!;
+    // The lock chevron and the six above the ground (7 and 8 are buried): one wedge each, of five corners.
+    expect(glow.d.match(/M/g)).toHaveLength(7);
+    expect(glow.d.match(/L/g)).toHaveLength(7 * 4);
+    const thinGlow = chevronBloom(gate, lit, thin, cut)!;
+    expect(glow.far).toBeGreaterThan(thinGlow.far);
+    expect(glow.alpha).toBeGreaterThan(thinGlow.alpha);
+    // The lock chevron's wedge (the top one) points down, at the ring's centre: its point is below its base.
+    const lock = chevronBloom(gate, gateLights(0, true, false), thick, cut)!.d;
+    const ys = [...lock.matchAll(/[ML]([\d.]+),([\d.]+)/g)].map((m) => Number(m[2]));
+    expect(ys[3]).toBeGreaterThan(ys[0]!);
   });
 
   it('rings the event horizon faintly in its own colour, only when it is open', () => {

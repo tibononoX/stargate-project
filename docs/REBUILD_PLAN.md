@@ -374,7 +374,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   line, light nothing: the owner's choice); high chevrons and distant hills are too far. The same light shows far more at night (the eye's
   adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice), and the air
   around the gate and the chevrons does not glow in clear air (the halos were removed at the owner's request: only
-  the light on the ground stays); in thick air (fog, a dust storm, ash haze) the lit chevrons get a halo and the event
+  the light on the ground stays); in thick air (fog, a dust storm, ash haze) the lit chevrons get a glow of their own wedge shape (blurred twice) and the event
   horizon a faint ring in its own colour, flickering with it (`chevronBloom`, `horizonBloom`), by the air's density. The air between the eye and the gate veils it (`gateVeil`, `gateMatrix`: fog, a dust storm,
   ash haze, about as much as the middle distance): the stone and the iris fully, in the stone's own colour matrix;
   the lit chevrons and the event horizon about half (they shine through), the horizon's veil lit by its own light so

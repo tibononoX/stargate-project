@@ -71,26 +71,50 @@ export const CHEVRON_LIGHT = '255, 140, 45';
 
 const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
 
+/** A chevron's outline in the art's units, pointing at the gate's centre (+y): a wedge with a V's point. */
+const CHEVRON_SHAPE: [number, number][] = [
+  [-42, -28],
+  [42, -28],
+  [30, -6],
+  [0, 30],
+  [-30, -6],
+];
+
+/** The glow of the lit chevrons in thick air, for `chevronBloom`: their shapes (one path), and how soft and strong. */
+export type ChevronGlow = { d: string; near: number; far: number; alpha: number; box: { x: number; y: number; width: number; height: number } };
+
 /**
  * The glow of the lit chevrons in thick air (fog, a dust storm, ash haze): the air in front scatters their light
- * into a soft halo, wider and brighter as it thickens (`veil.amount`); none in clear air (the owner's choice).
- * Buried chevrons (below `cut`) have none. CSS background layers, to be added (screen) over the gate.
+ * into a soft glow the shape of each chevron (the owner's request: not round), wider and brighter as it
+ * thickens (`veil.amount`); none in clear air (the owner's choice). Buried chevrons (below `cut`) have none.
+ * Drawn blurred (`near` and `far`: two blurs, px) and added (screen) over the gate.
  */
-export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | null, cut: number): string | null {
+export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | null, cut: number): ChevronGlow | null {
   if (!veil || veil.amount < 0.03) return null;
   const s = gate.size;
   const v = veil.amount;
-  const r = Math.round((0.05 + 0.12 * v) * s);
-  const a = Math.min(0.9, 0.25 + 0.9 * v);
-  const out: string[] = [];
+  const k = (s / 800) * (1 + 0.5 * v);
+  const f = (n: number) => +n.toFixed(1);
+  const shapes: string[] = [];
   for (const i of lights.chevrons) {
-    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
+    const [cx, cy] = CHEVRON_CENTERS[i]!;
+    const [x, y] = at(gate, [cx, cy]);
     if (y > cut) continue;
-    out.push(
-      `radial-gradient(circle ${r}px at ${Math.round(x)}px ${Math.round(y)}px, rgba(${CHEVRON_LIGHT}, ${a.toFixed(3)}), rgba(${CHEVRON_LIGHT}, ${(a * 0.35).toFixed(3)}) 35%, rgba(${CHEVRON_LIGHT}, 0) 100%)`,
-    );
+    // Turned so the shape's point faces the centre of the ring, as the chevron does.
+    const phi = Math.atan2(-(GATE_CENTER[0] - cx), GATE_CENTER[1] - cy);
+    const cos = Math.cos(phi);
+    const sin = Math.sin(phi);
+    shapes.push(`M${CHEVRON_SHAPE.map(([lx, ly]) => `${f(x + (lx * cos - ly * sin) * k)},${f(y + (lx * sin + ly * cos) * k)}`).join('L')}Z`);
   }
-  return out.length ? out.join(', ') : null;
+  if (!shapes.length) return null;
+  const margin = 0.25 * s;
+  return {
+    d: shapes.join(''),
+    near: f((0.012 + 0.02 * v) * s),
+    far: f((0.03 + 0.06 * v) * s),
+    alpha: Math.min(0.9, 0.3 + 0.9 * v),
+    box: { x: f(gate.cx - s / 2 - margin), y: f(gate.top - margin), width: f(s + 2 * margin), height: f(s + 2 * margin) },
+  };
 }
 
 /**

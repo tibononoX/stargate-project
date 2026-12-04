@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSync
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
+import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
@@ -906,7 +906,20 @@ export function PlanetScene({
             <div className="scene-layer" style={{ background: glowInAir, opacity: 0.35 + 0.65 * look.night }} />
           </div>
         )}
-        {bloom && <div className="scene-layer scene-cast" style={{ background: bloom, opacity: 0.35 + 0.65 * look.night }} />}
+        {bloom && (
+          // The chevrons' glow in thick air: their own shapes, blurred twice (a bright core, a wide halo).
+          <svg className="scene-layer scene-cast" width={width} height={height} style={{ opacity: 0.35 + 0.65 * look.night }}>
+            <defs>
+              {(['near', 'far'] as const).map((b) => (
+                <filter key={b} id={`${uid}-chev-${b}`} filterUnits="userSpaceOnUse" {...bloom.box}>
+                  <feGaussianBlur stdDeviation={bloom[b]} />
+                </filter>
+              ))}
+            </defs>
+            <path d={bloom.d} fill={`rgb(${CHEVRON_LIGHT})`} opacity={bloom.alpha * 0.55} filter={`url(#${uid}-chev-far)`} />
+            <path d={bloom.d} fill={`rgb(${CHEVRON_LIGHT})`} opacity={bloom.alpha} filter={`url(#${uid}-chev-near)`} />
+          </svg>
+        )}
       </div>
     )}
     </>
