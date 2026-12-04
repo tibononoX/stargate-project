@@ -136,6 +136,18 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): 
  * edge (a bright core and a long tail, two exponentials), spreading along the horizon as the sun gets low (the
  * band of sky by the horizon is lit along its length). `glow`: its colours near the sun and further out.
  */
+/** How much wider than tall the sun's glows are: spread along the horizon when it is low, round once high. */
+const sunSpread = (altitude: number) => 1 + 0.9 * Math.min(1, Math.max(0, 1 - altitude / 25));
+
+/** Gradient stops fading smoothly to nothing (a bright core, a long tail): no edge shows. `from`: where it starts. */
+function fadeStops(color: string, from = 0) {
+  const fall = (t: number) => 0.6 * Math.exp(-t / 0.12) + 0.4 * Math.exp(-t / 0.35);
+  const end = fall(1);
+  return [0, 0.04, 0.09, 0.15, 0.22, 0.31, 0.42, 0.55, 0.7, 0.85, 1].map((t) => (
+    <stop key={t} offset={from + (1 - from) * t} stopColor={color} stopOpacity={Math.max(0, (fall(t) - end * t) / (1 - end))} />
+  ));
+}
+
 function aureole(glow: { inner: string; outer: string }, x: number, y: number, reach: number, altitude: number): string {
   const parse = (css: string) => {
     const n = css.match(/[\d.]+/g)!.map(Number);
@@ -152,8 +164,7 @@ function aureole(glow: { inner: string; outer: string }, x: number, y: number, r
     const alpha = mix(inner.a, outer.a / 0.25) * strength;
     return `rgba(${Math.round(mix(inner.r, outer.r))}, ${Math.round(mix(inner.g, outer.g))}, ${Math.round(mix(inner.b, outer.b))}, ${Math.min(1, alpha).toFixed(3)}) ${(t * 100).toFixed(0)}%`;
   });
-  // Wider than tall near the horizon, round once the sun is high.
-  const wide = 1 + 0.9 * Math.min(1, Math.max(0, 1 - altitude / 25));
+  const wide = sunSpread(altitude);
   return `radial-gradient(ellipse ${(reach * wide).toFixed(0)}px ${reach.toFixed(0)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${stops.join(', ')})`;
 }
 
@@ -529,7 +540,9 @@ export function PlanetScene({
       skySignature(weatherLook(skyLook(weatherAir(env, aheadSky), ahead), aheadSky), [place(ahead.sun), ...ahead.moons.map(place)]),
     );
   }
-  const glowY = Math.max(sun.y, horizon - 20);
+  // The aureole is centred on the sun (forward scattering peaks round it); once the sun has set it stays on the
+  // horizon where it went down (the twilight glow).
+  const glowY = Math.min(sun.y, horizon - 20);
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
   const soil = groundWetness(env, planet.seed, now, weather);
@@ -758,15 +771,11 @@ export function PlanetScene({
         {look.sun.opacity > 0.01 && (
           <>
             <defs>
-              <radialGradient id={bloomId}>
-                <stop offset="0" stopColor={look.sun.bloom} />
-                <stop offset="1" stopColor={look.sun.bloom} stopOpacity={0} />
-              </radialGradient>
-              {/* The glare hugging the disc, and the disc: white-hot in the middle, its colour at the edge. */}
-              <radialGradient id={`${bloomId}-corona`}>
-                <stop offset="0.45" stopColor={look.sun.corona} />
-                <stop offset="1" stopColor={look.sun.corona} stopOpacity={0} />
-              </radialGradient>
+              {/* Its glare, wide and close: fading smoothly with no edge, spread along the horizon when low (as the
+                  aureole). The colours carry their own alpha, which the stops scale. */}
+              <radialGradient id={bloomId}>{fadeStops(look.sun.bloom)}</radialGradient>
+              <radialGradient id={`${bloomId}-corona`}>{fadeStops(look.sun.corona, 0.3)}</radialGradient>
+              {/* The disc: white-hot in the middle, its colour at the edge. */}
               <radialGradient id={`${bloomId}-disc`}>
                 <stop offset="0" stopColor={look.sun.core} />
                 <stop offset="0.62" stopColor={look.sun.core} />
@@ -774,10 +783,10 @@ export function PlanetScene({
               </radialGradient>
             </defs>
             {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
-            {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
+            {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k * sunSpread(clock.sun.altitude) }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
             <g clipPath={clipOf('sun')}>
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.2 * k} fill={`url(#${bloomId}-corona)`} />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * sunSpread(clock.sun.altitude)} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 2.4 * k * sunSpread(clock.sun.altitude)} ry={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
             </g>
           </>
