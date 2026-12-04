@@ -540,9 +540,9 @@ export function PlanetScene({
       skySignature(weatherLook(skyLook(weatherAir(env, aheadSky), ahead), aheadSky), [place(ahead.sun), ...ahead.moons.map(place)]),
     );
   }
-  // The aureole is centred on the sun (forward scattering peaks round it); once the sun has set it stays on the
-  // horizon where it went down (the twilight glow).
-  const glowY = Math.min(sun.y, horizon - 20);
+  // The aureole is always centred on the sun (forward scattering peaks round it); once the sun has set, the land
+  // hides its lower part and its upper part is the twilight glow over the place where it went down.
+  const glowY = sun.y;
   // The sun's wide bloom spreads a little along the horizon when low (the aureole much more).
   const bloomSpread = 1 + (sunSpread(clock.sun.altitude) - 1) / 3;
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');

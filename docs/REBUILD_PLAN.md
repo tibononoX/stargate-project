@@ -433,7 +433,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
   azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
 - **The sun's glows** (the aureole round it, the glare and bloom of the disc) fade smoothly with no edge and are
-  centred on it (the aureole stays on the horizon only after sunset). When it is low the aureole spreads along the
+  always centred on it (after sunset the land hides the aureole's lower part: its upper part is the twilight glow). When it is low the aureole spreads along the
   horizon (up to 1.9× wider), the wide bloom a little (1.3×); the close glare stays round.
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
   thick an air; one even, overexposed face (near white, pale yellow at sunset), its rim melting softly into a
