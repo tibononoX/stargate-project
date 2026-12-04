@@ -286,7 +286,7 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     // Its colour a little stronger than its own (the owner's choice, for the effect).
     const raw: V3 = [giant.color.r / 255, giant.color.g / 255, giant.color.b / 255];
     const grey = lum(raw);
-    const tint = map3((c) => Math.max(0, grey + (raw[c] - grey) * 1.4));
+    const tint = map3((c) => Math.max(0, grey + (raw[c] - grey) * 1.8));
     for (const c of [0, 1, 2] as const) planetshine[c] += k * m[c] * 1.2 * tint[c];
   }
   const at = (elevation: number, cos: number): V3 => {
