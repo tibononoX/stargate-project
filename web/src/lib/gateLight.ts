@@ -93,7 +93,7 @@ export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
   if (!veil || veil.amount < 0.03) return null;
   const s = gate.size;
   const v = veil.amount;
-  const k = (s / 800) * (1 + 0.5 * v);
+  const k = (s / 800) * (1 + 0.7 * v);
   const f = (n: number) => +n.toFixed(1);
   const shapes: string[] = [];
   for (const i of lights.chevrons) {
@@ -107,12 +107,13 @@ export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
     shapes.push(`M${CHEVRON_SHAPE.map(([lx, ly]) => `${f(x + (lx * cos - ly * sin) * k)},${f(y + (lx * sin + ly * cos) * k)}`).join('L')}Z`);
   }
   if (!shapes.length) return null;
-  const margin = 0.25 * s;
+  const margin = 0.35 * s;
   return {
     d: shapes.join(''),
-    near: f((0.012 + 0.02 * v) * s),
-    far: f((0.03 + 0.06 * v) * s),
-    alpha: Math.min(0.9, 0.3 + 0.9 * v),
+    // Spread wide and soft in the thickest air rather than bright (the owner's tuning).
+    near: f((0.016 + 0.03 * v) * s),
+    far: f((0.04 + 0.1 * v) * s),
+    alpha: Math.min(0.65, 0.28 + 0.55 * v),
     box: { x: f(gate.cx - s / 2 - margin), y: f(gate.top - margin), width: f(s + 2 * margin), height: f(s + 2 * margin) },
   };
 }
