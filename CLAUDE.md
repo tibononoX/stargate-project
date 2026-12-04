@@ -69,8 +69,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built)
-                      web/viewer.html (src/viewer, not built): the scene viewer, a planet of the dev server or any seed
-                      under conditions picked by hand (hour, day, weather, air, star, moons, gas giant, gate, screen size)
+                      /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
+                      viewer, any planet or seed under conditions picked by hand (hour, day, weather, air, star, moons,
+                      gas giant, gate, screen size)
                       app.css: the live SCSS flattened (same class names and values, original radii)
 mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen

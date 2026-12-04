@@ -1,6 +1,7 @@
-// Development page (web/viewer.html via main.tsx, not part of the build): a planet's landscape and gate under
-// conditions picked by hand: the hour and day, the weather, the air, the star, the moons, the gas giant, the
-// gate open or shut. Starts from a planet of the dev server (or any seed); the choices are kept in this browser.
+// The scene viewer, at /viewer (linked from nowhere: for those who have the link; its own chunk): a planet's
+// landscape and gate under conditions picked by hand: the hour and day, the weather, the air, the star, the
+// moons, the gas giant, the gate open or shut. Starts from any planet (or any seed); the choices are kept in
+// this browser. Not indexed by search engines.
 import {
   ATMOSPHERE_PRESETS,
   BIOMES,
@@ -31,6 +32,7 @@ import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { planetClock } from '../lib/state.ts';
 import { GIANT_KINDS, giantFor, timeAt, type GiantChoice } from './conditions.ts';
+import './viewer.css';
 
 const STORE = 'stargate-scene-viewer';
 
@@ -123,6 +125,19 @@ export function SceneViewer() {
   const set = (patch: Partial<Settings>) => setS((old) => ({ ...old, ...patch }));
 
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(s)), [s]);
+  // Kept out of search engines, and titled while it is open.
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.append(meta);
+    const title = document.title;
+    document.title = 'Stargate: scene viewer';
+    return () => {
+      meta.remove();
+      document.title = title;
+    };
+  }, []);
   useEffect(() => {
     api.planets().then(setPlanets, () => setPlanets([]));
   }, []);
