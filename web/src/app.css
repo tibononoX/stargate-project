@@ -589,19 +589,6 @@ select option {
   filter: opacity(100%);
 }
 
-.addressBook .filters {
-  padding: 0 4px;
-  border-bottom: solid 1px rgb(231, 89, 26);
-}
-
-.addressBook .filterContainer {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  margin-top: 4px;
-  margin-bottom: 6px;
-}
-
 /* The planet details: in the address book's place, the same look (the owner's request). */
 .planetDetails {
   position: absolute;
@@ -674,32 +661,6 @@ select option {
   font-variant-numeric: tabular-nums;
 }
 
-.addressBook .addressSearch {
-  width: 100%;
-  margin-bottom: 6px;
-  padding: 4px 8px;
-  background-color: rgb(49, 47, 47);
-  border: solid 1px rgb(116, 98, 83);
-  border-radius: 4px;
-  color: rgb(214, 214, 214);
-  font: inherit;
-}
-
-.addressBook .addressSearch:focus {
-  outline: none;
-  border-color: rgb(231, 89, 26);
-}
-
-.addressBook .oneWayText {
-  color: rgb(194, 123, 42);
-  font-weight: 600;
-}
-
-.addressBook .unreachableText {
-  color: rgb(194, 42, 42);
-  font-weight: 600;
-}
-
 .closeChat {
   position: absolute;
   right: 6px;
@@ -712,47 +673,237 @@ select option {
   cursor: pointer;
 }
 
-.addressBook .planetList {
-  backdrop-filter: blur(1px);
-  color: rgb(214, 214, 214);
-  list-style: none;
-  max-height: 100%;
-  overflow-y: auto;
+/* The address book (redrawn at the owner's request): a header with the count, the search and two toggles, the
+   current planet pinned, then the list; each kind with its colour along its edge and on its glyphs, and named in
+   words (one-way, unreachable); the one lit on the DHD in the menus' orange. */
+.addressBook .abHeader {
+  position: relative;
+  padding: 6px 28px 6px 10px;
+  border-bottom: solid 1px rgb(231, 89, 26);
 }
 
-.addressBook .planet {
-  font-size: 0.9rem;
-  padding: 8px 12px;
-  border-top: solid 1px rgb(116, 98, 83);
-  transition: 150ms;
-  background-color: rgba(26, 156, 231, 0);
+.addressBook .abHeader h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
-.addressBook .planet:nth-child(1) {
-  border: none;
+.addressBook .abCount {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: rgb(170, 165, 160);
 }
 
-.addressBook .planet.selected {
-  background-color: rgba(53, 130, 175, 0.5);
+.addressBook .abTools {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: solid 1px rgb(116, 98, 83);
 }
 
-.addressBook .planet .glyphs {
+.addressBook .addressSearch {
+  width: 100%;
+  padding: 5px 8px;
+  background-color: rgb(49, 47, 47);
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 4px;
+  color: white;
+  font: inherit;
+}
+
+.addressBook .addressSearch::placeholder {
+  color: rgb(150, 145, 140);
+}
+
+.addressBook .addressSearch:focus {
+  outline: none;
+  border-color: rgb(231, 89, 26);
+}
+
+.addressBook .abFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.addressBook .abFiltersLabel {
+  color: rgb(170, 165, 160);
+}
+
+/* A toggle: the buttons' grey, a dot in its kind's colour; on, edged and tinted in that colour. */
+.addressBook .abChip {
+  --kind: rgb(194, 123, 42);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 12px;
+  background-color: rgb(83, 81, 81);
+  color: rgb(200, 195, 190);
+  font: inherit;
+  cursor: pointer;
+  transition: 100ms;
+}
+
+.addressBook .abChip.unreachable {
+  --kind: rgb(214, 58, 58);
+}
+
+.addressBook .abChip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: solid 2px var(--kind);
+}
+
+.addressBook .abChip:hover {
+  color: white;
+}
+
+.addressBook .abChip[aria-pressed='true'] {
+  border-color: var(--kind);
+  color: white;
+  background-color: color-mix(in srgb, var(--kind) 22%, rgb(83, 81, 81));
+}
+
+.addressBook .abChip[aria-pressed='true']::before {
+  background-color: var(--kind);
+}
+
+.addressBook .glyphs {
   font-family: 'sg1Glyph';
   font-size: 1.5rem;
   font-weight: 500;
+  line-height: 1.1;
   color: rgb(92, 238, 79);
 }
 
-.addressBook .planet.oneway .glyphs {
-  color: rgb(194, 123, 42);
+/* Where we are: pinned above the list, its point of origin beside its address. */
+.addressBook .abHere {
+  padding: 4px 10px 5px;
+  border-bottom: solid 1px rgb(116, 98, 83);
+  background-color: rgb(56, 54, 54);
+  border-left: solid 3px rgb(238, 127, 79);
 }
 
-.addressBook .planet.unreachable {
-  filter: brightness(65%);
+.addressBook .abHereTop {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.addressBook .planet.unreachable .glyphs {
-  color: rgb(194, 42, 42);
+.addressBook .abHereLabel {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(238, 127, 79);
+}
+
+.addressBook .abHereRows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.addressBook .abPoo {
+  font-size: 0.78rem;
+  color: rgb(170, 165, 160);
+}
+
+.addressBook .abHere .glyphs {
+  font-size: 1.3rem;
+  color: rgb(214, 214, 214);
+}
+
+.addressBook .abName {
+  font-weight: 600;
+  color: white;
+}
+
+.addressBook .planetList {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.addressBook .abEntry {
+  --kind: rgb(92, 238, 79);
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 10px 6px 9px;
+  border: none;
+  border-left: solid 3px var(--kind);
+  border-bottom: solid 1px rgb(84, 76, 70);
+  background-color: transparent;
+  color: rgb(214, 214, 214);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.addressBook .abEntry.oneWay {
+  --kind: rgb(194, 123, 42);
+}
+
+.addressBook .abEntry.unreachable {
+  --kind: rgb(194, 42, 42);
+}
+
+.addressBook .abEntry .glyphs {
+  color: var(--kind);
+}
+
+.addressBook .abEntry.unreachable .abName,
+.addressBook .abEntry.unreachable .glyphs {
+  opacity: 0.65;
+}
+
+.addressBook .abEntry:hover,
+.addressBook .abEntry:focus-visible {
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.addressBook .abEntry.selected {
+  background-color: rgba(231, 89, 26, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(231, 89, 26, 0.7);
+}
+
+.addressBook .abEntryTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addressBook .abTag {
+  padding: 0 6px;
+  border: solid 1px var(--kind);
+  border-radius: 8px;
+  font-size: 0.72rem;
+  color: var(--kind);
+}
+
+.addressBook .abEmpty {
+  padding: 12px 10px;
+  color: rgb(170, 165, 160);
+  font-style: italic;
+}
+
+.addressBook .abHint {
+  padding: 4px 10px 6px;
+  border-top: solid 1px rgb(116, 98, 83);
+  font-size: 0.75rem;
+  color: rgb(150, 145, 140);
 }
 
 /* ------------------------------------------------------------------ chat.scss */
@@ -1126,18 +1277,8 @@ select option {
     width: 25%;
   }
 
-  .addressBook .planet .glyphs {
-    font-size: 2rem;
-  }
-
-  .addressBook .planet:hover {
-    background-color: rgba(65, 178, 243, 0.5);
-    cursor: pointer;
-  }
-
-  .addressBook .planet.unreachable:hover {
-    background-color: rgba(151, 36, 36, 0.2);
-    cursor: default;
+  .addressBook .abEntry .glyphs {
+    font-size: 1.75rem;
   }
 
   .chat {

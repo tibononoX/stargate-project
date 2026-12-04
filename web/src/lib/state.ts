@@ -168,6 +168,18 @@ export function searchAddresses(entries: AddressEntry[], query: string): Address
   return entries.filter((e) => fold(e.planet.name).includes(q) || e.planet.address.includes(typed));
 }
 
+/**
+ * What the address book shows for a search: the current planet apart (pinned at the top, when it matches), the
+ * other entries in order, and the count ("6 addresses", or "2 of 6" while searching; the current planet counted,
+ * as it always was).
+ */
+export function addressBookView(all: AddressEntry[], query: string): { here: AddressEntry | null; others: AddressEntry[]; count: string } {
+  const shown = searchAddresses(all, query);
+  const here = shown.find((e) => e.kind === 'self') ?? null;
+  const total = `${all.length} address${all.length === 1 ? '' : 'es'}`;
+  return { here, others: shown.filter((e) => e.kind !== 'self'), count: query.trim() ? `${shown.length} of ${total}` : total };
+}
+
 /** Clicking an address highlights its sequence; clicking it again (or the current planet) clears it. */
 export function selectAddress(ui: Ui, entry: AddressEntry): Ui {
   if (entry.kind === 'self' || ui.selected === entry.sequence) return { ...ui, selected: '' };

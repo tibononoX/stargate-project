@@ -1,16 +1,21 @@
-// The address book, as in the live app (components/AddressBook.jsx): the one-way / unreachable filters,
-// the count, every planet alphabetically. Clicking an address highlights its sequence on the DHD.
+// The address book (the live app's features, redrawn at the owner's request): every planet alphabetically, the
+// current one pinned at the top with its point of origin; a search (names without case or accents, addresses
+// glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles; the count. Clicking an
+// address lights its sequence on the DHD (and, on an EARTH-mode planet, queues it for the auto-dial); clicking it
+// again clears it. Each kind keeps its colour (green, orange, red) and says what it is in words too.
 import { glyphById, glyphByLetter } from '@stargate/shared';
 import { useState } from 'react';
 import { send } from '../lib/socket.ts';
-import { addressBook, searchAddresses, selectAddress, type AddressEntry } from '../lib/state.ts';
+import { addressBook, addressBookView, selectAddress, type AddressEntry } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
 
-const KIND_CLASS: Record<AddressEntry['kind'], string> = {
-  self: 'planet unreachable',
-  twoWay: 'planet',
-  oneWay: 'planet oneway',
-  unreachable: 'planet unreachable',
+const ONE_WAY_TIP = "Their point of origin is also in your current planet's address: you can travel to them, but not come back.";
+const UNREACHABLE_TIP = "Your point of origin is also in their address: you can't travel to them.";
+
+const KIND: Record<Exclude<AddressEntry['kind'], 'self'>, { className: string; tag: string | null; tip: string }> = {
+  twoWay: { className: 'abEntry twoWay', tag: null, tip: 'Click to light its sequence on the DHD' },
+  oneWay: { className: 'abEntry oneWay', tag: 'One-way', tip: `One-way. ${ONE_WAY_TIP} Click to light its sequence on the DHD.` },
+  unreachable: { className: 'abEntry unreachable', tag: 'Unreachable', tip: `Unreachable. ${UNREACHABLE_TIP}` },
 };
 
 export function AddressBook() {
@@ -24,7 +29,7 @@ export function AddressBook() {
 
   const [query, setQuery] = useState('');
   const all = planet ? addressBook(planets, planet, ui.addressFilters) : [];
-  const entries = searchAddresses(all, query);
+  const { here, others, count } = addressBookView(all, query);
   /** Highlights the sequence; on an EARTH-mode planet it also becomes the auto-dial queue (live app). */
   const pick = (entry: AddressEntry) => {
     const next = selectAddress(ui, entry);
@@ -34,35 +39,19 @@ export function AddressBook() {
     const glyphs = [...next.selected].map((l) => glyphByLetter(l)?.id ?? 0);
     void send('gate:queue', { glyphs });
   };
-  const setFilter = (key: 'oneWay' | 'unreachable', value: boolean) =>
-    setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: value } }));
+  const toggle = (key: 'oneWay' | 'unreachable') => setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: !u.addressFilters[key] } }));
 
   return (
     <div className={open ? 'addressBook open' : 'addressBook'} aria-hidden={!open}>
-      <header className="filters">
-        <div className="filterContainer">
-          <label>
-            <input
-              type="checkbox"
-              checked={ui.addressFilters.oneWay}
-              title="Tip: Those destinations point of origin is also in your current planet's address, you can travel to them, but can not come back."
-              onChange={(e) => setFilter('oneWay', e.target.checked)}
-            />
-            Show <span className="oneWayText">one-way</span> addresses
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={ui.addressFilters.unreachable}
-              title="Tip: Those destinations are not reachable, you can not travel to them because your point of origin is also in those destinations addresses."
-              onChange={(e) => setFilter('unreachable', e.target.checked)}
-            />
-            Show <span className="unreachableText">unreachable</span> addresses
-          </label>
-          <button type="button" className="closeChat" onClick={() => close('addressBook')} aria-label="Close the address book">
-            X
-          </button>
-        </div>
+      <header className="abHeader">
+        <h2>
+          Address book <span className="abCount">{count}</span>
+        </h2>
+        <button type="button" className="closeChat" onClick={() => close('addressBook')} aria-label="Close the address book">
+          X
+        </button>
+      </header>
+      <div className="abTools">
         <input
           type="search"
           className="addressSearch"
@@ -71,31 +60,52 @@ export function AddressBook() {
           value={query}
           maxLength={60}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
         />
-        <p>Number of addresses: {query.trim() ? `${entries.length} of ${all.length}` : all.length}</p>
-      </header>
+        <div className="abFilters" role="group" aria-label="Also show">
+          <span className="abFiltersLabel">Also show</span>
+          <button type="button" className="abChip oneWay" aria-pressed={ui.addressFilters.oneWay} title={`One-way addresses. ${ONE_WAY_TIP}`} onClick={() => toggle('oneWay')}>
+            One-way
+          </button>
+          <button type="button" className="abChip unreachable" aria-pressed={ui.addressFilters.unreachable} title={`Unreachable addresses. ${UNREACHABLE_TIP}`} onClick={() => toggle('unreachable')}>
+            Unreachable
+          </button>
+        </div>
+      </div>
+      {here && (
+        <section className="abHere" aria-label="Current location">
+          <p className="abHereTop">
+            <span className="abHereLabel">You are here</span> <span className="abName">{here.planet.name}</span>
+          </p>
+          <p className="abHereRows">
+            <span className="glyphs" title="Its address">
+              {here.planet.address}
+            </span>
+            <span className="abPoo">
+              Point of origin <span className="glyphs">{glyphById(here.planet.poo)?.letter}</span>
+            </span>
+          </p>
+        </section>
+      )}
       <ul className="planetList">
-        {entries.map((entry) => (
-          <li
-            key={entry.planet.id}
-            title="Click to highlight dialing sequence"
-            className={`${KIND_CLASS[entry.kind]}${ui.selected === entry.sequence ? ' selected' : ''}`}
-            onClick={() => pick(entry)}
-          >
-            <h3>
-              {entry.planet.name} {entry.kind === 'self' ? '(current location)' : ''}
-            </h3>
-            <h4>
-              Address: <span className="glyphs">{entry.planet.address}</span>
-            </h4>
-            {entry.kind === 'self' && (
-              <h4>
-                Point of Origin: <span className="glyphs">{glyphById(entry.planet.poo)?.letter}</span>
-              </h4>
-            )}
-          </li>
-        ))}
+        {others.map((entry) => {
+          const kind = KIND[entry.kind as keyof typeof KIND];
+          const selected = ui.selected === entry.sequence;
+          return (
+            <li key={entry.planet.id}>
+              <button type="button" className={selected ? `${kind.className} selected` : kind.className} aria-pressed={selected} title={selected ? 'Lit on the DHD: click again to clear it' : kind.tip} onClick={() => pick(entry)}>
+                <span className="abEntryTop">
+                  <span className="abName">{entry.planet.name}</span>
+                  {kind.tag && <span className="abTag">{kind.tag}</span>}
+                </span>
+                <span className="glyphs">{entry.planet.address}</span>
+              </button>
+            </li>
+          );
+        })}
+        {others.length === 0 && <li className="abEmpty">{query.trim() ? `No planet or address matches “${query.trim()}”.` : 'No other address.'}</li>}
       </ul>
+      <p className="abHint">Click an address to light its symbols on the DHD.</p>
     </div>
   );
 }

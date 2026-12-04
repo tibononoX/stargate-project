@@ -33,6 +33,7 @@ import {
   pressedSoFar,
   redButtonClass,
   searchAddresses,
+  addressBookView,
   selectAddress,
   showChannel,
   sgcDisplay,
@@ -237,6 +238,19 @@ describe('address book', () => {
     expect(names('aGO')).toEqual(['Abydos']);
     expect(names('MNOP')).toEqual(['chulak']);
     expect(names('zzz')).toEqual([]);
+  });
+
+  it('shows the current planet apart, the others in order, and how many there are (all of them, or found of all)', () => {
+    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true });
+    const view = addressBookView(entries, '');
+    expect(view.here?.planet.id).toBe(EARTH.id);
+    expect(view.others.map((e) => e.kind)).not.toContain('self');
+    expect(view.others.length).toBe(entries.length - 1);
+    expect(view.count).toBe(`${entries.length} addresses`);
+    const found = addressBookView(entries, 'aby');
+    expect(found).toMatchObject({ here: null, count: `1 of ${entries.length} addresses` });
+    expect(found.others.map((e) => e.planet.name)).toEqual(['Abydos']);
+    expect(addressBookView(entries.slice(0, 1), '').count).toBe('1 address');
   });
 
   it('selects a sequence ending with our point of origin; clicking again or on ourselves clears it', () => {
