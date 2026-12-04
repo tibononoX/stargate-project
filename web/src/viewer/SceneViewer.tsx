@@ -1,0 +1,322 @@
+// Development page (web/viewer.html via main.tsx, not part of the build): a planet's landscape and gate under
+// conditions picked by hand: the hour and day, the weather, the air, the star, the moons, the gas giant, the
+// gate open or shut. Starts from a planet of the dev server (or any seed); the choices are kept in this browser.
+import {
+  ATMOSPHERE_PRESETS,
+  BIOMES,
+  BIOME_LABELS,
+  GASES,
+  GAS_LABELS,
+  GIANT_LABELS,
+  MOUNTS,
+  ROCKS,
+  ROCK_LABELS,
+  WEATHERS,
+  WEATHER_LABELS,
+  biomeColors,
+  planetEnvironment,
+  skyClock,
+  surfaceTemperature,
+  weatherAt,
+  type Environment,
+  type Gas,
+  type GiantKind,
+  type WeatherKind,
+} from '@stargate/shared';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { EventHorizon } from '../features/gate/EventHorizon.tsx';
+import { GateArt } from '../features/gate/GateArt.tsx';
+import { PlanetScene } from '../features/PlanetScene.tsx';
+import { api, type Planet } from '../lib/api.ts';
+import { gateLights, type Veil } from '../lib/gateLight.ts';
+import { planetClock } from '../lib/state.ts';
+import { GIANT_KINDS, giantFor, timeAt, type GiantChoice } from './conditions.ts';
+
+const STORE = 'stargate-scene-viewer';
+
+const FRAMES = {
+  'Desktop 1920 × 1080': [1920, 1080],
+  'Laptop 1366 × 768': [1366, 768],
+  'Tablet 1024 × 768': [1024, 768],
+  'Phone 390 × 844': [390, 844],
+} as const;
+type FrameName = keyof typeof FRAMES;
+
+type Settings = {
+  planetId: number | null;
+  seed: number;
+  env: Environment | null;
+  hour: number;
+  days: number;
+  live: boolean;
+  weather: WeatherKind | '';
+  giant: GiantChoice;
+  open: boolean;
+  chevrons: number;
+  frame: FrameName;
+};
+
+const DEFAULTS: Settings = {
+  planetId: null,
+  seed: 1234,
+  env: null,
+  hour: 21,
+  days: 0,
+  live: false,
+  weather: '',
+  giant: { mode: 'seed' },
+  open: true,
+  chevrons: 7,
+  frame: 'Desktop 1920 × 1080',
+};
+
+function load(): Settings {
+  try {
+    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>) };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+function Slider(props: { label: string; value: number; min: number; max: number; step: number; shown?: string; onChange: (v: number) => void }) {
+  return (
+    <label className="vw-row">
+      <span>{props.label}</span>
+      <input type="range" min={props.min} max={props.max} step={props.step} value={props.value} onChange={(e) => props.onChange(e.target.valueAsNumber)} />
+      <output>{props.shown ?? props.value}</output>
+    </label>
+  );
+}
+
+function Pick<T extends string>(props: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return (
+    <label className="vw-row">
+      <span>{props.label}</span>
+      <select value={props.value} onChange={(e) => props.onChange(e.target.value as T)}>
+        {props.options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="vw-group" open>
+      <summary>{title}</summary>
+      {children}
+    </details>
+  );
+}
+
+export function SceneViewer() {
+  const [s, setS] = useState<Settings>(load);
+  const [planets, setPlanets] = useState<Planet[]>([]);
+  const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
+  const [veil, setVeil] = useState<Veil | null>(null);
+  const [, tick] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ w: 1000, h: 600 });
+  const set = (patch: Partial<Settings>) => setS((old) => ({ ...old, ...patch }));
+
+  useEffect(() => localStorage.setItem(STORE, JSON.stringify(s)), [s]);
+  useEffect(() => {
+    api.planets().then(setPlanets, () => setPlanets([]));
+  }, []);
+  // Live time: the scene follows the clock (a render a second is enough for the controls' readouts).
+  useEffect(() => {
+    if (!s.live) return;
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [s.live]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setFit({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const planet = planets.find((p) => p.id === s.planetId) ?? null;
+  const seed = planet ? planet.seed : s.seed;
+  const base = useMemo(
+    () => (planet ? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: planet.environment ?? null }) : planetEnvironment({ seed: s.seed, colors: { front: '#806040', mid: '#a08060', sky: '#87ceeb' } })),
+    [planet, s.seed],
+  );
+  const env = s.env ?? base;
+  const colors = planet ? planet.colors : { ...biomeColors(env, seed), sky: '#87ceeb' };
+  const setEnv = (patch: Partial<Environment>) => set({ env: { ...env, ...patch } });
+  const setAir = (patch: Partial<Environment['atmosphere']>) => setEnv({ atmosphere: { ...env.atmosphere, ...patch } });
+  const time = s.live ? undefined : timeAt(env, s.hour, s.days);
+  const now = time ?? Date.now();
+  const [W, H] = FRAMES[s.frame];
+  const scale = Math.min(fit.w / W, fit.h / H);
+  const gate = { cx: W / 2, top: Math.round(H * 0.06), size: Math.min(650, W) };
+  const giant = giantFor(s.giant);
+  const weatherNow = weatherAt(env, seed, now, s.weather || undefined);
+  const clock = skyClock(env, seed, now);
+  const giantKind = s.giant.mode === 'kind' ? s.giant : null;
+  const setGiant = (patch: Partial<Extract<GiantChoice, { mode: 'kind' }>>) =>
+    set({ giant: { mode: 'kind', kind: 'jovian', size: 300, altitude: 25, across: -0.3, tilt: 12, ...giantKind, ...patch } });
+  const totalGas = GASES.reduce((t, g) => t + env.atmosphere.gases[g], 0) || 1;
+
+  return (
+    <div className="vw">
+      <div className="vw-stage" ref={box}>
+        <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
+          <PlanetScene
+            key={`${seed}:${s.frame}`}
+            planet={{ seed, colors, alarm: false }}
+            environment={env}
+            frame={{ width: W, height: H, viewportWidth: W, viewportHeight: H }}
+            gate={gate}
+            onLight={(l, v) => {
+              setLight(l);
+              setVeil(v);
+            }}
+            lights={gateLights(s.open ? 7 : s.chevrons, s.open || s.chevrons >= 7, s.open)}
+            giant={giant}
+            {...(time === undefined ? {} : { time })}
+            {...(s.weather ? { weather: s.weather } : {})}
+          />
+          <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
+            {s.open && <EventHorizon size={gate.size} untilDark={() => null} veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null} />}
+            <div style={{ position: 'absolute', left: 0, top: 0 }}>
+              <GateArt size={gate.size} still light={light} veil={veil} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside className="vw-panel">
+        <h1>Scene viewer</h1>
+        <Group title="Planet">
+          <label className="vw-row">
+            <span>Planet</span>
+            <select value={s.planetId ?? ''} onChange={(e) => set({ planetId: e.target.value ? Number(e.target.value) : null, env: null })}>
+              <option value="">Any seed</option>
+              {planets.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!planet && (
+            <label className="vw-row">
+              <span>Seed</span>
+              <input type="number" value={s.seed} onChange={(e) => set({ seed: Math.max(1, Math.round(e.target.valueAsNumber || 1)), env: null })} />
+              <button type="button" onClick={() => set({ seed: 1 + Math.floor(Math.random() * 1_000_000), env: null })}>
+                Roll
+              </button>
+            </label>
+          )}
+          <Pick label="Biome" value={env.biome} options={BIOMES.map((b) => [b, BIOME_LABELS[b]] as const)} onChange={(biome) => setEnv({ biome })} />
+          <Pick label="Bedrock" value={env.rock ?? ''} options={[['', 'Usual for the biome'], ...ROCKS.map((r) => [r, ROCK_LABELS[r]] as const)] as const} onChange={(rock) => setEnv(rock ? { rock } : { rock: undefined })} />
+          <Pick label="Gate stands" value={env.mount} options={MOUNTS.map((m) => [m, m === 'ramp' ? 'On a platform' : 'Buried'] as const)} onChange={(mount) => setEnv({ mount })} />
+          <Slider label="Detail" value={env.detail} min={0} max={1} step={0.05} onChange={(detail) => setEnv({ detail })} />
+          <button type="button" className="vw-reset" onClick={() => set({ env: null })} disabled={!s.env}>
+            Back to the planet's own
+          </button>
+        </Group>
+
+        <Group title="Time">
+          <label className="vw-row">
+            <span>Live</span>
+            <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
+            <output>{planetClock(clock.hour)}</output>
+          </label>
+          <Slider label="Hour" value={s.hour} min={0} max={24} step={0.05} shown={planetClock(s.hour)} onChange={(hour) => set({ hour, live: false })} />
+          <Slider label="Day" value={s.days} min={-30} max={30} step={1} shown={`${s.days >= 0 ? '+' : ''}${s.days}`} onChange={(days) => set({ days, live: false })} />
+          <Slider label="Day length" value={env.day.minutes} min={2} max={1440} step={1} shown={`${env.day.minutes} min`} onChange={(minutes) => setEnv({ day: { ...env.day, minutes } })} />
+          <Slider label="Latitude" value={env.day.latitude} min={-80} max={80} step={1} shown={`${env.day.latitude}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
+          <Slider label="Moons" value={env.moons} min={0} max={3} step={1} onChange={(moons) => setEnv({ moons })} />
+        </Group>
+
+        <Group title="Weather">
+          <Pick label="Weather" value={s.weather} options={[['', `The planet's own (${WEATHER_LABELS[weatherNow.kind]})`], ...WEATHERS.map((w) => [w, WEATHER_LABELS[w]] as const)] as const} onChange={(weather) => set({ weather })} />
+        </Group>
+
+        <Group title="Air">
+          <label className="vw-row">
+            <span>Preset</span>
+            <select value="" onChange={(e) => e.target.value && setEnv({ atmosphere: ATMOSPHERE_PRESETS[e.target.value as keyof typeof ATMOSPHERE_PRESETS].atmosphere })}>
+              <option value="">Choose...</option>
+              {Object.entries(ATMOSPHERE_PRESETS).map(([k, p]) => (
+                <option key={k} value={k}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Pick label="Sky" value={env.sky} options={[['atmosphere', 'Computed from the air'], ['painted', "The planet's painted sky"]] as const} onChange={(sky) => setEnv({ sky })} />
+          <Slider
+            label="Pressure"
+            value={env.atmosphere.pressure <= 0 ? -4 : Math.log10(env.atmosphere.pressure)}
+            min={-4}
+            max={2}
+            step={0.01}
+            shown={env.atmosphere.pressure <= 0 ? 'none' : `${+env.atmosphere.pressure.toPrecision(2)} bar`}
+            onChange={(v) => setAir({ pressure: v <= -3.99 ? 0 : +Math.pow(10, v).toPrecision(3) })}
+          />
+          {GASES.map((g: Gas) => (
+            <Slider
+              key={g}
+              label={GAS_LABELS[g]}
+              value={env.atmosphere.gases[g]}
+              min={0}
+              max={1}
+              step={0.001}
+              shown={`${Math.round((env.atmosphere.gases[g] / totalGas) * 1000) / 10} %`}
+              onChange={(v) => setAir({ gases: { ...env.atmosphere.gases, [g]: v } })}
+            />
+          ))}
+          <Slider label="Dust" value={env.atmosphere.dust} min={0} max={1} step={0.01} onChange={(dust) => setAir({ dust })} />
+          <Slider label="Haze" value={env.atmosphere.haze} min={0} max={1} step={0.01} onChange={(haze) => setAir({ haze })} />
+          <Slider label="Clouds" value={env.atmosphere.clouds} min={0} max={1} step={0.01} onChange={(clouds) => setAir({ clouds })} />
+          <p className="vw-note">Mean temperature {Math.round(surfaceTemperature(env))} °C</p>
+        </Group>
+
+        <Group title="Star">
+          <Slider label="Temperature" value={env.star.temperature} min={2000} max={15000} step={50} shown={`${env.star.temperature} K`} onChange={(temperature) => setEnv({ star: { ...env.star, temperature } })} />
+          <Slider label="Light × Earth's" value={env.star.insolation} min={0.01} max={5} step={0.01} shown={`${+env.star.insolation.toFixed(2)}`} onChange={(insolation) => setEnv({ star: { ...env.star, insolation } })} />
+        </Group>
+
+        <Group title="Gas giant">
+          <Pick
+            label="Giant"
+            value={s.giant.mode === 'kind' ? s.giant.kind : s.giant.mode}
+            options={[['seed', "The seed's"], ['none', 'None'], ...GIANT_KINDS.map((k) => [k, GIANT_LABELS[k]] as const)] as const}
+            onChange={(v) => (v === 'seed' || v === 'none' ? set({ giant: { mode: v } }) : setGiant({ kind: v as GiantKind }))}
+          />
+          {giantKind && (
+            <>
+              <Slider label="Size" value={giantKind.size} min={30} max={700} step={5} shown={`${giantKind.size} px`} onChange={(size) => setGiant({ size })} />
+              <Slider label="Altitude" value={giantKind.altitude} min={-10} max={80} step={1} shown={`${giantKind.altitude}°`} onChange={(altitude) => setGiant({ altitude })} />
+              <Slider label="Across" value={giantKind.across} min={-1} max={1} step={0.01} onChange={(across) => setGiant({ across })} />
+              <Slider label="Tilt" value={giantKind.tilt} min={-70} max={70} step={1} shown={`${giantKind.tilt}°`} onChange={(tilt) => setGiant({ tilt })} />
+            </>
+          )}
+        </Group>
+
+        <Group title="Gate">
+          <label className="vw-row">
+            <span>Open</span>
+            <input type="checkbox" checked={s.open} onChange={(e) => set({ open: e.target.checked })} />
+          </label>
+          {!s.open && <Slider label="Chevrons lit" value={s.chevrons} min={0} max={7} step={1} onChange={(chevrons) => set({ chevrons })} />}
+          <Pick label="Screen" value={s.frame} options={Object.keys(FRAMES).map((f) => [f as FrameName, f] as const)} onChange={(frame) => set({ frame })} />
+        </Group>
+
+        <button type="button" className="vw-reset" onClick={() => setS({ ...DEFAULTS, planetId: s.planetId })}>
+          Reset everything
+        </button>
+      </aside>
+    </div>
+  );
+}

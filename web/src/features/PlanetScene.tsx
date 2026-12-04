@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, gasGiant, giantColor, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, gasGiant, giantColor, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -395,6 +395,7 @@ export function PlanetScene({
   onLight,
   lights,
   weather,
+  giant: giantOverride,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -411,6 +412,8 @@ export function PlanetScene({
   lights?: GateLights;
   /** The editor's preview of one weather, instead of the planet's own. */
   weather?: WeatherKind;
+  /** A gas giant instead of the seed's (null: none), for the scene viewer (web/viewer.html). */
+  giant?: GasGiant | null;
 }) {
   const winW = useViewportWidth();
   const winH = useViewportHeight();
@@ -429,7 +432,8 @@ export function PlanetScene({
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any (rolled from the seed, shared giant.ts).
-  const giant = useMemo(() => gasGiant(planet.seed), [planet.seed]);
+  const seeded = useMemo(() => gasGiant(planet.seed), [planet.seed]);
+  const giant = giantOverride === undefined ? seeded : giantOverride;
   const [horizonGlow, cast] = useHorizonGlow();
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;

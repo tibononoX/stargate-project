@@ -1,0 +1,98 @@
+/* The scene viewer (web/viewer.html): the scene on the left, scaled to fit; the controls on the right. */
+.vw {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: #111;
+  color: #ddd;
+  font: 13px/1.35 system-ui, sans-serif;
+}
+
+.vw-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* The scene's own layers are fixed to the window in the game; here they stay in their frame. */
+.vw-stage .planet-scene {
+  position: absolute;
+}
+
+.vw-panel {
+  width: 340px;
+  overflow-y: auto;
+  padding: 10px 12px 20px;
+  background: #1c1c1f;
+  border-left: 1px solid #333;
+}
+
+.vw-panel h1 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.vw-group {
+  border-top: 1px solid #333;
+  padding: 6px 0;
+}
+
+.vw-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: rgb(238, 127, 79);
+  margin-bottom: 4px;
+}
+
+.vw-row {
+  display: grid;
+  grid-template-columns: 105px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+}
+
+.vw-row select,
+.vw-row input[type='number'] {
+  width: 100%;
+  background: #2a2a2e;
+  color: #ddd;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 2px 4px;
+}
+
+.vw-row output {
+  min-width: 56px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+}
+
+.vw-row input[type='range'] {
+  width: 100%;
+}
+
+.vw-reset,
+.vw-row button {
+  background: #2a2a2e;
+  color: #ddd;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.vw-reset {
+  margin-top: 6px;
+}
+
+.vw-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vw-note {
+  margin: 4px 0 0;
+  color: #999;
+}
