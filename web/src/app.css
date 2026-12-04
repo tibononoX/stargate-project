@@ -1143,6 +1143,7 @@ select option {
 }
 
 .settingsWindow .settingsRow {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1155,9 +1156,61 @@ select option {
 }
 
 .settingsWindow .settingsHeading {
+  position: relative;
   margin: 1.2em 0 0;
   font-size: 1rem;
   color: rgb(238, 127, 79);
+}
+
+/* A setting's description behind a "?" next to its title (features/HelpTip.tsx): shown under its row, as wide as
+   it, on hover, keyboard focus or a tap. */
+.auth-card.settingsWindow .helpTip button.helpTipButton {
+  width: 18px;
+  height: 18px;
+  margin-left: 7px;
+  padding: 0;
+  border: solid 1px rgb(150, 145, 140);
+  border-radius: 50%;
+  background: none;
+  color: rgb(170, 165, 160);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 16px;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+.auth-card.settingsWindow .helpTip button.helpTipButton:hover,
+.auth-card.settingsWindow .helpTip button.helpTipButton:focus-visible,
+.auth-card.settingsWindow .helpTip.open button.helpTipButton {
+  border-color: rgb(231, 89, 26);
+  color: rgb(238, 127, 79);
+}
+
+.settingsWindow .helpTipText {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  padding: 7px 10px;
+  border: solid 1px rgb(231, 89, 26);
+  border-radius: 6px;
+  background-color: rgb(45, 43, 43);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  color: rgb(214, 214, 214);
+  font-size: 0.82rem;
+  font-weight: normal;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+}
+
+.settingsWindow .helpTip.auto:hover .helpTipText,
+.settingsWindow .helpTip.auto:focus-within .helpTipText,
+.settingsWindow .helpTip.open .helpTipText {
+  display: block;
 }
 
 /* The session log's readout: what the last second cost, a label and its figures a line. */

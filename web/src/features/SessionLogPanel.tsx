@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { clearSessionLog, deleteKeptSession, keptSessions, markSessionLog, saveSessionLog, sessionLogState, subscribeSessionLog } from '../lib/sessionRecorder.ts';
 import { CHUNK_SECONDS, LOGS_KEPT } from '../lib/sessionLog.ts';
 import type { StoredSession } from '../lib/sessionStore.ts';
+import { HelpTip } from './HelpTip.tsx';
 import { useStore } from '../lib/store.ts';
 
 const when = (ms: number) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -55,19 +56,27 @@ export function SessionLogPanel() {
     <div className="form">
       <h2 className="settingsHeading">Performance log</h2>
       <label className="settingsRow">
-        <span>Record a performance log</span>
+        <span>
+          Record a performance log
+          <HelpTip label="Record a performance log">
+            To find what slows the game down on your machine: every second, how fast it draws and what that costs, what
+            the scene shows, and your browser, screen and device as the browser reports them. No name, email or chat.
+            Kept in your browser only, the last {LOGS_KEPT} sessions (two hours each at most), never sent: save one as a
+            file to send it to the author if you wish.
+          </HelpTip>
+        </span>
         <input type="checkbox" checked={on} onChange={(e) => setSettings({ sessionLog: e.target.checked })} />
       </label>
       <label className="settingsRow">
-        <span>Show a performance overlay{on ? '' : ' (while it records)'}</span>
+        <span>
+          Show a performance overlay{on ? '' : ' (while it records)'}
+          <HelpTip label="Show a performance overlay">
+            The log&apos;s figures of the last second and a graph of the last minute, in the top left corner instead of
+            the frame rate counter, while the log records.
+          </HelpTip>
+        </span>
         <input type="checkbox" checked={overlay} disabled={!on} onChange={(e) => setSettings({ perfOverlay: e.target.checked })} />
       </label>
-      <p className="settingsNote">
-        To find what slows the game down on your machine: every second, how fast it draws and what that costs, what the
-        scene shows, and your browser, screen and device as the browser reports them. No name, email or chat. Kept in
-        your browser only, the last {LOGS_KEPT} sessions (two hours each at most), never sent: save one as a file to send
-        it to the author if you wish.
-      </p>
       {on &&
         (last ? (
           <dl className="sessionReadout">

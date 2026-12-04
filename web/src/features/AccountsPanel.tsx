@@ -3,6 +3,7 @@
 // No emails are shown here; the super admin himself is set in the server's settings and can't be changed here.
 import { useEffect, useState } from 'react';
 import { api, ApiError, type AccountEntry } from '../lib/api.ts';
+import { HelpTip } from './HelpTip.tsx';
 
 export function AccountsPanel() {
   const [query, setQuery] = useState('');
@@ -41,10 +42,13 @@ export function AccountsPanel() {
 
   return (
     <div className="form accounts">
-      <p className="settingsNote">
-        An admin gets, on their own planet: the full editor (the whole world by hand, its gas giant, its local time),
-        its name, and an iris if they want one. Usernames aren&apos;t unique: check the id and the planet.
-      </p>
+      <h2 className="settingsHeading">
+        Admins
+        <HelpTip label="Admins">
+          An admin gets, on their own planet: the full editor (the whole world by hand, its gas giant, its local time),
+          its name, and an iris if they want one. Usernames aren&apos;t unique: check the id and the planet.
+        </HelpTip>
+      </h2>
       <input type="search" placeholder="Search by name or id" aria-label="Search accounts" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
       {message && <p className="hint">{message}</p>}
       <ul className="accountList">

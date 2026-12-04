@@ -9,6 +9,7 @@ import { useStore } from '../lib/store.ts';
 import { AccountsPanel } from './AccountsPanel.tsx';
 import { editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
+import { HelpTip } from './HelpTip.tsx';
 import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
@@ -65,7 +66,13 @@ function DisplaySettings() {
   return (
     <div className="form">
       <label className="settingsRow">
-        <span>Frame rate limit</span>
+        <span>
+          Frame rate limit
+          <HelpTip label="Frame rate limit">
+            The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
+            spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
+          </HelpTip>
+        </span>
         <select value={fpsLimit === null ? 'none' : String(fpsLimit)} onChange={(e) => setSettings({ fpsLimit: e.target.value === 'none' ? null : Number(e.target.value) })}>
           {FPS_LIMITS.map((fps) => (
             <option key={fps ?? 'none'} value={fps === null ? 'none' : String(fps)}>
@@ -74,19 +81,17 @@ function DisplaySettings() {
           ))}
         </select>
       </label>
-      <p className="settingsNote">
-        The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
-        spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
-      </p>
       <label className="settingsRow">
-        <span>Let the browser run the animations</span>
+        <span>
+          Let the browser run the animations
+          <HelpTip label="Let the browser run the animations">
+            The particles, clouds, stars and glows are then moved by the browser itself, at your screen&apos;s own rate
+            (they no longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter
+            for the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
+          </HelpTip>
+        </span>
         <input type="checkbox" checked={browserAnimations} onChange={(e) => setSettings({ browserAnimations: e.target.checked })} />
       </label>
-      <p className="settingsNote">
-        The particles, clouds, stars and glows are then moved by the browser itself, at your screen&apos;s own rate
-        (they no longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter for
-        the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
-      </p>
       <label className="settingsRow">
         <span>Show the frame rate counter</span>
         <input type="checkbox" checked={fpsCounter} onChange={(e) => setSettings({ fpsCounter: e.target.checked })} />
