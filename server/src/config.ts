@@ -11,7 +11,22 @@ export type Config = {
   startPlanetId: number; // where new players and guests arrive (Earth)
   /** The Android app (a Trusted Web Activity, mobile/): its package and signing keys, for /.well-known/assetlinks.json. */
   android: { package: string; certFingerprints: string[] };
+  /**
+   * The address the legal page gives for questions and privacy requests (/api/contact), or null. Set in
+   * CapRover, not in the repository (it is public: no emails in it).
+   */
+  contactEmail: string | null;
 };
+
+/** A plausible email address (no spaces, one @, a dot in the domain). */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function contactEmail(value: string | undefined): string | null {
+  const email = (value ?? '').trim();
+  if (!email) return null;
+  if (!EMAIL.test(email)) throw new Error(`CONTACT_EMAIL: "${email}" is not an email address`);
+  return email;
+}
 
 /** A signing certificate's SHA-256 fingerprint, as `keytool` prints it: 32 hex bytes joined by colons. */
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
@@ -35,5 +50,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === '1' : env.NODE_ENV === 'production',
     startPlanetId: Number(env.START_PLANET_ID) || 1,
     android: { package: env.ANDROID_PACKAGE || 'fr.tibuntu.stargate', certFingerprints: fingerprints(env.ANDROID_CERT_SHA256) },
+    contactEmail: contactEmail(env.CONTACT_EMAIL),
   };
 }

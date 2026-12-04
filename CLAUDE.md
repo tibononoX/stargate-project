@@ -65,7 +65,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
                       pages/LegalPage.tsx (/legal: fan-project notice, credits and licences of the gate SVG
                       (CC BY-SA 3.0) and the CAP sounds (CC BY-NC-SA 4.0), privacy, terms; linked at the foot of every
-                      AuthFrame page, never from the gate; no game session started there)
+                      AuthFrame page, never from the gate; no game session started there). Its contact email comes
+                      from the server's CONTACT_EMAIL setting (GET /api/contact), set in CapRover, never in the repo
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)

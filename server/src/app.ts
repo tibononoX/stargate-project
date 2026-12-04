@@ -45,6 +45,7 @@ export function createApp(config: Config, deps: AppDeps) {
       now: deps.now ?? (() => new Date()),
       session: { secure: config.cookieSecure },
       startPlanetId: config.startPlanetId,
+      contactEmail: config.contactEmail,
       limits: { ...DEFAULT_LIMITS, ...deps.limits },
       ...(deps.onPlanetsChanged ? { onPlanetsChanged: deps.onPlanetsChanged } : {}),
     }),

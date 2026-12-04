@@ -301,7 +301,9 @@ Each phase ends with `npm run check` passing.
   RufusLynx and Stefan-Xp, CC BY-SA 3.0; the adapted drawing shared under the same licence), the sounds (Stargate
   Carter Addon Pack, CC BY-NC-SA 4.0; converted to MP3, shared alike) and the glyph font (thescifiworld.net, edited by
   AlexALX, no licence given); lists what is kept about players (account, the session cookie, chat in memory only, IP
-  in the rate limiter's memory, settings in the browser) and their rights; and short terms of use.
+  in the rate limiter's memory, settings in the browser) and their rights; and short terms of use. Contact: the
+  GitHub page, and the owner's email from the server's `CONTACT_EMAIL` setting (`GET /api/contact`; set in
+  CapRover, never in the public repository).
 
 ### Planet environments (the owner's request of 2026-12-03, ahead of parity)
 

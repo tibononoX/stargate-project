@@ -72,5 +72,6 @@ export const api = {
   signup: (input: { username: string; email: string; password: string; planet: PlanetInput }) =>
     call<{ user: Me }>('POST', '/auth/signup', input).then((r) => r.user),
   createPlanet: (planet: PlanetInput) => call<{ planet: Planet; user: Me }>('POST', '/me/planet', planet),
+  contact: () => call<{ email: string | null }>('GET', '/contact').then((r) => r.email),
   updatePlanet: (id: number, look: PlanetLookInput) => call<{ planet: Planet }>('PUT', `/planets/${id}`, look).then((r) => r.planet),
 };

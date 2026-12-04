@@ -27,6 +27,12 @@ describe('the legal page', () => {
     for (const text of ['argon2id', 'sg_session', '30 days', 'never written to disk', 'CNIL']) expect(page).toContain(text);
   });
 
+  it("gives the author's address from the server's settings, never written in this public code", () => {
+    expect(page).toContain('api .contact()');
+    expect(page).toContain('mailto:');
+    expect(page).not.toMatch(/[\w.-]+@[\w-]+\.[a-z]{2,}/);
+  });
+
   it('is linked from the pages that are not the gate (their frame), and from the sign-up form', () => {
     expect(source('pages/AuthPages.tsx')).toContain("navigate('/legal')");
     expect(source('pages/SignupPage.tsx')).toContain("navigate('/legal#privacy')");

@@ -2,6 +2,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION } from '@stargate/shared';
+import { loadConfig } from '../src/config.js';
 import { fakeWebBuild, testApp } from './helpers.js';
 
 let web: ReturnType<typeof fakeWebBuild>;
@@ -17,6 +18,18 @@ describe('api', () => {
     const res = await request(app()).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, protocol: PROTOCOL_VERSION });
+  });
+
+  it("gives the legal page's contact address from the settings, or none", async () => {
+    expect((await request(app()).get('/api/contact')).body).toEqual({ email: null });
+    const withEmail = testApp({ config: { webDir: web.dir, contactEmail: 'someone@example.com' } }).app;
+    expect((await request(withEmail).get('/api/contact')).body).toEqual({ email: 'someone@example.com' });
+  });
+
+  it('reads the contact address from CONTACT_EMAIL, refusing one that is not an address', () => {
+    expect(loadConfig({}).contactEmail).toBeNull();
+    expect(loadConfig({ CONTACT_EMAIL: ' someone@example.com ' }).contactEmail).toBe('someone@example.com');
+    expect(() => loadConfig({ CONTACT_EMAIL: 'not an address' })).toThrow(/CONTACT_EMAIL/);
   });
 
   it('answers unknown API routes with a JSON 404, not the page', async () => {

@@ -1,7 +1,8 @@
 // Legal notice, credits and privacy (/legal, linked from the login, sign-up and planet editor pages): what this
 // fan project is and is not, whose work it uses under which licence, what it keeps about players and why.
 import { CHAT_HISTORY } from '@stargate/shared';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
 import { AuthFrame } from './AuthPages.tsx';
 
@@ -18,6 +19,14 @@ const External = ({ href, children }: { href: string; children: React.ReactNode 
 );
 
 export function LegalPage() {
+  // The author's address comes from the server's settings (CONTACT_EMAIL), never from this public code.
+  const [email, setEmail] = useState<string | null>(null);
+  useEffect(() => {
+    void api
+      .contact()
+      .then(setEmail)
+      .catch(() => setEmail(null));
+  }, []);
   // Opened at a section (/legal#privacy, from the sign-up form): show it.
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -149,8 +158,14 @@ export function LegalPage() {
         <section id="contact">
           <h2>Contact</h2>
           <p>
-            For any question, rights request or concern, contact the author through the project&apos;s{' '}
-            <External href={SOURCE_URL}>GitHub page</External>.
+            For any question, rights request or concern, write to the author
+            {email ? (
+              <>
+                {' '}
+                at <a href={`mailto:${email}`}>{email}</a> (best for anything about your account or your data), or
+              </>
+            ) : null}{' '}
+            through the project&apos;s <External href={SOURCE_URL}>GitHub page</External>.
           </p>
         </section>
 

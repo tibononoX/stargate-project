@@ -1,4 +1,4 @@
-// The REST API under /api: health, glyphs, planets (and the planet editor), signup, login, logout, me.
+// The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me.
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
 import { PROTOCOL_VERSION, biomeColors, resolveEnvironment } from '@stargate/shared';
 import express, { type Request } from 'express';
@@ -32,6 +32,8 @@ export type ApiDeps = {
   limits: RateLimits;
   /** A planet was created or changed (realtime reloads the planet list and tells the clients). */
   onPlanetsChanged?: () => void;
+  /** The legal page's contact address (CONTACT_EMAIL), or null. */
+  contactEmail: string | null;
 };
 
 export function apiRouter(deps: ApiDeps) {
@@ -47,6 +49,11 @@ export function apiRouter(deps: ApiDeps) {
 
   api.get('/health', (_req, res) => {
     res.json({ ok: true, protocol: PROTOCOL_VERSION });
+  });
+
+  // The legal page's contact: from the server's settings, so it is never in the public repository.
+  api.get('/contact', (_req, res) => {
+    res.json({ email: deps.contactEmail });
   });
 
   api.get('/glyphs', (_req, res) => {
