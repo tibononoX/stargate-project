@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { depthOrder, outside, overlaps } from '../src/lib/occlusion.ts';
+import { covered, depthOrder, outside, overlaps, sharedArea } from '../src/lib/occlusion.ts';
 
 describe('bodies hiding one another in the sky', () => {
   const a = { x: 100, y: 100, r: 20 };
@@ -23,5 +23,19 @@ describe('bodies hiding one another in the sky', () => {
   it('draws the moons farthest first: the smaller, the farther', () => {
     expect(depthOrder([1.2, 0.6, 2])).toEqual([1, 0, 2]);
     expect(depthOrder([1, 1])).toEqual([0, 1]);
+  });
+});
+
+describe('eclipses', () => {
+  const sun = { x: 0, y: 0, r: 10 };
+  it('measures how much of the sun is covered: none, part, all', () => {
+    expect(covered(sun, [{ x: 50, y: 0, r: 10 }])).toBe(0);
+    expect(covered(sun, [{ x: 0, y: 0, r: 30 }])).toBe(1);
+    // A disc as big, half a radius off: about a third left uncovered... most of it covered.
+    const part = covered(sun, [{ x: 10, y: 0, r: 10 }]);
+    expect(part).toBeGreaterThan(0.35);
+    expect(part).toBeLessThan(0.45);
+    expect(sharedArea(sun, { x: 0, y: 0, r: 5 })).toBeCloseTo(Math.PI * 25, 6);
+    expect(covered(sun, [{ x: 10, y: 0, r: 10 }, { x: -10, y: 0, r: 10 }, { x: 0, y: 0, r: 4 }])).toBeLessThanOrEqual(1);
   });
 });

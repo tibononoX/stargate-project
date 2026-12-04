@@ -244,7 +244,18 @@ const planetCache = new WeakMap<Environment['atmosphere'], { noonSky: number; no
  */
 export type GiantShine = { lit: number; radius: number; altitude: number; color: { r: number; g: number; b: number } };
 
-export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | null = null): SkyLook {
+/** The sun's radius in the sky (px on a full-size screen), from the star's brightness and colour. */
+export function sunRadius(env: Environment): number {
+  return clamp(16 * Math.sqrt(env.star.insolation) * Math.pow(5778 / env.star.temperature, 2), 5, 90);
+}
+
+/**
+ * `eclipsed`: how much of the sun's disc a gas giant or a moon covers (0-1): its light, on the sky and on the
+ * land, is cut by as much, and the day counts as night by as much (stars, glowing details).
+ */
+export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | null = null, eclipsed = 0): SkyLook {
+  // A trace stays at totality (light scattered in from beyond the shadow: a twilight all round).
+  const sunLeft = 1 - 0.98 * clamp(eclipsed);
   const o = optics(env.atmosphere);
   const h = clock.sun.altitude;
   let cached = planetCache.get(env.atmosphere);
@@ -255,14 +266,15 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     };
     planetCache.set(env.atmosphere, cached);
   }
-  const dayness = smoothstep(-8, 6, h);
+  const dayness = smoothstep(-8, 6, h) * sunLeft;
   // The eye adapts: a bit to a dim world, more to the night.
   const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
   const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, h)) + 4 * (1 - smoothstep(-12, -1, h)));
   const airy = smoothstep(0, 0.02, o.pressure);
   const tone = (v: V3): V3 => map3((c) => 1 - Math.exp(-EXPOSURE * adapt * v[c]));
 
-  const e = irradiance(env, h, o);
+  const sunlight = irradiance(env, h, o);
+  const e = map3((c) => sunlight[c] * sunLeft);
   // The night's own light, from the air (or starlight alone, without air).
   const glow = airy > 0 ? nightGlow(env.atmosphere) : map3((c) => GLOW_HUES.starlight[c] / lum(GLOW_HUES.starlight));
   // The land's darkest light, in the night's hue, softened (the land shows its own colours under it).
@@ -313,12 +325,13 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const discRaw = map3((c) => star[c] * through[c]);
   const discMax = Math.max(...discRaw, 1e-9);
   const disc = map3((c) => Math.pow(discRaw[c] / discMax, 0.45));
-  const radius = clamp(16 * Math.sqrt(env.star.insolation) * Math.pow(5778 / env.star.temperature, 2), 5, 90);
+  const radius = sunRadius(env);
   const overcastOpacity = smoothstep(0.55, 1, env.atmosphere.clouds) * 0.95 * airy;
   const sunOpacity = clamp(lum(through) * 3) * (1 - overcastOpacity) * smoothstep(-1.5, 0.5, h);
 
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
-  const ground = groundLight(o, env, h);
+  const lit = groundLight(o, env, h);
+  const ground = map3((c) => lit[c] * sunLeft);
   const noon = lum(cached.noonLight);
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
   // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
@@ -341,7 +354,7 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     stops,
     computedOpacity: env.sky === 'atmosphere' ? 1 : 1 - dayness,
     glow: { inner: css(inner, alpha(inner)), outer: css(outer, alpha(outer) * 0.6) },
-    sun: { color: css(disc), opacity: sunOpacity, radius, bloom: css(disc, 0.35 * sunOpacity) },
+    sun: { color: css(disc), opacity: sunOpacity, radius, bloom: css(disc, 0.35 * sunOpacity * sunLeft) },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
     aerial: aerial * (0.4 + 0.6 * dayness),

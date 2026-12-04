@@ -15,6 +15,7 @@ const world = (preset: keyof typeof ATMOSPHERE_PRESETS, insolation = 1, temperat
   star: { temperature, insolation },
 });
 const at = (altitude: number): SkyClock => ({ phase: 0.5, hour: 12, sun: { altitude, across: 0.5 }, moons: [], starRotation: 0 });
+const zenithOf = (look: { stops: { color: string }[] }) => rgb(look.stops[0]!.color);
 const rgb = (css: string) => css.match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
 const zenith = (env: Environment, altitude: number) => rgb(skyLook(env, at(altitude)).stops[0]!.color);
 const horizon = (env: Environment, altitude: number) => rgb(skyLook(env, at(altitude)).stops.at(-1)!.color);
@@ -49,6 +50,20 @@ describe('the atmosphere', () => {
     expect(skyLook(env, night, { lit: 1, radius: 450, altitude: 30, color: blue }).stops).toEqual(skyLook(env, night).stops);
     // Nothing from a new (unlit) giant.
     expect(skyLook(env, night, { lit: 0, radius: 450, altitude: 30, color: blue }).light).toEqual(dark);
+  });
+
+  it('darkens the day by the share of the sun a gas giant or a moon covers, to almost night at totality', () => {
+    const env = world('earth');
+    const noon = skyLook(env, at(50));
+    const half = skyLook(env, at(50), null, 0.5);
+    const total = skyLook(env, at(50), null, 1);
+    const bright = (l: { r: number; g: number; b: number }) => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b;
+    expect(bright(half.light)).toBeLessThan(bright(noon.light));
+    expect(bright(total.light)).toBeLessThan(bright(half.light) * 0.5);
+    // Night all but in name: a trace of light stays (scattered in from beyond the shadow).
+    expect(total.night).toBeGreaterThan(0.97);
+    expect(total.stars).toBeGreaterThan(noon.stars);
+    expect(Math.max(...zenithOf(total))).toBeLessThan(Math.max(...zenithOf(noon)));
   });
 
   it("colours the night by the air's own glow: green over oxygen, ruddy over CO₂, orange under haze", () => {

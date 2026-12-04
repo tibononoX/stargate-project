@@ -6,12 +6,12 @@
 import { averageColor, gasGiant, giantColor, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
-import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
-import { depthOrder, outside, type Disc } from '../lib/occlusion.ts';
+import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -454,7 +454,15 @@ export function PlanetScene({
   const sky = weatherAt(env, planet.seed, now, weather);
   // A gas giant lights the night (planetshine), in the sky's light like a moon.
   const shine = giant ? { ...giantPhase(giant, env, planet.seed, now), radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
-  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine), sky);
+  // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below).
+  const eclipsed = (() => {
+    const kk = vw > 650 ? 1 : vw / 638;
+    const at = (b: { altitude: number; across: number }) => ({ x: vw / 2 + b.across * vw * 0.46, y: geometry.horizon - (b.altitude / 90) * geometry.horizon * 0.95 });
+    const discs: Disc[] = clock.moons.filter((m) => m.altitude > -1).map((m) => ({ ...at(m), r: 11 * m.size * kk }));
+    if (giant) discs.push({ ...at(giant), r: giant.size * kk });
+    return covered({ ...at(clock.sun), r: sunRadius(env) * kk }, discs);
+  })();
+  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
   const clouds = cloudWeights(sky);
   const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
