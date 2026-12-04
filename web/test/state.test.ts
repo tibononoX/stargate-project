@@ -100,6 +100,7 @@ describe('routes and settings', () => {
     expect(routeOf('/login')).toBe('login');
     expect(routeOf('/planet/')).toBe('planet');
     expect(routeOf('/viewer')).toBe('viewer');
+    expect(routeOf('/legal/')).toBe('legal');
     expect(routeOf('/Login/')).toBe('login');
     expect(routeOf('/logout')).toBe('logout');
     expect(routeOf('/signup')).toBe('signup');

@@ -1,0 +1,35 @@
+// The legal page keeps what the licences of the work it uses require (credit, the licence, the changes made, the
+// same licence for the adaptations) and the fan-project notice; the pages that are not the gate link to it.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+
+describe('the legal page', () => {
+  const page = source('pages/LegalPage.tsx');
+
+  it('says it is a non-commercial fan project, not affiliated with MGM or Amazon, holding no licence', () => {
+    expect(page).toMatch(/non-commercial fan project/);
+    expect(page).toMatch(/not affiliated with/);
+    expect(page).toMatch(/Metro-Goldwyn-Mayer/);
+    expect(page).toMatch(/Amazon/);
+    expect(page).toMatch(/holds no licence/);
+  });
+
+  it('credits the gate drawing (CC BY-SA 3.0) and the CAP sounds (CC BY-NC-SA 4.0): authors, licence, changes', () => {
+    for (const text of ['Alphathon', 'RufusLynx', 'Stefan-Xp', 'File:Stargate.svg', 'creativecommons.org/licenses/by-sa/3.0/']) expect(page).toContain(text);
+    for (const text of ['Carter Addon Pack', 'RafaelDeJongh/cap', 'creativecommons.org/licenses/by-nc-sa/4.0/']) expect(page).toContain(text);
+    expect(page.match(/Changes made/g)).toHaveLength(2);
+    expect(page.match(/shared under the same licence/g)).toHaveLength(2);
+  });
+
+  it('says what is kept about players: the account, the one cookie, the chat in memory only', () => {
+    for (const text of ['argon2id', 'sg_session', '30 days', 'never written to disk', 'CNIL']) expect(page).toContain(text);
+  });
+
+  it('is linked from the pages that are not the gate (their frame), and from the sign-up form', () => {
+    expect(source('pages/AuthPages.tsx')).toContain("navigate('/legal')");
+    expect(source('pages/SignupPage.tsx')).toContain("navigate('/legal#privacy')");
+    expect(source('features/GatePage.tsx')).not.toContain('/legal');
+  });
+});

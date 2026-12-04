@@ -4,6 +4,7 @@ import { GatePage } from './features/GatePage.tsx';
 import { useRoute } from './lib/router.ts';
 import { startSession } from './lib/session.ts';
 import { LoginPage, LogoutPage } from './pages/AuthPages.tsx';
+import { LegalPage } from './pages/LegalPage.tsx';
 import { PlanetEditorPage } from './pages/PlanetEditorPage.tsx';
 import { SignupPage } from './pages/SignupPage.tsx';
 
@@ -15,9 +16,9 @@ let started = false;
 export function App() {
   const route = useRoute();
   useEffect(() => {
-    // Once per page load (React's StrictMode runs effects twice in development). Not for the scene viewer: it
-    // plays no part in the game (no socket, its visitors are not players).
-    if (started || route === 'viewer') return;
+    // Once per page load (React's StrictMode runs effects twice in development). Not for the scene viewer or the
+    // legal page: they play no part in the game (no socket, their visitors are not players yet).
+    if (started || route === 'viewer' || route === 'legal') return;
     started = true;
     void startSession();
   }, [route]);
@@ -35,6 +36,8 @@ function page(route: ReturnType<typeof useRoute>) {
       return <SignupPage />;
     case 'planet':
       return <PlanetEditorPage />;
+    case 'legal':
+      return <LegalPage />;
     case 'viewer':
       return (
         <Suspense fallback={null}>

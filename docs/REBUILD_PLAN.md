@@ -294,6 +294,14 @@ Each phase ends with `npm run check` passing.
 - [ ] Chat: Global + planet channels, server notices (joined / left / wormhole), unread counters, notification sound toggle, tutorial messages on first visit.
 - [ ] User list with planet filter and role colours; user count on the menu button.
 - [ ] Volume slider and notification setting kept in localStorage; mobile layout below 650 px.
+- Added at the owner's request (2026-12-04), not in the old app: a legal page at `/legal` (`pages/LegalPage.tsx`),
+  linked at the foot of the login, sign-up and planet editor pages (never from the gate), and from a privacy note on
+  the sign-up form. It says the site is a free, non-commercial fan project, not affiliated with MGM or Amazon, with no
+  licence to the franchise, its code the owner's own; credits the gate drawing (Stargate.svg by Alphathon, after
+  RufusLynx and Stefan-Xp, CC BY-SA 3.0; the adapted drawing shared under the same licence), the sounds (Stargate
+  Carter Addon Pack, CC BY-NC-SA 4.0; converted to MP3, shared alike) and the glyph font (thescifiworld.net, edited by
+  AlexALX, no licence given); lists what is kept about players (account, the session cookie, chat in memory only, IP
+  in the rate limiter's memory, settings in the browser) and their rights; and short terms of use.
 
 ### Planet environments (the owner's request of 2026-12-03, ahead of parity)
 
@@ -422,6 +430,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   own colour, flash and flight: meadow (pulse), J-stroke (flash while climbing), double flasher, amber flickerer,
   blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
   azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
+- **The sun's glows** (the aureole round it, the glare and bloom of the disc) fade smoothly with no edge, are
+  centred on it (the aureole stays on the horizon only after sunset), and spread along the horizon when it is low.
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
   thick an air; white-hot in the middle, its edge the colour the air leaves it (orange, deep red in thick air, never
   dark), a tight glare round the disc. Only what is in front of it hides it: the land as it sets (it shows longer

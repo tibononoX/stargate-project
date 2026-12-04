@@ -1177,6 +1177,19 @@ body,
   cursor: default;
 }
 
+.legal { line-height: 1.55; }
+.legal h2 { font-size: 1.15rem; margin: 1.6em 0 0.4em; }
+.legal h3 { font-size: 0.98rem; margin: 1.1em 0 0.3em; opacity: 0.9; }
+.legal p, .legal li { font-size: 0.92rem; }
+.legal p { margin: 0.6em 0; }
+.legal ul { padding-left: 1.2em; }
+.legal li { margin: 0.35em 0; }
+.legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.legal code { font-size: 0.85em; }
+.legalToc { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; font-size: 0.9rem; }
+.legalLink { margin: 1.4em 0 0; text-align: center; font-size: 0.82rem; opacity: 0.75; }
+.formNote { font-size: 0.82rem; opacity: 0.8; }
+
 .link {
   background: none;
   border: none;

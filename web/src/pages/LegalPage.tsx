@@ -1,0 +1,165 @@
+// Legal notice, credits and privacy (/legal, linked from the login, sign-up and planet editor pages): what this
+// fan project is and is not, whose work it uses under which licence, what it keeps about players and why.
+import { CHAT_HISTORY } from '@stargate/shared';
+import { useEffect } from 'react';
+import { navigate } from '../lib/router.ts';
+import { AuthFrame } from './AuthPages.tsx';
+
+/** The project's source code, public. */
+export const SOURCE_URL = 'https://github.com/tibononoX/stargate-project';
+
+const CC_BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
+const CC_BY_NC_SA_4 = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+
+const External = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer">
+    {children}
+  </a>
+);
+
+export function LegalPage() {
+  // Opened at a section (/legal#privacy, from the sign-up form): show it.
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
+  return (
+    <AuthFrame title="Legal notice, credits and privacy" wide legal={false}>
+      <div className="legal">
+        <nav className="legalToc" aria-label="Sections">
+          <a href="#fan-project">Fan project</a>
+          <a href="#credits">Credits and licences</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms of use</a>
+        </nav>
+
+        <section id="fan-project">
+          <h2>A fan project</h2>
+          <p>
+            This website is a free, non-commercial fan project: a Stargate dialling simulator made by one fan, for fans. It
+            shows no advertising, sells nothing and makes no money.
+          </p>
+          <p>
+            <strong>
+              It is not affiliated with, endorsed by or sponsored by Metro-Goldwyn-Mayer (MGM), Amazon, Amazon MGM Studios or
+              anyone involved in making Stargate.
+            </strong>{' '}
+            Its author holds no licence to the Stargate franchise. Stargate, Stargate SG-1 and the related names, symbols and
+            designs (the gate, its glyphs, the DHD) are trademarks or copyrighted works of their owners, Metro-Goldwyn-Mayer
+            Studios Inc. and its parent companies. They are used here in good faith, for a non-commercial tribute only, and no
+            ownership of them is claimed.
+          </p>
+          <p>
+            If you hold rights in any of this material and object to its use here, please get in touch (see the end of this
+            page): it will be removed.
+          </p>
+          <p>
+            The website's own code (its server, its game logic, its landscapes, sky and weather) is the author's own work. Its
+            source is public on <External href={SOURCE_URL}>GitHub</External>.
+          </p>
+        </section>
+
+        <section id="credits">
+          <h2>Credits and licences</h2>
+          <p>This website uses the work of others, under the licences they chose. Thank you to all of them.</p>
+          <h3>The Stargate drawing</h3>
+          <p>
+            The gate is drawn from{' '}
+            <External href="https://commons.wikimedia.org/wiki/File:Stargate.svg">Stargate.svg</External> by{' '}
+            <External href="https://commons.wikimedia.org/wiki/User:Alphathon">Alphathon</External> (Wikimedia Commons, 2013),
+            whose glyphs are derived from Stargate-color.svg by RufusLynx, itself derived from Stargate-color.png by Stefan-Xp,
+            used under the <External href={CC_BY_SA_3}>Creative Commons Attribution-ShareAlike 3.0</External> licence.
+          </p>
+          <p>
+            Changes made for this website: the drawing was split into its parts (ring, symbols, chevrons, frame) and animated
+            (the ring turns, the chevrons light), and an event horizon, an iris and lighting effects were added. This adapted
+            drawing of the gate is shared under the same licence, <External href={CC_BY_SA_3}>CC BY-SA 3.0</External>.
+          </p>
+          <h3>Sounds</h3>
+          <p>
+            The gate, DHD, iris and alarm sounds come from the{' '}
+            <External href="https://github.com/RafaelDeJongh/cap">Stargate Carter Addon Pack</External> (CAP) for Garry&apos;s
+            Mod, by the CAP team and its contributors (
+            <External href="https://github.com/RafaelDeJongh/cap/blob/master/CREDITS.md">credits</External>), used under the{' '}
+            <External href={CC_BY_NC_SA_4}>Creative Commons Attribution-NonCommercial-ShareAlike 4.0</External> licence.
+            Changes made: converted from WAV to MP3. These sounds, as used here, are shared under the same licence,{' '}
+            <External href={CC_BY_NC_SA_4}>CC BY-NC-SA 4.0</External>.
+          </p>
+          <h3>The glyph font</h3>
+          <p>
+            The DHD and address book show the gate&apos;s symbols in the &ldquo;Stargate Address Glyphs SG1&rdquo; font,
+            edited by AlexALX, freely downloadable from{' '}
+            <External href="http://www.thescifiworld.net/fonts.htm">The Sci-Fi World</External>. No licence is given with it;
+            it is credited to its authors here and will be replaced if they ask.
+          </p>
+        </section>
+
+        <section id="privacy">
+          <h2>Privacy</h2>
+          <p>This website keeps as little about you as it can, only to run the game, and never sells or shares it.</p>
+          <h3>What is kept, and why</h3>
+          <ul>
+            <li>
+              <strong>Your account</strong>, if you create one: your username, your email address (to log in), your password
+              (only as a one-way argon2id hash: it cannot be read back), the date you signed up, your planet (its name, address
+              and look) and the planet you are on. Needed to give you your account and your planet.
+            </li>
+            <li>
+              <strong>A session cookie</strong> (<code>sg_session</code>), when you log in: it keeps you logged in for up to 30
+              days. The server keeps only a fingerprint of it. It is strictly necessary for logging in, so no consent is asked
+              for it. There are no other cookies.
+            </li>
+            <li>
+              <strong>Chat messages</strong>: shown to everyone in the channel, with your name. They are kept in the
+              server&apos;s memory only (the last {CHAT_HISTORY.toLocaleString('en')}), never written to disk, and are gone
+              when the server restarts.
+            </li>
+            <li>
+              <strong>Your IP address</strong>, in the server&apos;s memory only, for an hour at most, to limit how often
+              requests can be made (protection against abuse). The website does not store or log it.
+            </li>
+            <li>
+              <strong>Your settings</strong> (volume, open panels): stored in your own browser, never sent to the server.
+            </li>
+          </ul>
+          <p>
+            There is no advertising, no analytics, no tracking and nothing loaded from other websites. Your data stays on the
+            server that runs this website, where only its author can reach it.
+          </p>
+          <h3>Your rights</h3>
+          <p>
+            You can ask to see, correct, export or delete your account and everything kept about you at any time; deleting your
+            account frees your planet&apos;s name and address. Accounts are kept until you ask for them to be deleted;
+            expired sessions are cleared away. If you think your data is mishandled, you may also complain to your data
+            protection authority (in France, the CNIL).
+          </p>
+        </section>
+
+        <section id="terms">
+          <h2>Terms of use</h2>
+          <ul>
+            <li>The website is free to use, as it is, with no guarantee: it may change, be unavailable or reset at any time.</li>
+            <li>
+              Be kind in the chat and in what you name your planet: anything offensive, illegal or meant to harm others may be
+              removed, and the account behind it closed.
+            </li>
+            <li>Do not try to break, overload or abuse the website or other players&apos; accounts.</li>
+          </ul>
+        </section>
+
+        <section id="contact">
+          <h2>Contact</h2>
+          <p>
+            For any question, rights request or concern, contact the author through the project&apos;s{' '}
+            <External href={SOURCE_URL}>GitHub page</External>.
+          </p>
+        </section>
+
+        <p>
+          <button type="button" className="link" onClick={() => navigate('/')}>
+            Back to the gate
+          </button>
+        </p>
+      </div>
+    </AuthFrame>
+  );
+}

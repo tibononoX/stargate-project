@@ -200,6 +200,16 @@ export function SignupPage() {
         </fieldset>
 
         {shown._ && <p className="form-error">{shown._}</p>}
+        {!planetOnly && (
+          <p className="formNote">
+            Your account keeps your username, your email and a hash of your password, nothing else; you can have it deleted at any
+            time. Details in the{' '}
+            <button type="button" className="link" onClick={() => navigate('/legal#privacy')}>
+              privacy notice
+            </button>
+            .
+          </p>
+        )}
         <div className="row">
           <button type="submit" disabled={!ready || busy}>
             {busy ? 'Creating...' : planetOnly ? 'Create my planet' : 'Create my account'}

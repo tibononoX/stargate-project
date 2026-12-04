@@ -82,12 +82,23 @@ export function LogoutPage() {
   );
 }
 
-export function AuthFrame(props: { title: string; children: React.ReactNode; wide?: boolean }) {
+/**
+ * The frame of the pages that are not the gate (login, sign-up, the planet editor, the legal page), with the
+ * link to the legal page at their foot (`legal`: false on that page itself).
+ */
+export function AuthFrame(props: { title: string; children: React.ReactNode; wide?: boolean; legal?: boolean }) {
   return (
     <div className={props.wide ? 'auth-page wide' : 'auth-page'}>
       <section className="auth-card">
         <h1>{props.title}</h1>
         {props.children}
+        {props.legal !== false && (
+          <p className="legalLink">
+            <button type="button" className="link" onClick={() => navigate('/legal')}>
+              Legal notice, credits and privacy
+            </button>
+          </p>
+        )}
       </section>
     </div>
   );
