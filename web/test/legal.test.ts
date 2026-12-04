@@ -1,6 +1,6 @@
 // The legal page keeps what the licences of the work it uses require (credit, the licence, the changes made, the
 // same licence for the adaptations) and the fan-project notice; the pages that are not the gate link to it.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
@@ -28,6 +28,22 @@ describe('the legal page', () => {
     const licence = readFileSync(new URL('../src/assets/fonts/Exo2-OFL.txt', import.meta.url), 'utf8');
     expect(licence).toContain('SIL Open Font License, Version 1.1');
     expect(licence).toContain('The Exo 2 Project Authors');
+  });
+
+  it('lists everything the site keeps in the browser (a new key fails here: say it in the privacy section)', () => {
+    // What the code keeps in the browser: the settings' keys (lib/settings.ts) and every other storage use.
+    const settings = source('lib/settings.ts');
+    const keys = [...settings.matchAll(/_KEY = '([^']+)'/g)].map((m) => m[1]);
+    const layout = [...(settings.match(/LAYOUT_KEYS = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsLimit', 'planetDetailsOpen', 'userListOpen', 'volume']);
+    const users = (dir: string): string[] =>
+      readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => {
+        // The local benches and the horizon tuner (a dev page, not built) are not the site.
+        if (e.isDirectory()) return e.name === 'dev' || e.name === 'tuner' ? [] : users(`${dir}${e.name}/`);
+        return /\.tsx?$/.test(e.name) && /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(source(`${dir}${e.name}`)) ? [`${dir}${e.name}`] : [];
+      });
+    expect(users('').sort()).toEqual(['lib/socket.ts', 'lib/store.ts', 'viewer/SceneViewer.tsx']);
+    for (const text of ['volume', 'chat sound', 'frame rate limit', 'which panels are open', "scene viewer&apos;s last view", 'reloaded once']) expect(page).toContain(text);
   });
 
   it('says what is kept about players: the account, the one cookie, the chat in memory only', () => {

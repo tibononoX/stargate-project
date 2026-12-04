@@ -24,6 +24,10 @@ flat gradient, which stays as the fallback.
   `// Not an animation: ...` on the line above; `web/test/frameRate.test.ts` fails otherwise). Steady CSS
   animations of two keyframes step with `paced(seconds, px, step, settings.fpsLimit)` (`lib/pace.ts`): as often
   as they visibly move, never above the limit. New layers stay boxed to what they hold (`lib/bounds.ts`).
+- **The legal page stays true** (the owner's rule, 2026-12-04): any change to what the site keeps (on the server or
+  in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
+  credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
+  browser and every file that uses browser storage: a new one fails there until the privacy section says it.
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
   private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
   (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up

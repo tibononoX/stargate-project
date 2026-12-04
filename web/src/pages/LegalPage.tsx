@@ -135,7 +135,9 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, open panels): stored in your own browser, never sent to the server.
+              <strong>Your settings</strong> (volume, chat sound, frame rate limit, which panels are open, and the scene
+              viewer&apos;s last view): stored in your own browser, never sent to the server. After an update of the game, a
+              tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
           </ul>
           <p>
