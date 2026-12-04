@@ -19,6 +19,8 @@ export type AppDeps = {
   onSignedOut?: (userId: number) => void;
   /** Sends the emails instead of the configured mail server (tests). */
   mailer?: Mailer;
+  /** An account's role changed (the super admin's Accounts tab): realtime shows it. */
+  onAccountChanged?: (userId: number) => void;
 };
 
 // One origin for the page, the API and the socket: everything is 'self'. Sounds are files (media-src).
@@ -58,6 +60,8 @@ export function createApp(config: Config, deps: AppDeps) {
       },
       ...(deps.onPlanetsChanged ? { onPlanetsChanged: deps.onPlanetsChanged } : {}),
       ...(deps.onSignedOut ? { onSignedOut: deps.onSignedOut } : {}),
+      superAdmin: config.superAdmin,
+      ...(deps.onAccountChanged ? { onAccountChanged: deps.onAccountChanged } : {}),
     }),
   );
 

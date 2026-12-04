@@ -1,15 +1,19 @@
 // The settings (the owner's request): a window over the game, opened from the right-hand button column, with a
 // tab for each kind: Display (the frame rate limit, lib/frameClock.ts, kept in the browser with the other
-// settings, lib/settings.ts) and Your planet (the planet editor, features/PlanetEditor.tsx). Esc closes it.
+// settings, lib/settings.ts), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
+// only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
 import { useStore } from '../lib/store.ts';
-import { PlanetEditor, editedPlanet } from './PlanetEditor.tsx';
+import { AccountsPanel } from './AccountsPanel.tsx';
+import { editedPlanet } from '../lib/rights.ts';
+import { PlanetEditor } from './PlanetEditor.tsx';
 
 const TABS = [
   { key: 'display', label: 'Display' },
   { key: 'planet', label: 'Your planet' },
+  { key: 'accounts', label: 'Accounts' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -17,6 +21,8 @@ export function SettingsPanel() {
   const open = useStore((s) => s.ui.panels.settings);
   const close = useStore((s) => s.closePanel);
   const [tab, setTab] = useState<Tab>('display');
+  const superAdmin = useStore((s) => s.me?.superAdmin === true);
+  const tabs = TABS.filter((t) => t.key !== 'accounts' || superAdmin);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -28,7 +34,7 @@ export function SettingsPanel() {
   if (!open) return null;
 
   return createPortal(
-    <section className={tab === 'planet' ? 'auth-card settingsWindow wide' : 'auth-card settingsWindow'} role="dialog" aria-label="Settings">
+    <section className={tab === 'display' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
       <header className="settingsHeader">
         <h1>Settings</h1>
         <button type="button" className="closeChat" onClick={() => close('settings')} aria-label="Close the settings">
@@ -36,14 +42,14 @@ export function SettingsPanel() {
         </button>
       </header>
       <nav className="settingsTabs" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'settingsTab active' : 'settingsTab'} onClick={() => setTab(t.key)}>
             {t.label}
           </button>
         ))}
       </nav>
       <div className="settingsBody" role="tabpanel">
-        {tab === 'display' ? <DisplaySettings /> : <YourPlanet />}
+        {tab === 'display' ? <DisplaySettings /> : tab === 'accounts' && superAdmin ? <AccountsPanel /> : <YourPlanet />}
       </div>
     </section>,
     document.body,

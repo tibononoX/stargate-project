@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, gasGiant, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, planetGiant, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -549,8 +549,8 @@ export function PlanetScene({
   const wait = useRef(250);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
-  // The gas giant this planet orbits, if any (rolled from the seed, shared giant.ts).
-  const seeded = useMemo(() => gasGiant(planet.seed), [planet.seed]);
+  // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).
+  const seeded = useMemo(() => planetGiant(planet.seed, env), [planet.seed, env]);
   const chosen = giantOverride === undefined ? seeded : giantOverride;
   // Where it is now: it sways (a tidally locked moon) or rises and sets (a moon that turns on its own).
   const giant = chosen ? giantNow(chosen, env, now) : null;

@@ -1,6 +1,7 @@
 // The planet editor's own page (/planet): the same editor as the settings' "Your planet" tab (features/
 // PlanetEditor.tsx), kept for links to it, and for admins, who may edit any planet (/planet?id=2).
-import { PlanetEditor, editedPlanet } from '../features/PlanetEditor.tsx';
+import { PlanetEditor } from '../features/PlanetEditor.tsx';
+import { editedPlanet } from '../lib/rights.ts';
 import { navigate } from '../lib/router.ts';
 import { useStore } from '../lib/store.ts';
 import { AuthFrame } from './AuthPages.tsx';

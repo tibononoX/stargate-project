@@ -11,7 +11,12 @@ export type Me = {
   createdAt: string;
   currentPlanetId: number;
   planetId: number | null;
+  /** The super admin (the server's SUPER_ADMIN): whatever is possible, on every planet (server access.ts). */
+  superAdmin: boolean;
 };
+
+/** An account as the super admin's Accounts tab lists it (no email). */
+export type AccountEntry = { id: number; username: string; role: Role; planet: { id: number; name: string } | null; superAdmin: boolean };
 
 export type Planet = {
   id: number;
@@ -26,10 +31,16 @@ export type Planet = {
   /** Stored, or derived from the seed and colours (old planets). */
   environment: Environment;
   environmentChosen: boolean;
+  /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
+  privateIris: boolean;
 };
 
-export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen'> & { environment?: Environment };
-export type PlanetLookInput = Pick<Planet, 'seed' | 'colors' | 'environment'>;
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris'> & { environment?: Environment };
+/**
+ * What the planet editor saves; the name and iris for admins (their own planet) and the super admin. The seed is the
+ * planet's own for good: only the super admin's save may change it.
+ */
+export type PlanetLookInput = Pick<Planet, 'seed' | 'colors' | 'environment'> & { name?: string; hasIris?: boolean };
 
 export class ApiError extends Error {
   constructor(
@@ -79,4 +90,7 @@ export const api = {
   createPlanet: (planet: PlanetInput) => call<{ planet: Planet; user: Me }>('POST', '/me/planet', planet),
   contact: () => call<{ email: string | null }>('GET', '/contact').then((r) => r.email),
   updatePlanet: (id: number, look: PlanetLookInput) => call<{ planet: Planet }>('PUT', `/planets/${id}`, look).then((r) => r.planet),
+  /** The super admin's: accounts by name or id. */
+  accounts: (query: string) => call<{ accounts: AccountEntry[] }>('GET', `/accounts?q=${encodeURIComponent(query)}`).then((r) => r.accounts),
+  setRole: (id: number, role: Role) => call<{ account: AccountEntry }>('PUT', `/accounts/${id}/role`, { role }).then((r) => r.account),
 };

@@ -127,4 +127,16 @@ CREATE INDEX password_resets_user ON password_resets (user_id);
 CREATE INDEX password_resets_expires ON password_resets (expires_at);
 `,
   },
+  {
+    version: 4,
+    name: 'unique seeds',
+    // A planet's seed is its own, for good (the owner's rule, 2026-12-04): no two planets share one, and only the
+    // super admin changes one (access.ts). Where two planets already share a seed, the newer (higher id) gets a
+    // new one first, out of the range the editor's Random button rolls (so never one a player picked).
+    sql: `
+UPDATE planets SET seed = 1000000 + abs(random() % 1000000000)
+  WHERE EXISTS (SELECT 1 FROM planets older WHERE older.seed = planets.seed AND older.id < planets.id);
+CREATE UNIQUE INDEX planets_seed ON planets (seed);
+`,
+  },
 ];

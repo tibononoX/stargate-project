@@ -15,6 +15,7 @@ const planet = (over: Partial<Planet> = {}, env: Partial<Environment> = {}): Pla
   poo: glyphByLetter('S')!.id,
   dialMode: 'dhd',
   hasIris: false,
+  privateIris: false,
   alarm: false,
   ...over,
 });

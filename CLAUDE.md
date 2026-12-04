@@ -44,18 +44,28 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       hills and ground colours of each biome, plants by star, alien pigments), environment
                       (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
                       weather (spells by biome climate and server time, lightning);
-                      giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun);
+                      giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
+                      planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
+                      environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
+                      editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
-                      src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived; 3 = password_resets), database.ts
+                      src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived; 3 = password_resets;
+                      4 = unique seeds, shared ones re-rolled on the newer planet), database.ts
                       (openDatabase: WAL, FKs, migrate), repositories.ts
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
                       src/cli: import-legacy, verify-password, hash-password (a new password at a hidden prompt -> its
                       hash, and with --id the old live app's MySQL UPDATE), seed-dev (npm run <name> -w @stargate/server)
                       src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
-                      editor, owner or admin), schemas.ts (zod), views.ts (planet views carry the resolved environment)
+                      editor; GET /accounts, PUT /accounts/:id/role = the super admin's), schemas.ts (zod), views.ts
+                      (planet views carry the resolved environment)
+                      src/access.ts: who may do what. Players: their planet's look, its world rolled by the seed. Admins
+                      (role 'admin', made in the game by the super admin: Settings > Accounts): on their own planet the
+                      full editor, its name, an iris only they work. The super admin (SUPER_ADMIN, an account id set in
+                      CapRover, not in the database): everything on every planet, every iris, making admins. A planet's
+                      seed is unique and its own for good: only the super admin moves one
                       src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB),
                       recovery.ts (password recovery: POST /api/auth/forgot emails a one-hour, single-use link
                       PUBLIC_URL/reset#<token>, sha256 in DB, same answer for any address, 3 links an hour per account;
@@ -101,7 +111,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + features/PlanetEditor.tsx, the editor: the
                       settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit), Your planet)
+                      (the settings window: Display (frame rate limit), Your planet (the super admin picks any planet),
+                      Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,

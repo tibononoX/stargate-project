@@ -54,6 +54,7 @@ const planet = (id: number, name: string, address: string, pooLetter: string, di
   poo: glyphByLetter(pooLetter)!.id,
   dialMode,
   hasIris: id === 1,
+  privateIris: false,
   alarm: id === 1,
 });
 

@@ -1,6 +1,7 @@
 // What the API sends back. Password hashes never leave the server; other players' emails and planet
 // owners aren't listed.
 import { biomeColors, planetEnvironment, type Environment } from '@stargate/shared';
+import { isSuperAdmin } from '../access.js';
 import type { Planet, Repositories, User } from '../db/repositories.js';
 
 export type MeView = {
@@ -12,6 +13,8 @@ export type MeView = {
   currentPlanetId: number;
   /** The player's own planet, or null (some old accounts never got one). */
   planetId: number | null;
+  /** The super admin (SUPER_ADMIN): whatever is possible, on every planet (access.ts). */
+  superAdmin: boolean;
 };
 
 export type PlanetView = {
@@ -28,9 +31,11 @@ export type PlanetView = {
   environment: Environment;
   /** Whether the owner has chosen it (false: derived). */
   environmentChosen: boolean;
+  /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
+  privateIris: boolean;
 };
 
-export function meView(repos: Repositories, user: User): MeView {
+export function meView(repos: Repositories, user: User, superAdmin: number | null = null): MeView {
   return {
     id: user.id,
     username: user.username,
@@ -39,6 +44,7 @@ export function meView(repos: Repositories, user: User): MeView {
     createdAt: user.createdAt,
     currentPlanetId: user.currentPlanetId,
     planetId: repos.planets.findByOwner(user.id)?.id ?? null,
+    superAdmin: isSuperAdmin(superAdmin, user),
   };
 }
 
@@ -48,6 +54,7 @@ export function meView(repos: Repositories, user: User): MeView {
  * columns stay in the database untouched.
  */
 export function planetView(planet: Planet): PlanetView {
+  // A world set by hand (`world: 'chosen'`, an admin's) is shown as it is; any other, rolled by the seed.
   const environment = planetEnvironment({ seed: planet.seed, colors: { front: planet.frontColor, mid: planet.midColor, sky: planet.skyColor }, environment: planet.environment });
   return {
     id: planet.id,
@@ -58,6 +65,7 @@ export function planetView(planet: Planet): PlanetView {
     poo: planet.pooGlyphId,
     dialMode: planet.dialMode,
     hasIris: planet.hasIris,
+    privateIris: planet.hasIris && planet.ownerId !== null,
     alarm: planet.alarm,
     environment,
     environmentChosen: planet.environment !== null,

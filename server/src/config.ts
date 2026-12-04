@@ -22,6 +22,8 @@ export type Config = {
    * (null: onto the console, in development only). Null: no recovery (production without SMTP_HOST).
    */
   recovery: { publicUrl: string; smtp: SmtpSettings | null } | null;
+  /** The super admin's account id (SUPER_ADMIN, set in CapRover): whatever is possible (access.ts). Null: none. */
+  superAdmin: number | null;
 };
 
 /** A plausible email address (no spaces, one @, a dot in the domain). */
@@ -80,6 +82,14 @@ function recovery(env: NodeJS.ProcessEnv): Config['recovery'] {
   return { publicUrl: url, smtp: { host, port, secure, user, pass, from } };
 }
 
+function superAdmin(value: string | undefined): number | null {
+  const text = (value ?? '').trim();
+  if (!text) return null;
+  const id = Number(text);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error(`SUPER_ADMIN: "${text}" is not an account id`);
+  return id;
+}
+
 // server/src or server/dist -> the repo's web/dist
 const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -94,5 +104,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     android: { package: env.ANDROID_PACKAGE || 'fr.tibuntu.stargate', certFingerprints: fingerprints(env.ANDROID_CERT_SHA256) },
     contactEmail: contactEmail(env.CONTACT_EMAIL),
     recovery: recovery(env),
+    superAdmin: superAdmin(env.SUPER_ADMIN),
   };
 }

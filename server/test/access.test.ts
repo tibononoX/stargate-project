@@ -1,0 +1,175 @@
+// Who may do what (access.ts): players, admins (role 'admin', given by the super admin in the game) and the super
+// admin (SUPER_ADMIN).
+import argon2 from 'argon2';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { environmentSchema, resolveEnvironment } from '@stargate/shared';
+import { editorRights, isAdmin, mayWorkIris } from '../src/access.js';
+import { loadConfig } from '../src/config.js';
+import type { Role } from '../src/db/repositories.js';
+import { testApp } from './helpers.js';
+
+const PASSWORD = 'correct horse battery';
+const SUPER = 500;
+const EARTHLIKE = {
+  biome: 'forest',
+  detail: 0.8,
+  sky: 'atmosphere',
+  atmosphere: { pressure: 1, gases: { n2: 0.78, o2: 0.21, ar: 0.01, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.03, haze: 0, clouds: 0.4 },
+  star: { temperature: 5800, insolation: 1 },
+  day: { minutes: 20, offset: 0.25, latitude: 40 },
+  moons: 2,
+  mount: 'ramp',
+} as const;
+const HAND_MADE = { ...EARTHLIKE, world: 'chosen', moons: 3, star: { temperature: 9100, insolation: 1.4 }, giant: { kind: 'saturnian', size: 300, color: '#3366cc', rings: { material: 'metallic' } } };
+
+
+/** A player, an admin and the super admin, each with a planet, each logged in. */
+async function setup() {
+  const t = testApp({ config: { superAdmin: SUPER } });
+  const hash = await argon2.hash(PASSWORD);
+  let address = 0;
+  async function account(username: string, role: Role, id?: number) {
+    const user = t.repos.users.create({ ...(id ? { id } : {}), username, email: `${username.toLowerCase()}@example.test`, passwordHash: hash, createdAt: '2026-01-01T00:00:00.000Z', currentPlanetId: 1, role });
+    const planet = t.repos.planets.create({
+      name: `${username}'s world`,
+      seed: 100 + address,
+      frontColor: 'green',
+      midColor: 'green',
+      skyColor: 'blue',
+      gateAddress: ['MNOPQR', 'STUVWX', 'BCDEFG', 'HIJKLY'][address++]!,
+      pooGlyphId: 26,
+      dialMode: 'dhd',
+      ownerId: user.id,
+    });
+    const agent = request.agent(t.app);
+    expect((await agent.post('/api/auth/login').send({ email: user.email, password: PASSWORD })).status).toBe(200);
+    return { user, planet, agent };
+  }
+  /** A planet editor's save: the planet's own seed unless another is given. */
+  const save = (agent: ReturnType<typeof request.agent>, id: number, over: Record<string, unknown> = {}) =>
+    agent.put(`/api/planets/${id}`).send({ seed: t.repos.planets.findById(id)!.seed, colors: { front: 'red', mid: 'red', sky: '#87ceeb' }, environment: EARTHLIKE, ...over });
+  return { ...t, save, player: await account('Hammond', 'user'), admin: await account('Carter', 'admin'), boss: await account('Tibuntu', 'admin', SUPER), account };
+}
+
+describe('the rules', () => {
+  it('give admins the full editor, the name and the iris of their own planet; the super admin everything, everywhere', () => {
+    const player = { id: 1, role: 'user' as const };
+    const admin = { id: 2, role: 'admin' as const };
+    const boss = { id: SUPER, role: 'user' as const }; // whatever the database says
+    expect(editorRights(SUPER, player, 1)).toEqual({ edit: true, fullEditor: false, rename: false, iris: false, seed: false });
+    expect(editorRights(SUPER, admin, 2)).toEqual({ edit: true, fullEditor: true, rename: true, iris: true, seed: false });
+    expect(editorRights(SUPER, admin, 1).edit).toBe(false);
+    expect(editorRights(SUPER, admin, null).edit).toBe(false);
+    for (const owner of [1, 2, null]) expect(editorRights(SUPER, boss, owner)).toEqual({ edit: true, fullEditor: true, rename: true, iris: true, seed: true });
+    expect(editorRights(null, boss, 1).edit).toBe(false); // no SUPER_ADMIN set: nobody is
+    expect(isAdmin(SUPER, boss)).toBe(true);
+    expect(mayWorkIris(SUPER, player, null)).toBe(true); // Earth's
+    expect(mayWorkIris(SUPER, player, 2)).toBe(false);
+    expect(mayWorkIris(SUPER, admin, 2)).toBe(true);
+    expect(mayWorkIris(SUPER, boss, 2)).toBe(true);
+    expect(mayWorkIris(SUPER, null, null)).toBe(false);
+  });
+
+  it('read SUPER_ADMIN as an account id', () => {
+    expect(loadConfig({}).superAdmin).toBeNull();
+    expect(loadConfig({ SUPER_ADMIN: ' 1 ' }).superAdmin).toBe(1);
+    expect(() => loadConfig({ SUPER_ADMIN: 'Tibuntu' })).toThrow(/SUPER_ADMIN/);
+  });
+});
+
+describe('the planet editor', () => {
+  it("lets an admin set their own planet's whole world by hand, gas giant included; a player's stays the seed's", async () => {
+    const { app, admin, player, save } = await setup();
+    const res = await save(admin.agent, admin.planet.id, { environment: HAND_MADE });
+    expect(res.status).toBe(200);
+    expect(res.body.planet.environment).toEqual(environmentSchema.parse(HAND_MADE));
+    const listed = (await request(app).get('/api/planets')).body.planets.find((p: { id: number }) => p.id === admin.planet.id);
+    expect(listed.environment).toEqual(res.body.planet.environment);
+    const plain = (await save(player.agent, player.planet.id, { environment: HAND_MADE })).body.planet.environment;
+    expect(plain.world).toBeUndefined();
+    expect(plain.giant).toBeUndefined();
+    expect(plain).toEqual(resolveEnvironment(environmentSchema.parse({ ...EARTHLIKE }), player.planet.seed));
+    expect((await save(admin.agent, player.planet.id)).body.error.code).toBe('not_yours');
+  });
+
+  it('keeps a world set by hand when someone without the full editor saves (their choices only)', async () => {
+    const { boss, player, repos, save } = await setup();
+    await save(boss.agent, player.planet.id, { environment: HAND_MADE });
+    const res = await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'taiga', detail: 0.3 } });
+    expect(res.status).toBe(200);
+    expect(res.body.planet.environment).toEqual({ ...environmentSchema.parse(HAND_MADE), biome: 'taiga', detail: 0.3 });
+    expect(repos.planets.findById(player.planet.id)!.environment!.world).toBe('chosen');
+  });
+
+  it('renames: an admin their own planet, the super admin any; names stay unique, ignoring case', async () => {
+    const { admin, boss, player, save } = await setup();
+    const renamed = await save(admin.agent, admin.planet.id, { name: '  Froid-3  ' });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.planet).toMatchObject({ name: 'Froid-3', address: admin.planet.gateAddress });
+    expect((await save(admin.agent, admin.planet.id, { name: 'FROID-3' })).status).toBe(200);
+    const taken = await save(admin.agent, admin.planet.id, { name: "hammond's WORLD" });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error.fields).toEqual({ name: 'A planet already has this name' });
+    expect((await save(boss.agent, player.planet.id, { name: 'Chulak' })).body.planet.name).toBe('Chulak');
+    expect((await save(player.agent, player.planet.id, { name: 'Mine' })).status).toBe(403);
+  });
+
+  it("gives an iris if wanted: an admin's own planet, the super admin any (Earth's too)", async () => {
+    const { admin, boss, player, save } = await setup();
+    const on = await save(admin.agent, admin.planet.id, { hasIris: true });
+    expect(on.body.planet).toMatchObject({ hasIris: true, privateIris: true });
+    expect((await save(admin.agent, admin.planet.id, { hasIris: false })).body.planet.hasIris).toBe(false);
+    expect((await save(player.agent, player.planet.id, { hasIris: true })).status).toBe(403);
+    expect((await save(boss.agent, player.planet.id, { hasIris: true })).body.planet.hasIris).toBe(true);
+    const earth = await save(boss.agent, 1, { hasIris: false });
+    expect(earth.body.planet).toMatchObject({ hasIris: false, privateIris: false });
+    expect((await save(boss.agent, 1, { hasIris: true })).body.planet).toMatchObject({ hasIris: true, privateIris: false });
+  });
+
+  it("keeps every planet's seed its own: fixed, unique; only the super admin moves one, to a free seed", async () => {
+    const { app, admin, boss, player, save } = await setup();
+    const moved = await save(player.agent, player.planet.id, { seed: 42 });
+    expect(moved.status).toBe(403);
+    expect(moved.body.error.fields).toHaveProperty('seed');
+    expect((await save(admin.agent, admin.planet.id, { seed: 42 })).status).toBe(403); // admins too
+    expect((await save(boss.agent, player.planet.id, { seed: 42 })).body.planet.seed).toBe(42);
+    const taken = await save(boss.agent, admin.planet.id, { seed: 42 });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error.fields).toEqual({ seed: 'Another planet has this seed' });
+    const signup = await request(app)
+      .post('/api/auth/signup')
+      .send({ username: 'New', email: 'new@example.test', password: PASSWORD, planet: { name: 'Fresh', seed: 42, colors: { front: 'red', mid: 'red', sky: 'red' }, address: 'BCDHIJ', poo: 19, dialMode: 'dhd' } });
+    expect(signup.status).toBe(409);
+    expect(signup.body.error.fields).toHaveProperty(['planet.seed']);
+    expect((await save(player.agent, player.planet.id)).status).toBe(200); // its own seed: saved as ever
+  });
+});
+
+describe('accounts (the super admin)', () => {
+  it('finds accounts by name or id, without their emails; nobody else may look', async () => {
+    const { app, admin, boss, player, save } = await setup();
+    expect((await request(app).get('/api/accounts')).status).toBe(401);
+    expect((await player.agent.get('/api/accounts')).status).toBe(403);
+    expect((await admin.agent.get('/api/accounts')).status).toBe(403);
+    const found = await boss.agent.get('/api/accounts?q=HAMM');
+    expect(found.body.accounts).toEqual([{ id: player.user.id, username: 'Hammond', role: 'user', planet: { id: player.planet.id, name: "Hammond's world" }, superAdmin: false }]);
+    expect(JSON.stringify((await boss.agent.get('/api/accounts')).body)).not.toContain('@');
+    expect((await boss.agent.get(`/api/accounts?q=${SUPER}`)).body.accounts).toMatchObject([{ username: 'Tibuntu', superAdmin: true }]);
+  });
+
+  it('makes an account an admin or not (it shows at once), but never touches the super admin', async () => {
+    const { accountsChanged, boss, player, save } = await setup();
+    const made = await boss.agent.put(`/api/accounts/${player.user.id}/role`).send({ role: 'admin' });
+    expect(made.body.account).toMatchObject({ id: player.user.id, role: 'admin' });
+    expect(accountsChanged).toEqual([player.user.id]);
+    expect((await player.agent.get('/api/me')).body.user).toMatchObject({ role: 'admin', superAdmin: false });
+    expect((await save(player.agent, player.planet.id, { name: 'Promoted' })).status).toBe(200);
+    expect((await boss.agent.put(`/api/accounts/${player.user.id}/role`).send({ role: 'user' })).body.account.role).toBe('user');
+    expect((await player.agent.put(`/api/accounts/${player.user.id}/role`).send({ role: 'admin' })).status).toBe(403);
+    expect((await boss.agent.put(`/api/accounts/${SUPER}/role`).send({ role: 'user' })).body.error.code).toBe('super_admin');
+    expect((await boss.agent.put('/api/accounts/999/role').send({ role: 'admin' })).status).toBe(404);
+    expect((await boss.agent.put(`/api/accounts/${player.user.id}/role`).send({ role: 'god' })).status).toBe(400);
+    expect((await boss.agent.get('/api/me')).body.user).toMatchObject({ superAdmin: true });
+  });
+});

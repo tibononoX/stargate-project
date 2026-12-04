@@ -34,11 +34,11 @@ afterEach(async () => {
   while (open.length > 0) await open.pop()!.close();
 });
 
-async function start() {
+async function start(options: { superAdmin?: number } = {}) {
   const t = testApp();
   const http = t.app.listen(0);
   await new Promise<void>((resolve) => http.once('listening', () => resolve()));
-  const realtime = attachRealtime(http, { repos: t.repos, startPlanetId: 1, timings: scaled(TIMINGS) });
+  const realtime = attachRealtime(http, { repos: t.repos, startPlanetId: 1, timings: scaled(TIMINGS), superAdmin: options.superAdmin ?? null });
   const url = `http://localhost:${(http.address() as AddressInfo).port}`;
   const clients: Client[] = [];
   open.push({
@@ -52,8 +52,9 @@ async function start() {
 
   let sessions = 0;
   /** A logged-in player: a user and a session made directly in the database. */
-  function account(username: string, currentPlanetId = 1) {
+  function account(username: string, currentPlanetId = 1, id?: number) {
     const user = t.repos.users.create({
+      ...(id === undefined ? {} : { id }),
       username,
       email: `${username.toLowerCase()}@example.test`,
       passwordHash: 'unused',
@@ -267,6 +268,47 @@ describe('dialling, travel and the iris', () => {
     await waitFor(() => guard.seen.cues.find((c) => c.name === 'irisHit' && c.planetId === EARTH));
     expect(guard.seen.cues.some((c) => c.name === 'death')).toBe(false);
     expect(traveller.seen.snapshots).toHaveLength(1); // still on Abydos
+  });
+
+  it("a player's planet's own iris (an admin's choice): its owner and the super admin work it, nobody else", async () => {
+    const s = await start({ superAdmin: 900 });
+    const owner = s.account('Carter');
+    const planet = s.repos.planets.create({ name: 'Froid-3', seed: 42, frontColor: 'w', midColor: 'w', skyColor: 'b', gateAddress: 'MNOPQR', pooGlyphId: 26, dialMode: 'dhd', ownerId: owner.user.id, hasIris: true });
+    s.realtime.planetsChanged();
+    s.repos.users.setCurrentPlanet(owner.user.id, planet.id);
+    const other = s.account('Teal', planet.id);
+    const boss = s.account('Boss', planet.id, 900);
+    const carter = await s.join(owner.cookie);
+    expect(carter.snapshot.planetId).toBe(planet.id);
+    expect(carter.snapshot.gate.iris).toEqual({ closed: false, movingUntil: null });
+    expect(await (await s.join(other.cookie)).send('gate:iris', {})).toEqual({ ok: false, error: 'not_allowed', reason: 'not_yours' });
+    expect(await carter.send('gate:iris', {})).toEqual({ ok: true, outcome: 'done' });
+    await carter.waitGate(planet.id, (g) => g.iris?.closed === true && g.iris.movingUntil === null);
+    const chief = await s.join(boss.cookie);
+    expect(chief.snapshot.you.role).toBe('admin'); // the super admin shows as an admin
+    expect(await chief.send('gate:iris', {})).toEqual({ ok: true, outcome: 'done' });
+    await carter.waitGate(planet.id, (g) => g.iris?.closed === false && g.iris.movingUntil === null);
+    // Taken away while closed: gone at once (no closed iris left behind to stop travellers); back, open.
+    expect(await carter.send('gate:iris', {})).toEqual({ ok: true, outcome: 'done' });
+    await carter.waitGate(planet.id, (g) => g.iris?.closed === true && g.iris.movingUntil === null);
+    s.repos.planets.setIris(planet.id, false);
+    s.realtime.planetsChanged();
+    await carter.waitGate(planet.id, (g) => g.iris === null);
+    s.repos.planets.setIris(planet.id, true);
+    s.realtime.planetsChanged();
+    await carter.waitGate(planet.id, (g) => g.iris?.closed === false);
+  });
+
+  it('shows an account made an admin at once, to everyone', async () => {
+    const s = await start();
+    const { user, cookie } = s.account('Hammond');
+    const hammond = await s.join(cookie);
+    const watcher = await s.join();
+    const seen: string[] = [];
+    watcher.socket.on('presence', (m) => seen.push(m.players.find((p) => p.id === hammond.snapshot.you.id)?.role ?? ''));
+    s.repos.users.setRole(user.id, 'admin');
+    s.realtime.accountChanged(user.id);
+    await waitFor(() => (seen.includes('admin') ? true : undefined));
   });
 
   it('answers bad, ignored and too-fast intents through the ack', async () => {

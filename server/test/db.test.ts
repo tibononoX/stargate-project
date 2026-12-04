@@ -7,9 +7,11 @@ import { createRepositories, toPlanetInfo, type NewPlanet } from '../src/db/repo
 
 const fresh = () => openDatabase(':memory:');
 
+/** Seeds are unique: each new planet gets the next one. */
+let seeds = 0;
 const planet = (over: Partial<NewPlanet> = {}): NewPlanet => ({
   name: 'Earth',
-  seed: 0,
+  seed: seeds++,
   frontColor: 'rgba(1,1,1,1)',
   midColor: 'rgba(2,2,2,1)',
   skyColor: 'rgba(3,3,3,1)',
@@ -48,9 +50,30 @@ describe('migrations', () => {
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
        VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
     ).run();
-    expect(migrate(db)).toEqual([2, 3]);
+    expect(migrate(db)).toEqual([2, 3, 4]);
     const abydos = createRepositories(db).planets.findById(2)!;
     expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null });
+  });
+
+  it('give a planet that shares its seed with an older one a new seed, then keep every seed unique', () => {
+    const db = new Database(':memory:');
+    migrate(db, MIGRATIONS.slice(0, 3));
+    const insert = db.prepare(
+      `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
+       VALUES (?, ?, ?, 'tan', 'beige', 'skyblue', ?, 40, 'dhd')`,
+    );
+    insert.run(2, 'Abydos', 12487, 'aGOfLd');
+    insert.run(7, 'Copy', 12487, 'BCDEFG');
+    insert.run(9, 'Other', 5, 'HIJKLM');
+    expect(migrate(db)).toEqual([4]);
+    const repos = createRepositories(db);
+    expect(repos.planets.findById(2)!.seed).toBe(12487);
+    expect(repos.planets.findById(9)!.seed).toBe(5);
+    const moved = repos.planets.findById(7)!.seed;
+    expect(moved).toBeGreaterThanOrEqual(1_000_000);
+    expect(repos.planets.isSeedTaken(5)).toBe(true);
+    expect(repos.planets.isSeedTaken(5, 9)).toBe(false);
+    expect(() => insert.run(10, 'Third', 5, 'NOPQRS')).toThrow(/UNIQUE constraint failed: planets.seed/);
   });
 
   it('refuse a database that is newer than the code', () => {

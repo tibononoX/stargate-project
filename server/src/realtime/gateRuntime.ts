@@ -70,9 +70,29 @@ export class GateRuntime<A = unknown> {
     return gateOf(this.world, planetId, this.planets);
   }
 
-  /** New planets (signups) become dialable at once. */
+  /**
+   * New planets (signups) become dialable at once. A planet that gains or loses its iris (an admin's choice in the
+   * planet editor) gets it at once too, open, even while its gate is busy; its room is told.
+   */
   setPlanets(planets: ReadonlyMap<number, PlanetInfo>): void {
+    const old = this.planets;
     this.planets = planets;
+    const gates: Record<number, GateState> = { ...this.world.gates };
+    const changed: number[] = [];
+    for (const [id, planet] of planets) {
+      const stored = gates[id];
+      if (stored && (stored.iris !== null) !== planet.hasIris) {
+        gates[id] = { ...stored, iris: planet.hasIris ? { closed: false, movingUntil: null } : null };
+        changed.push(id);
+      } else if (!stored && old.get(id) && old.get(id)!.hasIris !== planet.hasIris) {
+        changed.push(id);
+      }
+    }
+    if (changed.length === 0) return;
+    const before = this.world;
+    this.world = { gates };
+    this.schedule();
+    this.onStep({ world: this.world, cues: [], changed, outcome: { kind: 'done' } }, before, undefined, this.clock.now());
   }
 
   stop(): void {

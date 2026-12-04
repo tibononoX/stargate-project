@@ -2,7 +2,19 @@
 // of it, shown, not set by hand: the hills and ground take the biome's colours, and the air, sky, star, day
 // and moons are rolled by the seed to suit the biome. A live preview with an hour slider and a weather
 // preview. Used by signup and by the planet editor.
+// For an account with the full editor (a perk, the server's ACCOUNT_PERKS), the world is set by hand instead:
+// the sky (computed or painted), the air (presets, pressure, gases, dust, haze, clouds), the star, the day and
+// the moons, the sliders the editor had before the seed rolled them; and a fixed seed (another perk) is shown,
+// not changed.
 import {
+  ATMOSPHERE_PRESETS,
+  GIANT_KINDS,
+  RING_MATERIALS,
+  RING_LABELS,
+  giantColor,
+  offsetForHour,
+  orbitOfSize,
+  skyClock,
   BIOMES,
   BIOME_LABELS,
   GASES,
@@ -15,7 +27,7 @@ import {
   WEATHERS,
   WEATHER_LABELS,
   climate,
-  gasGiant,
+  planetGiant,
   weatherAt,
   biomeColors,
   normalizedGases,
@@ -23,14 +35,19 @@ import {
   resolveEnvironment,
   rockOf,
   surfaceTemperature,
+  type AtmospherePreset,
   type Environment,
+  type Gas,
+  type GiantChoice,
   type Rgb,
   type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { Veil } from '../lib/gateLight.ts';
+import { DEFAULT_COLORS } from '../lib/gradient.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
+import { GradientPicker } from './GradientPicker.tsx';
 import { PlanetScene } from './PlanetScene.tsx';
 
 export type PlanetLook = { seed: number; colors: { front: string; mid: string; sky: string }; environment: Environment };
@@ -38,6 +55,16 @@ export type PlanetLook = { seed: number; colors: { front: string; mid: string; s
 const randomSeed = () => Math.floor(Math.random() * 1_000_000);
 
 const round = (v: number, digits = 3) => Number(v.toPrecision(digits));
+
+// The full editor's log sliders: 0 is "none", then a range of powers of ten.
+const logSlider = (lo: number, hi: number) => ({
+  toValue: (p: number) => (p <= 0 ? 0 : Math.pow(10, lo + (hi - lo) * p)),
+  toPosition: (v: number) => (v <= 0 ? 0 : Math.max(0.001, Math.min(1, (Math.log10(v) - lo) / (hi - lo)))),
+});
+const PRESSURE = logSlider(-3, 2);
+const GAS = logSlider(-6, 0);
+const INSOLATION = logSlider(-2, Math.log10(5));
+const DAY = logSlider(Math.log10(2), Math.log10(1440));
 
 function percent(fraction: number): string {
   if (fraction <= 0) return '0';
@@ -158,7 +185,21 @@ export function PlanetPreview({ look }: { look: PlanetLook }) {
   );
 }
 
-export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { look: PlanetLook; onChange: (look: PlanetLook) => void; errors?: Record<string, string | undefined> }) {
+export function PlanetDesigner({
+  look: given,
+  onChange: emit,
+  errors = {},
+  full = false,
+  seedFixed = false,
+}: {
+  look: PlanetLook;
+  onChange: (look: PlanetLook) => void;
+  errors?: Record<string, string | undefined>;
+  /** The full editor (a perk): the world set by hand. */
+  full?: boolean;
+  /** The planet's seed, its own for good (unique; the planet editor's, but for the super admin): shown, not changed. */
+  seedFixed?: boolean;
+}) {
   // The hills and ground always follow the biome (and the star, for plants) and the seed.
   // The air, sky, star, day and moons come from the seed (for the biome), the hills and ground from the biome.
   const withLand = (l: PlanetLook): PlanetLook => {
@@ -169,7 +210,7 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
   const onChange = (next: PlanetLook) => emit(withLand(next));
   const env = look.environment;
   const air = env.atmosphere;
-  const giant = gasGiant(look.seed);
+  const giant = planetGiant(look.seed, look.environment);
   const setEnv = (patch: Partial<Environment>) => onChange({ ...look, environment: { ...env, ...patch } });
   const mix = normalizedGases(air);
   const temperature = surfaceTemperature(env);
@@ -194,11 +235,18 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
         <label className="field">
           <span>Seed (shapes the hills and everything on them)</span>
           <span className="row">
-            <input type="number" value={look.seed} onChange={(e) => onChange({ ...look, seed: Math.trunc(Number(e.target.value)) || 0 })} />
-            <button type="button" onClick={() => onChange({ ...look, seed: randomSeed() })}>
-              Random
-            </button>
+            <input type="number" value={look.seed} disabled={seedFixed} onChange={(e) => onChange({ ...look, seed: Math.trunc(Number(e.target.value)) || 0 })} />
+            {!seedFixed && (
+              <button type="button" onClick={() => onChange({ ...look, seed: randomSeed() })}>
+                Random
+              </button>
+            )}
           </span>
+          {seedFixed ? (
+            <span className="hint">The planet's seed, its own for good: no other planet has it.</span>
+          ) : (
+            <span className="hint">Each planet has a seed of its own: choose well, it stays.</span>
+          )}
           {errors['planet.seed'] && <span className="form-error">{errors['planet.seed']}</span>}
         </label>
         <label className="field">
@@ -238,10 +286,14 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
         </div>
       </fieldset>
 
+      {full ? (
+        <WorldEditor look={look} onChange={onChange} errors={errors} />
+      ) : (
       <fieldset>
         <legend>The world</legend>
         <p className="hint">
-          Rolled by the seed to suit the biome, like a real planet's: its air, sky, star, day and moons. Change the seed to roll another world.
+          Rolled by the seed to suit the biome, like a real planet's: its air, sky, star, day and moons.
+          {!seedFixed && ' Change the seed to roll another world.'}
         </p>
         <dl className="designer-facts">
           <dt>Air</dt>
@@ -284,6 +336,218 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
           )}
         </dl>
       </fieldset>
+      )}
     </div>
+  );
+}
+
+/**
+ * The full editor's world (a perk): everything the seed would roll, by hand. Touching any of it marks the world
+ * as chosen (`world: 'chosen'`), which the server keeps for accounts with the perk; "Roll it from the seed" goes
+ * back to the seed's world.
+ */
+function WorldEditor({ look, onChange, errors }: { look: PlanetLook; onChange: (look: PlanetLook) => void; errors: Record<string, string | undefined> }) {
+  const env = look.environment;
+  const air = env.atmosphere;
+  const chosen = env.world === 'chosen';
+  const setEnv = (patch: Partial<Environment>) => onChange({ ...look, environment: { ...env, ...patch, world: 'chosen' } });
+  const setAir = (patch: Partial<Environment['atmosphere']>) => setEnv({ atmosphere: { ...air, ...patch } });
+  const setGas = (gas: Gas, value: number) => setAir({ gases: { ...air.gases, [gas]: round(value, 4) } });
+  const reroll = () => {
+    const { world: _world, ...seeded } = env;
+    onChange({ ...look, environment: seeded });
+  };
+  const mix = normalizedGases(air);
+  const now = serverNow();
+  const hour = skyClock(env, look.seed, now).hour;
+
+  return (
+    <>
+      <fieldset>
+        <legend>Sky and atmosphere</legend>
+        <p className="hint">
+          {chosen ? 'Set by hand: the seed no longer rolls this world.' : 'Rolled by the seed for now: change anything to set it by hand.'}{' '}
+          {chosen && (
+            <button type="button" className="link" onClick={reroll}>
+              Roll it from the seed again
+            </button>
+          )}
+        </p>
+        <div className="dial-mode" role="radiogroup" aria-label="Sky">
+          <label>
+            <input type="radio" name="sky" checked={env.sky === 'atmosphere'} onChange={() => setEnv({ sky: 'atmosphere' })} /> Computed from the air
+          </label>
+          <label>
+            <input type="radio" name="sky" checked={env.sky === 'painted'} onChange={() => setEnv({ sky: 'painted' })} /> Painted by day
+          </label>
+        </div>
+        {env.sky === 'painted' && (
+          <GradientPicker
+            label="Sky colour"
+            value={look.colors.sky}
+            fallback={DEFAULT_COLORS.sky}
+            error={errors['planet.colors.sky']}
+            onChange={(css) => onChange({ ...look, colors: { ...look.colors, sky: css }, environment: { ...env, world: 'chosen' } })}
+          />
+        )}
+        <div className="designer-presets">
+          {(Object.entries(ATMOSPHERE_PRESETS) as [AtmospherePreset, (typeof ATMOSPHERE_PRESETS)[AtmospherePreset]][]).map(([key, preset]) => (
+            <button key={key} type="button" onClick={() => setEnv({ atmosphere: structuredClone(preset.atmosphere) })}>
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <Slider label="Pressure" value={PRESSURE.toPosition(air.pressure)} shown={air.pressure <= 0 ? 'none' : `${round(air.pressure, 2)} bar`} onChange={(p) => setAir({ pressure: round(PRESSURE.toValue(p), 3) })} />
+        {GASES.map((gas) => (
+          <Slider key={gas} label={GAS_LABELS[gas]} value={GAS.toPosition(air.gases[gas])} shown={percent(mix[gas])} onChange={(p) => setGas(gas, GAS.toValue(p))} />
+        ))}
+        <Slider label="Dust" value={air.dust} shown={`${Math.round(air.dust * 100)} %`} onChange={(dust) => setAir({ dust })} />
+        <Slider label="Haze" value={air.haze} shown={`${Math.round(air.haze * 100)} %`} onChange={(haze) => setAir({ haze })} />
+        <Slider label="Clouds" value={air.clouds} shown={`${Math.round(air.clouds * 100)} %`} onChange={(clouds) => setAir({ clouds })} />
+      </fieldset>
+
+      <fieldset>
+        <legend>Star and day</legend>
+        <Slider
+          label="Star temperature"
+          value={env.star.temperature}
+          min={2400}
+          max={12000}
+          step={50}
+          shown={`${env.star.temperature} K (${starClass(env.star.temperature)})`}
+          onChange={(temperature) => setEnv({ star: { ...env.star, temperature } })}
+        />
+        <Slider
+          label="Starlight (Earth = 1)"
+          value={INSOLATION.toPosition(env.star.insolation)}
+          min={0.001}
+          shown={`× ${round(env.star.insolation, 2)}`}
+          onChange={(p) => setEnv({ star: { ...env.star, insolation: round(Math.max(0.01, INSOLATION.toValue(p)), 3) } })}
+        />
+        <Slider
+          label="Length of a day"
+          value={DAY.toPosition(env.day.minutes)}
+          min={0.001}
+          shown={duration(env.day.minutes)}
+          onChange={(p) => {
+            // The local time stays where it is: only the pace of the day changes.
+            const minutes = round(Math.max(2, DAY.toValue(p)), 3);
+            setEnv({ day: { ...env.day, minutes, offset: offsetForHour(minutes, hour, now) } });
+          }}
+        />
+        <Slider
+          label="Local time now"
+          value={hour}
+          min={0}
+          max={23.99}
+          step={0.05}
+          shown={`${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}, then the day goes on`}
+          onChange={(h) => setEnv({ day: { ...env.day, offset: offsetForHour(env.day.minutes, h, serverNow()) } })}
+        />
+        <Slider label="Latitude of the gate" value={env.day.latitude} min={-80} max={80} step={1} shown={`${env.day.latitude}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
+        <Slider label="Moons" value={env.moons} min={0} max={3} step={1} shown={String(env.moons)} onChange={(moons) => setEnv({ moons })} />
+      </fieldset>
+      <GiantEditor look={look} onChange={onChange} />
+      <p className="hint">The weather, the puddles and the snow follow this world's air, warmth and biome, through their own cycles.</p>
+    </>
+  );
+}
+
+const hexOf = ({ r, g, b }: Rgb) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * The full editor's gas giant: the seed's, none, or one chosen part by part (its model, size, and so orbit,
+ * colour, tilt, storm, rings); each part not chosen comes from the seed, and it moves in the sky as any giant does.
+ */
+function GiantEditor({ look, onChange }: { look: PlanetLook; onChange: (look: PlanetLook) => void }) {
+  const env = look.environment;
+  const chosen = env.giant;
+  const seeds = planetGiant(look.seed, { ...env, world: undefined });
+  const shown = planetGiant(look.seed, env);
+  const setGiant = (next: Environment['giant']) => {
+    const { giant: _giant, ...rest } = env;
+    onChange({ ...look, environment: { ...rest, ...(next === undefined ? {} : { giant: next }), world: 'chosen' } });
+  };
+  const choice: GiantChoice = typeof chosen === 'object' ? chosen : {};
+  const setPart = (patch: Partial<GiantChoice>) => setGiant({ ...choice, ...patch });
+  const without = (key: keyof GiantChoice) => {
+    const { [key]: _gone, ...rest } = choice;
+    setGiant(rest);
+  };
+  const mode = chosen === undefined ? 'seed' : chosen === 'none' ? 'none' : 'chosen';
+  const rings = choice.rings;
+
+  return (
+    <fieldset>
+      <legend>Gas giant</legend>
+      <label className="field">
+        <span>The planet orbits</span>
+        <select value={mode} onChange={(e) => setGiant(e.target.value === 'seed' ? undefined : e.target.value === 'none' ? 'none' : {})}>
+          <option value="seed">The seed's ({seeds ? GIANT_LABELS[seeds.kind] : 'no giant'})</option>
+          <option value="none">No giant</option>
+          <option value="chosen">A giant of my choosing</option>
+        </select>
+      </label>
+      {mode === 'chosen' && shown && (
+        <>
+          <p className="hint">Each part left to the seed is rolled by it; the giant rises, sets or sways in the sky as any does.</p>
+          <label className="field">
+            <span>Model</span>
+            <select value={choice.kind ?? ''} onChange={(e) => (e.target.value ? setPart({ kind: e.target.value as GiantChoice['kind'] }) : without('kind'))}>
+              <option value="">The seed's ({GIANT_LABELS[shown.kind]})</option>
+              {GIANT_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {GIANT_LABELS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Slider label="Size in the sky" value={shown.size} min={45} max={620} step={5} shown={`${Math.round(shown.size)} px, ${GIANT_ORBIT_LABELS[orbitOfSize(shown.size)]}`} onChange={(size) => setPart({ size })} />
+          <label className="designer-slider">
+            <span>Colour</span>
+            <span className="row">
+              <input type="checkbox" checked={choice.color !== undefined} onChange={(e) => (e.target.checked ? setPart({ color: hexOf(giantColor(shown)) }) : without('color'))} aria-label="A colour of my choosing" />
+              <input type="color" value={choice.color ?? hexOf(giantColor(shown))} disabled={choice.color === undefined} onChange={(e) => setPart({ color: e.target.value })} />
+            </span>
+            <output>{choice.color === undefined ? "the seed's" : choice.color}</output>
+          </label>
+          <Slider label="Tilt" value={shown.tilt} min={-70} max={70} step={1} shown={`${Math.round(shown.tilt)}°`} onChange={(tilt) => setPart({ tilt })} />
+          <label className="field">
+            <span>Great storm</span>
+            <select value={choice.storm === undefined ? '' : choice.storm ? 'yes' : 'no'} onChange={(e) => (e.target.value ? setPart({ storm: e.target.value === 'yes' }) : without('storm'))}>
+              <option value="">The seed's ({shown.spot ? 'one' : 'none'})</option>
+              <option value="yes">One</option>
+              <option value="no">None</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Rings</span>
+            <select
+              value={rings === undefined ? '' : rings === 'none' ? 'none' : (rings.material ?? 'seed-material')}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) without('rings');
+                else if (v === 'none') setPart({ rings: 'none' });
+                else setPart({ rings: { ...(typeof rings === 'object' ? rings : {}), material: v as (typeof RING_MATERIALS)[number] } });
+              }}
+            >
+              <option value="">The seed's ({shown.rings ? RING_LABELS[shown.rings.material] : 'none'})</option>
+              <option value="none">None</option>
+              {RING_MATERIALS.map((m) => (
+                <option key={m} value={m}>
+                  {RING_LABELS[m][0]!.toUpperCase() + RING_LABELS[m].slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {typeof rings === 'object' && shown.rings && (
+            <>
+              <Slider label="Ring width" value={shown.rings.outer - shown.rings.inner} min={0.05} max={2} step={0.01} shown={`× ${round(shown.rings.outer - shown.rings.inner, 2)} its radius`} onChange={(width) => setPart({ rings: { ...rings, width } })} />
+              <Slider label="Rings open" value={shown.rings.open} min={0.02} max={0.6} step={0.01} shown={`${Math.round(shown.rings.open * 100)} %`} onChange={(open) => setPart({ rings: { ...rings, open } })} />
+            </>
+          )}
+        </>
+      )}
+    </fieldset>
   );
 }

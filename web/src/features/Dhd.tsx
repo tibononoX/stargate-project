@@ -48,7 +48,8 @@ export function Dhd() {
   const cameFrom = useStore((s) => s.world.cameFrom);
   const selected = useStore((s) => s.ui.selected);
   const open = useStore((s) => s.ui.dhdOpen);
-  const loggedIn = useStore((s) => s.me != null);
+  const me = useStore((s) => s.me);
+  const loggedIn = me != null;
   const setUi = useStore((s) => s.setUi);
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -99,7 +100,7 @@ export function Dhd() {
             </li>
           ))}
         </ul>
-        {planet.hasIris && loggedIn && (
+        {planet.hasIris && loggedIn && (!planet.privateIris || me.planetId === planet.id || me.superAdmin) && (
           <button
             type="button"
             title={gate?.iris?.closed ? 'Click to open the iris' : 'Click to close the iris'}

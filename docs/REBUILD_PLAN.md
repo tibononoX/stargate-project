@@ -714,6 +714,35 @@ The old app had nothing for it.
   `UPDATE user SET password = ...` statement for the old app's MySQL (which verifies any argon2id hash). Tested: the
   statement and its checks (only an account id and an argon2id hash get in), the password rules.
 
+### Admins, the super admin and unique seeds (the owner's requests of 2026-12-04)
+
+For a friend of the owner's (planet froid-3): a full planet editor, a name that can change, an iris of his own; and
+a way for the owner to give the same to others later.
+- **Roles** (`server/src/access.ts`). A player edits their planet's look; its world (air, sky, star, day, moons) is
+  rolled by the seed. An **admin** (role `admin`) gets, on their own planet: the **full editor**, everything the scene
+  viewer sets that is the planet's (sky computed or painted, air presets, pressure, gases, dust, haze, clouds, star,
+  light, day length, latitude, moons, the local time now, and the gas giant part by part: model, size and so orbit,
+  colour, tilt, storm, rings of a material, width and openness; or none), its **name** (the address stays), and an
+  **iris** if they want one, which only they and the super admin work (Earth's stays anyone logged in's). The
+  **super admin** (`SUPER_ADMIN`, an account id set in CapRover: the owner's) can do whatever is
+  possible: edit every planet in the editor (a planet picker), every iris, and make accounts admins or not in
+  Settings > Accounts (usernames, ids and planets; no emails). Set in the server's settings, so nothing done in the
+  game takes it away; shown as an admin to the others.
+- **The cycles keep running.** The weather, the puddles, snow and floods, the hour and the days are not set by hand:
+  they follow the world the admin made, through the shared rules (`climate`, `allowed`: no weather without air, snow
+  below freezing, methane rain on cold Titans), so the water stays coherent. The local time only shifts the day's
+  offset; a chosen giant keeps its seed's path in the sky (it rises, sets or sways).
+- A world set by hand is marked `world: 'chosen'` in the stored environment and kept wherever it is read; a save by
+  someone without the full editor keeps it (their biome, bedrock, mount and detail only).
+- **Seeds are unique and fixed.** A planet's seed is its own from its creation: signup refuses one another planet
+  has, the editor shows it but can't change it; only the super admin moves one, to a free seed. Migration 4 adds a
+  unique index; where two planets already shared a seed (2 pairs in production), the newer gets a new one, at import
+  too (drawn from its id, the same at every import, reported as `planet_seed_shared_rerolled`).
+- Tested: the rules, every route (admins, the super admin, players), the import's re-roll, the migration on a
+  database with a shared seed, the iris in realtime (owner, super admin, others; one added or taken away while
+  closed), roles shown at once; tried in the browser on a throwaway database (Accounts tab, the planet picker, an
+  admin's editor with its giant, name, iris and fixed seed, the DHD's iris on his planet).
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

@@ -15,6 +15,7 @@ const EARTH: Planet = {
   poo: glyphByLetter('A')!.id,
   dialMode: 'earth',
   hasIris: true,
+  privateIris: false,
   alarm: true,
   environment: deriveEnvironment(1, { front: 'red', mid: 'green', sky: 'blue' }),
   environmentChosen: false,

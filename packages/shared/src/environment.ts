@@ -93,6 +93,35 @@ export const atmosphereSchema = z.strictObject({
   clouds: fraction,
 });
 
+/** The gas giants' kinds and ring materials (giant.ts has their labels; these are here for the schema). */
+const GIANT_KIND_NAMES = ['jovian', 'saturnian', 'ice', 'neptunian'] as const;
+const RING_MATERIAL_NAMES = ['icy', 'rocky', 'metallic'] as const;
+
+/**
+ * A gas giant chosen by hand (an admin's world): each part given here, the rest rolled by the seed as for any
+ * giant, its path in the sky too (so it rises, sets and sways like the others).
+ */
+export const giantChoiceSchema = z.strictObject({
+  /** Its model: banded, ringed, pale ice or deep blue. */
+  kind: z.enum(GIANT_KIND_NAMES).optional(),
+  /** Its radius in the sky, px on a full-size screen; its orbit follows (far below 120, close below 280, very close). */
+  size: z.number().min(45).max(620).optional(),
+  /** Its colour: the bands take its hue and strength, keeping their own light and dark. */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  /** The tilt of its bands and rings, degrees. */
+  tilt: z.number().min(-70).max(70).optional(),
+  /** A great storm in its clouds, or none. */
+  storm: z.boolean().optional(),
+  /** Its rings: none, or of a material, a width (in its radius) and how open they look. */
+  rings: z
+    .union([
+      z.literal('none'),
+      z.strictObject({ material: z.enum(RING_MATERIAL_NAMES).optional(), width: z.number().min(0.05).max(2).optional(), open: z.number().min(0.02).max(0.6).optional() }),
+    ])
+    .optional(),
+});
+export type GiantChoice = z.infer<typeof giantChoiceSchema>;
+
 export const environmentSchema = z.strictObject({
   /** 'ocean' was the beach biome's first name: planets saved with it read as beaches. */
   biome: z.preprocess((v) => (v === 'ocean' ? 'beach' : v), z.enum(BIOMES)),
@@ -120,7 +149,16 @@ export const environmentSchema = z.strictObject({
   moons: z.number().int().min(0).max(3),
   /** Environments saved before this existed get a ramp. */
   mount: z.enum(MOUNTS).default('ramp'),
+  /**
+   * 'chosen': the air, sky, star, day and moons were set by hand, in the full planet editor (only for the accounts
+   * the server allows: FULL_EDITOR_ACCOUNTS), and are kept as they are. Absent or 'seed': rolled by the seed.
+   */
+  world: z.enum(['seed', 'chosen']).optional(),
+  /** With a world set by hand: the gas giant it orbits, chosen (`giantChoiceSchema`), or 'none'. Absent: the seed's. */
+  giant: z.union([z.literal('none'), giantChoiceSchema]).optional(),
 });
+
+export { GIANT_KIND_NAMES, RING_MATERIAL_NAMES };
 
 export type Atmosphere = z.infer<typeof atmosphereSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
@@ -413,9 +451,19 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
   return { sky: 'atmosphere', atmosphere, star: { temperature: starTemperature, insolation: solveInsolation(draft, target) }, day, moons };
 }
 
-/** A planet's environment with everything but its choices (biome, bedrock, mount, detail) from its seed. */
+/**
+ * A planet's environment with everything but its choices (biome, bedrock, mount, detail) from its seed; a world
+ * set by hand in the full editor (`world: 'chosen'`) stays as it is.
+ */
 export function resolveEnvironment(environment: Environment, seed: number): Environment {
+  if (environment.world === 'chosen') return environment;
   return { ...environment, ...seededWorld(seed, environment.biome) };
+}
+
+/** The same environment with its world rolled by the seed again (`world` and a chosen `giant` dropped). */
+export function seededEnvironment(environment: Environment, seed: number): Environment {
+  const { world: _world, giant: _giant, ...rest } = environment;
+  return resolveEnvironment(rest, seed);
 }
 
 /**
@@ -537,6 +585,15 @@ export function skyTraits(seed: number, moons: number) {
 }
 
 /** Where a planet is in its day at `now` (server time, ms). Everyone on the planet gets the same answer. */
+/**
+ * The day's `offset` that makes it `hour` (0-24) on the planet at `now`: the full editor's local time. The day goes
+ * on turning from there, at its own length.
+ */
+export function offsetForHour(minutes: number, hour: number, now: number): number {
+  const x = hour / 24 - now / (minutes * 60_000);
+  return Math.round((x - Math.floor(x)) * 1e6) / 1e6;
+}
+
 export function skyClock(environment: Environment, seed: number, now: number): SkyClock {
   const dayMs = environment.day.minutes * 60_000;
   const days = now / dayMs + environment.day.offset;

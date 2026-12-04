@@ -30,12 +30,14 @@ export function testApp(options: { config?: Partial<Config>; limits?: AppDeps['l
   const changes = { count: 0 };
   const mails: Mail[] = [];
   const signedOut: number[] = [];
+  const accountsChanged: number[] = [];
   const app = createApp(config, {
     repos,
     now: () => clock.now,
     limits: { login: 1000, signup: 1000, api: 100_000, edit: 1000, recovery: 1000, ...options.limits },
     onPlanetsChanged: () => changes.count++,
     onSignedOut: (userId) => signedOut.push(userId),
+    onAccountChanged: (userId) => accountsChanged.push(userId),
     mailer: {
       send: async (mail) => {
         mails.push(mail);
@@ -43,5 +45,5 @@ export function testApp(options: { config?: Partial<Config>; limits?: AppDeps['l
       },
     },
   });
-  return { app, db, repos, clock, changes, mails, signedOut };
+  return { app, db, repos, clock, changes, mails, signedOut, accountsChanged };
 }

@@ -134,6 +134,14 @@ export function createRepositories(db: Db) {
     ),
     setPlanet: db.prepare<[number, number]>('UPDATE users SET current_planet_id = ? WHERE id = ?'),
     setPassword: db.prepare<[string, number]>('UPDATE users SET password_hash = ? WHERE id = ?'),
+    setRole: db.prepare<[Role, number]>('UPDATE users SET role = ? WHERE id = ?'),
+    // By name (any part, ignoring case) or id, with the planet each owns; admins first, then by name.
+    search: db.prepare<[string, string, number], { id: number; username: string; role: Role; planet_id: number | null; planet_name: string | null }>(
+      `SELECT u.id, u.username, u.role, p.id AS planet_id, p.name AS planet_name
+       FROM users u LEFT JOIN planets p ON p.owner_id = u.id
+       WHERE instr(lower(u.username), lower(?)) > 0 OR CAST(u.id AS TEXT) = ?
+       ORDER BY u.role = 'admin' DESC, lower(u.username), u.id LIMIT ?`,
+    ),
     count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM users'),
   };
 
@@ -151,6 +159,9 @@ export function createRepositories(db: Db) {
                             owner_id, has_iris, alarm, environment)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     ),
+    rename: db.prepare<[string, number]>('UPDATE planets SET name = ? WHERE id = ?'),
+    setIris: db.prepare<[number, number]>('UPDATE planets SET has_iris = ? WHERE id = ?'),
+    seedTaken: db.prepare<[number, number], { id: number }>('SELECT id FROM planets WHERE seed = ? AND id != ?'),
     updateLook: db.prepare<[number, string, string, string, string, number], PlanetRow>(
       `UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, sky_color = ?, environment = ? WHERE id = ? RETURNING *`,
     ),
@@ -212,6 +223,17 @@ export function createRepositories(db: Db) {
       setPasswordHash: (userId: number, hash: string): void => {
         user.setPassword.run(hash, userId);
       },
+      setRole: (userId: number, role: Role): void => {
+        user.setRole.run(role, userId);
+      },
+      /** Accounts whose name holds `query` (ignoring case), or whose id it is: at most `limit`, no emails. */
+      search: (query: string, limit = 50): { id: number; username: string; role: Role; planet: { id: number; name: string } | null }[] =>
+        user.search.all(query, query.trim(), limit).map((r) => ({
+          id: r.id,
+          username: r.username,
+          role: r.role,
+          planet: r.planet_id === null ? null : { id: r.planet_id, name: r.planet_name! },
+        })),
       count: (): number => user.count.get()!.n,
     },
 
@@ -244,6 +266,15 @@ export function createRepositories(db: Db) {
       /** Changes a planet's look; undefined if there is no such planet. */
       updateLook: (id: number, look: PlanetLook): Planet | undefined =>
         mapOpt(planet.updateLook.get(look.seed, look.frontColor, look.midColor, look.skyColor, JSON.stringify(look.environment), id), toPlanet),
+      /** Renames a planet (its name is unique, ignoring case: a taken one throws SQLITE_CONSTRAINT_UNIQUE). */
+      rename: (id: number, name: string): void => {
+        planet.rename.run(name, id);
+      },
+      setIris: (id: number, hasIris: boolean): void => {
+        planet.setIris.run(hasIris ? 1 : 0, id);
+      },
+      /** Whether a planet other than `exceptId` (null: any) has this seed: seeds are unique. */
+      isSeedTaken: (seed: number, exceptId: number | null = null): boolean => planet.seedTaken.get(seed, exceptId ?? -1) !== undefined,
       count: (): number => planet.count.get()!.n,
     },
 

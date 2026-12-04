@@ -26,6 +26,7 @@ import {
 import { Server, type Socket } from 'socket.io';
 import { sessionUser } from '../auth/sessions.js';
 import { toPlanetInfo, type Planet, type Repositories } from '../db/repositories.js';
+import { isSuperAdmin, mayWorkIris } from '../access.js';
 import { ChatLog } from './chat.js';
 import { GateRuntime, realClock, type Clock } from './gateRuntime.js';
 import { TokenBucket } from './rateLimit.js';
@@ -35,6 +36,8 @@ export type RealtimeDeps = {
   startPlanetId: number;
   clock?: Clock;
   timings?: Timings;
+  /** The super admin's account id (SUPER_ADMIN): works every iris, shown as an admin. */
+  superAdmin?: number | null;
 };
 
 export type Realtime = {
@@ -43,11 +46,15 @@ export type Realtime = {
   planetsChanged(): void;
   /** Disconnects every socket of this account (its sessions just ended): those pages reconnect as they now are. */
   signOut(userId: number): void;
+  /** An account's role changed: its players show the new one. */
+  accountChanged(userId: number): void;
   close(): Promise<void>;
 };
 
 type Player = PlayerView & {
   userId: number | null;
+  /** The account's own role (the shown one makes the super admin an admin). */
+  account: 'admin' | 'user';
   socket: Socket<ClientToServer, ServerToClient>;
   /** The planet this player came from through the gate they're standing at, if any: lets them close it. */
   arrivedFrom: number | null;
@@ -60,6 +67,9 @@ const LINKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   const clock = deps.clock ?? realClock;
+  const superAdmin = deps.superAdmin ?? null;
+  /** Who the others see: the super admin as an admin, whatever the database says. */
+  const shownRole = (user: { id: number; role: 'admin' | 'user' }): Role => (isSuperAdmin(superAdmin, user) ? 'admin' : user.role);
   const io = new Server<ClientToServer, ServerToClient>(http, {
     serveClient: false,
     maxHttpBufferSize: 16 * 1024,
@@ -153,13 +163,14 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     const user = sessionUser(deps.repos, socket.request, now);
     const startPlanet =
       user && planets.has(user.currentPlanetId) ? user.currentPlanetId : deps.startPlanetId;
-    const role: Role = user ? user.role : 'guest';
+    const role: Role = user ? shownRole(user) : 'guest';
     const player: Player = {
       id: crypto.randomUUID(),
       name: user ? user.username : `Guest${crypto.randomInt(1000, 10_000)}`,
       role,
       planetId: startPlanet,
       userId: user?.id ?? null,
+      account: user?.role ?? 'user',
       socket,
       arrivedFrom: null,
       // Gate intents: bursts of 20, 10 a second. Chat: bursts of 5, one every 2 seconds.
@@ -196,8 +207,11 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       return ack;
     });
     on(socket, 'gate:iris', player.gateBucket, () => {
-      // As in the old app, only logged-in players may work the iris.
+      // As in the old app, only logged-in players may work the iris; the iris of a player's planet (an admin's
+      // choice), only its owner and the super admin (access.ts).
       if (player.userId === null) return { ok: false, error: 'not_allowed', reason: 'log_in' };
+      const account = { id: player.userId, role: player.account };
+      if (!mayWorkIris(superAdmin, account, planets.get(player.planetId)?.ownerId ?? null)) return { ok: false, error: 'not_allowed', reason: 'not_yours' };
       return gateIntent({ type: 'toggleIris', planetId: player.planetId });
     });
     on(socket, 'gate:enter', player.gateBucket, () => gateIntent({ type: 'enterWormhole', planetId: player.planetId }));
@@ -236,6 +250,18 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     },
     signOut(userId) {
       for (const player of [...players.values()]) if (player.userId === userId) player.socket.disconnect(true);
+    },
+    accountChanged(userId) {
+      const user = deps.repos.users.findById(userId);
+      if (!user) return;
+      let seen = false;
+      for (const player of players.values()) {
+        if (player.userId !== userId) continue;
+        player.account = user.role;
+        player.role = shownRole(user);
+        seen = true;
+      }
+      if (seen) broadcastPresence();
     },
     close() {
       runtime.stop();

@@ -1,7 +1,7 @@
 // The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me,
-// password recovery (forgot, reset).
+// password recovery (forgot, reset), accounts (the super admin's: who is an admin).
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
-import { PROTOCOL_VERSION, biomeColors, resolveEnvironment } from '@stargate/shared';
+import { PROTOCOL_VERSION, biomeColors, resolveEnvironment, seededEnvironment, type Environment } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
@@ -11,7 +11,8 @@ import type { Repositories, User } from '../db/repositories.js';
 import { HttpError, parseBody } from '../http.js';
 import type { Mailer } from '../mail/mailer.js';
 import { isSendableAddress } from '../mail/smtp.js';
-import { forgotInput, loginInput, planetInput, planetLookInput, resetInput, signupInput, type PlanetInput } from './schemas.js';
+import { editorRights, isAdmin, isSuperAdmin } from '../access.js';
+import { accountRoleInput, forgotInput, loginInput, planetInput, planetLookInput, resetInput, signupInput, type PlanetInput } from './schemas.js';
 import { meView, planetView } from './views.js';
 
 export type RateLimits = {
@@ -44,6 +45,10 @@ export type ApiDeps = {
   recovery: { publicUrl: string; mailer: Mailer } | null;
   /** Every session of this account was ended (a new password): realtime disconnects its sockets. */
   onSignedOut?: (userId: number) => void;
+  /** The super admin's account id (SUPER_ADMIN), or null: access.ts. */
+  superAdmin: number | null;
+  /** An account's role changed: realtime shows it to the players. */
+  onAccountChanged?: (userId: number) => void;
 };
 
 export function apiRouter(deps: ApiDeps) {
@@ -71,7 +76,7 @@ export function apiRouter(deps: ApiDeps) {
   });
 
   api.get('/planets', (_req, res) => {
-    res.json({ planets: repos.planets.list().map(planetView) });
+    res.json({ planets: repos.planets.list().map((p) => planetView(p)) });
   });
 
   api.get('/planets/:id', (req, res) => {
@@ -83,7 +88,7 @@ export function apiRouter(deps: ApiDeps) {
 
   api.get('/me', (req, res) => {
     const user = sessionUser(repos, req, now());
-    res.json({ user: user ? meView(repos, user) : null });
+    res.json({ user: user ? meView(repos, user, deps.superAdmin) : null });
   });
 
   api.post(
@@ -107,14 +112,14 @@ export function apiRouter(deps: ApiDeps) {
             createdAt,
             currentPlanetId: deps.startPlanetId,
           });
-          createPlanet(repos, input.planet, created.id);
+          createPlanet(repos, input.planet, created.id, false);
           return created;
         }),
       );
       deps.onPlanetsChanged?.();
       dropSession(repos, req);
       startSession(repos, res, user.id, now(), deps.session);
-      res.status(201).json({ user: meView(repos, user) });
+      res.status(201).json({ user: meView(repos, user, deps.superAdmin) });
     },
   );
 
@@ -130,7 +135,7 @@ export function apiRouter(deps: ApiDeps) {
       if (needsRehash) repos.users.setPasswordHash(user.id, await hashPassword(input.password));
       dropSession(repos, req);
       startSession(repos, res, user.id, now(), deps.session);
-      res.json({ user: meView(repos, user) });
+      res.json({ user: meView(repos, user, deps.superAdmin) });
     },
   );
 
@@ -194,7 +199,7 @@ export function apiRouter(deps: ApiDeps) {
       deps.onSignedOut?.(user.id);
       dropSession(repos, req);
       startSession(repos, res, user.id, now(), deps.session);
-      res.json({ user: meView(repos, user) });
+      res.json({ user: meView(repos, user, deps.superAdmin) });
     },
   );
 
@@ -205,37 +210,96 @@ export function apiRouter(deps: ApiDeps) {
     const input = parseBody(planetInput, req.body);
     const conflicts = planetConflicts(repos, input);
     if (Object.keys(conflicts).length > 0) throw conflict(conflicts);
-    const planet = createOrConflict(() => repos.transaction(() => createPlanet(repos, input, user.id)));
+    const full = isAdmin(deps.superAdmin, user);
+    const planet = createOrConflict(() => repos.transaction(() => createPlanet(repos, input, user.id, full)));
     deps.onPlanetsChanged?.();
-    res.status(201).json({ planet: planetView(planet), user: meView(repos, user) });
+    res.status(201).json({ planet: planetView(planet), user: meView(repos, user, deps.superAdmin) });
   });
 
-  // The planet editor: its owner (or an admin) changes the seed, colours and environment. The name and
-  // address stay: they're in other players' address books.
+  // The planet editor: its owner (or the super admin) changes the seed, colours and environment. The address stays
+  // (it is in other players' address books), and so does the seed, its own for good. An admin on their own planet,
+  // and the super admin anywhere, also set the whole world by hand, the name and the iris; the super admin alone
+  // moves a seed (access.ts).
   api.put('/planets/:id', limiter(60_000, deps.limits.edit), (req, res) => {
     const user = requireUser(req);
     const id = Number(req.params.id);
     const planet = Number.isSafeInteger(id) ? repos.planets.findById(id) : undefined;
     if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
-    if (planet.ownerId !== user.id && user.role !== 'admin') throw new HttpError(403, 'not_yours', 'This planet is not yours');
+    const rights = editorRights(deps.superAdmin, user, planet.ownerId);
+    if (!rights.edit) throw new HttpError(403, 'not_yours', 'This planet is not yours');
     const input = parseBody(planetLookInput, req.body);
+    const refuse = (field: string, message: string) => new HttpError(403, 'not_allowed', message, { [field]: message });
+    // A planet's seed is its own for good: only the super admin moves it, to one no other planet has.
+    if (input.seed !== planet.seed && !rights.seed) throw refuse('seed', "A planet's seed can't change");
+    if (input.seed !== planet.seed && repos.planets.isSeedTaken(input.seed, planet.id)) throw conflict({ seed: 'Another planet has this seed' });
+    const iris = input.hasIris ?? planet.hasIris;
+    if (iris !== planet.hasIris && !rights.iris) throw refuse('hasIris', "This planet's iris can't be changed here");
+    const renamed = input.name !== undefined && input.name !== planet.name;
+    if (renamed && !rights.rename) throw refuse('name', "A planet's name can't be changed");
+    // Unique ignoring case: the same name in other letters is still this planet's.
+    if (renamed && input.name!.toLowerCase() !== planet.name.toLowerCase() && repos.planets.isNameTaken(input.name!)) {
+      throw conflict({ name: 'A planet already has this name' });
+    }
     // The player chooses the biome, bedrock, mount and detail; the air, sky, star, day and moons come from
-    // the seed, whatever is sent. The hills and ground follow the biome (and the star, for plants).
-    const environment = resolveEnvironment(input.environment, input.seed);
+    // the seed, whatever is sent, unless the full editor set them. A world set by hand stays as it is when someone
+    // without the full editor saves (it is not theirs to change). The hills and ground follow the biome (and the
+    // star, for plants).
+    const environment = rights.fullEditor
+      ? worldFor(input.environment, input.seed, true)
+      : planet.environment?.world === 'chosen'
+        ? keptWorld(input.environment, planet.environment)
+        : worldFor(input.environment, input.seed, false);
     const land = biomeColors(environment, input.seed);
-    const updated = repos.planets.updateLook(planet.id, {
-      seed: input.seed,
-      frontColor: land.front,
-      midColor: land.mid,
-      skyColor: input.colors.sky,
-      environment,
-    })!;
+    const updated = createOrConflict(() =>
+      repos.transaction(() => {
+        if (renamed) repos.planets.rename(planet.id, input.name!);
+        if (iris !== planet.hasIris) repos.planets.setIris(planet.id, iris);
+        return repos.planets.updateLook(planet.id, {
+          seed: input.seed,
+          frontColor: land.front,
+          midColor: land.mid,
+          skyColor: input.colors.sky,
+          environment,
+        })!;
+      }),
+      '',
+    );
     deps.onPlanetsChanged?.();
     res.json({ planet: planetView(updated) });
   });
 
+  // Accounts, for the super admin only (Settings > Accounts): find one by name or id, make it an admin or not.
+  // No emails here.
+  api.get('/accounts', (req, res) => {
+    requireSuperAdmin(req);
+    const query = typeof req.query.q === 'string' ? req.query.q.slice(0, 60) : '';
+    const accounts = repos.users.search(query).map((a) => ({ ...a, superAdmin: a.id === deps.superAdmin }));
+    res.json({ accounts });
+  });
+
+  api.put('/accounts/:id/role', limiter(60_000, deps.limits.edit), (req, res) => {
+    requireSuperAdmin(req);
+    const id = Number(req.params.id);
+    const account = Number.isSafeInteger(id) ? repos.users.findById(id) : undefined;
+    if (!account) throw new HttpError(404, 'not_found', 'No such account');
+    if (account.id === deps.superAdmin) throw new HttpError(400, 'super_admin', "The super admin is set in the server's settings, not here");
+    const { role } = parseBody(accountRoleInput, req.body);
+    if (role !== account.role) {
+      repos.users.setRole(account.id, role);
+      deps.onAccountChanged?.(account.id);
+    }
+    const planet = repos.planets.findByOwner(account.id);
+    res.json({ account: { id: account.id, username: account.username, role, planet: planet ? { id: planet.id, name: planet.name } : null, superAdmin: false } });
+  });
+
   api.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'Not found')));
   return api;
+
+  function requireSuperAdmin(req: Request): User {
+    const user = requireUser(req);
+    if (!isSuperAdmin(deps.superAdmin, user)) throw new HttpError(403, 'not_allowed', 'For the super admin only');
+    return user;
+  }
 
   function requireUser(req: Request): User {
     const user = sessionUser(repos, req, now());
@@ -244,10 +308,20 @@ export function apiRouter(deps: ApiDeps) {
   }
 }
 
-function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) {
+/** The environment kept: a world set by hand only with the full editor, otherwise the seed's. */
+function worldFor(environment: Environment, seed: number, fullEditor: boolean): Environment {
+  return fullEditor && environment.world === 'chosen' ? resolveEnvironment(environment, seed) : seededEnvironment(environment, seed);
+}
+
+/** The player's choices (biome, bedrock, mount, detail) over a world set by hand, which stays as it was. */
+function keptWorld(input: Environment, stored: Environment): Environment {
+  return { ...stored, biome: input.biome, rock: input.rock, mount: input.mount, detail: input.detail };
+}
+
+function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number, fullEditor: boolean) {
   // With an environment, the hills and ground are its biome's colours; without one (old clients), the
   // colours given choose the biome later, as for imported planets.
-  const environment = input.environment ? resolveEnvironment(input.environment, input.seed) : null;
+  const environment = input.environment ? worldFor(input.environment, input.seed, fullEditor) : null;
   const land = environment ? biomeColors(environment, input.seed) : input.colors;
   return repos.planets.create({
     name: input.name,
@@ -263,25 +337,31 @@ function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number) 
   });
 }
 
+/** What a new planet can't have: a name, address or seed another planet has. */
 function planetConflicts(repos: Repositories, planet: PlanetInput): Record<string, string> {
   const conflicts: Record<string, string> = {};
   if (repos.planets.isNameTaken(planet.name)) conflicts['planet.name'] = 'A planet already has this name';
   if (repos.planets.isAddressTaken(planet.address)) conflicts['planet.address'] = 'A planet already has this address';
+  if (repos.planets.isSeedTaken(planet.seed)) conflicts['planet.seed'] = 'Another planet has this seed: roll another';
   return conflicts;
 }
 
 const conflict = (fields: Record<string, string>) => new HttpError(409, 'taken', 'Already taken', fields);
 
-/** Two signups racing for the same email, name or address: the loser gets the same 409 as a checked conflict. */
-function createOrConflict<T>(create: () => T): T {
+/**
+ * Two signups racing for the same email, name or address: the loser gets the same 409 as a checked conflict.
+ * `prefix`: where the planet's fields are in the request ('planet.' in a signup, '' in the planet editor).
+ */
+function createOrConflict<T>(create: () => T, prefix = 'planet.'): T {
   try {
     return create();
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if ((error as { code?: string }).code !== 'SQLITE_CONSTRAINT_UNIQUE') throw error;
     if (message.includes('users.email')) throw conflict({ email: 'An account already uses this email' });
-    if (message.includes('planets.name')) throw conflict({ 'planet.name': 'A planet already has this name' });
-    if (message.includes('planets.gate_address')) throw conflict({ 'planet.address': 'A planet already has this address' });
+    if (message.includes('planets.name')) throw conflict({ [`${prefix}name`]: 'A planet already has this name' });
+    if (message.includes('planets.gate_address')) throw conflict({ [`${prefix}address`]: 'A planet already has this address' });
+    if (message.includes('planets.seed')) throw conflict({ [`${prefix}seed`]: 'Another planet has this seed' });
     throw error;
   }
 }

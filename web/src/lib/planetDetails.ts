@@ -9,7 +9,7 @@ import {
   WEATHER_LABELS,
   GIANT_LABELS,
   GIANT_ORBIT_LABELS,
-  gasGiant,
+  planetGiant,
   giantCycle,
   normalizedGases,
   planetEnvironment,
@@ -125,7 +125,7 @@ export function planetDetails(planet: Planet, now: number): DetailSection[] {
     { label: 'Latitude of the gate', value: latitude(env.day.latitude) },
     { label: 'Moons', value: env.moons === 0 ? 'None' : String(env.moons) },
   );
-  const giant = gasGiant(planet.seed);
+  const giant = planetGiant(planet.seed, env);
   if (giant) {
     overview.push({ label: 'Orbits', value: `${GIANT_LABELS[giant.kind]}, ${GIANT_ORBIT_LABELS[giant.orbit]}` });
     overview.push({ label: 'The giant in the sky', value: giantMotion(giant, env.day.minutes) });

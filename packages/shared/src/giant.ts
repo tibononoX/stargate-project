@@ -6,7 +6,8 @@
 // (libration); a moon farther out may turn on its own, and its giant rises and sets, a little later each day
 // than the day before. The sun goes round, so the giant shows phases: full when it is opposite the sun.
 // Pure: the web app draws it (web/src/features/GasGiant.tsx).
-import { bodyAt, seededRandom, skyClock, skyTraits, westIsRight, type Environment } from './environment.js';
+import { toHsl } from './color.js';
+import { bodyAt, seededRandom, skyClock, skyTraits, westIsRight, type Environment, type GiantChoice } from './environment.js';
 
 export const GIANT_KINDS = ['jovian', 'saturnian', 'ice', 'neptunian'] as const;
 export type GiantKind = (typeof GIANT_KINDS)[number];
@@ -73,6 +74,8 @@ export type GasGiant = {
   bands: { from: number; color: string }[];
   /** A storm: centre (units of the radius) and size, or none. */
   spot: { x: number; y: number; w: number; h: number } | null;
+  /** The storm's colour when its kind has none of its own (a storm chosen by hand); else GIANT_COLORS. */
+  spotColor?: string;
   /** Its rings, or none. */
   rings: Rings | null;
   /** How it moves in the sky (`giantNow` places it at a moment). */
@@ -118,9 +121,23 @@ export const STILL: GiantMotion = { kind: 'locked', sway: 0, phase: 0 };
 
 /** The giant this planet orbits, or null (most planets). */
 export function gasGiant(seed: number): GasGiant | null {
+  return rollGiant(seed, null);
+}
+
+/** The orbit a giant of this size in the sky is on. */
+export function orbitOfSize(size: number): GiantOrbit {
+  return size >= ORBIT_SIZES['very close'].size[0] ? 'very close' : size >= ORBIT_SIZES.close.size[0] ? 'close' : 'far';
+}
+
+/**
+ * `forced`: a giant chosen by hand (a world set by hand), there whatever the seed says; each part it gives replaces
+ * the rolled one, the rolls themselves unchanged (changing one part leaves the others as they were).
+ */
+function rollGiant(seed: number, forced: GiantChoice | null): GasGiant | null {
   const random = seededRandom(seed, 72);
-  if (random() >= GIANT_ODDS) return null;
-  const kind = GIANT_KINDS[Math.floor(random() * GIANT_KINDS.length)]!;
+  if (random() >= GIANT_ODDS && !forced) return null;
+  const rolledKind = GIANT_KINDS[Math.floor(random() * GIANT_KINDS.length)]!;
+  const kind = forced?.kind ?? rolledKind;
   const colors = GIANT_COLORS[kind];
   const bands: GasGiant['bands'] = [];
   // Narrow and wide bands, more of them on a banded giant than on a smooth ice giant.
@@ -132,9 +149,11 @@ export function gasGiant(seed: number): GasGiant | null {
   }
   const ringed = kind === 'saturnian' || (kind === 'ice' && random() < 0.6);
   const roll = random();
-  const orbit: GiantOrbit = roll < ORBIT_SIZES.far.odds ? 'far' : roll < ORBIT_SIZES.far.odds + ORBIT_SIZES.close.odds ? 'close' : 'very close';
+  const rolledOrbit: GiantOrbit = roll < ORBIT_SIZES.far.odds ? 'far' : roll < ORBIT_SIZES.far.odds + ORBIT_SIZES.close.odds ? 'close' : 'very close';
+  const orbit = forced?.size !== undefined ? orbitOfSize(forced.size) : rolledOrbit;
   const [lo, hi] = ORBIT_SIZES[orbit].size;
-  const size = lo + random() * (hi - lo);
+  const rolledSize = lo + random() * (hi - lo);
+  const size = forced?.size ?? rolledSize;
   // The rings rolled here are only kept for how open they look (their draws keep the stream as it was).
   const giant: Omit<GasGiant, 'motion' | 'rings'> & { rings: { inner: number; outer: number; open: number } | null } = {
     kind,
@@ -150,7 +169,63 @@ export function gasGiant(seed: number): GasGiant | null {
   };
   // Drawn last from the stream, so everything above stays as it was before giants moved and rings varied.
   const motion = giantMotion(orbit, random);
-  return { ...giant, motion, rings: ringSystem(kind, giant.rings?.open ?? null, random) };
+  const rolled: GasGiant = { ...giant, motion, rings: ringSystem(kind, giant.rings?.open ?? null, random) };
+  return forced ? chosenParts(rolled, forced, seed) : rolled;
+}
+
+/** A giant's parts chosen by hand over the rolled ones (rings or a storm it lacks rolled from a stream of their own). */
+function chosenParts(giant: GasGiant, choice: GiantChoice, seed: number): GasGiant {
+  const out: GasGiant = { ...giant };
+  if (choice.tilt !== undefined) out.tilt = choice.tilt;
+  if (choice.color !== undefined) out.bands = giant.bands.map((b) => ({ ...b, color: tinted(b.color, choice.color!) }));
+  if (choice.storm === false) out.spot = null;
+  if (choice.storm === true && !out.spot) {
+    const r = seededRandom(seed, 74);
+    out.spot = { x: (r() - 0.5) * 0.8, y: 0.2 + r() * 0.3, w: 0.16 + r() * 0.12, h: 0.08 + r() * 0.05 };
+  }
+  if (out.spot && !GIANT_COLORS[out.kind].spot) out.spotColor = shade(out.bands[Math.floor(out.bands.length / 2)]?.color ?? '#888888', 0.65);
+  if (choice.rings === 'none') out.rings = null;
+  else if (choice.rings) {
+    const base = giant.rings ?? ringSystem(out.kind, choice.rings.open ?? 0.25, seededRandom(seed, 73))!;
+    out.rings = {
+      ...base,
+      material: choice.rings.material ?? base.material,
+      open: choice.rings.open ?? base.open,
+      outer: choice.rings.width !== undefined ? round3(base.inner + choice.rings.width) : base.outer,
+    };
+  }
+  return out;
+}
+
+const hex2 = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0');
+const rgbOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+};
+
+/** `color` darkened (k < 1) or lightened. */
+function shade(color: string, k: number): string {
+  const { r, g, b } = rgbOf(color);
+  return `#${hex2(r * k)}${hex2(g * k)}${hex2(b * k)}`;
+}
+
+/** A band's colour in `to`'s hue and saturation, keeping its own lightness (its place in the banding). */
+function tinted(band: string, to: string): string {
+  const { l } = toHsl(rgbOf(band));
+  const { h, s } = toHsl(rgbOf(to));
+  // HSL to RGB.
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return `#${hex2((r + m) * 255)}${hex2((g + m) * 255)}${hex2((b + m) * 255)}`;
+}
+
+/** The giant a planet's sky shows: the one its world sets by hand (or none), otherwise the seed's. */
+export function planetGiant(seed: number, environment: Environment | null | undefined): GasGiant | null {
+  const chosen = environment?.world === 'chosen' ? environment.giant : undefined;
+  if (chosen === undefined) return gasGiant(seed);
+  return chosen === 'none' ? null : rollGiant(seed, chosen);
 }
 
 /**

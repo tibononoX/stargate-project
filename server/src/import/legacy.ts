@@ -2,7 +2,7 @@
 // Ids are kept, so users, planets and locations stay linked. Every row is checked with zod and the rules
 // of @stargate/shared; what is fixed or rejected is reported by id and reason only (never names, emails
 // or hashes), so the report can be read and shared safely.
-import { checkAddress } from '@stargate/shared';
+import { checkAddress, seededRandom } from '@stargate/shared';
 import { z } from 'zod';
 import type { Db } from '../db/database.js';
 import { createRepositories } from '../db/repositories.js';
@@ -115,6 +115,21 @@ export function importLegacy(db: Db, sql: string, options: ImportOptions = {}): 
   }
   const planetIds = new Set(planets.map((p) => p.id));
   if (!planetIds.has(EARTH_ID)) throw new Error('planet 1 (Earth) is missing or was rejected: nowhere to place players');
+  // Seeds are unique (the owner's rule, 2026-12-04): where two planets share one, the older keeps it and the newer
+  // gets one nobody has, the same at every import (drawn from its id).
+  planets.sort((a, b) => a.id - b.id);
+  const seeds = new Set<number>();
+  const inDump = new Set(planets.map((p) => p.seed)); // a new seed takes none of them, not even a later planet's
+  for (const p of planets) {
+    if (seeds.has(p.seed)) {
+      const draw = seededRandom(p.id, 99);
+      let seed = p.seed;
+      while (seeds.has(seed) || inDump.has(seed)) seed = Math.floor(draw() * 1_000_000);
+      p.seed = seed;
+      fix('planet_seed_shared_rerolled', p.id);
+    }
+    seeds.add(p.seed);
+  }
 
   // --- users
   type UserIn = z.infer<typeof userRow>;

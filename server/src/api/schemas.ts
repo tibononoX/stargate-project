@@ -17,14 +17,16 @@ const color = z.string().refine(isPlanetColor, 'Use a CSS colour or gradient (rg
 /** No control characters (they'd break the chat and the user list). */
 const printable = (s: string) => !/[\u0000-\u001f\u007f]/.test(s);
 
+const planetName = z
+  .string()
+  .trim()
+  .min(1, 'Name your planet')
+  .max(PLANET_NAME_MAX, `At most ${PLANET_NAME_MAX} characters`)
+  .refine(printable, 'No control characters');
+
 export const planetInput = z
   .strictObject({
-    name: z
-      .string()
-      .trim()
-      .min(1, 'Name your planet')
-      .max(PLANET_NAME_MAX, `At most ${PLANET_NAME_MAX} characters`)
-      .refine(printable, 'No control characters'),
+    name: planetName,
     seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
     colors: z.strictObject({ front: color, mid: color, sky: color }),
     /** Optional: without one, the planet gets the environment derived from its seed and colours. */
@@ -91,6 +93,13 @@ export const planetLookInput = z.strictObject({
   seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
   colors: z.strictObject({ front: color, mid: color, sky: color }),
   environment: environmentSchema,
+  /** A new name: an admin's own planet, or the super admin's doing (access.ts). */
+  name: planetName.optional(),
+  /** An iris or none: an admin's own planet, or the super admin's doing. */
+  hasIris: z.boolean().optional(),
 });
+
+/** PUT /api/accounts/:id/role: the super admin makes an account an admin, or not. */
+export const accountRoleInput = z.strictObject({ role: z.enum(['admin', 'user']) });
 
 export type PlanetInput = z.infer<typeof planetInput>;

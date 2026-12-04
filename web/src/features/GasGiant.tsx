@@ -133,7 +133,7 @@ export function GasGiantSky({
               const to = giant.bands[i + 1]?.from ?? 1.2;
               return <rect key={i} x={-1.5} y={band.from} width={3} height={to - band.from + 0.01} fill={band.color} />;
             })}
-            {giant.spot && <ellipse cx={giant.spot.x} cy={giant.spot.y} rx={giant.spot.w} ry={giant.spot.h} fill={colors.spot ?? undefined} opacity={0.85} />}
+            {giant.spot && <ellipse cx={giant.spot.x} cy={giant.spot.y} rx={giant.spot.w} ry={giant.spot.h} fill={giant.spotColor ?? colors.spot ?? undefined} opacity={0.85} />}
           </g>
               <circle r={1} fill={`url(#${id}-limb)`} />
             </g>

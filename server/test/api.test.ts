@@ -140,12 +140,13 @@ describe('signup', () => {
         email: 'An account already uses this email',
         'planet.name': 'A planet already has this name',
         'planet.address': 'A planet already has this address',
+        'planet.seed': 'Another planet has this seed: roll another',
       },
     });
-    // Addresses are case-sensitive: "mnopqr" is a different address.
+    // Addresses are case-sensitive: "mnopqr" is a different address. Seeds are unique.
     const ok = await request(app)
       .post('/api/auth/signup')
-      .send(signup({ email: 'other@example.test' }, { name: 'Other', address: 'mNOPQR' }));
+      .send(signup({ email: 'other@example.test' }, { name: 'Other', address: 'mNOPQR', seed: 4243 }));
     expect(ok.status).toBe(201);
   });
 });
@@ -257,8 +258,9 @@ describe('planet environments and the planet editor', () => {
   };
   /** What the server keeps of an environment sent: the choices; the air, star, day and moons from the seed. */
   const seeded = (env: unknown, seed: number) => resolveEnvironment(environmentSchema.parse(env), seed);
+  /** A planet editor's save; its seed is the signed-up planet's (seeds can't change but by the super admin). */
   const look = (over: Record<string, unknown> = {}) => ({
-    seed: 77,
+    seed: 4242,
     colors: { front: 'rgb(40, 90, 40)', mid: 'rgb(60, 110, 60)', sky: '#87ceeb' },
     environment: EARTHLIKE,
     ...over,
@@ -283,22 +285,29 @@ describe('planet environments and the planet editor', () => {
     expect(planet.colors.front).toBe(biomeColors(seeded(EARTHLIKE, 4242), 4242).front);
   });
 
-  it("lets the owner change the seed, colours and environment, not the name or address", async () => {
+  it("lets the owner change the colours and environment, not the seed, name or address", async () => {
     const { app, changes } = testApp();
     const agent = request.agent(app);
     const id = (await agent.post('/api/auth/signup').send(signup())).body.user.planetId;
     const before = changes.count;
     const res = await agent.put(`/api/planets/${id}`).send(look());
     expect(res.status).toBe(200);
-    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 77, environment: seeded(EARTHLIKE, 77), environmentChosen: true });
+    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 4242, environment: seeded(EARTHLIKE, 4242), environmentChosen: true });
     // The choices are kept (biome, detail); the air, star and day come from the seed, whatever is sent.
     expect(res.body.planet.environment).toMatchObject({ biome: 'forest', detail: 0.8 });
     expect(res.body.planet.environment.star).not.toEqual(EARTHLIKE.star);
     // The hills and ground follow the biome, whatever colours are sent; the sky colour is kept.
-    expect(res.body.planet.colors).toEqual({ ...biomeColors(seeded(EARTHLIKE, 77), 77), sky: '#87ceeb' });
+    expect(res.body.planet.colors).toEqual({ ...biomeColors(seeded(EARTHLIKE, 4242), 4242), sky: '#87ceeb' });
     expect(res.body.planet.colors.front).not.toBe('rgb(40, 90, 40)');
     expect(changes.count).toBe(before + 1);
-    expect((await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }))).status).toBe(400);
+    // A planet's seed is its own for good (access.ts).
+    const reseeded = await agent.put(`/api/planets/${id}`).send(look({ seed: 77 }));
+    expect(reseeded.status).toBe(403);
+    expect(reseeded.body.error.fields).toHaveProperty('seed');
+    // Renaming is for admins (access.ts).
+    const renamed = await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }));
+    expect(renamed.status).toBe(403);
+    expect(renamed.body.error.fields).toHaveProperty('name');
   });
 
   it('refuses strangers, other players and bad values', async () => {
@@ -324,24 +333,26 @@ describe('planet environments and the planet editor', () => {
     const res = await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'taiga', rock: 'slate' } }));
     expect(res.status).toBe(200);
     expect(res.body.planet.environment).toMatchObject({ biome: 'taiga', rock: 'slate' });
-    expect(res.body.planet.colors.front).toBe(biomeColors(seeded({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' }, 77), 77).front);
+    expect(res.body.planet.colors.front).toBe(biomeColors(seeded({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' }, 4242), 4242).front);
     expect((await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'ocean' } }))).body.planet.environment.biome).toBe('beach');
     expect(repos.planets.findById(id)?.environment?.biome).toBe('beach');
   });
 
-  it('lets an admin edit any planet', async () => {
-    const { app, repos } = testApp();
+  it('lets the super admin edit any planet', async () => {
+    const { app, repos } = testApp({ config: { superAdmin: 500 } });
     const agent = request.agent(app);
     const user = (await agent.post('/api/auth/signup').send(signup())).body.user;
-    repos.users.create({ username: 'Admin', email: 'admin@example.test', passwordHash: await argon2.hash(PASSWORD), createdAt: '2026-01-01T00:00:00.000Z', currentPlanetId: 1, role: 'admin' });
+    repos.users.create({ id: 500, username: 'Admin', email: 'admin@example.test', passwordHash: await argon2.hash(PASSWORD), createdAt: '2026-01-01T00:00:00.000Z', currentPlanetId: 1, role: 'admin' });
     const admin = request.agent(app);
     await admin.post('/api/auth/login').send({ email: 'admin@example.test', password: PASSWORD });
-    expect((await admin.put('/api/planets/2').send(look())).status).toBe(200);
+    // He alone moves a seed, to one no other planet has.
+    expect((await admin.put('/api/planets/2').send(look())).status).toBe(409);
+    expect((await admin.put('/api/planets/2').send(look({ seed: 77 }))).status).toBe(200);
     expect((await admin.put(`/api/planets/${user.planetId}`).send(look())).status).toBe(200);
     // Saved without a mount: the gate gets a platform.
     expect(repos.planets.findById(2)?.environment).toEqual(seeded({ ...EARTHLIKE, mount: 'ramp' }, 77));
-    expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'buried' } }))).body.planet.environment.mount).toBe('buried');
-    expect((await admin.put('/api/planets/2').send(look({ environment: { ...EARTHLIKE, mount: 'floating' } }))).status).toBe(400);
+    expect((await admin.put('/api/planets/2').send(look({ seed: 77, environment: { ...EARTHLIKE, mount: 'buried' } }))).body.planet.environment.mount).toBe('buried');
+    expect((await admin.put('/api/planets/2').send(look({ seed: 77, environment: { ...EARTHLIKE, mount: 'floating' } }))).status).toBe(400);
   });
 });
 

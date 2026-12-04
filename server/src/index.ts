@@ -25,7 +25,9 @@ const app = createApp(config, {
   repos,
   onPlanetsChanged: () => realtime?.planetsChanged(),
   onSignedOut: (userId) => realtime?.signOut(userId),
+  onAccountChanged: (userId) => realtime?.accountChanged(userId),
 });
+if (config.superAdmin === null) console.warn('[server] no SUPER_ADMIN: nobody edits other planets or makes admins');
 if (config.recovery?.smtp === null) console.log('[server] no SMTP_HOST: recovery emails are printed here instead of sent');
 else if (!config.recovery) console.warn('[server] no SMTP_HOST: password recovery is off');
 
@@ -33,7 +35,7 @@ const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);
 });
 // socket.io on the same server and port: /socket.io
-realtime = attachRealtime(server, { repos, startPlanetId: config.startPlanetId });
+realtime = attachRealtime(server, { repos, startPlanetId: config.startPlanetId, superAdmin: config.superAdmin });
 
 const stop = () => {
   void realtime?.close().finally(() => {

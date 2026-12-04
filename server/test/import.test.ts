@@ -144,6 +144,18 @@ describe('importLegacy', () => {
     expect(repos.planets.count()).toBe(0);
   });
 
+  it('gives the newer of two planets sharing a seed a new one, the same at every import; the older keeps its own', () => {
+    // Orphan (7) takes Abydos's seed (2), and Chulak's (-9) is one a new seed must not take either.
+    const shared = dump.replace('(7,1110110000,', '(7,12487,');
+    const { report, repos } = run(shared);
+    expect(report.fixed.planet_seed_shared_rerolled).toEqual([7]);
+    expect(repos.planets.findById(2)!.seed).toBe(12487);
+    const moved = repos.planets.findById(7)!.seed;
+    expect(moved).not.toBe(12487);
+    expect([0, 12487, 5268, -9, 8]).not.toContain(moved);
+    expect(run(shared).repos.planets.findById(7)!.seed).toBe(moved);
+  });
+
   it('rejects a planet name too long for the new schema instead of failing', () => {
     const { report } = run(dump.replace("'Tollan'", `'${'T'.repeat(256)}'`));
     expect(report.rejected.planet_name_length).toEqual([3]);
