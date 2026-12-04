@@ -14,7 +14,7 @@ const world = (preset: keyof typeof ATMOSPHERE_PRESETS, insolation = 1, temperat
   atmosphere: { ...ATMOSPHERE_PRESETS[preset].atmosphere, clouds: 0 },
   star: { temperature, insolation },
 });
-const at = (altitude: number): SkyClock => ({ phase: 0.5, hour: 12, sun: { altitude, across: 0.5 }, moons: [], starRotation: 0 });
+const at = (altitude: number): SkyClock => ({ phase: 0.5, hour: 12, sun: { altitude, across: 0.5, ahead: Math.sqrt(Math.max(0, 1 - 0.25 - Math.sin((altitude * Math.PI) / 180) ** 2)) }, moons: [], starRotation: 0 });
 const zenithOf = (look: { stops: { color: string }[] }) => rgb(look.stops[0]!.color);
 const rgb = (css: string) => css.match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
 const zenith = (env: Environment, altitude: number) => rgb(skyLook(env, at(altitude)).stops[0]!.color);

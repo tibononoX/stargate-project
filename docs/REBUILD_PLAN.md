@@ -352,10 +352,12 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   Checked: an Earth-like sky is blue with orange sunsets, Mars-like butterscotch, Titan-like orange, Venus-like pale
   and overcast, an airless sky black with stars by day. It is recomputed as often as it visibly changes (it looks 2 s ahead and waits for half a colour step or half a pixel: every 2 s at noon, up to 20 times a second at a fast dusk), with a few hundred exp() calls each time; the star field turns as a CSS rotation of one planet day, so it never jumps.
   **The sky's geometry** (the owner's request: real orbits, `web/src/lib/skyProjection.ts`): the sun's and moons'
-  places come from spherical astronomy (hour angle, declination, the gate's latitude), and the sky is projected onto
-  the plane the gate's view faces (towards the equator; orthographic): across from a body's rightward part, up from
-  the sine of its altitude, so every daily path is drawn as the ellipse it looks like (round at its top, not
-  peaked). In the north the view faces south and the sun goes left to right; in the south it faces north and the sun
+  places come from spherical astronomy (hour angle, declination, the gate's latitude), and the sky is projected as
+  a wide-angle camera facing the equator would (stereographic, from the point straight behind the view): every
+  daily path is a round curve turning about a point below the horizon (not a peaked tent), and what goes behind the
+  view (a summer sun far from the equator, setting in the north-west) leaves by the screen's side instead of
+  folding back across it (a flat projection drew it going down to the right, then back left); the horizon stays a
+  straight line, the zenith at the top. In the north the view faces south and the sun goes left to right; in the south it faces north and the sun
   goes right to left. A moon's lit side faces the sun where the sun is drawn (below the horizon at night). The stars
   turn about the celestial pole in front of the view, below the horizon by the latitude (on it at the equator),
   clockwise in the north, the other way in the south. Far features (peaks, mesas, volcano, pyramid) reach below the lowest point of the far hills, which hide their feet.

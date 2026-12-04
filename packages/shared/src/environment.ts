@@ -478,6 +478,8 @@ export type Body = {
    * the south.
    */
   across: number;
+  /** The share of its direction ahead of the view (negative: behind it), so the sky's projection knows. */
+  ahead: number;
 };
 
 export type MoonView = Body & {
@@ -512,9 +514,11 @@ export function bodyAt(hourAngle: number, declination: number, latitude: number)
   const phi = latitude * RAD;
   const delta = declination * RAD;
   const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(hourAngle);
-  // Its direction's westward part (the hour angle grows westwards), turned to the view's right.
+  // Its direction's westward part (the hour angle grows westwards), turned to the view's right; its part
+  // towards the equator, which the view faces.
   const west = Math.cos(delta) * Math.sin(hourAngle);
-  return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: west * westIsRight(latitude) };
+  const north = Math.cos(phi) * Math.sin(delta) - Math.sin(phi) * Math.cos(delta) * Math.cos(hourAngle);
+  return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: west * westIsRight(latitude), ahead: latitude >= 0 ? -north : north };
 }
 
 /** The seeded details of a planet's sky that the editor doesn't expose: the sun's declination, the moons. */
