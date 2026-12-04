@@ -527,6 +527,8 @@ export function PlanetScene({
     );
   };
   const clipOf = (key: string) => clips.get(key);
+  // The stars are behind the gas giant and the moons: none shows on their discs (lit side or dark).
+  const starHoles = outside(width, height, { x: width / 2, y: height / 2, r: Math.hypot(width, height) }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)]);
   // One part of the gas giant (features/GasGiant.tsx): hidden where a moon covers it, veiled by the air.
   const giantPart = (part: 'dark' | 'light') => {
     if (!giant || !giantAt) return null;
@@ -699,7 +701,7 @@ export function PlanetScene({
         }}
       />
       {look.stars > 0.01 && (
-        <div className="scene-layer" style={{ opacity: look.stars }}>
+        <div className="scene-layer" style={{ opacity: look.stars, ...(starHoles ? { clipPath: `path(evenodd, "${starHoles}")` } : {}) }}>
           {time === undefined ? (
             <StarField
               key={`${env.day.minutes}:${env.day.offset}:${vw}x${vh}`}

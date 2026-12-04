@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chevronBloom, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
+import { GROUND_LINE } from '../src/lib/mount.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
 const cut = 54 + 650 * 0.95;
@@ -28,6 +29,10 @@ describe('gateLightAt (the gate light that a puddle reflects)', () => {
     expect(day[2]).toBeCloseTo(night[2] * 0.2, 5);
     const chevrons = gateLightAt(gate, gateLights(7, true, false), cut, 1, 960 - 300, cut);
     expect(chevrons[0]).toBeGreaterThan(chevrons[2]);
+    // Chevron 7 is below the ground line: lit, it lights nothing (at its foot, as with six lit).
+    const under7 = 960 + ((525 - 400) / 800) * 650;
+    const ground = gate.top + GROUND_LINE * gate.size;
+    expect(gateLightAt(gate, gateLights(7, false, false), ground, 1, under7, ground)).toEqual(gateLightAt(gate, gateLights(6, false, false), ground, 1, under7, ground));
   });
 });
 

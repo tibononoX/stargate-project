@@ -156,7 +156,7 @@ export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, expo
   let chevrons = 0;
   for (const i of lights.chevrons) {
     const [cx, cy] = at(gate, CHEVRON_CENTERS[i]!);
-    if (cy > cut - 0.32 * s) chevrons += poolAt(x, y, cx, cut, 0.22 * s, 0.075 * s, cy > cut ? 0.45 : 1);
+    if (cy > cut - 0.32 * s && cy <= cut) chevrons += poolAt(x, y, cx, cut, 0.22 * s, 0.075 * s, 1);
   }
   if (chevrons > 0) add(rgb01(CHEVRON_LIGHT, 0.9 * exposure), Math.min(1, chevrons));
   return out;
@@ -164,7 +164,8 @@ export function gateLightAt(gate: GateBox, lights: GateLights, cut: number, expo
 
 /**
  * The gate's lights as they reach the ground around its foot: the event horizon's blue-white over a wide
- * pool, the chevrons near the ground (3, 4, and the buried 7, 8 dimmer) in small orange pools. High
+ * pool, the chevrons near the ground (3 and 4) in small orange pools; 7 and 8, below the ground line (in the
+ * platform or the ground), light nothing (the owner's choice: they are not seen). High
  * chevrons and distant hills are too far to be lit noticeably. `exposure`: the eye's adaptation (the
  * same light shows far more at night than by day). `horizon`: the event horizon's light at strength 1, its
  * own colour as measured from it (lib/horizonGlow.ts); its flicker is applied by the page, on the layer.
@@ -177,8 +178,8 @@ export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exp
   }
   const low = lights.chevrons
     .map((i) => at(gate, CHEVRON_CENTERS[i]!))
-    .filter(([, y]) => y > cut - 0.32 * s)
-    .map(([x, y]) => pool(x, cut, 0.22 * s, 0.075 * s, y > cut ? 0.45 : 1));
+    .filter(([, y]) => y > cut - 0.32 * s && y <= cut)
+    .map(([x]) => pool(x, cut, 0.22 * s, 0.075 * s, 1));
   if (low.length) out.push({ color: rgb01(CHEVRON_LIGHT, 0.9 * exposure), mask: low.join(', '), horizon: false });
   return out;
 }

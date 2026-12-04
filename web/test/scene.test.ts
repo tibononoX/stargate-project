@@ -350,7 +350,9 @@ describe("the gate's own lights", () => {
     const [horizon, chevrons] = open;
     expect(horizon!.color[2]).toBeGreaterThan(horizon!.color[0]); // blue-white
     expect(chevrons!.color[0]).toBeGreaterThan(chevrons!.color[2]); // orange
-    expect(chevrons!.mask.split('radial-gradient').length - 1).toBe(4); // chevrons 3, 4, 7, 8
+    expect(chevrons!.mask.split('radial-gradient').length - 1).toBe(2); // chevrons 3 and 4: 7 and 8 are below the ground
+    // A seventh chevron (buried) adds no light: the same pools as with six.
+    expect(gateEmitters(gate, gateLights(7, false, false), cut, 1)).toEqual(gateEmitters(gate, gateLights(6, false, false), cut, 1));
     const alphas = [...horizon!.mask.matchAll(/rgba\(0, 0, 0, ([\d.]+)\)/g)].map((m) => Number(m[1]));
     expect(alphas).toEqual([...alphas].sort((a, b) => b - a)); // brightest at the gate's foot
     expect(gateEmitters(gate, gateLights(0, false, true), cut, 0.2)[0]!.color[2]).toBeLessThan(horizon!.color[2]); // dimmer by day
