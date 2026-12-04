@@ -24,6 +24,10 @@ flat gradient, which stays as the fallback.
   `// Not an animation: ...` on the line above; `web/test/frameRate.test.ts` fails otherwise). Steady CSS
   animations of two keyframes step with `paced(seconds, px, step, settings.fpsLimit)` (`lib/pace.ts`): as often
   as they visibly move, never above the limit. New layers stay boxed to what they hold (`lib/bounds.ts`).
+  One exception the owner chose (2026-12-04): a player may let the browser run the CSS animations itself
+  (Settings > Display, "Let the browser run the animations", off by default): App then doesn't hold them; what
+  moves on `onBeat` keeps the limit. Firefox repaints the whole page for each animation moved from code (Chrome
+  doesn't), so on a slow processor this is much lighter there.
 - **The legal page stays true** (the owner's rule, 2026-12-04): any change to what the site keeps (on the server or
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the

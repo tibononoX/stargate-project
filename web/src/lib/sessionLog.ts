@@ -201,7 +201,7 @@ export type StoreView = {
   me: { role: string; superAdmin?: boolean } | null | undefined;
   world: { connection: string; planetId: number | null; gate: { phase: string } | null; players: readonly unknown[]; clockOffset: number };
   ui: { panels: Record<string, boolean>; dhdOpen: boolean };
-  settings: { volume: number; chatSound: boolean; fpsLimit: number | null };
+  settings: { volume: number; chatSound: boolean; fpsLimit: number | null; browserAnimations?: boolean };
 };
 
 /** The game's state, as the log keeps it: no name, email, chat or account id, only what bears on how it runs. */
@@ -219,6 +219,8 @@ export type AppState = {
   role: string | null;
   clockOffset: number;
   fpsLimit: number | null;
+  /** The browser runs the CSS animations itself (the player's setting), not the game clock. */
+  browserAnimations: boolean;
   volume: number;
   chatSound: boolean;
 };
@@ -239,6 +241,7 @@ export function appState(s: StoreView): AppState {
     role: admin,
     clockOffset: Math.round(s.world.clockOffset),
     fpsLimit: s.settings.fpsLimit,
+    browserAnimations: s.settings.browserAnimations === true,
     volume: s.settings.volume,
     chatSound: s.settings.chatSound,
   };
@@ -292,8 +295,8 @@ export type LogEvent = { t: number; kind: string } & Record<string, unknown>;
 export function changes(prev: Sample | undefined, next: Sample): LogEvent[] {
   const t = next.t;
   if (!prev) {
-    const { planet, phase, width, height, screenX, screenY, dpr, fpsLimit, connection, transport, audio, loggedIn, role } = next;
-    return [{ t, kind: 'first', planet, phase, weather: next.weather?.kind ?? null, width, height, screenX, screenY, dpr, fpsLimit, connection, transport, audio, loggedIn, role }];
+    const { planet, phase, width, height, screenX, screenY, dpr, fpsLimit, browserAnimations, connection, transport, audio, loggedIn, role } = next;
+    return [{ t, kind: 'first', planet, phase, weather: next.weather?.kind ?? null, width, height, screenX, screenY, dpr, fpsLimit, browserAnimations, connection, transport, audio, loggedIn, role }];
   }
   const out: LogEvent[] = [];
   const from = <K extends keyof Sample>(key: K, kind: string = key) => {
@@ -313,6 +316,7 @@ export function changes(prev: Sample | undefined, next: Sample): LogEvent[] {
     out.push({ t, kind: 'window', width: next.width, height: next.height, screenX: next.screenX, screenY: next.screenY, dpr: next.dpr });
   }
   from('fpsLimit');
+  from('browserAnimations');
   from('connection');
   from('transport');
   from('audio');

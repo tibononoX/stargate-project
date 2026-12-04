@@ -74,9 +74,18 @@ const GATE_OPEN = q.get('gate') !== 'closed';
 /** What the ablation switches off, one at a time (by the scene's class names), between whole runs. */
 // A part may also run code while it is off (true) and on again (false): the frame clock letting go of the animations.
 type Part = [string, string, ((off: boolean) => void)?];
+// The clock's hold on the CSS animations (the bench holds them, as the game does), let go of by a part.
+let unlockAnimations: (() => void) | null = null;
+const browserRuns = (off: boolean) => {
+  if (off) {
+    unlockAnimations?.();
+    unlockAnimations = null;
+  } else unlockAnimations ??= lockAnimations();
+};
 const PARTS: Part[] = [
   ['all', ''],
   ['animations on the browser (no limit)', '', (off) => setFrameLimit(off ? null : FPS > 0 ? FPS : null)],
+  ['browser runs the CSS animations (beat kept)', '', browserRuns],
   ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}'],
   ['no event horizon', '.designer-gate canvas{display:none!important}'],
   ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
@@ -115,7 +124,9 @@ const UI_PARTS: Part[] = [
   ['still pulses', '.scene-pulse{animation:none!important}'],
   ['still particles', '.scene-p{animation:none!important}'],
   ['still pulses and particles', '.scene-pulse,.scene-p{animation:none!important}'],
+  ['browser runs the CSS animations (beat kept)', '', browserRuns],
   ['starless: all', '.scene-stars,.scene-twinkle{display:none!important}'],
+  ['starless: browser runs the CSS animations', '.scene-stars,.scene-twinkle{display:none!important}', browserRuns],
   ['starless: still particles', '.scene-stars,.scene-twinkle{display:none!important}.scene-p{animation:none!important}'],
   ['starless: still pulses', '.scene-stars,.scene-twinkle{display:none!important}.scene-pulse{animation:none!important}'],
   ['starless: still pulses and particles', '.scene-stars,.scene-twinkle{display:none!important}.scene-pulse,.scene-p{animation:none!important}'],
@@ -277,7 +288,11 @@ function Bench() {
 
   useEffect(() => {
     setFrameLimit(FPS > 0 ? FPS : null);
-    const unlock = lockAnimations();
+    unlockAnimations = lockAnimations();
+    const unlock = () => {
+      unlockAnimations?.();
+      unlockAnimations = null;
+    };
     void (async () => {
       const url = q.get('planets');
       const list: Planet[] = url ? ((await fetch(url).then((r) => r.json())) as { planets: Planet[] }).planets : [];

@@ -787,6 +787,17 @@ processor time in 50 s). The bench reproduced it once given the live planet (36 
   at 16 to 27 %, the processor at about 2 cores.
 - **Left: the gas giant's masks** (its blurred terminator and the air's veil), redrawn on the processor at every sky
   update: about one core, day and night (106 % without them, 177 % with). Not changed yet.
+- **The friend's second log and profile** (after the fixes; a slower 6-core processor): the clock's own work gone
+  (0.3 s in 28 s), but each paint of the page about 10 ms (display list and WebRender's), and Firefox paints the
+  whole page whenever an animation moved from code changes: the particles at every beat (about 51 paints a second),
+  the lava pulses about 10 times a second each. Chrome paints only the layers that changed and moves `will-change`
+  layers without painting, which is why none of this shows there.
+- **The owner's choice: a setting**, "Let the browser run the animations" (Settings > Display, off by default):
+  the game clock then lets go of the CSS animations, which Firefox runs on its compositor without painting the page;
+  what moves on the beat keeps the limit. Floorp, Mentula, game page: 2.6 to 0.7 ms of the page's work a frame by
+  day, 3.1 to 1.7 at night (the star field still costs some), the graphics card from about 17 to 33 %.
+- Not done yet (proposed): the particles drawn on a canvas on the beat (no paint of the page, the limit kept), and
+  the gas giant drawn once as an image.
 
 ### Out of scope until parity ships
 

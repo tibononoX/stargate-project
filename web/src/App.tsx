@@ -28,19 +28,25 @@ export function App() {
     void startSession();
   }, [route]);
 
-  // The whole game on the clock's beat, at most the player's frame rate limit (60 by default; lib/frameClock.ts).
+  // The whole game on the clock's beat, at most the player's frame rate limit (60 by default; lib/frameClock.ts):
+  // its CSS animations held to it too, unless the player lets the browser run them (lib/settings.ts).
   // The performance log records while the player has it on (off by default; lib/sessionLog.ts).
   useEffect(() => {
-    setFrameLimit(useStore.getState().settings.fpsLimit);
-    setSessionLogging(useStore.getState().settings.sessionLog);
+    const { settings } = useStore.getState();
+    setFrameLimit(settings.fpsLimit);
+    setSessionLogging(settings.sessionLog);
+    let unlock = settings.browserAnimations ? null : lockAnimations();
     const unsubscribe = useStore.subscribe((s, prev) => {
       if (s.settings.fpsLimit !== prev.settings.fpsLimit) setFrameLimit(s.settings.fpsLimit);
       if (s.settings.sessionLog !== prev.settings.sessionLog) setSessionLogging(s.settings.sessionLog);
+      if (s.settings.browserAnimations !== prev.settings.browserAnimations) {
+        unlock?.();
+        unlock = s.settings.browserAnimations ? null : lockAnimations();
+      }
     });
-    const unlock = lockAnimations();
     return () => {
       unsubscribe();
-      unlock();
+      unlock?.();
     };
   }, []);
 

@@ -35,9 +35,9 @@ describe('the frame rate limit', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('holds the page\'s CSS animations to the clock from the app itself', () => {
+  it('holds the page\'s CSS animations to the clock from the app itself, unless the player lets the browser run them', () => {
     const app = readFileSync(join(SRC, 'App.tsx'), 'utf8');
-    expect(app).toContain('lockAnimations()');
+    expect(app).toContain('settings.browserAnimations ? null : lockAnimations()');
     expect(app).toContain('setFrameLimit(');
   });
 });

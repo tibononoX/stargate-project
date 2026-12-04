@@ -60,6 +60,7 @@ export function SettingsPanel() {
 function DisplaySettings() {
   const fpsLimit = useStore((s) => s.settings.fpsLimit);
   const fpsCounter = useStore((s) => s.settings.fpsCounter);
+  const browserAnimations = useStore((s) => s.settings.browserAnimations);
   const setSettings = useStore((s) => s.setSettings);
   return (
     <div className="form">
@@ -76,6 +77,15 @@ function DisplaySettings() {
       <p className="settingsNote">
         The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
         spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
+      </p>
+      <label className="settingsRow">
+        <span>Let the browser run the animations</span>
+        <input type="checkbox" checked={browserAnimations} onChange={(e) => setSettings({ browserAnimations: e.target.checked })} />
+      </label>
+      <p className="settingsNote">
+        The particles, clouds, stars and glows are then moved by the browser itself, at your screen&apos;s own rate
+        (they no longer keep to the limit above). Much lighter for the processor in Firefox, a little more work for the
+        graphics card. Worth trying if the game stutters.
       </p>
       <label className="settingsRow">
         <span>Show the frame rate counter</span>
