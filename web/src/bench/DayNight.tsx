@@ -109,6 +109,19 @@ const UI_PARTS: Part[] = [
   ['no menu', '.menuContainer{display:none!important}'],
   ['no panels at all', '.dhd,.addressBook,.chat,.userInfos,.menuContainer,.volumeControl{display:none!important}'],
   ['no landscape (UI only)', '.planet-scene{display:none!important}'],
+  ['no native controls (own look, own scrollbars)', '*{appearance:none!important;scrollbar-color:#666 #222!important}'],
+  ['no menu icons', '.menuContainer img,.menuContainer svg{display:none!important}'],
+  ['no particles (scene)', '.scene-particles{display:none!important}'],
+  ['still pulses', '.scene-pulse{animation:none!important}'],
+  ['still particles', '.scene-p{animation:none!important}'],
+  ['still pulses and particles', '.scene-pulse,.scene-p{animation:none!important}'],
+  ['starless: all', '.scene-stars,.scene-twinkle{display:none!important}'],
+  ['starless: still particles', '.scene-stars,.scene-twinkle{display:none!important}.scene-p{animation:none!important}'],
+  ['starless: still pulses', '.scene-stars,.scene-twinkle{display:none!important}.scene-pulse{animation:none!important}'],
+  ['starless: still pulses and particles', '.scene-stars,.scene-twinkle{display:none!important}.scene-pulse,.scene-p{animation:none!important}'],
+  ['no CSS animation (canvases on)', '*{animation:none!important}'],
+  ['no canvas (animations on)', 'canvas{display:none!important}'],
+  ['nothing moves', '*{animation:none!important}.designer-gate canvas{display:none!important}'],
   ['all again', ''],
 ];
 
@@ -200,7 +213,7 @@ function hourOf(run: Run, time: string, now: number): number {
   return evening ? 18 : 6;
 }
 
-type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number };
+type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number };
 
 /** Frames drawn (and the game clock's beats) every second for `ms`, with the planet's hour and the sun's height. */
 function sample(run: Run, ms: number): Promise<Sample[]> {
@@ -214,10 +227,18 @@ function sample(run: Run, ms: number): Promise<Sample[]> {
     const start = performance.now();
     let last = start;
     let windowStart = start;
+    // What each frame costs on the page's thread (as the session log measures it): from the frame's start until a
+    // message posted in it runs, after its style, layout and painting.
+    let mains: number[] = [];
+    let frameStart = 0;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => mains.push(performance.now() - frameStart);
     // Not an animation: measures how often the browser draws (the bench's frame counter).
     let id = requestAnimationFrame(function step(t) {
       gaps.push(t - last);
       last = t;
+      frameStart = t;
+      channel.port2.postMessage(0);
       if (t - windowStart >= 1000) {
         const sorted = [...gaps].sort((a, b) => a - b);
         const sky = skyClock(run.env, run.seed, Date.now());
@@ -229,8 +250,10 @@ function sample(run: Run, ms: number): Promise<Sample[]> {
           beats: Math.round((beats * 1000) / (t - windowStart)),
           p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
           worst: Math.round(sorted[sorted.length - 1] ?? 0),
+          main: Math.round((mains.reduce((a, b) => a + b, 0) / Math.max(1, mains.length)) * 10) / 10,
         });
         gaps = [];
+        mains = [];
         beats = 0;
         windowStart = t;
       }

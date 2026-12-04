@@ -43,10 +43,11 @@ for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boole
     }
     if (run.parts) {
       // An ablation: the planet held at one hour, each part off in turn.
-      console.log(`${run.label} at ${run.hour}h, each part off in turn:            fps   p95  gpu%  cpu%`);
+      console.log(`${run.label} at ${run.hour}h, each part off in turn:                    fps   p95  gpu%  cpu%  page ms/frame`);
       for (const part of run.parts) {
         const s = part.samples.map((x) => ({ ...x, gpu: loadAt(x.t), cpu: cpuAt(x.t) }));
-        console.log(`  ${part.name.padEnd(38)} ${fmt(mean(s.map((x) => x.beats)))} ${fmt(mean(s.map((x) => x.p95)))} ${fmt(mean(s.map((x) => x.gpu)), 6)} ${fmt(mean(s.map((x) => x.cpu)), 5)}`);
+        const main = mean(s.map((x) => x.main));
+        console.log(`  ${part.name.padEnd(46)} ${fmt(mean(s.map((x) => x.beats)))} ${fmt(mean(s.map((x) => x.p95)))} ${fmt(mean(s.map((x) => x.gpu)), 6)} ${fmt(mean(s.map((x) => x.cpu)), 5)} ${(Number.isFinite(main) ? main.toFixed(1) : '-').padStart(8)}`);
       }
       continue;
     }
