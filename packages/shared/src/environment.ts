@@ -507,7 +507,8 @@ const RAD = Math.PI / 180;
 /** To the right of the gate's view is west in the north (facing south), east in the south (facing north). */
 export const westIsRight = (latitude: number) => (latitude >= 0 ? 1 : -1);
 
-function bodyAt(hourAngle: number, declination: number, latitude: number): Body {
+/** Where a body is in the gate's sky, from its hour angle (radians, growing westwards), declination and the gate's latitude (degrees). */
+export function bodyAt(hourAngle: number, declination: number, latitude: number): Body {
   const phi = latitude * RAD;
   const delta = declination * RAD;
   const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(hourAngle);

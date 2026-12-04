@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantColor, giantPhase, type Environment } from '../src/index.js';
+import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantColor, giantCycle, giantNow, giantPhase, type Environment } from '../src/index.js';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
@@ -38,7 +38,7 @@ describe('gas giants in the sky', () => {
   });
 
   it('show phases through the day: nearly new by noon when ahead of us, fuller at midnight', () => {
-    const seed = seeds.find((s) => gasGiant(s) !== null)!;
+    const seed = seeds.find((s) => gasGiant(s)?.motion.kind === 'locked')!;
     const giant = gasGiant(seed)!;
     const env: Environment = { ...deriveEnvironment(seed, COLORS), day: { minutes: 60, offset: 0, latitude: 0 } };
     const dayMs = 60 * 60_000;
@@ -52,6 +52,58 @@ describe('gas giants in the sky', () => {
       expect(lit).toBeLessThanOrEqual(1);
       expect(Number.isFinite(toward)).toBe(true);
     }
+  });
+});
+
+describe('how a gas giant moves', () => {
+  const env = (seed: number, latitude = 20): Environment => ({ ...deriveEnvironment(seed, COLORS), day: { minutes: 60, offset: 0, latitude } });
+  const dayMs = 60 * 60_000;
+  const giants = seeds.map((seed) => ({ seed, g: gasGiant(seed) })).filter((x) => x.g !== null) as { seed: number; g: NonNullable<ReturnType<typeof gasGiant>> }[];
+
+  it('keeps every giant as it was before giants moved (motion is drawn last from its stream)', () => {
+    expect([gasGiant(2)!.kind, gasGiant(2)!.orbit, Math.round(gasGiant(2)!.size), +gasGiant(2)!.altitude.toFixed(1), +gasGiant(2)!.across.toFixed(2)]).toEqual(['saturnian', 'far', 105, 29.6, 0.26]);
+    expect([gasGiant(35)!.kind, gasGiant(35)!.orbit, Math.round(gasGiant(35)!.size), +gasGiant(35)!.altitude.toFixed(1), +gasGiant(35)!.across.toFixed(2)]).toEqual(['ice', 'very close', 409, 25.4, 0.03]);
+  });
+
+  it('is tidally locked when close (always when very close); far out, its moon often turns on its own', () => {
+    const share = (orbit: string) => {
+      const of = giants.filter((x) => x.g.orbit === orbit);
+      return of.filter((x) => x.g.motion.kind === 'free').length / of.length;
+    };
+    expect(share('very close')).toBe(0);
+    expect(share('close')).toBeLessThan(0.3);
+    expect(share('far')).toBeGreaterThan(0.3);
+  });
+
+  it('locked: hangs where it is, swaying a few degrees each day (libration), back where it was a day later', () => {
+    const { seed, g } = giants.find((x) => x.g.motion.kind === 'locked')!;
+    const sway = (g.motion as { sway: number }).sway;
+    expect(sway).toBeGreaterThan(0.5);
+    expect(sway).toBeLessThan(6);
+    const at = (t: number) => giantNow(g, env(seed), t);
+    const alts = Array.from({ length: 24 }, (_, i) => at((i * dayMs) / 24).altitude);
+    expect(Math.max(...alts) - Math.min(...alts)).toBeGreaterThan(0.1);
+    for (const a of alts) expect(Math.abs(a - g.altitude)).toBeLessThanOrEqual(sway);
+    expect(at(dayMs * 0.3).across).toBeCloseTo(at(dayMs * 1.3).across, 9);
+  });
+
+  it('free: rises and sets, coming back a little later each day, lit as it really is (also behind the view)', () => {
+    const { seed, g } = giants.find((x) => x.g.motion.kind === 'free' && Math.abs((x.g.motion as { declination: number }).declination) < 10)!;
+    const e = env(seed);
+    const alts = Array.from({ length: 48 }, (_, i) => giantNow(g, e, (i * dayMs) / 24).altitude);
+    expect(Math.max(...alts)).toBeGreaterThan(30);
+    expect(Math.min(...alts)).toBeLessThan(-30);
+    const cycle = giantCycle(g)!;
+    expect(cycle).toBeGreaterThan(1);
+    expect(cycle).toBeLessThan(1.4);
+    const t = dayMs * 0.37;
+    expect(giantNow(g, e, t + cycle * dayMs).across).toBeCloseTo(giantNow(g, e, t).across, 6);
+    for (let i = 0; i < 48; i++) {
+      const { lit } = giantPhase(giantNow(g, e, (i * dayMs) / 24), e, seed, (i * dayMs) / 24);
+      expect(lit).toBeGreaterThanOrEqual(0);
+      expect(lit).toBeLessThanOrEqual(1);
+    }
+    expect(giantCycle(giants.find((x) => x.g.motion.kind === 'locked')!.g)).toBeNull();
   });
 });
 

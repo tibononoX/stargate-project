@@ -1,6 +1,6 @@
 // The scene viewer's pure parts (web/viewer.html, a development page): the moment its sliders pick, and the
 // gas giant it forces. Tested.
-import { BIOMES, GIANT_KINDS, MOUNTS, ROCKS, WEATHERS, environmentSchema, gasGiant, type Environment, type GasGiant, type GiantKind } from '@stargate/shared';
+import { BIOMES, GIANT_KINDS, MOUNTS, ROCKS, STILL, WEATHERS, environmentSchema, gasGiant, type Environment, type GasGiant, type GiantKind } from '@stargate/shared';
 
 /**
  * The server time at a planet hour (0-24) of a day `days` from today's (moons move from day to day): the
@@ -33,7 +33,8 @@ export function giantFor(choice: GiantChoice): GasGiant | null | undefined {
   if (choice.mode === 'none') return null;
   const base = giantOfKind(choice.kind);
   const orbit = choice.size >= 280 ? 'very close' : choice.size >= 120 ? 'close' : 'far';
-  return { ...base, orbit, size: choice.size, altitude: choice.altitude, across: choice.across, tilt: choice.tilt };
+  // Placed by hand: it stays exactly there (the seed's giants move: giant.ts `motion`).
+  return { ...base, orbit, size: choice.size, altitude: choice.altitude, across: choice.across, tilt: choice.tilt, motion: STILL };
 }
 
 export { GIANT_KINDS };

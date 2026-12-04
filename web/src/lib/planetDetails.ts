@@ -10,6 +10,7 @@ import {
   GIANT_LABELS,
   GIANT_ORBIT_LABELS,
   gasGiant,
+  giantCycle,
   normalizedGases,
   planetEnvironment,
   rockOf,
@@ -17,6 +18,7 @@ import {
   surfaceTemperature,
   weatherAt,
   type Environment,
+  type GasGiant,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
 import { planetClock } from './state.ts';
@@ -48,6 +50,16 @@ export function duration(minutes: number): string {
   const rest = m % 60;
   if (h === 0) return `${rest} min`;
   return rest ? `${h} h ${rest} min` : `${h} h`;
+}
+
+/**
+ * How the planet's gas giant moves in its sky: hanging still and swaying (tidally locked), or rising and
+ * setting, coming back after a cycle a little longer than the day (real time, from the day's length).
+ */
+export function giantMotion(giant: GasGiant, dayMinutes: number): string {
+  const cycle = giantCycle(giant);
+  if (cycle === null) return 'Hangs in the sky (tidally locked), swaying a little each day';
+  return `Rises and sets, back every ${duration(cycle * dayMinutes)} (real time)`;
 }
 
 /** The star's spectral class by its temperature (Harvard classes). */
@@ -114,7 +126,10 @@ export function planetDetails(planet: Planet, now: number): DetailSection[] {
     { label: 'Moons', value: env.moons === 0 ? 'None' : String(env.moons) },
   );
   const giant = gasGiant(planet.seed);
-  if (giant) overview.push({ label: 'Orbits', value: `${GIANT_LABELS[giant.kind]}, ${GIANT_ORBIT_LABELS[giant.orbit]}` });
+  if (giant) {
+    overview.push({ label: 'Orbits', value: `${GIANT_LABELS[giant.kind]}, ${GIANT_ORBIT_LABELS[giant.orbit]}` });
+    overview.push({ label: 'The giant in the sky', value: giantMotion(giant, env.day.minutes) });
+  }
   sections.push({ title: 'Overview', rows: overview });
 
   const air = env.atmosphere;

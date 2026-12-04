@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, gasGiant, giantColor, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, gasGiant, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -477,7 +477,9 @@ export function PlanetScene({
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any (rolled from the seed, shared giant.ts).
   const seeded = useMemo(() => gasGiant(planet.seed), [planet.seed]);
-  const giant = giantOverride === undefined ? seeded : giantOverride;
+  const chosen = giantOverride === undefined ? seeded : giantOverride;
+  // Where it is now: it sways (a tidally locked moon) or rises and sets (a moon that turns on its own).
+  const giant = chosen ? giantNow(chosen, env, now) : null;
   const [horizonGlow, cast] = useHorizonGlow();
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
@@ -537,8 +539,12 @@ export function PlanetScene({
     const ahead = skyClock(env, planet.seed, now + LOOKAHEAD);
     const aheadSky = weatherAt(env, planet.seed, now + LOOKAHEAD, weather);
     wait.current = nextWait(
-      skySignature(look, [sun, ...clock.moons.map(place)]),
-      skySignature(weatherLook(skyLook(weatherAir(env, aheadSky), ahead), aheadSky), [place(ahead.sun), ...ahead.moons.map(place)]),
+      skySignature(look, [sun, ...clock.moons.map(place), ...(giant ? [place(giant)] : [])]),
+      skySignature(weatherLook(skyLook(weatherAir(env, aheadSky), ahead), aheadSky), [
+        place(ahead.sun),
+        ...ahead.moons.map(place),
+        ...(chosen ? [place(giantNow(chosen, env, now + LOOKAHEAD))] : []),
+      ]),
     );
   }
   // The aureole is always centred on the sun (forward scattering peaks round it); once the sun has set, the land

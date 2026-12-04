@@ -75,3 +75,15 @@ describe('planet details: the panel', () => {
     expect(row(earth, 'Dialling')).toMatch(/computer/);
   });
 });
+
+describe("the gas giant's motion in the details panel", () => {
+  it('says whether it hangs still or rises and sets, and how often it comes back (real time)', async () => {
+    const { giantMotion } = await import('../src/lib/planetDetails.ts');
+    const { gasGiant } = await import('@stargate/shared');
+    const seeds = Array.from({ length: 3000 }, (_, i) => i + 1);
+    const locked = gasGiant(seeds.find((s) => gasGiant(s)?.motion.kind === 'locked')!)!;
+    const free = gasGiant(seeds.find((s) => gasGiant(s)?.motion.kind === 'free')!)!;
+    expect(giantMotion(locked, 30)).toMatch(/Hangs in the sky/);
+    expect(giantMotion(free, 30)).toMatch(/^Rises and sets, back every \d+ min \(real time\)$/);
+  });
+});
