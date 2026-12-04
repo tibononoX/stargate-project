@@ -920,17 +920,19 @@ select option {
    one in the panel's own colour, edged in orange, joined to what it shows. */
 .settingsWindow .settingsTabs {
   display: flex;
+  align-items: flex-end;
   gap: 4px;
   padding: 0 4px;
   border-bottom: solid 2px rgb(231, 89, 26);
 }
 
+/* A closed tab stands on the strip's line (no edge of its own below, so its sides meet nothing); the open one
+   reaches over the line, its own bottom edge in the panel's colour hiding it. */
 .auth-card.settingsWindow .settingsTabs button.settingsTab {
   width: auto;
-  margin-bottom: -2px;
   padding: 5px 14px 4px;
   border: solid 2px rgb(61, 45, 37);
-  border-bottom: solid 2px rgb(231, 89, 26);
+  border-bottom: none;
   border-radius: 6px 6px 0 0;
   background-color: rgb(83, 81, 81);
   color: rgb(200, 195, 190);
@@ -949,7 +951,8 @@ select option {
   background-color: rgb(65, 63, 63);
   color: rgb(238, 127, 79);
   border-color: rgb(231, 89, 26);
-  border-bottom-color: rgb(65, 63, 63);
+  border-bottom: solid 2px rgb(65, 63, 63);
+  margin-bottom: -2px;
   cursor: default;
 }
 
