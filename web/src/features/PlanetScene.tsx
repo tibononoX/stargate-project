@@ -131,6 +131,32 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): 
   return vars as CSSProperties;
 }
 
+/**
+ * The glow round the sun (its aureole): light scattered just off its path, fading smoothly away from it with no
+ * edge (a bright core and a long tail, two exponentials), spreading along the horizon as the sun gets low (the
+ * band of sky by the horizon is lit along its length). `glow`: its colours near the sun and further out.
+ */
+function aureole(glow: { inner: string; outer: string }, x: number, y: number, reach: number, altitude: number): string {
+  const parse = (css: string) => {
+    const n = css.match(/[\d.]+/g)!.map(Number);
+    return { r: n[0]!, g: n[1]!, b: n[2]!, a: n[3] ?? 1 };
+  };
+  const inner = parse(glow.inner);
+  const outer = parse(glow.outer);
+  const fall = (t: number) => 0.55 * Math.exp(-t / 0.1) + 0.45 * Math.exp(-t / 0.33);
+  const end = fall(1);
+  const stops = [0, 0.03, 0.07, 0.12, 0.18, 0.26, 0.36, 0.48, 0.62, 0.8, 1].map((t) => {
+    const m = Math.min(1, t / 0.35);
+    const mix = (u: number, v: number) => u + (v - u) * m;
+    const strength = Math.max(0, (fall(t) - end * t) / (1 - end));
+    const alpha = mix(inner.a, outer.a / 0.25) * strength;
+    return `rgba(${Math.round(mix(inner.r, outer.r))}, ${Math.round(mix(inner.g, outer.g))}, ${Math.round(mix(inner.b, outer.b))}, ${Math.min(1, alpha).toFixed(3)}) ${(t * 100).toFixed(0)}%`;
+  });
+  // Wider than tall near the horizon, round once the sun is high.
+  const wide = 1 + 0.9 * Math.min(1, Math.max(0, 1 - altitude / 25));
+  return `radial-gradient(ellipse ${(reach * wide).toFixed(0)}px ${reach.toFixed(0)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${stops.join(', ')})`;
+}
+
 const emitMatrix = ([r, g, b]: [number, number, number]) => `${r.toFixed(4)} 0 0 0 0 0 ${g.toFixed(4)} 0 0 0 0 0 ${b.toFixed(4)} 0 0 0 0 0 1 0`;
 
 /** Each channel times the light, then mixed towards `haze` by `veil`. */
@@ -701,7 +727,7 @@ export function PlanetScene({
       <div
         className="scene-layer"
         style={{
-          background: `radial-gradient(circle at ${sun.x}px ${glowY}px, ${look.glow.inner} 0, ${look.glow.outer} ${180 * k}px, transparent ${620 * k}px)`,
+          background: aureole(look.glow, sun.x, glowY, 620 * k, clock.sun.altitude),
         }}
       />
       {look.stars > 0.01 && (
