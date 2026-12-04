@@ -407,10 +407,11 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
       core: css(core),
       // The glare round the disc: between its white face and the colour the air gives its light, nearly opaque at
       // the rim (no step from the disc to the sky).
-      corona: css(map3((c) => (core[c] + disc[c]) / 2), 0.9 * sunOpacity * sunLeft),
+      // In an eclipse the part still showing is as bright as ever: its glare dims only a little with it.
+      corona: css(map3((c) => (core[c] + disc[c]) / 2), 0.9 * sunOpacity * (0.45 + 0.55 * Math.sqrt(sunLeft))),
       opacity: sunOpacity,
       radius,
-      bloom: css(disc, 0.35 * sunOpacity * sunLeft),
+      bloom: css(disc, 0.35 * sunOpacity * Math.sqrt(sunLeft)),
     },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },

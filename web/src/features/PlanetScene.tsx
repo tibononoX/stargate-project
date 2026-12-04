@@ -621,6 +621,44 @@ export function PlanetScene({
       </g>
     );
   };
+  // The giant's atmosphere lit from behind: with the sun near its edge (or just behind it), the thin haze round
+  // its limb scatters the light forward, a bright rim on the sun's side, strongest when the sun is right at the
+  // edge, fading as it moves away (a few sun widths), in the colour of its atmosphere. One stroked ring with a
+  // gradient: cheap.
+  const giantRim = (() => {
+    if (!giantAt || look.sun.opacity < 0.01) return null;
+    const dx = sun.x - giantAt.x;
+    const dy = sun.y - giantAt.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const sunR = look.sun.radius * k;
+    const strength = Math.exp(-Math.abs(dist - giantAt.r) / (4 * sunR)) * look.sun.opacity * (1 - look.overcast.opacity);
+    if (strength < 0.02) return null;
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const id = `${uid}-giant-rim`;
+    // The sunlight its atmosphere scatters takes the atmosphere's colour (its bands', averaged: giantColor),
+    // brightened: a deep blue giant's rim glows blue, a pale ice giant's cyan, a banded one's warm cream.
+    const tint = giantColor(giant!);
+    const top = Math.max(tint.r, tint.g, tint.b, 1);
+    const sunRgb = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
+    const glow = (k: number) => `rgb(${[tint.r, tint.g, tint.b].map((c, i) => Math.round(Math.min(255, ((c / top) * 0.7 + 0.3) * (sunRgb[i] ?? 255) * k))).join(', ')})`;
+    const rim = (width: number, opacity: number) => (
+      <circle cx={giantAt.x} cy={giantAt.y} r={giantAt.r * 1.004} fill="none" stroke={`url(#${id})`} strokeWidth={width} opacity={opacity} />
+    );
+    return (
+      <>
+        <defs>
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={giantAt.x - ux * giantAt.r} y1={giantAt.y - uy * giantAt.r} x2={giantAt.x + ux * giantAt.r} y2={giantAt.y + uy * giantAt.r}>
+            <stop offset={0.5} stopColor={glow(0.85)} stopOpacity={0} />
+            <stop offset={0.85} stopColor={glow(0.9)} stopOpacity={0.35} />
+            <stop offset={1} stopColor={glow(1)} />
+          </linearGradient>
+        </defs>
+        {rim(Math.max(1.5, giantAt.r * 0.012), strength)}
+        {rim(Math.max(4, giantAt.r * 0.06), strength * 0.3)}
+      </>
+    );
+  })();
   // The air between us and the gas giant: its light comes through less of it high up than near the horizon,
   // and less through thin air than through thick, hazy or dusty air (none on an airless world). A mask of the
   // light that gets through, by height, fades it into the sky behind (so it takes the sky's own colour).
@@ -817,6 +855,7 @@ export function PlanetScene({
       {giant && (
         <svg className="scene-layer" width={width} height={height} style={{ mixBlendMode: 'screen' }}>
           {giantPart('light')}
+          {giantRim}
         </svg>
       )}
       <svg className="scene-layer" width={width} height={height}>
