@@ -498,16 +498,22 @@ export function PlanetScene({
   const clock = skyClock(env, planet.seed, now);
   // The weather of the moment changes the air the sky is computed from, then darkens it under storms.
   const sky = weatherAt(env, planet.seed, now, weather);
-  // A gas giant lights the night (planetshine), in the sky's light like a moon.
-  const shine = giant ? { ...giantPhase(giant, env, planet.seed, now), radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
-  // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below).
-  const eclipsed = (() => {
+  // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below),
+  // and how much the giant alone does.
+  const [eclipsed, behindGiant] = (() => {
     const kk = vw > 650 ? 1 : vw / 638;
     const at = (b: { altitude: number; across: number }) => skyPoint(b, vw, geometry.horizon);
+    const sunDisc = { ...at(clock.sun), r: sunRadius(env) * kk };
     const discs: Disc[] = clock.moons.filter((m) => m.altitude > -1).map((m) => ({ ...at(m), r: 11 * m.size * kk }));
-    if (giant) discs.push({ ...at(giant), r: giant.size * kk });
-    return covered({ ...at(clock.sun), r: sunRadius(env) * kk }, discs);
+    const giantDisc = giant ? { ...at(giant), r: giant.size * kk } : null;
+    if (giantDisc) discs.push(giantDisc);
+    return [covered(sunDisc, discs), giantDisc ? covered(sunDisc, [giantDisc]) : 0];
   })();
+  // How the giant is lit. With the sun behind it, we are in its shadow: none of its face towards us is in
+  // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it.
+  const giantLight = giant ? (({ lit, toward }) => ({ lit: lit * (1 - behindGiant), toward }))(giantPhase(giant, env, planet.seed, now)) : null;
+  // A gas giant lights the night (planetshine), in the sky's light like a moon.
+  const shine = giant && giantLight ? { ...giantLight, radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
   const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
   const clouds = cloudWeights(sky);
@@ -584,7 +590,7 @@ export function PlanetScene({
   // One part of the gas giant (features/GasGiant.tsx): hidden where a moon covers it, veiled by the air.
   const giantPart = (part: 'dark' | 'light') => {
     if (!giant || !giantAt) return null;
-    const { lit, toward } = giantPhase(giant, env, planet.seed, now);
+    const { lit, toward } = giantLight!;
     const veil = 1 - look.overcast.opacity;
     const key = `giant-${part}`;
     const hidden = occlude(key, giantAt, moonDiscs.map((m) => m.disc));
