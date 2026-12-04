@@ -456,6 +456,12 @@ export function PlanetScene({
     onLight?.(lightKey ? look.light : null, veil);
   }, [lightKey, veilKey]);
   useEffect(() => () => onLight?.(null, null), []);
+  // The flash, for the event horizon to catch (it reads it every frame). Hooks: before the early return below.
+  const bolt = lightning && lightning.brightness > 0 && !planet.alarm ? lightning : null;
+  const flashSide = bolt && gate ? Math.max(-1, Math.min(1, (bolt.x * vw - gate.cx) / gate.size)) : 0;
+  const flashBrightness = bolt ? bolt.brightness : 0;
+  useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
+  useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   if (planet.alarm) return null;
 
   const k = vw > 650 ? 1 : vw / 638;
@@ -511,11 +517,6 @@ export function PlanetScene({
   const fog = rgb(rain.fog.color);
   const frontTop = (horizon + height * 0.53) / 2;
   const flash = lightning && lightning.brightness > 0 ? lightning : null;
-  // The flash, for the event horizon to catch (it reads it every frame).
-  const flashSide = flash && gate ? Math.max(-1, Math.min(1, (flash.x * vw - gate.cx) / gate.size)) : 0;
-  const flashBrightness = flash ? flash.brightness : 0;
-  useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
-  useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   // Fog thickest far away: over the far land, then the middle ground, then a veil before the gate.
   const fogLayer = (opacity: number, from: number, to: number) =>
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
