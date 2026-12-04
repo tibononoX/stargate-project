@@ -11,6 +11,7 @@ import {
   FrameWindow,
   joinChunks,
   layerCount,
+  pictureRate,
   LOG_FORMAT,
   logFileName,
   LOGS_KEPT,
@@ -203,6 +204,11 @@ describe("the game's state", () => {
 describe('tallies', () => {
   it('counts the scene layers by their scene-* class', () => {
     expect(tallyLayers(['scene-layer scene-stars', 'scene-layer scene-cast', 'scene-cast', 'other'])).toBe('cast:2 layer:2 stars');
+  });
+
+  it("shows what moves the picture: the game beats, or the browser's frames when it runs the animations", () => {
+    expect(pictureRate(sample({ fps: 143.6, beats: 60, browserAnimations: false }))).toEqual({ rate: 60, by: 'game' });
+    expect(pictureRate(sample({ fps: 143.6, beats: 60, browserAnimations: true }))).toEqual({ rate: 144, by: 'browser' });
   });
 
   it("reads a layer's count back from a tally", () => {

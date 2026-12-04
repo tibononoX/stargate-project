@@ -1,10 +1,11 @@
 // The performance overlay (the owner's request): the performance log's figures of the last second over the game, in
 // the frame rate counter's corner (it replaces the counter while shown), with a graph of the last minute. Shown
 // while the log records and the player has it on (Settings > Display). Updated once a second, with each sample
-// (lib/sessionRecorder.ts): it moves nothing on the frame clock.
+// (lib/sessionRecorder.ts): it moves nothing on the frame clock. Its headline is what moves the picture, as the
+// counter's: the game clock's beats, or the browser's frames when the browser runs the animations (pictureRate).
 import { useEffect, useState } from 'react';
 import { fpsColor } from '../lib/fps.ts';
-import { layerCount, STALL_MS, type Sample } from '../lib/sessionLog.ts';
+import { layerCount, pictureRate, STALL_MS, type Sample } from '../lib/sessionLog.ts';
 import { recentSamples, sessionLogState, subscribeSessionLog } from '../lib/sessionRecorder.ts';
 import { overlayShown } from '../lib/settings.ts';
 import { useStore } from '../lib/store.ts';
@@ -37,10 +38,14 @@ export function PerfOverlay() {
   const top = Math.max(60, last.fpsLimit ?? 0, ...recent.map((s) => s.fps));
   const stalls = recent.filter((s) => s.gap.max >= STALL_MS).length;
   const heaviest = Object.entries(last.beatBy).sort((a, b) => b[1] - a[1])[0];
+  const picture = pictureRate(last);
+  const browser = picture.by === 'browser';
+  const animations = last.animations.held + last.animations.running;
   return (
     <div className="perfOverlay" aria-hidden="true">
       <div>
-        <b style={{ color: fpsColor(last.beats) }}>{last.beats} fps</b> game · {Math.round(last.fps)} drawn · limit {last.fpsLimit ?? 'none'}
+        <b style={{ color: fpsColor(picture.rate) }}>{picture.rate} fps</b>{' '}
+        {browser ? `drawn (the browser runs the animations) · ${last.beats} game beats` : `game · ${Math.round(last.fps)} drawn`} · limit {last.fpsLimit ?? 'none'}
       </div>
       <div>
         frames {last.gap.median} ms apart · p95 {last.gap.p95} · worst {last.gap.max}
@@ -50,7 +55,7 @@ export function PerfOverlay() {
         page {last.main.mean} ms/frame · p95 {last.main.p95} · worst {last.main.max}
       </div>
       <div>
-        clock {last.hold} ms/s holding {last.animations.held + last.animations.running} anims · beats {last.beatWork} ms/s
+        {browser ? `browser runs ${animations} anims` : `clock ${last.hold} ms/s holding ${animations} anims`} · beats {last.beatWork} ms/s
         {heaviest && heaviest[1] > 0 ? ` (${heaviest[0]} ${heaviest[1]})` : ''}
       </div>
       <div>
@@ -75,7 +80,7 @@ export function PerfOverlay() {
         <polyline points={line(recent, (s) => s.main.p95, MAIN_TOP)} className="perfMain" />
       </svg>
       <div className="perfLegend">
-        <span className="perfBeats">game fps</span> <span className="perfDrawn">drawn</span> <span className="perfMain">page p95 (0-{MAIN_TOP} ms)</span>
+        <span className="perfBeats">game beats</span> <span className="perfDrawn">drawn</span> <span className="perfMain">page p95 (0-{MAIN_TOP} ms)</span>
       </div>
     </div>
   );

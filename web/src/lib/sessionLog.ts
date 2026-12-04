@@ -348,6 +348,14 @@ export function tallyLayers(classLists: Iterable<string>): string {
     .join(' ');
 }
 
+/**
+ * The frame rate that moves the picture, as the counter and the overlay show it: the game clock's beats, or, when
+ * the browser runs the animations (the player's setting), the frames the browser draws (the beats stay at the limit).
+ */
+export function pictureRate(s: Pick<Sample, 'fps' | 'beats' | 'browserAnimations'>): { rate: number; by: 'game' | 'browser' } {
+  return s.browserAnimations ? { rate: Math.round(s.fps), by: 'browser' } : { rate: s.beats, by: 'game' };
+}
+
 /** How many of a layer a tally ("cast:3 layer:220 stars") counts (0: none). */
 export function layerCount(layers: string, layer = 'layer'): number {
   for (const part of layers.split(' ')) {

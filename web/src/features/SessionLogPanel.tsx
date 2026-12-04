@@ -81,7 +81,9 @@ export function SessionLogPanel() {
             </dd>
             <dt>Game clock</dt>
             <dd>
-              {last.hold} ms/s moving {last.animations.held + last.animations.running} animations, {last.beatWork} ms/s of its own
+              {last.browserAnimations
+                ? `the browser runs the ${last.animations.held + last.animations.running} animations, ${last.beatWork} ms/s of its own`
+                : `${last.hold} ms/s moving ${last.animations.held + last.animations.running} animations, ${last.beatWork} ms/s of its own`}
             </dd>
             <dt>Scene</dt>
             <dd>
