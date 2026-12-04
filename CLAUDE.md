@@ -52,7 +52,8 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived; 3 = password_resets), database.ts
                       (openDatabase: WAL, FKs, migrate), repositories.ts
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
-                      src/cli: import-legacy, verify-password, seed-dev (npm run <name> -w @stargate/server)
+                      src/cli: import-legacy, verify-password, hash-password (a new password at a hidden prompt -> its
+                      hash, and with --id the old live app's MySQL UPDATE), seed-dev (npm run <name> -w @stargate/server)
                       src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
                       editor, owner or admin), schemas.ts (zod), views.ts (planet views carry the resolved environment)
                       src/auth: passwords.ts (argon2id, rehash of old hashes), sessions.ts (cookie sg_session, sha256 in DB),

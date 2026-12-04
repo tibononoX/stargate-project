@@ -13,6 +13,7 @@
     "test": "vitest run",
     "import:legacy": "tsx --conditions=development src/cli/import-legacy.ts",
     "verify-password": "tsx --conditions=development src/cli/verify-password.ts",
+    "hash-password": "tsx --conditions=development src/cli/hash-password.ts",
     "seed:dev": "tsx --conditions=development src/cli/seed-dev.ts"
   },
   "dependencies": {

@@ -709,6 +709,10 @@ The old app had nothing for it.
   AUTHs, a refused certificate, refusals, hang-ups, timeouts), the sockets cut; tried in the browser on a throwaway
   database (login link, /forgot, the console email, /reset, the other tab reconnected, the link refused a second time).
   Not tried: a real provider's SMTP server.
+- Until the rebuild is live, a locked-out player of the old app gets a password set by hand: `npm run hash-password
+  -w @stargate/server -- --id <account id>` asks for it twice at a hidden prompt and prints its argon2id hash and the
+  `UPDATE user SET password = ...` statement for the old app's MySQL (which verifies any argon2id hash). Tested: the
+  statement and its checks (only an account id and an argon2id hash get in), the password rules.
 
 ### Out of scope until parity ships
 

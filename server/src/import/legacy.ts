@@ -206,6 +206,19 @@ export function importLegacy(db: Db, sql: string, options: ImportOptions = {}): 
   return report;
 }
 
+/** An argon2id hash as argon2 writes it: nothing in it can end a quoted SQL string. */
+const ARGON2ID = /^\$argon2id\$v=19\$m=\d+,t=\d+,p=\d+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$/;
+
+/**
+ * The statement that sets an account's password in the old app's MySQL database (table `user`, column `password`;
+ * the old app verifies any argon2id hash, whatever its settings), for `npm run hash-password -- --id <id>`.
+ */
+export function legacyPasswordUpdate(userId: number, hash: string): string {
+  if (!Number.isSafeInteger(userId) || userId < 1) throw new Error(`not an account id: ${userId}`);
+  if (!ARGON2ID.test(hash)) throw new Error('not an argon2id hash');
+  return `UPDATE \`user\` SET \`password\` = '${hash}' WHERE \`id\` = ${userId};`;
+}
+
 /** `2022-11-09 10:12:33` (UTC in the dump) -> `2022-11-09T10:12:33.000Z`. */
 export function mysqlTimestampToIso(value: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(value);
