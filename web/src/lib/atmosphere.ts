@@ -333,9 +333,13 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const radius = sunRadius(env);
   const overcastOpacity = smoothstep(0.55, 1, env.atmosphere.clouds) * 0.95 * airy;
   // A light source: however reddened and dimmed by the air, it stays the brightest thing in the sky, so it
-  // only fades where almost nothing comes through (a thick haze, a Venus), not as the sun gets low.
+  // only fades where almost nothing comes through (a thick haze, a Venus), not as the sun sets.
   const passing = lum(through);
-  const sunOpacity = smoothstep(0, 0.0015, passing) * (1 - overcastOpacity) * smoothstep(-1.5, 0.5, h);
+  // Its reddest light counts (low in thick air only red gets through, and the disc is still there, deep red),
+  // on a log scale: it goes only below a millionth. It sets behind the land, which hides it (the hills dip below
+  // the mean horizon in places, where it shows a little longer); it only fades once well below.
+  const reddest = Math.max(...through);
+  const sunOpacity = clamp((Math.log10(Math.max(1e-12, reddest)) + 6) / 2) * (1 - overcastOpacity) * smoothstep(-6, -4, h);
   // Overexposed: white in the middle while it is bright, its colour showing more as the air dims it.
   const whiteness = 0.3 + 0.65 * clamp(passing * 3);
   // The sky round it as drawn: the glow blended over the gradient.

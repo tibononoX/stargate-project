@@ -44,6 +44,11 @@ describe('the atmosphere', () => {
         if (name === 'earth') expect(look.sun.opacity, `earth at ${altitude}°`).toBeGreaterThan(0.9);
       }
     }
+    // Down to the horizon, even through thick air (only red gets through, but the disc is there).
+    const thick = { ...world('earth'), atmosphere: { ...world('earth').atmosphere, pressure: 1.9, dust: 0.16, haze: 0.1 } };
+    for (const altitude of [2, 0.5, 0, -2]) expect(skyLook(thick, at(altitude)).sun.opacity, `${altitude}°`).toBeGreaterThan(0.8);
+    // Left for the land to hide (where the hills dip it shows a little longer); gone well below.
+    expect(skyLook(world('earth'), at(-7)).sun.opacity).toBe(0);
     // Orange at sunset, white at noon.
     const [r, , b] = rgb(skyLook(world('earth'), at(1)).sun.color);
     expect(r - b).toBeGreaterThan(60);

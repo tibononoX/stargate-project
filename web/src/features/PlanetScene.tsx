@@ -510,7 +510,7 @@ export function PlanetScene({
   const style = { width, height, ...slotColors(geometry, look, soil.wet, soil.snow) } as CSSProperties;
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);
-  const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
+  const moonOpacity = (alt: number) => (alt < -6 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
   // The moons that show, farthest first (lib/occlusion.ts), and what hides what.
   const moonDiscs = depthOrder(clock.moons.map((m) => m.size))
     .map((i) => {
