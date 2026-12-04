@@ -224,7 +224,7 @@ function hourOf(run: Run, time: string, now: number): number {
   return evening ? 18 : 6;
 }
 
-type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number };
+type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number; counter: string };
 
 /** Frames drawn (and the game clock's beats) every second for `ms`, with the planet's hour and the sun's height. */
 function sample(run: Run, ms: number): Promise<Sample[]> {
@@ -262,6 +262,8 @@ function sample(run: Run, ms: number): Promise<Sample[]> {
           p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
           worst: Math.round(sorted[sorted.length - 1] ?? 0),
           main: Math.round((mains.reduce((a, b) => a + b, 0) / Math.max(1, mains.length)) * 10) / 10,
+          // What the scene's frame rate counter shows.
+          counter: document.querySelector('.scene-fps')?.textContent ?? '',
         });
         gaps = [];
         mains = [];

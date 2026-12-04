@@ -84,8 +84,8 @@ function DisplaySettings() {
       </label>
       <p className="settingsNote">
         The particles, clouds, stars and glows are then moved by the browser itself, at your screen&apos;s own rate
-        (they no longer keep to the limit above). Much lighter for the processor in Firefox, a little more work for the
-        graphics card. Worth trying if the game stutters.
+        (they no longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter for
+        the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
       </p>
       <label className="settingsRow">
         <span>Show the frame rate counter</span>

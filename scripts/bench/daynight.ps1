@@ -16,7 +16,10 @@ param(
   [switch]$NoBuild,
   [switch]$Kiosk,
   # The window maximized (the screen's size, as players have it), no browser chrome with -Kiosk.
-  [switch]$Maximize
+  [switch]$Maximize,
+  # No window at all (Firefox only): the page runs and draws off screen, for checking behaviour without taking the
+  # screen; its timings and the graphics card's load are not a player's.
+  [switch]$Headless
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
@@ -47,6 +50,7 @@ $browserName = Split-Path -Leaf $Browser
 function Stop-Bench { Stop-Matching $ProfileDir $browserName }
 $url = "http://localhost:5181/daynight.html?$Query"
 $full = if ($Kiosk) { @('--kiosk') } else { @() }
+if ($Headless) { $full += @('--headless', '--window-size=1920,1080') }
 if ($Browser -match 'floorp|firefox') {
   # A browser closed by force would bring its last page back next time: no session restore, nothing but the bench.
   @(
