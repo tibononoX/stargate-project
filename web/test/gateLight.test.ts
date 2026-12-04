@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateLightAt, gateLights, gateMatrix, gateVeil } from '../src/lib/gateLight.ts';
+import { chevronBloom, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
@@ -50,5 +50,31 @@ describe('the air in front of the gate (gateVeil, gateMatrix)', () => {
     expect(gateMatrix([0.5, 0.6, 0.7], veil)).toBe('0.25 0 0 0 0.5 0 0.3 0 0 0 0 0 0.35 0 0.2 0 0 0 1 0');
     // A light shines through: half the veil hides it, half as much.
     expect(gateMatrix(null, veil, 0.5)).toBe('0.75 0 0 0 0.25 0 0.75 0 0 0 0 0 0.75 0 0.1 0 0 0 1 0');
+  });
+});
+
+describe('the glow of the gate lights in thick air', () => {
+  const gate = { cx: 960, top: 54, size: 650 };
+  const cut = gate.top + 0.9 * gate.size;
+  const thin = { color: { r: 200, g: 200, b: 200 }, amount: 0.1 };
+  const thick = { color: { r: 200, g: 200, b: 200 }, amount: 0.6 };
+  const radius = (css: string) => Number(/circle (\d+)px/.exec(css)![1]);
+
+  it('haloes the lit chevrons above the ground, wider in thicker air, none in clear air', () => {
+    const lit = gateLights(8, true, true);
+    expect(chevronBloom(gate, lit, null, cut)).toBeNull();
+    expect(chevronBloom(gate, gateLights(0, false, true), thick, cut)).toBeNull();
+    const halo = chevronBloom(gate, lit, thick, cut)!;
+    // The lock chevron and the six above the ground; 7 and 8 are buried.
+    expect(halo.split('radial-gradient')).toHaveLength(8);
+    expect(radius(halo)).toBeGreaterThan(radius(chevronBloom(gate, lit, thin, cut)!));
+  });
+
+  it('rings the event horizon faintly in its own colour, only when it is open', () => {
+    expect(horizonBloom(gate, gateLights(0, false, false), thick, [0.4, 0.64, 1.1])).toBeNull();
+    expect(horizonBloom(gate, gateLights(0, false, true), null, [0.4, 0.64, 1.1])).toBeNull();
+    const ring = horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1])!;
+    expect(ring).toContain('rgba(93, 148, 255');
+    expect(radius(ring)).toBeGreaterThan(radius(horizonBloom(gate, gateLights(0, false, true), thin, [0.4, 0.64, 1.1])!));
   });
 });

@@ -71,6 +71,45 @@ export const CHEVRON_LIGHT = '255, 140, 45';
 
 const at = (gate: GateBox, [x, y]: readonly [number, number]) => [gate.cx + ((x - 400) / 800) * gate.size, gate.top + (y / 800) * gate.size] as const;
 
+/**
+ * The glow of the lit chevrons in thick air (fog, a dust storm, ash haze): the air in front scatters their light
+ * into a soft halo, wider and brighter as it thickens (`veil.amount`); none in clear air (the owner's choice).
+ * Buried chevrons (below `cut`) have none. CSS background layers, to be added (screen) over the gate.
+ */
+export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | null, cut: number): string | null {
+  if (!veil || veil.amount < 0.03) return null;
+  const s = gate.size;
+  const v = veil.amount;
+  const r = Math.round((0.05 + 0.12 * v) * s);
+  const a = Math.min(0.9, 0.25 + 0.9 * v);
+  const out: string[] = [];
+  for (const i of lights.chevrons) {
+    const [x, y] = at(gate, CHEVRON_CENTERS[i]!);
+    if (y > cut) continue;
+    out.push(
+      `radial-gradient(circle ${r}px at ${Math.round(x)}px ${Math.round(y)}px, rgba(${CHEVRON_LIGHT}, ${a.toFixed(3)}), rgba(${CHEVRON_LIGHT}, ${(a * 0.35).toFixed(3)}) 35%, rgba(${CHEVRON_LIGHT}, 0) 100%)`,
+    );
+  }
+  return out.length ? out.join(', ') : null;
+}
+
+/**
+ * The event horizon's glow in thick air: subtle (the owner's request), a soft ring just past its rim in its own
+ * colour (`color`, the light at strength 1, as measured from it), wider and a little stronger as the air
+ * thickens. None in clear air.
+ */
+export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | null, color: Rgb01): string | null {
+  if (!lights.horizon || !veil || veil.amount < 0.03) return null;
+  const s = gate.size;
+  const v = veil.amount;
+  const [x, y] = at(gate, GATE_CENTER);
+  const rim = 0.367 * s;
+  const top = Math.max(color[0], color[1], color[2]) || 1;
+  const c = color.map((ch) => Math.round((ch / top) * 255)).join(', ');
+  const a = (0.06 + 0.2 * v).toFixed(3);
+  return `radial-gradient(circle ${Math.round(rim * (1.12 + 0.3 * v))}px at ${Math.round(x)}px ${Math.round(y)}px, rgba(${c}, 0) ${Math.round(rim * 0.7)}px, rgba(${c}, ${a}) ${Math.round(rim * 0.98)}px, rgba(${c}, 0) 100%)`;
+}
+
 export type Emitter = {
   /** The light's colour times its strength (1 = as bright, on a white surface, as the day's light at noon). */
   color: [number, number, number];

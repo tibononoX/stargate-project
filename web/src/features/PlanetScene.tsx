@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSync
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
-import { gateEmitters, gateVeil, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
+import { chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
@@ -536,6 +536,9 @@ export function PlanetScene({
   // The event horizon's light flickers with its surface (drawn at the flicker's top, shown at its level); the
   // chevrons' is steady.
   const glowAtTop = horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01;
+  // The lit chevrons' halo in thick air, over the gate.
+  const bloom = gate && shining && mount ? chevronBloom(gate, shining, veil, mount.cut) : null;
+  const glowInAir = gate && shining ? horizonBloom(gate, shining, veil, horizonGlow) : null;
   const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure, glowAtTop) : [];
   const emitted = (e: Emitter, i: number, layers: React.ReactNode) => (
     <div key={i} ref={e.horizon ? cast : undefined} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
@@ -784,6 +787,13 @@ export function PlanetScene({
           ),
         )}
         {nearWeather}
+        {glowInAir && (
+          // Flickers with the surface (the layer `cast` sets the opacity of, every frame).
+          <div ref={cast} className="scene-layer scene-cast">
+            <div className="scene-layer" style={{ background: glowInAir, opacity: 0.35 + 0.65 * look.night }} />
+          </div>
+        )}
+        {bloom && <div className="scene-layer scene-cast" style={{ background: bloom, opacity: 0.35 + 0.65 * look.night }} />}
       </div>
     )}
     </>
