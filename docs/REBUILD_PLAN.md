@@ -438,7 +438,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
   thick an air; one even, overexposed face (near white, pale yellow at sunset), its rim melting softly into a
   glare that starts at full strength at the rim, between that white and the colour the air leaves its light (orange,
-  deep red in thick air), then fades into the sky: no darker outline (as in a photograph of a sunset). Only what is in front of it hides it: the land as it sets (it shows longer
+  deep red in thick air), then fades into the sky: no darker outline (as in a photograph of a sunset). The sun's layer
+  is added to the sky's light (screen blending), so its glare never darkens a sky already brighter than it. Only what is in front of it hides it: the land as it sets (it shows longer
   where the hills dip below the mean horizon), an overcast sky, a moon or a gas giant (an eclipse). Below −12° it
   is not drawn; the moons fade below −6°.
 - **Bedrock** (`rock` in the environment, optional; `rockOf` gives the biome's usual rock by seed when none is

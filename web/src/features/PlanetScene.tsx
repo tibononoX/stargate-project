@@ -769,7 +769,9 @@ export function PlanetScene({
           )}
         </div>
       )}
-      <svg className="scene-layer" width={width} height={height}>
+      {/* The sun is light: its layer is added to the sky's (screen), so its glare can only brighten what is behind
+          it, never leave a darker ring round it where the sky is already bright. */}
+      <svg className="scene-layer" width={width} height={height} style={{ mixBlendMode: 'screen' }}>
         {look.sun.opacity > 0.01 && (
           <>
             <defs>
