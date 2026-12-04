@@ -9,6 +9,7 @@ import {
   nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
 } from './shapes.ts';
 import type { GlowSlot, LitSlot, Shape } from './scene.ts';
+import { glowStep, glowSteps } from './glowSteps.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 
 type LitSlotName = LitSlot;
@@ -249,21 +250,23 @@ function groundDetails(
   const all = (...groups: (Shape | Shape[])[]): Shape[] => groups.flat().filter((sh) => sh.d.length > 0);
   const logs = (n: number) => ({ d: places(n).map((p) => log(p.x, p.y, (50 + random() * 60) * p.d, (3 + random() * 2.5) * p.d, (random() - 0.5) * 4 * p.d)).join(''), fill: 'bark' as const });
   const each = (n: number, draw: (p: { x: number; y: number; d: number }) => string, fill: LitSlotName, opacity?: number) => ({ d: places(n).map(draw).join(''), fill, opacity });
+  // When each glowing plant lights up (glowSteps.ts): from a stream of its own.
+  const steps = seededRandom(seed, 24);
   // Alien plants (alien.ts): their bodies in the given tones, their darker side, what glows of their own.
   const alien = (items: Parts[], body: LitSlotName[], shade: LitSlotName, glow?: GlowSlot, shadeStroke?: number): Shape[] => [
     ...tones(items.map((p) => p.body), body),
     shadeStroke ? { d: mergeParts(items).shade, stroke: shade, width: shadeStroke, opacity: 0.7 } : { d: mergeParts(items).shade, fill: shade, opacity: 0.85 },
-    ...(glow ? [{ d: mergeParts(items).glow, fill: glow, className: 'scene-lum' }] : []),
+    ...(glow ? glowSteps(items.map((p) => p.glow), { fill: glow }, steps) : []),
   ];
   const fronds = (items: ReturnType<typeof frond>[], width: number): Shape[] => [
     ...tones(items.map((p) => p.body), ['f0', 'f1']),
     { d: items.map((p) => p.ribs).join(''), stroke: 'f2', width: width * 0.8, opacity: 0.75 },
-    { d: items.map((p) => p.polyps).join(''), fill: 'abyssal', className: 'scene-lum' },
+    ...glowSteps(items.map((p) => p.polyps), { fill: 'abyssal' }, steps),
   ];
   const lanterns = (items: Parts[], width: number): Shape[] => [
     { d: items.map((p) => p.body).join(''), stroke: 'f2', width },
     { d: items.map((p) => p.shade).join(''), fill: 'tree1' },
-    { d: items.map((p) => p.glow).join(''), fill: 'lantern', className: 'scene-lum' },
+    ...glowSteps(items.map((p) => p.glow), { fill: 'lantern' }, steps),
   ];
   switch (biome) {
     case 'forest':
@@ -394,7 +397,7 @@ function groundDetails(
       // boletes and parasols of their real size.
       return all(
         patches(14, 'f0', 34, 0.6),
-        { d: places(10).map((p) => mycelium(p.x, p.y, 30 * p.d, random)).join(''), stroke: 'foxfire', width: 1 * k, opacity: 0.4, className: 'scene-lum' },
+        glowSteps(places(10).map((p) => mycelium(p.x, p.y, 30 * p.d, random)), { stroke: 'foxfire', width: 1 * k, opacity: 0.4 }, steps),
         logs(2),
         stones(5, 'stone'),
         alien(places(5).map((p) => brackets(p.x, p.y, 18 * p.d, random)), ['f1'], 'f2', 'foxfire'),
@@ -417,7 +420,7 @@ function groundDetails(
       // lantern stalks.
       return all(
         patches(10, 'water', 36, 0.5),
-        { d: places(8).map((p) => { const w = (24 + random() * 30) * p.d; return `M${f(p.x - w)},${f(p.y)}Q${f(p.x)},${f(p.y + 4 * p.d)} ${f(p.x + w)},${f(p.y)}`; }).join(''), stroke: 'abyssal', width: 1.3 * k, opacity: 0.7, className: 'scene-lum' },
+        glowSteps(places(8).map((p) => { const w = (24 + random() * 30) * p.d; return `M${f(p.x - w)},${f(p.y)}Q${f(p.x)},${f(p.y + 4 * p.d)} ${f(p.x + w)},${f(p.y)}`; }), { stroke: 'abyssal', width: 1.3 * k, opacity: 0.7 }, steps),
         each(10, (p) => lilyPad(p.x, p.y, 4 * p.d, random), 'f0'),
         { d: places(20).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
         { d: places(12).map((p) => fiddlehead(p.x, p.y, 16 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
@@ -538,6 +541,8 @@ function surroundings(
         return '';
     }
   };
+  /** When each glowing plant beside the gate lights up (glowSteps.ts): from a stream of its own. */
+  const steps = seededRandom(input.seed, 25);
   /** An alien world's plant beside the gate (alien.ts), with its darker side and its glow. */
   const alienItem = (x: number, y: number, h: number, tint: 'a' | 'b', depth: number): Shape[] | null => {
     const body: LitSlot = tint === 'b' ? 'tree1' : 'tree0';
@@ -547,23 +552,23 @@ function surroundings(
       case 'fungal': {
         // Prototaxites columns (no giant mushrooms: the owner's rule), now and then a cluster of real-sized ones.
         const p = random() < 0.15 ? mushroomCluster(x, y, h * 0.12, random) : prototaxites(x, y, h * 0.9, random);
-        return [{ d: p.body, fill: body }, { d: p.shade, fill: dark, opacity: 0.4 }, { d: p.glow, fill: 'foxfire', className: 'scene-lum' }];
+        return [{ d: p.body, fill: body }, { d: p.shade, fill: dark, opacity: 0.4 }, { d: p.glow, fill: 'foxfire', className: glowStep(steps) }];
       }
       case 'frond': {
         const p = frond(x, y, h, random, (random() - 0.5) * 0.6);
         return [
           { d: p.body, fill: body },
           { d: p.ribs, stroke: dark, width: thin, opacity: 0.75 },
-          { d: p.polyps, fill: 'abyssal', className: 'scene-lum' },
+          { d: p.polyps, fill: 'abyssal', className: glowStep(steps) },
         ];
       }
       case 'lantern': {
         if (random() < 0.3) {
           const p = pitcher(x, y, h * 0.3, random);
-          return [{ d: p.body, fill: 'f1' }, { d: p.shade, fill: dark, opacity: 0.85 }, { d: p.glow, fill: 'abyssal', className: 'scene-lum' }];
+          return [{ d: p.body, fill: 'f1' }, { d: p.shade, fill: dark, opacity: 0.85 }, { d: p.glow, fill: 'abyssal', className: glowStep(steps) }];
         }
         const p = lanternStalk(x, y, h * 0.6, random);
-        return [{ d: p.body, stroke: 'tree0', width: Math.max(1.5, h * 0.012) }, { d: p.shade, fill: 'tree1' }, { d: p.glow, fill: 'lantern', className: 'scene-lum' }];
+        return [{ d: p.body, stroke: 'tree0', width: Math.max(1.5, h * 0.012) }, { d: p.shade, fill: 'tree1' }, { d: p.glow, fill: 'lantern', className: glowStep(steps) }];
       }
       default:
         return null;

@@ -425,7 +425,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   The editor warns when the climate disagrees (a tundra too warm, trees too cold to grow).
 - **Alien worlds** (the owner's request: alien, close to realistic, things that could be; no giant mushrooms):
   `web/src/lib/alien.ts`, colours from the seed (`alienPigment`: no chlorophyll green), glow hues from the seed
-  (`SceneGeometry.lum`), glowing parts drawn faint by day and bright at night (`.scene-lum`).
+  (`SceneGeometry.lum`), glowing parts drawn faint by day and bright at night (`.scene-lum`). They do not fade in
+  together with the dusk: each plant switches on fully at a moment of its own as the light goes (eight steps, by
+  seed, `glowSteps.ts`; a quick flick) and off again at the same point of the dawn.
   - Fungal forest: columns of Prototaxites (the fungus that stood up to 8 m tall on Earth's early land) with bracket
     fungi and specks of foxfire where they rot; mushrooms of their real size (domes, parasols, clusters of glowing
     bell caps), puffballs, glowing threads of mycelium, glowing spores. Damp, foggy, more CO₂; grows under dim stars.

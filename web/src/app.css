@@ -1421,8 +1421,23 @@ svg.scene-layer {
 @keyframes scene-shimmer { from { opacity: 0.35; transform: translateX(-6px); } to { opacity: 0.8; transform: translateX(6px); } }
 
 .scene-glow path { filter: drop-shadow(0 0 4px var(--lava)); }
-/* What alien life glows with (scene.ts, mount.ts): faint by day, bright at night, a soft halo round it. */
-.scene-lum { opacity: calc(0.03 + 0.97 * var(--night)); filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.35)) drop-shadow(0 0 5px var(--lum-halo, rgba(150, 255, 210, 0.5))); }
+/* What alien life glows with (scene.ts, mount.ts, glowSteps.ts): each plant switches on fully at a moment of its
+   own as the dusk deepens (its step's --on, a share of the night), with a quick flick rather than a fade, and off
+   again at the same point of the dawn; a trace of it by day. A soft halo round it. */
+.scene-lum {
+  --on: 0.5;
+  opacity: clamp(0.03, calc((var(--night) - var(--on)) * 30 + 0.03), 1);
+  transition: opacity 0.7s ease-out;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.35)) drop-shadow(0 0 5px var(--lum-halo, rgba(150, 255, 210, 0.5)));
+}
+.scene-lum-0 { --on: 0.18; }
+.scene-lum-1 { --on: 0.27; }
+.scene-lum-2 { --on: 0.35; }
+.scene-lum-3 { --on: 0.43; }
+.scene-lum-4 { --on: 0.5; }
+.scene-lum-5 { --on: 0.58; }
+.scene-lum-6 { --on: 0.66; }
+.scene-lum-7 { --on: 0.75; }
 
 /* Weather: tiled images (rain, snow, dust, ash, fog banks) on a layer that slides by one whole tile (a GPU
    transform, so it loops seamlessly and never repaints); turned for the wind, oversized to cover the corners. */

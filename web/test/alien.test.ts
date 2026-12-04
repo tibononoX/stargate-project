@@ -6,6 +6,7 @@ import { frond, lanternStalk, mushroom, pitcher, prototaxites } from '../src/lib
 import { fireflies, lifeFor, speciesOf } from '../src/lib/fireflies.ts';
 import { buildMount, grassLine } from '../src/lib/mount.ts';
 import { buildScene, type Particle } from '../src/lib/scene.ts';
+import { glowSteps } from '../src/lib/glowSteps.ts';
 import { shrub } from '../src/lib/shapes.ts';
 
 const base: Environment = { ...deriveEnvironment(4242, { front: 'green', mid: 'green', sky: 'blue' }), sky: 'atmosphere' };
@@ -21,9 +22,9 @@ describe('the alien worlds in the landscape', () => {
     for (const biome of ALIEN_BIOMES) {
       const s = scene({ ...base, biome, detail: 1 });
       expect(s.details.length, biome).toBeGreaterThan(5);
-      expect(s.details.filter((sh) => sh.className === 'scene-lum').length, biome).toBeGreaterThan(1);
+      expect(s.details.filter((sh) => sh.className?.startsWith('scene-lum')).length, biome).toBeGreaterThan(1);
       const m = buildMount({ seed: 7, environment: { ...base, biome, detail: 1 }, gate: { cx: 960, top: 54, size: 650 }, ...box });
-      expect(m.shapes.some((sh) => sh.className === 'scene-lum'), biome).toBe(true);
+      expect(m.shapes.some((sh) => sh.className?.startsWith('scene-lum')), biome).toBe(true);
     }
   });
 
@@ -54,6 +55,19 @@ describe('the alien worlds in the landscape', () => {
     const tall = lanternStalk(0, 0, 1200, seededRandom(3, 3));
     for (const drop of tall.shade.split('M').filter(Boolean)) expect(heightOf(`M${drop}`)).toBeLessThan(60);
     expect(pitcher(0, 0, 100, r).glow.match(/M/g)).toHaveLength(2); // a ring: outer and inner edge
+  });
+});
+
+describe('when glowing flora lights up', () => {
+  it('each plant at a step of its own, the glows of a step merged into one path', () => {
+    const shapes = glowSteps(Array.from({ length: 40 }, (_, i) => `M${i},0h1`), { fill: 'foxfire' }, seededRandom(3, 3));
+    expect(new Set(shapes.map((s) => s.className)).size).toBeGreaterThan(5);
+    for (const s of shapes) expect(s.className).toMatch(/^scene-lum scene-lum-[0-7]$/);
+    expect(shapes.reduce((n, s) => n + s.d.split('M').length - 1, 0)).toBe(40);
+    // In the scene: several steps, and the layout itself unchanged by them (their own random stream).
+    const fungal = scene({ ...base, biome: 'fungal', detail: 1 });
+    expect(new Set(fungal.details.filter((s) => s.className?.startsWith('scene-lum')).map((s) => s.className)).size).toBeGreaterThan(4);
+    expect(fungal.details.filter((s) => !s.className?.startsWith('scene-lum')).length).toBeGreaterThan(5);
   });
 });
 

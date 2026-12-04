@@ -10,6 +10,7 @@ import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
 import { buildClouds, type Cloud } from './clouds.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
 import { starPole } from './skyProjection.ts';
+import { glowSteps, mergeLooks } from './glowSteps.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 import { hasCacti, stonePalette } from './mount.ts';
 import {
@@ -443,8 +444,10 @@ export function buildScene(input: SceneInput): SceneGeometry {
     along(front, box, perScreen(n), random).map((p) => ({ x: p.x, y: p.y + Math.pow(random(), 1.6) * groundDepth * 0.9 }));
   const depth = (p: Place) => 1 + ((p.y - (ridgeAt(front, 50) / 100) * input.height) / groundDepth) * 1.5;
 
-  // What glows of its own: drawn over everything the biome draws, brighter at night (app.css .scene-lum).
+  // What glows of its own: drawn over everything the biome draws, each plant lighting up at a step of its own
+  // as night falls (glowSteps.ts, app.css .scene-lum), from a random stream of its own.
   const lum: Shape[] = [];
+  const lumRandom = seededRandom(seed, 16);
   /** Alien plants in the far hills' colours (`m`) or the ground's (`f`): bodies in two tones, their
    * darker side, their glow. */
   const alienDraw = (items: Parts[], layer: 'm' | 'f', o: { body?: LitSlot; glow?: GlowSlot; opacity?: number; shadeStroke?: number; shadeOpacity?: number } = {}) => {
@@ -452,13 +455,13 @@ export function buildScene(input: SceneInput): SceneGeometry {
     for (const t of [0, 1]) details.push({ d: items.filter((_, i) => i % 2 === t).map((p) => p.body).join(''), fill: tone(t) });
     const shadeSlot = `${layer}2` as LitSlot;
     details.push(o.shadeStroke ? { d: mergeParts(items).shade, stroke: shadeSlot, width: o.shadeStroke, opacity: 0.7 } : { d: mergeParts(items).shade, fill: shadeSlot, opacity: o.shadeOpacity ?? 0.85 });
-    if (o.glow) lum.push({ d: mergeParts(items).glow, fill: o.glow, opacity: o.opacity, className: 'scene-lum' });
+    if (o.glow) lum.push(...glowSteps(items.map((p) => p.glow), { fill: o.glow, opacity: o.opacity }, lumRandom));
   };
   /** Fronds: blades in two tones, their branches and midribs, the glowing polyps. */
   const frondDraw = (items: ReturnType<typeof frond>[], layer: 'm' | 'f', width: number) => {
     for (const t of [0, 1]) details.push({ d: items.filter((_, i) => i % 2 === t).map((p) => p.body).join(''), fill: `${layer}${t}` as LitSlot });
     details.push({ d: items.map((p) => p.ribs).join(''), stroke: `${layer}2` as LitSlot, width: width * 0.8, opacity: 0.75 });
-    lum.push({ d: items.map((p) => p.polyps).join(''), fill: 'abyssal', className: 'scene-lum' });
+    lum.push(...glowSteps(items.map((p) => p.polyps), { fill: 'abyssal' }, lumRandom));
   };
 
   switch (env.biome) {
@@ -618,7 +621,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       alienDraw(frontPlaces(18).map((p) => mushroomCluster(p.x, p.y, 16 * k * depth(p), random)), 'f', { glow: 'foxfire' });
       alienDraw(frontPlaces(14).map((p) => puffball(p.x, p.y, 4.5 * k * depth(p), random)), 'f', { body: 'f1' });
       details.push({ d: frontPlaces(26).map((p) => ellipse(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
-      lum.push({ d: frontPlaces(12).map((p) => mycelium(p.x, p.y, 26 * k * depth(p), random)).join(''), stroke: 'foxfire', width: 0.9 * k, opacity: 0.4, className: 'scene-lum' });
+      lum.push(...glowSteps(frontPlaces(12).map((p) => mycelium(p.x, p.y, 26 * k * depth(p), random)), { stroke: 'foxfire', width: 0.9 * k, opacity: 0.4 }, lumRandom));
       // Spores drift up, glowing faintly.
       const spore = lumOf(env.biome, seed).foxfire;
       for (let i = 0; i < perScreen(22); i++) {
@@ -645,22 +648,25 @@ export function buildScene(input: SceneInput): SceneGeometry {
       details.push({ d: midPlaces(22).map((p) => reeds(p.x, p.y, (14 + random() * 12) * k, random)).join(''), stroke: 'm2', width: 1.4 * k });
       details.push({ d: stalks.map((p) => p.body).join(''), stroke: 'm0', width: 1.6 * k, opacity: 0.95 });
       details.push({ d: stalks.map((p) => p.shade).join(''), fill: 'm1' });
-      lum.push({ d: stalks.map((p) => p.glow).join(''), fill: 'lantern', className: 'scene-lum' });
+      lum.push(...glowSteps(stalks.map((p) => p.glow), { fill: 'lantern' }, lumRandom));
       alienDraw(midPlaces(8).map((p) => pitcher(p.x, p.y, (18 + random() * 16) * k, random)), 'm', { body: 'm2', glow: 'abyssal' });
       const pools = frontPlaces(14).map((p) => ({ x: p.x, y: p.y, rx: (40 + random() * 60) * k * depth(p), ry: 5 * k * depth(p) }));
       details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx, p.ry)).join(''), fill: 'water', opacity: 0.5 });
       // The near edge of each pool glows, broken where the water is still.
-      lum.push({
-        d: pools.map((p) => `M${f(p.x - p.rx * 0.9)},${f(p.y + p.ry * 0.3)}Q${f(p.x - p.rx * 0.3)},${f(p.y + p.ry * 1.25)} ${f(p.x + (random() - 0.2) * p.rx * 0.6)},${f(p.y + p.ry * 0.95)}`).join(''),
-        stroke: 'abyssal', width: 1.4 * k, opacity: 0.75, className: 'scene-lum',
-      });
+      lum.push(
+        ...glowSteps(
+          pools.map((p) => `M${f(p.x - p.rx * 0.9)},${f(p.y + p.ry * 0.3)}Q${f(p.x - p.rx * 0.3)},${f(p.y + p.ry * 1.25)} ${f(p.x + (random() - 0.2) * p.rx * 0.6)},${f(p.y + p.ry * 0.95)}`),
+          { stroke: 'abyssal', width: 1.4 * k, opacity: 0.75 },
+          lumRandom,
+        ),
+      );
       details.push({ d: frontPlaces(30).map((p) => reeds(p.x, p.y, 20 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.5 * k });
       details.push({ d: frontPlaces(14).map((p) => fiddlehead(p.x, p.y, 16 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.4 * k });
       alienDraw(frontPlaces(10).map((p) => pitcher(p.x, p.y, 22 * k * depth(p), random)), 'f', { body: 'f1', glow: 'abyssal' });
       const near = frontPlaces(8).map((p) => lanternStalk(p.x, p.y, 46 * k * depth(p), random));
       details.push({ d: near.map((p) => p.body).join(''), stroke: 'f2', width: 1.8 * k });
       details.push({ d: near.map((p) => p.shade).join(''), fill: 'm1' });
-      lum.push({ d: near.map((p) => p.glow).join(''), fill: 'lantern', className: 'scene-lum' });
+      lum.push(...glowSteps(near.map((p) => p.glow), { fill: 'lantern' }, lumRandom));
       break;
     }
     case 'crystal': {
@@ -789,14 +795,14 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'fungal': {
       const small = slopePlaces(26).map((p) => prototaxites(p.x, p.y, (14 + random() * 26) * k * (0.6 + p.r), random));
       layer([{ d: small.map((p) => p.body).join(''), fill: 'm1' }, { d: small.map((p) => p.shade).join(''), fill: 'm2', opacity: 0.4 }]);
-      lum.push({ d: mergeParts(small).glow, fill: 'foxfire', opacity: 0.8, className: 'scene-lum' });
+      lum.push(...glowSteps(small.map((p) => p.glow), { fill: 'foxfire', opacity: 0.8 }, lumRandom));
       layer([{ d: near(6).map((p) => brackets(p.x, p.y, 12 * k * depth(p), random).body).join(''), fill: 'f1' }]);
       break;
     }
     case 'frond': {
       const small = slopePlaces(40).map((p) => frond(p.x, p.y, (22 + random() * 30) * k * (0.6 + p.r), random, (random() - 0.5) * 0.6));
       layer([{ d: small.map((p) => p.body).join(''), fill: 'm1' }, { d: slopePlaces(10).map((p) => tubes(p.x, p.y, 10 * k * (0.6 + p.r), random).body).join(''), fill: 'm0' }]);
-      lum.push({ d: small.map((p) => p.polyps).join(''), fill: 'abyssal', opacity: 0.7, className: 'scene-lum' });
+      lum.push(...glowSteps(small.map((p) => p.polyps), { fill: 'abyssal', opacity: 0.7 }, lumRandom));
       layer([{ d: pebbles(near(16), k), fill: 'f2' }]);
       break;
     }
@@ -807,7 +813,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
         { d: small.map((p) => p.body).join(''), stroke: 'm0', width: 1.2 * k },
         { d: small.map((p) => p.shade).join(''), fill: 'm1' },
       ]);
-      lum.push({ d: small.map((p) => p.glow).join(''), fill: 'lantern', opacity: 0.85, className: 'scene-lum' });
+      lum.push(...glowSteps(small.map((p) => p.glow), { fill: 'lantern', opacity: 0.85 }, lumRandom));
       break;
     }
     case 'crystal':
@@ -867,6 +873,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
     aurora = { color };
   }
 
-  details.push(...lum.filter((sh) => sh.d.length > 0));
+  details.push(...mergeLooks(lum));
   return { far, details, glow, clouds, particles, stars: { dim, bright, pole }, aurora, palette, horizon, sea: env.biome === 'beach' ? { y: horizon } : null, lum: lumOf(env.biome, seed) };
 }
