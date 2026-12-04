@@ -430,8 +430,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   own colour, flash and flight: meadow (pulse), J-stroke (flash while climbing), double flasher, amber flickerer,
   blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
   azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
-- **The sun's glows** (the aureole round it, the glare and bloom of the disc) fade smoothly with no edge, are
-  centred on it (the aureole stays on the horizon only after sunset), and spread along the horizon when it is low.
+- **The sun's glows** (the aureole round it, the glare and bloom of the disc) fade smoothly with no edge and are
+  centred on it (the aureole stays on the horizon only after sunset). When it is low the aureole spreads along the
+  horizon (up to 1.9× wider), the wide bloom a little (1.3×); the close glare stays round.
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
   thick an air; white-hot in the middle, its edge the colour the air leaves it (orange, deep red in thick air, never
   dark), a tight glare round the disc. Only what is in front of it hides it: the land as it sets (it shows longer

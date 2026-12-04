@@ -543,6 +543,8 @@ export function PlanetScene({
   // The aureole is centred on the sun (forward scattering peaks round it); once the sun has set it stays on the
   // horizon where it went down (the twilight glow).
   const glowY = Math.min(sun.y, horizon - 20);
+  // The sun's wide bloom spreads a little along the horizon when low (the aureole much more).
+  const bloomSpread = 1 + (sunSpread(clock.sun.altitude) - 1) / 3;
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
   const soil = groundWetness(env, planet.seed, now, weather);
@@ -771,8 +773,9 @@ export function PlanetScene({
         {look.sun.opacity > 0.01 && (
           <>
             <defs>
-              {/* Its glare, wide and close: fading smoothly with no edge, spread along the horizon when low (as the
-                  aureole). The colours carry their own alpha, which the stops scale. */}
+              {/* Its glare, wide and close: fading smoothly with no edge. The close one stays round (glare in the eye
+                  is); the wide one spreads a little along the horizon when low. The colours carry their own alpha,
+                  which the stops scale. */}
               <radialGradient id={bloomId}>{fadeStops(look.sun.bloom)}</radialGradient>
               <radialGradient id={`${bloomId}-corona`}>{fadeStops(look.sun.corona, 0.3)}</radialGradient>
               {/* The disc: white-hot in the middle, its colour at the edge. */}
@@ -783,10 +786,10 @@ export function PlanetScene({
               </radialGradient>
             </defs>
             {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
-            {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k * sunSpread(clock.sun.altitude) }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
+            {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k * bloomSpread }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
             <g clipPath={clipOf('sun')}>
-              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * sunSpread(clock.sun.altitude)} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
-              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 2.4 * k * sunSpread(clock.sun.altitude)} ry={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
             </g>
           </>
