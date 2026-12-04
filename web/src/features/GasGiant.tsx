@@ -47,20 +47,23 @@ export function GasGiantSky({
   const ring = (half: 'back' | 'front') =>
     rings && colors.rings ? (
       <g transform={`rotate(${giant.tilt})`} clipPath={`url(#${id}-${half})`} opacity={opacity * (0.45 + 0.55 * Math.min(1, lit * 2 + 0.3))}>
-        {[0, 0.25, 0.5, 0.75].map((t) => {
-          const rad = rings.inner + (rings.outer - rings.inner) * (t + 0.125);
-          return (
-            <ellipse
-              key={t}
-              rx={rad}
-              ry={rad * rings.open}
-              fill="none"
-              stroke={colors.rings!}
-              strokeWidth={((rings.outer - rings.inner) / 4) * (t === 0.5 ? 0.5 : 0.95)}
-              opacity={t === 0.75 ? 0.55 : 0.85}
-            />
-          );
-        })}
+        {/* Flat circular bands, seen at an angle: drawn as circles, then squashed as a whole (so a band is wide
+            at the sides and thin at the top and bottom, as a real ring). */}
+        <g transform={`scale(1 ${rings.open})`}>
+          {[0, 0.25, 0.5, 0.75].map((t) => {
+            const rad = rings.inner + (rings.outer - rings.inner) * (t + 0.125);
+            return (
+              <circle
+                key={t}
+                r={rad}
+                fill="none"
+                stroke={colors.rings!}
+                strokeWidth={((rings.outer - rings.inner) / 4) * (t === 0.5 ? 0.5 : 0.95)}
+                opacity={t === 0.75 ? 0.55 : 0.85}
+              />
+            );
+          })}
+        </g>
       </g>
     ) : null;
 

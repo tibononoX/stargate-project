@@ -5,7 +5,7 @@
 import { ringAngleAt, type GateState } from '@stargate/shared';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
-import { LIGHTS_THROUGH_VEIL, gateMatrix, gateShade, type Veil } from '../../lib/gateLight.ts';
+import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -26,17 +26,24 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
  * they cast falls on the land around (PlanetScene), not on the gate's own stone (the owner's choice).
  * `veil`: the air in front of the gate (fog, a dust storm, ash haze): it hides the stone and the iris, and the
  * gate's lights less (they shine through it).
+ * `show`: a state to draw instead of the server's (the scene viewer): lit chevrons, the lock chevron, open.
+ * `onLights`: told which chevrons it draws lit and whether it is open, whenever that changes: what the
+ * landscape lights the ground and the air with comes from here, so a halo never shows on an unlit chevron.
  */
 export function GateArt({
   size,
   still = false,
   light = null,
   veil = null,
+  show = null,
+  onLights,
 }: {
   size: number;
   still?: boolean;
   light?: { r: number; g: number; b: number } | null;
   veil?: Veil | null;
+  show?: { chevrons: number; lock: boolean; open: boolean } | null;
+  onLights?: (lights: GateLights) => void;
 }) {
   const live = useStore((s) => s.world.gate);
   const gate = still ? null : live;
@@ -44,7 +51,9 @@ export function GateArt({
   const now = useServerClock(gate);
   const ring = useRingTransition(gate);
   const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
-  const lit = gate?.chevrons ?? 0;
+  const lit = show ? show.chevrons : (gate?.chevrons ?? 0);
+  const lockLit = show ? show.lock : lock.lit;
+  const locking = show ? false : lock.locking;
   const uid = useId().replace(/:/g, '');
   // The stone: the hour's light and the veil; the iris: the veil; the lit chevrons and the event horizon: part of it.
   const filters = [
@@ -54,8 +63,14 @@ export function GateArt({
   ] as const;
   const filterOf = (i: number) => (filters[i]![1] ? `url(#${filters[i]![0]})` : undefined);
   const horizonVeil = veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null;
-  const open = wormholeVisible(gate);
+  const open = show ? show.open : wormholeVisible(gate);
   const horizon = useRef<HorizonHandle>(null);
+  const report = useRef(onLights);
+  report.current = onLights;
+  useEffect(() => {
+    report.current?.(gateLights(lit, lockLit, open));
+  }, [lit, lockLit, open]);
+  useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
 
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
   const art = (children: React.ReactNode, style?: React.CSSProperties) => (
@@ -95,7 +110,7 @@ export function GateArt({
                 </filter>
               ),
           )}
-          {open && <Wormhole onEnter={() => void send('gate:enter', {})} />}
+          {open && <Wormhole onEnter={() => (still ? undefined : void send('gate:enter', {}))} />}
         </svg>
         {open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
         {art(
@@ -110,15 +125,15 @@ export function GateArt({
             <>
               <GateBg />
               <Ring angle={ring.angle} durationMs={ring.durationMs} />
-              <GateFrame locking={lock.locking} />
+              <GateFrame locking={locking} />
             </>,
           )}
         </div>
-        {(lit > 0 || lock.lit) &&
+        {(lit > 0 || lockLit) &&
           art(
             <>
               {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}
-              {lock.lit && <ChevNine locking={lock.locking} />}
+              {lockLit && <ChevNine locking={locking} />}
             </>,
             { ...layer, filter: filterOf(2) },
           )}

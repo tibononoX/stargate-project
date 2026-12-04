@@ -25,11 +25,10 @@ import {
   type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { EventHorizon } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
 import { api, type Planet } from '../lib/api.ts';
-import { gateLights, type Veil } from '../lib/gateLight.ts';
+import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { planetClock } from '../lib/state.ts';
 import { GIANT_KINDS, giantFor, timeAt, type GiantChoice } from './conditions.ts';
 import './viewer.css';
@@ -119,6 +118,8 @@ export function SceneViewer() {
   const [planets, setPlanets] = useState<Planet[]>([]);
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
+  const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
   const [, tick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ w: 1000, h: 600 });
@@ -194,16 +195,13 @@ export function SceneViewer() {
               setLight(l);
               setVeil(v);
             }}
-            lights={gateLights(s.open ? 7 : s.chevrons, s.open || s.chevrons >= 7, s.open)}
+            lights={lights}
             giant={giant}
             {...(time === undefined ? {} : { time })}
             {...(s.weather ? { weather: s.weather } : {})}
           />
           <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
-            {s.open && <EventHorizon size={gate.size} untilDark={() => null} veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null} />}
-            <div style={{ position: 'absolute', left: 0, top: 0 }}>
-              <GateArt size={gate.size} still light={light} veil={veil} />
-            </div>
+            <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
           </div>
         </div>
       </div>

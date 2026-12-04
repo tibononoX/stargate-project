@@ -2,8 +2,8 @@
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
 import { useState } from 'react';
-import { lockChevron, wormholeVisible } from '../lib/gateGeometry.ts';
-import { gateLights, type Veil } from '../lib/gateLight.ts';
+import { lockChevron } from '../lib/gateGeometry.ts';
+import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
@@ -15,8 +15,6 @@ import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useSounds } from './useSounds.ts';
 
-/** Phases in which the lock chevron is lit (the address locked, the gate opening or open). */
-const LOCKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 export function GatePage() {
   const planet = useStore(currentPlanet);
@@ -32,6 +30,8 @@ export function GatePage() {
   const [gateRef, gateBox] = useGateBox();
   const [light, setLight] = useState<Rgb | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  // The gate's lights as the gate art draws them (its own report): the halos and the light on the ground follow.
+  const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
   const head = topInfo(gate, planet, planets);
 
   return (
@@ -44,7 +44,7 @@ export function GatePage() {
             setLight(l);
             setVeil(v);
           }}
-          lights={gateLights(gate?.chevrons ?? 0, !!gate && (LOCKED.has(gate.phase) || lockChevron(gate, planet.dialMode, serverNow()).lit), wormholeVisible(gate))}
+          lights={lights}
         />
       )}
       {width >= MOBILE_MAX && (
@@ -86,7 +86,7 @@ export function GatePage() {
             <span className={`headText ${head.kind}`}>{head.text}</span>
           </p>
           <div className="stargate" ref={gateRef}>
-            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} />
+            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
           </div>
           <Dhd />
         </div>
