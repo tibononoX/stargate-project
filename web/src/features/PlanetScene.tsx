@@ -777,12 +777,14 @@ export function PlanetScene({
                   is); the wide one spreads a little along the horizon when low. The colours carry their own alpha,
                   which the stops scale. */}
               <radialGradient id={bloomId}>{fadeStops(look.sun.bloom)}</radialGradient>
-              <radialGradient id={`${bloomId}-corona`}>{fadeStops(look.sun.corona, 0.3)}</radialGradient>
-              {/* The disc: white-hot in the middle, its colour at the edge. */}
+              {/* The glare starts at full strength right at the disc's rim (r / 2.4 of its circle) and fades out. */}
+              <radialGradient id={`${bloomId}-corona`}>{fadeStops(look.sun.corona, 1 / 2.4)}</radialGradient>
+              {/* The disc: one even, white-hot face (overexposed, as in a photograph), its rim melting softly into
+                  the glare round it; never a darker outline. */}
               <radialGradient id={`${bloomId}-disc`}>
                 <stop offset="0" stopColor={look.sun.core} />
-                <stop offset="0.62" stopColor={look.sun.core} />
-                <stop offset="1" stopColor={look.sun.color} />
+                <stop offset="0.86" stopColor={look.sun.core} />
+                <stop offset="1" stopColor={look.sun.core} stopOpacity={0} />
               </radialGradient>
             </defs>
             {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
@@ -790,7 +792,7 @@ export function PlanetScene({
             <g clipPath={clipOf('sun')}>
               <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 1.08 * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
             </g>
           </>
         )}

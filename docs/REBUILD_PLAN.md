@@ -436,8 +436,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   centred on it (the aureole stays on the horizon only after sunset). When it is low the aureole spreads along the
   horizon (up to 1.9× wider), the wide bloom a little (1.3×); the close glare stays round.
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
-  thick an air; white-hot in the middle, its edge the colour the air leaves it (orange, deep red in thick air, never
-  dark), a tight glare round the disc. Only what is in front of it hides it: the land as it sets (it shows longer
+  thick an air; one even, overexposed face (near white, pale yellow at sunset), its rim melting softly into a
+  glare that starts at full strength at the rim, between that white and the colour the air leaves its light (orange,
+  deep red in thick air), then fades into the sky: no darker outline (as in a photograph of a sunset). Only what is in front of it hides it: the land as it sets (it shows longer
   where the hills dip below the mean horizon), an overcast sky, a moon or a gas giant (an eclipse). Below −12° it
   is not drawn; the moons fade below −6°.
 - **Bedrock** (`rock` in the environment, optional; `rockOf` gives the biome's usual rock by seed when none is

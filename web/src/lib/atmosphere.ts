@@ -220,9 +220,9 @@ export type SkyLook = {
   /** The glow around the sun (or where it set), two colours with alpha. */
   glow: { inner: string; outer: string };
   /**
-   * The sun: a light source, always far brighter than the sky round it. `core` its overexposed middle (near
-   * white, tinted only by the air it shines through), `color` its edge (the colour the air leaves it),
-   * `corona` the tight glare round the disc, `bloom` the wider one.
+   * The sun: a light source, always far brighter than the sky round it. `core` its overexposed face (near
+   * white, tinted only by the air it shines through: pale yellow at sunset), `color` the colour the air leaves
+   * its light, `corona` the tight glare round the disc (between the two), `bloom` the wider one.
    */
   sun: { color: string; core: string; corona: string; opacity: number; radius: number; bloom: string };
   /** Multiplied onto the land: white at an Earth noon. */
@@ -383,7 +383,9 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     sun: {
       color: css(disc),
       core: css(core),
-      corona: css(lift(disc, 0.3), 0.75 * sunOpacity * sunLeft),
+      // The glare round the disc: between its white face and the colour the air gives its light, nearly opaque at
+      // the rim (no step from the disc to the sky).
+      corona: css(map3((c) => (core[c] + disc[c]) / 2), 0.9 * sunOpacity * sunLeft),
       opacity: sunOpacity,
       radius,
       bloom: css(disc, 0.35 * sunOpacity * sunLeft),
