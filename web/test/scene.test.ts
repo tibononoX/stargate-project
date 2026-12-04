@@ -46,9 +46,17 @@ describe('the atmosphere', () => {
     }
     // Down to the horizon, even through thick air (only red gets through, but the disc is there).
     const thick = { ...world('earth'), atmosphere: { ...world('earth').atmosphere, pressure: 1.9, dust: 0.16, haze: 0.1 } };
-    for (const altitude of [2, 0.5, 0, -2]) expect(skyLook(thick, at(altitude)).sun.opacity, `${altitude}°`).toBeGreaterThan(0.8);
-    // Left for the land to hide (where the hills dip it shows a little longer); gone well below.
-    expect(skyLook(world('earth'), at(-7)).sun.opacity).toBe(0);
+    // A star: in view, always whole and bright, however low and through however thick an air (the land hides it).
+    const thicker = { ...thick, atmosphere: { ...thick.atmosphere, pressure: 5, dust: 0.6 } };
+    for (const env of [thick, thicker]) {
+      for (const altitude of [2, 0.5, 0, -2, -6, -10]) {
+        const sun = skyLook(env, at(altitude)).sun;
+        expect(sun.opacity, `${altitude}°`).toBe(1);
+        expect(lum(rgb(sun.core)), `${altitude}°`).toBeGreaterThan(215);
+        expect(lum(rgb(sun.color)), `${altitude}°`).toBeGreaterThan(135);
+      }
+    }
+    expect(skyLook(world('earth'), at(-13)).sun.opacity).toBe(0);
     // Orange at sunset, white at noon.
     const [r, , b] = rgb(skyLook(world('earth'), at(1)).sun.color);
     expect(r - b).toBeGreaterThan(60);

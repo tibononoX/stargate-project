@@ -422,10 +422,11 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   own colour, flash and flight: meadow (pulse), J-stroke (flash while climbing), double flasher, amber flickerer,
   blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
   azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
-- **The sun** is a light: always brighter than the sky round it, white-hot in the middle, its edge the colour the
-  air leaves it (orange at sunset), a tight glare round the disc; it fades only where almost no light comes through
-  (its reddest light, on a log scale). The land is its horizon: it sets behind the hills, which hide it, showing a
-  little longer where they dip; it and the moons fade only well below the mean horizon (−4° to −6°).
+- **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
+  thick an air; white-hot in the middle, its edge the colour the air leaves it (orange, deep red in thick air, never
+  dark), a tight glare round the disc. Only what is in front of it hides it: the land as it sets (it shows longer
+  where the hills dip below the mean horizon), an overcast sky, a moon or a gas giant (an eclipse). Below −12° it
+  is not drawn; the moons fade below −6°.
 - **Bedrock** (`rock` in the environment, optional; `rockOf` gives the biome's usual rock by seed when none is
   chosen; the editor offers it): granite, basalt, sandstone, limestone, slate or quartz. It colours the stone (the
   platform too), shapes the loose stones (granite rounded boulders, basalt faceted blocks, sandstone slabs in layers,
