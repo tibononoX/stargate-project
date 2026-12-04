@@ -931,7 +931,7 @@ export function PlanetScene({
       {/* The sun is light: its layer is added to the sky's (screen), so its glare can only brighten what is behind
           it, never leave a darker ring round it where the sky is already bright. */}
       {look.sun.opacity > 0.01 && sunBox && (
-        <BoxedSvg box={sunBox} style={{ mixBlendMode: 'screen' }}>
+        <BoxedSvg box={sunBox} className="scene-layer scene-sun" style={{ mixBlendMode: 'screen' }}>
             <defs>
               {/* Its glare, wide and close: fading smoothly with no edge. The close one stays round (glare in the eye
                   is); the wide one spreads a little along the horizon when low. The colours carry their own alpha,
@@ -959,18 +959,18 @@ export function PlanetScene({
       {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
           bright sky washes it out, at night it shows whole. */}
       {giantBox && (
-        <BoxedSvg box={giantBox}>
+        <BoxedSvg box={giantBox} className="scene-layer scene-giant">
           {giantPart('dark')}
         </BoxedSvg>
       )}
       {giantBox && (
-        <BoxedSvg box={giantBox} style={{ mixBlendMode: 'screen' }}>
+        <BoxedSvg box={giantBox} className="scene-layer scene-giant" style={{ mixBlendMode: 'screen' }}>
           {giantPart('light')}
           {giantRim}
         </BoxedSvg>
       )}
       {moonBox && (
-      <BoxedSvg box={moonBox}>
+      <BoxedSvg box={moonBox} className="scene-layer scene-moons">
         {/* Farthest first; each hidden where a nearer one covers it. */}
         {moonDiscs.map(({ moon, disc, i, o }, n) => {
           const tint = mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint);

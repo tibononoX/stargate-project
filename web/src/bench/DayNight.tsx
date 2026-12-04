@@ -1,0 +1,367 @@
+// The day/night bench (the owner's request, 2026-12-04; a development page, web/daynight.html, not built): a
+// planet of each biome at the most the scene can draw (detail 1, three moons, a ringed gas giant, the gate open
+// with its event horizon and its light on the ground), its whole day and night in a minute, as the game page
+// draws it (animations held to the frame rate limit, 60 by default). Every second it notes the frames drawn, the
+// slowest of them, the planet's hour and the sun's height, with the time, to match against the graphics card's
+// load that Windows reads meanwhile (scripts/bench/daynight.ps1). The results go to a local collector
+// (scripts/bench/collect.mjs) and stay on the page (window.benchResult).
+//
+// ?biomes=all | forest,taiga   which biomes (all: every one, then the planets given with env=)
+// ?seconds=60                  one planet day in this many seconds
+// ?weather=clear               the weather throughout (clear by default: day and night alone; '' for the planet's own)
+// ?fps=60                      the frame rate limit (0: none)
+// ?env=<base64url JSON>&seed=  a planet as it is (its environment and seed), run after the biomes, as `label`
+// ?label=froid-3
+// ?ablate=0                    instead of the day: hold each planet at this hour (the clock at its real pace) and
+//                              switch each kind of layer off in turn (?hold= seconds each, 12 by default)
+// ?planets=/planets.json       a planet list (GET /api/planets's answer), for ?planet= and the game page's address book
+// ?planet=6                    that planet of the list, as it is
+// ?ui=1                        each planet twice: the bare scene, then the game page (GatePage: the DHD, address book,
+//                              chat and player list open, an idle gate), on a store filled here (no server)
+// ?gate=closed                 the bare scene's gate idle (open by default: event horizon, light on the land)
+// ?matrix=1                    fast: each weather (?weathers=climate, the planet's own; all; or a list) at each moment
+//                              (?times=dusk,night,dawn,day), each with ?variants=all,no-glow,no-weather, ?hold= s each
+//                              (6 by default), the clock at its real pace
+// ?collect=http://127.0.0.1:8765/
+import {
+  BIOMES,
+  biomeColors,
+  environmentSchema,
+  offsetForHour,
+  seededWorld,
+  skyClock,
+  type Biome,
+  type Environment,
+  type WeatherKind,
+  WEATHERS,
+  climate,
+  restingGate,
+  type ChatMessage,
+  type PlayerView,
+} from '@stargate/shared';
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../app.css';
+import { GatePage } from '../features/GatePage.tsx';
+import { EventHorizon } from '../features/gate/EventHorizon.tsx';
+import { GateArt } from '../features/gate/GateArt.tsx';
+import { PlanetScene } from '../features/PlanetScene.tsx';
+import { lockAnimations, onBeat, setFrameLimit } from '../lib/frameClock.ts';
+import type { Planet } from '../lib/api.ts';
+import { gateLights, type Veil } from '../lib/gateLight.ts';
+import { useStore } from '../lib/store.ts';
+
+const q = new URLSearchParams(location.search);
+const SECONDS = Number(q.get('seconds') ?? 60);
+const WEATHER = q.get('weather') ?? 'clear';
+const FPS = Number(q.get('fps') ?? 60);
+const COLLECT = q.get('collect') ?? 'http://127.0.0.1:8765/';
+const SEED = 4242;
+const ABLATE = q.get('ablate');
+const HOLD = Number(q.get('hold') ?? 12);
+const UI = q.has('ui');
+const MATRIX = q.has('matrix');
+/** The matrix's variants: the scene as it is, or one suspect switched off. */
+const VARIANTS: Record<string, string> = {
+  all: '',
+  'no-glow': '.scene-glow{display:none!important}',
+  'no-weather': '.scene-weather,.scene-particles{display:none!important}',
+  'no-stars': '.scene-stars,.scene-twinkle{display:none!important}',
+  'no-giant': '.scene-giant{display:none!important}',
+};
+const GATE_OPEN = q.get('gate') !== 'closed';
+
+/** What the ablation switches off, one at a time (by the scene's class names), between whole runs. */
+const PARTS: [string, string][] = [
+  ['all', ''],
+  ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}'],
+  ['no event horizon', '.designer-gate canvas{display:none!important}'],
+  ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
+  ['no stars', '.scene-stars,.scene-twinkle{display:none!important}'],
+  ['no gas giant', '.scene-giant{display:none!important}'],
+  ['no moons', '.scene-moons{display:none!important}'],
+  ['no aurora', '.scene-aurora{display:none!important}'],
+  ['no clouds', '.scene-cloud,.scene-cloud-still{display:none!important}'],
+  ['no weather', '.scene-weather{display:none!important}'],
+  ['no particles', '.scene-particles{display:none!important}'],
+  ['no blend modes', '.planet-scene *{mix-blend-mode:normal!important}'],
+  ['all again', ''],
+  ['nothing moves', '*{animation:none!important}.designer-gate canvas{display:none!important}'],
+];
+
+/** The game page's parts, one at a time. */
+const UI_PARTS: [string, string][] = [
+  ['all', ''],
+  ['no DHD', '.dhd{display:none!important}'],
+  ['no address book', '.addressBook{display:none!important}'],
+  ['no chat', '.chat{display:none!important}'],
+  ['no player list', '.userInfos{display:none!important}'],
+  ['no menu', '.menuContainer{display:none!important}'],
+  ['no panels at all', '.dhd,.addressBook,.chat,.userInfos,.menuContainer,.volumeControl{display:none!important}'],
+  ['no landscape (UI only)', '.planet-scene{display:none!important}'],
+  ['all again', ''],
+];
+
+// The planet's clock runs fast: the scene reads Date.now() (lib/store.ts serverNow), and nothing else here
+// depends on it running at its real pace (animations follow the page's own timeline).
+const realNow = Date.now.bind(Date);
+let clock = { real: realNow(), virtual: realNow(), speed: 1 };
+Date.now = () => clock.virtual + (realNow() - clock.real) * clock.speed;
+const setClock = (virtual: number, speed: number) => {
+  clock = { real: realNow(), virtual, speed };
+};
+
+type Run = { label: string; seed: number; env: Environment; page: 'scene' | 'game'; planet?: Planet };
+
+/** A planet of this biome at its fullest: its own air, star and day, detail 1, three moons, a ringed giant. */
+function fullest(biome: Biome): Run {
+  const env: Environment = {
+    biome,
+    detail: 1,
+    mount: 'ramp',
+    ...seededWorld(SEED, biome),
+    moons: 3,
+    world: 'chosen',
+    giant: { kind: 'saturnian', size: 300 },
+  };
+  return { label: biome, seed: SEED, env, page: 'scene' };
+}
+
+/** The game page's world, as a player standing on the planet sees it: a few players, a chat going, panels open. */
+function fillStore(run: Run, list: Planet[]) {
+  const planet: Planet = {
+    ...(run.planet ?? { id: 999, name: run.label, address: 'BCDEFG', poo: 19, dialMode: 'dhd', hasIris: false, alarm: false, environmentChosen: true, privateIris: false }),
+    seed: run.seed,
+    colors: run.planet?.colors ?? { ...biomeColors(run.env, run.seed), sky: '#87ceeb' },
+    environment: run.env,
+  };
+  const planets = [...list.filter((p) => p.id !== planet.id), planet];
+  const names = ['Hammond', 'Carter', 'Teal', 'Daniel', 'Vala', 'Mitchell', 'Landry', 'Guest4821'];
+  const players: PlayerView[] = names.map((name, i) => ({ id: `p${i}`, name, role: i === 0 ? 'admin' : i === 7 ? 'guest' : 'user', planetId: i < 3 ? planet.id : 1 }));
+  const chat: ChatMessage[] = Array.from({ length: 40 }, (_, i) => ({
+    id: i,
+    at: new Date(realNow() - (40 - i) * 60_000).toISOString(),
+    kind: i % 7 === 0 ? 'info' : 'message',
+    channel: i % 3 === 0 ? planet.id : 'global',
+    author: i % 7 === 0 ? null : { name: names[i % names.length]!, role: 'user' },
+    text: i % 7 === 0 ? `${names[i % names.length]} joined ${planet.name}` : 'Chevron seven locked. Anyone dialing tonight? The sky here is something else.',
+  }));
+  useStore.setState((s) => ({
+    planets,
+    me: null,
+    world: {
+      ...s.world,
+      connection: 'online',
+      you: { id: 'bench', name: 'Guest1234', role: 'guest', planetId: planet.id, userId: null },
+      planetId: planet.id,
+      gate: restingGate({ id: planet.id, address: planet.address, poo: planet.poo, dialMode: planet.dialMode, hasIris: planet.hasIris }),
+      players,
+      chat,
+      clockOffset: 0,
+      arrivals: 2,
+    },
+    ui: { ...s.ui, panels: { addressBook: true, chat: true, users: true, planet: false, settings: false }, dhdOpen: true },
+  }));
+}
+
+/** The planets the runs come from: each biome at its fullest, then a planet given whole, then one of the list. */
+function runs(list: Planet[]): Run[] {
+  const asked = q.get('biomes') ?? 'all';
+  const out: Run[] = asked === 'none' ? [] : (asked === 'all' ? [...BIOMES] : (asked.split(',') as Biome[])).map(fullest);
+  const given = q.get('env');
+  if (given) {
+    const env = environmentSchema.parse(JSON.parse(atob(given.replace(/-/g, '+').replace(/_/g, '/'))));
+    out.push({ label: q.get('label') ?? 'planet', seed: Number(q.get('seed') ?? SEED), env, page: 'scene' });
+  }
+  const id = q.get('planet');
+  const listed = id === null ? undefined : list.find((p) => p.id === Number(id));
+  if (listed) out.push({ label: listed.name, seed: listed.seed, env: listed.environment, page: 'scene', planet: listed });
+  // With ?ui: each once more, as the game page draws it (its panels open).
+  return UI ? out.flatMap((r) => [{ ...r, label: `${r.label} (scene)` }, { ...r, label: `${r.label} (game page)`, page: 'game' as const }]) : out;
+}
+
+/** The planet's hour at a moment of its day: noon, midnight, or the sun 2° below the horizon at dusk or dawn. */
+function hourOf(run: Run, time: string, now: number): number {
+  if (time === 'day') return 12;
+  if (time === 'night') return 0;
+  const at = (h: number) => skyClock({ ...run.env, day: { ...run.env.day, offset: offsetForHour(run.env.day.minutes, h, now) } }, run.seed, now).sun.altitude;
+  const evening = time === 'dusk';
+  for (let h = evening ? 12 : 0; evening ? h < 24 : h < 12; h += 0.05) if (evening ? at(h) <= -2 : at(h) >= -2) return h;
+  return evening ? 18 : 6;
+}
+
+type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number };
+
+/** Frames drawn (and the game clock's beats) every second for `ms`, with the planet's hour and the sun's height. */
+function sample(run: Run, ms: number): Promise<Sample[]> {
+  return new Promise((done) => {
+    const out: Sample[] = [];
+    let gaps: number[] = [];
+    let beats = 0;
+    const offBeat = onBeat(() => {
+      beats++;
+    });
+    const start = performance.now();
+    let last = start;
+    let windowStart = start;
+    // Not an animation: measures how often the browser draws (the bench's frame counter).
+    let id = requestAnimationFrame(function step(t) {
+      gaps.push(t - last);
+      last = t;
+      if (t - windowStart >= 1000) {
+        const sorted = [...gaps].sort((a, b) => a - b);
+        const sky = skyClock(run.env, run.seed, Date.now());
+        out.push({
+          t: realNow(),
+          hour: Math.round(sky.hour * 10) / 10,
+          sun: Math.round(sky.sun.altitude),
+          fps: Math.round((gaps.length * 1000) / (t - windowStart)),
+          beats: Math.round((beats * 1000) / (t - windowStart)),
+          p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
+          worst: Math.round(sorted[sorted.length - 1] ?? 0),
+        });
+        gaps = [];
+        beats = 0;
+        windowStart = t;
+      }
+      // Not an animation: the frame counter's next frame.
+      if (t - start < ms) id = requestAnimationFrame(step);
+      else {
+        offBeat();
+        done(out);
+      }
+    });
+    void id;
+  });
+}
+
+function Bench() {
+  const [run, setRun] = useState<Run | null>(null);
+  const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
+  const [veil, setVeil] = useState<Veil | null>(null);
+  const [status, setStatus] = useState('starting');
+  const [weather, setWeather] = useState<WeatherKind | undefined>(WEATHER ? (WEATHER as WeatherKind) : undefined);
+
+  useEffect(() => {
+    setFrameLimit(FPS > 0 ? FPS : null);
+    const unlock = lockAnimations();
+    void (async () => {
+      const url = q.get('planets');
+      const list: Planet[] = url ? ((await fetch(url).then((r) => r.json())) as { planets: Planet[] }).planets : [];
+      const all = runs(list);
+      const result: Record<string, unknown> = {
+        ua: navigator.userAgent,
+        size: `${innerWidth}x${innerHeight}@${devicePixelRatio}`,
+        seconds: SECONDS,
+        weather: WEATHER || 'own',
+        fps: FPS,
+        gate: GATE_OPEN ? 'open' : 'closed',
+        runs: [] as unknown[],
+      };
+      const style = document.createElement('style');
+      document.head.append(style);
+      for (let i = 0; i < all.length; i++) {
+        const base = all[i]!;
+        const dayMs = base.env.day.minutes * 60_000;
+        // Held at the ablation's hour, or noon first: the day, the dusk, the night, the dawn, and back to noon.
+        const start = Date.now();
+        const run = { ...base, env: { ...base.env, day: { ...base.env.day, offset: offsetForHour(base.env.day.minutes, ABLATE === null ? 12 : Number(ABLATE), start) } } };
+        if (run.page === 'game') fillStore(run, list);
+        setRun(run);
+        if (MATRIX) {
+          const asked = q.get('weathers') ?? 'climate';
+          const weathers = (asked === 'climate' ? Object.keys(climate(run.env)) : asked === 'all' ? [...WEATHERS] : asked.split(',')) as WeatherKind[];
+          const times = (q.get('times') ?? 'dusk,night,dawn,day').split(',');
+          const variants = (q.get('variants') ?? 'all,no-glow,no-weather').split(',');
+          const hold = Number(q.get('hold') ?? 6);
+          const cells: unknown[] = [];
+          setClock(Date.now(), 1);
+          for (const w of weathers) {
+            for (const time of times) {
+              const now = Date.now();
+              const hour = hourOf(run, time, now);
+              const at = { ...run, env: { ...run.env, day: { ...run.env.day, offset: offsetForHour(run.env.day.minutes, hour, now) } } };
+              setRun(at);
+              setWeather(w);
+              for (const v of variants) {
+                style.textContent = VARIANTS[v] ?? '';
+                setStatus(`${run.label}: ${w}, ${time}, ${v}`);
+                await new Promise((r) => setTimeout(r, 1500));
+                cells.push({ weather: w, time, variant: v, hour: Math.round(hour * 10) / 10, samples: await sample(at, hold * 1000) });
+              }
+            }
+          }
+          style.textContent = '';
+          (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, cells });
+          document.title = `${i + 1}/${all.length} ${run.label}`;
+          continue;
+        }
+        if (ABLATE !== null) {
+          setClock(start, 1);
+          const parts: unknown[] = [];
+          for (const [name, css] of run.page === 'game' ? UI_PARTS : PARTS) {
+            style.textContent = css;
+            setStatus(`${run.label}: ${name}`);
+            await new Promise((r) => setTimeout(r, 2500));
+            parts.push({ name, samples: await sample(run, HOLD * 1000) });
+          }
+          style.textContent = '';
+          (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, hour: Number(ABLATE), parts });
+        } else {
+          setClock(start, 0);
+          setStatus(`${run.label}: warming up`);
+          await new Promise((r) => setTimeout(r, 3000));
+          setClock(start, dayMs / (SECONDS * 1000));
+          setStatus(`${run.label}: a day in ${SECONDS} s`);
+          const samples = await sample(run, SECONDS * 1000);
+          (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, dayMinutes: run.env.day.minutes, latitude: run.env.day.latitude, samples });
+        }
+        document.title = `${i + 1}/${all.length} ${run.label}`;
+      }
+      (window as unknown as { benchResult: unknown }).benchResult = result;
+      setStatus('done');
+      document.title = 'DONE';
+      void fetch(COLLECT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(result) }).catch(() => undefined);
+    })();
+    return unlock;
+  }, []);
+
+  const tag = <p style={{ position: 'fixed', right: 8, bottom: 4, margin: 0, color: '#fff', font: '12px monospace', textShadow: '0 0 3px #000', zIndex: 99 }}>{status}</p>;
+  if (!run) return tag;
+  if (run.page === 'game') {
+    return (
+      <>
+        <GatePage key={run.label} />
+        {tag}
+      </>
+    );
+  }
+  // As the gate page: the gate 650 px wide, centred, near the top.
+  const size = innerWidth < 800 ? innerWidth : 650;
+  const gate = { cx: innerWidth / 2, top: Math.round(innerHeight * 0.06), size };
+  return (
+    <>
+      <PlanetScene
+        key={run.label}
+        planet={{ seed: run.seed, colors: run.planet?.colors ?? { ...biomeColors(run.env, run.seed), sky: '#87ceeb' }, alarm: false, environment: run.env }}
+        environment={run.env}
+        gate={gate}
+        onLight={(l, v) => {
+          setLight(l);
+          setVeil(v);
+        }}
+        lights={GATE_OPEN ? gateLights(7, true, true) : gateLights(0, false, false)}
+        {...(weather ? { weather } : {})}
+      />
+      <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - size / 2, top: gate.top, width: size, height: size }}>
+        {GATE_OPEN && <EventHorizon veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null} size={size} untilDark={() => null} />}
+        <div style={{ position: 'absolute', left: 0, top: 0 }}>
+          <GateArt size={size} light={light} veil={veil} />
+        </div>
+      </div>
+      {tag}
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Bench />);

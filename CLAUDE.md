@@ -122,6 +122,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built)
+                      web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
+                      dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
+                      minute, the game page with ?ui, a weather x time matrix with ?matrix, layers off one by one with
+                      ?ablate; scripts/bench/daynight.ps1 runs it in a throwaway browser profile, reads the graphics card's
+                      load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (hour, day, weather, puddles (the
                       puddle tool: how full, flood, rain on them), air, star, moons, gas giant, gate, screen size)

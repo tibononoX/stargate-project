@@ -1,0 +1,66 @@
+// The day/night bench's summary: for each planet, the frames a second and the graphics card's load by day, at
+// dusk and dawn, and by night (the sun's height), and the worst stretch of its day.
+// Usage: node summarize.mjs <results.jsonl> <gpu.tsv>
+import { readFileSync } from 'node:fs';
+
+const [resultsFile, gpuFile] = process.argv.slice(2);
+const gpu = readFileSync(gpuFile, 'utf8')
+  .split(/\r?\n/)
+  .filter(Boolean)
+  .map((l) => l.split('\t').map((v) => Number(v.replace(',', '.'))));
+/** The mean of the numbers there are (a second without a reading of the card counts for none). */
+const mean = (all) => {
+  const xs = all.filter(Number.isFinite);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+};
+const fmt = (x, w = 5) => (Number.isFinite(x) ? x.toFixed(0) : '-').padStart(w);
+/** The browser's load around `t` (Windows is read about every two seconds). */
+const loadAt = (t) => mean(gpu.filter(([at]) => at > t - 1500 && at <= t + 500).map(([, b]) => b));
+
+for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boolean)) {
+  const r = JSON.parse(line);
+  console.log(`${r.ua}\n${r.size}, a day in ${r.seconds} s, weather ${r.weather}, limit ${r.fps || 'none'} fps`);
+  if (r.runs.some((run) => !run.parts && !run.cells)) console.log('planet         |  day: fps  p95  gpu% | dusk/dawn: fps  gpu% | night: fps  p95  gpu% | worst 5 s: fps  gpu% at');
+  for (const run of r.runs) {
+    if (run.cells) {
+      // The matrix: each weather and variant (rows) at each moment of the day (columns): frames a second, card load.
+      const times = [...new Set(run.cells.map((c) => c.time))];
+      console.log(`${run.label}: frames a second / graphics card %, held a few seconds each`);
+      console.log(`  ${'weather, variant'.padEnd(26)}${times.map((t) => t.padStart(13)).join('')}`);
+      const rows = [...new Set(run.cells.map((c) => `${c.weather}, ${c.variant}`))];
+      for (const row of rows) {
+        const line = times.map((t) => {
+          const c = run.cells.find((x) => `${x.weather}, ${x.variant}` === row && x.time === t);
+          if (!c) return ''.padStart(13);
+          const s = c.samples.map((x) => ({ ...x, gpu: loadAt(x.t) }));
+          return `${fmt(mean(s.map((x) => x.beats)), 4)} /${fmt(mean(s.map((x) => x.gpu)), 4)}%`.padStart(13);
+        });
+        console.log(`  ${row.padEnd(26)}${line.join('')}`);
+      }
+      continue;
+    }
+    if (run.parts) {
+      // An ablation: the planet held at one hour, each part off in turn.
+      console.log(`${run.label} at ${run.hour}h, each part off in turn:     fps   p95  gpu%`);
+      for (const part of run.parts) {
+        const s = part.samples.map((x) => ({ ...x, gpu: loadAt(x.t) }));
+        console.log(`  ${part.name.padEnd(30)} ${fmt(mean(s.map((x) => x.beats)))} ${fmt(mean(s.map((x) => x.p95)))} ${fmt(mean(s.map((x) => x.gpu)), 6)}`);
+      }
+      continue;
+    }
+    const s = run.samples.map((x) => ({ ...x, gpu: loadAt(x.t) }));
+    const day = s.filter((x) => x.sun > 6);
+    const twilight = s.filter((x) => x.sun <= 6 && x.sun >= -12);
+    const night = s.filter((x) => x.sun < -12);
+    let worst = { fps: Infinity };
+    for (let i = 0; i + 5 <= s.length; i++) {
+      const w = s.slice(i, i + 5);
+      const fps = mean(w.map((x) => x.beats));
+      if (fps < worst.fps) worst = { fps, gpu: mean(w.map((x) => x.gpu)), hour: w[2].hour };
+    }
+    const part = (xs, p95) => `${fmt(mean(xs.map((x) => x.beats)))}${p95 ? fmt(mean(xs.map((x) => x.p95))) : ''}${fmt(mean(xs.map((x) => x.gpu)), 6)}`;
+    console.log(
+      `${run.label.padEnd(14)} | ${part(day, true)}    |      ${part(twilight)}      | ${part(night, true)}   |  ${fmt(worst.fps)} ${fmt(worst.gpu, 5)}  ${String(worst.hour ?? '-').padStart(4)}h`,
+    );
+  }
+}
