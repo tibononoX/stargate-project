@@ -97,6 +97,22 @@ export function gasGiant(seed: number): GasGiant | null {
   };
 }
 
+/** The giant's overall colour (its bands averaged by their height), 0-255: the colour of the light it casts. */
+export function giantColor(giant: GasGiant): { r: number; g: number; b: number } {
+  const sum = { r: 0, g: 0, b: 0 };
+  let total = 0;
+  giant.bands.forEach((band, i) => {
+    const to = Math.min(1, giant.bands[i + 1]?.from ?? 1);
+    const w = Math.max(0, to - band.from);
+    const n = parseInt(band.color.slice(1), 16);
+    sum.r += ((n >> 16) & 255) * w;
+    sum.g += ((n >> 8) & 255) * w;
+    sum.b += (n & 255) * w;
+    total += w;
+  });
+  return total > 0 ? { r: sum.r / total, g: sum.g / total, b: sum.b / total } : { r: 200, g: 200, b: 200 };
+}
+
 type Vec = [number, number, number];
 
 /** The sun's direction, in the frame the sky is drawn in: x to the right (west), y up, z ahead (the meridian). */

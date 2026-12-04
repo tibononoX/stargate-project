@@ -1,6 +1,8 @@
 // A gas giant in the sky (shared giant.ts says which, where and how lit): its cloud bands and storm, lit on
-// the side that faces the sun, its rings half behind it and half in front. Drawn in the sky's SVG, after the
-// sun and before the clouds; its dark side hides the stars behind it at night.
+// the side that faces the sun, its rings half behind it and half in front. Drawn in two parts, after the sun
+// and before the clouds: its dark side (`part="dark"`, drawn over the sky: it hides the stars at night), and
+// its light (`part="light"`, added to the sky's own light: PlanetScene draws it in a screen-blended layer, so
+// by day the bright sky washes it out, as a daytime moon, and at night it shows whole).
 import { GIANT_COLORS, type GasGiant } from '@stargate/shared';
 
 /** The lit part of a disc of radius 1 whose sun is to the right (+x): `lit` 0 new to 1 full. */
@@ -20,6 +22,7 @@ export function GasGiantSky({
   opacity,
   dark,
   id,
+  part,
 }: {
   giant: GasGiant;
   /** Its centre and radius on the screen, px. */
@@ -35,6 +38,7 @@ export function GasGiantSky({
   dark: number;
   /** A unique id for its clip paths and gradients. */
   id: string;
+  part: 'dark' | 'light';
 }) {
   const colors = GIANT_COLORS[giant.kind];
   const sunDeg = (toward * 180) / Math.PI;
@@ -72,19 +76,28 @@ export function GasGiantSky({
         <clipPath id={`${id}-front`}>
           <rect x={-4} y={0} width={8} height={4} />
         </clipPath>
-        <clipPath id={`${id}-lit`}>
-          <path d={litShape(lit)} transform={`rotate(${sunDeg})`} />
-        </clipPath>
+        {/* The lit side, with a soft terminator (a ball of gas has no sharp edge between day and night). */}
+        <filter id={`${id}-soft`} x="-0.3" y="-0.3" width="1.6" height="1.6">
+          <feGaussianBlur stdDeviation={0.07} />
+        </filter>
+        <mask id={`${id}-lit`} maskUnits="userSpaceOnUse" x={-1.3} y={-1.3} width={2.6} height={2.6}>
+          <path d={litShape(lit)} transform={`rotate(${sunDeg})`} fill="#fff" filter={`url(#${id}-soft)`} />
+        </mask>
         {/* Limb darkening: the rim of a gas ball is seen through more of its haze. */}
         <radialGradient id={`${id}-limb`}>
           <stop offset="0.55" stopColor="#000" stopOpacity={0} />
           <stop offset="1" stopColor="#000" stopOpacity={0.45} />
         </radialGradient>
       </defs>
-      {ring('back')}
-      {dark > 0.01 && <circle r={1} fill="#070a12" opacity={dark} />}
-      <g clipPath={`url(#${id}-disc)`} opacity={opacity}>
-        <g clipPath={`url(#${id}-lit)`}>
+      {part === 'dark' ? (
+        dark > 0.01 && <circle r={1} fill="#070a12" opacity={dark} />
+      ) : (
+        <>
+          {ring('back')}
+          {/* Black adds no light: it only hides the back of the rings behind the body. */}
+          <circle r={1} fill="#000" />
+          <g clipPath={`url(#${id}-disc)`} opacity={opacity}>
+            <g mask={`url(#${id}-lit)`}>
           <g transform={`rotate(${giant.tilt})`}>
             {giant.bands.map((band, i) => {
               const to = giant.bands[i + 1]?.from ?? 1.2;
@@ -92,10 +105,12 @@ export function GasGiantSky({
             })}
             {giant.spot && <ellipse cx={giant.spot.x} cy={giant.spot.y} rx={giant.spot.w} ry={giant.spot.h} fill={colors.spot ?? undefined} opacity={0.85} />}
           </g>
-          <circle r={1} fill={`url(#${id}-limb)`} />
-        </g>
-      </g>
-      {ring('front')}
+              <circle r={1} fill={`url(#${id}-limb)`} />
+            </g>
+          </g>
+          {ring('front')}
+        </>
+      )}
     </g>
   );
 }

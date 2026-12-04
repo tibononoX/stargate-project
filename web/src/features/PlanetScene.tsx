@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, gasGiant, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, gasGiant, giantColor, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -448,7 +448,9 @@ export function PlanetScene({
   const clock = skyClock(env, planet.seed, now);
   // The weather of the moment changes the air the sky is computed from, then darkens it under storms.
   const sky = weatherAt(env, planet.seed, now, weather);
-  const look = weatherLook(skyLook(weatherAir(env, sky), clock), sky);
+  // A gas giant lights the night (planetshine), in the sky's light like a moon.
+  const shine = giant ? { ...giantPhase(giant, env, planet.seed, now), radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
+  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
   const clouds = cloudWeights(sky);
   const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
@@ -513,6 +515,46 @@ export function PlanetScene({
     );
   };
   const clipOf = (key: string) => clips.get(key);
+  // One part of the gas giant (features/GasGiant.tsx): hidden where a moon covers it, veiled by the air.
+  const giantPart = (part: 'dark' | 'light') => {
+    if (!giant || !giantAt) return null;
+    const { lit, toward } = giantPhase(giant, env, planet.seed, now);
+    const veil = 1 - look.overcast.opacity;
+    const key = `giant-${part}`;
+    const hidden = occlude(key, giantAt, moonDiscs.map((m) => m.disc));
+    const top = giantMask?.[0]?.y ?? 0;
+    const bottom = giantMask?.[giantMask.length - 1]?.y ?? 1;
+    const air = `${uid}-${key}-air`;
+    return (
+      <g clipPath={clipOf(key)} mask={giantMask ? `url(#${air})` : undefined}>
+        {hidden}
+        {giantMask && (
+          <>
+            <linearGradient id={`${air}-g`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={Math.max(bottom, top + 1)}>
+              {giantMask.map((m, i) => (
+                <stop key={i} offset={i / (giantMask.length - 1)} stopColor="#fff" stopOpacity={+m.a.toFixed(3)} />
+              ))}
+            </linearGradient>
+            <mask id={air} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+              <rect width={width} height={height} fill={`url(#${air}-g)`} />
+            </mask>
+          </>
+        )}
+        <GasGiantSky
+          part={part}
+          giant={giant}
+          x={giantAt.x}
+          y={giantAt.y}
+          r={giantAt.r}
+          lit={lit}
+          toward={toward}
+          opacity={0.95 * veil}
+          dark={0.92 * look.night * veil}
+          id={`${uid}-${key}`}
+        />
+      </g>
+    );
+  };
   // The air between us and the gas giant: its light comes through less of it high up than near the horizon,
   // and less through thin air than through thick, hazy or dusty air (none on an airless world). A mask of the
   // light that gets through, by height, fades it into the sky behind (so it takes the sky's own colour).
@@ -668,9 +710,6 @@ export function PlanetScene({
           )}
         </div>
       )}
-      {geometry.aurora && look.night > 0.6 && (
-        <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties} />
-      )}
       <svg className="scene-layer" width={width} height={height}>
         {look.sun.opacity > 0.01 && (
           <>
@@ -688,44 +727,20 @@ export function PlanetScene({
             </g>
           </>
         )}
-        {giant &&
-          (() => {
-            // Hidden under overcast, washed out by day; its night side hides the stars only in the dark.
-            const at = giantAt!;
-            const { lit, toward } = giantPhase(giant, env, planet.seed, now);
-            const veil = 1 - look.overcast.opacity;
-            const hidden = occlude('giant', at, moonDiscs.map((m) => m.disc));
-            const top = giantMask?.[0]?.y ?? 0;
-            const bottom = giantMask?.[giantMask.length - 1]?.y ?? 1;
-            return (
-              <g clipPath={clipOf('giant')} mask={giantMask ? `url(#${uid}-giant-air)` : undefined}>
-                {hidden}
-                {giantMask && (
-                  <>
-                    <linearGradient id={`${uid}-giant-air-g`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={Math.max(bottom, top + 1)}>
-                      {giantMask.map((m, i) => (
-                        <stop key={i} offset={i / (giantMask.length - 1)} stopColor="#fff" stopOpacity={+m.a.toFixed(3)} />
-                      ))}
-                    </linearGradient>
-                    <mask id={`${uid}-giant-air`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
-                      <rect width={width} height={height} fill={`url(#${uid}-giant-air-g)`} />
-                    </mask>
-                  </>
-                )}
-                <GasGiantSky
-                giant={giant}
-                x={at.x}
-                y={at.y}
-                r={at.r}
-                lit={lit}
-                toward={toward}
-                opacity={(0.72 + 0.28 * look.night) * veil}
-                dark={0.92 * look.night * veil}
-                id={`${uid}-giant`}
-                />
-              </g>
-            );
-          })()}
+      </svg>
+      {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
+          bright sky washes it out, at night it shows whole. */}
+      {giant && (
+        <svg className="scene-layer" width={width} height={height}>
+          {giantPart('dark')}
+        </svg>
+      )}
+      {giant && (
+        <svg className="scene-layer" width={width} height={height} style={{ mixBlendMode: 'screen' }}>
+          {giantPart('light')}
+        </svg>
+      )}
+      <svg className="scene-layer" width={width} height={height}>
         {/* Farthest first; each hidden where a nearer one covers it. */}
         {moonDiscs.map(({ moon, disc, i, o }, n) => {
           const tint = mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint);
@@ -740,6 +755,10 @@ export function PlanetScene({
           );
         })}
       </svg>
+      {/* The aurora is in the planet's own air: in front of the sun, the gas giant and the moons. */}
+      {geometry.aurora && look.night > 0.6 && (
+        <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties} />
+      )}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
       {/* Clouds below the overcast deck, each kind as the weather shows it. */}
       {geometry.clouds.map((c, i) => {

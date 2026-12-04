@@ -30,6 +30,26 @@ describe('the atmosphere', () => {
     expect(Math.max(...zenith(world('earth'), -25))).toBeLessThan(40);
   });
 
+  it("lights the night with a gas giant's light, in its colour, more when it is fuller and bigger", () => {
+    const night = at(-30);
+    const env = world('earth');
+    const dark = skyLook(env, night).light;
+    const blue = { r: 70, g: 120, b: 220 };
+    const full = skyLook(env, night, { lit: 1, radius: 450, altitude: 30, color: blue }).light;
+    const thin = skyLook(env, night, { lit: 0.2, radius: 450, altitude: 30, color: blue }).light;
+    const small = skyLook(env, night, { lit: 1, radius: 60, altitude: 30, color: blue }).light;
+    expect(full.b).toBeGreaterThan(dark.b);
+    expect(full.b - dark.b).toBeGreaterThan(full.r - dark.r);
+    expect(full.b).toBeGreaterThan(thin.b);
+    expect(full.b).toBeGreaterThan(small.b);
+    // A night, not a day: well below the noon light.
+    expect(full.b).toBeLessThan(skyLook(env, at(60)).light.b * 0.6);
+    // The land only: the sky keeps its colours.
+    expect(skyLook(env, night, { lit: 1, radius: 450, altitude: 30, color: blue }).stops).toEqual(skyLook(env, night).stops);
+    // Nothing from a new (unlit) giant.
+    expect(skyLook(env, night, { lit: 0, radius: 450, altitude: 30, color: blue }).light).toEqual(dark);
+  });
+
   it('turns a dusty CO₂ sky butterscotch and an airless one black', () => {
     const [r, g, b] = zenith(world('mars', 0.43), 50);
     expect(r).toBeGreaterThan(g);

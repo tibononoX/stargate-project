@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantPhase, type Environment } from '../src/index.js';
+import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantColor, giantPhase, type Environment } from '../src/index.js';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
@@ -52,5 +52,15 @@ describe('gas giants in the sky', () => {
       expect(lit).toBeLessThanOrEqual(1);
       expect(Number.isFinite(toward)).toBe(true);
     }
+  });
+});
+
+describe("a gas giant's colour", () => {
+  it('averages its bands by their height: warm for Jupiter, blue for Neptune', () => {
+    const giants = seeds.map(gasGiant).filter((g) => g !== null);
+    const jovian = giantColor(giants.find((g) => g.kind === 'jovian')!);
+    const neptunian = giantColor(giants.find((g) => g.kind === 'neptunian')!);
+    expect(jovian.r).toBeGreaterThan(jovian.b);
+    expect(neptunian.b).toBeGreaterThan(neptunian.r);
   });
 });

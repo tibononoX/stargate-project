@@ -203,7 +203,13 @@ const css = (v: V3, a = 1) => (a >= 1 ? `rgb(${toByte(v[0])}, ${toByte(v[1])}, $
 const planetCache = new WeakMap<Environment['atmosphere'], { noonSky: number; noonLight: V3 }>();
 
 /** The look of a planet's sky at a moment of its day. */
-export function skyLook(env: Environment, clock: SkyClock): SkyLook {
+/**
+ * A gas giant's light, for `skyLook`: how much of it is lit (0-1), its radius in the sky (px on a full-size
+ * screen; a moon is 11 × its size), its altitude, and its colour (0-255).
+ */
+export type GiantShine = { lit: number; radius: number; altitude: number; color: { r: number; g: number; b: number } };
+
+export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | null = null): SkyLook {
   const o = optics(env.atmosphere);
   const h = clock.sun.altitude;
   let cached = planetCache.get(env.atmosphere);
@@ -223,11 +229,22 @@ export function skyLook(env: Environment, clock: SkyClock): SkyLook {
 
   const e = irradiance(env, h, o);
   const moonlight: V3 = [0, 0, 0];
+  const planetshine: V3 = [0, 0, 0];
   for (const moon of clock.moons) {
     if (moon.altitude <= 0) continue;
     const k = 0.003 * moon.illumination * moon.size * Math.sin(moon.altitude * RAD);
     const m = radiance(o, irradiance(env, 30, o), moon.altitude, 30, 0);
     for (const c of [0, 1, 2] as const) moonlight[c] += k * m[c] * 1.2;
+  }
+  // Planetshine: a gas giant lit by the sun lights the night like a huge moon, in its own colour: the land
+  // only, not the sky (the owner's choice: it would tint the whole air). Its light
+  // grows with how much of it is lit and how much sky it covers: a full giant filling much of the sky is
+  // worth a few full moons (the eye adapts to it).
+  if (giant && giant.altitude > -5 && giant.lit > 0.01) {
+    const k = 0.003 * giant.lit * (giant.radius / 11) * 0.12 * Math.sin(Math.max(2, giant.altitude) * RAD);
+    const m = radiance(o, irradiance(env, 30, o), Math.max(2, giant.altitude), 30, 0);
+    const tint = [giant.color.r / 255, giant.color.g / 255, giant.color.b / 255] as const;
+    for (const c of [0, 1, 2] as const) planetshine[c] += k * m[c] * 1.2 * tint[c];
   }
   const at = (elevation: number, cos: number): V3 => {
     const sky = radiance(o, e, h, elevation, cos);
@@ -263,7 +280,7 @@ export function skyLook(env: Environment, clock: SkyClock): SkyLook {
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
   // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
   // channel's share, so a golden hour stays golden and a Martian noon stays ochre.
-  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + moonlight[c] * 150);
+  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c]) * 150);
   const y = Math.max(1e-9, lum(relative));
   const seen = Math.pow(y, 0.4) / y;
   const light = map3((c) => clamp(relative[c] * seen + 0.12 * [0.5, 0.65, 1][c]!));
