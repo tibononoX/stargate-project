@@ -6,11 +6,12 @@
 import { averageColor, gasGiant, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
-import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
+import { depthOrder, outside, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -474,6 +475,7 @@ export function PlanetScene({
     y: horizon - (body.altitude / 90) * horizon * 0.95,
   });
   const sun = place(clock.sun);
+  const giantAt = giant ? { ...place(giant), r: giant.size * k } : null;
   // The sky is a function of time: look 2 s ahead to know how soon it will have visibly changed.
   if (time === undefined) {
     const ahead = skyClock(env, planet.seed, now + LOOKAHEAD);
@@ -491,6 +493,38 @@ export function PlanetScene({
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);
   const moonOpacity = (alt: number) => (alt < -1 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
+  // The moons that show, farthest first (lib/occlusion.ts), and what hides what.
+  const moonDiscs = depthOrder(clock.moons.map((m) => m.size))
+    .map((i) => {
+      const moon = clock.moons[i]!;
+      return { moon, i, o: moonOpacity(moon.altitude), disc: { ...place(moon), r: 11 * moon.size * k } };
+    })
+    .filter((m) => m.o > 0);
+  const clips = new Map<string, string>();
+  /** The clip path hiding a body where nearer ones cover it (a <clipPath> to put in the SVG), or null. */
+  const occlude = (key: string, target: Disc, nearer: Disc[]) => {
+    const d = outside(width, height, target, nearer);
+    if (!d) return null;
+    clips.set(key, `url(#${uid}-hide-${key})`);
+    return (
+      <clipPath id={`${uid}-hide-${key}`}>
+        <path clipRule="evenodd" d={d} />
+      </clipPath>
+    );
+  };
+  const clipOf = (key: string) => clips.get(key);
+  // The air between us and the gas giant: its light comes through less of it high up than near the horizon,
+  // and less through thin air than through thick, hazy or dusty air (none on an airless world). A mask of the
+  // light that gets through, by height, fades it into the sky behind (so it takes the sky's own colour).
+  const air = env.atmosphere;
+  const thickness = air.pressure <= 0 ? 0 : 0.08 * Math.min(3, air.pressure) + 0.5 * air.haze + 0.7 * air.dust;
+  const through = (y: number) => Math.exp(-thickness * airMass(Math.max(0, ((horizon - y) / (horizon * 0.95)) * 90)));
+  const giantMask = giantAt && thickness > 0.001
+    ? Array.from({ length: 9 }, (_, i) => {
+        const y = Math.max(0, giantAt.y - giantAt.r * 2.6) + ((Math.min(horizon, giantAt.y + giantAt.r) - Math.max(0, giantAt.y - giantAt.r * 2.6)) * i) / 8;
+        return { y, a: through(y) };
+      })
+    : null;
 
   // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip
   // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
@@ -646,40 +680,62 @@ export function PlanetScene({
                 <stop offset="1" stopColor={look.sun.bloom} stopOpacity={0} />
               </radialGradient>
             </defs>
-            <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
-            <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={look.sun.color} opacity={look.sun.opacity} />
+            {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
+            {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
+            <g clipPath={clipOf('sun')}>
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
+              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={look.sun.color} opacity={look.sun.opacity} />
+            </g>
           </>
         )}
         {giant &&
           (() => {
             // Hidden under overcast, washed out by day; its night side hides the stars only in the dark.
-            const at = place(giant);
+            const at = giantAt!;
             const { lit, toward } = giantPhase(giant, env, planet.seed, now);
             const veil = 1 - look.overcast.opacity;
+            const hidden = occlude('giant', at, moonDiscs.map((m) => m.disc));
+            const top = giantMask?.[0]?.y ?? 0;
+            const bottom = giantMask?.[giantMask.length - 1]?.y ?? 1;
             return (
-              <GasGiantSky
+              <g clipPath={clipOf('giant')} mask={giantMask ? `url(#${uid}-giant-air)` : undefined}>
+                {hidden}
+                {giantMask && (
+                  <>
+                    <linearGradient id={`${uid}-giant-air-g`} gradientUnits="userSpaceOnUse" x1={0} y1={top} x2={0} y2={Math.max(bottom, top + 1)}>
+                      {giantMask.map((m, i) => (
+                        <stop key={i} offset={i / (giantMask.length - 1)} stopColor="#fff" stopOpacity={+m.a.toFixed(3)} />
+                      ))}
+                    </linearGradient>
+                    <mask id={`${uid}-giant-air`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                      <rect width={width} height={height} fill={`url(#${uid}-giant-air-g)`} />
+                    </mask>
+                  </>
+                )}
+                <GasGiantSky
                 giant={giant}
                 x={at.x}
                 y={at.y}
-                r={giant.size * k}
+                r={at.r}
                 lit={lit}
                 toward={toward}
                 opacity={(0.72 + 0.28 * look.night) * veil}
                 dark={0.92 * look.night * veil}
                 id={`${uid}-giant`}
-              />
+                />
+              </g>
             );
           })()}
-        {clock.moons.map((moon, i) => {
-          const p = place(moon);
-          const r = 11 * moon.size * k;
-          const o = moonOpacity(moon.altitude);
-          if (o <= 0) return null;
+        {/* Farthest first; each hidden where a nearer one covers it. */}
+        {moonDiscs.map(({ moon, disc, i, o }, n) => {
           const tint = mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint);
+          const key = `moon-${i}`;
+          const hidden = occlude(key, disc, moonDiscs.slice(n + 1).map((m) => m.disc));
           return (
-            <g key={i} opacity={o}>
-              <circle cx={p.x} cy={p.y} r={r} fill="rgba(20, 24, 36, 0.35)" />
-              <path d={moonPath(p.x, p.y, r, moon.illumination, moon.waxing)} fill={rgb(tint)} />
+            <g key={i} opacity={o} clipPath={clipOf(key)}>
+              {hidden}
+              <circle cx={disc.x} cy={disc.y} r={disc.r} fill="rgba(20, 24, 36, 0.35)" />
+              <path d={moonPath(disc.x, disc.y, disc.r, moon.illumination, moon.waxing)} fill={rgb(tint)} />
             </g>
           );
         })}

@@ -26,9 +26,30 @@ export const GIANT_COLORS: Record<GiantKind, { bands: string[]; spot: string | n
 /** How often a planet is a giant's moon. */
 export const GIANT_ODDS = 0.2;
 
+/**
+ * How close the planet orbits its giant: far (it looks like a big moon), close (a good part of the sky), or very
+ * close (it fills much of the sky, rising from behind the hills).
+ */
+export const GIANT_ORBITS = ['far', 'close', 'very close'] as const;
+export type GiantOrbit = (typeof GIANT_ORBITS)[number];
+
+export const GIANT_ORBIT_LABELS: Record<GiantOrbit, string> = {
+  far: 'far: as big as a large moon',
+  close: 'close: a good part of the sky',
+  'very close': 'very close: it fills much of the sky',
+};
+
+/** Its radius in the sky (px on a full-size screen) by orbit, and how often each is rolled. */
+const ORBIT_SIZES: Record<GiantOrbit, { size: [number, number]; odds: number }> = {
+  far: { size: [45, 120], odds: 0.5 },
+  close: { size: [120, 280], odds: 0.3 },
+  'very close': { size: [280, 620], odds: 0.2 },
+};
+
 export type GasGiant = {
   kind: GiantKind;
-  /** Its radius in the sky, px on a full-size screen. */
+  orbit: GiantOrbit;
+  /** Its radius in the sky, px on a full-size screen (the sky above the horizon is about 500 px tall). */
   size: number;
   /** Where it hangs: altitude in degrees, and across the sky as the sun's `across` (-1 left to 1 right). */
   altitude: number;
@@ -58,10 +79,16 @@ export function gasGiant(seed: number): GasGiant | null {
     at += (2 / count) * (0.5 + random());
   }
   const ringed = kind === 'saturnian' || (kind === 'ice' && random() < 0.6);
+  const roll = random();
+  const orbit: GiantOrbit = roll < ORBIT_SIZES.far.odds ? 'far' : roll < ORBIT_SIZES.far.odds + ORBIT_SIZES.close.odds ? 'close' : 'very close';
+  const [lo, hi] = ORBIT_SIZES[orbit].size;
+  const size = lo + random() * (hi - lo);
   return {
     kind,
-    size: 45 + random() * 75,
-    altitude: 16 + random() * 38,
+    orbit,
+    size,
+    // A small giant hangs well above the hills; a huge one has its centre low, rising from behind them.
+    altitude: orbit === 'very close' ? 4 + random() * 22 : orbit === 'close' ? 10 + random() * 30 : 16 + random() * 38,
     across: (random() * 2 - 1) * 0.75,
     tilt: (random() * 2 - 1) * (kind === 'ice' ? 60 : 22),
     bands,

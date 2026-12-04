@@ -8,6 +8,7 @@ import {
   GASES,
   GAS_LABELS,
   GIANT_LABELS,
+  GIANT_ORBIT_LABELS,
   REALISM_MESSAGES,
   ROCKS,
   ROCK_LABELS,
@@ -276,7 +277,9 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
           {giant && (
             <>
               <dt>Orbits</dt>
-              <dd>{GIANT_LABELS[giant.kind]}, always in the sky</dd>
+              <dd>
+                {GIANT_LABELS[giant.kind]}, {GIANT_ORBIT_LABELS[giant.orbit]}
+              </dd>
             </>
           )}
         </dl>

@@ -8,6 +8,7 @@ import {
   ROCK_LABELS,
   WEATHER_LABELS,
   GIANT_LABELS,
+  GIANT_ORBIT_LABELS,
   gasGiant,
   normalizedGases,
   planetEnvironment,
@@ -113,7 +114,7 @@ export function planetDetails(planet: Planet, now: number): DetailSection[] {
     { label: 'Moons', value: env.moons === 0 ? 'None' : String(env.moons) },
   );
   const giant = gasGiant(planet.seed);
-  if (giant) overview.push({ label: 'Orbits', value: GIANT_LABELS[giant.kind] });
+  if (giant) overview.push({ label: 'Orbits', value: `${GIANT_LABELS[giant.kind]}, ${GIANT_ORBIT_LABELS[giant.orbit]}` });
   sections.push({ title: 'Overview', rows: overview });
 
   const air = env.atmosphere;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIANT_KINDS, GIANT_ODDS, deriveEnvironment, gasGiant, giantPhase, type Environment } from '../src/index.js';
+import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, deriveEnvironment, gasGiant, giantPhase, type Environment } from '../src/index.js';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
@@ -11,13 +11,17 @@ describe('gas giants in the sky', () => {
     expect(share).toBeGreaterThan(GIANT_ODDS - 0.04);
     expect(share).toBeLessThan(GIANT_ODDS + 0.04);
     for (const kind of GIANT_KINDS) expect(giants.some((g) => g?.kind === kind), kind).toBe(true);
+    for (const orbit of GIANT_ORBITS) expect(giants.some((g) => g?.orbit === orbit), orbit).toBe(true);
     expect(gasGiant(123)).toEqual(gasGiant(123));
   });
 
   it('are well placed and drawn: above the hills, bands from the top down, rings on every Saturn', () => {
     for (const g of seeds.map(gasGiant)) {
       if (!g) continue;
-      expect(g.altitude).toBeGreaterThanOrEqual(16);
+      expect(g.altitude).toBeGreaterThanOrEqual(g.orbit === 'far' ? 16 : 4);
+      // Far, it looks like a big moon; very close, it fills much of the sky.
+      if (g.orbit === 'far') expect(g.size).toBeLessThanOrEqual(120);
+      if (g.orbit === 'very close') expect(g.size).toBeGreaterThanOrEqual(280);
       expect(Math.abs(g.across)).toBeLessThanOrEqual(0.75);
       expect(g.bands[0]!.from).toBe(-1);
       for (let i = 1; i < g.bands.length; i++) expect(g.bands[i]!.from).toBeGreaterThan(g.bands[i - 1]!.from);
