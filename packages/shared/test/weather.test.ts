@@ -187,9 +187,36 @@ describe('wet ground', () => {
   });
 
   it('is dry on a dry world and in the preview of a clear day, soaked in the preview of rain', () => {
-    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0, snow: 0 });
-    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0, snow: 0 });
+    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0, snow: 0, flood: 0 });
+    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0, snow: 0, flood: 0 });
     expect(groundWetness(env, 1, NOW, 'storm').wet).toBe(1);
+  });
+});
+
+describe('floods', () => {
+  const sample = (biome: Parameters<typeof earth>[0]) => {
+    const out: { flood: number; puddles: number }[] = [];
+    for (let seed = 1; seed <= 24; seed++) {
+      const env = earth(biome);
+      const step = spellMs(env) / 2;
+      for (let i = 0; i < 200; i++) out.push(groundWetness(env, seed, NOW + i * step));
+    }
+    return out;
+  };
+
+  it('are rare but happen on wet worlds, never on sand, and only over puddles already full', () => {
+    const jungle = sample('jungle');
+    const flooded = jungle.filter((s) => s.flood > 0.3).length / jungle.length;
+    expect(flooded).toBeGreaterThan(0);
+    expect(flooded).toBeLessThan(0.02);
+    expect(Math.max(...jungle.map((s) => s.flood))).toBeGreaterThan(0.3);
+    for (const s of jungle) if (s.flood > 0.1) expect(s.puddles).toBeGreaterThan(0.5);
+    expect(Math.max(...sample('desert').map((s) => s.flood))).toBe(0);
+  });
+
+  it('never show in a preview of a storm: a flood takes spells of downpour', () => {
+    expect(groundWetness(earth('jungle'), 1, NOW, 'storm').flood).toBe(0);
+    expect(groundWetness(earth('jungle'), 1, NOW, 'storm').puddles).toBeGreaterThan(0.5);
   });
 });
 

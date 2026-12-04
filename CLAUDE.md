@@ -77,7 +77,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       moon's or the giant's lit side faces), bounds.ts (path and layer boxes: every SVG layer is only as
                       big as what it holds), pace.ts (steady animations stepped as often as they visibly move, at most
                       the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat),
-                      fps.ts (the scene's fps counter),
+                      fps.ts (the scene's fps counter), puddles.ts (the near ground's relief,
+                      filled from its lowest hollows: puddle shapes, floods, rain rings),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
@@ -99,8 +100,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
-                      viewer, any planet or seed under conditions picked by hand (hour, day, weather, air, star, moons,
-                      gas giant, gate, screen size)
+                      viewer, any planet or seed under conditions picked by hand (hour, day, weather, puddles (the
+                      puddle tool: how full, flood, rain on them), air, star, moons, gas giant, gate, screen size)
                       app.css: the live SCSS flattened (same class names and values, original radii)
 mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen

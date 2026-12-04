@@ -23,8 +23,8 @@ export type GateBox = {
   size: number;
 };
 
-/** A puddle: its centre, half-width and half-height at its fullest (flat: seen from eye height), px. */
-export type Puddle = { x: number; y: number; rx: number; ry: number; at: number };
+/** Where water can stand on the near ground: its top edge and the platform's footprint (lib/puddles.ts). */
+export type PuddleSite = { edge: [number, number][]; keepOut: { cx: number; halfWidth: number; bottom: number } | null };
 
 export type MountGeometry = {
   /** The near ground, as a clip-path polygon (filled with the planet's ground colour). */
@@ -37,8 +37,8 @@ export type MountGeometry = {
   inFront: boolean;
   /** The level where the ring meets it, px. */
   cut: number;
-  /** Where puddles form when it rains: each shows once the puddles are fuller than its `at`. */
-  puddles: Puddle[];
+  /** Where puddles form when it rains (their shapes: lib/puddles.ts, from the ground's own relief). */
+  puddles: PuddleSite;
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
@@ -131,26 +131,6 @@ function groundEdge(width: number, gate: GateBox, far: number, crest: number, fl
  * bigger: grass, flowers and bushes where plants grow, stones and pebbles, snow and ice, crystals, reeds
  * and puddles, shells and driftwood on a beach. `keepOut`: the platform's footprint (nothing grows on the stairs).
  */
-/**
- * Where water would gather on the near ground, by seed: in the hollows, off the platform, flatter and
- * smaller further away (seen from eye height), the first to fill the biggest.
- */
-function puddleSpots(seed: number, edge: [number, number][], view: { width: number; height: number }, s: number, keepOut: (x: number, y: number) => boolean): Puddle[] {
-  const random = seededRandom(seed, 90);
-  const out: Puddle[] = [];
-  const wanted = Math.round(6 + 8 * Math.min(1.3, view.width / (3 * s)));
-  for (let i = 0; i < wanted * 3 && out.length < wanted; i++) {
-    const x = random() * view.width;
-    const top = edgeAt(edge, x);
-    const t = 0.12 + Math.pow(random(), 1.2) * 0.85;
-    const y = top + t * Math.max(0, view.height - top);
-    const rx = s * (0.05 + random() * 0.12) * (0.5 + t);
-    if (keepOut(x - rx, y) || keepOut(x + rx, y) || keepOut(x, y)) continue;
-    out.push({ x, y, rx, ry: rx * (0.09 + 0.14 * t), at: random() * 0.85 });
-  }
-  return out.sort((a, b) => a.y - b.y);
-}
-
 /**
  * The grass along the gate's foot, by seed, so it differs from planet to planet: how tall it grows and how
  * unevenly, how thick it stands (one tuft here and there, or a sward), whether it grows in clumps with bare
@@ -248,6 +228,9 @@ function groundDetails(
   });
   const flowers = (n: number) => ({ d: places(n).map((p) => circle(p.x, p.y - 3 * p.d, 1.6 * p.d)).join(''), fill: 'f1' as const });
   const all = (...groups: (Shape | Shape[])[]): Shape[] => groups.flat().filter((sh) => sh.d.length > 0);
+  // Drawn from the random stream as before but not shown (a marsh's still water: its shapes are the puddles'
+  // now, lib/puddles.ts), so nothing drawn after it moves.
+  const unseen = (_: Shape): Shape[] => [];
   const logs = (n: number) => ({ d: places(n).map((p) => log(p.x, p.y, (50 + random() * 60) * p.d, (3 + random() * 2.5) * p.d, (random() - 0.5) * 4 * p.d)).join(''), fill: 'bark' as const });
   const each = (n: number, draw: (p: { x: number; y: number; d: number }) => string, fill: LitSlotName, opacity?: number) => ({ d: places(n).map(draw).join(''), fill, opacity });
   // When each glowing plant lights up (glowSteps.ts): from a stream of its own.
@@ -293,9 +276,9 @@ function groundDetails(
     case 'plains':
       return all(stones(8, 'stone'), clumps(26, 'f0'), grass(90, 'f1'), flowers(50));
     case 'swamp':
-      // Black water with lily pads, cattails and reeds at its edges.
+      // Black water (its still water in the ground's hollows: lib/puddles.ts) with lily pads, cattails and reeds.
       return all(
-        patches(10, 'water', 34, 0.55),
+        unseen(patches(10, 'water', 34, 0.55)),
         each(14, (p) => lilyPad(p.x, p.y, 4 * p.d, random), 'f0'),
         each(16, (p) => cattail(p.x, p.y, 22 * p.d, random), 'bark'),
         { d: places(24).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
@@ -419,7 +402,7 @@ function groundDetails(
       // Black water glowing blue at its edges, pitcher plants with glowing lips, fiddleheads, reeds, small
       // lantern stalks.
       return all(
-        patches(10, 'water', 36, 0.5),
+        unseen(patches(10, 'water', 36, 0.5)),
         glowSteps(places(8).map((p) => { const w = (24 + random() * 30) * p.d; return `M${f(p.x - w)},${f(p.y)}Q${f(p.x)},${f(p.y + 4 * p.d)} ${f(p.x + w)},${f(p.y)}`; }), { stroke: 'abyssal', width: 1.3 * k, opacity: 0.7 }, steps),
         each(10, (p) => lilyPad(p.x, p.y, 4 * p.d, random), 'f0'),
         { d: places(20).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
@@ -712,7 +695,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
     shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false));
     const around = surroundings(input, edge, view, () => false);
-    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut, puddles: puddleSpots(input.seed, edge, view, s, () => false) };
+    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null } };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -798,7 +781,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const reach = (W / 2) * m * 1.03;
   shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4)));
   const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s);
-  const puddles = puddleSpots(input.seed, edge, view, s, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s);
+  const puddles: PuddleSite = { edge, keepOut: { cx: gate.cx, halfWidth: reach + 0.04 * s, bottom: stairsBottom + 0.05 * s } };
   return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: [...behind, ...around.behind], inFront: true, cut, puddles };
 }
 

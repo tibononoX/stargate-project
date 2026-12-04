@@ -119,7 +119,10 @@ export function hourAndDay(env: Environment, at: number, now = Date.now()): { ho
  * A shared view in a short link: `env` null when the planet's own conditions were not edited (the friend's
  * page rebuilds them from the planet or the seed, exactly as here).
  */
-export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null };
+export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null; water?: Water };
+
+/** Puddles set by hand (the viewer's puddle tool): how full, the flood, the rain on them (each 0 to 1). */
+export type Water = { puddles: number; flood: number; rain: number };
 
 const GAS_ORDER = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
 const b36 = (n: number) => Math.round(n).toString(36);
@@ -142,6 +145,8 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
     view.open ? 'o' : String(view.chevrons),
     String(Math.max(0, frames.indexOf(view.frame))),
     ...(g.mode === 'seed' ? ['s'] : g.mode === 'none' ? ['n'] : [String(GIANT_KINDS.indexOf(g.kind)), b36(g.size), short(g.altitude), short(g.across, 2), short(g.tilt)]),
+    // Puddles set by hand, when they are (older links have none: the weather's own).
+    ...(view.water ? ['w', short(view.water.puddles, 2), short(view.water.flood, 2), short(view.water.rain, 2)] : []),
   ];
   const e = view.env;
   if (e) {
@@ -186,6 +191,13 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
     i += 4;
   }
   i++;
+  let water: Water | undefined;
+  if (f[i] === 'w') {
+    const [puddles, flood, rain] = [real(f[i + 1]), real(f[i + 2]), real(f[i + 3])];
+    if (![puddles, flood, rain].every((v) => v >= 0 && v <= 1)) return null;
+    water = { puddles, flood, rain };
+    i += 4;
+  }
   let env: Environment | null = null;
   if (f[i] === 'e') {
     const v = f.slice(i + 1);
@@ -214,5 +226,5 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   const open = f[5] === 'o';
   const chevrons = open ? 7 : Number(f[5]);
   if (!(planetId >= 0) || !(seed >= 1) || !(at >= 0) || weather === undefined || !frame || !(chevrons >= 0 && chevrons <= 7) || !validGiant(giant)) return null;
-  return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame };
+  return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame, ...(water ? { water } : {}) };
 }

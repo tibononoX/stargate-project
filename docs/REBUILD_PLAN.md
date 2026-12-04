@@ -481,16 +481,28 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     a fine layer behind the near ground and a coarse one over everything, slanted or blown by the wind. Lightning
     lights the sky and the land with a bolt, at moments every client computes alike. Reduced motion stops the animations.
   - The editor previews each weather, shows the weather now and the biome's usual mix.
-- **Wet ground and puddles** (`groundWetness` in `weather.ts`, puddle spots in `mount.ts`): the ground's wetness
+- **Wet ground and puddles** (`groundWetness` in `weather.ts`, the puddles' shapes in `web/src/lib/puddles.ts`): the ground's wetness
   and its puddles follow the rain of the last spells, from the server clock (the same for every player): the
   surface darkens within a minute or so of rain, puddles fill only under steady rain, and both dry slowly once it
   stops, faster in heat, wind and on draining sand (desert, beach, savanna: fewer puddles), slower in the cold
   and in swamps; puddles outlast the wet look. Wet ground, stone and bark are darker, with a faint sky sheen;
-  puddles (seeded, off the platform and stairs, flatter further away) grow one by one as the level rises,
-  reflect part of the sky over a dark bottom, have a wet rim, and ripple under the rain; the rain rings show only by
-  the light they reflect (the owner's note): the sky above, a lightning flash, the gate's light where it falls
-  (`gateLightAt`, tested), so dark on a dark night. Puddles that overlap merge:
-  all the rims, then all the water, are drawn as groups with one opacity each.
+  puddles reflect part of the sky over a dark bottom (more of it far away: a grazing view), have a wet rim, and
+  ripple under the rain; the rain rings show only by the light they reflect (the owner's note): the sky above, a
+  lightning flash, the gate's light where it falls (`gateLightAt`, tested), so dark on a dark night.
+  - **Their shapes** (redone at the owner's request, 2026-12-04: believable, random, how full they get): the near
+    ground has a gentle relief of its own, by seed (smooth hollows of a few sizes and a broad roll, seen from eye
+    height: smaller and flatter far away; rising towards its far edge and round the platform, where water does not
+    stand). The water fills it from its lowest hollows up: each puddle is the shape of its hollow at the water's
+    level (marching squares on a 6 × 2.5 px grid, softened), irregular, changing as it grows, running into its
+    neighbours. How much the ground holds varies by planet: full puddles cover 2-14 % of the near ground (by seed),
+    half that on sand, more in a swamp or jungle.
+  - **Floods** (`flood` in `groundWetness`, rare): once the puddles are nearly full, rain as heavy as a storm's goes
+    on to flood the ground, slowly, over spells of it in a row (a short storm does not), up to 88 % of it under
+    water, and soaks away within a spell or so. Over the live planets' weather: past 30 % only 0.07-0.5 % of the
+    time on wet worlds, never on sand, rock or ice; 32 of 235 planets saw one in 200 spells. A preview of a storm
+    never shows one.
+  - **The puddle tool** (the scene viewer's Puddles section): how full (of what the ground holds), the flood and
+    the rain on them by hand, on any planet, at any hour; kept in share links.
   - **Settled snow** (`snow` in `groundWetness`): builds up while it snows and melts when the gate's local temperature
     (`localTemperature`: the planet's mean, warmer by day, colder by night, a few degrees under moist air, up to
     25 °C in thin dry air) rises above 0 °C, faster the warmer, wetting the ground as it goes; below freezing it

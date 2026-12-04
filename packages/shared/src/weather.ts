@@ -279,15 +279,25 @@ export function localTemperature(env: Environment, seed: number, now: number, me
  * - `wet` (0 dry, 1 soaked: darker, glossy) darkens within a minute or so of rain;
  * - `puddles` fill only under steady rain; both dry slowly once it stops, faster in heat, wind and on sand
  *   that drains, slower in the cold and in a swamp;
+ * - `flood` (rare, the owner's request): once the puddles are nearly full, rain as heavy as a storm's goes on to
+ *   flood the ground, slowly, over spells of it in a row (a short storm does not); it soaks away within a spell or
+ *   so once the downpour eases; sand hardly floods, a swamp most easily;
  * - `snow` settles while it snows and melts when the day warms above 0 °C (faster the warmer, wetting the
  *   ground as it goes); below freezing it lasts, slowly wasting away.
  * `forced`: the editor's preview of a weather (soaked under rain, white under snow).
  */
-export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): { wet: number; puddles: number; snow: number } {
+export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): { wet: number; puddles: number; snow: number; flood: number } {
   const sandy = env.biome === 'desert' || env.biome === 'beach' || env.biome === 'savanna';
   const drain = sandy ? 0.35 : env.biome === 'swamp' ? 1.3 : 1;
-  const target = (p: Parts) => ({ wet: clamp01(p.rain * 1.4 + p.fog * 0.25), puddles: clamp01(((p.rain - 0.3) / 0.5) * drain), snow: clamp01(p.snow * 1.2) });
-  if (forced) return target(partsOf(forced, 0.6));
+  const floods = sandy ? 0.3 : env.biome === 'swamp' ? 1.3 : 1;
+  const target = (p: Parts) => ({
+    wet: clamp01(p.rain * 1.4 + p.fog * 0.25),
+    puddles: clamp01(((p.rain - 0.3) / 0.5) * drain),
+    snow: clamp01(p.snow * 1.2),
+    flood: clamp01(((p.rain - 0.8) / 0.2) * floods),
+  });
+  // A preview of a weather shows its puddles, never a flood (that takes spells of downpour).
+  if (forced) return { ...target(partsOf(forced, 0.6)), flood: 0 };
   const mean = surfaceTemperature(env);
   const odds = climate(env);
   const length = spellMs(env);
@@ -300,6 +310,7 @@ export function groundWetness(env: Environment, seed: number, now: number, force
   let wet = 0;
   let puddles = 0;
   let snow = 0;
+  let flood = 0;
   for (let m = n - 6; m <= n; m++) {
     const parts = spell(env, seed, m, odds).parts;
     const span = m === n ? at - n : 1;
@@ -320,7 +331,10 @@ export function groundWetness(env: Environment, seed: number, now: number, force
       const wetGoal = Math.max(goal.wet, melt > 0.001 ? Math.min(0.9, 0.4 + snow) : 0);
       wet = step(wet, wetGoal, dt, wetGoal > wet ? 0.06 : tau);
       puddles = step(puddles, goal.puddles, dt, goal.puddles > puddles ? 0.25 : tau * 1.6);
+      // Only over full puddles, and slowly; it drains faster than the puddles do.
+      const floodGoal = goal.flood * clamp01((puddles - 0.8) / 0.15);
+      flood = step(flood, floodGoal, dt, floodGoal > flood ? 2.5 : tau * 0.8);
     }
   }
-  return { wet: clamp01(wet), puddles: clamp01(puddles), snow: clamp01(snow) };
+  return { wet: clamp01(wet), puddles: clamp01(puddles), snow: clamp01(snow), flood: clamp01(flood) };
 }

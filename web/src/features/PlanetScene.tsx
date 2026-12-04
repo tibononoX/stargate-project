@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, gasGiant, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, gasGiant, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -12,7 +12,8 @@ import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type
 import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
-import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
+import { buildMount, type GateBox, type PuddleSite } from '../lib/mount.ts';
+import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots } from '../lib/puddles.ts';
 import { litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
 import { atRate, farthest, paced } from '../lib/pace.ts';
@@ -280,67 +281,76 @@ function FpsCounter() {
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
 
 /**
- * Puddles on the near ground, as full as the rain left them: each grows from nothing once the level passes
- * its own threshold, reflects the sky (part of it: water shows its dark bottom too), has a dark wet rim;
- * rain drops ring them while it rains.
+ * Puddles on the near ground, as full as the rain left them (lib/puddles.ts): the hollows of the ground's own
+ * relief filled to the water's level (the lowest first; irregular shores that change as they grow, puddles running
+ * together; a flood, rarely, over most of it), with a dark wet rim; the water reflects the sky (more of it far away:
+ * a grazing view), part of it shows the dark bottom; rain drops ring it while it rains.
  */
-function Puddles({ puddles, level, rain, sky, ring, width, height }: { puddles: Puddle[]; level: number; rain: number; sky: Rgb; ring: (p: Puddle) => Rgb; width: number; height: number }) {
-  const shown = puddles
-    .map((p) => ({ p, fill: Math.min(1, (level - p.at) / 0.3) }))
-    .filter(({ fill }) => fill > 0.02);
-  if (shown.length === 0) return null;
-  const color = rgb(sky);
-  const sized = shown.map(({ p, fill }) => ({ p, rx: p.rx * Math.sqrt(fill), ry: p.ry * Math.sqrt(fill) }));
+function Puddles(props: {
+  site: PuddleSite;
+  seed: number;
+  biome: Biome;
+  view: { width: number; height: number };
+  s: number;
+  level: number;
+  flood: number;
+  rain: number;
+  sky: Rgb;
+  ring: (x: number, y: number) => Rgb;
+}) {
+  const { site, seed, biome, view, s } = props;
+  const uid = useId().replace(/:/g, '');
+  const field = useMemo(() => puddleField({ ...site, seed, biome, view, s }), [site, seed, biome, view, s]);
+  // The water's share of the ground in steps of a 400th: the shores are worked out again only when they move.
+  const cover = Math.round(puddleCover(field, props.level, props.flood) * 400) / 400;
+  const shapes = useMemo(() => {
+    if (cover <= 0) return null;
+    const level = levelFor(field, cover);
+    const water = outlines(field, level);
+    if (water.length === 0) return null;
+    // The wet rim: the ground just above the water's level (a little more of it).
+    const rim = outlines(field, levelFor(field, Math.min(1, cover * 1.25 + 0.004)));
+    return { water: outlinePath(water), rim: outlinePath(rim), box: outlineBox(rim.length ? rim : water, 4)!, rings: ringSpots(field, level, 16) };
+  }, [field, cover]);
+  if (!shapes) return null;
+  const { box } = shapes;
   return (
     <>
-    <svg className="scene-layer" width={width} height={height}>
-      {/* Each layer is drawn whole, with its opacity on the group: puddles that overlap share one wet patch
-          and one sheet of water, instead of one puddle's rim covering the other's water. */}
-      <g opacity={0.55} style={{ fill: 'var(--f0)' }}>
-        {sized.map(({ p, rx, ry }, i) => (
-          <ellipse key={i} cx={p.x} cy={p.y} rx={rx * 1.12} ry={ry * 1.3} />
-        ))}
-      </g>
-      <g opacity={0.9} fill={color}>
-        {sized.map(({ p, rx, ry }, i) => (
-          <ellipse key={i} cx={p.x} cy={p.y} rx={rx} ry={ry} />
-        ))}
-      </g>
-      <g opacity={0.08} fill="#ffffff">
-        {sized.map(({ p, rx, ry }, i) => (
-          <ellipse key={i} cx={p.x - rx * 0.2} cy={p.y - ry * 0.25} rx={rx * 0.55} ry={ry * 0.35} />
-        ))}
-      </g>
-    </svg>
-    {rain > 0.1 && (
-      // Rings of rain drops: small HTML rings scaled by the GPU (scaling SVG shapes repainted the whole SVG).
-      <div className="scene-layer">
-        {shown.slice(-8).flatMap(({ p, fill }, i) => {
-          const k = Math.sqrt(fill);
-          const c = ring(p);
-          return [0, 1].map((j) => {
-            const rx = Math.min(p.rx * k * 0.35, 18);
-            const ry = Math.min(p.ry * k * 0.35, 18) * 0.9;
+      <BoxedSvg box={box}>
+        <defs>
+          <linearGradient id={`${uid}-sheen`} gradientUnits="userSpaceOnUse" x1={0} y1={box.y} x2={0} y2={box.y + box.h}>
+            <stop offset={0} stopColor="#ffffff" stopOpacity={0.16} />
+            <stop offset={1} stopColor="#ffffff" stopOpacity={0.03} />
+          </linearGradient>
+        </defs>
+        <path d={shapes.rim} fillRule="evenodd" style={{ fill: 'var(--f0)' }} opacity={0.55} />
+        <path d={shapes.water} fillRule="evenodd" fill={rgb(props.sky)} opacity={0.9} />
+        <path d={shapes.water} fillRule="evenodd" fill={`url(#${uid}-sheen)`} />
+      </BoxedSvg>
+      {props.rain > 0.1 && (
+        // Rings of rain drops: small HTML rings scaled by the GPU (scaling SVG shapes repainted the whole SVG).
+        <div className="scene-layer">
+          {shapes.rings.map((r, i) => {
+            const c = props.ring(r.x, r.y);
             return (
               <span
-                key={`${i}-${j}`}
+                key={i}
                 className="scene-ripple"
                 style={{
-                  left: p.x + (((i * 7 + j * 13) % 10) / 10 - 0.5) * p.rx * k - rx,
-                  top: p.y + (((i * 3 + j * 7) % 10) / 10 - 0.5) * p.ry * k * 0.8 - ry,
-                  width: rx * 2,
-                  height: ry * 2,
-                  animationDelay: `${-((i * 0.37 + j * 0.53) % 1.4)}s`,
+                  left: r.x - r.rx,
+                  top: r.y - r.ry,
+                  width: r.rx * 2,
+                  height: r.ry * 2,
+                  animationDelay: `${-((i * 0.37) % 1.4)}s`,
                   // A ring shows only by the light it reflects: the sky, a flash, the gate's light where it falls.
                   borderColor: `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, 0.85)`,
-                  opacity: 0.6 * Math.min(1, rain * 1.5),
+                  opacity: 0.6 * Math.min(1, props.rain * 1.5),
                 }}
               />
             );
-          });
-        })}
-      </div>
-    )}
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -501,6 +511,7 @@ export function PlanetScene({
   lights,
   weather,
   giant: giantOverride,
+  water,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -517,6 +528,8 @@ export function PlanetScene({
   lights?: GateLights;
   /** The editor's preview of one weather, instead of the planet's own. */
   weather?: WeatherKind;
+  /** The puddles set by hand (the scene viewer's puddle tool): how full (0-1), the flood (0-1), the rain on them (0-1). */
+  water?: { puddles: number; flood: number; rain: number };
   /** A gas giant instead of the seed's (null: none), for the scene viewer (web/viewer.html). */
   giant?: GasGiant | null;
 }) {
@@ -623,7 +636,9 @@ export function PlanetScene({
   const bloomSpread = 1 + (sunSpread(clock.sun.altitude) - 1) / 3;
   const skyStops = look.stops.map((s) => `${s.color} ${((s.at / 100) * horizon * 100) / height}%`).join(', ');
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
-  const soil = groundWetness(env, planet.seed, now, weather);
+  const wetness = groundWetness(env, planet.seed, now, weather);
+  // Set by hand (the viewer's puddle tool): those puddles, the ground as wet as they make it.
+  const soil = water ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) } : wetness;
   const style = { width, height, ...slotColors(geometry, look, soil.wet, soil.snow) } as CSSProperties;
   const mid = midClipPath(planet.seed, vw);
   const front = frontClipPath(planet.seed, vw);
@@ -834,9 +849,9 @@ export function PlanetScene({
   // Wet ground reflects the sky a little, more towards the distance (a grazing view); puddles reflect it whole.
   const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
   // What a rain ring on a puddle reflects: the sky above it, a lightning flash, the gate's light where it falls.
-  const ringLight = (p: Puddle): Rgb => {
+  const ringLight = (x: number, y: number): Rgb => {
     const f = flash ? flash.brightness : 0;
-    const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, p.x, p.y, horizonGlow) : [0, 0, 0];
+    const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, x, y, horizonGlow) : [0, 0, 0];
     const ch = (sky: number, bolt: number, gateLight: number) => Math.min(255, sky + f * bolt + gateLight * 255);
     return { r: ch(skyShine.r, 215, g[0]!), g: ch(skyShine.g, 225, g[1]!), b: ch(skyShine.b, 255, g[2]!) };
   };
@@ -859,7 +874,20 @@ export function PlanetScene({
       {soil.wet > 0.02 && (
         <div className="scene-layer" style={{ clipPath: clip, background: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)`, opacity: 0.22 * soil.wet }} />
       )}
-      {soil.puddles > 0.01 && soil.snow < 0.3 && mount && <Puddles puddles={mount.puddles} level={soil.puddles * (1 - soil.snow * 3)} rain={sky.rain} sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)} ring={ringLight} width={width} height={height} />}
+      {(soil.puddles > 0.01 || soil.flood > 0.01 || STANDING_WATER.includes(env.biome)) && soil.snow < 0.3 && mount && gate && (
+        <Puddles
+          site={mount.puddles}
+          seed={planet.seed}
+          biome={env.biome}
+          view={view}
+          s={gate.size}
+          level={soil.puddles * (1 - soil.snow * 3)}
+          flood={soil.flood * (1 - soil.snow * 3)}
+          rain={water?.rain ?? sky.rain}
+          sky={mixRgb(skyShine, times({ r: 52, g: 48, b: 40 }, look.light), 0.38)}
+          ring={ringLight}
+        />
+      )}
     </>
   );
 

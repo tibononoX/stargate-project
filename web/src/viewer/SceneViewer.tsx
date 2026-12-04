@@ -1,6 +1,6 @@
 // The scene viewer, at /viewer (linked from nowhere: for those who have the link; its own chunk): a planet's
-// landscape and gate under conditions picked by hand: the hour and day, the weather, the air, the star, the
-// moons, the gas giant, the gate open or shut. Starts from any planet (or any seed); the choices are kept in
+// landscape and gate under conditions picked by hand: the hour and day, the weather, the puddles (the puddle
+// tool: how full, a flood, the rain on them), the air, the star, the moons, the gas giant, the gate open or shut. Starts from any planet (or any seed); the choices are kept in
 // this browser. Not indexed by search engines.
 import {
   ATMOSPHERE_PRESETS,
@@ -15,6 +15,7 @@ import {
   WEATHERS,
   WEATHER_LABELS,
   biomeColors,
+  groundWetness,
   OLD_DEFAULT,
   planetEnvironment,
   skyClock,
@@ -30,8 +31,9 @@ import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
+import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
 import { planetClock } from '../lib/state.ts';
-import { GIANT_KINDS, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, timeAt, type GiantChoice, type ShortView } from './conditions.ts';
+import { GIANT_KINDS, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, timeAt, type GiantChoice, type ShortView, type Water } from './conditions.ts';
 import './viewer.css';
 
 const STORE = 'stargate-scene-viewer';
@@ -58,6 +60,8 @@ type Settings = {
   open: boolean;
   chevrons: number;
   frame: FrameName;
+  /** The puddle tool: set by hand (`on`), else the weather's own. */
+  water: Water & { on: boolean };
 };
 
 const DEFAULTS: Settings = {
@@ -73,6 +77,7 @@ const DEFAULTS: Settings = {
   open: true,
   chevrons: 7,
   frame: 'Desktop 1920 × 1080',
+  water: { on: false, puddles: 0.6, flood: 0, rain: 0.5 },
 };
 
 /**
@@ -99,6 +104,7 @@ function fromLink(): Settings | null {
     open: view.open,
     chevrons: view.chevrons,
     frame: view.frame in FRAMES ? (view.frame as FrameName) : DEFAULTS.frame,
+    water: view.water ? { on: true, ...view.water } : DEFAULTS.water,
   };
 }
 
@@ -106,7 +112,8 @@ function load(): Settings {
   const shared = fromLink();
   if (shared) return shared;
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>) };
+    const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>;
+    return { ...DEFAULTS, ...kept, water: { ...DEFAULTS.water, ...kept.water } };
   } catch {
     return DEFAULTS;
   }
@@ -215,10 +222,17 @@ export function SceneViewer() {
   const setGiant = (patch: Partial<Extract<GiantChoice, { mode: 'kind' }>>) =>
     set({ giant: { mode: 'kind', kind: 'jovian', size: 300, altitude: 25, across: -0.3, tilt: 12, ...giantKind, ...patch } });
   const totalGas = GASES.reduce((t, g) => t + env.atmosphere.gases[g], 0) || 1;
+  // The puddle tool: the puddles set by hand, or the weather's own (shown either way).
+  const hand: Water = { puddles: s.water.puddles, flood: s.water.flood, rain: s.water.rain };
+  const own = groundWetness(env, seed, now, s.weather || undefined);
+  const capacity = puddleCapacity(seed, env.biome);
+  const standing = puddleStanding(seed, env.biome);
+  const setWater = (patch: Partial<Settings['water']>) => set({ water: { ...s.water, ...patch } });
+  const pct = (v: number) => `${Math.round(v * 100)} %`;
   // The share link: this exact view (planet, conditions, moment), in the link itself.
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
   const share = () => {
-    const view = { planetId: s.planetId, seed, env: s.env ? env : null, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame };
+    const view = { planetId: s.planetId, seed, env: s.env ? env : null, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame, ...(s.water.on ? { water: hand } : {}) };
     const link = `${location.origin}/viewer#${encodeShort(view, Object.keys(FRAMES))}`;
     navigator.clipboard?.writeText(link).then(
       () => setShared({ link, copied: true }),
@@ -244,6 +258,7 @@ export function SceneViewer() {
             giant={giant}
             {...(time === undefined ? {} : { time })}
             {...(s.weather ? { weather: s.weather } : {})}
+            {...(s.water.on ? { water: hand } : {})}
           />
           <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
             <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
@@ -313,6 +328,25 @@ export function SceneViewer() {
 
         <Group title="Weather">
           <Pick label="Weather" value={s.weather} options={[['', `The planet's own (${WEATHER_LABELS[weatherNow.kind]})`], ...WEATHERS.map((w) => [w, WEATHER_LABELS[w]] as const)] as const} onChange={(weather) => set({ weather })} />
+        </Group>
+
+        <Group title="Puddles">
+          <label className="vw-row">
+            <span>Set by hand</span>
+            <input type="checkbox" checked={s.water.on} onChange={(e) => setWater({ on: e.target.checked })} />
+            <output>{s.water.on ? '' : 'the weather'}</output>
+          </label>
+          <Slider label="How full" value={s.water.on ? s.water.puddles : own.puddles} min={0} max={1} step={0.01} shown={pct(s.water.on ? s.water.puddles : own.puddles)} onChange={(puddles) => setWater({ on: true, puddles })} />
+          <Slider label="Flood" value={s.water.on ? s.water.flood : own.flood} min={0} max={1} step={0.01} shown={pct(s.water.on ? s.water.flood : own.flood)} onChange={(flood) => setWater({ on: true, flood })} />
+          <Slider label="Rain on them" value={s.water.on ? s.water.rain : weatherNow.rain} min={0} max={1} step={0.01} shown={pct(s.water.on ? s.water.rain : weatherNow.rain)} onChange={(rain) => setWater({ on: true, rain })} />
+          <p className="vw-note">
+            Full, this ground&apos;s puddles cover {pct(capacity)} of it (its seed and soil); a flood, up to {pct(FLOOD_COVER)}
+            {standing > 0 ? `; a marsh, ${pct(standing)} even when dry` : ''}. Moving a slider sets them by hand. Under snow (over 30 %) there
+            are none.
+          </p>
+          <button type="button" className="vw-reset" onClick={() => setWater({ on: false })} disabled={!s.water.on}>
+            Back to the weather&apos;s own
+          </button>
         </Group>
 
         <Group title="Air">

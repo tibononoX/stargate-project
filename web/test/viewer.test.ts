@@ -72,6 +72,12 @@ describe('the scene viewer short link', () => {
   });
 
   it('refuses what is not one of its links', () => {
+    // Puddles set by hand ride along (before the edited conditions); out of range, the link is refused.
+    const water = { puddles: 0.62, flood: 0.15, rain: 0.8 };
+    const wet = encodeShort({ ...base, env: null, water }, FRAMES);
+    expect(wet).toContain('_w_0.62_0.15_0.8');
+    expect(decodeShort(wet, FRAMES)).toEqual({ ...base, env: null, water });
+    expect(decodeShort(`${encodeShort({ ...base, env: null }, FRAMES)}_w_2_0_0`, FRAMES)).toBeNull();
     expect(decodeShort('2_6_1_1_0_o_0_s', FRAMES)).toBeNull();
     expect(decodeShort('1_6_3nm0_1dkx0g_99_o_0_s', FRAMES)).toBeNull();
     expect(decodeShort('1_6_3nm0_1dkx0g_0_9_0_s', FRAMES)).toBeNull();
