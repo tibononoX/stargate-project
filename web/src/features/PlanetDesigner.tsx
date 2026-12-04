@@ -7,12 +7,14 @@ import {
   BIOME_LABELS,
   GASES,
   GAS_LABELS,
+  GIANT_LABELS,
   REALISM_MESSAGES,
   ROCKS,
   ROCK_LABELS,
   WEATHERS,
   WEATHER_LABELS,
   climate,
+  gasGiant,
   weatherAt,
   biomeColors,
   normalizedGases,
@@ -166,6 +168,7 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
   const onChange = (next: PlanetLook) => emit(withLand(next));
   const env = look.environment;
   const air = env.atmosphere;
+  const giant = gasGiant(look.seed);
   const setEnv = (patch: Partial<Environment>) => onChange({ ...look, environment: { ...env, ...patch } });
   const mix = normalizedGases(air);
   const temperature = surfaceTemperature(env);
@@ -270,6 +273,12 @@ export function PlanetDesigner({ look: given, onChange: emit, errors = {} }: { l
           </dd>
           <dt>Moons</dt>
           <dd>{env.moons === 0 ? 'None' : env.moons}</dd>
+          {giant && (
+            <>
+              <dt>Orbits</dt>
+              <dd>{GIANT_LABELS[giant.kind]}, always in the sky</dd>
+            </>
+          )}
         </dl>
       </fieldset>
     </div>

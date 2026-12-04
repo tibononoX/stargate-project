@@ -7,6 +7,8 @@ import {
   GAS_LABELS,
   ROCK_LABELS,
   WEATHER_LABELS,
+  GIANT_LABELS,
+  gasGiant,
   normalizedGases,
   planetEnvironment,
   rockOf,
@@ -110,6 +112,8 @@ export function planetDetails(planet: Planet, now: number): DetailSection[] {
     { label: 'Latitude of the gate', value: latitude(env.day.latitude) },
     { label: 'Moons', value: env.moons === 0 ? 'None' : String(env.moons) },
   );
+  const giant = gasGiant(planet.seed);
+  if (giant) overview.push({ label: 'Orbits', value: GIANT_LABELS[giant.kind] });
   sections.push({ title: 'Overview', rows: overview });
 
   const air = env.atmosphere;

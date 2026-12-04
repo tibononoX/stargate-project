@@ -898,12 +898,14 @@ body,
 
 /* Scrollbars, as in the live app's panels. */
 .planetList::-webkit-scrollbar,
+.detailsBody::-webkit-scrollbar,
 .chatBox::-webkit-scrollbar,
 .userList::-webkit-scrollbar {
   width: 8px;
 }
 
 .planetList::-webkit-scrollbar-track,
+.detailsBody::-webkit-scrollbar-track,
 .chatBox::-webkit-scrollbar-track,
 .userList::-webkit-scrollbar-track {
   background: rgb(83, 81, 81);
@@ -911,17 +913,22 @@ body,
 
 .planetList::-webkit-scrollbar,
 .planetList::-webkit-scrollbar-track,
-.planetList::-webkit-scrollbar-thumb {
+.planetList::-webkit-scrollbar-thumb,
+.detailsBody::-webkit-scrollbar,
+.detailsBody::-webkit-scrollbar-track,
+.detailsBody::-webkit-scrollbar-thumb {
   border-radius: 0 0 4px 0;
 }
 
 .planetList::-webkit-scrollbar-thumb,
+.detailsBody::-webkit-scrollbar-thumb,
 .chatBox::-webkit-scrollbar-thumb,
 .userList::-webkit-scrollbar-thumb {
   background: rgb(61, 45, 37);
 }
 
 .planetList::-webkit-scrollbar-thumb:hover,
+.detailsBody::-webkit-scrollbar-thumb:hover,
 .chatBox::-webkit-scrollbar-thumb:hover,
 .userList::-webkit-scrollbar-thumb:hover {
   background: rgb(224, 115, 68);

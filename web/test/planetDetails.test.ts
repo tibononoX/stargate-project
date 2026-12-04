@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, deriveEnvironment, glyphByLetter, type Environment } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, GIANT_LABELS, deriveEnvironment, gasGiant, glyphByLetter, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
 import { amount, composition, duration, latitude, percent, planetDetails, pressure, starClass } from '../src/lib/planetDetails.ts';
@@ -56,6 +56,14 @@ describe('planet details: the panel', () => {
     expect(row(p, 'Local time')).toMatch(/^\d\d:\d\d$/);
     expect(row(p, 'Weather now')).toBeTruthy();
     expect(row(p, 'Mean temperature')).toMatch(/^-?\d+ °C$/);
+  });
+
+  it('names the gas giant a planet orbits, and says nothing of one when there is none', () => {
+    const seed = Array.from({ length: 200 }, (_, i) => i + 1).find((n) => gasGiant(n) !== null)!;
+    const withGiant = planet({ seed });
+    expect(row(withGiant, 'Orbits')).toBe(GIANT_LABELS[gasGiant(seed)!.kind]);
+    const lone = Array.from({ length: 200 }, (_, i) => i + 1).find((n) => gasGiant(n) === null)!;
+    expect(row(planet({ seed: lone }), 'Orbits')).toBeUndefined();
   });
 
   it("leaves out the sky's weather and hour on Earth's underground gate", () => {

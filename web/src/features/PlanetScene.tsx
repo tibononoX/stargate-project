@@ -3,12 +3,13 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, gasGiant, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, skyClock, surfaceTemperature, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, nextWait, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
+import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
@@ -426,6 +427,8 @@ export function PlanetScene({
   const wait = useRef(250);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
+  // The gas giant this planet orbits, if any (rolled from the seed, shared giant.ts).
+  const giant = useMemo(() => gasGiant(planet.seed), [planet.seed]);
   const [horizonGlow, cast] = useHorizonGlow();
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
@@ -647,6 +650,26 @@ export function PlanetScene({
             <circle cx={sun.x} cy={sun.y} r={look.sun.radius * k} fill={look.sun.color} opacity={look.sun.opacity} />
           </>
         )}
+        {giant &&
+          (() => {
+            // Hidden under overcast, washed out by day; its night side hides the stars only in the dark.
+            const at = place(giant);
+            const { lit, toward } = giantPhase(giant, env, planet.seed, now);
+            const veil = 1 - look.overcast.opacity;
+            return (
+              <GasGiantSky
+                giant={giant}
+                x={at.x}
+                y={at.y}
+                r={giant.size * k}
+                lit={lit}
+                toward={toward}
+                opacity={(0.72 + 0.28 * look.night) * veil}
+                dark={0.92 * look.night * veil}
+                id={`${uid}-giant`}
+              />
+            );
+          })()}
         {clock.moons.map((moon, i) => {
           const p = place(moon);
           const r = 11 * moon.size * k;

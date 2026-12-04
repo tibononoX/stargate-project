@@ -33,6 +33,7 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       hills and ground colours of each biome, plants by star), environment
                       (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
                       weather (spells by biome climate and server time, lightning);
+                      giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun);
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
@@ -60,7 +61,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
-                      features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, clouds, hills, details, light,
+                      features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
