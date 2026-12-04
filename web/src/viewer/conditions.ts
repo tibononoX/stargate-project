@@ -1,6 +1,6 @@
 // The scene viewer's pure parts (web/viewer.html, a development page): the moment its sliders pick, and the
 // gas giant it forces. Tested.
-import { GIANT_KINDS, WEATHERS, environmentSchema, gasGiant, type Environment, type GasGiant, type GiantKind } from '@stargate/shared';
+import { BIOMES, GIANT_KINDS, MOUNTS, ROCKS, WEATHERS, environmentSchema, gasGiant, type Environment, type GasGiant, type GiantKind } from '@stargate/shared';
 
 /**
  * The server time at a planet hour (0-24) of a day `days` from today's (moons move from day to day): the
@@ -110,4 +110,108 @@ export function hourAndDay(env: Environment, at: number, now = Date.now()): { ho
   const today = Math.floor(now / dayMs + env.day.offset);
   // Rounded past float noise (22:00 must not come back as 21:59).
   return { hour: Math.round((days - Math.floor(days)) * 24 * 1e6) / 1e6, days: Math.floor(days) - today };
+}
+
+// ------------------------------------------------------------------------------------------ short links
+
+/**
+ * A shared view in a short link: `env` null when the planet's own conditions were not edited (the friend's
+ * page rebuilds them from the planet or the seed, exactly as here).
+ */
+export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null };
+
+const GAS_ORDER = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
+const b36 = (n: number) => Math.round(n).toString(36);
+/** A number in few characters: `digits` significant ones, no trailing zeros ("0.25", "1.8e-6", "-12.5"). */
+const short = (n: number, digits = 3) => String(+n.toPrecision(digits));
+
+/**
+ * A view as the part of a short link after `#`: version, planet, seed, moment (ms: exact), weather, gate,
+ * screen, giant, then the conditions only if edited; numbers base 36 or rounded, joined by `_` (all safe in a
+ * link as they are). `frames`: the viewer's screen sizes, by index.
+ */
+export function encodeShort(view: ShortView, frames: readonly string[]): string {
+  const g = view.giant;
+  const fields = [
+    '1',
+    b36(view.planetId ?? 0),
+    b36(view.seed),
+    b36(view.at),
+    String(view.weather ? WEATHERS.indexOf(view.weather as never) + 1 : 0),
+    view.open ? 'o' : String(view.chevrons),
+    String(Math.max(0, frames.indexOf(view.frame))),
+    ...(g.mode === 'seed' ? ['s'] : g.mode === 'none' ? ['n'] : [String(GIANT_KINDS.indexOf(g.kind)), b36(g.size), short(g.altitude), short(g.across, 2), short(g.tilt)]),
+  ];
+  const e = view.env;
+  if (e) {
+    const a = e.atmosphere;
+    fields.push(
+      'e',
+      String(BIOMES.indexOf(e.biome)),
+      e.rock ? String(ROCKS.indexOf(e.rock)) : 'x',
+      String(MOUNTS.indexOf(e.mount)),
+      short(e.detail, 2),
+      e.sky === 'painted' ? '1' : '0',
+      short(a.pressure),
+      ...GAS_ORDER.map((gas) => short(a.gases[gas])),
+      short(a.dust, 2),
+      short(a.haze, 2),
+      short(a.clouds, 2),
+      b36(e.star.temperature),
+      short(e.star.insolation),
+      b36(e.day.minutes),
+      short(e.day.offset, 4),
+      short(e.day.latitude),
+      String(e.moons),
+    );
+  }
+  return fields.join('_');
+}
+
+/** A short link's view back, checked as `decodeView`'s, or null if it isn't one. */
+export function decodeShort(text: string, frames: readonly string[]): ShortView | null {
+  const f = text.split('_');
+  if (f[0] !== '1' || f.length < 8) return null;
+  const int36 = (v: string | undefined) => (v !== undefined && /^[0-9a-z]+$/.test(v) ? parseInt(v, 36) : NaN);
+  const real = (v: string | undefined) => (v !== undefined && /^-?[0-9.]+(e-?[0-9]+)?$/.test(v) ? Number(v) : NaN);
+  let i = 7;
+  let giant: GiantChoice;
+  if (f[i] === 's') giant = { mode: 'seed' };
+  else if (f[i] === 'n') giant = { mode: 'none' };
+  else {
+    const kind = GIANT_KINDS[Number(f[i])];
+    if (!kind) return null;
+    giant = { mode: 'kind', kind, size: int36(f[i + 1]), altitude: real(f[i + 2]), across: real(f[i + 3]), tilt: real(f[i + 4]) };
+    i += 4;
+  }
+  i++;
+  let env: Environment | null = null;
+  if (f[i] === 'e') {
+    const v = f.slice(i + 1);
+    if (v.length !== 22) return null;
+    const gases = Object.fromEntries(GAS_ORDER.map((gas, k) => [gas, real(v[6 + k])]));
+    const parsed = environmentSchema.safeParse({
+      biome: BIOMES[Number(v[0])],
+      ...(v[1] === 'x' ? {} : { rock: ROCKS[Number(v[1])] }),
+      mount: MOUNTS[Number(v[2])],
+      detail: real(v[3]),
+      sky: v[4] === '1' ? 'painted' : 'atmosphere',
+      atmosphere: { pressure: real(v[5]), gases, dust: real(v[13]), haze: real(v[14]), clouds: real(v[15]) },
+      star: { temperature: int36(v[16]), insolation: real(v[17]) },
+      day: { minutes: int36(v[18]), offset: real(v[19]), latitude: real(v[20]) },
+      moons: Number(v[21] ?? NaN),
+    });
+    if (!parsed.success) return null;
+    env = parsed.data;
+  } else if (f[i] !== undefined) return null;
+  const planetId = int36(f[1]);
+  const seed = int36(f[2]);
+  const at = int36(f[3]);
+  const weatherIndex = Number(f[4]);
+  const weather = weatherIndex === 0 ? '' : WEATHERS[weatherIndex - 1];
+  const frame = frames[Number(f[6])];
+  const open = f[5] === 'o';
+  const chevrons = open ? 7 : Number(f[5]);
+  if (!(planetId >= 0) || !(seed >= 1) || !(at >= 0) || weather === undefined || !frame || !(chevrons >= 0 && chevrons <= 7) || !validGiant(giant)) return null;
+  return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame };
 }

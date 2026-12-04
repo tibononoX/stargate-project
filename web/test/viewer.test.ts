@@ -1,6 +1,6 @@
 import { deriveEnvironment, skyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { decodeView, encodeView, giantFor, giantOfKind, hourAndDay, timeAt } from '../src/viewer/conditions.ts';
+import { decodeShort, decodeView, encodeShort, encodeView, giantFor, giantOfKind, hourAndDay, timeAt } from '../src/viewer/conditions.ts';
 
 const env = deriveEnvironment(42, { front: 'red', mid: 'green', sky: 'blue' });
 
@@ -44,5 +44,37 @@ describe('the scene viewer share link', () => {
       const { hour, days } = hourAndDay(env, at, at + later);
       expect(timeAt(env, hour, days, at + later)).toBeCloseTo(at, -1);
     }
+  });
+});
+
+describe('the scene viewer short link', () => {
+  const FRAMES = ['Desktop 1920 × 1080', 'Phone 390 × 844'];
+  const base = { planetId: 6, seed: 170579, at: 1_800_000_123_456, weather: 'fog', giant: { mode: 'seed' as const }, open: false, chevrons: 4, frame: 'Phone 390 × 844' };
+
+  it('is short when the conditions are the planet own: only the planet, moment and choices', () => {
+    const text = encodeShort({ ...base, env: null }, FRAMES);
+    expect(text.length).toBeLessThan(40);
+    expect(text).toMatch(/^[0-9a-z_.-]+$/);
+    expect(decodeShort(text, FRAMES)).toEqual({ ...base, env: null });
+  });
+
+  it('carries edited conditions and a placed giant, rounded', () => {
+    const giant = { mode: 'kind' as const, kind: 'saturnian' as const, size: 300, altitude: 25.5, across: -0.3, tilt: 12 };
+    const text = encodeShort({ ...base, env, giant, open: true, chevrons: 7 }, FRAMES);
+    expect(text.length).toBeLessThan(220);
+    const back = decodeShort(text, FRAMES)!;
+    expect(back.giant).toEqual(giant);
+    expect(back.open).toBe(true);
+    expect(back.env!.biome).toBe(env.biome);
+    expect(back.env!.atmosphere.pressure).toBeCloseTo(env.atmosphere.pressure, 2);
+    expect(back.env!.day.latitude).toBeCloseTo(env.day.latitude, 1);
+    expect(back.env!.star.temperature).toBe(Math.round(env.star.temperature));
+  });
+
+  it('refuses what is not one of its links', () => {
+    expect(decodeShort('2_6_1_1_0_o_0_s', FRAMES)).toBeNull();
+    expect(decodeShort('1_6_3nm0_1dkx0g_99_o_0_s', FRAMES)).toBeNull();
+    expect(decodeShort('1_6_3nm0_1dkx0g_0_9_0_s', FRAMES)).toBeNull();
+    expect(decodeShort('1_6_3nm0_1dkx0g_0_o_0_s_e_1_2', FRAMES)).toBeNull();
   });
 });

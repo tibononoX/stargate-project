@@ -30,7 +30,7 @@ import { PlanetScene } from '../features/PlanetScene.tsx';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { planetClock } from '../lib/state.ts';
-import { GIANT_KINDS, decodeView, encodeView, giantFor, hourAndDay, timeAt, type GiantChoice } from './conditions.ts';
+import { GIANT_KINDS, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, timeAt, type GiantChoice, type ShortView } from './conditions.ts';
 import './viewer.css';
 
 const STORE = 'stargate-scene-viewer';
@@ -49,6 +49,8 @@ type Settings = {
   env: Environment | null;
   hour: number;
   days: number;
+  /** A moment shared by link (server time): shown exactly until the hour or day is moved. */
+  at: number | null;
   live: boolean;
   weather: WeatherKind | '';
   giant: GiantChoice;
@@ -63,6 +65,7 @@ const DEFAULTS: Settings = {
   env: null,
   hour: 21,
   days: 0,
+  at: null,
   live: false,
   weather: '',
   giant: { mode: 'seed' },
@@ -71,20 +74,24 @@ const DEFAULTS: Settings = {
   frame: 'Desktop 1920 × 1080',
 };
 
-/** A view shared by link (`/viewer#v=...`), if the page was opened from one: it wins over what was kept. */
+/**
+ * A view shared by link, if the page was opened from one: it wins over what was kept. Short links
+ * (`/viewer#1_...`), and the first, longer ones (`/viewer#v=...`).
+ */
 function fromLink(): Settings | null {
-  const match = /^#v=([A-Za-z0-9_-]+)$/.exec(location.hash);
-  const view = match ? decodeView(match[1]!) : null;
+  const hash = location.hash.slice(1);
+  const long = /^v=([A-Za-z0-9_-]+)$/.exec(hash);
+  const view: ShortView | null = long ? decodeView(long[1]!) : /^[0-9a-z_.-]+$/.test(hash) ? decodeShort(hash, Object.keys(FRAMES)) : null;
   if (!view) return null;
   // Opened, the link's part goes from the address bar (edits are kept as usual from then on).
   history.replaceState(null, '', location.pathname);
-  const { hour, days } = hourAndDay(view.env, view.at);
   return {
     planetId: view.planetId,
     seed: view.seed,
     env: view.env,
-    hour,
-    days,
+    hour: 12,
+    days: 0,
+    at: view.at,
     live: false,
     weather: view.weather as WeatherKind | '',
     giant: view.giant,
@@ -193,7 +200,9 @@ export function SceneViewer() {
   const colors = planet ? planet.colors : { ...biomeColors(env, seed), sky: '#87ceeb' };
   const setEnv = (patch: Partial<Environment>) => set({ env: { ...env, ...patch } });
   const setAir = (patch: Partial<Environment['atmosphere']>) => setEnv({ atmosphere: { ...env.atmosphere, ...patch } });
-  const time = s.live ? undefined : timeAt(env, s.hour, s.days);
+  // A shared moment, exactly; else the hour and day picked (the sliders show the shared one).
+  const picked = s.at !== null ? hourAndDay(env, s.at) : { hour: s.hour, days: s.days };
+  const time = s.live ? undefined : (s.at ?? timeAt(env, s.hour, s.days));
   const now = time ?? Date.now();
   const [W, H] = FRAMES[s.frame];
   const scale = Math.min(fit.w / W, fit.h / H);
@@ -208,7 +217,8 @@ export function SceneViewer() {
   // The share link: this exact view (planet, conditions, moment), in the link itself.
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
   const share = () => {
-    const link = `${location.origin}/viewer#v=${encodeView({ planetId: s.planetId, seed, env, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame })}`;
+    const view = { planetId: s.planetId, seed, env: s.env ? env : null, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame };
+    const link = `${location.origin}/viewer#${encodeShort(view, Object.keys(FRAMES))}`;
     navigator.clipboard?.writeText(link).then(
       () => setShared({ link, copied: true }),
       () => setShared({ link, copied: false }),
@@ -247,7 +257,7 @@ export function SceneViewer() {
             Share this view
           </button>
           {shared && <span>{shared.copied ? 'Link copied: send it to a friend.' : 'Copy this link:'}</span>}
-          {shared && !shared.copied && <input readOnly value={shared.link} onFocus={(e) => e.target.select()} autoFocus />}
+          {shared && <input readOnly value={shared.link} onFocus={(e) => e.target.select()} autoFocus={!shared.copied} />}
         </div>
         <Group title="Planet">
           <label className="vw-row">
@@ -285,8 +295,16 @@ export function SceneViewer() {
             <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
             <output>{planetClock(clock.hour)}</output>
           </label>
-          <Slider label="Hour" value={s.hour} min={0} max={24} step={0.05} shown={planetClock(s.hour)} onChange={(hour) => set({ hour, live: false })} />
-          <Slider label="Day" value={s.days} min={-30} max={30} step={1} shown={`${s.days >= 0 ? '+' : ''}${s.days}`} onChange={(days) => set({ days, live: false })} />
+          <Slider label="Hour" value={picked.hour} min={0} max={24} step={0.05} shown={planetClock(picked.hour)} onChange={(hour) => set({ ...picked, hour, at: null, live: false })} />
+          <Slider
+            label="Day"
+            value={picked.days}
+            min={-30}
+            max={30}
+            step={1}
+            shown={`${picked.days >= 0 ? '+' : ''}${picked.days}`}
+            onChange={(days) => set({ ...picked, days, at: null, live: false })}
+          />
           <Slider label="Day length" value={env.day.minutes} min={2} max={1440} step={1} shown={`${env.day.minutes} min`} onChange={(minutes) => setEnv({ day: { ...env.day, minutes } })} />
           <Slider label="Latitude" value={env.day.latitude} min={-80} max={80} step={1} shown={`${env.day.latitude}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
           <Slider label="Moons" value={env.moons} min={0} max={3} step={1} onChange={(moons) => setEnv({ moons })} />
