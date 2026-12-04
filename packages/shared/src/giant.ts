@@ -3,7 +3,7 @@
 // same giant, in the same place. A moon keeps one face to its giant, so the giant hangs still in the sky;
 // the sun goes round, so the giant shows phases through the day: full at midnight, a thin crescent by noon.
 // Pure: the web app draws it (web/src/features/GasGiant.tsx).
-import { seededRandom, skyClock, skyTraits, type Environment } from './environment.js';
+import { seededRandom, skyClock, skyTraits, westIsRight, type Environment } from './environment.js';
 
 export const GIANT_KINDS = ['jovian', 'saturnian', 'ice', 'neptunian'] as const;
 export type GiantKind = (typeof GIANT_KINDS)[number];
@@ -51,7 +51,7 @@ export type GasGiant = {
   orbit: GiantOrbit;
   /** Its radius in the sky, px on a full-size screen (the sky above the horizon is about 500 px tall). */
   size: number;
-  /** Where it hangs: altitude in degrees, and across the sky as the sun's `across` (-1 left to 1 right). */
+  /** Where it hangs: altitude in degrees, and across the sky as a body's `across` (its rightward part, -1 left to 1 right). */
   altitude: number;
   across: number;
   /** The tilt of its bands and rings on the screen, degrees. */
@@ -115,7 +115,7 @@ export function giantColor(giant: GasGiant): { r: number; g: number; b: number }
 
 type Vec = [number, number, number];
 
-/** The sun's direction, in the frame the sky is drawn in: x to the right (west), y up, z ahead (the meridian). */
+/** The sun's direction, in the frame the sky is drawn in: x to the right (west in the north, east in the south), y up, z ahead (the meridian, towards the equator). */
 function sunVector(env: Environment, seed: number, now: number): Vec {
   const clock = skyClock(env, seed, now);
   const hour = (clock.phase - 0.5) * 2 * Math.PI;
@@ -124,14 +124,15 @@ function sunVector(env: Environment, seed: number, now: number): Vec {
   const up = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hour);
   const north = Math.cos(lat) * Math.sin(decl) - Math.sin(lat) * Math.cos(decl) * Math.cos(hour);
   // The gate looks towards the equator: south in the north, north in the south.
-  return [Math.cos(decl) * Math.sin(hour), up, lat >= 0 ? -north : north];
+  return [Math.cos(decl) * Math.sin(hour) * westIsRight(env.day.latitude), up, lat >= 0 ? -north : north];
 }
 
-/** The giant's direction in the same frame. */
+/** The giant's direction in the same frame (`across` is its rightward part, as a body's: `Body.across`). */
 function giantVector(giant: GasGiant): Vec {
   const alt = (giant.altitude * Math.PI) / 180;
-  const right = giant.across * Math.cos(alt);
   const up = Math.sin(alt);
+  // Drawn where its `across` says; never more to the right than its altitude leaves room for.
+  const right = Math.max(-Math.cos(alt), Math.min(Math.cos(alt), giant.across));
   return [right, up, Math.sqrt(Math.max(0, 1 - right * right - up * up))];
 }
 

@@ -60,6 +60,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       fireflies.ts (species by seed, only where life could live), shapes.ts (trees, rocks, shrubs,
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
+                      skyProjection.ts (where the sun, moons and giant are drawn: orthographic projection onto the
+                      plane the view faces, so daily paths are ellipses; the star pole below the horizon in front),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)

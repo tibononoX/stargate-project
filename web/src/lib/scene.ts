@@ -9,6 +9,7 @@ export { plantColor };
 import { frontRidge, midRidge, ridgeAt, type HillPoint } from './landscape.ts';
 import { buildClouds, type Cloud } from './clouds.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
+import { starPole } from './skyProjection.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 import { hasCacti, stonePalette } from './mount.ts';
 import {
@@ -841,8 +842,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
   // Clouds of the kinds the biome's sky holds (clouds.ts); the weather decides which show.
   const clouds: Cloud[] = buildClouds({ env, random: seededRandom(seed, 80), horizon, visible, scale, perScreen });
 
-  // Stars around the pole (above the horizon on the side of the gate's hemisphere).
-  const pole = { x: input.viewportWidth * 0.5, y: horizon * (1 - Math.abs(env.day.latitude) / 90) };
+  // Stars around the pole they turn about: the one in front of the view, below the horizon (skyProjection.ts).
+  const pole = starPole(input.viewportWidth, horizon, env.day.latitude);
   const reach = Math.hypot(input.viewportWidth, input.viewportHeight);
   let dim = '';
   let bright = '';

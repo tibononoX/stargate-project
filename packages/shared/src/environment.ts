@@ -469,7 +469,14 @@ export function newPlanetEnvironment(seed: number, colors: { front: string; mid:
 export type Body = {
   /** Degrees above the horizon (negative: below). */
   altitude: number;
-  /** Where it is across the sky, -1 east (left) to 1 west (right). */
+  /**
+   * Where it is across the sky as the gate's view sees it (the view faces the equator: south in the north,
+   * north in the south): the share of its direction that points to the right, -1 left to 1 right. With the
+   * height on the screen from the sine of the altitude, this projects the sky onto the plane the view faces
+   * (orthographic), so a body's daily circle is drawn as the ellipse it really looks like. East is on the left
+   * in the north and on the right in the south: the sun goes left to right in the north, right to left in
+   * the south.
+   */
   across: number;
 };
 
@@ -491,17 +498,22 @@ export type SkyClock = {
   hour: number;
   sun: Body;
   moons: MoonView[];
-  /** Rotation of the star field, degrees. */
+  /** Rotation of the star field, degrees (clockwise in the north, as the view sees it; the other way in the south). */
   starRotation: number;
 };
 
 const RAD = Math.PI / 180;
 
+/** To the right of the gate's view is west in the north (facing south), east in the south (facing north). */
+export const westIsRight = (latitude: number) => (latitude >= 0 ? 1 : -1);
+
 function bodyAt(hourAngle: number, declination: number, latitude: number): Body {
   const phi = latitude * RAD;
   const delta = declination * RAD;
   const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(hourAngle);
-  return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: Math.sin(hourAngle) };
+  // Its direction's westward part (the hour angle grows westwards), turned to the view's right.
+  const west = Math.cos(delta) * Math.sin(hourAngle);
+  return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: west * westIsRight(latitude) };
 }
 
 /** The seeded details of a planet's sky that the editor doesn't expose: the sun's declination, the moons. */
@@ -538,7 +550,7 @@ export function skyClock(environment: Environment, seed: number, now: number): S
       tint: moon.tint,
     };
   });
-  return { phase, hour: phase * 24, sun: bodyAt(sunHour, traits.declination, latitude), moons, starRotation: phase * 360 };
+  return { phase, hour: phase * 24, sun: bodyAt(sunHour, traits.declination, latitude), moons, starRotation: phase * 360 * westIsRight(latitude) };
 }
 
 // ------------------------------------------------------------------------------------------ climate

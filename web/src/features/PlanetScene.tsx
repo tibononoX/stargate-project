@@ -13,6 +13,7 @@ import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
+import { skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
 import { serverNow } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
@@ -59,10 +60,13 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
  * The stars turn with the planet: one CSS rotation per planet day around the pole, set going in step with
  * the server's clock when the field appears. Turning on the compositor, they never jump.
  */
-function StarField({ dayMs, phase, pole, width, height, dim, bright, k }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number }) {
+function StarField({ dayMs, phase, pole, width, height, dim, bright, k, turn }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number; turn: number }) {
   const [delay] = useState(() => -phase * dayMs);
   return (
-    <div className="scene-layer scene-stars" style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: at60(dayMs / 1000) }}>
+    <div
+      className="scene-layer scene-stars"
+      style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: at60(dayMs / 1000), animationDirection: turn < 0 ? 'reverse' : 'normal' }}
+    >
       <svg className="scene-layer" width={width} height={height}>
         <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
       </svg>
@@ -216,11 +220,10 @@ const Shapes = memo(function Shapes({ shapes, width, height, className }: { shap
   );
 });
 
-function moonPath(x: number, y: number, r: number, lit: number, waxing: boolean): string {
+/** A moon's lit part, `lit` 0 new to 1 full, lit on its right (it is turned to face the sun where it is drawn). */
+function moonPath(x: number, y: number, r: number, lit: number): string {
   const rx = Math.abs(1 - 2 * lit) * r;
-  const first = waxing ? 1 : 0;
-  const second = lit < 0.5 ? 1 - first : first;
-  return `M${x},${y - r}A${r},${r} 0 0,${first} ${x},${y + r}A${rx},${r} 0 0,${second} ${x},${y - r}Z`;
+  return `M${x},${y - r}A${r},${r} 0 0,1 ${x},${y + r}A${rx},${r} 0 0,${lit < 0.5 ? 0 : 1} ${x},${y - r}Z`;
 }
 
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
@@ -498,7 +501,7 @@ export function PlanetScene({
   // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below).
   const eclipsed = (() => {
     const kk = vw > 650 ? 1 : vw / 638;
-    const at = (b: { altitude: number; across: number }) => ({ x: vw / 2 + b.across * vw * 0.46, y: geometry.horizon - (b.altitude / 90) * geometry.horizon * 0.95 });
+    const at = (b: { altitude: number; across: number }) => skyPoint(b, vw, geometry.horizon);
     const discs: Disc[] = clock.moons.filter((m) => m.altitude > -1).map((m) => ({ ...at(m), r: 11 * m.size * kk }));
     if (giant) discs.push({ ...at(giant), r: giant.size * kk });
     return covered({ ...at(clock.sun), r: sunRadius(env) * kk }, discs);
@@ -525,10 +528,8 @@ export function PlanetScene({
 
   const k = vw > 650 ? 1 : vw / 638;
   const horizon = geometry.horizon;
-  const place = (body: { altitude: number; across: number }) => ({
-    x: vw / 2 + body.across * vw * 0.46,
-    y: horizon - (body.altitude / 90) * horizon * 0.95,
-  });
+  // Projected onto the plane the view faces: a body's daily path is an ellipse (lib/skyProjection.ts).
+  const place = (body: { altitude: number; across: number }) => skyPoint(body, vw, horizon);
   const sun = place(clock.sun);
   const giantAt = giant ? { ...place(giant), r: giant.size * k } : null;
   // The sky is a function of time: look 2 s ahead to know how soon it will have visibly changed.
@@ -749,7 +750,8 @@ export function PlanetScene({
         <div className="scene-layer" style={{ opacity: look.stars, ...(starHoles ? { clipPath: `path(evenodd, "${starHoles}")` } : {}) }}>
           {time === undefined ? (
             <StarField
-              key={`${env.day.minutes}:${env.day.offset}:${vw}x${vh}`}
+              key={`${env.day.minutes}:${env.day.offset}:${env.day.latitude}:${vw}x${vh}`}
+              turn={starTurn(env.day.latitude)}
               dayMs={env.day.minutes * 60_000}
               phase={clock.phase}
               pole={geometry.stars.pole}
@@ -821,7 +823,12 @@ export function PlanetScene({
             <g key={i} opacity={o} clipPath={clipOf(key)}>
               {hidden}
               <circle cx={disc.x} cy={disc.y} r={disc.r} fill="rgba(20, 24, 36, 0.35)" />
-              <path d={moonPath(disc.x, disc.y, disc.r, moon.illumination, moon.waxing)} fill={rgb(tint)} />
+              {/* Its lit side faces the sun, where the sun is drawn (below the horizon at night). */}
+              <path
+                d={moonPath(disc.x, disc.y, disc.r, moon.illumination)}
+                transform={`rotate(${((Math.atan2(sun.y - disc.y, sun.x - disc.x) * 180) / Math.PI).toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`}
+                fill={rgb(tint)}
+              />
             </g>
           );
         })}
