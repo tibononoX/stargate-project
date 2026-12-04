@@ -11,6 +11,7 @@ export const SOURCE_URL = 'https://github.com/tibononoX/stargate-project';
 
 const CC_BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
 const CC_BY_NC_SA_4 = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+const OFL = 'https://openfontlicense.org/';
 
 const External = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer">
@@ -92,6 +93,13 @@ export function LegalPage() {
             <External href={CC_BY_NC_SA_4}>Creative Commons Attribution-NonCommercial-ShareAlike 4.0</External> licence.
             Changes made: converted from WAV to MP3. These sounds, as used here, are shared under the same licence,{' '}
             <External href={CC_BY_NC_SA_4}>CC BY-NC-SA 4.0</External>.
+          </p>
+          <h3>The text font</h3>
+          <p>
+            The website&apos;s text is set in <External href="https://github.com/googlefonts/Exo-2.0">Exo 2</External>,
+            copyright 2013 the Exo 2 Project Authors, used under the{' '}
+            <External href={OFL}>SIL Open Font License 1.1</External>. Its files are served from this website, unchanged
+            (the Latin subset prepared by Fontsource).
           </p>
           <h3>The glyph font</h3>
           <p>

@@ -23,6 +23,13 @@ describe('the legal page', () => {
     expect(page.match(/shared under the same licence/g)).toHaveLength(2);
   });
 
+  it('credits the text font (Exo 2, SIL Open Font License 1.1), whose licence ships beside its files', () => {
+    for (const text of ['Exo 2', 'Exo 2 Project Authors', 'SIL Open Font License 1.1', 'openfontlicense.org']) expect(page).toContain(text);
+    const licence = readFileSync(new URL('../src/assets/fonts/Exo2-OFL.txt', import.meta.url), 'utf8');
+    expect(licence).toContain('SIL Open Font License, Version 1.1');
+    expect(licence).toContain('The Exo 2 Project Authors');
+  });
+
   it('says what is kept about players: the account, the one cookie, the chat in memory only', () => {
     for (const text of ['argon2id', 'sg_session', '30 days', 'never written to disk', 'CNIL']) expect(page).toContain(text);
   });

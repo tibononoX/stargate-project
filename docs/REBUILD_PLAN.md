@@ -601,7 +601,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   buttons' grey and dark edge, orange arrow and active edge; the scene viewer keeps its own), and so is every
   scrollbar, in every browser (the live panels' ::-webkit-scrollbar style made global; in Firefox, which has no
   such parts, the same colours on a thin bar: it can't colour the thumb under the pointer or round it;
-  `web/test/scrollbars.test.ts`).
+  `web/test/scrollbars.test.ts`). The site's text is set in Exo 2 (the owner's choice; SIL Open Font License 1.1,
+  credited on the legal page, its licence beside its two files, 17 KB each, served by the site itself); addresses
+  and the DHD keep the glyph font.
 - **Planet editor** (the settings' "Your planet" tab, or `/planet`; admins `/planet?id=N`): seed, biome, bedrock,
   mount, detail; the world the seed rolls shown, not set (air, sky, star, day, moons); hill and ground colours as
   swatches; live preview with an hour slider and a weather preview; a rough surface temperature (grey greenhouse). `PUT /api/planets/:id` (owner or admin,

@@ -86,6 +86,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
                       (the settings window: Display (frame rate limit), Your planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
+                      src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
+                      owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
+                      credited on /legal; served by the site, as the CSP's font-src 'self' requires)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
                       shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
