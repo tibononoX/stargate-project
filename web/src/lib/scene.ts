@@ -500,7 +500,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'desert': {
       if (hasCacti(seed)) details.push({ d: midPlaces(10).map((p) => cactus(p.x, p.y, (20 + random() * 18) * k, random)).join(''), fill: 'plant' });
       const dunes = midPlaces(9).map((p) => mound(p.x, (160 + random() * 220) * k, (14 + random() * 22) * k * 1.2, midGround));
-      details.push({ d: dunes.join(''), fill: 'm0', opacity: 0.75 });
+      // Dunes are solid ground: opaque (see-through, the hills' line showed through them).
+      details.push({ d: dunes.join(''), fill: 'm0' });
       details.push({ d: frontPlaces(26).map((p) => `M${f(p.x - 60 * k)},${f(p.y)}q${f(30 * k)},${f(-5 * k)} ${f(60 * k)},0t${f(60 * k)},0`).join(''), stroke: 'f1', width: 2 * k, opacity: 0.6 });
       details.push({ d: frontPlaces(16).map((p) => rock(p.x, p.y, 14 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'f0' });
       details.push({ d: frontPlaces(10).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f2' });
@@ -586,7 +587,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
     case 'tundra': {
       // Treeless: snow left in the hollows of the hills, erratic boulders, lichen and sedge.
-      details.push({ d: midPlaces(14).map((p) => mound(p.x, (60 + random() * 120) * k, (4 + random() * 6) * k, midGround)).join(''), fill: 'snow', opacity: 0.85 });
+      details.push({ d: midPlaces(14).map((p) => mound(p.x, (60 + random() * 120) * k, (4 + random() * 6) * k, midGround)).join(''), fill: 'snow' });
       details.push({ d: midPlaces(8).map((p) => stone(bedrock, p.x, p.y, (14 + random() * 10) * k, (9 + random() * 6) * k, random)).join(''), fill: 'm1' });
       details.push({ d: frontPlaces(30).map((p) => ellipse(p.x, p.y, 26 * k * depth(p), 3.5 * k * depth(p))).join(''), fill: 'f2', opacity: 0.6 });
       details.push({ d: frontPlaces(12).map((p) => stone(bedrock, p.x, p.y, 18 * k * depth(p), 11 * k * depth(p), random)).join(''), fill: 'stone' });
@@ -610,7 +611,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // bracket fungi on them, cushions of lichen and moss between; mushrooms of their real size on the
       // ground, puffballs, threads of mycelium, all of it glowing faintly at night (foxfire on the rotting
       // columns, the brackets' undersides, gills and caps), spores rising.
-      details.push({ d: midPlaces(16).map((p) => mound(p.x, (40 + random() * 70) * k, (5 + random() * 7) * k, midGround)).join(''), fill: 'm2', opacity: 0.8 });
+      details.push({ d: midPlaces(16).map((p) => mound(p.x, (40 + random() * 70) * k, (5 + random() * 7) * k, midGround)).join(''), fill: 'm2' });
       const columns = midPlaces(40).map((p) => prototaxites(p.x, p.y, (26 + random() * 70) * k, random));
       alienDraw(columns, 'm', { glow: 'foxfire', opacity: 0.75, shadeOpacity: 0.4 });
       alienDraw(frontPlaces(6).map((p) => mushroom(p.x, p.y, 14 * k * depth(p), random, 'dome')), 'f', { glow: 'foxfire' });

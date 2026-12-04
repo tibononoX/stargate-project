@@ -1,6 +1,6 @@
 import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
@@ -52,15 +52,43 @@ describe('the atmosphere', () => {
       for (const altitude of [2, 0.5, 0, -2, -6, -10]) {
         const sun = skyLook(env, at(altitude)).sun;
         expect(sun.opacity, `${altitude}°`).toBe(1);
-        expect(lum(rgb(sun.core)), `${altitude}°`).toBeGreaterThan(215);
+        expect(lum(rgb(sun.core)), `${altitude}°`).toBeGreaterThan(180);
         expect(lum(rgb(sun.color)), `${altitude}°`).toBeGreaterThan(135);
       }
     }
     expect(skyLook(world('earth'), at(-13)).sun.opacity).toBe(0);
+    // It keeps its star's colour, as the light on the land does: a red dwarf's sun is peach, not white.
+    const dwarf = { ...world('airless'), star: { temperature: 3260, insolation: 1 } };
+    const [dr, , db] = rgb(skyLook(dwarf, at(40)).sun.core);
+    expect(dr - db).toBeGreaterThan(40);
+    const hot = { ...world('airless'), star: { temperature: 11000, insolation: 1 } };
+    const [hr, , hb] = rgb(skyLook(hot, at(40)).sun.core);
+    expect(hb).toBeGreaterThan(hr);
     // Orange at sunset, white at noon.
     const [r, , b] = rgb(skyLook(world('earth'), at(1)).sun.color);
     expect(r - b).toBeGreaterThan(60);
     expect(Math.min(...rgb(skyLook(world('earth'), at(60)).sun.core))).toBeGreaterThan(230);
+  });
+
+  it('lights an airless world by the sun alone: full while its disc is up, as much as shows as it sets, then night', () => {
+    const lum = (l: { r: number; g: number; b: number }) => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b;
+    const airless = world('airless');
+    const noon = lum(skyLook(airless, at(60)).light);
+    // No air: a low sun lights the land (and the gate, the stones facing us) as fully as a high one.
+    expect(lum(skyLook(airless, at(4)).light)).toBeCloseTo(noon, 0);
+    const half = lum(skyLook(airless, at(0)).light);
+    const night = lum(skyLook(airless, at(-3)).light);
+    expect(half).toBeLessThan(noon * 0.9); // half the light, which the eye sees as more than half
+    expect(half).toBeGreaterThan(night + (noon - night) * 0.3);
+    expect(skyLook(airless, at(-3)).night).toBe(1);
+    expect(skyLook(airless, at(4)).night).toBe(0);
+    // In the star's own colour: a red dwarf's light is orange, unreddened by any air.
+    const red = skyLook({ ...airless, star: { ...airless.star, temperature: 3300 } }, at(30)).light;
+    expect(red.r).toBeGreaterThan(red.b * 1.3);
+    expect(sunAbove(airless, 0)).toBeCloseTo(0.5, 6);
+    // With air, the low sun is dimmer than the high one, and dusk is long.
+    expect(lum(skyLook(world('earth'), at(4)).light)).toBeLessThan(lum(skyLook(world('earth'), at(60)).light) * 0.9);
+    expect(skyLook(world('earth'), at(-3)).night).toBeLessThan(1);
   });
 
   it("lights the night with a gas giant's light, in its colour, more when it is fuller and bigger", () => {

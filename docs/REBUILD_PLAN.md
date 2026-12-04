@@ -440,11 +440,16 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   own colour, flash and flight: meadow (pulse), J-stroke (flash while climbing), double flasher, amber flickerer,
   blue ghost (steady, low), a synchronous swarm flashing in bursts; on alien worlds teal, violet, red glow-worms and an
   azure synchronous kind too. Each species is a pair of CSS animations (flight and blink), no per-frame JavaScript.
+- **Airless worlds** (no air to scatter light, the owner's request): the land, the gate and the stones take the
+  sun's whole light, in the star's own colour, while its disc is above the horizon however low (not by the angle,
+  as under air), as much as the disc still shows as it sets (`sunAbove`), and night falls the moment it has gone (no
+  twilight). Blended in as the air thins below 0.02 bar.
 - **The sun's glows** (the aureole round it, the glare and bloom of the disc) fade smoothly with no edge and are
   always centred on it (after sunset the land hides the aureole's lower part: its upper part is the twilight glow). When it is low the aureole spreads along the
   horizon (up to 1.9× wider), the wide bloom a little (1.3×); the close glare stays round.
 - **The sun** is a star (the owner's rule): in view, always whole and bright, however low and through however
-  thick an air; one even, overexposed face (near white, pale yellow at sunset), its rim melting softly into a
+  thick an air; one even, overexposed face in its star's colour, as the light on the land (peach under a red
+  dwarf, white under a Sun, blue-white under a hot star; pale yellow to orange at sunset), its rim melting softly into a
   glare that starts at full strength at the rim, between that white and the colour the air leaves its light (orange,
   deep red in thick air), then fades into the sky: no darker outline (as in a photograph of a sunset). The sun's layer
   is added to the sky's light (screen blending), so its glare never darkens a sky already brighter than it. Only what is in front of it hides it: the land as it sets (it shows longer

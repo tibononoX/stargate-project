@@ -165,11 +165,28 @@ function irradiance(env: Environment, altitude: number, o?: Optics): V3 {
  * (irradiance = ∫ L cos θ dΩ). Under cloud, the direct light the clouds stop comes back as diffuse light,
  * coloured by the sun and the clouds.
  */
+/**
+ * How much of the sun's disc is above the horizon, 0 to 1, as drawn (its radius on the screen, over the sky's
+ * height there: lib/skyProjection.ts; a full-size screen's horizon is about 500 px high).
+ */
+export function sunAbove(env: Environment, altitude: number): number {
+  const radius = sunRadius(env) / (0.95 * 500);
+  const h = Math.max(-1, Math.min(1, Math.sin(altitude * RAD) / radius));
+  return 1 - (Math.acos(h) - h * Math.sqrt(1 - h * h)) / Math.PI;
+}
+
+/** How bare of air a world is, 0 (air enough to scatter light) to 1 (none: no twilight, no light but the sun's). */
+const bareness = (o: Optics) => 1 - smoothstep(0, 0.02, o.pressure);
+
 function groundLight(o: Optics, env: Environment, altitude: number): V3 {
   const e = irradiance(env, altitude, o);
   const ms = airMass(altitude);
-  // Low sun: the land's slopes and faces still catch it (the warm light of sunset).
-  const facing = Math.max(0, Math.sin(altitude * RAD)) + 0.12 * smoothstep(-3, 2, altitude) * (1 - smoothstep(10, 25, altitude));
+  // Low sun: the land's slopes and faces still catch it (the warm light of sunset). With no air, nothing
+  // scatters it: the land, the gate and the stones facing us take the sun's whole light while it is up, as
+  // much of it as its disc still shows above the horizon as it sets, none once it has gone.
+  const bare = bareness(o);
+  const facing =
+    (Math.max(0, Math.sin(altitude * RAD)) + 0.12 * smoothstep(-3, 2, altitude) * (1 - smoothstep(10, 25, altitude))) * (1 - bare) + sunAbove(env, altitude) * bare;
   const clouds = env.atmosphere.clouds * Math.min(1, o.pressure * 4);
   const cover = 1 - Math.exp(-1.6 * clouds);
   const through = map3((c) => Math.exp(-o.extinction[c] * Math.min(ms, o.maxPath)));
@@ -271,7 +288,9 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     };
     planetCache.set(env.atmosphere, cached);
   }
-  const dayness = smoothstep(-8, 6, h) * sunLeft;
+  // Day and night: with air, a long twilight; with none, day while the sun shows, night the moment it is gone.
+  const bare = bareness(o);
+  const dayness = (smoothstep(-8, 6, h) * (1 - bare) + sunAbove(env, h) * bare) * sunLeft;
   // The eye adapts: a bit to a dim world, more to the night.
   const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
   const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, h)) + 4 * (1 - smoothstep(-12, -1, h)));
@@ -350,8 +369,11 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     const L = lum(v);
     return lift(v, L >= want ? 0 : (want - L) / Math.max(1e-6, 1 - L));
   };
-  const disc = atLeast(lift(hue, whiteness * 0.45), 0.55);
-  const core = atLeast(lift(disc, 0.35 + 0.5 * whiteness), Math.min(0.97, Math.max(0.85, around + 0.22)));
+  // Lifted only a little towards white, so it keeps its star's colour (and the air's) as the light on the land
+  // does: peach under a red dwarf, white under a Sun, blue-white under a hot star; bright enough to outshine
+  // the sky round it.
+  const disc = atLeast(lift(hue, whiteness * 0.12), 0.5);
+  const core = atLeast(lift(disc, 0.25 + 0.2 * whiteness), Math.min(0.95, Math.max(0.72, around + 0.18)));
 
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
   const lit = groundLight(o, env, h);
