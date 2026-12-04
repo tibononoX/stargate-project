@@ -63,6 +63,10 @@ describe('the atmosphere', () => {
     // Night all but in name: a trace of light stays (scattered in from beyond the shadow).
     expect(total.night).toBeGreaterThan(0.97);
     expect(total.stars).toBeGreaterThan(noon.stars);
+    // No glow round a hidden sun: the air around is in the shadow.
+    const alphaOf = (css: string) => Number(css.match(/[\d.]+(?=\))/)![0]);
+    expect(alphaOf(total.glow.inner)).toBeLessThan(0.01);
+    expect(alphaOf(half.glow.inner)).toBeLessThan(alphaOf(noon.glow.inner));
     expect(Math.max(...zenithOf(total))).toBeLessThan(Math.max(...zenithOf(noon)));
   });
 

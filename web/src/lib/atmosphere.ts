@@ -353,7 +353,9 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   return {
     stops,
     computedOpacity: env.sky === 'atmosphere' ? 1 : 1 - dayness,
-    glow: { inner: css(inner, alpha(inner)), outer: css(outer, alpha(outer) * 0.6) },
+    // The glow round the sun is its light scattered in the air around us: in an eclipse's shadow, the sun no
+    // longer lights that air, and it goes (faster than the light: it needs the sun itself, not the sky).
+    glow: { inner: css(inner, alpha(inner) * sunLeft * sunLeft), outer: css(outer, alpha(outer) * 0.6 * sunLeft * sunLeft) },
     sun: { color: css(disc), opacity: sunOpacity, radius, bloom: css(disc, 0.35 * sunOpacity * sunLeft) },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
