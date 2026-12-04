@@ -1,6 +1,6 @@
 import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { LOOKAHEAD, airMass, nextWait, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
 import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
 import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
@@ -42,12 +42,30 @@ describe('the atmosphere', () => {
     expect(full.b - dark.b).toBeGreaterThan(full.r - dark.r);
     expect(full.b).toBeGreaterThan(thin.b);
     expect(full.b).toBeGreaterThan(small.b);
-    // A night, not a day: well below the noon light.
-    expect(full.b).toBeLessThan(skyLook(env, at(60)).light.b * 0.6);
+    // A night, not a day: well below the noon light (its colour a little stronger than the giant's own).
+    const bright = (l: { r: number; g: number; b: number }) => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b;
+    expect(bright(full)).toBeLessThan(bright(skyLook(env, at(60)).light) * 0.5);
     // The land only: the sky keeps its colours.
     expect(skyLook(env, night, { lit: 1, radius: 450, altitude: 30, color: blue }).stops).toEqual(skyLook(env, night).stops);
     // Nothing from a new (unlit) giant.
     expect(skyLook(env, night, { lit: 0, radius: 450, altitude: 30, color: blue }).light).toEqual(dark);
+  });
+
+  it("colours the night by the air's own glow: green over oxygen, ruddy over CO₂, orange under haze", () => {
+    const tint = (preset: keyof typeof ATMOSPHERE_PRESETS) => nightGlow(world(preset).atmosphere);
+    const [er, eg, eb] = tint('earth');
+    expect(eg).toBeGreaterThan(er);
+    expect(eg).toBeGreaterThan(eb);
+    const [mr, mg, mb] = tint('mars');
+    expect(mr).toBeGreaterThan(mg);
+    expect(mr).toBeGreaterThan(mb);
+    const [tr, , tb] = tint('titan');
+    expect(tr).toBeGreaterThan(tb);
+    // As dark as ever: only its hue changes (luminance 1, scaled by the same airglow everywhere).
+    for (const p of ['earth', 'mars', 'titan'] as const) expect(0.2126 * tint(p)[0] + 0.7152 * tint(p)[1] + 0.0722 * tint(p)[2]).toBeCloseTo(1, 6);
+    const [r, g, b] = zenith(world('earth'), -40);
+    expect(g).toBeGreaterThanOrEqual(r);
+    expect(Math.max(r, g, b)).toBeLessThan(40);
   });
 
   it('turns a dusty CO₂ sky butterscotch and an airless one black', () => {

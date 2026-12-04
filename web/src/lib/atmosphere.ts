@@ -23,8 +23,43 @@ const DUST_ALBEDO: V3 = [0.97, 0.85, 0.6];
 const DUST_G: V3 = [0.62, 0.7, 0.8];
 const HAZE_ALBEDO: V3 = [0.95, 0.72, 0.42];
 const HAZE_G = 0.6;
-/** Airglow and starlight: the darkest a sky with air gets. */
-const NIGHT_GLOW: V3 = [0.00005, 0.00008, 0.0002];
+/** How bright airglow and starlight are: the darkest a sky with air gets (its luminance, the same on every world). */
+const NIGHT_GLOW_LUM = 0.2126 * 0.00005 + 0.7152 * 0.00008 + 0.0722 * 0.0002;
+/** The colour each gas glows at night, and dust, haze and starlight (the owner's choice: the night from the air). */
+const GLOW_HUES = {
+  // Excited oxygen atoms: the green 557.7 nm line, with some of the red 630 nm one (the brightest glow, so a
+  // share of oxygen counts six times).
+  o2: [0.55, 1, 0.5] as V3,
+  // A CO₂ world's night sky is ruddy, as its dust; methane and photochemical haze glow orange.
+  co2: [1, 0.55, 0.4] as V3,
+  ch4: [1, 0.65, 0.3] as V3,
+  so2: [1, 0.9, 0.4] as V3,
+  // Nitrogen's bands are blue-violet; water's hydroxyl glow is red.
+  n2: [0.6, 0.6, 1] as V3,
+  ar: [0.6, 0.6, 1] as V3,
+  h2o: [1, 0.6, 0.5] as V3,
+  haze: [1, 0.7, 0.35] as V3,
+  dust: [0.9, 0.7, 0.5] as V3,
+  starlight: [0.8, 0.85, 1] as V3,
+};
+
+/**
+ * The colour of a world's night sky: its air's own glow (green over oxygen, ruddy over CO₂, orange under
+ * haze, blue-violet over nitrogen), with starlight, kept as dark as ever. A colour of luminance 1.
+ */
+export function nightGlow(atmosphere: Environment['atmosphere']): V3 {
+  const x = normalizedGases(atmosphere);
+  const parts: [V3, number][] = [
+    ...(['o2', 'co2', 'ch4', 'so2', 'n2', 'ar', 'h2o'] as const).map((g): [V3, number] => [GLOW_HUES[g], x[g] * (g === 'o2' ? 6 : 1)]),
+    [GLOW_HUES.haze, atmosphere.haze * 1.5],
+    [GLOW_HUES.dust, atmosphere.dust * 0.8],
+    [GLOW_HUES.starlight, 0.35],
+  ];
+  const total = parts.reduce((t, [, w]) => t + w, 0);
+  const mixed = map3((c) => parts.reduce((t, [hue, w]) => t + hue[c] * w, 0) / total);
+  const l = lum(mixed);
+  return map3((c) => mixed[c] / l);
+}
 const EXPOSURE = 98;
 
 const RAD = Math.PI / 180;
@@ -228,6 +263,11 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const tone = (v: V3): V3 => map3((c) => 1 - Math.exp(-EXPOSURE * adapt * v[c]));
 
   const e = irradiance(env, h, o);
+  // The night's own light, from the air (or starlight alone, without air).
+  const glow = airy > 0 ? nightGlow(env.atmosphere) : map3((c) => GLOW_HUES.starlight[c] / lum(GLOW_HUES.starlight));
+  // The land's darkest light, in the night's hue, softened (the land shows its own colours under it).
+  const floorHue = map3((c) => 0.6 * glow[c] + 0.4);
+  const floor = map3((c) => (floorHue[c] / lum(floorHue)) * 0.12 * 0.643);
   const moonlight: V3 = [0, 0, 0];
   const planetshine: V3 = [0, 0, 0];
   for (const moon of clock.moons) {
@@ -243,12 +283,15 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   if (giant && giant.altitude > -5 && giant.lit > 0.01) {
     const k = 0.003 * giant.lit * (giant.radius / 11) * 0.12 * Math.sin(Math.max(2, giant.altitude) * RAD);
     const m = radiance(o, irradiance(env, 30, o), Math.max(2, giant.altitude), 30, 0);
-    const tint = [giant.color.r / 255, giant.color.g / 255, giant.color.b / 255] as const;
+    // Its colour a little stronger than its own (the owner's choice, for the effect).
+    const raw: V3 = [giant.color.r / 255, giant.color.g / 255, giant.color.b / 255];
+    const grey = lum(raw);
+    const tint = map3((c) => Math.max(0, grey + (raw[c] - grey) * 1.4));
     for (const c of [0, 1, 2] as const) planetshine[c] += k * m[c] * 1.2 * tint[c];
   }
   const at = (elevation: number, cos: number): V3 => {
     const sky = radiance(o, e, h, elevation, cos);
-    return map3((c) => sky[c] + (NIGHT_GLOW[c] * airy) / planetAdapt + moonlight[c]);
+    return map3((c) => sky[c] + (glow[c] * NIGHT_GLOW_LUM * airy) / planetAdapt + moonlight[c]);
   };
   const sinH = Math.sin(h * RAD);
   const cosH = Math.cos(h * RAD);
@@ -283,7 +326,7 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c]) * 150);
   const y = Math.max(1e-9, lum(relative));
   const seen = Math.pow(y, 0.4) / y;
-  const light = map3((c) => clamp(relative[c] * seen + 0.12 * [0.5, 0.65, 1][c]!));
+  const light = map3((c) => clamp(relative[c] * seen + floor[c]));
 
   const horizon = tone(at(1, away(1)));
   const aerial = clamp(1 - Math.exp(-0.8 * (o.rayleigh[1] + o.dust[1] + o.haze[1])), 0, 0.6);
