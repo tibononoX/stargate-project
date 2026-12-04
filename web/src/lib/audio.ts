@@ -41,6 +41,20 @@ class AudioManager {
     return this.ctx?.state === 'running';
   }
 
+  /** How the sound runs, for the session log: the context's state and timing, the loops on, the sounds loaded. */
+  describe(): { state: string; sampleRate: number | null; baseLatency: number | null; outputLatency: number | null; loops: string[]; loaded: number; volume: number } {
+    const ctx = this.ctx;
+    return {
+      state: ctx?.state ?? 'not started',
+      sampleRate: ctx?.sampleRate ?? null,
+      baseLatency: ctx?.baseLatency ?? null,
+      outputLatency: ctx && 'outputLatency' in ctx ? ctx.outputLatency : null,
+      loops: [...this.loops.keys()],
+      loaded: this.buffers.size,
+      volume: this.volume,
+    };
+  }
+
   setVolume(volume: number) {
     this.volume = volume;
     if (this.master && this.ctx) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);

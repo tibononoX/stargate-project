@@ -17,7 +17,7 @@ import type { Planet } from '../src/lib/api.ts';
 import { lockChevron, wormholeVisible } from '../src/lib/gateGeometry.ts';
 import { SeededRandom, frontClipPath, midClipPath } from '../src/lib/landscape.ts';
 import { routeOf } from '../src/lib/router.ts';
-import { layoutFor, readLayout, readSettings, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
+import { counterShown, layoutFor, overlayShown, readLayout, readSettings, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
 import {
   addChat,
   addressBook,
@@ -114,14 +114,14 @@ describe('routes and settings', () => {
   it('reads the old keys, with the old defaults', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true, fpsLimit: 60 });
-    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true, fpsLimit: 60 });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false });
+    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false });
     store.set('volume', '0.3');
     store.set('chatAudio', 'false');
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false, fpsLimit: 60 });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false });
     store.set('volume', '7');
     expect(readSettings(storage, 1200).volume).toBe(1);
-    writeSettings(storage, { volume: 0.25, chatSound: true, fpsLimit: 60 });
+    writeSettings(storage, { volume: 0.25, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false });
     expect([store.get('volume'), store.get('chatAudio')]).toEqual(['0.25', 'true']);
   });
 
@@ -129,15 +129,45 @@ describe('routes and settings', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     expect(readSettings(storage, 1200).fpsLimit).toBe(60);
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 30 });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 30, fpsCounter: true, sessionLog: false, perfOverlay: false });
     expect(readSettings(storage, 1200).fpsLimit).toBe(30);
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: null });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: null, fpsCounter: true, sessionLog: false, perfOverlay: false });
     expect(readSettings(storage, 1200).fpsLimit).toBeNull();
     // Anything else read back as the default.
     store.set('fpsLimit', '1000');
     expect(readSettings(storage, 1200).fpsLimit).toBe(60);
     store.set('fpsLimit', 'abc');
     expect(readSettings(storage, 1200).fpsLimit).toBe(60);
+  });
+
+  it("keeps the performance log off unless the player turned it on (the owner's rule)", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readSettings(storage, 1200).sessionLog).toBe(false);
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: true, perfOverlay: false });
+    expect(store.get('sessionLog')).toBe('true');
+    expect(readSettings(storage, 1200).sessionLog).toBe(true);
+    store.set('sessionLog', 'yes');
+    expect(readSettings(storage, 1200).sessionLog).toBe(false);
+  });
+
+  it('shows the frame rate counter unless turned off, the performance overlay only if turned on', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readSettings(storage, 1200)).toMatchObject({ fpsCounter: true, perfOverlay: false });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: false, sessionLog: true, perfOverlay: true });
+    expect([store.get('fpsCounter'), store.get('perfOverlay')]).toEqual(['false', 'true']);
+    expect(readSettings(storage, 1200)).toMatchObject({ fpsCounter: false, perfOverlay: true });
+  });
+
+  it('shows the overlay only while the log records, and then instead of the counter', () => {
+    const shown = (fpsCounter: boolean, sessionLog: boolean, perfOverlay: boolean) => [counterShown({ fpsCounter, sessionLog, perfOverlay }), overlayShown({ sessionLog, perfOverlay })];
+    expect(shown(true, false, false)).toEqual([true, false]);
+    expect(shown(true, false, true)).toEqual([true, false]);
+    expect(shown(true, true, false)).toEqual([true, false]);
+    expect(shown(true, true, true)).toEqual([false, true]);
+    expect(shown(false, false, false)).toEqual([false, false]);
+    expect(shown(false, true, true)).toEqual([false, true]);
   });
 });
 

@@ -289,7 +289,7 @@ export function EventHorizon({
       gl.clear(gl.COLOR_BUFFER_BIT);
     };
     el.addEventListener('webglcontextlost', onLost);
-    stop = onBeat(draw);
+    stop = onBeat(draw, 'event horizon');
     return () => {
       stop();
       publishGlow(null);

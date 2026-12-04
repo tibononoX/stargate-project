@@ -74,7 +74,8 @@ export function releaseAll(animations: Iterable<Moving>, held: WeakMap<Moving, n
 // ----------------------------------------------------------------------------- the loop
 
 type Beat = (now: number) => void;
-const beats = new Set<Beat>();
+/** Each beat's work, by its name (for the session log). */
+const beats = new Map<Beat, string>();
 let limit: number | null = DEFAULT_FPS;
 let locking = false;
 let frame = 0;
@@ -84,6 +85,28 @@ const held = new WeakMap<Moving, number>();
 const period = () => (limit === null ? 0 : 1000 / limit);
 const animations = () => (typeof document.getAnimations === 'function' ? (document.getAnimations() as unknown as Moving[]) : []);
 
+// What the beats cost, for the session log (lib/sessionLog.ts): beats, ms moving the animations, ms in the beats'
+// own work (in all, and by name), animations held at the last beat.
+const work = { beats: 0, hold: 0, beat: 0, animations: 0, by: new Map<string, number>() };
+
+/** The clock's work since the last call, then counted again from zero. */
+export function takeClockWork(): { beats: number; hold: number; beat: number; animations: number; by: Record<string, number> } {
+  const tenth = (v: number) => Math.round(v * 10) / 10;
+  const by: Record<string, number> = {};
+  for (const [name, ms] of work.by) by[name] = tenth(ms);
+  const out = { beats: work.beats, hold: tenth(work.hold), beat: tenth(work.beat), animations: work.animations, by };
+  work.beats = 0;
+  work.hold = 0;
+  work.beat = 0;
+  work.by.clear();
+  return out;
+}
+
+/** The clock as it is: its limit, whether it holds the page's animations, what runs on its beat. */
+export function clockState(): { limit: number | null; locking: boolean; subscribers: string[] } {
+  return { limit, locking, subscribers: [...beats.values()] };
+}
+
 function loop(now: number) {
   frame = 0;
   if (!locking && beats.size === 0) return;
@@ -91,17 +114,35 @@ function loop(now: number) {
   const beat = nextBeat(last, now, period());
   if (beat === null) return;
   last = beat;
-  if (locking && limit !== null) holdAt(animations(), beat, held);
-  for (const b of beats) b(beat);
+  const t0 = performance.now();
+  if (locking && limit !== null) {
+    const list = animations();
+    holdAt(list, beat, held);
+    work.animations = list.length;
+  }
+  const t1 = performance.now();
+  let t = t1;
+  for (const [b, name] of beats) {
+    b(beat);
+    const after = performance.now();
+    work.by.set(name, (work.by.get(name) ?? 0) + after - t);
+    t = after;
+  }
+  work.beats++;
+  work.hold += t1 - t0;
+  work.beat += t - t1;
 }
 
 function wake() {
   if (frame === 0 && (locking || beats.size > 0)) frame = requestAnimationFrame(loop);
 }
 
-/** Runs `beat` on every beat of the clock (its time, ms, as requestAnimationFrame's); returns the unsubscribe. */
-export function onBeat(beat: Beat): () => void {
-  beats.add(beat);
+/**
+ * Runs `beat` on every beat of the clock (its time, ms, as requestAnimationFrame's); returns the unsubscribe. `name`
+ * says what it is in the session log.
+ */
+export function onBeat(beat: Beat, name = 'beat'): () => void {
+  beats.set(beat, name);
   wake();
   return () => {
     beats.delete(beat);

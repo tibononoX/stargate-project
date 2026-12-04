@@ -97,7 +97,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       moon's or the giant's lit side faces), bounds.ts (path and layer boxes: every SVG layer is only as
                       big as what it holds), pace.ts (steady animations stepped as often as they visibly move, at most
                       the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat),
-                      fps.ts (the scene's fps counter), puddles.ts (the near ground's relief,
+                      fps.ts (the scene's fps counter, its own toggle), sessionLog.ts (the performance log, off by
+                      default: frames, page work, clock work by beat name, scene, layers, the game's state (no name,
+                      email or chat), page, browser and device each second; events, snapshots; pure, tested),
+                      sessionRecorder.ts (its browser side), sessionStore.ts (IndexedDB `stargate-log`: the last 5
+                      sessions, 2 h each, a piece every 10 s; a session is kept from its first piece);
+                      features/SessionLogPanel.tsx (Settings > Display: on/off, mark, save/delete each kept session),
+                      features/PerfOverlay.tsx (the log's figures and a minute's graph in the counter's corner);
+                      scripts/bench/sessionlog.mjs reads a saved log; puddles.ts (the near ground's relief,
                       filled from its lowest hollows: puddle shapes, floods, rain rings),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
@@ -111,7 +118,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + features/PlanetEditor.tsx, the editor: the
                       settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, fps counter, performance log and overlay), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the

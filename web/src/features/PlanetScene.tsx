@@ -4,7 +4,7 @@
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
 import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, planetGiant, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { frontClipPath, midClipPath } from '../lib/landscape.ts';
@@ -19,7 +19,9 @@ import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds
 import { atRate, farthest, paced } from '../lib/pace.ts';
 import { FrameCounter, fpsColor } from '../lib/fps.ts';
 import { onBeat } from '../lib/frameClock.ts';
+import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
+import { counterShown } from '../lib/settings.ts';
 import { serverNow, useStore } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
 import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
@@ -47,7 +49,9 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
         cost.current = cost.current * 0.6 + Math.max(0, b - a - 17) * 0.4;
       });
     });
-    const id = window.setTimeout(() => setTick((n) => n + 1), Math.max(wait.current, Math.min(1500, cost.current * 12)));
+    const delay = Math.max(wait.current, Math.min(1500, cost.current * 12));
+    noteSkyTick(delay, cost.current);
+    const id = window.setTimeout(() => setTick((n) => n + 1), delay);
     return () => {
       window.clearTimeout(id);
       cancelAnimationFrame(frame);
@@ -273,7 +277,7 @@ function FpsCounter() {
         const scale = box.offsetWidth > 0 && shown > 0 ? box.offsetWidth / shown : 1;
         box.style.setProperty('--fps-scale', Math.abs(scale - 1) < 0.02 ? '1' : scale.toFixed(3));
       }
-    });
+    }, 'fps counter');
   }, []);
   return <div ref={el} className="scene-fps" aria-hidden="true" />;
 }
@@ -430,7 +434,7 @@ function useLightning(env: Environment, seed: number, strength: number) {
             off();
             schedule();
           }
-        });
+        }, 'lightning');
       }, next - now);
     };
     schedule();
@@ -533,6 +537,13 @@ export function PlanetScene({
   /** A gas giant instead of the seed's (null: none), for the scene viewer (web/viewer.html). */
   giant?: GasGiant | null;
 }) {
+  // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
+  const renderStart = performance.now();
+  useLayoutEffect(() => {
+    if (frame !== undefined || time !== undefined) return;
+    const at = performance.now();
+    noteSceneRender(at - renderStart, at);
+  });
   const winW = useViewportWidth();
   const winH = useViewportHeight();
   const vw = frame?.viewportWidth ?? winW;
@@ -556,6 +567,8 @@ export function PlanetScene({
   const giant = chosen ? giantNow(chosen, env, now) : null;
   const [horizonGlow, cast, castSteps] = useHorizonGlow();
   const fpsLimit = useStore((s) => s.settings.fpsLimit);
+  // The frame rate counter, unless the player turned it off, or the performance overlay shows it (PerfOverlay.tsx).
+  const showCounter = useStore((s) => counterShown(s.settings));
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
   const farId = `far-light-${uid}`;
@@ -1116,7 +1129,7 @@ export function PlanetScene({
         </>
       )}
       {!mount?.inFront && nearWeather}
-      <FpsCounter />
+      {showCounter && <FpsCounter />}
     </div>
     {mount?.inFront && (
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">

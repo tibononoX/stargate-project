@@ -200,7 +200,7 @@ function sample(run: Run, ms: number): Promise<Sample[]> {
     let beats = 0;
     const offBeat = onBeat(() => {
       beats++;
-    });
+    }, 'bench');
     const start = performance.now();
     let last = start;
     let windowStart = start;

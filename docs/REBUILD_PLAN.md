@@ -743,6 +743,32 @@ a way for the owner to give the same to others later.
   closed), roles shown at once; tried in the browser on a throwaway database (Accounts tab, the planet picker, an
   admin's editor with its giant, name, iris and fixed seed, the DHD's iris on his planet).
 
+### Performance log (the owner's requests of 2026-12-04)
+
+The night slowdown on a friend's planet shows in the owner's everyday browser but in no bench run in a clean profile,
+so the game itself records how it runs, for any player who turns it on.
+- **Off by default** (Settings > Display, "Record a performance log"). Every second: frames the browser drew and
+  their gaps, what each frame cost on the page's thread (a message posted in the frame runs after its style, layout
+  and painting), the game clock's beats and work (holding the animations; each beat subscriber by name, such as the
+  event horizon), the scene's redraws and the sky's update cost, animations, elements and layers, inputs (counts
+  only), the game's state (planet number, hour, sun, weather, gate, panels, connection, logged in and role, sound),
+  and the window (size, position, pixel ratio, focus). Changes become events, with stalls (a frame 150 ms late),
+  slow inputs, errors and console errors, CPU pressure, battery and network changes, and the player's marks
+  ("it's slow now", with a note); snapshots of the scene's layers (size, shapes, filters, blends, masks,
+  animations), canvases, the clock and the sound, every minute and at each change. A header: the app's build, the
+  browser and its features, the timer's step, the device (cores, memory, network, battery, storage), the screen,
+  media preferences, the graphics card (WebGL, whether it runs in hardware, WebGPU), how the page loaded, and what
+  else is in the page (browser extensions' scripts, styles and elements; React DevTools).
+- **Kept in the browser, the last five sessions** (the owner's rule), each its last two hours (about 6 MB at most),
+  written a small piece every 10 s; a session is kept from its first piece, so a page closed sooner takes no place.
+  Never sent; each saved as a JSON file or deleted from the settings. /legal's privacy says so.
+- **The overlay** (off by default, offered while the log records): the last second's figures and a minute's graph
+  in the frame rate counter's corner, instead of the counter. The counter got its own toggle (on by default).
+- Tested: the pure parts (rings, a second of frames, changes, the game's state without personal data, the planet's
+  moment, the five sessions and two hours kept, pieces put back together, the saved log), the settings; tried in the
+  browser on the built site (on/off, readout, overlay over a scene, marks, saving this and a past session, reloads
+  keeping the five newest, the counter's toggle).
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

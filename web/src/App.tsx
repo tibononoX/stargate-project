@@ -1,10 +1,12 @@
 // The app: starts the session (account, planets, socket) once, then shows the page for the address.
 import { lazy, Suspense, useEffect } from 'react';
 import { GatePage } from './features/GatePage.tsx';
+import { PerfOverlay } from './features/PerfOverlay.tsx';
 import { lockAnimations, setFrameLimit } from './lib/frameClock.ts';
 import { useStore } from './lib/store.ts';
 import { useRoute } from './lib/router.ts';
 import { startSession } from './lib/session.ts';
+import { setSessionLogging } from './lib/sessionRecorder.ts';
 import { LoginPage, LogoutPage } from './pages/AuthPages.tsx';
 import { LegalPage } from './pages/LegalPage.tsx';
 import { PlanetEditorPage } from './pages/PlanetEditorPage.tsx';
@@ -27,10 +29,13 @@ export function App() {
   }, [route]);
 
   // The whole game on the clock's beat, at most the player's frame rate limit (60 by default; lib/frameClock.ts).
+  // The performance log records while the player has it on (off by default; lib/sessionLog.ts).
   useEffect(() => {
     setFrameLimit(useStore.getState().settings.fpsLimit);
+    setSessionLogging(useStore.getState().settings.sessionLog);
     const unsubscribe = useStore.subscribe((s, prev) => {
       if (s.settings.fpsLimit !== prev.settings.fpsLimit) setFrameLimit(s.settings.fpsLimit);
+      if (s.settings.sessionLog !== prev.settings.sessionLog) setSessionLogging(s.settings.sessionLog);
     });
     const unlock = lockAnimations();
     return () => {
@@ -39,7 +44,12 @@ export function App() {
     };
   }, []);
 
-  return <div className="App">{page(route)}</div>;
+  return (
+    <div className="App">
+      {page(route)}
+      <PerfOverlay />
+    </div>
+  );
 }
 
 function page(route: ReturnType<typeof useRoute>) {

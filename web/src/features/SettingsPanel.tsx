@@ -1,6 +1,6 @@
 // The settings (the owner's request): a window over the game, opened from the right-hand button column, with a
 // tab for each kind: Display (the frame rate limit, lib/frameClock.ts, kept in the browser with the other
-// settings, lib/settings.ts), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
+// settings, lib/settings.ts; the counter; the performance log and its overlay, features/SessionLogPanel.tsx), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
 // only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -9,6 +9,7 @@ import { useStore } from '../lib/store.ts';
 import { AccountsPanel } from './AccountsPanel.tsx';
 import { editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
+import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
   { key: 'display', label: 'Display' },
@@ -58,6 +59,7 @@ export function SettingsPanel() {
 
 function DisplaySettings() {
   const fpsLimit = useStore((s) => s.settings.fpsLimit);
+  const fpsCounter = useStore((s) => s.settings.fpsCounter);
   const setSettings = useStore((s) => s.setSettings);
   return (
     <div className="form">
@@ -75,6 +77,11 @@ function DisplaySettings() {
         The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
         spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
       </p>
+      <label className="settingsRow">
+        <span>Show the frame rate counter</span>
+        <input type="checkbox" checked={fpsCounter} onChange={(e) => setSettings({ fpsCounter: e.target.checked })} />
+      </label>
+      <SessionLogPanel />
     </div>
   );
 }

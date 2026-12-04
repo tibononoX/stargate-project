@@ -1,15 +1,28 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
-/** `fpsLimit`: the most frames a second the game draws (lib/frameClock.ts), null for no limit (the screen's rate). */
-export type Settings = { volume: number; chatSound: boolean; fpsLimit: number | null };
+/**
+ * `fpsLimit`: the most frames a second the game draws (lib/frameClock.ts), null for no limit (the screen's rate).
+ * `fpsCounter`: the frame rate counter in the scene's top left corner, on unless the player turns it off.
+ * `sessionLog`: whether the performance log records (lib/sessionLog.ts), off unless the player turns it on;
+ * `perfOverlay`: its figures over the game (features/PerfOverlay.tsx), while it records, off unless turned on.
+ */
+export type Settings = { volume: number; chatSound: boolean; fpsLimit: number | null; fpsCounter: boolean; sessionLog: boolean; perfOverlay: boolean };
 
 const VOLUME_KEY = 'volume';
 const CHAT_SOUND_KEY = 'chatAudio';
 const FPS_KEY = 'fpsLimit';
+const FPS_COUNTER_KEY = 'fpsCounter';
+const SESSION_LOG_KEY = 'sessionLog';
+const PERF_OVERLAY_KEY = 'perfOverlay';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
 /** The old app's breakpoint (px). */
 export const MOBILE_MAX = 650;
+
+/** The performance overlay shows while the log records and the player has it on. */
+export const overlayShown = (s: Pick<Settings, 'sessionLog' | 'perfOverlay'>) => s.sessionLog && s.perfOverlay;
+/** The frame rate counter shows unless the player turned it off, or the overlay shows it instead. */
+export const counterShown = (s: Pick<Settings, 'fpsCounter' | 'sessionLog' | 'perfOverlay'>) => s.fpsCounter && !overlayShown(s);
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -19,13 +32,23 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
   const rawSound = storage.getItem(CHAT_SOUND_KEY);
   const rawFps = storage.getItem(FPS_KEY);
   const fps = rawFps === 'none' ? null : Number(rawFps);
-  return { volume, chatSound: rawSound === null ? true : rawSound === 'true', fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT };
+  return {
+    volume,
+    chatSound: rawSound === null ? true : rawSound === 'true',
+    fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT,
+    fpsCounter: storage.getItem(FPS_COUNTER_KEY) !== 'false',
+    sessionLog: storage.getItem(SESSION_LOG_KEY) === 'true',
+    perfOverlay: storage.getItem(PERF_OVERLAY_KEY) === 'true',
+  };
 }
 
 export function writeSettings(storage: KeyValueStore, settings: Settings): void {
   storage.setItem(VOLUME_KEY, String(settings.volume));
   storage.setItem(CHAT_SOUND_KEY, String(settings.chatSound));
   storage.setItem(FPS_KEY, settings.fpsLimit === null ? 'none' : String(settings.fpsLimit));
+  storage.setItem(FPS_COUNTER_KEY, String(settings.fpsCounter));
+  storage.setItem(SESSION_LOG_KEY, String(settings.sessionLog));
+  storage.setItem(PERF_OVERLAY_KEY, String(settings.perfOverlay));
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */

@@ -142,9 +142,20 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, chat sound, frame rate limit, which panels are open, and the scene
+              <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, which panels are open, and the scene
               viewer&apos;s last view): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
+            </li>
+            <li>
+              <strong>A performance log</strong>, off unless you turn it on (Settings &gt; Display), to find what slows the
+              game down on your machine: every second, how fast the page draws and what that costs, what the scene shows
+              (planet number, hour, weather, layers), the game&apos;s state (gate, connection, sound, open panels, whether you
+              are logged in), your window&apos;s and screen&apos;s size and position, your browser and its features, your
+              device as the browser reports it (processor cores, memory, graphics card, battery, network type), errors of
+              the page, how many inputs you make (counts only, never what you type), and what else is added to the page
+              (browser extensions). No name, email or chat goes in it. It is kept in your own browser, the last five sessions
+              of two hours at most (an older one is deleted as a new one starts), and you can delete them there; it is never
+              sent, and leaves only as a file you save yourself, to share it if you wish.
             </li>
           </ul>
           <p>

@@ -20,6 +20,12 @@ export function onCue(listener: (cue: CueMessage) => void): () => void {
   return () => cueListeners.delete(listener);
 }
 
+/** The connection as it is, for the session log: open or not, and how (websocket, or HTTP polling). */
+export function socketInfo(): { connected: boolean; transport: string | null } | null {
+  if (!socket) return null;
+  return { connected: socket.connected, transport: socket.io.engine?.transport?.name ?? null };
+}
+
 export function connect(): void {
   socket?.disconnect();
   const store = useStore.getState();

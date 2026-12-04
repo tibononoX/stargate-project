@@ -1154,6 +1154,47 @@ select option {
   color: rgb(170, 165, 160);
 }
 
+.settingsWindow .settingsHeading {
+  margin: 1.2em 0 0;
+  font-size: 1rem;
+  color: rgb(238, 127, 79);
+}
+
+/* The session log's readout: what the last second cost, a label and its figures a line. */
+.settingsWindow .sessionReadout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.settingsWindow .sessionReadout dt {
+  color: rgb(170, 165, 160);
+}
+
+.settingsWindow .sessionReadout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sessions the performance log keeps: when and how long, then Save and Delete. */
+.settingsWindow .sessionList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.settingsWindow .sessionList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  border-top: solid 1px rgba(255, 255, 255, 0.08);
+}
+
 @media (max-width: 650px) {
   .auth-card.settingsWindow,
   .auth-card.settingsWindow.wide {
@@ -2009,6 +2050,52 @@ svg.scene-layer {
 }
 /* The frame rate, in the scene's top left corner (the owner's request): small, never in the way, outlined in
    black to read on any sky; its colour (set with the rate) goes from red at 10 fps to white at 60. */
+/* The performance overlay (features/PerfOverlay.tsx): the log's figures in the counter's corner, over the game,
+   on a dark plate so they read on any sky; the graph's lines in the legend's colours. */
+.perfOverlay {
+  position: fixed;
+  top: 4px;
+  left: 6px;
+  z-index: 550;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: 11px/1.4 ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.perfOverlay .perfBad {
+  color: rgb(255, 120, 90);
+}
+
+.perfOverlay .perfGraph {
+  display: block;
+  margin-top: 3px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.perfOverlay .perfGraph polyline,
+.perfOverlay .perfGraph line {
+  fill: none;
+  stroke-width: 1.2;
+}
+
+.perfOverlay .perfGraph .perfLimit {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-dasharray: 3 3;
+}
+
+.perfOverlay polyline.perfBeats { stroke: #fff; }
+.perfOverlay polyline.perfDrawn { stroke: rgb(120, 170, 255); }
+.perfOverlay polyline.perfMain { stroke: rgb(238, 127, 79); }
+.perfOverlay .perfLegend { font-size: 10px; }
+.perfOverlay .perfLegend .perfBeats { color: #fff; }
+.perfOverlay .perfLegend .perfDrawn { color: rgb(120, 170, 255); }
+.perfOverlay .perfLegend .perfMain { color: rgb(238, 127, 79); }
+
 .scene-fps {
   position: absolute;
   top: 4px;
