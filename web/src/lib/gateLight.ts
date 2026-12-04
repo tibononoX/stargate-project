@@ -1,5 +1,6 @@
 // The gate and its lights: its stone under the planet's light (features/gate/GateArt.tsx applies it as an
 // SVG colour matrix), and what its lit chevrons and event horizon cast around it (features/PlanetScene.tsx).
+import { around, union, type Box } from './bounds.ts';
 import { DEFAULT_GLOW_COLOR, type Rgb01 } from './horizonGlow.ts';
 import type { GateBox } from './mount.ts';
 
@@ -121,9 +122,10 @@ export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
 /**
  * The event horizon's glow in thick air: subtle (the owner's request), a soft ring just past its rim in its own
  * colour (`color`, the light at strength 1, as measured from it), wider and a little stronger as the air
- * thickens. None in clear air.
+ * thickens. None in clear air. Round the part of the surface that shows: flat at its base, `cut` (where the
+ * platform or the ground hides the gate), with no glow below it (the owner's request).
  */
-export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | null, color: Rgb01): string | null {
+export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | null, color: Rgb01, cut = Infinity): { background: string; box: Box } | null {
   if (!lights.horizon || !veil || veil.amount < 0.03) return null;
   const s = gate.size;
   const v = veil.amount;
@@ -132,7 +134,14 @@ export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
   const top = Math.max(color[0], color[1], color[2]) || 1;
   const c = color.map((ch) => Math.round((ch / top) * 255)).join(', ');
   const a = (0.06 + 0.2 * v).toFixed(3);
-  return `radial-gradient(circle ${Math.round(rim * (1.12 + 0.3 * v))}px at ${Math.round(x)}px ${Math.round(y)}px, rgba(${c}, 0) ${Math.round(rim * 0.7)}px, rgba(${c}, ${a}) ${Math.round(rim * 0.98)}px, rgba(${c}, 0) 100%)`;
+  const r = Math.round(rim * (1.12 + 0.3 * v));
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  return {
+    background: `radial-gradient(circle ${r}px at ${cx}px ${cy}px, rgba(${c}, 0) ${Math.round(rim * 0.7)}px, rgba(${c}, ${a}) ${Math.round(rim * 0.98)}px, rgba(${c}, 0) 100%)`,
+    // Where it shows (its circle, down to the base): the layer, no bigger, cuts it there.
+    box: (({ x, y, w, h }) => ({ x, y, w, h: Math.max(0, Math.min(y + h, Math.round(cut)) - y) }))(around(cx, cy, r + 1)),
+  };
 }
 
 export type Emitter = {
@@ -142,7 +151,12 @@ export type Emitter = {
   mask: string;
   /** The event horizon's light (it flickers with the surface), else the chevrons' (steady). */
   horizon: boolean;
+  /** Where it falls (its pools' ellipses), px: the layer that casts it is no bigger. */
+  box: Box;
 };
+
+/** The box of a `pool` (its ellipse, as drawn: rounded to whole pixels). */
+const poolBox = (x: number, y: number, rx: number, ry: number) => around(Math.round(x), Math.round(y), Math.round(rx) + 1, Math.round(ry) + 1);
 
 /**
  * A light on the ground falls off with the square of the distance; seen from the front, a circle on the
@@ -199,12 +213,18 @@ export function gateEmitters(gate: GateBox, lights: GateLights, cut: number, exp
   const s = gate.size;
   const out: Emitter[] = [];
   if (lights.horizon) {
-    out.push({ color: scaled(horizon, exposure), mask: pool(gate.cx, cut, 0.85 * s, 0.3 * s, 1), horizon: true });
+    out.push({ color: scaled(horizon, exposure), mask: pool(gate.cx, cut, 0.85 * s, 0.3 * s, 1), horizon: true, box: poolBox(gate.cx, cut, 0.85 * s, 0.3 * s) });
   }
   const low = lights.chevrons
     .map((i) => at(gate, CHEVRON_CENTERS[i]!))
     .filter(([, y]) => y > cut - 0.32 * s && y <= cut)
-    .map(([x]) => pool(x, cut, 0.22 * s, 0.075 * s, 1));
-  if (low.length) out.push({ color: rgb01(CHEVRON_LIGHT, 0.9 * exposure), mask: low.join(', '), horizon: false });
+    .map(([x]) => x);
+  if (low.length)
+    out.push({
+      color: rgb01(CHEVRON_LIGHT, 0.9 * exposure),
+      mask: low.map((x) => pool(x, cut, 0.22 * s, 0.075 * s, 1)).join(', '),
+      horizon: false,
+      box: union(low.map((x) => poolBox(x, cut, 0.22 * s, 0.075 * s)))!,
+    });
   return out;
 }

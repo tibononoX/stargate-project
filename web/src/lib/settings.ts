@@ -1,8 +1,13 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
-export type Settings = { volume: number; chatSound: boolean };
+/** `fpsLimit`: the most frames a second the game draws (lib/frameClock.ts), null for no limit (the screen's rate). */
+export type Settings = { volume: number; chatSound: boolean; fpsLimit: number | null };
 
 const VOLUME_KEY = 'volume';
 const CHAT_SOUND_KEY = 'chatAudio';
+const FPS_KEY = 'fpsLimit';
+/** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
+export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
+export const DEFAULT_FPS_LIMIT = 60;
 /** The old app's breakpoint (px). */
 export const MOBILE_MAX = 650;
 
@@ -12,12 +17,15 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
   const rawVolume = Number.parseFloat(storage.getItem(VOLUME_KEY) ?? '');
   const volume = Number.isFinite(rawVolume) ? Math.min(1, Math.max(0, rawVolume)) : viewportWidth >= MOBILE_MAX ? 0.5 : 0.8;
   const rawSound = storage.getItem(CHAT_SOUND_KEY);
-  return { volume, chatSound: rawSound === null ? true : rawSound === 'true' };
+  const rawFps = storage.getItem(FPS_KEY);
+  const fps = rawFps === 'none' ? null : Number(rawFps);
+  return { volume, chatSound: rawSound === null ? true : rawSound === 'true', fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT };
 }
 
 export function writeSettings(storage: KeyValueStore, settings: Settings): void {
   storage.setItem(VOLUME_KEY, String(settings.volume));
   storage.setItem(CHAT_SOUND_KEY, String(settings.chatSound));
+  storage.setItem(FPS_KEY, settings.fpsLimit === null ? 'none' : String(settings.fpsLimit));
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */

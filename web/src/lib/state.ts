@@ -17,7 +17,7 @@ import type { Layout } from './settings.ts';
 
 export const CHAT_KEEP = 500;
 
-export type Panel = 'addressBook' | 'chat' | 'users' | 'planet';
+export type Panel = 'addressBook' | 'chat' | 'users' | 'planet' | 'settings';
 export type ChatChannel = 'global' | 'planet';
 
 export type World = {
@@ -60,7 +60,8 @@ export const initialWorld: World = {
 /** The panels and the DHD start as the player left them (settings.ts, readLayout). */
 export function initialUi(layout: Layout): Ui {
   return {
-    panels: { ...layout.panels },
+    // The settings start closed (not remembered).
+    panels: { ...layout.panels, settings: false },
     dhdOpen: layout.dhdOpen,
     selected: '',
     chatChannel: 'global',
@@ -124,7 +125,7 @@ export function togglePanel(ui: Ui, panel: Panel, mobile: boolean): Ui {
   const other = SAME_PLACE[panel];
   const panels =
     mobile && open
-      ? { addressBook: false, chat: false, users: false, planet: false, [panel]: true }
+      ? { addressBook: false, chat: false, users: false, planet: false, settings: false, [panel]: true }
       : { ...ui.panels, ...(open && other ? { [other]: false } : {}), [panel]: open };
   const unread = panel === 'chat' && open ? { ...ui.unread, [ui.chatChannel]: 0 } : ui.unread;
   return { ...ui, panels, unread };

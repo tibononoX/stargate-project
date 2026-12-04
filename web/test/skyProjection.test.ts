@@ -3,7 +3,7 @@
 // right in the north and right to left in the south, the stars turn about the pole below the horizon in front.
 import { bodyAt, deriveEnvironment, skyClock, westIsRight, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { skyPoint, starPole, starTurn } from '../src/lib/skyProjection.ts';
+import { litToward, skyPoint, starPole, starTurn } from '../src/lib/skyProjection.ts';
 
 const base: Environment = deriveEnvironment(4242, { front: 'green', mid: 'green', sky: 'blue' });
 const at = (latitude: number): Environment => ({ ...base, day: { minutes: 24, offset: 0, latitude } });
@@ -61,5 +61,33 @@ describe('the sky on the screen', () => {
     expect(starPole(vw, horizon, 0).y).toBeCloseTo(horizon, 6);
     expect(starPole(vw, horizon, 50).y).toBeGreaterThan(horizon);
     expect(starPole(vw, horizon, -50).y).toBeCloseTo(starPole(vw, horizon, 50).y, 6);
+  });
+});
+
+describe('which way a lit side faces (moons and the gas giant alike)', () => {
+  const angle = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it('faces the sun along the sky: left when it is to the left, down when it is below the horizon under the body', () => {
+    expect(angle(litToward({ altitude: 30, across: 0 }, { altitude: 30, across: -0.3 }, vw, horizon), Math.PI)).toBeLessThan(0.4);
+    expect(angle(litToward({ altitude: 30, across: 0 }, { altitude: -40, across: 0 }, vw, horizon), Math.PI / 2)).toBeLessThan(1e-6);
+  });
+
+  it('points at where the sun is drawn when the two are close (where a straight line and the arc agree)', () => {
+    for (const [body, sun] of [
+      [{ altitude: 20, across: 0.2 }, { altitude: 23, across: 0.24 }],
+      [{ altitude: 50, across: -0.3 }, { altitude: 47, across: -0.33 }],
+    ] as const) {
+      const a = skyPoint(body, vw, horizon);
+      const b = skyPoint(sun, vw, horizon);
+      expect(angle(litToward(body, sun, vw, horizon), Math.atan2(b.y - a.y, b.x - a.x))).toBeLessThan(0.05);
+    }
+  });
+
+  it('is the same for a body given with its share ahead or without (the giant, placed in front)', () => {
+    const across = 0.3;
+    const altitude = 25;
+    const ahead = Math.sqrt(1 - across * across - Math.sin((altitude * Math.PI) / 180) ** 2);
+    const sun = { altitude: -10, across: -0.6, ahead: 0.5 };
+    expect(litToward({ altitude, across, ahead }, sun, vw, horizon)).toBeCloseTo(litToward({ altitude, across }, sun, vw, horizon), 9);
   });
 });

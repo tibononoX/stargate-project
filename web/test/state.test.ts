@@ -110,15 +110,30 @@ describe('routes and settings', () => {
   it('reads the old keys, with the old defaults', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true });
-    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true, fpsLimit: 60 });
+    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true, fpsLimit: 60 });
     store.set('volume', '0.3');
     store.set('chatAudio', 'false');
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false, fpsLimit: 60 });
     store.set('volume', '7');
     expect(readSettings(storage, 1200).volume).toBe(1);
-    writeSettings(storage, { volume: 0.25, chatSound: true });
+    writeSettings(storage, { volume: 0.25, chatSound: true, fpsLimit: 60 });
     expect([store.get('volume'), store.get('chatAudio')]).toEqual(['0.25', 'true']);
+  });
+
+  it('keeps the frame rate limit: 60 unless the player chose one of the others, or none', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readSettings(storage, 1200).fpsLimit).toBe(60);
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 30 });
+    expect(readSettings(storage, 1200).fpsLimit).toBe(30);
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: null });
+    expect(readSettings(storage, 1200).fpsLimit).toBeNull();
+    // Anything else read back as the default.
+    store.set('fpsLimit', '1000');
+    expect(readSettings(storage, 1200).fpsLimit).toBe(60);
+    store.set('fpsLimit', 'abc');
+    expect(readSettings(storage, 1200).fpsLimit).toBe(60);
   });
 });
 
@@ -161,12 +176,15 @@ describe('panels', () => {
   it('opens one panel at a time on a phone, several on a computer', () => {
     const ui = initialUi(CLOSED);
     const desktop = togglePanel(togglePanel(ui, 'addressBook', false), 'users', false);
-    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true, planet: false });
+    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true, planet: false, settings: false });
     const phone = togglePanel(togglePanel(ui, 'addressBook', true), 'users', true);
-    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true, planet: false });
+    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true, planet: false, settings: false });
     // The planet details take the address book's place: opening one closes the other, closing leaves it closed.
     const details = togglePanel(desktop, 'planet', false);
-    expect(details.panels).toEqual({ addressBook: false, chat: false, users: true, planet: true });
+    expect(details.panels).toEqual({ addressBook: false, chat: false, users: true, planet: true, settings: false });
+    // The settings open as a window over the rest (on a phone, alone).
+    expect(togglePanel(details, 'settings', false).panels).toMatchObject({ users: true, settings: true, planet: true });
+    expect(togglePanel(details, 'settings', true).panels).toEqual({ addressBook: false, chat: false, users: false, planet: false, settings: true });
     expect(togglePanel(details, 'addressBook', false).panels).toMatchObject({ addressBook: true, planet: false });
     expect(togglePanel(details, 'planet', false).panels).toMatchObject({ addressBook: false, planet: false });
   });
@@ -179,7 +197,7 @@ describe('panels', () => {
     writeLayout(storage, { panels: { addressBook: false, chat: true, users: false, planet: true }, dhdOpen: false });
     expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', planetDetailsOpen: 'true', dhdOpen: 'false' });
     expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false, planet: true }, dhdOpen: false });
-    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false, planet: true });
+    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false, planet: true, settings: false });
   });
 
   it('opens one remembered panel only on a phone: the chat, else the address book, else the user list', () => {
@@ -257,7 +275,7 @@ describe('DHD', () => {
   });
 
   it('keeps the highlight while the player follows it, and closes the book on a phone', () => {
-    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false, planet: false } };
+    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false, planet: false, settings: false } };
     expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { addressBook: false } });
     expect(afterPress(ui, 'a', 0, false).panels.addressBook).toBe(true);
     expect(afterPress(ui, 'M', 0, false).selected).toBe('');

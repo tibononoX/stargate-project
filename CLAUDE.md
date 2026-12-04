@@ -17,6 +17,13 @@ flat gradient, which stays as the fallback.
 - `npm run check` must pass before saying work is done. Every rule and route comes with tests.
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
+- **Every animation respects the player's frame rate limit** (Settings > Display, 60 fps by default; the owner's
+  rule, 2026-12-04). `web/src/lib/frameClock.ts` is the game clock: App holds every CSS animation and transition
+  of the page to its beat on its own, so new CSS animations need nothing more; code that animates (canvas, WebGL,
+  JS-driven styles) runs on `onBeat(...)`, never on its own `requestAnimationFrame` (a one-off frame wait says
+  `// Not an animation: ...` on the line above; `web/test/frameRate.test.ts` fails otherwise). Steady CSS
+  animations of two keyframes step with `paced(seconds, px, step, settings.fpsLimit)` (`lib/pace.ts`): as often
+  as they visibly move, never above the limit. New layers stay boxed to what they hold (`lib/bounds.ts`).
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
   private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
   (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up
@@ -62,7 +69,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       platform or buried foot under the gate, cut at GROUND_LINE, placed by features/useGateBox.ts),
                       skyProjection.ts (where the sun, moons and giant are drawn: stereographic, a wide-angle camera
                       facing the equator, so daily paths turn about a point below the horizon and what goes behind
-                      the view leaves by the side; the star pole below the horizon in front),
+                      the view leaves by the side; the star pole below the horizon in front; litToward: which way a
+                      moon's or the giant's lit side faces), bounds.ts (path and layer boxes: every SVG layer is only as
+                      big as what it holds), pace.ts (steady animations stepped as often as they visibly move, at most
+                      the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat),
+                      fps.ts (the scene's fps counter),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
@@ -71,7 +82,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       AuthFrame page, never from the gate; no game session started there). Its contact email comes
                       from the server's CONTACT_EMAIL setting (GET /api/contact), set in CapRover, never in the repo
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
-                      weather), features/PlanetDesigner.tsx (signup + pages/PlanetEditorPage.tsx at /planet)
+                      weather), features/PlanetDesigner.tsx (signup + features/PlanetEditor.tsx, the editor: the
+                      settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
+                      (the settings window: Display (frame rate limit), Your planet)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment

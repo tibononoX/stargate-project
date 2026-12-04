@@ -178,6 +178,7 @@ function useRingTransition(gate: GateState | null): { angle: number; durationMs:
     }
     // First show where the ring is, then let the transition run to the target on the next frame.
     setState({ angle: ringAngleAt(gate.ring, serverNow()), durationMs: 0 });
+    // Not an animation: one frame's wait (the ring's transition moves on the game clock, lib/frameClock.ts).
     const frame = requestAnimationFrame(() => setState({ angle: gate.ring.to, durationMs: remaining }));
     return () => cancelAnimationFrame(frame);
   }, [gate]);

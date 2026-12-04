@@ -1,0 +1,79 @@
+// The settings (the owner's request): a window over the game, opened from the right-hand button column, with a
+// tab for each kind: Display (the frame rate limit, lib/frameClock.ts, kept in the browser with the other
+// settings, lib/settings.ts) and Your planet (the planet editor, features/PlanetEditor.tsx). Esc closes it.
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
+import { useStore } from '../lib/store.ts';
+import { PlanetEditor, editedPlanet } from './PlanetEditor.tsx';
+
+const TABS = [
+  { key: 'display', label: 'Display' },
+  { key: 'planet', label: 'Your planet' },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
+
+export function SettingsPanel() {
+  const open = useStore((s) => s.ui.panels.settings);
+  const close = useStore((s) => s.closePanel);
+  const [tab, setTab] = useState<Tab>('display');
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close('settings');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, close]);
+  if (!open) return null;
+
+  return createPortal(
+    <section className={tab === 'planet' ? 'auth-card settingsWindow wide' : 'auth-card settingsWindow'} role="dialog" aria-label="Settings">
+      <header className="settingsHeader">
+        <h1>Settings</h1>
+        <button type="button" className="closeChat" onClick={() => close('settings')} aria-label="Close the settings">
+          X
+        </button>
+      </header>
+      <nav className="settingsTabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'settingsTab active' : 'settingsTab'} onClick={() => setTab(t.key)}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      <div className="settingsBody" role="tabpanel">
+        {tab === 'display' ? <DisplaySettings /> : <YourPlanet />}
+      </div>
+    </section>,
+    document.body,
+  );
+}
+
+function DisplaySettings() {
+  const fpsLimit = useStore((s) => s.settings.fpsLimit);
+  const setSettings = useStore((s) => s.setSettings);
+  return (
+    <div className="form">
+      <label className="settingsRow">
+        <span>Frame rate limit</span>
+        <select value={fpsLimit === null ? 'none' : String(fpsLimit)} onChange={(e) => setSettings({ fpsLimit: e.target.value === 'none' ? null : Number(e.target.value) })}>
+          {FPS_LIMITS.map((fps) => (
+            <option key={fps ?? 'none'} value={fps === null ? 'none' : String(fps)}>
+              {fps === null ? 'No limit' : fps === DEFAULT_FPS_LIMIT ? `${fps} fps (default)` : `${fps} fps`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="settingsNote">
+        The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
+        spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
+      </p>
+    </div>
+  );
+}
+
+function YourPlanet() {
+  const me = useStore((s) => s.me);
+  return <PlanetEditor id={editedPlanet(me, 0)} />;
+}

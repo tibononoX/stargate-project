@@ -2,8 +2,9 @@
 // WebGL, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { Veil } from '../../lib/gateLight.ts';
+import { onBeat } from '../../lib/frameClock.ts';
 import { GlowMeter, currentFlash, discAverage, publishGlow } from '../../lib/horizonGlow.ts';
-import { FRAGMENT_SHADER, FRAME_MS, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, PHASE_SHADER, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
+import { FRAGMENT_SHADER, HORIZON, HORIZON_DEFAULTS, HORIZON_UNIFORMS, MAX_WAVES, PHASE_SHADER, VERTEX_SHADER, WAVE_SECONDS, horizonAlpha, waveUniforms, type HorizonParams } from '../../lib/eventHorizon.ts';
 
 function program(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
   const shader = (type: number, source: string) => {
@@ -227,14 +228,13 @@ export function EventHorizon({
     const shown = performance.now();
     // Each opening starts at another moment of the loop, so two gates never ripple in step.
     const offset = Math.random() * 1000;
-    let frame = 0;
-    let last = -Infinity;
     // The surface's own clock, run at the look's speed (so a change of speed does not jump).
     let clock = offset;
     let lost = false;
-    // At most 60 frames a second on any screen (the owner's rule): a frame is drawn once a 60th of a second has
-    // passed since the last one's slot, keeping the beat on 90, 120 or 144 Hz screens (never above 60).
+    // Drawn on the game clock's beat (lib/frameClock.ts): at most the frame rate limit (60 by default) on any
+    // screen, in step with everything else that moves.
     let drawnAt = -Infinity;
+    let stop = () => {};
     // The light it casts (lib/horizonGlow.ts): measured from a small copy of each frame, at full strength (the
     // fade is applied to the result), so the fade in and out don't disturb the mean the flicker is taken from.
     const meter = gl2 && lightMeter(gl2);
@@ -244,20 +244,12 @@ export function EventHorizon({
     let measuredAt = -Infinity;
     let alpha = 0;
     const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
       if (lost) return;
       meter?.collect((at, avg) => {
         const g = glow.add(avg, measuredAt > -Infinity ? (at - measuredAt) / 1000 : 0);
         measuredAt = at;
         publishGlow({ color: g.color, level: g.level * alpha });
       });
-      if (last > -Infinity) {
-        const since = now - last;
-        if (since < FRAME_MS - 1) return;
-        // The slot moves on by whole 60ths of a second (at most one frame per slot); after a long stall, from now.
-        last += FRAME_MS * Math.max(1, Math.floor((since + 1) / FRAME_MS));
-        if (now - last > FRAME_MS) last = now;
-      } else last = now;
       const p = look.current;
       if (!still && drawnAt > -Infinity) clock += (Math.min(now - drawnAt, 100) / 1000) * p.speed;
       drawnAt = now;
@@ -289,7 +281,7 @@ export function EventHorizon({
       // Nothing measured (reduced motion, or WebGL1): the default light, steady, faded with the surface.
       if (still || !meter) publishGlow({ ...glow.glow(), level: alpha });
       // With reduced motion, one frame once it has faded in (and the fade out while closing).
-      if (still && alpha >= 1 && dark.current() === null) cancelAnimationFrame(frame);
+      if (still && alpha >= 1 && dark.current() === null) stop();
     };
     const onLost = (e: Event) => {
       e.preventDefault();
@@ -297,9 +289,9 @@ export function EventHorizon({
       gl.clear(gl.COLOR_BUFFER_BIT);
     };
     el.addEventListener('webglcontextlost', onLost);
-    frame = requestAnimationFrame(draw);
+    stop = onBeat(draw);
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       publishGlow(null);
       meter?.release();
       el.removeEventListener('webglcontextlost', onLost);

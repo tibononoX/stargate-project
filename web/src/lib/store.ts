@@ -84,7 +84,8 @@ export const useStore = create<Store>()((set, get) => ({
 // The open panels and the DHD are remembered in the browser, as the live app does.
 useStore.subscribe((s, prev) => {
   if (s.ui.panels !== prev.ui.panels || s.ui.dhdOpen !== prev.ui.dhdOpen) {
-    writeLayout(localStorage, { panels: s.ui.panels, dhdOpen: s.ui.dhdOpen });
+    const { settings: _, ...panels } = s.ui.panels;
+    writeLayout(localStorage, { panels, dhdOpen: s.ui.dhdOpen });
   }
 });
 

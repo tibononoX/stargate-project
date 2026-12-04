@@ -13,9 +13,13 @@ import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type Puddle } from '../lib/mount.ts';
-import { skyPoint, starTurn } from '../lib/skyProjection.ts';
+import { litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
+import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
+import { atRate, farthest, paced } from '../lib/pace.ts';
+import { FrameCounter, fpsColor } from '../lib/fps.ts';
+import { onBeat } from '../lib/frameClock.ts';
 import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
-import { serverNow } from '../lib/store.ts';
+import { serverNow, useStore } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
 import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { cloudShows, cloudWeights } from '../lib/clouds.ts';
@@ -27,13 +31,6 @@ const subscribe = (onChange: () => void) => {
 export const useViewportWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
 const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
-/**
- * A steady (linear) animation stepped 60 times a second: what a 60 Hz screen shows, and no more on faster
- * screens (the owner's rule: at most 60 frames a second). Only for animations of two keyframes: steps() apply to
- * each stretch between keyframes.
- */
-const at60 = (seconds: number) => `steps(${Math.max(1, Math.round(seconds * 60))}, end)`;
-
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
   const [, setTick] = useState(0);
@@ -43,6 +40,7 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
   const cost = useRef(0);
   useEffect(() => {
     if (frozen) return;
+    // Not an animation: two frames' times, to measure what the update cost (lib/frameClock.ts moves animations).
     let frame = requestAnimationFrame((a) => {
       frame = requestAnimationFrame((b) => {
         cost.current = cost.current * 0.6 + Math.max(0, b - a - 17) * 0.4;
@@ -60,12 +58,15 @@ function useSkyTicks(frozen: boolean, wait: { current: number }) {
  * The stars turn with the planet: one CSS rotation per planet day around the pole, set going in step with
  * the server's clock when the field appears. Turning on the compositor, they never jump.
  */
-function StarField({ dayMs, phase, pole, width, height, dim, bright, k, turn }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number; turn: number }) {
+function StarField({ dayMs, phase, pole, width, height, dim, bright, k, turn, reach }: { dayMs: number; phase: number; pole: { x: number; y: number }; width: number; height: number; dim: string; bright: string; k: number; turn: number; reach: number }) {
   const [delay] = useState(() => -phase * dayMs);
+  const fps = useStore((s) => s.settings.fpsLimit);
+  // Stepped each time its outermost stars (`reach` from the pole) have moved a quarter of a pixel (lib/pace.ts):
+  // in an hour-long day, ten times a second.
   return (
     <div
       className="scene-layer scene-stars"
-      style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: at60(dayMs / 1000), animationDirection: turn < 0 ? 'reverse' : 'normal' }}
+      style={{ transformOrigin: `${pole.x}px ${pole.y}px`, animationDuration: `${dayMs}ms`, animationDelay: `${delay}ms`, animationTimingFunction: paced(dayMs / 1000, reach * 2 * Math.PI, 0.25, fps), animationDirection: turn < 0 ? 'reverse' : 'normal' }}
     >
       <svg className="scene-layer" width={width} height={height}>
         <path d={dim} stroke="#dfe8ff" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.7} />
@@ -183,8 +184,38 @@ function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
 
 const paint = (slot: LitSlot | GlowSlot | undefined) => (slot ? `var(--${slot})` : 'none');
 
-const Shapes = memo(function Shapes({ shapes, width, height, className }: { shapes: Shape[]; width: number; height: number; className: string }) {
+/**
+ * An SVG layer only as big as `box`, drawn in the scene's own coordinates (its view box is that part of the
+ * scene): what it holds stays where it was, the browser draws a layer that much smaller.
+ */
+function BoxedSvg({ box, className = 'scene-layer', style, children }: { box: Box; className?: string; style?: CSSProperties; children: React.ReactNode }) {
+  return (
+    <svg className={className} style={{ ...style, left: box.x, top: box.y }} width={box.w} height={box.h} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+const Shapes = memo(function Shapes({ shapes, className }: { shapes: Shape[]; width: number; height: number; className: string }) {
   const uid = useId().replace(/:/g, '');
+  // An animated shape inside a big SVG makes the browser repaint all of it every frame (every tree, every
+  // stone); so animated shapes get their own SVG, animated as a whole (a composited opacity or transform).
+  // Runs of still shapes share one, and the drawing order is kept. Each SVG is only as big as what it holds
+  // (lib/bounds.ts), with room for strokes, glows and the shimmer's sway: a layer the size of the scene cost a
+  // whole screen each time anything under or over it moved.
+  const runs = useMemo(() => {
+    const out: { animation?: string; shapes: Shape[]; box: Box | null }[] = [];
+    for (const shape of shapes) {
+      const last = out[out.length - 1];
+      if (last && last.animation === shape.className) last.shapes.push(shape);
+      else out.push({ animation: shape.className, shapes: [shape], box: null });
+    }
+    for (const run of out) {
+      const drawn = union(run.shapes.map((s) => pathBounds(s.d)));
+      run.box = drawn && grow(drawn, 24 + Math.max(0, ...run.shapes.map((s) => s.width ?? 0)));
+    }
+    return out;
+  }, [shapes]);
   if (shapes.length === 0) return null;
   const path = (s: Shape, i: number, run: number) => {
     const drawn = <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }} />;
@@ -200,22 +231,16 @@ const Shapes = memo(function Shapes({ shapes, width, height, className }: { shap
       </g>
     );
   };
-  // An animated shape inside a big SVG makes the browser repaint all of it every frame (every tree, every
-  // stone); so animated shapes get their own SVG, animated as a whole (a composited opacity or transform).
-  // Runs of still shapes share one, and the drawing order is kept.
-  const runs: { animation?: string; shapes: Shape[] }[] = [];
-  for (const shape of shapes) {
-    const last = runs[runs.length - 1];
-    if (last && last.animation === shape.className) last.shapes.push(shape);
-    else runs.push({ animation: shape.className, shapes: [shape] });
-  }
   return (
     <>
-      {runs.map((run, r) => (
-        <svg key={r} className={run.animation ? `${className} ${run.animation}` : className} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-          {run.shapes.map((s, i) => path(s, i, r))}
-        </svg>
-      ))}
+      {runs.map(
+        (run, r) =>
+          run.box && (
+            <BoxedSvg key={r} box={run.box} className={run.animation ? `${className} ${run.animation}` : className}>
+              {run.shapes.map((s, i) => path(s, i, r))}
+            </BoxedSvg>
+          ),
+      )}
     </>
   );
 });
@@ -224,6 +249,32 @@ const Shapes = memo(function Shapes({ shapes, width, height, className }: { shap
 function moonPath(x: number, y: number, r: number, lit: number): string {
   const rx = Math.abs(1 - 2 * lit) * r;
   return `M${x},${y - r}A${r},${r} 0 0,1 ${x},${y + r}A${rx},${r} 0 0,${lit < 0.5 ? 0 : 1} ${x},${y - r}Z`;
+}
+
+/**
+ * The page's frame rate (the owner's request), small in the scene's top left corner, outlined in black and
+ * coloured by the rate (red at 10 or less to white at 60, lib/fps.ts): the browser's own frames counted each
+ * second, written straight into its text, so it costs no render.
+ */
+function FpsCounter() {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const counter = new FrameCounter();
+    // The game clock's beats (lib/frameClock.ts): the frames the game draws, at most the frame rate limit.
+    return onBeat((now) => {
+      const rate = counter.tick(now);
+      const box = el.current;
+      if (rate !== null && box) {
+        box.textContent = `${rate} fps`;
+        box.style.color = fpsColor(rate);
+        // In a scaled preview (the editor, the viewer), the same size on the screen as in the game.
+        const shown = box.getBoundingClientRect().width / (parseFloat(box.style.getPropertyValue('--fps-scale')) || 1);
+        const scale = box.offsetWidth > 0 && shown > 0 ? box.offsetWidth / shown : 1;
+        box.style.setProperty('--fps-scale', Math.abs(scale - 1) < 0.02 ? '1' : scale.toFixed(3));
+      }
+    });
+  }, []);
+  return <div ref={el} className="scene-fps" aria-hidden="true" />;
 }
 
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
@@ -303,6 +354,7 @@ function Fall({ layer, view }: { layer: FallLayer; view: { width: number; height
   // The tile is an image in the layer's colour, not a mask over a colour: Firefox applied the mask again on
   // every frame on the processor (the fog banks of an ash fall: 15 fps), an image it just moves.
   const image = useMemo(() => tinted(layer.tile, layer.color), [layer.tile, layer.color]);
+  const fps = useStore((s) => s.settings.fpsLimit);
   // The layer covers what is on screen (the scene is fixed at the top left), not the whole scene: Firefox only
   // moves a layer on the GPU if it is not much larger than the screen, and the scene's box (1920 wide or more,
   // half as much again for a turned layer) is several screens on a phone: it was repainted every frame (7 fps on
@@ -328,7 +380,8 @@ function Fall({ layer, view }: { layer: FallLayer; view: { width: number; height
     '--wx': `${dx}px`,
     '--wy': `${dy}px`,
     animationDuration: `${layer.duration}s`,
-    animationTimingFunction: at60(layer.duration),
+    // Stepped each half pixel it has moved (lib/pace.ts): a slow fog bank 23 times a second, rain 60.
+    animationTimingFunction: paced(layer.duration, Math.hypot(dx, dy), 0.5, fps),
   } as CSSProperties;
   return (
     <div className="scene-weather" style={outer}>
@@ -347,7 +400,7 @@ function useLightning(env: Environment, seed: number, strength: number) {
   useEffect(() => {
     if (key <= 0) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let frame = 0;
+    let off = () => {};
     let stopped = false;
     const schedule = () => {
       if (stopped) return;
@@ -358,20 +411,23 @@ function useLightning(env: Environment, seed: number, strength: number) {
         return;
       }
       timer = setTimeout(() => {
+        // The flash redrawn on the game clock's beat (lib/frameClock.ts) for its 300 ms.
         const end = serverNow() + 300;
-        const loop = () => {
+        redraw((n) => n + 1);
+        off = onBeat(() => {
           redraw((n) => n + 1);
-          if (!stopped && serverNow() < end) frame = requestAnimationFrame(loop);
-          else schedule();
-        };
-        loop();
+          if (stopped || serverNow() >= end) {
+            off();
+            schedule();
+          }
+        });
       }, next - now);
     };
     schedule();
     return () => {
       stopped = true;
       clearTimeout(timer);
-      cancelAnimationFrame(frame);
+      off();
     };
   }, [env, seed, key]);
   return key > 0 ? lightningAt(env, seed, serverNow(), key / 10) : null;
@@ -403,10 +459,14 @@ function boltPath(x: number, top: number, bottom: number, id: number): string {
 const HORIZON_OWN = 0.5;
 const luminance01 = (c: Rgb) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
 
-function useHorizonGlow(): [Rgb01, (el: HTMLElement | null) => (() => void) | undefined] {
+function useHorizonGlow(): [Rgb01, (el: HTMLElement | null) => (() => void) | undefined, { current: number }] {
   const [color, setColor] = useState<Rgb01>(DEFAULT_GLOW_COLOR);
   const layers = useRef(new Set<HTMLElement>());
   const opacity = useRef('');
+  // In how many steps the flicker is shown (set by the page from how bright the light is): each step changes the
+  // brightest pixel it lights by about one colour level, at most 200 steps. Faint (by day), its many tiny
+  // changes showed nothing on the screen and each made the browser draw the ground under it again.
+  const steps = useRef(200);
   useEffect(
     () =>
       subscribeGlow((glow) => {
@@ -414,7 +474,8 @@ function useHorizonGlow(): [Rgb01, (el: HTMLElement | null) => (() => void) | un
           const c = glow.color.map((v) => Math.round(v * 50) / 50) as Rgb01;
           setColor((was) => (was.every((v, i) => v === c[i]) ? was : c));
         }
-        opacity.current = (Math.round(((glow ? glow.level : 1) / FLICKER_MAX) * 200) / 200).toString();
+        const n = steps.current;
+        opacity.current = (Math.round(((glow ? glow.level : 1) / FLICKER_MAX) * n) / n).toString();
         for (const el of layers.current) if (el.style.opacity !== opacity.current) el.style.opacity = opacity.current;
       }),
     [],
@@ -427,7 +488,7 @@ function useHorizonGlow(): [Rgb01, (el: HTMLElement | null) => (() => void) | un
       layers.current.delete(el);
     };
   }, []);
-  return [color, cast];
+  return [color, cast, steps];
 }
 
 export function PlanetScene({
@@ -480,7 +541,8 @@ export function PlanetScene({
   const chosen = giantOverride === undefined ? seeded : giantOverride;
   // Where it is now: it sways (a tidally locked moon) or rises and sets (a moon that turns on its own).
   const giant = chosen ? giantNow(chosen, env, now) : null;
-  const [horizonGlow, cast] = useHorizonGlow();
+  const [horizonGlow, cast, castSteps] = useHorizonGlow();
+  const fpsLimit = useStore((s) => s.settings.fpsLimit);
   const bloomId = `sun-bloom-${uid}`;
   const landId = `land-light-${uid}`;
   const farId = `far-light-${uid}`;
@@ -510,8 +572,9 @@ export function PlanetScene({
     return [covered(sunDisc, discs), giantDisc ? covered(sunDisc, [giantDisc]) : 0];
   })();
   // How the giant is lit. With the sun behind it, we are in its shadow: none of its face towards us is in
-  // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it.
-  const giantLight = giant ? (({ lit, toward }) => ({ lit: lit * (1 - behindGiant), toward }))(giantPhase(giant, env, planet.seed, now)) : null;
+  // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it. Its lit
+  // side faces the sun along the sky, as drawn, by the same rule as the moons' (lib/skyProjection.ts).
+  const giantLight = giant ? { lit: giantPhase(giant, env, planet.seed, now).lit * (1 - behindGiant), toward: litToward(giant, clock.sun, vw, geometry.horizon) } : null;
   // A gas giant lights the night (planetshine), in the sky's light like a moon.
   const shine = giant && giantLight ? { ...giantLight, radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
   const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed), sky);
@@ -572,6 +635,13 @@ export function PlanetScene({
       return { moon, i, o: moonOpacity(moon.altitude), disc: { ...place(moon), r: 11 * moon.size * k } };
     })
     .filter((m) => m.o > 0);
+  // Each sky body's layer only as big as it is drawn (lib/bounds.ts), within the scene: the sun's glare, the
+  // giant with its rings, the moons.
+  const scene: Box = { x: 0, y: 0, w: width, h: height };
+  const sunR = look.sun.radius * k;
+  const sunBox = within(around(sun.x, sun.y, sunR * 4 * bloomSpread + 2, sunR * 4 + 2), scene);
+  const giantBox = giantAt ? within(around(giantAt.x, giantAt.y, giantAt.r * 2.8), scene) : null;
+  const moonBox = within(union(moonDiscs.map((m) => around(m.disc.x, m.disc.y, m.disc.r + 2))) ?? { x: 0, y: 0, w: 0, h: 0 }, scene);
   const clips = new Map<string, string>();
   /** The clip path hiding a body where nearer ones cover it (a <clipPath> to put in the SVG), or null. */
   const occlude = (key: string, target: Disc, nearer: Disc[]) => {
@@ -728,11 +798,19 @@ export function PlanetScene({
   const glowAtTop = horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01;
   // The lit chevrons' halo in thick air, over the gate.
   const bloom = gate && shining && mount ? chevronBloom(gate, shining, veil, mount.cut) : null;
-  const glowInAir = gate && shining ? horizonBloom(gate, shining, veil, horizonGlow) : null;
+  const glowInAir = gate && shining ? horizonBloom(gate, shining, veil, horizonGlow, mount?.cut) : null;
   const emitters = gate && shining && mount ? gateEmitters(gate, shining, mount.cut, exposure, glowAtTop) : [];
+  // The flicker's steps: a colour level of the brightest pixel the flickering light reaches (on white ground,
+  // at the flicker's top), its light on the ground or its glow in the air.
+  const flickerPeak = Math.max(0, ...emitters.filter((e) => e.horizon).flatMap((e) => e.color), glowInAir ? 0.26 * (0.35 + 0.65 * look.night) : 0);
+  castSteps.current = Math.min(200, Math.max(8, Math.ceil(255 * flickerPeak)));
+  // Each in the box its light falls in (Emitter.box): the event horizon's flickers every frame, and the browser
+  // draws again only that much of the screen, not all of it.
   const emitted = (e: Emitter, i: number, layers: React.ReactNode) => (
-    <div key={i} ref={e.horizon ? cast : undefined} className="scene-layer scene-cast" style={{ maskImage: e.mask, WebkitMaskImage: e.mask }}>
-      {layers}
+    <div key={i} ref={e.horizon ? cast : undefined} className="scene-cast scene-cast-box" style={{ left: e.box.x, top: e.box.y, width: e.box.w, height: e.box.h, ...(e.horizon ? { willChange: 'opacity' } : {}) }}>
+      <div className="scene-layer" style={{ left: -e.box.x, top: -e.box.y, width, height, maskImage: e.mask, WebkitMaskImage: e.mask }}>
+        {layers}
+      </div>
     </div>
   );
   // How a light colours the ground it falls on: times the ground's colour. The event horizon's, half of it in its
@@ -810,6 +888,7 @@ export function PlanetScene({
               dim={geometry.stars.dim}
               bright={geometry.stars.bright}
               k={k}
+              reach={farthest(geometry.stars.pole, vw, vh)}
             />
           ) : (
             <svg className="scene-layer" width={width} height={height}>
@@ -823,9 +902,8 @@ export function PlanetScene({
       )}
       {/* The sun is light: its layer is added to the sky's (screen), so its glare can only brighten what is behind
           it, never leave a darker ring round it where the sky is already bright. */}
-      <svg className="scene-layer" width={width} height={height} style={{ mixBlendMode: 'screen' }}>
-        {look.sun.opacity > 0.01 && (
-          <>
+      {look.sun.opacity > 0.01 && sunBox && (
+        <BoxedSvg box={sunBox} style={{ mixBlendMode: 'screen' }}>
             <defs>
               {/* Its glare, wide and close: fading smoothly with no edge. The close one stays round (glare in the eye
                   is); the wide one spreads a little along the horizon when low. The colours carry their own alpha,
@@ -848,23 +926,23 @@ export function PlanetScene({
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
               <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 1.08 * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
             </g>
-          </>
-        )}
-      </svg>
+        </BoxedSvg>
+      )}
       {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
           bright sky washes it out, at night it shows whole. */}
-      {giant && (
-        <svg className="scene-layer" width={width} height={height}>
+      {giantBox && (
+        <BoxedSvg box={giantBox}>
           {giantPart('dark')}
-        </svg>
+        </BoxedSvg>
       )}
-      {giant && (
-        <svg className="scene-layer" width={width} height={height} style={{ mixBlendMode: 'screen' }}>
+      {giantBox && (
+        <BoxedSvg box={giantBox} style={{ mixBlendMode: 'screen' }}>
           {giantPart('light')}
           {giantRim}
-        </svg>
+        </BoxedSvg>
       )}
-      <svg className="scene-layer" width={width} height={height}>
+      {moonBox && (
+      <BoxedSvg box={moonBox}>
         {/* Farthest first; each hidden where a nearer one covers it. */}
         {moonDiscs.map(({ moon, disc, i, o }, n) => {
           const tint = mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint);
@@ -874,19 +952,22 @@ export function PlanetScene({
             <g key={i} opacity={o} clipPath={clipOf(key)}>
               {hidden}
               <circle cx={disc.x} cy={disc.y} r={disc.r} fill="rgba(20, 24, 36, 0.35)" />
-              {/* Its lit side faces the sun, where the sun is drawn (below the horizon at night). */}
+              {/* Its lit side faces the sun along the sky (below the horizon at night), as the giant's does. */}
               <path
                 d={moonPath(disc.x, disc.y, disc.r, moon.illumination)}
-                transform={`rotate(${((Math.atan2(sun.y - disc.y, sun.x - disc.x) * 180) / Math.PI).toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`}
+                transform={`rotate(${((litToward(moon, clock.sun, vw, horizon) * 180) / Math.PI).toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`}
                 fill={rgb(tint)}
               />
             </g>
           );
         })}
-      </svg>
+      </BoxedSvg>
+      )}
       {/* The aurora is in the planet's own air: in front of the sun, the gas giant and the moons. */}
       {geometry.aurora && look.night > 0.6 && (
-        <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties} />
+        <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties}>
+          <div className="scene-aurora-light" />
+        </div>
       )}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
       {/* Clouds below the overcast deck, each kind as the weather shows it. */}
@@ -920,7 +1001,7 @@ export function PlanetScene({
           <div
             key={i}
             className="scene-cloud"
-            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, animationTimingFunction: at60(c.duration), opacity } as CSSProperties}
+            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, animationTimingFunction: paced(c.duration, vw + c.width, 0.5, fpsLimit), opacity } as CSSProperties}
           >
             {art}
           </div>
@@ -966,7 +1047,8 @@ export function PlanetScene({
       </div>
       {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, castTint(e), `url(#${emitId}-${i})`) }} />))}
       <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
-        {geometry.particles.map((p, i) => (
+        {/* Fireflies shine by the night (--night): none by day, where they only kept the screen redrawing unseen. */}
+        {geometry.particles.map((p, i) => (p.kind === 'firefly' && look.night < 0.02 ? null : (
           <span
             key={i}
             className={`scene-p scene-p-${p.kind}`}
@@ -976,8 +1058,9 @@ export function PlanetScene({
               width: p.kind === 'rain' ? 1.2 : p.size,
               height: p.size,
               ...(p.firefly ? {} : { animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }),
-              // Falling rain and snow (two keyframes) step at 60 a second; the others fade in on keyframes of their own.
-              ...(p.kind === 'rain' || p.kind === 'snow' ? { animationTimingFunction: at60(p.duration) } : {}),
+              // Falling rain and snow (two keyframes) step at the frame rate limit; the others fade in on keyframes of
+              // their own (moved on the game clock's beat, as every animation, lib/frameClock.ts).
+              ...(p.kind === 'rain' || p.kind === 'snow' ? { animationTimingFunction: atRate(p.duration, fpsLimit) } : {}),
               // A firefly flies on one clock and blinks on another, its species' (fireflies.ts).
               ...(p.firefly
                 ? {
@@ -990,7 +1073,7 @@ export function PlanetScene({
               '--drift': p.drift,
             } as CSSProperties}
           />
-        ))}
+        )))}
       </div>
       {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
       {rain.far.map((l, i) => (
@@ -1005,6 +1088,7 @@ export function PlanetScene({
         </>
       )}
       {!mount?.inFront && nearWeather}
+      <FpsCounter />
     </div>
     {mount?.inFront && (
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
@@ -1024,14 +1108,15 @@ export function PlanetScene({
         )}
         {nearWeather}
         {glowInAir && (
-          // Flickers with the surface (the layer `cast` sets the opacity of, every frame).
-          <div ref={cast} className="scene-layer scene-cast">
-            <div className="scene-layer" style={{ background: glowInAir, opacity: 0.35 + 0.65 * look.night }} />
+          // Flickers with the surface (the layer `cast` sets the opacity of, every frame), in its box, which cuts
+          // it flat at the base of the surface's visible part.
+          <div ref={cast} className="scene-cast scene-cast-box" style={{ left: glowInAir.box.x, top: glowInAir.box.y, width: glowInAir.box.w, height: glowInAir.box.h, willChange: 'opacity' }}>
+            <div className="scene-layer" style={{ left: -glowInAir.box.x, top: -glowInAir.box.y, width, height, background: glowInAir.background, opacity: 0.35 + 0.65 * look.night }} />
           </div>
         )}
         {bloom && (
           // The chevrons' glow in thick air: their own shapes, blurred twice (a bright core, a wide halo).
-          <svg className="scene-layer scene-cast" width={width} height={height} style={{ opacity: 0.35 + 0.65 * look.night }}>
+          <BoxedSvg box={grow({ x: bloom.box.x, y: bloom.box.y, w: bloom.box.width, h: bloom.box.height }, 0)} className="scene-layer scene-cast" style={{ opacity: 0.35 + 0.65 * look.night }}>
             <defs>
               {(['near', 'far'] as const).map((b) => (
                 <filter key={b} id={`${uid}-chev-${b}`} filterUnits="userSpaceOnUse" {...bloom.box}>
@@ -1041,7 +1126,7 @@ export function PlanetScene({
             </defs>
             <path d={bloom.d} fill={`rgb(${CHEVRON_LIGHT})`} opacity={bloom.alpha * 0.55} filter={`url(#${uid}-chev-far)`} />
             <path d={bloom.d} fill={`rgb(${CHEVRON_LIGHT})`} opacity={bloom.alpha} filter={`url(#${uid}-chev-near)`} />
-          </svg>
+          </BoxedSvg>
         )}
       </div>
     )}

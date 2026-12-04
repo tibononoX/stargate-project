@@ -1,14 +1,16 @@
 // The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
-// middle (address book, chat, players), "Connected as ..." in the corner. It rises with the DHD.
+// middle (address book, chat, players; the planet details and the settings, new), "Connected as ..." in the
+// corner. It rises with the DHD.
 import addressIcon from '../assets/icons/addressbook.png';
 import addressIconOn from '../assets/icons/active/addressbook.png';
 import chatIcon from '../assets/icons/chat.png';
 import chatIconOn from '../assets/icons/active/chat.png';
-import loginIcon from '../assets/icons/login.png';
+import loginIcon from '../assets/icons/login.svg';
 import logoutIcon from '../assets/icons/logout.png';
-import planetIcon from '../assets/icons/planet.svg';
 import detailsIcon from '../assets/icons/planetinfo.svg';
 import detailsIconOn from '../assets/icons/active/planetinfo.svg';
+import settingsIcon from '../assets/icons/settings.svg';
+import settingsIconOn from '../assets/icons/active/settings.svg';
 import signupIcon from '../assets/icons/signup.png';
 import usersIcon from '../assets/icons/users.png';
 import usersIconOn from '../assets/icons/active/users.png';
@@ -17,6 +19,7 @@ import { useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
 import { Chat } from './Chat.tsx';
 import { PlanetDetails } from './PlanetDetails.tsx';
+import { SettingsPanel } from './SettingsPanel.tsx';
 import { UserList } from './UserList.tsx';
 
 export function Menu() {
@@ -40,13 +43,14 @@ export function Menu() {
         <PlanetDetails />
         <Chat />
         <UserList />
+        <SettingsPanel />
       </div>
       <ul className="navMenu right">
         <NavButton label="Players online" active={panels.users} icon={panels.users ? usersIconOn : usersIcon} count={players > 1 ? players : 0} onClick={() => toggle('users')} />
         <NavButton label="Chat" active={panels.chat} icon={panels.chat ? chatIconOn : chatIcon} count={chatCount} onClick={() => toggle('chat')} />
+        <NavButton label="Settings" active={panels.settings} icon={panels.settings ? settingsIconOn : settingsIcon} onClick={() => toggle('settings')} />
         {me ? (
           <>
-            {me.planetId !== null && <NavButton label="Planet editor" icon={planetIcon} onClick={() => navigate('/planet')} />}
             <NavButton label="Log out" icon={logoutIcon} onClick={() => navigate('/logout')} />
           </>
         ) : (

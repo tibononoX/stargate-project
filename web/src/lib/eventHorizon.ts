@@ -23,9 +23,6 @@ export function horizonAlpha(sinceShown: number, untilDark: number | null): numb
   return k * k * (3 - 2 * k);
 }
 
-/** Frames are drawn at most this often (the surface moves slowly: more would only spend power). */
-export const FRAME_MS = 1000 / 60;
-
 /** Click ripples drawn at once (the oldest gives way), and how long one lasts. */
 export const MAX_WAVES = 4;
 export const WAVE_SECONDS = 3;

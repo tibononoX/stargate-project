@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chevronBloom, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom } from '../src/lib/gateLight.ts';
+import { chevronBloom, gateEmitters, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 import { GROUND_LINE } from '../src/lib/mount.ts';
 
@@ -85,8 +85,44 @@ describe('the glow of the gate lights in thick air', () => {
   it('rings the event horizon faintly in its own colour, only when it is open', () => {
     expect(horizonBloom(gate, gateLights(0, false, false), thick, [0.4, 0.64, 1.1])).toBeNull();
     expect(horizonBloom(gate, gateLights(0, false, true), null, [0.4, 0.64, 1.1])).toBeNull();
-    const ring = horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1])!;
+    const ring = horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1])!.background;
     expect(ring).toContain('rgba(93, 148, 255');
-    expect(radius(ring)).toBeGreaterThan(radius(horizonBloom(gate, gateLights(0, false, true), thin, [0.4, 0.64, 1.1])!));
+    expect(radius(ring)).toBeGreaterThan(radius(horizonBloom(gate, gateLights(0, false, true), thin, [0.4, 0.64, 1.1])!.background));
+  });
+
+  it('glows round the part of the surface that shows: its layer holds the ring, cut flat where the gate is buried', () => {
+    const { background, box } = horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1], cut)!;
+    const [r, x, y] = background.match(/circle (\d+)px at (\d+)px (\d+)px/)!.slice(1).map(Number) as [number, number, number];
+    expect(box.x).toBeLessThanOrEqual(x - r);
+    expect(box.x + box.w).toBeGreaterThanOrEqual(x + r);
+    expect(box.y).toBeLessThanOrEqual(y - r);
+    // Flat at the base: nothing below the cut, all of the ring above it.
+    expect(box.y + box.h).toBe(Math.round(cut));
+    expect(y + r).toBeGreaterThan(cut);
+    // Unburied (no cut), the whole ring.
+    expect(horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1])!.box.y + horizonBloom(gate, gateLights(0, false, true), thick, [0.4, 0.64, 1.1])!.box.h).toBeGreaterThanOrEqual(y + r);
+  });
+});
+
+describe('gateEmitters (the gate lights cast on the ground)', () => {
+  it('cast each light from a layer no bigger than its pools (the ellipses its mask draws)', () => {
+    const emitters = gateEmitters(gate, gateLights(8, true, true), cut, 1);
+    expect(emitters.length).toBe(2);
+    for (const e of emitters) {
+      const pools = [...e.mask.matchAll(/ellipse (\d+)px (\d+)px at (\d+)px (\d+)px/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
+      expect(pools.length).toBeGreaterThan(0);
+      let left = Infinity;
+      let right = -Infinity;
+      for (const [rx, ry, x, y] of pools) {
+        expect(e.box.x).toBeLessThanOrEqual(x - rx);
+        expect(e.box.x + e.box.w).toBeGreaterThanOrEqual(x + rx);
+        expect(e.box.y).toBeLessThanOrEqual(y - ry);
+        expect(e.box.y + e.box.h).toBeGreaterThanOrEqual(y + ry);
+        left = Math.min(left, x - rx);
+        right = Math.max(right, x + rx);
+      }
+      // And no bigger (a pixel's rounding each side).
+      expect(e.box.w).toBeLessThanOrEqual(right - left + 4);
+    }
   });
 });

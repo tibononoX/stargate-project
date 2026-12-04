@@ -358,7 +358,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   view (a summer sun far from the equator, setting in the north-west) leaves by the screen's side instead of
   folding back across it (a flat projection drew it going down to the right, then back left); the horizon stays a
   straight line, the zenith at the top. In the north the view faces south and the sun goes left to right; in the south it faces north and the sun
-  goes right to left. A moon's lit side faces the sun where the sun is drawn (below the horizon at night). The stars
+  goes right to left. A lit side (a moon's crescent, the gas giant's) faces the sun along the sky, as the projection draws the arc between them (`litToward`), the same rule for both: pointing straight at where the sun is drawn (far below the horizon at night) turned the moons one way and the giant (lit by its 3D direction) another, the owner saw. The stars
   turn about the celestial pole in front of the view, below the horizon by the latitude (on it at the equator),
   clockwise in the north, the other way in the south. Far features (peaks, mesas, volcano, pyramid) reach below the lowest point of the far hills, which hide their feet.
 - **Biome scene** (`web/src/lib/scene.ts`, `features/PlanetScene.tsx`): far features (peaks, mesas, a volcano with
@@ -399,7 +399,7 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   adaptation). The gate's own stone (glyph ring and frame) is not lit by them (the owner's choice), and the air
   around the gate and the chevrons does not glow in clear air (the halos were removed at the owner's request: only
   the light on the ground stays); in thick air (fog, a dust storm, ash haze) the lit chevrons get a glow of their own wedge shape (blurred twice) and the event
-  horizon a faint ring in its own colour, flickering with it (`chevronBloom`, `horizonBloom`), by the air's density. The air between the eye and the gate veils it (`gateVeil`, `gateMatrix`: fog, a dust storm,
+  horizon a faint ring in its own colour, flickering with it (`chevronBloom`, `horizonBloom`), by the air's density; round the part of the surface that shows, flat at its base (the owner's request: no glow below where the platform or the ground hides the gate). The air between the eye and the gate veils it (`gateVeil`, `gateMatrix`: fog, a dust storm,
   ash haze, about as much as the middle distance): the stone and the iris fully, in the stone's own colour matrix;
   the lit chevrons and the event horizon about half (they shine through), the horizon's veil lit by its own light so
   it glows through fog rather than going grey. A lightning flash is caught by the event horizon as by water: its
@@ -518,8 +518,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     makes a new image only now and then), not masks over a colour: Firefox (and Floorp) applied the mask again on
     the processor every frame, so an ash fall's fog banks fell to 11-17 fps at full window; as images, 144 fps,
     the same pixels (at most 10/255 at the soft edges). Measured in Floorp (Firefox 161) and Chromium.
-  - Twinkling stars, drifting clouds and other animated shapes get their own small SVGs (`Shapes` splits shapes into
-    runs by class); rain rings on puddles are HTML rings scaled by the GPU.
+  - Twinkling stars, drifting clouds and other animated shapes get their own SVGs (`Shapes` splits shapes into
+    runs by class), each boxed to what it holds; rain rings on puddles are HTML rings scaled by the GPU.
   - The sky updates (sun, light, colours) adapt their rate to what a frame costs (`useSkyTicks`).
   - The gate's stone is darkened by the hour through a filter applied from outside, on its own layer, around the
     unchanged art (GateArt: wormhole and iris, stone, lit chevrons in three stacked layers): changing the filter
@@ -534,10 +534,30 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   - The event horizon draws its fixed per-place phase once into a texture (two of its five noise samples a pixel),
     the same frames to 1/255; and on screens already 2× or denser draws at their own resolution, not above it
     (a Note 9 drew 3× against its 2.6×, 30 % more pixels than it shows).
-  - At most 60 frames a second on any screen (the owner's rule): the event horizon keeps a 60 Hz beat on 90 to
-    144 Hz screens (measured 60.0 a second on 144 Hz), and the steady animations of two keyframes (weather, cloud
-    drift, falling rain and snow, the star field's turn) step 60 times a second. Eased animations and particles
-    that fade in on keyframes of their own run at the screen's rate (on a 60 Hz phone, 60).
+  - The frame rate is locked (the owner's rule: 60 a second by default, the player's choice in the settings): one
+    game clock (`lib/frameClock.ts`) beats at most that often on any screen, keeping its beat on 90 to 144 Hz
+    screens, and on each beat moves everything: every CSS animation and transition of the page is held to it (paused
+    for the browser, set where it would be at the beat), the event horizon draws, the lightning flashes, the fps
+    counter counts. So the page changes, and the browser draws, at most that many times a second (each animation
+    stepping at 60 on its own beat still let a 144 Hz screen draw up to 144). With no limit the animations go back to
+    the browser. Every new animation must keep to it (CLAUDE.md; `web/test/frameRate.test.ts` fails on a
+    `requestAnimationFrame` of its own).
+  - The steady animations of two keyframes step as often as they visibly move, at most the limit (`lib/pace.ts`):
+    each half pixel for clouds and weather (a slow cloud 6 times a second, rain at the limit), each quarter pixel of
+    the outermost stars for the star field (10 a second in an hour-long day). The twinkle, the lava's pulse and the
+    water's shimmer keep their ease-in-out (as ten straight stretches, within half a percent) in steps of a fortieth
+    of their swing (ten-odd a second).
+  - GPU load (the owner saw a lot, 2026-12-04; measured in Floorp, Firefox 161, at 1238 × 928 on a 144 Hz screen:
+    the share of the graphics card's 3D engine Windows reports for the browser, each planet at a fixed hour of a
+    fixed day so runs compare): the star field, a layer the size of the scene turning 60 times a second, redrew the
+    whole scene all night. A night with the gate open in fog went from 59 % to 23-26 %, a clear night from 46 % to
+    9-11 %, a forest night from 57 % to 22-24 %, a day with the gate open from 17 % to 8-11 %. Every SVG layer is
+    boxed to what it holds (`lib/bounds.ts`: each run of shapes, the sun's glare, the giant, the moons), and so are
+    the gate's lights on the ground (`Emitter.box`): what the browser draws again is that box, not the screen. The
+    event horizon's flicker on the ground is written only in steps a colour level apart at the brightest pixel it
+    lights (by day its tiny changes showed nothing and each redrew the ground under it). Fireflies are not drawn by
+    day (they shine by the night only); the aurora is blurred once on a layer moved whole. Not measured after the
+    game clock (a later change): Chrome, a phone.
   - Measured on the owner's Note 9 (Mali-G72, 60 Hz), over adb, a storm on a volcanic planet: Chrome 59-60 fps,
     Firefox 160 7-13 fps (45-50 with the weather held still). In Firefox even empty moving layers are slow,
     whatever their size (sized to the screen, see below), timing (linear or stepped), keyframes or content (SVG
@@ -571,7 +591,18 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   ringed trunks, midribs and dry fronds; young conifers are short. Tree counts follow the screen's width in gate
   widths, so a phone draws about a third of a wide screen's trees (a walled jungle: about 0.9 MB of path on a wide
   screen, under 0.3 MB on a phone).
-- **Planet editor** (`/planet`, menu button for players with a planet; admins `/planet?id=N`): seed, biome, bedrock,
+- **Settings** (the owner's request, 2026-12-04): a gear in the right-hand button column opens a window over the game
+  (full screen on a phone; Esc or X closes it) with tabs. **Display**: the frame rate limit (30, 45, 60, 90, 120,
+  144 fps or none; 60 by default, kept in the browser as `fpsLimit`), see "Rendering cost". **Your planet**: the
+  planet editor below (it left the button column for this tab; `/planet` still opens it, for links and for
+  admins' `/planet?id=N`). Every planet scene shows its frame rate, small in its top left corner, outlined in
+  black, red at 10 fps or less through orange and yellow to white at 60 (`lib/fps.ts`). The log-in button has a
+  clearer icon (an arrow into a doorway). The tabs and every dropdown of the game are in the menus' style (the
+  buttons' grey and dark edge, orange arrow and active edge; the scene viewer keeps its own), and so is every
+  scrollbar, in every browser (the live panels' ::-webkit-scrollbar style made global; in Firefox, which has no
+  such parts, the same colours on a thin bar: it can't colour the thumb under the pointer or round it;
+  `web/test/scrollbars.test.ts`).
+- **Planet editor** (the settings' "Your planet" tab, or `/planet`; admins `/planet?id=N`): seed, biome, bedrock,
   mount, detail; the world the seed rolls shown, not set (air, sky, star, day, moons); hill and ground colours as
   swatches; live preview with an hour slider and a weather preview; a rough surface temperature (grey greenhouse). `PUT /api/planets/:id` (owner or admin,
   20 per minute; name and address can't change), then every client refetches the planets. Signup uses the same designer.
