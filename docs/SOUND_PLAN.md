@@ -516,6 +516,27 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        bandpasses in a row so a long-lived low band's skirt does not leak up) dies at its own pace (`echoDecayAt`: 3 s
        at 63 Hz, 1.9 at 500, 1.3 at 1 kHz, half a second at 4 kHz; THUNDER_TUNING echoDecay 3.2, echoKnee 700): 4 kHz
        against 125 Hz -6 dB at 0.5 s, -17 at 1 s, -30 at 2.5 s; 1 kHz +2, -3, -12. Built once a planet (30 ms).
+     - **The land's echo from the land the scene draws, live with the wind** (the owner, 2026-12-05: "can the land
+       echo be determined by how enclosed the scene is supposed to look? Land echo should be dynamic, and shouldn't
+       wind affect the echo too?"). world.ts `landOf` reads the ranges lib/terrain.ts `buildTerrain` draws behind
+       the gate (the same seed and look): each within 9 km answers a thunder as a mirror would, as strong as its
+       cover sends sound back (bare rock 0.9, snow 0.7, soil 0.5, grass 0.35, forest 0.25, by the share of its face
+       each zone covers), as much of the sky as it fills (full from about 11°), as steep as its faces, and as near as
+       the extra way (a thunder 3 km off: its image 3 + 2 × the range's distance away); `enclosure`, 0 to 1, those
+       echoes together. Over 8 seeds a rocky world closes in 0.6 to 1, a volcanic, crystal or spired one mostly
+       0.6 to 1, a plain 0.2 to 0.4, a swamp 0.1 to 0.25, an open shore sometimes 0. In the mixer (engine.ts) a
+       thunder's echo send feeds the long roll, as loud and as long as the land closes in (score.ts `landRoll`: an
+       open plain 8 dB under a valley among cliffs, 0.75 to 1.25 times as long), and each range's own echo: three
+       parts across its breadth (left, middle, right; 0.97, 1, 1.03 of its delay), twice its distance over the
+       speed of sound late (a range 3 km off after 18 s), its highs as the planet's air leaves them over that way
+       (`airCutoff`, its `absorb`). Each second the wind of the moment works on them (score.ts `landInWind`): its
+       turbulence scatters them on the way out and back, weaker (a gale 8 dB), duller (a gale halves their highs)
+       and wandering (slow noise into their loudness, up to ±60 % in a gale; the roll 40 % down in a gale); the
+       speed of sound by the warmth sets their delay, set at once on arriving and only slowly after (a gliding
+       delay bends the pitch). A wind along the way speeds the sound out as much as it slows it back: their timing
+       stays the speed of sound's. None under the sea, in caves, in the gate room or without air. The tuner shows
+       the planet's enclosure, its echoes and what the wind does to them now. The beds' own short echo (the place's)
+       is unchanged.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

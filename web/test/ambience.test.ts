@@ -6,9 +6,9 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
-import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
+import { AIRLESS, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
 const SEED = 4242;
 const world = (patch: Partial<Environment>, seed = SEED, earth = false) => {
@@ -31,7 +31,7 @@ const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.
 
 describe('the air', () => {
   it('carries nothing without air, less and duller in a thin one, a little more in a thick one', () => {
-    expect(airOf(ATMOSPHERE_PRESETS.earth.atmosphere)).toEqual({ level: 1, cutoff: 20000 });
+    expect(airOf(ATMOSPHERE_PRESETS.earth.atmosphere)).toEqual({ level: 1, cutoff: 20000, absorb: expect.closeTo(1, 6) });
     expect(airOf(ATMOSPHERE_PRESETS.airless.atmosphere).level).toBe(0);
     expect(airOf({ ...ATMOSPHERE_PRESETS.earth.atmosphere, pressure: AIRLESS / 2 }).level).toBe(0);
     // A Mars: about 20 dB down (as measured there), its highs gone, more so in its carbon dioxide.
@@ -96,6 +96,79 @@ describe('the world to the ear', () => {
     expect(earth.kind).toBe('gateRoom');
     // A concrete room has an echo of a second or more.
     expect(earth.space.decay).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('the land', () => {
+  const lands = (biome: Environment['biome']) => [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => world({ biome, variant: undefined }, seed).world.land);
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+  it('answers a thunder from the ranges the scene draws: more as the land closes round the gate', () => {
+    const rocky = lands('rocky').map((l) => l.enclosure);
+    const plains = lands('plains').map((l) => l.enclosure);
+    const swamp = lands('swamp').map((l) => l.enclosure);
+    // Cliffs and bare ranges close a gate in; a plain, a swamp hardly; an open shore sometimes not at all.
+    expect(mean(rocky)).toBeGreaterThan(0.7);
+    expect(mean(plains)).toBeLessThan(0.4);
+    expect(mean(swamp)).toBeLessThan(0.3);
+    expect(Math.min(...lands('beach').map((l) => l.enclosure))).toBeLessThan(0.05);
+    for (const biome of BIOMES) {
+      for (const land of lands(biome)) {
+        expect(land.enclosure).toBeGreaterThanOrEqual(0);
+        expect(land.enclosure).toBeLessThanOrEqual(1);
+        // Ranges within about 9 km (an echo after 50 s at most), each answering weaker than the thunder itself.
+        for (const echo of land.echoes) {
+          expect(echo.distance).toBeGreaterThan(0);
+          expect(echo.distance).toBeLessThanOrEqual(9);
+          expect(echo.strength).toBeGreaterThan(0);
+          expect(echo.strength).toBeLessThan(1);
+        }
+      }
+    }
+    // Seeded: the same land each time.
+    expect(landOf(FOREST.env, SEED)).toEqual(FOREST.world.land);
+  });
+
+  it('has none under the sea, in a cave or in the gate room', () => {
+    for (const w of [world({ biome: 'undersea', variant: 'coral' }), world({ biome: 'cavern', variant: 'dark' }), world({ biome: 'icecave', variant: 'blue' }), world({ biome: 'rocky' }, 1, true)]) {
+      expect(w.world.land).toEqual({ echoes: [], enclosure: 0 });
+    }
+  });
+
+  it('rolls a thunder on louder and longer as the land closes in', () => {
+    expect(landRoll(0).level).toBeLessThan(landRoll(0.5).level);
+    expect(landRoll(0.5).level).toBeLessThan(landRoll(1).level);
+    expect(landRoll(0).length).toBeLessThan(landRoll(1).length);
+    // An open plain about 8 to 12 dB under a valley among cliffs.
+    const db = 20 * Math.log10(landRoll(1).level / landRoll(0).level);
+    expect(db).toBeGreaterThan(8);
+    expect(db).toBeLessThan(12);
+  });
+
+  it("lets the wind weaken, dull and flutter the land's echoes, more as it blows", () => {
+    const calm = landInWind(0);
+    expect(calm).toEqual({ level: 1, roll: 1, dull: 1, flutter: 0 });
+    let last = calm;
+    for (const speed of [3, 8, 15, GALE]) {
+      const now = landInWind(speed);
+      expect(now.level).toBeLessThan(last.level);
+      expect(now.roll).toBeLessThan(last.roll);
+      expect(now.dull).toBeLessThan(last.dull);
+      expect(now.flutter).toBeGreaterThan(last.flutter);
+      last = now;
+    }
+    // A gale scatters them by 8 dB or more, takes the highs down an octave; never more than that.
+    expect(20 * Math.log10(landInWind(GALE).level)).toBeLessThan(-7.9);
+    expect(landInWind(GALE).dull).toBeCloseTo(0.5, 6);
+    expect(landInWind(2 * GALE)).toEqual(landInWind(GALE));
+  });
+
+  it("takes an echo's highs through the planet's own air, as it does a thunder's", () => {
+    for (const preset of Object.values(ATMOSPHERE_PRESETS)) {
+      expect(airOf(preset.atmosphere).absorb).toBe(absorbOf(preset.atmosphere));
+      expect(thunderAir(preset.atmosphere, 343).absorb).toBe(absorbOf(preset.atmosphere));
+    }
+    expect(absorbOf(ATMOSPHERE_PRESETS.earth.atmosphere)).toBeCloseTo(1, 6);
   });
 });
 

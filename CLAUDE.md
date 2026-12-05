@@ -154,11 +154,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       the player's volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the page's own
                       (the chat's bell) and the ambience's), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
-                      on and the wind blows through, its echo, its air: airOf, speedOfSound, its sky's low cloud deck: cloudBase),
+                      on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
+                      deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
+                      echo, and how much it closes in, `enclosure`),
                       score.ts what plays when
                       (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
-                      squeezed by gameLevel, and by the air, thunderAir), thunder.ts (thunder as it is made: each
+                      squeezed by gameLevel, and by the air, thunderAir; the land's roll by its enclosure, landRoll, and
+                      the wind on its echoes, landInWind), thunder.ts (thunder as it is made: each
                       flash's channel from its seed, every piece's N-wave arriving after its own distance through the
                       air it crossed (airAbsorption: ISO 9613-1; airCutoff), each flash its energy, its rip near the ground and
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
@@ -167,7 +170,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       nothing recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
                       heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
                       overlapping thunders dip them as the deepest does),
-                      thunder's and the base's sounds on their own tracks, all taken down on leaving; planetPlace);
+                      thunder's and the base's sounds on their own tracks, each range's echo of a thunder (LAND_PARTS:
+                      delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
+                      second), all taken down on leaving; planetPlace);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
                       weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures

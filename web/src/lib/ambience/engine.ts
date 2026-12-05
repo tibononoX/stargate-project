@@ -5,10 +5,10 @@
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
-import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, mixOf, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
-import { THUNDER_TUNING } from './thunder.ts';
+import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
+import { THUNDER_TUNING, airCutoff } from './thunder.ts';
 import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
-import { soundWorld, type SoundWorld } from './world.ts';
+import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -86,6 +86,17 @@ export const DIP_MOST = 8;
  * owner, 2026-12-05: "rain and wind should be damped only by heavier, louder strikes, not distant ones").
  */
 export const DIP_FLOOR = -12;
+/** The longest a range's echo can take (s): world.ts ECHO_REACH's round trip in the slowest air the game has. */
+const LAND_ECHO_MAX = 90;
+/** A range's echo comes back from its whole breadth: three parts across the view (pan), each a little apart (its delay's factor). */
+export const LAND_PARTS = [[-0.6, 0.97], [0, 1], [0.6, 1.03]] as const;
+
+/**
+ * Each part of a range's echo, its gain at the roll's send (a thunder sends THUNDER_TUNING.echo into it), with no
+ * wind: the range's strength against the thunder (world.ts landOf), its power split over the parts.
+ */
+const landGain = (echo: LandEcho) => echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length);
+
 /** The farthest a thunder's nearest part can be (km) and still dip the beds. */
 export const DIP_NEAR = 2.5;
 /** How slowly they come back as it fades (s): smooth, not pumping with every swell of the roar. */
@@ -131,6 +142,14 @@ class Chain {
   /** Gains in series after the beds, each one a thunder's dip at a time (so overlapping thunders each have one). */
   private readonly ducks: Duck[];
   private readonly roll: ConvolverNode | null = null;
+  /** What a thunder sends to its echoes (the land's and the roll), and the roll's own level (by the enclosure, the wind). */
+  private readonly rollIn: GainNode | null = null;
+  private readonly rollOut: GainNode | null = null;
+  /** The ranges' echoes (world.land): each in three parts across the view, live with the wind and the air. */
+  private readonly landTaps: { echo: LandEcho; cutoff: number; parts: { delay: DelayNode; filter: BiquadFilterNode; gain: GainNode; at: number }[]; flutter: GainNode }[] = [];
+  private readonly enclosure: number = 0;
+  private landSet = false;
+  private readonly sources: AudioScheduledSourceNode[] = [];
   private readonly mix: GainNode;
   private readonly air: BiquadFilterNode;
   private readonly level: GainNode;
@@ -181,21 +200,92 @@ class Chain {
     }
     tail.connect(this.mix);
     this.outs = { dry: this.bedBus, echo: this.echoIn };
-    // In the open air, the long echo off the land and the cloud base that rolls a thunder on.
-    if (world.kind === 'open') {
-      this.roll = ctx.createConvolver();
-      this.roll.buffer = kit.rollImpulse(THUNDER_TUNING.echoDecay, THUNDER_TUNING.echoKnee, world.seed + 1, THUNDER_TUNING.echoDelay, THUNDER_TUNING.echoSwell);
-    }
     this.tracks = { thunder: ctx.createGain(), base: ctx.createGain() };
     for (const track of Object.values(this.tracks)) track.connect(this.mix);
     this.trackEchoes = { thunder: ctx.createGain(), base: ctx.createGain() };
     for (const send of Object.values(this.trackEchoes)) send.connect(this.echoIn);
-    this.roll?.connect(this.tracks.thunder);
+    const landNodes: AudioNode[] = [];
+    // In the open air, a thunder's echoes: the long roll off the land and the cloud base, as long and as strong as
+    // the land closes round the gate (world.land.enclosure: a valley among cliffs rolls on, the open sea hardly),
+    // and each range's own echo, late (twice its distance over the speed of sound) and dull (the air on the way).
+    if (world.kind === 'open') {
+      this.enclosure = world.land.enclosure;
+      this.rollIn = ctx.createGain();
+      this.rollOut = ctx.createGain();
+      const roll = landRoll(this.enclosure);
+      this.rollOut.gain.value = roll.level;
+      this.roll = ctx.createConvolver();
+      this.roll.buffer = kit.rollImpulse(THUNDER_TUNING.echoDecay * roll.length, THUNDER_TUNING.echoKnee, world.seed + 1, THUNDER_TUNING.echoDelay, THUNDER_TUNING.echoSwell);
+      this.rollIn.connect(this.roll);
+      this.roll.connect(this.rollOut);
+      this.rollOut.connect(this.tracks.thunder);
+      landNodes.push(this.rollIn, this.rollOut, this.roll);
+      // (None where no air carries a sound: no thunder is heard there.)
+      (world.air.level > 0 ? world.land.echoes : []).forEach((echo, n) => {
+        const cutoff = Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb));
+        // Its flutter in the wind's turbulence: a slow wander of its loudness, as deep as the wind is strong.
+        const flutter = ctx.createGain();
+        flutter.gain.value = 0;
+        const wander = ctx.createBufferSource();
+        wander.buffer = kit.buffer('brown');
+        wander.loop = true;
+        wander.playbackRate.value = 0.015 + 0.005 * n;
+        wander.connect(flutter);
+        wander.start(ctx.currentTime, (n * 0.37) % 1);
+        this.sources.push(wander);
+        landNodes.push(flutter);
+        // Three parts across the view (the range is broad: its echo comes from its whole width, a little apart).
+        const parts = LAND_PARTS.map(([pan, at]) => {
+          const delay = ctx.createDelay(LAND_ECHO_MAX);
+          delay.delayTime.value = Math.min(LAND_ECHO_MAX, ((2 * echo.distance * 1000) / 343) * at);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = cutoff;
+          const gain = ctx.createGain();
+          gain.gain.value = landGain(echo);
+          const panner = ctx.createStereoPanner();
+          panner.pan.value = pan;
+          this.rollIn!.connect(delay);
+          delay.connect(filter);
+          filter.connect(gain);
+          gain.connect(panner);
+          panner.connect(this.tracks.thunder);
+          flutter.connect(gain.gain);
+          landNodes.push(delay, filter, gain, panner);
+          return { delay, filter, gain, at };
+        });
+        this.landTaps.push({ echo, cutoff, parts, flutter });
+      });
+    }
     this.trackOuts = {
-      thunder: { dry: this.tracks.thunder, echo: this.trackEchoes.thunder, ...(this.roll ? { roll: this.roll } : {}) },
+      thunder: { dry: this.tracks.thunder, echo: this.trackEchoes.thunder, ...(this.rollIn ? { roll: this.rollIn } : {}) },
       base: { dry: this.tracks.base, echo: this.trackEchoes.base },
     };
-    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...(this.roll ? [this.roll] : [])];
+    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...landNodes];
+  }
+
+  /**
+   * The land's echoes live (once a second): the wind's turbulence weakening them, dulling them and making them
+   * flutter, more as it blows and gusts (the owner: "shouldn't wind affect the echo too?"); the speed of sound (by
+   * the warmth) setting when they come back. (A wind along the way and back cancels on the round trip.)
+   */
+  setLand(c: Conditions, at: number) {
+    if (!this.rollOut) return;
+    // The first time at once (a delay that glides bends the pitch of what passes: only slow changes after).
+    const first = !this.landSet;
+    this.landSet = true;
+    const to = (param: AudioParam, value: number, tau: number) => (first ? param.setValueAtTime(value, at) : param.setTargetAtTime(value, at, tau));
+    const wind = landInWind(c.wind.speed);
+    to(this.rollOut.gain, landRoll(this.enclosure).level * wind.roll, 0.5);
+    for (const tap of this.landTaps) {
+      const base = landGain(tap.echo) * wind.level;
+      to(tap.flutter.gain, base * wind.flutter, 0.5);
+      for (const part of tap.parts) {
+        to(part.gain.gain, base, 0.5);
+        to(part.filter.frequency, tap.cutoff * wind.dull, 0.5);
+        to(part.delay.delayTime, Math.min(LAND_ECHO_MAX, ((2 * tap.echo.distance * 1000) / c.speed) * part.at), 4);
+      }
+    }
   }
 
   /**
@@ -270,8 +360,9 @@ class Chain {
     this.volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
     for (const bed of this.beds.values()) bed.player.stop(at + FADE_OUT + 0.1);
     this.beds.clear();
+    for (const source of this.sources) source.stop(at + FADE_OUT + 0.1);
     after(() => {
-      for (const node of this.nodes) node.disconnect();
+      for (const node of [...this.nodes, ...this.sources]) node.disconnect();
     }, (FADE_OUT + 0.3) * 1000);
   }
 }
@@ -382,6 +473,7 @@ export class AmbienceEngine {
     const chain = this.chain;
     const mix = mixOf(world, conditions);
     chain.setMix(mix.level, mix.cutoff, at);
+    chain.setLand(conditions, at);
     this.playBeds(chain, bedsOf(world, conditions), now, at, world.air.level);
     // A timer come late (a busy page) skips past the hits it missed rather than play them all at once.
     const from = Math.max(chain.hitsUntil, now);

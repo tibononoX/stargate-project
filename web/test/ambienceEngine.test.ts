@@ -3,10 +3,10 @@
 // clock, and leaving a planet takes every node down.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { AmbienceEngine, DIP_FLOOR, DIP_MOST, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
+import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
 import { THUNDER_LOUDNESS, figuresOf } from '../src/lib/ambience/voices.ts';
-import { THUNDER_TUNING } from '../src/lib/ambience/thunder.ts';
-import { conditionsAt, hitsBetween, thunderOf } from '../src/lib/ambience/score.ts';
+import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
+import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 class FakeParam {
@@ -324,6 +324,74 @@ describe('the ambience mixer', () => {
     // The thunder's new nodes feed one convolver (the land's), not the other (the place's).
     const fed = convolvers.map((c, i) => [...into(c)].filter((n) => !before[i]!.has(n) && added.has(n)).length);
     expect(fed.filter((n) => n > 0).length).toBe(1);
+  });
+
+  it("echoes a thunder off each range of the land: twice its distance over the speed of sound late, dulled by the air, across the view", () => {
+    const { ctx, engine, second, place, now } = setup();
+    const here = place('clear');
+    // Entering the planet sets them at once, by the conditions then.
+    const entered = now();
+    engine.setPlace(here);
+    second();
+    const world = soundWorld(ENV, SEED);
+    expect(world.land.echoes.length).toBeGreaterThan(1);
+    type Param = { events: { kind: string; value: unknown }[] };
+    const param = (n: FakeNode, name: string) => (n as unknown as Record<string, Param>)[name]!;
+    const first = (p: Param) => p.events.find((e) => e.kind === 'set')?.value as number;
+    const latest = (p: Param) => p.events[p.events.length - 1]!.value as number;
+    const only = (n: FakeNode) => [...n.outputs][0] as FakeNode;
+    // What a thunder sends to the land: one node feeding the roll's convolver and every range's echo.
+    const roll = ctx.nodes.find((n) => n.kind === 'convolver' && ctx.nodes.some((m) => m.outputs.has(n) && [...m.outputs].some((o) => o.kind === 'delay')))!;
+    const send = ctx.nodes.find((n) => n.outputs.has(roll))!;
+    const taps = ctx.nodes.filter((n) => n.kind === 'delay' && send.outputs.has(n));
+    expect(taps.length).toBe(LAND_PARTS.length * world.land.echoes.length);
+    // The roll as loud as the land closes in (less in the wind), into the thunder's track, as the echoes are.
+    const rollOut = only(roll);
+    const track = only(rollOut);
+    const { conditions } = here.at(entered);
+    expect(first(param(rollOut, 'gain'))).toBeCloseTo(landRoll(world.land.enclosure).level * landInWind(conditions.wind.speed).roll, 6);
+    world.land.echoes.forEach((echo, i) => {
+      const parts = taps.slice(3 * i, 3 * i + 3);
+      // Set at once (no glide, which would bend the pitch): twice the distance over the speed of sound, its three
+      // parts a little apart and across the view.
+      const delays = parts.map((d) => first(param(d, 'delayTime')));
+      expect(delays[1]).toBeCloseTo((2000 * echo.distance) / conditions.speed, 6);
+      expect(delays[0]! / delays[1]!).toBeCloseTo(LAND_PARTS[0][1], 6);
+      expect(delays[2]! / delays[1]!).toBeCloseTo(LAND_PARTS[2][1], 6);
+      parts.forEach((delay, k) => {
+        const filter = only(delay);
+        const gain = only(filter);
+        const panner = only(gain);
+        // Its highs as twice its distance of air leaves them (fewer in the wind).
+        const cutoff = Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb));
+        expect(first(param(filter, 'frequency'))).toBeCloseTo(cutoff * landInWind(conditions.wind.speed).dull, 3);
+        // As strong as the range answers against the thunder's send, its power split over the parts.
+        const level = echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length);
+        expect(first(param(gain, 'gain'))).toBeCloseTo(level * landInWind(conditions.wind.speed).level, 6);
+        expect(param(panner, 'pan') as unknown as { value: number }).toMatchObject({ value: LAND_PARTS[k]![0] });
+        expect(panner.outputs.has(track)).toBe(true);
+      });
+    });
+    // Each second after: the wind of the moment, its gusts weakening, dulling and fluttering them as they come.
+    second(4);
+    const later = here.at(now()).conditions;
+    const wind = landInWind(later.wind.speed);
+    const echo = world.land.echoes[0]!;
+    const gain = only(only(taps[0]!));
+    const level = (echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length)) * wind.level;
+    expect(latest(param(gain, 'gain'))).toBeCloseTo(level, 6);
+    expect(latest(param(only(taps[0]!), 'frequency'))).toBeCloseTo(Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb)) * wind.dull, 3);
+    // Its flutter: slow noise into the gains of the range's three parts, as deep as the wind makes it.
+    const flutter = ctx.nodes.find((n) => n.kind === 'gain' && [...n.outputs].includes(param(gain, 'gain') as unknown as FakeNode))!;
+    expect(latest(param(flutter, 'gain'))).toBeCloseTo(level * wind.flutter, 6);
+    expect(ctx.sources.some((s) => s.outputs.has(flutter) && s.loop)).toBe(true);
+  });
+
+  it("puts no land's echo in a cave", () => {
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('clear', { ...ENV, biome: 'cavern', variant: 'dark' }, 'cave'));
+    second();
+    expect(ctx.nodes.filter((n) => n.kind === 'delay').length).toBe(0);
   });
 
   it("renders a thunder at the rate and with the figures the sound tuner asks for (its comparisons)", () => {

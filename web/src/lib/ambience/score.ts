@@ -4,7 +4,7 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import type { Bolt, ThunderTuning } from './thunder.ts';
-import { speedOfSound, type SoundWorld } from './world.ts';
+import { absorbOf, speedOfSound, type SoundWorld } from './world.ts';
 
 /** The moment, as the soundscape hears it. */
 export type Conditions = {
@@ -87,6 +87,26 @@ export const GALE = 22;
 export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01(speed / GALE) ** 1.5 + 0.03 * clamp01((speed - GALE) / 10));
 /** How much of the wind is still heard under the rain (0 to 1, its strength): a heavy rain masks most of it. */
 export const windUnderRain = (rain: number) => 1 - 0.55 * clamp01(rain);
+
+/**
+ * A thunder's long roll off the land and the cloud base, by how much the land closes round the gate (world.ts landOf,
+ * 0 to 1; the owner, 2026-12-05: "can the land echo be determined by how enclosed the scene is supposed to look?"):
+ * `level`, a factor on its loudness (an open sea or plain about 8 dB under a valley among cliffs); `length`, on how
+ * long it rolls on (THUNDER_TUNING.echoDecay).
+ */
+export const landRoll = (enclosure: number) => ({ level: 0.4 + 0.9 * clamp01(enclosure), length: 0.75 + 0.5 * clamp01(enclosure) });
+
+/**
+ * What the wind does to the land's echoes of a thunder (the owner, 2026-12-05: "shouldn't wind affect the echo too?"):
+ * its turbulence scatters them on their way out and back, more as it blows and gusts (the speed of the moment).
+ * `level`, a factor on each range's echo; `roll`, on the long roll; `dull`, on the highs they keep (the small eddies
+ * scatter the shorter waves most); `flutter`, how deep their loudness wanders, a share of it. (A wind along the way
+ * speeds the sound out as much as it slows it back: their timing stays the speed of sound's.)
+ */
+export function landInWind(speed: number) {
+  const windy = clamp01(speed / GALE);
+  return { level: 1 - 0.6 * windy, roll: 1 - 0.4 * windy, dull: 1 - 0.5 * windy, flutter: 0.6 * windy };
+}
 
 /** The open air's beds: the wind, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
@@ -225,12 +245,7 @@ export type ThunderAir = { absorb: number; pitch: number };
 
 export function thunderAir(atmosphere: Environment['atmosphere'], speed: number): ThunderAir {
   const p = Math.max(1e-4, atmosphere.pressure);
-  const total = Object.values(atmosphere.gases).reduce((a, b) => a + b, 0) || 1;
-  const co2 = atmosphere.gases.co2 / total;
-  return {
-    absorb: Math.min(30, Math.max(0.3, p ** -0.7 * (p < 0.1 && co2 > 0.5 ? 3 : 1))),
-    pitch: Math.min(3, Math.max(0.35, (speed / 343) * Math.sqrt(p))),
-  };
+  return { absorb: absorbOf(atmosphere), pitch: Math.min(3, Math.max(0.35, (speed / 343) * Math.sqrt(p))) };
 }
 
 /** A thunder's loudness at its source's reference: 120 dB at 10 m (real ones: a pain at 10 m, a loud rumble at 10 km). */

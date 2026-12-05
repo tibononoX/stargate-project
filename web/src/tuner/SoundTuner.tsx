@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, landInWind, landRoll, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
@@ -278,6 +278,12 @@ export function SoundTuner() {
           </label>
           <p style={NOTE}>
             Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room" : world.kind === 'undersea' ? 'under the sea (silent until phase 4)' : 'a cave (silent until phase 4)'}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
+            {world.kind === 'open' && (
+              <>
+                {' '}The land closes round the gate {Math.round(100 * world.land.enclosure)} % (a thunder&apos;s roll {(20 * Math.log10(landRoll(world.land.enclosure).level)).toFixed(1)} dB, {landRoll(world.land.enclosure).length.toFixed(2)}× as long); echoes off{' '}
+                {world.land.echoes.length === 0 ? 'nothing' : world.land.echoes.map((e) => `${e.distance.toFixed(1)} km (${((2000 * e.distance) / 343).toFixed(0)} s, ${(20 * Math.log10(e.strength)).toFixed(0)} dB)`).join(', ')}.
+              </>
+            )}
           </p>
         </section>
 
@@ -327,7 +333,7 @@ export function SoundTuner() {
             </>
           )}
           <p style={NOTE}>
-            Now: the wind {wind.speed.toFixed(1)} m/s (its mean {wind.mean.toFixed(1)}, gusts ×{wind.gust.toFixed(2)}), from the {from > 0.3 ? 'right' : from < -0.3 ? 'left' : 'front or back'}; the rain {pct(c.weather.rain)} ×{c.rainSwing.toFixed(2)}; lightning {c.lightning.toFixed(1)}; a storm far off {pct(c.farStorm)}; sound at {Math.round(c.speed)} m/s.
+            Now: the wind {wind.speed.toFixed(1)} m/s (its mean {wind.mean.toFixed(1)}, gusts ×{wind.gust.toFixed(2)}), from the {from > 0.3 ? 'right' : from < -0.3 ? 'left' : 'front or back'}; the rain {pct(c.weather.rain)} ×{c.rainSwing.toFixed(2)}; lightning {c.lightning.toFixed(1)}; a storm far off {pct(c.farStorm)}; sound at {Math.round(c.speed)} m/s; the land&apos;s echoes in this wind {(20 * Math.log10(landInWind(wind.speed).level)).toFixed(1)} dB, their highs ×{landInWind(wind.speed).dull.toFixed(2)}, wandering ±{pct(landInWind(wind.speed).flutter)}.
           </p>
         </section>
 

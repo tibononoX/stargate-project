@@ -1,8 +1,9 @@
 // What a planet is to the ear (docs/SOUND_PLAN.md): where its gate stands (the open air, under the sea, a cave, the
 // SGC's gate room), what the rain falls on and the wind blows through, the space that echoes, and what its air does to
 // sound. Pure: built once per planet and season look from its environment and seed, the same for every player.
-import { normalizedGases, meanMolarMass, seededRandom, starSystem, variantOf, type Atmosphere, type Biome, type Environment, type Gas, type Variant } from '@stargate/shared';
+import { normalizedGases, meanMolarMass, planetBody, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type Variant } from '@stargate/shared';
 import { realmOf } from '../realms.ts';
+import { buildTerrain } from '../terrain.ts';
 
 /** Where the gate stands, to the ear. */
 export type SoundKind = 'open' | 'undersea' | 'cavern' | 'gateRoom';
@@ -22,7 +23,8 @@ export type Cover = { leaves: number; needles: number; grass: number; open: numb
 export type Space = { decay: number; send: number; brightness: number };
 
 /** What the air does to sound: its loudness (a share of Earth's), the highs it lets through (Hz), and none without air. */
-export type Air = { level: number; cutoff: number };
+/** An air to the ear: how loud it carries (1 on Earth), the highs it lets through (Hz), how fast it takes them over distance (absorbOf). */
+export type Air = { level: number; cutoff: number; absorb: number };
 
 export type SoundWorld = {
   seed: number;
@@ -40,7 +42,48 @@ export type SoundWorld = {
    * against Earth's 8.5 km, within half to two and a half times): a storm's base is near it (score.ts stormBase).
    */
   cloudBase: number;
+  /** The land round the gate to the ear (landOf): the ranges that answer a thunder, and how much it closes round. */
+  land: Land;
 };
+
+/** An echo off a range of the land: the range's distance (km), and how strongly it answers (0 to 1, no wind). */
+export type LandEcho = { distance: number; strength: number };
+export type Land = { echoes: LandEcho[]; enclosure: number };
+
+/** How a cover sends sound back (as an amplitude): bare rock most, snow and ice, soil, grass, a forest least (it scatters). */
+const REFLECT: Record<LandCoverKind, number> = { rock: 0.9, snow: 0.7, soil: 0.5, grass: 0.35, forest: 0.25 };
+/** The farthest range that answers (km): its echo after about 50 s; farther, lost under everything else. */
+const ECHO_REACH = 9;
+
+/**
+ * The land round the gate to the ear, from the ranges the scene draws (lib/terrain.ts buildTerrain; the owner,
+ * 2026-12-05: "can the land echo be determined by how enclosed the scene is supposed to look?"). Each range within
+ * ECHO_REACH answers a thunder as a mirror would, its echo after twice its distance over the speed of sound: as strong
+ * as its cover sends sound back (by the share of its face each zone covers), as much of the sky as it fills (its
+ * height over its distance, full from about 11°), as steep as its faces are, and as near as the extra way (a thunder
+ * about 3 km off, its image 3 + 2 × the range's distance away). `enclosure`, 0 (open sea, plains) to 1 (a valley among
+ * cliffs): how much the land closes round the gate, its echoes together.
+ */
+export function landOf(env: Environment, seed: number): Land {
+  const terrain = buildTerrain({ seed, environment: env, width: 1920, height: 1080, viewportWidth: 1920, temperature: surfaceTemperature(env), gravity: planetBody(env, seed).gravity });
+  const echoes: LandEcho[] = [];
+  for (const range of terrain.ranges) {
+    if (range.distance > ECHO_REACH) continue;
+    const top = Math.max(range.elevation, 0.001);
+    let reflect = 0;
+    range.zones.forEach((zone, i) => {
+      const to = Math.min(top, range.zones[i + 1]?.from ?? top);
+      reflect += REFLECT[zone.cover] * Math.max(0, to - Math.max(0, zone.from));
+    });
+    reflect /= top;
+    const cover = Math.min(1, (5 * range.elevation) / range.distance);
+    const steep = 0.4 + 0.6 * Math.sin((Math.min(90, range.steep) * Math.PI) / 180);
+    const strength = reflect * cover * steep * (3 / (3 + 2 * range.distance));
+    if (strength > 0.002) echoes.push({ distance: range.distance, strength });
+  }
+  const enclosure = Math.min(1, 6 * echoes.reduce((a, e) => a + e.strength, 0));
+  return { echoes, enclosure };
+}
 
 /** No air worth the name (bar): no sound carried at all. */
 export const AIRLESS = 0.0005;
@@ -52,11 +95,22 @@ export const AIRLESS = 0.0005;
  */
 export function airOf(atmosphere: Atmosphere): Air {
   const p = atmosphere.pressure;
-  if (p < AIRLESS) return { level: 0, cutoff: 0 };
+  if (p < AIRLESS) return { level: 0, cutoff: 0, absorb: absorbOf(atmosphere) };
   const co2 = normalizedGases(atmosphere).co2;
   const thin = Math.min(1, p) ** 0.55;
   const cutoff = Math.max(300, Math.round(20000 * thin * (p < 0.1 && co2 > 0.5 ? 0.6 : 1)));
-  return { level: Math.min(1.3, Math.sqrt(p)), cutoff };
+  return { level: Math.min(1.3, Math.sqrt(p)), cutoff, absorb: absorbOf(atmosphere) };
+}
+
+/**
+ * How fast an air takes the highs over distance, against Earth's (thunder.ts airAbsorption): as the inverse of the
+ * pressure (a little less steeply), much more in a thin carbon dioxide air, which absorbs strongly at low pressure.
+ */
+export function absorbOf(atmosphere: Atmosphere): number {
+  const p = Math.max(1e-4, atmosphere.pressure);
+  const total = Object.values(atmosphere.gases).reduce((a, b) => a + b, 0) || 1;
+  const co2 = atmosphere.gases.co2 / total;
+  return Math.min(30, Math.max(0.3, p ** -0.7 * (p < 0.1 && co2 > 0.5 ? 3 : 1)));
 }
 
 const GAMMA: Record<Gas, number> = { n2: 1.4, o2: 1.4, ar: 1.67, co2: 1.29, ch4: 1.31, h2o: 1.33, so2: 1.29 };
@@ -193,8 +247,9 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     cover: { ...coverOf(env.biome, variant), edges: [Math.round((4 + 6 * random()) * 10) / 10, Math.round((10 + 15 * random()) * 10) / 10] },
     space: spaceOf(kind, env.biome, variant),
     // The gate room's air is the mountain's (Earth's); the planet's own elsewhere.
-    air: earth ? { level: 1, cutoff: 20000 } : airOf(env.atmosphere),
+    air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : airOf(env.atmosphere),
     grains: icy ? 'snow' : 'sand',
     cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
+    land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },
   };
 }
