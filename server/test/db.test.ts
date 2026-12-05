@@ -1,4 +1,4 @@
-import { GLYPHS } from '@stargate/shared';
+import { GLYPHS, checkAddress, seededAddress } from '@stargate/shared';
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { migrate, openDatabase, type Db } from '../src/db/database.js';
@@ -50,9 +50,10 @@ describe('migrations', () => {
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
        VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
     ).run();
-    expect(migrate(db)).toEqual([2, 3, 4]);
+    expect(migrate(db)).toEqual([2, 3, 4, 5]);
     const abydos = createRepositories(db).planets.findById(2)!;
-    expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null });
+    // A built-in planet keeps its canon address (migration 5).
+    expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null, gateAddress: 'aGOfLd', pooGlyphId: 40 });
   });
 
   it('give a planet that shares its seed with an older one a new seed, then keep every seed unique', () => {
@@ -65,7 +66,7 @@ describe('migrations', () => {
     insert.run(2, 'Abydos', 12487, 'aGOfLd');
     insert.run(7, 'Copy', 12487, 'BCDEFG');
     insert.run(9, 'Other', 5, 'HIJKLM');
-    expect(migrate(db)).toEqual([4]);
+    expect(migrate(db)).toEqual([4, 5]);
     const repos = createRepositories(db);
     expect(repos.planets.findById(2)!.seed).toBe(12487);
     expect(repos.planets.findById(9)!.seed).toBe(5);
@@ -74,6 +75,29 @@ describe('migrations', () => {
     expect(repos.planets.isSeedTaken(5)).toBe(true);
     expect(repos.planets.isSeedTaken(5, 9)).toBe(false);
     expect(() => insert.run(10, 'Third', 5, 'NOPQRS')).toThrow(/UNIQUE constraint failed: planets.seed/);
+  });
+
+  it("give every planet but the built-in ones its seed's gate address, unique, in the order they were made", () => {
+    const db = new Database(':memory:');
+    migrate(db, MIGRATIONS.slice(0, 4));
+    const insert = db.prepare(
+      `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode, owner_id)
+       VALUES (?, ?, ?, 'tan', 'beige', 'skyblue', ?, ?, 'dhd', NULL)`,
+    );
+    insert.run(1, 'Earth', 0, 'bZEjKc', 1);
+    insert.run(2, 'Abydos', 12487, 'aGOfLd', 40);
+    insert.run(5, 'Chulak', 77, 'BCDEFG', 26);
+    // One already holding the address another's seed draws: it moves first, and the other draws again.
+    insert.run(6, 'Squatter', 78, seededAddress(77).address, 26);
+    expect(migrate(db)).toEqual([5]);
+    const repos = createRepositories(db);
+    expect(repos.planets.findById(1)).toMatchObject({ gateAddress: 'bZEjKc', pooGlyphId: 1 });
+    expect(repos.planets.findById(2)).toMatchObject({ gateAddress: 'aGOfLd', pooGlyphId: 40 });
+    const chulak = repos.planets.findById(5)!;
+    expect({ address: chulak.gateAddress, poo: chulak.pooGlyphId }).toEqual(seededAddress(77));
+    const squatter = repos.planets.findById(6)!;
+    expect(squatter.gateAddress).toBe(seededAddress(78, (a) => a === chulak.gateAddress || a === 'bZEjKc' || a === 'aGOfLd').address);
+    for (const p of [chulak, squatter]) expect(checkAddress(p.gateAddress, p.pooGlyphId)).toEqual([]);
   });
 
   it('refuse a database that is newer than the code', () => {

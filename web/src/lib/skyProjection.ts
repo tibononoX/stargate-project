@@ -9,8 +9,8 @@ import { westIsRight } from '@stargate/shared';
 const RAD = Math.PI / 180;
 
 /** The share of the screen's width a body at the view's side (90° from ahead) is from its middle, and of the horizon's height the zenith is above it. */
-const ACROSS = 0.46;
-const UP = 0.95;
+export const ACROSS = 0.46;
+export const UP = 0.95;
 
 /**
  * Where a body is drawn, px: `vw` the screen's width, `horizon` the horizon's height on it (y down). `ahead`,

@@ -1635,7 +1635,8 @@ select option {
   justify-content: center;
 }
 
-.dhd-glyph {
+/* Under .dhd-glyphs: `.App button`'s inherited font would win over the glyph font otherwise. */
+.dhd-glyphs .dhd-glyph {
   width: 48px;
   height: 48px;
   color: rgb(119, 115, 113);
@@ -1646,7 +1647,7 @@ select option {
   cursor: pointer;
 }
 
-.dhd-glyph.active {
+.dhd-glyphs .dhd-glyph.active {
   border-color: rgb(231, 89, 26);
   color: rgb(238, 127, 79);
 }
@@ -2011,84 +2012,6 @@ svg.scene-layer {
   .scene-particles { display: none; }
 }
 
-/* ------------------------------------------------------------------ planet designer (signup, /planet) */
-.designer {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.designer-preview {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.designer-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 4px;
-  background: rgb(20, 20, 24);
-}
-
-.designer-time {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.designer-time .designer-slider {
-  flex: 1;
-}
-
-.designer-slider {
-  display: grid;
-  grid-template-columns: minmax(8rem, 11rem) 1fr minmax(5.5rem, auto);
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.9rem;
-}
-
-.designer-slider output {
-  color: rgb(238, 127, 79);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.designer-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.designer-climate {
-  display: grid;
-  gap: 0.2rem;
-  color: rgb(238, 127, 79);
-}
-
-.designer-notes {
-  display: grid;
-  gap: 0.1rem;
-  color: rgb(230, 200, 120);
-  font-size: 0.85rem;
-}
-
-.designer fieldset {
-  display: grid;
-  gap: 0.55rem;
-}
-
-@media (max-width: 520px) {
-  .designer-slider {
-    grid-template-columns: 1fr auto;
-  }
-  .designer-slider input {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
 /* A buried gate: the ground in front of the ring's foot, above the gate, below the DHD and menu. */
 .planet-scene.planet-scene-front {
   z-index: 3;
@@ -2187,23 +2110,6 @@ svg.scene-layer {
   to { transform: rotate(360deg); }
 }
 
-.designer-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 0; }
-.designer-facts dt { opacity: 0.7; }
-.designer-facts dd { margin: 0; }
-.designer-land {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.designer-swatch {
-  width: 2.2rem;
-  height: 1.6rem;
-  border-radius: 4px;
-  border: solid 1px rgb(30, 30, 30);
-  flex: none;
-}
-
 /* Login: "Forgot your password?" under the password field, on the right. */
 .forgotLink { margin: -0.4em 0 0; text-align: right; font-size: 0.82rem; }
 
@@ -2211,3 +2117,97 @@ svg.scene-layer {
 .accounts .accountList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .accounts .accountRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border: 1px solid rgb(61, 45, 37); border-radius: 4px; }
 .accounts .accountWho { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+
+/* The star system map (features/SystemMap.tsx): the system's structure at a glance, on the night's dark. */
+.system-map {
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.system-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: radial-gradient(ellipse at 50% 55%, rgb(34, 30, 28) 0%, rgb(14, 13, 14) 70%);
+  border: solid 1px rgba(116, 98, 83, 0.6);
+  border-radius: 4px;
+}
+.system-map-label {
+  fill: rgba(255, 230, 210, 0.75);
+  font-size: 11px;
+}
+
+/* The star system map in 3D (features/SystemMap3D.tsx): the canvas fills its box; its controls, a card and a tip
+   over it. */
+.system-3d {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgb(30, 27, 26) 0%, rgb(10, 9, 11) 75%);
+  overflow: hidden;
+  user-select: none;
+}
+.system-3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.system-3d canvas:active {
+  cursor: grabbing;
+}
+.system-3d-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+.system-3d-controls button {
+  background: rgba(30, 28, 28, 0.85);
+  color: rgb(230, 220, 210);
+  border: solid 1px rgba(231, 89, 26, 0.6);
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.system-3d-card {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: min(360px, 70%);
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  background: rgba(30, 28, 28, 0.85);
+  border-left: solid 2px rgb(231, 89, 26);
+  color: rgb(230, 220, 210);
+  font-size: 0.85rem;
+}
+.system-3d-card strong {
+  color: rgb(238, 127, 79);
+  font-weight: 600;
+}
+.system-3d-tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 6px;
+  background: rgba(30, 28, 28, 0.9);
+  color: rgb(230, 220, 210);
+  font-size: 0.8rem;
+}
+
+/* A pulsar's sun: its point flickering (held to the frame clock's beat like every CSS animation). */
+.scene-sun-pulse {
+  animation: sun-pulse 1s ease-in-out infinite;
+}
+@keyframes sun-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+

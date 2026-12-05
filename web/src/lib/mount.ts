@@ -2,7 +2,7 @@
 // the ground (a ramp), or the planet's ground itself, the bottom of the ring buried in it. Both rest on
 // a stretch of near ground, the planet's ground colour from the gate's foot to the bottom of the screen.
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
-import { ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
+import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
 import { ridgeAt } from './landscape.ts';
 import { groundEdge as plainEdge } from './terrain.ts';
 import {
@@ -759,8 +759,11 @@ function surroundings(
 
   type Item = { y: number; depth: number; d: string; tree: NearTree | null; tint: 'a' | 'b' | 'c'; shadow?: string; shapes?: Shape[] | null };
   type Spot = { x: number; y: number; h: number; depth: number };
-  const place = ({ x, y, h, depth }: Spot, fine: boolean): Item => {
-    const tree = h > BIG ? nearTree(x, y, h, fine) : null;
+  // Plants grow taller under a low gravity, shorter under a high one (shared system.ts), within limits; stone doesn't.
+  const stature = tall ? Math.min(1.3, Math.max(0.85, planetBody(input.environment, input.seed).gravity ** -0.3)) : 1;
+  const place = ({ x, y, h: own, depth }: Spot, fine: boolean): Item => {
+    const h = own * stature;
+    const tree = own > BIG ? nearTree(x, y, h, fine) : null;
     const tint: 'a' | 'b' = random() < 0.5 ? 'a' : 'b';
     // Boulders and spires sit on the ground: a soft shadow under them.
     const shadow = tree || tall ? undefined : ellipse(x, y + 1, h * 0.55, h * 0.06);

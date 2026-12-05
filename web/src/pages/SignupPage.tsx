@@ -1,41 +1,20 @@
 // Signup: the account and its planet in one form, sent in one request. A logged-in player whose old
 // account has no planet gets the planet part only. The rules are the server's (shared), checked here
-// too so mistakes show while typing; the server's answer is the one that counts.
-import {
-  ADDRESS_LENGTH,
-  GLYPHS,
-  PASSWORD_MIN,
-  PLANET_NAME_MAX,
-  USERNAME_MAX,
-  checkAddress,
-  glyphByLetter,
-  isGuestLikeName,
-  isOnDhd,
-  isPlanetColor,
-  newPlanetEnvironment,
-  type AddressProblem,
-} from '@stargate/shared';
+// too so mistakes show while typing; the server's answer is the one that counts. Laid out as the scene viewer (the
+// owner's request, 2026-12-05): the planet's render filling the left of the screen, always in sight, the form in a
+// panel on the right (on a narrow screen, the render on top and the form under it). Its gate address is its seed's
+// (shared address.ts seededAddress, drawn again by the server), and the planet is final once made (the owner's rule,
+// 2026-12-05): its seed, its world and its address never change after, so the player confirms before it is made.
+import { PASSWORD_MIN, PLANET_NAME_MAX, USERNAME_MAX, glyphById, isGuestLikeName, isPlanetColor, newPlanetEnvironment, seededAddress } from '@stargate/shared';
 import { useState, type FormEvent } from 'react';
-import { PlanetDesigner } from '../features/PlanetDesigner.tsx';
+import { WorldEditor, resolvedLook } from '../features/world/WorldEditor.tsx';
+import { PreviewControls, WorldRender, usePreview } from '../features/world/WorldStage.tsx';
 import { api, ApiError, type PlanetInput } from '../lib/api.ts';
 import { DEFAULT_COLORS } from '../lib/gradient.ts';
 import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
-import { AuthFrame } from './AuthPages.tsx';
-
-const ADDRESS_MESSAGES: Record<AddressProblem, string> = {
-  length: `Pick ${ADDRESS_LENGTH} glyphs, then a point of origin`,
-  unknown_glyph: 'Unknown glyph',
-  repeated_glyph: 'Each glyph can only be used once',
-  exclusive_glyph: "Earth's and Abydos's glyphs can't be used",
-  unknown_poo: 'Pick a point of origin',
-  exclusive_poo: "Earth's and Abydos's points of origin can't be used",
-  poo_in_address: "The point of origin can't be in the address",
-};
-
-/** Glyphs a new planet may use: never the exclusive ones. */
-const PICKABLE = GLYPHS.filter((g) => isOnDhd(g, -1));
+import { AuthFrame, LegalLink } from './AuthPages.tsx';
 
 const randomSeed = () => Math.floor(Math.random() * 1_000_000);
 
@@ -49,10 +28,12 @@ export function SignupPage() {
   const [seed, setSeed] = useState(randomSeed);
   const [colors, setColors] = useState(DEFAULT_COLORS);
   const [environment, setEnvironment] = useState(() => newPlanetEnvironment(seed, DEFAULT_COLORS));
-  const [sequence, setSequence] = useState(''); // address letters, then the point of origin
+  // Asked once the form is filled: the planet is final once made.
+  const [confirming, setConfirming] = useState(false);
   const [dialMode, setDialMode] = useState<'dhd' | 'earth'>('dhd');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const preview = usePreview();
 
   if (me && me.planetId !== null) {
     return (
@@ -65,10 +46,8 @@ export function SignupPage() {
     );
   }
 
-  const address = sequence.slice(0, ADDRESS_LENGTH);
-  const poo = glyphByLetter(sequence.charAt(ADDRESS_LENGTH))?.id ?? 0;
-  const addressProblems = sequence.length > 0 ? checkAddress(address, poo) : [];
-  const addressTaken = address.length === ADDRESS_LENGTH && planets.some((p) => p.address === address);
+  // Its gate address, the seed's (the server draws the same, and again if another planet took it meanwhile).
+  const gate = seededAddress(seed, (a) => planets.some((p) => p.address === a));
   const nameTaken = planets.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
   const local: Record<string, string> = {};
@@ -84,17 +63,21 @@ export function SignupPage() {
   for (const key of ['front', 'mid', 'sky'] as const) {
     if (!isPlanetColor(colors[key])) local[`planet.colors.${key}`] = 'Use a CSS colour or gradient';
   }
-  if (addressProblems[0]) local['planet.address'] = ADDRESS_MESSAGES[addressProblems[0]];
-  if (addressTaken) local['planet.address'] = 'A planet already has this address';
-  const shown = { ...errors, ...local };
-  const ready = sequence.length === ADDRESS_LENGTH + 1 && Object.keys(local).length === 0 && name.trim() !== '';
+  const shownErrors = { ...errors, ...local };
+  const ready = Object.keys(local).length === 0 && name.trim() !== '';
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!ready) return;
+    // First the question: once made, the planet is final.
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     setBusy(true);
     setErrors({});
-    const planet: PlanetInput = { name, seed, colors, environment, address, poo, dialMode };
+    const planet: PlanetInput = { name, seed, colors, environment, dialMode };
     try {
       if (planetOnly) await api.createPlanet(planet);
       else await api.signup({ username: account.username, email: account.email, password: account.password, planet });
@@ -108,118 +91,110 @@ export function SignupPage() {
     }
   };
 
-  const pick = (letter: string) => {
-    if (sequence.length > ADDRESS_LENGTH || sequence.includes(letter)) return;
-    setSequence(sequence + letter);
-  };
+  // The planet as the panel shows it (its world resolved, its land's colours), for the render.
+  const seen = resolvedLook({ seed, colors, environment });
 
   return (
-    <AuthFrame title={planetOnly ? 'Create your planet' : 'Sign up'} wide>
-      <form className="form signup" onSubmit={(e) => void submit(e)}>
-        {!planetOnly && (
+    <div className="world-split">
+      <WorldRender env={seen.environment} seed={seed} sky={seen.colors.sky} preview={preview} className="world-split-stage" />
+      <section className="auth-card world-split-panel">
+        <h1>{planetOnly ? 'Create your planet' : 'Sign up'}</h1>
+        <form className="form signup" onSubmit={(e) => void submit(e)}>
+          {!planetOnly && (
+            <fieldset>
+              <legend>Account</legend>
+              <Field label="Username" error={shownErrors.username}>
+                <input value={account.username} onChange={(e) => setAccount({ ...account, username: e.target.value })} autoComplete="nickname" required />
+              </Field>
+              <Field label="Email" error={shownErrors.email}>
+                <input type="email" value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })} autoComplete="email" required />
+              </Field>
+              <Field label="Password" error={shownErrors.password}>
+                <input type="password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} autoComplete="new-password" required />
+              </Field>
+              <Field label="Confirm password" error={shownErrors.confirm}>
+                <input type="password" value={account.confirm} onChange={(e) => setAccount({ ...account, confirm: e.target.value })} autoComplete="new-password" required />
+              </Field>
+            </fieldset>
+          )}
+
           <fieldset>
-            <legend>Account</legend>
-            <Field label="Username" error={shown.username}>
-              <input value={account.username} onChange={(e) => setAccount({ ...account, username: e.target.value })} autoComplete="nickname" required />
+            <legend>Planet</legend>
+            <Field label="Name" error={shownErrors['planet.name']}>
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={PLANET_NAME_MAX + 10} required />
             </Field>
-            <Field label="Email" error={shown.email}>
-              <input type="email" value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })} autoComplete="email" required />
-            </Field>
-            <Field label="Password" error={shown.password}>
-              <input type="password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} autoComplete="new-password" required />
-            </Field>
-            <Field label="Confirm password" error={shown.confirm}>
-              <input type="password" value={account.confirm} onChange={(e) => setAccount({ ...account, confirm: e.target.value })} autoComplete="new-password" required />
-            </Field>
+            <WorldEditor
+              look={{ seed, colors, environment }}
+              onChange={(look) => {
+                if (look.seed !== seed) setConfirming(false);
+                setSeed(look.seed);
+                setColors(look.colors);
+                setEnvironment(look.environment);
+              }}
+              errors={shownErrors}
+              stage={false}
+            />
+            <div className="world-panel">
+              <PreviewControls env={seen.environment} seed={seed} preview={preview} ids="signup" />
+            </div>
           </fieldset>
-        )}
 
-        <fieldset>
-          <legend>Planet</legend>
-          <Field label="Name" error={shown['planet.name']}>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={PLANET_NAME_MAX + 10} required />
-          </Field>
-          <PlanetDesigner
-            look={{ seed, colors, environment }}
-            onChange={(look) => {
-              setSeed(look.seed);
-              setColors(look.colors);
-              setEnvironment(look.environment);
-            }}
-            errors={shown}
-          />
-          <button type="button" className="link" onClick={() => { setColors(DEFAULT_COLORS); setEnvironment(newPlanetEnvironment(seed, DEFAULT_COLORS)); }}>
-            Start again from the seed
-          </button>
-        </fieldset>
+          <fieldset>
+            <legend>Gate address</legend>
+            <p className="sequence" aria-live="polite">
+              <span className="glyphs">{gate.address}</span> + point of origin <span className="glyphs">{glyphById(gate.poo)?.letter}</span>
+            </p>
+            <p className="hint">Drawn from the seed: each roll gives another. Once the planet is made, it is its address for good.</p>
+            {shownErrors['planet.seed'] && <p className="form-error">{shownErrors['planet.seed']}</p>}
+            <div className="dial-mode" role="radiogroup" aria-label="Dial mode">
+              <label>
+                <input type="radio" name="dialMode" checked={dialMode === 'dhd'} onChange={() => setDialMode('dhd')} /> DHD (instant chevrons)
+              </label>
+              <label>
+                <input type="radio" name="dialMode" checked={dialMode === 'earth'} onChange={() => setDialMode('earth')} /> Earth (the ring turns)
+              </label>
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Gate address</legend>
-          <p className="hint">
-            Pick {ADDRESS_LENGTH} glyphs for the address, then one more for the point of origin.
-          </p>
-          <p className="sequence" aria-live="polite">
-            <span className="glyphs">{address || ' '}</span>
-            {sequence.length > ADDRESS_LENGTH && (
-              <>
-                {' '}+ point of origin <span className="glyphs">{sequence.charAt(ADDRESS_LENGTH)}</span>
-              </>
-            )}
-            <button type="button" className="link" onClick={() => setSequence(sequence.slice(0, -1))} disabled={!sequence}>
-              Undo
-            </button>
-            <button type="button" className="link" onClick={() => setSequence('')} disabled={!sequence}>
-              Clear
-            </button>
-          </p>
-          {(shown['planet.address'] || shown['planet.poo']) && <p className="form-error">{shown['planet.address'] ?? shown['planet.poo']}</p>}
-          <ul className="dhd-glyphs picker">
-            {PICKABLE.map((g) => (
-              <li key={g.id}>
-                <button
-                  type="button"
-                  className={sequence.includes(g.letter) ? 'dhd-glyph active' : 'dhd-glyph'}
-                  title={`${g.letter} - ${g.label}`}
-                  aria-label={g.label}
-                  onClick={() => pick(g.letter)}
-                  disabled={sequence.length > ADDRESS_LENGTH}
-                >
-                  {g.letter}
+          {shownErrors._ && <p className="form-error">{shownErrors._}</p>}
+          {!planetOnly && (
+            <p className="formNote">
+              Your account keeps your username, your email and a hash of your password, nothing else; you can have it deleted at any
+              time. Details in the{' '}
+              <button type="button" className="link" onClick={() => navigate('/legal#privacy')}>
+                privacy notice
+              </button>
+              .
+            </p>
+          )}
+          {confirming && (
+            <div className="signup-confirm" role="alertdialog" aria-label="Make this planet yours">
+              <p>
+                <strong>{name.trim()}</strong> will be yours for good: its seed, its world and its gate address (
+                <span className="glyphs">{gate.address}</span>) can&apos;t change once it is made; only its name can.
+              </p>
+              <div className="row">
+                <button type="submit" disabled={busy}>
+                  Yes, make it mine
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="dial-mode" role="radiogroup" aria-label="Dial mode">
-            <label>
-              <input type="radio" name="dialMode" checked={dialMode === 'dhd'} onChange={() => setDialMode('dhd')} /> DHD (instant chevrons)
-            </label>
-            <label>
-              <input type="radio" name="dialMode" checked={dialMode === 'earth'} onChange={() => setDialMode('earth')} /> Earth (the ring turns)
-            </label>
-          </div>
-        </fieldset>
-
-        {shown._ && <p className="form-error">{shown._}</p>}
-        {!planetOnly && (
-          <p className="formNote">
-            Your account keeps your username, your email and a hash of your password, nothing else; you can have it deleted at any
-            time. Details in the{' '}
-            <button type="button" className="link" onClick={() => navigate('/legal#privacy')}>
-              privacy notice
+                <button type="button" className="link" onClick={() => setConfirming(false)}>
+                  Keep looking
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="row">
+            <button type="submit" disabled={!ready || busy || confirming}>
+              {busy ? 'Creating...' : planetOnly ? 'Create my planet' : 'Create my account'}
             </button>
-            .
-          </p>
-        )}
-        <div className="row">
-          <button type="submit" disabled={!ready || busy}>
-            {busy ? 'Creating...' : planetOnly ? 'Create my planet' : 'Create my account'}
-          </button>
-          <button type="button" className="link" onClick={() => navigate('/')}>
-            Back to the gate
-          </button>
-        </div>
-      </form>
-    </AuthFrame>
+            <button type="button" className="link" onClick={() => navigate('/')}>
+              Back to the gate
+            </button>
+          </div>
+        </form>
+        <LegalLink />
+      </section>
+    </div>
   );
 }
 

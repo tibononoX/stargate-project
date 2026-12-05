@@ -372,7 +372,7 @@ describe('new planets', () => {
         username: 'Carter',
         email: 'carter@example.test',
         password: 'correct horse battery',
-        planet: { name: 'Chulak', seed: 1, colors: { front: 'red', mid: 'red', sky: 'red' }, address: 'MNOPQR', poo: 19, dialMode: 'dhd' },
+        planet: { name: 'Chulak', seed: 1, colors: { front: 'red', mid: 'red', sky: 'red' }, dialMode: 'dhd' },
       });
     expect(res.status).toBe(201);
     s.realtime.planetsChanged();

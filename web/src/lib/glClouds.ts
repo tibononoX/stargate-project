@@ -133,6 +133,10 @@ uniform float u_span;
 uniform int u_still;
 out vec2 v_uv;
 flat out vec2 v_look;
+// Where it is in the scene (px), where in its own box (px from its corner), and which cloud it is.
+out vec2 v_scene;
+out vec2 v_local;
+flat out float v_id;
 void main() {
   // i_drift: duration (0: still), delay, its still place, its width.
   float x = i_drift.z;
@@ -143,6 +147,9 @@ void main() {
   vec2 p = vec2(x, 0.0) + i_box.xy + a_unit * i_box.zw;
   v_uv = i_uv.xy + a_unit * i_uv.zw;
   v_look = i_look;
+  v_scene = p;
+  v_local = a_unit * i_box.zw;
+  v_id = float(gl_InstanceID);
   vec2 c = (p - u_canvas.xy) / u_canvas.zw * 2.0 - 1.0;
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
 }`;
@@ -150,15 +157,49 @@ const FS_CLOUD = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 flat in vec2 v_look;
+in vec2 v_scene;
+in vec2 v_local;
+flat in float v_id;
 uniform sampler2D u_atlas;
 uniform vec3 u_body[4];
 uniform vec3 u_shade;
 uniform vec3 u_lit;
+// As the cloud decks are drawn (lib/glDecks.ts): the far air's colour, the horizon's height, the sun (x, y, how much
+// of it shows), the scene's scale.
+uniform vec3 u_haze;
+uniform float u_horizon;
+uniform vec3 u_sun;
+uniform float u_k;
 out vec4 o;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 x) {
+  vec2 i = floor(x);
+  vec2 f = fract(x);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
 void main() {
   vec4 w = texture(u_atlas, v_uv);
+  if (w.a < 0.002) discard;
   vec3 body = u_body[int(v_look.x + 0.5)];
-  o = vec4(body * w.r + u_shade * w.g + u_lit * w.b, w.a) * v_look.y;
+  vec3 col = body * w.r + u_shade * w.g + u_lit * w.b;
+  // Its lumps, in the decks' tones: a texture of its own (it moves with it), brighter and darker, the thick parts
+  // of its body (away from its lit top) going to the shade.
+  vec2 q = v_local / (46.0 * u_k) + vec2(v_id * 7.31, v_id * 3.17);
+  float n = vnoise(q) * 0.62 + vnoise(q * 2.07 + 5.3) * 0.28 + vnoise(q * 4.3 + 1.7) * 0.1;
+  col *= 1.0 + 0.2 * (n - 0.5);
+  float core = smoothstep(0.52, 0.72, n) * w.r;
+  col = mix(col, u_shade * w.a, core * 0.35);
+  // Its edges towards the sun shine (a silver lining), as the decks' do.
+  float toSun = length(v_scene - u_sun.xy) / (520.0 * u_k);
+  float lining = exp(-toSun * toSun) * u_sun.z;
+  col += u_lit * lining * (w.b * 0.6 + (w.a - w.r) * 0.35);
+  // The far air between: clouds near the horizon are far off, veiled in its colour.
+  float far = smoothstep(0.45, 1.0, v_scene.y / max(1.0, u_horizon));
+  col = mix(col, u_haze * w.a, far * 0.6);
+  o = vec4(col, w.a) * v_look.y;
 }`;
 
 type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
@@ -445,7 +486,7 @@ export class CloudRenderer {
    * Draws the clouds at `now` (ms): each at its opacity now (the weather's, `opacities`), in the light's colours (the
    * scene's CSS variables: --cloud, --cloud-amber, --cloud-iris, --cloud-ice, --cloud-shade, --cloud-lit).
    */
-  draw(now: number, opacities: number[], vars: Record<string, string>) {
+  draw(now: number, opacities: number[], vars: Record<string, string>, sky: { horizon: number; sun: [number, number, number]; k: number } = { horizon: 1e6, sun: [0, 0, 0], k: 1 }) {
     const gl = this.gl;
     if (gl.isContextLost() || !this.vao || !this.instances) return;
     let changed = false;
@@ -475,6 +516,10 @@ export class CloudRenderer {
     gl.uniform3fv(this.cloud.u.u_body!, body);
     gl.uniform3fv(this.cloud.u.u_shade!, parseColor(vars['--cloud-shade']).slice(0, 3));
     gl.uniform3fv(this.cloud.u.u_lit!, parseColor(vars['--cloud-lit']).slice(0, 3));
+    gl.uniform3fv(this.cloud.u.u_haze!, parseColor(vars['--haze']).slice(0, 3));
+    gl.uniform1f(this.cloud.u.u_horizon!, sky.horizon);
+    gl.uniform3f(this.cloud.u.u_sun!, ...sky.sun);
+    gl.uniform1f(this.cloud.u.u_k!, sky.k);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);

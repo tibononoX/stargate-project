@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, planetBody, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
@@ -234,7 +234,8 @@ describe('the biome scene', () => {
 
   it('sits boulders on the near hills under their whole width, even on a slope', () => {
     for (const seed of [1, 7, 42, 4242, 12487]) {
-      const ridge = buildTerrain({ seed, environment: { ...base, biome: 'rocky' }, width: 1920, height: 1080, viewportWidth: 1920, temperature: 15 }).nearRidge;
+      // The scene's own land: its ranges by the planet's gravity too.
+      const ridge = buildTerrain({ seed, environment: { ...base, biome: 'rocky' }, width: 1920, height: 1080, viewportWidth: 1920, temperature: 15, gravity: planetBody({ ...base, biome: 'rocky' }, seed).gravity }).nearRidge;
       const ground = (x: number) => (ridgeAt(ridge, (x / 1920) * 100) / 100) * 1080;
       const rocks = scene('rocky', { seed }).hills.find((d) => d.fill === 'm0')!;
       for (const sub of rocks.d.split('Z').filter(Boolean)) {

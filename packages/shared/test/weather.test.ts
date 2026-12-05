@@ -215,7 +215,8 @@ describe('floods', () => {
     expect(Math.max(...jungle.map((s) => s.flood))).toBeGreaterThan(0.3);
     for (const s of jungle) if (s.flood > 0.1) expect(s.puddles).toBeGreaterThan(0.5);
     expect(Math.max(...sample('desert').map((s) => s.flood))).toBe(0);
-  });
+    // A long sample of the weather's history: 2.5 s alone, past 5 s under the whole check's load.
+  }, 20_000);
 
   it('never show in a preview of a storm: a flood takes spells of downpour', () => {
     expect(groundWetness(earth('jungle'), 1, NOW, 'storm').flood).toBe(0);

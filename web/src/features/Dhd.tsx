@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import type { Planet } from '../lib/api.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
-import { currentPlanet, isMobile, serverNow, useStore } from '../lib/store.ts';
+import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
 
 const BUTTON_CLASS: Record<DhdButton, string> = {
   next: 'symbButton next',
@@ -48,7 +48,7 @@ export function Dhd() {
   const cameFrom = useStore((s) => s.world.cameFrom);
   const selected = useStore((s) => s.ui.selected);
   const open = useStore((s) => s.ui.dhdOpen);
-  const me = useStore((s) => s.me);
+  const me = useMe();
   const loggedIn = me != null;
   const setUi = useStore((s) => s.setUi);
   const ref = useRef<HTMLDivElement>(null);

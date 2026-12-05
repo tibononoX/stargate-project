@@ -9,6 +9,7 @@ import {
   BIOMES,
   ROCKS,
   rockOf,
+  seededPlanet,
   seededWorld,
   averageColor,
   biomeColors,
@@ -77,13 +78,12 @@ describe('old planets', () => {
     expect(newPlanetEnvironment(12487, SAND)).toEqual(a);
   });
 
-  it('keep the choices of a stored environment and take the rest from the seed', () => {
-    const a = deriveEnvironment(12487, SAND);
-    const chosen: Environment = { ...a, biome: 'ice', detail: 0.9, mount: 'buried', rock: 'slate', sky: 'painted', moons: 3, atmosphere: ATMOSPHERE_PRESETS.venus.atmosphere };
-    const resolved = planetEnvironment({ seed: 12487, colors: SAND, environment: chosen });
-    expect(resolved).toMatchObject({ biome: 'ice', detail: 0.9, mount: 'buried', rock: 'slate', sky: 'atmosphere' });
-    expect(resolved).toEqual({ ...chosen, ...seededWorld(12487, 'ice') });
-    expect(resolved.atmosphere).not.toEqual(ATMOSPHERE_PRESETS.venus.atmosphere);
+  it('take a stored environment not set by hand wholly from the seed, biome and landscape too (the owner, 2026-12-05)', () => {
+    const a = deriveEnvironment(4242, SAND);
+    const stored: Environment = { ...a, biome: 'ice', detail: 0.9, mount: 'buried', rock: 'slate', sky: 'painted', moons: 3, atmosphere: ATMOSPHERE_PRESETS.venus.atmosphere };
+    const resolved = planetEnvironment({ seed: 4242, colors: SAND, environment: stored });
+    expect(resolved).toEqual(seededPlanet(4242));
+    expect(resolved).toEqual(a);
   });
 
   it('give every one of many seeds a valid environment, gates on platforms and in the ground', () => {
@@ -320,6 +320,24 @@ describe('seeded worlds', () => {
       expect(Math.abs(seededWorld(seed, 'jungle').day.latitude)).toBeLessThanOrEqual(15);
       expect(Math.abs(seededWorld(seed, 'tundra').day.latitude)).toBeGreaterThanOrEqual(58);
     }
+  });
+
+  it('give rocky, volcanic and crystal worlds a breathable form when asked (a gate world people survive on)', () => {
+    for (const biome of ['rocky', 'volcanic', 'crystal'] as const) {
+      for (let seed = 1; seed <= 30; seed++) {
+        const world = seededWorld(seed, biome, { hostile: false });
+        const x = normalizedGases(world.atmosphere);
+        const p = world.atmosphere.pressure;
+        expect(p * x.o2, `${biome} ${seed}`).toBeGreaterThan(0.08);
+        expect(p * x.co2, `${biome} ${seed}`).toBeLessThan(0.03);
+        expect(p * x.so2, `${biome} ${seed}`).toBeLessThan(2e-5);
+        const env: Environment = { biome, detail: 0.6, mount: 'ramp', ...world };
+        expect(surfaceTemperature(env), `${biome} ${seed}`).toBeLessThan(50);
+        expect(realismNotes(env), `${biome} ${seed}`).toEqual([]);
+      }
+    }
+    // A star asked for is the world's star.
+    expect(seededWorld(4, 'forest', { star: 4321 }).star.temperature).toBe(4321);
   });
 
   it('make some rocky worlds airless, some ice worlds Titans, volcanic ones thick with CO2 and sulphur', () => {

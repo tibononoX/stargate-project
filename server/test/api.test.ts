@@ -1,7 +1,7 @@
 import argon2 from 'argon2';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { biomeColors, environmentSchema, resolveEnvironment, type Environment } from '@stargate/shared';
+import { biomeColors, checkAddress, environmentSchema, seededAddress, resolveEnvironment, seededPlanet, type Environment } from '@stargate/shared';
 import { hashToken } from '../src/auth/sessions.js';
 import { testApp } from './helpers.js';
 
@@ -21,8 +21,6 @@ const signup = (over: Record<string, unknown> = {}, planet: Record<string, unkno
       mid: 'rgba(20, 60, 20, 1)',
       sky: '#87ceeb',
     },
-    address: 'MNOPQR',
-    poo: 19, // S
     dialMode: 'dhd',
     ...planet,
   },
@@ -44,7 +42,7 @@ describe('glyphs and planets', () => {
     const res = await request(testApp().app).get('/api/planets');
     expect(res.status).toBe(200);
     expect(res.body.planets.map((p: { name: string }) => p.name)).toEqual(['Earth', 'Abydos', 'Tollan']);
-    expect(res.body.planets[0]).toMatchObject({ id: 1, address: 'bZEjKc', poo: 1, dialMode: 'earth', hasIris: true, alarm: true });
+    expect(res.body.planets[0]).toMatchObject({ id: 1, dialMode: 'earth', hasIris: true, alarm: true });
     expect(Object.keys(res.body.planets[0])).not.toContain('ownerId');
     expect(res.headers['cache-control']).toBe('no-store');
   });
@@ -74,7 +72,7 @@ describe('signup', () => {
     expect(cookie).not.toMatch(/Secure/); // development: plain http
 
     const planet = repos.planets.findById(res.body.user.planetId)!;
-    expect(planet).toMatchObject({ name: 'Chulak', gateAddress: 'MNOPQR', ownerId: res.body.user.id, hasIris: false });
+    expect(planet).toMatchObject({ name: 'Chulak', gateAddress: seededAddress(4242).address, ownerId: res.body.user.id, hasIris: false });
     expect(repos.users.findById(res.body.user.id)!.passwordHash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
 
     const me = await agent.get('/api/me');
@@ -110,15 +108,16 @@ describe('signup', () => {
     ]);
   });
 
-  it('applies the address rules', async () => {
+  it("draws the gate address from the seed, and takes none from the player", async () => {
     const { app } = testApp();
-    const field = async (planet: Record<string, unknown>) =>
-      (await request(app).post('/api/auth/signup').send(signup({}, planet))).body.error?.fields;
-    expect(await field({ address: 'MNOPQS' })).toEqual({ 'planet.address': "The point of origin can't be in the address" });
-    expect(await field({ address: 'MNOPQA' })).toEqual({ 'planet.address': "Earth's and Abydos's glyphs can't be used" });
-    expect(await field({ address: 'MNOPQM' })).toEqual({ 'planet.address': 'Each glyph can only be used once' });
-    expect(await field({ poo: 1 })).toEqual({ 'planet.poo': "Earth's and Abydos's points of origin can't be used" });
-    expect(await field({ address: 'MNOPQ' })).toEqual({ 'planet.address': '6 glyphs' });
+    const res = await request(app).post('/api/auth/signup').send(signup());
+    expect(res.status).toBe(201);
+    const planet = (await request(app).get(`/api/planets/${res.body.user.planetId}`)).body.planet;
+    expect({ address: planet.address, poo: planet.poo }).toEqual(seededAddress(4242));
+    expect(checkAddress(planet.address, planet.poo)).toEqual([]);
+    // An address sent is refused: it is the seed's (the owner's rule, 2026-12-05).
+    const sent = await request(app).post('/api/auth/signup').send(signup({ email: 'b@example.test' }, { name: 'B', seed: 9, address: 'MNOPQR', poo: 19 }));
+    expect(sent.status).toBe(400);
   });
 
   it('refuses unknown fields', async () => {
@@ -127,7 +126,7 @@ describe('signup', () => {
     expect(res.body.error.fields).toHaveProperty('_');
   });
 
-  it('refuses a taken email (any case), planet name (any case) or address, all at once', async () => {
+  it('refuses a taken email (any case), planet name (any case) or seed, all at once', async () => {
     const { app } = testApp();
     await request(app).post('/api/auth/signup').send(signup());
     const res = await request(app)
@@ -139,14 +138,13 @@ describe('signup', () => {
       fields: {
         email: 'An account already uses this email',
         'planet.name': 'A planet already has this name',
-        'planet.address': 'A planet already has this address',
         'planet.seed': 'Another planet has this seed: roll another',
       },
     });
-    // Addresses are case-sensitive: "mnopqr" is a different address. Seeds are unique.
+    // Seeds are unique (and so the addresses drawn from them).
     const ok = await request(app)
       .post('/api/auth/signup')
-      .send(signup({ email: 'other@example.test' }, { name: 'Other', address: 'mNOPQR', seed: 4243 }));
+      .send(signup({ email: 'other@example.test' }, { name: 'Other', seed: 4243 }));
     expect(ok.status).toBe(201);
   });
 });
@@ -238,9 +236,9 @@ describe('a planet for an account without one', () => {
     await agent.post('/api/auth/login').send({ email: 'old@example.test', password: 'legacy-test-password' });
     const res = await agent.post('/api/me/planet').send(planet);
     expect(res.status).toBe(201);
-    expect(res.body.planet).toMatchObject({ name: 'Chulak', address: 'MNOPQR' });
+    expect(res.body.planet).toMatchObject({ name: 'Chulak' });
     expect(res.body.user.planetId).toBe(res.body.planet.id);
-    const again = await agent.post('/api/me/planet').send({ ...planet, name: 'Another', address: 'STUVWX', poo: 2 });
+    const again = await agent.post('/api/me/planet').send({ ...planet, name: 'Another' });
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('has_planet');
   });
@@ -285,29 +283,27 @@ describe('planet environments and the planet editor', () => {
     expect(planet.colors.front).toBe(biomeColors(seeded(EARTHLIKE, 4242), 4242).front);
   });
 
-  it("lets the owner change the colours and environment, not the seed, name or address", async () => {
+  it("lets the owner save and rename, the world wholly its seed's; the seed and the address are final", async () => {
     const { app, changes } = testApp();
     const agent = request.agent(app);
     const id = (await agent.post('/api/auth/signup').send(signup())).body.user.planetId;
     const before = changes.count;
     const res = await agent.put(`/api/planets/${id}`).send(look());
     expect(res.status).toBe(200);
-    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', address: 'MNOPQR', seed: 4242, environment: seeded(EARTHLIKE, 4242), environmentChosen: true });
-    // The choices are kept (biome, detail); the air, star and day come from the seed, whatever is sent.
-    expect(res.body.planet.environment).toMatchObject({ biome: 'forest', detail: 0.8 });
+    expect(res.body.planet).toMatchObject({ id, name: 'Chulak', seed: 4242, environment: seeded(EARTHLIKE, 4242), environmentChosen: true });
+    // Wholly from the seed, its biome and landscape too, whatever is sent (the owner's decision, 2026-12-05).
+    expect(res.body.planet.environment).toEqual(seededPlanet(4242));
     expect(res.body.planet.environment.star).not.toEqual(EARTHLIKE.star);
     // The hills and ground follow the biome, whatever colours are sent; the sky colour is kept.
     expect(res.body.planet.colors).toEqual({ ...biomeColors(seeded(EARTHLIKE, 4242), 4242), sky: '#87ceeb' });
     expect(res.body.planet.colors.front).not.toBe('rgb(40, 90, 40)');
     expect(changes.count).toBe(before + 1);
-    // A planet's seed is its own for good (access.ts).
+    // Its seed is final once made (the owner's rule, 2026-12-05): no re-roll, and so its address stays.
     const reseeded = await agent.put(`/api/planets/${id}`).send(look({ seed: 77 }));
     expect(reseeded.status).toBe(403);
     expect(reseeded.body.error.fields).toHaveProperty('seed');
-    // Renaming is for admins (access.ts).
     const renamed = await agent.put(`/api/planets/${id}`).send(look({ name: 'Renamed' }));
-    expect(renamed.status).toBe(403);
-    expect(renamed.body.error.fields).toHaveProperty('name');
+    expect(renamed.body.planet).toMatchObject({ name: 'Renamed', seed: 4242, address: seededAddress(4242).address });
   });
 
   it('refuses strangers, other players and bad values', async () => {
@@ -326,16 +322,16 @@ describe('planet environments and the planet editor', () => {
     expect((await agent.put('/api/planets/4').send(look({ colors: { front: 'url(x)', mid: 'red', sky: 'red' } }))).status).toBe(400);
   });
 
-  it('saves a new biome and a chosen bedrock, and keeps planets saved as ocean as beaches', async () => {
+  it("keeps no biome or bedrock a player sends (the seed's world), and still reads planets saved as ocean", async () => {
     const { app, repos } = testApp();
     const agent = request.agent(app);
     const id = (await agent.post('/api/auth/signup').send(signup())).body.user.planetId;
     const res = await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'taiga', rock: 'slate' } }));
     expect(res.status).toBe(200);
-    expect(res.body.planet.environment).toMatchObject({ biome: 'taiga', rock: 'slate' });
-    expect(res.body.planet.colors.front).toBe(biomeColors(seeded({ ...EARTHLIKE, biome: 'taiga', rock: 'slate' }, 4242), 4242).front);
-    expect((await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'ocean' } }))).body.planet.environment.biome).toBe('beach');
-    expect(repos.planets.findById(id)?.environment?.biome).toBe('beach');
+    expect(res.body.planet.environment).toEqual(seededPlanet(4242));
+    expect(res.body.planet.colors.front).toBe(biomeColors(seededPlanet(4242), 4242).front);
+    expect((await agent.put(`/api/planets/${id}`).send(look({ environment: { ...EARTHLIKE, biome: 'ocean' } }))).status).toBe(200);
+    expect(repos.planets.findById(id)?.environment).toEqual(seededPlanet(4242));
   });
 
   it('lets the super admin edit any planet', async () => {
@@ -351,7 +347,8 @@ describe('planet environments and the planet editor', () => {
     expect((await admin.put(`/api/planets/${user.planetId}`).send(look())).status).toBe(200);
     // Saved without a mount: the gate gets a platform.
     expect(repos.planets.findById(2)?.environment).toEqual(seeded({ ...EARTHLIKE, mount: 'ramp' }, 77));
-    expect((await admin.put('/api/planets/2').send(look({ seed: 77, environment: { ...EARTHLIKE, mount: 'buried' } }))).body.planet.environment.mount).toBe('buried');
+    // A world set by hand keeps what is set: its mount too.
+    expect((await admin.put('/api/planets/2').send(look({ seed: 77, environment: { ...EARTHLIKE, mount: 'buried', world: 'chosen' } }))).body.planet.environment.mount).toBe('buried');
     expect((await admin.put('/api/planets/2').send(look({ seed: 77, environment: { ...EARTHLIKE, mount: 'floating' } }))).status).toBe(400);
   });
 });
@@ -391,7 +388,7 @@ describe('protections', () => {
   it('limits signups', async () => {
     const { app } = testApp({ limits: { signup: 1 } });
     expect((await request(app).post('/api/auth/signup').send(signup())).status).toBe(201);
-    const second = await request(app).post('/api/auth/signup').send(signup({ email: 'b@example.test' }, { name: 'B', address: 'STUVWX', poo: 2 }));
+    const second = await request(app).post('/api/auth/signup').send(signup({ email: 'b@example.test' }, { name: 'B' }));
     expect(second.status).toBe(429);
   });
 

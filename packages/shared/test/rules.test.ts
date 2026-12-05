@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GLYPHS,
   checkAddress,
+  seededAddress,
   dialSequence,
   glyphById,
   glyphByLetter,
@@ -95,5 +96,26 @@ describe('routes', () => {
     expect(names('MNOP', P4.id)).toEqual([P5.id]);
     expect(names('bZ', 2)).toEqual([EARTH.id]);
     expect(names('bZ', EARTH.id)).toEqual([]);
+  });
+});
+
+describe('seeded gate addresses', () => {
+  it('draws a valid address and point of origin from the seed, the same each time', () => {
+    for (const seed of [1, 42, 145908, 999_999_937]) {
+      const { address, poo } = seededAddress(seed);
+      expect(checkAddress(address, poo)).toEqual([]);
+      expect(seededAddress(seed)).toEqual({ address, poo });
+    }
+    // Different seeds, different addresses (almost always).
+    const all = new Set(Array.from({ length: 2000 }, (_, i) => seededAddress(i * 7919 + 1).address));
+    expect(all.size).toBeGreaterThan(1990);
+  });
+
+  it('draws again while another planet has the address, the same way for everyone', () => {
+    const first = seededAddress(42);
+    const next = seededAddress(42, (a) => a === first.address);
+    expect(next.address).not.toBe(first.address);
+    expect(checkAddress(next.address, next.poo)).toEqual([]);
+    expect(seededAddress(42, (a) => a === first.address)).toEqual(next);
   });
 });

@@ -210,8 +210,34 @@ on the server, every player sees the same sky. What changes is what that functio
    - **The low sun's shimmer** (the owner's request of 2026-12-05, with this phase): near the horizon the sun's
      disc is flattened by refraction and its edges ripple and break into slices in the turbulent air, the more so
      the lower it is (see "The look").
-3. **The sky's layers**: decks and fields, the overcast to the horizon, the new kinds, the richer tones, the sunset
-   undersides; the graphics card first, then the SVG fallback; a pixel comparison; the bench.
+3. **The sky's layers**: **done 2026-12-05**, but for what is listed as left below. Decks and fields, the overcast to
+   the horizon, the new kinds, the richer tones, the sunset undersides; the graphics card first, then the SVG
+   fallback; a pixel comparison; the bench.
+   - **The design** (written 2026-12-05, at the start of the phase):
+     - **Three decks from the weather's layers** (`web/src/lib/skyDecks.ts`, pure, tested): low (about 1.2 km:
+       stratocumulus cells, rolls along the wind, merging into stratus and, in rain, a ragged nimbostratus
+       ceiling), mid (about 4 km: altocumulus puffs, merging into a smooth altostratus) and high (about 9 km:
+       cirrus streaks along its own wind, thickening into a cirrostratus veil, a 22° halo round the sun when it
+       is thin). Each has a cover (the layer's), a cell size, a stretch, a wind of its own (the higher, the
+       faster) and how dark its underside is.
+     - **Drawn as one shader pass over the sky** (`glDecks.ts`, `GlDecks.tsx`): each pixel's direction from the
+       sky's own projection (the inverse of `skyProjection.ts`), where it meets each deck's plane, a noise field
+       there cut at the deck's cover (so more cover, more and bigger clouds, merging; the field growing and
+       shrinking slowly, drifting with its wind). Towards the horizon the cells shrink and crowd by perspective,
+       their detail fades to their mean and the far air's colour veils them. In the art's style: a few flat tones
+       with soft edges (thin lit edges, the body, the shaded base, the dark core of a thick deck), the sun's side
+       brighter (a silver lining). Drawn at half resolution (the clouds are soft), on the frame clock's beat, no
+       oftener than they visibly move.
+     - **The overcast to the horizon**: a full low deck is the grey ceiling, lumpy, darker and lighter patches,
+       down to the horizon; the flat veil of before stays only as the light's share (much thinner) under it.
+     - **Sunset undersides**: with the sun near the horizon the decks' undersides take its colour, more towards
+       its side of the sky; a higher deck keeps it longer after sunset (lit from below the horizon).
+     - **The sprites keep what they draw best**: cumulus, towers and anvils, lenticular lenses, cirrus hooks, a
+       Titan's haze bands; the stratiform and the fields (stratocumulus, altocumulus, stratus, nimbostratus) go
+       to the decks on the graphics card. Their undersides take the sunset's colour too.
+     - **The SVG fallback**: the sprites as before, and the overcast as a gradient down the sky (darker
+       overhead, paler at the horizon) instead of a flat veil.
+     - **Aurorae, redone** (`glAurora.ts`): see below.
    - **Aurorae, redone** (the owner's request of 2026-12-05: more realistic, better looking). Today's is two CSS
      gradients (a repeating band, a glow). The new one, on the graphics card first:
      - Its shape: curtains of fine vertical rays hanging along an arc over the poleward horizon, folding and
@@ -223,6 +249,70 @@ on the server, every player sees the same sky. What changes is what that functio
        player), brighter and further from the pole; a giant's moon's more often and anywhere.
      - Only in the dark (twilight fades it in), stars through it, hidden by the cloud cover, a faint glow cast on
        the ground and the water.
+   - **As built** (`web/src/lib/aurora.ts`: colours, `auroraActivity`, `auroraOval`, `auroraCurtains`,
+     `sightHeight`; `glAurora.ts`, a shader over the sky), reworked at the owner's request (more of the sky, a
+     shape that changes with distance, more cinematic, the planet's curvature):
+     - **The oval is a ring round the magnetic pole**, its radius its equatorward edge's distance from the pole
+       (about 2,900 km quiet, 4,400 km in a storm down to 50°). The view faces the equator, so a real oval would
+       hang behind the viewer: it is put in front instead, as far off as the gate is from it.
+     - **Its distance by the gate's latitude**: the oval is a band from 64° to 74° when quiet, its equatorward
+       edge reaching 14° further in a full storm (111 km a degree). Outside it, the curtains hang from its near
+       edge on, crowded there and thinner beyond; under it, round the gate: one overhead, others behind and ahead.
+       A gas giant's moon: by its strength alone, at any latitude.
+     - **The planet's curvature**: the line of sight's height over the ground counts the surface curving away
+       under it (Earth's radius), so a far aurora sinks feet first: from 50° on a quiet night only a low glow on
+       the horizon, its tops.
+     - **Its shape by distance**: far off a low, nearly flat band; nearer an arc; overhead curtains across the
+       zenith, their rays meeting there (a corona). The sky is drawn wide-angle (horizon to horizon), so a near
+       curtain bends as it would in a fisheye photograph.
+     - **Drawn as light in a volume** (reworked after the owner's reference photographs: winding ribbons, soft and
+       luminous, not concentric arches of noisy rays): each line of sight is stepped (72 steps, each pixel starting
+       at its own fraction of a step) through the aurora's layer where it crosses the oval's band, gathering the
+       light of up to three thin ribbons with soft edges. Each ribbon winds round the pole in sweeping S-curves
+       (300 to 550 km out of line over about 1,100 km, so it swings towards the gate and away, crossing the sky in
+       perspective), smaller folds on them, drifting and changing; folds seen edge-on blaze by themselves (the line
+       of sight crosses more of the sheet), face-on it is a veil. Far sheets thickened to the step (no speckle);
+       light from far along the line of sight dimmed by the low air.
+     - **Turbulence** (the owner's request): kinks on the ribbons' path over 650, 280 and 80 km, strong on some
+       stretches and calm on others, the rough stretches drifting along it; the rays leaning a little and swaying; the
+       lower edge rippling. **No marbling** (the owner's no-go, 2026-12-05): a kink is never taller than about a fifth
+       of its length and the rays stay nearly straight (they follow the magnetic field), so a line of sight never
+       crosses the same ribbon over and over (its lower edges stacked into wavy contour lines) and the ray pattern
+       never bends into waves.
+     - **Its motion, slow as a real one's** (the owner's requests): quiet arcs nearly still, the sweeps changing
+       over minutes and each curtain drifting towards the equator and back over tens of minutes; folds and brightness
+       gliding along a curtain, its rays a little quicker the more active it is. **Breakups** (`auroraDance`, seeded
+       by the server's time in four-minute slots, the same for every player, none below an activity of 0.3): it
+       brightens within seconds, its folds, curls and rays run up to three times as fast (an accumulated flow, so
+       nothing jumps), then it calms over a minute or two, and patches pulse on and off every 5 to 15 seconds as it
+       recovers. The viewer's Aurora setting has "A storm breaking up" (each patch blending into the next over half
+       its width: hard patch boundaries drew a straight seam down the middle of the sky, the owner's report).
+     - **Its light**: feet 100 km up, tops 230 km quiet to 530 km in a storm; brightest and greenest at the sharp
+       lower edge, fading upward into violet-magenta, a pink fringe below in a storm; soft contrasted streaks along
+       it (its rays) and brighter bundles, stretches drifting; a broad faint glow round it; tone-mapped so the
+       brightest folds glow.
+     - Colours: Earth's air vivid green, violet-magenta tops (oxygen's red with nitrogen's blue, as photographed),
+       a pink fringe; nitrogen worlds blue-violet and pink, carbon dioxide worlds orange-red.
+     - Cost: the scene's fps counter held at 60 in the viewer with a storm aurora (half resolution).
+     - Strength: storms seeded in three-hour slots (one in four, one in two on a giant's moon), a quiet glow
+       otherwise; the same for every player. The CSS fallback (the old gradients) scales by it.
+     - The viewer's "Aurora" setting: the planet's own, none, a quiet night or a storm (on any planet with air).
+   - **Done in this phase**: the three decks (`skyDecks.ts`, `glDecks.ts`, `GlDecks.tsx`), drawn at half
+     resolution no oftener than they move (4 to 30 times a second); the overcast to the horizon; the sunset
+     undersides on the decks and the sprites (`--cloud`, `--cloud-shade`); the halo; the SVG fallback's overcast
+     gradient; the aurorae. Checked in the viewer: overcast, scattered, rain, sunset, night, a storm aurora, the
+     SVG fallback; the scene's fps counter held at 60 in the viewer with the decks and the aurora.
+   - **The sprites matched to the decks** (the owner's request): on the graphics card the heaps, towers and lenses
+     are shaded as the decks are (a lumpy texture of their own in the same tones, darker cores, a silver lining
+     towards the sun, the far air's colour near the horizon; `glClouds.ts`); the cirrus hooks went to the high deck.
+     The SVG fallback keeps the flat sprites.
+   - **The gas giant's shimmer in Floorp** (the owner's report): its canvas was sized again at every sky tick
+     (which wipes it) and drawn on the next beat, after the page had painted its CSS dark side; now it is sized
+     only when its size changes and drawn before the paint (`GlGiant.tsx`, a layout effect).
+   - **Left from this phase**: the pixel comparison (the decks have no SVG twin to compare with: the fallback
+     keeps the sprites); the bench in Floorp and Edge (`scripts/bench/daynight.ps1`) not run; the aurora's glow
+     on the ground and the water, and a hydrogen air's pink; new sprite kinds (scud fragments, mammatus) not
+     drawn as sprites (the rain deck's ragged base stands for the scud).
 4. **Clouds among the ranges**: the interleaving with the land, caps, valley fog, rain shafts, cloud shadows; the
    bench.
 5. **What falls and the ground**: slanted rain, showers, sleet and hail; seasonal snow and leaves; fog in depth.

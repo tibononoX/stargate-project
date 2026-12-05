@@ -1,8 +1,10 @@
 // The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
 // middle (address book, chat, players; the planet details and the settings, new), "Connected as ..." in the
-// corner. It rises with the DHD.
+// corner. It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
 import addressIcon from '../assets/icons/addressbook.png';
 import addressIconOn from '../assets/icons/active/addressbook.png';
+import asPlayerIcon from '../assets/icons/asplayer.svg';
+import asPlayerIconOn from '../assets/icons/active/asplayer.svg';
 import chatIcon from '../assets/icons/chat.png';
 import chatIconOn from '../assets/icons/active/chat.png';
 import loginIcon from '../assets/icons/login.svg';
@@ -14,6 +16,7 @@ import settingsIconOn from '../assets/icons/active/settings.svg';
 import signupIcon from '../assets/icons/signup.png';
 import usersIcon from '../assets/icons/users.png';
 import usersIconOn from '../assets/icons/active/users.png';
+import { canSeeAsPlayer } from '../lib/rights.ts';
 import { navigate } from '../lib/router.ts';
 import { useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
@@ -30,6 +33,8 @@ export function Menu() {
   const me = useStore((s) => s.me);
   const you = useStore((s) => s.world.you);
   const toggle = useStore((s) => s.togglePanel);
+  const asPlayer = useStore((s) => s.asPlayer);
+  const setAsPlayer = useStore((s) => s.setAsPlayer);
   const chatCount = unread.global + unread.planet;
 
   return (
@@ -46,6 +51,15 @@ export function Menu() {
         <SettingsPanel />
       </div>
       <ul className="navMenu right">
+        {/* Admins and the super admin: the game as a player sees it (the owner's request, 2026-12-05), at the top. */}
+        {canSeeAsPlayer(me) && (
+          <NavButton
+            label={asPlayer ? 'Seeing it as a player: back to admin' : 'See it as a player'}
+            active={asPlayer}
+            icon={asPlayer ? asPlayerIconOn : asPlayerIcon}
+            onClick={() => setAsPlayer(!asPlayer)}
+          />
+        )}
         <NavButton label="Players online" active={panels.users} icon={panels.users ? usersIconOn : usersIcon} count={players > 1 ? players : 0} onClick={() => toggle('users')} />
         <NavButton label="Chat" active={panels.chat} icon={panels.chat ? chatIconOn : chatIcon} count={chatCount} onClick={() => toggle('chat')} />
         <NavButton label="Settings" active={panels.settings} icon={panels.settings ? settingsIconOn : settingsIcon} onClick={() => toggle('settings')} />

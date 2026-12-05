@@ -35,7 +35,8 @@ export type Planet = {
   privateIris: boolean;
 };
 
-export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris'> & { environment?: Environment };
+/** A new planet: no address, its seed's (the server draws it). */
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris' | 'address' | 'poo'> & { environment?: Environment };
 /**
  * What the planet editor saves; the name and iris for admins (their own planet) and the super admin. The seed is the
  * planet's own for good: only the super admin's save may change it.

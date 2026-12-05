@@ -216,3 +216,27 @@ describe('variants of the land', () => {
     for (const biome of BIOMES) for (const seed of SEEDS) for (const r of land(world(biome, seed), seed).ranges) expect(r).not.toHaveProperty('landmark');
   });
 });
+
+describe("the land by the planet's gravity", () => {
+  it('raises the far mountains under a low gravity and lowers them under a high one (where nearer ranges let them)', () => {
+    const far = (t: Terrain) => t.ranges.find((r) => r.place === 'far')!;
+    let light = 0;
+    let heavy = 0;
+    for (const seed of SEEDS) {
+      const env = world('rocky', seed);
+      const at = (gravity: number) => far(buildTerrain({ seed, environment: env, width: 1920, height: 1080, viewportWidth: 1920, temperature: surfaceTemperature(env), gravity }));
+      const earth = at(1);
+      // (A far range is never lower than one in front of it, which can hold it up: on the average.)
+      expect(at(0.3).elevation).toBeGreaterThanOrEqual(earth.elevation);
+      expect(at(2.5).elevation).toBeLessThanOrEqual(earth.elevation * 1.01);
+      expect(top(at(0.3).skyline)).toBeLessThanOrEqual(top(earth.skyline));
+      light += at(0.3).elevation / earth.elevation / SEEDS.length;
+      heavy += at(2.5).elevation / earth.elevation / SEEDS.length;
+      // Within limits: a world lighter still raises them no more.
+      expect(at(0.05).elevation).toBeCloseTo(at(0.3).elevation, 6);
+    }
+    expect(light).toBeGreaterThan(1.15);
+    expect(heavy).toBeLessThan(0.95);
+  });
+});
+

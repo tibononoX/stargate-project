@@ -15,8 +15,6 @@ const signup = {
     name: 'Chulak',
     seed: 4242,
     colors: { front: 'rgb(201, 168, 92)', mid: 'rgb(20, 60, 20)', sky: '#87ceeb' },
-    address: 'MNOPQR',
-    poo: 19,
     dialMode: 'dhd',
   },
 };

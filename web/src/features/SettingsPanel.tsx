@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
-import { useStore } from '../lib/store.ts';
+import { useMe, useStore } from '../lib/store.ts';
 import { AccountsPanel } from './AccountsPanel.tsx';
 import { editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
@@ -23,7 +23,7 @@ export function SettingsPanel() {
   const open = useStore((s) => s.ui.panels.settings);
   const close = useStore((s) => s.closePanel);
   const [tab, setTab] = useState<Tab>('display');
-  const superAdmin = useStore((s) => s.me?.superAdmin === true);
+  const superAdmin = useMe()?.superAdmin === true;
   const tabs = TABS.filter((t) => t.key !== 'accounts' || superAdmin);
   useEffect(() => {
     if (!open) return;
@@ -115,6 +115,6 @@ function DisplaySettings() {
 }
 
 function YourPlanet() {
-  const me = useStore((s) => s.me);
+  const me = useMe();
   return <PlanetEditor id={editedPlanet(me, 0)} />;
 }

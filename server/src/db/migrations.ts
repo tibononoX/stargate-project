@@ -3,7 +3,11 @@
 // has shipped; add a new one. Text comparisons are case-sensitive (BINARY) unless a column says NOCASE:
 // glyph letters and gate addresses depend on case ("a" and "A" are different glyphs).
 
-export type Migration = { version: number; name: string; sql: string };
+import { seededAddress } from '@stargate/shared';
+import type Database from 'better-sqlite3';
+
+/** `sql` first, then `run` (code, for what SQL can't work out), in the same transaction. */
+export type Migration = { version: number; name: string; sql: string; run?: (db: Database.Database) => void };
 
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -138,5 +142,28 @@ UPDATE planets SET seed = 1000000 + abs(random() % 1000000000)
   WHERE EXISTS (SELECT 1 FROM planets older WHERE older.seed = planets.seed AND older.id < planets.id);
 CREATE UNIQUE INDEX planets_seed ON planets (seed);
 `,
+  },
+  {
+    version: 5,
+    name: 'seeded gate addresses',
+    // A planet's address comes from its seed (the owner's rule, 2026-12-05: a player's planet, seed and address are
+    // final once made): every planet but the built-in ones (Earth, Abydos, Tollan: their canon addresses, Earth's
+    // and Abydos's points of origin their own) takes its seed's address and point of origin (shared address.ts
+    // seededAddress), in the order the planets were made, each drawing again where an earlier one has it. First every
+    // address to change is set aside (a placeholder no address can be), so the unique index never meets two at once.
+    sql: `
+UPDATE planets SET gate_address = printf('~%05d', id) WHERE NOT (id IN (1, 2, 3) AND owner_id IS NULL);
+`,
+    run: (db) => {
+      const rows = db.prepare<[], { id: number; seed: number; gate_address: string }>('SELECT id, seed, gate_address FROM planets ORDER BY id').all();
+      const taken = new Set(rows.filter((r) => !r.gate_address.startsWith('~')).map((r) => r.gate_address));
+      const set = db.prepare<[string, number, number]>('UPDATE planets SET gate_address = ?, poo_glyph_id = ? WHERE id = ?');
+      for (const row of rows) {
+        if (!row.gate_address.startsWith('~')) continue;
+        const { address, poo } = seededAddress(row.seed, (a) => taken.has(a));
+        taken.add(address);
+        set.run(address, poo, row.id);
+      }
+    },
   },
 ];

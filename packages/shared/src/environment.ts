@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { sunDeclination } from './calendar.js';
 import { averageColor, toHsl } from './color.js';
+import { seededStars, type StarLayout, type StellarKind } from './stars.js';
 
 export const BIOMES = [
   'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
@@ -195,6 +196,10 @@ export const giantChoiceSchema = z.strictObject({
 });
 export type GiantChoice = z.infer<typeof giantChoiceSchema>;
 
+/** The kinds of star and the layouts a star system set by hand may have (stars.ts). */
+export const STELLAR_KIND_NAMES = ['main', 'brown dwarf', 'white dwarf', 'giant', 'supergiant', 'wolf-rayet', 'neutron star', 'pulsar', 'magnetar', 'black hole'] as const satisfies readonly StellarKind[];
+export const STAR_LAYOUT_NAMES = ['single', 'close pair', 'wide pair', 'triple'] as const satisfies readonly StarLayout[];
+
 export const environmentSchema = z.strictObject({
   /** 'ocean' was the beach biome's first name: planets saved with it read as beaches. */
   biome: z.preprocess((v) => (v === 'ocean' ? 'beach' : v), z.enum(BIOMES)),
@@ -236,6 +241,23 @@ export const environmentSchema = z.strictObject({
    * tilt (degrees), where in its year it was at the epoch. Absent: the seed's (or its gas giant's).
    */
   year: z.strictObject({ hours: z.number().min(1).max(2000), tilt: z.number().min(0).max(90), offset: fraction }).optional(),
+  /**
+   * With a world set by hand (or in the scene viewer): its body (system.ts): its radius, Earth's = 1. Absent: the seed's,
+   * within what its air allows. Its mass, gravity, field and the rest follow from it.
+   */
+  body: z.strictObject({ radius: z.number().min(0.1).max(2.5) }).optional(),
+  /**
+   * With a world set by hand (an admin's star system editor, or the scene viewer): its stars (stars.ts `chosenStars`):
+   * their layout, each one's kind (a main-sequence star's temperature; a black hole's disc or none), how far apart
+   * (AU). The planet's light (`star.temperature`) is theirs. Absent: the seed's.
+   */
+  stars: z
+    .strictObject({
+      layout: z.enum(STAR_LAYOUT_NAMES),
+      stars: z.array(z.strictObject({ kind: z.enum(STELLAR_KIND_NAMES), temperature: z.number().min(2400).max(45000).optional(), disc: z.boolean().optional(), view: z.enum(['edge', 'face']).optional() })).min(1).max(3),
+      separation: z.number().min(0.01).max(5000).optional(),
+    })
+    .optional(),
 });
 
 export { GIANT_KIND_NAMES, RING_MATERIAL_NAMES };
@@ -433,6 +455,12 @@ const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; 
   spires: { temperature: [20, 31], star: [4800, 8000], latitude: [0, 30], humidity: [0.008, 0.02] },
 };
 
+/**
+ * How often a biome's world is hostile (by its own seed, `seededWorld` alone): a Martian desert or salt flat, a Titan,
+ * an airless or thin-aired rock, a volcanic world's carbon dioxide, a crystal world's argon. The others never are.
+ */
+const HOSTILE: Partial<Record<Biome, number>> = { desert: 0.3, saltflat: 0.3, ice: 0.1, rocky: 1, volcanic: 1, crystal: 1 };
+
 const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern', 'heath', 'geothermal', 'floaters', 'spires'];
 
 /** The light received (× Earth's) that brings this air to `target` °C, found by bisection. */
@@ -454,7 +482,11 @@ function solveInsolation(env: Environment, target: number): number {
  * Martian worlds; some ice worlds Titans of nitrogen and methane; volcanic worlds thick with CO₂ and sulphur;
  * rocky worlds airless, Martian or thin nitrogen; crystal worlds argon-rich.
  */
-export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky' | 'atmosphere' | 'star' | 'day' | 'moons'> {
+export function seededWorld(
+  seed: number,
+  biome: Biome,
+  options: { star?: number; hostile?: boolean } = {},
+): Pick<Environment, 'sky' | 'atmosphere' | 'star' | 'day' | 'moons'> {
   const random = seededRandom(seed, 70);
   const pick = ([lo, hi]: Range) => lo + random() * (hi - lo);
   const logPick = ([lo, hi]: Range) => Math.exp(Math.log(lo) + random() * (Math.log(hi) - Math.log(lo)));
@@ -468,6 +500,17 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
   let haze = Math.min(0.3, base.haze * pick([0.5, 1.5]));
   let clouds = Math.min(1, base.clouds * pick([0.7, 1.3]));
   const variant = random();
+  // A hostile world (a thin Martian air, a Titan, an airless rock, a volcanic world's carbon dioxide, a crystal
+  // world's argon), as the seed says, or as asked (the star system's generator: `seededPlanet`).
+  const hostile = options.hostile ?? variant < (HOSTILE[biome] ?? 0);
+  const breathable = (o2: Range, co2: Range, extra: Partial<Record<Gas, number>> = {}) => {
+    const o = pick(o2);
+    const c = logPick(co2);
+    const ar = pick([0.005, 0.02]) + (extra.ar ?? 0);
+    const h2o = pick(world.humidity);
+    const rest = Object.values(extra).reduce((sum, v) => sum + v, 0) - (extra.ar ?? 0);
+    g = { ...extra, o2: o, co2: c, ar, h2o, n2: 1 - o - c - ar - h2o - rest };
+  };
   const martian = () => {
     pressure = logPick([0.004, 0.08]);
     const ar = pick([0.01, 0.03]);
@@ -478,7 +521,29 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
     clouds = pick([0.02, 0.08]);
     temperature = [-70, -30];
   };
-  if (LIVING.includes(biome) || ((biome === 'desert' || biome === 'saltflat') && variant < 0.7) || (biome === 'ice' && variant < 0.9)) {
+  if (!hostile && biome === 'rocky') {
+    // A barren world people can breathe on: dry, dusty, thin cloud.
+    pressure = logPick([0.5, 1.2]);
+    breathable([0.16, 0.24], [0.0003, 0.005]);
+    dust = pick([0.08, 0.2]);
+    haze = pick([0, 0.08]);
+    clouds = pick([0.05, 0.2]);
+  } else if (!hostile && biome === 'volcanic') {
+    // Fire and ash, but an air to breathe: carbon dioxide and sulphur up but bearable, hot but survivable.
+    pressure = logPick([0.8, 1.6]);
+    breathable([0.16, 0.22], [0.005, 0.015], { so2: pick([2e-6, 1.2e-5]) });
+    dust = pick([0.15, 0.3]);
+    haze = pick([0.1, 0.25]);
+    clouds = pick([0.3, 0.6]);
+    temperature = [32, 48];
+  } else if (!hostile && biome === 'crystal') {
+    // Crystal fields under an argon-rich air with oxygen enough.
+    pressure = logPick([0.7, 1.5]);
+    breathable([0.16, 0.24], [0.0003, 0.004], { ar: pick([0.05, 0.15]) });
+    dust = pick([0.01, 0.04]);
+    haze = pick([0.05, 0.2]);
+    clouds = pick([0.1, 0.25]);
+  } else if (LIVING.includes(biome) || ((biome === 'desert' || biome === 'saltflat' || biome === 'ice') && !hostile)) {
     pressure = logPick([0.6, 1.8]);
     const o2 = pick([0.16, 0.28]);
     const ar = pick([0.005, 0.02]);
@@ -537,7 +602,8 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
   }
   const all = gases(Object.fromEntries(Object.entries(g!).map(([k, v]) => [k, Number(Math.max(0, v).toPrecision(3))])));
   const atmosphere: Atmosphere = { pressure: Number(pressure!.toPrecision(3)), gases: all, dust: round(dust, 0.01), haze: round(haze, 0.01), clouds: round(clouds, 0.01) };
-  const starTemperature = round(pick(star), 10);
+  const drawn = round(pick(star), 10);
+  const starTemperature = options.star ?? drawn;
   const target = pick(temperature);
   const sign = random() < 0.5 ? -1 : 1;
   const day = { minutes: round(12 + random() * 48, 1), offset: round(random(), 0.001), latitude: round(sign * pick(world.latitude), 0.1) };
@@ -546,16 +612,62 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
   return { sky: 'atmosphere', atmosphere, star: { temperature: starTemperature, insolation: solveInsolation(draft, target) }, day, moons };
 }
 
+// ------------------------------------------------------------------------------------------ the gate's world
+// The pyramid (docs/PLANET_PLAN.md, phase 2): the seed's stars first (stars.ts), then the gate's world round them:
+// hostile now and then (as often as its star makes it: rarely round a quiet star, mostly round a pulsar), its
+// biome one its star's light suits (the biomes' own ranges, WORLDS), then its world for that biome (`seededWorld`:
+// its air, its warmth and so its distance from the star, its day and moons); its look, bedrock, mount and detail by
+// seed. Every planet whose world is rolled by its seed is wholly this (the owner's decision, 2026-12-05).
+
+/** How often each biome is the gate's world (a living one most often); the alien ones on their own share. */
+const GATE_BIOMES: [Biome, number][] = [
+  ['plains', 1], ['forest', 1], ['mediterranean', 1], ['savanna', 1], ['beach', 1], ['jungle', 0.8], ['taiga', 0.8], ['desert', 0.8],
+  ['swamp', 0.6], ['tundra', 0.6], ['heath', 0.6], ['rocky', 0.5], ['ice', 0.5], ['volcanic', 0.35], ['saltflat', 0.35], ['geothermal', 0.35], ['crystal', 0.3],
+];
+const GATE_ALIENS: [Biome, number][] = [['fungal', 1], ['frond', 1], ['lantern', 1], ['floaters', 0.7], ['spires', 0.7]];
+/** A hostile gate world: a Martian desert or salt flat, a Titan, a dead rock, a volcanic hell, an argon crystal field. */
+const HOSTILE_BIOMES: [Biome, number][] = [['rocky', 1.5], ['desert', 1], ['volcanic', 0.8], ['ice', 0.6], ['saltflat', 0.5], ['crystal', 0.5]];
+
 /**
- * A planet's environment with everything but its choices (biome, bedrock, mount, detail) from its seed; a world
- * set by hand in the full editor (`world: 'chosen'`) stays as it is.
+ * A biome its star's light suits, weighted: the biomes' star ranges (WORLDS) are where they are likeliest, less likely
+ * the farther the light is from them (plants take their star's light: violet under a red dwarf, palette.ts), but ice
+ * only under white and blue-white stars (snow lit orange by a red dwarf read as sand: the owner, 2026-12-04).
+ */
+function biomeUnder(light: number, list: [Biome, number][], roll: number): Biome {
+  const off = (b: Biome) => Math.max(0, WORLDS[b].star[0] - light, light - WORLDS[b].star[1]);
+  const weighted = list
+    .filter(([b]) => b !== 'ice' || off(b) <= 150)
+    .map(([b, w]): [Biome, number] => [b, w * Math.exp(-((off(b) / 1300) ** 2))])
+    .filter(([, w]) => w > 1e-3);
+  if (weighted.length) return pickWeighted(weighted, roll);
+  return [...list].sort(([a], [b]) => off(a) - off(b))[0]![0];
+}
+
+/**
+ * The gate's world of a seed, wholly from it: its stars, then the world round them, its biome and its landscape.
+ * Abydos keeps its sands and its air.
+ */
+export function seededPlanet(seed: number): Environment {
+  const stars = seededStars(seed);
+  const random = seededRandom(seed, 125);
+  const light = stars.light.temperature;
+  const hostile = seed !== ABYDOS_SEED && random() < stars.hostile;
+  const alien = random() < ALIEN_ODDS;
+  const roll = random();
+  const biome: Biome = seed === ABYDOS_SEED ? 'desert' : hostile ? biomeUnder(light, HOSTILE_BIOMES, roll) : biomeUnder(light, alien ? GATE_ALIENS : GATE_BIOMES, roll);
+  const world = seededWorld(seed, biome, { star: light, hostile });
+  return { biome, detail: 0.6, mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp', ...world };
+}
+
+/**
+ * A planet's environment: a world set by hand in the full editor (`world: 'chosen'`) as it is; any other wholly
+ * from its seed (`seededPlanet`: its stars, its world, its biome and landscape).
  */
 export function resolveEnvironment(environment: Environment, seed: number): Environment {
   // A seasonal biome's look is its season's (calendar.ts): never kept as a pick.
   const own = seasonalLook(environment.biome) && environment.variant !== undefined ? (({ variant: _variant, ...rest }) => rest)(environment) : environment;
   if (own.world === 'chosen') return own;
-  const { year: _year, ...rest } = own;
-  return { ...rest, ...seededWorld(seed, own.biome) };
+  return seededPlanet(seed);
 }
 
 /** Whether a biome's looks are all its seasons (forest, taiga, tundra, savanna): the year chooses them. */
@@ -563,16 +675,16 @@ const seasonalLook = (biome: Biome) => VARIANTS[biome].every((v) => VARIANT_SEAS
 
 /** The same environment with its world rolled by the seed again (`world` and a chosen `giant` dropped). */
 export function seededEnvironment(environment: Environment, seed: number): Environment {
-  const { world: _world, giant: _giant, year: _year, ...rest } = environment;
+  const { world: _world, giant: _giant, year: _year, body: _body, stars: _stars, ...rest } = environment;
   return resolveEnvironment(rest, seed);
 }
 
 /**
- * The environment of a planet that has none stored: biome from its ground colour, the rest from its seed.
+ * The environment of a planet that has none stored: wholly from its seed (`seededPlanet`; its old colours no longer
+ * choose its biome: the owner's decision, 2026-12-05).
  */
-export function deriveEnvironment(seed: number, colors: { front: string; mid: string; sky: string }): Environment {
-  const biome = biomeForColors(colors, seed);
-  return { biome, detail: 0.6, mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp', ...seededWorld(seed, biome) };
+export function deriveEnvironment(seed: number, _colors?: { front: string; mid: string; sky: string }): Environment {
+  return seededPlanet(seed);
 }
 
 /** The rocks each biome usually stands on, the first the likeliest. */

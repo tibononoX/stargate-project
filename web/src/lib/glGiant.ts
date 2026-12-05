@@ -1,14 +1,15 @@
 // The gas giant's light on the graphics card: what features/GasGiant.tsx draws with SVG (`part="light"`) and the
-// rim PlanetScene adds, worked out per pixel in one draw on a canvas boxed to it, which PlanetScene screen-blends
+// glow of its air, worked out per pixel in one draw on a canvas boxed to it, which PlanetScene screen-blends
 // over the sky as it did the SVG. Its rings behind it, the black disc hiding them, its bands and storm under its
-// limb darkening and its soft terminator, its rings in front, the air it shines through, the moons in front of it,
-// and the rim its atmosphere lights. The soft terminator (the SVG's lit shape blurred by a Gaussian of 0.07 of the
+// limb darkening and its soft terminator, its rings in front, the glow of its own air (lib/limbAir.ts), the air it
+// shines through, the moons in front of it. The soft terminator (the SVG's lit shape blurred by a Gaussian of 0.07 of the
 // radius) is drawn once per change of phase into a small texture and blurred there: its blur is a fixed share of
 // the radius, so 149 texels across hold it at any size. Firefox rasterised the SVG's blurred mask again on the
 // processor at every sky tick (up to 20 a second on a short day; 90 % of a processor on the Floorp bench of
 // 2026-12-05): here a tick is one draw, made on the game clock's beat. Pure helpers are tested; the shader mirrors them.
-import { GIANT_COLORS, giantColor, RING_COLORS, type GasGiant } from '@stargate/shared';
+import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
 import { parseColor } from './glPath.ts';
+import { GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
 
 /** A colour made brighter or darker (`k` times), as GasGiant.tsx's rings: each channel rounded, at most 255. */
@@ -48,41 +49,6 @@ export function airAt(stops: { y: number; a: number }[], y: number): number {
   return last.a;
 }
 
-/** The rim the giant's atmosphere lights when the sun is near its edge: where, how wide, how strong, its colours. */
-export type Rim = { x: number; y: number; r: number; line: [number, number, number, number]; colors: [string, string, string]; strokes: [number, number][] };
-
-/**
- * The giant's atmosphere lit from behind: with the sun near its edge (or just behind it), the thin haze round its
- * limb scatters the light forward, a bright rim on the sun's side, strongest when the sun is right at the edge,
- * fading as it moves away (a few sun widths), in the colour of its atmosphere (its bands', averaged: giantColor),
- * brightened. Null: none to see. `veil`: the overcast's opacity.
- */
-export function giantRim(giant: GasGiant, at: Disc, sun: { x: number; y: number; radius: number; opacity: number; core: string }, veil: number): Rim | null {
-  if (sun.opacity < 0.01) return null;
-  const dx = sun.x - at.x;
-  const dy = sun.y - at.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const strength = Math.exp(-Math.abs(dist - at.r) / (4 * sun.radius)) * sun.opacity * (1 - veil);
-  if (strength < 0.02) return null;
-  const ux = dx / dist;
-  const uy = dy / dist;
-  const tint = giantColor(giant);
-  const top = Math.max(tint.r, tint.g, tint.b, 1);
-  const sunRgb = (sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
-  const glow = (k: number) => `rgb(${[tint.r, tint.g, tint.b].map((c, i) => Math.round(Math.min(255, ((c / top) * 0.7 + 0.3) * (sunRgb[i] ?? 255) * k))).join(', ')})`;
-  return {
-    x: at.x,
-    y: at.y,
-    r: at.r * 1.004,
-    line: [at.x - ux * at.r, at.y - uy * at.r, at.x + ux * at.r, at.y + uy * at.r],
-    colors: [glow(0.85), glow(0.9), glow(1)],
-    strokes: [
-      [Math.max(1.5, at.r * 0.012), strength],
-      [Math.max(4, at.r * 0.06), strength * 0.3],
-    ],
-  };
-}
-
 /** What the light side of the giant is drawn from, now. */
 export type GiantLight = {
   giant: GasGiant;
@@ -99,7 +65,8 @@ export type GiantLight = {
   air: { y: number; a: number }[] | null;
   /** The nearer bodies' discs that touch it (lib/occlusion.ts). */
   holes: Disc[];
-  rim: Rim | null;
+  /** Its own air's glow round its limb (lib/limbAir.ts), or none. */
+  glow: LimbGlow | null;
 };
 
 /** At most this many bands, ringlets and moons in front: more are not drawn (a giant rolls 11, 8 and 3 at most). */
@@ -169,6 +136,7 @@ in vec2 v_pos;
 uniform sampler2D u_mask;
 uniform vec4 u_giant;     // centre x, y, radius (px), tilt (radians)
 uniform vec3 u_body;      // opacity, the rings' opacity, has a storm
+uniform vec2 u_body2;     // the sun's direction on the screen (radians)
 uniform int u_bands;
 uniform float u_bandFrom[${MAX_BANDS}];
 uniform vec3 u_bandColor[${MAX_BANDS}];
@@ -184,10 +152,8 @@ uniform float u_air[9];   // the air's nine stops (opacities), from its top to i
 uniform vec3 u_airY;      // top, bottom, has air
 uniform int u_holes;
 uniform vec3 u_hole[${MAX_HOLES}];
-uniform vec4 u_rim;       // has a rim, its radius (px)
-uniform vec4 u_rimLine;
-uniform vec3 u_rimColor[3];
-uniform vec4 u_rimStroke; // width, opacity, width, opacity
+uniform vec4 u_glow;      // has a glow, its scale height (radii), the tangent column, the Chapman factor
+uniform vec4 u_glowStop[9]; // along the limb, from the far side to the sun's: colour, strength
 out vec4 o;
 
 vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
@@ -223,17 +189,25 @@ vec4 rings(vec2 w, float rho, float fw) {
   return acc;
 }
 
-vec4 rimStroke(float dist, float fw, float width, float opacity) {
-  vec2 d = u_rimLine.zw - u_rimLine.xy;
-  float t = dot(v_pos - u_rimLine.xy, d) / dot(d, d);
-  vec3 c;
-  float a;
-  if (t <= 0.5) { c = u_rimColor[0]; a = 0.0; }
-  else if (t <= 0.85) { float k = (t - 0.5) / 0.35; c = mix(u_rimColor[0], u_rimColor[1], k); a = 0.35 * k; }
-  else if (t < 1.0) { float k = (t - 0.85) / 0.15; c = mix(u_rimColor[1], u_rimColor[2], k); a = mix(0.35, 1.0, k); }
-  else { c = u_rimColor[2]; a = 1.0; }
-  a *= opacity * cover(width * 0.5 - abs(dist - u_rim.y), fw);
-  return vec4(c * a, a);
+// How much of the glow shows at rho radii (limbAir.ts glowProfile, the same numbers).
+float glowProfile(float rho) {
+  float h = u_glow.y;
+  float z = rho - 1.0;
+  if (z >= 0.0) {
+    if (z >= ${GLOW_OUT.toFixed(1)} * h) return 0.0;
+    float fade = 1.0 - smoothstep(${(GLOW_OUT - 2).toFixed(1)} * h, ${GLOW_OUT.toFixed(1)} * h, z);
+    return (1.0 - exp(-u_glow.z * exp(-z / h))) * fade;
+  }
+  if (z <= -${GLOW_IN.toFixed(1)} * h) return 0.0;
+  float mu = sqrt(max(0.0, 1.0 - rho * rho));
+  return (1.0 - exp(-u_glow.z * min(1.0, 1.0 / max(2.0 * u_glow.w * mu, 1e-4)))) * exp(z / (2.0 * h));
+}
+
+// Its colour and strength along the limb: t 0 the far side, 1 the sun's (limbAir.ts glowAt).
+vec4 glowAt(float t) {
+  float x = clamp(t, 0.0, 1.0) * 8.0;
+  int i = int(min(floor(x), 7.0));
+  return mix(u_glowStop[i], u_glowStop[i + 1], x - float(i));
 }
 
 void main() {
@@ -275,6 +249,16 @@ void main() {
     g = over(body * (lit * u_body.x * disc), g);
     if (u_rings.w > 0.5 && f.y > -2.0 * fwy) g = over(rings(w, rho, fwRho) * (u_body.y * cover(f.y, fwy) * disc), g);
   }
+  // Its own air's glow round the limb, over the disc's edge and above it (limbAir.ts).
+  if (u_glow.x > 0.5) {
+    float p = glowProfile(len);
+    if (p > 0.0) {
+      vec2 n = len > 1e-4 ? u / len : vec2(0.0);
+      vec4 c = glowAt((dot(n, vec2(cos(u_body2.x), sin(u_body2.x))) + 1.0) * 0.5);
+      float a = c.a * p;
+      g = over(vec4(c.rgb * a, a), g);
+    }
+  }
   // The air it shines through, and the moons in front of it (an even-odd clip: where two overlap, it shows again).
   float hole = 0.0;
   for (int i = 0; i < ${MAX_HOLES}; i++) {
@@ -284,12 +268,6 @@ void main() {
     hole = hole + h - 2.0 * hole * h;
   }
   g *= airAt(v_pos.y) * (1.0 - hole);
-  if (u_rim.x > 0.5) {
-    float d = length(v_pos - u_giant.xy);
-    float fw = fwidth(d);
-    g = over(rimStroke(d, fw, u_rimStroke.x, u_rimStroke.y), g);
-    g = over(rimStroke(d, fw, u_rimStroke.z, u_rimStroke.w), g);
-  }
   o = g;
 }`;
 
@@ -378,12 +356,16 @@ export class GiantRenderer {
 
   /** Its canvas's box in the scene (px), and what to draw now. */
   set(box: { x: number; y: number; w: number; h: number }, light: GiantLight, dpr: number) {
-    const moved = box.x !== this.box.x || box.y !== this.box.y || box.w !== this.box.w || box.h !== this.box.h || dpr !== this.dpr;
-    if (moved) {
-      this.box = { ...box };
-      this.dpr = dpr;
+    // Sized again only when its size changes: setting a canvas's size wipes what it shows, and a giant moving across
+    // the sky (every sky tick) flickered blank until the next beat drew it again (Floorp, 2026-12-05).
+    const resized = box.w !== this.box.w || box.h !== this.box.h || dpr !== this.dpr;
+    if (resized) {
       this.canvas.width = Math.max(1, Math.round(box.w * dpr));
       this.canvas.height = Math.max(1, Math.round(box.h * dpr));
+    }
+    if (resized || box.x !== this.box.x || box.y !== this.box.y) {
+      this.box = { ...box };
+      this.dpr = dpr;
       Object.assign(this.canvas.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
     }
     this.light = light;
@@ -476,13 +458,10 @@ export class GiantRenderer {
     const holes = l.holes.slice(0, MAX_HOLES);
     gl.uniform1i(u('u_holes'), holes.length);
     if (holes.length) gl.uniform3fv(u('u_hole'), holes.flatMap((h) => [+h.x.toFixed(2), +h.y.toFixed(2), +h.r.toFixed(2)]));
-    const rim = l.rim;
-    gl.uniform4f(u('u_rim'), rim ? 1 : 0, rim?.r ?? 0, 0, 0);
-    if (rim) {
-      gl.uniform4f(u('u_rimLine'), ...rim.line);
-      gl.uniform3fv(u('u_rimColor'), rim.colors.flatMap(rgb));
-      gl.uniform4f(u('u_rimStroke'), rim.strokes[0]![0], rim.strokes[0]![1], rim.strokes[1]![0], rim.strokes[1]![1]);
-    }
+    const glow = l.glow;
+    gl.uniform4f(u('u_glow'), glow ? 1 : 0, glow?.height ?? 0.01, glow?.tangent ?? 0, glow?.chapman ?? 1);
+    gl.uniform2f(u('u_body2'), l.toward, 0);
+    if (glow) gl.uniform4fv(u('u_glowStop'), glow.stops.flat());
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

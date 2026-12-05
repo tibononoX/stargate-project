@@ -8,7 +8,7 @@ import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
 import { shade } from '../lib/glGiant.ts';
 
 /** The lit part of a disc of radius 1 whose sun is to the right (+x): `lit` 0 new to 1 full. */
-function litShape(lit: number): string {
+export function litShape(lit: number): string {
   const rx = Math.abs(1 - 2 * lit);
   // Right half, then back along the terminator: bulging left when more than half is lit, right when less.
   return `M0,-1A1,1 0 0,1 0,1A${rx},1 0 0,${lit > 0.5 ? 1 : 0} 0,-1Z`;

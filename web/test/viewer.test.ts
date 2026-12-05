@@ -98,6 +98,24 @@ describe('the scene viewer short link', () => {
     // A year set by hand rides along.
     const yearly = decodeShort(encodeShort({ ...base, env: { ...env, year: { hours: 37.5, tilt: 23.4, offset: 0.25 } }, giant }, FRAMES), FRAMES)!;
     expect(yearly.env!.year).toEqual({ hours: 37.5, tilt: 23.4, offset: 0.25 });
+    // So does a planet's size set by hand, with or without a year.
+    const sized = decodeShort(encodeShort({ ...base, env: { ...env, body: { radius: 0.42 } }, giant }, FRAMES), FRAMES)!;
+    expect(sized.env!.body).toEqual({ radius: 0.42 });
+    expect(sized.env!.year).toBeUndefined();
+    expect(decodeShort(encodeShort({ ...base, env: { ...env, year: { hours: 37.5, tilt: 23.4, offset: 0.25 }, body: { radius: 1.7 } }, giant }, FRAMES), FRAMES)!.env!.body).toEqual({ radius: 1.7 });
+    // So do the stars set by hand (an admin's star system), with or without a size, and only what was chosen.
+    for (const stars of [
+      { layout: 'single' as const, stars: [{ kind: 'main' as const, temperature: 5780 }] },
+      { layout: 'wide pair' as const, stars: [{ kind: 'main' as const, temperature: 3100 }, { kind: 'black hole' as const, disc: true }], separation: 120 },
+      { layout: 'triple' as const, stars: [{ kind: 'pulsar' as const }, { kind: 'white dwarf' as const }, { kind: 'black hole' as const, disc: false }], separation: 0.05 },
+    ]) {
+      expect(decodeShort(encodeShort({ ...base, env: { ...env, stars }, giant }, FRAMES), FRAMES)!.env!.stars).toEqual(stars);
+      const both = decodeShort(encodeShort({ ...base, env: { ...env, stars, body: { radius: 0.8 } }, giant }, FRAMES), FRAMES)!.env!;
+      expect([both.stars, both.body]).toEqual([stars, { radius: 0.8 }]);
+    }
+    expect(decodeShort(encodeShort({ ...base, env: { ...env, body: { radius: 0.42 } }, giant }, FRAMES), FRAMES)!.env!.stars).toBeUndefined();
+    expect(decodeShort(`${encodeShort({ ...base, env: { ...env, body: { radius: 0.42 } }, giant }, FRAMES)}_9.0`, FRAMES)).toBeNull();
+    expect(decodeShort(`${encodeShort({ ...base, env: { ...env, body: { radius: 0.42 } }, giant }, FRAMES)}_0.0-zz.4-d`, FRAMES)).toBeNull();
     for (const rings of ['none' as const, {}, { open: 0.1 }]) expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, rings } }, FRAMES), FRAMES)!.giant).toEqual({ ...giant, rings });
     // An older link: no look, no parts.
     const old = encodeShort({ ...base, env, giant: { mode: 'kind', kind: 'ice', size: 100, altitude: 10, across: 0, tilt: 0 } }, FRAMES).replace(/(_x){4}$/, '');
@@ -153,5 +171,20 @@ describe('the scene viewer presets', () => {
     expect([...changedControls(controlValues(placed, env, picked), saved)].sort()).toEqual(['days', 'giant', 'giantAcross', 'giantAltitude', 'giantSize', 'giantTilt', 'hour', 'live', 'rings']);
     // Sliders moved by hand but kept off (the weather's own puddles) are not changes.
     expect(changedControls(controlValues({ ...view, water: { ...view.water, flood: 0.9 } }, env, picked), saved).size).toBe(0);
+  });
+});
+
+describe("the viewer's giant in the star system", () => {
+  it('makes the gate world a moon of the giant chosen, or of none', async () => {
+    const { seededPlanet, starSystem } = await import('@stargate/shared');
+    const { withGiant } = await import('../src/viewer/conditions.ts');
+    const env = seededPlanet(3);
+    expect(withGiant(env, { mode: 'seed' })).toBe(env);
+    const ringed = starSystem(withGiant(env, { mode: 'kind', kind: 'saturnian', size: 200, altitude: 20, across: 0, tilt: 0 }), 3);
+    expect(ringed.giant?.kind).toBe('saturnian');
+    expect(ringed.planets.find((p) => p.gate)?.kind).toBe('gas giant');
+    const none = starSystem(withGiant(env, { mode: 'none' }), 3);
+    expect(none.giant).toBeNull();
+    expect(none.planets.find((p) => p.gate)?.kind).toBe('rocky');
   });
 });

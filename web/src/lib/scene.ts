@@ -2,7 +2,8 @@
 // details along the near hills (trees, dunes, spires, crystals...) and on the ground (grass, rocks, waves, lava
 // cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the same.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
-import { alienPigment, averageColor, inPigment, normalizedGases, planetGiant, plantColor, rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rgb, type Variant } from '@stargate/shared';
+import { auroraColors, type AuroraLook } from './aurora.ts';
+import { alienPigment, averageColor, inPigment, normalizedGases, planetBody, planetGiant, plantColor, rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rgb, type Variant } from '@stargate/shared';
 import { bandedSpire, flowers, floater, geyserJet, hoodoo, iceRidge, mangrove } from './flora.ts';
 
 export { plantColor };
@@ -76,7 +77,8 @@ export type SceneGeometry = {
   particles: Particle[];
   /** One path of tiny dots per brightness, around the pole. */
   stars: { dim: string; bright: string; pole: { x: number; y: number } };
-  aurora: { color: string } | null;
+  /** The aurora, where the planet has one: its colour for the CSS fallback, its look (lib/aurora.ts), a gas giant's moon. */
+  aurora: { color: string; look: AuroraLook; giant: boolean } | null;
   /** The unlit colours of the lit slots. */
   palette: Record<LitSlot, Rgb>;
   /** The y of the horizon (eye level), px. */
@@ -235,7 +237,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const scale = input.viewportWidth > 650 ? 1 : input.viewportWidth / 638;
   const visible = Math.min(input.width, input.viewportWidth);
   const box = { width: input.width, height: input.height, visible };
-  const terrain = buildTerrain({ seed, environment: env, width: input.width, height: input.height, viewportWidth: input.viewportWidth, temperature: surfaceTemperature(env) });
+  const terrain = buildTerrain({ seed, environment: env, width: input.width, height: input.height, viewportWidth: input.viewportWidth, temperature: surfaceTemperature(env), gravity: planetBody(env, seed).gravity });
   // What stands on the near hills stands on their skyline (a beach's: the sea's horizon); the rest on the ground.
   const mid = terrain.nearRidge;
   const ground = groundEdge(seed, input.viewportWidth);
@@ -889,15 +891,17 @@ export function buildScene(input: SceneInput): SceneGeometry {
     else dim += dot;
   }
 
-  // Aurorae need a magnetic field (seeded) and show best from high latitudes or cold worlds. A gas giant's moon sits in
-  // its giant's magnetosphere, whose particles rain on it at any latitude (Ganymede's, Io's): more often, everywhere.
+  // Aurorae need a magnetic field: the planet's own (shared system.ts: a molten core, iron, mass, spin), its oval
+  // where it reaches; how far it shows from the gate is the scene's (by the oval's place and the night's storm). A gas
+  // giant's moon sits in its giant's magnetosphere, whose particles rain on it at any latitude (Ganymede's, Io's).
   let aurora: SceneGeometry['aurora'] = null;
   const moonOfGiant = planetGiant(seed, env) !== null;
-  if (air.pressure > 0.05 && random() < (moonOfGiant ? 0.85 : 0.55) && (moonOfGiant || Math.abs(env.day.latitude) > 45 || env.biome === 'ice')) {
+  // (The roll is drawn whenever there is air, as it always was: what the seed draws after it stays the same.)
+  if (air.pressure > 0.05 && (random() < 0.85 || !moonOfGiant) && (moonOfGiant || planetBody(env, seed).oval !== null)) {
     // Oxygen glows green (557.7 nm), nitrogen blue-violet, carbon dioxide's weak red-orange.
     const o = x.o2 / Math.max(1e-6, x.o2 + x.n2 * 0.25 + x.co2 * 0.5);
     const color = o > 0.4 ? 'rgba(90, 255, 160, 0.55)' : x.co2 > 0.5 ? 'rgba(255, 140, 90, 0.4)' : 'rgba(150, 120, 255, 0.5)';
-    aurora = { color };
+    aurora = { color, look: auroraColors(env), giant: moonOfGiant };
   }
 
   details.push(...mergeLooks(lum));

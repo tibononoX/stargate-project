@@ -1,7 +1,7 @@
 // The scene viewer's pure parts (web/viewer.html, a development page): the moment its sliders pick, and the
 // gas giant it forces. Tested.
 import {
-  BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STILL, WEATHERS, environmentSchema, giantChoiceSchema, planetGiant,
+  BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STAR_LAYOUT_NAMES, STELLAR_KIND_NAMES, STILL, WEATHERS, environmentSchema, giantChoiceSchema, planetGiant,
   type Environment, type GasGiant, type GiantKind, type RingMaterial,
 } from '@stargate/shared';
 
@@ -35,12 +35,27 @@ export const GIANT_SIZE: [number, number] = [45, 620];
  * editor would give this planet (planetGiant: its bands from the seed, the chosen parts over them), then placed by
  * hand, where it stays (the seed's giants move: giant.ts `motion`).
  */
+/** A giant choice as the environment's (its parts; 'none'), or undefined for the planet's own. */
+function chosenGiant(choice: GiantChoice): Environment['giant'] | undefined {
+  if (choice.mode === 'seed') return undefined;
+  if (choice.mode === 'none') return 'none';
+  const size = Math.min(GIANT_SIZE[1], Math.max(GIANT_SIZE[0], choice.size));
+  return { kind: choice.kind, size, tilt: choice.tilt, ...(choice.color ? { color: choice.color } : {}), ...(choice.storm === undefined ? {} : { storm: choice.storm }), ...(choice.rings === undefined ? {} : { rings: choice.rings }) };
+}
+
+/**
+ * The planet's world with the giant chosen in the viewer in it, so its star system has it: the gate's world a moon of
+ * that giant (or of none), on the map and in the facts as in the sky.
+ */
+export function withGiant(env: Environment, choice: GiantChoice): Environment {
+  const parts = chosenGiant(choice);
+  return parts === undefined ? env : { ...env, world: 'chosen', giant: parts };
+}
+
 export function giantFor(choice: GiantChoice, seed = 1, env?: Environment): GasGiant | null | undefined {
   if (choice.mode === 'seed') return undefined;
   if (choice.mode === 'none') return null;
-  const size = Math.min(GIANT_SIZE[1], Math.max(GIANT_SIZE[0], choice.size));
-  const parts = { kind: choice.kind, size, tilt: choice.tilt, ...(choice.color ? { color: choice.color } : {}), ...(choice.storm === undefined ? {} : { storm: choice.storm }), ...(choice.rings === undefined ? {} : { rings: choice.rings }) };
-  const world = { ...(env ?? ({} as Environment)), world: 'chosen' as const, giant: parts };
+  const world = withGiant(env ?? ({} as Environment), choice);
   const g = planetGiant(seed, world)!;
   return { ...g, altitude: choice.altitude, across: choice.across, motion: STILL };
 }
@@ -153,6 +168,43 @@ const b36 = (n: number) => Math.round(n).toString(36);
 const short = (n: number, digits = 3) => String(+n.toPrecision(digits));
 
 /**
+ * A star system set by hand in a link's field: its layout, then each star (its kind, and a main-sequence star's
+ * temperature base 36 or a black hole's disc, d, e (edge on), f (face on) or q (quiet)), then its separation in thousandths of an AU base 36; `.` between them, `-` within
+ * a star ("0.0-4gk" is one Sun-like star, "2.0-2e4.9-d.s2kw" a red dwarf with a black hole and its disc 100 AU away).
+ */
+function starsField(stars: NonNullable<Environment['stars']>): string {
+  const each = stars.stars.map((c) => {
+    const kind = STELLAR_KIND_NAMES.indexOf(c.kind);
+    return c.kind === 'main' && c.temperature !== undefined ? `${kind}-${b36(c.temperature)}` : c.kind === 'black hole' && c.disc !== undefined ? `${kind}-${!c.disc ? 'q' : c.view === 'face' ? 'f' : c.view === 'edge' ? 'e' : 'd'}` : String(kind);
+  });
+  return [String(STAR_LAYOUT_NAMES.indexOf(stars.layout)), ...each, ...(stars.separation !== undefined ? [`s${b36(stars.separation * 1000)}`] : [])].join('.');
+}
+
+/** A link's star system back (checked by the environment's schema with the rest), or null if it isn't one. */
+function starsOf(field: string): Environment['stars'] | null {
+  const [layoutIndex, ...rest] = field.split('.');
+  const layout = STAR_LAYOUT_NAMES[Number(layoutIndex)];
+  if (!layout) return null;
+  let separation: number | undefined;
+  const stars: NonNullable<Environment['stars']>['stars'] = [];
+  for (const part of rest) {
+    if (part.startsWith('s')) {
+      if (!/^s[0-9a-z]+$/.test(part)) return null;
+      separation = parseInt(part.slice(1), 36) / 1000;
+      continue;
+    }
+    const [k, extra] = part.split('-');
+    const kind = STELLAR_KIND_NAMES[Number(k)];
+    if (!kind) return null;
+    if (extra === undefined) stars.push({ kind });
+    else if (kind === 'main' && /^[0-9a-z]+$/.test(extra)) stars.push({ kind, temperature: parseInt(extra, 36) });
+    else if (kind === 'black hole' && ['d', 'q', 'e', 'f'].includes(extra)) stars.push({ kind, disc: extra !== 'q', ...(extra === 'e' ? { view: 'edge' as const } : extra === 'f' ? { view: 'face' as const } : {}) });
+    else return null;
+  }
+  return { layout, stars, ...(separation !== undefined ? { separation } : {}) };
+}
+
+/**
  * A view as the part of a short link after `#`: version, planet, seed, moment (ms: exact), weather, gate,
  * screen, giant, then the conditions only if edited; numbers base 36 or rounded, joined by `_` (all safe in a
  * link as they are). `frames`: the viewer's screen sizes, by index.
@@ -192,9 +244,13 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
       short(e.day.offset, 4),
       short(e.day.latitude),
       String(e.moons),
-      // The biome's look (absent: by seed), then the year set by hand (absent: the planet's own). Older links end before them.
+      // The biome's look (absent: by seed), then the year set by hand (absent: the planet's own), then the planet's
+      // radius set by hand (absent: its seed's), then its stars set by hand (absent: the seed's). Older links end
+      // before them.
       e.variant ?? 'x',
       ...(e.year ? [short(e.year.hours, 4), short(e.year.tilt), short(e.year.offset, 4)] : ['x', 'x', 'x']),
+      ...(e.body || e.stars ? [e.body ? short(e.body.radius, 3) : 'x'] : []),
+      ...(e.stars ? [starsField(e.stars)] : []),
     );
   }
   return fields.join('_');
@@ -241,7 +297,9 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   let env: Environment | null = null;
   if (f[i] === 'e') {
     const v = f.slice(i + 1);
-    if (v.length !== 22 && v.length !== 23 && v.length !== 26) return null;
+    if (![22, 23, 26, 27, 28].includes(v.length)) return null;
+    const stars = v[27] === undefined ? undefined : starsOf(v[27]);
+    if (stars === null) return null;
     const gases = Object.fromEntries(GAS_ORDER.map((gas, k) => [gas, real(v[6 + k])]));
     const parsed = environmentSchema.safeParse({
       biome: BIOMES[Number(v[0])],
@@ -255,6 +313,8 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
       moons: Number(v[21] ?? NaN),
       ...(v[22] && v[22] !== 'x' ? { variant: v[22] } : {}),
       ...(v[23] && v[23] !== 'x' ? { year: { hours: real(v[23]), tilt: real(v[24]), offset: real(v[25]) } } : {}),
+      ...(v[26] && v[26] !== 'x' ? { body: { radius: real(v[26]) } } : {}),
+      ...(stars ? { stars } : {}),
     });
     if (!parsed.success) return null;
     env = parsed.data;
@@ -318,6 +378,9 @@ export type ViewParts = {
   frame: string;
   water: Water & { on: boolean };
   gl: boolean | null;
+  aurora?: string;
+  /** Kept physically possible (shared limits.ts; absent: yes). */
+  possible?: boolean;
 };
 
 const round = (v: number, digits: number) => String(Math.round(v * 10 ** digits) / 10 ** digits);
@@ -344,6 +407,8 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     dayLength: round(env.day.minutes, 1),
     latitude: round(env.day.latitude, 1),
     moons: String(env.moons),
+    radius: env.body ? round(env.body.radius, 2) : '',
+    possible: String(v.possible ?? true),
     // The year as set (the planet's own when absent: the seed's, or its giant's).
     yearHours: env.year ? round(env.year.hours, 2) : '',
     yearTilt: env.year ? round(env.year.tilt, 1) : '',
@@ -359,6 +424,7 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     haze: round(a.haze, 3),
     clouds: round(a.clouds, 3),
     starTemperature: round(env.star.temperature, 0),
+    stars: env.stars ? JSON.stringify(env.stars) : '',
     insolation: round(env.star.insolation, 3),
     giant: v.giant.mode === 'kind' ? v.giant.kind : v.giant.mode,
     giantSize: g ? String(g.size) : '',
@@ -374,6 +440,7 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     chevrons: v.open ? '' : String(v.chevrons),
     frame: v.frame,
     gl: String(v.gl),
+    aurora: v.aurora ?? '',
   };
   for (const gas of GAS_ORDER) out[`gas:${gas}`] = round(a.gases[gas], 4);
   return out;

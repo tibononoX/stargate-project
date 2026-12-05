@@ -38,6 +38,7 @@ export function migrate(db: Db, migrations: readonly Migration[] = MIGRATIONS): 
     if (done.has(migration.version)) continue;
     db.transaction(() => {
       db.exec(migration.sql);
+      migration.run?.(db);
       record.run(migration.version, migration.name, new Date().toISOString());
     })();
     applied.push(migration.version);

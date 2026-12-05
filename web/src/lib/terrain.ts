@@ -86,6 +86,8 @@ export type TerrainInput = {
   viewportWidth: number;
   /** Mean surface temperature year round, °C (the season shifts the snow line from it). */
   temperature: number;
+  /** The surface gravity, Earth's 1 (shared system.ts): the far mountains rise higher under a low one. */
+  gravity?: number;
 };
 
 // ------------------------------------------------------------------------------------------ noise
@@ -935,7 +937,12 @@ export function buildTerrain(input: TerrainInput): Terrain {
     const gentle = plan.place === 'far' ? 1 : (GENTLE[plan.form] ?? 1);
     // Islands and headlands stand on the sea: their skyline goes down to it.
     const relief = plan.form === 'isles' || plan.form === 'headland' ? top : Math.min(top + 0.02, between(random, table.relief) * gentle);
-    return { plan, top, relief, km: between(random, table.km) };
+    const km = between(random, table.km);
+    // Mountains stand as high as their rock can bear: higher under a low gravity (Mars' Olympus Mons), lower under a
+    // high one, within limits; the nearer hills less so. At the same distance (the far land's `km` is its height), so
+    // taller on the screen and reaching the snow sooner.
+    const lift = Math.min(1.4, Math.max(0.8, (input.gravity ?? 1) ** -0.4)) ** (plan.place === 'far' ? 1 : 0.5);
+    return { plan, top: top * lift, relief: relief * lift, km: plan.place === 'far' ? km * lift : km };
   });
   for (let i = sized.length - 2; i >= 0; i--) {
     const nearer = sized[i + 1]!;

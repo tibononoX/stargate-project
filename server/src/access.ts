@@ -1,5 +1,6 @@
-// Who may do what (the owner's request, 2026-12-04):
-// - a player: their own planet's look in the planet editor, its world rolled by its seed; Earth's iris, logged in.
+// Who may do what (the owner's request, 2026-12-04; players' part changed 2026-12-05, docs/PLANET_PLAN.md phase 4):
+// - a player: their own planet's name; its seed, chosen at sign-up, is final (the owner's rule, 2026-12-05), and with
+//   it everything else: its stars, its world, its biome and land, its gate address; Earth's iris, logged in.
 // - an admin (role 'admin', given or taken by the super admin in the game: Settings > Accounts): on their own
 //   planet, also the full editor (the whole world by hand: air, sky, star, day, local time, moons, its gas giant
 //   part by part), its name, and an iris if they want one, which only they (and the super admin) work.
@@ -7,7 +8,7 @@
 //   planet: edit it, its name, its world, its iris, its seed (to one no other planet has); work every iris; make
 //   accounts admins or not. Set in the server's settings, not in the database, so nothing done in the game can
 //   take it away.
-// A planet's seed is its own for good (unique, fixed at creation): only the super admin changes it.
+// A planet's seed is unique and final: only the super admin moves one (its gate address follows it).
 import type { Role } from './db/repositories.js';
 
 export type Account = { id: number; role: Role };
@@ -24,7 +25,7 @@ export function editorRights(superAdmin: number | null, user: Account | null, ow
   const all = isSuperAdmin(superAdmin, user);
   const own = user !== null && ownerId !== null && ownerId === user.id;
   const admin = all || (own && isAdmin(superAdmin, user));
-  return { edit: all || own, fullEditor: admin, rename: admin, iris: admin, seed: all };
+  return { edit: all || own, fullEditor: admin, rename: all || own, iris: admin, seed: all };
 }
 
 /**

@@ -61,16 +61,36 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       pick; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
                       planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
+                      stars (the seed's stars first: every kind, main sequence O to M, brown and white dwarfs, giants,
+                      supergiants, Wolf-Rayet, neutron stars, pulsars, magnetars, black holes; alone, close or wide pair,
+                      triple; `seededStars`, `starName`); environment `seededPlanet`: the gate's world wholly from the
+                      seed (hostile as often as its star makes it, a biome its light suits, `seededWorld` for it), what
+                      `resolveEnvironment` gives every world not set by hand;
+                      sky (`systemSky`: the sky's share of the system: the sun's real apparent size, a close pair's
+                      second sun, a wide companion, the planets at their elongation and magnitude);
+                      system (the planetary model, docs/PLANET_PLAN.md: a star system from the planet's environment:
+                      the seed's stars when the planet lives by their light (else one of its own colour), the orbit
+                      (AU, its physical year), the body (radius by seed held to its air by Jeans escape or set by hand
+                      `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
+                      scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the star's activity and
+                      cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
+                      planet's warmth, no clouds without air, a radius that holds its air: `worldLimits`,
+                      `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
+                      whether people can live there unprotected, and why not);
                       environment `variant` = one of the biome's looks (`VARIANTS`; absent: by seed, `variantOf`); a
                       seasonal biome's is its season's (calendar.ts `withSeason`), never stored;
                       environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
                       editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
+                      address.ts seededAddress: a planet's gate address and point of origin from its seed;
+                      sky.ts neighbourLook: a neighbour planet's air and colour; stars.ts holeViewOf: a black hole's
+                      disc seen edge or face on;
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
                       tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
 server/               @stargate/server: Express 5 + helmet (strict CSP), /api, serves web/dist; tests in server/test (supertest)
                       tsconfig.json = typecheck (development condition), tsconfig.build.json = emit to dist (dist .d.ts of shared)
                       src/db: migrations.ts (append-only; 2 = planets.environment JSON, NULL = derived; 3 = password_resets;
-                      4 = unique seeds, shared ones re-rolled on the newer planet), database.ts
+                      4 = unique seeds, shared ones re-rolled on the newer planet; 5 = every planet but the built-in
+                      ones given its seed's gate address: a migration may `run` code after its SQL), database.ts
                       (openDatabase: WAL, FKs, migrate), repositories.ts
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)
                       src/cli: import-legacy, verify-password, hash-password (a new password at a hidden prompt -> its
@@ -78,7 +98,9 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
                       editor; GET /accounts, PUT /accounts/:id/role = the super admin's), schemas.ts (zod), views.ts
                       (planet views carry the resolved environment)
-                      src/access.ts: who may do what. Players: their planet's look, its world rolled by the seed. Admins
+                      src/access.ts: who may do what. Players: their planet's name; its seed, rolled at sign-up, is final,
+                      and with it its world (the pyramid) and its gate address (shared address.ts seededAddress, drawn by
+                      the server, never sent by the client). Admins
                       (role 'admin', made in the game by the super admin: Settings > Accounts): on their own planet the
                       full editor, its name, an iris only they work. The super admin (SUPER_ADMIN, an account id set in
                       CapRover, not in the database): everything on every planet, every iris, making admins. A planet's
@@ -124,7 +146,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       email or chat), page, browser and device each second; events, snapshots; pure, tested),
                       sessionRecorder.ts (its browser side), sessionStore.ts (IndexedDB `stargate-log`: the last 5
                       sessions, 2 h each, a piece every 10 s; a session is kept from its first piece);
-                      features/SessionLogPanel.tsx (Settings > Display: on/off, mark, save/delete each kept session),
+                      systemMap.ts + features/SystemMap.tsx (the star system map: stars, orbits, planets, the gate's world;
+                      in the editor's and the viewer's Star system); systemMap3d.ts + features/SystemMap3D.tsx (the same in 3D, on
+                      the beat: turn, zoom, follow a planet; the viewer's stage and the editor's preview in their star
+                      system map mode); sections.ts + features/Section.tsx (the settings' sections, nested, open or closed as last left in
+                      this browser: key `sectionsOpen`, on /legal); features/SessionLogPanel.tsx (Settings > Display: on/off, mark, save/delete each kept session),
                       features/PerfOverlay.tsx (the log's figures and a minute's graph in the counter's corner);
                       scripts/bench/sessionlog.mjs reads a saved log; svgImage.ts (shapes drawn once as a data:
                       image: the star field's layers, turned whole; Firefox redrew an inline SVG at every step);
@@ -143,7 +169,21 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
                       of light is one upload), two draws a frame (opaque front first, the rest back first), masks and
                       halos made once; particles in the vertex shader;
-                      glAurora.ts, glClouds.ts (each cloud's masks stencilled and blurred once into one texture, one
+                      skyDecks.ts (the weather's layers as three cloud decks: low, mid, high (heights by the air's scale
+                      height), their cover, cells, winds,
+                      the halo) + glDecks.ts, features/GlDecks.tsx (one shader over the sky: each pixel's line of sight
+                      meets each deck, a noise field cut at its cover, in perspective, a few flat tones, the sunset's
+                      undersides; at half resolution, as often as they move; they take the sheets and fields from the
+                      sprites, which glClouds.ts shades as the decks are); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
+                      gate is from the planet's own auroral oval, a degree of latitude by the planet's size; none
+                      without a field; a giant's moon anywhere; its light on the land, auroraGlow, as moonlight is) +
+                      glAurora.ts (light in a volume: each line of sight stepped through the aurora's layer over a curved
+                      planet, up to three ribbons winding round the magnetic pole in S-curves, 100 to 530 km up: far
+                      off a low band, overhead across the zenith; green lower edge, violet-magenta tops; its loops of
+                      variable length (a fixed one was unrolled into a compile of seconds that froze the page) and its
+                      shader compiled in the background, kept on the page through the day; 20 redraws a second, steps
+                      far from its ribbons skipped: test/glAurora.test.ts),
+                      glClouds.ts (each cloud's masks stencilled and blurred once into one texture, one
                       instanced draw a frame), glGiant.ts (the gas giant's light: one shader draw per sky tick, its
                       soft terminator blurred in a small texture; its dark side a CSS disc) + features/GlAurora.tsx,
                       GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: their canvas on the beat, and the way back
@@ -156,10 +196,22 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       AuthFrame page, never from the gate; no game session started there). Its contact email comes
                       from the server's CONTACT_EMAIL setting (GET /api/contact), set in CapRover, never in the repo
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
-                      weather), features/PlanetDesigner.tsx (signup + features/PlanetEditor.tsx, the editor: the
-                      settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
+                      weather; lib/limbAir.ts + features/LimbGlow.tsx: the air round a body's limb, scattering, on the
+                      giant and the near planets; features/BlackHole.tsx: a black hole sun, light only, edge on or face
+                      on; features/AirShimmer.tsx: the air's turbulence over every body beyond it), features/world (one editor, the owner's request: WorldPanel.tsx the world panel, the
+                      pyramid: Star system (seed, map, facts, the stars by hand: layout, kinds, temperatures, a black
+                      hole's disc, separation, light; the gas giant) › Planet (body, air, day and year, landscape),
+                      `full` the controls, else the facts; the viewer's panel too; WorldStage.tsx the render (drawn at
+                      its box's shape, 1080 game pixels high), stacked and sticky at the top while the panel scrolls
+                      (the settings window, /planet), or split as the viewer (sign-up: the render filling the left,
+                      the form a panel on the right; stacked under 800 px); WorldEditor.tsx stage + panel + seed by
+                      rights (`stage={false}`: the panel alone), for signup and
+                      features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
+                      pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
                       (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Your planet (the super admin picks any planet),
-                      Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers
+                      Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
+                      `seenAs`: an admin seeing the game as a player (the eye at the top of the menu's right column,
+                      the store's `asPlayer`, kept nowhere; store.ts `useMe()` the account as the page treats it)
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
@@ -177,7 +229,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (biome and its look or season, hour,
-                      day, weather, puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
+                      day, weather, the aurora (the planet's own, none, quiet, a storm), puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
                       giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
                       gate, screen size, drawn by the graphics card or the browser (default: the player's setting))
                       app.css: the live SCSS flattened (same class names and values, original radii)

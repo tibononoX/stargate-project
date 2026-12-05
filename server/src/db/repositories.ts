@@ -161,6 +161,7 @@ export function createRepositories(db: Db) {
     ),
     rename: db.prepare<[string, number]>('UPDATE planets SET name = ? WHERE id = ?'),
     setIris: db.prepare<[number, number]>('UPDATE planets SET has_iris = ? WHERE id = ?'),
+    setAddress: db.prepare<[string, number, number]>('UPDATE planets SET gate_address = ?, poo_glyph_id = ? WHERE id = ?'),
     seedTaken: db.prepare<[number, number], { id: number }>('SELECT id FROM planets WHERE seed = ? AND id != ?'),
     updateLook: db.prepare<[number, string, string, string, string, number], PlanetRow>(
       `UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, sky_color = ?, environment = ? WHERE id = ? RETURNING *`,
@@ -244,7 +245,10 @@ export function createRepositories(db: Db) {
       /** Case-insensitive. */
       isNameTaken: (name: string): boolean => planet.nameTaken.get(name) !== undefined,
       /** Case-sensitive: "a" and "A" are different glyphs. */
-      isAddressTaken: (address: string): boolean => planet.addressTaken.get(address) !== undefined,
+      isAddressTaken: (address: string, exceptId: number | null = null): boolean => {
+        const row = planet.addressTaken.get(address);
+        return row !== undefined && row.id !== exceptId;
+      },
       create: (p: NewPlanet): Planet =>
         toPlanet(
           planet.insert.get(
@@ -269,6 +273,10 @@ export function createRepositories(db: Db) {
       /** Renames a planet (its name is unique, ignoring case: a taken one throws SQLITE_CONSTRAINT_UNIQUE). */
       rename: (id: number, name: string): void => {
         planet.rename.run(name, id);
+      },
+      /** Its gate address and point of origin (unique: a taken address throws SQLITE_CONSTRAINT_UNIQUE). */
+      setAddress: (id: number, address: string, poo: number): void => {
+        planet.setAddress.run(address, poo, id);
       },
       setIris: (id: number, hasIris: boolean): void => {
         planet.setIris.run(hasIris ? 1 : 0, id);

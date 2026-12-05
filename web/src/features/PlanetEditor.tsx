@@ -1,26 +1,33 @@
-// The planet editor: a player changes their planet's look (seed, biome, bedrock, mount, detail; the air, star
-// and day follow from the seed). Saving tells every player: those standing on the planet see the change at once.
-// The gate address can't change here. Shown in the settings' "Your planet" tab (the owner's request) and on
+// The planet editor: a player names their planet and sees what its seed made of it (its stars, its world, its biome
+// and land, its gate address: docs/PLANET_PLAN.md, the pyramid), final once made (the owner's rule, 2026-12-05).
+// Saving tells every player: those standing on the planet see the change at once. Shown in the settings' "Your planet" tab (the owner's request) and on
 // /planet (/planet?id=2 for the super admin).
 // Admins (on their own planet) and the super admin (on any, picked from the list) also get the full editor (the
-// whole world by hand, its gas giant, its local time), the name and an iris. A planet's seed is its own for good
-// (unique): only the super admin moves one (server access.ts, which checks it all again).
+// star system and the whole world by hand, its gas giant, its local time) and an iris. Seeds stay unique (server
+// access.ts, which checks it all again). `split` (/planet): laid out as the scene viewer and sign-up, the render
+// filling the left of the screen, the editor a panel on the right (the owner's request, 2026-12-05).
 import { useEffect, useState } from 'react';
 import { PLANET_NAME_MAX } from '@stargate/shared';
-import { PlanetDesigner, type PlanetLook } from './PlanetDesigner.tsx';
+import { WorldEditor, resolvedLook, type PlanetLook } from './world/WorldEditor.tsx';
+import { PreviewControls, WorldRender, usePreview } from './world/WorldStage.tsx';
+import { LegalLink } from '../pages/AuthPages.tsx';
 import { api, ApiError, type Planet } from '../lib/api.ts';
 import { editorRights } from '../lib/rights.ts';
 import { navigate } from '../lib/router.ts';
-import { useStore } from '../lib/store.ts';
+import { useMe, useStore } from '../lib/store.ts';
 
 const lookOf = (p: Planet): PlanetLook => ({ seed: p.seed, colors: { ...p.colors }, environment: structuredClone(p.environment) });
 
 type Edit = { id: number; look: PlanetLook; name: string; hasIris: boolean };
 const editOf = (p: Planet): Edit => ({ id: p.id, look: lookOf(p), name: p.name, hasIris: p.hasIris });
 
-/** The editor of planet `id` (null: the player has none), with `extra` buttons after Save and Undo. */
-export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.ReactNode }) {
-  const me = useStore((s) => s.me);
+/**
+ * The editor of planet `id` (null: the player has none), with `extra` buttons after Save and Undo; `split`: the whole
+ * screen, its render on the left (once there is a planet to show; until then, `fallback` frames what is said).
+ */
+export function PlanetEditor({ id, extra, split = false, frame = (body) => body }: { id: number | null; extra?: React.ReactNode; split?: boolean; frame?: (body: React.ReactNode, planet: Planet | null) => React.ReactNode }) {
+  const me = useMe();
+  const preview = usePreview();
   const planets = useStore((s) => s.planets);
   const setPlanets = useStore((s) => s.setPlanets);
   // The super admin may pick any planet here.
@@ -59,7 +66,7 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
   ) : null;
 
   if (!me) {
-    return (
+    return frame(
       <div className="form">
         <p>Log in to edit your planet.</p>
         <div className="row">
@@ -68,11 +75,12 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
           </button>
           {extra}
         </div>
-      </div>
+      </div>,
+      null,
     );
   }
   if (shownId === null) {
-    return (
+    return frame(
       <div className="form">
         {picker}
         <p>Your account has no planet yet.</p>
@@ -82,10 +90,11 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
           </button>
           {extra}
         </div>
-      </div>
+      </div>,
+      null,
     );
   }
-  if (!planet || !current) return <p>Loading...</p>;
+  if (!planet || !current) return frame(<p>Loading...</p>, planet ?? null);
 
   const save = async () => {
     setState({ busy: true, message: null, errors: {} });
@@ -107,13 +116,11 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
   const fieldErrors: Record<string, string> = {};
   for (const [key, value] of Object.entries(state.errors)) fieldErrors[`planet.${key}`] = value;
 
-  return (
+  const seen = resolvedLook(current.look);
+  const body = (
     <div className="form signup">
       {picker}
       {planet.alarm && <p className="hint">This planet has the SGC alarm: players see the gate room there, not its landscape.</p>}
-      {!planet.environmentChosen && (
-        <p className="hint">This planet's biome was worked out from its old colours. Change anything and save to make it its own.</p>
-      )}
       {rights.rename && (
         <label className="field">
           <span>Planet name (its gate address stays the same)</span>
@@ -129,13 +136,19 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
           </label>
         </div>
       )}
-      <PlanetDesigner
+      <WorldEditor
         look={current.look}
         onChange={(look) => change({ look })}
         errors={fieldErrors}
         full={rights.fullEditor}
         seedFixed={!rights.seed}
+        stage={!split}
       />
+      {split && (
+        <div className="world-panel">
+          <PreviewControls env={seen.environment} seed={seen.seed} preview={preview} ids="editor" />
+        </div>
+      )}
       {state.message && <p className={state.busy || state.message.startsWith('Saved') ? 'hint' : 'form-error'}>{state.message}</p>}
       <div className="row">
         <button type="button" onClick={() => void save()} disabled={state.busy}>
@@ -146,6 +159,17 @@ export function PlanetEditor({ id, extra }: { id: number | null; extra?: React.R
         </button>
         {extra}
       </div>
+    </div>
+  );
+  if (!split) return body;
+  return (
+    <div className="world-split">
+      <WorldRender env={seen.environment} seed={seen.seed} sky={seen.colors.sky} preview={preview} className="world-split-stage" />
+      <section className="auth-card world-split-panel">
+        <h1>Planet editor: {planet.name}</h1>
+        {body}
+        <LegalLink />
+      </section>
     </div>
   );
 }

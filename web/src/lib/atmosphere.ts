@@ -228,6 +228,17 @@ const EARTH_NOON_LIGHT = groundLight(optics(EARTH.atmosphere), EARTH, 60);
 const AWAY_32_60 = Math.sin(32 * RAD) * Math.sin(60 * RAD) + Math.cos(32 * RAD) * Math.cos(60 * RAD) * Math.cos(150 * RAD);
 const noonSky = (o: Optics, env: Environment) => lum(radiance(o, irradiance(env, 60, o), 60, 32, AWAY_32_60));
 const EARTH_NOON_SKY = noonSky(optics(EARTH.atmosphere), EARTH);
+/** A full Moon 50° up on Earth: its light's share of the land's (as `skyLook` adds moonlight), the aurora's unit. */
+const FULL_MOON = (() => {
+  const o = optics(EARTH.atmosphere);
+  return 0.003 * Math.sin(50 * RAD) * lum(radiance(o, irradiance(EARTH, 30, o), 50, 30, 0)) * 1.2;
+})();
+
+/** A close pair's second sun, for `skyLook`. */
+export type SecondSun = { altitude: number; temperature: number; share: number; first: number };
+
+/** An aurora's light on the land: its colour, and how bright, in full Moons (lib/aurora.ts auroraGlow). */
+export type AuroraShine = { color: Rgb; strength: number };
 
 export type SkyLook = {
   /** The sky, top to horizon, as CSS stops placed in % of the horizon height. */
@@ -236,6 +247,8 @@ export type SkyLook = {
   computedOpacity: number;
   /** The glow around the sun (or where it set), two colours with alpha. */
   glow: { inner: string; outer: string };
+  /** The glow round a close pair's second sun (or where it set), its share of it; none alone. */
+  glow2: { inner: string; outer: string } | null;
   /**
    * The sun: a light source, always far brighter than the sky round it. `core` its overexposed face (near
    * white, tinted only by the air it shines through: pale yellow at sunset), `color` the colour the air leaves
@@ -272,10 +285,35 @@ export function sunRadius(env: Environment): number {
 }
 
 /**
+ * The sun's drawn radius (px) from its real apparent size (shared sky.ts: the Sun's from Earth = 1, 16 px): a white
+ * dwarf small, a red giant huge, a neutron star's a point; without one, as a main-sequence star of its light.
+ */
+export function sunRadiusOf(env: Environment, size?: number): number {
+  if (size === undefined) return sunRadius(env);
+  return size <= 0 ? 2.5 : clamp(16 * size, 3, 90);
+}
+
+/**
  * `eclipsed`: how much of the sun's disc a gas giant or a moon covers (0-1): its light, on the sky and on the
  * land, is cut by as much, and the day counts as night by as much (stars, glowing details).
  */
-export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | null = null, eclipsed = 0): SkyLook {
+export function skyLook(
+  env: Environment,
+  clock: SkyClock,
+  giant: GiantShine | null = null,
+  eclipsed = 0,
+  aurora: AuroraShine | null = null,
+  /** The sun's real apparent size (shared sky.ts `sunSize`); absent: as a main-sequence star's. */
+  sunSize?: number,
+  /** Other lights of the night: a far companion star, a near neighbour planet (in full Moons, as the aurora's). */
+  lights: AuroraShine[] = [],
+  /**
+   * A close pair's second sun (shared sky.ts): its altitude, its colour (K), its share of the starlight (the first sun
+   * keeps the rest, in its own colour `first`). Each lights the sky and the land from where it stands: one may be up
+   * while the other has set.
+   */
+  second: SecondSun | null = null,
+): SkyLook {
   // A trace stays at totality (light scattered in from beyond the shadow: a twilight all round).
   const sunLeft = 1 - 0.98 * clamp(eclipsed);
   const o = optics(env.atmosphere);
@@ -290,15 +328,27 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   }
   // Day and night: with air, a long twilight; with none, day while the sun shows, night the moment it is gone.
   const bare = bareness(o);
-  const dayness = (smoothstep(-8, 6, h) * (1 - bare) + sunAbove(env, h) * bare) * sunLeft;
+  // Each sun's share of the light, in its own colour (a lone sun: all of it, the planet's light's colour).
+  const share = second ? 1 - second.share : 1;
+  const envOf = (temperature: number, part: number): Environment => ({ ...env, star: { temperature: Math.min(15000, Math.max(2000, temperature)), insolation: env.star.insolation * part } });
+  const env1 = second ? envOf(second.first, share) : env;
+  const env2 = second ? envOf(second.temperature, second.share) : null;
+  const h2 = second ? second.altitude : -90;
+  const daynessOf = (alt: number) => smoothstep(-8, 6, alt) * (1 - bare) + sunAbove(env, alt) * bare;
+  // Day while either is up, by the light it gives (the brighter one's share counting full).
+  const lead = Math.max(share, second?.share ?? 0);
+  const dayness = Math.min(1, (share * daynessOf(h) * sunLeft + (second ? second.share * daynessOf(h2) : 0)) / lead);
+  // The eye adapts to the sun that lights the most now.
+  const hEye = second && second.share * daynessOf(h2) > share * daynessOf(h) * sunLeft ? h2 : h;
   // The eye adapts: a bit to a dim world, more to the night.
   const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
-  const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, h)) + 4 * (1 - smoothstep(-12, -1, h)));
+  const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, hEye)) + 4 * (1 - smoothstep(-12, -1, hEye)));
   const airy = smoothstep(0, 0.02, o.pressure);
   const tone = (v: V3): V3 => map3((c) => 1 - Math.exp(-EXPOSURE * adapt * v[c]));
 
-  const sunlight = irradiance(env, h, o);
+  const sunlight = irradiance(env1, h, o);
   const e = map3((c) => sunlight[c] * sunLeft);
+  const e2 = env2 ? irradiance(env2, h2, o) : null;
   // The night's own light, from the air (or starlight alone, without air).
   const glow = airy > 0 ? nightGlow(env.atmosphere) : map3((c) => GLOW_HUES.starlight[c] / lum(GLOW_HUES.starlight));
   // The land's darkest light, in the night's hue, softened (the land shows its own colours under it).
@@ -325,9 +375,28 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     const tint = map3((c) => Math.max(0, grey + (raw[c] - grey) * 1.8));
     for (const c of [0, 1, 2] as const) planetshine[c] += k * m[c] * 1.2 * tint[c];
   }
+  // The aurora's own light (not the sun's: the air's glow): the land only, as planetshine; the eye adapted to the night
+  // sees snow and stone take its green under a strong one.
+  const auroraLight: V3 = [0, 0, 0];
+  for (const shine of [aurora, ...lights]) {
+    if (!shine || shine.strength <= 0) continue;
+    const raw: V3 = [shine.color.r / 255, shine.color.g / 255, shine.color.b / 255];
+    const k = (shine.strength * FULL_MOON) / Math.max(1e-6, lum(raw));
+    for (const c of [0, 1, 2] as const) auroraLight[c] += k * raw[c];
+  }
+  // A far companion's or a near neighbour's light in the night sky, as a moon's (not the aurora's: drawn on its own).
+  const starsLight: V3 = [0, 0, 0];
+  for (const shine of lights) {
+    if (shine.strength <= 0) continue;
+    const raw: V3 = [shine.color.r / 255, shine.color.g / 255, shine.color.b / 255];
+    const k = (shine.strength * FULL_MOON) / Math.max(1e-6, lum(raw));
+    for (const c of [0, 1, 2] as const) starsLight[c] += k * raw[c] * airy;
+  }
   const at = (elevation: number, cos: number): V3 => {
     const sky = radiance(o, e, h, elevation, cos);
-    return map3((c) => sky[c] + (glow[c] * NIGHT_GLOW_LUM * airy) / planetAdapt + moonlight[c]);
+    // The second sun, near the first in the sky: its light from its own height, the same side.
+    const sky2 = e2 ? radiance(o, e2, h2, elevation, cos) : null;
+    return map3((c) => sky[c] + (sky2 ? sky2[c] : 0) + (glow[c] * NIGHT_GLOW_LUM * airy) / planetAdapt + moonlight[c] + starsLight[c]);
   };
   const sinH = Math.sin(h * RAD);
   const cosH = Math.cos(h * RAD);
@@ -340,6 +409,9 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const toward = (deg: number) => tone(at(glowAt, Math.cos(deg * RAD)));
   const inner = toward(4);
   const outer = toward(30);
+  const glow2At = Math.max(3, h2);
+  const inner2 = second ? tone(at(glow2At, Math.cos(4 * RAD))) : inner;
+  const outer2 = second ? tone(at(glow2At, Math.cos(30 * RAD))) : outer;
   const alpha = (v: V3) => clamp((lum(v) - lum(base)) * 2.2 + 0.15 * smoothstep(0, 0.03, lum(v) - lum(base))) * airy;
 
   // The sun's disc: its light after crossing the air, and its size from the star's brightness and colour.
@@ -349,7 +421,7 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const discRaw = map3((c) => star[c] * through[c]);
   const discMax = Math.max(...discRaw, 1e-9);
   const hue = map3((c) => Math.pow(discRaw[c] / discMax, 0.45));
-  const radius = sunRadius(env);
+  const radius = sunRadiusOf(env, sunSize);
   const overcastOpacity = smoothstep(0.55, 1, env.atmosphere.clouds) * 0.95 * airy;
   // A star: wherever it is in view it is a light, far brighter than anything round it, however low and
   // through however much air. Nothing fades it: the land in front hides it as it sets (the hills dip below the
@@ -376,13 +448,14 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
   const core = atLeast(lift(disc, 0.25 + 0.2 * whiteness), Math.min(0.95, Math.max(0.72, around + 0.18)));
 
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
-  const lit = groundLight(o, env, h);
-  const ground = map3((c) => lit[c] * sunLeft);
+  const lit = groundLight(o, env1, h);
+  const lit2 = env2 ? groundLight(o, env2, h2) : null;
+  const ground = map3((c) => lit[c] * sunLeft + (lit2 ? lit2[c] : 0));
   const noon = lum(cached.noonLight);
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
   // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
   // channel's share, so a golden hour stays golden and a Martian noon stays ochre.
-  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c]) * 150);
+  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c] + auroraLight[c]) * 150);
   const y = Math.max(1e-9, lum(relative));
   const seen = Math.pow(y, 0.4) / y;
   const light = map3((c) => clamp(relative[c] * seen + floor[c]));
@@ -402,6 +475,7 @@ export function skyLook(env: Environment, clock: SkyClock, giant: GiantShine | n
     // The glow round the sun is its light scattered in the air around us: in an eclipse's shadow, the sun no
     // longer lights that air, and it goes (faster than the light: it needs the sun itself, not the sky).
     glow: { inner: css(inner, alpha(inner) * sunLeft * sunLeft), outer: css(outer, alpha(outer) * 0.6 * sunLeft * sunLeft) },
+    glow2: second ? { inner: css(inner2, alpha(inner2) * second.share), outer: css(outer2, alpha(outer2) * 0.6 * second.share) } : null,
     sun: {
       color: css(disc),
       core: css(core),

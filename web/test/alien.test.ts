@@ -1,6 +1,6 @@
 // The alien worlds' flora, the fireflies' species, the shrubs and the grass along the gate: they draw,
 // they glow where they should, and they differ from planet to planet.
-import { ALIEN_BIOMES, ATMOSPHERE_PRESETS, biomeColors, deriveEnvironment, seededRandom, type Environment } from '@stargate/shared';
+import { ALIEN_BIOMES, ATMOSPHERE_PRESETS, biomeColors, deriveEnvironment, seededRandom, seededWorld, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { frond, lanternStalk, mushroom, pitcher, prototaxites } from '../src/lib/alien.ts';
 import { fireflies, lifeFor, speciesOf } from '../src/lib/fireflies.ts';
@@ -9,7 +9,8 @@ import { buildScene, type Particle } from '../src/lib/scene.ts';
 import { glowSteps } from '../src/lib/glowSteps.ts';
 import { shrub } from '../src/lib/shapes.ts';
 
-const base: Environment = { ...deriveEnvironment(4242, { front: 'green', mid: 'green', sky: 'blue' }), sky: 'atmosphere' };
+// A forest's world (the seed's own world is whatever its stars make it: these tests want a living one).
+const base: Environment = { ...deriveEnvironment(4242), ...seededWorld(4242, 'forest'), biome: 'forest', sky: 'atmosphere' };
 const box = { width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 };
 const scene = (env: Environment, seed = 7) => buildScene({ seed, environment: env, colors: { ...biomeColors(env, seed), sky: 'blue' }, ...box, temperature: 15 });
 const heightOf = (d: string) => {

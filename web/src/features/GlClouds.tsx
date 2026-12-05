@@ -12,6 +12,8 @@ export const GlClouds = memo(function GlClouds({
   width,
   viewportWidth,
   k,
+  horizon,
+  sun,
   onLost,
 }: {
   clouds: Cloud[];
@@ -23,13 +25,16 @@ export const GlClouds = memo(function GlClouds({
   viewportWidth: number;
   /** The scene's scale on narrow screens (their softness is in its pixels times k). */
   k: number;
+  /** The horizon's height and the sun's place on the screen and how much of it shows, to shade them as the decks are. */
+  horizon: number;
+  sun: [number, number, number];
   /** The graphics card can't draw them (useGlCanvas.ts). */
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const latest = useRef({ opacities, vars });
-  latest.current = { opacities, vars };
-  const renderer = useGlCanvas(holder, CloudRenderer.create, (r, now) => r.draw(now, latest.current.opacities, latest.current.vars), 'clouds', onLost);
+  const latest = useRef({ opacities, vars, sky: { horizon, sun, k } });
+  latest.current = { opacities, vars, sky: { horizon, sun, k } };
+  const renderer = useGlCanvas(holder, CloudRenderer.create, (r, now) => r.draw(now, latest.current.opacities, latest.current.vars, latest.current.sky), 'clouds', onLost);
   useEffect(() => {
     renderer.current?.setClouds(clouds, width, viewportWidth, k, window.devicePixelRatio || 1);
   }, [clouds, width, viewportWidth, k]);

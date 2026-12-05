@@ -48,7 +48,8 @@ describe('planet details: the panel', () => {
   });
 
   it('gives the overview, the atmosphere, the star and the gate', () => {
-    const p = planet({}, { biome: 'desert', rock: 'sandstone', moons: 2, mount: 'buried' });
+    // A world set by hand keeps its biome and landscape (any other is wholly its seed's).
+    const p = planet({}, { biome: 'desert', rock: 'sandstone', moons: 2, mount: 'buried', world: 'chosen' });
     expect(planetDetails(p, 0).map((s) => s.title)).toEqual(['Overview', 'Atmosphere', 'Star', 'Stargate']);
     expect(row(p, 'Biome')).toBe('Desert');
     expect(row(p, 'Bedrock')).toBe('Sandstone');

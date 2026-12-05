@@ -3,7 +3,7 @@
 import argon2 from 'argon2';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { environmentSchema, resolveEnvironment } from '@stargate/shared';
+import { environmentSchema, resolveEnvironment, seededAddress, seededPlanet } from '@stargate/shared';
 import { editorRights, isAdmin, mayWorkIris } from '../src/access.js';
 import { loadConfig } from '../src/config.js';
 import type { Role } from '../src/db/repositories.js';
@@ -53,12 +53,13 @@ async function setup() {
 }
 
 describe('the rules', () => {
-  it('give admins the full editor, the name and the iris of their own planet; the super admin everything, everywhere', () => {
+  it("give players their planet's name (its seed final), admins also the full editor and the iris of their own; the super admin everything", () => {
     const player = { id: 1, role: 'user' as const };
     const admin = { id: 2, role: 'admin' as const };
     const boss = { id: SUPER, role: 'user' as const }; // whatever the database says
-    expect(editorRights(SUPER, player, 1)).toEqual({ edit: true, fullEditor: false, rename: false, iris: false, seed: false });
+    expect(editorRights(SUPER, player, 1)).toEqual({ edit: true, fullEditor: false, rename: true, iris: false, seed: false });
     expect(editorRights(SUPER, admin, 2)).toEqual({ edit: true, fullEditor: true, rename: true, iris: true, seed: false });
+    expect(editorRights(SUPER, player, 2)).toEqual({ edit: false, fullEditor: false, rename: false, iris: false, seed: false });
     expect(editorRights(SUPER, admin, 1).edit).toBe(false);
     expect(editorRights(SUPER, admin, null).edit).toBe(false);
     for (const owner of [1, 2, null]) expect(editorRights(SUPER, boss, owner)).toEqual({ edit: true, fullEditor: true, rename: true, iris: true, seed: true });
@@ -111,8 +112,8 @@ describe('the planet editor', () => {
     expect(own.variant).toBeUndefined();
     const plain = (await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, year } })).body.planet.environment;
     expect(plain.year).toBeUndefined();
-    // A look that is not a season stays a pick.
-    expect((await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'desert', variant: 'canyon' } })).body.planet.environment.variant).toBe('canyon');
+    // A player's look is the seed's, whatever is picked (the owner's decision, 2026-12-05).
+    expect((await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'desert', variant: 'canyon' } })).body.planet.environment.variant).toBeUndefined();
     expect((await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'taiga', variant: 'snowbound' } })).body.planet.environment.variant).toBeUndefined();
   });
 
@@ -125,7 +126,7 @@ describe('the planet editor', () => {
     expect(res.body.planet.environment.variant).toBeUndefined();
   });
 
-  it('renames: an admin their own planet, the super admin any; names stay unique, ignoring case', async () => {
+  it('renames: a player or an admin their own planet, the super admin any; names stay unique, ignoring case', async () => {
     const { admin, boss, player, save } = await setup();
     const renamed = await save(admin.agent, admin.planet.id, { name: '  Froid-3  ' });
     expect(renamed.status).toBe(200);
@@ -135,7 +136,8 @@ describe('the planet editor', () => {
     expect(taken.status).toBe(409);
     expect(taken.body.error.fields).toEqual({ name: 'A planet already has this name' });
     expect((await save(boss.agent, player.planet.id, { name: 'Chulak' })).body.planet.name).toBe('Chulak');
-    expect((await save(player.agent, player.planet.id, { name: 'Mine' })).status).toBe(403);
+    expect((await save(player.agent, player.planet.id, { name: 'Mine' })).body.planet.name).toBe('Mine');
+    expect((await save(player.agent, admin.planet.id, { name: 'Theirs' })).status).toBe(403);
   });
 
   it("gives an iris if wanted: an admin's own planet, the super admin any (Earth's too)", async () => {
@@ -150,22 +152,28 @@ describe('the planet editor', () => {
     expect((await save(boss.agent, 1, { hasIris: true })).body.planet).toMatchObject({ hasIris: true, privateIris: false });
   });
 
-  it("keeps every planet's seed its own: fixed, unique; only the super admin moves one, to a free seed", async () => {
+  it("keeps every planet's seed final and unique: only the super admin moves one, to a free seed, its address following", async () => {
     const { app, admin, boss, player, save } = await setup();
-    const moved = await save(player.agent, player.planet.id, { seed: 42 });
-    expect(moved.status).toBe(403);
-    expect(moved.body.error.fields).toHaveProperty('seed');
-    expect((await save(admin.agent, admin.planet.id, { seed: 42 })).status).toBe(403); // admins too
-    expect((await save(boss.agent, player.planet.id, { seed: 42 })).body.planet.seed).toBe(42);
+    // A player's or an admin's seed is final once made (the owner's rule, 2026-12-05).
+    const refused = await save(player.agent, player.planet.id, { seed: 42 });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.fields).toHaveProperty('seed');
+    expect((await save(admin.agent, admin.planet.id, { seed: 43 })).status).toBe(403);
+    // Saving its own seed is no change.
+    expect((await save(player.agent, player.planet.id, { seed: player.planet.seed })).status).toBe(200);
+    // The super admin moves any: its world is the new seed's, wholly (the pyramid), its address the seed's.
+    const moved = await save(boss.agent, player.planet.id, { seed: 42 });
+    expect(moved.status).toBe(200);
+    expect(moved.body.planet).toMatchObject({ seed: 42, address: seededAddress(42).address, poo: seededAddress(42).poo });
+    expect(moved.body.planet.environment.biome).toBe(seededPlanet(42).biome);
     const taken = await save(boss.agent, admin.planet.id, { seed: 42 });
     expect(taken.status).toBe(409);
     expect(taken.body.error.fields).toEqual({ seed: 'Another planet has this seed' });
     const signup = await request(app)
       .post('/api/auth/signup')
-      .send({ username: 'New', email: 'new@example.test', password: PASSWORD, planet: { name: 'Fresh', seed: 42, colors: { front: 'red', mid: 'red', sky: 'red' }, address: 'BCDHIJ', poo: 19, dialMode: 'dhd' } });
+      .send({ username: 'New', email: 'new@example.test', password: PASSWORD, planet: { name: 'Fresh', seed: 42, colors: { front: 'red', mid: 'red', sky: 'red' }, dialMode: 'dhd' } });
     expect(signup.status).toBe(409);
     expect(signup.body.error.fields).toHaveProperty(['planet.seed']);
-    expect((await save(player.agent, player.planet.id)).status).toBe(200); // its own seed: saved as ever
   });
 });
 

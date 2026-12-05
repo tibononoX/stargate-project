@@ -1,11 +1,9 @@
 // Request bodies. Strings are trimmed before their length is checked; unknown fields are refused.
 import {
-  ADDRESS_LENGTH,
   PASSWORD_MAX,
   PASSWORD_MIN,
   PLANET_NAME_MAX,
   USERNAME_MAX,
-  checkAddress,
   environmentSchema,
   isGuestLikeName,
   isPlanetColor,
@@ -24,34 +22,17 @@ const planetName = z
   .max(PLANET_NAME_MAX, `At most ${PLANET_NAME_MAX} characters`)
   .refine(printable, 'No control characters');
 
-export const planetInput = z
-  .strictObject({
-    name: planetName,
-    seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
-    colors: z.strictObject({ front: color, mid: color, sky: color }),
-    /** Optional: without one, the planet gets the environment derived from its seed and colours. */
-    environment: environmentSchema.optional(),
-    address: z.string().length(ADDRESS_LENGTH, `${ADDRESS_LENGTH} glyphs`),
-    poo: z.number().int(),
-    dialMode: z.enum(['earth', 'dhd']),
-  })
-  .superRefine((planet, ctx) => {
-    const problems = checkAddress(planet.address, planet.poo);
-    if (problems.length > 0) {
-      const onPoo = problems.some((p) => p === 'unknown_poo' || p === 'exclusive_poo');
-      ctx.addIssue({ code: 'custom', path: [onPoo ? 'poo' : 'address'], message: ADDRESS_MESSAGES[problems[0]!] });
-    }
-  });
+export const planetInput = z.strictObject({
+  name: planetName,
+  seed: z.number().int().min(-2_147_483_648).max(2_147_483_647),
+  colors: z.strictObject({ front: color, mid: color, sky: color }),
+  /** Optional: without one, the planet gets the environment derived from its seed and colours. */
+  environment: environmentSchema.optional(),
+  // No address: a planet's gate address and point of origin come from its seed (shared address.ts seededAddress;
+  // the owner's rule, 2026-12-05), drawn by the server.
+  dialMode: z.enum(['earth', 'dhd']),
+});
 
-const ADDRESS_MESSAGES: Record<string, string> = {
-  length: `An address has ${ADDRESS_LENGTH} glyphs`,
-  unknown_glyph: 'Unknown glyph',
-  repeated_glyph: 'Each glyph can only be used once',
-  exclusive_glyph: "Earth's and Abydos's glyphs can't be used",
-  unknown_poo: 'Unknown point of origin',
-  exclusive_poo: "Earth's and Abydos's points of origin can't be used",
-  poo_in_address: "The point of origin can't be in the address",
-};
 
 const password = z
   .string()

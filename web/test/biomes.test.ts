@@ -81,3 +81,26 @@ describe('trees of the new biomes', () => {
   });
 });
 
+describe("plants by the planet's gravity", () => {
+  it('grow taller on a small, light world and shorter on a big, heavy one; stone does not', () => {
+    // The trees' crowns and trunks (merged by colour): how far they reach above the ground they stand on.
+    const reach = (env: Environment) => {
+      const m = mount(env, 6);
+      const ys = [...m.shapes, ...m.behind]
+        .filter((sh) => sh.d && /^(t\d|bark\d|birch)/.test(sh.fill ?? ''))
+        .flatMap((sh) => [...sh.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((p) => Number(p[2])));
+      return ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+    };
+    const forest = { ...base, biome: 'forest' as const, detail: 1, world: 'chosen' as const };
+    const light = reach({ ...forest, body: { radius: 0.4 } });
+    const heavy = reach({ ...forest, body: { radius: 1.9 } });
+    expect(heavy).toBeGreaterThan(0);
+    expect(light / heavy).toBeGreaterThan(1.2);
+    expect(light / heavy).toBeLessThan(1.6);
+    // Stone stays as it is.
+    const rocks = (env: Environment) => mount(env, 6).shapes.filter((sh) => sh.fill === 'stone').map((sh) => sh.d);
+    const rocky = { ...base, biome: 'rocky' as const, detail: 1, world: 'chosen' as const };
+    expect(rocks({ ...rocky, body: { radius: 0.4 } })).toEqual(rocks({ ...rocky, body: { radius: 1.9 } }));
+  });
+});
+

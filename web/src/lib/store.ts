@@ -1,8 +1,10 @@
 // The zustand store: what the server said (world), what the player has open (ui), who they are (me),
 // the planet list and the settings. Components read slices with useStore(selector).
 import type { ChatMessage, GateState, PlayerView, Snapshot } from '@stargate/shared';
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Me, Planet } from './api.ts';
+import { seenAs } from './rights.ts';
 import { layoutFor, readLayout, readSettings, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
 import {
   addChat,
@@ -21,12 +23,15 @@ import {
 export type Store = {
   /** undefined while loading, null for a guest. */
   me: Me | null | undefined;
+  /** An admin seeing the game as a player sees it (the menu's toggle; this page only, forgotten on reload). */
+  asPlayer: boolean;
   planets: Planet[];
   world: World;
   ui: Ui;
   settings: Settings;
 
   setMe(me: Me | null): void;
+  setAsPlayer(asPlayer: boolean): void;
   setPlanets(planets: Planet[]): void;
   setConnection(connection: World['connection']): void;
   snapshot(snapshot: Snapshot): void;
@@ -40,16 +45,26 @@ export type Store = {
   setSettings(update: Partial<Settings>): void;
 };
 
+/** The account as the page treats it (lib/rights.ts seenAs): a player's, while an admin sees the game as one. */
+export function useMe(): Me | null | undefined {
+  const me = useStore((s) => s.me);
+  const asPlayer = useStore((s) => s.asPlayer);
+  return useMemo(() => seenAs(me, asPlayer), [me, asPlayer]);
+}
+
 export const isMobile = () => window.innerWidth < MOBILE_MAX;
 
 export const useStore = create<Store>()((set, get) => ({
   me: undefined,
+  asPlayer: false,
   planets: [],
   world: initialWorld,
   ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX)),
   settings: readSettings(localStorage, window.innerWidth),
 
-  setMe: (me) => set({ me }),
+  // Another account (or none) starts by seeing the game as itself.
+  setMe: (me) => set((s) => ({ me, asPlayer: me && s.me && me.id === s.me.id ? s.asPlayer : false })),
+  setAsPlayer: (asPlayer) => set({ asPlayer }),
   setPlanets: (planets) => set({ planets }),
   setConnection: (connection) => set((s) => ({ world: { ...s.world, connection } })),
   snapshot: (snapshot) =>

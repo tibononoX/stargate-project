@@ -1,7 +1,7 @@
 // The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me,
 // password recovery (forgot, reset), accounts (the super admin's: who is an admin).
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
-import { PROTOCOL_VERSION, biomeColors, isSeasonal, resolveEnvironment, seededEnvironment, type Environment } from '@stargate/shared';
+import { PROTOCOL_VERSION, biomeColors, seededAddress, isSeasonal, resolveEnvironment, seededEnvironment, type Environment } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
@@ -216,10 +216,9 @@ export function apiRouter(deps: ApiDeps) {
     res.status(201).json({ planet: planetView(planet), user: meView(repos, user, deps.superAdmin) });
   });
 
-  // The planet editor: its owner (or the super admin) changes the seed, colours and environment. The address stays
-  // (it is in other players' address books), and so does the seed, its own for good. An admin on their own planet,
-  // and the super admin anywhere, also set the whole world by hand, the name and the iris; the super admin alone
-  // moves a seed (access.ts).
+  // The planet editor: its owner names it; its seed, and so its world and its gate address, are final once it is
+  // made (the owner's rule, 2026-12-05): only the super admin moves a seed, and the address follows it. An admin on
+  // their own planet, and the super admin anywhere, also set the whole world by hand and the iris (access.ts).
   api.put('/planets/:id', limiter(60_000, deps.limits.edit), (req, res) => {
     const user = requireUser(req);
     const id = Number(req.params.id);
@@ -229,9 +228,10 @@ export function apiRouter(deps: ApiDeps) {
     if (!rights.edit) throw new HttpError(403, 'not_yours', 'This planet is not yours');
     const input = parseBody(planetLookInput, req.body);
     const refuse = (field: string, message: string) => new HttpError(403, 'not_allowed', message, { [field]: message });
-    // A planet's seed is its own for good: only the super admin moves it, to one no other planet has.
-    if (input.seed !== planet.seed && !rights.seed) throw refuse('seed', "A planet's seed can't change");
-    if (input.seed !== planet.seed && repos.planets.isSeedTaken(input.seed, planet.id)) throw conflict({ seed: 'Another planet has this seed' });
+    // A seed is unique and final: only the super admin moves one, to one no other planet has.
+    const reseeded = input.seed !== planet.seed;
+    if (reseeded && !rights.seed) throw refuse('seed', "A planet's seed is final once it is made");
+    if (reseeded && repos.planets.isSeedTaken(input.seed, planet.id)) throw conflict({ seed: 'Another planet has this seed' });
     const iris = input.hasIris ?? planet.hasIris;
     if (iris !== planet.hasIris && !rights.iris) throw refuse('hasIris', "This planet's iris can't be changed here");
     const renamed = input.name !== undefined && input.name !== planet.name;
@@ -254,6 +254,11 @@ export function apiRouter(deps: ApiDeps) {
       repos.transaction(() => {
         if (renamed) repos.planets.rename(planet.id, input.name!);
         if (iris !== planet.hasIris) repos.planets.setIris(planet.id, iris);
+        // A new seed, a new address: the seed's (the built-in planets keep their canon ones).
+        if (reseeded && planet.ownerId !== null) {
+          const gate = seededGate(repos, input.seed, planet.id);
+          repos.planets.setAddress(planet.id, gate.gateAddress, gate.pooGlyphId);
+        }
         return repos.planets.updateLook(planet.id, {
           seed: input.seed,
           frontColor: land.front,
@@ -333,19 +338,26 @@ function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number, 
     frontColor: land.front,
     midColor: land.mid,
     skyColor: input.colors.sky,
-    gateAddress: input.address,
-    pooGlyphId: input.poo,
+    ...seededGate(repos, input.seed),
     dialMode: input.dialMode,
     ownerId,
     environment,
   });
 }
 
-/** What a new planet can't have: a name, address or seed another planet has. */
+/**
+ * A planet's gate address and point of origin, from its seed (shared address.ts seededAddress; the owner's rule,
+ * 2026-12-05): drawn again where another planet (but `exceptId`) has the address.
+ */
+function seededGate(repos: Repositories, seed: number, exceptId: number | null = null): { gateAddress: string; pooGlyphId: number } {
+  const { address, poo } = seededAddress(seed, (a) => repos.planets.isAddressTaken(a, exceptId));
+  return { gateAddress: address, pooGlyphId: poo };
+}
+
+/** What a new planet can't have: a name or seed another planet has (its address, drawn from its seed, is free). */
 function planetConflicts(repos: Repositories, planet: PlanetInput): Record<string, string> {
   const conflicts: Record<string, string> = {};
   if (repos.planets.isNameTaken(planet.name)) conflicts['planet.name'] = 'A planet already has this name';
-  if (repos.planets.isAddressTaken(planet.address)) conflicts['planet.address'] = 'A planet already has this address';
   if (repos.planets.isSeedTaken(planet.seed)) conflicts['planet.seed'] = 'Another planet has this seed: roll another';
   return conflicts;
 }
@@ -364,7 +376,7 @@ function createOrConflict<T>(create: () => T, prefix = 'planet.'): T {
     if ((error as { code?: string }).code !== 'SQLITE_CONSTRAINT_UNIQUE') throw error;
     if (message.includes('users.email')) throw conflict({ email: 'An account already uses this email' });
     if (message.includes('planets.name')) throw conflict({ [`${prefix}name`]: 'A planet already has this name' });
-    if (message.includes('planets.gate_address')) throw conflict({ [`${prefix}address`]: 'A planet already has this address' });
+    if (message.includes('planets.gate_address')) throw conflict({ [`${prefix}seed`]: "Another planet took this seed's address just now: try again" });
     if (message.includes('planets.seed')) throw conflict({ [`${prefix}seed`]: 'Another planet has this seed' });
     throw error;
   }

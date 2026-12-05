@@ -1,8 +1,7 @@
 // The gas giant's light as the graphics card draws it (lib/glGiant.ts): the same shapes, colours and rules as its
-// SVG (features/GasGiant.tsx and the scene's rim).
-import { GIANT_COLORS, type GasGiant } from '@stargate/shared';
+// SVG (features/GasGiant.tsx; the glow of its air: test/limbAir.test.ts).
 import { describe, expect, it } from 'vitest';
-import { airAt, giantRim, inLitShape, ringOpacity, shade } from '../src/lib/glGiant.ts';
+import { airAt, inLitShape, ringOpacity, shade } from '../src/lib/glGiant.ts';
 
 describe("the giant's light", () => {
   it('shades a ring colour as the SVG did: each channel times k, rounded, at most 255', () => {
@@ -43,22 +42,5 @@ describe("the giant's light", () => {
     expect(airAt(stops, 500)).toBeCloseTo(0.2);
     expect(airAt(stops, 900)).toBeCloseTo(0.2);
     expect(airAt([], 300)).toBe(1);
-  });
-
-  const giant: GasGiant = { kind: 'saturnian', orbit: 'close', size: 200, altitude: 20, across: 0, tilt: 10, bands: [{ from: -1, color: GIANT_COLORS.saturnian.bands[0]! }], spot: null, rings: null, motion: { kind: 'locked', sway: 0, phase: 0 } };
-  const at = { x: 500, y: 300, r: 200 };
-  const sun = { x: 720, y: 300, radius: 10, opacity: 1, core: 'rgb(255, 250, 240)' };
-
-  it('lights a rim on the sun side when the sun is near its edge, fading as it moves away', () => {
-    const rim = giantRim(giant, at, sun, 0)!;
-    expect(rim.r).toBeCloseTo(200.8);
-    // Its gradient runs across the giant towards the sun.
-    expect(rim.line).toEqual([300, 300, 700, 300]);
-    expect(rim.strokes[0]).toEqual([2.4, expect.closeTo(Math.exp(-20 / 40), 6)]);
-    expect(rim.strokes[1]![0]).toBe(12);
-    // Far from the sun, under an overcast, or with no sun: none.
-    expect(giantRim(giant, at, { ...sun, x: 1200 }, 0)).toBeNull();
-    expect(giantRim(giant, at, sun, 1)).toBeNull();
-    expect(giantRim(giant, at, { ...sun, opacity: 0 }, 0)).toBeNull();
   });
 });

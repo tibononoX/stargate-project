@@ -83,3 +83,23 @@ describe('how the weather looks', () => {
     }
   });
 });
+
+describe("what falls, by the planet's gravity", () => {
+  it('falls slower on a light world and faster on a heavy one, within limits; dust is blown, not fallen', () => {
+    const rain = at('rain');
+    const w = { ...rain.w, snow: 0.6, dust: 0.5, ash: 0.4 };
+    const look = rain.look;
+    const earth = weatherLayers(w, look, ground);
+    const light = weatherLayers(w, look, ground, 0.38);
+    const heavy = weatherLayers(w, look, ground, 2.5);
+    for (const [i, layer] of earth.near.entries()) {
+      if (layer.tile === DUST) {
+        expect(light.near[i]!.duration).toBe(layer.duration);
+        continue;
+      }
+      expect(light.near[i]!.duration).toBeCloseTo(layer.duration / Math.sqrt(0.38), 6);
+      expect(heavy.near[i]!.duration).toBeCloseTo(layer.duration / Math.sqrt(2.5), 6);
+    }
+    expect(weatherLayers(w, look, ground, 0.05).near[0]!.duration).toBeCloseTo(earth.near[0]!.duration / 0.55, 6);
+  });
+});

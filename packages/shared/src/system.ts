@@ -1,0 +1,295 @@
+// The planetary model (docs/PLANET_PLAN.md, the owner's request of 2026-12-05): a planet as part of a star system, its
+// numbers coherent with one another, for the details downstream to read (the aurora, the clouds, what falls, the
+// land, the plants) instead of each assuming Earth. Laid out as a system (the star, the orbit, the gas giant if any,
+// the planet's body) for the star system map to come. Derived from what the planet already is (its stored or seeded
+// environment: its air, its star's colour, its warmth), so no existing planet changes: the star from its colour as a
+// main-sequence star, the orbit from the starlight it gets, the body's size by seed within what its air allows, then
+// grown until it can hold that air; the rest follows. Pure: the same for every player.
+import { tidalHeat, yearOf } from './calendar.js';
+import { meanMolarMass, normalizedGases, seededRandom, surfaceTemperature, ALIEN_BIOMES, type Environment } from './environment.js';
+import { planetGiant, type GasGiant } from './giant.js';
+import { chosenStars, mainStar, seededStars, type Star, type StarLayout } from './stars.js';
+
+export type Orbit = {
+  /** From the star, AU (a gas giant's moon: its giant's); its physical period, days (for the map). */
+  distance: number;
+  periodDays: number;
+  /** The game's year (calendar.ts): the clock the seasons run on, real hours. */
+  yearHours: number;
+};
+
+export type PlanetBody = {
+  id: string;
+  /** Earth's = 1 (radius, mass); km; g/cm³; g; km/s. */
+  radius: number;
+  radiusKm: number;
+  mass: number;
+  density: number;
+  gravity: number;
+  escape: number;
+  /** Its iron's share of its mass. */
+  iron: number;
+  core: 'molten' | 'solid';
+  /** Its magnetic field at the surface, Earth's = 1. */
+  magnetic: number;
+  tectonics: boolean;
+  /** How fast its air thins with height, km per e-fold (Earth's about 8.5). */
+  scaleHeight: number;
+  /** 0 to 1: liquid water, enough air, a shield from its star's wind, a gravity life can stand. */
+  habitability: number;
+  life: 'none' | 'microbial' | 'complex';
+  /** The auroral oval when quiet (degrees of latitude: its equatorward and poleward edges), or none (no field). */
+  oval: { equatorward: number; poleward: number } | null;
+};
+
+/** One of the system's planets (for the facts and the map): the gate's world is one of them, or a giant's moon. */
+export type SystemPlanet = {
+  id: string;
+  kind: 'rocky' | 'dwarf' | 'gas giant' | 'ice giant';
+  /** From its star (or the close pair), AU; the light it gets, Earth's = 1; its radius, Earth's = 1; its moons. */
+  distance: number;
+  insolation: number;
+  radius: number;
+  moons: number;
+  /** The gate's world, or the giant whose moon it is. */
+  gate: boolean;
+};
+
+export type StarSystem = {
+  id: string;
+  /** Its stars, the planet's own first (a close pair: both first), and how they are laid out (stars.ts). */
+  stars: Star[];
+  layout: StarLayout;
+  /** A close pair's separation, or the far companion's distance, AU. */
+  separation: number;
+  /** The star the planet circles (of a close pair, the brighter). */
+  star: Star;
+  orbit: Orbit;
+  giant: GasGiant | null;
+  /** Its planets, nearest the star first. */
+  planets: SystemPlanet[];
+  planet: PlanetBody;
+};
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const logPick = (random: () => number, lo: number, hi: number) => Math.exp(Math.log(lo) + random() * (Math.log(hi) - Math.log(lo)));
+
+/** The thermal speed (km/s) of a gas of molar mass `mu` at `kelvin`. */
+const thermalSpeed = (kelvin: number, mu: number) => 0.129 * Math.sqrt(kelvin / mu);
+
+/** A world's density (g/cm³) by its iron share and size (bigger worlds squeezed denser). */
+const densityOf = (iron: number, radius: number) => (3.3 + 4 * iron) * (1 + 0.27 * Math.pow(radius, 1.5));
+
+/** The latitude (degrees) where field lines from `L` planet radii out reach the ground (a dipole). */
+const footLatitude = (L: number) => 90 - (Math.asin(Math.sqrt(1 / Math.max(1.02, L))) * 180) / Math.PI;
+
+/** A world's escape velocity (km/s) by its iron share and radius (Earth's). */
+const escapeOf = (iron: number, radius: number) => 11.19 * Math.sqrt(densityOf(iron, radius) / 5.51) * radius;
+
+/** The largest radius (Earth's) a world can have: the full editor's largest. */
+export const RADIUS_MAX = 2.5;
+
+/**
+ * The escape velocity (km/s) a world needs to hold its air (Jeans escape): six times its lightest main gas's thermal
+ * speed high up (an upper air heated by the star's ultraviolet where it holds oxygen or carbon dioxide). 0 airless.
+ */
+function holdNeed(env: Environment): number {
+  const air = env.atmosphere;
+  if (air.pressure < 0.003) return 0;
+  const kelvin = surfaceTemperature(env) + 273.15;
+  const x = normalizedGases(air);
+  const main = (Object.entries(x) as [keyof typeof x, number][]).filter(([, v]) => v >= 0.05).map(([g]) => ({ n2: 28, o2: 32, ar: 40, co2: 44, ch4: 16, h2o: 18, so2: 64 })[g]);
+  const lightest = Math.min(28, ...main);
+  const upper = clamp(kelvin * (x.o2 + x.co2 > 0.05 ? 3 : 1.2), 110, 1500);
+  return 6 * thermalSpeed(upper, lightest);
+}
+
+/** The smallest radius (Earth's) of a world of that iron share whose escape velocity is `need` (km/s). */
+function radiusFor(need: number, iron: number): number {
+  if (need <= 0) return 0;
+  let lo = 0.01;
+  let hi = 4;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (escapeOf(iron, mid) >= need) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+/** The planet's size and iron by seed (the draws always made, in this order, whatever is set by hand). */
+function rolled(env: Environment, seed: number, giant: boolean) {
+  const random = seededRandom(seed, 101);
+  const p = env.atmosphere.pressure;
+  // Its size by seed, within what its air allows (a thin air is a small world's, a thick one a big world's).
+  const [lo, hi] = p < 0.003 ? [0.15, 0.6] : p < 0.05 ? [0.3, 0.75] : p < 0.5 ? [0.45, 1.1] : p < 3 ? [0.7, 1.6] : [0.85, 1.9];
+  const radius = logPick(random, lo, giant ? Math.min(hi, 0.9) : hi);
+  const iron = 0.15 + random() * 0.3;
+  return { random, radius, iron };
+}
+
+/**
+ * The smallest radius (Earth's) a planet needs to hold its air (Jeans escape; 0 airless), its iron as its seed has it:
+ * the full editor keeps a radius set by hand at least this big (shared limits.ts).
+ */
+export function holdRadius(env: Environment, seed: number): number {
+  return radiusFor(holdNeed(env), rolled(env, seed, false).iron);
+}
+
+function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null): PlanetBody {
+  const air = env.atmosphere;
+  const p = air.pressure;
+  const { random, radius: seeded, iron } = rolled(env, seed, giant !== null);
+  const kelvin = surfaceTemperature(env) + 273.15;
+  // Set by hand (a chosen world), or by seed and then grown until it holds its air.
+  const radius = env.body?.radius ?? Math.min(2.2, Math.max(seeded, radiusFor(holdNeed(env), iron)));
+  const density = densityOf(iron, radius);
+  const mass = (density / 5.51) * radius ** 3;
+  const gravity = mass / radius ** 2;
+  const escape = escapeOf(iron, radius);
+  const heat = tidalHeat(env, seed);
+  const molten = mass > 0.5 || (mass > 0.2 && star.age < 3) || heat > 0.3 || env.biome === 'volcanic';
+  // The field: a dynamo in a molten core, by its iron, its mass and a seeded spin; a frozen core's only crustal traces.
+  const spin = logPick(random, 0.4, 2.2);
+  const magnetic = molten ? clamp((iron / 0.32) * Math.sqrt(mass) * spin, 0.02, 6) : 0.005 + random() * 0.01;
+  const mu = meanMolarMass(air);
+  const scaleHeight = p < 0.003 ? 0 : (8.5 * (kelvin / 288)) / (mu / 29) / gravity;
+  // Its oval: the magnetopause (where the field meets the star's wind) at L planet radii, Earth's ~10; the oval's edges
+  // where the field lines from inside it reach the ground (Earth's 64° and 74°).
+  let oval: PlanetBody['oval'] = null;
+  if (magnetic >= 0.05) {
+    const wind = (star.activity / (distance * distance)) ** (-1 / 6);
+    const k = Math.cbrt(magnetic) * wind;
+    oval = { equatorward: Number(footLatitude(5.2 * k).toFixed(2)), poleward: Number(footLatitude(13 * k).toFixed(2)) };
+  }
+  // Habitability: liquid water, enough air to keep it, a shield (a field or a thick air), a gravity life can stand.
+  const c = kelvin - 273.15;
+  const water = c > -5 && c < 60 ? 1 - Math.abs(c - 22) / 40 : 0;
+  const thick = clamp((p - 0.05) / 0.5, 0, 1);
+  const shield = clamp(magnetic / 0.3 + p / 5, 0, 1);
+  const bearable = gravity > 0.15 && gravity < 3 ? 1 - Math.abs(Math.log(gravity)) / 2 : 0;
+  const habitability = Number(clamp(water * thick * (0.4 + 0.6 * shield) * bearable, 0, 1).toFixed(3));
+  const LIVING = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'heath', 'geothermal'];
+  const life: PlanetBody['life'] = LIVING.includes(env.biome) || ALIEN_BIOMES.includes(env.biome) ? 'complex' : env.biome === 'crystal' || env.biome === 'saltflat' ? 'microbial' : 'none';
+  return {
+    id: `body-${seed}`,
+    radius: Number(radius.toFixed(3)),
+    radiusKm: Math.round(radius * 6371),
+    mass: Number(mass.toFixed(3)),
+    density: Number(density.toFixed(2)),
+    gravity: Number(gravity.toFixed(3)),
+    escape: Number(escape.toFixed(2)),
+    iron: Number(iron.toFixed(3)),
+    core: molten ? 'molten' : 'solid',
+    magnetic: Number(magnetic.toFixed(3)),
+    tectonics: molten && (mass > 0.4 || heat > 0.3 || env.biome === 'volcanic'),
+    scaleHeight: Number(scaleHeight.toFixed(2)),
+    habitability,
+    life,
+    oval,
+  };
+}
+
+/**
+ * The planets round the gate's world's star (laid out from the seed, round the gate's orbit): spaced by a ratio, as
+ * planets settle (each a half to twice farther out than the one inside it), no nearer the star than it allows (its
+ * size, a close pair's own orbit) and no farther than a wide companion lets them be; rocky worlds within the frost
+ * line, giants mostly beyond it.
+ */
+function planetsOf(seed: number, gate: { distance: number; radius: number; giant: GasGiant | null; moons: number }, light: number, inner: number, outer: number): SystemPlanet[] {
+  const random = seededRandom(seed, 130);
+  const ratio = 1.45 + random() * 0.65;
+  const list: SystemPlanet[] = [];
+  const add = (distance: number, isGate: boolean) => {
+    const insolation = light / (distance * distance);
+    let kind: SystemPlanet['kind'];
+    let radius: number;
+    let moons: number;
+    if (isGate) {
+      kind = gate.giant ? (gate.giant.kind === 'jovian' || gate.giant.kind === 'saturnian' ? 'gas giant' : 'ice giant') : 'rocky';
+      radius = gate.giant ? (kind === 'gas giant' ? 11 : 4) : gate.radius;
+      // A giant's own moons (the gate's world one of them); a world's, as many as its sky shows.
+      moons = gate.giant ? 3 + Math.floor(random() * 40) : (random(), gate.moons);
+    } else {
+      const r = random();
+      // Beyond the frost line (where ice keeps: about an eighth of Earth's light), giants gather.
+      const cold = insolation < 0.12;
+      kind = cold ? (r < 0.45 ? 'gas giant' : r < 0.8 ? 'ice giant' : r < 0.92 ? 'rocky' : 'dwarf') : r < 0.85 ? 'rocky' : r < 0.93 ? 'gas giant' : 'dwarf';
+      radius = kind === 'gas giant' ? 8 + random() * 5 : kind === 'ice giant' ? 3.5 + random() : kind === 'rocky' ? logPick(random, 0.3, 1.6) : logPick(random, 0.05, 0.3);
+      moons = kind === 'gas giant' ? Math.round(logPick(random, 2, 80)) : kind === 'ice giant' ? Math.round(logPick(random, 1, 30)) : Math.floor(random() * (kind === 'rocky' ? 3 : 2));
+    }
+    list.push({ id: `planet-${seed}-${list.length}`, kind, distance: Number(distance.toPrecision(4)), insolation: Number(insolation.toPrecision(3)), radius: Number(radius.toFixed(2)), moons, gate: isGate });
+  };
+  const innerCount = Math.floor(random() * 5);
+  const outerCount = 1 + Math.floor(random() * 6);
+  const inside: number[] = [];
+  for (let i = 1, d = gate.distance / ratio; i <= innerCount && d > inner; i++, d /= ratio * (0.85 + random() * 0.3)) inside.unshift(d);
+  for (const d of inside) add(d, false);
+  add(gate.distance, true);
+  for (let i = 1, d = gate.distance * ratio; i <= outerCount && d < outer; i++, d *= ratio * (0.85 + random() * 0.3)) add(d, false);
+  return list;
+}
+
+/**
+ * The planet's star system: its stars (the seed's, stars.ts; a world set by hand with a light of its own: a
+ * main-sequence star of that colour), its orbit, its giant if it is a moon, the system's planets, its body.
+ */
+export function starSystem(env: Environment, seed: number): StarSystem {
+  // Its stars chosen by hand (an admin's star system editor), else the seed's: those when the planet lives by their
+  // light (every world rolled by its seed); otherwise (a light set by hand) one star of its own colour.
+  const sky = env.stars ? chosenStars(env.stars, seed) : seededStars(seed);
+  const own = !!env.stars || Math.abs(env.star.temperature - sky.light.temperature) < 1;
+  const stars = own ? sky.stars : [mainStar(`star-${seed}-a`, env.star.temperature, seededRandom(seed, 100))];
+  const lit = own ? sky.lit : 1;
+  const light = own ? sky.light.luminosity : stars[0]!.luminosity;
+  const star = stars.slice(0, lit).reduce((a, b) => (b.luminosity > a.luminosity ? b : a));
+  // The starlight it gets (Earth's = 1) from what lights it: its distance (AU), its physical year.
+  const distance = Math.sqrt(light / Math.max(1e-4, env.star.insolation));
+  const mass = stars.slice(0, lit).reduce((sum, s) => sum + s.mass, 0);
+  const giant = planetGiant(seed, env);
+  const orbit: Orbit = {
+    distance: Number(distance.toPrecision(4)),
+    periodDays: Number((365.25 * Math.sqrt(distance ** 3 / Math.max(1e-3, mass))).toPrecision(4)),
+    yearHours: yearOf(env, seed).hours,
+  };
+  const planet = bodyOf(env, seed, star, distance, giant);
+  // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).
+  const layout = own ? sky.layout : 'single';
+  const separation = own ? sky.separation : 0;
+  const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), layout === 'close pair' || layout === 'triple' ? 2.5 * separation : 0);
+  const outer = layout === 'wide pair' || (layout === 'triple' && separation > 0) ? Math.max(distance * 1.2, (layout === 'wide pair' ? separation : 200) / 3) : 80 * Math.sqrt(Math.max(1, light));
+  const planets = planetsOf(seed, { distance, radius: planet.radius, giant, moons: env.moons }, light, Math.min(inner, distance / 1.3), outer);
+  return { id: `system-${seed}`, stars, layout, separation, star, orbit, giant, planets, planet };
+}
+
+/** The planet's body alone. */
+export const planetBody = (env: Environment, seed: number) => starSystem(env, seed).planet;
+
+const SLOT = 3 * 3_600_000;
+
+/**
+ * How stirred its magnetosphere is at `now` (server time, ms), 0 to 1 (the aurora's activity): a quiet glow most of
+ * the time; storms in three-hour slots, how often by the star's activity and the phase of its cycle, their strength
+ * heavy-tailed (most minor, great ones rare; the star's `violence` fattening the tail). About Earth's for a Sun-like
+ * star in an average cycle, a red dwarf's planet storming far more often, an old quiet star's rarely. A gas giant's
+ * moon lives in its giant's magnetosphere: never quite quiet, stirred more often. Seeded: the same for every player.
+ */
+export function spaceWeather(system: StarSystem, seed: number, now: number): number {
+  const { star } = system;
+  const giant = system.giant !== null;
+  const cycle = 0.5 + 0.5 * Math.sin((2 * Math.PI * now) / (star.cycleHours * 3_600_000) + 2 * Math.PI * star.cycleOffset);
+  const chance = clamp(0.07 * star.activity * (0.35 + 1.3 * cycle) * (giant ? 1.8 : 1) + (giant ? 0.08 : 0), 0, 0.7);
+  const tail = clamp(4 / (Math.sqrt(star.activity) * star.violence), 1.2, 10);
+  const slot = Math.floor(now / SLOT);
+  let storm = 0;
+  for (let s = slot - 1; s <= slot + 1; s++) {
+    const random = seededRandom(Math.imul(seed, 2654435761) ^ Math.imul(s, 40503), 93);
+    if (random() > chance) continue;
+    const peak = (s + 0.2 + random() * 0.6) * SLOT;
+    const width = SLOT * (0.25 + random() * 0.3);
+    const strength = 0.35 + 0.65 * Math.pow(random(), tail);
+    storm = Math.max(storm, strength * Math.exp(-(((now - peak) / width) ** 2)));
+  }
+  const quiet = (giant ? 0.32 : 0.18) + 0.05 * cycle + 0.04 * Math.sin(now / 1_700_000 + seed);
+  return clamp(Math.max(quiet, storm), 0, 1);
+}

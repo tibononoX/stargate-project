@@ -1,4 +1,4 @@
-import { glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
+import { GLYPHS, glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
 
 /** Number of glyphs in an address, not counting the point of origin. */
 export const ADDRESS_LENGTH = 6;
@@ -116,4 +116,30 @@ export function matchDestinations(
 function letterOf(id: GlyphId): string {
   // An unknown id gives a character no address contains, so it never matches.
   return glyphById(id)?.letter ?? '\u0000';
+}
+
+/**
+ * A planet's gate address and point of origin, from its seed (the owner's rule, 2026-12-05: a planet's seed is
+ * final, and its address with it): six glyphs and a seventh for the point of origin, all different, none of Earth's
+ * or Abydos's. Seeds are unique but two could draw the same six glyphs: while `taken` says another planet has the
+ * address, the seed draws again (its next draw: the same seed and the same planets give the same address).
+ */
+export function seededAddress(seed: number, taken: (address: string) => boolean = () => false): { address: string; poo: GlyphId } {
+  const pickable = GLYPHS.filter((g) => !g.exclusive);
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    // mulberry32, salted by the attempt.
+    let a = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(attempt + 307, 0x85ebca77)) >>> 0;
+    const random = () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pool = [...pickable];
+    const picks = Array.from({ length: ADDRESS_LENGTH + 1 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]!);
+    const address = picks.slice(0, ADDRESS_LENGTH).map((g) => g.letter).join('');
+    if (!taken(address)) return { address, poo: picks[ADDRESS_LENGTH]!.id };
+  }
+  throw new Error('no free gate address for this seed');
 }

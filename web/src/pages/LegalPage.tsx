@@ -142,7 +142,7 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, which panels are open, the scene
+              <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
               viewer&apos;s last view and the presets saved in it, under the names you give them): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>

@@ -3,12 +3,12 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
-import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
-import { GasGiantSky } from './GasGiant.tsx';
+import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type PuddleSite } from '../lib/mount.ts';
@@ -22,8 +22,17 @@ import { onBeat } from '../lib/frameClock.ts';
 import { GlLand } from './GlLand.tsx';
 import { GlAurora } from './GlAurora.tsx';
 import { GlClouds } from './GlClouds.tsx';
+import { GlDecks } from './GlDecks.tsx';
+import { sunsetOn, type DeckFrame } from '../lib/glDecks.ts';
+import { parseColor } from '../lib/glPath.ts';
+import { DECK_KINDS, decksOf } from '../lib/skyDecks.ts';
+import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor, auroraOval } from '../lib/aurora.ts';
 import { GlGiant } from './GlGiant.tsx';
-import { giantRim, type GiantLight } from '../lib/glGiant.ts';
+import { type GiantLight } from '../lib/glGiant.ts';
+import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
+import { LimbGlowSvg } from './LimbGlow.tsx';
+import { BlackHoleSun } from './BlackHole.tsx';
+import { AirDiv, AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
 import { webgl2Available } from './useGlCanvas.ts';
 import type { GlLayer } from '../lib/glLand.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
@@ -129,7 +138,7 @@ function snowyness(slot: string): number {
  * The palette slots, lit for this moment: far ones veiled more by the air than near ones. The ranges' (lib/terrain.ts)
  * each by its own distance, their faces by where the sun is (terrain.ts faceLight: `sun`, how much of it is hidden).
  */
-function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: { body: SkyClock['sun']; hidden: number }): CSSProperties {
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: { body: SkyClock['sun']; hidden: number; planet?: number }): CSSProperties {
   const vars: Record<string, string> = {};
   const haze = times(look.horizon, look.light);
   const faces = geometry.ranges.map((r) => (sun ? faceLight(sun.body, sun.hidden, r.steep) : { a: 1, b: 1 }));
@@ -165,8 +174,12 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
   // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
   const cloud = look.cloud;
   const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
-  vars['--cloud'] = rgb(cloud);
-  vars['--cloud-shade'] = rgb(mixRgb(lift(cloud, 0.7), times(look.horizon, look.light), 0.25));
+  // At sunset the undersides take the low sun's colour, as the decks' do (lib/glDecks.ts sunsetOn).
+  const dusk = sun ? sunsetOn(1.5, sun.body.altitude, sun.planet) * (1 - Math.min(1, sun.hidden)) : 0;
+  const [sr, sg, sb] = parseColor(look.sun.color);
+  const sunset: Rgb = { r: sr * 255, g: sg * 255, b: sb * 255 };
+  vars['--cloud'] = rgb(mixRgb(cloud, sunset, 0.25 * dusk));
+  vars['--cloud-shade'] = rgb(mixRgb(mixRgb(lift(cloud, 0.7), times(look.horizon, look.light), 0.25), lift(sunset, 0.85), 0.55 * dusk));
   vars['--cloud-lit'] = rgb(mixRgb(lift(cloud, 1.14), lift(look.light, 1), 0.2));
   vars['--cloud-amber'] = rgb(mixRgb(cloud, times({ r: 214, g: 150, b: 80 }, look.light), 0.6));
   vars['--cloud-iris'] = rgb(mixRgb(cloud, times({ r: 205, g: 180, b: 255 }, look.light), 0.4));
@@ -228,6 +241,13 @@ const NO_LAYERS: GlLayer[] = [];
  * An SVG layer only as big as `box`, drawn in the scene's own coordinates (its view box is that part of the
  * scene): what it holds stays where it was, the browser draws a layer that much smaller.
  */
+/** A star's colour (K) as an Rgb, its brightest channel full. */
+function starRgb(temperature: number): Rgb {
+  const [r, g, b] = starColor(Math.min(40000, Math.max(800, temperature || 9000)));
+  const top = Math.max(r, g, b, 1e-6);
+  return { r: (255 * r) / top, g: (255 * g) / top, b: (255 * b) / top };
+}
+
 function BoxedSvg({ box, className = 'scene-layer', style, children }: { box: Box; className?: string; style?: CSSProperties; children: React.ReactNode }) {
   return (
     <svg className={className} style={{ ...style, left: box.x, top: box.y }} width={box.w} height={box.h} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} aria-hidden="true">
@@ -614,6 +634,7 @@ export function PlanetScene({
   giant: giantOverride,
   water,
   gl = false,
+  aurora: forcedAurora,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -636,6 +657,8 @@ export function PlanetScene({
   giant?: GasGiant | null;
   /** The land and its particles drawn by the graphics card (lib/glLand.ts): the owner's WebGL2 spike, the bench's ?gl. */
   gl?: boolean;
+  /** The scene viewer's aurora: none, a quiet one, a storm or a storm breaking up, on any planet with air (instead of its own by the time). */
+  aurora?: 'none' | 'quiet' | 'storm' | 'breakup';
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -703,12 +726,28 @@ export function PlanetScene({
   const clock = skyClock(env, planet.seed, now);
   // The weather of the moment changes the air the sky is computed from, then darkens it under storms.
   const sky = weatherAt(env, planet.seed, now, weather);
+  // The planet's star system (shared system.ts): its star, its orbit, its body (size, gravity, field, its air's
+  // height...), for the details that depend on them.
+  const system = useMemo(() => starSystem(env, planet.seed), [env, planet.seed]);
+  // What its sky holds of the system (shared sky.ts): the sun as big as it really looks, a close pair's second sun,
+  // a far companion, the bright planets; a far companion's light on the night land (as moonlight is: a full Moon is
+  // 2.5 millionths of Earth's sunlight).
+  const heavens = systemSky(system, env, planet.seed, now);
+  // A near neighbour planet's (brighter than a tenth of a full Moon) lights the night too, as the gas giant does.
+  const nightLights = heavens.others
+    .filter((o) => (o.role === 'companion' || (o.role === 'planet' && o.flux > 2.5e-7)) && o.flux > 0 && o.altitude > 0)
+    .map((o) => ({ color: o.role === 'planet' ? { r: 255, g: 240, b: 215 } : starRgb(o.temperature), strength: Math.min(15, (o.flux / 2.5e-6) * Math.sin((o.altitude * Math.PI) / 180)) }));
+  // A close pair's second sun: its own light from where it stands (lib/atmosphere.ts skyLook), its share by its light.
+  const pairSun = heavens.others.find((o) => o.role === 'sun');
+  const secondSun = pairSun
+    ? { altitude: pairSun.altitude, temperature: pairSun.temperature, share: pairSun.flux / (pairSun.flux + system.star.luminosity / system.orbit.distance ** 2), first: system.star.temperature }
+    : null;
   // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below),
   // and how much the giant alone does.
   const [eclipsed, behindGiant] = (() => {
     const kk = vw > 650 ? 1 : vw / 638;
     const at = (b: { altitude: number; across: number }) => skyPoint(b, vw, geometry.horizon);
-    const sunDisc = { ...at(clock.sun), r: sunRadius(env) * kk };
+    const sunDisc = { ...at(clock.sun), r: sunRadiusOf(env, heavens.sunSize) * kk };
     const discs: Disc[] = clock.moons.filter((m) => m.altitude > -1).map((m) => ({ ...at(m), r: 11 * m.size * kk }));
     const giantDisc = giant ? { ...at(giant), r: giant.size * kk } : null;
     if (giantDisc) discs.push(giantDisc);
@@ -720,10 +759,25 @@ export function PlanetScene({
   const giantLight = giant ? { lit: giantPhase(giant, env, planet.seed, now).lit * (1 - behindGiant), toward: litToward(giant, clock.sun, vw, geometry.horizon) } : null;
   // A gas giant lights the night (planetshine), in the sky's light like a moon.
   const shine = giant && giantLight ? { ...giantLight, radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
-  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed), sky);
+  // The aurora's strength now: quiet nights, storms of a few hours (lib/aurora.ts), the same for every player.
+  const auroraOf = forcedAurora === 'none' ? null : forcedAurora && env.atmosphere.pressure > 0.05 ? (geometry.aurora ?? { color: 'rgba(90, 255, 160, 0.55)', look: auroraColors(env), giant: false }) : geometry.aurora;
+  const auroraNow = !auroraOf ? 0 : forcedAurora === 'quiet' ? 0.25 : forcedAurora === 'storm' || forcedAurora === 'breakup' ? 0.95 : auroraActivity(system, planet.seed, now);
+  // Its oval by the planet's field and size (none without a field); shown only where its curtains rise over the
+  // horizon (the planet's curve hides one far off: their tops, km up, show from about √(2·R·top) km away).
+  const auroraNear = auroraOf ? auroraOval(auroraNow, env.day.latitude, auroraOf.giant, system.planet) : null;
+  const auroraShows = auroraNear !== null && auroraNear.near < Math.sqrt(2 * auroraNear.planet * auroraNear.top);
+  // Its light on the land, by its strength and how near it hangs (lib/aurora.ts auroraGlow), a breakup brighter.
+  const auroraDanceNow = forcedAurora === 'breakup' ? 1 : forcedAurora ? 0 : auroraDance(planet.seed, now, auroraNow);
+  // (A cloud cover hides it, and its light with it.)
+  const auroraShine = auroraOf && auroraNear && auroraShows ? { color: auroraLightColor(auroraOf.look), strength: auroraGlow(auroraNear, auroraNow, auroraDanceNow) * (1 - 0.9 * Math.min(1, sky.cover)) } : null;
+  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed, auroraShine, heavens.sunSize, nightLights, secondSun), sky);
   const lightning = useLightning(env, planet.seed, sky.lightning);
   const clouds = cloudWeights(sky);
-  const rain = weatherLayers(sky, look, averageColor(planet.colors.front));
+  // The cloud decks (lib/skyDecks.ts), drawn by the graphics card: they take over the sheets and fields from the
+  // sprites (which still draw the heaps, towers, lenses, cirrus hooks and haze bands).
+  const decks = decksOf(sky, env, planet.seed, system.planet);
+  const heaps = useMemo(() => geometry.clouds.filter((c) => !DECK_KINDS.includes(c.kind)), [geometry.clouds]);
+  const rain = weatherLayers(sky, look, averageColor(planet.colors.front), system.planet.gravity);
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   // The air between the eye and the gate, for the gate to veil itself with.
   const veil = planet.alarm ? null : gateVeil(rain.fog);
@@ -745,7 +799,17 @@ export function PlanetScene({
   // Projected onto the plane the view faces: a body's daily path is an ellipse (lib/skyProjection.ts).
   const place = (body: { altitude: number; across: number }) => skyPoint(body, vw, horizon);
   const sun = place(clock.sun);
+  // The air's turbulence on every body beyond it, by its height and size (features/AirShimmer.tsx; the owner's
+  // request: "a sky bound thing, so it can affect everything beyond the atmosphere").
+  // How much the ground warms the air near it: by the warmth now, by day (the air over a hot desert shimmers, over
+  // ice or at night hardly).
+  const airHeat = Math.min(1, Math.max(0.15, (temperature + 5) / 45)) * (1 - 0.7 * look.night);
+  const airOf = (altitude: number, rPx: number): AirLook => airLook(altitude, env.atmosphere.pressure, sky.wind, (rPx / ((horizon * 0.95) / 2)) * (180 / Math.PI), airHeat);
   const giantAt = giant ? { ...place(giant), r: giant.size * k } : null;
+  const giantSeeing: AirLook = giant && giantAt ? airOf(giant.altitude, giantAt.r) : { ratio: 1, shimmer: 0, sway: 0 };
+  // (A new object each render is fine: the giant's canvas is drawn again only when its box or light change, and the
+  // sway follows plain numbers.)
+  const giantSeeingProp = { look: giantSeeing, seed: planet.seed + 7 };
   // The sky is a function of time: look 2 s ahead to know how soon it will have visibly changed.
   if (time === undefined) {
     const ahead = skyClock(env, planet.seed, now + LOOKAHEAD);
@@ -769,7 +833,7 @@ export function PlanetScene({
   const wetness = groundWetness(env, planet.seed, now, weather);
   // Set by hand (the viewer's puddle tool): those puddles, the ground as wet as they make it.
   const soil = water ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) } : wetness;
-  const colors = slotColors(geometry, look, soil.wet, soil.snow, { body: clock.sun, hidden: look.overcast.opacity + eclipsed }) as Record<string, string>;
+  const colors = slotColors(geometry, look, soil.wet, soil.snow, { body: clock.sun, hidden: look.overcast.opacity + eclipsed, planet: system.planet.radiusKm }) as Record<string, string>;
   const paintedAt = performance.now();
   if (time !== undefined || colorsDue(shownColors.current?.vars ?? null, colors, paintedAt - (shownColors.current?.at ?? 0))) shownColors.current = { vars: colors, at: paintedAt };
   // Held back: come back soon enough to give them the latest.
@@ -797,6 +861,37 @@ export function PlanetScene({
   const sunBox = within(around(sun.x, sun.y, sunR * 4 * bloomSpread + 2, sunR * 4 + 2), scene);
   const giantBox = giantAt ? within(around(giantAt.x, giantAt.y, giantAt.r * 2.8), scene) : null;
   const moonBox = within(union(moonDiscs.map((m) => around(m.disc.x, m.disc.y, m.disc.r + 2))) ?? { x: 0, y: 0, w: 0, h: 0 }, scene);
+  // The system's other lights (shared sky.ts): a close pair's second sun (a disc and its glare, like the first, in its
+  // own colour), a far companion and the bright planets (points, brighter with a glare; by day only the brilliant),
+  // a quiet black hole far off (a thin ring of bent light round nothing, at night).
+  const clearSky = 1 - look.overcast.opacity;
+  const extraLights = heavens.others
+    .map((o) => {
+      const at = place(o);
+      const above = Math.min(1, Math.max(0, (o.altitude + 1) / 3));
+      if (o.role === 'sun') {
+        const r = sunRadiusOf(env, o.size) * k;
+        return { o, ...at, r, disc: false, glow: r * 4, opacity: above * clearSky, color: starRgb(o.temperature) };
+      }
+      // A planet of magnitude 2 faint, a Venus full; by day, only what is brighter than magnitude −9.
+      const strength = Math.min(1, Math.max(0, (2.5 - o.magnitude) / 6));
+      const byDay = Math.min(1, Math.max(0, (-9 - o.magnitude) / 6));
+      const quietHole = o.kind === 'black hole' && !o.disc;
+      const opacity = above * clearSky * (quietHole ? look.stars : Math.max(look.stars * (0.3 + 0.7 * strength), byDay));
+      // A near neighbour shows its disc (as big as it looks, up to three Suns): lit on its sun's side, in its colour,
+      // its air glowing round it (lib/limbAir.ts).
+      const disc = o.role === 'planet' && o.size * 16 > 1.5;
+      const r = (disc ? Math.min(48, o.size * 16) : 0.9 + 1.6 * strength + 2 * byDay) * k;
+      return { o, ...at, r, disc, glow: (3 + 10 * strength + 20 * byDay) * k, opacity, color: o.role === 'planet' ? { r: 255, g: 246, b: 225 } : starRgb(o.temperature) };
+    })
+    .filter((l) => l.opacity > 0.02 && l.x > -60 && l.x < width + 60 && l.y > -60 && l.y < height + 60);
+  const lightsBox = extraLights.length ? within(union(extraLights.map((l) => around(l.x, l.y, l.glow + 2)))!, scene) : null;
+  // The sun of the odd stars: a black hole's disc round its shadow, a pulsar's point flickering.
+  // A black hole's light comes from its whole disc, not a point: little glare in the eye, its shape left to be seen.
+  const hole = heavens.sun.kind === 'black hole';
+  // How its disc is tilted as seen from here, by the seed (degrees).
+  const holeTilt = ((((planet.seed * 2654435761) >>> 0) / 2 ** 32) - 0.5) * 36;
+  const pulsing = heavens.sun.kind === 'pulsar' || heavens.sun.kind === 'magnetar';
   const clips = new Map<string, string>();
   /** The clip path hiding a body where nearer ones cover it (a <clipPath> to put in the SVG), or null. */
   const occlude = (key: string, target: Disc, nearer: Disc[]) => {
@@ -813,7 +908,7 @@ export function PlanetScene({
   // The stars are behind the gas giant and the moons: none shows on their discs (lit side or dark).
   const starHoles = outside(width, height, { x: width / 2, y: height / 2, r: Math.hypot(width, height) }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)]);
   // One part of the gas giant (features/GasGiant.tsx): hidden where a moon covers it, veiled by the air.
-  const giantPart = (part: 'dark' | 'light') => {
+  const giantPart = (part: 'dark' | 'light', also?: ReactNode) => {
     if (!giant || !giantAt) return null;
     const { lit, toward } = giantLight!;
     const veil = 1 - look.overcast.opacity;
@@ -837,6 +932,7 @@ export function PlanetScene({
             </mask>
           </>
         )}
+        <AirShimmer x={giantAt.x} y={giantAt.y} r={giantAt.r} look={giantSeeing} seed={planet.seed + 7}>
         <GasGiantSky
           part={part}
           giant={giant}
@@ -849,26 +945,36 @@ export function PlanetScene({
           dark={0.92 * look.night * veil}
           id={`${uid}-${key}`}
         />
+        {also}
+        </AirShimmer>
       </g>
     );
   };
-  // The giant's atmosphere lit from behind: a bright rim on the sun's side (lib/glGiant.ts giantRim). One stroked
-  // ring with a gradient: cheap.
-  const rim = giant && giantAt ? giantRim(giant, giantAt, { x: sun.x, y: sun.y, radius: look.sun.radius * k, opacity: look.sun.opacity, core: look.sun.core }, look.overcast.opacity) : null;
-  const giantRimSvg = rim && (
-    <>
-      <defs>
-        <linearGradient id={`${uid}-giant-rim`} gradientUnits="userSpaceOnUse" x1={rim.line[0]} y1={rim.line[1]} x2={rim.line[2]} y2={rim.line[3]}>
-          <stop offset={0.5} stopColor={rim.colors[0]} stopOpacity={0} />
-          <stop offset={0.85} stopColor={rim.colors[1]} stopOpacity={0.35} />
-          <stop offset={1} stopColor={rim.colors[2]} />
-        </linearGradient>
-      </defs>
-      {rim.strokes.map(([w, o], i) => (
-        <circle key={i} cx={rim.x} cy={rim.y} r={rim.r} fill="none" stroke={`url(#${uid}-giant-rim)`} strokeWidth={w} opacity={o} />
-      ))}
-    </>
-  );
+  // The giant's own air, lit by its sun (lib/limbAir.ts): a bright ring when the sun is behind it, a faint edge when
+  // it is behind us, reddened where the light grazed through it, in its gases' and its haze's colours. Its sun lights
+  // it whether ours is up or not; only the overcast hides it.
+  const sunRgbNow = (() => {
+    const m = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
+    return { r: m[0] ?? 255, g: m[1] ?? 255, b: m[2] ?? 255 };
+  })();
+  const giantGlow = giant && giantLight ? limbGlow(giantAir(giant), giantLight.lit, sunRgbNow, 1 - look.overcast.opacity) : null;
+  // A near neighbour's disc (shared sky.ts: its phase, its air, its colour): its lit side towards its sun as drawn,
+  // its air's glow round it when it is big enough to show one.
+  const neighbourDisc = (l: (typeof extraLights)[number], i: number) => {
+    const o = l.o;
+    const toward = litToward(o, clock.sun, vw, geometry.horizon);
+    const lit = o.lit ?? 1;
+    const air = o.air && o.color ? bodyAir(o.air, o.color) : null;
+    const glow = air && l.r >= 3 ? limbGlow(air, lit, sunRgbNow, clearSky) : null;
+    return (
+      <g key={i} opacity={l.opacity}>
+        <circle cx={l.x} cy={l.y} r={Math.max(l.r * 1.6, l.glow * 0.5)} fill={`url(#${uid}-light-${i})`} opacity={0.35 + 0.65 * lit} />
+        {lit > 0.005 && <path d={litShape(lit)} transform={`translate(${l.x} ${l.y}) rotate(${((toward * 180) / Math.PI).toFixed(2)}) scale(${l.r})`} fill={rgb(o.color ?? l.color)} />}
+        {glow && <LimbGlowSvg x={l.x} y={l.y} r={l.r} glow={glow} toward={toward} id={`${uid}-neighbour-${i}`} />}
+      </g>
+    );
+  };
+  const giantGlowSvg = () => giantGlow && giantAt && giantLight && <LimbGlowSvg x={giantAt.x} y={giantAt.y} r={giantAt.r} glow={giantGlow} toward={giantLight.toward} id={`${uid}-giant-glow`} />;
   // The air between us and the gas giant: its light comes through less of it high up than near the horizon,
   // and less through thin air than through thick, hazy or dusty air (none on an airless world). A mask of the
   // light that gets through, by height, fades it into the sky behind (so it takes the sky's own colour).
@@ -885,7 +991,7 @@ export function PlanetScene({
   // above; its dark side a plain dark disc of CSS, under the same air and the same moons.
   const giantGl: GiantLight | null =
     card && giant && giantAt && giantLight
-      ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), rim }
+      ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), glow: giantGlow }
       : null;
   const giantDark = (() => {
     const dark = 0.92 * look.night * (1 - look.overcast.opacity);
@@ -898,7 +1004,9 @@ export function PlanetScene({
       : undefined;
     const holes = outside(width, height, giantAt, moonDiscs.map((m) => m.disc), corner);
     return (
-      <div
+      <AirDiv
+        air={{ x: giantAt.x, y: giantAt.y, r: giantAt.r, look: giantSeeing, seed: planet.seed + 7 }}
+        origin={{ x: giantAt.r, y: giantAt.r }}
         className="scene-layer scene-giant"
         style={{ left: corner.x, top: corner.y, width: 2 * giantAt.r, height: 2 * giantAt.r, borderRadius: '50%', background: '#070a12', opacity: dark, ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}), ...(holes ? { clipPath: `path(evenodd, "${holes}")` } : {}) }}
       />
@@ -1044,6 +1152,9 @@ export function PlanetScene({
           background: aureole(look.glow, sun.x, glowY, 620 * k, clock.sun.altitude),
         }}
       />
+      {look.glow2 && pairSun && (
+        <div className="scene-layer" style={{ background: aureole(look.glow2, place(pairSun).x, place(pairSun).y, 620 * k, pairSun.altitude) }} />
+      )}
       {look.stars > 0.01 && (
         <div className="scene-layer" style={{ opacity: look.stars, ...(starHoles ? { clipPath: `path(evenodd, "${starHoles}")` } : {}) }}>
           {time === undefined ? (
@@ -1070,10 +1181,46 @@ export function PlanetScene({
           )}
         </div>
       )}
+      {lightsBox && (
+        <BoxedSvg box={lightsBox} className="scene-layer scene-lights" style={{ mixBlendMode: 'screen' }}>
+          <defs>
+            {extraLights.map((l, i) => (
+              <radialGradient key={i} id={`${uid}-light-${i}`}>
+                <stop offset="0" stopColor={rgb(l.color)} stopOpacity={0.6} />
+                <stop offset="1" stopColor={rgb(l.color)} stopOpacity={0} />
+              </radialGradient>
+            ))}
+            {/* All of them are farther than the gas giant and the moons: hidden behind their discs, day or night. */}
+            {occlude('lights', { x: lightsBox.x + lightsBox.w / 2, y: lightsBox.y + lightsBox.h / 2, r: Math.hypot(lightsBox.w, lightsBox.h) / 2 + 1 }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
+          </defs>
+          <g clipPath={clipOf('lights')}>
+          {extraLights.map((l, i) =>
+            l.o.kind === 'black hole' && !l.o.disc ? (
+              <circle key={i} cx={l.x} cy={l.y} r={3 * k} fill="none" stroke="rgb(235, 240, 255)" strokeWidth={0.8 * k} opacity={l.opacity} />
+            ) : (
+              <AirShimmer key={i} x={l.x} y={l.y} r={l.r} look={airOf(l.o.altitude, l.r)} seed={planet.seed + 53 * (i + 1)}>
+                {l.disc ? (
+                  neighbourDisc(l, i)
+                ) : (
+                  <g opacity={l.opacity}>
+                    <circle cx={l.x} cy={l.y} r={l.glow} fill={`url(#${uid}-light-${i})`} />
+                    <circle cx={l.x} cy={l.y} r={l.r} fill={rgb(mixRgb(l.color, { r: 255, g: 255, b: 255 }, 0.6))} />
+                  </g>
+                )}
+              </AirShimmer>
+            ),
+          )}
+          </g>
+        </BoxedSvg>
+      )}
       {/* The sun is light: its layer is added to the sky's (screen), so its glare can only brighten what is behind
           it, never leave a darker ring round it where the sky is already bright. */}
       {look.sun.opacity > 0.01 && sunBox && (
-        <BoxedSvg box={sunBox} className="scene-layer scene-sun" style={{ mixBlendMode: 'screen' }}>
+        <BoxedSvg
+          box={sunBox}
+          className={pulsing ? 'scene-layer scene-sun scene-sun-pulse' : 'scene-layer scene-sun'}
+          style={{ mixBlendMode: 'screen', ...(pulsing ? { animationDuration: `${Math.min(3, Math.max(0.4, heavens.sun.spin ?? 1)).toFixed(2)}s` } : {}) }}
+        >
             <defs>
               {/* Its glare, wide and close: fading smoothly with no edge. The close one stays round (glare in the eye
                   is); the wide one spreads a little along the horizon when low. The colours carry their own alpha,
@@ -1100,28 +1247,35 @@ export function PlanetScene({
             <g clipPath={clipOf('sun')}>
               {/* Low over the horizon the long path through the air takes most of the glare: the disc shows crisp,
                   its rippled edge with it (lib/sunShimmer.ts), as in a photograph of a sunset. */}
-              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} opacity={1 - SHIMMER.glareWide * sunLow} />
-              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 2.4 * k} ry={look.sun.radius * 2.4 * k * sunRatio} fill={`url(#${bloomId}-corona)`} opacity={1 - SHIMMER.glareClose * sunLow} />
-              <SunDisc
-                x={sun.x}
-                y={sun.y}
-                r={look.sun.radius * 1.08 * k}
-                ratio={sunRatio}
-                shimmer={sunLow}
-                grain={sunGrain(sunDegrees)}
-                seed={planet.seed}
-                horizon={horizon}
-                fill={`url(#${bloomId}-disc)`}
-                filter={sunLow > 0.005 ? `url(#${bloomId}-smear)` : undefined}
-                opacity={look.sun.opacity}
-              />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} opacity={(1 - SHIMMER.glareWide * sunLow) * (hole ? 0.25 : 1)} />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 2.4 * k} ry={look.sun.radius * 2.4 * k * sunRatio} fill={`url(#${bloomId}-corona)`} opacity={(1 - SHIMMER.glareClose * sunLow) * (hole ? 0.2 : 1)} />
+{hole ? (
+                // A black hole lit by its disc (features/BlackHole.tsx): light only, its shadow the sky's own.
+                <AirShimmer x={sun.x} y={sun.y} r={sunR} look={{ ratio: sunRatio, shimmer: sunLow, sway: MAX_SWAY * sunLow * airHeat }} seed={planet.seed} filter={sunLow > 0.005 ? `url(#${bloomId}-smear)` : undefined}>
+                  <BlackHoleSun x={sun.x} y={sun.y} r={sunR} color={sunRgbNow} tilt={holeTilt} opacity={look.sun.opacity} id={`${bloomId}-hole`} seed={planet.seed} view={heavens.sun.view ?? 'edge'} />
+                </AirShimmer>
+              ) : (
+                            <SunDisc
+                  x={sun.x}
+                  y={sun.y}
+                  r={look.sun.radius * 1.08 * k}
+                  ratio={sunRatio}
+                  shimmer={sunLow}
+                  grain={sunGrain(sunDegrees)}
+                  seed={planet.seed}
+                  horizon={horizon}
+                  fill={`url(#${bloomId}-disc)`}
+                  filter={sunLow > 0.005 ? `url(#${bloomId}-smear)` : undefined}
+                  opacity={look.sun.opacity}
+                />
+              )}
             </g>
         </BoxedSvg>
       )}
       {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
           bright sky washes it out, at night it shows whole. */}
       {giantBox && card && giantDark}
-      {giantBox && giantGl && <GlGiant box={giantBox} light={giantGl} onLost={onGlLost} />}
+      {giantBox && giantGl && <GlGiant box={giantBox} light={giantGl} onLost={onGlLost} seeing={giantSeeingProp} />}
       {giantBox && !card && (
         <BoxedSvg box={giantBox} className="scene-layer scene-giant">
           {giantPart('dark')}
@@ -1129,8 +1283,7 @@ export function PlanetScene({
       )}
       {giantBox && !card && (
         <BoxedSvg box={giantBox} className="scene-layer scene-giant" style={{ mixBlendMode: 'screen' }}>
-          {giantPart('light')}
-          {giantRimSvg}
+          {giantPart('light', giantGlowSvg())}
         </BoxedSvg>
       )}
       {moonBox && (
@@ -1143,29 +1296,85 @@ export function PlanetScene({
           return (
             <g key={i} opacity={o} clipPath={clipOf(key)}>
               {hidden}
-              <circle cx={disc.x} cy={disc.y} r={disc.r} fill="rgba(20, 24, 36, 0.35)" />
-              {/* Its lit side faces the sun along the sky (below the horizon at night), as the giant's does. */}
-              <path
-                d={moonPath(disc.x, disc.y, disc.r, moon.illumination)}
-                transform={`rotate(${((litToward(moon, clock.sun, vw, horizon) * 180) / Math.PI).toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`}
-                fill={rgb(tint)}
-              />
+              <AirShimmer x={disc.x} y={disc.y} r={disc.r} look={airOf(moon.altitude, disc.r)} seed={planet.seed + 31 * (i + 1)}>
+                <circle cx={disc.x} cy={disc.y} r={disc.r} fill="rgba(20, 24, 36, 0.35)" />
+                {/* Its lit side faces the sun along the sky (below the horizon at night), as the giant's does. */}
+                <path
+                  d={moonPath(disc.x, disc.y, disc.r, moon.illumination)}
+                  transform={`rotate(${((litToward(moon, clock.sun, vw, horizon) * 180) / Math.PI).toFixed(2)} ${disc.x.toFixed(1)} ${disc.y.toFixed(1)})`}
+                  fill={rgb(tint)}
+                />
+              </AirShimmer>
             </g>
           );
         })}
       </BoxedSvg>
       )}
       {/* The aurora is in the planet's own air: in front of the sun, the gas giant and the moons. */}
-      {geometry.aurora && look.night > 0.6 && (card ? (
-        <GlAurora color={geometry.aurora.color} opacity={(look.night - 0.6) * 2.5 * look.stars} width={width} top={horizon * 0.08} height={horizon * 0.7} onLost={onGlLost} />
+      {/* The graphics card's aurora kept through the day on a planet that has aurorae (hidden, nothing drawn): its
+          shader compiles once, as the scene opens, not as night falls (a compile of seconds froze the page). */}
+      {auroraOf && auroraNear && (card ? (
+        <GlAurora
+          look={auroraOf.look}
+          oval={auroraNear}
+          activity={auroraNow}
+          opacity={auroraShows && look.night > 0.6 ? (look.night - 0.6) * 2.5 * look.stars : 0}
+          seed={planet.seed}
+          {...(forcedAurora === 'breakup' ? { dance: 1 } : forcedAurora ? { dance: 0 } : {})}
+          width={width}
+          horizon={horizon}
+          viewportWidth={vw}
+          onLost={onGlLost}
+        />
       ) : (
-        <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties}>
-          <div className="scene-aurora-light" />
-        </div>
+        auroraShows &&
+        look.night > 0.6 && (
+          <div className="scene-aurora" style={{ '--aurora': auroraOf.color, opacity: (look.night - 0.6) * 2.5 * look.stars * (0.4 + 0.8 * auroraNow), top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties}>
+            <div className="scene-aurora-light" />
+          </div>
+        )
       ))}
-      {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
-      {/* Clouds below the overcast deck, each kind as the weather shows it. */}
-      {card && <GlClouds clouds={geometry.clouds} opacities={geometry.clouds.map((c) => cloudShows(c, clouds))} vars={shownColors.current!.vars} width={width} viewportWidth={vw} k={k} onLost={onGlLost} />}
+      {/* The cloud decks over the sky, the sun, the moons, the giant and the aurora (the graphics card's); the
+          overcast veil under them only the light's share of the grey (the decks draw the ceiling itself). Without
+          the graphics card, the veil a gradient down the sky: darker overhead, paler at the horizon. */}
+      {card && (
+        <GlDecks
+          frame={{
+            decks,
+            colors: { lit: shownColors.current!.vars['--cloud-lit']!, body: shownColors.current!.vars['--cloud']!, shade: shownColors.current!.vars['--cloud-shade']!, haze: shownColors.current!.vars['--haze']!, sunset: look.sun.color },
+            sun: [clock.sun.across, Math.sin(clock.sun.altitude * (Math.PI / 180)), clock.sun.ahead, look.sun.opacity * (1 - eclipsed)],
+            sunset: [decks.low, decks.mid, decks.high].map((d) => sunsetOn(d.height, clock.sun.altitude, system.planet.radiusKm)) as [number, number, number],
+          }}
+          width={width}
+          horizon={horizon}
+          viewportWidth={vw}
+          onLost={onGlLost}
+        />
+      )}
+      {look.overcast.opacity > 0.01 && (
+        <div
+          className="scene-layer"
+          style={
+            card
+              ? { background: look.overcast.color, opacity: look.overcast.opacity * 0.3 }
+              : { background: `linear-gradient(to bottom, ${look.overcast.color}, ${look.overcast.color} 40%, transparent 125%)`, opacity: look.overcast.opacity }
+          }
+        />
+      )}
+      {/* Clouds below the overcast deck, each kind as the weather shows it (the sheets and fields: the decks'). */}
+      {card && (
+        <GlClouds
+          clouds={heaps}
+          opacities={heaps.map((c) => cloudShows(c, clouds))}
+          vars={shownColors.current!.vars}
+          width={width}
+          viewportWidth={vw}
+          k={k}
+          horizon={horizon}
+          sun={[sun.x, sun.y, look.sun.opacity * (1 - eclipsed)]}
+          onLost={onGlLost}
+        />
+      )}
       {!card && geometry.clouds.map((c, i) => {
         const opacity = cloudShows(c, clouds);
         if (opacity < 0.02) return null;
@@ -1299,7 +1508,7 @@ export function PlanetScene({
         </>
       )}
       {!mount?.inFront && nearWeather}
-      {showCounter && <FpsCounter />}
+      {showCounter && !mount?.inFront && <FpsCounter />}
     </div>
     {mount?.inFront && (
       <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
@@ -1318,6 +1527,8 @@ export function PlanetScene({
           ),
         )}
         {nearWeather}
+        {/* The counter over all of the scene: the plants round the gate's foot drawn here would hide it. */}
+        {showCounter && <FpsCounter />}
         {glowInAir && (
           // Flickers with the surface (the layer `cast` sets the opacity of, every frame), in its box, which cuts
           // it flat at the base of the surface's visible part.

@@ -19,6 +19,7 @@ import {
   planetGiant,
   resolveEnvironment,
   seededEnvironment,
+  seededPlanet,
   seededWorld,
   skyClock,
   surfaceTemperature,
@@ -36,7 +37,7 @@ describe('a world set by hand', () => {
     const rolled = seededEnvironment({ ...handMade, giant: { kind: 'ice' } }, 12487);
     expect(rolled.world).toBeUndefined();
     expect(rolled.giant).toBeUndefined();
-    expect(rolled).toMatchObject({ biome: handMade.biome, ...seededWorld(12487, handMade.biome) });
+    expect(rolled).toEqual(seededPlanet(12487));
   });
 
   it('chooses its gas giant, part by part, or none; what is not chosen comes from the seed, its path in the sky too', () => {
