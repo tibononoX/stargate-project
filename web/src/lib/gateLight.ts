@@ -125,7 +125,13 @@ export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
  * thickens. None in clear air. Round the part of the surface that shows: flat at its base, `cut` (where the
  * platform or the ground hides the gate), with no glow below it (the owner's request).
  */
-export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | null, color: Rgb01, cut = Infinity): { background: string; box: Box } | null {
+export function horizonBloom(
+  gate: GateBox,
+  lights: GateLights,
+  veil: Veil | null,
+  color: Rgb01,
+  cut = Infinity,
+): { background: string; box: Box; circle: { x: number; y: number; r: number; stops: { at: number; color: string }[] } } | null {
   if (!lights.horizon || !veil || veil.amount < 0.03) return null;
   const s = gate.size;
   const v = veil.amount;
@@ -139,6 +145,17 @@ export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
   const cy = Math.round(y);
   return {
     background: `radial-gradient(circle ${r}px at ${cx}px ${cy}px, rgba(${c}, 0) ${Math.round(rim * 0.7)}px, rgba(${c}, ${a}) ${Math.round(rim * 0.98)}px, rgba(${c}, 0) 100%)`,
+    // The same, as numbers (the graphics card's: lib/glGround.ts), its stops as shares of the radius.
+    circle: {
+      x: cx,
+      y: cy,
+      r,
+      stops: [
+        { at: Math.round(rim * 0.7) / r, color: `rgba(${c}, 0)` },
+        { at: Math.round(rim * 0.98) / r, color: `rgba(${c}, ${a})` },
+        { at: 1, color: `rgba(${c}, 0)` },
+      ],
+    },
     // Where it shows (its circle, down to the base): the layer, no bigger, cuts it there.
     box: (({ x, y, w, h }) => ({ x, y, w, h: Math.max(0, Math.min(y + h, Math.round(cut)) - y) }))(around(cx, cy, r + 1)),
   };

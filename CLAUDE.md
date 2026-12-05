@@ -27,7 +27,7 @@ daylight fills its hole and follows the sun, fading (never stopping) as the sun 
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
 - **WebGL only for new things** (the owner's rule, 2026-12-05): the SVG and CSS drawing of the scene is being dropped
-  (docs/GL_PLAN.md, its phases 2 to 4 after the lore planets); anything new in the scene is drawn with WebGL2 and
+  (docs/GL_PLAN.md: phases 1 and 2 done, 3 (one canvas, the gate, bloom) and 4 to come); anything new in the scene is drawn with WebGL2 and
   gets no SVG fallback.
 - **Every animation respects the player's frame rate limit** (Settings > Display, 60 fps by default; the owner's
   rule, 2026-12-04). `web/src/lib/frameClock.ts` is the game clock: App holds every CSS animation and transition
@@ -194,7 +194,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       page web/sun.html, src/tuner/SunTuner.tsx, not built),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
                       glPath.ts (paths flattened), triangulate.ts (ear clipping), glLand.ts, glParticles.ts +
-                      features/GlLand.tsx: the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game
+                      features/GlLand.tsx (+ features/GlScene.tsx, lib/glGround.ts: GL plan phase 2, the ground and the
+                      weather as passes between the land's layers in one canvas, LandRenderer.setItems: the near ground,
+                      snow, the wet sheen, puddles and rain rings, the sea, fog, rain/snow/dust/ash tiles, lightning, the
+                      gate's light on the land as screen, a light's ground and platform as one group, its glows in thick
+                      air; the overcast's veil in glDecks.ts): the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game
                       by the player's setting, SVG in the previews; the bench's ?gl, land.html's &gl or &compare): the
                       same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
                       of light is one upload), two draws a frame (opaque front first, the rest back first), masks and

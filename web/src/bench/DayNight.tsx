@@ -49,6 +49,7 @@ import { PlanetScene } from '../features/PlanetScene.tsx';
 import { lockAnimations, onBeat, setFrameLimit, takeClockWork } from '../lib/frameClock.ts';
 import { LandRenderer } from '../lib/glLand.ts';
 import { setSkyPassOff } from '../lib/glSky.ts';
+import { setGroundPartOff } from '../lib/glLand.ts';
 import type { Planet } from '../lib/api.ts';
 import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { useStore } from '../lib/store.ts';
@@ -113,8 +114,8 @@ const PARTS: Part[] = [
   ['no sky (its gradient and aureoles)', '', (off) => setSkyPassOff('sky', off)],
   ['no aurora', '.scene-aurora,.scene-aurora-gl{display:none!important}'],
   ['no clouds', '.scene-cloud,.scene-cloud-still,.scene-clouds-gl{display:none!important}'],
-  ['no weather', '.scene-weather{display:none!important}'],
-  ['no particles', '.scene-particles{display:none!important}'],
+  ['no weather', '.scene-weather{display:none!important}', (off) => setGroundPartOff('weather', off)],
+  ['no particles', '.scene-particles{display:none!important}', (off) => setGroundPartOff('particles', off)],
   ['no blend modes', '.planet-scene *{mix-blend-mode:normal!important}'],
   ['all again', ''],
   ['nothing moves', '*{animation:none!important}.designer-gate canvas{display:none!important}'],
@@ -336,6 +337,9 @@ function Bench() {
       const HIDE: Record<string, string> = { far: '.scene-far{display:none!important}', hills: '.scene-hills{display:none!important}', textures: 'path[style*="-tex-"]{display:none!important}', mist: 'path[style*="-fade-"]{display:none!important}', details: '.scene-details{display:none!important}', particles: '.scene-particles{display:none!important}' };
       HIDE.land = `${HIDE.far}${HIDE.hills}${HIDE.details}${HIDE.particles}`;
       hidden.textContent = (q.get('hide') ?? '').split(',').map((h) => HIDE[h] ?? '').join('');
+      // With the graphics card, the same parts left out of its canvas (lib/glLand.ts).
+      const GL_HIDE: Record<string, ('far' | 'hills' | 'near' | 'particles')[]> = { far: ['far'], hills: ['hills'], details: ['near'], particles: ['particles'], land: ['far', 'hills', 'near', 'particles'] };
+      for (const h of (q.get('hide') ?? '').split(',')) for (const part of GL_HIDE[h] ?? []) setGroundPartOff(part, true);
       document.head.append(hidden);
       for (let i = 0; i < all.length; i++) {
         const base = all[i]!;

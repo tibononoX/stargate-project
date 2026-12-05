@@ -38,6 +38,8 @@ uniform vec3 u_sunset;
 // The sun's direction (right, up, ahead) and how much it shows (0 set or hidden); the halo.
 uniform vec4 u_sun;
 uniform float u_halo;
+// The overcast's veil over the decks (premultiplied): the light's share of the grey.
+uniform vec4 u_veil;
 out vec4 o;
 
 vec3 hash3(vec3 p) {
@@ -161,6 +163,7 @@ void main() {
     acc.rgb += hc * ring * u_halo * u_sun.w * 0.22 * (1.0 - acc.a * 0.6);
     acc.a = max(acc.a, ring * u_halo * u_sun.w * 0.12);
   }
+  acc = u_veil + acc * (1.0 - u_veil.a);
   if (acc.a < 0.002) discard;
   o = acc;
 }`;
@@ -173,6 +176,8 @@ export type DeckFrame = {
   sun: [number, number, number, number];
   /** The sunset's colour on each deck's underside (low, mid, high), 0 to 1. */
   sunset: [number, number, number];
+  /** The overcast's veil over them (a CSS colour, its opacity): drawn here, over the decks, under the clouds. */
+  veil?: { color: string; opacity: number };
 };
 
 /**
@@ -262,7 +267,8 @@ export class DeckRenderer {
     const gl = this.gl;
     if (gl.isContextLost()) return;
     const list: Deck[] = [frame.decks.low, frame.decks.mid, frame.decks.high];
-    const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01;
+    const veil = frame.veil && frame.veil.opacity > 0.003 ? frame.veil : null;
+    const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01 || veil !== null;
     if (!visible) {
       if (this.shown) {
         gl.clearColor(0, 0, 0, 0);
@@ -307,6 +313,9 @@ export class DeckRenderer {
     for (const key of ['lit', 'body', 'shade', 'haze', 'sunset'] as const) gl.uniform3fv(this.u[`u_${key}`]!, parseColor(frame.colors[key]).slice(0, 3));
     gl.uniform4f(this.u.u_sun!, ...frame.sun);
     gl.uniform1f(this.u.u_halo!, frame.decks.halo);
+    const [vr, vg, vb, va] = veil ? parseColor(veil.color) : [0, 0, 0, 0];
+    const v = va * (veil?.opacity ?? 0);
+    gl.uniform4f(this.u.u_veil!, vr * v, vg * v, vb * v, v);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);
