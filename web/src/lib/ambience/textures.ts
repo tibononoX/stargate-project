@@ -102,48 +102,6 @@ export function leafDrops(sampleRate: number, seconds: number, perSecond: number
 }
 
 /**
- * The crack of a close lightning strike: the air torn along the channel. A first snap at full strength (one shock wave,
- * an N-wave about a millisecond long: a sharp rise, a ramp down through zero, a sharp return), a burst of shock waves
- * packed tight over 40 ms, then the tearing: clusters of pulses as the channel's branches and kinks arrive one after
- * another, each a few to 25 ms, the gaps widening, dying over half a second, on a hiss. Peak 0.95.
- */
-export function crack(sampleRate: number, seconds: number, random: () => number): Float32Array {
-  const length = Math.round(sampleRate * seconds);
-  const out = new Float32Array(length);
-  const pulse = (at: number, amp: number, width: number) => {
-    const start = Math.round(at * sampleRate);
-    const w = Math.max(2, Math.round(width * sampleRate));
-    for (let i = 0; i < w && start + i < length; i++) out[start + i] = out[start + i]! + amp * (1 - (2 * i) / w);
-  };
-  // The first shock is the strongest: the burst after it, its pulses overlapping, stays under it.
-  pulse(0, 2.2, 0.0012);
-  for (let t = 0.0015; t < 0.04; t += 0.0003 + 0.0017 * random()) pulse(t, (0.3 + 0.35 * random()) * (1 - t / 0.08), 0.0003 + 0.0008 * random());
-  let t = 0.04;
-  while (t < seconds * 0.8) {
-    const size = Math.exp(-(t - 0.04) / 0.22) * (0.35 + 0.65 * random());
-    const span = 0.004 + 0.021 * random();
-    for (let u = 0; u < span; u += 0.0002 + 0.0012 * random()) pulse(t + u, size * (0.4 + 0.6 * random()) * (random() < 0.5 ? 1 : -1), 0.0002 + 0.0009 * random());
-    t += span + (0.008 + 0.06 * random()) * (0.5 + 2 * t);
-  }
-  for (let i = 0; i < length; i++) out[i] = out[i]! + 0.3 * (random() * 2 - 1) * Math.exp(-i / sampleRate / 0.18);
-  return normalize(out, 0.95);
-}
-
-/**
- * A soft clipper's curve for a WaveShaperNode (tanh, `drive` how hard): a close strike overloads the air and the ear,
- * its peaks rounded into a harsher, louder crack instead of being cut.
- */
-export function softClip(drive: number, points = 1025): Float32Array {
-  const curve = new Float32Array(points);
-  const norm = Math.tanh(drive);
-  for (let i = 0; i < points; i++) {
-    const x = (i / (points - 1)) * 2 - 1;
-    curve[i] = Math.tanh(drive * x) / norm;
-  }
-  return curve;
-}
-
-/**
  * The echo of a place: a stereo impulse response, `decay` seconds to fall 60 dB, its highs dying sooner (`brightness`
  * 0 dull to 1 bright), after a short pre-delay. For a ConvolverNode; each side its own noise, so it is wide.
  */

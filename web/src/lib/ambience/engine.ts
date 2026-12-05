@@ -6,7 +6,8 @@
 import type { Environment, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
 import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, mixOf, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
-import { Kit, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
+import { THUNDER_TUNING } from './thunder.ts';
+import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
 import { soundWorld, type SoundWorld } from './world.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
@@ -81,8 +82,14 @@ class Chain {
   hitsPlaying: number[] = [];
   /** The beds' way in (which dips under a close strike) and the hits'. */
   readonly outs: Outs;
-  readonly hitOuts: Outs;
+  /** The one-off sounds' tracks: thunder (its long echo with it), and the base's far sounds in the gate room. */
+  readonly tracks: Record<HitTrack, GainNode>;
+  private readonly trackOuts: Record<HitTrack, Outs>;
+  private readonly meters = new Map<HitTrack, AnalyserNode>();
   private readonly bedBus: GainNode;
+  /** Gains in series after the beds, each one a thunder's dip at a time (so overlapping thunders each have one). */
+  private readonly ducks: { node: GainNode; busyUntil: number }[];
+  private readonly roll: ConvolverNode | null = null;
   private readonly mix: GainNode;
   private readonly air: BiquadFilterNode;
   private readonly level: GainNode;
@@ -125,26 +132,75 @@ class Chain {
     this.limiter.connect(this.volume);
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
-    this.bedBus.connect(this.mix);
+    this.ducks = [0, 1, 2].map(() => ({ node: ctx.createGain(), busyUntil: 0 }));
+    let tail: AudioNode = this.bedBus;
+    for (const duck of this.ducks) {
+      tail.connect(duck.node);
+      tail = duck.node;
+    }
+    tail.connect(this.mix);
     this.outs = { dry: this.bedBus, echo: this.echoIn };
-    this.hitOuts = { dry: this.mix, echo: this.echoIn };
-    this.nodes = [this.bedBus, this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn];
+    // In the open air, the long echo off the land and the cloud base that rolls a thunder on.
+    if (world.kind === 'open') {
+      this.roll = ctx.createConvolver();
+      this.roll.buffer = kit.impulse(THUNDER_TUNING.echoDecay, THUNDER_TUNING.echoBrightness, world.seed + 1);
+    }
+    this.tracks = { thunder: ctx.createGain(), base: ctx.createGain() };
+    for (const track of Object.values(this.tracks)) track.connect(this.mix);
+    this.roll?.connect(this.tracks.thunder);
+    this.trackOuts = {
+      thunder: { dry: this.tracks.thunder, echo: this.echoIn, ...(this.roll ? { roll: this.roll } : {}) },
+      base: { dry: this.tracks.base, echo: this.echoIn },
+    };
+    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...(this.roll ? [this.roll] : [])];
   }
 
   /**
-   * A close strike's crack stands out: everything else dips under it (by up to 12 dB for one overhead) and comes back
-   * over a second or so, as the ear does after a bang.
+   * The rain and the wind dip under a thunder for as long as it is loud (by its loudness every 0.1 s: up to 12 dB under
+   * a close blast, about 4 under its roar, a little under a far rumble), as a real one drowns them, and come back as it
+   * fades. Each thunder takes a free dip of the three (none free: no dip).
    */
-  duck(at: number, crack: number) {
-    const gain = this.bedBus.gain;
-    gain.setTargetAtTime(1 - 0.75 * crack, at, 0.004);
-    gain.setTargetAtTime(1, at + 0.2 + 0.25 * crack, 0.5);
+  duckUnder(at: number, envelope: Float32Array, step = 0.1) {
+    const free = this.ducks.find((d) => d.busyUntil <= at);
+    if (!free || envelope.length === 0) return;
+    const curve = new Float32Array(envelope.length + 1);
+    // Only for a thunder louder than they are (over about -24 dB of full scale, a heavy rain's level): a far one under
+    // them would only take the storm down with it.
+    for (let k = 0; k < envelope.length; k++) curve[k] = 1 - 0.75 * Math.sqrt(Math.min(1, Math.max(0, (envelope[k]! / THUNDER_LOUDNESS - 0.12) / 0.88)));
+    curve[envelope.length] = 1;
+    const duration = step * curve.length;
+    free.node.gain.setValueCurveAtTime(curve, at, duration);
+    free.busyUntil = at + duration + 0.01;
   }
 
-  /** Plays a hit at `at` (audio time): a close strike ducks the rest. */
+  /** Plays a hit at `at` (audio time): a thunder dips the beds under it. */
   playHit(kit: Kit, hit: Hit, at: number) {
-    if (hit.voice === 'thunder' && hit.thunder.crack > 0) this.duck(at, hit.thunder.crack);
-    this.hitsPlaying.push(playHit(kit, hit, this.hitOuts, at));
+    const played = playHit(kit, hit, this.trackOuts[trackOf(hit)], at);
+    this.hitsPlaying.push(played.end);
+    if (played.envelope) this.duckUnder(at, played.envelope);
+  }
+
+  /** A track heard or muted (the viewer's and the tuner's mixer). */
+  muteTrack(track: HitTrack, muted: boolean) {
+    this.tracks[track].gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
+  }
+
+  /** A track's loudness now (dB of full scale, its RMS over the last 43 ms), measured from the first time it is asked. */
+  trackLevel(track: HitTrack): number {
+    let meter = this.meters.get(track);
+    if (!meter && 'createAnalyser' in this.ctx) {
+      meter = (this.ctx as AudioContext).createAnalyser();
+      meter.fftSize = 2048;
+      this.tracks[track].connect(meter);
+      this.meters.set(track, meter);
+      this.nodes.push(meter);
+    }
+    if (!meter) return -Infinity;
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    let e = 0;
+    for (const v of samples) e += v * v;
+    return e > 0 ? 10 * Math.log10(e / samples.length) : -Infinity;
   }
 
   setMix(level: number, cutoff: number, at: number) {
@@ -164,12 +220,18 @@ class Chain {
   }
 }
 
+/** The one-off sounds' tracks in the mixer. */
+export type HitTrack = 'thunder' | 'base';
+const trackOf = (hit: Hit): HitTrack => (hit.voice === 'thunder' ? 'thunder' : 'base');
+
 /** What the mixer reports (the performance log, the viewer's mixer). */
 export type AmbienceReport = {
   on: boolean;
   place: string | null;
   kind: string | null;
   beds: { id: string; voice: BedVoice; level: number; playing: boolean }[];
+  /** The one-off sounds' tracks this place has (thunder in the open air, the base's sounds in the gate room): their loudness now (dB), muted or not. */
+  tracks: { id: HitTrack; level: number; muted: boolean }[];
   hits: number;
   lastHits: { id: string; voice: string; at: number }[];
 };
@@ -238,6 +300,12 @@ export class AmbienceEngine {
   /** The viewer's mixer: beds muted by id. */
   setMuted(ids: Iterable<string>) {
     this.muted = new Set(ids);
+    this.applyMutes();
+  }
+
+  private applyMutes() {
+    if (!this.chain) return;
+    for (const track of ['thunder', 'base'] as const) this.chain.muteTrack(track, this.muted.has(track));
   }
 
   /** Once a second: the beds of the moment, the hits of the next seconds. */
@@ -253,6 +321,7 @@ export class AmbienceEngine {
       this.chain = new Chain(this.ctx, this.kit, this.out, world);
       this.chain.volume.gain.setTargetAtTime(this.volume, at, FADE_IN);
       this.chain.hitsUntil = now;
+      this.applyMutes();
     }
     const chain = this.chain;
     const mix = mixOf(world, conditions);
@@ -326,6 +395,11 @@ export class AmbienceEngine {
       place: this.place?.key ?? null,
       kind: this.place ? this.lastKind : null,
       beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(playing?.get(b.id) && playing.get(b.id)!.level > 0) })),
+      tracks: (this.lastKind === 'open' ? (['thunder'] as const) : this.lastKind === 'gateRoom' ? (['base'] as const) : []).map((id) => ({
+        id,
+        level: this.chain ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
+        muted: this.muted.has(id),
+      })),
       hits: this.hitCount,
       lastHits: this.lastHits.map((h) => ({ id: h.id, voice: h.voice, at: h.at })),
     };

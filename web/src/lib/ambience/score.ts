@@ -3,6 +3,7 @@
 // The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import type { Bolt } from './thunder.ts';
 import { speedOfSound, type SoundWorld } from './world.ts';
 
 /** The moment, as the soundscape hears it. */
@@ -118,7 +119,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     beds.push({
       id: 'rain',
       voice: 'rain',
-      level: 0.6 * rain ** 0.75 * (methane ? 0.8 : 1),
+      // Heavy rain about 65 dB SPL: about -25 dB of full scale in the game's scale (gameLevel), under thunder.
+      level: 0.42 * rain ** 0.75 * (methane ? 0.8 : 1),
       params: {
         rain,
         gust: c.wind.gust,
@@ -171,23 +173,23 @@ export function mixOf(world: SoundWorld, c: Conditions): { level: number; cutoff
 
 // ------------------------------------------------------------------------------------------ hits
 
-/** A thunder's figures, from its distance: the delay, the crack of a close one, its boom, the rumble's rolls, length and dullness. */
+/**
+ * A thunder: where its bolt struck and what it is (thunder.ts renders it from its channel), when it is first heard
+ * after its flash (the nearest piece of its channel over the speed of sound), how loud its peak is by its distance,
+ * and how close a strike it is (`crack`: the mixer dips the rest under a close one).
+ */
 export type Thunder = {
-  /** km */
+  /** km, to where it struck */
   distance: number;
   /** s after the flash */
   delay: number;
-  /** 0 to 1 */
+  /** m/s: the air's speed of sound, its waves' */
+  speed: number;
+  /** Its peak, 0 to 1. */
   level: number;
-  /** The crack's strength, 0 (beyond 2 km) to 1 (overhead): the tearing of the air along the channel. */
+  /** 0 (beyond 2 km, or a flash in the cloud) to 1 (overhead). */
   crack: number;
-  /** The boom's strength, 0 (beyond 6 km) to 1: the low thud of the nearest part of the channel. */
-  boom: number;
-  /** The rumble's length (s) and the highs it keeps (Hz). */
-  duration: number;
-  cutoff: number;
-  /** Each roll of the rumble: when it starts (s), its peak (0 to 1), its rise and its decay (s). */
-  rolls: { at: number; peak: number; rise: number; decay: number }[];
+  bolt: Bolt;
 };
 
 export type Hit =
@@ -200,52 +202,65 @@ export const THUNDER_RANGE = 22;
 const THUNDER_LOOKBACK = 150_000;
 
 /**
- * A thunder from its distance (km): its delay over the air's speed of sound, a tearing crack within about 2 km, a
- * boom within about 6, the rumble longer, softer and duller the farther it comes from (the highs die over distance;
- * the channel's far parts arrive later). `id`: its seed with the planet's, for its rolls.
+ * What an air does to a thunder (relative to Earth's): `absorb`, how fast it takes the highs over distance (more in
+ * a thin air: absorption goes as the inverse of the pressure; much more in a thin carbon dioxide air, which absorbs
+ * strongly at low pressure), and `pitch`, how high its waves are (a stroke's shock wave grows to a size that goes as
+ * the inverse root of the pressure, its pitch as the speed of sound over that size: lower in a thin air, sharper in
+ * a dense one).
  */
-export function thunderOf(seed: number, id: number, distance: number, speed: number): Thunder {
-  const random = seededRandom(Math.imul(seed, 7919) ^ Math.imul(id, 0x9e3779b1), 74);
-  const d = Math.max(0.15, distance);
-  const duration = Math.min(16, 2.5 + 0.6 * d + 2 * random());
-  const count = 2 + Math.floor(random() * 3) + (d > 3 ? 1 : 0) + (d > 8 ? 1 : 0);
-  const crack = clamp01((2 - d) / 1.7);
-  const rolls = Array.from({ length: count }, (_, i) => ({
-    at: i === 0 ? 0 : (0.08 + 0.6 * random()) * duration,
-    peak: i === 0 ? 1 : 0.35 + 0.6 * random(),
-    rise: crack > 0 && i === 0 ? 0.02 : 0.12 + 0.25 * random() + 0.03 * d,
-    decay: 0.4 + 0.12 * d + 0.8 * random(),
-  })).sort((a, b) => a.at - b.at);
+export type ThunderAir = { absorb: number; pitch: number };
+
+export function thunderAir(atmosphere: Environment['atmosphere'], speed: number): ThunderAir {
+  const p = Math.max(1e-4, atmosphere.pressure);
+  const total = Object.values(atmosphere.gases).reduce((a, b) => a + b, 0) || 1;
+  const co2 = atmosphere.gases.co2 / total;
   return {
-    distance: d,
-    delay: (d * 1000) / speed,
-    level: Math.min(1, 1.3 / (0.45 + d / 2)),
-    crack,
-    boom: clamp01((6 - d) / 5),
-    duration,
-    cutoff: Math.round(90 + 1500 / (1 + d)),
-    rolls,
+    absorb: Math.min(30, Math.max(0.3, p ** -0.7 * (p < 0.1 && co2 > 0.5 ? 3 : 1))),
+    pitch: Math.min(3, Math.max(0.35, (speed / 343) * Math.sqrt(p))),
   };
 }
 
-/** The rumble's loudness through its length, `rate` points a second (0 to 1, its end faded): for setValueCurveAtTime. */
-export function thunderEnvelope(thunder: Thunder, rate = 100): Float32Array {
-  const n = Math.max(2, Math.ceil(thunder.duration * rate));
-  const curve = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const t = i / rate;
-    let v = 0;
-    for (const roll of thunder.rolls) {
-      const dt = t - roll.at;
-      if (dt < 0) continue;
-      v += roll.peak * (dt < roll.rise ? dt / roll.rise : Math.exp(-(dt - roll.rise) / roll.decay));
-    }
-    curve[i] = v;
-  }
-  const peak = curve.reduce((m, v) => Math.max(m, v), 0) || 1;
-  const fade = Math.min(n, Math.round(0.4 * rate));
-  for (let i = 0; i < n; i++) curve[i] = (curve[i]! / peak) * Math.min(1, (n - 1 - i) / fade);
-  return curve;
+/** A thunder's loudness at its source's reference: 120 dB at 10 m (real ones: a pain at 10 m, a loud rumble at 10 km). */
+export const THUNDER_SPL_10M = 120;
+
+/**
+ * How loud a thunder is where the gate is (dB SPL): 120 dB at 10 m, less 20 dB for each tenfold distance (spherical
+ * spreading), less what the air takes on the way (its main energy, a hundred or two Hz: about half a dB a km in
+ * Earth's air, more in a thin one). The owner's baselines (2026-12-05): 100 dB at 100 m, 80 at 1 km, 70 at 3, 60 at 10.
+ */
+export function thunderSpl(distanceKm: number, air: ThunderAir = { absorb: 1, pitch: 1 }): number {
+  const m = Math.max(10, distanceKm * 1000);
+  return THUNDER_SPL_10M - 20 * Math.log10(m / 10) - 0.5 * air.absorb * distanceKm;
+}
+
+/**
+ * Real sound levels in the game: the range squeezed to 60 % (a storm's real 40 dB from rain to a close strike would
+ * leave the rain unheard or the thunder painful), 100 dB SPL at the thunder's full loudness. So heavy rain (about
+ * 65 dB) sits where its bed plays, and thunder at 1 km about 9 dB over it. Returns a factor on the full loudness.
+ */
+export const gameLevel = (spl: number) => Math.min(1, 10 ** ((0.6 * (spl - 100)) / 20));
+
+/**
+ * A thunder from its flash: `distance` (km) to where it struck, `pan` where in the view (-1 left to 1 right: its
+ * bearing, up to 60° either side), `kind` a strike or a flash within the cloud, `air` what the planet's air does to it.
+ * Its cloud's base (a storm cloud's: 1.2 to 3.2 km), its loudness's small spread (±1.5 dB) and its channel's every
+ * turn come from its seed (the planet's with the flash's): the same for every player, never twice the same.
+ */
+export function thunderOf(seed: number, id: number, distance: number, speed: number, pan = 0, kind: Bolt['kind'] = 'ground', air: ThunderAir = { absorb: 1, pitch: 1 }): Thunder {
+  const own = (Math.imul(seed, 7919) ^ Math.imul(id, 0x9e3779b1)) >>> 0;
+  const random = seededRandom(own, 74);
+  const d = Math.max(0.15, distance);
+  const cloud = 1.2 + 2 * random();
+  // Heard first from the nearest of it: the ground where it struck, or the cloud's underside.
+  const first = kind === 'ground' ? d : Math.hypot(d, cloud);
+  return {
+    distance: d,
+    delay: (first * 1000) / speed,
+    speed,
+    level: gameLevel(thunderSpl(d, air) + 3 * (random() - 0.5)),
+    crack: kind === 'ground' ? clamp01((2 - d) / 1.7) : 0,
+    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch },
+  };
 }
 
 const sidePan = (x: number) => Math.max(-0.85, Math.min(0.85, x));
@@ -266,9 +281,10 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
     t = start;
     const flash = lightningAt(env, world.seed, start + 1, c.lightning);
     if (flash.distance > THUNDER_RANGE) continue;
-    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed);
+    const pan = sidePan((flash.x - 0.5) * 1.6);
+    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed));
     const at = start + thunder.delay * 1000;
-    if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan: sidePan((flash.x - 0.5) * 1.6), thunder });
+    if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder });
   }
   return hits;
 }
@@ -278,7 +294,7 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
  * elsewhere, a storm's flashes hidden in its cloud. A rumble now and then (a slot of 6 s, up to one in three), 9 to
  * 22 km off, from the side the storm is (upwind, where the weather comes from).
  */
-function farThunders(world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
+function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   const storm = Math.max(c.farStorm, 0.6 * c.lightning);
   if (storm <= 0) return [];
   const SLOT = 6000;
@@ -290,7 +306,9 @@ function farThunders(world: SoundWorld, c: Conditions, from: number, to: number)
     const at = (slot + random()) * SLOT;
     if (at < from || at >= to) continue;
     const distance = 9 + 13 * random();
-    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan: sidePan(0.7 * side + 0.5 * (random() - 0.5)), thunder: thunderOf(world.seed, -slot, distance, c.speed) });
+    const pan = sidePan(0.7 * side + 0.5 * (random() - 0.5));
+    // Most far flashes are within the cloud: a rumble, no strike.
+    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.6 ? 'cloud' : 'ground', thunderAir(env.atmosphere, c.speed)) });
   }
   return hits;
 }
@@ -313,6 +331,6 @@ function baseSounds(world: SoundWorld, from: number, to: number): Hit[] {
 /** The hits due in [from, to) of server time (ms), in order. */
 export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   if (world.air.level <= 0 || to <= from) return [];
-  const hits = world.kind === 'open' ? [...thunders(env, world, c, from, to), ...farThunders(world, c, from, to)] : world.kind === 'gateRoom' ? baseSounds(world, from, to) : [];
+  const hits = world.kind === 'open' ? [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)] : world.kind === 'gateRoom' ? baseSounds(world, from, to) : [];
   return hits.sort((a, b) => a.at - b.at);
 }

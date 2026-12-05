@@ -6,13 +6,14 @@
 // variation on the audio clock, at no cost to the page.
 import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
-import { GALE, thunderEnvelope } from './score.ts';
-import { crack, drops, impulseResponse, leafDrops, noise, softClip } from './textures.ts';
+import { GALE } from './score.ts';
+import { drops, impulseResponse, leafDrops, noise } from './textures.ts';
+import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness } from './thunder.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops' | 'crack';
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops';
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8, crack: 9 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8 };
 
 export class Kit {
   private readonly buffers = new Map<BufferName, AudioBuffer>();
@@ -28,9 +29,7 @@ export class Kit {
           ? noise(name, Math.round(rate * 4), random)
           : name === 'leafDrops'
             ? leafDrops(rate, 4, 5, random)
-            : name === 'crack'
-              ? crack(rate, 0.9, random)
-              : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
+            : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
       buffer = this.ctx.createBuffer(1, samples.length, rate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
       this.buffers.set(name, buffer);
@@ -38,7 +37,7 @@ export class Kit {
     return buffer;
   }
 
-  /** A place's echo (score: world.space): a stereo impulse made from its length and brightness. */
+  /** A place's echo (score: world.space), or a thunder's roll: a stereo impulse made from its length and brightness. */
   impulse(decay: number, brightness: number, seed: number): AudioBuffer {
     const rate = this.ctx.sampleRate;
     const [l, r] = impulseResponse(rate, decay, brightness, seededRandom(seed, 227));
@@ -49,8 +48,8 @@ export class Kit {
   }
 }
 
-/** Where a voice plays into: the dry mix, and the place's echo. */
-export type Outs = { dry: AudioNode; echo: AudioNode };
+/** Where a voice plays into: the dry mix, the place's echo, and (in the open air) the long echo off the land and the cloud base that rolls a thunder on. */
+export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode };
 
 export interface BedPlayer {
   /** Its level and figures from `at` (audio time, s), reached smoothly. */
@@ -88,28 +87,20 @@ class Graph {
     return node;
   }
 
-  /** A delay (s), up to 2 s. */
-  delay(seconds: number): DelayNode {
-    const node = this.ctx.createDelay(2);
-    node.delayTime.value = seconds;
-    this.nodes.push(node);
-    return node;
-  }
-
-  /** A wave shaper on a curve (textures.ts softClip). */
-  shaper(curve: Float32Array): WaveShaperNode {
-    const node = this.ctx.createWaveShaper();
-    node.curve = curve as Float32Array<ArrayBuffer>;
-    node.oversample = '2x';
-    this.nodes.push(node);
-    return node;
-  }
-
   panner(pan: number): StereoPannerNode {
     const node = this.ctx.createStereoPanner();
     node.pan.value = pan;
     this.nodes.push(node);
     return node;
+  }
+
+  /** A buffer of its own played once, from its start, at `at`. */
+  once(buffer: AudioBuffer, at: number): AudioBufferSourceNode {
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.start(at);
+    this.sources.push(source);
+    return source;
   }
 
   /** A buffer played (looped, from a random point), started at `at`. */
@@ -441,89 +432,45 @@ export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number): Bed
   return BEDS[voice](new Graph(kit.ctx, kit), outs, at);
 }
 
-/** The clipper's curve, made once. */
-let clipCurve: Float32Array | null = null;
+/**
+ * A full-strength thunder's blast loudness (RMS, 100 dB SPL in the game's scale): -7 dB of full scale; its peaks held
+ * 12 dB over it (matched to the owner's recording of a close strike: denser and the roar drowns the blast, sparser and
+ * it is all clicks). The mixer's limiter takes what is left over full scale.
+ */
+export const THUNDER_LOUDNESS = 0.45;
+export const THUNDER_CREST = 12;
+
+/** What a hit played: when it ends, and a thunder's loudness over time (RMS every 0.1 s, as played) for the beds to dip under. */
+export type Played = { end: number; envelope?: Float32Array };
 
 /**
- * Thunder, by its distance (score.ts thunderOf):
- * - close (within about 2 km), the strike: the crack (textures.ts crack: the first snap, the packed burst of shock
- *   waves, the tearing), driven into a soft clipper as a real one overloads the ear, brighter the closer, wide (one
- *   side 11 ms after the other); the crash under it (a broadband burst of a few tenths of a second); the thump (a
- *   sweep down from 60 Hz); and its echoes off the land, two or three, dulled, from all round;
- * - the boom: the low thud of the channel's nearest part, within a few km;
- * - the rumble: deep noise under a lowpass at its distance's dullness, its loudness the rolls' envelope, in two
- *   layers a little apart on either side of its flash (the channel is long), a good share into the place's echo.
+ * Thunder: its bolt's channel rendered (thunder.ts: every piece's shock wave arriving after its own distance, left or
+ * right where it is), made dense (its peaks limited to 12 dB over its blast, as the ear hears one and recordings keep
+ * it), its loudness set by its blast's (not its sharpest peak's: a crack is nearly all peak, and the rest came out
+ * quiet under the rain), a share into the place's echo, and in the open air into the long echo off the land and the
+ * cloud base that rolls it on.
  */
-function thunder(g: Graph, outs: Outs, at: number, pan: number, th: Thunder): number {
-  const out = g.gain(1);
+function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
+  const samples = renderThunder(th.bolt, th.speed);
+  limitThunder(samples, THUNDER_RATE, THUNDER_CREST);
+  const buffer = g.ctx.createBuffer(2, samples[0].length, THUNDER_RATE);
+  buffer.copyToChannel(samples[0] as Float32Array<ArrayBuffer>, 0);
+  buffer.copyToChannel(samples[1] as Float32Array<ArrayBuffer>, 1);
+  const k = (THUNDER_LOUDNESS * th.level) / (thunderLoudness(samples, THUNDER_RATE) || 1);
+  const out = g.gain(k);
   out.connect(outs.dry);
-  const echo = g.gain(0.45 + 0.35 * clamp01((3 - th.distance) / 3));
+  const echo = g.gain(0.35 + 0.3 * th.crack);
   out.connect(echo);
   echo.connect(outs.echo);
-  const side = (p: number) => {
-    const panner = g.panner(Math.max(-1, Math.min(1, p)));
-    panner.connect(out);
-    return panner;
-  };
-  const curve = thunderEnvelope(th);
-  const scaled = (k: number) => curve.map((v) => v * th.level * k);
-  // The rumble, two layers.
-  const a = g.gain(0);
-  a.gain.setValueCurveAtTime(scaled(1.4), at, th.duration);
-  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff, 0.9), g.filter('lowpass', th.cutoff * 1.3), a, side(pan - 0.3));
-  const b = g.gain(0);
-  b.gain.setValueCurveAtTime(scaled(1.1), at + 0.06, th.duration);
-  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff * 0.85, 0.9), b, side(pan + 0.3));
-  let end = at + 0.06 + th.duration + 0.05;
-  // The boom.
-  if (th.boom > 0) {
-    const boom = g.gain(0);
-    const rise = 0.04 + 0.08 * th.distance;
-    boom.gain.setValueAtTime(0, at);
-    boom.gain.linearRampToValueAtTime(th.boom * th.level * 3.5, at + rise);
-    boom.gain.setTargetAtTime(0, at + rise, 0.4 + 0.12 * th.distance);
-    chain(g.loop('brown', at), g.filter('lowpass', 90), g.filter('lowpass', 120), boom, side(pan * 0.7));
-    end = Math.max(end, at + rise + 2.5 + 0.6 * th.distance);
+  if (outs.roll) {
+    const roll = g.gain(THUNDER_TUNING.echo);
+    out.connect(roll);
+    roll.connect(outs.roll);
   }
-  // The strike.
-  if (th.crack > 0) {
-    const k = th.crack * th.level;
-    clipCurve ??= softClip(3);
-    // Into the clipper, harder the closer; out of it, the crack wide.
-    const drive = g.gain(1.6 + 2.4 * th.crack);
-    const strike = g.gain(1.1 * k);
-    chain(g.loop('crack', at, 0.92 + 0.16 * Math.random(), false), g.filter('highpass', 120), g.filter('lowpass', 4500 + 10000 * th.crack), drive, g.shaper(clipCurve), strike);
-    strike.connect(side(pan - 0.45));
-    chain(strike, g.delay(0.011), side(pan + 0.45));
-    // The crash under it.
-    const crash = g.gain(0);
-    crash.gain.setValueAtTime(0, at + 0.012);
-    crash.gain.linearRampToValueAtTime(1.3 * k, at + 0.03);
-    crash.gain.setTargetAtTime(0, at + 0.045, 0.22 + 0.2 * Math.random());
-    chain(g.loop('pink', at), g.filter('bandpass', 1100, 0.35), crash, side(pan));
-    // The thump.
-    const thump = g.oscillator('sine', 60, at);
-    thump.frequency.setValueAtTime(60, at);
-    thump.frequency.exponentialRampToValueAtTime(28, at + 0.7);
-    const thumpGain = g.gain(0);
-    thumpGain.gain.setValueAtTime(0, at);
-    thumpGain.gain.linearRampToValueAtTime(1.2 * k, at + 0.01);
-    thumpGain.gain.setTargetAtTime(0, at + 0.04, 0.22);
-    chain(thump, thumpGain, out);
-    // Its echoes off the land: two or three, later and duller the farther the slopes.
-    const slap = g.gain(1);
-    strike.connect(slap);
-    crash.connect(slap);
-    const echoes = 2 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < echoes; i++) {
-      const delay = 0.3 + 1.3 * Math.random();
-      const back = g.gain((0.42 - 0.12 * i) * (1 - delay / 2.5));
-      chain(slap, g.delay(delay), g.filter('lowpass', 2600 - 500 * i), back, side(Math.random() * 1.6 - 0.8));
-    }
-    end = Math.max(end, at + 2.6);
-  }
+  g.once(buffer, at).connect(out);
+  const end = at + buffer.duration + 0.05;
   g.stop(end);
-  return end;
+  return { end, envelope: thunderEnvelope(samples, THUNDER_RATE).map((v) => v * k) };
 }
 
 /** A clank of metal far off in the base: a few inharmonic partials (a struck bar's), dulled, mostly echo. */
@@ -576,10 +523,10 @@ function door(g: Graph, outs: Outs, at: number, pan: number, level: number): num
   return end;
 }
 
-/** Plays a hit at `at` (audio time, s): it takes itself down when done. Returns when it ends. */
-export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number): number {
+/** Plays a hit at `at` (audio time, s): it takes itself down when done. */
+export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number): Played {
   const g = new Graph(kit.ctx, kit);
-  if (hit.voice === 'thunder') return thunder(g, outs, at, hit.pan, hit.thunder);
-  if (hit.voice === 'clank') return clank(g, outs, at, hit.pan, hit.level, hit.pitch);
-  return door(g, outs, at, hit.pan, hit.level);
+  if (hit.voice === 'thunder') return thunder(g, outs, at, hit.thunder);
+  if (hit.voice === 'clank') return { end: clank(g, outs, at, hit.pan, hit.level, hit.pitch) };
+  return { end: door(g, outs, at, hit.pan, hit.level) };
 }

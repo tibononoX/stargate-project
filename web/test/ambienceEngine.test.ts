@@ -200,12 +200,9 @@ describe('the ambience mixer', () => {
       second();
     }
     expect(expected.length).toBeGreaterThan(3);
-    // A thunder's rumble: a brown noise source under a curve, started at its moment.
-    const curves = ctx.nodes.flatMap((n) => {
-      const gain = (n as unknown as { gain?: FakeParam }).gain;
-      return gain?.events.filter((e) => e.kind === 'curve').map((e) => e.at) ?? [];
-    });
-    for (const at of expected) expect(curves.some((c) => Math.abs(c - at) < 1e-6), `${at}`).toBe(true);
+    // A thunder: its own rendered buffer, played once (not looped), started at its moment.
+    const once = ctx.sources.filter((s) => s.kind === 'buffer' && !s.loop && s.startedAt !== null).map((s) => s.startedAt!);
+    for (const at of expected) expect(once.some((s) => Math.abs(s - at) < 1e-6), `${at}`).toBe(true);
     expect(engine.report().hits).toBeGreaterThanOrEqual(expected.length);
   });
 
@@ -235,25 +232,48 @@ describe('the ambience mixer', () => {
     expect(ctx.nodes.length).toBe(nodes);
   });
 
-  it('dips everything else under a close strike, and lets it come back', () => {
+  it('dips the rain and the wind under a close strike by its loudness over time, and lets them come back', () => {
     const { ctx, engine, second, place, now } = setup();
     engine.setPlace(place('clear'));
     second();
     const gains = () => ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
     const before = new Set(gains());
+    const curves = () => [...before].flatMap((g) => g.events.filter((e) => e.kind === 'curve').map((e) => ({ gain: g, at: e.at, curve: e.value as Float32Array })));
     const close = thunderOf(SEED, 1, 0.3, 343);
     engine.play({ id: 'strike', at: now() + close.delay * 1000, voice: 'thunder', pan: 0, thunder: close });
     const when = ctx.currentTime + close.delay;
-    // A gain that was there before (the beds' bus) dips to a quarter at the crack, then is sent back to 1.
-    const dips = [...before].filter((g) => g.events.some((e) => e.kind === 'target' && Math.abs(e.at - when) < 1e-6 && Number(e.value) <= 0.26));
-    expect(dips.length).toBe(1);
-    expect(dips[0]!.events.some((e) => e.kind === 'target' && e.value === 1 && e.at > when)).toBe(true);
-    // A far thunder doesn't.
+    // One of the beds' dips (a gain there before) follows it from its moment: well down at its blast, back to 1 at its end.
+    const dip = curves().find((c) => Math.abs(c.at - when) < 1e-6);
+    expect(dip).toBeDefined();
+    expect(Math.min(...dip!.curve)).toBeLessThan(0.7);
+    expect(Math.min(...dip!.curve)).toBeGreaterThanOrEqual(0.25);
+    expect(dip!.curve[dip!.curve.length - 1]).toBe(1);
+    // A far thunder, under the rain, takes nothing down (its dip stays at 1), on another of the dips.
     const far = thunderOf(SEED, 2, 9, 343);
-    const count = dips[0]!.events.length;
     engine.play({ id: 'far', at: now(), voice: 'thunder', pan: 0, thunder: far });
-    expect(dips[0]!.events.length).toBe(count);
+    const farDip = curves().find((c) => c !== dip && c.gain !== dip!.gain);
+    expect(farDip).toBeDefined();
+    expect(Math.min(...farDip!.curve)).toBeGreaterThan(0.99);
     expect(engine.report().hits).toBe(2);
+  });
+
+  it('plays thunder on its own track, which the mixer can mute', () => {
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('storm'));
+    second();
+    expect(engine.report().tracks.map((t) => t.id)).toEqual(['thunder']);
+    const params = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
+    const counts = new Map(params.map((p) => [p, p.events.length]));
+    engine.setMuted(['thunder']);
+    expect(engine.report().tracks[0]!.muted).toBe(true);
+    // The tracks' gains alone are moved: the thunder's to 0, and back to 1 once heard again.
+    const moved = params.filter((p) => p.events.length > counts.get(p)!);
+    expect(moved.length).toBe(2);
+    const track = moved.find((p) => p.events.at(-1)!.value === 0);
+    expect(track).toBeDefined();
+    engine.setMuted([]);
+    expect(track!.events.at(-1)).toMatchObject({ kind: 'target', value: 1 });
+    expect(engine.report().tracks[0]!.muted).toBe(false);
   });
 
   it('plays the gate room on Earth', () => {

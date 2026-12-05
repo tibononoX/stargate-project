@@ -6,8 +6,8 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, THUNDER_RANGE, bedsOf, conditionsAt, hitsBetween, mixOf, rainSwingAt, thunderEnvelope, thunderOf, windLevel, type Conditions } from '../src/lib/ambience/score.ts';
-import { crack, drops, impulseResponse, leafDrops, noise, rms, softClip } from '../src/lib/ambience/textures.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, thunderAir, thunderOf, thunderSpl, windLevel, type Conditions } from '../src/lib/ambience/score.ts';
+import { drops, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
 const SEED = 4242;
@@ -321,31 +321,48 @@ describe('the thunder', () => {
     expect(pieces.map((h) => h.id)).toEqual(whole.map((h) => h.id));
   });
 
-  it('cracks and booms close, rumbles longer, softer and duller the farther', () => {
-    const near = thunderOf(SEED, 1, 0.4, 343);
-    const mid = thunderOf(SEED, 1, 4, 343);
-    const far = thunderOf(SEED, 1, THUNDER_RANGE, 343);
-    expect(near.crack).toBeGreaterThan(0.8);
-    expect(mid.crack).toBe(0);
-    expect(mid.boom).toBeGreaterThan(0);
-    expect(far.boom).toBe(0);
+  it("is as loud as real thunder by its distance (the owner's baselines), squeezed into the game's range", () => {
+    // 120 dB at 10 m, less 20 dB each tenfold distance, less the air's half a dB a km.
+    expect(thunderSpl(0.1)).toBeCloseTo(100 - 0.05, 1);
+    expect(thunderSpl(1)).toBeCloseTo(80 - 0.5, 1);
+    expect(thunderSpl(3)).toBeCloseTo(70.5 - 1.5, 0);
+    expect(thunderSpl(10)).toBeCloseTo(60 - 5, 1);
+    // A thin air takes more on the way.
+    expect(thunderSpl(10, { absorb: 10, pitch: 1 })).toBeLessThan(thunderSpl(10) - 40);
+    // The game's scale: 100 dB is the full loudness, the range squeezed to 60 %.
+    expect(gameLevel(100)).toBe(1);
+    expect(gameLevel(120)).toBe(1);
+    expect(20 * Math.log10(gameLevel(80))).toBeCloseTo(-12, 6);
+    const near = thunderOf(SEED, 1, 0.3, 343);
+    const mid = thunderOf(SEED, 1, 3, 343);
+    const far = thunderOf(SEED, 1, 15, 343);
     expect(near.level).toBeGreaterThan(mid.level);
     expect(mid.level).toBeGreaterThan(far.level);
-    expect(far.cutoff).toBeLessThan(mid.cutoff);
-    expect(mid.cutoff).toBeLessThan(near.cutoff);
-    expect(far.duration).toBeGreaterThan(near.duration);
-    expect(near.rolls.length).toBeGreaterThanOrEqual(2);
+    // Within its ±1.5 dB spread of the physics.
+    expect(Math.abs(20 * Math.log10(mid.level / gameLevel(thunderSpl(3))))).toBeLessThanOrEqual(0.9 + 1e-9);
+    expect(near.crack).toBeGreaterThan(0.8);
+    expect(mid.crack).toBe(0);
+    expect(thunderOf(SEED, 1, 0.3, 343, 0, 'cloud').crack).toBe(0);
     // Later on a Titan: the slower air.
     expect(thunderOf(SEED, 1, 3, 194).delay).toBeGreaterThan(thunderOf(SEED, 1, 3, 343).delay * 1.7);
   });
 
-  it('rolls through its envelope, from silence to its peak and back', () => {
-    const th = thunderOf(SEED, 7, 5, 343);
-    const curve = thunderEnvelope(th, 100);
-    expect(curve.length).toBe(Math.ceil(th.duration * 100));
-    expect(Math.max(...curve)).toBeCloseTo(1, 5);
-    expect(curve[curve.length - 1]).toBe(0);
-    for (const v of curve) expect(v).toBeGreaterThanOrEqual(0);
+  it("is shaped by the planet's air: duller and lower in a thin one, sharper in a dense one", () => {
+    const earth = thunderAir(ATMOSPHERE_PRESETS.earth.atmosphere, 343);
+    expect(earth.absorb).toBeCloseTo(1, 6);
+    expect(earth.pitch).toBeCloseTo(1, 6);
+    const mars = thunderAir(ATMOSPHERE_PRESETS.mars.atmosphere, 240);
+    expect(mars.absorb).toBe(30);
+    expect(mars.pitch).toBe(0.35);
+    const venus = thunderAir(ATMOSPHERE_PRESETS.venus.atmosphere, 260);
+    expect(venus.absorb).toBe(0.3);
+    expect(venus.pitch).toBeGreaterThan(2);
+    const titan = thunderAir(ATMOSPHERE_PRESETS.titan.atmosphere, 194);
+    expect(titan.pitch).toBeLessThan(0.8);
+    // The air goes with each thunder to its render.
+    const th = thunderOf(SEED, 1, 2, 194, 0, 'ground', titan);
+    expect(th.bolt.pitch).toBe(titan.pitch);
+    expect(th.bolt.absorb).toBe(titan.absorb);
   });
 });
 
@@ -401,28 +418,6 @@ describe('the raw material', () => {
     const leaves = leafDrops(8000, 2, 5, random());
     expect(leaves.length).toBe(16000);
     expect(rms(leaves)).toBeLessThan(0.2);
-  });
-
-  it("makes a close strike's crack: a snap at full strength, a packed burst, the tearing dying in half a second", () => {
-    const s = crack(48000, 0.9, random());
-    expect(s.length).toBe(43200);
-    // The first snap is the loudest thing in it.
-    const peak = Math.max(...s.map(Math.abs));
-    expect(Math.max(...s.subarray(0, 96).map(Math.abs))).toBeCloseTo(peak, 1);
-    // Dense at first, the tearing after it, near silence at the end.
-    expect(rms(s.subarray(0, 1920))).toBeGreaterThan(rms(s.subarray(9600, 19200)) * 1.5);
-    expect(rms(s.subarray(9600, 19200))).toBeGreaterThan(rms(s.subarray(38400)) * 3);
-  });
-
-  it("rounds a close strike's peaks instead of cutting them (a soft clipper)", () => {
-    const curve = softClip(3);
-    expect(curve.length).toBe(1025);
-    expect(curve[0]).toBeCloseTo(-1, 6);
-    expect(curve[512]).toBeCloseTo(0, 6);
-    expect(curve[1024]).toBeCloseTo(1, 6);
-    // Steep through the middle (louder), flat at the ends (no hard edge).
-    expect(curve[600]! - curve[512]!).toBeGreaterThan((600 - 512) / 512);
-    expect(curve[1024]! - curve[1000]!).toBeLessThan((1024 - 1000) / 512 / 10);
   });
 
   it("makes a place's echo that dies away", () => {

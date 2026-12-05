@@ -1,10 +1,14 @@
 // The scene viewer's mixer (docs/SOUND_PLAN.md: how each phase of the soundscapes is heard and reviewed): the layers
-// playing and their levels, a mute for each, the last one-off sounds, and the soundscape's loudness. Read from the
+// playing and their levels, the one-off sounds' tracks (thunder) and their loudness as they play, a mute for each, the
+// last one-off sounds, and the soundscape's loudness. Read from the
 // audio manager twice a second (a readout, not an animation: a timer).
 import { useEffect, useState } from 'react';
 import { audio } from '../lib/audio.ts';
 import type { AmbienceReport } from '../lib/ambience/engine.ts';
 import { serverNow } from '../lib/store.ts';
+
+/** The one-off sounds' tracks: their loudness as they play (the layers above show their set level). */
+const TRACKS: Record<string, string> = { thunder: 'thunder (its echo with it)', base: "the base's far sounds" };
 
 const KINDS: Record<string, string> = { open: 'the open air', undersea: 'under the sea (silent until phase 4)', cavern: 'a cave (silent until phase 4)', gateRoom: "the SGC's gate room" };
 
@@ -46,6 +50,13 @@ export function AmbienceMixer() {
             {bed.level > 0 ? `${(20 * Math.log10(bed.level)).toFixed(1)} dB` : 'silent'}
             {bed.playing ? '' : ' (not built)'}
           </output>
+        </label>
+      ))}
+      {report.tracks.map((track) => (
+        <label key={track.id} className="vw-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ flex: 1 }}>{TRACKS[track.id]}</span>
+          <input type="checkbox" checked={!muted.has(track.id)} onChange={() => toggle(track.id)} title="Heard (untick to mute it here)" />
+          <output>{Number.isFinite(track.level) && track.level > -90 ? `${track.level.toFixed(1)} dB now` : 'silent now'}</output>
         </label>
       ))}
       <p className="vw-note">

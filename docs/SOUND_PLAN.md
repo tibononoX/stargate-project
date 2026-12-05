@@ -342,19 +342,46 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        cloud forest's fog).
      - **Thunder matching the lightning**: shared `flashDistance` (weather.ts, returned by `lightningAt`): a flash's
        distance by its seed and the storm's strength (a full storm overhead, so close strikes; a weak one 9 km and
-       more off). Each flash's thunder follows at that distance: within about 2 km a tearing crack (a train of shock
-       pulses) and a thump, within 6 a boom, then the rumble in two layers, longer, softer and duller the farther
-       (measured: -16 dB RMS at 0.3 km, -23 at 3, -28 at 8, -33 at 15). Far thunder too: storms the gate doesn't see
+       more off). Each flash's thunder follows at that distance (how it sounds: the next bullets). Far thunder too: storms the gate doesn't see
        (the weather's own lightning a few minutes before or after, towering clouds, a storm's hidden flashes) rumble 9
        to 22 km off, from the upwind side.
-     - **A close strike that cracks** (the owner's request, 2026-12-05: "not nearly cracking enough"): the crack
-       (textures.ts `crack`: a first snap at full strength, a packed burst of shock waves, then the tearing in
-       clusters over half a second) driven into a soft clipper (`softClip`), as a close strike overloads the ear,
-       brighter the closer, wide (one side 11 ms after the other); a broadband crash under it; a thump sweeping down
-       from 60 Hz; a heavier boom; two or three echoes off the land over the next two seconds. Everything else dips
-       by up to 12 dB under the crack and comes back over a second (the mixer's beds bus, `duck`). The limiter catches
-       only the peaks now (from -1.5 dB, 2 ms). Measured through it, a strike at 0.3 km: -6 dB RMS over its first
-       50 ms, -7 to -9 over its first second, its echoes -14.
+     - **Thunder as it is made** (the owner's requests, 2026-12-05: "not nearly cracking enough", then "off, not like
+       real thunder, too repetitive", with two recordings to match, a close strike and a farther storm): the first
+       crack, clipper and noise rumble gave way to a physical model, `thunder.ts`. Each flash's channel from its seed:
+       a tortuous walk from where it struck up to the cloud base (steps of 8 to 28 m, turning a few tens of degrees),
+       8 to 13 fainter branches, often the lowest reaching toward the listener (the crackle before the blast), then 3
+       or 4 runs kilometres long inside the cloud (a flash within the cloud: those alone). Every piece of it sends an
+       N-wave, mostly sideways to its own axis, weakening as 1/r^0.8, longer and duller the farther it has come (the
+       air takes the highs), spread in time by its small kinks; one to four return strokes down the channel; each ear
+       a fraction of a millisecond apart. What is heard is all of them arriving, each after its own distance: the
+       nearest piece first, the crash and the peals where the channel lies across the line of hearing, the cloud's
+       runs as the long rumble. Rendered once per flash (24 kHz, tens of ms), the same for every player, no two alike.
+       Its figures (`THUNDER_TUNING`) were matched to the close recording's parts and bands with the dev helper
+       `src/tuner/thunderCompare.ts` (`compare`; at 0.4 km: the crackle before the blast -21 dB, the next 0.6 s -4,
+       the roar -10, against the recording's -19, -8 and -12; its blast's bands within a few dB), the far one's
+       dullness by `riseKm` and `lengthen`.
+     - **The roar going quiet** (the owner: "it seems to go into lower -xx dB, cutting the proper thunder effect"):
+       neither the limiter (1 to 2 dB) nor the dip: each thunder was scaled by its sharpest peak, and a close one is
+       nearly all peak, so its roar came out 25 dB under its crack, under the rain. Now each thunder is made dense by
+       its own look-ahead limiter (its peaks held 12 dB over its blast, `limitThunder`, as the ear and recordings have
+       it) and played by its loudness (its loudest 0.3 s, `thunderLoudness`), not its peak. The beds (rain, wind) dip
+       under it by its loudness every 0.1 s (the mixer's `duckUnder`, three dips for thunders that overlap: up to
+       12 dB at a close blast, a little under its roar, nothing under a thunder quieter than the rain).
+     - **Loudness by distance and by the air** (the owner's baselines: 120 dB at 10 m, spherical spreading, so about
+       100 dB at 100 m, 80 at 1 km, 70 at 3, 60 at 10; "take into account sound propagation in different mediums and
+       density"): `thunderSpl` (less the air's absorption, half a dB a km on Earth), squeezed into the game's range by
+       `gameLevel` (100 dB SPL at full loudness, each 10 dB of the world 6 in the game). The air's say (`thunderAir`,
+       from the planet's pressure, gases and speed of sound): a thin air absorbs more (as pressure^-0.7, three times
+       more in a thin CO2 air, Mars's 30 times Earth's) and holds the waves lower (as the speed of sound times the
+       root of the pressure): on Mars a dull low thud that dies within a few km; on Venus sharp and carrying; on a
+       Titan a little lower and later. Measured in the game's own mix (`mixCheck`: the mixer rendered offline, a heavy
+       rain on a forest, the ambience at its default 70 %): the rain -29 dB; a strike at 0.3 km -16 over its first
+       second, -22 over the next three (the rain dipped under it), peaks -2.8; at 1 km -23.5; at 3 km just over the
+       rain; at 8 and 15 km level with it overall, but heard in the lows (under 150 Hz: +10 dB over the rain's at
+       3 km, +4 at 8, +2.5 at 15), as a far rumble under a downpour is.
+     - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
+       and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
+       viewer's and the tuner's mixer.
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), and the rain
        slant, grass and clouds could take `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
