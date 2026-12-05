@@ -91,7 +91,7 @@ export const THUNDER_TUNING: ThunderTuning = {
   ripKinks: 24,
   steep: 0.6,
   branch: 0.4,
-  cloud: 0.8,
+  cloud: 1,
   reach: 0.7,
   tone: 12000,
   bass: 45,
@@ -109,8 +109,8 @@ export const THUNDER_TUNING: ThunderTuning = {
   branches: 8,
   branchFrom: 0.3,
   strokes: 0.6,
-  spiderGround: 0.12,
-  spiderCloud: 0.25,
+  spiderGround: 0.22,
+  spiderCloud: 0.35,
   course: 0.6,
   echoDecay: 3,
   echoBrightness: 0.3,
@@ -210,15 +210,15 @@ export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Seg
   } else {
     top = [ground[0], ground[1], base + 500 * random()];
   }
-  // The runs inside the cloud: sideways, a little up and down, each flash its own: two to five, 1.5 to 10 km (most
-  // short), some stronger than others. Now and then a flash spreads far through its cloud (a "spider" flash: more
-  // runs, 2.5 to 4.5 times as long, tens of km): its rumble rolls on for half a minute and more.
+  // The runs inside the cloud: sideways, a little up and down, each flash its own: three to six, 3 to 12 km, some
+  // stronger than others. Often a flash spreads far through its cloud (a "spider" flash: more runs, 2.5 to 4.5 times
+  // as long, tens of km): its rumble rolls on for half a minute and more.
   const spider = random() < (bolt.kind === 'cloud' ? tuning.spiderCloud : tuning.spiderGround);
   const far = spider ? 2.5 + 2 * random() : 1;
-  const runs = 2 + Math.floor(random() * 4) + (spider ? 2 : 0);
+  const runs = 3 + Math.floor(random() * 4) + (spider ? 2 : 0);
   for (let i = 0; i < runs; i++) {
     const angle = random() * Math.PI * 2;
-    walk(top, [Math.cos(angle), Math.sin(angle), 0], (1500 + 8500 * random() ** 1.5) * far, tuning.cloud * (0.6 + 0.8 * random()), bolt.kind === 'cloud', 0, base - 400, base + 2500, spider ? 3 : 1, tuning.course);
+    walk(top, [Math.cos(angle), Math.sin(angle), 0], (3000 + 9000 * random()) * far, tuning.cloud * (0.6 + 0.8 * random()), bolt.kind === 'cloud', 0, base - 400, base + 2500, spider ? 3 : 1, tuning.course);
   }
   return segments;
 }

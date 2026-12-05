@@ -233,7 +233,7 @@ describe('the ambience mixer', () => {
     expect(ctx.nodes.length).toBe(nodes);
   });
 
-  it('dips the rain and the wind under a thunder by its loudness over time (a few dB), and lets them come back', () => {
+  it('dips the rain and the wind under a loud close strike by its loudness over time (a few dB), not under a far one', () => {
     const dipsUnder = (distance: number) => {
       const { ctx, engine, second, place, now } = setup();
       engine.setPlace(place('clear'));
@@ -248,16 +248,14 @@ describe('the ambience mixer', () => {
       expect(dips[0]![dips[0]!.length - 1]).toBe(1);
       return 20 * Math.log10(Math.min(...dips[0]!));
     };
-    // Deep under a close blast, less under a farther one, a little under a far rumble: room made for each.
+    // Under a loud close strike only: a few dB at its blast; nothing under the distant ones.
     const close = dipsUnder(0.3);
     const mid = dipsUnder(3);
     const far = dipsUnder(12);
     expect(close).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
-    expect(close).toBeLessThan(-3);
-    expect(mid).toBeLessThan(-0.3);
-    expect(mid).toBeGreaterThan(close);
-    expect(far).toBeGreaterThanOrEqual(mid);
-    expect(far).toBeGreaterThan(-1.5);
+    expect(close).toBeLessThan(-1);
+    expect(mid).toBeGreaterThan(-0.1);
+    expect(far).toBeGreaterThan(-0.01);
   });
 
   it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
@@ -278,16 +276,19 @@ describe('the ambience mixer', () => {
     // Under the close blast, the far one's dip adds nothing; where the far one alone is heard, it dips on its own.
     const blast = together.indexOf(Math.min(...together));
     expect(curves[1]!.curve[blast]).toBeCloseTo(1, 6);
-    expect(Math.min(...curves[1]!.curve)).toBeLessThan(1);
+    // (The far one, distant, dips nothing at all.)
+    expect(Math.min(...curves[1]!.curve)).toBeCloseTo(1, 6);
   });
 
   it("makes the dip's curve from the thunder's loudness: at once, deeper the louder, back smoothly", () => {
     const flat = (level: number, n = 20) => new Float32Array(n).fill(level);
     const full = dipCurve(flat(THUNDER_LOUDNESS));
     expect(20 * Math.log10(full[0]!)).toBeCloseTo(-DIP_MOST, 6);
-    const tenth = dipCurve(flat(THUNDER_LOUDNESS / 10));
-    expect(20 * Math.log10(tenth[0]!)).toBeLessThan(-1);
-    expect(tenth[0]).toBeGreaterThan(full[0]!);
+    const half = dipCurve(flat(THUNDER_LOUDNESS / 2));
+    expect(20 * Math.log10(half[0]!)).toBeLessThan(-1);
+    expect(half[0]).toBeGreaterThan(full[0]!);
+    // A tenth of a full blast's loudness (a distant one): none.
+    expect(Math.min(...dipCurve(flat(THUNDER_LOUDNESS / 10)))).toBe(1);
     // Under the floor: no dip at all.
     expect(Math.min(...dipCurve(flat(THUNDER_LOUDNESS * 10 ** ((DIP_FLOOR - 1) / 20))))).toBe(1);
     // After the thunder, back up step by step (never a jump of more than 2 dB a tenth of a second), to 1 at the end.

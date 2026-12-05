@@ -37,10 +37,10 @@ describe('the channel', () => {
       const at = segments[0]!;
       return Math.max(...segments.map((s) => Math.hypot(s.x - at.x, s.y - at.y)));
     }).sort((a, b) => a - b);
-    // Most within several km of where it struck; a few (spider flashes) tens of km.
-    expect(extents[40]!).toBeLessThan(10000);
-    expect(extents[40]!).toBeGreaterThan(2500);
-    expect(extents.filter((e) => e > 15000).length).toBeGreaterThanOrEqual(3);
+    // Most within about ten km of where it struck; some (spider flashes, about one in five) tens of km.
+    expect(extents[40]!).toBeLessThan(14000);
+    expect(extents[40]!).toBeGreaterThan(4000);
+    expect(extents.filter((e) => e > 20000).length).toBeGreaterThanOrEqual(6);
   });
 
   it('is its own for every flash, and the same for every player', () => {

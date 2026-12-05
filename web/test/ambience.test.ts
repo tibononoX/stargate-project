@@ -6,7 +6,7 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, thunderAir, thunderOf, thunderSpl, windLevel, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, hailstones, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
@@ -107,7 +107,7 @@ describe('the wind', () => {
       expect(c.windAhead).toBe(windAt(FOREST.env, SEED, 2500, c.weather).speed);
       const w = bed(bedsOf(FOREST.world, c), 'wind')!;
       expect(w.params.speed).toBe(c.wind.speed);
-      expect(w.level).toBe(windLevel(c.wind.speed));
+      expect(w.level).toBe(windLevel(c.wind.speed) * windUnderRain(c.weather.rain * c.rainSwing));
     }
     // The gusts move with the real time, even when the moment (a frozen viewer's) does not.
     const a = conditionsAt(FOREST.world, FOREST.env, 0, 5000);
@@ -115,13 +115,18 @@ describe('the wind', () => {
   });
 
   it('is always a little heard in the open air, louder with its speed, a gale loud', () => {
-    expect(windLevel(0)).toBeGreaterThan(AUDIBLE * 5);
+    expect(windLevel(0)).toBeGreaterThan(AUDIBLE * 3);
     expect(windLevel(5)).toBeGreaterThan(windLevel(2));
     expect(windLevel(GALE)).toBeGreaterThan(windLevel(5) * 4);
     const calm = bed(bedsOf(FOREST.world, at({ wind: 0.1 })), 'wind')!;
     const gale = bed(bedsOf(FOREST.world, at({ wind: 1 })), 'wind')!;
     expect(gale.level).toBeGreaterThan(calm.level * 8);
     expect(gale.params.leaves).toBeGreaterThan(0.5);
+    // Under the rain: a gale quieter than the heaviest rain, and a heavy rain masking most of it.
+    const pouring = bedsOf(FOREST.world, at({ wind: 1, rain: 1 }));
+    expect(bed(pouring, 'wind')!.level).toBeLessThan(0.5 * bed(pouring, 'rain')!.level);
+    expect(bed(pouring, 'wind')!.level).toBeLessThan(0.5 * gale.level);
+    expect(windLevel(GALE)).toBeLessThan(bed(pouring, 'rain')!.level);
   });
 
   it('brings each gust from its side: the trees upwind hear it first', () => {
@@ -146,7 +151,7 @@ describe('the rain', () => {
     // Sleet: the share of what falls that ticks; snow on the ground takes the drops.
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.4, sleet: 0.2 })), 'rain')!.params.sleet).toBeCloseTo(0.5);
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.4 }, { snowCover: 0.8 })), 'rain')!.params.snow).toBe(0.8);
-    expect(bed(bedsOf(FOREST.world, at({ hail: 0.6 })), 'hail')!.level).toBeGreaterThan(0.2);
+    expect(bed(bedsOf(FOREST.world, at({ hail: 0.6 })), 'hail')!.level).toBeGreaterThan(0.12);
     // Hail lands on what is there, the puddles too; snow lying muffles it.
     const hail = bed(bedsOf(FOREST.world, at({ hail: 0.6 }, { puddles: 1, snowCover: 0.5 })), 'hail')!;
     expect(hail.params.water).toBeGreaterThan(FOREST.world.ground.water);
@@ -206,7 +211,7 @@ describe('the other beds', () => {
   it("follows the planet's own weather (shared weatherAt), and a forced one", () => {
     const storm = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'storm' });
     expect(storm.lightning).toBeGreaterThan(0);
-    expect(bed(bedsOf(FOREST.world, storm), 'rain')!.level).toBeGreaterThan(0.12);
+    expect(bed(bedsOf(FOREST.world, storm), 'rain')!.level).toBeGreaterThan(0.08);
     const clear = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'clear' });
     expect(clear.lightning).toBe(0);
     expect(bedsOf(FOREST.world, clear).map((b) => b.id)).toEqual(['wind']);
@@ -351,9 +356,9 @@ describe('the thunder', () => {
     expect(mid.level).toBeGreaterThan(far.level);
     // Within its ±1.5 dB spread of the physics, and its flash's own strength kept wider (outside the game's squeeze).
     expect(Math.abs(20 * Math.log10(mid.level / (gameLevel(thunderSpl(3)) * mid.bolt.energy! ** 0.4)))).toBeLessThanOrEqual(0.75 + 1e-9);
-    // Flashes at one distance differ by 10 dB and more.
+    // Flashes at one distance differ by about 9 dB from the softest tenth to the loudest (more yet beyond them).
     const levels = Array.from({ length: 200 }, (_, id) => 20 * Math.log10(thunderOf(SEED, id, 3, 343).level)).sort((a, b) => a - b);
-    expect(levels[180]! - levels[20]!).toBeGreaterThan(10);
+    expect(levels[180]! - levels[20]!).toBeGreaterThan(7);
     expect(near.crack).toBeGreaterThan(0.8);
     expect(mid.crack).toBe(0);
     expect(thunderOf(SEED, 1, 0.3, 343, 0, 'cloud').crack).toBe(0);
@@ -378,12 +383,14 @@ describe('the thunder', () => {
     expect(kinds.filter((k) => k === 'cloud').length).toBeGreaterThan(2 * kinds.filter((k) => k === 'ground').length);
   });
 
-  it('gives each flash its own energy: mostly half to twice the usual, a positive strike now and then', () => {
+  it('gives each flash its own energy: strong on the whole, the weak ones rare, a positive strike now and then', () => {
     const flashes = Array.from({ length: 1000 }, (_, id) => thunderOf(SEED, id, 2, 343).bolt);
     const energies = flashes.map((b) => b.energy!).sort((a, b) => a - b);
-    expect(energies[500]!).toBeGreaterThan(0.8);
-    expect(energies[500]!).toBeLessThan(1.3);
-    expect(energies[900]! / energies[100]!).toBeGreaterThan(4);
+    expect(energies[500]!).toBeGreaterThan(1.4);
+    expect(energies[500]!).toBeLessThan(2);
+    // The weak tail thinner than the strong: a tenth under 0.7, a tenth over 7.
+    expect(energies[100]!).toBeGreaterThan(0.55);
+    expect(energies[900]!).toBeGreaterThan(6);
     const positive = flashes.filter((b) => b.positive).length / 1000;
     expect(positive).toBeGreaterThan(0.07);
     expect(positive).toBeLessThan(0.13);

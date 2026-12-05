@@ -459,6 +459,21 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        their highs (`steep`). Measured over the first 0.8 s (`thunderCompare.ts` `ripOf`): at 0.3 km a rippy strike
        has 32 to 43 sharp pulses a second, spikiness 4.7 to 7.7 and 31 to 57 % highs, a booming one 9 to 17, 3.6 to
        4.5 (the owner's recording, a boom: 6, 3.2); some still tear at 0.6 km, little at 1 km, none at 3.
+     - **Stronger, longer thunder; rain and wind under it, dipped only by the loud** (the owner, 2026-12-05: "rain
+       and wind should be damped only by heavier, louder strikes, not distant ones", "rain and wind is still too
+       loud", "thunder strikes need to be longer and more strong on average, smaller ones should be rarer"). The beds
+       dip only under thunder within 12 dB of a full-strength close blast (DIP_FLOOR -12): a few dB at a loud close
+       strike's blast, nothing under the distant ones. The rain, wind, hail, drips and blown grains another 4 dB
+       down (a storm's beds -33.7 dB of full scale at the default volume). The wind under the rain ("heavy rain can
+       be quite loud, masking most of the wind"): its curve halved again (a gale 0.12, about 2 dB under the heaviest
+       rain), and masked by the rain (score.ts `windUnderRain`: at 45 % under a downpour): in a storm the wind alone
+       -44.9 dB, the rain -36.9; under a steady rain the wind 14 dB under it; a dry cloudy day's breeze -53. A flash's energy: median 1.65, the weak
+       tail thinner than the strong (a tenth under 0.7, a tenth over 7); its runs through the cloud three to six,
+       3 to 12 km, as strong as the channel's (`cloud` 1), a spider flash a ground strike's one in five, a cloud
+       flash's one in three. At 2 km a thunder now lasts 13 s typically to -20 dB (was 9), 20 s for one in ten; from
+       8 km 24 s; its loudness's median 2 dB up, its softest tenth 4 dB up. In the mix (a usual flash, a storm): 15
+       dB over the beds in its first second at 0.3 km, 9 at 1 and 3 km, level with them at 8 km (in the bass). The
+       render: 35 ms typically, up to about 100 on the page's thread (phase 6: a worker).
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

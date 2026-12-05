@@ -82,8 +82,11 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const GALE = 22;
 
 /** The wind's loudness from its speed (m/s): a light air faint, a gale loud (the noise of air past things grows steeply with its speed). */
-// (The owner, 2026-12-05: the rain and the wind were too loud: both about 4 dB down.)
-export const windLevel = (speed: number) => Math.min(0.5, 0.02 + 0.36 * clamp01(speed / GALE) ** 1.5 + 0.06 * clamp01((speed - GALE) / 10));
+// (The owner, 2026-12-05: the rain and the wind were too loud, and the wind should be under the rain: a gale about
+// 2 dB under the heaviest rain, and masked by it, openBeds.)
+export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01(speed / GALE) ** 1.5 + 0.03 * clamp01((speed - GALE) / 10));
+/** How much of the wind is still heard under the rain (0 to 1, its strength): a heavy rain masks most of it. */
+export const windUnderRain = (rain: number) => 1 - 0.55 * clamp01(rain);
 
 /** The open air's beds: the wind, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
@@ -94,7 +97,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     {
       id: 'wind',
       voice: 'wind',
-      level: windLevel(speed),
+      // Under a heavy rain, most of it masked (the owner: "heavy rain can be quite loud, masking most of the wind").
+      level: windLevel(speed) * windUnderRain(w.rain * c.rainSwing),
       params: {
         speed,
         ahead: c.windAhead,
@@ -120,8 +124,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     beds.push({
       id: 'rain',
       voice: 'rain',
-      // Heavy rain about 65 dB SPL: about -30 dB of full scale in the game (gameLevel), well under thunder.
-      level: 0.26 * rain ** 0.75 * (methane ? 0.8 : 1),
+      // Heavy rain about 65 dB SPL: about -34 dB of full scale in the game (gameLevel), well under thunder.
+      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1),
       params: {
         rain,
         gust: c.wind.gust,
@@ -138,18 +142,18 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
   const canopy = ground.leaves + 0.5 * cover.needles;
   const dripping = canopy * Math.max(rain > 0.005 ? 0.35 + 0.65 * rain : 0, 0.7 * c.wet * (rain > 0.005 ? 1 : 0.8), 0.35 * w.fog);
-  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.15 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
+  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.1 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {
     const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
     const scale = (1 - water) / (1 - ground.water || 1);
-    beds.push({ id: 'hail', voice: 'hail', level: 0.34 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
+    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
   }
   // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
   const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;
   const snow = Math.max(w.snow, c.snowCover, world.grains === 'snow' ? 0.6 : 0) * clamp01((speed - 10) / 9);
   const drift = Math.max(sand, snow);
-  if (drift > 0.005) beds.push({ id: 'drift', voice: 'drift', level: 0.22 * drift ** 0.7, params: { snow: snow > sand ? 1 : 0, speed: clamp01(speed / GALE) } });
+  if (drift > 0.005) beds.push({ id: 'drift', voice: 'drift', level: 0.14 * drift ** 0.7, params: { snow: snow > sand ? 1 : 0, speed: clamp01(speed / GALE) } });
   if (w.ash > 0.01) beds.push({ id: 'ash', voice: 'ash', level: 0.16 * w.ash ** 0.8, params: { ash: w.ash } });
   return beds;
 }
@@ -264,12 +268,13 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   const first = kind === 'ground' ? d : Math.hypot(d, cloud);
   const spread = 3 * (random() - 0.5);
   // Its energy against a usual flash's, as the square of its peak current: lightning's peak currents spread
-  // log-normally (mostly a third to three times the median), so its energy a ninth to nine times; about one ground
-  // flash in ten is a positive one, about three times stronger still.
+  // log-normally; here strong on the whole and the weak ones rare (the owner, 2026-12-05: "stronger on average,
+  // smaller ones rarer"): its energy's median 1.65, a tenth under 0.7, a tenth over 7; about one ground flash in ten
+  // a positive one, about three times stronger still.
   const gauss = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   const positive = kind === 'ground' && random() < 0.1;
   // A flash within the cloud carries weaker currents than a ground strike's return stroke.
-  const energy = Math.min(30, Math.exp(1.4 * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
+  const energy = Math.min(30, Math.exp(0.5 + (gauss < 0 ? 0.7 : 1.2) * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
   // How much it rips close by: its channel's tortuousness near the ground, its own (some strikes tear, others boom);
   // none in a cloud flash.
   const rip = kind === 'ground' ? Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())))) : 0;

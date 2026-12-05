@@ -145,7 +145,7 @@ export function summary(m: Measure): string {
 /**
  * The thunder in the mix, as the game plays it (the mixer, its beds, dips, echoes and limiter, at the ambience's
  * default volume), rendered offline: a forest planet under `weather`, then a strike at each distance (km) 5 s in (a
- * usual flash, its energy near 1, unless `usual` is false).
+ * usual flash, its energy near the median, unless `usual` is false).
  * Rendered three times: the whole, the beds alone (the thunder's track muted: their dip under it), the thunder alone.
  * Each: the loudness before it, over the thunder's first second, the next three and the next four (dB of full scale,
  * RMS), and the whole's peak; then the same under 150 Hz (a far thunder is heard by its lows under the rain's hiss).
@@ -162,9 +162,9 @@ export async function mixCheck(distances = [0.3, 1, 3, 8, 15], weather: WeatherK
     engine.setMuted(muted);
     const now = 1_765_000_000_000;
     engine.setPlace(planetPlace({ key: 'mix', now: () => now, env, seed, weather }));
-    // A usual flash (its energy near 1, not a positive one), so distances compare; or whichever comes.
+    // A usual flash (its energy near the median, 1.65, not a positive one), so distances compare; or whichever comes.
     let id = 7 + Math.round(d * 10);
-    while (usual && (Math.abs(Math.log(thunderOf(seed, id, d, 343).bolt.energy ?? 1)) > 0.2 || thunderOf(seed, id, d, 343).bolt.positive)) id++;
+    while (usual && (Math.abs(Math.log(thunderOf(seed, id, d, 343).bolt.energy ?? 1) - 0.5) > 0.2 || thunderOf(seed, id, d, 343).bolt.positive)) id++;
     engine.play({ id: 'mix', at: now + 5000, voice: 'thunder', pan: 0.2, thunder: thunderOf(seed, id, d, 343) });
     return ctx.startRendering();
   };

@@ -81,16 +81,20 @@ type Duck = { node: GainNode; busyUntil: number; start: number; step: number; cu
 const DUCKS = 6;
 /** The most the beds dip under a thunder (dB): under a full-strength blast (voices.ts THUNDER_LOUDNESS). */
 export const DIP_MOST = 8;
-/** The quietest thunder the beds make room for (dB under a full-strength blast): a far rumble. */
-export const DIP_FLOOR = -30;
+/**
+ * The quietest thunder the beds make room for (dB under a full-strength blast): only a heavy, loud one, close (the
+ * owner, 2026-12-05: "rain and wind should be damped only by heavier, louder strikes, not distant ones").
+ */
+export const DIP_FLOOR = -12;
 /** How slowly they come back as it fades (s): smooth, not pumping with every swell of the roar. */
 const DIP_RELEASE = 0.7;
 
 /**
  * The beds' gain under a thunder, a point every `step` s from its start, by its loudness then (its RMS every `step`,
- * as played): the louder against a full-strength blast, the deeper, up to DIP_MOST (8 dB) at a close blast, about
- * 4 dB under a thunder at 1 km, 3 at 3 km, hardly at all under a far rumble, nothing under one quieter than
- * DIP_FLOOR (the owner, 2026-12-05: 15 dB was too much, the rain and the wind brought down instead). It
+ * as played): only a heavy, loud one (within 12 dB of a full-strength blast, DIP_FLOOR), the louder the deeper, up
+ * to DIP_MOST (8 dB) at a full-strength close blast, a few dB under a usual close strike, about 1 under a strong one
+ * at 1 km, nothing under the distant ones (the owner, 2026-12-05: 15 dB was too much, and the far ones should not
+ * dip them at all). It
  * falls at once and comes back over DIP_RELEASE, on past the thunder's end until it is back to 1. Pure.
  */
 export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
@@ -102,7 +106,7 @@ export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
     held = Math.max(envelope[k] ?? 0, held * back);
     const db = 20 * Math.log10(Math.max(1e-9, held / THUNDER_LOUDNESS));
     const share = Math.min(1, Math.max(0, (db - DIP_FLOOR) / -DIP_FLOOR));
-    curve[k] = 10 ** ((-DIP_MOST * share ** 1.5) / 20);
+    curve[k] = 10 ** ((-DIP_MOST * share ** 1.2) / 20);
   }
   curve[curve.length - 1] = 1;
   return curve;
