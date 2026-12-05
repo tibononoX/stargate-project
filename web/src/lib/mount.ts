@@ -12,6 +12,7 @@ import {
 import type { GlowSlot, LitSlot, Shape } from './scene.ts';
 import { bandedSpire, floater, flowers as blooms, geyserJet, hoodoo } from './flora.ts';
 import { glowStep, glowSteps } from './glowSteps.ts';
+import { groundLava, layLava, lavaShapes, onLava, type LavaField } from './lava.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 
 type LitSlotName = LitSlot;
@@ -41,6 +42,8 @@ export type MountGeometry = {
   cut: number;
   /** Where puddles form when it rains (their shapes: lib/puddles.ts, from the ground's own relief). */
   puddles: PuddleSite;
+  /** A lava world's lava on it (lib/lava.ts), what keeps off it asks where. */
+  lava?: LavaField | null;
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
@@ -189,16 +192,19 @@ function groundDetails(
   random: () => number,
   keepOut: (x: number, y: number) => boolean,
   variant?: Variant,
+  lava: LavaField | null = null,
 ): Shape[] {
   const k = s / 650;
-  const places = (n: number) => {
+  // `reach`: how far what stands there spreads from its foot, in its own sizes: it keeps that far off the lava.
+  const places = (n: number, reach = 12) => {
     const out: { x: number; y: number; d: number }[] = [];
     for (let i = 0; i < Math.round(n * 1.8 * density * (view.width / 1920 + 0.4)); i++) {
       const x = random() * view.width;
       const top = edgeAt(edge, x);
       const t = Math.pow(random(), 1.3);
       const y = top + 4 + t * Math.max(0, view.height - top - 4);
-      if (!keepOut(x, y)) out.push({ x, y, d: (0.7 + 2.3 * t) * k });
+      const d = (0.7 + 2.3 * t) * k;
+      if (!keepOut(x, y) && !onLava(lava, x, y, reach * d)) out.push({ x, y, d });
     }
     return out;
   };
@@ -212,9 +218,9 @@ function groundDetails(
     for (let i = 0; i < count; i++) d += stone(bedrock, x + (i ? (random() - 0.5) * w * 1.6 : 0), y + (i ? random() * h * 0.3 : 0), w * (i ? 0.4 + random() * 0.3 : 1), h * (i ? 0.5 + random() * 0.3 : 1), random);
     return d;
   };
-  const stones = (n: number, fill: LitSlotName, size = 1) => tones(places(n).map((p) => group(p.x, p.y, 16 * p.d * size, 9 * p.d * size)), fill === 'stone' ? stoneTones : [fill, 'stoneDark']);
+  const stones = (n: number, fill: LitSlotName, size = 1) => tones(places(n, 20 * size).map((p) => group(p.x, p.y, 16 * p.d * size, 9 * p.d * size)), fill === 'stone' ? stoneTones : [fill, 'stoneDark']);
   const patches = (n: number, fill: LitSlotName, w: number, opacity = 0.7) => ({ d: places(n).map((p) => ellipse(p.x, p.y, w * p.d * (0.6 + random() * 0.8), w * 0.13 * p.d)).join(''), fill, opacity });
-  const pebbles = (n: number, fill: LitSlotName) => tones(places(n).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
+  const pebbles = (n: number, fill: LitSlotName) => tones(places(n, 16).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
   const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']);
   const clumps = (n: number, fill: LitSlotName) => ({
     d: places(n).map((p) => tuft(p.x - 6 * p.d, p.y, 10 * p.d, random) + tuft(p.x, p.y + p.d, 15 * p.d, random) + tuft(p.x + 6 * p.d, p.y, 9 * p.d, random)).join(''),
@@ -374,33 +380,14 @@ function groundDetails(
       );
     case 'volcanic': {
       if (variant === 'lava') {
-        // A lava world: rivers of lava across the black ground, wider as they come nearer, their banks crusted
-        // and glowing; nothing grows.
-        const rivers: string[] = [];
-        for (let r = 0; r < 4 && rivers.length < 2 + Math.floor(random() * 2); r++) {
-          let x = random() * view.width;
-          const top = edgeAt(edge, x) + 3;
-          const drift = (random() - 0.5) * 2;
-          const left: [number, number][] = [];
-          const right: [number, number][] = [];
-          let blocked = false;
-          for (let i = 0; i <= 16; i++) {
-            const t = i / 16;
-            const y = top + t * t * (view.height - top + 40);
-            const w = (4 + 80 * t * t) * k * (0.8 + random() * 0.4);
-            if (keepOut(x, y)) blocked = true;
-            left.push([x - w / 2, y]);
-            right.push([x + w / 2, y]);
-            x += (drift * 90 * t + (random() - 0.5) * 50 * t) * k;
-          }
-          if (!blocked) rivers.push(`M${[...left, ...right.reverse()].map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Z`);
-        }
+        // A lava world: channels and pools of lava on the black ground (lib/lava.ts, laid out by buildMount), stones
+        // and cinders between them, glowing cracks in the crust; nothing grows.
+        const edgePath = `M${edge.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}L${f(view.width + 50)},${f(view.height + 50)}L-50,${f(view.height + 50)}Z`;
         return all(
-          { d: rivers.join(''), stroke: 'ember', width: 10 * k, opacity: 0.5 },
-          { d: rivers.join(''), fill: 'lava', className: 'scene-pulse' },
+          lava ? lavaShapes(lava, { crust: 'f0', bank: 'f1', random: seededRandom(seed, 46), clip: edgePath }) : [],
           stones(14, 'stone'),
           pebbles(40, 'stoneDark'),
-          glowSteps(places(10).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
+          glowSteps(places(10, 45).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
         );
       }
       // Lava rock and cinders; the first ferns on old flows.
@@ -656,6 +643,7 @@ function surroundings(
   edge: [number, number][],
   view: { width: number; height: number },
   keepOut: (x: number, y: number) => boolean,
+  lava: { near: LavaField | null; behind: LavaField | null } = { near: null, behind: null },
 ): { behind: Shape[]; front: Shape[] } {
   const { gate } = input;
   const s = gate.size;
@@ -789,6 +777,8 @@ function surroundings(
     const y = horizon + t * Math.max(0, cut - horizon - 4);
     if (!wall && Math.abs(x - gate.cx) < ring + 0.15 * s && (t > 0.4 || random() < 0.6)) continue; // the view through stays open
     const h = sized(s * (wall ? 0.6 + 1.3 * t : 0.25 + 0.45 * t) * (0.8 + random() * 0.4));
+    // Never standing in the lava (a lava world's, lib/lava.ts).
+    if (onLava(lava.behind, x, y, tall ? 0.1 * h : 0.6 * h)) continue;
     behindSpots.push({ x, y, h, depth: 0.5 * t });
   }
   // Beside the gate and in the foreground: on the near ground, outside the ring's width, off the platform.
@@ -803,7 +793,7 @@ function surroundings(
     if (x < -0.25 * s || x > view.width + 0.25 * s) continue;
     const top = edgeAt(edge, x);
     const y = top + 6 + t * Math.max(0, view.height - top - 6) * 0.9;
-    if (keepOut(x, y)) continue;
+    if (keepOut(x, y) || onLava(lava.near, x, y, tall ? 0.1 * h : 0.6 * h)) continue;
     frontSpots.push({ x, y, h, depth: 0.5 + 0.5 * t });
   }
   // Leaf by leaf only for the biggest on screen, wherever they stand: drawing every tree that finely
@@ -846,6 +836,40 @@ function surroundings(
   return { behind: behind.flatMap(layers), front: front.flatMap(layers) };
 }
 
+/**
+ * A lava world's lava on the near ground (lib/lava.ts), seen as the platform is (`VIEW`), the ring cut `level` m above
+ * the ground (the platform's height; 0 for a buried ring); never across the way from the gate, `way` px either side
+ * of its middle. Null on other worlds.
+ */
+export function nearLava(
+  input: { seed: number; environment: Environment; gate: GateBox },
+  edge: [number, number][],
+  view: { width: number; height: number },
+  level: number,
+  way: number,
+): LavaField | null {
+  if (input.environment.biome !== 'volcanic' || variantOf(input.environment, input.seed) !== 'lava') return null;
+  const { gate } = input;
+  const m = (0.945 * gate.size) / RING_METRES;
+  const cut = gate.top + GROUND_LINE * gate.size;
+  const random = seededRandom(input.seed, 47);
+  return layLava({
+    view: { cx: gate.cx, horizon: cut - m * (VIEW.eye - level), focal: m * VIEW.distance, eye: VIEW.eye },
+    random,
+    top: (x) => edgeAt(edge, x),
+    visible: view.width,
+    bottom: view.height,
+    lakes: random() < 0.55 ? 1 : 0,
+    lakeSize: [0.9, 2],
+    channels: 1 + Math.floor(random() * 3),
+    width: [0.4, 1],
+    lakeBand: [0.05, 0.45],
+    out: (x) => Math.abs(x - gate.cx) < way,
+    turn: 0.6,
+    outward: true,
+  });
+}
+
 export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number; viewportHeight?: number }): MountGeometry {
   const { gate, width, height } = input;
   const view = { width: Math.min(width, input.viewportWidth ?? width), height: Math.min(height, input.viewportHeight ?? height) };
@@ -868,12 +892,13 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     const rim = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.5 * s);
     shapes.push({ d: `M${rim.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`, stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
+    const lava = nearLava(input, edge, view, 0, 0.62 * s);
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
-    else shapes.push({ d: near.filter((_, i) => i % 2 === 0).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
+    else shapes.push({ d: near.filter((_, i) => i % 2 === 0).filter(([x, y]) => !onLava(lava, x, y + 4, 10)).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
     // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
-    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed)));
-    const around = surroundings(input, edge, view, () => false);
-    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null } };
+    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava));
+    const around = surroundings(input, edge, view, () => false, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) });
+    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -957,10 +982,11 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   // The ground around and in front of the platform, but nothing on the platform or the stairs.
   const stairsBottom = P(0, 0, end)[1];
   const reach = (W / 2) * m * 1.03;
-  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed)));
-  const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s);
+  const lava = nearLava(input, edge, view, H, reach + 0.06 * s);
+  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava));
+  const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) });
   const puddles: PuddleSite = { edge, keepOut: { cx: gate.cx, halfWidth: reach + 0.04 * s, bottom: stairsBottom + 0.05 * s } };
-  return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: [...behind, ...around.behind], inFront: true, cut, puddles };
+  return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava };
 }
 
 function clip(points: [number, number][]): string {

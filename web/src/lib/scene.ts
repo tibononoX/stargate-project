@@ -9,6 +9,7 @@ export { plantColor };
 import { ridgeAt, type HillPoint } from './landscape.ts';
 import { buildTerrain, groundEdge, type RangeSlot } from './terrain.ts';
 import { buildClouds, type Cloud } from './clouds.ts';
+import { groundLava, lavaShapes, onLava } from './lava.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
 import { starPole } from './skyProjection.ts';
 import { glowSteps, mergeLooks } from './glowSteps.ts';
@@ -430,35 +431,23 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
     case 'volcanic': {
       hills.push({ d: midPlaces(22).map((p) => spire(p.x, p.y, (24 + random() * 40) * k, random)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(16).map((p) => stone(bedrock, p.x, p.y, 22 * k * depth(p), 12 * k * depth(p), random)).join(''), fill: 'f1' });
-      const cracks = frontPlaces(12).map((p) => {
+      // A lava world's channels and lakes (lib/lava.ts), under everything else on the ground: nothing stands in them.
+      const lava = variant === 'lava' ? groundLava(seed, input.width, input.height, input.viewportWidth) : null;
+      if (lava) {
+        const edge = front.map((p) => `${f((p.x / 100) * input.width)},${f((p.y / 100) * input.height)}`);
+        details.push(...lavaShapes(lava, { crust: 'f0', bank: 'f1', random: seededRandom(seed, 45), clip: `M${edge.join('L')}L${f(input.width)},${f(input.height)}L0,${f(input.height)}Z` }));
+      }
+      const dry = (p: Place, reach: number) => !onLava(lava, p.x, p.y, reach);
+      details.push({ d: frontPlaces(16).filter((p) => dry(p, 16 * k * depth(p))).map((p) => stone(bedrock, p.x, p.y, 22 * k * depth(p), 12 * k * depth(p), random)).join(''), fill: 'f1' });
+      const cracks = frontPlaces(12).filter((p) => dry(p, 80 * k)).map((p) => {
         let d = `M${f(p.x)},${f(p.y)}`;
         for (let i = 0; i < 5; i++) d += `l${f((10 + random() * 26) * k)},${f((random() - 0.5) * 10 * k)}`;
         return d;
       });
       glow.push({ d: cracks.join(''), stroke: 'lava', width: 2.6 * k, className: 'scene-pulse' });
-      if (variant === 'lava') {
-        // Rivers of lava across the black ground, wider as they come nearer, a crust darkening their banks.
-        const rivers: string[] = [];
-        const groundTop = (ridgeAt(front, 50) / 100) * input.height;
-        for (let r = 0; r < 2 + Math.floor(random() * 3); r++) {
-          let x = random() * visible;
-          const drift = (random() - 0.5) * 0.9;
-          const left: [number, number][] = [];
-          const right: [number, number][] = [];
-          for (let i = 0; i <= 14; i++) {
-            const t = i / 14;
-            const y = groundTop + 2 + t * t * groundDepth;
-            const w = (3 + 46 * t * t) * k * (0.8 + random() * 0.4);
-            left.push([x - w / 2, y]);
-            right.push([x + w / 2, y]);
-            x += (drift * 60 * t + (random() - 0.5) * 30 * t) * k;
-          }
-          rivers.push(`M${[...left, ...right.reverse()].map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Z`);
-        }
-        details.push({ d: rivers.join(''), stroke: 'ember', width: 7 * k, opacity: 0.55 });
-        details.push({ d: rivers.join(''), fill: 'lava', className: 'scene-pulse' });
-        glow.push({ d: frontPlaces(16).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 20) * k * depth(p))},${f((random() - 0.5) * 8 * k)}`; return d; }).join(''), stroke: 'lava', width: 2 * k, className: 'scene-pulse' });
+      if (lava) {
+        // Glowing cracks in the black crust between the flows.
+        glow.push({ d: frontPlaces(16).filter((p) => dry(p, 50 * k * depth(p))).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 20) * k * depth(p))},${f((random() - 0.5) * 8 * k)}`; return d; }).join(''), stroke: 'lava', width: 2 * k, className: 'scene-pulse' });
       }
       for (let i = 0; i < perScreen(variant === 'lava' ? 40 : 18); i++) {
         particles.push({ kind: 'ember', x: random() * visible, y: horizon + random() * groundDepth, size: (2 + random() * 2.5) * k, duration: 6 + random() * 6, delay: -random() * 12, drift: (random() - 0.5) * 60 });

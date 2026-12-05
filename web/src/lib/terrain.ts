@@ -895,6 +895,15 @@ export function groundEdge(seed: number, viewportWidth: number): HillPoint[] {
   return out;
 }
 
+/** Pixels per radian of the land's view (before the narrow screens' scale). */
+export const LAND_FOCAL = 1000;
+
+/** The horizon's y (eye level), px, as `buildTerrain` draws it (its stream's first number). */
+export function horizonOf(seed: number, height: number, viewportWidth: number): number {
+  const k = viewportWidth > 650 ? 1 : viewportWidth / 638;
+  return (0.415 + 0.03 * seededRandom(seed, 40)()) * height * k;
+}
+
 export function buildTerrain(input: TerrainInput): Terrain {
   const { seed, environment: env, height: H } = input;
   const k = input.viewportWidth > 650 ? 1 : input.viewportWidth / 638;
@@ -902,7 +911,7 @@ export function buildTerrain(input: TerrainInput): Terrain {
   const random = seededRandom(seed, 40);
   const horizon = (0.415 + 0.03 * random()) * H * k;
   // Pixels per radian: what a kilometre at a given distance looks like.
-  const focal = 1000 * k;
+  const focal = LAND_FOCAL * k;
   const cover = landCover(env, seed);
   const variant = variantOf(env, seed);
   const lines = heightLines(env, input.temperature, seasonOf(env, seed));
@@ -1129,28 +1138,42 @@ export function buildTerrain(input: TerrainInput): Terrain {
       shapes.push({ d: fresh.join(''), fill: 'lava', night: true, clip: body, className: 'scene-pulse' });
       vents.push({ x: cx, y: cy, w: cw });
     }
-    // A lava world's other slopes: rivers of lava down the gullies to the foot, glowing on the dark rock.
+    // A lava world's other slopes: rivers of lava down the gullies to the foot, winding round the slope's folds and
+    // wider as they slow, between banks of dark crust, their core brightest on the near hills; each spread at the
+    // foot into a lobe where the slope eases. Clockwise, as shapes merged into one path must be (shapes.ts).
     if (plan.lava && plan.form !== 'volcano') {
+      const crust: string[] = [];
       const rivers: string[] = [];
+      const cores: string[] = [];
       // From its gullies, and from springs of lava anywhere along it.
       const sources = [...faces.gullies.filter(() => shapeRandom() > 0.35).map((g) => g[0]!), ...Array.from({ length: 2 + Math.floor(shapeRandom() * 2) }, () => skyline[Math.floor(shapeRandom() * skyline.length)]!)];
+      const near = plan.place === 'near';
       for (const [x0, y0] of sources) {
-        const width = (plan.place === 'near' ? 11 : 5) * k;
-        const left: [number, number][] = [];
-        const right: [number, number][] = [];
-        let x = x0;
-        for (let i = 0; i <= 12; i++) {
-          const y = y0 + ((foot - y0) * i) / 12;
-          const w = width * (0.5 + i / 12) * between(shapeRandom, [0.7, 1.3]);
-          left.push([x - w / 2, y]);
-          right.push([x + w / 2, y]);
-          x += (shapeRandom() - 0.5) * width * 1.4;
+        const width = (near ? 11 : 5) * k * between(shapeRandom, [0.75, 1.25]);
+        const swing = width * between(shapeRandom, [0.4, 1.2]);
+        const phase = shapeRandom() * 6.28;
+        const turns = between(shapeRandom, [0.7, 1.8]);
+        const mid: { x: number; y: number; w: number }[] = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          mid.push({ x: x0 + swing * Math.sqrt(t) * Math.sin(phase + turns * Math.PI * t), y: y0 + (foot - y0) * t, w: width * (0.45 + 0.85 * t) * between(shapeRandom, [0.88, 1.12]) });
         }
-        rivers.push(`M${[...left, ...right.reverse()].map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Z`);
+        const strip = (scale: number) => {
+          const right = mid.map((p) => `${f(p.x + (p.w * scale) / 2)},${f(p.y)}`);
+          const left = mid.map((p) => `${f(p.x - (p.w * scale) / 2)},${f(p.y)}`).reverse();
+          return `M${[...right, ...left].join('L')}Z`;
+        };
+        const end = mid[mid.length - 1]!;
+        const lobe = between(shapeRandom, [1.6, 2.6]);
+        crust.push(strip(1.9), ellipse(end.x, foot, end.w * lobe * 1.25, end.w * 0.75));
+        rivers.push(strip(1), ellipse(end.x, foot, end.w * lobe, end.w * 0.5));
+        if (near) cores.push(strip(0.34));
       }
       if (rivers.length > 0) {
+        shapes.push({ d: crust.join(''), fill: `r${slot}k` as LitSlot, opacity: 0.6, clip: body });
         shapes.push({ d: rivers.join(''), stroke: 'lava', width: 8 * k, opacity: 0.25, night: true, clip: body });
         shapes.push({ d: rivers.join(''), fill: 'lava', night: true, clip: body });
+        if (cores.length > 0) shapes.push({ d: cores.join(''), fill: 'ember', opacity: 0.8, night: true, clip: body });
       }
     }
     // Still water lying on the land, the sky in it.

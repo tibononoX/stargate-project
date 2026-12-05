@@ -863,6 +863,31 @@ weather and the foreground (the ground the gate stands on, its platform, plants,
 - A dev page to look at it all: `web/land.html` (src/tuner/Land.tsx, not built): every biome on a few seeds or
   every variant, at an hour, with or without the gate, any part of the scene.
 
+### Lava channels and lakes (the owner's request of 2026-12-05)
+
+**Done 2026-12-05** (`npm run check` passes). The lava world's rivers were straight orange bands with a lighter
+edge, and stones lay across them; it had no lava lakes. Now (`web/src/lib/lava.ts`):
+
+- **Laid out on the ground in metres, seen from eye height**: channels wind in bends some ten widths long, narrow
+  and flatten with distance, and mostly come towards the viewer (beside the gate, away from its middle). The near
+  ground under the gate has its own (in the platform's perspective, `mount.ts` VIEW), the ground beyond has its own
+  (in the land's: `terrain.ts` horizonOf, LAND_FOCAL).
+- **A channel**: dark levees along its banks, their inner walls lit red, the molten surface cooler and darker at its
+  edges, its hot core swinging to the outside of each bend (pulsing), plates of crust riding it (Voronoi cells, more
+  of them near the banks and downstream).
+- **Lakes** (most lava worlds have one or two beyond the gate, about half one beside it): black crust broken into
+  plates with glowing seams, a ragged incandescent margin, a dark ledge round them, a fountain or two spattering,
+  their light in the air; some feed a channel from their near shore.
+- **At night** their light on the ground round them, in faint steps.
+- **Nothing stands in the lava**: stones, pebbles, cracks, the boulders beside and behind the gate and the stones
+  along a buried ring's crest all keep off it (`onLava`, with the size of what stands there); none of it crosses the
+  way from the gate.
+- **The hills' lava**: rivers down the slopes wind gently between banks of dark crust, their core bright on the near
+  hills, each spreading into a lobe at the foot.
+- Other worlds draw exactly as before (checked against the previous commit: all biomes and variants, three seeds,
+  both mounts). The graphics card draws the ground's lava as the SVG does (mean difference 1.6 to 2.9 levels out of
+  255 on the near ground, day and night). Tests: `web/test/lava.test.ts`.
+
 ### The land on the graphics card (WebGL2; the owner's requests of 2026-12-04 and 2026-12-05)
 
 **On in the game by default** (PlanetScene's `gl` prop: GatePage passes the player's setting, Settings > Display, "Draw
