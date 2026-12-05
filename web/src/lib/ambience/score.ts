@@ -82,7 +82,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const GALE = 22;
 
 /** The wind's loudness from its speed (m/s): a light air faint, a gale loud (the noise of air past things grows steeply with its speed). */
-export const windLevel = (speed: number) => Math.min(0.8, 0.03 + 0.6 * clamp01(speed / GALE) ** 1.5 + 0.1 * clamp01((speed - GALE) / 10));
+// (The owner, 2026-12-05: the rain and the wind were too loud: both about 4 dB down.)
+export const windLevel = (speed: number) => Math.min(0.5, 0.02 + 0.36 * clamp01(speed / GALE) ** 1.5 + 0.06 * clamp01((speed - GALE) / 10));
 
 /** The open air's beds: the wind, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
@@ -119,8 +120,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     beds.push({
       id: 'rain',
       voice: 'rain',
-      // Heavy rain about 65 dB SPL: about -25 dB of full scale in the game's scale (gameLevel), under thunder.
-      level: 0.42 * rain ** 0.75 * (methane ? 0.8 : 1),
+      // Heavy rain about 65 dB SPL: about -30 dB of full scale in the game (gameLevel), well under thunder.
+      level: 0.26 * rain ** 0.75 * (methane ? 0.8 : 1),
       params: {
         rain,
         gust: c.wind.gust,
@@ -137,18 +138,18 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
   const canopy = ground.leaves + 0.5 * cover.needles;
   const dripping = canopy * Math.max(rain > 0.005 ? 0.35 + 0.65 * rain : 0, 0.7 * c.wet * (rain > 0.005 ? 1 : 0.8), 0.35 * w.fog);
-  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.22 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
+  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.15 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {
     const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
     const scale = (1 - water) / (1 - ground.water || 1);
-    beds.push({ id: 'hail', voice: 'hail', level: 0.55 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
+    beds.push({ id: 'hail', voice: 'hail', level: 0.34 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
   }
   // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
   const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;
   const snow = Math.max(w.snow, c.snowCover, world.grains === 'snow' ? 0.6 : 0) * clamp01((speed - 10) / 9);
   const drift = Math.max(sand, snow);
-  if (drift > 0.005) beds.push({ id: 'drift', voice: 'drift', level: 0.32 * drift ** 0.7, params: { snow: snow > sand ? 1 : 0, speed: clamp01(speed / GALE) } });
+  if (drift > 0.005) beds.push({ id: 'drift', voice: 'drift', level: 0.22 * drift ** 0.7, params: { snow: snow > sand ? 1 : 0, speed: clamp01(speed / GALE) } });
   if (w.ash > 0.01) beds.push({ id: 'ash', voice: 'ash', level: 0.16 * w.ash ** 0.8, params: { ash: w.ash } });
   return beds;
 }
@@ -262,18 +263,20 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   // Heard first from the nearest of it: the ground where it struck, or the cloud flash's nearest run, kilometres up.
   const first = kind === 'ground' ? d : Math.hypot(d, cloud);
   const spread = 3 * (random() - 0.5);
-  // Its energy against a usual flash's: lightning's peak currents spread over more than tenfold (log-normal: mostly
-  // half to twice the median), and about one ground flash in ten is a positive one, about three times as strong.
+  // Its energy against a usual flash's, as the square of its peak current: lightning's peak currents spread
+  // log-normally (mostly a third to three times the median), so its energy a ninth to nine times; about one ground
+  // flash in ten is a positive one, about three times stronger still.
   const gauss = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   const positive = kind === 'ground' && random() < 0.1;
   // A flash within the cloud carries weaker currents than a ground strike's return stroke.
-  const energy = Math.min(8, Math.exp(0.6 * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
+  const energy = Math.min(30, Math.exp(1.4 * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
   return {
     distance: d,
     delay: (first * 1000) / speed,
     speed,
-    // Louder as it is stronger: its sound's energy with its own.
-    level: gameLevel(thunderSpl(first, air) + 10 * Math.log10(energy) + spread),
+    // The physics' loudness by its distance, squeezed into the game's range; and its own strength kept wider (four
+    // fifths of its dB, outside the squeeze): flashes at one distance differ by 10 dB and more, as real ones do.
+    level: Math.min(1, gameLevel(thunderSpl(first, air) + spread) * energy ** 0.4),
     crack: kind === 'ground' ? clamp01((2 - d) / 1.7) : 0,
     bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive },
   };

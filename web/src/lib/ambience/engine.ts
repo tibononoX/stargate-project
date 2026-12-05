@@ -80,16 +80,17 @@ type Duck = { node: GainNode; busyUntil: number; start: number; step: number; cu
 /** Thunders whose dips can overlap (a storm's far rumbles roll on for many seconds). */
 const DUCKS = 6;
 /** The most the beds dip under a thunder (dB): under a full-strength blast (voices.ts THUNDER_LOUDNESS). */
-export const DIP_MOST = 15;
+export const DIP_MOST = 8;
 /** The quietest thunder the beds make room for (dB under a full-strength blast): a far rumble. */
-export const DIP_FLOOR = -36;
+export const DIP_FLOOR = -30;
 /** How slowly they come back as it fades (s): smooth, not pumping with every swell of the roar. */
 const DIP_RELEASE = 0.7;
 
 /**
  * The beds' gain under a thunder, a point every `step` s from its start, by its loudness then (its RMS every `step`,
- * as played): the louder against a full-strength blast, the deeper, up to DIP_MOST (15 dB) at a close blast, about
- * 9 dB under a thunder at 1 km, 6 at 3 km, 2 or 3 under a far rumble, nothing under one quieter than DIP_FLOOR. It
+ * as played): the louder against a full-strength blast, the deeper, up to DIP_MOST (8 dB) at a close blast, about
+ * 4 dB under a thunder at 1 km, 3 at 3 km, hardly at all under a far rumble, nothing under one quieter than
+ * DIP_FLOOR (the owner, 2026-12-05: 15 dB was too much, the rain and the wind brought down instead). It
  * falls at once and comes back over DIP_RELEASE, on past the thunder's end until it is back to 1. Pure.
  */
 export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {

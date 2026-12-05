@@ -63,6 +63,12 @@ export type ThunderTuning = {
   branchFrom: number;
   /** The chance of each further return stroke down the channel (up to three more). */
   strokes: number;
+  /** How often a flash spreads far through its cloud (a "spider" flash, tens of km: its rumble rolls for half a minute
+   * and more): a ground strike's, a cloud flash's. */
+  spiderGround: number;
+  spiderCloud: number;
+  /** How much a run through the cloud keeps its course at each step (0 a random wander). */
+  course: number;
   /** The echo off the land and the cloud base, which rolls a thunder on: its length (s), how bright, how much (the voice's). */
   echoDecay: number;
   echoBrightness: number;
@@ -97,6 +103,9 @@ export const THUNDER_TUNING: ThunderTuning = {
   branches: 8,
   branchFrom: 0.3,
   strokes: 0.6,
+  spiderGround: 0.12,
+  spiderCloud: 0.25,
+  course: 0.6,
   echoDecay: 3,
   echoBrightness: 0.3,
   echo: 0.5,
@@ -120,9 +129,10 @@ export type Bolt = {
   absorb?: number;
   pitch?: number;
   /**
-   * Its energy against a usual flash's (score.ts thunderOf: mostly half to twice; a positive one about three times):
-   * its waves' length grows as its root (Few: the channel's hot core, so its shock's reach, grows so), so a strong
-   * one booms deep and a weak one crackles; and its weight in the deep lows.
+   * Its energy against a usual flash's (score.ts thunderOf: as its peak current squared, mostly a ninth to nine times;
+   * a positive one about three times more): its waves' length grows with it (Few: the channel's hot core, so its
+   * shock's reach, grows as its root; eased here to the power 0.3), so a strong one booms deep and a weak one
+   * crackles; and its weight in the deep lows.
    */
   energy?: number;
   /** A positive ground flash: one long stroke, no others after it. */
@@ -143,13 +153,18 @@ const norm = (v: V): V => {
 export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Segment[] {
   const random = seededRandom(bolt.seed, 131);
   const segments: Segment[] = [];
-  const walk = (from: V, heading: V, length: number, strength: number, stroke: boolean, up: number, floor: number, ceiling: number) => {
+  // `stride`: its steps' length against the near channel's (a far-spreading run's pieces longer: as fine a rumble
+  // from there, for a third of the work).
+  // `keep`: how much it holds to its heading at each step (a run through the cloud keeps its course along the charge
+  // layer, kinking on the way; with none it wanders, as the branches do).
+  const walk = (from: V, heading: V, length: number, strength: number, stroke: boolean, up: number, floor: number, ceiling: number, stride = 1, keep = 0) => {
     let p = from;
-    let dir = norm(heading);
+    const course = norm(heading);
+    let dir = course;
     let travelled = 0;
     while (travelled < length) {
-      const step = 8 + 20 * random();
-      dir = norm([dir[0] + 0.55 * (random() * 2 - 1), dir[1] + 0.55 * (random() * 2 - 1), dir[2] + 0.55 * (random() * 2 - 1) + up]);
+      const step = (8 + 20 * random()) * stride;
+      dir = norm([dir[0] + 0.55 * (random() * 2 - 1) + keep * course[0], dir[1] + 0.55 * (random() * 2 - 1) + keep * course[1], dir[2] + 0.55 * (random() * 2 - 1) + up + keep * course[2]]);
       const next: V = [p[0] + dir[0] * step, p[1] + dir[1] * step, Math.min(ceiling, Math.max(floor, p[2] + dir[2] * step))];
       segments.push({ x: (p[0] + next[0]) / 2, y: (p[1] + next[1]) / 2, z: (p[2] + next[2]) / 2, ux: dir[0], uy: dir[1], uz: dir[2], length: step, strength, stroke });
       travelled += step;
@@ -184,11 +199,14 @@ export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Seg
     top = [ground[0], ground[1], base + 500 * random()];
   }
   // The runs inside the cloud: sideways, a little up and down, each flash its own: two to five, 1.5 to 10 km (most
-  // short, a few spreading far through the cloud: the long rolling rumbles), some stronger than others.
-  const runs = 2 + Math.floor(random() * 4);
+  // short), some stronger than others. Now and then a flash spreads far through its cloud (a "spider" flash: more
+  // runs, 2.5 to 4.5 times as long, tens of km): its rumble rolls on for half a minute and more.
+  const spider = random() < (bolt.kind === 'cloud' ? tuning.spiderCloud : tuning.spiderGround);
+  const far = spider ? 2.5 + 2 * random() : 1;
+  const runs = 2 + Math.floor(random() * 4) + (spider ? 2 : 0);
   for (let i = 0; i < runs; i++) {
     const angle = random() * Math.PI * 2;
-    walk(top, [Math.cos(angle), Math.sin(angle), 0], 1500 + 8500 * random() ** 1.5, tuning.cloud * (0.6 + 0.8 * random()), bolt.kind === 'cloud', 0, base - 400, base + 2500);
+    walk(top, [Math.cos(angle), Math.sin(angle), 0], (1500 + 8500 * random() ** 1.5) * far, tuning.cloud * (0.6 + 0.8 * random()), bolt.kind === 'cloud', 0, base - 400, base + 2500, spider ? 3 : 1, tuning.course);
   }
   return segments;
 }
@@ -246,8 +264,8 @@ function throughAir(wave: Float32Array, f3: number, rate: number): Float32Array 
 
 /** The render's sample rate: thunder's highs end well under 12 kHz. */
 export const THUNDER_RATE = 24000;
-/** The longest thunder rendered (s). */
-const LONGEST = 24;
+/** The longest thunder rendered (s): a spider flash's rumble, half a minute and more. */
+const LONGEST = 50;
 
 /**
  * The thunder heard from a bolt: stereo samples at `rate` (Hz), starting with the first wave's arrival, with the
@@ -265,10 +283,11 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
   const strokes = [0];
   let extra = 0;
   while (extra < 3 && random() < tuning.strokes) extra++;
-  if (bolt.positive) extra = 0;
+  // A positive strike: one long stroke. A flash within the cloud: no return strokes at all (its channel lit once).
+  if (bolt.positive || bolt.kind === 'cloud') extra = 0;
   const energy = bolt.energy ?? 1;
-  // Its waves' length by its energy's root (Few).
-  const reach = Math.sqrt(energy);
+  // Its waves' length by its energy (Few: as its root; eased, so the deepest and the sharpest stay thunder).
+  const reach = energy ** 0.3;
   for (let i = 0; i < extra; i++) strokes.push(strokes[strokes.length - 1]! + 0.03 + 0.09 * random());
   const span = Math.min(LONGEST, (Math.max(...distances) - nearest) / speed + strokes[strokes.length - 1]! + 0.6);
   const length = Math.ceil(span * rate);
@@ -308,7 +327,8 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     // and a share of its length (`micro`) however it lies. Many weaker waves, the energy kept.
     const shape = throughAir(nWave(half, rise, rate), f3, rate);
     const spread = (s.length * Math.max(along, tuning.micro)) / speed;
-    const tiles = Math.max(1, Math.min(16, Math.round(spread / (2 * half)) + 1));
+    // (Fewer the farther: there its waves are long and smeared anyway, and far runs are many.)
+    const tiles = Math.max(1, Math.min(Math.max(4, Math.round(16 - 2 * km)), Math.round(spread / (2 * half)) + 1));
     // Its small kinks' own short waves, smeared over the time its length takes to arrive: the tearing of a close
     // strike (sharp near, gone with distance).
     const smear = (s.length * along) / speed;
@@ -338,7 +358,7 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
   const h = 1 - Math.exp((-2 * Math.PI * tuning.bass) / rate);
   const w = 1 - Math.exp((-2 * Math.PI * tuning.bodyHz) / rate);
   // A strong flash weighs more in the deep lows, a weak one less.
-  const lift = 10 ** (Math.max(0, Math.min(11, tuning.body + 3 * Math.log(energy))) / 20) - 1;
+  const lift = 10 ** (Math.max(0, Math.min(11, tuning.body + 1.3 * Math.log(energy))) / 20) - 1;
   for (const side of [left, right]) {
     let a = 0;
     let b = 0;

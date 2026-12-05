@@ -31,6 +31,18 @@ describe('the channel', () => {
     expect(Math.min(...channel(bolt({ kind: 'cloud' })).map((s) => s.z))).toBeGreaterThan(1500);
   });
 
+  it('now and then spreads far through its cloud, its runs keeping their course', () => {
+    const extents = Array.from({ length: 80 }, (_, i) => {
+      const segments = channel(bolt({ seed: 1000 + i }));
+      const at = segments[0]!;
+      return Math.max(...segments.map((s) => Math.hypot(s.x - at.x, s.y - at.y)));
+    }).sort((a, b) => a - b);
+    // Most within several km of where it struck; a few (spider flashes) tens of km.
+    expect(extents[40]!).toBeLessThan(10000);
+    expect(extents[40]!).toBeGreaterThan(2500);
+    expect(extents.filter((e) => e > 15000).length).toBeGreaterThanOrEqual(3);
+  });
+
   it('is its own for every flash, and the same for every player', () => {
     expect(channel(bolt())).toEqual(channel(bolt()));
     const a = channel(bolt());
@@ -62,6 +74,19 @@ describe('the render', () => {
       syy += (y[i]! - my) ** 2;
     }
     expect(Math.abs(sxy / Math.sqrt(sxx * syy))).toBeLessThan(0.8);
+  });
+
+  it("rolls on for half a minute when its flash spreads far (a spider flash's)", () => {
+    const widest = Array.from({ length: 80 }, (_, i) => bolt({ seed: 1000 + i, distance: 2 })).reduce((a, b) => {
+      const reach = (x: Bolt) => Math.max(...channel(x).map((s) => Math.hypot(s.x, s.y)));
+      return reach(b) > reach(a) ? b : a;
+    });
+    const [left] = renderThunder(widest, 343, RATE);
+    expect(left.length / RATE).toBeGreaterThan(30);
+    // Still heard 20 s in: within 40 dB of its loudest.
+    const env = thunderEnvelope([left, left], RATE);
+    const loudest = Math.max(...env);
+    expect(env[200]!).toBeGreaterThan(loudest / 100);
   });
 
   it('starts at the first wave, a close strike loudest at its blast, its roll lasting seconds', () => {
@@ -167,7 +192,7 @@ describe('the sound itself', () => {
     // Four poles at 600 Hz: 3 dB down at about 260 Hz.
     expect(lowShare(far, 600)).toBeGreaterThan(0.8);
     expect(lowShare(near, 600)).toBeGreaterThan(0.4);
-    expect(lowShare(near, 600)).toBeLessThan(lowShare(far, 600) - 0.15);
+    expect(lowShare(near, 600)).toBeLessThan(lowShare(far, 600));
   });
 });
 

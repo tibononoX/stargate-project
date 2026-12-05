@@ -233,7 +233,7 @@ describe('the ambience mixer', () => {
     expect(ctx.nodes.length).toBe(nodes);
   });
 
-  it('dips the rain and the wind under a thunder by its loudness over time, and lets them come back', () => {
+  it('dips the rain and the wind under a thunder by its loudness over time (a few dB), and lets them come back', () => {
     const dipsUnder = (distance: number) => {
       const { ctx, engine, second, place, now } = setup();
       engine.setPlace(place('clear'));
@@ -253,11 +253,11 @@ describe('the ambience mixer', () => {
     const mid = dipsUnder(3);
     const far = dipsUnder(12);
     expect(close).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
-    expect(close).toBeLessThan(-9);
-    expect(mid).toBeLessThan(-3);
+    expect(close).toBeLessThan(-3);
+    expect(mid).toBeLessThan(-0.3);
     expect(mid).toBeGreaterThan(close);
-    expect(far).toBeLessThan(-1);
-    expect(far).toBeGreaterThan(mid);
+    expect(far).toBeGreaterThanOrEqual(mid);
+    expect(far).toBeGreaterThan(-1.5);
   });
 
   it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
@@ -286,7 +286,7 @@ describe('the ambience mixer', () => {
     const full = dipCurve(flat(THUNDER_LOUDNESS));
     expect(20 * Math.log10(full[0]!)).toBeCloseTo(-DIP_MOST, 6);
     const tenth = dipCurve(flat(THUNDER_LOUDNESS / 10));
-    expect(20 * Math.log10(tenth[0]!)).toBeLessThan(-3);
+    expect(20 * Math.log10(tenth[0]!)).toBeLessThan(-1);
     expect(tenth[0]).toBeGreaterThan(full[0]!);
     // Under the floor: no dip at all.
     expect(Math.min(...dipCurve(flat(THUNDER_LOUDNESS * 10 ** ((DIP_FLOOR - 1) / 20))))).toBe(1);

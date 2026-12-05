@@ -206,7 +206,7 @@ describe('the other beds', () => {
   it("follows the planet's own weather (shared weatherAt), and a forced one", () => {
     const storm = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'storm' });
     expect(storm.lightning).toBeGreaterThan(0);
-    expect(bed(bedsOf(FOREST.world, storm), 'rain')!.level).toBeGreaterThan(0.2);
+    expect(bed(bedsOf(FOREST.world, storm), 'rain')!.level).toBeGreaterThan(0.12);
     const clear = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'clear' });
     expect(clear.lightning).toBe(0);
     expect(bedsOf(FOREST.world, clear).map((b) => b.id)).toEqual(['wind']);
@@ -349,8 +349,11 @@ describe('the thunder', () => {
     const far = thunderOf(SEED, 1, 15, 343);
     expect(near.level).toBeGreaterThan(mid.level);
     expect(mid.level).toBeGreaterThan(far.level);
-    // Within its ±1.5 dB spread of the physics and its flash's energy (a strong one louder, a weak one softer).
-    expect(Math.abs(20 * Math.log10(mid.level / gameLevel(thunderSpl(3) + 10 * Math.log10(mid.bolt.energy!))))).toBeLessThanOrEqual(0.9 + 1e-9);
+    // Within its ±1.5 dB spread of the physics, and its flash's own strength kept wider (outside the game's squeeze).
+    expect(Math.abs(20 * Math.log10(mid.level / (gameLevel(thunderSpl(3)) * mid.bolt.energy! ** 0.4)))).toBeLessThanOrEqual(0.75 + 1e-9);
+    // Flashes at one distance differ by 10 dB and more.
+    const levels = Array.from({ length: 200 }, (_, id) => 20 * Math.log10(thunderOf(SEED, id, 3, 343).level)).sort((a, b) => a - b);
+    expect(levels[180]! - levels[20]!).toBeGreaterThan(10);
     expect(near.crack).toBeGreaterThan(0.8);
     expect(mid.crack).toBe(0);
     expect(thunderOf(SEED, 1, 0.3, 343, 0, 'cloud').crack).toBe(0);
