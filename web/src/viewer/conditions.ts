@@ -1,6 +1,9 @@
 // The scene viewer's pure parts (web/viewer.html, a development page): the moment its sliders pick, and the
 // gas giant it forces. Tested.
-import { BIOMES, GIANT_KINDS, MOUNTS, ROCKS, STILL, WEATHERS, environmentSchema, gasGiant, type Environment, type GasGiant, type GiantKind } from '@stargate/shared';
+import {
+  BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STILL, WEATHERS, environmentSchema, giantChoiceSchema, planetGiant,
+  type Environment, type GasGiant, type GiantKind, type RingMaterial,
+} from '@stargate/shared';
 
 /**
  * The server time at a planet hour (0-24) of a day `days` from today's (moons move from day to day): the
@@ -12,29 +15,34 @@ export function timeAt(env: Environment, hour: number, days: number, now = Date.
   return (today + days + hour / 24 - env.day.offset) * dayMs;
 }
 
-/** What the viewer asks of the gas giant: the seed's, none, or one of a kind placed by hand. */
+/** A giant's rings as the full planet editor chooses them: none, or of a material, a width and an openness (each absent: rolled). */
+export type RingsChoice = 'none' | { material?: RingMaterial; width?: number; open?: number };
+
+/**
+ * What the viewer asks of the gas giant: the seed's (or the world's, set by hand in the full editor), none, or one of
+ * a kind placed by hand, with the parts the full editor offers (its colour, its storm, its rings; each absent: rolled).
+ */
 export type GiantChoice =
   | { mode: 'seed' }
   | { mode: 'none' }
-  | { mode: 'kind'; kind: GiantKind; size: number; altitude: number; across: number; tilt: number };
+  | { mode: 'kind'; kind: GiantKind; size: number; altitude: number; across: number; tilt: number; color?: string; storm?: boolean; rings?: RingsChoice };
 
-/** A giant of a kind, its bands, storm and rings taken from the first seed that rolls one. */
-export function giantOfKind(kind: GiantKind): GasGiant {
-  for (let seed = 1; seed < 100_000; seed++) {
-    const g = gasGiant(seed);
-    if (g?.kind === kind) return g;
-  }
-  throw new Error(`no ${kind} giant`);
-}
+/** The giant's size limits in the full editor (environment.ts giantChoiceSchema), px on a full-size screen. */
+export const GIANT_SIZE: [number, number] = [45, 620];
 
-/** The giant to draw for a choice: undefined lets the scene use the seed's. */
-export function giantFor(choice: GiantChoice): GasGiant | null | undefined {
+/**
+ * The giant to draw for a choice: undefined lets the scene use the planet's. One of a kind is the one the full planet
+ * editor would give this planet (planetGiant: its bands from the seed, the chosen parts over them), then placed by
+ * hand, where it stays (the seed's giants move: giant.ts `motion`).
+ */
+export function giantFor(choice: GiantChoice, seed = 1, env?: Environment): GasGiant | null | undefined {
   if (choice.mode === 'seed') return undefined;
   if (choice.mode === 'none') return null;
-  const base = giantOfKind(choice.kind);
-  const orbit = choice.size >= 280 ? 'very close' : choice.size >= 120 ? 'close' : 'far';
-  // Placed by hand: it stays exactly there (the seed's giants move: giant.ts `motion`).
-  return { ...base, orbit, size: choice.size, altitude: choice.altitude, across: choice.across, tilt: choice.tilt, motion: STILL };
+  const size = Math.min(GIANT_SIZE[1], Math.max(GIANT_SIZE[0], choice.size));
+  const parts = { kind: choice.kind, size, tilt: choice.tilt, ...(choice.color ? { color: choice.color } : {}), ...(choice.storm === undefined ? {} : { storm: choice.storm }), ...(choice.rings === undefined ? {} : { rings: choice.rings }) };
+  const world = { ...(env ?? ({} as Environment)), world: 'chosen' as const, giant: parts };
+  const g = planetGiant(seed, world)!;
+  return { ...g, altitude: choice.altitude, across: choice.across, motion: STILL };
 }
 
 export { GIANT_KINDS };
@@ -71,7 +79,11 @@ function validGiant(g: unknown): g is GiantChoice {
   const c = g as GiantChoice | null;
   if (!c || typeof c !== 'object') return false;
   if (c.mode === 'seed' || c.mode === 'none') return true;
-  return c.mode === 'kind' && GIANT_KINDS.includes(c.kind) && num(c.size, 10, 1000) && num(c.altitude, -90, 90) && num(c.across, -1, 1) && num(c.tilt, -90, 90);
+  if (c.mode !== 'kind' || !GIANT_KINDS.includes(c.kind) || !num(c.size, 10, 1000) || !num(c.altitude, -90, 90) || !num(c.across, -1, 1) || !num(c.tilt, -90, 90)) return false;
+  // Its parts, checked as the server checks the full editor's.
+  const parts = { ...(c.color === undefined ? {} : { color: c.color }), ...(c.storm === undefined ? {} : { storm: c.storm }), ...(c.rings === undefined ? {} : { rings: c.rings }) };
+  const keys = Object.keys(c).filter((k) => !['mode', 'kind', 'size', 'altitude', 'across', 'tilt', 'color', 'storm', 'rings'].includes(k));
+  return keys.length === 0 && giantChoiceSchema.safeParse(parts).success;
 }
 
 /**
@@ -125,6 +137,17 @@ export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null; wat
 export type Water = { puddles: number; flood: number; rain: number };
 
 const GAS_ORDER = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
+
+/**
+ * A placed giant's parts in a short link, when any is chosen: `p`, its colour (hex, `x` rolled), its storm (`1`, `0`,
+ * `x`), its rings (`n` none, `x` rolled, else its material's number or `d` rolled), their width and openness (`x` rolled).
+ */
+function giantParts(g: Extract<GiantChoice, { mode: 'kind' }>): string[] {
+  if (g.color === undefined && g.storm === undefined && g.rings === undefined) return [];
+  const r = g.rings;
+  const ring = r === undefined ? ['x', 'x', 'x'] : r === 'none' ? ['n', 'x', 'x'] : [r.material ? String(RING_MATERIALS.indexOf(r.material)) : 'd', r.width === undefined ? 'x' : short(r.width, 2), r.open === undefined ? 'x' : short(r.open, 2)];
+  return ['p', g.color ? g.color.slice(1).toLowerCase() : 'x', g.storm === undefined ? 'x' : g.storm ? '1' : '0', ...ring];
+}
 const b36 = (n: number) => Math.round(n).toString(36);
 /** A number in few characters: `digits` significant ones, no trailing zeros ("0.25", "1.8e-6", "-12.5"). */
 const short = (n: number, digits = 3) => String(+n.toPrecision(digits));
@@ -144,7 +167,7 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
     String(view.weather ? WEATHERS.indexOf(view.weather as never) + 1 : 0),
     view.open ? 'o' : String(view.chevrons),
     String(Math.max(0, frames.indexOf(view.frame))),
-    ...(g.mode === 'seed' ? ['s'] : g.mode === 'none' ? ['n'] : [String(GIANT_KINDS.indexOf(g.kind)), b36(g.size), short(g.altitude), short(g.across, 2), short(g.tilt)]),
+    ...(g.mode === 'seed' ? ['s'] : g.mode === 'none' ? ['n'] : [String(GIANT_KINDS.indexOf(g.kind)), b36(g.size), short(g.altitude), short(g.across, 2), short(g.tilt), ...giantParts(g)]),
     // Puddles set by hand, when they are (older links have none: the weather's own).
     ...(view.water ? ['w', short(view.water.puddles, 2), short(view.water.flood, 2), short(view.water.rain, 2)] : []),
   ];
@@ -169,6 +192,8 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
       short(e.day.offset, 4),
       short(e.day.latitude),
       String(e.moons),
+      // The biome's look or season (absent: by seed). Older links end before it.
+      e.variant ?? 'x',
     );
   }
   return fields.join('_');
@@ -187,8 +212,22 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   else {
     const kind = GIANT_KINDS[Number(f[i])];
     if (!kind) return null;
-    giant = { mode: 'kind', kind, size: int36(f[i + 1]), altitude: real(f[i + 2]), across: real(f[i + 3]), tilt: real(f[i + 4]) };
+    const placed: Extract<GiantChoice, { mode: 'kind' }> = { mode: 'kind', kind, size: int36(f[i + 1]), altitude: real(f[i + 2]), across: real(f[i + 3]), tilt: real(f[i + 4]) };
     i += 4;
+    if (f[i + 1] === 'p') {
+      const [color, storm, ring, width, open] = f.slice(i + 2, i + 7);
+      if (storm === undefined || !['x', '0', '1'].includes(storm)) return null;
+      if (color !== 'x') placed.color = `#${color}`;
+      if (storm !== 'x') placed.storm = storm === '1';
+      if (ring === 'n') placed.rings = 'none';
+      else if (ring !== 'x') {
+        const material = ring === 'd' ? undefined : RING_MATERIALS[Number(ring)];
+        if (ring !== 'd' && !material) return null;
+        placed.rings = { ...(material ? { material } : {}), ...(width !== 'x' ? { width: real(width) } : {}), ...(open !== 'x' ? { open: real(open) } : {}) };
+      }
+      i += 6;
+    }
+    giant = placed;
   }
   i++;
   let water: Water | undefined;
@@ -201,7 +240,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   let env: Environment | null = null;
   if (f[i] === 'e') {
     const v = f.slice(i + 1);
-    if (v.length !== 22) return null;
+    if (v.length !== 22 && v.length !== 23) return null;
     const gases = Object.fromEntries(GAS_ORDER.map((gas, k) => [gas, real(v[6 + k])]));
     const parsed = environmentSchema.safeParse({
       biome: BIOMES[Number(v[0])],
@@ -213,6 +252,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
       star: { temperature: int36(v[16]), insolation: real(v[17]) },
       day: { minutes: int36(v[18]), offset: real(v[19]), latitude: real(v[20]) },
       moons: Number(v[21] ?? NaN),
+      ...(v[22] && v[22] !== 'x' ? { variant: v[22] } : {}),
     });
     if (!parsed.success) return null;
     env = parsed.data;
@@ -227,4 +267,113 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   const chevrons = open ? 7 : Number(f[5]);
   if (!(planetId >= 0) || !(seed >= 1) || !(at >= 0) || weather === undefined || !frame || !(chevrons >= 0 && chevrons <= 7) || !validGiant(giant)) return null;
   return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame, ...(water ? { water } : {}) };
+}
+
+// ------------------------------------------------------------------------------------------ presets
+
+/** What a preset holds: the viewer's choices (its Settings), whatever their shape (checked where they are used). */
+export type Preset<T> = { name: string; settings: T; saved: number };
+
+/** A preset's name: trimmed, single-spaced, at most 40 characters (empty: not one). */
+export const presetName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/**
+ * The presets kept in this browser, from their stored text: a list of named settings, the broken or foreign entries
+ * left out (anything can be in a browser's storage), each name once, by name.
+ */
+export function readPresets<T>(text: string | null, valid: (settings: unknown) => settings is T): Preset<T>[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text ?? '[]');
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const out = new Map<string, Preset<T>>();
+  for (const p of raw as Record<string, unknown>[]) {
+    if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !presetName(p.name) || !valid(p.settings)) continue;
+    out.set(presetName(p.name), { name: presetName(p.name), settings: p.settings, saved: typeof p.saved === 'number' ? p.saved : 0 });
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The presets with one saved under its name (a name already used: replaced). */
+export function savePreset<T>(presets: Preset<T>[], name: string, settings: T, now = Date.now()): Preset<T>[] {
+  const n = presetName(name);
+  if (!n) return presets;
+  return [...presets.filter((p) => p.name !== n), { name: n, settings, saved: now }].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The parts of a view the viewer's controls show, one value per control (what is compared to find what changed). */
+export type ViewParts = {
+  planetId: number | null;
+  seed: number;
+  live: boolean;
+  weather: string;
+  giant: GiantChoice;
+  open: boolean;
+  chevrons: number;
+  frame: string;
+  water: Water & { on: boolean };
+  gl: boolean | null;
+};
+
+const round = (v: number, digits: number) => String(Math.round(v * 10 ** digits) / 10 ** digits);
+
+/**
+ * Each control's value for a view: `env` the conditions it shows (the planet's own when not edited), `picked` its
+ * hour and day. Keys are the controls' (SceneViewer marks a control changed when its value differs from the saved one).
+ */
+export function controlValues(v: ViewParts, env: Environment, picked: { hour: number; days: number }): Record<string, string> {
+  const a = env.atmosphere;
+  const g = v.giant.mode === 'kind' ? v.giant : null;
+  const rings = g?.rings;
+  const out: Record<string, string> = {
+    planet: String(v.planetId ?? ''),
+    seed: v.planetId === null ? String(v.seed) : '',
+    biome: env.biome,
+    variant: env.variant ?? '',
+    rock: env.rock ?? '',
+    mount: env.mount,
+    detail: round(env.detail, 3),
+    live: String(v.live),
+    hour: v.live ? '' : round(picked.hour, 2),
+    days: v.live ? '' : String(picked.days),
+    dayLength: round(env.day.minutes, 1),
+    latitude: round(env.day.latitude, 1),
+    moons: String(env.moons),
+    weather: v.weather,
+    waterOn: String(v.water.on),
+    puddles: v.water.on ? round(v.water.puddles, 2) : '',
+    flood: v.water.on ? round(v.water.flood, 2) : '',
+    rain: v.water.on ? round(v.water.rain, 2) : '',
+    sky: env.sky,
+    pressure: round(a.pressure, 4),
+    dust: round(a.dust, 3),
+    haze: round(a.haze, 3),
+    clouds: round(a.clouds, 3),
+    starTemperature: round(env.star.temperature, 0),
+    insolation: round(env.star.insolation, 3),
+    giant: v.giant.mode === 'kind' ? v.giant.kind : v.giant.mode,
+    giantSize: g ? String(g.size) : '',
+    giantAltitude: g ? String(g.altitude) : '',
+    giantAcross: g ? String(g.across) : '',
+    giantTilt: g ? String(g.tilt) : '',
+    giantColor: g?.color ?? '',
+    giantStorm: g?.storm === undefined ? '' : String(g.storm),
+    rings: rings === undefined ? '' : rings === 'none' ? 'none' : (rings.material ?? 'rolled'),
+    ringWidth: rings && rings !== 'none' && rings.width !== undefined ? String(rings.width) : '',
+    ringOpen: rings && rings !== 'none' && rings.open !== undefined ? String(rings.open) : '',
+    open: String(v.open),
+    chevrons: v.open ? '' : String(v.chevrons),
+    frame: v.frame,
+    gl: String(v.gl),
+  };
+  for (const gas of GAS_ORDER) out[`gas:${gas}`] = round(a.gases[gas], 4);
+  return out;
+}
+
+/** The controls whose values differ between two views (`controlValues` of each). */
+export function changedControls(now: Record<string, string>, saved: Record<string, string>): Set<string> {
+  return new Set(Object.keys(now).filter((k) => now[k] !== saved[k]));
 }

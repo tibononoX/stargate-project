@@ -97,7 +97,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
-                      flora.ts (mangroves, hoodoos, ice ridges, floaters, banded spires, geysers, flowers), alien.ts (the
+                      lava.ts (a lava world's channels and lakes, laid out on the ground in metres and seen in
+                      perspective: levees, crusted edges, hot core, Voronoi crust plates, lakes' seams and fountains;
+                      onLava: where nothing may stand), flora.ts (mangroves, hoodoos, ice ridges, floaters, banded spires, geysers, flowers), alien.ts (the
                       alien worlds' flora: Prototaxites, real-sized mushrooms, fronds, tubes, lantern stalks, pitchers),
                       fireflies.ts (species by seed, only where life could live), shapes.ts (trees, rocks, shrubs,
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
@@ -161,8 +163,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile (-Uncapped: no vsync, no limit; ?fps=0), reads the graphics card's
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
-                      viewer, any planet or seed under conditions picked by hand (hour, day, weather, puddles (the
-                      puddle tool: how full, flood, rain on them), air, star, moons, gas giant, gate, screen size)
+                      viewer, any planet or seed under conditions picked by hand (biome and its look or season, hour,
+                      day, weather, puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
+                      giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
+                      gate, screen size, drawn by the graphics card or the browser (default: the player's setting))
                       app.css: the live SCSS flattened (same class names and values, original radii)
 mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen

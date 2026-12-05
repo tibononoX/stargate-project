@@ -1,6 +1,7 @@
 import { deriveEnvironment, skyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { decodeShort, decodeView, encodeShort, encodeView, giantFor, giantOfKind, hourAndDay, timeAt } from '../src/viewer/conditions.ts';
+import { planetGiant } from '@stargate/shared';
+import { changedControls, controlValues, decodeShort, decodeView, encodeShort, encodeView, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt } from '../src/viewer/conditions.ts';
 
 const env = deriveEnvironment(42, { front: 'red', mid: 'green', sky: 'blue' });
 
@@ -19,7 +20,23 @@ describe('the scene viewer (web/viewer.html)', () => {
     expect(g.kind).toBe('saturnian');
     expect(g.rings).not.toBeNull();
     expect([g.size, g.altitude, g.across, g.tilt, g.orbit]).toEqual([400, 20, 0.2, -10, 'very close']);
-    expect(giantOfKind('neptunian').spot).not.toBeNull();
+    expect(g.motion).toEqual({ kind: 'locked', sway: 0, phase: 0 });
+  });
+
+  it('makes the giant the full planet editor would for this planet, with its colour, storm and rings', () => {
+    const choice = { mode: 'kind' as const, kind: 'jovian' as const, size: 200, altitude: 30, across: 0.1, tilt: 5 };
+    const plain = giantFor(choice, 77, env)!;
+    const editor = planetGiant(77, { ...env, world: 'chosen', giant: { kind: 'jovian', size: 200, tilt: 5 } })!;
+    expect(plain.bands).toEqual(editor.bands);
+    const dressed = giantFor({ ...choice, color: '#3366cc', storm: false, rings: { material: 'metallic', width: 0.8, open: 0.3 } }, 77, env)!;
+    expect(dressed.spot).toBeNull();
+    expect(dressed.bands).not.toEqual(plain.bands);
+    expect(dressed.rings!.material).toBe('metallic');
+    expect(dressed.rings!.open).toBe(0.3);
+    expect(dressed.rings!.outer - dressed.rings!.inner).toBeCloseTo(0.8, 3);
+    expect(giantFor({ ...choice, rings: 'none' }, 77, env)!.rings).toBeNull();
+    // Sizes past the editor's limits are kept within them.
+    expect(giantFor({ ...choice, size: 900 }, 77, env)!.size).toBe(620);
   });
 });
 
@@ -71,6 +88,23 @@ describe('the scene viewer short link', () => {
     expect(back.env!.star.temperature).toBe(Math.round(env.star.temperature));
   });
 
+  it("carries the biome's look or season and the giant's parts, and still opens the older links", () => {
+    const giant = { mode: 'kind' as const, kind: 'saturnian' as const, size: 300, altitude: 25, across: -0.3, tilt: 12, color: '#aa5500', storm: true, rings: { material: 'rocky' as const, width: 1.2, open: 0.25 } };
+    const seasonal = { ...env, biome: 'forest' as const, variant: 'autumn' };
+    const text = encodeShort({ ...base, env: seasonal, giant }, FRAMES);
+    const back = decodeShort(text, FRAMES)!;
+    expect(back.giant).toEqual(giant);
+    expect(back.env!.variant).toBe('autumn');
+    for (const rings of ['none' as const, {}, { open: 0.1 }]) expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, rings } }, FRAMES), FRAMES)!.giant).toEqual({ ...giant, rings });
+    // An older link: no look, no parts.
+    const old = encodeShort({ ...base, env, giant: { mode: 'kind', kind: 'ice', size: 100, altitude: 10, across: 0, tilt: 0 } }, FRAMES).replace(/_[a-z]+$|_x$/, '');
+    expect(decodeShort(old, FRAMES)!.env!.variant).toBeUndefined();
+    // Parts out of the editor's range are refused.
+    expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, rings: { width: 9 } } }, FRAMES), FRAMES)).toBeNull();
+    expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, color: 'red' } }, FRAMES), FRAMES)).toBeNull();
+    expect(decodeView(encodeView({ planetId: null, seed: 5, env, at: 0, weather: '', giant: { ...giant, storm: 'yes' as never }, open: true, chevrons: 7, frame: 'x' }))).toBeNull();
+  });
+
   it('refuses what is not one of its links', () => {
     // Puddles set by hand ride along (before the edited conditions); out of range, the link is refused.
     const water = { puddles: 0.62, flood: 0.15, rain: 0.8 };
@@ -82,5 +116,39 @@ describe('the scene viewer short link', () => {
     expect(decodeShort('1_6_3nm0_1dkx0g_99_o_0_s', FRAMES)).toBeNull();
     expect(decodeShort('1_6_3nm0_1dkx0g_0_9_0_s', FRAMES)).toBeNull();
     expect(decodeShort('1_6_3nm0_1dkx0g_0_o_0_s_e_1_2', FRAMES)).toBeNull();
+  });
+});
+
+describe('the scene viewer presets', () => {
+  const valid = (v: unknown): v is { n: number } => typeof (v as { n?: unknown })?.n === 'number';
+
+  it('keeps named sets of settings, a name used again replaced, by name', () => {
+    let list = savePreset([], '  Lava   at night ', { n: 1 }, 5);
+    list = savePreset(list, 'Autumn', { n: 2 }, 6);
+    list = savePreset(list, 'Lava at night', { n: 3 }, 7);
+    expect(list.map((p) => [p.name, p.settings.n])).toEqual([['Autumn', 2], ['Lava at night', 3]]);
+    expect(savePreset(list, '   ', { n: 9 })).toBe(list);
+    expect(presetName('x'.repeat(60))).toHaveLength(40);
+    expect(readPresets(JSON.stringify(list), valid)).toEqual(list);
+  });
+
+  it("reads back only what is one of its presets (anything can be in the browser's storage)", () => {
+    expect(readPresets(null, valid)).toEqual([]);
+    expect(readPresets('not json', valid)).toEqual([]);
+    expect(readPresets('{"name":"a"}', valid)).toEqual([]);
+    expect(readPresets(JSON.stringify([{ name: 'ok', settings: { n: 1 }, saved: 3 }, { name: '', settings: { n: 1 } }, { name: 'bad', settings: { n: 'x' } }, null, 7]), valid)).toEqual([{ name: 'ok', settings: { n: 1 }, saved: 3 }]);
+  });
+
+  it('finds the controls changed since a preset was saved, and only those', () => {
+    const view = { planetId: null, seed: 5, live: false, weather: '', giant: { mode: 'seed' as const }, open: true, chevrons: 7, frame: 'Desktop', water: { on: false, puddles: 0.5, flood: 0, rain: 0.5 }, gl: null };
+    const picked = { hour: 21, days: 0 };
+    const saved = controlValues(view, env, picked);
+    expect(changedControls(controlValues(view, env, picked), saved).size).toBe(0);
+    const edited = { ...env, atmosphere: { ...env.atmosphere, haze: env.atmosphere.haze + 0.2, gases: { ...env.atmosphere.gases, co2: env.atmosphere.gases.co2 + 0.1 } } };
+    expect([...changedControls(controlValues(view, edited, picked), saved)].sort()).toEqual(['gas:co2', 'haze']);
+    const placed = { ...view, giant: { mode: 'kind' as const, kind: 'ice' as const, size: 100, altitude: 10, across: 0, tilt: 0, rings: 'none' as const }, live: true };
+    expect([...changedControls(controlValues(placed, env, picked), saved)].sort()).toEqual(['days', 'giant', 'giantAcross', 'giantAltitude', 'giantSize', 'giantTilt', 'hour', 'live', 'rings']);
+    // Sliders moved by hand but kept off (the weather's own puddles) are not changes.
+    expect(changedControls(controlValues({ ...view, water: { ...view.water, flood: 0.9 } }, env, picked), saved).size).toBe(0);
   });
 });

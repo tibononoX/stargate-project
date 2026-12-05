@@ -43,7 +43,7 @@ describe('the legal page', () => {
         return /\.tsx?$/.test(e.name) && /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(source(`${dir}${e.name}`)) ? [`${dir}${e.name}`] : [];
       });
     expect(users('').sort()).toEqual(['lib/sessionStore.ts', 'lib/socket.ts', 'lib/store.ts', 'viewer/SceneViewer.tsx']);
-    for (const text of ['volume', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', 'which panels are open', "scene viewer&apos;s last view", 'reloaded once', 'last five sessions']) expect(page).toContain(text);
+    for (const text of ['volume', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', 'which panels are open', "scene viewer&apos;s last view", 'the presets saved in it', 'reloaded once', 'last five sessions']) expect(page).toContain(text);
   });
 
   it('says what the performance log keeps, and that it is never sent (lib/sessionLog.ts)', () => {

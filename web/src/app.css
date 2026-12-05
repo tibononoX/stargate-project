@@ -79,7 +79,7 @@ textarea {
 
 /* Dropdowns in the menus' style (the owner's request): the buttons' grey and dark border, an orange arrow (two
    gradient triangles, no image), the active button's orange edge when focused; their list in the panels' colours.
-   The scene viewer keeps its own (viewer.css). */
+   The scene viewer uses them too (viewer.css). */
 select {
   appearance: none;
   -webkit-appearance: none;
