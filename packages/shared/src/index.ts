@@ -5,6 +5,7 @@ export const PROTOCOL_VERSION = 1;
 
 export * from './glyphs.js';
 export * from './address.js';
+export * from './lore.js';
 export * from './timings.js';
 export * from './gate.js';
 export * from './planet.js';
