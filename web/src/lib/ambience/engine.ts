@@ -9,6 +9,7 @@ import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
 import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
 import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
+import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -25,12 +26,13 @@ export type Place = {
  * the horizon, or gone past it: a few hundredths of its systems' period, minutes to half an hour), or clouds towering
  * now (storms elsewhere on a hot afternoon). Far thunder comes from it.
  */
-export function farStormAt(env: Environment, seed: number, moment: number, weather?: WeatherKind): number {
+export function farStormAt(env: Environment, seed: number, moment: number, weather?: WeatherKind, tweaks?: WeatherTweaks): number {
   const period = systemMs(env);
+  const at = (t: number) => tweakWeather(weatherAt(env, seed, t, weather), tweaks);
   let storm = 0;
   // Any lightning there means a thunderstorm (most of a planet's own are mild: a tenth or two of full strength).
-  for (const k of [-0.06, -0.03, 0.03, 0.06]) storm = Math.max(storm, Math.min(1, 3 * weatherAt(env, seed, moment + k * period, weather).lightning) * (Math.abs(k) < 0.04 ? 0.9 : 0.6));
-  const towers = weatherAt(env, seed, moment, weather).layers.convective;
+  for (const k of [-0.06, -0.03, 0.03, 0.06]) storm = Math.max(storm, Math.min(1, 3 * at(moment + k * period).lightning) * (Math.abs(k) < 0.04 ? 0.9 : 0.6));
+  const towers = at(moment).layers.convective;
   return Math.min(1, Math.max(storm, 0.6 * Math.min(1, Math.max(0, (towers - 0.5) / 0.4))));
 }
 
@@ -38,10 +40,13 @@ export function farStormAt(env: Environment, seed: number, moment: number, weath
  * A planet's place, from its environment through the year (as stored) and its seed: in its season's look as the scene
  * shows it (PlanetScene: shared seasonNow, seasonVariant), its ground (snow, wetness, puddles) and far storms taken
  * every 15 s. `earth`: the SGC's gate room. `weather`, `time`: the scene viewer's forced weather and frozen moment
- * (the wind's gusts and the hits keep the real time).
+ * (the wind's gusts and the hits keep the real time); `tweaks`: its weather set by hand (lib/weatherTweaks.ts, the
+ * viewer's weather editor), heard as the scene shows it: the rain, the wind, the lightning and its thunder, the far
+ * storms (the ground stays the weather's own, as the scene's does).
  */
-export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number }): Place {
+export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks }): Place {
   const { env: yearRound, seed, earth = false, weather, time } = options;
+  const tweaks = options.tweaks && Object.keys(options.tweaks).length > 0 ? options.tweaks : undefined;
   let look: { variant: string | undefined; env: Environment; world: SoundWorld } | null = null;
   let ground: { at: number; snow: number; wet: number; puddles: number; farStorm: number } | null = null;
   return {
@@ -55,8 +60,9 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
         look = { variant, env, world: soundWorld(env, seed, earth) };
       }
       const { env, world } = look;
-      if (world.kind !== 'gateRoom' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, ...groundWetness(env, seed, moment, weather), farStorm: farStormAt(env, seed, moment, weather) };
-      const conditions = conditionsAt(world, env, now, moment, { ...(weather ? { weather } : {}), ...(ground ? { ground, farStorm: ground.farStorm } : {}) });
+      if (world.kind !== 'gateRoom' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, ...groundWetness(env, seed, moment, weather), farStorm: farStormAt(env, seed, moment, weather, tweaks) };
+      const sky = tweaks ? tweakWeather(weatherAt(env, seed, moment, weather), tweaks) : weather;
+      const conditions = conditionsAt(world, env, now, moment, { ...(sky ? { weather: sky } : {}), ...(ground ? { ground, farStorm: ground.farStorm } : {}) });
       return { world, env, conditions };
     },
   };

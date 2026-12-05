@@ -79,6 +79,19 @@ export function useGlCanvas<R extends { dispose(): void }>(
   return renderer;
 }
 
+/**
+ * `create`, then `setup` on what it made: what a renderer needs before its first frame (its size, what it shows), each
+ * time it is made, so also on the new canvas after a lost context, when the effects that set it as it changes do not
+ * run again (`setup` reads the latest from refs).
+ */
+export function madeWith<R>(create: (target: HTMLCanvasElement | Surface) => R | null, setup: (renderer: R) => void): (target: HTMLCanvasElement | Surface) => R | null {
+  return (target) => {
+    const r = create(target);
+    if (r) setup(r);
+    return r;
+  };
+}
+
 let available: boolean | undefined;
 /** Whether this browser draws with WebGL2 at all: asked once, the context given back at once. */
 export function webgl2Available(): boolean {

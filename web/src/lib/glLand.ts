@@ -636,7 +636,7 @@ export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker:
 
 /** The parts of a canvas the day/night bench can switch off (bench/DayNight.tsx), as `SceneItem.part` names them. */
 /** A part of what the land's renderer draws, for the bench's switches; `cast`: the gate's lights laid on the land. */
-export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather' | 'cast';
+export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather' | 'cast' | 'plumes';
 const partsOff = new Set<GroundPart>();
 let partsChanged = 0;
 export function setGroundPartOff(part: GroundPart, off: boolean) {

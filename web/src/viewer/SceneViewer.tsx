@@ -1,6 +1,6 @@
 // The scene viewer, at /viewer (linked from nowhere: for those who have the link; its own chunk): a planet's
 // landscape and gate under conditions picked by hand: the biome and its look or season, the hour and day, the
-// weather, the puddles (the puddle tool: how full, a flood, the rain on them), the air, the star, the moons, the gas
+// weather (its kind, and any of its and its clouds' numbers by hand: WeatherEditor.tsx), the puddles (the puddle tool: how full, a flood, the rain on them), the air, the star, the moons, the gas
 // giant (its kind, size, place, tilt, colour, storm and rings, as the full planet editor offers them), the gate open
 // or shut, the screen, and what draws it (the graphics card, as in the game, or the browser); its soundscape, with a
 // mixer (lib/ambience/, docs/SOUND_PLAN.md: where each phase of the sound is heard). Starts from any planet
@@ -18,6 +18,7 @@ import {
   planetEnvironment,
   planetGiant,
   skyClock,
+  starSystem,
   weatherAt,
   withinLimits,
   type Environment,
@@ -25,7 +26,7 @@ import {
   type RingMaterial,
   type WeatherKind,
 } from '@stargate/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
@@ -40,6 +41,9 @@ import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
 import { planetClock } from '../lib/state.ts';
+import { decksOf } from '../lib/skyDecks.ts';
+import { tweakDecks, tweakWeather, validTweaks, type WeatherTweaks } from '../lib/weatherTweaks.ts';
+import { WeatherEditor } from './WeatherEditor.tsx';
 import {
   GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt,
   type GiantChoice, type Preset, type RingsChoice, type ShortView, type Water,
@@ -86,6 +90,8 @@ type Settings = {
   view?: 'planet' | 'system';
   /** Its soundscape playing (off unless ticked). */
   sound?: boolean;
+  /** The weather set by hand (the weather editor: lib/weatherTweaks.ts), over the weather picked or the planet's own. */
+  tweaks?: WeatherTweaks;
 };
 
 /** The choices a preset keeps (all of them but which preset is open). */
@@ -97,6 +103,7 @@ function validSettings(v: unknown): v is Settings {
   if (!x || typeof x !== 'object') return false;
   if (typeof x.seed !== 'number' || !(x.seed >= 1) || (x.planetId !== null && typeof x.planetId !== 'number')) return false;
   if (typeof x.frame !== 'string' || !(x.frame in FRAMES) || !x.giant || typeof x.giant !== 'object' || !x.water || typeof x.water !== 'object') return false;
+  if (!validTweaks(x.tweaks)) return false;
   return x.env === null || environmentSchema.safeParse(x.env).success;
 }
 
@@ -154,6 +161,7 @@ function fromLink(): Settings | null {
     frame: view.frame in FRAMES ? (view.frame as FrameName) : DEFAULTS.frame,
     water: view.water ? { on: true, ...view.water } : DEFAULTS.water,
     gl: null,
+    ...(view.tweaks ? { tweaks: view.tweaks } : {}),
   };
 }
 
@@ -162,7 +170,7 @@ function load(): Settings {
   if (shared) return shared;
   try {
     const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>;
-    return { ...DEFAULTS, ...kept, water: { ...DEFAULTS.water, ...kept.water } };
+    return { ...DEFAULTS, ...kept, water: { ...DEFAULTS.water, ...kept.water }, tweaks: validTweaks(kept.tweaks) ? kept.tweaks : undefined };
   } catch {
     return DEFAULTS;
   }
@@ -254,8 +262,8 @@ export function SceneViewer() {
   // A shared moment, exactly; else the hour and day picked (the sliders show the shared one).
   const picked = s.at !== null ? hourAndDay(env, s.at) : { hour: s.hour, days: s.days };
   const time = s.live ? undefined : (s.at ?? timeAt(env, s.hour, s.days));
-  // Its soundscape, under the same conditions as the picture.
-  useViewerAmbience({ on: s.sound === true, env, seed, ...(s.weather ? { weather: s.weather } : {}), ...(time === undefined ? {} : { time }) });
+  // Its soundscape, under the same conditions as the picture (its weather set by hand too).
+  useViewerAmbience({ on: s.sound === true, env, seed, ...(s.weather ? { weather: s.weather } : {}), ...(time === undefined ? {} : { time }), ...(s.tweaks ? { tweaks: s.tweaks } : {}) });
   const savedPicked = saved.at !== null ? hourAndDay(savedEnv, saved.at) : { hour: saved.hour, days: saved.days };
   const changes = changedControls(controlValues(s, env, picked), controlValues(saved, savedEnv, savedPicked));
   /** Whether any of these controls differs from the saved preset (a section's title shows it). */
@@ -289,6 +297,11 @@ export function SceneViewer() {
   // The giant the planet itself shows (its seed's, or its world's set by hand): what "the planet's own" means.
   const ownGiant = useMemo(() => planetGiant(seed, env), [seed, env]);
   const weatherNow = weatherAt(env, seed, now, s.weather || undefined);
+  // The weather and its clouds as drawn (the editor's numbers in them), for the weather editor's sliders.
+  const system = useMemo(() => starSystem(env, seed), [env, seed]);
+  const skyNow = tweakWeather(weatherNow, s.tweaks);
+  const decksNow = tweakDecks(decksOf(skyNow, env, seed, system.planet), s.tweaks);
+  const tweaked = s.tweaks !== undefined && Object.keys(s.tweaks).length > 0;
   const clock = skyClock(env, seed, now);
   const giantKind = s.giant.mode === 'kind' ? s.giant : null;
   const setGiant = (patch: Partial<Extract<GiantChoice, { mode: 'kind' }>>) =>
@@ -304,10 +317,16 @@ export function SceneViewer() {
   const standing = puddleStanding(seed, env.biome);
   const setWater = (patch: Partial<Settings['water']>) => set({ water: { ...s.water, ...patch } });
   const pct = (v: number) => `${Math.round(v * 100)} %`;
+  // The hour, set from the panel or the time bar under the render: a tidally locked world's never moves (moving it
+  // moves the gate across the world, as the panel's Star system › Planet › Day's "Where the gate stands" does).
+  const locked = env.day.locked !== undefined;
+  const setHour = (hour: number) =>
+    locked ? set({ env: { ...env, day: { ...env.day, locked: Math.round(((((hour - 12) * 15 + 540) % 360) - 180) * 10) / 10 } } }) : set({ ...picked, hour, at: null, live: false });
+  const setDays = (days: number) => set({ ...picked, days, at: null, live: false });
   // The share link: this exact view (planet, conditions, moment), in the link itself.
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
   const share = () => {
-    const view = { planetId: s.planetId, seed, env: s.env ? env : null, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame, ...(s.water.on ? { water: hand } : {}) };
+    const view = { planetId: s.planetId, seed, env: s.env ? env : null, at: now, weather: s.weather, giant: s.giant, open: s.open, chevrons: s.chevrons, frame: s.frame, ...(s.water.on ? { water: hand } : {}), ...(tweaked ? { tweaks: s.tweaks } : {}) };
     const link = `${location.origin}/viewer#${encodeShort(view, Object.keys(FRAMES))}`;
     navigator.clipboard?.writeText(link).then(
       () => setShared({ link, copied: true }),
@@ -349,6 +368,7 @@ export function SceneViewer() {
               {...(s.weather ? { weather: s.weather } : {})}
               {...(s.water.on ? { water: hand } : {})}
               {...(s.aurora ? { aurora: s.aurora } : {})}
+              {...(tweaked ? { tweaks: s.tweaks } : {})}
               onCompositor={setCompositor}
             />
             <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
@@ -356,6 +376,40 @@ export function SceneViewer() {
                 <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
               </CompositorContext.Provider>
             </div>
+          </div>
+        )}
+        {s.view !== 'system' && (
+          // The time at hand, over the render's foot (the owner's request): the panel's Hour and Day, the same settings.
+          <div className="vw-timebar" style={{ left: (fit.w - W * scale) / 2 + 12, width: Math.max(220, W * scale - 24), bottom: (fit.h - H * scale) / 2 + 10 }}>
+            <button type="button" className={s.live ? 'vw-timebar-live vw-timebar-on' : 'vw-timebar-live'} onClick={() => set({ live: !s.live })} title={s.live ? 'Live: the scene follows the clock. Stop it here.' : 'Let the scene follow the clock'}>
+              {s.live ? 'Live' : 'Play'}
+            </button>
+            {!locked && (
+              <button type="button" className="vw-timebar-day" onClick={() => setDays(Math.max(-30, picked.days - 1))} disabled={picked.days <= -30} title="The day before">
+                ‹
+              </button>
+            )}
+            <output className="vw-timebar-when">
+              {planetClock(clock.hour)}
+              {locked ? ', for good' : picked.days !== 0 || !s.live ? ` · day ${picked.days >= 0 ? '+' : ''}${picked.days}` : ''}
+            </output>
+            {!locked && (
+              <button type="button" className="vw-timebar-day" onClick={() => setDays(Math.min(30, picked.days + 1))} disabled={picked.days >= 30} title="The day after">
+                ›
+              </button>
+            )}
+            <span className="vw-slider vw-timebar-hour">
+              <input
+                type="range"
+                aria-label="Hour"
+                min={0}
+                max={24}
+                step={0.05}
+                value={clock.hour}
+                style={{ '--fill': `${(clock.hour / 24) * 100}%` } as CSSProperties}
+                onChange={(e) => setHour(e.target.valueAsNumber)}
+              />
+            </span>
           </div>
         )}
       </div>
@@ -492,10 +546,10 @@ export function SceneViewer() {
               max={24}
               step={0.05}
               shown={`${planetClock(clock.hour)}, for good`}
-              onChange={(hour) => set({ env: { ...env, day: { ...env.day, locked: Math.round(((((hour - 12) * 15 + 540) % 360) - 180) * 10) / 10 } } })}
+              onChange={setHour}
             />
           ) : (
-            <Slider label="Hour" changed={ch('hour')} value={picked.hour} min={0} max={24} step={0.05} shown={planetClock(picked.hour)} onChange={(hour) => set({ ...picked, hour, at: null, live: false })} />
+            <Slider label="Hour" changed={ch('hour')} value={picked.hour} min={0} max={24} step={0.05} shown={planetClock(picked.hour)} onChange={setHour} />
           )}
           <Slider
             label="Day" changed={ch('days')}
@@ -504,12 +558,13 @@ export function SceneViewer() {
             max={30}
             step={1}
             shown={`${picked.days >= 0 ? '+' : ''}${picked.days}`}
-            onChange={(days) => set({ ...picked, days, at: null, live: false })}
+            onChange={setDays}
           />
         </Group>
 
-        <Group id="viewer:weather" title="Weather" changed={ch('weather', 'aurora', 'waterOn', 'puddles', 'flood', 'rain')}>
+        <Group id="viewer:weather" title="Weather" changed={ch('weather', 'aurora', 'waterOn', 'puddles', 'flood', 'rain') || [...changes].some((k) => k.startsWith('tw:'))}>
           <Pick label="Weather" changed={ch('weather')} value={s.weather} options={[['', `The planet's own (${WEATHER_LABELS[weatherNow.kind]})`], ...WEATHERS.map((w) => [w, WEATHER_LABELS[w]] as const)] as const} onChange={(weather) => set({ weather })} />
+          <WeatherEditor tweaks={s.tweaks} onTweaks={(tweaks) => set({ tweaks })} weather={skyNow} decks={decksNow} ch={ch} />
           <Pick
             label="Aurora"
             changed={ch('aurora')}

@@ -4,7 +4,8 @@
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
 import { ridgeAt } from './landscape.ts';
-import { groundEdge as plainEdge } from './terrain.ts';
+import { groundEdge as plainEdge, type PlumeSource } from './terrain.ts';
+import { plumeHeight } from './plumes.ts';
 import {
   acacia, baobab, bigLeaves, brainCoral, branchCoral, broadleaf, cactus, cattail, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, kelp, lilyPad, log, nearBroadleaf, nearConifer,
   nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stalagmite, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
@@ -45,6 +46,8 @@ export type MountGeometry = {
   puddles: PuddleSite;
   /** A lava world's lava on it (lib/lava.ts), what keeps off it asks where. */
   lava?: LavaField | null;
+  /** Steam from the vents round it (lib/plumes.ts; the graphics card's alone), drawn over its shapes. */
+  plumes: PlumeSource[];
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
@@ -203,6 +206,7 @@ function groundDetails(
   variant?: Variant,
   lava: LavaField | null = null,
   taken: Taken = [],
+  fumes: PlumeSource[] = [],
 ): Shape[] {
   const k = s / 650;
   // `reach`: how far what stands there spreads from its foot, in its own sizes: it keeps that far off the lava.
@@ -314,8 +318,15 @@ function groundDetails(
             return each(4, (p) => hoodoo(p.x, p.y, 24 * p.d, random), 'stone', undefined, 10);
           case 'shards':
             return each(10, (p) => crystal(p.x, p.y, 10 * p.d, (random() - 0.5) * 0.6), 'stoneTop', undefined, 6);
-          case 'vents':
-            return each(3, (p) => geyserJet(p.x, p.y, 30 * p.d, random), 'snow', 0.45);
+          case 'vents': {
+            // Under water, a jet's shimmer; on land, steam (plumes of their own, lib/plumes.ts) from a dark vent.
+            if (biome === 'undersea' || biome === 'frond') return each(3, (p) => geyserJet(p.x, p.y, 30 * p.d, random), 'snow', 0.45);
+            return each(3, (p) => {
+              const power = 0.3 + random() * 0.5;
+              fumes.push({ kind: 'steam', x: p.x, y: p.y, w: 4 * p.d, range: -1, distance: 0, perKm: (40 * p.d) / plumeHeight('steam', power), power, seed: Math.floor(random() * 1e6) });
+              return ellipse(p.x, p.y, 2.6 * p.d, 0.9 * p.d);
+            }, 'stoneDark', 0.8);
+          }
           case 'shells':
             return each(30, (p) => ellipse(p.x, p.y, 1.6 * p.d, 1 * p.d), 'stoneTop');
           case 'drifts':
@@ -1067,8 +1078,9 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     // What stands round the gate first, then the ground's own things, which keep clear of it.
     const taken: Taken = [];
     const around = surroundings(input, edge, view, () => false, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
-    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava, taken));
-    return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava };
+    const plumes: PlumeSource[] = [];
+    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava, taken, plumes));
+    return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava, plumes };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -1156,9 +1168,10 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   // What stands round the gate first, then the ground's own things, which keep clear of it.
   const taken: Taken = [];
   const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
-  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava, taken));
+  const plumes: PlumeSource[] = [];
+  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava, taken, plumes));
   const puddles: PuddleSite = { edge, keepOut: { cx: gate.cx, halfWidth: reach + 0.04 * s, bottom: stairsBottom + 0.05 * s } };
-  return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava };
+  return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava, plumes };
 }
 
 function clip(points: [number, number][]): string {

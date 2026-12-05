@@ -2,7 +2,6 @@
 // opposite ways cancel where they overlap and leave holes (clouds with empty arcs at their base).
 import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, seededRandom, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { buildClouds } from '../src/lib/clouds.ts';
 import { broadleaf, circle, ellipse, leaf, nearBroadleaf, nearConifer, nearPalm, type BroadleafKind } from '../src/lib/shapes.ts';
 
 /** The signed area of each subpath (y down: positive turns clockwise as seen). Arcs here are half-ellipses. */
@@ -91,16 +90,6 @@ describe('shapes all turn the same way (no holes where they overlap)', () => {
     expect(areas(circle(0, 0, 10))[0]).toBeGreaterThan(300);
     expect(areas(ellipse(0, 0, 10, 4))[0]).toBeGreaterThan(100);
     for (let a = 0; a < 6.3; a += 0.4) clockwise(leaf(0, 0, 20, a), `leaf at ${a}`);
-  });
-
-  it('draws every cloud of every biome clockwise', () => {
-    const base = deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' });
-    for (const biome of BIOMES) {
-      for (const atmosphere of [{ ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.6 }, ATMOSPHERE_PRESETS.titan.atmosphere]) {
-        const env: Environment = { ...base, biome, atmosphere };
-        for (const c of buildClouds({ env, random: seededRandom(3, 80), horizon: 520, visible: 1920, scale: 1, perScreen: (x) => Math.round(x) })) clockwise(c.body, `${biome} ${c.kind}`);
-      }
-    }
   });
 
   it('draws tree crowns clockwise', () => {

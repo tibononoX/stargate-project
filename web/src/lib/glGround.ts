@@ -5,13 +5,16 @@
 // drifting banks), rain, snow, dust and ash (their tiles, turned for the wind), the lightning's flash and bolt, and over
 // the gate the glows of its lights in thick air. The same numbers as the CSS and SVG twins (which stay for the
 // browser until phase 4): the fills are the same CSS gradients read once, the tiles the same SVG images, the light
-// pools the same falloff (lib/gateLight.ts).
+// pools the same falloff (lib/gateLight.ts). And what has no twin (WebGL only): the smoke and steam rising from the
+// land (lib/plumes.ts), each after its range; hot springs on the near ground (lib/springs.ts).
 //
 // A pass is plain data (pure helpers below build it, tested); `PassDrawer` draws it: a clip is drawn once into a mask
 // (its windings counted in a stencil, multisampled, as the land's are), a gradient once into a ramp, a tile once into a
 // texture (the browser rasterises the SVG, as it did for CSS); a frame is a few quads.
 import { fans, flatten } from './glPath.ts';
 import { linearGradientOf, rgbaOf, type Rgba } from './glSky.ts';
+import { PLUME_POINTS, plumeBox, type PlumeLook } from './plumes.ts';
+import { springBox, type SpringLook } from './springs.ts';
 import type { Tint } from './tint.ts';
 import type { FallLayer } from './weather.ts';
 
@@ -64,7 +67,26 @@ export type Bolt = { kind: 'bolt'; segments: number[]; width: number; opacity: n
 /** The lit chevrons' glow in thick air (lib/gateLight.ts chevronBloom): their shapes blurred twice, a colour. */
 export type Bloom = { kind: 'bloom'; d: string; near: number; far: number; alpha: number; color: Rgba; opacity: number; box: Rect };
 
-export type Pass = Fill | Fall | Ripples | Bolt | Bloom;
+/** Smoke or steam rising from the land (lib/plumes.ts): its billows rise along it as time goes. */
+export type Plume = { kind: 'plume' } & PlumeLook;
+
+/** A hot spring on the near ground (lib/springs.ts). */
+export type Spring = { kind: 'spring' } & SpringLook;
+
+export type Pass = Fill | Fall | Ripples | Bolt | Bloom | Plume | Spring;
+
+/**
+ * Where a plume's billows are at each point of its centre line (lib/plumes.ts points): how many of its half widths
+ * along it, so that they grow as it widens, and slide along it without shearing as time goes.
+ */
+export function billowsAlong(points: readonly number[]): number[] {
+  const out = [0];
+  for (let i = 4; i + 3 < points.length; i += 4) {
+    const len = Math.hypot(points[i]! - points[i - 4]!, points[i + 1]! - points[i - 3]!);
+    out.push(out[out.length - 1]! + len / Math.max(0.5, (points[i + 2]! + points[i - 2]!) / 2));
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------------------------------ building the passes
 
@@ -169,6 +191,10 @@ export function passBox(pass: Pass, width: number, height: number): Rect | null 
       return pass.opacity > 0 ? cut(ofPoints(pass.segments, pass.width + 30)) : null;
     case 'bloom':
       return cut(pass.box);
+    case 'plume':
+      return pass.opacity > 0.003 ? cut(plumeBox(pass.points)) : null;
+    case 'spring':
+      return cut(springBox(pass));
   }
 }
 
@@ -460,6 +486,201 @@ void main() {
   o = r * u_opacity;
 }`;
 
+// Smoke or steam rising (lib/plumes.ts): each pixel's nearest place on its centre line, how far across it (in its half
+// widths there) and how far along; its edge ragged and its inside patchy with billows that rise along it (a noise
+// read along it in its own half widths, slid as time goes, a finer one churning faster); thinning out towards its end.
+// Lit as one mass, a column rounding off at its sides, roughened by the billows: its sunlit side, its body, its shade;
+// a sun behind it lights its thin edges; the crater's light on its underside, flickering.
+const FS_PLUME = `#version 300 es
+precision highp float;
+in vec2 v_pos;
+// Its centre line: x, y, half width, how far along (0 its foot, 1 its end); the billows' place at each point.
+uniform vec4 u_pt[${PLUME_POINTS}];
+uniform float u_bil[${PLUME_POINTS}];
+uniform vec3 u_lit;
+uniform vec3 u_body;
+uniform vec3 u_shade;
+uniform vec4 u_glow;
+// The sun (right, up, ahead) and how much of it shows.
+uniform vec4 u_sun;
+uniform float u_opacity;
+// How far its billows have risen (in its foot's half widths), the time (s), its own number, whether it is steam.
+uniform float u_rise;
+uniform float u_t;
+uniform float u_seed;
+uniform int u_steam;
+out vec4 o;
+
+float hash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise(p);
+    p = p * 2.07 + vec2(13.7, 7.1);
+    a *= 0.5;
+  }
+  return s;
+}
+
+void main() {
+  float best = 1e9;
+  float along = 0.0;
+  float bil = 0.0;
+  float across = 0.0;
+  float r = 1.0;
+  vec2 c = vec2(0.0);
+  vec2 dir = vec2(0.0, -1.0);
+  for (int i = 0; i < ${PLUME_POINTS - 1}; i++) {
+    vec4 a = u_pt[i];
+    vec4 b = u_pt[i + 1];
+    vec2 ab = b.xy - a.xy;
+    float h = clamp(dot(v_pos - a.xy, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+    vec2 p = a.xy + ab * h;
+    float w = mix(a.z, b.z, h);
+    float d = length(v_pos - p) / w;
+    if (d < best) {
+      best = d;
+      along = mix(a.w, b.w, h);
+      bil = mix(u_bil[i], u_bil[i + 1], h);
+      r = w;
+      c = p;
+      dir = normalize(ab + 1e-5);
+    }
+  }
+  vec2 perp = vec2(-dir.y, dir.x);
+  across = dot(v_pos - c, perp) / r;
+  // Its billows: read along it in its half widths, rising as time goes; a finer churn rising faster.
+  vec2 at = vec2(mod(u_seed, 31.0), mod(u_seed * 7.0, 37.0)) * 1.7;
+  vec2 uv = vec2(bil * 0.55 - u_rise, across * 0.7) + at;
+  float n1 = fbm(uv);
+  float n2 = fbm(uv * 2.3 + vec2(-u_rise * 0.8, 3.1));
+  // (Eaten away as it goes, steam the faster: it breaks into wisps.)
+  float edge = best + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.4 + along * (u_steam == 1 ? 0.6 : 0.25);
+  // Its billows' edges sharp near the vent (ash bursting out), softer as it spreads and thins.
+  float soft = mix(0.18, 0.7, along) + (u_steam == 1 ? 0.15 : 0.0);
+  float dens = smoothstep(1.0, 1.0 - soft, edge);
+  // (Within its box: its ragged edge reaches no farther than 1.8 of its half widths.)
+  dens *= smoothstep(1.75, 1.45, best);
+  // Thinning out as it goes (steam sooner: it evaporates), patchy inside.
+  float end = u_steam == 1 ? 0.5 : 0.72;
+  dens *= 1.0 - smoothstep(end, 1.0, along + (n1 - 0.5) * 0.3);
+  dens *= mix(1.0, 0.5, along);
+  dens *= 0.65 + 0.7 * n2;
+  // Nothing below its vent.
+  vec4 foot = u_pt[0];
+  dens *= smoothstep(foot.y + foot.z * 0.4, foot.y - foot.z * 0.3, v_pos.y);
+  dens = clamp(dens, 0.0, 1.0);
+  float alpha = dens * u_opacity;
+  if (alpha < 0.002) discard;
+  // Its facing: a column rounding off at its sides, roughened by its billows (towards the eye: +z; y up).
+  float e = 0.06;
+  vec2 g = vec2(fbm(uv + vec2(e, 0.0)) - n1, fbm(uv + vec2(0.0, e)) - n1) / e;
+  vec2 gs = dir * g.x + perp * g.y;
+  vec2 q = (v_pos - c) / r;
+  vec3 nrm = normalize(vec3(q.x - gs.x * 0.45, -(q.y - gs.y * 0.45), sqrt(max(0.05, 1.0 - min(1.0, dot(q, q))))));
+  vec3 sun = normalize(vec3(u_sun.x, u_sun.y, -u_sun.z) + 1e-5);
+  float lam = dot(nrm, sun);
+  float shows = u_sun.w * smoothstep(-0.12, 0.05, u_sun.y);
+  vec3 col = mix(u_body, u_lit, smoothstep(0.0, 0.45, lam) * shows);
+  col = mix(col, u_shade, smoothstep(0.0, -0.45, lam) * mix(0.35, 0.9, shows));
+  // Thick smoke darker inside (it takes in the light).
+  if (u_steam == 0) col *= mix(1.0, 0.8, dens * dens);
+  // A sun behind it: its thin edges shining.
+  float behind = smoothstep(0.0, 0.7, u_sun.z) * shows;
+  col = mix(col, u_lit * 1.1, behind * (1.0 - dens) * 0.6);
+  // The crater's light on the smoke over it: on its mass alone (no light in the air round it), patchy with its
+  // billows, on their undersides most, fading up the plume, flickering.
+  float glow = 1.4 * u_glow.a * exp(-along / 0.18) * smoothstep(0.15, 0.75, dens) * (0.35 + 0.9 * n2);
+  glow *= (0.85 + 0.15 * sin(u_t * 2.3 + u_seed)) * (0.5 + 0.5 * max(0.0, -nrm.y));
+  col += u_glow.rgb * glow;
+  o = vec4(col * alpha, alpha);
+}`;
+
+// A hot spring (lib/springs.ts), on the ground's plane (its circle foreshortened into the ellipse it is given): its rim
+// in lobes and wiggles, never round; its water deep in the middle, shallow to its edge, the sky in it; the bands of
+// what grows round it (or the minerals it leaves), each edge wandering on its own; its runoff in channels out across
+// its crust of sinter, which fades into the ground. Still: drawn once.
+const FS_SPRING = `#version 300 es
+precision highp float;
+in vec2 v_pos;
+// Its middle and half axes (px), its own number.
+uniform vec4 u_ell;
+uniform float u_seed;
+uniform vec3 u_deep;
+uniform vec3 u_shallow;
+uniform vec3 u_b0;
+uniform vec3 u_b1;
+uniform vec3 u_b2;
+uniform vec3 u_run;
+uniform vec3 u_sinter;
+uniform vec3 u_sky;
+out vec4 o;
+
+float hash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise(p);
+    p = p * 2.07 + vec2(13.7, 7.1);
+    a *= 0.5;
+  }
+  return s;
+}
+
+void main() {
+  vec2 q = (v_pos - u_ell.xy) / u_ell.zw;
+  vec2 at = vec2(mod(u_seed, 31.0), mod(u_seed * 7.0, 37.0)) * 1.7;
+  float r = length(q);
+  vec2 dq = q / max(r, 1e-4);
+  // Its shape: lobes round it (a noise read round the circle: no seam), finer wiggles on its edges.
+  float lobes = fbm(dq * 1.4 + at) - 0.5;
+  float fine = fbm(q * 3.5 + at * 1.3) - 0.5;
+  float rr = r * (1.0 + 0.45 * lobes) + 0.14 * fine;
+  // Each band's edge wanders on its own, wider here, narrower there.
+  float wob = (fbm(q * 1.6 + at + 4.0) - 0.5) * 0.3;
+  float aa = max(fwidth(rr), 1e-3);
+  float s = rr + wob;
+  // Its water: deep, shallow to its edge, the sky in it (seen this flat, the water shows mostly the sky).
+  vec3 water = mix(u_deep, u_shallow, smoothstep(0.2, 0.62, s));
+  water = mix(water, u_sky, 0.4 + 0.2 * smoothstep(0.25, 0.62, s));
+  // The mats run out from it in fingers, each as far as its runoff goes (a noise read round it and outwards).
+  float fingers = fbm(dq * 6.0 + at * 2.0 + vec2(rr * 0.7, 0.0));
+  float reach = 0.9 + 0.45 * smoothstep(0.38, 0.75, fingers);
+  vec3 band = mix(u_b0, u_b1, smoothstep(0.64, 0.74, s));
+  band = mix(band, u_b2, smoothstep(0.76, 0.88, s));
+  band = mix(band, u_run, 0.75 * smoothstep(reach - 0.3, reach, s));
+  vec3 col = mix(water, band, smoothstep(0.6 - aa, 0.6 + aa, s));
+  // Beyond them its crust of sinter, fading into the ground.
+  col = mix(col, u_sinter, smoothstep(reach - aa, reach + aa + 0.05, s));
+  // Its lip: a thin pale line of sinter where the water meets the mats.
+  col = mix(col, u_sinter, 0.5 * (1.0 - smoothstep(0.0, 0.025 + aa, abs(s - 0.6))));
+  float alpha = 1.0 - smoothstep(reach + 0.05, reach + 0.35, s + 0.2 * fine);
+  if (alpha < 0.003) discard;
+  o = vec4(col * alpha, alpha);
+}`;
+
 // A texture over a box: the land's layers laid on the canvas, the glows; masked by light pools.
 const FS_TEX = `#version 300 es
 precision highp float;
@@ -542,6 +763,8 @@ export class PassDrawer {
   private tex!: Program;
   private white!: Program;
   private blur!: Program;
+  private plume!: Program;
+  private spring!: Program;
   private quad!: WebGLVertexArrayObject;
   private ringVao!: WebGLVertexArrayObject;
   private ringBuffer!: WebGLBuffer;
@@ -588,6 +811,8 @@ export class PassDrawer {
     this.tex = compile(VS_QUAD, FS_TEX);
     this.white = compile(VS_CLIP, FS_WHITE);
     this.blur = compile(VS_FULL, FS_BLUR);
+    this.plume = compile(VS_QUAD, FS_PLUME);
+    this.spring = compile(VS_QUAD, FS_SPRING);
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -656,9 +881,9 @@ export class PassDrawer {
     for (const [k, v] of this.blooms) if (!v.used) (gl.deleteTexture(v.tex), this.blooms.delete(k));
   }
 
-  /** Whether the passes move by themselves (falling tiles, rain rings): drawn again every frame. */
+  /** Whether the passes move by themselves (falling tiles, rain rings, rising smoke): drawn again every frame. */
   moving(passes: Pass[], still: boolean): boolean {
-    return !still && passes.some((p) => (p.kind === 'fall' && p.layer.opacity > 0) || (p.kind === 'ripples' && p.rings.length > 0));
+    return !still && passes.some((p) => (p.kind === 'fall' && p.layer.opacity > 0) || (p.kind === 'ripples' && p.rings.length > 0) || (p.kind === 'plume' && p.opacity > 0.003));
   }
 
   private paintKey(paint: Paint) {
@@ -1098,6 +1323,58 @@ export class PassDrawer {
         if (!bloom || pass.opacity <= 0.0005) return;
         // In the glows' canvas, which the page adds to what is under it (screen): the glows add to each other too.
         this.drawTexture(bloom.tex, bloom.box, frame, { opacity: pass.opacity, screen: true });
+        return;
+      }
+      case 'plume': {
+        const p = this.plume;
+        const n = Math.min(PLUME_POINTS, Math.floor(pass.points.length / 4));
+        if (n < 2) return;
+        const points = new Float32Array(PLUME_POINTS * 4);
+        const bil = new Float32Array(PLUME_POINTS);
+        points.set(pass.points.slice(0, n * 4));
+        bil.set(billowsAlong(pass.points.slice(0, n * 4)));
+        // (Fewer points: the last one again, a segment of none.)
+        for (let i = n; i < PLUME_POINTS; i++) {
+          points.set(points.subarray((n - 1) * 4, n * 4), i * 4);
+          bil[i] = bil[n - 1]!;
+        }
+        gl.useProgram(p.program);
+        gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
+        gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);
+        gl.uniform4fv(p.u.u_pt!, points);
+        gl.uniform1fv(p.u.u_bil!, bil);
+        gl.uniform3f(p.u.u_lit!, ...pass.lit);
+        gl.uniform3f(p.u.u_body!, ...pass.body);
+        gl.uniform3f(p.u.u_shade!, ...pass.shade);
+        gl.uniform4f(p.u.u_glow!, ...pass.glow);
+        gl.uniform4f(p.u.u_sun!, ...pass.sun);
+        gl.uniform1f(p.u.u_opacity!, pass.opacity);
+        const t = frame.still ? 0 : frame.t;
+        gl.uniform1f(p.u.u_rise!, (t * pass.speed) / Math.max(1, pass.points[2]!) * 0.55);
+        gl.uniform1f(p.u.u_t!, t);
+        gl.uniform1f(p.u.u_seed!, pass.seed);
+        gl.uniform1i(p.u.u_steam!, pass.steam ? 1 : 0);
+        this.blend(false);
+        gl.bindVertexArray(this.quad);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return;
+      }
+      case 'spring': {
+        const p = this.spring;
+        gl.useProgram(p.program);
+        gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
+        gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);
+        gl.uniform4f(p.u.u_ell!, pass.x, pass.y, pass.rx, pass.ry);
+        gl.uniform1f(p.u.u_seed!, pass.seed % 9973);
+        gl.uniform3f(p.u.u_deep!, ...pass.deep);
+        gl.uniform3f(p.u.u_shallow!, ...pass.shallow);
+        pass.bands.slice(0, 3).forEach((b, i) => gl.uniform3f(p.u[`u_b${i}`]!, ...b));
+        gl.uniform3f(p.u.u_run!, ...pass.runoff);
+        gl.uniform3f(p.u.u_sinter!, ...pass.sinter);
+        gl.uniform3f(p.u.u_sky!, ...pass.sky);
+        this.blend(false);
+        gl.bindVertexArray(this.quad);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         return;
       }
     }

@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { LandRenderer, type GlLayer } from '../lib/glLand.ts';
 import type { Particle } from '../lib/scene.ts';
-import { useGlCanvas } from './useGlCanvas.ts';
+import { madeWith, useGlCanvas } from './useGlCanvas.ts';
 
 const NO_PARTICLES: Particle[] = [];
 
@@ -30,7 +30,14 @@ export const GlLand = memo(function GlLand({
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const renderer = useGlCanvas(holder, LandRenderer.create, (r, now) => r.draw(now), 'gl land', onLost);
+  const latest = useRef({ layers, particles, vars, width, height, fall });
+  latest.current = { layers, particles, vars, width, height, fall };
+  const setup = (r: LandRenderer) => {
+    const l = latest.current;
+    r.setScene(l.layers, l.particles, l.width, l.height, l.fall, window.devicePixelRatio || 1);
+    r.setVars(l.vars);
+  };
+  const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), (r, now) => r.draw(now), 'gl land', onLost);
   useEffect(() => {
     renderer.current?.setScene(layers, particles, width, height, fall, window.devicePixelRatio || 1);
   }, [layers, particles, width, height, fall]);

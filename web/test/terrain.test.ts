@@ -78,12 +78,35 @@ describe('the land behind the gate', () => {
   it('smokes and glows on a live volcano only', () => {
     for (const seed of SEEDS) {
       const t = land(world('volcanic', seed), seed);
-      expect(t.vents.length).toBeGreaterThan(0);
+      const smoke = t.plumes.filter((p) => p.kind === 'ash');
+      expect(smoke.length).toBeGreaterThan(0);
       expect(t.far.some((s) => s.fill === 'lava' && s.night)).toBe(true);
+      // Each from its crater, on its range, its scale that range's.
+      for (const p of smoke) {
+        const range = t.ranges[p.range]!;
+        expect(range.form).toBe('volcano');
+        expect(p.distance).toBe(range.distance);
+        expect(p.perKm).toBeGreaterThan(0);
+        expect(p.power).toBeGreaterThanOrEqual(0);
+        expect(p.power).toBeLessThanOrEqual(1);
+        const top = Math.min(...range.skyline.map(([, y]) => y));
+        expect(p.y).toBeGreaterThanOrEqual(top - 1);
+      }
+      // No glow of its own in the air over the crater (the smoke takes the crater's light, lib/plumes.ts).
+      expect(t.ranges[smoke[0]!.range]!.shapes.some((x) => x.halo)).toBe(false);
     }
     const dormant = SEEDS.map((seed) => land(world('jungle', seed, { rock: 'basalt' }), seed)).filter((t) => t.ranges.some((r) => r.form === 'volcano'));
     expect(dormant.length).toBeGreaterThan(0);
-    for (const t of dormant) expect(t.vents).toEqual([]);
+    for (const t of dormant) expect(t.plumes).toEqual([]);
+  });
+
+  it('steams over hot springs and geysers, nearer than the far land', () => {
+    for (const seed of SEEDS) {
+      const t = land(world('geothermal', seed), seed);
+      const steam = t.plumes.filter((p) => p.kind === 'steam');
+      expect(steam.length).toBeGreaterThan(0);
+      for (const p of steam) expect(t.ranges[p.range]!.place).not.toBe('far');
+    }
   });
 
   it('keeps each zone and its faces inside the range they cover', () => {
@@ -197,7 +220,7 @@ describe('variants of the land', () => {
     for (const seed of SEEDS) {
       const t = land(world('volcanic', seed, { variant: 'lava' }), seed);
       expect(t.near.some((s) => s.fill === 'lava'), `seed ${seed}`).toBe(true);
-      expect(t.vents.length).toBeGreaterThan(0);
+      expect(t.plumes.some((p) => p.kind === 'ash')).toBe(true);
     }
   });
 

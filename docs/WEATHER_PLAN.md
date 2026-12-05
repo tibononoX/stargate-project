@@ -179,7 +179,7 @@ on the server, every player sees the same sky. What changes is what that functio
    - **Left for later phases**: the eclipse's cooling and the tidal heat's steam and ash (phase 2, the weather);
      a crossfade between season looks (the look switches when the season turns; phase 5, the ground).
 2. **The weather systems**: **done 2026-12-05** (`packages/shared/src/weather.ts`, tests in `test/weather.test.ts`;
-   the clouds' kinds in `web/src/lib/clouds.ts`).
+   the clouds' kinds in `web/src/lib/clouds.ts`, since replaced by the decks' clouds that rise, phase 3 below).
    - **Pressure systems**: a severity signal per planet, four seeded waves (periods 1, 0.618, 0.37, 0.23 of the
      slowest, which is four planet days, held between 1 and 8 real hours), made even over time, plus the day's
      heating where it is warm and wet. It goes through the season's climate in bins: clear, few, scattered,
@@ -305,7 +305,63 @@ on the server, every player sees the same sky. What changes is what that functio
    - **The sprites matched to the decks** (the owner's request): on the graphics card the heaps, towers and lenses
      are shaded as the decks are (a lumpy texture of their own in the same tones, darker cores, a silver lining
      towards the sun, the far air's colour near the horizon; `glClouds.ts`); the cirrus hooks went to the high deck.
-     The SVG fallback keeps the flat sprites.
+     The SVG fallback keeps the flat sprites. (Since replaced, below.)
+   - **The sprites replaced by clouds that rise** (the owner's request, 2026-12-05: the puffy sprites were the first
+     weather's, out of step with the decks; the SVG and CSS clouds were dropped with GL plan phase 3): `clouds.ts`,
+     `glClouds.ts`, `GlClouds.tsx` gone. The heaps are the decks' now (`skyDecks.ts` `Convection`, drawn by
+     `glDecks.ts`): their bases at the low deck's height, a share of a seeded field's cells clouded by the weather
+     (`risingShares`: none in a clear sky, a few on a fair day, many when scattered, fewer in rain, towers as the
+     convective layer grows, cumulonimbus with lightning) and each biome's leaning (`CONVECTIVE`, the old skies'
+     counts kept: beaches heap, deserts barely, jungles storm), the first cells to form the tallest; fair cumulus a
+     kilometre or two across, congestus and cumulonimbus wider and up to the tropopause, where a storm's spreads an
+     anvil downwind. First marched as a 3D height field of domes: they read as flat lenses, then as stacked plates
+     and mushrooms (the owner: "way too simple, look weird"; sprites welcome, varied better shapes with a cloudy
+     feel). So they are sprites (`heaps.ts` places them: an endless hashed field of cells, nothing repeats; each
+     cloud on the screen by the sky's projection, as wide as its distance makes it, upright and in its own
+     proportions, seen from below when overhead, far to near), drawn by a second program in `glDecks.ts` from each
+     one's seed: puffs of many sizes round its outline, melted into a core and each other in a frame warped by noise
+     (each puff first lit as its own ball: "those repetitive balls are not wanted", the owner), its crown in a few
+     heads, a tower's squarer column, its crown pushed downwind, a storm's anvil, ragged edges (the finer noise faded
+     on small ones); lit as one mass rounding off towards its outline, roughened by noise, darker towards the flat
+     base as deep as it is thick (a thin one white through), a silver lining with the sun behind, the sunset on
+     their lit side and underside. (The owner's next round: dark dots, streaks, a face-like bulge. The noise's sine
+     hash lost its precision at the seeds' large offsets: the streaks; now a sine-free hash, read near the origin.
+     The pockets between puffs were shaded and thinned as edges: the dots; now the core fills nearly to the outline
+     and the edge's effects stay off its inside. Big bulges only up on the crown.) Laid between two passes of the
+     decks: behind them the mid and high decks, the lenses, the halo and a scattered low deck; in front the low deck
+     as it closes (at their bases: under a storm's overcast its towers are hidden, as they are) and the overcast's
+     veil. The viewer's weather editor (the owner's request, 2026-12-05: Weather › Weather by hand,
+     `viewer/WeatherEditor.tsx`, `lib/weatherTweaks.ts`): every number the weather and its clouds are made of, each
+     slider showing the weather's own until moved: the weather's parts (cover, rain, snow, sleet, hail, fog, dust,
+     ash, wind, darkness, lightning) and its cloud layers, from which the decks and the heaps are made; then each
+     deck (height, cover, cell, stretch, lumps, softness, darkness, opacity, the low deck's scud), the halo, the amber
+     haze, the heaped clouds (cloud base, how many, spacing, the tallest's height, the tropopause, anvils, dark bases)
+     and the lenses, set over what the layers make. Kept in presets and in share links (`t` and each number's index
+     in `TWEAKS`), checked against their ranges. Lenses: smooth discs over the mountains
+     (`cloudCells.ts`), iridescent on crystal worlds. A Titan's amber haze: its high deck in bands. Checked in the
+     viewer: few, scattered, cloudy, sunset, a storm, an ice world's lenses.
+   - **The far clouds in the far air, the planet's shadow on the clouds** (the owner's request, 2026-12-05: "further
+     clouds should be affected by atmosphere density and fog, smoke, so the furthest look more distant"): each
+     cloud's light reaches the eye through the air along its slant path (`skyDecks.ts` `Air`, `airOf`,
+     `airThrough`: the gas and its haze by the scale height, the dust lower, the weather's fog, rain, snow, blown dust
+     and ash in the lowest kilometre or so; from the sky's own optics, `FAR_AIR` of it, the art keeping a cloud some
+     tens of kilometres off clear, a hundred faint), faded into the sky's horizon colour and, past a point, gone (a
+     heap lost in it is not drawn). And each pixel of a cloud is lit by the sun only above the planet's shadow where
+     it is (`sunOn`, the planet's radius): at dusk the cumulus go grey from their bases up while the high cirrus
+     still glow, the clouds towards the sunset last. A lens near overhead showed in terraces and cut straight: the
+     march now finds its surface between its steps, and the lenses keep within their cells.
+   - **Smoke and steam** (the owner's request, 2026-12-05: the volcanoes' fumes redone "inline with our new
+     methods, impacted by wind"): `plumes.ts`, from each source the land has (`terrain.ts` `PlumeSource`: a live
+     volcano's crater, springs and geysers on the ranges; `scene.ts`'s geysers and hot pools on the near ground;
+     `mount.ts`'s vents round the gate, under water still jets), drawn by `glGround.ts`'s `plume` pass after their
+     range (the nearer ranges in front): as high as its strength takes it, bent over downwind by the low deck's wind
+     against its rise, widening, billows rising along it on the beat, its edge sharp near the vent and soft as it
+     thins, lit from the sun's side; steam in the cold, darker ash the harder it blows, the crater's light on the
+     smoke alone at night (the round glow over the crater gone: "that ugly round orange blob", the owner). The old
+     puffs, the ash particles at the vents and the geysers' stacked ellipses are gone; nothing drawn in their place
+     without the graphics card (WebGL only). Hot pools (the owner: "that elliptical thing on the ground needs
+     rework"): `springs.ts`, the `spring` pass: an irregular rim, deep blue water with the sky in it, fingers of
+     mats (thermophile colours where the planet's habitability allows life, sulphur and iron where not), sinter.
    - **The gas giant's shimmer in Floorp** (the owner's report): its canvas was sized again at every sky tick
      (which wipes it) and drawn on the next beat, after the page had painted its CSS dark side; now it is sized
      only when its size changes and drawn before the paint (`GlGiant.tsx`, a layout effect).

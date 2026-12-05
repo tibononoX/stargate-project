@@ -6,10 +6,51 @@
 // soft edges: the thin edges lit, the body, the shaded base, the dark core of a thick deck; the sun's side brighter;
 // the undersides in the sunset's colour. The low deck is nearest, then the mid, then the high one. Drawn at half the
 // screen's resolution (the clouds are soft) on the game clock's beat, no oftener than they visibly move.
+// The clouds that rise (cumulus, congestus, cumulonimbus with its anvil) are sprites (lib/heaps.ts places them; the
+// owner's request, 2026-12-05: varied heaped shapes with a cloudy feel), each one's shape made from its seed in a
+// second program, drawn far to near between two passes of the decks: behind them the mid and high decks, the lenses
+// (cut from smooth discs, lib/cloudCells.ts), the halo and a scattered low deck; in front of them the low deck as it
+// closes (it lies at their bases) and the overcast's veil.
+import { GRID, LENS_SIZE, lensCells } from './cloudCells.ts';
+import { HEAP_FLOATS, heapSprites } from './heaps.ts';
 import { parseColor } from './glPath.ts';
-import type { Deck, Decks } from './skyDecks.ts';
+import { FAR_AIR, type Deck, type Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
+
+// The air between the eye and a cloud, and the planet's shadow on the clouds (lib/skyDecks.ts Air, airThrough): the far
+// clouds fade into the far air, by its thickness, fog, dust and ash (the owner's request, 2026-12-05); a cloud keeps
+// the sun after the ground has lost it, its top after its base, one towards the sunset after one away from it.
+const AIR_GLSL = `
+// a = the gas's dimming at the ground (per km), its scale height (km), the dust's, its; b = the weather's, its depth,
+// the planet's radius (km), -.
+uniform vec4 u_airA;
+uniform vec4 u_airB;
+// The share of a cloud's light that reaches the eye from d km away, h km up: along its slant path, through thinner air
+// the higher it is.
+float through(float d, float h) {
+  h = max(h, 0.01);
+  vec3 k = vec3(u_airA.x, u_airA.z, u_airB.x);
+  vec3 s = max(vec3(u_airA.y, u_airA.w, u_airB.y), vec3(1e-3));
+  vec3 part = k * s * (1.0 - exp(-h / s)) / h;
+  return exp(-d * (part.x + part.y + part.z) * ${FAR_AIR.toFixed(3)});
+}
+// The sun's way along the ground (towards where it stands).
+vec2 sunFlat() {
+  float l = length(u_sun.xz);
+  return l > 1e-3 ? u_sun.xz / l : vec2(0.0, 1.0);
+}
+// How much of the sun's light reaches a point h km up that lies ahead km towards the sun (along the ground), and how
+// much of the sunset's colour it takes: none in the planet's shadow, which rises as the sun sinks below that point's
+// horizon; the low sun's colour within a few degrees of it.
+vec2 sunOn(float h, float ahead) {
+  float alt = asin(clamp(u_sun.y, -1.0, 1.0)) + ahead / max(u_airB.z, 1.0);
+  float x = min(-alt, 1.5);
+  float s = sin(0.5 * x);
+  float shadow = alt >= 0.0 ? 0.0 : u_airB.z * 2.0 * s * s / cos(x);
+  float lit = smoothstep(shadow - 0.1, shadow + 0.4, h);
+  return vec2(lit, lit * (1.0 - clamp((degrees(alt) - 2.0) / 10.0, 0.0, 1.0)));
+}`;
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -26,7 +67,7 @@ in vec2 v_pos;
 // The view (its width, the horizon's height), the projection's ACROSS and UP.
 uniform vec4 u_view;
 // Per deck (low, mid, high): a = height, cover, cell, stretch; b = lumps, soft, dark, opacity;
-// c = the wind's offset now (km, along its plane), its direction (cos, sin); d = ragged, sunset, evolution, -.
+// c = the wind's offset now (km, along its plane), its direction (cos, sin); d = ragged, -, evolution, -.
 uniform vec4 u_a[3];
 uniform vec4 u_b[3];
 uniform vec4 u_c[3];
@@ -41,7 +82,23 @@ uniform vec4 u_sun;
 uniform float u_halo;
 // The overcast's veil over the decks (premultiplied): the light's share of the grey.
 uniform vec4 u_veil;
+// The lenses' field (lib/cloudCells.ts lensCells).
+uniform sampler2D u_lenses;
+// Which decks this pass draws: 0 those behind the clouds that rise (the mid and high decks, the lenses, the halo, a
+// scattered low deck), 1 those in front of them (the low deck as it closes) and the overcast's veil over everything.
+uniform int u_pass;
+// The lenses: a = height, cell, share, thickness; b = the field's offset (km), iridescence, -.
+uniform vec4 u_lna;
+uniform vec4 u_lnb;
+// The high deck tinted amber (a Titan's haze).
+uniform float u_amber;
 out vec4 o;
+${AIR_GLSL}
+
+const float GRID = ${GRID.toFixed(1)};
+const float LENS = ${LENS_SIZE.toFixed(1)};
+// As far as the lenses are looked for (km): beyond, the far air has them.
+const float FAR = 150.0;
 
 vec3 hash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -88,6 +145,110 @@ float threshold(float cover) {
   return mix(0.82, 0.18, cover) - smoothstep(0.9, 1.0, cover) * 0.6;
 }
 
+// How much taller things in the sky are drawn than they are: as much as the projection flattens them.
+float tallness() {
+  return clamp((u_view.x * u_view.z) / (u_view.y * u_view.w), 1.0, 3.0);
+}
+
+// The art's flat tones on a cloud lit from the sun's side: its lit side, its body, its shaded side and base, a storm's
+// dark core; its underside in the sunset's colour; the far air over it (tr: the share of its light through it).
+vec3 tones(float lam, float base, float dark, float sunShows, float sunset, float tr, float toSun) {
+  vec3 col = mix(u_body, u_lit, smoothstep(0.22, 0.4, lam) * sunShows);
+  float shaded = max(base, smoothstep(-0.02, -0.25, lam));
+  col = mix(col, u_shade, shaded * (0.55 + 0.45 * dark));
+  col = mix(col, u_shade * 0.78, base * dark * 0.7);
+  col = mix(col, u_sunset * 0.9, sunset * max(base, 0.35) * 0.8);
+  col += u_lit * pow(max(0.0, toSun), 12.0) * sunShows * 0.35;
+  return mix(u_haze, col, max(tr, 0.08));
+}
+
+// The lenses, standing still: smooth, thickest at their middle, longer across than deep. And how high the line of sight
+// meets them (km; 1e9: not at all).
+// How far the line of sight at distance t is into a lens (km; negative: outside it), and the field there.
+float lensPen(vec3 dir, float t, float pixA, float tile, float share, float h0, float th, out vec4 c) {
+  vec3 p = dir * t;
+  vec2 xz = (p.xz + u_lnb.xy) * vec2(1.0, 2.6);
+  float lod = log2(max(1.0, t * pixA * LENS / tile));
+  c = textureLod(u_lenses, xz / tile, lod);
+  float present = smoothstep(share + 0.004, share - 0.004, c.g);
+  float lensTop = present * th * pow(c.r, 0.8);
+  return lensTop > 1e-4 ? lensTop - abs(p.y - h0) : -1e3;
+}
+
+vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
+  at = 1e9;
+  float share = u_lna.z;
+  if (share < 0.001 || dir.y < 0.004) return vec4(0.0);
+  float h0 = u_lna.x;
+  float th = u_lna.w * tallness();
+  float t0 = (h0 - th) / dir.y;
+  if (t0 > FAR) return vec4(0.0);
+  float t1 = min((h0 + th) / dir.y, FAR);
+  float tile = GRID * u_lna.y;
+  float dt = (t1 - t0) / 16.0;
+  float best = -1e9;
+  float bt = t0;
+  vec4 bc = vec4(0.0);
+  bool hit = false;
+  for (int i = 0; i < 16; i++) {
+    float t = t0 + (float(i) + 0.5) * dt;
+    vec4 c;
+    float pen = lensPen(dir, t, pixA, tile, share, h0, th, c);
+    if (pen > best) {
+      best = pen;
+      bt = t;
+      bc = c;
+    }
+    if (pen > 0.0) {
+      hit = true;
+      break;
+    }
+  }
+  // Nowhere near one.
+  if (best < -th) return vec4(0.0);
+  // Its surface found between the samples (else its outline and its shading come in steps): where the line of sight
+  // goes in, or, passing by, the nearest it comes.
+  vec4 c;
+  if (hit) {
+    float a = max(t0, bt - dt);
+    float b = bt;
+    for (int i = 0; i < 6; i++) {
+      float m = 0.5 * (a + b);
+      if (lensPen(dir, m, pixA, tile, share, h0, th, c) > 0.0) b = m;
+      else a = m;
+    }
+    bt = b;
+    lensPen(dir, bt, pixA, tile, share, h0, th, bc);
+  } else {
+    float a = max(t0, bt - dt);
+    float b = min(t1, bt + dt);
+    for (int i = 0; i < 5; i++) {
+      float m1 = mix(a, b, 0.3333);
+      float m2 = mix(a, b, 0.6667);
+      if (lensPen(dir, m1, pixA, tile, share, h0, th, c) > lensPen(dir, m2, pixA, tile, share, h0, th, c)) b = m2;
+      else a = m1;
+    }
+    bt = 0.5 * (a + b);
+    best = lensPen(dir, bt, pixA, tile, share, h0, th, bc);
+  }
+  float edge = max(bt * pixA * 1.5, 0.005);
+  float alpha = smoothstep(-edge, edge, best);
+  if (alpha < 0.002) return vec4(0.0);
+  at = h0;
+  float y = dir.y * bt - h0;
+  vec2 sl = sunOn(h0, dot(dir.xz * bt, sunFlat()));
+  float tr = through(bt, h0);
+  vec3 col = tones(y > 0.0 ? 0.5 : -0.3, smoothstep(0.0, -0.6 * th, y), 0.0, u_sun.w * sl.x, sl.y, tr, toSun);
+  // A crystal world's: its thin edges in pale shifting colours.
+  if (u_lnb.z > 0.5) {
+    float k = bc.r * 9.0 + bc.g * 3.0;
+    vec3 iris = 0.5 + 0.5 * cos(6.2832 * (k + vec3(0.0, 0.33, 0.67)));
+    col = mix(col, mix(col, iris, 0.5), (1.0 - bc.r) * 0.6);
+  }
+  alpha *= mix(0.75, 1.0, tr);
+  return vec4(col * alpha, alpha);
+}
+
 void main() {
   float vw = u_view.x;
   float horizon = u_view.y;
@@ -95,10 +256,25 @@ void main() {
   float Y = (horizon - v_pos.y) / (horizon * u_view.w);
   float r2 = X * X + Y * Y;
   vec3 dir = vec3(2.0 * X, 2.0 * Y, 1.0 - r2) / (1.0 + r2);
+  // A pixel's width, as an angle (before anything is left out: derivatives need every pixel).
+  float pixA = max(length(fwidth(dir)), 1e-5);
   if (dir.y <= 0.0005) discard;
   float toSun = dot(dir, u_sun.xyz);
   vec4 acc = vec4(0.0);
   for (int i = 0; i < 3; i++) {
+    // Drawn in two passes, the clouds that rise between them: the mid and high decks behind them; the low deck, at
+    // their bases, behind them while it is a few scattered bits (in front, they read as smudges on the heaps), in
+    // front as it closes into an overcast (which hides them).
+    if (u_pass == 1 && i != 0) continue;
+    float front = smoothstep(0.45, 0.85, u_a[0].y);
+    float part = i == 0 ? (u_pass == 1 ? front : 1.0 - front) : 1.0;
+    if (part < 0.003) continue;
+    // The lenses, between the low deck and the mid one.
+    if (i == 1 && acc.a < 0.995) {
+      float lensAt;
+      vec4 l = lensed(dir, pixA, toSun, lensAt);
+      acc += (1.0 - acc.a) * l;
+    }
     vec4 a = u_a[i];
     vec4 b = u_b[i];
     vec4 c = u_c[i];
@@ -106,6 +282,9 @@ void main() {
     float cover = a.y;
     if (cover < 0.005 || acc.a > 0.995) continue;
     float t = a.x / dir.y;
+    // Its light through the air between; the sun on it where it is (the planet's shadow rising at dusk).
+    float tr = through(t, a.x);
+    vec2 sl = sunOn(a.x, dot(dir.xz * t, sunFlat()));
     vec2 p = dir.xz * t + c.xy;
     // Into the wind's frame, longer along it (rolls, streaks), in cells.
     vec2 w = vec2(dot(p, c.zw), dot(p, vec2(-c.w, c.z)));
@@ -132,7 +311,7 @@ void main() {
     body = mix(0.85, body, shows);
     thick = mix(0.35 + 0.25 * whole, thick, shows);
     core = mix(0.15 * whole, core, shows);
-    vec3 col = mix(mix(u_lit, u_body, 0.4 * whole), u_body, body);
+    vec3 col = mix(mix(mix(u_body, u_lit, sl.x), u_body, 0.4 * whole), u_body, body);
     col = mix(col, u_shade, thick * b.z);
     col = mix(col, u_shade * 0.78, core * b.z * 0.8);
     col *= 1.0 + 0.12 * blotch;
@@ -142,41 +321,301 @@ void main() {
       col = mix(col, u_shade * 0.8, scud * d.x * 0.45);
     }
     // The sun's side: its thin edges shining (a silver lining), the body a little brighter.
-    float sunward = pow(max(0.0, toSun), 10.0) * u_sun.w;
+    float sunward = pow(max(0.0, toSun), 10.0) * u_sun.w * sl.x;
     col += u_lit * sunward * (1.0 - thick) * 0.55;
     // At sunset the undersides take its colour, more towards its side of the sky.
     vec2 flat2 = normalize(dir.xz + 1e-5);
     vec2 sun2 = normalize(u_sun.xz + 1e-5);
     float side = 0.45 + 0.55 * max(0.0, dot(flat2, sun2));
-    col = mix(col, u_sunset * (0.75 + 0.35 * (1.0 - thick)), d.y * side * 0.8);
-    // The far air between.
-    float hz = 1.0 - exp(-t / 70.0);
-    col = mix(col, u_haze, hz * 0.85);
-    float alpha = dens * b.w * (1.0 - 0.25 * hz);
+    col = mix(col, u_sunset * (0.75 + 0.35 * (1.0 - thick)), sl.y * side * 0.8);
+    // A Titan's haze: the high deck's bands in amber.
+    if (i == 2) col = mix(col, col * vec3(1.0, 0.72, 0.38) + vec3(0.1, 0.05, 0.0), u_amber);
+    // The far air between: a far deck in its colour, a little of the sky behind it through it.
+    col = mix(u_haze, col, max(tr, 0.08));
+    float alpha = dens * b.w * mix(0.75, 1.0, tr) * part;
     acc.rgb += (1.0 - acc.a) * col * alpha;
     acc.a += (1.0 - acc.a) * alpha;
   }
   // The 22-degree halo round the sun, in a thin veil: a faint ring, reddish inside.
-  if (u_halo > 0.01 && u_sun.w > 0.01) {
+  if (u_pass == 0 && u_halo > 0.01 && u_sun.w > 0.01) {
     float ang = acos(clamp(toSun, -1.0, 1.0));
     float ring = exp(-pow((ang - 0.384) / 0.014, 2.0));
     vec3 hc = mix(vec3(1.0, 0.82, 0.7), vec3(1.0), smoothstep(0.37, 0.40, ang));
     acc.rgb += hc * ring * u_halo * u_sun.w * 0.22 * (1.0 - acc.a * 0.6);
     acc.a = max(acc.a, ring * u_halo * u_sun.w * 0.12);
   }
-  acc = u_veil + acc * (1.0 - u_veil.a);
+  if (u_pass == 1) acc = u_veil + acc * (1.0 - u_veil.a);
   if (acc.a < 0.002) discard;
   o = acc;
 }`;
+
+// The clouds that rise, as sprites (lib/heaps.ts places them): each cloud's shape made from its seed, in its own
+// frame (x across, -1 to 1 its base's ends; y up from its flat base, 2 · its height over its width at its top): puffs
+// of many sizes round its outline from one end of its base over its top to the other, rounder on a mound, a squarer
+// column on a tower, its crown in a few heads pushed downwind, melted into a core and into each other in a frame
+// warped by noise (the owner's: no repeated balls), a storm's anvil; its edge ragged. Lit as one mass rounding off
+// towards its outline, roughened by noise, in the art's few flat tones; darker towards its flat base; its thin edges
+// brighter, a silver lining when the sun is behind it.
+const VS_HEAP = `#version 300 es
+layout(location = 0) in vec2 a_unit;
+// Per cloud (lib/heaps.ts heapSprites): its base's middle (px), half width, height (px); seed, height over width,
+// distance (km), bearing; thickness, seen from below, lean downwind, anvil.
+layout(location = 1) in vec4 a_box;
+layout(location = 2) in vec4 a_look;
+layout(location = 3) in vec4 a_more;
+// Its width (km).
+layout(location = 4) in vec4 a_km;
+// The sky's box (scene px); the sun's direction (right, up, ahead); the clouds' base (km).
+uniform vec4 u_box;
+uniform vec4 u_sun;
+uniform float u_base;
+out vec2 v_q;
+flat out vec4 v_a;
+flat out vec4 v_b;
+flat out vec3 v_sun;
+// Its width (km), how far its foot lies towards the sun along the ground (km).
+flat out vec2 v_c;
+void main() {
+  // Its quad holds all of it: a crown's heads rise a fifth over its top, its bulges and the noise past its outline,
+  // its crown leans over (with the wind), a storm's anvil spreads.
+  float top = 2.0 * a_look.y;
+  float side = 1.6 + 0.25 * top + 1.6 * a_more.w;
+  vec2 q = vec2(mix(-side, side, a_unit.x), mix(top * 1.25 + 0.6, -0.15, a_unit.y));
+  float up = a_box.w / max(top, 1e-3);
+  vec2 px = vec2(a_box.x + q.x * a_box.z, a_box.y - q.y * up);
+  gl_Position = vec4((px.x - u_box.x) / u_box.z * 2.0 - 1.0, 1.0 - (px.y - u_box.y) / u_box.w * 2.0, 0.0, 1.0);
+  v_q = q;
+  v_a = vec4(a_look.x, a_look.y, a_look.z, a_more.y);
+  v_b = vec4(a_more.x, a_more.z, a_more.w, 0.0);
+  // The sun in the cloud's own frame: across it, up, towards the eye.
+  float phi = a_look.w;
+  vec3 right = vec3(cos(phi), 0.0, -sin(phi));
+  vec3 toEye = -vec3(sin(phi), 0.0, cos(phi));
+  v_sun = vec3(dot(u_sun.xyz, right), u_sun.y, dot(u_sun.xyz, toEye));
+  float l = length(u_sun.xz);
+  vec2 sf = l > 1e-3 ? u_sun.xz / l : vec2(0.0, 1.0);
+  float ground = sqrt(max(0.0, a_look.z * a_look.z - u_base * u_base));
+  v_c = vec2(a_km.x, ground * (sin(phi) * sf.x + cos(phi) * sf.y));
+}`;
+
+const FS_HEAP = `#version 300 es
+precision highp float;
+in vec2 v_q;
+// Seed, height over width, distance (km), seen from below; thickness, lean downwind, anvil.
+flat in vec4 v_a;
+flat in vec4 v_b;
+flat in vec3 v_sun;
+flat in vec2 v_c;
+uniform vec3 u_lit;
+uniform vec3 u_body;
+uniform vec3 u_shade;
+uniform vec3 u_haze;
+uniform vec3 u_sunset;
+uniform vec4 u_sun;
+uniform float u_base;
+// How much the sun shows (the overcast and an eclipse hide it), how dark the weather makes them.
+uniform vec2 u_tone;
+out vec4 o;
+${AIR_GLSL}
+
+float hash(float n) {
+  return fract(sin(n * 12.9898 + 4.1414) * 43758.5453);
+}
+// Without a sine: a large one loses its precision on the card, and the noise turned to streaks.
+float hash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise(p);
+    p = p * 2.07 + vec2(13.7, 7.1);
+    a *= 0.5;
+  }
+  return s;
+}
+// Two shapes melted into one (no crease where they meet: a cloud's bulges run into each other).
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+// The cloud of the moment (set in main): its seed, its top, how it towers, its half width, its crown's lean, its
+// heads, its puffs round its outline, their size, its anvil.
+float g_seed;
+float g_top;
+float g_tower;
+float g_wide;
+float g_skew;
+float g_heads;
+float g_phase;
+int g_around;
+float g_grow;
+float g_anvil;
+float g_lean;
+
+// Its core, an ellipse (squarer on a tower), as a distance (in the cloud's frame) and where q is in it (-1 to 1).
+float core(vec2 q, out vec2 cq) {
+  // (Nearly to its outline: no gap left between it and the puffs, which the shading would take for an edge.)
+  vec2 ax = vec2(g_wide * 0.95, g_top * 0.96);
+  cq = vec2(q.x - g_skew * q.y * 0.22, q.y) / ax;
+  float pw = mix(2.0, 4.0, g_tower);
+  float ce = pow(pow(abs(cq.x), pw) + pow(abs(cq.y), pw), 1.0 / pw);
+  return (ce - 1.0) * min(ax.x, ax.y);
+}
+
+// Its shape as a distance (negative inside): its puffs round its outline, of many sizes, melted into its core and
+// into each other; a storm's anvil.
+float shape(vec2 q) {
+  vec2 cq;
+  float d = core(q, cq);
+  for (int i = 0; i < 26; i++) {
+    if (i >= g_around) break;
+    float fi = float(i);
+    float a = hash(g_seed + fi * 1.37);
+    float b = hash(g_seed + fi * 2.71 + 3.0);
+    // Along the outline, from its base's left end (0) over its top to its right end (1).
+    float s = (fi + 0.2 + 0.6 * a) / float(g_around);
+    float th = 3.14159 * (1.0 - s);
+    float cx = cos(th);
+    float sy = sin(th);
+    float ex = sign(cx) * pow(abs(cx), mix(1.0, 0.55, g_tower));
+    float ey = pow(sy, mix(1.0, 0.45, g_tower)) * (1.0 + 0.2 * sin(th * g_heads + g_phase) * sy);
+    // Many sizes: a few big bulges up on its crown, smaller ones down its sides, small at its base's ends.
+    float r = mix(0.1, 0.36, b * b * b) * mix(0.55, 1.0, sy) * mix(1.0, 0.75, g_tower) * g_grow;
+    vec2 edge = vec2(ex * g_wide + g_skew * ey * g_top * 0.22, ey * g_top);
+    vec2 m = edge + normalize(vec2(-cx, -sy * 1.4) + 1e-4) * r * 0.75;
+    m.y = max(m.y, r * 0.45);
+    d = smin(d, length(q - m) - r, 0.16);
+  }
+  if (g_anvil > 0.01) {
+    vec2 ac = vec2(g_skew * g_top * 0.22 + sign(g_lean + 1e-3) * 0.5 * g_anvil, g_top - 0.12);
+    vec2 ar = vec2(1.0 + 0.9 * g_anvil, 0.17);
+    d = smin(d, (length((q - ac) / ar) - 1.0) * ar.y, 0.1);
+  }
+  return d;
+}
+
+void main() {
+  g_seed = v_a.x;
+  // Where its noise is read: a place of its own, near the origin (the noise keeps its precision there).
+  vec2 at = vec2(mod(g_seed, 31.0), mod(g_seed * 7.0, 37.0)) * 1.7;
+  float tall = v_a.y;
+  g_top = 2.0 * tall;
+  g_tower = smoothstep(0.75, 2.0, tall);
+  g_wide = mix(0.92, 0.62, g_tower) * (0.85 + 0.3 * hash(g_seed + 0.5));
+  g_skew = (hash(g_seed + 1.5) - 0.5) * 0.5 + v_b.y * 0.4;
+  g_heads = 2.0 + floor(hash(g_seed + 2.5) * 3.0);
+  g_phase = hash(g_seed + 3.5) * 6.2832;
+  g_around = int(clamp(8.0 + 8.0 * tall, 8.0, 26.0));
+  g_grow = min(1.0, 0.45 + 0.7 * tall);
+  g_anvil = v_b.z;
+  g_lean = v_b.y;
+  vec2 q = v_q;
+  float fw = max(length(fwidth(q)), 1e-4);
+  // The finer noise only where a pixel is smaller than it (a far cloud would only speckle).
+  float fine = 1.0 - smoothstep(0.015, 0.06, fw);
+  // The frame warped a little: no bulge a true circle.
+  vec2 w = q + (vec2(fbm(q * 1.6 + at), fbm(q * 1.6 + at + 5.2)) - 0.5) * 0.3;
+  float sdf = shape(w);
+  // Which way its outline faces there (outwards), from the shape round it.
+  float e = 0.05;
+  vec2 g = vec2(shape(w + vec2(e, 0.0)) - sdf, shape(w + vec2(0.0, e)) - sdf);
+  g /= max(length(g), 1e-4);
+  // Deep inside its core: nothing there is an edge (the shape's small pockets would shade, ragg or thin it as one).
+  vec2 cw;
+  float inner = smoothstep(-0.03, -0.15, core(w, cw));
+  // Its edge ragged, cauliflower and wisps (at its edge only: no holes inside it).
+  float ragged = (fbm(q * 3.1 + at) - 0.5) * 0.1 + (fbm(q * 8.3 + at * 1.3) - 0.5) * 0.04 * fine;
+  sdf += ragged * smoothstep(-0.3, -0.08, sdf) * (1.0 - inner);
+  // Its flat base, a little curled up at its ends.
+  sdf = max(sdf, -q.y + 0.03 * q.x * q.x);
+  float alpha = smoothstep(fw * 1.3, -fw * 1.3, sdf);
+  if (alpha < 0.003) discard;
+  vec3 sun = normalize(v_sun + 1e-5);
+  // Its facing: the whole heap's mass (its core's), rounding off towards its outline (a soft bulge, not a ball a
+  // puff), roughened by the noise.
+  vec2 cq;
+  core(q, cq);
+  vec3 whole = normalize(vec3(cq * 0.8, max(0.3, sqrt(max(0.0, 1.0 - dot(cq, cq))))));
+  float edge = (1.0 - smoothstep(0.0, 0.3, -sdf)) * (1.0 - inner);
+  vec3 pillow = normalize(vec3(g * edge * 1.3, 1.0));
+  float n0 = fbm(q * 2.2 + at + 3.1);
+  vec2 bump = vec2(fbm(q * 2.2 + at + vec2(3.16, 0.0)) - n0, fbm(q * 2.2 + at + vec2(3.1, 0.06)) - n0) / 0.06;
+  vec3 nrm = normalize(whole * 0.55 + pillow * 0.75 - vec3(clamp(bump * 0.05, -0.25, 0.25) * fine, 0.0));
+  float lam = dot(nrm, sun);
+  // How high this part of it is (km): the planet's shadow takes its base first at dusk; the air between.
+  float hkm = u_base + max(q.y, 0.0) * v_c.x * 0.5;
+  vec2 sl = sunOn(hkm, v_c.y);
+  float tr = through(v_a.z, hkm);
+  float shows = u_tone.x * sl.x;
+  float dark = u_tone.y;
+  // A thin cloud is white through (the light scattered in it); a thick one's shade deep, its base grey.
+  float thick = v_b.x;
+  float deep = mix(0.3, 1.0, thick);
+  // The art's flat tones, softly: its sunlit side, its body, its shaded side.
+  vec3 col = mix(u_body, u_lit, smoothstep(0.05, 0.35, lam) * shows);
+  col = mix(mix(u_lit, u_body, mix(1.0, 0.5, sl.x)), col, deep);
+  col = mix(col, u_shade, smoothstep(-0.05, -0.4, lam) * (0.55 + 0.45 * dark) * deep * mix(0.5, 1.0, sl.x));
+  // Darker towards its flat base (more of it seen from below), darker in a storm.
+  float base = smoothstep(0.45 + 0.3 * v_a.w, 0.0, q.y / max(g_top, 0.45));
+  base *= base;
+  col = mix(col, u_shade * mix(1.0, 0.78, dark), base * 0.85 * deep);
+  // Its thin edges brighter (the light through them); a silver lining with the sun behind it.
+  float rim = smoothstep(-0.08, 0.0, sdf) * (1.0 - inner);
+  float behind = smoothstep(0.0, -0.6, sun.z) * shows;
+  col = mix(col, u_lit * 1.08, rim * (0.2 * mix(0.3, 1.0, sl.x) + 0.6 * behind) * (1.0 - base));
+  // The sunset's colour on its sunlit side and its underside (the low sun under it), its shaded side cooler.
+  float warm = max(smoothstep(-0.05, 0.3, lam), base * 0.7);
+  col = mix(col, u_sunset, sl.y * u_tone.x * mix(0.25, 0.85, warm));
+  // The far air between: its colour over it, and past a point the cloud lost in it.
+  col = mix(u_haze, col, tr);
+  alpha *= smoothstep(0.0, 0.3, tr) * mix(0.8, 1.0, max(smoothstep(-0.02, -0.14, sdf), inner));
+  o = vec4(col * alpha, alpha);
+}`;
+
+function compileProgram(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
+  const program = gl.createProgram()!;
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
+  return program;
+}
+
+function uniformsOf(gl: WebGL2RenderingContext, program: WebGLProgram): Record<string, WebGLUniformLocation | null> {
+  const u: Record<string, WebGLUniformLocation | null> = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+  for (let i = 0; i < count; i++) {
+    const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
+    u[name] = gl.getUniformLocation(program, name);
+  }
+  return u;
+}
 
 /** What a frame draws with: the decks, the light's colours (CSS colours), the sun's direction and how much it shows. */
 export type DeckFrame = {
   decks: Decks;
   colors: { lit: string; body: string; shade: string; haze: string; sunset: string };
-  /** The sun's direction (right, up, ahead) and how much of it shows (0 to 1). */
+  /** The sun's direction (right, up, ahead) and how much of it shows (0 to 1: the overcast, an eclipse). */
   sun: [number, number, number, number];
-  /** The sunset's colour on each deck's underside (low, mid, high), 0 to 1. */
-  sunset: [number, number, number];
+  /** The planet's radius, km: the shadow it casts on the clouds at dusk. */
+  planet: number;
   /** The overcast's veil over them (a CSS colour, its opacity): drawn here, over the decks, under the clouds. */
   veil?: { color: string; opacity: number };
 };
@@ -201,10 +640,16 @@ export class DeckRenderer {
   private program: WebGLProgram;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
+  private lenses: WebGLTexture;
+  private heaps: WebGLProgram;
+  private hu: Record<string, WebGLUniformLocation | null> = {};
+  private heapVao: WebGLVertexArrayObject;
+  private heapBuffer: WebGLBuffer;
   private box = { w: 1, h: 1, vw: 1, horizon: 1 };
   private start = performance.now();
   private last = -Infinity;
   private offsets: [number, number][] = [
+    [0, 0],
     [0, 0],
     [0, 0],
     [0, 0],
@@ -227,30 +672,47 @@ export class DeckRenderer {
     this.surface = surface;
     const gl = surface.gl;
     this.gl = gl;
-    const program = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, src);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
-    this.program = program;
-    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-    for (let i = 0; i < count; i++) {
-      const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
-      this.u[name] = gl.getUniformLocation(program, name);
-    }
+    this.program = compileProgram(gl, VS, FS);
+    this.u = uniformsOf(gl, this.program);
+    this.heaps = compileProgram(gl, VS_HEAP, FS_HEAP);
+    this.hu = uniformsOf(gl, this.heaps);
+    const unit = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, unit);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
-    const buffer = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    // The clouds' sprites: the same square, and each cloud's numbers once per instance.
+    this.heapVao = gl.createVertexArray()!;
+    gl.bindVertexArray(this.heapVao);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.heapBuffer = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.heapBuffer);
+    for (let k = 0; k < 4; k++) {
+      gl.enableVertexAttribArray(1 + k);
+      gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, HEAP_FLOATS * 4, k * 16);
+      gl.vertexAttribDivisor(1 + k, 1);
+    }
     gl.bindVertexArray(null);
+    // The lenses' field: tiled, smoothed with distance (its smaller copies). As it is: its alpha is no cover (the shared
+    // context's unpacking may be set for the gate's pictures).
+    const premultiplied = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL) as boolean;
+    const flipped = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    this.lenses = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.lenses);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, LENS_SIZE, LENS_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, lensCells());
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiplied);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipped);
   }
 
   /** The sky's box: the scene `width` wide, down to the horizon; the view `vw` wide (the projection's). */
@@ -268,7 +730,8 @@ export class DeckRenderer {
     if (gl.isContextLost()) return;
     const list: Deck[] = [frame.decks.low, frame.decks.mid, frame.decks.high];
     const veil = frame.veil && frame.veil.opacity > 0.003 ? frame.veil : null;
-    const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01 || veil !== null;
+    const { convection, lenses } = frame.decks;
+    const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01 || veil !== null || convection.share > 0.003 || lenses.share > 0.001;
     if (!visible) {
       if (this.shown) {
         this.surface.bind();
@@ -285,7 +748,7 @@ export class DeckRenderer {
     const t = this.still ? 0 : (now - this.start) / 1000;
     const dt = Math.max(0, Math.min(5, t - this.lastTime));
     this.lastTime = t;
-    list.forEach((d, i) => {
+    [...list, convection].forEach((d, i) => {
       this.offsets[i]![0] += d.wind[0] * dt;
       this.offsets[i]![1] += d.wind[1] * dt;
     });
@@ -305,26 +768,70 @@ export class DeckRenderer {
       b.push(d.lumps, d.soft, d.dark, d.opacity);
       c.push(this.offsets[i]![0], this.offsets[i]![1], Math.cos(angle), Math.sin(angle));
       // The field changes slowly: a cell grows or goes in a few minutes.
-      dd.push(d.ragged, frame.sunset[i]!, t / (240 + 60 * i) + i * 7.3, 0);
+      dd.push(d.ragged, 0, t / (240 + 60 * i) + i * 7.3, 0);
     });
     gl.uniform4fv(this.u.u_a!, a);
     gl.uniform4fv(this.u.u_b!, b);
     gl.uniform4fv(this.u.u_c!, c);
     gl.uniform4fv(this.u.u_d!, dd);
-    for (const key of ['lit', 'body', 'shade', 'haze', 'sunset'] as const) gl.uniform3fv(this.u[`u_${key}`]!, parseColor(frame.colors[key]).slice(0, 3));
+    const colors = Object.fromEntries((['lit', 'body', 'shade', 'haze', 'sunset'] as const).map((k) => [k, parseColor(frame.colors[k]).slice(0, 3)]));
+    for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.u[`u_${k}`]!, v);
     gl.uniform4f(this.u.u_sun!, ...frame.sun);
+    const air = frame.decks.air;
+    gl.uniform4f(this.u.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
+    gl.uniform4f(this.u.u_airB!, air.weather, air.weatherScale, frame.planet, 0);
     gl.uniform1f(this.u.u_halo!, frame.decks.halo);
     const [vr, vg, vb, va] = veil ? parseColor(veil.color) : [0, 0, 0, 0];
     const v = va * (veil?.opacity ?? 0);
     gl.uniform4f(this.u.u_veil!, vr * v, vg * v, vb * v, v);
+    // The lenses where they stand.
+    gl.uniform4f(this.u.u_lna!, lenses.height, lenses.cell, lenses.share, lenses.thick);
+    gl.uniform4f(this.u.u_lnb!, lenses.origin[0], lenses.origin[1], lenses.iris ? 1 : 0, 0);
+    gl.uniform1f(this.u.u_amber!, frame.decks.amber);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.lenses);
+    gl.uniform1i(this.u.u_lenses!, 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);
+    // The decks behind the clouds that rise...
+    gl.uniform1i(this.u.u_pass!, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // ... the clouds, far to near, carried by the low wind from where this planet's field starts ...
+    const cv = convection;
+    const off = this.offsets[3]!;
+    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air);
+    if (sprites.length > 0) {
+      gl.useProgram(this.heaps);
+      gl.uniform4f(this.hu.u_box!, 0, 0, this.box.w, this.box.h);
+      gl.uniform4f(this.hu.u_sun!, ...frame.sun);
+      for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.hu[`u_${k}`]!, v);
+      gl.uniform2f(this.hu.u_tone!, frame.sun[3], cv.dark);
+      gl.uniform1f(this.hu.u_base!, cv.base);
+      gl.uniform4f(this.hu.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
+      gl.uniform4f(this.hu.u_airB!, air.weather, air.weatherScale, frame.planet, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.heapBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, sprites, gl.DYNAMIC_DRAW);
+      gl.bindVertexArray(this.heapVao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sprites.length / HEAP_FLOATS);
+      gl.useProgram(this.program);
+      gl.bindVertexArray(this.vao);
+    }
+    // ... and the low deck in front of them (it lies at their bases), the overcast's veil over all.
+    gl.uniform1i(this.u.u_pass!, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
   }
 
   dispose() {
+    if (!this.gl.isContextLost()) {
+      this.gl.deleteTexture(this.lenses);
+      this.gl.deleteVertexArray(this.vao);
+      this.gl.deleteVertexArray(this.heapVao);
+      this.gl.deleteBuffer(this.heapBuffer);
+      this.gl.deleteProgram(this.program);
+      this.gl.deleteProgram(this.heaps);
+    }
     releaseSurface(this.surface);
   }
 }

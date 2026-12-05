@@ -1,12 +1,13 @@
 // The scene on one canvas (docs/GL_PLAN.md phase 3): one WebGL2 context the scene's renderers share (the sky, the gas
-// giant's light, the aurora, the cloud decks, the clouds, the land with the ground and the weather, a cave's shaft of
-// light), each drawing into a texture of its own (lib/glSurface.ts), laid on the canvas in the scene's order. A layer
-// keeps a placeholder in the page (features/useGlCanvas.ts): its place among the others is its order, its CSS blend
-// mode (screen: added as light) and transform (the air's sway on the gas giant) are how it is laid. Laid again when a
-// layer was drawn or moved: on the game clock's beat (lib/frameClock.ts), or at once when a layer is drawn as the page
-// renders (before it paints). Instead of a canvas each: the browser keeps about sixteen contexts on a page, and only
-// what one canvas holds can add its light exactly to what lies under it. Its lights bloom (lib/glBloom.ts): a layer
-// gives off its own pixels as light (`emits`), or draws its lights into a second texture of its own (Surface.lights).
+// giant's light, the aurora, the clouds (the decks and the heaps rising from them), the land with the ground and the
+// weather, a cave's shaft of light), each drawing into a texture of its own (lib/glSurface.ts), laid on the canvas in
+// the scene's order. A layer keeps a placeholder in the page (features/useGlCanvas.ts): its place among the others is
+// its order, its CSS blend mode (screen: added as light) and transform (the air's sway on the gas giant) are how it is
+// laid. Laid again when a layer was drawn or moved: on the game clock's beat (lib/frameClock.ts), or at once when a
+// layer is drawn as the page renders (before it paints). Instead of a canvas each: the browser keeps about sixteen
+// contexts on a page, and only what one canvas holds can add its light exactly to what lies under it. Its lights bloom
+// (lib/glBloom.ts): a layer gives off its own pixels as light (`emits`), or draws its lights into a second texture of
+// its own (Surface.lights).
 import { Bloom, bloomStrength } from './glBloom.ts';
 import { onBeat } from './frameClock.ts';
 import { GL_ATTRIBUTES, type Lights, type Rect, type Surface } from './glSurface.ts';

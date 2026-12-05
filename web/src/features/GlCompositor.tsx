@@ -1,5 +1,5 @@
 // The scene's one canvas (lib/glCompositor.ts, docs/GL_PLAN.md phase 3): the graphics card's layers inside it (GlSky,
-// GlGiant, GlAurora, GlDecks, GlClouds, GlScene, GlBeam; the gate, features/gate/useGlGate.ts, and its event horizon)
+// GlGiant, GlAurora, GlDecks, GlScene, GlBeam; the gate, features/gate/useGlGate.ts, and its event horizon)
 // draw into textures of a context they share, laid in the page's order. Its canvas sits under them (their
 // placeholders hold nothing to see), the size of the scene.
 import { useEffect, useRef, useState, type ReactNode } from 'react';

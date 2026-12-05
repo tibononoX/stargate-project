@@ -4,7 +4,7 @@
 // to what is under it as light (the gate's glows in thick air, over the gate).
 import { memo, useEffect, useRef } from 'react';
 import { LandRenderer, type SceneItem } from '../lib/glLand.ts';
-import { useGlCanvas } from './useGlCanvas.ts';
+import { madeWith, useGlCanvas } from './useGlCanvas.ts';
 
 export const GlScene = memo(function GlScene({
   items,
@@ -29,7 +29,15 @@ export const GlScene = memo(function GlScene({
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const renderer = useGlCanvas(holder, LandRenderer.create, (r, now) => r.draw(now), 'gl scene', onLost);
+  const latest = useRef({ items, vars, width, height, flicker });
+  latest.current = { items, vars, width, height, flicker };
+  const setup = (r: LandRenderer) => {
+    const l = latest.current;
+    r.flicker = l.flicker ?? null;
+    r.setVars(l.vars);
+    r.setItems(l.items, l.width, l.height, window.devicePixelRatio || 1);
+  };
+  const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), (r, now) => r.draw(now), 'gl scene', onLost);
   useEffect(() => {
     if (renderer.current) renderer.current.flicker = flicker ?? null;
   }, [flicker]);

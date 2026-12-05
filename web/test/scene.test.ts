@@ -249,11 +249,10 @@ describe('the biome scene', () => {
     }
   });
 
-  it('draws less with less detail, and nothing in the air of an airless world', () => {
+  it('draws less with less detail, and no aurora over an airless world', () => {
     const count = (s: ReturnType<typeof scene>) => s.details.reduce((n, d) => n + d.d.split('Z').length, 0);
     expect(count(scene('forest', { environment: { ...base, biome: 'forest', detail: 0.2 } }))).toBeLessThan(count(scene('forest')));
     const airless = scene('rocky', { environment: { ...base, biome: 'rocky', atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere } });
-    expect(airless.clouds).toEqual([]);
     expect(airless.aurora).toBeNull();
   });
 

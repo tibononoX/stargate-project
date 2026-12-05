@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { turnedBox } from '../src/features/gate/gateRaster.tsx';
 import { gateMatrix, gateShade, gateTint, LIGHTS_THROUGH_VEIL } from '../src/lib/gateLight.ts';
 import { turnAbout, unionBox } from '../src/lib/glGate.ts';
+import { madeWith } from '../src/features/useGlCanvas.ts';
 
 const apply = (m: number[], x: number, y: number) => [m[0]! * x + m[2]! * y + m[4]!, m[1]! * x + m[3]! * y + m[5]!];
 
@@ -89,5 +90,20 @@ describe('the one canvas', () => {
   it('makes no layer on a lost context (they are made again on the new canvas)', () => {
     expect(src('features/useGlCanvas.ts')).toContain('if (compositor.lost) return;');
     expect(src('features/gate/useGlGate.ts')).toContain('compositor.lost');
+  });
+
+  it('sets each layer up as it is made, so also when it is made again on a new canvas after a lost context', () => {
+    const made: string[] = [];
+    const create = madeWith(
+      (t) => (t ? { dispose() {}, name: 'layer' } : null),
+      (r) => made.push(r.name),
+    );
+    expect(create(null as never)).toBeNull();
+    expect(made).toEqual([]);
+    create({} as never);
+    create({} as never);
+    expect(made).toEqual(['layer', 'layer']);
+    // The layers whose size or content an effect sets only as it changes (it would not run again for a new renderer).
+    for (const f of ['GlDecks', 'GlAurora', 'GlScene', 'GlLand', 'GlSky', 'GlGiant', 'GlBeam']) expect(src(`features/${f}.tsx`), f).toMatch(/useGlCanvas\(\s*holder,\s*madeWith\(/);
   });
 });
