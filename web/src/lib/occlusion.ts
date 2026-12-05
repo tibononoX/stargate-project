@@ -12,14 +12,15 @@ export function overlaps(a: Disc, b: Disc): boolean {
 
 /**
  * An SVG path (fill rule evenodd) of the box `width` × `height` minus the discs in `nearer` that touch
- * `target`, or null when none does (nothing to clip).
+ * `target`, or null when none does (nothing to clip). `origin`: where the path's own (0, 0) is in the box (a CSS
+ * clip-path's element's corner).
  */
-export function outside(width: number, height: number, target: Disc, nearer: Disc[]): string | null {
+export function outside(width: number, height: number, target: Disc, nearer: Disc[], origin = { x: 0, y: 0 }): string | null {
   const hit = nearer.filter((d) => overlaps(target, d));
   if (hit.length === 0) return null;
   const f = (n: number) => +n.toFixed(2);
-  const circles = hit.map((d) => `M${f(d.x - d.r)},${f(d.y)}a${f(d.r)},${f(d.r)} 0 1,0 ${f(2 * d.r)},0a${f(d.r)},${f(d.r)} 0 1,0 ${f(-2 * d.r)},0Z`).join('');
-  return `M0,0H${width}V${height}H0Z${circles}`;
+  const circles = hit.map((d) => `M${f(d.x - d.r - origin.x)},${f(d.y - origin.y)}a${f(d.r)},${f(d.r)} 0 1,0 ${f(2 * d.r)},0a${f(d.r)},${f(d.r)} 0 1,0 ${f(-2 * d.r)},0Z`).join('');
+  return origin.x === 0 && origin.y === 0 ? `M0,0H${width}V${height}H0Z${circles}` : `M${f(-origin.x)},${f(-origin.y)}H${f(width - origin.x)}V${f(height - origin.y)}H${f(-origin.x)}Z${circles}`;
 }
 
 /** The moons' drawing order, farthest first: the smaller a moon looks, the farther we take it to be. */

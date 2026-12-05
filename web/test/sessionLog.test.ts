@@ -61,6 +61,7 @@ const sample = (over: Partial<Sample> = {}): Sample => ({
   clockOffset: 12,
   fpsLimit: 60,
   browserAnimations: false,
+  graphicsCard: true,
   volume: 0.5,
   chatSound: true,
   hour: 22.5,
@@ -158,6 +159,7 @@ describe('what changed', () => {
     expect(kinds({ screenX: 2560 })).toEqual(['window']);
     expect(kinds({ fpsLimit: null })).toEqual(['fpsLimit']);
     expect(kinds({ browserAnimations: true })).toEqual(['browserAnimations']);
+    expect(kinds({ graphicsCard: false })).toEqual(['graphicsCard']);
     expect(kinds({ connection: 'offline', transport: null })).toEqual(['connection', 'transport']);
     expect(kinds({ audio: 'suspended' })).toEqual(['audio']);
     expect(changes(sample(), sample({ layers: 'aurora stars' }))).toEqual([{ t: 1, kind: 'layers', added: ['aurora'], removed: ['twinkle'] }]);
@@ -182,7 +184,7 @@ describe("the game's state", () => {
 
   it('keeps what bears on how the game runs, and no name, email, chat or account id', () => {
     const state = appState(store);
-    expect(state).toEqual({ planet: 6, gate: 'open', players: 2, panels: 'chat settings', dhdOpen: false, connection: 'online', loggedIn: true, role: 'admin', clockOffset: 12, fpsLimit: 60, browserAnimations: false, volume: 0.4, chatSound: false });
+    expect(state).toEqual({ planet: 6, gate: 'open', players: 2, panels: 'chat settings', dhdOpen: false, connection: 'online', loggedIn: true, role: 'admin', clockOffset: 12, fpsLimit: 60, browserAnimations: false, graphicsCard: true, volume: 0.4, chatSound: false });
     const text = JSON.stringify(state);
     for (const personal of ['someone', 'example.com', 'hello', '"id"']) expect(text).not.toContain(personal);
     expect(appState({ ...store, me: { role: 'admin', superAdmin: true } }).role).toBe('super admin');

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAX_FPS, atRate, farthest, paced } from '../src/lib/pace.ts';
+import { COLOR_EVERY, MAX_FPS, atRate, colorsDue, farthest, paced } from '../src/lib/pace.ts';
 
 const stepsOf = (timing: string) => Number(timing.match(/^steps\((\d+), end\)$/)![1]);
 
@@ -78,4 +78,20 @@ describe('the eased animations of app.css (twinkle, pulse, shimmer)', () => {
       expect(steps / seconds(name)).toBeLessThan(15);
     });
   }
+});
+
+describe('colorsDue (how often the land follows the light)', () => {
+  const at = (r: number, night = 0.2) => ({ '--r0ga': `rgb(${r}, 100, 80)`, '--night': night.toFixed(3) });
+  it('gives the first colours at once, then waits a quarter of a second for small changes', () => {
+    expect(colorsDue(null, at(120), 0)).toBe(true);
+    expect(colorsDue(at(120), at(122), 50)).toBe(false);
+    expect(colorsDue(at(120), at(122), COLOR_EVERY)).toBe(true);
+  });
+
+  it("follows at once when a colour jumps, the night's level too", () => {
+    expect(colorsDue(at(120), at(140), 10)).toBe(true);
+    expect(colorsDue(at(120, 0.2), at(120, 0.3), 10)).toBe(true);
+    expect(colorsDue(at(120, 0.2), at(120, 0.201), 10)).toBe(false);
+    expect(colorsDue(at(120), { ...at(120), '--sky': 'rgb(1, 2, 3)' }, 10)).toBe(true);
+  });
 });

@@ -3,14 +3,9 @@
 // and before the clouds: its dark side (`part="dark"`, drawn over the sky: it hides the stars at night), and
 // its light (`part="light"`, added to the sky's own light: PlanetScene draws it in a screen-blended layer, so
 // by day the bright sky washes it out, as a daytime moon, and at night it shows whole).
+// (lib/glGiant.ts draws the same light on the graphics card: what changes here changes there.)
 import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
-
-/** A colour made brighter or darker (`k` times). */
-function shade(hex: string, k: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v: number) => Math.round(Math.min(255, v * k));
-  return `rgb(${c((n >> 16) & 255)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`;
-}
+import { shade } from '../lib/glGiant.ts';
 
 /** The lit part of a disc of radius 1 whose sun is to the right (+x): `lit` 0 new to 1 full. */
 function litShape(lit: number): string {

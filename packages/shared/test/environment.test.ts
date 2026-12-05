@@ -331,7 +331,8 @@ describe('the alien worlds (fungal forest, frond forest, lantern marsh)', () => 
     const alien = now.filter((b) => ALIEN_BIOMES.includes(b)).length / seeds.length;
     expect(alien).toBeGreaterThan(0.12);
     expect(alien).toBeLessThan(0.2);
-    for (const biome of ALIEN_BIOMES) expect(now.filter((b) => b === biome).length, biome).toBeGreaterThan(seeds.length * 0.03);
+    // The first three alien worlds are rolled; the later ones (floaters, spires) only chosen.
+    for (const biome of ['fungal', 'frond', 'lantern'] as const) expect(now.filter((b) => b === biome).length, biome).toBeGreaterThan(seeds.length * 0.03);
     seeds.forEach((seed, i) => {
       if (!ALIEN_BIOMES.includes(now[i]!)) expect(now[i], `seed ${seed}`).toBe(oldBiome(seed));
     });

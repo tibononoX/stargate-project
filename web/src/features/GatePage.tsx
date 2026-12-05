@@ -24,6 +24,8 @@ export function GatePage() {
   const me = useStore((s) => s.me);
   const dhdOpen = useStore((s) => s.ui.dhdOpen);
   const volume = useStore((s) => s.settings.volume);
+  // The land, sky parts and particles drawn by the graphics card (the player's setting, on by default).
+  const graphicsCard = useStore((s) => s.settings.graphicsCard);
   const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
   useSounds();
@@ -45,6 +47,7 @@ export function GatePage() {
             setVeil(v);
           }}
           lights={lights}
+          gl={graphicsCard}
         />
       )}
       {width >= MOBILE_MAX && (

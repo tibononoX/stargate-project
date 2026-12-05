@@ -28,10 +28,10 @@ describe('every biome on every rock', () => {
           const env = { ...base, biome, rock, mount: mountKind, detail: 1 };
           const s = scene(env);
           const m = mount(env);
-          const all = [...s.far, ...s.details, ...m.shapes, ...m.behind].map((sh) => sh.d).join('');
+          const all = [...s.far, ...s.hills, ...s.details, ...m.shapes, ...m.behind].map((sh) => sh.d).join('');
           expect(all, `${biome} ${rock}`).not.toMatch(/NaN|Infinity|undefined/);
-          for (const sh of [...s.details, ...m.shapes, ...m.behind]) {
-            for (const slot of [sh.fill, sh.stroke]) if (slot) expect(s.palette[slot as keyof typeof s.palette] ?? ((GLOW_SLOTS as readonly string[]).includes(slot) ? 1 : undefined), `${biome}: slot ${slot}`).toBeDefined();
+          for (const sh of [...s.far, ...s.hills, ...s.details, ...m.shapes, ...m.behind]) {
+            for (const slot of [sh.fill, sh.stroke, sh.texture?.fill]) if (slot && slot !== 'haze' && slot !== 'sky') expect(s.palette[slot as keyof typeof s.palette] ?? ((GLOW_SLOTS as readonly string[]).includes(slot) ? 1 : undefined), `${biome}: slot ${slot}`).toBeDefined();
           }
         }
       }
@@ -53,15 +53,6 @@ describe('the bedrock', () => {
     expect(stone('sandstone', 0, 0, 20, 10, seededRandom(1, 1)).match(/M/g)!.length).toBeGreaterThanOrEqual(2);
     const plate = bounds(stone('slate', 0, 0, 20, 10, r));
     expect(plate.h).toBeLessThan(plate.w / 2);
-  });
-
-  it('shapes the far land: sandstone mesas show their beds, granite domes, limestone towers', () => {
-    const strata = (env: Environment) => [1, 2, 3, 4, 5, 6, 7, 8].some((seed) => scene(env, seed).far.some((sh) => sh.stroke === 'farShade'));
-    expect(strata({ ...base, biome: 'rocky', rock: 'sandstone' })).toBe(true);
-    expect(strata({ ...base, biome: 'rocky', rock: 'granite' })).toBe(true);
-    const towers = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => scene({ ...base, biome: 'jungle', rock: 'limestone' }, seed).far.length);
-    expect(Math.max(...towers)).toBeGreaterThanOrEqual(4);
-    expect(scene({ ...base, biome: 'jungle', rock: 'granite' }).far).toHaveLength(0);
   });
 
   it('colours the stone: basalt dark, limestone pale', () => {

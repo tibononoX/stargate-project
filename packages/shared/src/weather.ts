@@ -3,7 +3,7 @@
 // is cold, methane rain on a Titan, dust storms even in a thin Martian air). Like the sky clock, it is a
 // function of the server's time and the planet's seed: every player on a planet sees the same weather,
 // the same flash of lightning, without the server keeping any state. Pure.
-import { normalizedGases, seededRandom, skyClock, surfaceTemperature, type Biome, type Environment } from './environment.js';
+import { normalizedGases, seasonOf, seasonalTemperature, seededRandom, skyClock, surfaceTemperature, type Biome, type Environment } from './environment.js';
 
 export const WEATHERS = ['clear', 'few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard', 'dust', 'ash'] as const;
 export type WeatherKind = (typeof WEATHERS)[number];
@@ -70,6 +70,13 @@ export const CLIMATES: Record<Biome, Partial<Record<WeatherKind, number>>> = {
   fungal: { clear: 0.18, cloudy: 0.22, rain: 0.2, fog: 0.25, mist: 0.15 },
   frond: { clear: 0.36, cloudy: 0.18, rain: 0.24, fog: 0.08, mist: 0.04, storm: 0.1 },
   lantern: { clear: 0.16, cloudy: 0.18, rain: 0.2, fog: 0.28, mist: 0.14, storm: 0.04 },
+  // Rain and low cloud blowing over the moor; a salt pan's glare, a dust devil now and then; steam and fog over
+  // the springs; still, misty air among the floaters; clear skies and dust over the spires.
+  heath: { clear: 0.25, cloudy: 0.25, rain: 0.25, fog: 0.17, storm: 0.08 },
+  saltflat: { clear: 0.8, cloudy: 0.05, dust: 0.13, storm: 0.02 },
+  geothermal: { clear: 0.32, cloudy: 0.2, fog: 0.2, mist: 0.12, rain: 0.1, snow: 0.06 },
+  floaters: { clear: 0.38, cloudy: 0.16, mist: 0.2, rain: 0.18, fog: 0.08 },
+  spires: { clear: 0.62, cloudy: 0.12, dust: 0.12, rain: 0.08, storm: 0.06 },
 };
 
 const WET: WeatherKind[] = ['few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard'];
@@ -80,7 +87,7 @@ function allowed(kind: WeatherKind, env: Environment, temperature: number): Weat
   const x = normalizedGases(air);
   const p = air.pressure;
   if (p < 0.003) return 'clear'; // no air, no weather
-  if (kind === 'dust') return air.dust > 0.01 || env.biome === 'desert' || env.biome === 'rocky' ? 'dust' : 'clear';
+  if (kind === 'dust') return air.dust > 0.01 || env.biome === 'desert' || env.biome === 'rocky' || env.biome === 'saltflat' ? 'dust' : 'clear';
   if (p < 0.05) return (kind === 'cloudy' || kind === 'few' || kind === 'scattered') && air.clouds > 0.05 ? 'few' : 'clear'; // too thin for rain or fog: wisps at most
   const methane = x.ch4 > 0.01 && temperature < -150;
   const water = x.h2o > 0.001 && temperature > -1 && temperature < 100;
@@ -107,8 +114,9 @@ function allowed(kind: WeatherKind, env: Environment, temperature: number): Weat
  * The climate this planet's air allows: the biome's shares, the wet ones scaled by how cloudy the air is
  * (a sky set clear has no rain), the dust storms by how dusty, each mapped to what can happen.
  */
-export function climate(env: Environment): Partial<Record<WeatherKind, number>> {
-  const temperature = surfaceTemperature(env);
+export function climate(env: Environment, seed?: number): Partial<Record<WeatherKind, number>> {
+  // In its season, if the planet is shown in one (winter snows where summer rains).
+  const temperature = seed === undefined ? surfaceTemperature(env) : seasonalTemperature(env, seed);
   const wetness = Math.min(1.6, env.atmosphere.clouds / 0.45);
   const dustiness = 1 + env.atmosphere.dust * 4;
   const out: Partial<Record<WeatherKind, number>> = {};
@@ -200,11 +208,11 @@ const CHANGE = 0.3;
  * come and go in gusts. `forced`: the editor's preview of one weather, at a medium strength.
  */
 export function weatherAt(env: Environment, seed: number, now: number, forced?: WeatherKind): Weather {
-  const temperature = surfaceTemperature(env);
+  const temperature = seasonalTemperature(env, seed);
   const x = normalizedGases(env.atmosphere);
   const liquid: Liquid = x.ch4 > 0.01 && temperature < -150 ? 'methane' : 'water';
   if (forced) return { kind: forced, liquid, ...partsOf(forced, 0.6) };
-  const odds = climate(env);
+  const odds = climate(env, seed);
   const length = spellMs(env);
   const at = now / length + seededRandom(seed, 61)();
   const n = Math.floor(at);
@@ -266,7 +274,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * The temperature at the gate at a moment (°C): the planet's mean, warmer by day and colder by night, by
  * a few degrees under a moist air, much more under a dry or thin one (a desert, Mars).
  */
-export function localTemperature(env: Environment, seed: number, now: number, mean = surfaceTemperature(env)): number {
+export function localTemperature(env: Environment, seed: number, now: number, mean = seasonalTemperature(env, seed)): number {
   const air = env.atmosphere;
   const x = normalizedGases(air);
   const swing = Math.min(25, 4 + 10 * Math.max(0, 1 - air.pressure) + (x.h2o < 0.005 ? 4 : 0));
@@ -298,8 +306,8 @@ export function groundWetness(env: Environment, seed: number, now: number, force
   });
   // A preview of a weather shows its puddles, never a flood (that takes spells of downpour).
   if (forced) return { ...target(partsOf(forced, 0.6)), flood: 0 };
-  const mean = surfaceTemperature(env);
-  const odds = climate(env);
+  const mean = seasonalTemperature(env, seed);
+  const odds = climate(env, seed);
   const length = spellMs(env);
   // Time constants, in spells: wetting is quick, drying slow.
   const warmth = mean > 25 ? 0.6 : mean < 5 ? 1.6 : 1;
@@ -336,5 +344,8 @@ export function groundWetness(env: Environment, seed: number, now: number, force
       flood = step(flood, floodGoal, dt, floodGoal > flood ? 2.5 : tau * 0.8);
     }
   }
-  return { wet: clamp01(wet), puddles: clamp01(puddles), snow: clamp01(snow), flood: clamp01(flood) };
+  // Winter lies white under whatever falls; a spring thaw leaves its last patches.
+  const season = seasonOf(env, seed);
+  const lying = season === 'winter' ? 0.65 : season === 'spring' && (env.biome === 'taiga' || env.biome === 'tundra') ? 0.22 : 0;
+  return { wet: clamp01(wet), puddles: clamp01(puddles * (1 - lying)), snow: clamp01(Math.max(snow, lying)), flood: clamp01(flood * (1 - lying)) };
 }

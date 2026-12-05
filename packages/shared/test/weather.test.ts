@@ -245,8 +245,9 @@ describe('settled snow', () => {
     }
     return { ...env, star: { ...env.star, insolation: lo } };
   };
-  const near = atTemperature(earth('taiga', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.6, gases: { ...ATMOSPHERE_PRESETS.earth.atmosphere.gases, h2o: 0.004 } } }), -2);
-  const frozen = earth('tundra', { star: { temperature: 5778, insolation: 0.6 } });
+  // Its summer (a winter variant keeps its snow lying) just below freezing: 5 °C warmer than its year round.
+  const near = atTemperature(earth('taiga', { variant: 'spruce', atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.6, gases: { ...ATMOSPHERE_PRESETS.earth.atmosphere.gases, h2o: 0.004 } } }), -7);
+  const frozen = earth('tundra', { variant: 'summer', star: { temperature: 5778, insolation: 0.6 } });
   const afterSnow = (env: Environment) => {
     const step = spellMs(env);
     for (let i = 0; i < 600; i++) {

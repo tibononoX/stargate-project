@@ -9,6 +9,7 @@ import { averageColor, toHsl } from './color.js';
 export const BIOMES = [
   'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
   'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern',
+  'heath', 'saltflat', 'geothermal', 'floaters', 'spires',
 ] as const;
 export type Biome = (typeof BIOMES)[number];
 
@@ -30,6 +31,11 @@ export const BIOME_LABELS: Record<Biome, string> = {
   fungal: 'Fungal forest',
   frond: 'Frond forest',
   lantern: 'Lantern marsh',
+  heath: 'Heath (moorland)',
+  saltflat: 'Salt flat',
+  geothermal: 'Geothermal basin',
+  floaters: 'Floater grove',
+  spires: 'Spire reef',
 };
 
 /**
@@ -38,7 +44,76 @@ export const BIOME_LABELS: Record<Biome, string> = {
  * life of Earth's oceans grown on land, their midribs glowing blue; a marsh whose water glows where it
  * moves, as plankton does, among stalks hung with glowing lanterns and pitcher plants.
  */
-export const ALIEN_BIOMES: readonly Biome[] = ['fungal', 'frond', 'lantern'];
+export const ALIEN_BIOMES: readonly Biome[] = ['fungal', 'frond', 'lantern', 'floaters', 'spires'];
+
+/**
+ * Each biome's variants, its classic look first (the owner's request of 2026-12-04: at least two versions of every
+ * biome, for variety). A planet may choose one; one that hasn't gets one by its seed (`variantOf`).
+ */
+export const VARIANTS = {
+  desert: ['erg', 'canyon'],
+  forest: ['mixed', 'spring', 'autumn', 'winter'],
+  jungle: ['lowland', 'cloud'],
+  plains: ['grass', 'flowers'],
+  ice: ['glacier', 'pack'],
+  beach: ['tropical', 'cliffs'],
+  volcanic: ['ash', 'lava'],
+  rocky: ['barren', 'pillars'],
+  crystal: ['shards', 'glass'],
+  swamp: ['cypress', 'mangrove'],
+  savanna: ['dry', 'green'],
+  taiga: ['spruce', 'thaw', 'larch', 'snowbound'],
+  tundra: ['summer', 'lakes', 'fall', 'polar'],
+  mediterranean: ['maquis', 'pines'],
+  fungal: ['columns', 'lichen'],
+  frond: ['fronds', 'fans'],
+  lantern: ['marsh', 'grove'],
+  heath: ['moor', 'bog'],
+  saltflat: ['crust', 'mirror'],
+  geothermal: ['springs', 'geysers'],
+  floaters: ['tethered', 'drifting'],
+  spires: ['reef', 'towers'],
+} as const satisfies Record<Biome, readonly [string, ...string[]]>;
+export type Variant = (typeof VARIANTS)[Biome][number];
+
+/**
+ * The season a variant shows (the owner's rule: a biome shown in one season is shown in all of them): forests, the
+ * taiga and the tundra in spring, summer, autumn and winter; the savanna in its dry and rainy seasons.
+ */
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter' | 'dry' | 'wet';
+export const VARIANT_SEASONS: Partial<Record<Variant, Season>> = {
+  mixed: 'summer', spring: 'spring', autumn: 'autumn', winter: 'winter',
+  spruce: 'summer', thaw: 'spring', larch: 'autumn', snowbound: 'winter',
+  summer: 'summer', lakes: 'spring', fall: 'autumn', polar: 'winter',
+  dry: 'dry', green: 'wet',
+};
+/** How much warmer (°C) a season is than the planet's year round. */
+const SEASON_WARMTH: Record<Season, number> = { spring: -2, summer: 5, autumn: -3, winter: -16, dry: 2, wet: -1 };
+
+export const VARIANT_LABELS: Record<Variant, string> = {
+  erg: 'Sand sea', canyon: 'Canyon country',
+  mixed: 'Summer woods', spring: 'Spring woods', autumn: 'Autumn woods', winter: 'Winter woods',
+  lowland: 'Lowland rainforest', cloud: 'Cloud forest',
+  grass: 'Grassland', flowers: 'Wildflower meadow',
+  glacier: 'Glaciers', pack: 'Frozen sea',
+  tropical: 'Tropical shore', cliffs: 'Cliffed coast',
+  ash: 'Ash and cinders', lava: 'Lava world',
+  barren: 'Barren hills', pillars: 'Stone pillars',
+  shards: 'Crystal shards', glass: 'Glass plain',
+  cypress: 'Cypress swamp', mangrove: 'Mangroves',
+  dry: 'Dry season', green: 'Rainy season',
+  spruce: 'Summer spruce', thaw: 'Spring thaw', larch: 'Autumn larches', snowbound: 'Snowbound winter',
+  summer: 'Summer heath', lakes: 'Spring thaw lakes', fall: 'Autumn colours', polar: 'Polar winter',
+  maquis: 'Maquis', pines: 'Stone pine woods',
+  columns: 'Fungal columns', lichen: 'Lichen barrens',
+  fronds: 'Fronds', fans: 'Giant fans',
+  marsh: 'Lantern marsh', grove: 'Lantern trees',
+  moor: 'Heather moor', bog: 'Blanket bog',
+  crust: 'Salt crust', mirror: 'Flooded mirror',
+  springs: 'Hot springs', geysers: 'Geyser field',
+  tethered: 'Tethered grove', drifting: 'Drifting swarm',
+  reef: 'Spire reef', towers: 'Great towers',
+};
 
 /**
  * The bedrock, which shapes the stones and the far landforms: granite weathers into rounded boulders, tors
@@ -127,6 +202,8 @@ export const environmentSchema = z.strictObject({
   biome: z.preprocess((v) => (v === 'ocean' ? 'beach' : v), z.enum(BIOMES)),
   /** The bedrock; absent: the biome's usual rock, by seed (`rockOf`). */
   rock: z.enum(ROCKS).optional(),
+  /** One of the biome's variants (`VARIANTS`); absent, or not one of its biome's: by seed (`variantOf`). */
+  variant: z.string().regex(/^[a-z]{2,16}$/).optional(),
   /** How much the biome draws: 0 bare hills, 1 dense. */
   detail: fraction,
   /** 'atmosphere': the sky is computed from the gases. 'painted': the planet's sky colour is the daytime sky. */
@@ -296,6 +373,13 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   fungal: { pressure: 1.2, gases: { ...EARTH_AIR, co2: 0.006, h2o: 0.03 }, dust: 0.03, haze: 0.22, clouds: 0.6 },
   frond: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.025 }, dust: 0.02, haze: 0.08, clouds: 0.45 },
   lantern: { pressure: 1.2, gases: { ...EARTH_AIR, ch4: 0.00005, h2o: 0.035 }, dust: 0.02, haze: 0.18, clouds: 0.55 },
+  // Wet wind and low cloud over the moor; the dry glare of a salt pan; steam over the springs; warm still air for
+  // the floaters to hang in; clear warm air over the spires.
+  heath: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.012 }, dust: 0.02, haze: 0.08, clouds: 0.6 },
+  saltflat: { pressure: 0.95, gases: { ...EARTH_AIR, h2o: 0.002 }, dust: 0.08, haze: 0.04, clouds: 0.08 },
+  geothermal: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.012, so2: 0.00002 }, dust: 0.03, haze: 0.12, clouds: 0.45 },
+  floaters: { pressure: 1.4, gases: { ...EARTH_AIR, h2o: 0.022 }, dust: 0.02, haze: 0.12, clouds: 0.35 },
+  spires: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.014 }, dust: 0.05, haze: 0.05, clouds: 0.3 },
 };
 
 
@@ -305,6 +389,7 @@ const round = (n: number, step: number) => Math.round(n / step) * step;
 const BURIED: Record<Biome, number> = {
   desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, beach: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
   savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4, fungal: 0.65, frond: 0.5, lantern: 0.7,
+  heath: 0.6, saltflat: 0.3, geothermal: 0.5, floaters: 0.55, spires: 0.4,
 };
 
 // ------------------------------------------------------------------------------------------ seeded worlds
@@ -328,7 +413,8 @@ const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; 
   plains: { temperature: [10, 18], star: [4600, 6400], latitude: [30, 50], humidity: [0.006, 0.012] },
   taiga: { temperature: [-4, 3], star: [3800, 6000], latitude: [50, 64], humidity: [0.004, 0.008] },
   tundra: { temperature: [-12, -5], star: [3400, 6000], latitude: [58, 70], humidity: [0.002, 0.004] },
-  ice: { temperature: [-38, -14], star: [3000, 6200], latitude: [55, 72], humidity: [0.0005, 0.002] },
+  // Ice under white and blue-white stars (snow lit orange by a red dwarf read as sand: the owner, 2026-12-04).
+  ice: { temperature: [-38, -14], star: [5400, 8400], latitude: [55, 72], humidity: [0.0005, 0.002] },
   volcanic: { temperature: [35, 90], star: [3000, 9000], latitude: [0, 60], humidity: [0.02, 0.05] },
   rocky: { temperature: [-60, 15], star: [3000, 9500], latitude: [0, 60], humidity: [0, 0.001] },
   crystal: { temperature: [-10, 28], star: [3200, 11000], latitude: [0, 60], humidity: [0.001, 0.006] },
@@ -336,9 +422,15 @@ const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; 
   fungal: { temperature: [10, 22], star: [3000, 5400], latitude: [10, 50], humidity: [0.02, 0.035] },
   frond: { temperature: [18, 28], star: [4200, 7600], latitude: [0, 30], humidity: [0.018, 0.03] },
   lantern: { temperature: [14, 26], star: [3200, 6200], latitude: [10, 45], humidity: [0.025, 0.04] },
+  heath: { temperature: [5, 12], star: [4600, 6200], latitude: [45, 60], humidity: [0.008, 0.015] },
+  saltflat: { temperature: [18, 36], star: [5000, 7000], latitude: [15, 35], humidity: [0.001, 0.004] },
+  geothermal: { temperature: [2, 14], star: [4600, 6400], latitude: [35, 66], humidity: [0.006, 0.014] },
+  // Floaters need thick air to hang in; the spires' builders like it warm.
+  floaters: { temperature: [16, 26], star: [4400, 7000], latitude: [5, 40], humidity: [0.015, 0.03] },
+  spires: { temperature: [20, 31], star: [4800, 8000], latitude: [0, 30], humidity: [0.008, 0.02] },
 };
 
-const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern'];
+const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern', 'heath', 'geothermal', 'floaters', 'spires'];
 
 /** The light received (× Earth's) that brings this air to `target` °C, found by bisection. */
 function solveInsolation(env: Environment, target: number): number {
@@ -383,7 +475,7 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
     clouds = pick([0.02, 0.08]);
     temperature = [-70, -30];
   };
-  if (LIVING.includes(biome) || (biome === 'desert' && variant < 0.7) || (biome === 'ice' && variant < 0.75)) {
+  if (LIVING.includes(biome) || ((biome === 'desert' || biome === 'saltflat') && variant < 0.7) || (biome === 'ice' && variant < 0.9)) {
     pressure = logPick([0.6, 1.8]);
     const o2 = pick([0.16, 0.28]);
     const ar = pick([0.005, 0.02]);
@@ -392,7 +484,7 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
     const ch4 = logPick(biome === 'swamp' || biome === 'lantern' ? [1e-5, 1e-4] : [1e-6, 4e-6]);
     const h2o = pick(world.humidity);
     g = { o2, ar, co2, ch4, h2o, n2: 1 - o2 - ar - co2 - ch4 - h2o };
-  } else if (biome === 'desert') {
+  } else if (biome === 'desert' || biome === 'saltflat') {
     martian();
   } else if (biome === 'ice') {
     // A Titan: thick nitrogen, methane, orange haze, around −180 °C under any star.
@@ -493,7 +585,31 @@ const BIOME_ROCKS: Record<Biome, Rock[]> = {
   fungal: ['limestone', 'basalt', 'slate'],
   frond: ['sandstone', 'limestone', 'basalt'],
   lantern: ['slate', 'basalt', 'limestone'],
+  heath: ['granite', 'granite', 'sandstone', 'slate'],
+  saltflat: ['limestone', 'sandstone', 'basalt'],
+  geothermal: ['basalt', 'basalt', 'granite'],
+  floaters: ['limestone', 'sandstone', 'basalt'],
+  spires: ['limestone', 'sandstone', 'quartz'],
 };
+
+/** The planet's variant of its biome: the chosen one if it is one of its biome's, otherwise picked by the seed (its classic look a little more often). */
+export function variantOf(environment: Pick<Environment, 'biome' | 'variant'>, seed: number): Variant {
+  const list: readonly Variant[] = VARIANTS[environment.biome];
+  if (environment.variant && list.includes(environment.variant as Variant)) return environment.variant as Variant;
+  const roll = seededRandom(seed, 8)();
+  return roll < 0.55 ? list[0]! : list[1 + Math.floor(((roll - 0.55) / 0.45) * (list.length - 1))]!;
+}
+
+/** The season the planet is shown in, if its variant is a season. */
+export function seasonOf(environment: Pick<Environment, 'biome' | 'variant'>, seed: number): Season | null {
+  return VARIANT_SEASONS[variantOf(environment, seed)] ?? null;
+}
+
+/** The planet's temperature in its season (its year-round mean, `surfaceTemperature`, warmer in summer...). */
+export function seasonalTemperature(environment: Environment, seed: number): number {
+  const season = seasonOf(environment, seed);
+  return surfaceTemperature(environment) + (season ? SEASON_WARMTH[season] : 0);
+}
 
 /** The planet's bedrock: the chosen one, or its biome's usual rock, picked by the seed. */
 export function rockOf(environment: Environment, seed: number): Rock {
@@ -650,15 +766,15 @@ export function realismNotes(environment: Environment): RealismNote[] {
   const t = surfaceTemperature(environment);
   const { biome, atmosphere } = environment;
   const x = normalizedGases(atmosphere);
-  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'mediterranean', 'fungal', 'frond', 'lantern'].includes(biome);
+  const wet = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'mediterranean', 'fungal', 'frond', 'lantern', 'heath', 'geothermal', 'floaters', 'spires'].includes(biome);
   if (wet && t < -5) notes.push('too_cold_for_water');
   if (wet && t > 70) notes.push('too_hot_for_water');
   if (wet && atmosphere.pressure < 0.03) notes.push('too_thin_for_water');
-  if (['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'frond', 'lantern'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
+  if (['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'frond', 'lantern', 'heath', 'floaters', 'spires'].includes(biome) && x.o2 < 0.01 && atmosphere.pressure > 0) notes.push('life_without_oxygen');
   if (biome === 'ice' && t > 5) notes.push('too_warm_for_ice');
   if (biome === 'tundra' && t > 12) notes.push('too_warm_for_tundra');
   if (['forest', 'jungle', 'savanna', 'mediterranean', 'fungal', 'frond'].includes(biome) && t < -2) notes.push('too_cold_for_trees');
-  if (biome === 'desert' && x.h2o > 0.02 && atmosphere.clouds > 0.6) notes.push('wet_desert');
+  if ((biome === 'desert' || biome === 'saltflat') && x.h2o > 0.02 && atmosphere.clouds > 0.6) notes.push('wet_desert');
   if (biome === 'volcanic' && t < -100) notes.push('lava_needs_heat');
   if (atmosphere.clouds > 0.1 && atmosphere.pressure < 0.003) notes.push('clouds_without_air');
   return notes;

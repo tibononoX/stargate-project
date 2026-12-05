@@ -34,6 +34,9 @@ import {
   realismNotes,
   resolveEnvironment,
   rockOf,
+  VARIANTS,
+  VARIANT_LABELS,
+  variantOf,
   surfaceTemperature,
   type AtmospherePreset,
   type Environment,
@@ -251,10 +254,21 @@ export function PlanetDesigner({
         </label>
         <label className="field">
           <span>Biome</span>
-          <select value={env.biome} onChange={(e) => setEnv({ biome: e.target.value as Environment['biome'] })}>
+          <select value={env.biome} onChange={(e) => setEnv({ biome: e.target.value as Environment['biome'], variant: undefined })}>
             {BIOMES.map((b) => (
               <option key={b} value={b}>
                 {BIOME_LABELS[b]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Look (a version of the biome, or one of its seasons)</span>
+          <select value={env.variant && (VARIANTS[env.biome] as readonly string[]).includes(env.variant) ? env.variant : ''} onChange={(e) => setEnv({ variant: e.target.value || undefined })}>
+            <option value="">By the seed ({VARIANT_LABELS[variantOf({ ...env, variant: undefined }, look.seed)]})</option>
+            {VARIANTS[env.biome].map((v) => (
+              <option key={v} value={v}>
+                {VARIANT_LABELS[v]}
               </option>
             ))}
           </select>

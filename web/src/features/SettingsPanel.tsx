@@ -62,6 +62,7 @@ function DisplaySettings() {
   const fpsLimit = useStore((s) => s.settings.fpsLimit);
   const fpsCounter = useStore((s) => s.settings.fpsCounter);
   const browserAnimations = useStore((s) => s.settings.browserAnimations);
+  const graphicsCard = useStore((s) => s.settings.graphicsCard);
   const setSettings = useStore((s) => s.setSettings);
   return (
     <div className="form">
@@ -85,12 +86,24 @@ function DisplaySettings() {
         <span>
           Let the browser run the animations
           <HelpTip label="Let the browser run the animations">
-            The particles, clouds, stars and glows are then moved by the browser itself, at your screen&apos;s own rate
-            (they no longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter
-            for the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
+            The stars, glows and the land&apos;s small motions (and the particles and clouds, if the graphics card
+            doesn&apos;t draw them) are then moved by the browser itself, at your screen&apos;s own rate (they no
+            longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter for
+            the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
           </HelpTip>
         </span>
         <input type="checkbox" checked={browserAnimations} onChange={(e) => setSettings({ browserAnimations: e.target.checked })} />
+      </label>
+      <label className="settingsRow">
+        <span>
+          Draw the landscape with the graphics card
+          <HelpTip label="Draw the landscape with the graphics card">
+            The land, the clouds, the aurora, the gas giant and the falling rain, snow and embers are drawn by your
+            graphics card (WebGL2): the same picture, far less work for the browser. Off, the browser draws them
+            itself, as before. If your browser can&apos;t, it draws them itself anyway.
+          </HelpTip>
+        </span>
+        <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />
       </label>
       <label className="settingsRow">
         <span>Show the frame rate counter</span>

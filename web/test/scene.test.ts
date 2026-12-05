@@ -2,7 +2,8 @@ import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, surfaceTemperat
 import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
-import { frontClipPath, midClipPath, midRidge, ridgeAt } from '../src/lib/landscape.ts';
+import { ridgeAt } from '../src/lib/landscape.ts';
+import { buildTerrain } from '../src/lib/terrain.ts';
 import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount, surroundOf } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
@@ -218,19 +219,6 @@ describe('the biome scene', () => {
   const scene = (biome: Environment['biome'], over: Partial<Parameters<typeof buildScene>[0]> = {}) =>
     buildScene({ seed: 4242, environment: { ...base, biome }, colors: COLORS, width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080, temperature: 15, ...over });
 
-  it("keeps snow caps and a cliff's beds inside their mountain, at any width", () => {
-    for (const viewportWidth of [360, 700, 1274, 1920]) {
-      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-        for (const biome of ['ice', 'desert'] as const) {
-          const far = scene(biome, { seed, viewportWidth, width: Math.max(1920, viewportWidth) }).far;
-          for (const s of far.filter((x) => x.fill === 'farSnow' && x.opacity === undefined)) expect(far.some((m) => m.fill === 'far' && m.d === s.clip)).toBe(true);
-          for (const s of far.filter((x) => x.stroke === 'farShade' && x.opacity === 0.55)) expect(far.some((m) => m.fill === 'far' && m.d === s.clip)).toBe(true);
-        }
-      }
-    }
-    expect(scene('ice').far.some((s) => s.fill === 'farSnow' && s.clip)).toBe(true);
-  });
-
   it('is the same for the same planet, different for another seed', () => {
     expect(scene('forest')).toEqual(scene('forest'));
     expect(scene('forest', { seed: 4243 }).details).not.toEqual(scene('forest').details);
@@ -239,29 +227,16 @@ describe('the biome scene', () => {
   it('draws something for every biome', () => {
     for (const biome of BIOMES) {
       const s = scene(biome);
-      expect(s.details.length + s.far.length, biome).toBeGreaterThan(0);
-      for (const shape of [...s.details, ...s.far, ...s.glow]) expect(shape.d, biome).not.toMatch(/NaN|undefined/);
+      expect(s.details.length + s.far.length + s.hills.length, biome).toBeGreaterThan(0);
+      for (const shape of [...s.details, ...s.far, ...s.hills, ...s.glow]) expect(shape.d, biome).not.toMatch(/NaN|undefined/);
     }
   });
 
-  it('stands far features on the ground: their feet go below the lowest point of the far hills', () => {
+  it('sits boulders on the near hills under their whole width, even on a slope', () => {
     for (const seed of [1, 7, 42, 4242, 12487]) {
-      for (const biome of ['ice', 'rocky', 'volcanic', 'desert', 'forest'] as const) {
-        const s = scene(biome, { seed });
-        const deepest = (Math.max(...midRidge(seed, 1920).map((p) => p.y)) / 100) * 1080;
-        for (const shape of s.far.filter((f) => f.fill === 'far')) {
-          const ys = [...shape.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
-          expect(Math.max(...ys), `${biome} ${seed}`).toBeGreaterThan(deepest);
-        }
-      }
-    }
-  });
-
-  it('sits boulders on the ridge under their whole width, even on a slope', () => {
-    for (const seed of [1, 7, 42, 4242, 12487]) {
-      const ridge = midRidge(seed, 1920);
+      const ridge = buildTerrain({ seed, environment: { ...base, biome: 'rocky' }, width: 1920, height: 1080, viewportWidth: 1920, temperature: 15 }).nearRidge;
       const ground = (x: number) => (ridgeAt(ridge, (x / 1920) * 100) / 100) * 1080;
-      const rocks = scene('rocky', { seed }).details.find((d) => d.fill === 'm0')!;
+      const rocks = scene('rocky', { seed }).hills.find((d) => d.fill === 'm0')!;
       for (const sub of rocks.d.split('Z').filter(Boolean)) {
         const pts = [...sub.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
         const xs = pts.map(([x]) => x);
@@ -271,27 +246,6 @@ describe('the biome scene', () => {
         }
       }
     }
-  });
-
-  it('gives mountain ranges sloping flanks, never a vertical side', () => {
-    for (const seed of [1, 7, 42, 4242, 12487]) {
-      for (const shape of scene('ice', { seed }).far.filter((f) => f.fill === 'far')) {
-        const pts = [...shape.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
-        for (let i = 1; i < pts.length; i++) {
-          const [x0, y0] = pts[i - 1]!;
-          const [x1, y1] = pts[i]!;
-          if (Math.abs(y1 - y0) > 20) expect(Math.abs(x1 - x0), `seed ${seed}`).toBeGreaterThan(5);
-        }
-      }
-    }
-  });
-
-  it('keeps the old hills exactly: same clip paths for the same seed', () => {
-    expect(midClipPath(12487, 1920)).toBe(midClipPath(12487, 1920));
-    const ridge = midRidge(12487, 1920);
-    expect(ridgeAt(ridge, 0)).toBe(ridge[0]!.y);
-    expect(ridgeAt(ridge, 5)).toBe((ridge[0]!.y + ridge[1]!.y) / 2);
-    expect(frontClipPath(12487, 1920)).toMatch(/^polygon\(0% 5\d%/);
   });
 
   it('draws less with less detail, and nothing in the air of an airless world', () => {

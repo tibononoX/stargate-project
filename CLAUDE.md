@@ -5,9 +5,11 @@ A clean rebuild is under way on the `rebuild` branch, following `docs/REBUILD_PL
 reference until cutover. **`legacy/` is branch `main`, but production runs branch `dev`** (14 more commits: animated iris, SGC
 sequence display, EARTH auto-dial). For how the live app looks or behaves, read `git show origin/dev:frontend/...` or the
 site itself, not `legacy/`. Visuals must match the live app exactly (owner's rule): never simplify the art. The owner-made
-exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; plan section "Planet environments"), keeping
-the old seeded hills and colours; and the event horizon ripples (plan section "Event horizon"), drawn over the art's own
-flat gradient, which stays as the fallback.
+exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; plan section "Planet environments"), and
+its land redone from the far ranges to the near hills, the old seeded hills and colours gone (plan section "The land
+behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
+horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback.
+Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 
 ## Working rules (the owner's, same as Questline)
 
@@ -50,6 +52,8 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (spells by biome climate and server time, lightning);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
                       planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
+                      environment `variant` = one of the biome's looks or seasons (`VARIANTS`; absent: by seed,
+                      `variantOf`; `seasonalTemperature` for the weather);
                       environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
                       editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
                       tests in test/ (fake clock: Sim in test/fixtures.ts)
@@ -90,7 +94,10 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
-                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), alien.ts (the
+                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
+                      land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
+                      by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
+                      flora.ts (mangroves, hoodoos, ice ridges, floaters, banded spires, geysers, flowers), alien.ts (the
                       alien worlds' flora: Prototaxites, real-sized mushrooms, fronds, tubes, lantern stalks, pitchers),
                       fireflies.ts (species by seed, only where life could live), shapes.ts (trees, rocks, shrubs,
                       pebbles, grass, species such as acacia or cypress, stones by bedrock as SVG paths), mount.ts (the
@@ -115,6 +122,18 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
+                      glPath.ts (paths flattened), triangulate.ts (ear clipping), glLand.ts, glParticles.ts +
+                      features/GlLand.tsx: the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game
+                      by the player's setting, SVG in the previews; the bench's ?gl, land.html's &gl or &compare): the
+                      same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
+                      of light is one upload), two draws a frame (opaque front first, the rest back first), masks and
+                      halos made once; particles in the vertex shader;
+                      glAurora.ts, glClouds.ts (each cloud's masks stencilled and blurred once into one texture, one
+                      instanced draw a frame), glGiant.ts (the gas giant's light: one shader draw per sky tick, its
+                      soft terminator blurred in a small texture; its dark side a CSS disc) + features/GlAurora.tsx,
+                      GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: their canvas on the beat, and the way back
+                      to SVG and CSS (no WebGL2, a context lost); src/tuner/glCompare.ts compares the land (sweep)
+                      and the giant (compareGiant, in land.html's &compare) with the SVG pixel by pixel
                       pages/RecoveryPages.tsx (/forgot asks for the link, /reset sets the new password; the login page
                       links to /forgot when GET /api/auth/recovery says the server can send emails)
                       pages/LegalPage.tsx (/legal: fan-project notice, credits and licences of the gate SVG
@@ -124,7 +143,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather), features/PlanetDesigner.tsx (signup + features/PlanetEditor.tsx, the editor: the
                       settings' "Your planet" tab and pages/PlanetEditorPage.tsx at /planet), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit, fps counter, performance log and overlay), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers
                       src/assets/sounds: the 40 sounds the live app plays, as mp3 (features/useSounds.ts plays them)
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
@@ -134,11 +153,12 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
                       shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
-                      (src/tuner, not built)
+                      (src/tuner, not built); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
+                      once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
                       minute, the game page with ?ui, a weather x time matrix with ?matrix, layers off one by one with
-                      ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile, reads the graphics card's
+                      ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile (-Uncapped: no vsync, no limit; ?fps=0), reads the graphics card's
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (hour, day, weather, puddles (the

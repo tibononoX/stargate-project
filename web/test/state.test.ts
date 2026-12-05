@@ -114,14 +114,14 @@ describe('routes and settings', () => {
   it('reads the old keys, with the old defaults', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
-    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
+    expect(readSettings(storage, 400)).toEqual({ volume: 0.8, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     store.set('volume', '0.3');
     store.set('chatAudio', 'false');
-    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
+    expect(readSettings(storage, 1200)).toEqual({ volume: 0.3, chatSound: false, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     store.set('volume', '7');
     expect(readSettings(storage, 1200).volume).toBe(1);
-    writeSettings(storage, { volume: 0.25, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
+    writeSettings(storage, { volume: 0.25, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     expect([store.get('volume'), store.get('chatAudio')]).toEqual(['0.25', 'true']);
   });
 
@@ -129,10 +129,19 @@ describe('routes and settings', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     expect(readSettings(storage, 1200).fpsLimit).toBe(60);
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 30, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 30, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     expect(readSettings(storage, 1200).fpsLimit).toBe(30);
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: null, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: null, fpsCounter: true, sessionLog: false, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     expect(readSettings(storage, 1200).fpsLimit).toBeNull();
+  });
+
+  it('draws the landscape with the graphics card unless the player turned it off', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readSettings(storage, 1200).graphicsCard).toBe(true);
+    writeSettings(storage, { ...readSettings(storage, 1200), graphicsCard: false });
+    expect(store.get('graphicsCard')).toBe('false');
+    expect(readSettings(storage, 1200).graphicsCard).toBe(false);
     // Anything else read back as the default.
     store.set('fpsLimit', '1000');
     expect(readSettings(storage, 1200).fpsLimit).toBe(60);
@@ -144,7 +153,7 @@ describe('routes and settings', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     expect(readSettings(storage, 1200).sessionLog).toBe(false);
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: true, perfOverlay: false, browserAnimations: false });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: true, sessionLog: true, perfOverlay: false, browserAnimations: false, graphicsCard: true });
     expect(store.get('sessionLog')).toBe('true');
     expect(readSettings(storage, 1200).sessionLog).toBe(true);
     store.set('sessionLog', 'yes');
@@ -155,7 +164,7 @@ describe('routes and settings', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     expect(readSettings(storage, 1200)).toMatchObject({ fpsCounter: true, perfOverlay: false });
-    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: false, sessionLog: true, perfOverlay: true, browserAnimations: false });
+    writeSettings(storage, { volume: 0.5, chatSound: true, fpsLimit: 60, fpsCounter: false, sessionLog: true, perfOverlay: true, browserAnimations: false, graphicsCard: true });
     expect([store.get('fpsCounter'), store.get('perfOverlay')]).toEqual(['false', 'true']);
     expect(readSettings(storage, 1200)).toMatchObject({ fpsCounter: false, perfOverlay: true });
   });

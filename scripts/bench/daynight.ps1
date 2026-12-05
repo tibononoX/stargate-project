@@ -4,6 +4,7 @@
 #   .\scripts\bench\daynight.ps1 -Query 'biomes=beach,ice&seconds=30'
 #   .\scripts\bench\daynight.ps1 -Browser 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 #   .\scripts\bench\daynight.ps1 -Kiosk -Query 'biomes=ice&ablate=0'   full screen; ice held at midnight, part by part
+#   .\scripts\bench\daynight.ps1 -Uncapped -Query 'biomes=forest&fps=0'  no vsync, no limit: how fast it can go
 # It closes only the browser it opened (the processes holding its profile's path). Keep its window in front and
 # the machine otherwise idle: a hidden window draws less, and a game takes the card.
 param(
@@ -19,7 +20,10 @@ param(
   [switch]$Maximize,
   # No window at all (Firefox only): the page runs and draws off screen, for checking behaviour without taking the
   # screen; its timings and the graphics card's load are not a player's.
-  [switch]$Headless
+  [switch]$Headless,
+  # Frames as fast as the browser can make them (Firefox's ASAP mode; Chromium without vsync or its frame rate
+  # limit), with the page's own limit off (fps=0 in the query): what a frame costs, beyond the screen's rate.
+  [switch]$Uncapped
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
@@ -63,13 +67,17 @@ if ($Browser -match 'floorp|firefox') {
     'user_pref("browser.startup.homepage_override.mstone", "ignore");',
     'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
     'user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);',
-    'user_pref("app.update.enabled", false);'
+    'user_pref("app.update.enabled", false);',
+    $(if ($Uncapped) { 'user_pref("layout.frame_rate", 0);' } else { 'user_pref("layout.frame_rate", -1);' })
   ) | Out-File -Encoding ascii (Join-Path $ProfileDir 'user.js')
   Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $ProfileDir 'sessionstore.jsonlz4'), (Join-Path $ProfileDir 'sessionstore-backups\*')
   if ($Maximize) {
     '{"chrome://browser/content/browser.xhtml":{"main-window":{"sizemode":"maximized","screenX":"0","screenY":"0"}}}' | Out-File -Encoding ascii (Join-Path $ProfileDir 'xulstore.json')
   }
-} elseif ($Maximize) { $full += '--start-maximized' }
+} else {
+  if ($Maximize) { $full += '--start-maximized' }
+  if ($Uncapped) { $full += @('--disable-gpu-vsync', '--disable-frame-rate-limit') }
+}
 if ($Browser -match 'floorp|firefox') { $browserArgs = @('-no-remote', '-profile', "`"$ProfileDir`"") + $full + @($url) }
 else { $browserArgs = @("--user-data-dir=`"$ProfileDir`"", '--no-first-run', '--no-default-browser-check', '--new-window') + $full + @($url) }
 Start-Process $Browser -ArgumentList $browserArgs

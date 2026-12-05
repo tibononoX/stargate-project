@@ -4,7 +4,7 @@
 // swamps, coloured by the light they grow under. The seed varies them a little, so two deserts differ.
 // The colours are the two-stop gradients the landscape layers have always used.
 import type { Rgb } from './color.js';
-import { rockOf, seededRandom, type Biome, type Environment, type Rock } from './environment.js';
+import { rockOf, seededRandom, variantOf, type Biome, type Environment, type Rock, type Variant } from './environment.js';
 
 const hex = (value: string): Rgb => {
   const n = parseInt(value.slice(1), 16);
@@ -59,6 +59,12 @@ export function alienPigment(biome: Biome, seed: number): Rgb {
       return mix(pick(['#8a5a6e', '#a2683e', '#c2ad86', '#5e6a8a', '#7a4a3a']), hex('#6a5a5a'), random() * 0.25);
     case 'frond':
       return mix(pick(['#9a3e52', '#2e7470', '#a8602e', '#6a4a8a', '#8a3a2e']), hex('#5a5a4a'), random() * 0.2);
+    case 'floaters':
+      // The gas bladders' skins: pale, translucent pastels.
+      return mix(pick(['#c8a0d8', '#9ad0c8', '#e0b890', '#a8b8e8', '#d89aa8']), hex('#d8d0c8'), random() * 0.3);
+    case 'spires':
+      // The spires' mineral shells, banded by what their builders lay down.
+      return mix(pick(['#c86a4a', '#d8b878', '#8a9ac8', '#b87aa8', '#e0d0b0']), hex('#a89888'), random() * 0.25);
     default:
       return mix(pick(['#24403e', '#2a3a48', '#34442e']), hex('#2a3434'), random() * 0.3);
   }
@@ -87,7 +93,8 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock
       return { ground: [shade(grass, 1.05), shade(grass, 1.35)], hills: [shade(mix(plants, straw, 0.25), 1.15), shade(mix(plants, straw, 0.25), 1.4)] };
     }
     case 'ice':
-      return { ground: [hex('#dfe8f0'), hex('#f3f7fa')], hills: [hex('#cddbe8'), hex('#e6eef5')] };
+      // Snow, a little blue; bluer ice and shadow on the far slopes.
+      return { ground: [hex('#d4e2ef'), hex('#eef5fb')], hills: [hex('#b8cfe4'), hex('#dce8f4')] };
     case 'beach': {
       // The near ground is the sand, the middle layer the sea: turquoise over pale coral sand, deeper blue
       // over golden sand, dark over black volcanic sand on one seed in six.
@@ -149,18 +156,190 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock
       const peat = mix(hex('#26332f'), hex('#2e2c26'), random() * 0.5);
       return { ground: [shade(peat, 0.85), shade(peat, 1.3)], hills: [shade(alien, 0.85), shade(alien, 1.15)] };
     }
+    case 'heath': {
+      // Heather, purple in flower or brown, over peat; the hills the same, duller.
+      const heather = mix(mix(hex('#7a4a6a'), hex('#6a5a3a'), random() * 0.6), plants, 0.2);
+      return { ground: [shade(mix(heather, hex('#4a3a2a'), 0.3), 0.9), shade(heather, 1.15)], hills: [shade(heather, 0.85), shade(heather, 1.05)] };
+    }
+    case 'saltflat': {
+      // White salt crust, a little pink or grey; the far shores sand.
+      const salt = mix(hex('#ece8e0'), random() < 0.3 ? hex('#ecd8d4') : hex('#dcdcd8'), random());
+      return { ground: [shade(salt, 0.9), salt], hills: [shade(hex('#c8a878'), 0.95), hex('#d4b88a')] };
+    }
+    case 'geothermal': {
+      // Pale sinter and grey clay round the springs; the hills of tough grass and moss.
+      const sinter = mix(hex('#cfc4a8'), hex('#b8b0a0'), random());
+      const moss = mix(plants, hex('#8a8a5a'), 0.35);
+      return { ground: [shade(sinter, 0.82), shade(sinter, 1.04)], hills: [shade(moss, 0.9), shade(moss, 1.15)] };
+    }
+    case 'floaters': {
+      // A soft mossy floor, the far hills covered in the floaters' anchors and moss.
+      const moss = mix(mix(plants, hex('#6a7a5a'), 0.4), alien, 0.12);
+      return { ground: [shade(moss, 0.9), shade(moss, 1.25)], hills: [shade(mix(moss, alien, 0.25), 0.9), shade(mix(moss, alien, 0.25), 1.12)] };
+    }
+    case 'spires': {
+      // Pale mineral sand round the spires' feet; the far land crowded with them.
+      const sand = mix(hex('#d8c4a0'), alien, 0.15);
+      return { ground: [shade(sand, 0.86), shade(sand, 1.05)], hills: [shade(alien, 0.85), shade(alien, 1.05)] };
+    }
   }
 }
 
 /** The hills (`mid`) and ground (`front`) colours of a planet, from its biome, star and seed. */
 export function biomeColors(environment: Environment, seed: number): { front: string; mid: string } {
-  const random = seededRandom(seed, 30);
-  const plants = plantColor(environment.star.temperature);
-  const { ground, hills } = basePalette(environment.biome, plants, random, rockOf(environment, seed), alienPigment(environment.biome, seed));
-  // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
-  const k = 0.94 + random() * 0.12;
+  const { ground, hills, k } = pairs(environment, seed);
   return {
     front: `linear-gradient(0deg, ${css(shade(ground[0], k))} 0%, ${css(shade(ground[1], k))} 40%)`,
     mid: `linear-gradient(0deg, ${css(shade(hills[0], k))} 0%, ${css(shade(hills[1], k))} 50%)`,
   };
+}
+
+function pairs(environment: Environment, seed: number): Pair & { k: number } {
+  const random = seededRandom(seed, 30);
+  const plants = plantColor(environment.star.temperature);
+  const pair = basePalette(environment.biome, plants, random, rockOf(environment, seed), alienPigment(environment.biome, seed));
+  // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
+  return { ...varied(pair, variantOf(environment, seed), plants, seededRandom(seed, 36)), k: 0.94 + random() * 0.12 };
+}
+
+/** What a biome's variant changes in its ground and hills (its classic look unchanged). */
+function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number): Pair {
+  const both = (c: Rgb, low = 0.88, high = 1.08): [Rgb, Rgb] => [shade(c, low), shade(c, high)];
+  const avg = (p: [Rgb, Rgb]) => mix(p[0], p[1], 0.5);
+  switch (variant) {
+    case 'autumn': {
+      // Leaves turned gold, orange and red; their litter on the ground.
+      const leaves = mix(hex('#c8782e'), random() < 0.5 ? hex('#a83a22') : hex('#d8a83a'), random() * 0.6);
+      return { ground: both(mix(leaves, hex('#6a4a2e'), 0.55)), hills: both(leaves, 0.85, 1.05) };
+    }
+    case 'spring': {
+      // Fresh leaves, bright and pale; the floor green.
+      const leaves = mix(plants, hex('#8ac850'), 0.45);
+      return { ground: both(mix(avg(pair.ground), leaves, 0.45), 0.9, 1.1), hills: both(leaves, 0.88, 1.1) };
+    }
+    case 'winter':
+      // Bare grey-brown woods among dark conifers, snow on the ground.
+      return { ground: [hex('#d8e0e8'), hex('#eef2f6')], hills: both(mix(hex('#6a5e54'), shade(plants, 0.6), 0.3), 0.9, 1.1) };
+    case 'thaw':
+      // The snow going: wet earth and the first green, spruce dark.
+      return { ground: both(mix(avg(pair.ground), hex('#7a6e58'), 0.4)), hills: pair.hills };
+    case 'snowbound':
+      return { ground: [hex('#d8e0e8'), hex('#eef2f6')], hills: both(mix(avg(pair.hills), hex('#dfe6ee'), 0.35), 0.9, 1.1) };
+    case 'fall':
+      // Tundra in autumn: dwarf birch and bilberry gone red and orange.
+      return { ground: both(mix(hex('#a8502e'), hex('#c8783a'), random()), 0.86, 1.05), hills: both(mix(hex('#a8603a'), avg(pair.hills), 0.3), 0.9, 1.08) };
+    case 'polar':
+      return { ground: [hex('#d8e2ec'), hex('#eef3f8')], hills: [hex('#c4d2e0'), hex('#e2eaf2')] };
+    case 'lakes':
+      // Spring thaw: wet olive-brown ground, the snow's last patches.
+      return { ground: both(mix(avg(pair.ground), hex('#6a6040'), 0.4)), hills: both(mix(avg(pair.hills), hex('#8a8a6a'), 0.3)) };
+    case 'larch':
+      // Larches gone golden among the spruce.
+      return { ground: pair.ground, hills: both(mix(hex('#c8a040'), avg(pair.hills), 0.3), 0.85, 1.05) };
+    case 'green':
+      // The rains: the grass green again.
+      return { ground: both(mix(avg(pair.ground), mix(plants, hex('#6a8a3a'), 0.4), 0.65), 0.9, 1.12), hills: both(mix(plants, hex('#5a7a3a'), 0.3), 0.9, 1.15) };
+    case 'canyon': {
+      // Red rock country: rust sand, banded red and cream rock.
+      const red = mix(hex('#b8643a'), hex('#c87a4a'), random());
+      return { ground: both(red, 0.86, 1.04), hills: both(mix(red, hex('#d8a878'), 0.25), 0.9, 1.05) };
+    }
+    case 'glass':
+      // Black volcanic glass, a violet sheen.
+      return { ground: both(mix(hex('#2a2630'), hex('#3a3448'), random()), 0.85, 1.2), hills: both(mix(avg(pair.hills), hex('#3a3448'), 0.6), 0.9, 1.15) };
+    case 'cliffs':
+      // A cold coast: grey shingle, a grey-green sea.
+      return { ground: both(mix(hex('#8a8680'), hex('#9a9488'), random()), 0.88, 1.06), hills: both(mix(hex('#2a4a5a'), hex('#365a66'), random()), 0.8, 1.2) };
+    case 'lava':
+      // Black basalt, still warm.
+      return { ground: both(hex('#221e1e'), 0.9, 1.25), hills: both(hex('#2e2826'), 0.9, 1.15) };
+    case 'pack':
+      // Sea ice, bluer than land snow.
+      return { ground: [hex('#d8e4ee'), hex('#eef4f8')], hills: [hex('#c4d4e4'), hex('#e0eaf2')] };
+    case 'mangrove':
+      return { ground: both(mix(avg(pair.ground), hex('#4a4a32'), 0.3)), hills: both(mix(plants, hex('#2e4a2a'), 0.3), 0.85, 1.1) };
+    case 'bog':
+      return { ground: both(mix(avg(pair.ground), hex('#5a5a32'), 0.5)), hills: both(mix(avg(pair.hills), hex('#6a6a3a'), 0.5)) };
+    default:
+      return pair;
+  }
+}
+
+/** What the land behind the gate is covered with, mostly (web/src/lib/terrain.ts). */
+export type Cover = 'forest' | 'grass' | 'soil' | 'rock' | 'snow';
+
+/**
+ * The colours of the land behind the gate (the ranges, web/src/lib/terrain.ts), unlit: bare rock (the bedrock,
+ * weathered), the soil or sand between plants, open plants (grass, heath, scrub, the alien worlds' sedge), tree
+ * canopy seen from afar (darker than grass: its own shadows), snow; what covers its hills mostly; a beach's sea.
+ * In the same family as the near ground and the old hills (`biomeColors`), the seed varying them a little.
+ */
+export type LandCover = Record<Cover, Rgb> & { cover: Cover; sea: Rgb | null };
+
+export function landCover(environment: Environment, seed: number): LandCover {
+  const { ground: g, hills: h, k } = pairs(environment, seed);
+  const ground = shade(mix(g[0], g[1], 0.6), k);
+  const hills = shade(mix(h[0], h[1], 0.5), k);
+  const random = seededRandom(seed, 35);
+  const plants = plantColor(environment.star.temperature);
+  const bedrock = rockOf(environment, seed);
+  const straw = hex('#c9b36a');
+  // Weathered rock: the fresh colour dulled towards a grey-brown, more or less.
+  const stone = mix(hex(ROCK_COLORS[bedrock]), hex('#7a7266'), 0.18 + random() * 0.17);
+  const snow = mix(hex('#eef3f8'), hex('#f4f1ea'), random() * 0.5);
+  const base = { rock: stone, soil: mix(ground, hex('#6b5a44'), 0.25), grass: shade(mix(plants, straw, 0.3), 1.25), forest: shade(plants, 0.8), snow, sea: null };
+  switch (environment.biome) {
+    case 'desert':
+      // Sand; the rock stained by it and darkened by desert varnish (canyon country's red, banded).
+      if (variantOf(environment, seed) === 'canyon') return { ...base, soil: ground, rock: shade(mix(ground, hex('#c87a4a'), 0.4), 0.95), grass: mix(plants, ground, 0.6), cover: 'soil' };
+      return { ...base, soil: ground, rock: shade(mix(stone, ground, 0.35), 0.9), grass: mix(mix(plants, straw, 0.6), ground, 0.35), cover: 'soil' };
+    case 'forest':
+      return { ...base, forest: shade(hills, 0.82), grass: shade(mix(hills, straw, 0.25), 1.2), soil: mix(hills, hex('#6b5a44'), 0.6), cover: 'forest' };
+    case 'jungle':
+      return { ...base, forest: shade(hills, 0.9), grass: shade(hills, 1.25), soil: mix(hills, hex('#5a4630'), 0.6), cover: 'forest' };
+    case 'plains':
+      return { ...base, grass: hills, forest: shade(mix(plants, hills, 0.3), 0.8), soil: mix(hills, hex('#6b5a44'), 0.55), cover: 'grass' };
+    case 'ice':
+      // Snow over blue ice; the rock that pokes through dark.
+      return { ...base, snow: shade(hills, 1.06), soil: mix(hills, hex('#9fb6cc'), 0.35), rock: shade(stone, 0.72), cover: 'snow' };
+    case 'beach':
+      // The far coasts green with plants or bare rock, the sea between.
+      return { ...base, soil: ground, grass: shade(plants, 1.15), forest: shade(plants, 0.85), sea: hills, cover: 'forest' };
+    case 'volcanic':
+      // Basalt and cinders; what little grows dulled by ash.
+      return { ...base, rock: shade(hills, 0.82), soil: shade(mix(hills, ground, 0.5), 1.08), grass: mix(plants, hills, 0.6), cover: 'rock' };
+    case 'rocky':
+      return { ...base, rock: hills, soil: shade(mix(hills, ground, 0.5), 1.08), cover: 'rock' };
+    case 'crystal':
+      return { ...base, rock: hills, soil: shade(ground, 0.95), cover: 'rock' };
+    case 'swamp':
+      return { ...base, forest: shade(mix(plants, hex('#2c3326'), 0.3), 0.8), grass: hills, soil: ground, cover: 'forest' };
+    case 'savanna':
+      // Golden grass, olive scrub, red laterite.
+      return { ...base, grass: ground, forest: shade(hills, 0.82), soil: mix(hex('#9a5a38'), ground, 0.4), cover: 'grass' };
+    case 'taiga':
+      return { ...base, forest: hills, grass: ground, soil: mix(ground, hex('#5a5236'), 0.4), cover: 'forest' };
+    case 'tundra':
+      return { ...base, grass: ground, forest: shade(plants, 0.7), soil: mix(ground, hex('#6a5a44'), 0.4), cover: 'grass' };
+    case 'mediterranean':
+      // Maquis on ochre earth, darker where pines and oaks stand.
+      return { ...base, grass: hills, forest: shade(mix(plants, hills, 0.5), 0.75), soil: ground, cover: 'grass' };
+    case 'fungal':
+      return { ...base, forest: hills, grass: mix(hills, hex('#8a9a6a'), 0.3), soil: ground, cover: 'forest' };
+    case 'frond':
+      return { ...base, forest: hills, grass: shade(hills, 1.15), soil: ground, cover: 'forest' };
+    case 'lantern':
+      return { ...base, grass: hills, forest: shade(hills, 0.7), soil: ground, cover: 'grass' };
+    case 'heath':
+      return { ...base, grass: hills, forest: shade(mix(plants, hills, 0.4), 0.7), soil: mix(ground, hex('#3a2e24'), 0.4), cover: 'grass' };
+    case 'saltflat':
+      // White salt; the far shores and hills sand and rock.
+      return { ...base, soil: ground, rock: shade(mix(stone, hills, 0.3), 0.92), grass: mix(mix(plants, straw, 0.6), hills, 0.35), cover: 'soil' };
+    case 'geothermal':
+      return { ...base, grass: hills, forest: shade(plants, 0.78), soil: ground, cover: 'grass' };
+    case 'floaters':
+      return { ...base, grass: hills, forest: shade(hills, 0.82), soil: ground, cover: 'grass' };
+    case 'spires':
+      return { ...base, rock: hills, soil: ground, grass: mix(plants, ground, 0.5), cover: 'soil' };
+  }
 }

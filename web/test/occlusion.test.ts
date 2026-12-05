@@ -20,6 +20,13 @@ describe('bodies hiding one another in the sky', () => {
     expect(d).not.toContain('a20,20');
   });
 
+  it("can give the same clip from an element's corner (a CSS clip-path)", () => {
+    const d = outside(800, 600, a, [b], { x: 80, y: 90 })!;
+    // The box moved by the corner, and the disc at b with it.
+    expect(d.startsWith('M-80,-90H720V510H-80Z')).toBe(true);
+    expect(d).toContain('M25,20a25,25');
+  });
+
   it('draws the moons farthest first: the smaller, the farther', () => {
     expect(depthOrder([1.2, 0.6, 2])).toEqual([1, 0, 2]);
     expect(depthOrder([1, 1])).toEqual([0, 1]);

@@ -7,8 +7,11 @@
  * `browserAnimations`: the browser runs the page's CSS animations itself, the game clock no longer holding them to
  * the limit (lighter in Firefox, which repaints the whole page for each one moved from code; the owner's choice,
  * 2026-12-04), off unless the player turns it on.
+ * `graphicsCard`: the landscape's land, sky parts and particles drawn by the graphics card (WebGL2: lib/glLand.ts and
+ * the rest; the owner's request of 2026-12-05), on unless the player turns it off; where the browser can't, the
+ * scene draws them with SVG and CSS as before.
  */
-export type Settings = { volume: number; chatSound: boolean; fpsLimit: number | null; fpsCounter: boolean; sessionLog: boolean; perfOverlay: boolean; browserAnimations: boolean };
+export type Settings = { volume: number; chatSound: boolean; fpsLimit: number | null; fpsCounter: boolean; sessionLog: boolean; perfOverlay: boolean; browserAnimations: boolean; graphicsCard: boolean };
 
 const VOLUME_KEY = 'volume';
 const CHAT_SOUND_KEY = 'chatAudio';
@@ -17,6 +20,7 @@ const FPS_COUNTER_KEY = 'fpsCounter';
 const SESSION_LOG_KEY = 'sessionLog';
 const PERF_OVERLAY_KEY = 'perfOverlay';
 const BROWSER_ANIMATIONS_KEY = 'browserAnimations';
+const GRAPHICS_CARD_KEY = 'graphicsCard';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
@@ -44,6 +48,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     sessionLog: storage.getItem(SESSION_LOG_KEY) === 'true',
     perfOverlay: storage.getItem(PERF_OVERLAY_KEY) === 'true',
     browserAnimations: storage.getItem(BROWSER_ANIMATIONS_KEY) === 'true',
+    graphicsCard: storage.getItem(GRAPHICS_CARD_KEY) !== 'false',
   };
 }
 
@@ -55,6 +60,7 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(SESSION_LOG_KEY, String(settings.sessionLog));
   storage.setItem(PERF_OVERLAY_KEY, String(settings.perfOverlay));
   storage.setItem(BROWSER_ANIMATIONS_KEY, String(settings.browserAnimations));
+  storage.setItem(GRAPHICS_CARD_KEY, String(settings.graphicsCard));
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */

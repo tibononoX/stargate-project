@@ -96,7 +96,7 @@ export function SessionLogPanel() {
             </dd>
             <dt>Scene</dt>
             <dd>
-              {last.scene.renders} redraws ({last.scene.ms} ms), {last.nodes} elements
+              {last.scene.renders} redraws ({last.scene.ms} ms), {last.nodes} elements, {last.graphicsCard ? `${last.canvases} canvases (the graphics card draws)` : 'drawn by the browser'}
             </dd>
             {last.planet !== null && (
               <>

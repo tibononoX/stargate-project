@@ -799,6 +799,158 @@ processor time in 50 s). The bench reproduced it once given the live planet (36 
 - Not done yet (proposed): the particles drawn on a canvas on the beat (no paint of the page, the limit kept), and
   the gas giant drawn once as an image.
 
+### The land behind the gate, redone (the owner's requests of 2026-12-04)
+
+**Done 2026-12-04** (`npm run check` passes).
+
+"Redo completely the background layers for more realistic, varied results (in line with the current foreground),
+while maintaining decent perfs." The owner's choices: everything between the sky and the near ground is redone (the
+far features, both old hill layers, the trees and details on them), and **the old seeded hills and their colours
+go**: terrain and colours come new from the biome, bedrock, star and climate. The sky, its bodies, the clouds, the
+weather and the foreground (the ground the gate stands on, its platform, plants, stones and puddles) stay as they are.
+- **Ranges in depth** (`web/src/lib/terrain.ts`, pure, tested): two to four ranges, each at a distance (a few
+  hundred metres for the near hills, a few kilometres, tens of kilometres for the far land), its feet hidden by the one
+  in front. Skylines from seeded noise, shaped by a landform: alpine peaks, slate crags, sandstone mesas and buttes with
+  their beds and talus, granite domes, limestone towers, volcanoes, basalt escarpments, dune seas, rolling hills and
+  downs, plateaus, ice caps with rock peaks through them, islands on a beach's sea, a cliffed headland, stone pillars,
+  crystal spires, an airless world's craters. Which ones a planet has comes from its biome and bedrock, and
+  their size, roughness and number from its seed.
+- **Zones by height, from the climate**: a range's height in metres follows from its distance; the snow line and the
+  tree line follow from the planet's temperature (6.5 °C a kilometre, warmer summers far from the equator), so a
+  temperate world's far peaks are white above the forests, a desert's never, an ice world's everywhere, and none on a
+  world with no water in its air. Forests show as a band up the slopes, and on the skyline as crowns (round, pointed,
+  or the alien worlds' own) where they are near enough to see.
+- **Light**: each range has faces turned left and right (split by spurs from its peaks and gullies from its cols),
+  lit by where the sun is (the view faces the equator, so the sun is mostly ahead: slopes facing us get less than flat
+  ground, the side towards the sun more); the far ranges veiled by the air by their distance (the old far and hill
+  veils at the ends), mist in the valleys on humid worlds, settled snow whitening them.
+- **Colours** (`landCover` in `packages/shared/src/palette.ts`): rock weathered from the bedrock, soil or sand,
+  grass, forest canopy and snow, each from the biome and the plants under the star; `biomeColors` (the swatches and
+  the stored colours) follows. The near ground keeps its colour (the foreground's).
+- **The near ground's edge** is a new gentle line, level under the gate; the trees, stones and the rest the biomes
+  drew along the old hills now stand on the near ranges, nearer ones bigger.
+- **Performance**: still SVG shapes painted from the scene's colour variables (one layer for the far ranges, one for
+  the near hills, each only as big as what it holds), so the light changes them without rebuilding anything, and
+  nothing in them moves; textures are SVG patterns (a tile drawn once, repeated). Floorp bench (2518×1298, a day in
+  30 s, the hardest case: the light changes all the time), old land against new: 57 to 59 fps by day and 60 at night
+  either way, the graphics card 8 to 16 % against 10 to 20 %, the slowest frames a little slower (p95 up to 22 ms
+  against 15).
+- **Variants** (the owner's requests of 2026-12-04, `VARIANTS` in `packages/shared/src/environment.ts`): every biome
+  has two looks or more; a planet may choose one in the editor ("Look"), stored as `environment.variant`, and one
+  that hasn't gets one by its seed (`variantOf`, the classic look a little more often). Sand sea or canyon country;
+  lowland rainforest or cloud forest; grassland or wildflower meadow; glaciers or a frozen sea; tropical shore or
+  cliffed coast; ash and cinders or **a lava world** (volcanoes, rivers of lava down every slope and across the
+  ground, glowing at night and still bright by day); barren hills or stone pillars; crystal shards or a glass plain;
+  cypress swamp or mangroves; maquis or stone pine woods; fungal columns or lichen barrens (no giant mushrooms:
+  the owner's rule); fronds or giant fans; lantern marsh or lantern trees.
+- **Seasons** (the owner's rule: a biome shown in one season is shown in all of its seasons): forests, the taiga
+  and the tundra in spring, summer, autumn and winter (blossom, autumn colours, golden larches, red tundra; winter
+  colder by 16 °C, snow lying all season, the snow line down to the valleys); the savanna in its dry and rainy
+  seasons. The weather follows the season (`seasonalTemperature`: winter snows where summer rains).
+- **New biomes**: heath (moorland, or a blanket bog), salt flat (its crust, or flooded: the sky and the mountains in
+  it), geothermal basin (hot springs, or a geyser field), and two alien ones: floater groves (gas bladders hanging
+  in thick air, tied to the ground or drifting free, glowing softly at night) and spire reefs (banded towers their
+  builders raise, their tips lit at night). Each with its air, star, climate, clouds, colours and plants. They are
+  only chosen: planets that never chose a biome keep theirs.
+- **Variety within a biome**: each planet's seed adds two kinds of things to its ground from its biome's own (boulders,
+  fallen wood, flowers, mushrooms, lilies, reed mace, termite mounds, hoodoos, shards, steam vents, shells, drifts).
+- **The volcano**: smoke rising and leaning with the wind, the crater's light glowing in the air and under the
+  smoke, its rim lit from inside, lava thrown up, fresh flows glowing down the flanks over old dark ones.
+- **Ice** under white and blue-white stars (snow under a red dwarf read as sand: the owner), fewer orange-haze
+  Titans, bluer snow, and the sky's light in every range's shade (blue shadows on snow).
+- **Nothing built**: no pyramids, terraces or groves in rows; buildings and ruins will be a layer of their own
+  (the owner, 2026-12-04: "civilization/ruins", later).
+- A dev page to look at it all: `web/land.html` (src/tuner/Land.tsx, not built): every biome on a few seeds or
+  every variant, at an hour, with or without the gate, any part of the scene.
+
+### The land on the graphics card (WebGL2; the owner's requests of 2026-12-04 and 2026-12-05)
+
+**On in the game by default** (PlanetScene's `gl` prop: GatePage passes the player's setting, Settings > Display, "Draw
+the landscape with the graphics card", on unless turned off; the previews, the sign-up's, the editor's and the
+viewer's, keep SVG, so a page never holds two scenes' contexts; the bench's `?gl`; `web/land.html`'s `&gl`, or
+`&compare` for each scene drawn both ways). The owner: "make it run to the maximum, most optimized framerate
+possible", everything in our own code, the looks untouched; then "if the webgl conversion works fine just do it for
+the whole render, where appropriate". The gate's art stays SVG (it must stay the live app's).
+- **The same shapes** (lib/scene.ts `Shape`, nothing redrawn by hand), cut once into triangles: each path flattened
+  so that it strays at most 0.2 px from its curves and arcs (`web/src/lib/glPath.ts`), its subpaths cut by ear
+  clipping (`web/src/lib/triangulate.ts`: concave rings, holes joined by a bridge, rings that cross themselves; pure,
+  tested). Strokes as quads with round caps, and round joins where a line bends.
+- **A frame is two draws** (`web/src/lib/glLand.ts`): every triangle of a layer in one buffer that never changes, each
+  fill or stroke a "paint" in a table the shaders read (its colour slot, fade, glow, texture tile, clip, opacity and
+  what that follows). What is opaque is drawn front first (the depth test skips the land hidden behind nearer land
+  before it is shaded), the rest back first; each paint covers a pixel once (its own depth), which is SVG's nonzero
+  rule over its subpaths. Antialiased by multisampling (4 samples), resolved onto a canvas boxed to the layer.
+- **A change of light is one small upload**: the palette (each colour slot's colour now). The night's own light, a
+  glowing plant's step (with app.css's 0.7 s ease) and the glow layer are numbers a frame, as are the lava's pulse
+  and the water's shimmer (an opacity and an offset). A layer is drawn again only when one of those changes.
+- **Done once, when the scene is built**: clips, and shapes whose subpaths turn both ways and overlap (SVG leaves
+  their overlap empty), drawn exactly with the stencil into masks; the glowing plants' and the glow layer's
+  drop-shadows (app.css) blurred into textures (a glow path's under its path only, faded with it, as CSS does);
+  texture tiles drawn once by a 2D canvas.
+- **Particles** (embers, ash, dust, spores, fireflies, snow, rain) on a canvas of their own, where the SVG page has
+  them, moved in the vertex shader as app.css moves them (`web/src/lib/glParticles.ts` is the same in JavaScript,
+  tested): one instanced draw a frame, nothing uploaded.
+- Three land canvases (the far land, the near hills, the near ground's details and glows), so the sea, the fog and
+  the near ground's own fill stay between them as before; all on the game clock's beat.
+- **The aurora** (`web/src/lib/glAurora.ts`): app.css's two gradients (the curtains, a repeating one at 100 degrees,
+  and the glow under them), swayed and skewed as `scene-aurora-sway` does (18 s, ease-in-out, back and forth),
+  worked out per pixel in one draw on a canvas boxed to its band of sky. Its CSS version made the browser draw a
+  screen-wide gradient again at every step.
+- **The clouds** (`web/src/lib/glClouds.ts`): each cloud's three masks (its body, the shade under it, its sunlit top)
+  drawn once, exactly, with the stencil, then blurred as its CSS `filter: blur()` and packed into one texture; each
+  frame is then one instanced draw of every cloud at its place in its drift (app.css `scene-drift`, `cloudX`), its
+  colours (--cloud, its tint, --cloud-shade, --cloud-lit) and the weather's opacity as numbers. Its CSS version moved
+  blurred, masked layers the browser rasterised again as they went.
+- **The gas giant's light** (`web/src/lib/glGiant.ts`): its rings behind and in front, the black disc, its bands and
+  storm, limb darkening, soft terminator, the air it shines through, the moons in front (an even-odd clip, as the
+  SVG's) and the rim, in one fragment shader on a canvas boxed to it, screen-blended as the SVG layer was; drawn
+  only after a change. The terminator's blur (a Gaussian of 0.07 of the radius) is done once per change of phase in
+  a 149-texel texture. Its dark side is a plain disc: a CSS one, under the same air mask and moon holes. The scene
+  redraws its sky at each tick (`nextWait`: as soon as half a pixel or half a colour step has changed, at most 20 a
+  second; a planet's day is 12 to 60 real minutes, so the sun moves a few pixels a second): Firefox rasterised the
+  SVG's blurred mask and clips again on the processor at each one. Shown as a picture of itself instead (an SVG
+  image, made again at each tick) it was worse: Firefox parses a new SVG document each time. Pixel by pixel
+  (`compareGiant`): 0.4 to 1.1 levels in 255 on average, by day and night, rings icy, rocky and metallic, with the
+  rim; only edges differ.
+- **Left as it was: the gate's light on the ground** (CSS layers in boxes whose opacity follows the event horizon's
+  flicker, at night nearly every frame). Measured on the volcanic night (Floorp, 144 fps limit, parts off one by one:
+  the bench's `gate light: ...` parts): 30 to 90 % of a processor from one run to the next (that share varies that
+  much between identical runs), 2 fps at most. Nearly all of it is the flicker (held still, it costs as little as no
+  light at all): each step makes Firefox draw again what is in the box, the platform's shapes in its light first, then
+  the pool's mask and the ground's clip. Asking Firefox to keep that inside as a layer of its own (`will-change`) made
+  it worse (82 fps). Drawing it on the card means drawing the near ground's own fill, which a player may write as any
+  CSS, and another context in the front layer: not worth it for that gain, for now.
+- **When the card can't** (`web/src/features/useGlCanvas.ts`): no WebGL2 in the browser, or a context it takes back
+  (more than it keeps on a page, a driver reset): the scene draws everything with SVG and CSS again, as before, for
+  as long as it is shown. The bench's and land.html's pages that show many scenes at once go past the browser's
+  limit (16 contexts in Chrome) on purpose only.
+- **Looks, measured**: `web/src/tuner/glCompare.ts` (from land.html's console) draws each biome and variant with the
+  page's own SVG (colours and drop-shadows resolved) and with the card, and compares them pixel by pixel. Every
+  biome and variant, by day and by night: the far land and the hills within 0.2 to 3 levels in 255 on average (what
+  differs is the antialiasing of edges: the browser covers a pixel exactly, the card with four samples), the near
+  ground's grass and leaves (thin, so mostly edges) 3 to 16; nothing missing or miscoloured. Side by side at full
+  size, no difference shows.
+- **Measured, 2026-12-05** (the day/night bench: desert, forest, volcanic, a day in 30 s, maximized; the bench no
+  longer rebuilt the whole scene at every change of light, which it had done since it was written: that had made
+  dusk and dawn slow for both, and the first spike look far worse than it was). Floorp with no frame rate limit
+  (frames as fast as it can, `daynight.ps1 -Uncapped`), by day: SVG 70 / 105 / 57 fps, WebGL2 123 / 114 / 101, no
+  land at all 124 / 113 / 102. At the 60 fps limit, WebGL2 holds 57 to 60 everywhere (SVG falls to 48 on the volcanic
+  world), the graphics card as busy as with SVG. Edge, its main thread's beats a second: WebGL2 as with no land for
+  desert and forest, the volcanic world (its pulsing lava redraws two layers a frame) 1,720 against 850 with SVG and
+  2,700 with none. The land is no longer what limits the frame rate: the rest of the page is.
+- **Measured again, 2026-12-05 night, with the aurora, the clouds and the giant on the card too** (same bench:
+  desert, forest, volcanic, a day in 30 s each, day / dusk-dawn / night fps). Floorp at the 144 fps limit: SVG 127 /
+  119 / 124, 110 / 96 / 120, 94 / 75 / 114; WebGL2 139 / 139 / 141, 134 / 127 / 139, 127 / 119 / 140. Floorp with
+  no limit, WebGL2: 147 / 139 / 138, 136 / 123 / 135, 114 / 103 / 132 (the morning's land-only run: 120 / 117 /
+  119, 118 / 113 / 118, 109 / 89 / 115). At the 60 fps limit: 59 to 60 everywhere. Edge with no limit (its main
+  thread's beats a second, as it draws no faster than the screen): WebGL2 2,193 / 3,099 / 1,641 by day against SVG's
+  1,892 / 2,863 / 792. Firefox's ceiling of about 120 with a canvas drawn every frame (each one is a paint of the
+  page) is gone where the giant and the clouds made it. What stays under the limit shows only in the bench's day in
+  30 s, whose light changes 24 to 120 times faster than a planet's (each step redraws the sky and the land's colours):
+  held at an hour (the volcanic world at 9 h and at midnight, every part off in turn), the whole scene stays at 144.
+- The first spike (2026-12-04: still parts cached in textures drawn again at each change of light, 800 to 2,200
+  calls, 150 to 250 MB) is gone: it was slower in Firefox.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

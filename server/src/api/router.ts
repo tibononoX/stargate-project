@@ -313,9 +313,9 @@ function worldFor(environment: Environment, seed: number, fullEditor: boolean): 
   return fullEditor && environment.world === 'chosen' ? resolveEnvironment(environment, seed) : seededEnvironment(environment, seed);
 }
 
-/** The player's choices (biome, bedrock, mount, detail) over a world set by hand, which stays as it was. */
+/** The player's choices (biome, its variant, bedrock, mount, detail) over a world set by hand, which stays as it was. */
 function keptWorld(input: Environment, stored: Environment): Environment {
-  return { ...stored, biome: input.biome, rock: input.rock, mount: input.mount, detail: input.detail };
+  return { ...stored, biome: input.biome, variant: input.variant, rock: input.rock, mount: input.mount, detail: input.detail };
 }
 
 function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number, fullEditor: boolean) {

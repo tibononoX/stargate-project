@@ -39,14 +39,15 @@ import {
   type ChatMessage,
   type PlayerView,
 } from '@stargate/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../app.css';
 import { GatePage } from '../features/GatePage.tsx';
 import { EventHorizon } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
-import { lockAnimations, onBeat, setFrameLimit } from '../lib/frameClock.ts';
+import { lockAnimations, onBeat, setFrameLimit, takeClockWork } from '../lib/frameClock.ts';
+import { LandRenderer } from '../lib/glLand.ts';
 import type { Planet } from '../lib/api.ts';
 import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { useStore } from '../lib/store.ts';
@@ -61,6 +62,8 @@ const ABLATE = q.get('ablate');
 const HOLD = Number(q.get('hold') ?? 12);
 const UI = q.has('ui');
 const MATRIX = q.has('matrix');
+// ?gl: the land and its particles drawn by the graphics card (lib/glLand.ts, the WebGL2 spike).
+const GL = q.has('gl');
 /** The matrix's variants: the scene as it is, or one suspect switched off. */
 const VARIANTS: Record<string, string> = {
   all: '',
@@ -87,20 +90,25 @@ const PARTS: Part[] = [
   ['animations on the browser (no limit)', '', (off) => setFrameLimit(off ? null : FPS > 0 ? FPS : null)],
   ['browser runs the CSS animations (beat kept)', '', browserRuns],
   ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}'],
+  // What of the gate's light costs: its flicker (the event horizon's, set every frame), the pool's mask, the ground's
+  // clip, the mount drawn again in its light, the glow in the air over the gate.
+  ['gate light: flicker held', '.scene-cast-box{opacity:0.6!important}'],
+  ['gate light: no pool mask', '.scene-cast-box>.scene-layer{mask-image:none!important;-webkit-mask-image:none!important}'],
+  ['gate light: no ground clip', '.scene-cast-box .scene-layer{clip-path:none!important}'],
+  ['gate light: no mount in it', '.scene-cast-box svg{display:none!important}'],
+  ['gate light: none in the air', '.scene-air-glow{display:none!important}'],
   ['no event horizon', '.designer-gate canvas{display:none!important}'],
   ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
   ['no stars', '.scene-stars,.scene-twinkle{display:none!important}'],
   ['stars: no twinkle', '.scene-twinkle{display:none!important}'],
   ['stars: still (no turning)', '.scene-stars{animation:none!important}'],
   ['stars: no dim ones', '.scene-stars>:first-child{display:none!important}'],
+  ['no sun', '.scene-sun{display:none!important}'],
   ['giant: no blend', '.scene-giant{mix-blend-mode:normal!important}'],
-  ['giant: sharp terminator (no blur)', '.scene-giant mask path{filter:none!important}'],
-  ['giant: no rings', '.scene-giant circle[fill="none"]{display:none!important}'],
-  ['giant: no masks', '.scene-giant g{mask:none!important}'],
   ['no gas giant', '.scene-giant{display:none!important}'],
   ['no moons', '.scene-moons{display:none!important}'],
-  ['no aurora', '.scene-aurora{display:none!important}'],
-  ['no clouds', '.scene-cloud,.scene-cloud-still{display:none!important}'],
+  ['no aurora', '.scene-aurora,.scene-aurora-gl{display:none!important}'],
+  ['no clouds', '.scene-cloud,.scene-cloud-still,.scene-clouds-gl{display:none!important}'],
   ['no weather', '.scene-weather{display:none!important}'],
   ['no particles', '.scene-particles{display:none!important}'],
   ['no blend modes', '.planet-scene *{mix-blend-mode:normal!important}'],
@@ -224,7 +232,7 @@ function hourOf(run: Run, time: string, now: number): number {
   return evening ? 18 : 6;
 }
 
-type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number; counter: string };
+type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number; counter: string; clock?: Record<string, number> };
 
 /** Frames drawn (and the game clock's beats) every second for `ms`, with the planet's hour and the sun's height. */
 function sample(run: Run, ms: number): Promise<Sample[]> {
@@ -264,6 +272,13 @@ function sample(run: Run, ms: number): Promise<Sample[]> {
           main: Math.round((mains.reduce((a, b) => a + b, 0) / Math.max(1, mains.length)) * 10) / 10,
           // What the scene's frame rate counter shows.
           counter: document.querySelector('.scene-fps')?.textContent ?? '',
+          // The game clock's work this second, ms: moving the animations, and each beat's own by name.
+          clock: (() => {
+            const w = takeClockWork();
+            const b = { builds: LandRenderer.builds.count, buildMs: Math.round(LandRenderer.builds.ms) };
+            LandRenderer.builds = { count: 0, ms: 0 };
+            return { hold: w.hold, ...w.by, ...(GL ? b : {}) };
+          })(),
         });
         gaps = [];
         mains = [];
@@ -306,10 +321,18 @@ function Bench() {
         weather: WEATHER || 'own',
         fps: FPS,
         gate: GATE_OPEN ? 'open' : 'closed',
+        land: GL ? 'webgl2' : 'svg',
         runs: [] as unknown[],
       };
       const style = document.createElement('style');
       document.head.append(style);
+      // ?hide=far,hills,details,particles,textures,mist (or land: all of it): parts of the land left out for the whole
+      // run (to find what costs).
+      const hidden = document.createElement('style');
+      const HIDE: Record<string, string> = { far: '.scene-far{display:none!important}', hills: '.scene-hills{display:none!important}', textures: 'path[style*="-tex-"]{display:none!important}', mist: 'path[style*="-fade-"]{display:none!important}', details: '.scene-details{display:none!important}', particles: '.scene-particles{display:none!important}' };
+      HIDE.land = `${HIDE.far}${HIDE.hills}${HIDE.details}${HIDE.particles}`;
+      hidden.textContent = (q.get('hide') ?? '').split(',').map((h) => HIDE[h] ?? '').join('');
+      document.head.append(hidden);
       for (let i = 0; i < all.length; i++) {
         const base = all[i]!;
         const dayMs = base.env.day.minutes * 60_000;
@@ -381,6 +404,9 @@ function Bench() {
     return unlock;
   }, []);
 
+  // The planet as the game holds it: the same object from one render to the next (a new one each time the light
+  // changed rebuilt the whole scene: the page re-renders on each change of light, onLight below).
+  const planet = useMemo(() => (run ? { seed: run.seed, colors: run.planet?.colors ?? { ...biomeColors(run.env, run.seed), sky: '#87ceeb' }, alarm: false, environment: run.env } : null), [run]);
   const tag = <p style={{ position: 'fixed', right: 8, bottom: 4, margin: 0, color: '#fff', font: '12px monospace', textShadow: '0 0 3px #000', zIndex: 99 }}>{status}</p>;
   if (!run) return tag;
   if (run.page === 'game') {
@@ -398,9 +424,10 @@ function Bench() {
     <>
       <PlanetScene
         key={run.label}
-        planet={{ seed: run.seed, colors: run.planet?.colors ?? { ...biomeColors(run.env, run.seed), sky: '#87ceeb' }, alarm: false, environment: run.env }}
+        planet={planet!}
         environment={run.env}
         gate={gate}
+        gl={GL}
         onLight={(l, v) => {
           setLight(l);
           setVeil(v);
@@ -409,9 +436,20 @@ function Bench() {
         {...(weather ? { weather } : {})}
       />
       <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - size / 2, top: gate.top, width: size, height: size }}>
-        {GATE_OPEN && <EventHorizon veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null} size={size} untilDark={() => null} />}
+        {GATE_OPEN && (
+          <EventHorizon
+            veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null}
+            size={size}
+            untilDark={() => null}
+            // ?nometer, ?hzres=1, ?hzpower=default: the event horizon without its light meter, at another resolution,
+            // with another power preference (to find what it costs).
+            measure={!q.has('nometer')}
+            {...(q.get('hzres') ? { resolution: Number(q.get('hzres')) } : {})}
+            {...(q.get('hzpower') ? { power: q.get('hzpower') as WebGLPowerPreference } : {})}
+          />
+        )}
         <div style={{ position: 'absolute', left: 0, top: 0 }}>
-          <GateArt size={size} light={light} veil={veil} />
+          <GateArt size={size} light={q.has('nogatelight') ? null : light} veil={q.has('nogatelight') ? null : veil} />
         </div>
       </div>
       {tag}

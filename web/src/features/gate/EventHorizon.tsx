@@ -125,6 +125,8 @@ export function EventHorizon({
   resolution,
   veil = null,
   ref,
+  measure = true,
+  power = 'low-power',
 }: {
   size: number;
   untilDark: () => number | null;
@@ -133,6 +135,10 @@ export function EventHorizon({
   /** The air in front of the gate (lib/gateLight.ts Veil), already reduced to what hides the surface. */
   veil?: Veil | null;
   ref?: Ref<HorizonHandle>;
+  /** Measures its light for the ground (the bench can turn it off, to see what it costs). */
+  measure?: boolean;
+  /** The context's power preference (the bench can try another). */
+  power?: WebGLPowerPreference;
 }) {
   const air = useRef(veil);
   air.current = veil;
@@ -175,7 +181,7 @@ export function EventHorizon({
     const px = Math.max(1, Math.round(diameter * ratio));
     el.width = px;
     el.height = px;
-    const attributes: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' };
+    const attributes: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: power };
     // WebGL2 when there is one (the light meter needs it; the shaders are the same), else WebGL1.
     const gl2 = el.getContext('webgl2', attributes);
     const gl: WebGLRenderingContext | null = gl2 ?? el.getContext('webgl', attributes);
@@ -237,7 +243,7 @@ export function EventHorizon({
     let stop = () => {};
     // The light it casts (lib/horizonGlow.ts): measured from a small copy of each frame, at full strength (the
     // fade is applied to the result), so the fade in and out don't disturb the mean the flicker is taken from.
-    const meter = gl2 && lightMeter(gl2);
+    const meter = gl2 && measure ? lightMeter(gl2) : null;
     // Making the meter bound its own texture: the phase map goes back on the shader's unit.
     gl.bindTexture(gl.TEXTURE_2D, phaseMap);
     const glow = new GlowMeter();

@@ -30,3 +30,29 @@ export const atRate = (seconds: number, fps: number | null = MAX_FPS) => paced(s
 export function farthest(from: { x: number; y: number }, width: number, height: number): number {
   return Math.max(...[0, width].flatMap((x) => [0, height].map((y) => Math.hypot(x - from.x, y - from.y))));
 }
+
+/** How often the land's colours follow the light at most (ms), unless they jump more than `COLOR_JUMP` (0-255). */
+export const COLOR_EVERY = 250;
+export const COLOR_JUMP = 8;
+
+/**
+ * Whether the scene's colours (`--slot: rgb(...)`) should follow the light now: the first time, a quarter of a second
+ * after the last time, or at once if any changed by more than a few levels. Each change has the browser paint the land
+ * again (Firefox on the processor); at a fast dusk the light changes 20 times a second, by a level or two, which no
+ * one sees in a step every quarter of a second.
+ */
+export function colorsDue(shown: Record<string, string> | null, next: Record<string, string>, since: number): boolean {
+  if (!shown || since >= COLOR_EVERY) return true;
+  for (const [key, value] of Object.entries(next)) {
+    const before = shown[key];
+    if (before === undefined) return true;
+    if (before === value) continue;
+    const a = before.match(/-?[\d.]+/g)?.map(Number) ?? [];
+    const b = value.match(/-?[\d.]+/g)?.map(Number) ?? [];
+    if (a.length !== b.length) return true;
+    // Plain numbers (--night, 0 to 1) count in 255ths too.
+    const scale = value.startsWith('rgb') ? 1 : 255;
+    if (a.some((v, i) => Math.abs(v - b[i]!) * scale > COLOR_JUMP)) return true;
+  }
+  return false;
+}

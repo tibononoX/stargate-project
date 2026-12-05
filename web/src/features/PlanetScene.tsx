@@ -3,25 +3,32 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, planetGiant, skyClock, surfaceTemperature, weatherAt, type Environment, type GasGiant, type Rgb, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, planetGiant, seasonalTemperature, skyClock, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
-import { frontClipPath, midClipPath } from '../lib/landscape.ts';
 import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
-import { covered, depthOrder, outside, type Disc } from '../lib/occlusion.ts';
+import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
 import { buildMount, type GateBox, type PuddleSite } from '../lib/mount.ts';
 import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots } from '../lib/puddles.ts';
 import { litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
-import { atRate, farthest, paced } from '../lib/pace.ts';
+import { atRate, colorsDue, COLOR_EVERY, farthest, paced } from '../lib/pace.ts';
 import { svgImage } from '../lib/svgImage.ts';
 import { FrameCounter, fpsColor } from '../lib/fps.ts';
 import { onBeat } from '../lib/frameClock.ts';
+import { GlLand } from './GlLand.tsx';
+import { GlAurora } from './GlAurora.tsx';
+import { GlClouds } from './GlClouds.tsx';
+import { GlGiant } from './GlGiant.tsx';
+import { giantRim, type GiantLight } from '../lib/glGiant.ts';
+import { webgl2Available } from './useGlCanvas.ts';
+import type { GlLayer } from '../lib/glLand.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
-import { buildScene, type GlowSlot, type LitSlot, type SceneGeometry, type Shape } from '../lib/scene.ts';
+import { buildScene, type GlowSlot, type Paint, type SceneGeometry, type Shape } from '../lib/scene.ts';
+import { faceLight } from '../lib/terrain.ts';
 import { counterShown } from '../lib/settings.ts';
 import { serverNow, useStore } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
@@ -107,21 +114,42 @@ const SNOW: Rgb = { r: 240, g: 244, b: 250 };
 
 /** How much settled snow covers a slot's things, at full snow. */
 function snowyness(slot: string): number {
-  if (slot === 'stoneTop' || slot === 'farSnow') return 0.85;
+  // The ranges (lib/terrain.ts): their snow is white already, forests hold less of it.
+  if (/^r\d/.test(slot)) return slot[2] === 'w' ? 0 : slot[2] === 'f' ? 0.3 : 0.5;
+  if (slot === 'stoneTop') return 0.85;
   if (/^t\d[abc]l$/.test(slot)) return 0.55;
   if (/^t\d[abc]s$/.test(slot) || slot.startsWith('tree')) return 0.25;
   if (slot.startsWith('f') || slot.startsWith('m')) return 0.55;
-  if (slot === 'far') return 0.45;
   if (slot.startsWith('stone')) return 0.35;
   return 0;
 }
 
-/** The palette slots, lit for this moment: far ones veiled more by the air than near ones. */
-function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): CSSProperties {
+/**
+ * The palette slots, lit for this moment: far ones veiled more by the air than near ones. The ranges' (lib/terrain.ts)
+ * each by its own distance, their faces by where the sun is (terrain.ts faceLight: `sun`, how much of it is hidden).
+ */
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: { body: SkyClock['sun']; hidden: number }): CSSProperties {
   const vars: Record<string, string> = {};
-  for (const [slot, color] of Object.entries(geometry.palette) as [LitSlot, Rgb][]) {
+  const haze = times(look.horizon, look.light);
+  const faces = geometry.ranges.map((r) => (sun ? faceLight(sun.body, sun.hidden, r.steep) : { a: 1, b: 1 }));
+  for (const [slot, color] of Object.entries(geometry.palette) as [string, Rgb][]) {
+    const range = /^r(\d)/.exec(slot);
+    if (range) {
+      const i = Number(range[1]);
+      const air = geometry.ranges[i]?.air ?? 0;
+      const k = (slot.endsWith('b') ? faces[i]?.b : faces[i]?.a) ?? 1;
+      const lit = times(color, look.light);
+      // What the sun leaves in shade the sky still lights, in its own colour: blue shadows on snow.
+      const sky = times(color, look.horizon);
+      const shaded = Math.max(0, 1 - k) * 0.3;
+      const faced = { r: Math.min(255, lit.r * k + sky.r * shaded), g: Math.min(255, lit.g * k + sky.g * shaded), b: Math.min(255, lit.b * k + sky.b * shaded) };
+      // The air between: little before the near hills, most of the light lost on the way from the far land.
+      const veil = Math.min(0.9, 1 - Math.pow(1 - look.aerial, 0.3 + 4 * air));
+      vars[`--${slot}`] = rgb(mixRgb(mixRgb(faced, times(SNOW, look.light), snow * snowyness(slot)), haze, veil));
+      continue;
+    }
     const lit = times(color, look.light);
-    const veil = slot.startsWith('far') ? Math.min(0.85, look.aerial * 2.2 + 0.25) : slot.startsWith('m') ? look.aerial : 0;
+    const veil = slot.startsWith('m') ? look.aerial : 0;
     // Wet ground, stone and bark go darker (water fills the pores and the light goes in).
     const soaked = slot.startsWith('f') || slot.startsWith('stone') || slot.startsWith('bark') ? 1 - 0.3 * wet : 1;
     // Settled snow whitens what it lies on: the ground's details (grass pokes through), the top of stone,
@@ -131,6 +159,8 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0): 
     vars[`--${slot}`] = rgb(mixRgb(ground, times(look.horizon, look.light), veil));
   }
   for (const [slot, color] of Object.entries({ ...GLOW_COLORS, ...geometry.lum })) vars[`--${slot}`] = color;
+  vars['--haze'] = rgb(haze);
+  vars['--sky'] = rgb(look.horizon);
   // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
   const cloud = look.cloud;
   const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
@@ -190,7 +220,8 @@ function lightMatrix(light: Rgb, haze: Rgb, veil: number): string {
   return `${k(light.r)} 0 0 0 ${o(haze.r)} 0 ${k(light.g)} 0 0 ${o(haze.g)} 0 0 ${k(light.b)} 0 ${o(haze.b)} 0 0 0 1 0`;
 }
 
-const paint = (slot: LitSlot | GlowSlot | undefined) => (slot ? `var(--${slot})` : 'none');
+const paint = (slot: Paint | undefined) => (slot ? `var(--${slot})` : 'none');
+const NO_LAYERS: GlLayer[] = [];
 
 /**
  * An SVG layer only as big as `box`, drawn in the scene's own coordinates (its view box is that part of the
@@ -226,7 +257,40 @@ const Shapes = memo(function Shapes({ shapes, className }: { shapes: Shape[]; wi
   }, [shapes]);
   if (shapes.length === 0) return null;
   const path = (s: Shape, i: number, run: number) => {
-    const drawn = <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity: s.opacity }} />;
+    // Mist: from nothing at the top of its band to its colour at the bottom.
+    const fade = s.fade || s.halo ? `${uid}-fade-${run}-${i}` : null;
+    // A texture: a tile the browser draws once and repeats.
+    const tile = s.texture ? `${uid}-tex-${run}-${i}` : null;
+    // Its own light shows more at night (as the glow layer: a fifth of it by day).
+    const opacity = s.night ? `calc(${s.opacity ?? 1} * (0.2 + 0.8 * var(--night)))` : s.opacity;
+    const fill = fade ? `url(#${fade})` : tile ? `url(#${tile})` : paint(s.fill);
+    const shape = <path d={s.d} style={{ fill, stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity }} />;
+    const drawn = fade || tile ? (
+      <g key={i}>
+        {fade && s.fade && (
+          <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={0} y1={s.fade[0]} x2={0} y2={s.fade[1]}>
+            <stop offset={0} style={{ stopColor: paint(s.fill), stopOpacity: 0 }} />
+            <stop offset={1} style={{ stopColor: paint(s.fill), stopOpacity: 1 }} />
+          </linearGradient>
+        )}
+        {/* A glow: brightest at its centre, gone at its edge. */}
+        {fade && s.halo && (
+          <radialGradient id={fade}>
+            <stop offset={0} style={{ stopColor: paint(s.fill), stopOpacity: 1 }} />
+            <stop offset={0.4} style={{ stopColor: paint(s.fill), stopOpacity: 0.45 }} />
+            <stop offset={1} style={{ stopColor: paint(s.fill), stopOpacity: 0 }} />
+          </radialGradient>
+        )}
+        {tile && (
+          <pattern id={tile} patternUnits="userSpaceOnUse" width={s.texture!.w} height={s.texture!.h}>
+            <path d={s.texture!.d} style={{ fill: paint(s.texture!.fill) }} />
+          </pattern>
+        )}
+        {shape}
+      </g>
+    ) : (
+      <path key={i} d={s.d} style={{ fill: paint(s.fill), stroke: paint(s.stroke), strokeWidth: s.width, strokeLinecap: 'round', opacity }} />
+    );
     if (!s.clip) return drawn;
     // Drawn inside another path (snow on its mountain): clipped to it.
     const id = `${uid}-clip-${run}-${i}`;
@@ -532,6 +596,7 @@ export function PlanetScene({
   weather,
   giant: giantOverride,
   water,
+  gl = false,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -552,6 +617,8 @@ export function PlanetScene({
   water?: { puddles: number; flood: number; rain: number };
   /** A gas giant instead of the seed's (null: none), for the scene viewer (web/viewer.html). */
   giant?: GasGiant | null;
+  /** The land and its particles drawn by the graphics card (lib/glLand.ts): the owner's WebGL2 spike, the bench's ?gl. */
+  gl?: boolean;
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -574,6 +641,13 @@ export function PlanetScene({
   );
   const now = time ?? serverNow();
   const wait = useRef(250);
+  // The colours last given to the land, and when (lib/pace.ts colorsDue): it follows the light a few times a second.
+  const shownColors = useRef<{ vars: Record<string, string>; at: number } | null>(null);
+  // The graphics card draws what it can (gl), unless this browser has no WebGL2 or takes a context back (too many on
+  // the page, a driver reset): the scene then goes back to SVG and CSS for good (features/useGlCanvas.ts).
+  const [glLost, setGlLost] = useState(false);
+  const onGlLost = useCallback(() => setGlLost(true), []);
+  const card = gl && !glLost && webgl2Available();
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).
@@ -590,10 +664,16 @@ export function PlanetScene({
   const farId = `far-light-${uid}`;
   const emitId = `emit-${uid}`;
 
-  const temperature = useMemo(() => surfaceTemperature(env), [env]);
+  // In the planet's season (a winter world is colder than its year).
+  const temperature = useMemo(() => seasonalTemperature(env, planet.seed), [env, planet.seed]);
   const geometry = useMemo(
     () => buildScene({ seed: planet.seed, environment: env, colors: planet.colors, width, height, viewportWidth: vw, viewportHeight: vh, temperature }),
     [planet.seed, planet.colors, env, width, height, vw, vh, temperature],
+  );
+  // The land's layers for the graphics card (gl): the far land, the near hills, what stands on the ground and glows.
+  const glLayers = useMemo(
+    () => ({ far: [{ shapes: geometry.far }], hills: [{ shapes: geometry.hills }], near: [{ shapes: geometry.details }, { shapes: geometry.glow, glow: true }] }) satisfies Record<string, GlLayer[]>,
+    [geometry],
   );
   const mount = useMemo(
     () => (gate ? buildMount({ seed: planet.seed, environment: env, gate, width, height, viewportWidth: vw, viewportHeight: vh }) : null),
@@ -668,9 +748,14 @@ export function PlanetScene({
   const wetness = groundWetness(env, planet.seed, now, weather);
   // Set by hand (the viewer's puddle tool): those puddles, the ground as wet as they make it.
   const soil = water ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) } : wetness;
-  const style = { width, height, ...slotColors(geometry, look, soil.wet, soil.snow) } as CSSProperties;
-  const mid = midClipPath(planet.seed, vw);
-  const front = frontClipPath(planet.seed, vw);
+  const colors = slotColors(geometry, look, soil.wet, soil.snow, { body: clock.sun, hidden: look.overcast.opacity + eclipsed }) as Record<string, string>;
+  const paintedAt = performance.now();
+  if (time !== undefined || colorsDue(shownColors.current?.vars ?? null, colors, paintedAt - (shownColors.current?.at ?? 0))) shownColors.current = { vars: colors, at: paintedAt };
+  // Held back: come back soon enough to give them the latest.
+  else if (time === undefined) wait.current = Math.min(wait.current, COLOR_EVERY + 20);
+  const style = { width, height, ...shownColors.current!.vars } as CSSProperties;
+  // The near ground (lib/terrain.ts groundEdge): the gate's light falls on it, snow settles on it.
+  const front = geometry.ground;
   const moonOpacity = (alt: number) => (alt < -6 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
   // The moons that show, farthest first (lib/occlusion.ts), and what hides what.
   const moonDiscs = depthOrder(clock.moons.map((m) => m.size))
@@ -741,44 +826,23 @@ export function PlanetScene({
       </g>
     );
   };
-  // The giant's atmosphere lit from behind: with the sun near its edge (or just behind it), the thin haze round
-  // its limb scatters the light forward, a bright rim on the sun's side, strongest when the sun is right at the
-  // edge, fading as it moves away (a few sun widths), in the colour of its atmosphere. One stroked ring with a
-  // gradient: cheap.
-  const giantRim = (() => {
-    if (!giantAt || look.sun.opacity < 0.01) return null;
-    const dx = sun.x - giantAt.x;
-    const dy = sun.y - giantAt.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const sunR = look.sun.radius * k;
-    const strength = Math.exp(-Math.abs(dist - giantAt.r) / (4 * sunR)) * look.sun.opacity * (1 - look.overcast.opacity);
-    if (strength < 0.02) return null;
-    const ux = dx / dist;
-    const uy = dy / dist;
-    const id = `${uid}-giant-rim`;
-    // The sunlight its atmosphere scatters takes the atmosphere's colour (its bands', averaged: giantColor),
-    // brightened: a deep blue giant's rim glows blue, a pale ice giant's cyan, a banded one's warm cream.
-    const tint = giantColor(giant!);
-    const top = Math.max(tint.r, tint.g, tint.b, 1);
-    const sunRgb = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
-    const glow = (k: number) => `rgb(${[tint.r, tint.g, tint.b].map((c, i) => Math.round(Math.min(255, ((c / top) * 0.7 + 0.3) * (sunRgb[i] ?? 255) * k))).join(', ')})`;
-    const rim = (width: number, opacity: number) => (
-      <circle cx={giantAt.x} cy={giantAt.y} r={giantAt.r * 1.004} fill="none" stroke={`url(#${id})`} strokeWidth={width} opacity={opacity} />
-    );
-    return (
-      <>
-        <defs>
-          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={giantAt.x - ux * giantAt.r} y1={giantAt.y - uy * giantAt.r} x2={giantAt.x + ux * giantAt.r} y2={giantAt.y + uy * giantAt.r}>
-            <stop offset={0.5} stopColor={glow(0.85)} stopOpacity={0} />
-            <stop offset={0.85} stopColor={glow(0.9)} stopOpacity={0.35} />
-            <stop offset={1} stopColor={glow(1)} />
-          </linearGradient>
-        </defs>
-        {rim(Math.max(1.5, giantAt.r * 0.012), strength)}
-        {rim(Math.max(4, giantAt.r * 0.06), strength * 0.3)}
-      </>
-    );
-  })();
+  // The giant's atmosphere lit from behind: a bright rim on the sun's side (lib/glGiant.ts giantRim). One stroked
+  // ring with a gradient: cheap.
+  const rim = giant && giantAt ? giantRim(giant, giantAt, { x: sun.x, y: sun.y, radius: look.sun.radius * k, opacity: look.sun.opacity, core: look.sun.core }, look.overcast.opacity) : null;
+  const giantRimSvg = rim && (
+    <>
+      <defs>
+        <linearGradient id={`${uid}-giant-rim`} gradientUnits="userSpaceOnUse" x1={rim.line[0]} y1={rim.line[1]} x2={rim.line[2]} y2={rim.line[3]}>
+          <stop offset={0.5} stopColor={rim.colors[0]} stopOpacity={0} />
+          <stop offset={0.85} stopColor={rim.colors[1]} stopOpacity={0.35} />
+          <stop offset={1} stopColor={rim.colors[2]} />
+        </linearGradient>
+      </defs>
+      {rim.strokes.map(([w, o], i) => (
+        <circle key={i} cx={rim.x} cy={rim.y} r={rim.r} fill="none" stroke={`url(#${uid}-giant-rim)`} strokeWidth={w} opacity={o} />
+      ))}
+    </>
+  );
   // The air between us and the gas giant: its light comes through less of it high up than near the horizon,
   // and less through thin air than through thick, hazy or dusty air (none on an airless world). A mask of the
   // light that gets through, by height, fades it into the sky behind (so it takes the sky's own colour).
@@ -791,6 +855,29 @@ export function PlanetScene({
         return { y, a: through(y) };
       })
     : null;
+  // With the graphics card (gl): the giant's light drawn there (lib/glGiant.ts), from the same numbers as the SVG
+  // above; its dark side a plain dark disc of CSS, under the same air and the same moons.
+  const giantGl: GiantLight | null =
+    card && giant && giantAt && giantLight
+      ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), rim }
+      : null;
+  const giantDark = (() => {
+    const dark = 0.92 * look.night * (1 - look.overcast.opacity);
+    if (!card || !giantAt || dark <= 0.01) return null;
+    const corner = { x: giantAt.x - giantAt.r, y: giantAt.y - giantAt.r };
+    const top = giantMask?.[0]?.y ?? 0;
+    const bottom = Math.max(giantMask?.[giantMask.length - 1]?.y ?? 1, top + 1);
+    const mask = giantMask
+      ? `linear-gradient(to bottom, ${giantMask.map((m, i) => `rgba(0, 0, 0, ${+m.a.toFixed(3)}) ${(top + ((bottom - top) * i) / (giantMask.length - 1) - corner.y).toFixed(2)}px`).join(', ')})`
+      : undefined;
+    const holes = outside(width, height, giantAt, moonDiscs.map((m) => m.disc), corner);
+    return (
+      <div
+        className="scene-layer scene-giant"
+        style={{ left: corner.x, top: corner.y, width: 2 * giantAt.r, height: 2 * giantAt.r, borderRadius: '50%', background: '#070a12', opacity: dark, ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}), ...(holes ? { clipPath: `path(evenodd, "${holes}")` } : {}) }}
+      />
+    );
+  })();
 
   // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip
   // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
@@ -871,10 +958,10 @@ export function PlanetScene({
     return vars as CSSProperties;
   };
   const groundFill = planet.colors.front;
-  // A beach looks out to sea: the middle layer is flat water from the horizon down, the sky's horizon
-  // colour reflected on it near the horizon (water reflects more at grazing angles).
+  // A beach looks out to sea: flat water from the horizon down, the sky's horizon colour reflected on it near the
+  // horizon (water reflects more at grazing angles).
   const seaTop = geometry.sea ? (geometry.sea.y / height) * 100 : 0;
-  const midClip = geometry.sea ? `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)` : mid;
+  const seaClip = `polygon(0% ${seaTop}%, 100% ${seaTop}%, 100% 100%, 0% 100%)`;
   // Wet ground reflects the sky a little, more towards the distance (a grazing view); puddles reflect it whole.
   const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
   // What a rain ring on a puddle reflects: the sky above it, a lightning flash, the gate's light where it falls.
@@ -987,15 +1074,17 @@ export function PlanetScene({
       )}
       {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
           bright sky washes it out, at night it shows whole. */}
-      {giantBox && (
+      {giantBox && card && giantDark}
+      {giantBox && giantGl && <GlGiant box={giantBox} light={giantGl} onLost={onGlLost} />}
+      {giantBox && !card && (
         <BoxedSvg box={giantBox} className="scene-layer scene-giant">
           {giantPart('dark')}
         </BoxedSvg>
       )}
-      {giantBox && (
+      {giantBox && !card && (
         <BoxedSvg box={giantBox} className="scene-layer scene-giant" style={{ mixBlendMode: 'screen' }}>
           {giantPart('light')}
-          {giantRim}
+          {giantRimSvg}
         </BoxedSvg>
       )}
       {moonBox && (
@@ -1021,14 +1110,17 @@ export function PlanetScene({
       </BoxedSvg>
       )}
       {/* The aurora is in the planet's own air: in front of the sun, the gas giant and the moons. */}
-      {geometry.aurora && look.night > 0.6 && (
+      {geometry.aurora && look.night > 0.6 && (card ? (
+        <GlAurora color={geometry.aurora.color} opacity={(look.night - 0.6) * 2.5 * look.stars} width={width} top={horizon * 0.08} height={horizon * 0.7} onLost={onGlLost} />
+      ) : (
         <div className="scene-aurora" style={{ '--aurora': geometry.aurora.color, opacity: (look.night - 0.6) * 2.5 * look.stars, top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties}>
           <div className="scene-aurora-light" />
         </div>
-      )}
+      ))}
       {look.overcast.opacity > 0.01 && <div className="scene-layer" style={{ background: look.overcast.color, opacity: look.overcast.opacity }} />}
       {/* Clouds below the overcast deck, each kind as the weather shows it. */}
-      {geometry.clouds.map((c, i) => {
+      {card && <GlClouds clouds={geometry.clouds} opacities={geometry.clouds.map((c) => cloudShows(c, clouds))} vars={shownColors.current!.vars} width={width} viewportWidth={vw} k={k} onLost={onGlLost} />}
+      {!card && geometry.clouds.map((c, i) => {
         const opacity = cloudShows(c, clouds);
         if (opacity < 0.02) return null;
         const clip = `${uid}-cloud-${i}`;
@@ -1072,7 +1164,11 @@ export function PlanetScene({
           </svg>
         </>
       )}
-      <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer" />
+      {card ? (
+        <GlLand layers={glLayers.far} vars={shownColors.current!.vars} width={width} height={height} className="scene-layer scene-far" onLost={onGlLost} />
+      ) : (
+        <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer scene-far" />
+      )}
       <svg className="scene-filters" width="0" height="0" aria-hidden="true">
         <filter id={landId} colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values={lightMatrix({ r: look.light.r * (1 - 0.3 * soil.wet), g: look.light.g * (1 - 0.3 * soil.wet), b: look.light.b * (1 - 0.3 * soil.wet) }, haze, 0)} />
@@ -1086,24 +1182,36 @@ export function PlanetScene({
           <feColorMatrix type="matrix" values={lightMatrix(look.light, haze, veiled ? look.aerial : 0)} />
         </filter>
       </svg>
-      <div className="scene-layer" style={{ clipPath: midClip, ...lit(planet.colors.mid, farTint, farFilter) }} />
       {geometry.sea && (
-        <div
-          className="scene-layer"
-          style={{ clipPath: midClip, background: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)`, opacity: 0.6 }}
-        />
+        <>
+          <div className="scene-layer" style={{ clipPath: seaClip, ...lit(planet.colors.mid, farTint, farFilter) }} />
+          <div className="scene-layer" style={{ clipPath: seaClip, background: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)`, opacity: 0.6 }} />
+        </>
       )}
-      {snowOn(midClip, look.aerial)}
       {fogLayer(rain.fog.far, horizon * 0.35, horizon + 10)}
       {fogBank(rain.fog.far * 0.5)}
+      {/* The near hills and what stands on them, in front of the far land's fog. */}
+      {card ? (
+        <GlLand layers={glLayers.hills} vars={shownColors.current!.vars} width={width} height={height} className="scene-layer scene-hills" onLost={onGlLost} />
+      ) : (
+        <Shapes shapes={geometry.hills} width={width} height={height} className="scene-layer scene-hills" />
+      )}
       <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, landTint, landFilter) }} />
       {snowOn(front)}
-      <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer" />
-      <div className="scene-layer" style={{ opacity: 0.2 + 0.8 * look.night }}>
-        <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
-      </div>
+      {card ? (
+        <GlLand layers={glLayers.near} vars={shownColors.current!.vars} width={width} height={height} className="scene-layer scene-details" onLost={onGlLost} />
+      ) : (
+        <>
+          <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer scene-details" />
+          <div className="scene-layer scene-details" style={{ opacity: 0.2 + 0.8 * look.night }}>
+            <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />
+          </div>
+        </>
+      )}
       {emitters.map((e, i) => emitted(e, i, <div className="scene-layer" style={{ clipPath: front, ...lit(planet.colors.front, castTint(e), `url(#${emitId}-${i})`) }} />))}
-      <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
+      {/* The particles on a canvas of their own (drawn every frame; the land's only when its light or a motion changes). */}
+      {card && <GlLand layers={NO_LAYERS} particles={geometry.particles} fall={vh + 60} vars={shownColors.current!.vars} width={width} height={height} className="scene-layer scene-particles" onLost={onGlLost} />}
+      {!card && <div className="scene-particles" style={{ '--fall': vh + 60 } as CSSProperties}>
         {/* Fireflies shine by the night (--night): none by day, where they only kept the screen redrawing unseen. */}
         {geometry.particles.map((p, i) => (p.kind === 'firefly' && look.night < 0.02 ? null : (
           <span
@@ -1131,7 +1239,7 @@ export function PlanetScene({
             } as CSSProperties}
           />
         )))}
-      </div>
+      </div>}
       {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
       {rain.far.map((l, i) => (
         <Fall key={i} layer={l} view={view} />
@@ -1167,13 +1275,13 @@ export function PlanetScene({
         {glowInAir && (
           // Flickers with the surface (the layer `cast` sets the opacity of, every frame), in its box, which cuts
           // it flat at the base of the surface's visible part.
-          <div ref={cast} className="scene-cast scene-cast-box" style={{ left: glowInAir.box.x, top: glowInAir.box.y, width: glowInAir.box.w, height: glowInAir.box.h, willChange: 'opacity' }}>
+          <div ref={cast} className="scene-cast scene-cast-box scene-air-glow" style={{ left: glowInAir.box.x, top: glowInAir.box.y, width: glowInAir.box.w, height: glowInAir.box.h, willChange: 'opacity' }}>
             <div className="scene-layer" style={{ left: -glowInAir.box.x, top: -glowInAir.box.y, width, height, background: glowInAir.background, opacity: 0.35 + 0.65 * look.night }} />
           </div>
         )}
         {bloom && (
           // The chevrons' glow in thick air: their own shapes, blurred twice (a bright core, a wide halo).
-          <BoxedSvg box={grow({ x: bloom.box.x, y: bloom.box.y, w: bloom.box.width, h: bloom.box.height }, 0)} className="scene-layer scene-cast" style={{ opacity: 0.35 + 0.65 * look.night }}>
+          <BoxedSvg box={grow({ x: bloom.box.x, y: bloom.box.y, w: bloom.box.width, h: bloom.box.height }, 0)} className="scene-layer scene-cast scene-air-glow" style={{ opacity: 0.35 + 0.65 * look.night }}>
             <defs>
               {(['near', 'far'] as const).map((b) => (
                 <filter key={b} id={`${uid}-chev-${b}`} filterUnits="userSpaceOnUse" {...bloom.box}>

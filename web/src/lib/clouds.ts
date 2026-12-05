@@ -53,6 +53,11 @@ const SKIES: Record<Biome, Partial<Record<CloudKind, number>>> = {
   fungal: { stratus: 3, stratocumulus: 4, nimbostratus: 1, altocumulus: 1 },
   frond: { cumulus: 7, congestus: 3, cumulonimbus: 1, cirrus: 2, stratocumulus: 1 },
   lantern: { stratus: 3, stratocumulus: 3, cumulus: 2, nimbostratus: 1, altocumulus: 1 },
+  heath: { stratocumulus: 5, stratus: 2, cumulus: 3, nimbostratus: 1, cirrus: 1 },
+  saltflat: { cirrus: 5, altocumulus: 1, cumulus: 1, lenticular: 1 },
+  geothermal: { cumulus: 4, stratocumulus: 3, altocumulus: 2, cirrus: 2, lenticular: 1, nimbostratus: 1 },
+  floaters: { cumulus: 6, altocumulus: 3, cirrus: 2, stratocumulus: 1 },
+  spires: { cumulus: 4, cirrus: 3, altocumulus: 2, congestus: 1 },
 };
 
 const SHEETS: CloudKind[] = ['stratus', 'nimbostratus', 'haze'];
