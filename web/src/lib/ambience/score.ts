@@ -283,6 +283,10 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   // How much it rips close by: its channel's tortuousness, its own (some strikes tear, others boom); a flash within
   // the cloud less on the whole, though one low overhead cracks too.
   const rip = Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()))) * (kind === 'cloud' ? 0.6 : 1));
+  // How crisp its hits and how distinct its peals, its own (the channel's kinks and lie): from smeared to crisp, from
+  // one roar to separate claps, most in between.
+  const crisp = random();
+  const peals = random() ** 2;
   return {
     distance: d,
     delay: (first * 1000) / speed,
@@ -291,7 +295,7 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
     // fifths of its dB, outside the squeeze): flashes at one distance differ by 10 dB and more, as real ones do.
     level: Math.min(1, gameLevel(thunderSpl(first, air) + spread) * energy ** 0.4),
     crack: clamp01((2 - first) / 1.7),
-    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive, rip },
+    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive, rip, micro: 1 - 0.7 * crisp, beam: 1 + 2 * peals, along: 0.15 - 0.1 * peals },
   };
 }
 

@@ -8,7 +8,7 @@ import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
 import { GALE } from './score.ts';
 import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise } from './textures.ts';
-import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness } from './thunder.ts';
+import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type ThunderTuning } from './thunder.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
 export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'ash' | 'leafDrops' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater';
@@ -501,10 +501,23 @@ export type Played = { end: number; envelope?: Float32Array };
  * quiet under the rain), a share into the place's echo, and in the open air into the long echo off the land and the
  * cloud base that rolls it on.
  */
+/**
+ * A thunder's figures: the model's (THUNDER_TUNING), its flash's own (how crisp its hits, how distinct its peals:
+ * score.ts thunderOf), and over them the sound tuner's (its comparisons and sliders).
+ */
+export function figuresOf(th: Thunder): ThunderTuning {
+  const own: Partial<ThunderTuning> = {};
+  if (th.bolt.micro !== undefined) own.micro = th.bolt.micro;
+  if (th.bolt.beam !== undefined) own.beam = th.bolt.beam;
+  if (th.bolt.along !== undefined) own.along = th.bolt.along;
+  return { ...THUNDER_TUNING, ...own, ...th.tuning };
+}
+
 function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
   // (The tuner may ask for the same flash with some figures changed, or at another rate.)
   const rate = th.rate ?? THUNDER_RATE;
-  const samples = renderThunder(th.bolt, th.speed, rate, th.tuning ? { ...THUNDER_TUNING, ...th.tuning } : THUNDER_TUNING);
+  const figures = figuresOf(th);
+  const samples = renderThunder(th.bolt, th.speed, rate, figures);
   // A close one's crack stands higher over the rest (up to 6 dB more within about 300 m of its nearest part, nothing
   // beyond 1.2 km): a ground strike near the gate, or a flash low overhead.
   const nearest = (th.delay * th.speed) / 1000;
@@ -524,7 +537,7 @@ function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
     out.connect(echo);
     echo.connect(outs.echo);
   } else {
-    const roll = g.gain(THUNDER_TUNING.echo);
+    const roll = g.gain(figures.echo);
     out.connect(roll);
     roll.connect(outs.roll);
   }

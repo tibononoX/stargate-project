@@ -408,6 +408,15 @@ describe('the thunder', () => {
     expect(rips[900]! / rips[100]!).toBeGreaterThan(4);
     const cloudRips = Array.from({ length: 1000 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.rip!).sort((a, b) => a - b);
     expect(cloudRips[500]!).toBeLessThan(0.75 * rips[500]!);
+    // Each its own crispness and peals: from smeared to crisp, from one roar to distinct claps.
+    const micros = flashes.map((b) => b.micro!);
+    expect(Math.min(...micros)).toBeLessThan(0.35);
+    expect(Math.max(...micros)).toBeGreaterThan(0.95);
+    const beams = flashes.map((b) => b.beam!);
+    expect(Math.min(...beams)).toBeLessThan(1.05);
+    expect(Math.max(...beams)).toBeGreaterThan(2.9);
+    // Most blended: distinct peals the rarer.
+    expect(beams.filter((b) => b > 2).length).toBeLessThan(400);
     // Never a positive one within the cloud; the same for every player.
     expect(Array.from({ length: 200 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.positive).some(Boolean)).toBe(false);
     expect(thunderOf(SEED, 9, 2, 343)).toEqual(thunderOf(SEED, 9, 2, 343));

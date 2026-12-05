@@ -501,7 +501,13 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        try the 4 options on the SAME strike"): the tuner's Thunder section plays one flash (a distance, "another
        strike" for a new one) as it is, with crisper hits (micro 0.3), distinct peals (beam 3, along 0.05), sharper
        placement (shadow 14 dB), more detail up top (48 kHz), or all four, at once and without its delay; a thunder
-       may carry the tuner's figures and rate (score.ts Thunder `tuning`, `rate`). Waiting on the owner's choice.
+       may carry the tuner's figures and rate (score.ts Thunder `tuning`, `rate`). The owner: "distinct peals and
+       crisper hits are good variation": each flash now draws its own (score.ts thunderOf: `micro` 0.3 to 1, `beam` 1
+       to 3 with `along` 0.15 to 0.05, distinct peals the rarer), laid over the model's figures and under the
+       tuner's (voices.ts `figuresOf`). "Too much reverb?": the tuner's sliders for the land's echo (its send, 0.5)
+       and the cloud's roll (its runs' strength, 1) over every way. Measured on a 1 km strike: the land's echo
+       hardly lengthens it (none: 0.6 s shorter to -40 dB); the cloud's roll is most of the tail (at 0.3, half as
+       long to -20 dB: 6.8 s against 14.8). Waiting on the owner's choice.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

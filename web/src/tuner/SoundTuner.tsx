@@ -14,7 +14,7 @@ import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
 import { conditionsAt, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
-import type { ThunderTuning } from '../lib/ambience/thunder.ts';
+import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
 
@@ -183,6 +183,10 @@ export function SoundTuner() {
   };
   // The compared strike: its distance and its flash (a ground strike), kept until a new one is asked for.
   const [compare, setCompare] = useState({ distance: 0.3 as number, id: 1, x: 0.5 });
+  // How much reverb, to try (the owner: "the sound itself still has too much reverb?"): the land's echo it is sent
+  // into, and its own roll from the cloud's runs (the long smooth tail). Over every way below.
+  const [echo, setEcho] = useState(THUNDER_TUNING.echo);
+  const [roll, setRoll] = useState(THUNDER_TUNING.cloud);
   const newCompare = (distance = compare.distance) => {
     const time = Date.now() & 0x7fffffff;
     setCompare({ distance, id: time, x: 0.15 + 0.7 * seededRandom(time, 3)() });
@@ -193,8 +197,10 @@ export function SoundTuner() {
     const pan = (compare.x - 0.5) * 1.6;
     const thunder = thunderOf(t.seed, compare.id, compare.distance, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
     struck.current = { start: time, x: compare.x, ground: true };
-    audio.ambiencePlay({ id: `compare:${time}`, at: time + 150, voice: 'thunder', pan, thunder: { ...thunder, ...(way.tuning ? { tuning: way.tuning } : {}), ...(way.rate ? { rate: way.rate } : {}) } });
-    setLog((l) => [`${way.label} (${compare.distance} km, energy ×${(thunder.bolt.energy ?? 1).toFixed(2)}, rip ${(thunder.bolt.rip ?? 1).toFixed(2)}): ${way.note}`, ...l].slice(0, 6));
+    const tuning: Partial<ThunderTuning> = { ...way.tuning, echo, cloud: roll };
+    audio.ambiencePlay({ id: `compare:${time}`, at: time + 150, voice: 'thunder', pan, thunder: { ...thunder, tuning, ...(way.rate ? { rate: way.rate } : {}) } });
+    const own = `its own: hits ${(1 - (thunder.bolt.micro ?? 1)) / 0.7 > 0.5 ? 'crisp' : 'smeared'}, peals ${(thunder.bolt.beam ?? 1) > 2 ? 'distinct' : 'blended'}`;
+    setLog((l) => [`${way.label} (${compare.distance} km, energy ×${(thunder.bolt.energy ?? 1).toFixed(2)}, rip ${(thunder.bolt.rip ?? 1).toFixed(2)}, ${own}; echo ${echo.toFixed(2)}, roll ${roll.toFixed(2)}): ${way.note}`, ...l].slice(0, 6));
   };
   const [hum, setHum] = useState(false);
   useEffect(() => audio.setLoops(hum ? ['stargate/wormholeLoop'] : []), [hum]);
@@ -367,9 +373,18 @@ export function SoundTuner() {
               </button>
             ))}
           </div>
+          <label style={{ display: 'block', fontSize: 13, margin: '4px 0' }}>
+            The land's echo: {echo.toFixed(2)} (now {THUNDER_TUNING.echo}; 0 none)
+            <input type="range" min={0} max={1} step={0.05} value={echo} onChange={(e) => setEcho(Number(e.target.value))} style={{ width: '100%' }} />
+          </label>
+          <label style={{ display: 'block', fontSize: 13, margin: '4px 0' }}>
+            Its roll from the cloud (the long smooth tail): {roll.toFixed(2)} (now {THUNDER_TUNING.cloud}; 0 none)
+            <input type="range" min={0} max={1.5} step={0.05} value={roll} onChange={(e) => setRoll(Number(e.target.value))} style={{ width: '100%' }} />
+          </label>
           <p style={NOTE}>
             The same flash each time (its channel, strength and rip), played at once without its delay; only the way it is
-            rendered changes. Another strike picks a new flash at that distance.
+            rendered changes. Another strike picks a new flash at that distance. Each flash has its own crispness and peals
+            now (the log says which); "As it is" plays them, the buttons force them. The two sliders apply to every button.
           </p>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {log.map((line, i) => (

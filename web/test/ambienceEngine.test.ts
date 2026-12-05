@@ -4,7 +4,8 @@
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
-import { THUNDER_LOUDNESS } from '../src/lib/ambience/voices.ts';
+import { THUNDER_LOUDNESS, figuresOf } from '../src/lib/ambience/voices.ts';
+import { THUNDER_TUNING } from '../src/lib/ambience/thunder.ts';
 import { conditionsAt, hitsBetween, thunderOf } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
@@ -342,6 +343,18 @@ describe('the ambience mixer', () => {
     expect(made.map((m) => m.rate)).toEqual([24000, 48000, 24000]);
     // The same flash: as long at either rate.
     expect(made[1]!.length / 48000).toBeCloseTo(made[0]!.length / 24000, 2);
+  });
+
+  it("plays a thunder with the model's figures, its flash's own over them, and the tuner's over both", () => {
+    const th = thunderOf(SEED, 7, 1, 343);
+    const own = figuresOf(th);
+    expect(own.micro).toBe(th.bolt.micro);
+    expect(own.beam).toBe(th.bolt.beam);
+    expect(own.echo).toBe(THUNDER_TUNING.echo);
+    const tuned = figuresOf({ ...th, tuning: { micro: 0.3, echo: 0 } });
+    expect(tuned.micro).toBe(0.3);
+    expect(tuned.echo).toBe(0);
+    expect(tuned.beam).toBe(th.bolt.beam);
   });
 
   it('plays thunder on its own track, which the mixer can mute', () => {

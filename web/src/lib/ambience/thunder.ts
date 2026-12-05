@@ -155,6 +155,15 @@ export type Bolt = {
    * canvas) before and through its blast; some strikes tear, others boom.
    */
   rip?: number;
+  /**
+   * Its own figures, by its flash (score.ts thunderOf; the owner liked both as variety, 2026-12-05): how crisp its hits
+   * (`micro`: a third to all of a piece's length smearing its waves) and how distinct its peals (`beam`, `along`: how
+   * much the pieces across the line of hearing stand over the rest). The voice lays them over THUNDER_TUNING
+   * (voices.ts figuresOf); the render itself takes its figures as given.
+   */
+  micro?: number;
+  beam?: number;
+  along?: number;
 };
 
 type V = [number, number, number];
