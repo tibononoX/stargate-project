@@ -5,7 +5,7 @@
 // noise played very slowly into a parameter makes it wander (the leaves' flutter, the rain's unevenness): organic
 // variation on the audio clock, at no cost to the page.
 import { seededRandom } from '@stargate/shared';
-import type { BedVoice, Hit, Thunder } from './score.ts';
+import type { BedVoice, Hit, Thunder, Through } from './score.ts';
 import { GALE } from './score.ts';
 import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise, outdoorImpulse } from './textures.ts';
 import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type ThunderTuning } from './thunder.ts';
@@ -52,8 +52,8 @@ export class Kit {
   }
 
   /** A place's echo (score: world.space): a stereo impulse made from its length and brightness. */
-  impulse(decay: number, brightness: number, seed: number): AudioBuffer {
-    return this.stereo(impulseResponse(this.ctx.sampleRate, decay, brightness, seededRandom(seed, 227)));
+  impulse(decay: number, brightness: number, seed: number, predelay?: number): AudioBuffer {
+    return this.stereo(impulseResponse(this.ctx.sampleRate, decay, brightness, seededRandom(seed, 227), predelay));
   }
 
   /** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
@@ -520,27 +520,29 @@ export function figuresOf(th: Thunder): ThunderTuning {
   return { ...THUNDER_TUNING, ...own, ...th.tuning };
 }
 
-function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
+function thunder(g: Graph, outs: Outs, at: number, th: Thunder, through: Through | null): Played {
   // (The tuner may ask for the same flash with some figures changed, or at another rate.)
   const rate = th.rate ?? THUNDER_RATE;
   const figures = figuresOf(th);
   const samples = renderThunder(th.bolt, th.speed, rate, figures);
   // A close one's crack stands higher over the rest (up to 6 dB more within about 300 m of its nearest part, nothing
-  // beyond 1.2 km): a ground strike near the gate, or a flash low overhead.
+  // beyond 1.2 km): a ground strike near the gate, or a flash low overhead. Not through water or rock: no crack there.
   const nearest = (th.delay * th.speed) / 1000;
-  const close = Math.min(1, Math.max(0, (1.2 - nearest) / 0.9));
+  const close = through ? 0 : Math.min(1, Math.max(0, (1.2 - nearest) / 0.9));
   limitThunder(samples, rate, THUNDER_CREST + 6 * close);
+  // Through water or rock it comes from nowhere in particular, or from the cave's opening: its spread narrowed.
+  if (through && through.width < 1) narrow(samples, through.width);
   const buffer = g.ctx.createBuffer(2, samples[0].length, rate);
   buffer.copyToChannel(samples[0] as Float32Array<ArrayBuffer>, 0);
   buffer.copyToChannel(samples[1] as Float32Array<ArrayBuffer>, 1);
-  const k = (THUNDER_LOUDNESS * th.level) / (thunderLoudness(samples, rate) || 1);
+  const k = (THUNDER_LOUDNESS * th.level * (through?.level ?? 1)) / (thunderLoudness(samples, rate) || 1);
   const out = g.gain(k);
   out.connect(outs.dry);
   // In the open air its echo is the land's and the cloud base's (the roll, tens to hundreds of ms on), never a
-  // room's: the place's short echo made a close crack sound "reverby and tin can" (the owner, 2026-12-05). Elsewhere
-  // (heard muffled in a cave) the place's own.
-  if (!outs.roll) {
-    const echo = g.gain(0.35);
+  // room's: the place's short echo made a close crack sound "reverby and tin can" (the owner, 2026-12-05). Under the
+  // sea and in a cave, the place's own (the water's, the cave's), as much as what came through gives it.
+  if (through || !outs.roll) {
+    const echo = g.gain(through?.echo ?? 0.35);
     out.connect(echo);
     echo.connect(outs.echo);
   } else {
@@ -548,7 +550,16 @@ function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
     out.connect(roll);
     roll.connect(outs.roll);
   }
-  g.once(buffer, at).connect(out);
+  // Its highs as the water or the rock leaves them: two lowpasses in a row (steep: the crack gone, not just dulled).
+  let head: AudioNode = out;
+  if (through) {
+    const first = g.filter('lowpass', through.cutoff);
+    const second = g.filter('lowpass', through.cutoff);
+    first.connect(second);
+    second.connect(out);
+    head = first;
+  }
+  g.once(buffer, at).connect(head);
   const end = at + buffer.duration + 0.05;
   g.stop(end);
   return { end, envelope: thunderEnvelope(samples, rate).map((v) => v * k) };
@@ -605,9 +616,25 @@ function door(g: Graph, outs: Outs, at: number, pan: number, level: number): num
 }
 
 /** Plays a hit at `at` (audio time, s): it takes itself down when done. */
-export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number): Played {
+/**
+ * A stereo sound's spread narrowed, in place: `width` 1 as it is, 0 the same in both ears (each side keeps its own
+ * share, the rest the other's).
+ */
+export function narrow([left, right]: [Float32Array, Float32Array], width: number): void {
+  const own = (1 + width) / 2;
+  const other = (1 - width) / 2;
+  for (let i = 0; i < left.length; i++) {
+    const l = left[i]!;
+    const r = right[i]!;
+    left[i] = own * l + other * r;
+    right[i] = own * r + other * l;
+  }
+}
+
+/** Plays a hit at `at`; a thunder through what covers the gate (score.ts thunderThrough), null in the open air. */
+export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number, through: Through | null = null): Played {
   const g = new Graph(kit.ctx, kit);
-  if (hit.voice === 'thunder') return thunder(g, outs, at, hit.thunder);
+  if (hit.voice === 'thunder') return thunder(g, outs, at, hit.thunder, through);
   if (hit.voice === 'clank') return { end: clank(g, outs, at, hit.pan, hit.level, hit.pitch) };
   return { end: door(g, outs, at, hit.pan, hit.level) };
 }

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
 import { THUNDER_LOUDNESS, figuresOf } from '../src/lib/ambience/voices.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
-import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf } from '../src/lib/ambience/score.ts';
+import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 class FakeParam {
@@ -151,6 +151,8 @@ function setup() {
 }
 
 const live = (ctx: FakeContext) => ctx.sources.filter((s) => s.stoppedAt === null);
+/** The node a node plays into (its first). */
+const only = (n: FakeNode) => [...n.outputs][0] as FakeNode;
 
 describe('the ambience mixer', () => {
   it('builds a bed only while it is heard, and takes it down after a few silent seconds', () => {
@@ -339,7 +341,6 @@ describe('the ambience mixer', () => {
     const param = (n: FakeNode, name: string) => (n as unknown as Record<string, Param>)[name]!;
     const first = (p: Param) => p.events.find((e) => e.kind === 'set')?.value as number;
     const latest = (p: Param) => p.events[p.events.length - 1]!.value as number;
-    const only = (n: FakeNode) => [...n.outputs][0] as FakeNode;
     // What a thunder sends to the land: one node feeding the roll's convolver and every range's echo.
     const roll = ctx.nodes.find((n) => n.kind === 'convolver' && ctx.nodes.some((m) => m.outputs.has(n) && [...m.outputs].some((o) => o.kind === 'delay')))!;
     const send = ctx.nodes.find((n) => n.outputs.has(roll))!;
@@ -385,6 +386,56 @@ describe('the ambience mixer', () => {
     const flutter = ctx.nodes.find((n) => n.kind === 'gain' && [...n.outputs].includes(param(gain, 'gain') as unknown as FakeNode))!;
     expect(latest(param(flutter, 'gain'))).toBeCloseTo(level * wind.flutter, 6);
     expect(ctx.sources.some((s) => s.outputs.has(flutter) && s.loop)).toBe(true);
+  });
+
+  it("plays a thunder under the sea through the water: steeply muffled, quieter, into the water's own echo", () => {
+    const sea: Environment = { ...ENV, biome: 'undersea', variant: 'coral' };
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear', sea, 'sea'));
+    second();
+    const world = soundWorld(sea, SEED);
+    const echoIn = ctx.nodes.find((n) => n.kind === 'convolver' && ctx.nodes.some((m) => m.outputs.has(n)))!;
+    const send = ctx.nodes.find((n) => n.outputs.has(echoIn))!;
+    const nodes = ctx.nodes.length;
+    const thunder = thunderOf(SEED, 1, 0.3, 343);
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder });
+    const added = ctx.nodes.slice(nodes);
+    const through = thunderThrough(world, thunder)!;
+    // Two lowpasses in a row at what the water lets through, the thunder's own buffer into the first.
+    const filters = added.filter((n) => n.kind === 'filter') as unknown as (FakeNode & { type: string; frequency: FakeParam })[];
+    expect(filters.length).toBe(2);
+    for (const f of filters) {
+      expect(f.type).toBe('lowpass');
+      expect(f.frequency.value).toBeCloseTo(through.cutoff, 6);
+    }
+    expect(filters[0]!.outputs.has(filters[1]!)).toBe(true);
+    const source = added.find((n) => n.kind === 'buffer')!;
+    expect(source.outputs.has(filters[0]!)).toBe(true);
+    // Into the water's echo (the place's), as much as it gives; no land's echo, no roll.
+    const out = only(filters[1]!);
+    // (through the thunder track's send, which a mute takes too)
+    const echo = [...out.outputs].find((n) => [...n.outputs].some((m) => m.outputs.has(send)))!;
+    expect((echo as unknown as { gain: FakeParam }).gain.value).toBe(through.echo);
+    expect(ctx.nodes.filter((n) => n.kind === 'delay').length).toBe(0);
+  });
+
+  it("plays no thunder under the SGC's mountain", () => {
+    const { ctx, engine, second, now } = setup();
+    engine.setPlace(planetPlace({ key: 'sgc', now, env: ENV, seed: SEED, earth: true }));
+    second();
+    const nodes = ctx.nodes.length;
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: thunderOf(SEED, 1, 0.3, 343) });
+    expect(ctx.nodes.length).toBe(nodes);
+  });
+
+  it("rings a cave's echo for as long as its look and size say, its first reflections as far as its walls", () => {
+    const cave: Environment = { ...ENV, biome: 'cavern', variant: 'crystals' };
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('clear', cave, 'cave'));
+    second();
+    const { space } = soundWorld(cave, SEED);
+    const echo = ctx.nodes.find((n) => n.kind === 'convolver') as unknown as { buffer: { duration: number } };
+    expect(echo.buffer.duration).toBeCloseTo(space.decay + space.predelay!, 2);
   });
 
   it("puts no land's echo in a cave", () => {

@@ -6,9 +6,11 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
-import { AIRLESS, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
+import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
+import { caveCloseness } from '../src/lib/realms.ts';
+import { narrow } from '../src/lib/ambience/voices.ts';
 
 const SEED = 4242;
 const world = (patch: Partial<Environment>, seed = SEED, earth = false) => {
@@ -172,6 +174,114 @@ describe('the land', () => {
   });
 });
 
+describe('under cover', () => {
+  const strike = (distance: number, kind: 'ground' | 'cloud' = 'ground', speed = 343) => thunderOf(SEED, 7, distance, speed, 0, kind, undefined, 1.2);
+  const db = (v: number) => 20 * Math.log10(v);
+
+  it('leaves a thunder as it is in the open air, and lets none under the mountain', () => {
+    expect(FOREST.world.shelter).toEqual({ by: 'sky' });
+    expect(thunderThrough(FOREST.world, strike(0.3))).toBeNull();
+    const earth = world({ biome: 'plains' }, 1, true).world;
+    expect(earth.shelter).toEqual({ by: 'mountain' });
+    expect(thunderThrough(earth, strike(0.3))!.level).toBe(0);
+  });
+
+  it("lets a thunder into the sea whole only from overhead (Snell's window), a dull rumble from elsewhere, less the deeper", () => {
+    const reef = world({ biome: 'undersea', variant: 'coral' }).world;
+    const kelp = world({ biome: 'undersea', variant: 'kelp' }).world;
+    const abyss = world({ biome: 'undersea', variant: 'abyss' }).world;
+    expect(reef.shelter).toEqual({ by: 'water', depth: SEA_DEPTH.coral });
+    expect(abyss.shelter).toEqual({ by: 'water', depth: SEA_DEPTH.abyss });
+    const over = thunderThrough(reef, strike(0.02))!;
+    const off = thunderThrough(reef, strike(3))!;
+    // A strike just by the gate comes in more than 10 dB louder than one 3 km off, which is a rumble 20 dB down.
+    expect(db(over.level / off.level)).toBeGreaterThan(10);
+    expect(db(off.level)).toBeCloseTo(-20, 0);
+    // A flash in the cloud right overhead comes in too; one 3 km off doesn't.
+    expect(thunderThrough(reef, strike(0.05, 'cloud'))!.level).toBeGreaterThan(3 * thunderThrough(reef, strike(3, 'cloud'))!.level);
+    // Never its crack: half a kilohertz at most, from nowhere in particular, the water's echo with it.
+    for (const d of [0.02, 0.3, 3, 15]) {
+      const through = thunderThrough(reef, strike(d))!;
+      expect(through.cutoff).toBeLessThanOrEqual(500);
+      expect(through.width).toBeLessThan(0.3);
+      expect(through.echo).toBeGreaterThan(0);
+    }
+    // Deeper, less: a kelp forest's 20 m, the abyss about 23 dB under the reef.
+    expect(thunderThrough(kelp, strike(0.3))!.level).toBeLessThan(thunderThrough(reef, strike(0.3))!.level);
+    expect(db(thunderThrough(abyss, strike(0.3))!.level / thunderThrough(reef, strike(0.3))!.level)).toBeCloseTo(-22.7, 0);
+    // The window is the air's speed of sound over the water's: a faster air's is wider, so more comes in.
+    expect(thunderThrough(reef, strike(0.15, 'ground', 600))!.level).toBeGreaterThan(thunderThrough(reef, strike(0.15))!.level);
+    expect(WATER_SPEED).toBe(1480);
+  });
+
+  it('lets a thunder into a cave through its opening, or only its rumble through the rock, less in a chamber', () => {
+    const shaft = world({ biome: 'cavern', variant: 'shaft' }).world;
+    const dark = world({ biome: 'cavern', variant: 'dark' }).world;
+    const moulin = world({ biome: 'icecave', variant: 'moulin' }).world;
+    expect(shaft.shelter).toMatchObject({ by: 'rock', opening: true });
+    expect(moulin.shelter).toMatchObject({ by: 'rock', opening: true });
+    expect(dark.shelter).toMatchObject({ by: 'rock', opening: false });
+    const open = thunderThrough(shaft, strike(2))!;
+    const shut = thunderThrough(dark, strike(2))!;
+    const scale = (w: typeof shaft) => 1 - 0.35 * (w.shelter.by === 'rock' ? w.shelter.closeness : 0);
+    // Through the opening about 13 dB down, its highs to 1.5 kHz; through the rock about 26 dB down, the rumble alone.
+    expect(db(open.level / scale(shaft))).toBeCloseTo(-13.2, 0);
+    expect(db(shut.level / scale(dark))).toBeCloseTo(-26, 0);
+    expect(open.cutoff).toBeGreaterThan(1000);
+    expect(shut.cutoff).toBeLessThanOrEqual(200);
+    // A strike near enough to shake the ground comes through the rock louder; a flash in the cloud doesn't.
+    expect(thunderThrough(dark, strike(0.2))!.level).toBeGreaterThan(3 * shut.level);
+    expect(thunderThrough(dark, strike(0.2, 'cloud'))!.level).toBeCloseTo(shut.level, 6);
+    // Most of what is heard in a cave is its own echo.
+    expect(open.echo).toBeGreaterThan(0.5);
+    // A chamber, deeper in, less than a hall.
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    const hall = seeds.find((s) => caveCloseness({ biome: 'cavern' }, s) === 0)!;
+    const chamber = seeds.find((s) => caveCloseness({ biome: 'cavern' }, s) > 0.8)!;
+    const at = (seed: number) => thunderThrough(world({ biome: 'cavern', variant: 'dark' }, seed).world, strike(2))!.level;
+    expect(at(chamber)).toBeLessThan(0.75 * at(hall));
+  });
+
+  it('narrows a sound that came through water or rock: from one place at 0, as it was at 1', () => {
+    const pair = (): [Float32Array, Float32Array] => [Float32Array.from([1, 0, 0.5]), Float32Array.from([0, 1, -0.5])];
+    const same = pair();
+    narrow(same, 1);
+    expect([...same[0]]).toEqual([1, 0, 0.5]);
+    const one = pair();
+    narrow(one, 0);
+    expect([...one[0]]).toEqual([...one[1]]);
+    expect([...one[0]]).toEqual([0.5, 0.5, 0]);
+    const half = pair();
+    narrow(half, 0.5);
+    expect([...half[0]]).toEqual([0.75, 0.25, 0.25]);
+    expect([...half[1]]).toEqual([0.25, 0.75, -0.25]);
+  });
+
+  it("gives each cave look its own echo, a wide hall's long and late, a chamber's shorter as it closes in", () => {
+    for (const biome of ['cavern', 'icecave'] as const) for (const variant of VARIANTS[biome]) expect(CAVE_SPACES[variant], variant).toBeDefined();
+    const seeds = Array.from({ length: 80 }, (_, i) => i + 1);
+    const hall = seeds.find((s) => caveCloseness({ biome: 'cavern' }, s) === 0)!;
+    const roomy = seeds.find((s) => caveCloseness({ biome: 'cavern' }, s) > 0.3 && caveCloseness({ biome: 'cavern' }, s) < 0.5)!;
+    const tight = seeds.find((s) => caveCloseness({ biome: 'cavern' }, s) > 0.9)!;
+    const space = (biome: 'cavern' | 'icecave', variant: string, seed: number) => world({ biome, variant: variant as Environment['variant'] }, seed).world.space;
+    // By its walls: smooth ice rings longest and brightest, soft fungi least.
+    expect(space('icecave', 'blue', hall).decay).toBeGreaterThan(space('cavern', 'dark', hall).decay);
+    expect(space('cavern', 'dark', hall).decay).toBeGreaterThan(space('cavern', 'fungi', hall).decay);
+    expect(space('icecave', 'blue', hall).brightness).toBeGreaterThan(space('cavern', 'dark', hall).brightness);
+    expect(space('cavern', 'crystals', hall).brightness).toBeGreaterThan(space('cavern', 'fungi', hall).brightness);
+    // By its size: a hall's echo the look's whole length, its first reflections from far walls; closer, shorter.
+    const [h, r, t] = [hall, roomy, tight].map((s) => space('cavern', 'dark', s));
+    expect(h!.decay).toBeCloseTo(CAVE_SPACES.dark!.decay, 6);
+    expect(h!.decay).toBeGreaterThan(r!.decay);
+    expect(r!.decay).toBeGreaterThan(t!.decay);
+    expect(t!.decay).toBeGreaterThan(0.8);
+    expect(h!.predelay!).toBeGreaterThan(r!.predelay!);
+    expect(r!.predelay!).toBeGreaterThan(t!.predelay!);
+    // The sea's: dull, longer over the abyss.
+    expect(world({ biome: 'undersea', variant: 'abyss' }).world.space.decay).toBeGreaterThan(world({ biome: 'undersea', variant: 'coral' }).world.space.decay);
+  });
+});
+
 describe('the wind', () => {
   it("blows as the weather engine's wind does (shared windAt: its speed, gusts and way)", () => {
     for (const kind of ['clear', 'rain', 'storm', 'blizzard'] as const) {
@@ -313,13 +423,20 @@ describe('the other beds', () => {
     expect(new Set(hits.map((h) => h.voice))).toEqual(new Set(['door', 'clank']));
   });
 
-  it('keeps under the sea and in the caves silent until their own phase', () => {
+  it('keeps the sea and the caves their own sounds for their own phase, but lets a storm above be heard there', () => {
     for (const [biome, variant] of [['undersea', 'kelp'], ['cavern', 'shaft'], ['icecave', 'moulin']] as const) {
       const w = world({ biome, variant });
       const c = conditionsAt(w.world, w.env, 0, 0, { weather: 'storm', farStorm: 1 });
       expect(bedsOf(w.world, c)).toEqual([]);
-      expect(hitsBetween(w.env, w.world, c, 0, 600_000)).toEqual([]);
+      const hits = hitsBetween(w.env, w.world, c, 0, 600_000);
+      expect(hits.length).toBeGreaterThan(0);
+      expect(hits.every((h) => h.voice === 'thunder')).toBe(true);
     }
+    // None under the SGC's mountain.
+    const earth = world({ biome: 'plains' }, 1, true);
+    const c = conditionsAt(earth.world, earth.env, 0, 0, { weather: 'storm', farStorm: 1 });
+    expect(c.lightning).toBe(0);
+    expect(hitsBetween(earth.env, earth.world, c, 0, 600_000).some((h) => h.voice === 'thunder')).toBe(false);
   });
 });
 

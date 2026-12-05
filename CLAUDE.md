@@ -156,12 +156,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
-                      echo, and how much it closes in, `enclosure`),
+                      echo, and how much it closes in, `enclosure`; what covers the gate: shelterOf, SEA_DEPTH; a cave's
+                      echo by its look and size, CAVE_SPACES),
                       score.ts what plays when
                       (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
                       squeezed by gameLevel, and by the air, thunderAir; the land's roll by its enclosure, landRoll, and
-                      the wind on its echoes, landInWind), thunder.ts (thunder as it is made: each
+                      the wind on its echoes, landInWind; a thunder through the sea or a cave's rock, thunderThrough:
+                      Snell's window, an opening, the rumble through the rock; none in the gate room), thunder.ts (thunder as it is made: each
                       flash's channel from its seed, every piece's N-wave arriving after its own distance through the
                       air it crossed (airAbsorption: ISO 9613-1; airCutoff), each flash its energy, its rip near the ground and
                       now and then a spider flash's far runs, rendered per flash; limitThunder,

@@ -187,7 +187,7 @@ Fog has no sound of its own (its drip from the trees comes with the water, below
 Everything heard through water: the gate's world dull and close. A low drone of the water, the surge of the swell,
 bubbles rising (Minnaert's pitches).
 - **Coral shallows**: the crackle of snapping shrimp, fish grunting and clicking, rain on the surface above heard as
-  a hiss, a storm's thunder as a muffled boom.
+  a hiss, a storm's thunder as a muffled boom (done 2026-12-05: score.ts thunderThrough, see "Before phase 2").
 - **Kelp**: the slow surge, the kelp's creak, fewer clicks.
 - **The deep**: a low rumble, almost nothing, now and then a far call, low and long, from something large.
 No birds, wind or weather (`realmOf`), except the surface heard in the shallows.
@@ -195,10 +195,12 @@ No birds, wind or weather (`realmOf`), except the surface heard in the shallows.
 ### Underground (caves and ice caves)
 
 - **The space**: the cave's echo is its reverb, by its size; a tight chamber (`caveCloseness`) is close and short,
-  with strong early reflections, a great cavern long and dark. Every sound in it goes through it.
+  with strong early reflections, a great cavern long and dark. Every sound in it goes through it. (Done
+  2026-12-05, by its look and its size: world.ts CAVE_SPACES; a storm's thunder goes through it already.)
 - **Drips**: a few seeded drip points, each with its own rate and pitch, echoing; more in a wet cave.
 - **The cave breathing**: where it opens to the sky (a shaft, a moulin), a low moan of air in its mouth, and the
-  weather outside muffled through it: rain, wind, thunder. A closed cave hears nothing of the weather.
+  weather outside muffled through it: rain, wind, thunder. A closed cave hears nothing of the weather but a
+  thunder's rumble through the rock (done 2026-12-05, with the thunder through an opening: thunderThrough).
 - **By its look**: crystals (a drip now and then rings a crystal), fungi (faint cave crickets: the only cave with
   complex life), magma (a roar, bubbling, hiss), a shaft (the outside's sounds the most), darkness (near silence).
 - **Ice caves**: the ice's creaks and groans, a trickle of meltwater; a moulin's roar of falling water; a
@@ -537,6 +539,28 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        stays the speed of sound's. None under the sea, in caves, in the gate room or without air. The tuner shows
        the planet's enclosure, its echoes and what the wind does to them now. The beds' own short echo (the place's)
        is unchanged.
+     - **Thunder under the sea and in caves, and the caves' echo by their look** (the owner, 2026-12-05: "make it
+       take into account if you're in a cave or underwater too! Right now clicking a strike button in ocean makes
+       you hear the crack"; "the caves should have echo/reverb, depending on their sub biomes (some are wide
+       underground area, some are more enclosed)"). world.ts `shelterOf`: what lies between the gate and the sky,
+       the open air, the sea (SEA_DEPTH: a reef 8 m, kelp 20 m, the abyss 1500 m), a cave's rock (an opening over
+       the gate in a shaft or a moulin, or none; its closeness), the SGC's mountain. score.ts `thunderThrough` takes
+       each thunder through it. Under the sea a sound from the air enters only within Snell's window (about 13° of
+       straight down: the air's speed of sound over the water's, WATER_SPEED 1480 m/s), so only a strike within a
+       few hundred metres or a flash in the cloud overhead comes in whole; the rest a dull rumble 20 dB down;
+       never the crack (180 to 500 Hz), the abyss 23 dB under a reef, and narrowed to nearly one place (under water
+       the ears can't place a sound). In a cave through its opening 13 dB down to 1.5 kHz, else only the rumble
+       through the rock (160 Hz, 26 dB down, louder for a strike within 1.5 km that shakes the ground); a chamber
+       less. The voice (voices.ts) drops the close crack's extra crest there, narrows the spread (`narrow`), takes
+       the highs with two lowpasses in a row, and sends it into the place's own echo instead of the land's; the
+       mixer plays none in the gate room. A storm above is now heard in the game under the sea and in caves
+       (conditions' `lightning` and `farStorm` there), their other sounds still for phase 4. Each cave's echo by
+       its look (world.ts CAVE_SPACES: a hall of it rings smooth ice 3.8 s and brightest, crystals 3.5, the ice's
+       gloom 3.4, bare rock 3.2, magma 2.6 (its shimmering air scatters the highs), a shaft 2.4 and a moulin 2.2
+       (open above: part of it goes out), a fumarole 2.2 (steam), fungi 1.8 and dullest (soft growth)) and its
+       size (caveCloseness: a wide hall the whole of it, its first reflections 90 ms on from far walls; a chamber
+       three quarters to under a third as it closes in, 30 to 8 ms, more of what is heard its echo); the sea's dull,
+       1.1 s, 2.2 over the abyss. The tuner shows the cover, the cave's echo and each strike's way in.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
@@ -544,7 +568,9 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
    the seasons, the temperature, the rain; the five alien biomes' voices.
-3. **Water and ground**: surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
+3. **Water and ground** (the owner sent two lava recordings on 2026-12-05, freesound community loops, kept outside
+   the repo: references to measure the lava's voice against, as the rain's and thunder's were, never played):
+   surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
    the salt crust.
 4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
    breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.

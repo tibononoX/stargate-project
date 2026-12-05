@@ -5,7 +5,7 @@
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
-import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
+import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
 import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
 import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
@@ -55,7 +55,7 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
         look = { variant, env, world: soundWorld(env, seed, earth) };
       }
       const { env, world } = look;
-      if (world.kind === 'open' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, ...groundWetness(env, seed, moment, weather), farStorm: farStormAt(env, seed, moment, weather) };
+      if (world.kind !== 'gateRoom' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, ...groundWetness(env, seed, moment, weather), farStorm: farStormAt(env, seed, moment, weather) };
       const conditions = conditionsAt(world, env, now, moment, { ...(weather ? { weather } : {}), ...(ground ? { ground, farStorm: ground.farStorm } : {}) });
       return { world, env, conditions };
     },
@@ -163,7 +163,7 @@ class Chain {
     private readonly ctx: BaseAudioContext,
     kit: Kit,
     out: AudioNode,
-    world: SoundWorld,
+    private readonly world: SoundWorld,
   ) {
     this.mix = ctx.createGain();
     this.air = ctx.createBiquadFilter();
@@ -183,7 +183,7 @@ class Chain {
     this.echoIn = ctx.createGain();
     this.echoIn.gain.value = world.space.send * 3;
     this.echo = ctx.createConvolver();
-    this.echo.buffer = kit.impulse(world.space.decay, world.space.brightness, world.seed);
+    this.echo.buffer = kit.impulse(world.space.decay, world.space.brightness, world.seed, world.space.predelay);
     this.echoIn.connect(this.echo);
     this.echo.connect(this.mix);
     this.mix.connect(this.air);
@@ -317,9 +317,14 @@ class Chain {
     return gain;
   }
 
-  /** Plays a hit at `at` (audio time): a thunder dips the beds under it. */
+  /**
+   * Plays a hit at `at` (audio time): a thunder through what covers the gate (score.ts thunderThrough: the water, a
+   * cave's rock; none under the SGC's mountain), dipping the beds under it.
+   */
   playHit(kit: Kit, hit: Hit, at: number) {
-    const played = playHit(kit, hit, this.trackOuts[trackOf(hit)], at);
+    const through = hit.voice === 'thunder' ? thunderThrough(this.world, hit.thunder) : null;
+    if (through && through.level <= 0) return;
+    const played = playHit(kit, hit, this.trackOuts[trackOf(hit)], at, through);
     this.hitsPlaying.push(played.end);
     // Only a near thunder dips the beds (its nearest part within DIP_NEAR): a distant one never, however strong.
     const near = hit.voice === 'thunder' && (hit.thunder.delay * hit.thunder.speed) / 1000 <= DIP_NEAR;

@@ -2,7 +2,7 @@
 // SGC's gate room), what the rain falls on and the wind blows through, the space that echoes, and what its air does to
 // sound. Pure: built once per planet and season look from its environment and seed, the same for every player.
 import { normalizedGases, meanMolarMass, planetBody, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type Variant } from '@stargate/shared';
-import { realmOf } from '../realms.ts';
+import { caveCloseness, realmOf } from '../realms.ts';
 import { buildTerrain } from '../terrain.ts';
 
 /** Where the gate stands, to the ear. */
@@ -20,9 +20,13 @@ export type Ground = { leaves: number; hard: number; water: number; soft: number
 export type Cover = { leaves: number; needles: number; grass: number; open: number; tone: number; edges: [number, number] };
 
 /** The echo of the place: its reverb's length (s), how much of every sound goes to it, how bright it stays. */
-export type Space = { decay: number; send: number; brightness: number };
+/**
+ * A place's own echo: how long it rings (s, to -60 dB), how much of a sound goes into it, how bright its walls send
+ * it back, and how long its first reflections take (s; textures.ts impulseResponse's 12 ms when not said: a far
+ * wall's longer).
+ */
+export type Space = { decay: number; send: number; brightness: number; predelay?: number };
 
-/** What the air does to sound: its loudness (a share of Earth's), the highs it lets through (Hz), and none without air. */
 /** An air to the ear: how loud it carries (1 on Earth), the highs it lets through (Hz), how fast it takes them over distance (absorbOf). */
 export type Air = { level: number; cutoff: number; absorb: number };
 
@@ -44,7 +48,31 @@ export type SoundWorld = {
   cloudBase: number;
   /** The land round the gate to the ear (landOf): the ranges that answer a thunder, and how much it closes round. */
   land: Land;
+  /** What lies between the gate and the sky (shelterOf): what a thunder must come through. */
+  shelter: Shelter;
 };
+
+/**
+ * What lies between the gate and the sky, to a sound from above (the owner, 2026-12-05: a thunder under the sea or in
+ * a cave): nothing (the open air); the sea, `depth` metres of it; a cave's rock, with an `opening` to the sky over the
+ * gate (a shaft, a moulin) or none (the way out far along its passages), its chamber's `closeness` (realms.ts
+ * caveCloseness: a chamber is deeper in, a passage on); or the mountain over the SGC's gate room, which none passes.
+ */
+export type Shelter =
+  | { by: 'sky' }
+  | { by: 'water'; depth: number }
+  | { by: 'rock'; opening: boolean; closeness: number }
+  | { by: 'mountain' };
+
+/** How deep the gate stands under the sea (m), by the sea's look: a reef's shallows, a kelp forest, the abyss's floor. */
+export const SEA_DEPTH: Record<'coral' | 'kelp' | 'abyss', number> = { coral: 8, kelp: 20, abyss: 1500 };
+
+export function shelterOf(kind: SoundKind, env: Environment, variant: Variant, seed: number): Shelter {
+  if (kind === 'gateRoom') return { by: 'mountain' };
+  if (kind === 'undersea') return { by: 'water', depth: SEA_DEPTH[variant as keyof typeof SEA_DEPTH] ?? SEA_DEPTH.coral };
+  if (kind === 'cavern') return { by: 'rock', opening: variant === 'shaft' || variant === 'moulin', closeness: caveCloseness(env, seed) };
+  return { by: 'sky' };
+}
 
 /** An echo off a range of the land: the range's distance (km), and how strongly it answers (0 to 1, no wind). */
 export type LandEcho = { distance: number; strength: number };
@@ -221,8 +249,39 @@ function coverOf(biome: Biome, variant: Variant): Omit<Cover, 'edges'> {
 }
 
 /** The echo of the place: the open air's faint one, more among trees and between a canyon's walls, the gate room's. */
-function spaceOf(kind: SoundKind, biome: Biome, variant: Variant): Space {
+/**
+ * A cave's walls by its look (the owner, 2026-12-05: "the caves should have echo/reverb, depending on their sub
+ * biomes"), as a wide hall of it rings (s) and how bright they send a sound back: smooth ice longest and brightest, a
+ * crystal cave's hard facets nearly as much, bare rock long and darker, a magma cave's hot shimmering air scattering
+ * the highs, steam's damp in a fumarole's, soft growth over a fungal cave's walls taking much of it. One open to the
+ * sky (a shaft, a moulin) lets part of it out above: shorter.
+ */
+export const CAVE_SPACES: Record<string, { decay: number; brightness: number }> = {
+  blue: { decay: 3.8, brightness: 0.8 },
+  crystals: { decay: 3.5, brightness: 0.75 },
+  gloom: { decay: 3.4, brightness: 0.6 },
+  dark: { decay: 3.2, brightness: 0.45 },
+  magma: { decay: 2.6, brightness: 0.35 },
+  shaft: { decay: 2.4, brightness: 0.45 },
+  fumarole: { decay: 2.2, brightness: 0.4 },
+  moulin: { decay: 2.2, brightness: 0.7 },
+  fungi: { decay: 1.8, brightness: 0.25 },
+};
+
+function spaceOf(kind: SoundKind, biome: Biome, variant: Variant, shelter: Shelter): Space {
   if (kind === 'gateRoom') return { decay: 1.6, send: 0.35, brightness: 0.55 };
+  // Under the sea: the surface and the floor sending a sound back and forth, dull (the water and the sand take the
+  // highs), shorter in the shallows among the reef and the kelp, long over the abyss's floor.
+  if (shelter.by === 'water') return { decay: shelter.depth > 100 ? 2.2 : 1.1, send: 0.25, brightness: 0.25 };
+  // A cave: its walls by its look (CAVE_SPACES), its size by how close it is (realms.ts caveCloseness). A wide hall
+  // rings longest, its far walls' first reflections a tenth of a second on; a chamber shorter as it closes in (three
+  // quarters of a hall's to under a third), its walls near (30 ms to 8), more of what is heard its echo.
+  if (shelter.by === 'rock') {
+    const walls = CAVE_SPACES[variant] ?? CAVE_SPACES.dark!;
+    const close = shelter.closeness > 0 ? (shelter.closeness - 0.3) / 0.7 : -1;
+    if (close < 0) return { decay: walls.decay, send: 0.35, brightness: walls.brightness, predelay: 0.09 };
+    return { decay: walls.decay * (0.75 - 0.45 * close), send: 0.3 + 0.15 * close, brightness: walls.brightness, predelay: 0.03 - 0.022 * close };
+  }
   if (variant === 'canyon' || variant === 'cliffs' || variant === 'pillars' || variant === 'towers') return { decay: 2.2, send: 0.22, brightness: 0.6 };
   if (['forest', 'jungle', 'taiga', 'frond', 'fungal'].includes(biome)) return { decay: 1.2, send: 0.16, brightness: 0.45 };
   return { decay: 0.8, send: 0.08, brightness: 0.5 };
@@ -238,6 +297,7 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
   const kind: SoundKind = earth ? 'gateRoom' : realm === 'undersea' ? 'undersea' : realm === 'cavern' ? 'cavern' : 'open';
   const random = seededRandom(seed, 211);
   const icy = env.biome === 'ice' || env.biome === 'icecave' || variant === 'polar' || variant === 'snowbound';
+  const shelter = shelterOf(kind, env, variant, seed);
   return {
     seed,
     kind,
@@ -245,11 +305,12 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     variant,
     ground: groundOf(env.biome, variant),
     cover: { ...coverOf(env.biome, variant), edges: [Math.round((4 + 6 * random()) * 10) / 10, Math.round((10 + 15 * random()) * 10) / 10] },
-    space: spaceOf(kind, env.biome, variant),
+    space: spaceOf(kind, env.biome, variant, shelter),
     // The gate room's air is the mountain's (Earth's); the planet's own elsewhere.
     air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : airOf(env.atmosphere),
     grains: icy ? 'snow' : 'sand',
     cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
     land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },
+    shelter,
   };
 }

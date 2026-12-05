@@ -4,13 +4,17 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import type { Bolt, ThunderTuning } from './thunder.ts';
-import { absorbOf, speedOfSound, type SoundWorld } from './world.ts';
+import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
 
 /** The moment, as the soundscape hears it. */
 export type Conditions = {
   /** The weather of the moment (shared weatherAt). */
   weather: Weather;
-  /** The lightning's strength as the scene takes it (tenths, PlanetScene's useLightning), 0 where none is seen. */
+  /**
+   * The lightning's strength as the scene takes it (tenths, PlanetScene's useLightning); under the sea and in a cave the
+   * storm's above, heard there though not seen (its thunder through the water or the rock: thunderThrough); none in
+   * the gate room.
+   */
   lightning: number;
   /** The ground (shared groundWetness): the snow lying on it, how wet it is, its puddles, 0 to 1. */
   snowCover: number;
@@ -48,20 +52,22 @@ export type ConditionOptions = {
 /** The conditions: the weather at `moment` (the planet's time, or the viewer's frozen one), the wind and swings at `now` (the real time). */
 export function conditionsAt(world: SoundWorld, env: Environment, now: number, moment = now, options: ConditionOptions = {}): Conditions {
   const weather = typeof options.weather === 'object' ? options.weather : weatherAt(env, world.seed, moment, options.weather);
-  // The scene sees no weather under the sea or in a cave (lib/realms.ts), nor in the gate room.
+  // The scene sees no weather under the sea or in a cave (lib/realms.ts), nor in the gate room; a storm above is heard
+  // under the sea and in a cave all the same, never under the SGC's mountain.
   const open = world.kind === 'open';
+  const above = world.kind !== 'gateRoom';
   const ground = open ? (options.ground ?? { snow: 0, wet: 0, puddles: 0 }) : { snow: 0, wet: 0, puddles: 0 };
   const showery = weather.layers.convective * 1.4 + (weather.front === 'cold' ? 0.4 : 0);
   return {
     weather,
-    lightning: open ? Math.round(weather.lightning * 10) / 10 : 0,
+    lightning: above ? Math.round(weather.lightning * 10) / 10 : 0,
     snowCover: ground.snow,
     wet: ground.wet,
     puddles: ground.puddles,
     speed: speedOfSound(env.atmosphere, weather.temperature),
     wind: windAt(env, world.seed, now, weather),
     windAhead: windAt(env, world.seed, now + 1500, weather).speed,
-    farStorm: open ? clamp01(options.farStorm ?? 0) : 0,
+    farStorm: above ? clamp01(options.farStorm ?? 0) : 0,
     rainSwing: rainSwingAt(world.seed, now, showery),
   };
 }
@@ -229,6 +235,45 @@ export type Hit =
   | { id: string; at: number; voice: 'thunder'; pan: number; thunder: Thunder }
   | { id: string; at: number; voice: 'clank' | 'door'; pan: number; level: number; pitch: number };
 
+/** The speed of sound in a sea (m/s): water's, near enough whatever else is in it. */
+export const WATER_SPEED = 1480;
+
+/**
+ * A thunder as it reaches a gate under cover (world.shelter; the owner, 2026-12-05: under the sea "you hear the
+ * crack"): `level`, a factor on its loudness; `cutoff`, the highs that get through (Hz); `width`, how much of its
+ * spread across the view is kept (0: from one place); `echo`, its send into the place's own echo (the water's, the
+ * cave's). Null in the open air: as it is. Level 0 under the SGC's mountain: none.
+ * - Under the sea: a sound from the air enters the water only within Snell's window, about 13° of straight down (the
+ *   air's speed of sound over the water's; beyond it the surface turns it back), so only a strike within a few hundred
+ *   metres or a flash in the cloud overhead comes in whole (`overhead`: the share of its channel high enough over the
+ *   gate); the rest only as the rough surface and the lows' near field let in, a dull rumble about 20 dB down. Its
+ *   crack never: half a kilohertz at most. Deeper, less (as the square root of the depth past a reef's 8 m: the abyss
+ *   about 23 dB under), and from nowhere in particular (under water the ears can't place a sound: it comes 4.4 times
+ *   faster). The water's own echo with it.
+ * - In a cave with an opening over the gate (a shaft, a moulin): through the hole, about 13 dB down, its highs taken
+ *   by the shaft and the turn into the hall (1.5 kHz), from the hole, and most of it the cave's own echo. Without one:
+ *   through the rock and along the passages only the rumble (160 Hz), about 26 dB down, more of a strike near enough
+ *   to shake the ground (within 1.5 km). A chamber, deeper in, less.
+ */
+export type Through = { level: number; cutoff: number; width: number; echo: number };
+
+export function thunderThrough(world: SoundWorld, th: Thunder): Through | null {
+  const shelter = world.shelter;
+  if (shelter.by === 'sky') return null;
+  if (shelter.by === 'mountain') return { level: 0, cutoff: 0, width: 0, echo: 0 };
+  if (shelter.by === 'water') {
+    const window = Math.tan(Math.asin(Math.min(1, th.speed / WATER_SPEED)));
+    const overhead = clamp01(1 - th.bolt.distance / Math.max(0.01, th.bolt.cloud * window));
+    const deep = Math.min(1, Math.sqrt(SEA_DEPTH.coral / shelter.depth));
+    return { level: deep * (0.1 + 0.5 * overhead), cutoff: 180 + 320 * overhead, width: 0.15, echo: 0.5 };
+  }
+  const near = th.bolt.kind === 'ground' ? clamp01((1.5 - th.bolt.distance) / 1.5) : 0;
+  const deeper = 1 - 0.35 * shelter.closeness;
+  return shelter.opening
+    ? { level: (0.22 + 0.1 * near) * deeper, cutoff: 1500, width: 0.35, echo: 0.9 }
+    : { level: (0.05 + 0.15 * near) * deeper, cutoff: 160, width: 0.1, echo: 0.6 };
+}
+
 /** The farthest thunder heard (km): it carries about this far over the land, a rumble at the end. */
 export const THUNDER_RANGE = 22;
 /** How far back a flash can be and its thunder still to come (ms): the farthest over the slowest air. */
@@ -393,6 +438,7 @@ function baseSounds(world: SoundWorld, from: number, to: number): Hit[] {
 /** The hits due in [from, to) of server time (ms), in order. */
 export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   if (world.air.level <= 0 || to <= from) return [];
-  const hits = world.kind === 'open' ? [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)] : world.kind === 'gateRoom' ? baseSounds(world, from, to) : [];
+  // Thunder wherever the sky's storms reach (under the sea and in a cave through what covers the gate: thunderThrough).
+  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)];
   return hits.sort((a, b) => a.at - b.at);
 }

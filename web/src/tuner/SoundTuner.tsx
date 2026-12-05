@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, landInWind, landRoll, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, landInWind, landRoll, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
@@ -174,9 +174,11 @@ export function SoundTuner() {
     const nearest = kind === 'ground' ? thunder.distance : Math.hypot(thunder.distance, thunder.bolt.cloud);
     const spl = thunderSpl(nearest, thunderAir(env.atmosphere, c.speed));
     const energy = thunder.bolt.energy ?? 1;
+    const through = thunderThrough(world, thunder);
+    const here = !through ? '' : through.level <= 0 ? '; not heard here' : `; here ${(20 * Math.log10(through.level)).toFixed(1)} dB more, its highs to ${Math.round(through.cutoff)} Hz`;
     setLog((l) =>
       [
-        `${kind === 'ground' ? `struck ${distance} km` : `flash in the cloud ${distance} km off, ${thunder.bolt.cloud.toFixed(1)} km up`}: energy ×${energy.toFixed(2)}${thunder.bolt.positive ? ' (positive)' : ''}, ${Math.round(spl + 10 * Math.log10(energy))} dB there, ${(20 * Math.log10(thunder.level)).toFixed(1)} dB in the game; thunder in ${thunder.delay.toFixed(1)} s`,
+        `${kind === 'ground' ? `struck ${distance} km` : `flash in the cloud ${distance} km off, ${thunder.bolt.cloud.toFixed(1)} km up`}: energy ×${energy.toFixed(2)}${thunder.bolt.positive ? ' (positive)' : ''}, ${Math.round(spl + 10 * Math.log10(energy))} dB there, ${(20 * Math.log10(thunder.level)).toFixed(1)} dB in the game${here}; thunder in ${thunder.delay.toFixed(1)} s`,
         ...l,
       ].slice(0, 6),
     );
@@ -277,7 +279,7 @@ export function SoundTuner() {
             <input type="checkbox" checked={t.earth} onChange={(e) => set({ earth: e.target.checked })} />
           </label>
           <p style={NOTE}>
-            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room" : world.kind === 'undersea' ? 'under the sea (silent until phase 4)' : 'a cave (silent until phase 4)'}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
+            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room (no thunder under the mountain)" : world.kind === 'undersea' ? `under the sea, ${world.shelter.by === 'water' ? world.shelter.depth : 0} m down (its own sounds silent until phase 4; thunder through the water, its echo ${world.space.decay.toFixed(1)} s)` : `a cave, ${world.shelter.by === 'rock' ? `${world.shelter.closeness > 0 ? `a chamber ${Math.round(100 * world.shelter.closeness)} % closed in` : 'a wide hall'}, ${world.shelter.opening ? 'open to the sky over the gate' : 'no opening over the gate'}` : ''} (its own sounds silent until phase 4; thunder through the ${world.shelter.by === 'rock' && world.shelter.opening ? 'opening' : 'rock'}, its echo ${world.space.decay.toFixed(1)} s, first reflections ${Math.round(1000 * (world.space.predelay ?? 0.012))} ms, walls ${Math.round(100 * world.space.brightness)} % bright)`}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
             {world.kind === 'open' && (
               <>
                 {' '}The land closes round the gate {Math.round(100 * world.land.enclosure)} % (a thunder&apos;s roll {(20 * Math.log10(landRoll(world.land.enclosure).level)).toFixed(1)} dB, {landRoll(world.land.enclosure).length.toFixed(2)}× as long); echoes off{' '}

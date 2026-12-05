@@ -10,7 +10,7 @@ import { serverNow } from '../lib/store.ts';
 /** The one-off sounds' tracks: their loudness as they play (the layers above show their set level). */
 const TRACKS: Record<string, string> = { thunder: 'thunder (its echo with it)', base: "the base's far sounds" };
 
-const KINDS: Record<string, string> = { open: 'the open air', undersea: 'under the sea (silent until phase 4)', cavern: 'a cave (silent until phase 4)', gateRoom: "the SGC's gate room" };
+const KINDS: Record<string, string> = { open: 'the open air', undersea: "under the sea (a storm's thunder through the water; its own sounds in phase 4)", cavern: "a cave (a storm's thunder through the rock or its opening; its own sounds in phase 4)", gateRoom: "the SGC's gate room" };
 
 export function AmbienceMixer() {
   const [report, setReport] = useState<AmbienceReport | null>(null);
