@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { planetGiant } from '@stargate/shared';
 import { changedControls, controlValues, decodeShort, decodeView, encodeShort, encodeView, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt } from '../src/viewer/conditions.ts';
 
-const env = deriveEnvironment(42, { front: 'red', mid: 'green', sky: 'blue' });
+// Seed 42's world is tidally locked (shared system.ts): the viewer's clock is tried on it turning, and locked below.
+const seeded = deriveEnvironment(42, { front: 'red', mid: 'green', sky: 'blue' });
+const env = { ...seeded, day: (({ locked: _locked, ...day }) => day)(seeded.day) };
 
 describe('the scene viewer (web/viewer.html)', () => {
   it('picks the moment of the planet hour asked for, today or days away', () => {
@@ -11,6 +13,15 @@ describe('the scene viewer (web/viewer.html)', () => {
     for (const hour of [0, 6.5, 12, 21.25]) expect(skyClock(env, 42, timeAt(env, hour, 0, now)).hour).toBeCloseTo(hour, 6);
     const dayMs = env.day.minutes * 60_000;
     expect(timeAt(env, 12, 3, now) - timeAt(env, 12, 0, now)).toBeCloseTo(3 * dayMs, 3);
+  });
+
+  it("carries a tidally locked world's place in a short link", () => {
+    const locked = { ...env, day: { ...env.day, locked: -93.4 } };
+    const view = { planetId: null, seed: 42, at: 1_800_000_000_000, weather: '', open: false, chevrons: 0, frame: 'Desktop 1920 × 1080', giant: { mode: 'seed' as const }, env: locked };
+    const day = decodeShort(encodeShort(view, ['Desktop 1920 × 1080']), ['Desktop 1920 × 1080'])!.env!.day;
+    expect(day.locked).toBe(-93.4);
+    expect(day.latitude).toBeCloseTo(locked.day.latitude, 6);
+    expect(decodeShort(encodeShort({ ...view, env }, ['Desktop 1920 × 1080']), ['Desktop 1920 × 1080'])!.env!.day.locked).toBeUndefined();
   });
 
   it("forces a gas giant: the seed's, none, or one of a kind placed by hand", () => {

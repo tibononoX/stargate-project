@@ -1,6 +1,6 @@
 // The pyramid (docs/PLANET_PLAN.md, phase 2): the seed's stars, its planets, the gate's world round them.
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERE_PRESETS, environmentSchema, mainSequence, planetBody, seededPlanet, seededStars, starSystem, survival, type Environment } from '../src/index.js';
+import { LORE_SEEDS, ATMOSPHERE_PRESETS, environmentSchema, mainSequence, planetBody, seededPlanet, seededStars, starSystem, survival, type Environment } from '../src/index.js';
 
 const SEEDS = Array.from({ length: 2500 }, (_, i) => i * 7919 + 13);
 const share = <T>(list: T[], test: (v: T) => boolean) => list.filter(test).length / list.length;
@@ -64,7 +64,8 @@ describe("the gate's world", () => {
       expect(env.world).toBeUndefined();
     }
     expect(new Set(worlds.map((w) => w.env.biome)).size).toBeGreaterThan(15);
-    expect(seededPlanet(12487).biome).toBe('desert');
+    // The canon Abydos (loreSeeds.ts) is a desert by its own seed.
+    expect(seededPlanet(LORE_SEEDS.Abydos![0]!).biome).toBe('desert');
   });
 
   it('is mostly a world people can survive on, rarely a hostile one (most often round the odd stars)', () => {

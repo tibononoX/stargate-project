@@ -6,7 +6,7 @@
 // whose gills and caps glow as foxfire does; fronds like Earth's sea
 // pens grown tall on land, glowing along their midribs and polyps; pitcher plants whose lips glow, as some
 // do under ultraviolet light; stalks hung with glowing fruit.
-import { circle, ellipse, f, poly } from './shapes.ts';
+import { circle, ellipse, f, footBack, poly } from './shapes.ts';
 
 /** A plant's parts: `body` lit by the day, `shade` its darker side, `glow` its own light. */
 export type Parts = { body: string; shade: string; glow: string };
@@ -34,7 +34,7 @@ export function mushroom(x: number, y: number, h: number, random: () => number, 
   const xr = tx + cw / 2;
   const apex = rim - ch;
   // The stem: a bulb at its foot, thinning upwards, bent with the lean.
-  const stem = `M${f(x - w * 0.9)},${f(y + 2)}C${f(x - w * 0.9)},${f(y - h * 0.08)} ${f(x - w * 0.55 + lean * 0.3)},${f(y - h * 0.4)} ${f(tx - w * 0.45)},${f(rim)}L${f(tx + w * 0.45)},${f(rim)}C${f(x + w * 0.55 + lean * 0.3)},${f(y - h * 0.4)} ${f(x + w * 0.9)},${f(y - h * 0.08)} ${f(x + w * 0.9)},${f(y + 2)}Z`;
+  const stem = `M${f(x - w * 0.9)},${f(y + 2)}C${f(x - w * 0.9)},${f(y - h * 0.08)} ${f(x - w * 0.55 + lean * 0.3)},${f(y - h * 0.4)} ${f(tx - w * 0.45)},${f(rim)}L${f(tx + w * 0.45)},${f(rim)}C${f(x + w * 0.55 + lean * 0.3)},${f(y - h * 0.4)} ${f(x + w * 0.9)},${f(y - h * 0.08)} ${f(x + w * 0.9)},${f(y + 2)}${footBack(x - w * 0.9, y + 2, x + w * 0.9, y + 2, w * 0.2)}Z`;
   let cap: string;
   if (kind === 'bell') {
     cap = `M${f(xl)},${f(rim + ch * 0.1)}C${f(xl + cw * 0.1)},${f(rim - ch * 0.5)} ${f(tx - cw * 0.18)},${f(apex)} ${f(tx)},${f(apex)}C${f(tx + cw * 0.18)},${f(apex)} ${f(xr - cw * 0.1)},${f(rim - ch * 0.5)} ${f(xr)},${f(rim + ch * 0.1)}Q${f(tx)},${f(rim - ch * 0.15)} ${f(xl)},${f(rim + ch * 0.1)}Z`;
@@ -87,7 +87,7 @@ export function prototaxites(x: number, y: number, h: number, random: () => numb
     left.push([cx - half(t), yy]);
     right.unshift([cx + half(t), yy]);
   }
-  const outline = `M${left.map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Q${f(tx - w)},${f(top - w * 0.15)} ${f(tx)},${f(top - w * 0.15)}Q${f(tx + w)},${f(top - w * 0.15)} ${f(right[0]![0])},${f(right[0]![1])}L${right.map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Z`;
+  const outline = `M${left.map(([px, py]) => `${f(px)},${f(py)}`).join('L')}Q${f(tx - w)},${f(top - w * 0.15)} ${f(tx)},${f(top - w * 0.15)}Q${f(tx + w)},${f(top - w * 0.15)} ${f(right[0]![0])},${f(right[0]![1])}L${right.map(([px, py]) => `${f(px)},${f(py)}`).join('L')}${footBack(left[0]![0], left[0]![1], right[right.length - 1]![0], right[right.length - 1]![1], w * 0.25)}Z`;
   // The shaded flank: the right third of the column.
   // Its inner edge curves, as the light wraps round a cylinder.
   const flank = `M${right.map(([px, py]) => `${f(px)},${f(py)}`).join('L')}L${[...right].reverse().map(([px, py], i) => `${f(px - half(i / 10) * (0.45 + 0.15 * Math.sin(i * 1.3 + w)))},${f(py)}`).join('L')}Z`;
@@ -136,7 +136,7 @@ export function mushroomCluster(x: number, y: number, h: number, random: () => n
 /** A puffball: a round, slightly flattened ball on the ground, with a dimple on top. */
 export function puffball(x: number, y: number, r: number, random: () => number): Parts {
   const rx = r * (1 + random() * 0.3);
-  const body = `M${f(x - rx)},${f(y + 1)}C${f(x - rx)},${f(y - r * 1.5)} ${f(x + rx)},${f(y - r * 1.5)} ${f(x + rx)},${f(y + 1)}Z`;
+  const body = `M${f(x - rx)},${f(y + 1)}C${f(x - rx)},${f(y - r * 1.5)} ${f(x + rx)},${f(y - r * 1.5)} ${f(x + rx)},${f(y + 1)}${footBack(x - rx, y + 1, x + rx, y + 1, rx * 0.2)}Z`;
   return { body, shade: ellipse(x, y - r * 0.05, rx * 0.85, r * 0.18), glow: '' };
 }
 
@@ -289,7 +289,7 @@ export function tubes(x: number, y: number, h: number, random: () => number, glo
     const cx = x + t * h * 0.5;
     const lean = t * th * 0.25;
     const top = y - th;
-    body += `M${f(cx - tw * 0.8)},${f(y + 2)}C${f(cx - tw * 0.7)},${f(y - th * 0.5)} ${f(cx + lean - tw)},${f(top + th * 0.2)} ${f(cx + lean - tw * 1.2)},${f(top)}L${f(cx + lean + tw * 1.2)},${f(top)}C${f(cx + lean + tw)},${f(top + th * 0.2)} ${f(cx + tw * 0.7)},${f(y - th * 0.5)} ${f(cx + tw * 0.8)},${f(y + 2)}Z`;
+    body += `M${f(cx - tw * 0.8)},${f(y + 2)}C${f(cx - tw * 0.7)},${f(y - th * 0.5)} ${f(cx + lean - tw)},${f(top + th * 0.2)} ${f(cx + lean - tw * 1.2)},${f(top)}L${f(cx + lean + tw * 1.2)},${f(top)}C${f(cx + lean + tw)},${f(top + th * 0.2)} ${f(cx + tw * 0.7)},${f(y - th * 0.5)} ${f(cx + tw * 0.8)},${f(y + 2)}${footBack(cx - tw * 0.8, y + 2, cx + tw * 0.8, y + 2, tw * 0.25)}Z`;
     shade += ellipse(cx + lean, top, tw * 1.1, tw * 0.32);
     if (glows > 0) glow += `M${f(cx + lean - tw * 1.2)},${f(top)}a${f(tw * 1.2)},${f(tw * 0.36)} 0 1,0 ${f(tw * 2.4)},0a${f(tw * 1.2)},${f(tw * 0.36)} 0 1,0 ${f(-tw * 2.4)},0Z`;
   }
@@ -300,7 +300,7 @@ export function tubes(x: number, y: number, h: number, random: () => number, glo
 export function barrel(x: number, y: number, h: number, random: () => number): Parts {
   const w = h * (0.45 + random() * 0.25);
   const top = y - h;
-  const body = `M${f(x - w * 0.35)},${f(y + 2)}C${f(x - w * 0.75)},${f(y - h * 0.3)} ${f(x - w * 0.6)},${f(top + h * 0.1)} ${f(x - w * 0.42)},${f(top)}L${f(x + w * 0.42)},${f(top)}C${f(x + w * 0.6)},${f(top + h * 0.1)} ${f(x + w * 0.75)},${f(y - h * 0.3)} ${f(x + w * 0.35)},${f(y + 2)}Z`;
+  const body = `M${f(x - w * 0.35)},${f(y + 2)}C${f(x - w * 0.75)},${f(y - h * 0.3)} ${f(x - w * 0.6)},${f(top + h * 0.1)} ${f(x - w * 0.42)},${f(top)}L${f(x + w * 0.42)},${f(top)}C${f(x + w * 0.6)},${f(top + h * 0.1)} ${f(x + w * 0.75)},${f(y - h * 0.3)} ${f(x + w * 0.35)},${f(y + 2)}${footBack(x - w * 0.35, y + 2, x + w * 0.35, y + 2, w * 0.12)}Z`;
   let ribs = '';
   for (let i = 1; i < 5; i++) {
     const t = i / 5 - 0.5;
@@ -353,7 +353,7 @@ export function pitcher(x: number, y: number, h: number, random: () => number, g
   const lean = (random() - 0.5) * 0.12 * h;
   const top = y - h;
   const tx = x + lean;
-  const body = `M${f(x - w * 0.2)},${f(y + 2)}C${f(x - w * 0.8)},${f(y - h * 0.15)} ${f(x - w * 0.75)},${f(y - h * 0.55)} ${f(tx - w * 0.28)},${f(top + h * 0.2)}C${f(tx - w * 0.22)},${f(top + h * 0.12)} ${f(tx - w * 0.55)},${f(top + h * 0.05)} ${f(tx - w * 0.55)},${f(top)}L${f(tx + w * 0.55)},${f(top)}C${f(tx + w * 0.55)},${f(top + h * 0.05)} ${f(tx + w * 0.22)},${f(top + h * 0.12)} ${f(tx + w * 0.28)},${f(top + h * 0.2)}C${f(x + w * 0.75)},${f(y - h * 0.55)} ${f(x + w * 0.8)},${f(y - h * 0.15)} ${f(x + w * 0.2)},${f(y + 2)}Z`;
+  const body = `M${f(x - w * 0.2)},${f(y + 2)}C${f(x - w * 0.8)},${f(y - h * 0.15)} ${f(x - w * 0.75)},${f(y - h * 0.55)} ${f(tx - w * 0.28)},${f(top + h * 0.2)}C${f(tx - w * 0.22)},${f(top + h * 0.12)} ${f(tx - w * 0.55)},${f(top + h * 0.05)} ${f(tx - w * 0.55)},${f(top)}L${f(tx + w * 0.55)},${f(top)}C${f(tx + w * 0.55)},${f(top + h * 0.05)} ${f(tx + w * 0.22)},${f(top + h * 0.12)} ${f(tx + w * 0.28)},${f(top + h * 0.2)}C${f(x + w * 0.75)},${f(y - h * 0.55)} ${f(x + w * 0.8)},${f(y - h * 0.15)} ${f(x + w * 0.2)},${f(y + 2)}${footBack(x - w * 0.2, y + 2, x + w * 0.2, y + 2, w * 0.1)}Z`;
   // The lid, raised at the back.
   const lid = `M${f(tx + w * 0.1)},${f(top)}Q${f(tx + w * 0.75)},${f(top - h * 0.22)} ${f(tx + w * 0.15)},${f(top - h * 0.3)}Q${f(tx - w * 0.2)},${f(top - h * 0.14)} ${f(tx + w * 0.1)},${f(top)}Z`;
   const mouth = ellipse(tx, top, w * 0.5, h * 0.035);

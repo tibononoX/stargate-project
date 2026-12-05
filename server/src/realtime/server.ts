@@ -4,10 +4,13 @@
 import crypto from 'node:crypto';
 import type { Server as HttpServer, IncomingMessage } from 'node:http';
 import {
+  ADDRESS_LENGTH,
   CHAT_SNAPSHOT,
+  LORE_GONE,
   PROTOCOL_VERSION,
   clientEvents,
   gateOf,
+  glyphLetters,
   type Ack,
   type ChatMessage,
   type ClientEventName,
@@ -83,7 +86,9 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   let infos = new Map<number, PlanetInfo>();
   const loadPlanets = () => {
     planets = new Map(deps.repos.planets.list().map((p) => [p.id, p]));
-    infos = new Map([...planets.values()].map((p) => [p.id, toPlanetInfo(p)]));
+    // A planet whose gate is gone (a canon world's, db/lore.ts) is no destination: dialling it fails, as an address
+    // that leads nowhere does.
+    infos = new Map([...planets.values()].filter((p) => !p.gone).map((p) => [p.id, toPlanetInfo(p)]));
     return infos;
   };
 
@@ -142,6 +147,12 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     if (after.direction === 'inbound' && LINKED.has(after.phase) && !(before.direction === 'inbound' && LINKED.has(before.phase))) {
       say(id, 'alert', 'Incoming offworld activation !');
     }
+    // A lock refused on a canon world whose gate is gone: the channel says why.
+    if (after.direction === 'outbound' && after.phase === 'failed' && before.phase !== 'failed') {
+      const address = glyphLetters(after.dialed.slice(0, ADDRESS_LENGTH));
+      const lost = [...planets.values()].find((p) => p.gone && p.gateAddress === address);
+      if (lost) say(id, 'alert', `${lost.name}'s gate is gone: ${(lost.lore && LORE_GONE[lost.lore]) || 'it leads nowhere now.'}`);
+    }
     // Phases are compared as groups: a step that catches up late can pass several at once.
     const OPEN = new Set(['opening', 'open']);
     if (after.direction === 'outbound' && OPEN.has(after.phase) && !OPEN.has(before.phase) && after.peer !== null) {
@@ -161,8 +172,9 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   io.on('connection', (socket) => {
     const now = new Date(clock.now());
     const user = sessionUser(deps.repos, socket.request, now);
-    const startPlanet =
-      user && planets.has(user.currentPlanetId) ? user.currentPlanetId : deps.startPlanetId;
+    // Where they were, unless that planet is gone (deleted, or a canon world whose gate is gone): then the start.
+    const was = user ? planets.get(user.currentPlanetId) : undefined;
+    const startPlanet = was && !was.gone ? was.id : deps.startPlanetId;
     const role: Role = user ? shownRole(user) : 'guest';
     const player: Player = {
       id: crypto.randomUUID(),

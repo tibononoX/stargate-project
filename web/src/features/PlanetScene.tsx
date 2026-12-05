@@ -28,8 +28,10 @@ import { parseColor } from '../lib/glPath.ts';
 import { DECK_KINDS, decksOf } from '../lib/skyDecks.ts';
 import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor, auroraOval } from '../lib/aurora.ts';
 import { GlGiant } from './GlGiant.tsx';
+import { GlBeam } from './GlBeam.tsx';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
+import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
 import { type GiantLight } from '../lib/glGiant.ts';
 import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
 import { LimbGlowSvg } from './LimbGlow.tsx';
@@ -144,7 +146,7 @@ function snowyness(slot: string): number {
  */
 function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: { body: SkyClock['sun']; hidden: number; planet?: number }): CSSProperties {
   const vars: Record<string, string> = {};
-  const haze = times(look.horizon, look.light);
+  const haze = look.veil ?? times(look.horizon, look.light);
   const faces = geometry.ranges.map((r) => (sun ? faceLight(sun.body, sun.hidden, r.steep) : { a: 1, b: 1 }));
   for (const [slot, color] of Object.entries(geometry.palette) as [string, Rgb][]) {
     const range = /^r(\d)/.exec(slot);
@@ -170,7 +172,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
     // the far hills' details, the lit tops of trees.
     const white = snow * snowyness(slot);
     const ground = mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, times(SNOW, look.light), white);
-    vars[`--${slot}`] = rgb(mixRgb(ground, times(look.horizon, look.light), veil));
+    vars[`--${slot}`] = rgb(mixRgb(ground, haze, veil));
   }
   for (const [slot, color] of Object.entries({ ...GLOW_COLORS, ...geometry.lum })) vars[`--${slot}`] = color;
   vars['--haze'] = rgb(haze);
@@ -189,6 +191,9 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
   vars['--cloud-iris'] = rgb(mixRgb(cloud, times({ r: 205, g: 180, b: 255 }, look.light), 0.4));
   vars['--cloud-ice'] = rgb(mixRgb(cloud, times({ r: 210, g: 228, b: 255 }, look.light), 0.45));
   vars['--night'] = look.night.toFixed(3);
+  // Marine snow and a cave's dust: pale, in the light of where they drift.
+  const mote = mixRgb(look.light, { r: 255, g: 255, b: 255 }, 0.35);
+  vars['--mote'] = `rgba(${Math.round(mote.r)}, ${Math.round(mote.g)}, ${Math.round(mote.b)}, 0.55)`;
   return vars as CSSProperties;
 }
 
@@ -236,6 +241,56 @@ function starRgb(temperature: number): Rgb {
   const [r, g, b] = starColor(Math.min(40000, Math.max(800, temperature || 9000)));
   const top = Math.max(r, g, b, 1e-6);
   return { r: (255 * r) / top, g: (255 * g) / top, b: (255 * b) / top };
+}
+
+/**
+ * A cave's shaft of daylight (lib/realms.ts shaftBeam), added to what it falls through (screen): the beam brightest
+ * under the opening and fading to the floor, its rays (straight streaks), the patch it lights where it lands, the
+ * glare round the opening. In its own box.
+ */
+function CaveBeam({ beam, color, box }: { beam: ShaftBeam; color: string; box: Box }) {
+  const id = useId().replace(/:/g, '');
+  const { top, foot, strength: s } = beam;
+  // Along the beam: nothing at the opening's middle (the sky shows there), full just under its rim, fading to the floor.
+  const from = { x: top.x, y: top.y - top.ry * 0.2 };
+  const length = Math.hypot(foot.x - from.x, foot.y - from.y) || 1;
+  const rim = Math.min(0.35, (top.ry * 1.6) / length);
+  // A ray: a straight streak from a point of the opening's lower rim to the floor, as wide as its share.
+  const ray = (at: number, width: number) => {
+    const point = (u: number, end: 'top' | 'foot') => {
+      const c = Math.max(-0.98, Math.min(0.98, u));
+      return end === 'top' ? [top.x + c * top.half, top.y + Math.sqrt(1 - c * c) * top.ry * 0.7] : [foot.x + c * foot.half, foot.y];
+    };
+    const [a, b, c, d] = [point(at - width / 2, 'top'), point(at + width / 2, 'top'), point(at + width / 2, 'foot'), point(at - width / 2, 'foot')];
+    return `M${a!.map((v) => v.toFixed(1)).join(',')}L${b!.map((v) => v.toFixed(1)).join(',')}L${c!.map((v) => v.toFixed(1)).join(',')}L${d!.map((v) => v.toFixed(1)).join(',')}Z`;
+  };
+  return (
+    <BoxedSvg box={box} style={{ mixBlendMode: 'screen' }}>
+      <defs>
+        <linearGradient id={`${id}-b`} gradientUnits="userSpaceOnUse" x1={from.x} y1={from.y} x2={foot.x} y2={foot.y}>
+          <stop offset="0" stopColor={color} stopOpacity={0} />
+          <stop offset={rim} stopColor={color} stopOpacity={0.4 * s} />
+          <stop offset={rim + (1 - rim) * 0.6} stopColor={color} stopOpacity={0.2 * s} />
+          <stop offset="1" stopColor={color} stopOpacity={0.05 * s} />
+        </linearGradient>
+        <radialGradient id={`${id}-p`}>
+          <stop offset="0" stopColor={color} stopOpacity={0.55 * s} />
+          <stop offset="1" stopColor={color} stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id={`${id}-g`}>
+          <stop offset="0.45" stopColor={color} stopOpacity={0.35 * beam.hole.glare} />
+          <stop offset="1" stopColor={color} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <path d={beamOutline(beam)} fill={`url(#${id}-b)`} />
+      {beam.rays.map((r, i) => (
+        <path key={i} d={ray(r.at, r.width)} fill={`url(#${id}-b)`} opacity={r.strength} />
+      ))}
+      <ellipse cx={foot.x} cy={foot.y} rx={foot.half * 1.5} ry={foot.half * 0.4} fill={`url(#${id}-p)`} />
+      {/* The glare round the opening, softly, its brightest under the rim. */}
+      <ellipse cx={top.x} cy={top.y + top.ry * 0.3} rx={top.half * 2} ry={top.ry * 2} fill={`url(#${id}-g)`} />
+    </BoxedSvg>
+  );
 }
 
 function BoxedSvg({ box, className = 'scene-layer', style, children }: { box: Box; className?: string; style?: CSSProperties; children: React.ReactNode }) {
@@ -688,7 +743,9 @@ export function PlanetScene({
   const seeded = useMemo(() => planetGiant(planet.seed, env), [planet.seed, env]);
   const chosen = giantOverride === undefined ? seeded : giantOverride;
   // Where it is now: it sways (a tidally locked moon) or rises and sets (a moon that turns on its own).
-  const giant = chosen ? giantNow(chosen, env, now) : null;
+  // Under the sea, or in a cavern (lib/realms.ts): no sky's bodies, clouds or weather seen there.
+  const realm = realmOf(env);
+  const giant = chosen && !realm ? giantNow(chosen, env, now) : null;
   const [horizonGlow, cast, castSteps] = useHorizonGlow();
   const fpsLimit = useStore((s) => s.settings.fpsLimit);
   // The frame rate counter, unless the player turned it off, or the performance overlay shows it (PerfOverlay.tsx).
@@ -750,7 +807,7 @@ export function PlanetScene({
   // A gas giant lights the night (planetshine), in the sky's light like a moon.
   const shine = giant && giantLight ? { ...giantLight, radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
   // The aurora's strength now: quiet nights, storms of a few hours (lib/aurora.ts), the same for every player.
-  const auroraOf = forcedAurora === 'none' ? null : forcedAurora && env.atmosphere.pressure > 0.05 ? (geometry.aurora ?? { color: 'rgba(90, 255, 160, 0.55)', look: auroraColors(env), giant: false }) : geometry.aurora;
+  const auroraOf = forcedAurora === 'none' || realm ? null : forcedAurora && env.atmosphere.pressure > 0.05 ? (geometry.aurora ?? { color: 'rgba(90, 255, 160, 0.55)', look: auroraColors(env), giant: false }) : geometry.aurora;
   const auroraNow = !auroraOf ? 0 : forcedAurora === 'quiet' ? 0.25 : forcedAurora === 'storm' || forcedAurora === 'breakup' ? 0.95 : auroraActivity(system, planet.seed, now);
   // Its oval by the planet's field and size (none without a field); shown only where its curtains rise over the
   // horizon (the planet's curve hides one far off: their tops, km up, show from about √(2·R·top) km away).
@@ -760,14 +817,16 @@ export function PlanetScene({
   const auroraDanceNow = forcedAurora === 'breakup' ? 1 : forcedAurora ? 0 : auroraDance(planet.seed, now, auroraNow);
   // (A cloud cover hides it, and its light with it.)
   const auroraShine = auroraOf && auroraNear && auroraShows ? { color: auroraLightColor(auroraOf.look), strength: auroraGlow(auroraNear, auroraNow, auroraDanceNow) * (1 - 0.9 * Math.min(1, sky.cover)) } : null;
-  const look = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed, auroraShine, heavens.sunSize, nightLights, secondSun), sky);
-  const lightning = useLightning(env, planet.seed, sky.lightning);
+  // The open sky's look, then what the gate sees of it where it stands (under the sea, in a cavern: lib/realms.ts).
+  const openLook = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed, auroraShine, heavens.sunSize, nightLights, secondSun), sky);
+  const look = realmLook(openLook, env, planet.seed);
+  const lightning = useLightning(env, planet.seed, realm ? 0 : sky.lightning);
   const clouds = cloudWeights(sky);
   // The cloud decks (lib/skyDecks.ts), drawn by the graphics card: they take over the sheets and fields from the
   // sprites (which still draw the heaps, towers, lenses, cirrus hooks and haze bands).
   const decks = decksOf(sky, env, planet.seed, system.planet);
   const heaps = useMemo(() => geometry.clouds.filter((c) => !DECK_KINDS.includes(c.kind)), [geometry.clouds]);
-  const rain = weatherLayers(sky, look, averageColor(planet.colors.front), system.planet.gravity);
+  const rain = realmWeather(weatherLayers(sky, look, averageColor(planet.colors.front), system.planet.gravity), look, env);
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   // The air between the eye and the gate, for the gate to veil itself with.
   const veil = planet.alarm ? null : gateVeil(rain.fog);
@@ -822,7 +881,11 @@ export function PlanetScene({
   const lightIsWhite = look.light.r > 254.5 && look.light.g > 254.5 && look.light.b > 254.5;
   const wetness = groundWetness(env, planet.seed, now, weather);
   // Set by hand (the viewer's puddle tool): those puddles, the ground as wet as they make it.
-  const soil = water ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) } : wetness;
+  const soil = realm
+    ? { ...wetness, wet: 0, snow: 0, puddles: 0, flood: 0 }
+    : water
+      ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) }
+      : wetness;
   const colors = slotColors(geometry, look, soil.wet, soil.snow, { body: clock.sun, hidden: look.overcast.opacity + eclipsed, planet: system.planet.radiusKm }) as Record<string, string>;
   const paintedAt = performance.now();
   if (time !== undefined || colorsDue(shownColors.current?.vars ?? null, colors, paintedAt - (shownColors.current?.at ?? 0))) shownColors.current = { vars: colors, at: paintedAt };
@@ -833,7 +896,7 @@ export function PlanetScene({
   const front = geometry.ground;
   const moonOpacity = (alt: number) => (alt < -6 ? 0 : (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
   // The moons that show, farthest first (lib/occlusion.ts), and what hides what.
-  const moonDiscs = depthOrder(clock.moons.map((m) => m.size))
+  const moonDiscs = depthOrder(realm ? [] : clock.moons.map((m) => m.size))
     .map((i) => {
       const moon = clock.moons[i]!;
       return { moon, i, o: moonOpacity(moon.altitude), disc: { ...place(moon), r: 11 * moon.size * k } };
@@ -842,6 +905,12 @@ export function PlanetScene({
   // Each sky body's layer only as big as it is drawn (lib/bounds.ts), within the scene: the sun's glare, the
   // giant with its rings, the moons.
   const scene: Box = { x: 0, y: 0, w: width, h: height };
+  // A cave's shaft of daylight, where the sun puts it (none at night).
+  // Its patch on the floor beyond the gate's own ground (which is drawn over the cave's floor, in front).
+  const beam = geometry.opening ? shaftBeam({ ...geometry.opening, floor: Math.min(geometry.opening.floor, (mount?.cut ?? Infinity) - 24) }, clock.sun, planet.seed) : null;
+  const beamBox = beam
+    ? within(union([around(beam.top.x, beam.top.y, beam.hole.rx * 2.2, beam.hole.ry * 2.5), around(beam.foot.x, beam.foot.y, beam.foot.half * 1.9, beam.foot.half * 0.6), around((beam.top.x + beam.foot.x) / 2, (beam.top.y + beam.foot.y) / 2, Math.abs(beam.foot.x - beam.top.x) / 2 + beam.foot.half * 1.3, Math.abs(beam.foot.y - beam.top.y) / 2)])!, scene)
+    : null;
   const sunR = look.sun.radius * k;
   // The disc's radius in the sky, degrees, as drawn by the horizon (lib/skyProjection.ts: there a radian of
   // altitude is 0.95 / 2 of the horizon's height).
@@ -855,7 +924,7 @@ export function PlanetScene({
   // own colour), a far companion and the bright planets (points, brighter with a glare; by day only the brilliant),
   // a quiet black hole far off (a thin ring of bent light round nothing, at night).
   const clearSky = 1 - look.overcast.opacity;
-  const extraLights = heavens.others
+  const extraLights = (realm ? [] : heavens.others)
     .map((o) => {
       const at = place(o);
       const above = Math.min(1, Math.max(0, (o.altitude + 1) / 3));
@@ -986,7 +1055,7 @@ export function PlanetScene({
 
   // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip
   // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
-  const haze = times(look.horizon, look.light);
+  const haze = look.veil ?? times(look.horizon, look.light);
   const veiled = look.aerial > 0.01;
   const landFilter = lightIsWhite && soil.wet < 0.01 ? undefined : `url(#${landId})`;
   const farFilter = lightIsWhite && !veiled ? undefined : `url(#${farId})`;
@@ -1150,7 +1219,7 @@ export function PlanetScene({
         const dark = 0.92 * look.night * (1 - look.overcast.opacity);
         return {
           box: { x: 0, y: 0, w: Math.min(width, vw), h: Math.min(height, vh) },
-          painted: env.sky === 'painted' ? linearGradientOf(planet.colors.sky, width, height) : null,
+          painted: env.sky === 'painted' && !realm ? linearGradientOf(planet.colors.sky, width, height) : null,
           sky: { stops: look.stops.map((st) => ({ at: (st.at / 100) * horizon, color: rgbaOf(st.color) ?? [0, 0, 0, 1] })), opacity: look.computedOpacity },
           aureoles: [aureoleOf(look.glow, sun.x, glowY, clock.sun.altitude), ...(look.glow2 && pairSun ? [aureoleOf(look.glow2, place(pairSun).x, place(pairSun).y, pairSun.altitude)] : [])],
           holes: [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)],
@@ -1190,6 +1259,8 @@ export function PlanetScene({
                 }
               : null,
           giantDark: giantAt && dark > 0.01 ? { x: giantAt.x, y: giantAt.y, r: giantAt.r, opacity: dark, air: giantMask, holes: moonDiscs.map((m) => m.disc), seeing: { look: giantSeeing, seed: planet.seed + 7, r: giantAt.r } } : null,
+          water: realm === 'undersea' ? { sunX: sun.x, day: waterRays(openLook, env, planet.seed), floor: horizon } : null,
+          cave: geometry.opening ? { opening: geometry.opening, stops: openLook.stops.map((st) => ({ at: (st.at / 100) * horizon, color: rgbaOf(st.color) ?? [0, 0, 0, 1] })) } : null,
           moons: moonDiscs.map(({ moon, disc, i, o }, n) => ({
             x: disc.x,
             y: disc.y,
@@ -1211,8 +1282,22 @@ export function PlanetScene({
       {skyFrame && <GlSky frame={skyFrame} onLost={onGlLost} />}
       {!card && (
       <>
-      {env.sky === 'painted' && <div className="scene-layer" style={{ background: planet.colors.sky }} />}
+      {env.sky === 'painted' && !realm && <div className="scene-layer" style={{ background: planet.colors.sky }} />}
       <div className="scene-layer" style={{ background: `linear-gradient(to bottom, ${skyStops})`, opacity: look.computedOpacity }} />
+      {/* A cave's opening: the open sky through it (its ragged edge the vault's, drawn over it). */}
+      {geometry.opening && (
+        <div
+          className="scene-layer"
+          style={{
+            left: geometry.opening.x - geometry.opening.rx * 1.2,
+            top: geometry.opening.y - geometry.opening.ry * 1.2,
+            width: geometry.opening.rx * 2.4,
+            height: geometry.opening.ry * 2.4,
+            borderRadius: '50%',
+            background: `linear-gradient(to bottom, ${openLook.stops.map((st) => st.color).join(', ')})`,
+          }}
+        />
+      )}
       <div
         className="scene-layer"
         style={{
@@ -1405,7 +1490,7 @@ export function PlanetScene({
       {/* The cloud decks over the sky, the sun, the moons, the giant and the aurora (the graphics card's); the
           overcast veil under them only the light's share of the grey (the decks draw the ceiling itself). Without
           the graphics card, the veil a gradient down the sky: darker overhead, paler at the horizon. */}
-      {card && (
+      {card && !realm && (
         <GlDecks
           frame={{
             decks,
@@ -1430,7 +1515,7 @@ export function PlanetScene({
         />
       )}
       {/* Clouds below the overcast deck, each kind as the weather shows it (the sheets and fields: the decks'). */}
-      {card && (
+      {card && !realm && (
         <GlClouds
           clouds={heaps}
           opacities={heaps.map((c) => cloudShows(c, clouds))}
@@ -1563,6 +1648,7 @@ export function PlanetScene({
           />
         )))}
       </div>}
+      {beam && beamBox && (card ? <GlBeam box={beamBox} beam={beam} color={openLook.sun.color} seed={planet.seed} onLost={onGlLost} /> : <CaveBeam beam={beam} color={openLook.sun.color} box={beamBox} />)}
       {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
       {rain.far.map((l, i) => (
         <Fall key={i} layer={l} view={view} />

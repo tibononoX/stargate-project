@@ -425,3 +425,38 @@ Worlds without a known Stargate, or only mentioned:
 | Selenis | Only mentioned. |
 | Serras-Dia | Only mentioned. |
 | Valon | Only mentioned. |
+
+## In the game (2026-12-05)
+
+The owner's choices, wired in by `packages/shared/src/loreWorlds.ts`, `loreFit.ts`, `loreSeeds.ts` and
+`server/src/db/lore.ts`:
+
+- **Which worlds:** the Milky Way's (182), Earth aside (the game's own home). The other galaxies later.
+- **Seeds:** each world's seed gives the world canon shows (`loreFit.ts`): its biome, breathable air or not, its
+  moons and suns where canon counts them, a gas giant only where canon has one, a Sun-like star over the worlds people
+  live on, a black hole for P3W-451, the Land of Light locked to its star with its gate on its night side. Found once
+  by `scripts/lore-seeds.ts` (four each, from 1,700,000,000 up; the first free one used).
+- **New kinds:** the Planet of the water lifeforms, P3L-997 and Heliopolis have their gates under the sea; Hadante
+  and P3R-272 underground.
+- **Addresses:** canon wherever it can be dialled. BP6-3Q1, Khonsu's planet and Vorash: the repeated glyph changed;
+  Hathor's planet, Vyus, M4C-862, Madrona, Orban and P9J-333: Earth's or Abydos's glyph changed (the new glyph drawn
+  from the world's seed). Pangar keeps its address, its point of origin moved out of it. Of the worlds sharing an
+  address, Abydos, Altair and Hanka keep it; P4G-881, P5C-353, Juna and P3X-116 draw theirs from their seeds, as do
+  the worlds whose address the series never shows. A world with no canon point of origin takes the glyph in the
+  fewest canon addresses (the fewest routes blocked).
+- **Gone:** Vorash is listed, but its gate is gone: dialling it fails.
+- **The built-in planets:** Abydos and Tollan are the canon ones (migration 6), given their canon seeds; Tollana is
+  added beside them.
+- **Clashes with players' planets:** the canon world wins: a player's planet with its name gets " (renamed)", one with
+  its canon address draws its seed's next address.
+- **Added at startup** (`ensureLorePlanets`), once the built-in planets exist; run again, it changes nothing.
+
+### What canon builds there (for the civilisation layer, later)
+
+Kept in `LORE_BUILT` (loreWorlds.ts), not drawn yet:
+
+- **Cities and towns** (16): Abydos, Argos, Burrock's homeworld, Galar, Hebridan, Langara, Orban, P3X-775, P4M-328, Pangar, Tagrea, Tegalus, Tok'ra homeworld, Tollana, Volia, Vyus.
+- **Villages** (19): 865, Arkhan's planet, Cal Mah, Cartego, Cimmeria, Edora, Hak'tyl (I), Hak'tyl (III), K'Tau, Madrona, Medieval Christian planet, Nassya, P2X-416, P2X-885, P3X-367, PXY-887, Sartorus, Shavadai homeworld, Vagonbrei.
+- **Bases, fortresses, mines and outposts** (30): Alpha Site, Altair, Apophis's training camp, Arkad's planet, Baal's outpost, Delmak, Erebus, Euronda (the gate indoors), Hathor's planet, Icarus planet, Khonsu's planet, Lizan's planet, P2C-257, P2M-903, P2X-887, P3R-118, P3R-636, P3S-452, P3X-584, P4A-771, P4S-237, P4X-650, P4X-884, P5S-117, P7S-441, P8X-412, Praxeon, Revanna, Tartarus, Vorash.
+- **Temples and palaces** (5): Dakara, Kheb, P2X-338, P7X-377, Yu's homeworld.
+- **Ruins** (23): BP6-3Q1, Castiana, Heliopolis, Latona, Martin's homeworld, P3L-997, P3R-233, P3R-272 (the gate indoors), P3X-439, P3X-666, P4X-347, P5C-353, P9X-391, Planet of Camelot, Planet of the Linvers, Planet of the water lifeforms, Proclarush, Reese's homeworld, Rogue N.I.D. planet, Sahal, Utopian planet, Velona, Vis Uban.

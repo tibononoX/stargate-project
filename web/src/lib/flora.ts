@@ -2,7 +2,7 @@
 // of each, new biomes): mangroves on their stilt roots, hoodoos, ice blocks of a frozen sea's pressure ridges,
 // the floaters' gas bladders, the spire builders' banded towers, geyser jets, flowers. Each is an SVG path
 // standing at (x, y), drawn clockwise like the rest (shapes.ts), from the scene's random stream. Pure.
-import { circle, ellipse, f } from './shapes.ts';
+import { circle, ellipse, f, footBack } from './shapes.ts';
 
 /** A mangrove: a rounded crown on a short trunk, arching stilt roots down into the water. */
 export function mangrove(x: number, y: number, h: number, random: () => number): { crown: string; roots: string } {
@@ -25,7 +25,7 @@ export function hoodoo(x: number, y: number, h: number, random: () => number): s
   const waist = w * (0.6 + random() * 0.25);
   const cap = w * (1.15 + random() * 0.35);
   const top = y - h;
-  return `M${f(x - w)},${f(y)}Q${f(x - waist)},${f(y - h * 0.5)} ${f(x - w * 0.8)},${f(top + h * 0.12)}L${f(x - cap)},${f(top + h * 0.1)}Q${f(x)},${f(top - h * 0.04)} ${f(x + cap)},${f(top + h * 0.1)}L${f(x + w * 0.8)},${f(top + h * 0.12)}Q${f(x + waist)},${f(y - h * 0.5)} ${f(x + w)},${f(y)}Z`;
+  return `M${f(x - w)},${f(y)}Q${f(x - waist)},${f(y - h * 0.5)} ${f(x - w * 0.8)},${f(top + h * 0.12)}L${f(x - cap)},${f(top + h * 0.1)}Q${f(x)},${f(top - h * 0.04)} ${f(x + cap)},${f(top + h * 0.1)}L${f(x + w * 0.8)},${f(top + h * 0.12)}Q${f(x + waist)},${f(y - h * 0.5)} ${f(x + w)},${f(y)}${footBack(x - w, y, x + w, y, w * 0.18)}Z`;
 }
 
 /** Ice blocks heaved up where the floes of a frozen sea press together. */
@@ -37,7 +37,7 @@ export function iceRidge(x: number, y: number, w: number, random: () => number):
     const bw = (w / blocks) * (0.8 + random() * 0.6);
     const bh = bw * (0.4 + random() * 0.7);
     const tilt = (random() - 0.5) * bw * 0.5;
-    d += `M${f(bx - bw / 2)},${f(y)}L${f(bx - bw / 2 + tilt)},${f(y - bh)}L${f(bx + bw / 2 + tilt * 0.6)},${f(y - bh * (0.7 + random() * 0.3))}L${f(bx + bw / 2)},${f(y)}Z`;
+    d += `M${f(bx - bw / 2)},${f(y)}L${f(bx - bw / 2 + tilt)},${f(y - bh)}L${f(bx + bw / 2 + tilt * 0.6)},${f(y - bh * (0.7 + random() * 0.3))}L${f(bx + bw / 2)},${f(y)}${footBack(bx - bw / 2, y, bx + bw / 2, y, bw * 0.06)}Z`;
   }
   return d;
 }
@@ -64,7 +64,7 @@ export function bandedSpire(x: number, y: number, h: number, random: () => numbe
   const w = h * (0.07 + random() * 0.05);
   const bend = (random() - 0.5) * h * 0.18;
   const top = y - h;
-  const body = `M${f(x - w)},${f(y)}Q${f(x - w * 0.6 + bend * 0.4)},${f(y - h * 0.55)} ${f(x + bend)},${f(top)}Q${f(x + w * 0.6 + bend * 0.4)},${f(y - h * 0.55)} ${f(x + w)},${f(y)}Z`;
+  const body = `M${f(x - w)},${f(y)}Q${f(x - w * 0.6 + bend * 0.4)},${f(y - h * 0.55)} ${f(x + bend)},${f(top)}Q${f(x + w * 0.6 + bend * 0.4)},${f(y - h * 0.55)} ${f(x + w)},${f(y)}${footBack(x - w, y, x + w, y, w * 0.18)}Z`;
   let bands = '';
   for (let t = 0.15 + random() * 0.1; t < 0.85; t += 0.12 + random() * 0.1) {
     const half = w * (1 - t) * 0.95;

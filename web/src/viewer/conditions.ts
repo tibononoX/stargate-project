@@ -242,7 +242,8 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
       short(e.star.insolation),
       b36(e.day.minutes),
       short(e.day.offset, 4),
-      short(e.day.latitude),
+      // A tidally locked world's place rides with its latitude (older links have none).
+      e.day.locked !== undefined ? `${short(e.day.latitude)}l${short(e.day.locked)}` : short(e.day.latitude),
       String(e.moons),
       // The biome's look (absent: by seed), then the year set by hand (absent: the planet's own), then the planet's
       // radius set by hand (absent: its seed's), then its stars set by hand (absent: the seed's). Older links end
@@ -309,7 +310,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
       sky: v[4] === '1' ? 'painted' : 'atmosphere',
       atmosphere: { pressure: real(v[5]), gases, dust: real(v[13]), haze: real(v[14]), clouds: real(v[15]) },
       star: { temperature: int36(v[16]), insolation: real(v[17]) },
-      day: { minutes: int36(v[18]), offset: real(v[19]), latitude: real(v[20]) },
+      day: { minutes: int36(v[18]), offset: real(v[19]), latitude: real(v[20]?.split('l')[0]), ...(v[20]?.includes('l') ? { locked: real(v[20].split('l')[1]) } : {}) },
       moons: Number(v[21] ?? NaN),
       ...(v[22] && v[22] !== 'x' ? { variant: v[22] } : {}),
       ...(v[23] && v[23] !== 'x' ? { year: { hours: real(v[23]), tilt: real(v[24]), offset: real(v[25]) } } : {}),
@@ -406,6 +407,7 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     days: v.live ? '' : String(picked.days),
     dayLength: round(env.day.minutes, 1),
     latitude: round(env.day.latitude, 1),
+    locked: env.day.locked === undefined ? '' : round(env.day.locked, 1),
     moons: String(env.moons),
     radius: env.body ? round(env.body.radius, 2) : '',
     possible: String(v.possible ?? true),

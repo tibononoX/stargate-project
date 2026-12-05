@@ -10,6 +10,11 @@ describe('the clouds', () => {
   it("draws each biome's own kinds, with no broken numbers", () => {
     for (const biome of BIOMES) {
       const list = clouds({ ...base, biome });
+      // None seen from under the sea or underground.
+      if (biome === 'undersea' || biome === 'cavern' || biome === 'icecave') {
+        expect(list, biome).toHaveLength(0);
+        continue;
+      }
       expect(list.length, biome).toBeGreaterThan(2);
       for (const c of list) expect(c.body + c.shade + c.light, `${biome} ${c.kind}`).not.toMatch(/NaN|Infinity|undefined/);
     }

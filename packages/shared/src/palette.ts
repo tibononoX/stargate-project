@@ -159,6 +159,24 @@ function basePalette(biome: Biome, plants: Rgb, random: () => number, rock: Rock
       const stone = mix(mix(hex('#8a8178'), hex('#8c7a66'), random()), hex(ROCK_COLORS[rock]), 0.55);
       return { ground: [shade(stone, 0.8), shade(stone, 1.1)], hills: [shade(stone, 0.95), shade(stone, 1.15)] };
     }
+    case 'undersea': {
+      // The sea floor: pale shell sand or grey silt, dark sand round volcanic seamounts; its far reefs and rises the
+      // bedrock under a fur of growth (the water colours them all: the scene's).
+      const kind = random();
+      const sand = kind < 0.2 ? hex('#5a5650') : kind < 0.6 ? mix(hex('#d8ccae'), hex('#e6dcc0'), random()) : mix(hex('#a89e88'), hex('#bcb29a'), random());
+      const reef = mix(hex(ROCK_COLORS[rock]), mix(plants, hex('#8a7a5a'), 0.5), 0.35);
+      return { ground: [shade(sand, 0.86), shade(sand, 1.04)], hills: [shade(reef, 0.82), shade(reef, 1.05)] };
+    }
+    case 'cavern': {
+      // The cave's rock: its bedrock, damp and darker; flowstone pale on its walls.
+      const stone = mix(hex(ROCK_COLORS[rock]), hex('#6a6258'), 0.3 + random() * 0.2);
+      return { ground: [shade(stone, 0.7), shade(stone, 0.95)], hills: [shade(mix(stone, hex('#c8bca4'), 0.25), 0.85), shade(mix(stone, hex('#d8ccb4'), 0.3), 1.05)] };
+    }
+    case 'icecave': {
+      // Glacier ice: blue where it is old and dense, paler where it holds air; grit in its floor.
+      const ice = mix(hex('#7fb4d0'), hex('#a8d0e2'), random() * 0.5);
+      return { ground: [shade(mix(ice, hex(ROCK_COLORS[rock]), 0.35), 0.8), shade(mix(ice, hex('#e8f2f6'), 0.3), 1)], hills: [shade(ice, 0.8), shade(mix(ice, hex('#e0eef4'), 0.35), 1.05)] };
+    }
     case 'crystal': {
       const glass = mix(hex('#8a74b8'), hex('#5f8fa8'), random() * 0.5);
       return { ground: [shade(glass, 0.85), shade(glass, 1.2)], hills: [shade(glass, 1.0), shade(glass, 1.25)] };
@@ -359,6 +377,15 @@ export function landCover(environment: Environment, seed: number): LandCover {
       return { ...base, rock: shade(hills, 0.82), soil: shade(mix(hills, ground, 0.5), 1.08), grass: mix(plants, hills, 0.6), cover: 'rock' };
     case 'rocky':
       return { ...base, rock: hills, soil: shade(mix(hills, ground, 0.5), 1.08), cover: 'rock' };
+    case 'undersea':
+      // Rises of rock and reef on the sand, furred with growth where life is.
+      return { ...base, rock: hills, soil: ground, grass: shade(mix(plants, hills, 0.55), 0.95), forest: shade(mix(plants, hills, 0.4), 0.75), cover: 'rock' };
+    case 'cavern':
+      // Flowstone and bare rock.
+      return { ...base, rock: hills, soil: shade(ground, 1.05), grass: shade(mix(plants, ground, 0.6), 0.8), cover: 'rock' };
+    case 'icecave':
+      // Ice, its floor gritty.
+      return { ...base, rock: hills, soil: ground, snow: shade(hills, 1.15), cover: 'rock' };
     case 'crystal':
       return { ...base, rock: hills, soil: shade(ground, 0.95), cover: 'rock' };
     case 'swamp':

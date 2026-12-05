@@ -33,10 +33,18 @@ export type Planet = {
   environmentChosen: boolean;
   /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
   privateIris: boolean;
+  /** A canon world of the franchise (shared loreWorlds.ts): its name there; null for a player's planet. */
+  lore: string | null;
+  /** Its gate is gone: dialling it fails. */
+  gone: boolean;
+  /** A canon world's description (shared lore.ts, in our own words), or null. */
+  about: string | null;
+  /** Why its gate is gone, or null. */
+  goneWhy: string | null;
 };
 
 /** A new planet: no address, its seed's (the server draws it). */
-export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris' | 'address' | 'poo'> & { environment?: Environment };
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris' | 'address' | 'poo' | 'lore' | 'gone' | 'about' | 'goneWhy'> & { environment?: Environment };
 /**
  * What the planet editor saves; the name and iris for admins (their own planet) and the super admin. The seed is the
  * planet's own for good: only the super admin's save may change it.

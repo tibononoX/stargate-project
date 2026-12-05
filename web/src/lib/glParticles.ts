@@ -77,6 +77,9 @@ export function particleAt(p: Particle, t: number, night: number, fall: number):
       return { x: p.x + p.drift * u, y: p.y - 260 * u, scale: 0.6 + 2.9 * u, opacity: at([[0, 0], [0.2, 0.9], [1, 0]], u)[0]! };
     case 'dust':
       return { x: p.x + p.drift * u, y: p.y - 30 * u, scale: 1, opacity: at([[0, 0], [0.2, 1], [1, 0]], u)[0]! };
+    case 'mote':
+      // Marine snow sinking, a cave's dust turning in a beam: slowly down, coming and going.
+      return { x: p.x + p.drift * u, y: p.y + 120 * u, scale: 1, opacity: at([[0, 0], [0.25, 1], [0.75, 1], [1, 0]], u)[0]! };
     default:
       // Embers and spores rise.
       return { x: p.x + p.drift * u, y: p.y - 320 * u, scale: 1, opacity: at([[0, 0], [0.15, 1], [1, 0]], u)[0]! };
@@ -93,7 +96,7 @@ export function particleReach(p: Particle, fall: number): [number, number, numbe
   const h = p.size;
   const drift = Math.abs(p.drift);
   // Up and down from where it stands, by its keyframes (app.css); a firefly's flights reach 34 px up, 10 down.
-  const [up, down] = p.kind === 'snow' || p.kind === 'rain' ? [0, fall] : p.kind === 'ash' ? [260, 0] : p.kind === 'dust' ? [30, 0] : p.kind === 'firefly' ? [34, 10] : [320, 0];
+  const [up, down] = p.kind === 'snow' || p.kind === 'rain' ? [0, fall] : p.kind === 'ash' ? [260, 0] : p.kind === 'dust' ? [30, 0] : p.kind === 'mote' ? [0, 120] : p.kind === 'firefly' ? [34, 10] : [320, 0];
   // Ash grows to 3.5 times its size about its centre; glows reach three of their deviations (and a firefly's spread).
   const grow = p.kind === 'ash' ? (Math.max(w, h) * 2.5) / 2 : 0;
   const shadow = PARTICLE_LOOK[p.kind].shadows[0];
@@ -109,6 +112,7 @@ export const PARTICLE_LOOK: Record<Particle['kind'], { color: string | null; slo
   ember: { color: null, slot: '--ember', shadows: [[6, 0]], shape: 'disc' },
   ash: { color: 'rgba(90, 84, 80, 0.55)', shadows: [], shape: 'puff' },
   dust: { color: 'rgba(230, 200, 150, 0.45)', shadows: [], shape: 'disc' },
+  mote: { color: null, slot: '--mote', shadows: [], shape: 'disc' },
   spore: { color: null, slot: '--spore', shadows: [[8, 0]], shape: 'disc' },
   firefly: { color: null, slot: '--firefly', shadows: [], shape: 'disc' },
 };

@@ -11,6 +11,10 @@ const planet = (over: Partial<Planet> = {}, env: Partial<Environment> = {}): Pla
   colors: COLORS,
   environment: { ...deriveEnvironment(9, COLORS), ...env },
   environmentChosen: true,
+  lore: null,
+  gone: false,
+  about: null,
+  goneWhy: null,
   address: 'MNOPQR',
   poo: glyphByLetter('S')!.id,
   dialMode: 'dhd',
@@ -47,10 +51,10 @@ describe('planet details: the panel', () => {
     expect(composition({ ...earth, atmosphere: { ...earth.atmosphere, pressure: 0 } })).toEqual([]);
   });
 
-  it('gives the overview, the atmosphere, the star and the gate', () => {
+  it('gives the description, the overview, the world, the atmosphere, the star system and the gate', () => {
     // A world set by hand keeps its biome and landscape (any other is wholly its seed's).
     const p = planet({}, { biome: 'desert', rock: 'sandstone', moons: 2, mount: 'buried', world: 'chosen' });
-    expect(planetDetails(p, 0).map((s) => s.title)).toEqual(['Overview', 'Atmosphere', 'Star', 'Stargate']);
+    expect(planetDetails(p, 0).map((s) => s.title)).toEqual(['About', 'Overview', 'The world', 'Atmosphere', 'Star system', 'Stargate']);
     expect(row(p, 'Biome')).toBe('Desert');
     expect(row(p, 'Bedrock')).toBe('Sandstone');
     expect(row(p, 'Moons')).toBe('2');
@@ -58,6 +62,34 @@ describe('planet details: the panel', () => {
     expect(row(p, 'Local time')).toMatch(/^\d\d:\d\d$/);
     expect(row(p, 'Weather now')).toBeTruthy();
     expect(row(p, 'Mean temperature')).toMatch(/^-?\d+ °C$/);
+    expect(row(p, 'Warmth at the gate')).toMatch(/^-?\d+ °C \(its latitude\)$/);
+    expect(row(p, 'A year')).toMatch(/\(real time\), its axis tilted \d+°$/);
+    expect(row(p, 'Its look')).toBeTruthy();
+    expect(row(p, 'Gravity')).toMatch(/^\d\.\d\d g$/);
+    expect(row(p, 'People')).toBeTruthy();
+    expect(row(p, 'Star') ?? row(p, 'Stars')).toBeTruthy();
+    expect(row(p, 'Planets')).toMatch(/^\d+, the gate's world among them/);
+    // Not under the sea or underground: no word of it.
+    expect(row(p, 'Where the gate stands')).toBeUndefined();
+  });
+
+  it("opens with the planet in words: a canon world's description first, then what it is like, and why its gate is gone", () => {
+    const plain = planetDetails(planet(), 0)[0]!;
+    expect(plain.title).toBe('About');
+    expect(plain.text!.length).toBeGreaterThan(0);
+    expect(plain.rows).toEqual([]);
+    const canon = planetDetails(planet({ lore: 'Vorash', about: 'A Tok\'ra world.', gone: true, goneWhy: 'Its star went supernova.' }), 0)[0]!;
+    expect(canon.text![0]).toBe("A Tok'ra world.");
+    expect(canon.text!.length).toBeGreaterThan(1);
+    expect(canon.rows).toEqual([{ label: 'Its gate', value: 'Gone. Its star went supernova.' }]);
+  });
+
+  it('says where a gate under the sea or underground stands, and a locked day', () => {
+    expect(row(planet({}, { biome: 'undersea', variant: 'kelp', world: 'chosen' }), 'Where the gate stands')).toMatch(/sea floor/);
+    expect(row(planet({}, { biome: 'cavern', variant: 'crystals', world: 'chosen' }), 'Where the gate stands')).toMatch(/underground/);
+    const locked = planet({}, { world: 'chosen', day: { minutes: 30, offset: 0, latitude: 0, locked: 0 } });
+    expect(row(locked, 'Length of a day')).toMatch(/^None: tidally locked, on its day side/);
+    expect(row(locked, 'Warmth at the gate')).toMatch(/its place towards the sun/);
   });
 
   it('names the gas giant a planet orbits, and says nothing of one when there is none', () => {
@@ -75,6 +107,13 @@ describe('planet details: the panel', () => {
     expect(row(earth, 'Local time')).toBeUndefined();
     expect(row(earth, 'Iris')).toBe('Yes');
     expect(row(earth, 'Dialling')).toMatch(/computer/);
+    // Earth's world and system are the real ones (shared solar.ts), not its seed's.
+    expect(row(earth, 'Where the gate stands')).toMatch(/Cheyenne Mountain/);
+    expect(row(earth, 'Star')).toBe('The Sun, a G yellow star');
+    expect(row(earth, 'Planets')).toBe('Eight, and the dwarf Pluto');
+    expect(row(earth, 'Gravity')).toBe('1.00 g');
+    expect(row(earth, 'People')).toBe('Can live here unprotected');
+    expect(row(earth, 'Biome')).toBeUndefined();
   });
 });
 

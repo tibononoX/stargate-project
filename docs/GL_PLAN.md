@@ -74,6 +74,12 @@ px, only near the horizon in hot air), since the giant's light still has a canva
 - Without WebGL2 at all: a still backdrop in CSS (the planet's sky colours, a plain ground line) and a short notice;
   the gate, the DHD and the chat work as ever.
 - The day/night bench's ablations (`bench/DayNight.tsx`) switch the renderer's own passes off.
+- Bloom (the owner's request, 2026-12-05): with the whole picture in one canvas, its brightest parts (the sun, the
+  event horizon, the lit chevrons, lava, a cave's opening and its shaft of light, glowing life) spread over what is
+  round them in their own shapes: a pass that keeps what is over a threshold, blurs it at a few sizes (half, quarter,
+  eighth resolution) and adds it back, stronger in thick air, fog and haze. It replaces the glows drawn by hand: the
+  chevrons' halo in the air (`chevronBloom`), the event horizon's glow in the air (`horizonBloom`), the sun's bloom
+  and glare, the glare round a cave's opening (`lib/glBeam.ts`), the glowing details' halos.
 
 ### 4. The SVG removed
 

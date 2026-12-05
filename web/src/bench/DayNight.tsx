@@ -176,7 +176,7 @@ function fullest(biome: Biome): Run {
 /** The game page's world, as a player standing on the planet sees it: a few players, a chat going, panels open. */
 function fillStore(run: Run, list: Planet[]) {
   const planet: Planet = {
-    ...(run.planet ?? { id: 999, name: run.label, address: 'BCDEFG', poo: 19, dialMode: 'dhd', hasIris: false, alarm: false, environmentChosen: true, privateIris: false }),
+    ...(run.planet ?? { id: 999, name: run.label, address: 'BCDEFG', poo: 19, dialMode: 'dhd', hasIris: false, alarm: false, environmentChosen: true, privateIris: false, lore: null, gone: false, about: null, goneWhy: null }),
     seed: run.seed,
     colors: run.planet?.colors ?? { ...biomeColors(run.env, run.seed), sky: '#87ceeb' },
     environment: run.env,
@@ -206,7 +206,7 @@ function fillStore(run: Run, list: Planet[]) {
       clockOffset: 0,
       arrivals: 2,
     },
-    ui: { ...s.ui, panels: { addressBook: true, chat: true, users: true, planet: false, settings: false }, dhdOpen: true },
+    ui: { ...s.ui, panels: { addressBook: true, chat: true, users: true, planet: false, system: false, settings: false }, dhdOpen: true },
   }));
 }
 

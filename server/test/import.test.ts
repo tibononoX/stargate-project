@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import argon2 from 'argon2';
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/database.js';
+import { seedBuiltinPlanets } from '../src/db/builtins.js';
+import { ensureLorePlanets } from '../src/db/lore.js';
 import { createRepositories } from '../src/db/repositories.js';
 import { formatReport, importLegacy, mysqlTimestampToIso } from '../src/import/legacy.js';
 import { readDump } from '../src/import/mysqlDump.js';
@@ -132,6 +134,24 @@ describe('importLegacy', () => {
     expect(() => run(dump.replace("'Earth','bZEjKc',1", "'Earth','bZEjK',1"))).toThrow(/Earth/);
     const { db } = run();
     expect(() => importLegacy(db, dump, { now: NOW })).toThrow(/not empty/);
+  });
+
+  it('takes a database the server only seeded (built-in planets, canon worlds, no account), clearing it first', () => {
+    const db = openDatabase(':memory:');
+    const repos = createRepositories(db);
+    seedBuiltinPlanets(repos);
+    ensureLorePlanets(repos);
+    expect(repos.planets.count()).toBeGreaterThan(100);
+    const report = importLegacy(db, dump, { now: NOW });
+    expect(repos.planets.count()).toBe(report.counts.planets.imported);
+    // The next start makes the imported Abydos and Tollan the canon ones and adds the canon worlds back.
+    const lore = ensureLorePlanets(repos);
+    // (A player's planet with a canon world's name is renamed; never the built-in ones.)
+    expect(lore.renamed.map((r) => r.from)).not.toContain('Abydos');
+    expect(lore.renamed.map((r) => r.from)).not.toContain('Tollan');
+    expect(repos.planets.findById(2)!.lore).toBe('Abydos');
+    expect(repos.planets.list().filter((p) => p.name === 'Abydos')).toHaveLength(1);
+    expect(lore.added.length).toBeGreaterThan(100);
   });
 
   it('is all or nothing', () => {

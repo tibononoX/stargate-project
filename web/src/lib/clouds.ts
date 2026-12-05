@@ -58,6 +58,10 @@ const SKIES: Record<Biome, Partial<Record<CloudKind, number>>> = {
   geothermal: { cumulus: 4, stratocumulus: 3, altocumulus: 2, cirrus: 2, lenticular: 1, nimbostratus: 1 },
   floaters: { cumulus: 6, altocumulus: 3, cirrus: 2, stratocumulus: 1 },
   spires: { cumulus: 4, cirrus: 3, altocumulus: 2, congestus: 1 },
+  // No clouds seen from under the sea or underground (a cave's shaft shows a little sky: its clouds are the decks').
+  undersea: {},
+  cavern: {},
+  icecave: {},
 };
 
 const SHEETS: CloudKind[] = ['stratus', 'nimbostratus', 'haze'];

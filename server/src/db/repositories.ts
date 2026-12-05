@@ -32,13 +32,19 @@ export type Planet = {
   alarm: boolean;
   /** Null: never chosen (derived from the seed and colours when shown). */
   environment: Environment | null;
+  /** The canon world it is (its name in shared lore.ts), or null: a player's planet. */
+  lore: string | null;
+  /** Its gate is gone: dialling it fails. */
+  gone: boolean;
 };
 
-export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment'> & {
+export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'lore' | 'gone'> & {
   id?: number;
   hasIris?: boolean;
   alarm?: boolean;
   environment?: Environment | null;
+  lore?: string | null;
+  gone?: boolean;
 };
 
 /** What a planet's owner may change: not its name or address (they're in other players' address books). */
@@ -74,6 +80,8 @@ type PlanetRow = {
   has_iris: number;
   alarm: number;
   environment: string | null;
+  lore: string | null;
+  gone: number;
 };
 
 const toUser = (r: UserRow): User => ({
@@ -100,6 +108,8 @@ const toPlanet = (r: PlanetRow): Planet => ({
   hasIris: r.has_iris === 1,
   alarm: r.alarm === 1,
   environment: readEnvironment(r.environment),
+  lore: r.lore,
+  gone: r.gone === 1,
 });
 
 /** A stored environment that no longer fits the schema is treated as none (the derived one shows). */
@@ -151,13 +161,15 @@ export function createRepositories(db: Db) {
     byOwner: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE owner_id = ?'),
     nameTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE name = ?'),
     addressTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE gate_address = ?'),
+    byAddress: db.prepare<[string], PlanetRow>('SELECT * FROM planets WHERE gate_address = ?'),
+    byName: db.prepare<[string], PlanetRow>('SELECT * FROM planets WHERE name = ?'),
     insert: db.prepare<
-      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number, string | null],
+      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number, string | null, string | null, number],
       PlanetRow
     >(
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode,
-                            owner_id, has_iris, alarm, environment)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+                            owner_id, has_iris, alarm, environment, lore, gone)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     ),
     rename: db.prepare<[string, number]>('UPDATE planets SET name = ? WHERE id = ?'),
     setIris: db.prepare<[number, number]>('UPDATE planets SET has_iris = ? WHERE id = ?'),
@@ -167,6 +179,9 @@ export function createRepositories(db: Db) {
       `UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, sky_color = ?, environment = ? WHERE id = ? RETURNING *`,
     ),
     count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM planets'),
+    setGone: db.prepare<[number, number]>('UPDATE planets SET gone = ? WHERE id = ?'),
+    setLore: db.prepare<[string, number]>('UPDATE planets SET lore = ? WHERE id = ?'),
+    reseed: db.prepare<[number, string, string, number]>('UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, environment = NULL WHERE id = ?'),
   };
 
   const glyph = {
@@ -244,6 +259,10 @@ export function createRepositories(db: Db) {
       findByOwner: (userId: number): Planet | undefined => mapOpt(planet.byOwner.get(userId), toPlanet),
       /** Case-insensitive. */
       isNameTaken: (name: string): boolean => planet.nameTaken.get(name) !== undefined,
+      /** The planet with this name (case-insensitive). */
+      findByName: (name: string): Planet | undefined => mapOpt(planet.byName.get(name), toPlanet),
+      /** The planet with this gate address (case-sensitive). */
+      findByAddress: (address: string): Planet | undefined => mapOpt(planet.byAddress.get(address), toPlanet),
       /** Case-sensitive: "a" and "A" are different glyphs. */
       isAddressTaken: (address: string, exceptId: number | null = null): boolean => {
         const row = planet.addressTaken.get(address);
@@ -265,6 +284,8 @@ export function createRepositories(db: Db) {
             p.hasIris ? 1 : 0,
             p.alarm ? 1 : 0,
             p.environment ? JSON.stringify(p.environment) : null,
+            p.lore ?? null,
+            p.gone ? 1 : 0,
           )!,
         ),
       /** Changes a planet's look; undefined if there is no such planet. */
@@ -284,6 +305,18 @@ export function createRepositories(db: Db) {
       /** Whether a planet other than `exceptId` (null: any) has this seed: seeds are unique. */
       isSeedTaken: (seed: number, exceptId: number | null = null): boolean => planet.seedTaken.get(seed, exceptId ?? -1) !== undefined,
       count: (): number => planet.count.get()!.n,
+      /** Makes a planet the canon world `lore` (db/lore.ts: the built-in Abydos and Tollan). */
+      setLore: (id: number, lore: string): void => {
+        planet.setLore.run(lore, id);
+      },
+      /** Whether a planet's gate is gone (a canon world's: dialling it fails). */
+      setGone: (id: number, gone: boolean): void => {
+        planet.setGone.run(gone ? 1 : 0, id);
+      },
+      /** Gives a canon world its canon seed and its land's colours, its world derived from the seed (db/lore.ts). */
+      reseed: (id: number, seed: number, colors: { front: string; mid: string }): void => {
+        planet.reseed.run(seed, colors.front, colors.mid, id);
+      },
     },
 
     glyphs: {

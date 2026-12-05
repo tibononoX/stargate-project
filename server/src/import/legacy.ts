@@ -51,12 +51,18 @@ export type ImportReport = {
 
 export type ImportOptions = { database?: string; now?: Date };
 
-/** Imports `sql` (the text of a mysqldump) into `db`, which must be freshly migrated and empty. */
+/**
+ * Imports `sql` (the text of a mysqldump) into `db`, which must be freshly migrated and empty, or hold only what the
+ * server seeds itself on an empty database (the built-in planets and the canon worlds, no account): those are
+ * cleared first, and the next start adds the canon worlds again (db/lore.ts).
+ */
 export function importLegacy(db: Db, sql: string, options: ImportOptions = {}): ImportReport {
   const dump = readDump(sql, options.database ?? LEGACY_DATABASE);
   if (!dump.utcTimestamps) throw new Error("the dump doesn't say its timestamps are UTC (mysqldump --tz-utc)");
   const repos = createRepositories(db);
-  if (repos.users.count() > 0 || repos.planets.count() > 0) throw new Error('the target database is not empty');
+  const seededOnly = repos.users.count() === 0 && repos.planets.list().every((p) => p.ownerId === null && (p.id <= 3 || p.lore !== null));
+  if (!seededOnly) throw new Error('the target database is not empty');
+  db.prepare('DELETE FROM planets').run();
 
   const importedAt = (options.now ?? new Date()).toISOString();
   const report: ImportReport = {

@@ -6,13 +6,14 @@ import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, t
 import { ridgeAt } from './landscape.ts';
 import { groundEdge as plainEdge } from './terrain.ts';
 import {
-  acacia, baobab, bigLeaves, broadleaf, cactus, cattail, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, lilyPad, log, nearBroadleaf, nearConifer,
-  nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
+  acacia, baobab, bigLeaves, brainCoral, branchCoral, broadleaf, cactus, cattail, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, kelp, lilyPad, log, nearBroadleaf, nearConifer,
+  nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stalagmite, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
 } from './shapes.ts';
 import type { GlowSlot, LitSlot, Shape } from './scene.ts';
 import { bandedSpire, floater, flowers as blooms, geyserJet, hoodoo } from './flora.ts';
 import { glowStep, glowSteps } from './glowSteps.ts';
 import { groundLava, layLava, lavaShapes, onLava, type LavaField } from './lava.ts';
+import { caveCloseness } from './realms.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 
 type LitSlotName = LitSlot;
@@ -90,6 +91,9 @@ export const STONE: Record<Biome, string> = {
   geothermal: '#7e7a72',
   floaters: '#9a9488',
   spires: '#b0a088',
+  undersea: '#8a8478',
+  cavern: '#6e665c',
+  icecave: '#7e8a92',
 };
 
 /** The stone of the platform and of loose rocks: the biome's, mostly the colour of the bedrock. */
@@ -181,6 +185,11 @@ export function grassLine(seed: number, biome?: Biome) {
 /** Whether a desert grows column cacti (some do, some have only dry shrubs), the same everywhere on it. */
 export const hasCacti = (seed: number) => seededRandom(seed, 50)() < 0.4;
 
+/** Where solid things already stand on the near ground: each one's foot and how far it spreads (px). */
+type Taken = { x: number; y: number; r: number }[];
+/** Whether a solid thing at (x, y), spreading `r`, keeps clear of those already there (the ground seen foreshortened). */
+const clearOf = (taken: Taken) => (x: number, y: number, r: number) => taken.every((o) => Math.abs(o.x - x) > (o.r + r) * 0.85 || Math.abs(o.y - y) > (o.r + r) * 0.3);
+
 function groundDetails(
   seed: number,
   biome: Biome,
@@ -193,10 +202,14 @@ function groundDetails(
   keepOut: (x: number, y: number) => boolean,
   variant?: Variant,
   lava: LavaField | null = null,
+  taken: Taken = [],
 ): Shape[] {
   const k = s / 650;
   // `reach`: how far what stands there spreads from its foot, in its own sizes: it keeps that far off the lava.
-  const places = (n: number, reach = 12) => {
+  // Where something solid already stands (its foot, and how far it spreads): no other solid thing is put on top of it
+  // or half behind it (the owner's rule, 2026-12-05); flat things (patches, ripples, cracks, grass) lie anywhere.
+  const free = clearOf(taken);
+  const places = (n: number, reach = 12, solid = true) => {
     const out: { x: number; y: number; d: number }[] = [];
     for (let i = 0; i < Math.round(n * 1.8 * density * (view.width / 1920 + 0.4)); i++) {
       const x = random() * view.width;
@@ -204,7 +217,12 @@ function groundDetails(
       const t = Math.pow(random(), 1.3);
       const y = top + 4 + t * Math.max(0, view.height - top - 4);
       const d = (0.7 + 2.3 * t) * k;
-      if (!keepOut(x, y) && !onLava(lava, x, y, reach * d)) out.push({ x, y, d });
+      if (keepOut(x, y) || onLava(lava, x, y, reach * d)) continue;
+      if (solid) {
+        if (!free(x, y, reach * d)) continue;
+        taken.push({ x, y, r: reach * d });
+      }
+      out.push({ x, y, d });
     }
     return out;
   };
@@ -219,11 +237,11 @@ function groundDetails(
     return d;
   };
   const stones = (n: number, fill: LitSlotName, size = 1) => tones(places(n, 20 * size).map((p) => group(p.x, p.y, 16 * p.d * size, 9 * p.d * size)), fill === 'stone' ? stoneTones : [fill, 'stoneDark']);
-  const patches = (n: number, fill: LitSlotName, w: number, opacity = 0.7) => ({ d: places(n).map((p) => ellipse(p.x, p.y, w * p.d * (0.6 + random() * 0.8), w * 0.13 * p.d)).join(''), fill, opacity });
-  const pebbles = (n: number, fill: LitSlotName) => tones(places(n, 16).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
-  const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']);
+  const patches = (n: number, fill: LitSlotName, w: number, opacity = 0.7) => ({ d: places(n, 12, false).map((p) => ellipse(p.x, p.y, w * p.d * (0.6 + random() * 0.8), w * 0.13 * p.d)).join(''), fill, opacity });
+  const pebbles = (n: number, fill: LitSlotName) => tones(places(n, 16, false).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
+  const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n, 12, false).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']);
   const clumps = (n: number, fill: LitSlotName) => ({
-    d: places(n).map((p) => tuft(p.x - 6 * p.d, p.y, 10 * p.d, random) + tuft(p.x, p.y + p.d, 15 * p.d, random) + tuft(p.x + 6 * p.d, p.y, 9 * p.d, random)).join(''),
+    d: places(n, 12, false).map((p) => tuft(p.x - 6 * p.d, p.y, 10 * p.d, random) + tuft(p.x, p.y + p.d, 15 * p.d, random) + tuft(p.x + 6 * p.d, p.y, 9 * p.d, random)).join(''),
     fill,
   });
   // Shrubs of the forms the biome grows (shapes.ts `shrub`), each its own size and shape.
@@ -243,13 +261,14 @@ function groundDetails(
     d: places(n).map((p) => shrub(p.x, p.y, 16 * p.d, random, shrubForms[Math.floor(random() * shrubForms.length)])).join(''),
     fill,
   });
-  const flowers = (n: number) => ({ d: places(n).map((p) => circle(p.x, p.y - 3 * p.d, 1.6 * p.d)).join(''), fill: 'f1' as const });
+  const flowers = (n: number) => ({ d: places(n, 12, false).map((p) => circle(p.x, p.y - 3 * p.d, 1.6 * p.d)).join(''), fill: 'f1' as const });
   const all = (...groups: (Shape | Shape[])[]): Shape[] => groups.flat().filter((sh) => sh.d.length > 0);
   // Drawn from the random stream as before but not shown (a marsh's still water: its shapes are the puddles'
   // now, lib/puddles.ts), so nothing drawn after it moves.
   const unseen = (_: Shape): Shape[] => [];
   const logs = (n: number) => ({ d: places(n).map((p) => log(p.x, p.y, (50 + random() * 60) * p.d, (3 + random() * 2.5) * p.d, (random() - 0.5) * 4 * p.d)).join(''), fill: 'bark' as const });
-  const each = (n: number, draw: (p: { x: number; y: number; d: number }) => string, fill: LitSlotName, opacity?: number) => ({ d: places(n).map(draw).join(''), fill, opacity });
+  // `reach`: a solid thing's spread (it keeps clear of the others'); none: small or flat, it lies anywhere.
+  const each = (n: number, draw: (p: { x: number; y: number; d: number }) => string, fill: LitSlotName, opacity?: number, reach?: number) => ({ d: places(n, reach ?? 12, reach !== undefined).map(draw).join(''), fill, opacity });
   // When each glowing plant lights up (glowSteps.ts): from a stream of its own.
   const steps = seededRandom(seed, 24);
   // Alien plants (alien.ts): their bodies in the given tones, their darker side, what glows of their own.
@@ -290,11 +309,11 @@ function groundDetails(
           case 'cattails':
             return each(14, (p) => cattail(p.x, p.y, 20 * p.d, random), 'f2');
           case 'mounds':
-            return each(3, (p) => termiteMound(p.x, p.y, 18 * p.d, random), 'f2');
+            return each(3, (p) => termiteMound(p.x, p.y, 18 * p.d, random), 'f2', undefined, 10);
           case 'hoodoos':
-            return each(4, (p) => hoodoo(p.x, p.y, 24 * p.d, random), 'stone');
+            return each(4, (p) => hoodoo(p.x, p.y, 24 * p.d, random), 'stone', undefined, 10);
           case 'shards':
-            return each(10, (p) => crystal(p.x, p.y, 10 * p.d, (random() - 0.5) * 0.6), 'stoneTop');
+            return each(10, (p) => crystal(p.x, p.y, 10 * p.d, (random() - 0.5) * 0.6), 'stoneTop', undefined, 6);
           case 'vents':
             return each(3, (p) => geyserJet(p.x, p.y, 30 * p.d, random), 'snow', 0.45);
           case 'shells':
@@ -342,7 +361,7 @@ function groundDetails(
         unseen(patches(10, 'water', 34, 0.55)),
         each(14, (p) => lilyPad(p.x, p.y, 4 * p.d, random), 'f0'),
         each(16, (p) => cattail(p.x, p.y, 22 * p.d, random), 'bark'),
-        { d: places(24).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
+        { d: places(24, 12, false).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
         grass(30, 'f1'),
       );
     case 'desert': {
@@ -357,7 +376,7 @@ function groundDetails(
         const tilt = (random() - 0.5) * 6 * p.d;
         return `M${f(p.x - w / 2)},${f(p.y - tilt)}Q${f(p.x)},${f(p.y - 4 * p.d)} ${f(p.x + w / 2)},${f(p.y + tilt)}`;
       });
-      const weed = places(8).map((p) => {
+      const weed = places(8, 12, false).map((p) => {
         const w = (12 + random() * 16) * p.d;
         return `M${f(p.x - w)},${f(p.y)}q${f(w / 2)},${f(-2 * p.d)} ${f(w)},0t${f(w)},0`;
       });
@@ -367,14 +386,14 @@ function groundDetails(
         pebbles(14, 'f0'),
         clumps(18, 'f2'),
         grass(14, 'f2', 14),
-        tones(places(30).map((p) => ellipse(p.x, p.y, 2.2 * p.d, 1.4 * p.d)), ['f1', 'stoneTop']),
+        tones(places(30, 12, false).map((p) => ellipse(p.x, p.y, 2.2 * p.d, 1.4 * p.d)), ['f1', 'stoneTop']),
       );
     }
     case 'ice':
       // Wind-packed snow, blue ice, crevasses, rock sticking through.
       return all(
         patches(10, 'f1', 30, 0.8),
-        { d: places(5).map((p) => `M${f(p.x - 30 * p.d)},${f(p.y)}l${f(14 * p.d)},${f(-1.5 * p.d)}l${f(18 * p.d)},${f(2 * p.d)}l${f(16 * p.d)},${f(-1 * p.d)}`).join(''), stroke: 'stoneDark', width: 1.6 * k, opacity: 0.55 },
+        { d: places(5, 12, false).map((p) => `M${f(p.x - 30 * p.d)},${f(p.y)}l${f(14 * p.d)},${f(-1.5 * p.d)}l${f(18 * p.d)},${f(2 * p.d)}l${f(16 * p.d)},${f(-1 * p.d)}`).join(''), stroke: 'stoneDark', width: 1.6 * k, opacity: 0.55 },
         stones(8, 'f2'),
         pebbles(14, 'f2'),
       );
@@ -387,7 +406,7 @@ function groundDetails(
           lava ? lavaShapes(lava, { crust: 'f0', bank: 'f1', random: seededRandom(seed, 46), clip: edgePath }) : [],
           stones(14, 'stone'),
           pebbles(40, 'stoneDark'),
-          glowSteps(places(10, 45).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
+          glowSteps(places(10, 45, false).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
         );
       }
       // Lava rock and cinders; the first ferns on old flows.
@@ -397,6 +416,76 @@ function groundDetails(
       return all(stones(18, 'stone'), pebbles(40, 'f2'), grass(14, 'f1', 9));
     case 'crystal':
       return all({ d: places(16).map((p) => crystal(p.x, p.y, 16 * p.d, (random() - 0.5) * 0.6)).join(''), fill: 'f0' }, pebbles(24, 'f2'));
+    case 'undersea': {
+      // The sea floor round the gate: rippled sand, stones and shells; on the shallows brain corals, sea fans, sponges
+      // and sea grass; in a kelp forest the stalks' holdfasts and young kelp; in the deep only silt, stones and tube
+      // worms whose mouths glow.
+      const corals = (n: number) => {
+        const list = places(n).map((p) => brainCoral(p.x, p.y, (12 + random() * 12) * p.d, random));
+        return [
+          tones(places(n).map((p) => branchCoral(p.x, p.y, (16 + random() * 12) * p.d, random)), ['bloom0', 'tree0']),
+          tones(list.map((c) => c.body), ['tree1', 'tree0', 'bloom1']),
+          { d: list.map((c) => c.light).join(''), fill: 'snow' as const, opacity: 0.18 },
+        ];
+      };
+      const stalks = (n: number, h: number) => {
+        const list = places(n).map((p) => kelp(p.x, p.y, h * p.d, random));
+        return [{ d: list.map((c) => c.stipe).join(''), stroke: 'tree0' as const, width: 1.4 * k }, tones(list.map((c) => c.blades), ['tree0', 'tree1'])];
+      };
+      const ripples = { d: places(20, 12, false).map((p) => `M${f(p.x - 14 * p.d)},${f(p.y)}q${f(7 * p.d)},${f(-2 * p.d)} ${f(14 * p.d)},0q${f(7 * p.d)},${f(2 * p.d)} ${f(14 * p.d)},0`).join(''), stroke: 'f2' as const, width: 0.9 * k, opacity: 0.35 };
+      if (variant === 'abyss')
+        return all(patches(12, 'f0', 34, 0.5), ripples, stones(8, 'stone'), pebbles(20, 'f2'), alien(places(12).map((p) => tubes(p.x, p.y, 18 * p.d, random)), ['f0', 'f1'], 'f2', 'abyssal'));
+      if (variant === 'kelp')
+        return all(patches(10, 'f0', 34, 0.5), ripples, stones(10, 'stone'), pebbles(16, 'f2'), grass(30, 'tree1', 14), ...stalks(10, 60), each(24, (p) => ellipse(p.x, p.y, 1.6 * p.d, 1 * p.d), 'stoneTop'));
+      return all(
+        patches(10, 'f0', 34, 0.5),
+        ripples,
+        stones(8, 'stone'),
+        pebbles(18, 'f2'),
+        grass(40, 'plant', 10),
+        ...corals(12),
+        { d: places(8).map((p) => fan(p.x, p.y, 22 * p.d, random)).join(''), stroke: 'tree0', width: 1.4 * k, opacity: 0.9 },
+        alien(places(6).map((p) => barrel(p.x, p.y, 18 * p.d, random)), ['f1'], 'f2', undefined, 1.2 * k),
+        alien(places(8).map((p) => tubes(p.x, p.y, 16 * p.d, random)), ['tree1', 'f1'], 'f2', 'abyssal'),
+        each(26, (p) => ellipse(p.x, p.y, 1.6 * p.d, 1 * p.d), 'stoneTop'),
+      );
+    }
+    case 'cavern': {
+      // A cave's floor: rubble and stalagmites; and what lights it: clusters of glowing crystals, luminous fungi, cracks
+      // with magma in them, or in a shaft of daylight a little moss; in the dark, nothing more.
+      const floor = all(patches(10, 'f0', 30, 0.55), stones(14, 'stone'), pebbles(30, 'f2'), each(12, (p) => stalagmite(p.x, p.y, 26 * p.d, random), 'stone', undefined, 6));
+      if (variant === 'crystals') {
+        const list = places(14).map((p) => crystal(p.x, p.y, 18 * p.d, (random() - 0.5) * 0.7));
+        return all(floor, { d: list.join(''), fill: 'f1' }, glowSteps(list, { fill: 'crystal', opacity: 0.75 }, steps));
+      }
+      if (variant === 'fungi')
+        return all(
+          floor,
+          glowSteps(places(8, 12, false).map((p) => mycelium(p.x, p.y, 30 * p.d, random)), { stroke: 'foxfire', width: 1 * k, opacity: 0.4 }, steps),
+          alien(places(7).map((p) => mushroom(p.x, p.y, 12 * p.d, random, random() < 0.5 ? 'dome' : 'parasol')), ['f1', 'tree0'], 'f2', 'foxfire'),
+          alien(places(18).map((p) => mushroomCluster(p.x, p.y, 12 * p.d, random)), ['f1', 'tree1'], 'f2', 'foxfire'),
+        );
+      if (variant === 'magma')
+        return all(
+          floor,
+          glowSteps(places(12, 45, false).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
+        );
+      if (variant === 'shaft') return all(floor, patches(8, 'plant', 26, 0.5), grass(16, 'plant', 8));
+      return floor;
+    }
+    case 'icecave': {
+      // An ice cave's floor: ice, frost in patches, grit and stones the glacier carried, ice stalagmites; by a
+      // fumarole's heat, meltwater and glowing cracks; under a moulin, the snow fallen in.
+      const floor = all(patches(12, 'snow', 30, 0.35), patches(8, 'f2', 26, 0.4), stones(6, 'stone'), pebbles(20, 'f2'), each(12, (p) => stalagmite(p.x, p.y, 26 * p.d, random), 'f1', undefined, 6));
+      if (variant === 'fumarole')
+        return all(
+          floor,
+          patches(8, 'water', 34, 0.6),
+          glowSteps(places(8, 45, false).map((p) => { let d = `M${f(p.x)},${f(p.y)}`; for (let i = 0; i < 4; i++) d += `l${f((8 + random() * 22) * p.d)},${f((random() - 0.5) * 6 * p.d)}`; return d; }), { stroke: 'lava', width: 2 * k, opacity: 0.9 }, steps),
+        );
+      if (variant === 'moulin') return all(floor, patches(6, 'snow', 50, 0.7));
+      return floor;
+    }
     case 'savanna':
       // Tall grass gone gold, red earth, termite mounds, kopje boulders, a thorn bush or two.
       return all(
@@ -422,7 +511,7 @@ function groundDetails(
     case 'tundra': {
       // Lichen and moss in patches, cotton grass, dwarf shrubs turning russet, erratic boulders left by the
       // ice, frost-heaved polygons in the ground, the last snow.
-      const net = places(6).map((p) => {
+      const net = places(6, 12, false).map((p) => {
         let d = '';
         for (let i = 0; i < 4; i++) d += `M${f(p.x + (i - 2) * 22 * p.d)},${f(p.y)}l${f((random() - 0.5) * 8 * p.d)},${f(5 * p.d)}l${f(20 * p.d)},${f((random() - 0.5) * 2 * p.d)}`;
         return d;
@@ -453,7 +542,7 @@ function groundDetails(
       // boletes and parasols of their real size.
       return all(
         patches(14, 'f0', 34, 0.6),
-        glowSteps(places(10).map((p) => mycelium(p.x, p.y, 30 * p.d, random)), { stroke: 'foxfire', width: 1 * k, opacity: 0.4 }, steps),
+        glowSteps(places(10, 12, false).map((p) => mycelium(p.x, p.y, 30 * p.d, random)), { stroke: 'foxfire', width: 1 * k, opacity: 0.4 }, steps),
         logs(2),
         stones(5, 'stone'),
         alien(places(5).map((p) => brackets(p.x, p.y, 18 * p.d, random)), ['f1'], 'f2', 'foxfire'),
@@ -476,10 +565,10 @@ function groundDetails(
       // lantern stalks.
       return all(
         unseen(patches(10, 'water', 36, 0.5)),
-        glowSteps(places(8).map((p) => { const w = (24 + random() * 30) * p.d; return `M${f(p.x - w)},${f(p.y)}Q${f(p.x)},${f(p.y + 4 * p.d)} ${f(p.x + w)},${f(p.y)}`; }), { stroke: 'abyssal', width: 1.3 * k, opacity: 0.7 }, steps),
+        glowSteps(places(8, 12, false).map((p) => { const w = (24 + random() * 30) * p.d; return `M${f(p.x - w)},${f(p.y)}Q${f(p.x)},${f(p.y + 4 * p.d)} ${f(p.x + w)},${f(p.y)}`; }), { stroke: 'abyssal', width: 1.3 * k, opacity: 0.7 }, steps),
         each(10, (p) => lilyPad(p.x, p.y, 4 * p.d, random), 'f0'),
-        { d: places(20).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
-        { d: places(12).map((p) => fiddlehead(p.x, p.y, 16 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
+        { d: places(20, 12, false).map((p) => reeds(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
+        { d: places(12, 12, false).map((p) => fiddlehead(p.x, p.y, 16 * p.d, random)).join(''), stroke: 'f0', width: 1.4 * k },
         alien(places(9).map((p) => pitcher(p.x, p.y, 22 * p.d, random)), ['f1'], 'f2', 'abyssal'),
         lanterns(places(6).map((p) => lanternStalk(p.x, p.y, 40 * p.d, random)), 1.6 * k),
       );
@@ -495,7 +584,7 @@ function groundDetails(
       );
     case 'saltflat': {
       // A salt crust broken into polygons, ridged at their edges; a few stones blown out on it.
-      const crust = places(16).map((p) => {
+      const crust = places(16, 12, false).map((p) => {
         const r = 30 * p.d;
         let d = '';
         for (let i = 0; i < 6; i++) {
@@ -571,13 +660,16 @@ const EXTRAS: Record<Biome, Extra[]> = {
   geothermal: ['vents', 'boulders', 'flowers'],
   floaters: ['flowers', 'boulders', 'mushrooms'],
   spires: ['shards', 'boulders', 'shells'],
+  undersea: ['shells', 'boulders', 'vents'],
+  cavern: ['boulders', 'shards'],
+  icecave: ['boulders', 'shards'],
 };
 
 /**
  * How each biome surrounds its gate, by seed: the odds of a wall (tall trees all round, blocking the view
  * beyond), of a dense ring, of a few, and what stands there. The rest of the seeds leave the gate alone.
  */
-type SurroundKind = 'mixed' | 'taiga' | 'broadleaf' | 'jungle' | 'dead' | 'palm' | 'savanna' | 'mediterranean' | 'rock' | 'spire' | 'crystal' | 'fungal' | 'frond' | 'lantern';
+type SurroundKind = 'mixed' | 'taiga' | 'broadleaf' | 'jungle' | 'dead' | 'palm' | 'savanna' | 'mediterranean' | 'rock' | 'spire' | 'crystal' | 'fungal' | 'frond' | 'lantern' | 'reef' | 'kelp' | 'cave';
 const SURROUND: Record<Biome, { wall: number; dense: number; some: number; kind: SurroundKind }> = {
   forest: { wall: 0.25, dense: 0.3, some: 0.25, kind: 'mixed' },
   taiga: { wall: 0.35, dense: 0.35, some: 0.2, kind: 'taiga' },
@@ -601,6 +693,18 @@ const SURROUND: Record<Biome, { wall: number; dense: number; some: number; kind:
   geothermal: { wall: 0.05, dense: 0.2, some: 0.3, kind: 'taiga' },
   floaters: { wall: 0, dense: 0.15, some: 0.35, kind: 'broadleaf' },
   spires: { wall: 0.15, dense: 0.3, some: 0.3, kind: 'spire' },
+  // Under the sea and underground, by the look (`kindOf`): coral heads round a reef's gate, a kelp forest's stalks (now
+  // and then a wall of them), the deep's boulders; a cave's stalagmites.
+  undersea: { wall: 0.1, dense: 0.25, some: 0.35, kind: 'rock' },
+  cavern: { wall: 0, dense: 0.3, some: 0.4, kind: 'cave' },
+  icecave: { wall: 0, dense: 0.3, some: 0.4, kind: 'cave' },
+};
+
+/** What stands round the gate: its biome's kind, under the sea its look's. */
+const kindOf = (env: Environment, seed: number): SurroundKind => {
+  if (env.biome !== 'undersea') return SURROUND[env.biome].kind;
+  const variant = variantOf(env, seed);
+  return variant === 'coral' ? 'reef' : variant === 'kelp' ? 'kelp' : 'rock';
 };
 
 export type Surround = 'wall' | 'dense' | 'some' | 'none';
@@ -644,10 +748,11 @@ function surroundings(
   view: { width: number; height: number },
   keepOut: (x: number, y: number) => boolean,
   lava: { near: LavaField | null; behind: LavaField | null } = { near: null, behind: null },
+  taken: Taken = [],
 ): { behind: Shape[]; front: Shape[] } {
   const { gate } = input;
   const s = gate.size;
-  const rule = SURROUND[input.environment.biome];
+  const rule = { ...SURROUND[input.environment.biome], kind: kindOf(input.environment, input.seed) };
   const mode = surroundOf(input.seed, input.environment.biome);
   if (mode === 'none') return { behind: [], front: [] };
   const wall = mode === 'wall';
@@ -686,6 +791,8 @@ function surroundings(
         return spire(x, y, h * 0.8, random);
       case 'crystal':
         return crystal(x, y, h * 0.7, (random() - 0.5) * 0.5);
+      case 'cave':
+        return r < 0.7 ? stalagmite(x, y, h * 1.1, random) : stone(bedrock, x, y, h * 0.9, h * 0.45, random);
       default:
         return '';
     }
@@ -710,6 +817,18 @@ function surroundings(
           { d: p.ribs, stroke: dark, width: thin, opacity: 0.75 },
           { d: p.polyps, fill: 'abyssal', className: glowStep(steps) },
         ];
+      }
+      case 'reef': {
+        // Coral heads and staghorn thickets, in the reef's colours and the seed's brighter two.
+        if (random() < 0.5) {
+          const p = brainCoral(x, y, h * 1.2, random);
+          return [{ d: p.body, fill: (['tree1', 'tree0', 'bloom1'] as const)[Math.floor(random() * 3)]! }, { d: p.light, fill: 'snow', opacity: 0.18 }];
+        }
+        return [{ d: branchCoral(x, y, h, random), fill: random() < 0.6 ? 'bloom0' : 'tree0' }];
+      }
+      case 'kelp': {
+        const p = kelp(x, y, h, random);
+        return [{ d: p.stipe, stroke: 'tree0', width: Math.max(1.5, h * 0.008) }, { d: p.blades, fill: body }];
       }
       case 'lantern': {
         if (random() < 0.3) {
@@ -751,11 +870,14 @@ function surroundings(
     }
   };
   const BIG = 0.14 * s;
+  const free = clearOf(taken);
   const stroke = rule.kind === 'dead';
-  const tall = !['rock', 'spire', 'crystal'].includes(rule.kind);
-  const sized = (base: number) => (tall ? base : base * 0.35);
+  const tall = !['rock', 'spire', 'crystal', 'reef', 'cave'].includes(rule.kind);
+  // Corals at their own sizes: a few tens of centimetres to a metre and a half (the ring is 6.7 m across).
+  const sized = (base: number) => (tall ? base : base * (rule.kind === 'reef' ? 0.09 : 0.35));
   const style = (slot: LitSlot): Partial<Shape> => (stroke ? { stroke: slot, width: Math.max(2, s * 0.008) } : { fill: slot });
-  const palette: LitSlot[] = tall ? ['tree0', 'tree1'] : ['stone', 'stoneTop'];
+  // A cave's stalagmites in its darker stone; an ice cave's in its ice.
+  const palette: LitSlot[] = tall ? ['tree0', 'tree1'] : rule.kind === 'cave' ? (input.environment.biome === 'icecave' ? ['f1', 'f0'] : ['stoneDark', 'stone']) : ['stone', 'stoneTop'];
 
   type Item = { y: number; depth: number; d: string; tree: NearTree | null; tint: 'a' | 'b' | 'c'; shadow?: string; shapes?: Shape[] | null };
   type Spot = { x: number; y: number; h: number; depth: number };
@@ -782,6 +904,9 @@ function surroundings(
     const h = sized(s * (wall ? 0.6 + 1.3 * t : 0.25 + 0.45 * t) * (0.8 + random() * 0.4));
     // Never standing in the lava (a lava world's, lib/lava.ts).
     if (onLava(lava.behind, x, y, tall ? 0.1 * h : 0.6 * h)) continue;
+    // Stones and corals never on top of one another (trees may stand close: their crowns are what show).
+    if (!tall && !free(x, y, 0.55 * h)) continue;
+    if (!tall) taken.push({ x, y, r: 0.55 * h });
     behindSpots.push({ x, y, h, depth: 0.5 * t });
   }
   // Beside the gate and in the foreground: on the near ground, outside the ring's width, off the platform.
@@ -797,6 +922,8 @@ function surroundings(
     const top = edgeAt(edge, x);
     const y = top + 6 + t * Math.max(0, view.height - top - 6) * 0.9;
     if (keepOut(x, y) || onLava(lava.near, x, y, tall ? 0.1 * h : 0.6 * h)) continue;
+    if (!tall && !free(x, y, 0.55 * h)) continue;
+    if (!tall) taken.push({ x, y, r: 0.55 * h });
     frontSpots.push({ x, y, h, depth: 0.5 + 0.5 * t });
   }
   // Leaf by leaf only for the biggest on screen, wherever they stand: drawing every tree that finely
@@ -873,6 +1000,44 @@ export function nearLava(
   });
 }
 
+/**
+ * A tight cavern's side walls (lib/realms.ts caveCloseness), nearest of all: rock from the view's edges in to beside
+ * the ring, closest above the ground, opening a little towards the viewer; ragged, their inner faces caught by the
+ * cave's light. None in a wide hall.
+ */
+function caveWalls(input: { seed: number; environment: Environment; gate: GateBox }, view: { width: number; height: number }, cut: number): Shape[] {
+  const close = caveCloseness(input.environment, input.seed);
+  if (close <= 0) return [];
+  const { gate } = input;
+  const s = gate.size;
+  const random = seededRandom(input.seed, 164);
+  const open = 1 - close;
+  // How far the rock stands from the ring's centre, at the top of the view, at the ground and at the bottom.
+  const reach = (y: number) => {
+    const top = s * (0.6 + 0.9 * open);
+    const ground = s * (0.85 + 0.9 * open);
+    const bottom = s * (1.05 + 1.1 * open);
+    return y < cut ? top + (ground - top) * Math.max(0, y / cut) : ground + (bottom - ground) * ((y - cut) / Math.max(1, view.height - cut));
+  };
+  const shapes: Shape[] = [];
+  for (const side of [-1, 1]) {
+    const phase = random() * 6.3;
+    const steps = 24;
+    const inner: [number, number][] = [];
+    for (let i = 0; i <= steps; i++) {
+      const y = -10 + (i / steps) * (view.height + 20);
+      const bulge = 0.08 * s * Math.sin(y / (0.35 * s) + phase) + (random() - 0.5) * 0.05 * s;
+      inner.push([gate.cx + side * (reach(y) + bulge), y]);
+    }
+    const outer = side < 0 ? -40 : view.width + 40;
+    shapes.push({ d: poly([[outer, -10], ...inner, [outer, view.height + 10]]), fill: 'stoneDark' });
+    // Its face towards the gate, lit: a band along the inner edge.
+    const face = inner.map(([x, y]): [number, number] => [x - side * 0.035 * s, y]);
+    shapes.push({ d: poly([...inner, ...face.reverse()]), fill: 'stone', opacity: 0.55 });
+  }
+  return shapes;
+}
+
 export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number; viewportHeight?: number }): MountGeometry {
   const { gate, width, height } = input;
   const view = { width: Math.min(width, input.viewportWidth ?? width), height: Math.min(height, input.viewportHeight ?? height) };
@@ -899,9 +1064,11 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
     else shapes.push({ d: near.filter((_, i) => i % 2 === 0).filter(([x, y]) => !onLava(lava, x, y + 4, 10)).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
     // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
-    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava));
-    const around = surroundings(input, edge, view, () => false, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) });
-    return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava };
+    // What stands round the gate first, then the ground's own things, which keep clear of it.
+    const taken: Taken = [];
+    const around = surroundings(input, edge, view, () => false, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
+    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava, taken));
+    return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -986,10 +1153,12 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const stairsBottom = P(0, 0, end)[1];
   const reach = (W / 2) * m * 1.03;
   const lava = nearLava(input, edge, view, H, reach + 0.06 * s);
-  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava));
-  const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) });
+  // What stands round the gate first, then the ground's own things, which keep clear of it.
+  const taken: Taken = [];
+  const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
+  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava, taken));
   const puddles: PuddleSite = { edge, keepOut: { cx: gate.cx, halfWidth: reach + 0.04 * s, bottom: stairsBottom + 0.05 * s } };
-  return { ground: clip(ground), shapes: [...shapes, ...around.front], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava };
+  return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava };
 }
 
 function clip(points: [number, number][]): string {

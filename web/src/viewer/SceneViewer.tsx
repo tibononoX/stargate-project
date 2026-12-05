@@ -468,7 +468,22 @@ export function SceneViewer() {
             <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
             <output>{planetClock(clock.hour)}</output>
           </label>
-          <Slider label="Hour" changed={ch('hour')} value={picked.hour} min={0} max={24} step={0.05} shown={planetClock(picked.hour)} onChange={(hour) => set({ ...picked, hour, at: null, live: false })} />
+          {env.day.locked !== undefined ? (
+            // A tidally locked world's hour never moves: moving it moves the gate across the world (Star system ›
+            // Planet › Day's "Where the gate stands").
+            <Slider
+              label="Hour"
+              changed={ch('locked')}
+              value={clock.hour}
+              min={0}
+              max={24}
+              step={0.05}
+              shown={`${planetClock(clock.hour)}, for good`}
+              onChange={(hour) => set({ env: { ...env, day: { ...env.day, locked: Math.round(((((hour - 12) * 15 + 540) % 360) - 180) * 10) / 10 } } })}
+            />
+          ) : (
+            <Slider label="Hour" changed={ch('hour')} value={picked.hour} min={0} max={24} step={0.05} shown={planetClock(picked.hour)} onChange={(hour) => set({ ...picked, hour, at: null, live: false })} />
+          )}
           <Slider
             label="Day" changed={ch('days')}
             value={picked.days}

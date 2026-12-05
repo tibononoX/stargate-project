@@ -95,6 +95,10 @@ export const CLIMATES: Record<Biome, Partial<Record<WeatherKind, number>>> = {
   geothermal: { clear: 0.32, cloudy: 0.2, fog: 0.2, mist: 0.12, rain: 0.1, snow: 0.06 },
   floaters: { clear: 0.38, cloudy: 0.16, mist: 0.2, rain: 0.18, fog: 0.08 },
   spires: { clear: 0.62, cloudy: 0.12, dust: 0.12, rain: 0.08, storm: 0.06 },
+  // An ocean world's weather (seen from under the sea as light, and a storm's churn); a cave's world's (through a shaft).
+  undersea: { clear: 0.42, cloudy: 0.2, rain: 0.16, fog: 0.08, storm: 0.14 },
+  cavern: { clear: 0.55, cloudy: 0.25, rain: 0.12, fog: 0.08 },
+  icecave: { clear: 0.5, cloudy: 0.3, snow: 0.2 },
 };
 
 const WET: WeatherKind[] = ['few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard'];

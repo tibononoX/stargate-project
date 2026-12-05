@@ -29,6 +29,8 @@ export type SceneBody = {
   moons: { orbit: number; period: number; phase: number; r: number }[];
   radius: number;
   moonCount: number;
+  /** A real system's planet's name (shared solar.ts). */
+  name?: string;
 };
 export type SystemScene = {
   stars: SceneStar[];
@@ -101,7 +103,8 @@ export function systemScene(system: StarSystem, seed: number, gateColor: string)
     const t = hi > lo ? (Math.log(p.distance) - lo) / (hi - lo) : 0.5;
     const orbit = inner + (outer - inner) * t;
     const r = p.kind === 'gas giant' ? 0.32 + 0.012 * p.radius : p.kind === 'ice giant' ? 0.26 + 0.02 * p.radius : p.kind === 'dwarf' ? 0.07 : 0.1 + 0.08 * Math.sqrt(p.radius);
-    const ringed = p.gate && system.giant ? system.giant.rings !== null : p.kind === 'gas giant' ? random() < 0.4 : p.kind === 'ice giant' ? random() < 0.15 : false;
+    const rolled = p.gate && system.giant ? system.giant.rings !== null : p.kind === 'gas giant' ? random() < 0.4 : p.kind === 'ice giant' ? random() < 0.15 : false;
+    const ringed = p.ringed ?? rolled;
     const shown = Math.min(4, p.moons);
     return {
       id: p.id,
@@ -121,6 +124,7 @@ export function systemScene(system: StarSystem, seed: number, gateColor: string)
       moons: Array.from({ length: shown }, (_, k) => ({ orbit: r * (ringed ? 2.6 : 1.8) + 0.12 * k, period: 6 + 4 * k + random() * 3, phase: random() * 2 * Math.PI, r: 0.035 })),
       radius: p.radius,
       moonCount: p.moons,
+      ...(p.name ? { name: p.name } : {}),
     };
   });
   const far = system.stars[lit];

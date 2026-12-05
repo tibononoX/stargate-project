@@ -3,7 +3,7 @@
 // clicked to follow it and read what it is, the empty sky clicked (or "Back to the star") to come back. The planets
 // go round their stars, the moons round their planets, a pulsar's beams sweep: drawn on a canvas on the frame
 // clock's beat (lib/frameClock.ts), so at the player's frame rate limit, and not at all once it is gone.
-import { averageColor, BIOME_LABELS, biomeColors, starSystem, survival, SURVIVAL_MESSAGES, type Environment } from '@stargate/shared';
+import { averageColor, BIOME_LABELS, biomeColors, starSystem, survival, SURVIVAL_MESSAGES, type Environment, type StarSystem } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
 import { bodyAt, bodyUnder, cameraFrame, DEFAULT_CAMERA, orbitPoint, project, projectDirection, systemScene, turned, zoomed, type Camera, type Projected, type V3 } from '../lib/systemMap3d.ts';
@@ -20,14 +20,15 @@ function shade(color: string, k: number): string {
   return `rgb(${f(r)}, ${f(g)}, ${f(b)})`;
 }
 
-export function SystemMap3D({ environment, seed }: { environment: Environment; seed: number }) {
+/** `system`: a system given whole (Earth's, shared solar.ts), else the environment's. */
+export function SystemMap3D({ environment, seed, system: given }: { environment: Environment; seed: number; system?: StarSystem }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useMemo(() => {
-    const system = starSystem(environment, seed);
+    const system = given ?? starSystem(environment, seed);
     const { r, g, b } = averageColor(biomeColors(environment, seed).front);
     return { system, scene: systemScene(system, seed, `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`) };
-  }, [environment, seed]);
+  }, [environment, seed, given]);
   const { system, scene } = model;
   const [selected, setSelected] = useState(-1);
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -376,13 +377,13 @@ export function SystemMap3D({ environment, seed }: { environment: Environment; s
       </div>
       {hover && hover.i !== selected && scene.bodies[hover.i] && (
         <div className="system-3d-tip" style={{ left: hover.x + 12, top: hover.y + 12 }}>
-          {scene.bodies[hover.i]!.gate ? "The gate's world" : KIND[scene.bodies[hover.i]!.kind]}
+          {scene.bodies[hover.i]!.name ?? (scene.bodies[hover.i]!.gate ? "The gate's world" : KIND[scene.bodies[hover.i]!.kind])}
         </div>
       )}
       <div className="system-3d-card">
         {chosen ? (
           <>
-            <strong>{chosen.gate ? (system.giant ? `The gate's world, a moon of ${KIND[chosen.kind]!.toLowerCase()}` : `The gate's world: ${BIOME_LABELS[environment.biome].toLowerCase()}`) : KIND[chosen.kind]}</strong>
+            <strong>{chosen.name ? `${chosen.name}${chosen.gate ? ", the gate's world" : ''}` : chosen.gate ? (system.giant ? `The gate's world, a moon of ${KIND[chosen.kind]!.toLowerCase()}` : `The gate's world: ${BIOME_LABELS[environment.biome].toLowerCase()}`) : KIND[chosen.kind]}</strong>
             <span>
               {chosen.distance < 0.1 ? chosen.distance.toFixed(3) : chosen.distance.toFixed(2)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its stars' : 'its star'}, {chosen.days.toLocaleString('en')} days round
             </span>

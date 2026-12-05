@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { LORE_SEEDS,
   ALIEN_BIOMES,
   ATMOSPHERE_PRESETS,
   alienPigment,
@@ -57,7 +57,8 @@ describe('colours', () => {
 
 describe('old planets', () => {
   it('get the biome their ground colour suggests', () => {
-    expect(biomeForColors(SAND, 12487)).toBe('desert');
+    // Sand a player chose (not the old signup's untouched default): a desert.
+    expect(biomeForColors({ ...SAND, front: 'linear-gradient(0deg, rgb(200, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)' }, 12487)).toBe('desert');
     expect(biomeForColors(TOLLAN, 5268)).toBe('rocky');
     expect(ground('#f4f8fb')).toBe('ice');
     expect(ground('#1a1414')).toBe('volcanic');
@@ -238,10 +239,11 @@ describe("the land takes the biome's colours", () => {
     }
   });
 
-  it("keeps an old planet's biome (from its old colours), then gives it that biome's colours", () => {
-    const abydos = deriveEnvironment(12487, SAND);
+  it("gives a planet its biome's colours: the canon Abydos's sands", () => {
+    const seed = LORE_SEEDS.Abydos![0]!;
+    const abydos = deriveEnvironment(seed, SAND);
     expect(abydos.biome).toBe('desert');
-    expect(toHsl(averageColor(biomeColors(abydos, 12487).front)).h).toBeLessThan(50);
+    expect(toHsl(averageColor(biomeColors(abydos, seed).front)).h).toBeLessThan(50);
   });
 });
 
@@ -352,9 +354,8 @@ describe('seeded worlds', () => {
 });
 
 describe('planets that kept the default colours', () => {
-  it('get a biome from their seed, living worlds most often; Abydos stays a desert', () => {
+  it('get a biome from their seed, living worlds most often', () => {
     expect(hasDefaultColors(SAND)).toBe(true);
-    expect(biomeForColors(SAND, 12487)).toBe('desert');
     const biomes = Array.from({ length: 300 }, (_, seed) => biomeForColors(SAND, seed + 1));
     expect(new Set(biomes).size).toBeGreaterThan(10);
     expect(biomes.filter((b) => b === 'desert').length / biomes.length).toBeLessThan(0.15);
@@ -382,7 +383,7 @@ describe('the alien worlds (fungal forest, frond forest, lantern marsh)', () => 
   };
 
   it('are what about one untouched planet in six rerolls into; every other keeps its biome', () => {
-    const seeds = Array.from({ length: 2000 }, (_, i) => i + 1).filter((seed) => seed !== 12487);
+    const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
     const now = seeds.map((seed) => biomeForColors(SAND, seed));
     const alien = now.filter((b) => ALIEN_BIOMES.includes(b)).length / seeds.length;
     expect(alien).toBeGreaterThan(0.12);

@@ -108,6 +108,18 @@ export function LegalPage() {
             <External href="http://www.thescifiworld.net/fonts.htm">The Sci-Fi World</External>. No licence is given with it;
             it is credited to its authors here and will be replaced if they ask.
           </p>
+          <h3>The canon worlds</h3>
+          <p>
+            The worlds of the series that the game shows, with their names, what their land, sky and air are like and who
+            lives there, come from <External href="https://www.gateworld.net/wiki/Category:Planets">GateWorld&apos;s
+            Omnipedia</External>, summed up in the game&apos;s own words. Their gate addresses come from the{' '}
+            <External href="https://stargate.fandom.com">Stargate Wiki</External> (Fandom), RD Anderson&apos;s{' '}
+            <External href="https://www.rdanderson.com/stargate/glyphs/index.htm">Glyphs &amp; Addresses</External> page and
+            the French <External href="https://stargate.fandom.com/fr/wiki/Adresse">Stargate Wiki&apos;s address table</External>.
+            Where they disagree, most of them win. Only facts are taken from them, no text; the game changes a glyph of
+            the few addresses whose glyphs repeat or are Earth&apos;s or Abydos&apos;s, and draws an address for the worlds
+            whose address the series never shows. Our thanks to the people who keep these references.
+          </p>
         </section>
 
         <section id="privacy">
@@ -143,7 +155,8 @@ export function LegalPage() {
             </li>
             <li>
               <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
-              viewer&apos;s last view and the presets saved in it, under the names you give them): stored in your own browser, never sent to the server. After an update of the game, a
+              viewer&apos;s last view and the presets saved in it, under the names you give them, the addresses you
+              bookmark in the address book): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
             <li>

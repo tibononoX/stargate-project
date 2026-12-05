@@ -10,6 +10,7 @@ import {
   ROCK_LABELS,
   SEASON_LABELS,
   SURVIVAL_MESSAGES,
+  skyClock,
   isSeasonal,
   layoutName,
   normalizedGases,
@@ -72,7 +73,7 @@ export function SystemFacts({ system }: { system: StarSystem }) {
         {system.planets.map((p, i) => (
           <span key={p.id} className={p.gate ? 'vw-gate-world' : undefined}>
             {i > 0 ? ', ' : ''}
-            {p.gate ? (system.giant ? `the gate's world, a moon of ${PLANET_KIND[p.kind]}` : "the gate's world") : PLANET_KIND[p.kind]} ({au(p.distance)} AU)
+            {p.name ? `${p.name}${p.gate ? ", the gate's world" : ''}` : p.gate ? (system.giant ? `the gate's world, a moon of ${PLANET_KIND[p.kind]}` : "the gate's world") : PLANET_KIND[p.kind]} ({au(p.distance)} AU)
           </span>
         ))}
       </dd>
@@ -152,6 +153,13 @@ export function AirFacts({ env }: { env: Environment }) {
 }
 
 /** Its day, its year and seasons, its moons, the giant it circles. */
+/** A tidally locked world's day (none): where its sun stands for good. */
+function lockedDay(env: Environment, seed: number, now: number): string {
+  const altitude = skyClock(env, seed, now).sun.altitude;
+  const where = altitude >= 15 ? 'on its day side, the sun high for good' : altitude >= -2 ? 'in its twilight band, the sun forever low' : altitude >= -18 ? 'just past its twilight, the sun forever set' : 'deep in its endless night';
+  return `None: tidally locked, ${where} (${Math.round(altitude)}°)`;
+}
+
 export function DayFacts({ env, seed, now }: { env: Environment; seed: number; now: number }) {
   const giant = planetGiant(seed, env);
   const year = yearOf(env, seed);
@@ -160,7 +168,7 @@ export function DayFacts({ env, seed, now }: { env: Environment; seed: number; n
     <dl className="vw-facts">
       <dt>Day</dt>
       <dd>
-        {duration(env.day.minutes)}, the gate at {Math.abs(Math.round(env.day.latitude))}° {env.day.latitude < 0 ? 'south' : 'north'}
+        {env.day.locked !== undefined ? lockedDay(env, seed, now) : duration(env.day.minutes)}, the gate at {Math.abs(Math.round(env.day.latitude))}° {env.day.latitude < 0 ? 'south' : 'north'}
       </dd>
       <dt>Year</dt>
       <dd>

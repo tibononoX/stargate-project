@@ -1,6 +1,6 @@
 // What the API sends back. Password hashes never leave the server; other players' emails and planet
 // owners aren't listed.
-import { biomeColors, planetEnvironment, type Environment } from '@stargate/shared';
+import { LORE_GONE, biomeColors, loreAbout, planetEnvironment, type Environment } from '@stargate/shared';
 import { isSuperAdmin } from '../access.js';
 import type { Planet, Repositories, User } from '../db/repositories.js';
 
@@ -33,6 +33,14 @@ export type PlanetView = {
   environmentChosen: boolean;
   /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
   privateIris: boolean;
+  /** A canon world of the franchise (shared loreWorlds.ts): its name there; null for a player's planet. */
+  lore: string | null;
+  /** Its gate is gone: dialling it fails. */
+  gone: boolean;
+  /** A canon world's description (shared lore.ts notes, in our own words), or null. */
+  about: string | null;
+  /** Why its gate is gone (shared loreWorlds.ts LORE_GONE), or null. */
+  goneWhy: string | null;
 };
 
 export function meView(repos: Repositories, user: User, superAdmin: number | null = null): MeView {
@@ -69,5 +77,9 @@ export function planetView(planet: Planet): PlanetView {
     alarm: planet.alarm,
     environment,
     environmentChosen: planet.environment !== null,
+    lore: planet.lore,
+    gone: planet.gone,
+    about: loreAbout(planet.lore),
+    goneWhy: planet.gone && planet.lore !== null ? (LORE_GONE[planet.lore] ?? null) : null,
   };
 }

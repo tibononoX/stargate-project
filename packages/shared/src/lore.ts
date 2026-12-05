@@ -10,8 +10,9 @@
 // - the French Stargate Wiki's address table (https://stargate.fandom.com/fr/wiki/Adresse).
 //   When they disagree the majority wins, then the Stargate Wiki, and the entry is flagged `sources_disagree`.
 //
-// No seeds yet: they are found when the list is integrated, a world whose seed gives its `biome`, a hostile air only
-// where `hostile` says so, and its `moons` and `suns` where canon gives them.
+// Seeds: loreSeeds.ts (found by scripts/lore-seeds.ts, loreFit.ts): a world whose seed gives its `biome`, a hostile air
+// only where `hostile` says so, and its `moons` and `suns` where canon gives them. Which worlds the game shows, their
+// addresses as it takes them and what canon builds on them: loreWorlds.ts.
 import type { AddressProblem } from './address.js';
 import type { Biome } from './environment.js';
 import type { GlyphId } from './glyphs.js';
@@ -305,7 +306,7 @@ export const LORE_PLANETS: readonly LorePlanet[] = [
     canon: null, addressSources: [],
     addressNote: null,
     problems: [],
-    biome: 'rocky', biomeGuessed: false, hostile: false, moons: null, suns: null,
+    biome: 'cavern', biomeGuessed: false, hostile: false, moons: null, suns: null,
     notes: 'A prison world: exiles of the Taldur live in dim caves below ground; some throw themselves into the gate\'s unstable vortex.',
     source: 'https://www.gateworld.net/wiki/Hadante',
   },
@@ -368,7 +369,7 @@ export const LORE_PLANETS: readonly LorePlanet[] = [
     canon: '27-07-?-?-?-?', addressSources: ['stargate-wiki'],
     addressNote: 'Where known, its glyphs match Abydos, P4G-881, P5C-353.',
     problems: ['partial'],
-    biome: 'beach', biomeGuessed: false, hostile: false, moons: null, suns: null,
+    biome: 'undersea', biomeGuessed: false, hostile: false, moons: null, suns: null,
     notes: 'PB2-908, "Ernest\'s planet": meeting place of four great races; its gate later fell into the ocean.',
     source: 'https://www.gateworld.net/wiki/Heliopolis',
   },
@@ -755,7 +756,7 @@ export const LORE_PLANETS: readonly LorePlanet[] = [
     canon: null, addressSources: [],
     addressNote: null,
     problems: [],
-    biome: 'beach', biomeGuessed: false, hostile: false, moons: null, suns: null,
+    biome: 'undersea', biomeGuessed: false, hostile: false, moons: null, suns: null,
     notes: 'A decaying orbit: quakes, rogue waves and wild weather; the gate\'s city ended up under water.',
     source: 'https://www.gateworld.net/wiki/P3L-997',
   },
@@ -791,7 +792,7 @@ export const LORE_PLANETS: readonly LorePlanet[] = [
     canon: null, addressSources: [],
     addressNote: null,
     problems: [],
-    biome: 'rocky', biomeGuessed: true, hostile: false, moons: null, suns: null,
+    biome: 'cavern', biomeGuessed: true, hostile: false, moons: null, suns: null,
     notes: 'The gate stands in a dark, windowless Ancient room holding a repository of knowledge.',
     source: 'https://www.gateworld.net/wiki/P3R-272',
   },
@@ -1439,7 +1440,7 @@ export const LORE_PLANETS: readonly LorePlanet[] = [
     canon: null, addressSources: [],
     addressNote: null,
     problems: [],
-    biome: 'beach', biomeGuessed: false, hostile: false, moons: null, suns: null,
+    biome: 'undersea', biomeGuessed: false, hostile: false, moons: null, suns: null,
     notes: 'The gate lies under the surface of the liquid life form, among Ancient ruins.',
     source: 'https://www.gateworld.net/wiki/Planet_of_the_water_lifeforms',
   },

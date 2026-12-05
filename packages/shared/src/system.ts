@@ -6,7 +6,7 @@
 // main-sequence star, the orbit from the starlight it gets, the body's size by seed within what its air allows, then
 // grown until it can hold that air; the rest follows. Pure: the same for every player.
 import { tidalHeat, yearOf } from './calendar.js';
-import { meanMolarMass, normalizedGases, seededRandom, surfaceTemperature, ALIEN_BIOMES, type Environment } from './environment.js';
+import { meanMolarMass, normalizedGases, seededRandom, surfaceTemperature, variantOf, ALIEN_BIOMES, type Environment } from './environment.js';
 import { planetGiant, type GasGiant } from './giant.js';
 import { chosenStars, mainStar, seededStars, type Star, type StarLayout } from './stars.js';
 
@@ -16,6 +16,8 @@ export type Orbit = {
   periodDays: number;
   /** The game's year (calendar.ts): the clock the seasons run on, real hours. */
   yearHours: number;
+  /** Tidally locked to its star (`tidalLock`): its sun stands still in the gate's sky. */
+  locked: boolean;
 };
 
 export type PlanetBody = {
@@ -53,6 +55,9 @@ export type SystemPlanet = {
   moons: number;
   /** The gate's world, or the giant whose moon it is. */
   gate: boolean;
+  /** A real system's planets (shared solar.ts): their names, and whether their rings show. */
+  name?: string;
+  ringed?: boolean;
 };
 
 export type StarSystem = {
@@ -136,15 +141,19 @@ export function holdRadius(env: Environment, seed: number): number {
   return radiusFor(holdNeed(env), rolled(env, seed, false).iron);
 }
 
+/** The planet's radius (set by hand, or by seed and then grown until it holds its air) and its mass, Earth's. */
+function bodySize(env: Environment, seed: number, giant: boolean) {
+  const r = rolled(env, seed, giant);
+  const radius = env.body?.radius ?? Math.min(2.2, Math.max(r.radius, radiusFor(holdNeed(env), r.iron)));
+  const density = densityOf(r.iron, radius);
+  return { ...r, radius, density, mass: (density / 5.51) * radius ** 3 };
+}
+
 function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null): PlanetBody {
   const air = env.atmosphere;
   const p = air.pressure;
-  const { random, radius: seeded, iron } = rolled(env, seed, giant !== null);
+  const { random, iron, radius, density, mass } = bodySize(env, seed, giant !== null);
   const kelvin = surfaceTemperature(env) + 273.15;
-  // Set by hand (a chosen world), or by seed and then grown until it holds its air.
-  const radius = env.body?.radius ?? Math.min(2.2, Math.max(seeded, radiusFor(holdNeed(env), iron)));
-  const density = densityOf(iron, radius);
-  const mass = (density / 5.51) * radius ** 3;
   const gravity = mass / radius ** 2;
   const escape = escapeOf(iron, radius);
   const heat = tidalHeat(env, seed);
@@ -169,8 +178,12 @@ function bodyOf(env: Environment, seed: number, star: Star, distance: number, gi
   const shield = clamp(magnetic / 0.3 + p / 5, 0, 1);
   const bearable = gravity > 0.15 && gravity < 3 ? 1 - Math.abs(Math.log(gravity)) / 2 : 0;
   const habitability = Number(clamp(water * thick * (0.4 + 0.6 * shield) * bearable, 0, 1).toFixed(3));
-  const LIVING = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'heath', 'geothermal'];
-  const life: PlanetBody['life'] = LIVING.includes(env.biome) || ALIEN_BIOMES.includes(env.biome) ? 'complex' : env.biome === 'crystal' || env.biome === 'saltflat' ? 'microbial' : 'none';
+  const LIVING = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'heath', 'geothermal', 'undersea'];
+  // (A cavern's life is what its cave holds: its luminous fungi, else microbes on its walls where there is water; an
+  // ice cave's, microbes in its ice.)
+  const cave = env.biome === 'cavern' || env.biome === 'icecave' ? variantOf(env, seed) : null;
+  const life: PlanetBody['life'] =
+    LIVING.includes(env.biome) || ALIEN_BIOMES.includes(env.biome) || cave === 'fungi' ? 'complex' : env.biome === 'crystal' || env.biome === 'saltflat' || (cave && water > 0) ? 'microbial' : 'none';
   return {
     id: `body-${seed}`,
     radius: Number(radius.toFixed(3)),
@@ -234,23 +247,48 @@ function planetsOf(seed: number, gate: { distance: number; radius: number; giant
  * The planet's star system: its stars (the seed's, stars.ts; a world set by hand with a light of its own: a
  * main-sequence star of that colour), its orbit, its giant if it is a moon, the system's planets, its body.
  */
-export function starSystem(env: Environment, seed: number): StarSystem {
-  // Its stars chosen by hand (an admin's star system editor), else the seed's: those when the planet lives by their
-  // light (every world rolled by its seed); otherwise (a light set by hand) one star of its own colour.
+/**
+ * The stars a planet lives by: chosen by hand (an admin's star system editor), else the seed's when the planet lives by
+ * their light (every world rolled by its seed); otherwise (a light set by hand) one star of its own colour. How many
+ * light its days, their light (Suns), the planet's distance from them (AU) by the starlight it gets.
+ */
+function litBy(env: Environment, seed: number) {
   const sky = env.stars ? chosenStars(env.stars, seed) : seededStars(seed);
   const own = !!env.stars || Math.abs(env.star.temperature - sky.light.temperature) < 1;
   const stars = own ? sky.stars : [mainStar(`star-${seed}-a`, env.star.temperature, seededRandom(seed, 100))];
   const lit = own ? sky.lit : 1;
   const light = own ? sky.light.luminosity : stars[0]!.luminosity;
+  return { sky, own, stars, lit, light, distance: Math.sqrt(light / Math.max(1e-4, env.star.insolation)) };
+}
+
+/**
+ * Whether the planet is tidally locked to its star (the owner's request, 2026-12-05): one face always towards it, the
+ * other in endless night. The time its star's tides take to stop its spin (Gladman et al.'s estimate: the sixth power
+ * of its distance, a rock's rigidity) against its star's age: most worlds close round red dwarfs, a few round
+ * brighter stars. A giant's moon is locked to its giant instead (its days are its orbit's), and a world round a close
+ * pair is pulled by two.
+ */
+export function tidalLock(env: Environment, seed: number): { locked: boolean; years: number } {
+  const { stars, lit, distance } = litBy(env, seed);
+  if (lit > 1 || planetGiant(seed, env)) return { locked: false, years: Infinity };
+  const star = stars[0]!;
+  const { radius, mass } = bodySize(env, seed, false);
+  const a = distance * 1.496e11;
+  const years = ((6 * a ** 6 * radius * 6.371e6 * 3e10) / (star.mass * 1.989e30 * (mass * 5.972e24) ** 2)) * 1e10;
+  return { locked: years < star.age * 1e9, years };
+}
+
+export function starSystem(env: Environment, seed: number): StarSystem {
+  const { sky, own, stars, lit, light, distance } = litBy(env, seed);
   const star = stars.slice(0, lit).reduce((a, b) => (b.luminosity > a.luminosity ? b : a));
   // The starlight it gets (Earth's = 1) from what lights it: its distance (AU), its physical year.
-  const distance = Math.sqrt(light / Math.max(1e-4, env.star.insolation));
   const mass = stars.slice(0, lit).reduce((sum, s) => sum + s.mass, 0);
   const giant = planetGiant(seed, env);
   const orbit: Orbit = {
     distance: Number(distance.toPrecision(4)),
     periodDays: Number((365.25 * Math.sqrt(distance ** 3 / Math.max(1e-3, mass))).toPrecision(4)),
     yearHours: yearOf(env, seed).hours,
+    locked: env.day.locked !== undefined,
   };
   const planet = bodyOf(env, seed, star, distance, giant);
   // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).

@@ -1,5 +1,5 @@
-// The planet details panel (the owner's request), in the address book's place on the left: what the current
-// planet is made of and what its sky does (lib/planetDetails.ts), refreshed every second while open (the
+// The planet details panel (the owner's request), in the address book's place on the left: the current planet
+// described in words, then what it is made of and what its sky does (lib/planetDetails.ts), refreshed every second while open (the
 // weather and the local time move; the time matches the DHD dock's clock).
 import { useEffect, useState } from 'react';
 import { planetDetails } from '../lib/planetDetails.ts';
@@ -30,6 +30,11 @@ export function PlanetDetails() {
           {planetDetails(planet, now).map((section) => (
             <section key={section.title}>
               <h3>{section.title}</h3>
+              {section.text?.map((paragraph, i) => (
+                <p className="detailsText" key={i}>
+                  {paragraph}
+                </p>
+              ))}
               <dl>
                 {section.rows.map((row) => (
                   <div className="detailsRow" key={row.label}>

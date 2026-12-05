@@ -393,7 +393,27 @@ function DayEditor({ env, seed, now, ids, ch, localTime, setEnv }: { env: Enviro
           setEnv({ day: { ...env.day, minutes, offset: offsetForHour(minutes, hour, now) } });
         }}
       />
-      {localTime && (
+      <Check
+        label="Tidally locked"
+        changed={ch('locked')}
+        checked={env.day.locked !== undefined}
+        title="One face always towards its star: the sun stands still, no seasons; the stars turn once a year."
+        // Locked where the gate's hour is now (its longitude from the point under the sun), or turning again.
+        onChange={(on) => setEnv({ day: on ? { ...env.day, locked: Math.round(((hour - 12) * 15) * 10) / 10 } : (({ locked: _locked, ...day }) => day)(env.day) })}
+      />
+      {env.day.locked !== undefined && (
+        <Slider
+          label="Where the gate stands"
+          changed={ch('locked')}
+          value={env.day.locked}
+          min={-180}
+          max={180}
+          step={0.5}
+          shown={`${Math.round(skyClock(env, seed, now).sun.altitude)}° sun`}
+          onChange={(locked) => setEnv({ day: { ...env.day, locked } })}
+        />
+      )}
+      {localTime && env.day.locked === undefined && (
         <Slider
           label="Local time now"
           value={hour}

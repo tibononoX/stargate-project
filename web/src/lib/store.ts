@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Me, Planet } from './api.ts';
 import { seenAs } from './rights.ts';
-import { layoutFor, readLayout, readSettings, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
+import { layoutFor, readBookmarks, readLayout, readSettings, toggleBookmark, writeBookmarks, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
 import {
   addChat,
   applyGateState,
@@ -29,6 +29,8 @@ export type Store = {
   world: World;
   ui: Ui;
   settings: Settings;
+  /** The planets bookmarked in the address book (their ids), kept in this browser. */
+  bookmarks: number[];
 
   setMe(me: Me | null): void;
   setAsPlayer(asPlayer: boolean): void;
@@ -43,6 +45,7 @@ export type Store = {
   showChannel(channel: ChatChannel): void;
   setUi(update: (ui: Ui) => Ui): void;
   setSettings(update: Partial<Settings>): void;
+  toggleBookmark(planetId: number): void;
 };
 
 /** The account as the page treats it (lib/rights.ts seenAs): a player's, while an admin sees the game as one. */
@@ -61,6 +64,7 @@ export const useStore = create<Store>()((set, get) => ({
   world: initialWorld,
   ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX)),
   settings: readSettings(localStorage, window.innerWidth),
+  bookmarks: readBookmarks(localStorage),
 
   // Another account (or none) starts by seeing the game as itself.
   setMe: (me) => set((s) => ({ me, asPlayer: me && s.me && me.id === s.me.id ? s.asPlayer : false })),
@@ -93,6 +97,11 @@ export const useStore = create<Store>()((set, get) => ({
     const settings = { ...get().settings, ...update };
     writeSettings(localStorage, settings);
     set({ settings });
+  },
+  toggleBookmark: (planetId) => {
+    const bookmarks = toggleBookmark(get().bookmarks, planetId);
+    writeBookmarks(localStorage, bookmarks);
+    set({ bookmarks });
   },
 }));
 

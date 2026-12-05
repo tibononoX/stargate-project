@@ -17,7 +17,7 @@ import type { Layout } from './settings.ts';
 
 export const CHAT_KEEP = 500;
 
-export type Panel = 'addressBook' | 'chat' | 'users' | 'planet' | 'settings';
+export type Panel = 'addressBook' | 'chat' | 'users' | 'planet' | 'system' | 'settings';
 export type ChatChannel = 'global' | 'planet';
 
 export type World = {
@@ -42,7 +42,11 @@ export type Ui = {
   selected: string;
   chatChannel: ChatChannel;
   unread: Record<ChatChannel, number>;
-  addressFilters: { oneWay: boolean; unreachable: boolean };
+  /**
+   * What the address book also shows: one-way and unreachable addresses, players' planets, the canon worlds; or only
+   * the bookmarked ones.
+   */
+  addressFilters: { oneWay: boolean; unreachable: boolean; players: boolean; canon: boolean; favourites?: boolean };
 };
 
 export const initialWorld: World = {
@@ -66,9 +70,12 @@ export function initialUi(layout: Layout): Ui {
     selected: '',
     chatChannel: 'global',
     unread: { global: 0, planet: 0 },
-    addressFilters: { oneWay: true, unreachable: false },
+    addressFilters: { oneWay: true, unreachable: false, players: true, canon: true },
   };
 }
+
+/** A canon world of the franchise (shared loreWorlds.ts), Earth among them (the game's built-in home). */
+export const isCanon = (planet: Pick<Planet, 'id' | 'lore'>) => planet.lore !== null || planet.id === 1;
 
 // ----------------------------------------------------------------------------- server messages
 
@@ -113,8 +120,11 @@ export function addChat(world: World, ui: Ui, message: ChatMessage): { world: Wo
 
 // ----------------------------------------------------------------------------- panels
 
-/** Panels that share a place on the screen: opening one closes the other (the address book and the planet details). */
-const SAME_PLACE: Partial<Record<Panel, Panel>> = { addressBook: 'planet', planet: 'addressBook' };
+/**
+ * Panels that share a place on the screen: opening one closes the others (on the left, the address book, the planet
+ * details and the star system).
+ */
+const PLACES: readonly (readonly Panel[])[] = [['addressBook', 'planet', 'system']];
 
 /**
  * On a phone, one panel at a time (as in the old app); elsewhere, one per place. Opening the chat marks its
@@ -122,11 +132,11 @@ const SAME_PLACE: Partial<Record<Panel, Panel>> = { addressBook: 'planet', plane
  */
 export function togglePanel(ui: Ui, panel: Panel, mobile: boolean): Ui {
   const open = !ui.panels[panel];
-  const other = SAME_PLACE[panel];
+  const others = open ? (PLACES.find((place) => place.includes(panel)) ?? []).filter((p) => p !== panel) : [];
   const panels =
     mobile && open
-      ? { addressBook: false, chat: false, users: false, planet: false, settings: false, [panel]: true }
-      : { ...ui.panels, ...(open && other ? { [other]: false } : {}), [panel]: open };
+      ? { addressBook: false, chat: false, users: false, planet: false, system: false, settings: false, [panel]: true }
+      : { ...ui.panels, ...Object.fromEntries(others.map((p) => [p, false])), [panel]: open };
   const unread = panel === 'chat' && open ? { ...ui.unread, [ui.chatChannel]: 0 } : ui.unread;
   return { ...ui, panels, unread };
 }
@@ -137,20 +147,28 @@ export function showChannel(ui: Ui, channel: ChatChannel): Ui {
 
 // ----------------------------------------------------------------------------- address book
 
-export type AddressEntry = { planet: Planet; kind: RouteKind; sequence: string };
+/** An address in the book: the planet, the route to it, the sequence to dial, whether it is bookmarked. */
+export type AddressEntry = { planet: Planet; kind: RouteKind; sequence: string; favourite: boolean };
 
 export function planetInfo(planet: Planet): PlanetInfo {
   return { id: planet.id, address: planet.address, poo: planet.poo, dialMode: planet.dialMode, hasIris: planet.hasIris };
 }
 
-/** The address book: alphabetical, one-way and unreachable addresses shown or hidden by the filters. */
-export function addressBook(planets: readonly Planet[], current: Planet, filters: Ui['addressFilters']): AddressEntry[] {
+/**
+ * The address book: the bookmarked addresses first, then the others, each alphabetical; one-way and unreachable
+ * addresses, players' planets and the canon worlds shown or hidden by the filters, or only the bookmarked ones.
+ */
+export function addressBook(planets: readonly Planet[], current: Planet, filters: Ui['addressFilters'], bookmarks: readonly number[] = []): AddressEntry[] {
   const from = planetInfo(current);
   const poo = glyphById(current.poo)?.letter ?? '';
+  const marked = new Set(bookmarks);
   return planets
-    .map((planet) => ({ planet, kind: routeKind(from, planetInfo(planet)), sequence: planet.address + poo }))
+    .map((planet) => ({ planet, kind: routeKind(from, planetInfo(planet)), sequence: planet.address + poo, favourite: marked.has(planet.id) }))
     .filter((e) => (e.kind !== 'unreachable' || filters.unreachable) && (e.kind !== 'oneWay' || filters.oneWay))
-    .sort((a, b) => a.planet.name.toLowerCase().localeCompare(b.planet.name.toLowerCase()));
+    .filter((e) => e.kind === 'self' || (isCanon(e.planet) ? filters.canon : filters.players))
+    .filter((e) => e.kind === 'self' || !filters.favourites || e.favourite)
+    // The bookmarked ones first, then the others; each by name.
+    .sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.planet.name.toLowerCase().localeCompare(b.planet.name.toLowerCase()));
 }
 
 /** Text compared without case or accents ("Abydos" finds "abydos", "Éden" finds "eden"). */

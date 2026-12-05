@@ -1,5 +1,5 @@
 // The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
-// middle (address book, chat, players; the planet details and the settings, new), "Connected as ..." in the
+// middle (address book, chat, players; the planet details, the star system and the settings, new), "Connected as ..." in the
 // corner. It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
 import addressIcon from '../assets/icons/addressbook.png';
 import addressIconOn from '../assets/icons/active/addressbook.png';
@@ -12,6 +12,8 @@ import logoutIcon from '../assets/icons/logout.png';
 import detailsIcon from '../assets/icons/planetinfo.svg';
 import detailsIconOn from '../assets/icons/active/planetinfo.svg';
 import settingsIcon from '../assets/icons/settings.svg';
+import systemIcon from '../assets/icons/starsystem.svg';
+import systemIconOn from '../assets/icons/active/starsystem.svg';
 import settingsIconOn from '../assets/icons/active/settings.svg';
 import signupIcon from '../assets/icons/signup.png';
 import usersIcon from '../assets/icons/users.png';
@@ -23,6 +25,7 @@ import { AddressBook } from './AddressBook.tsx';
 import { Chat } from './Chat.tsx';
 import { PlanetDetails } from './PlanetDetails.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
+import { StarSystemPanel } from './StarSystemPanel.tsx';
 import { UserList } from './UserList.tsx';
 
 export function Menu() {
@@ -42,10 +45,12 @@ export function Menu() {
       <ul className="navMenu left">
         <NavButton label="Address book" active={panels.addressBook} icon={panels.addressBook ? addressIconOn : addressIcon} onClick={() => toggle('addressBook')} />
         <NavButton label="Planet details" active={panels.planet} icon={panels.planet ? detailsIconOn : detailsIcon} onClick={() => toggle('planet')} />
+        <NavButton label="Star system" active={panels.system} icon={panels.system ? systemIconOn : systemIcon} onClick={() => toggle('system')} />
       </ul>
       <div className="menuMid">
         <AddressBook />
         <PlanetDetails />
+        <StarSystemPanel />
         <Chat />
         <UserList />
         <SettingsPanel />

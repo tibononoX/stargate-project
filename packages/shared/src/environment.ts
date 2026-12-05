@@ -4,14 +4,15 @@
 // The clock is anchored to the server's time, so every player on a planet sees the same hour, across
 // restarts too. Pure: the sky colours themselves are computed by the web app (web/src/lib/atmosphere.ts).
 import { z } from 'zod';
-import { sunDeclination } from './calendar.js';
+import { sunDeclination, yearPhase } from './calendar.js';
 import { averageColor, toHsl } from './color.js';
 import { seededStars, type StarLayout, type StellarKind } from './stars.js';
+import { tidalLock } from './system.js';
 
 export const BIOMES = [
   'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
   'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern',
-  'heath', 'saltflat', 'geothermal', 'floaters', 'spires',
+  'heath', 'saltflat', 'geothermal', 'floaters', 'spires', 'undersea', 'cavern', 'icecave',
 ] as const;
 export type Biome = (typeof BIOMES)[number];
 
@@ -38,6 +39,9 @@ export const BIOME_LABELS: Record<Biome, string> = {
   geothermal: 'Geothermal basin',
   floaters: 'Floater grove',
   spires: 'Spire reef',
+  undersea: 'Ocean (under the sea)',
+  cavern: 'Underground (a cavern)',
+  icecave: 'Underground (an ice cave)',
 };
 
 /**
@@ -75,6 +79,13 @@ export const VARIANTS = {
   geothermal: ['springs', 'geysers'],
   floaters: ['tethered', 'drifting'],
   spires: ['reef', 'towers'],
+  // The owner's request of 2026-12-05: an ocean world whose gate stands under the sea, on its floor; a gate in a
+  // cavern lit by what it holds (glowing crystals, luminous fungi, magma, a shaft of daylight, or hardly at all).
+  undersea: ['coral', 'kelp', 'abyss'],
+  cavern: ['crystals', 'fungi', 'magma', 'shaft', 'dark'],
+  // An ice cave (the owner's request, 2026-12-05): a cave where the ground is frozen, lit blue through its ice, by a
+  // moulin's shaft of daylight, by a fumarole's heat, or hardly at all.
+  icecave: ['blue', 'moulin', 'fumarole', 'gloom'],
 } as const satisfies Record<Biome, readonly [string, ...string[]]>;
 export type Variant = (typeof VARIANTS)[Biome][number];
 
@@ -112,6 +123,8 @@ export const VARIANT_LABELS: Record<Variant, string> = {
   springs: 'Hot springs', geysers: 'Geyser field',
   tethered: 'Tethered grove', drifting: 'Drifting swarm',
   reef: 'Spire reef', towers: 'Great towers',
+  coral: 'Coral shallows', kelp: 'Kelp forest', abyss: 'The deep',
+  crystals: 'Crystal grotto', fungi: 'Glowing fungi', magma: 'Magma seams', shaft: 'A shaft of daylight', dark: 'Darkness', blue: 'Blue light through the ice', moulin: "A moulin's shaft of daylight", fumarole: "A fumarole's heat", gloom: 'Darkness in the ice',
 };
 
 /**
@@ -225,6 +238,12 @@ export const environmentSchema = z.strictObject({
     offset: fraction,
     /** Latitude of the gate in degrees: how high the sun climbs and how long days and nights are. */
     latitude: z.number().min(-80).max(80),
+    /**
+     * Tidally locked to its star (system.ts `tidalLock`): the gate's longitude from the point under the sun, degrees
+     * (0 the sun overhead at the equator, ±90 the twilight band, ±180 the middle of the night side). Its sun stands
+     * still there; its stars turn once a year. Absent: the planet turns.
+     */
+    locked: z.number().min(-180).max(180).optional(),
   }),
   moons: z.number().int().min(0).max(3),
   /** Environments saved before this existed get a ramp. */
@@ -316,8 +335,6 @@ export const OLD_DEFAULT = {
   front: 'linear-gradient(0deg, rgb(201, 168, 92) 0%, rgba(255, 209, 136, 1) 40%)',
   mid: 'linear-gradient(0deg, rgb(255, 235, 199) 0%, rgb(255, 193, 136) 50%)',
 };
-/** Abydos (the show's desert world) has the default colours and keeps its sands. */
-const ABYDOS_SEED = 12487;
 
 /** How often a planet that never chose its colours gets each biome: living worlds most. */
 const SEEDED_BIOMES: [Biome, number][] = [
@@ -349,10 +366,10 @@ export function hasDefaultColors(colors: { front: string; mid: string }): boolea
 
 /**
  * The biome the ground colour suggests (sand: desert, green: forest, white: ice, blue: a beach by the sea...).
- * A planet that kept the default colours chose nothing: its seed picks its biome (Abydos stays a desert).
+ * A planet that kept the default colours chose nothing: its seed picks its biome.
  */
 export function biomeForColors(colors: { front: string; mid: string }, seed: number): Biome {
-  if (hasDefaultColors(colors) && seed !== ABYDOS_SEED) {
+  if (hasDefaultColors(colors)) {
     const alien = seededRandom(seed, 6);
     if (alien() < ALIEN_ODDS) return pickWeighted(SEEDED_ALIENS, alien());
     return pickWeighted(SEEDED_BIOMES, seededRandom(seed, 3)());
@@ -405,6 +422,10 @@ const BIOME_AIR: Record<Biome, Atmosphere> = {
   geothermal: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.012, so2: 0.00002 }, dust: 0.03, haze: 0.12, clouds: 0.45 },
   floaters: { pressure: 1.4, gases: { ...EARTH_AIR, h2o: 0.022 }, dust: 0.02, haze: 0.12, clouds: 0.35 },
   spires: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.014 }, dust: 0.05, haze: 0.05, clouds: 0.3 },
+  // Wet sea air over an ocean world; a cave's world's own air (a cavern's world is rolled for its surface's biome).
+  undersea: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.022 }, dust: 0.01, haze: 0.05, clouds: 0.55 },
+  cavern: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.01 }, dust: 0.02, haze: 0.04, clouds: 0.4 },
+  icecave: { pressure: 0.9, gases: { ...EARTH_AIR, h2o: 0.002 }, dust: 0.01, haze: 0.03, clouds: 0.45 },
 };
 
 
@@ -414,7 +435,7 @@ const round = (n: number, step: number) => Math.round(n / step) * step;
 const BURIED: Record<Biome, number> = {
   desert: 0.3, forest: 0.55, jungle: 0.6, plains: 0.45, ice: 0.6, beach: 0.2, volcanic: 0.5, rocky: 0.5, crystal: 0.5, swamp: 0.7,
   savanna: 0.5, taiga: 0.5, tundra: 0.55, mediterranean: 0.4, fungal: 0.65, frond: 0.5, lantern: 0.7,
-  heath: 0.6, saltflat: 0.3, geothermal: 0.5, floaters: 0.55, spires: 0.4,
+  heath: 0.6, saltflat: 0.3, geothermal: 0.5, floaters: 0.55, spires: 0.4, undersea: 0.5, cavern: 0.6, icecave: 0.6,
 };
 
 // ------------------------------------------------------------------------------------------ seeded worlds
@@ -453,15 +474,19 @@ const WORLDS: Record<Biome, { temperature: Range; star: Range; latitude: Range; 
   // Floaters need thick air to hang in; the spires' builders like it warm.
   floaters: { temperature: [16, 26], star: [4400, 7000], latitude: [5, 40], humidity: [0.015, 0.03] },
   spires: { temperature: [20, 31], star: [4800, 8000], latitude: [0, 30], humidity: [0.008, 0.02] },
+  // An ocean world: liquid seas, so mild; a cavern under any world that could hold one.
+  undersea: { temperature: [6, 26], star: [4200, 7200], latitude: [0, 50], humidity: [0.012, 0.025] },
+  cavern: { temperature: [-20, 30], star: [3000, 9000], latitude: [0, 60], humidity: [0.004, 0.015] },
+  icecave: { temperature: [-40, -4], star: [3000, 9000], latitude: [40, 80], humidity: [0.0005, 0.004] },
 };
 
 /**
  * How often a biome's world is hostile (by its own seed, `seededWorld` alone): a Martian desert or salt flat, a Titan,
  * an airless or thin-aired rock, a volcanic world's carbon dioxide, a crystal world's argon. The others never are.
  */
-const HOSTILE: Partial<Record<Biome, number>> = { desert: 0.3, saltflat: 0.3, ice: 0.1, rocky: 1, volcanic: 1, crystal: 1 };
+const HOSTILE: Partial<Record<Biome, number>> = { desert: 0.3, saltflat: 0.3, ice: 0.1, rocky: 1, volcanic: 1, crystal: 1, cavern: 0.5, icecave: 0.3 };
 
-const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern', 'heath', 'geothermal', 'floaters', 'spires'];
+const LIVING: Biome[] = ['forest', 'jungle', 'plains', 'swamp', 'beach', 'savanna', 'taiga', 'tundra', 'mediterranean', 'fungal', 'frond', 'lantern', 'heath', 'geothermal', 'floaters', 'spires', 'undersea'];
 
 /** The light received (× Earth's) that brings this air to `target` °C, found by bisection. */
 function solveInsolation(env: Environment, target: number): number {
@@ -645,18 +670,92 @@ function biomeUnder(light: number, list: [Biome, number][], roll: number): Biome
 
 /**
  * The gate's world of a seed, wholly from it: its stars, then the world round them, its biome and its landscape.
- * Abydos keeps its sands and its air.
+ * (The canon worlds, Abydos's sands among them, come from seeds chosen to fit their lore: loreSeeds.ts.)
  */
 export function seededPlanet(seed: number): Environment {
   const stars = seededStars(seed);
   const random = seededRandom(seed, 125);
   const light = stars.light.temperature;
-  const hostile = seed !== ABYDOS_SEED && random() < stars.hostile;
+  const hostile = random() < stars.hostile;
   const alien = random() < ALIEN_ODDS;
   const roll = random();
-  const biome: Biome = seed === ABYDOS_SEED ? 'desert' : hostile ? biomeUnder(light, HOSTILE_BIOMES, roll) : biomeUnder(light, alien ? GATE_ALIENS : GATE_BIOMES, roll);
-  const world = seededWorld(seed, biome, { star: light, hostile });
-  return { biome, detail: 0.6, mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp', ...world };
+  const surface: Biome = hostile ? biomeUnder(light, HOSTILE_BIOMES, roll) : biomeUnder(light, alien ? GATE_ALIENS : GATE_BIOMES, roll);
+  // Now and then the gate stands under the sea of an ocean world, or in a cavern under its world's surface: rolled on
+  // a stream of their own, so every other planet keeps the world it had. A cave's world is its surface's.
+  const realm = seededRandom(seed, 160)();
+  const biome: Biome = !hostile && realm < UNDERSEA_ODDS ? 'undersea' : realm >= UNDERSEA_ODDS && realm < UNDERSEA_ODDS + CAVERN_ODDS ? 'cavern' : surface;
+  const world = seededWorld(seed, biome === 'cavern' ? surface : biome, { star: light, hostile });
+  const env: Environment = {
+    biome,
+    detail: 0.6,
+    mount: seededRandom(seed, 4)() < BURIED[biome] ? 'buried' : 'ramp',
+    ...world,
+    ...(biome === 'cavern' ? { variant: caveLight(seed, surface, hostile) } : {}),
+  };
+  // Close to its star long enough, its spin stopped: the gate somewhere on its one face, or its edge, or its night.
+  const placed = tidalLock(env, seed).locked ? { ...env, day: { ...env.day, locked: lockedPlace(seed, biome, env.day.latitude) } } : env;
+  // A cave where the ground is frozen and there is water to freeze is an ice cave (the owner's request, 2026-12-05):
+  // by the world's warmth, the gate's latitude, its place towards a locked world's sun.
+  if (biome === 'cavern' && iceBound(placed, surface)) return { ...placed, biome: 'icecave', variant: iceCaveLight(seed, surface, hostile) };
+  return placed;
+}
+
+/** Whether a cave under this world, where its gate stands, is frozen through: cold enough there, and water to freeze. */
+function iceBound(env: Environment, surface: Biome): boolean {
+  const water = surface === 'ice' || surface === 'tundra' || surface === 'taiga' || env.atmosphere.gases.h2o > 0.0005;
+  return water && gateTemperature(env) < -3;
+}
+
+/**
+ * What lights an ice cave (its variant): mostly the daylight coming blue through its ice, a moulin's shaft of
+ * daylight, a fumarole's heat where the ground is hot (as in the ice caves on volcanoes), or hardly anything.
+ */
+function iceCaveLight(seed: number, surface: Biome, hostile: boolean): Variant {
+  const hot = surface === 'volcanic' || surface === 'geothermal' || hostile;
+  const weights: [Variant, number][] = [['blue', 2.5], ['moulin', 1], ['fumarole', hot ? 1.5 : 0.3], ['gloom', 0.6]];
+  let left = seededRandom(seed, 161)() * weights.reduce((sum, [, w]) => sum + w, 0);
+  for (const [variant, w] of weights) if ((left -= w) < 0) return variant;
+  return 'gloom';
+}
+
+/**
+ * How often a world's gate stands under the sea, or underground (of every seed: a share of the worlds). Very rare, the
+ * owner's rule (2026-12-05): about one world in 500 each.
+ */
+export const UNDERSEA_ODDS = 0.002;
+export const CAVERN_ODDS = 0.002;
+
+/**
+ * What lights a cavern (its variant), by its world above: luminous fungi only where life can be, magma most where the
+ * ground is hot, glowing crystals, a shaft of daylight, or hardly anything.
+ */
+function caveLight(seed: number, surface: Biome, hostile: boolean): Variant {
+  const living = !hostile && LIVING.includes(surface);
+  const hot = surface === 'volcanic' || surface === 'geothermal';
+  const weights: [Variant, number][] = [['crystals', 1], ['fungi', living ? 1.4 : 0], ['magma', hot ? 2 : 0.4], ['shaft', 1], ['dark', 0.6]];
+  let left = seededRandom(seed, 161)() * weights.reduce((sum, [, w]) => sum + w, 0);
+  for (const [variant, w] of weights) if ((left -= w) < 0) return variant;
+  return 'dark';
+}
+
+/** The biomes whose plants live by the sun's light: never deep in a locked world's night. */
+const SUNLIT: readonly Biome[] = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'heath', 'geothermal', 'frond', 'floaters', 'spires'];
+
+/**
+ * Where on a locked world the gate stands (its longitude from the point under the sun, degrees), by seed: mostly in
+ * the twilight band (a sun forever low, or just set), sometimes on the day side (high forever), now and then deep in
+ * the night (endless; never where plants need the sun: they keep to the twilight's edge).
+ */
+export function lockedPlace(seed: number, biome: Biome, latitude: number): number {
+  const random = seededRandom(seed, 140);
+  const roll = random();
+  const pick = (lo: number, hi: number) => lo + random() * (hi - lo);
+  const plants = SUNLIT.includes(biome);
+  const altitude = plants ? (roll < 0.7 ? pick(-6, 18) : pick(18, 70)) : roll < 0.6 ? pick(-10, 15) : roll < 0.8 ? pick(15, 70) : pick(-75, -10);
+  // The sun's height at the gate is asin(cos(latitude) cos(longitude)) (declination 0: no seasons on a locked world).
+  const c = Math.sin(altitude * RAD) / Math.max(1e-6, Math.cos(latitude * RAD));
+  const longitude = (Math.acos(Math.max(-1, Math.min(1, c))) / RAD) * (random() < 0.5 ? -1 : 1);
+  return round(longitude, 0.1);
 }
 
 /**
@@ -708,6 +807,11 @@ const BIOME_ROCKS: Record<Biome, Rock[]> = {
   lantern: ['slate', 'basalt', 'limestone'],
   heath: ['granite', 'granite', 'sandstone', 'slate'],
   saltflat: ['limestone', 'sandstone', 'basalt'],
+  undersea: ['basalt', 'limestone', 'sandstone'],
+  // Caves are mostly dissolved out of limestone; lava tubes in basalt; a few in granite.
+  cavern: ['limestone', 'limestone', 'basalt', 'granite'],
+  // An ice cave's floor and walls are ice; the rock under it, the glacier's bed.
+  icecave: ['granite', 'basalt', 'slate'],
   geothermal: ['basalt', 'basalt', 'granite'],
   floaters: ['limestone', 'sandstone', 'basalt'],
   spires: ['limestone', 'sandstone', 'quartz'],
@@ -829,7 +933,10 @@ export function offsetForHour(minutes: number, hour: number, now: number): numbe
 export function skyClock(environment: Environment, seed: number, now: number): SkyClock {
   const dayMs = environment.day.minutes * 60_000;
   const days = now / dayMs + environment.day.offset;
-  const phase = days - Math.floor(days);
+  const locked = environment.day.locked;
+  // A locked world's hour stands still where the gate is (its longitude from the point under the sun); its moons
+  // still go round (their periods in its old days' length).
+  const phase = locked !== undefined ? 0.5 + locked / 360 : days - Math.floor(days);
   const traits = skyTraits(seed, environment.moons);
   const latitude = environment.day.latitude;
   const sunHour = (phase - 0.5) * 2 * Math.PI;
@@ -844,7 +951,9 @@ export function skyClock(environment: Environment, seed: number, now: number): S
       tint: moon.tint,
     };
   });
-  // The sun's declination through the year (calendar.ts): how high it climbs at the gate today.
+  // The sun's declination through the year (calendar.ts): how high it climbs at the gate today. A locked world's
+  // stars turn once a year (its day is its year), its sun on its equator for good.
+  if (locked !== undefined) return { phase, hour: phase * 24, sun: bodyAt(sunHour, 0, latitude), moons, starRotation: yearPhase(environment, seed, now) * 360 * westIsRight(latitude) };
   return { phase, hour: phase * 24, sun: bodyAt(sunHour, sunDeclination(environment, seed, now), latitude), moons, starRotation: phase * 360 * westIsRight(latitude) };
 }
 
@@ -863,6 +972,23 @@ export function surfaceTemperature(environment: Environment): number {
   const equilibrium = 278 * Math.pow(star.insolation, 0.25) * Math.pow(1 - Math.min(0.9, albedo), 0.25);
   const tau = p * (1.5 * Math.sqrt(x.co2) + 2 * Math.sqrt(x.ch4) + 60 * x.h2o + 0.25 * x.n2 * p) - 0.5 * atmosphere.haze * Math.min(1, p);
   return equilibrium * Math.pow(1 + 0.75 * Math.max(0, tau), 0.25) - 273.15;
+}
+
+/**
+ * The mean warmth where the gate stands (°C): the world's own (`surfaceTemperature`), warmer at the equator and colder
+ * towards the poles (the thicker the air, the more evenly it spreads the heat); on a tidally locked world, by how high
+ * its sun stands there for good: hottest under it, coldest deep in its night.
+ */
+export function gateTemperature(env: Environment): number {
+  const mean = surfaceTemperature(env);
+  const contrast = 60 / (1 + 0.35 * Math.max(0, env.atmosphere.pressure));
+  const RAD = Math.PI / 180;
+  if (env.day.locked !== undefined) {
+    const sun = Math.max(0, Math.cos(env.day.latitude * RAD) * Math.cos(env.day.locked * RAD));
+    return mean + 1.6 * contrast * (sun - 0.25);
+  }
+  const s = Math.sin(env.day.latitude * RAD);
+  return mean + contrast * (1 / 3 - s * s);
 }
 
 export type RealismNote =

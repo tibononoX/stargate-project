@@ -21,6 +21,7 @@ const SESSION_LOG_KEY = 'sessionLog';
 const PERF_OVERLAY_KEY = 'perfOverlay';
 const BROWSER_ANIMATIONS_KEY = 'browserAnimations';
 const GRAPHICS_CARD_KEY = 'graphicsCard';
+const BOOKMARKS_KEY = 'bookmarks';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
@@ -64,20 +65,24 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */
-export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean; planet: boolean }; dhdOpen: boolean };
+export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean; planet: boolean; system: boolean }; dhdOpen: boolean };
 
-/** The live app's keys. Everything is open on a first visit, as there. */
-const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', planet: 'planetDetailsOpen', dhdOpen: 'dhdOpen' } as const;
+/** The live app's keys (and the new panels'). Everything the live app had is open on a first visit, as there. */
+const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', planet: 'planetDetailsOpen', system: 'starSystemOpen', dhdOpen: 'dhdOpen' } as const;
+const PANELS = ['addressBook', 'chat', 'users', 'planet', 'system'] as const;
 
 export function readLayout(storage: KeyValueStore): Layout {
   const flag = (key: string) => storage.getItem(key) !== 'false';
   return {
-    // The planet details (new, in the address book's place) start closed, and close if the book is open.
+    // The planet details and the star system (new, in the address book's place) start closed, and close if the
+    // book is open (the star system if the details are, too: one panel in that place).
     panels: {
       addressBook: flag(LAYOUT_KEYS.addressBook),
       chat: flag(LAYOUT_KEYS.chat),
       users: flag(LAYOUT_KEYS.users),
       planet: storage.getItem(LAYOUT_KEYS.planet) === 'true' && storage.getItem(LAYOUT_KEYS.addressBook) === 'false',
+      system:
+        storage.getItem(LAYOUT_KEYS.system) === 'true' && storage.getItem(LAYOUT_KEYS.addressBook) === 'false' && storage.getItem(LAYOUT_KEYS.planet) !== 'true',
     },
     dhdOpen: flag(LAYOUT_KEYS.dhdOpen),
   };
@@ -89,11 +94,35 @@ export function readLayout(storage: KeyValueStore): Layout {
  */
 export function layoutFor(layout: Layout, mobile: boolean): Layout {
   if (!mobile) return layout;
-  const keep = (['chat', 'addressBook', 'users', 'planet'] as const).find((panel) => layout.panels[panel]);
-  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users', planet: keep === 'planet' } };
+  const keep = (['chat', 'addressBook', 'users', 'planet', 'system'] as const).find((panel) => layout.panels[panel]);
+  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users', planet: keep === 'planet', system: keep === 'system' } };
 }
 
+/** At most this many bookmarks are kept. */
+export const MAX_BOOKMARKS = 500;
+
+/**
+ * The planets bookmarked in the address book (the owner's request, 2026-12-05), as this browser keeps them: their ids
+ * (a planet keeps its id when its address changes), the first bookmarked first. Anything unreadable: none.
+ */
+export function readBookmarks(storage: KeyValueStore): number[] {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(BOOKMARKS_KEY) ?? '[]');
+    if (!Array.isArray(value)) return [];
+    return [...new Set(value.filter((n): n is number => Number.isInteger(n) && n > 0))].slice(0, MAX_BOOKMARKS);
+  } catch {
+    return [];
+  }
+}
+
+export function writeBookmarks(storage: KeyValueStore, ids: readonly number[]): void {
+  storage.setItem(BOOKMARKS_KEY, JSON.stringify([...new Set(ids)].slice(0, MAX_BOOKMARKS)));
+}
+
+/** The bookmarks with `id` added, or taken away if it was there. */
+export const toggleBookmark = (ids: readonly number[], id: number): number[] => (ids.includes(id) ? ids.filter((b) => b !== id) : [...ids, id]);
+
 export function writeLayout(storage: KeyValueStore, layout: Layout): void {
-  for (const panel of ['addressBook', 'chat', 'users', 'planet'] as const) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
+  for (const panel of PANELS) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));
   storage.setItem(LAYOUT_KEYS.dhdOpen, String(layout.dhdOpen));
 }

@@ -15,7 +15,8 @@ const SEEDS = [7, 4242, 12487, 99, 31, 555];
 const view: GroundView = { cx: 960, horizon: 480, focal: 1000, eye: 1.7 };
 
 /** Each subpath's points. */
-const subpaths = (d: string) => d.split('M').filter(Boolean).map((p) => ({ arcs: p.includes('a'), pts: [...`M${p}`.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as [number, number]) }));
+// A quadratic curve's handle is not on the outline (a foot's curve, shapes.ts footBack, has its handle below it).
+const subpaths = (d: string) => d.split('M').filter(Boolean).map((p) => ({ arcs: p.includes('a'), pts: [...`M${p}`.replace(/Q-?[\d.]+,-?[\d.]+ /g, 'Q').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as [number, number]) }));
 /** Where a shape stands: the middle of its lowest points. */
 const foot = (pts: [number, number][]) => {
   const low = Math.max(...pts.map(([, y]) => y));

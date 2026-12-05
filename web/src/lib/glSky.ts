@@ -76,6 +76,10 @@ export type SkyFrame = {
   giantDark: { x: number; y: number; r: number; opacity: number; air: { y: number; a: number }[] | null; holes: Disc[]; seeing: Seeing | null } | null;
   /** The moons, farthest first, each hidden where a nearer one covers it. */
   moons: SkyMoon[];
+  /** Under the sea (lib/realms.ts): the sun's place across (px), how bright the day above is (0 to 1), the floor's height (px). */
+  water: { sunX: number; day: number; floor: number } | null;
+  /** A cavern's opening in its vault (px), and the open sky's stops (by height, px) seen through it. */
+  cave: { opening: { x: number; y: number; rx: number; ry: number }; stops: GradStop[] } | null;
 };
 
 /** A CSS colour as 0-1 channels and alpha (null: unreadable). */
@@ -330,10 +334,13 @@ const FS_SKY = `${COMMON}
 in vec2 v_pos;
 uniform vec4 u_stop[${MAX_STOPS}];
 uniform float u_at[${MAX_STOPS}];
-uniform ivec2 u_grad[4];
+uniform ivec2 u_grad[5];
 uniform vec4 u_painted;
 uniform float u_skyOpacity;
 uniform vec4 u_aur[2];
+uniform vec4 u_water;
+uniform vec4 u_waterBox;
+uniform vec4 u_opening;
 vec4 grad(int g, float t) {
   ivec2 r = u_grad[g];
   if (r.y == 0) return vec4(0.0);
@@ -354,6 +361,28 @@ void main() {
   c = over(grad(1, v_pos.y) * u_skyOpacity, c);
   for (int i = 0; i < 2; i++) {
     if (u_grad[2 + i].y > 0) c = over(grad(2 + i, length((v_pos - u_aur[i].xy) / u_aur[i].zw)), c);
+  }
+  // A cavern's opening: the open sky through it, its ragged edge left to the vault drawn over it.
+  if (u_opening.z > 0.0) c = mix(c, grad(4, v_pos.y), 1.0 - smoothstep(0.9, 1.25, length((v_pos - u_opening.xy) / u_opening.zw)));
+  // Under the sea: straight rays slanting down from the surface (leaning away from the sun), fading with depth; the
+  // surface's bright underside shimmering along it (stripes, never contours); the bright window over the sun.
+  if (u_water.x > 0.5) {
+    float t = u_water.y;
+    float day = u_water.w;
+    float slant = -0.5 * clamp((u_water.z - 0.5 * u_waterBox.z) / u_waterBox.z, -0.6, 0.6);
+    float xr = v_pos.x + v_pos.y * slant;
+    float r1 = 0.5 + 0.5 * sin(xr * 0.011 + t * 0.19);
+    float r2 = 0.5 + 0.5 * sin(xr * 0.027 - t * 0.13 + 1.7);
+    float r3 = 0.5 + 0.5 * sin(xr * 0.0063 + t * 0.07 + 4.1);
+    float rays = pow(r1 * r2, 2.0) * (0.4 + 0.6 * r3);
+    float depth = clamp(v_pos.y / max(u_waterBox.y, 1.0), 0.0, 1.5);
+    vec3 light = vec3(0.8, 0.96, 1.0) * rays * exp(-depth * 1.6) * 0.3;
+    float window = exp(-pow((v_pos.x - u_water.z) / (u_waterBox.z * 0.18), 2.0)) * exp(-v_pos.y / max(1.0, u_waterBox.y * 0.14));
+    light += vec3(0.9, 1.0, 1.0) * window * 0.45;
+    float band = exp(-v_pos.y / max(1.0, u_waterBox.y * 0.05));
+    float shimmer = 0.6 + 0.4 * sin(v_pos.x * 0.04 + t * 0.8) * sin(v_pos.x * 0.011 - t * 0.5);
+    light += vec3(0.85, 1.0, 1.0) * band * shimmer * 0.3;
+    c.rgb += light * day * c.a;
   }
   o = c;
 }`;
@@ -886,7 +915,9 @@ export class SkyRenderer {
       if (seeing.look.sway > 0.05) swayKey += `${Math.round(air[0] * 10)},${Math.round(air[1] * seeing.r * 10)};`;
     }
     const airOf = (seeing: Seeing | null): [number, number, number] => (seeing && airs.get(seeing)) || [0, 0, 1];
-    const key = `${turnStep}|${twinkle}|${pulse}|${passesChanged}|${swayKey}`;
+    // Under the sea, the rays and the surface move: ten steps a second.
+    const waterStep = frame.water && !still ? Math.floor(seconds * 10) : 0;
+    const key = `${turnStep}|${twinkle}|${pulse}|${passesChanged}|${swayKey}|${waterStep}`;
     // Moving every beat: a low sun's outline.
     const shimmering = !still && !!frame.sun?.disc && frame.sun.disc.shimmer > 0.005;
     if (!force && !this.dirty && !shimmering && key === this.lastKey) return;
@@ -927,7 +958,7 @@ export class SkyRenderer {
       const u = use(this.sky, []);
       const stops = new Float32Array(MAX_STOPS * 4);
       const at = new Float32Array(MAX_STOPS);
-      const ranges = new Int32Array(8);
+      const ranges = new Int32Array(10);
       let n = 0;
       const put = (g: number, list: GradStop[]) => {
         const take = list.slice(0, Math.min(list.length, MAX_STOPS - n));
@@ -943,6 +974,7 @@ export class SkyRenderer {
       put(0, frame.painted?.stops ?? []);
       put(1, frame.sky.stops);
       frame.aureoles.slice(0, 2).forEach((a, i) => put(2 + i, a.stops));
+      put(4, frame.cave?.stops ?? []);
       gl.uniform4fv(u.u_stop!, stops);
       gl.uniform1fv(u.u_at!, at);
       gl.uniform2iv(u.u_grad!, ranges);
@@ -952,6 +984,11 @@ export class SkyRenderer {
       const aur = new Float32Array(8);
       frame.aureoles.slice(0, 2).forEach((a, i) => aur.set([a.x, a.y, Math.max(1e-3, a.rx), Math.max(1e-3, a.ry)], i * 4));
       gl.uniform4fv(u.u_aur!, aur);
+      const o = frame.cave?.opening;
+      gl.uniform4f(u.u_opening!, o?.x ?? 0, o?.y ?? 0, o?.rx ?? 0, o?.ry ?? 1);
+      const w = frame.water;
+      gl.uniform4f(u.u_water!, w ? 1 : 0, still ? 0 : seconds, w?.sunX ?? 0, w?.day ?? 0);
+      gl.uniform4f(u.u_waterBox!, 0, w?.floor ?? 1, view.w, 0);
       gl.uniform4f(u.u_quad!, view.x, view.y, view.w, view.h);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }

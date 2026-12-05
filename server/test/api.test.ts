@@ -269,7 +269,7 @@ describe('planet environments and the planet editor', () => {
     const abydos = res.body.planets.find((p: { name: string }) => p.name === 'Abydos');
     expect(abydos.environmentChosen).toBe(false);
     expect(abydos.environment).toMatchObject({ biome: 'desert', sky: 'atmosphere' });
-    expect(abydos.colors).toEqual({ ...biomeColors(abydos.environment, 12487), sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)' });
+    expect(abydos.colors).toEqual({ ...biomeColors(abydos.environment, abydos.seed), sky: 'linear-gradient(0deg, rgba(211,242,255,1) 0%, rgba(136,199,255,1) 100%)' });
     // The same answer every time: the day stays where it was.
     expect((await request(testApp().app).get('/api/planets/2')).body.planet.environment).toEqual(abydos.environment);
   });

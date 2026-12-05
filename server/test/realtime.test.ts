@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import {
   TIMINGS,
   dialSequence,
+  glyphById,
   glyphByLetter,
   type Ack,
   type ChatMessage,
@@ -231,6 +232,28 @@ describe('dialling, travel and the iris', () => {
     await watcher.waitGate(ABYDOS, (g) => g.phase === 'idle');
     expect(watcher.seen.cues.some((c) => c.name === 'gateClose' && c.planetId === ABYDOS)).toBe(true);
     await waitFor(() => watcher.seen.chat.find((m) => m.channel === ABYDOS && m.text === 'Offworld vortex closing'));
+  });
+
+  it("a planet whose gate is gone (a canon world's) can't be dialled: the dial fails, nothing reaches it", async () => {
+    const s = await start();
+    const gone = s.repos.planets.create({ name: 'Vorash', seed: 77, frontColor: 'a', midColor: 'b', skyColor: 'c', gateAddress: 'cEjFWH', pooGlyphId: 30, dialMode: 'dhd', ownerId: null, lore: 'Vorash', gone: true });
+    s.realtime.planetsChanged();
+    const dialer = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const abydos = toPlanetInfo(s.repos.planets.findById(ABYDOS)!);
+    await s.dial(dialer, gone.gateAddress + glyphById(abydos.poo)!.letter);
+    // The lock is refused, as for an address that leads nowhere; it never seals nor locks; the channel says why.
+    await dialer.waitGate(ABYDOS, (g) => g.phase === 'failed', 5000);
+    expect(dialer.seen.states.some((m) => m.planetId === ABYDOS && ['sealing', 'locked', 'open'].includes(m.gate.phase))).toBe(false);
+    await waitFor(() => dialer.seen.chat.find((m) => m.channel === ABYDOS && m.text.startsWith("Vorash's gate is gone: Its star")));
+  });
+
+  it('sends a player whose planet is gone to the start planet', async () => {
+    const s = await start();
+    const { cookie } = s.account('Daniel', ABYDOS);
+    s.repos.planets.setGone(ABYDOS, true);
+    s.realtime.planetsChanged();
+    const player = await s.join(cookie);
+    expect(player.snapshot.planetId).toBe(EARTH);
   });
 
   it('runs timeouts on the server: a lock nobody opens resets both gates without any client', async () => {

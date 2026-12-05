@@ -19,6 +19,10 @@ const EARTH: Planet = {
   alarm: true,
   environment: deriveEnvironment(1, { front: 'red', mid: 'green', sky: 'blue' }),
   environmentChosen: false,
+  lore: null,
+  gone: false,
+  about: null,
+  goneWhy: null,
 };
 const ABYDOS: Planet = { ...EARTH, id: 2, name: 'Abydos', address: 'aGOfLd', poo: glyphByLetter('n')!.id, dialMode: 'dhd', hasIris: false, alarm: false };
 const INFOS = new Map([EARTH, ABYDOS].map((p) => [p.id, planetInfo(p)]));

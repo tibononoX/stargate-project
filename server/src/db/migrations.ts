@@ -166,4 +166,18 @@ UPDATE planets SET gate_address = printf('~%05d', id) WHERE NOT (id IN (1, 2, 3)
       }
     },
   },
+  {
+    version: 6,
+    name: 'canon worlds',
+    // The franchise's canon worlds live in the game (the owner's request, 2026-12-05; shared loreWorlds.ts, added at
+    // startup by db/lore.ts): a planet that is one names it (`lore`, its name in lore.ts, one planet each), and says
+    // whether its gate is gone (`gone`: dialling it fails). The built-in Abydos and Tollan are the canon ones.
+    sql: `
+ALTER TABLE planets ADD COLUMN lore TEXT;
+ALTER TABLE planets ADD COLUMN gone INTEGER NOT NULL DEFAULT 0 CHECK (gone IN (0, 1));
+CREATE UNIQUE INDEX planets_lore ON planets (lore) WHERE lore IS NOT NULL;
+UPDATE planets SET lore = 'Abydos' WHERE id = 2 AND owner_id IS NULL AND name = 'Abydos';
+UPDATE planets SET lore = 'Tollan (planet)' WHERE id = 3 AND owner_id IS NULL AND name = 'Tollan';
+`,
+  },
 ];

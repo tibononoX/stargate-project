@@ -260,6 +260,11 @@ export type SkyLook = {
   /** Colour of the far air, and how much of it veils the far hills. */
   horizon: Rgb;
   aerial: number;
+  /**
+   * The colour the far land fades into, where it isn't the far air lit by the day (`horizon` × `light`): under the
+   * sea, the water's own, which shines in the depths however little of the day reaches the floor (lib/realms.ts).
+   */
+  veil?: Rgb;
   stars: number;
   overcast: { color: string; opacity: number };
   cloud: Rgb;

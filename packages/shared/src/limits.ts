@@ -117,7 +117,7 @@ export function withinLimits(env: Environment, seed: number): Environment {
 }
 
 /** Why people could not live on a world unprotected. */
-export type SurvivalProblem = 'no_air' | 'thin_air' | 'crushing_air' | 'little_oxygen' | 'too_much_oxygen' | 'carbon_dioxide' | 'sulphur' | 'too_cold' | 'too_hot' | 'gravity';
+export type SurvivalProblem = 'no_air' | 'thin_air' | 'crushing_air' | 'little_oxygen' | 'too_much_oxygen' | 'carbon_dioxide' | 'sulphur' | 'too_cold' | 'too_hot' | 'gravity' | 'underwater';
 
 export const SURVIVAL_MESSAGES: Record<SurvivalProblem, string> = {
   no_air: 'no air to breathe',
@@ -130,6 +130,7 @@ export const SURVIVAL_MESSAGES: Record<SurvivalProblem, string> = {
   too_cold: 'a cold that kills in minutes',
   too_hot: 'a heat no one outlives',
   gravity: 'a gravity a body cannot bear for long',
+  underwater: 'a gate under the sea: no air at all where it stands',
 };
 
 /**
@@ -155,5 +156,6 @@ export function survival(env: Environment, gravity: number): SurvivalProblem[] {
   if (t < -60) out.push('too_cold');
   if (t > 50) out.push('too_hot');
   if (gravity < 0.15 || gravity > 2.5) out.push('gravity');
+  if (env.biome === 'undersea') out.push('underwater');
   return out;
 }

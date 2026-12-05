@@ -507,6 +507,14 @@ function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, ra
       return variant === 'towers'
         ? [far('shards')[0]!, mid('flats'), near('flats')]
         : [...far(chance(0.6) ? 'mesa' : null), mid('shards'), near('flats')];
+    case 'undersea':
+      // The sea floor: seamounts and reef walls far off in the blue, banks of sand waves, the flat floor at the gate.
+      return [...far(pick<Landform>(['domes', 'volcano', 'mesa', 'worn'])), ...back('dunes'), mid('dunes', { cover: 'soil' }), near('flats', { cover: 'soil' })];
+    case 'cavern':
+    case 'icecave':
+      // A hall in the rock (or in a glacier's ice): mounds of flowstone and fallen blocks in the dark beyond, the cave's floor rising to them
+      // (its columns, floor to vault, are the scene's: lib/scene.ts).
+      return [far('domes')[0]!, { form: 'worn', place: 'back' }, mid('domes', { cover: 'soil' }), near('flats', { cover: 'soil' })];
   }
 }
 
@@ -523,6 +531,13 @@ function treesOf(biome: Biome, variant: Variant): { crowns: Crowns; density: num
       return { crowns: 'fans', density: 0.75 };
     case 'grove':
       return { crowns: 'lanterns', density: 0.8 };
+    // Kelp forests and sea fans on the sea floor's rises.
+    case 'kelp':
+      return { crowns: 'fronds', density: 0.85 };
+    case 'coral':
+      return { crowns: 'fans', density: 0.45 };
+    case 'abyss':
+      return null;
     case 'green':
       return { crowns: 'flat', density: 0.22 };
     case 'cloud':
@@ -571,6 +586,8 @@ function treesOf(biome: Biome, variant: Variant): { crowns: Crowns; density: num
  * in spring and autumn. No snow without water (or methane) in the air.
  */
 export function heightLines(env: Environment, temperature: number, season: Season | null = null): { snow: number; tree: number } {
+  // Under the sea and underground, no snow, nor a tree line.
+  if (env.biome === 'undersea' || env.biome === 'cavern' || env.biome === 'icecave') return { snow: Infinity, tree: Infinity };
   const air = env.atmosphere;
   const wet = air.pressure > 0.003 && air.gases.h2o + air.gases.ch4 > 0.0003;
   const warm = 0.22 * Math.abs(env.day.latitude);

@@ -1,16 +1,19 @@
 // The address book (the live app's features, redrawn at the owner's request): every planet alphabetically, the
 // current one pinned at the top with its point of origin; a search (names without case or accents, addresses
-// glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles; the count. Clicking an
+// glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles, players' planets and the
+// canon worlds (shared loreWorlds.ts) by two more, a canon world whose gate is gone marked so; the count. A star on
+// each address bookmarks it (kept in this browser: lib/settings.ts): the bookmarked ones come first, or alone. Clicking an
 // address lights its sequence on the DHD (and, on an EARTH-mode planet, queues it for the auto-dial); clicking it
 // again clears it. Each kind keeps its colour (green, orange, red) and says what it is in words too.
 import { glyphById, glyphByLetter } from '@stargate/shared';
 import { useState } from 'react';
 import { send } from '../lib/socket.ts';
-import { addressBook, addressBookView, selectAddress, type AddressEntry } from '../lib/state.ts';
+import { addressBook, addressBookView, isCanon, selectAddress, type AddressEntry, type Ui } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
 
 const ONE_WAY_TIP = "Their point of origin is also in your current planet's address: you can travel to them, but not come back.";
 const UNREACHABLE_TIP = "Your point of origin is also in their address: you can't travel to them.";
+const GONE_TIP = 'Its gate is gone: dialling it fails.';
 
 const KIND: Record<Exclude<AddressEntry['kind'], 'self'>, { className: string; tag: string | null; tip: string }> = {
   twoWay: { className: 'abEntry twoWay', tag: null, tip: 'Click to light its sequence on the DHD' },
@@ -25,10 +28,12 @@ export function AddressBook() {
   const setUi = useStore((s) => s.setUi);
   const close = useStore((s) => s.closePanel);
   const gate = useStore((s) => s.world.gate);
+  const bookmarks = useStore((s) => s.bookmarks);
+  const toggleBookmark = useStore((s) => s.toggleBookmark);
   const open = ui.panels.addressBook;
 
   const [query, setQuery] = useState('');
-  const all = planet ? addressBook(planets, planet, ui.addressFilters) : [];
+  const all = planet ? addressBook(planets, planet, ui.addressFilters, bookmarks) : [];
   const { here, others, count } = addressBookView(all, query);
   /** Highlights the sequence; on an EARTH-mode planet it also becomes the auto-dial queue (live app). */
   const pick = (entry: AddressEntry) => {
@@ -39,7 +44,7 @@ export function AddressBook() {
     const glyphs = [...next.selected].map((l) => glyphByLetter(l)?.id ?? 0);
     void send('gate:queue', { glyphs });
   };
-  const toggle = (key: 'oneWay' | 'unreachable') => setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: !u.addressFilters[key] } }));
+  const toggle = (key: keyof Ui['addressFilters']) => setUi((u) => ({ ...u, addressFilters: { ...u.addressFilters, [key]: !u.addressFilters[key] } }));
 
   return (
     <div className={open ? 'addressBook open' : 'addressBook'} aria-hidden={!open}>
@@ -62,14 +67,20 @@ export function AddressBook() {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
         />
-        <div className="abFilters" role="group" aria-label="Also show">
-          <span className="abFiltersLabel">Also show</span>
+        <div className="abFilters" role="group" aria-label="Show">
           <button type="button" className="abChip oneWay" aria-pressed={ui.addressFilters.oneWay} title={`One-way addresses. ${ONE_WAY_TIP}`} onClick={() => toggle('oneWay')}>
             One-way
           </button>
           <button type="button" className="abChip unreachable" aria-pressed={ui.addressFilters.unreachable} title={`Unreachable addresses. ${UNREACHABLE_TIP}`} onClick={() => toggle('unreachable')}>
             Unreachable
           </button>
+          <button type="button" className="abChip players" aria-pressed={ui.addressFilters.players} title="Players' planets" onClick={() => toggle('players')}>
+            Players&apos;
+          </button>
+          <button type="button" className="abChip canon" aria-pressed={ui.addressFilters.canon} title="The canon worlds of the series" onClick={() => toggle('canon')}>
+            Canon
+          </button>
+          <button type="button" className="abChip favourites" aria-pressed={!!ui.addressFilters.favourites} aria-label="Favourites only" title="Only the addresses you bookmarked (with their star)" onClick={() => toggle('favourites')} />
         </div>
       </div>
       {here && (
@@ -88,22 +99,47 @@ export function AddressBook() {
         </section>
       )}
       <ul className="planetList">
-        {others.map((entry) => {
+        {others.map((entry, i) => {
           const kind = KIND[entry.kind as keyof typeof KIND];
           const selected = ui.selected === entry.sequence;
+          const gone = entry.planet.gone;
+          const className = `${kind.className}${isCanon(entry.planet) ? ' canon' : ''}${gone ? ' gone' : ''}${selected ? ' selected' : ''}`;
+          const firstOthers = !entry.favourite && i > 0 && others[i - 1]!.favourite;
           return (
-            <li key={entry.planet.id}>
-              <button type="button" className={selected ? `${kind.className} selected` : kind.className} aria-pressed={selected} title={selected ? 'Lit on the DHD: click again to clear it' : kind.tip} onClick={() => pick(entry)}>
+            <li key={entry.planet.id} className={firstOthers ? 'abRow abAfterFavourites' : 'abRow'}>
+              <button
+                type="button"
+                className={className}
+                aria-pressed={selected}
+                title={[selected ? 'Lit on the DHD: click again to clear it' : gone ? `${GONE_TIP} ${kind.tip}` : kind.tip, entry.planet.about].filter(Boolean).join(' — ')}
+                onClick={() => pick(entry)}
+              >
                 <span className="abEntryTop">
                   <span className="abName">{entry.planet.name}</span>
+                  {gone && <span className="abTag">Gate gone</span>}
                   {kind.tag && <span className="abTag">{kind.tag}</span>}
                 </span>
                 <span className="glyphs">{entry.planet.address}</span>
+                {gone && entry.planet.goneWhy && <span className="abWhy">{entry.planet.goneWhy}</span>}
+              </button>
+              <button
+                type="button"
+                className={entry.favourite ? 'abStar on' : 'abStar'}
+                aria-pressed={entry.favourite}
+                aria-label={entry.favourite ? `Remove ${entry.planet.name} from your favourites` : `Bookmark ${entry.planet.name}`}
+                title={entry.favourite ? 'Bookmarked: click to remove it from your favourites' : 'Bookmark this address'}
+                onClick={() => toggleBookmark(entry.planet.id)}
+              >
+                {entry.favourite ? '★' : '☆'}
               </button>
             </li>
           );
         })}
-        {others.length === 0 && <li className="abEmpty">{query.trim() ? `No planet or address matches “${query.trim()}”.` : 'No other address.'}</li>}
+        {others.length === 0 && (
+          <li className="abEmpty">
+            {query.trim() ? `No planet or address matches “${query.trim()}”.` : ui.addressFilters.favourites ? 'No bookmarked address: click the star of an address to bookmark it.' : 'No other address.'}
+          </li>
+        )}
       </ul>
       <p className="abHint">Click an address to light its symbols on the DHD.</p>
     </div>

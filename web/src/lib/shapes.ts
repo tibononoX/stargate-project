@@ -8,6 +8,20 @@ export const circle = (x: number, y: number, r: number) => `M${f(x - r)},${f(y)}
 export const ellipse = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
 export const poly = (points: [number, number][]) => `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}Z`;
 
+/**
+ * The way back along the foot of something standing on the ground, from its right foot (`x1`, `y1`) to its left
+ * (`x0`, `y0`): the near half of where it meets the ground, seen from a little above, so curving down; never a ruled
+ * line (the owner's rule, 2026-12-05). `sag`: how far down its middle comes, px. Ends a path at the left foot.
+ */
+export const footBack = (x0: number, y0: number, x1: number, y1: number, sag: number) => `Q${f((x0 + x1) / 2)},${f((y0 + y1) / 2 + 2 * sag)} ${f(x0)},${f(y0)}`;
+
+/** A polygon standing on the ground: its first and last points its feet, joined by its foot's curve (`footBack`). */
+export function grounded(points: [number, number][], share = 0.1): string {
+  const [x0, y0] = points[0]!;
+  const [x1, y1] = points[points.length - 1]!;
+  return `M${points.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}${footBack(x0, y0, x1, y1, Math.abs(x1 - x0) * share)}Z`;
+}
+
 export type ShrubKind = 'round' | 'cushion' | 'sprawl' | 'twiggy';
 
 /**
@@ -128,7 +142,7 @@ export function rock(x: number, y: number, w: number, h: number, random: () => n
   }
   pts.push([left + width, base(left + width)]);
   if (ground) for (let i = n - 1; i > 0; i--) pts.push([left + (width * i) / n, base(left + (width * i) / n)]);
-  return poly(pts);
+  return ground ? poly(pts) : grounded(pts, 0.08);
 }
 
 /** Two or three rocks together, or one on its own. */
@@ -188,13 +202,13 @@ export function crystal(x: number, y: number, h: number, tilt: number): string {
   const w = h * 0.16;
   const tip: [number, number] = [x + tilt * h, y - h];
   const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
-  return poly([[x - w, foot], [x - w, y - h * 0.2], [tip[0] - w * 0.35, tip[1] + h * 0.12], tip, [tip[0] + w * 0.35, tip[1] + h * 0.12], [x + w, y - h * 0.2], [x + w, foot]]);
+  return grounded([[x - w, foot], [x - w, y - h * 0.2], [tip[0] - w * 0.35, tip[1] + h * 0.12], tip, [tip[0] + w * 0.35, tip[1] + h * 0.12], [x + w, y - h * 0.2], [x + w, foot]], 0.12);
 }
 
 export function spire(x: number, y: number, h: number, random: () => number): string {
   const w = h * (0.12 + random() * 0.1);
   const foot = y + 2 + w * 0.6; // sunk a little, so a slope never shows under it
-  return poly([[x - w, foot], [x - w * 0.4, y - h * 0.6], [x + (random() - 0.5) * w, y - h], [x + w * 0.5, y - h * 0.55], [x + w, foot]]);
+  return grounded([[x - w, foot], [x - w * 0.4, y - h * 0.6], [x + (random() - 0.5) * w, y - h], [x + w * 0.5, y - h * 0.55], [x + w, foot]], 0.12);
 }
 
 export function deadTree(x: number, y: number, h: number, random: () => number): string {
@@ -338,7 +352,7 @@ export function termiteMound(x: number, y: number, h: number, random: () => numb
     pts.push([x + side * u * (w / 2) * (0.9 + random() * 0.2), y - h * (1 - Math.pow(u, 1.6)) * (0.9 + random() * 0.1)]);
   }
   pts.push([x + w / 2, y + 2]);
-  return poly(pts);
+  return grounded(pts, 0.12);
 }
 
 /** A banana or elephant-ear plant: big leaves on stalks. */
@@ -408,7 +422,7 @@ export function stone(rockKind: RockKind, x: number, y: number, w: number, h: nu
       const other = 0.65 + random() * 0.25;
       const l = x - ww / 2;
       const r = x + ww / 2;
-      return `M${f(l)},${f(y + 2)}C${f(l - ww * 0.02)},${f(y - hh * 0.6)} ${f(x + peak - ww * 0.3)},${f(y - hh * 1.02)} ${f(x + peak)},${f(y - hh)}C${f(x + peak + ww * 0.18)},${f(y - hh * 0.98)} ${f(r - ww * 0.12)},${f(y - hh * other * 1.05)} ${f(r - ww * 0.04)},${f(y - hh * other * 0.6)}C${f(r)},${f(y - hh * 0.25)} ${f(r + ww * 0.02)},${f(y)} ${f(r)},${f(y + 2)}Z`;
+      return `M${f(l)},${f(y + 2)}C${f(l - ww * 0.02)},${f(y - hh * 0.6)} ${f(x + peak - ww * 0.3)},${f(y - hh * 1.02)} ${f(x + peak)},${f(y - hh)}C${f(x + peak + ww * 0.18)},${f(y - hh * 0.98)} ${f(r - ww * 0.12)},${f(y - hh * other * 1.05)} ${f(r - ww * 0.04)},${f(y - hh * other * 0.6)}C${f(r)},${f(y - hh * 0.25)} ${f(r + ww * 0.02)},${f(y)} ${f(r)},${f(y + 2)}${footBack(l, y + 2, r, y + 2, ww * 0.09)}Z`;
     }
     case 'basalt': {
       // Split along its joints: flat faces meeting at angles, a top of two or three facets.
@@ -418,7 +432,7 @@ export function stone(rockKind: RockKind, x: number, y: number, w: number, h: nu
       const pts: [number, number][] = [[x - ww / 2, y + 2], [x - ww / 2 + ww * 0.05 * random(), y - hh * (0.45 + random() * 0.25)]];
       for (let i = 0; i < facets; i++) pts.push([x - ww / 2 + (ww * (i + 0.5 + (random() - 0.5) * 0.4)) / facets, y - hh * (0.8 + random() * 0.25)]);
       pts.push([x + ww / 2 - ww * 0.05 * random(), y - hh * (0.35 + random() * 0.3)], [x + ww / 2, y + 2]);
-      return poly(pts);
+      return grounded(pts, 0.08);
     }
     case 'sandstone': {
       // A flat slab in two or three layers, each a little narrower.
@@ -430,7 +444,8 @@ export function stone(rockKind: RockKind, x: number, y: number, w: number, h: nu
         const lw = ww * (1 - i * 0.22) * (0.9 + random() * 0.1);
         const cx = x + (random() - 0.5) * ww * 0.15;
         const b = y + 2 - (i * hh) / layers;
-        d += poly([[cx - lw / 2, b], [cx - lw / 2 + hh * 0.1, b - hh / layers - 0.5], [cx + lw / 2 - hh * 0.08, b - hh / layers - 0.5], [cx + lw / 2, b]]);
+        const slab: [number, number][] = [[cx - lw / 2, b], [cx - lw / 2 + hh * 0.1, b - hh / layers - 0.5], [cx + lw / 2 - hh * 0.08, b - hh / layers - 0.5], [cx + lw / 2, b]];
+        d += i === 0 ? grounded(slab, 0.06) : poly(slab);
       }
       return d;
     }
@@ -439,7 +454,7 @@ export function stone(rockKind: RockKind, x: number, y: number, w: number, h: nu
       const ww = w * (0.9 + random() * 0.5);
       const hh = h * (0.35 + random() * 0.3);
       const up = random() < 0.5 ? -1 : 1; // which end is raised
-      return poly([[x - ww / 2, y + 2], [x - ww / 2 + ww * 0.1, y - hh * (up < 0 ? 1 : 0.35)], [x + ww * 0.1, y - hh * 0.75], [x + ww / 2 - ww * 0.05, y - hh * (up > 0 ? 1 : 0.3)], [x + ww / 2, y + 2]]);
+      return grounded([[x - ww / 2, y + 2], [x - ww / 2 + ww * 0.1, y - hh * (up < 0 ? 1 : 0.35)], [x + ww * 0.1, y - hh * 0.75], [x + ww / 2 - ww * 0.05, y - hh * (up > 0 ? 1 : 0.3)], [x + ww / 2, y + 2]], 0.07);
     }
     case 'quartz':
       return crystal(x, y, h * 1.4, (random() - 0.5) * 0.5) + crystal(x + w * 0.25, y, h * 0.8, 0.2 + random() * 0.2);
@@ -805,4 +820,180 @@ export function nearDeadTree(x: number, y: number, h: number, random: () => numb
   };
   for (let i = 0; i < 3; i++) branch(x, y - h * (0.45 + i * 0.12), -Math.PI / 2 + (i - 1) * 0.7 + (random() - 0.5) * 0.3, h * 0.28, h * 0.012, 3);
   return { bark, barkDark: '', deep: '', shade: '', dark: '', light: '' };
+}
+
+// ------------------------------------------------------------------------------------------ under the sea, underground
+// (the owner's request of 2026-12-05: ocean worlds whose gate stands on the sea floor, caverns)
+
+/**
+ * A kelp stalk rising from its holdfast, `h` tall, leaning a little with the current: a thin stipe of straight
+ * segments, long blades off it on alternate sides, a float at its top. Its stipe and blades as two paths.
+ */
+export function kelp(x: number, y: number, h: number, random: () => number): { stipe: string; blades: string } {
+  const lean = (random() - 0.5) * 0.35;
+  const steps = 7;
+  let stipe = `M${f(x)},${f(y)}`;
+  let blades = '';
+  let px = x;
+  let py = y;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const nx = x + Math.sin(lean * t * 3) * h * 0.18;
+    const ny = y - h * t;
+    stipe += `L${f(nx)},${f(ny)}`;
+    if (i < steps) {
+      const side = i % 2 ? 1 : -1;
+      const len = h * (0.16 + random() * 0.12) * (1 - t * 0.35);
+      blades += leaf(nx, ny, len, -Math.PI / 2 + side * (0.5 + random() * 0.35) + lean, 0.22);
+    }
+    px = nx;
+    py = ny;
+  }
+  blades += circle(px, py - h * 0.02, h * 0.025);
+  return { stipe, blades };
+}
+
+/**
+ * A boulder or brain coral, `w` across: a mound of a few domes grown together (the biggest in the middle), and their
+ * lit caps (drawn paler over them).
+ */
+export function brainCoral(x: number, y: number, w: number, random: () => number): { body: string; light: string } {
+  const dome = (cx: number, dw: number, dh: number) =>
+    `M${f(cx - dw / 2)},${f(y)}C${f(cx - dw / 2)},${f(y - dh * 1.3)} ${f(cx + dw / 2)},${f(y - dh * 1.3)} ${f(cx + dw / 2)},${f(y)}${footBack(cx - dw / 2, y, cx + dw / 2, y, dw * 0.1)}Z`;
+  const cap = (cx: number, dw: number, dh: number) =>
+    `M${f(cx - dw * 0.32)},${f(y - dh * 0.5)}C${f(cx - dw * 0.3)},${f(y - dh * 1.12)} ${f(cx + dw * 0.3)},${f(y - dh * 1.12)} ${f(cx + dw * 0.32)},${f(y - dh * 0.5)}C${f(cx + dw * 0.12)},${f(y - dh * 0.62)} ${f(cx - dw * 0.12)},${f(y - dh * 0.62)} ${f(cx - dw * 0.32)},${f(y - dh * 0.5)}Z`;
+  const main = w * (0.55 + random() * 0.15);
+  const parts: [number, number, number][] = [[x, main, main * (0.5 + random() * 0.2)]];
+  const extra = 1 + Math.floor(random() * 3);
+  for (let i = 0; i < extra; i++) {
+    const side = i % 2 ? 1 : -1;
+    const dw = w * (0.3 + random() * 0.2);
+    parts.push([x + side * (w / 2 - dw / 2) * (0.7 + random() * 0.3), dw, dw * (0.45 + random() * 0.25)]);
+  }
+  // Smaller ones first, so the main dome's cap shows over them.
+  parts.reverse();
+  return { body: parts.map(([cx, dw, dh]) => dome(cx, dw, dh)).join(''), light: parts.map(([cx, dw, dh]) => cap(cx, dw, dh)).join('') };
+}
+
+/**
+ * A branching coral (staghorn), `h` tall: fine, straight, tapering branches from its base, forking two or three
+ * times, their living tips a little swollen. One path.
+ */
+export function branchCoral(x: number, y: number, h: number, random: () => number): string {
+  let d = '';
+  const branch = (sx: number, sy: number, a: number, len: number, w: number, depth: number) => {
+    const ex = sx + Math.cos(a) * len;
+    const ey = sy + Math.sin(a) * len;
+    const nx = Math.cos(a + Math.PI / 2);
+    const ny = Math.sin(a + Math.PI / 2);
+    const tw = w * 0.72;
+    d += poly([[sx - nx * w, sy - ny * w], [ex - nx * tw, ey - ny * tw], [ex + nx * tw, ey + ny * tw], [sx + nx * w, sy + ny * w]]);
+    if (depth > 0) {
+      branch(ex, ey, a - 0.3 - random() * 0.3, len * (0.62 + random() * 0.15), tw, depth - 1);
+      branch(ex, ey, a + 0.3 + random() * 0.3, len * (0.62 + random() * 0.15), tw, depth - 1);
+    } else d += circle(ex, ey, tw * 1.15);
+  };
+  const n = 3 + Math.floor(random() * 3);
+  for (let i = 0; i < n; i++) branch(x + (random() - 0.5) * h * 0.15, y, -Math.PI / 2 + ((i + 0.5) / n - 0.5) * 1.4 + (random() - 0.5) * 0.25, h * (0.3 + random() * 0.1), h * 0.026, 2 + Math.floor(random() * 2));
+  return d;
+}
+
+/** A table coral, `w` across: a thin plate held up on a short stalk, and its lit upper face. */
+export function tableCoral(x: number, y: number, w: number, random: () => number): { body: string; top: string } {
+  const h = w * (0.18 + random() * 0.12);
+  const top = y - h;
+  const t = w * (0.035 + random() * 0.02);
+  const plate = `M${f(x - w / 2)},${f(top)}C${f(x - w * 0.4)},${f(top - t * 1.4)} ${f(x + w * 0.4)},${f(top - t * 1.4)} ${f(x + w / 2)},${f(top)}C${f(x + w * 0.3)},${f(top + t)} ${f(x - w * 0.3)},${f(top + t)} ${f(x - w / 2)},${f(top)}Z`;
+  const face = `M${f(x - w * 0.47)},${f(top - t * 0.1)}C${f(x - w * 0.38)},${f(top - t * 1.35)} ${f(x + w * 0.38)},${f(top - t * 1.35)} ${f(x + w * 0.47)},${f(top - t * 0.1)}C${f(x + w * 0.3)},${f(top - t * 0.45)} ${f(x - w * 0.3)},${f(top - t * 0.45)} ${f(x - w * 0.47)},${f(top - t * 0.1)}Z`;
+  return { body: plate + poly([[x - w * 0.05, y], [x - w * 0.03, top], [x + w * 0.03, top], [x + w * 0.05, y]]), top: face };
+}
+
+/** A stalagmite rising from the floor (or, `hang`ing, a stalactite from the vault): a slender cone with soft flanks. */
+export function stalagmite(x: number, y: number, h: number, random: () => number, hang = false): string {
+  const w = h * (0.18 + random() * 0.16);
+  const s = hang ? 1 : -1;
+  const tip = x + (random() - 0.5) * w * 0.4;
+  return `M${f(x - w / 2)},${f(y)}C${f(x - w * 0.3)},${f(y + s * h * 0.45)} ${f(tip - w * 0.06)},${f(y + s * h * 0.8)} ${f(tip)},${f(y + s * h)}C${f(tip + w * 0.06)},${f(y + s * h * 0.8)} ${f(x + w * 0.3)},${f(y + s * h * 0.45)} ${f(x + w / 2)},${f(y)}${hang ? '' : footBack(x - w / 2, y, x + w / 2, y, w * 0.12)}Z`;
+}
+
+/**
+ * A cavern's vault over the gate: rock from the top of the view down to a ragged edge, stalactites hanging from it,
+ * and, where daylight comes in (`opening`), a hole through it. Its body (with the opening cut out: even-odd), its
+ * stalactites, its underside's shadow band, where its edge is at any x (for the columns that reach it), the hole's
+ * outline.
+ */
+export function caveVault(width: number, horizon: number, random: () => number, opening: { x: number; y: number; rx: number; ry: number } | null, low = 0): { body: string; drips: string; underside: string; edge: (x: number) => number; hole: [number, number][] } {
+  const phase = random() * 6.3;
+  // `low` (0-1): how far down a chamber's vault comes (a hall's, 0, at about two fifths of the way to the horizon).
+  const edge = (x: number) => horizon * (0.4 + 0.24 * low + 0.08 * Math.sin(x / 260 + phase) + 0.04 * Math.sin(x / 97 + 1.3));
+  const n = Math.ceil(width / 40);
+  const pts: [number, number][] = Array.from({ length: n + 1 }, (_, i) => {
+    const x = (i / n) * width;
+    return [x, edge(x) + (random() - 0.5) * horizon * 0.05];
+  });
+  let body = `M-20,-20L${f(width + 20)},-20L${f(width + 20)},${f(pts[n]![1])}`;
+  for (let i = n; i >= 0; i--) body += `L${f(pts[i]![0])},${f(pts[i]![1])}`;
+  body += `L-20,${f(pts[0]![1])}Z`;
+  // The opening, ragged (its outline also the shape its light glows in: lib/glBeam.ts): drawn the other way round,
+  // so it cuts the vault whatever the fill rule; closed on its first point.
+  const hole: [number, number][] = [];
+  if (opening) {
+    const k = 14;
+    for (let i = 0; i < k; i++) {
+      const a = -(i / k) * 2 * Math.PI;
+      const r = 0.85 + random() * 0.3;
+      hole.push([opening.x + Math.cos(a) * opening.rx * r, opening.y + Math.sin(a) * opening.ry * r]);
+    }
+    body += poly(hole);
+  }
+  let drips = '';
+  for (let i = 0; i < n * 1.6; i++) {
+    const x = random() * width;
+    const y = edge(x) - 4;
+    drips += stalagmite(x, y, horizon * (0.03 + Math.pow(random(), 2) * 0.22), random, true);
+  }
+  let underside = `M-20,${f(pts[0]![1] - horizon * 0.06)}`;
+  for (const [x, y] of pts) underside += `L${f(x)},${f(y - horizon * 0.06)}`;
+  for (let i = n; i >= 0; i--) underside += `L${f(pts[i]![0])},${f(pts[i]![1] + 1)}`;
+  underside += 'Z';
+  return { body, drips, underside, edge, hole };
+}
+
+/**
+ * A chamber's back wall, close behind the gate: rock from the vault's edge (`top`) down to the floor beyond
+ * (`floor`), across the view, where a passage goes on into the dark (an arch cut through it, the other way round, so
+ * it cuts whatever the fill rule). One path.
+ */
+export function caveBackWall(width: number, top: (x: number) => number, floor: number, passage: { x: number; w: number; h: number } | null, random: () => number): string {
+  const n = Math.ceil(width / 60);
+  let d = `M-20,${f(top(-20) - 12)}`;
+  for (let i = 0; i <= n; i++) {
+    const x = (i / n) * (width + 40) - 20;
+    d += `L${f(x)},${f(top(x) - 12)}`;
+  }
+  d += `L${f(width + 20)},${f(floor + 6)}L-20,${f(floor + 6)}Z`;
+  if (passage) {
+    // The arch: up one side, round its top, down the other, ragged.
+    const k = 12;
+    let hole = `M${f(passage.x + passage.w / 2)},${f(floor + 6)}`;
+    for (let i = 0; i <= k; i++) {
+      const a = (i / k) * Math.PI;
+      const r = 0.9 + random() * 0.15;
+      hole += `L${f(passage.x + (Math.cos(a) * passage.w) / 2 * r)},${f(floor - passage.h * 0.45 - Math.sin(a) * passage.h * 0.55 * r)}`;
+    }
+    hole += `L${f(passage.x - passage.w / 2)},${f(floor + 6)}Z`;
+    d += hole;
+  }
+  return d;
+}
+
+/**
+ * A cave's column, where a stalactite met the stalagmite under it: from the vault (`top`) down to the floor
+ * (`bottom`), wide at both ends, waisted where they joined. One path.
+ */
+export function caveColumn(x: number, top: number, bottom: number, w: number, random: () => number): string {
+  const waist = top + (bottom - top) * (0.4 + random() * 0.3);
+  const n = w * (0.22 + random() * 0.18);
+  const lean = (random() - 0.5) * w * 0.3;
+  return `M${f(x - w)},${f(top - 4)}C${f(x - w * 0.4)},${f(top + (waist - top) * 0.3)} ${f(x - n + lean)},${f(waist - (waist - top) * 0.2)} ${f(x - n + lean)},${f(waist)}C${f(x - n + lean)},${f(waist + (bottom - waist) * 0.3)} ${f(x - w * 0.5)},${f(bottom - (bottom - waist) * 0.25)} ${f(x - w * 1.1)},${f(bottom + 2)}L${f(x + w * 1.1)},${f(bottom + 2)}C${f(x + w * 0.5)},${f(bottom - (bottom - waist) * 0.25)} ${f(x + n + lean)},${f(waist + (bottom - waist) * 0.3)} ${f(x + n + lean)},${f(waist)}C${f(x + n + lean)},${f(waist - (waist - top) * 0.2)} ${f(x + w * 0.4)},${f(top + (waist - top) * 0.3)} ${f(x + w)},${f(top - 4)}Z`;
 }

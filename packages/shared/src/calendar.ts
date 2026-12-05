@@ -24,6 +24,8 @@ export const isSeasonal = (biome: Biome) => SEASONAL_BIOMES.includes(biome);
 const SWING: Record<Biome, number> = {
   forest: 20, jungle: 6, plains: 24, ice: 20, beach: 8, volcanic: 12, rocky: 22, crystal: 15, desert: 22, swamp: 12, savanna: 9,
   taiga: 28, tundra: 26, mediterranean: 15, fungal: 12, frond: 9, lantern: 12, heath: 12, saltflat: 22, geothermal: 15, floaters: 12, spires: 16,
+  // The sea damps the seasons; underground they hardly reach.
+  undersea: 4, cavern: 2, icecave: 2,
 };
 
 /** The share of a year the warmth lags behind the sunlight (an eighth: Earth's six weeks or so). */
@@ -39,6 +41,8 @@ function rolledYear(env: Environment, seed: number): Year {
   // Never fewer than four of its days in a year, and seasons where the biome is made of them.
   hours = Math.max(hours, (4 * env.day.minutes) / 60);
   if (isSeasonal(env.biome)) tilt = Math.max(tilt, 12);
+  // Tidally locked (system.ts): its tides have stood its axis upright too: no seasons.
+  if (env.day.locked !== undefined) tilt = 0;
   return { hours: round(hours, 0.01), tilt: round(tilt, 0.1), offset: round(random(), 0.001) };
 }
 
