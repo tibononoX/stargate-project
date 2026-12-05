@@ -145,7 +145,15 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
-                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
+                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
+                      the player's volume over the gate's bus and the ambience's), ambience/ (the planets' soundscapes,
+                      docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
+                      on and the wind blows through, its echo, its air: airOf, speedOfSound), score.ts what plays when
+                      (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
+                      every player hears the same), textures.ts (noise, drops, an echo's impulse, made by code: nothing
+                      recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
+                      heard, hits on the audio clock, all taken down on leaving; planetPlace); features/useAmbience.ts;
+                      the viewer's Sound group, features/AmbienceMixer.tsx; tests ambience*.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
@@ -248,7 +256,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       rights (`stage={false}`: the panel alone), for signup and
                       features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
                       pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the volume, the chat's bell, the planets' ambient sound and its volume), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
                       `seenAs`: an admin seeing the game as a player (the eye at the top of the menu's right column,
                       the store's `asPlayer`, kept nowhere; store.ts `useMe()` the account as the page treats it)

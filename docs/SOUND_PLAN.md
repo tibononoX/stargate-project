@@ -1,4 +1,4 @@
-# The planets' soundscapes (proposed 2026-12-05, waiting for the owner's OK)
+# The planets' soundscapes (OK'd by the owner, 2026-12-05)
 
 The owner's request of 2026-12-05: "an ambient soundscape for each biomes, procedurally generated and modular (so
 sounds can depend on events etc)". Today a planet is silent except for the gate: the 40 sounds of the live app (DHD,
@@ -298,7 +298,29 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
    the hook in `GatePage`; the Sound tab, its two keys, /legal and its test; the unlock's fade-in and the teardown;
    the air's say (level, dullness, none without air, the speed of sound); the weather's layers: wind by what it
    blows through, rain, sleet, hail, methane rain, thunder, blown sand and snow, ash, snow's hush; Earth's gate
-   room; the viewer's Sound group. Under the sea and the caves stay silent until phase 4.
+   room; the viewer's Sound group. Under the sea and the caves stay silent until phase 4. **Done 2026-12-05.**
+   - **The files** (`web/src/lib/ambience/`): `world.ts` (what a planet is to the ear: where the gate stands, what
+     the rain falls on and the wind blows through by biome and look, the place's echo, the air: `airOf`,
+     `speedOfSound`), `score.ts` (the conditions, the beds, `mixOf`, the hits: thunder from each flash the scene
+     shows, the base's far sounds on Earth), `textures.ts` (noise, the drops' textures, the echo's impulse),
+     `voices.ts` (wind, rain, hail, blown grains, ash, room tone, hum; thunder, clank, door), `engine.ts` (the mixer,
+     `planetPlace`). `lib/audio.ts`: the gate's bus and the ambience's under the player's volume.
+     `features/useAmbience.ts` (in `GatePage`, and the viewer's), Settings > Sound, the keys `ambience` and
+     `ambienceVolume` (on /legal, with a line in its credits), the viewer's Sound group and mixer
+     (`features/AmbienceMixer.tsx`), the performance log's two fields and the sound's report.
+   - **Tests**: `web/test/ambience.test.ts` (the score, the world, the raw material) and
+     `web/test/ambienceEngine.test.ts` (the mixer on a fake audio context).
+   - **Checked in the browser**: in the viewer, a storm over a forest plays the wind, the rain and a thunder some
+     seconds after each flash (about -7 dB peak on the ambience's bus); on the game page (a local server, a guest on
+     Earth), the first click builds the gate room (the hum at 60, 120 and 180 Hz, the light's buzz, the air
+     handling, its echo, the limiter); the settings keep their two keys. Each voice rendered offline in the browser
+     and measured: the wind brightens as it rises (943 to 5,801 zero crossings a second), methane rain is darker,
+     snow on the ground takes the drops' peaks, a thunder 0.83 km off cracks in its first 50 ms, 2.4 s after its
+     flash, from its flash's side. Each voice is balanced to about -14 dB RMS at its full level. The mixer's work:
+     about 0.05 ms of the main thread a second.
+   - **Not checked**: how it sounds (the owner's ear, in the viewer); turning it off in the browser (the tests cover
+     it); Firefox and Safari; the audio thread's load (phase 6). The levels are first guesses: each bed's in
+     `score.ts`, each voice's balance in `voices.ts`.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
    the seasons, the temperature, the rain; the five alien biomes' voices.
 3. **Water and ground**: surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
@@ -317,14 +339,15 @@ Constraints throughout:
 - Every rule tested; `npm run check` passing.
 - /legal true to what the site keeps.
 
-## For the owner to decide
+## The owner's decisions (2026-12-05)
 
-1. **The default**: the ambience on for every player at 70 % of their volume (my pick), or off until turned on.
+The proposed picks, all OK'd with the plan:
+
+1. **The default**: the ambience on for every player, at 70 % of their volume.
 2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
-   silenced (my pick), or they follow the air too.
-3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes
-   (my pick), or the live app's sounds left dry everywhere.
-4. **A hidden tab**: the soundscape keeps playing (my pick), or it fades out until the tab is seen again.
-5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh (my pick), or never.
+   silenced.
+3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
+4. **A hidden tab**: the soundscape keeps playing.
+5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.
 6. **The order**: phases 1 to 6 in turn, each with its OK.

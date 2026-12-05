@@ -1,0 +1,233 @@
+// The soundscape's mixer (lib/ambience/engine.ts) on a fake audio context (Vitest has no Web Audio): a voice is built
+// only while it is heard and taken down when it has been silent a while, the hits start at their moment on the audio
+// clock, and leaving a planet takes every node down.
+import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { AmbienceEngine, planetPlace } from '../src/lib/ambience/engine.ts';
+import { conditionsAt, hitsBetween } from '../src/lib/ambience/score.ts';
+import { soundWorld } from '../src/lib/ambience/world.ts';
+
+class FakeParam {
+  value: number;
+  events: { kind: string; value: unknown; at: number }[] = [];
+  constructor(value = 0) {
+    this.value = value;
+  }
+  setValueAtTime(value: number, at: number) {
+    this.events.push({ kind: 'set', value, at });
+    return this;
+  }
+  setTargetAtTime(value: number, at: number) {
+    this.events.push({ kind: 'target', value, at });
+    return this;
+  }
+  linearRampToValueAtTime(value: number, at: number) {
+    this.events.push({ kind: 'ramp', value, at });
+    return this;
+  }
+  setValueCurveAtTime(value: Float32Array, at: number) {
+    this.events.push({ kind: 'curve', value, at });
+    return this;
+  }
+  cancelScheduledValues() {
+    return this;
+  }
+}
+
+class FakeNode {
+  readonly outputs = new Set<FakeNode>();
+  disconnected = false;
+  constructor(readonly ctx: FakeContext, readonly kind: string) {
+    ctx.nodes.push(this);
+  }
+  connect(node: FakeNode) {
+    this.outputs.add(node);
+    return node;
+  }
+  disconnect() {
+    this.outputs.clear();
+    this.disconnected = true;
+  }
+}
+
+class FakeSource extends FakeNode {
+  startedAt: number | null = null;
+  stoppedAt: number | null = null;
+  onended: (() => void) | null = null;
+  buffer: { duration: number } | null = null;
+  loop = false;
+  playbackRate = new FakeParam(1);
+  frequency = new FakeParam(440);
+  type = '';
+  start(at: number) {
+    this.startedAt = at;
+  }
+  stop(at: number) {
+    this.stoppedAt = at;
+  }
+}
+
+class FakeContext {
+  readonly nodes: FakeNode[] = [];
+  currentTime = 100;
+  sampleRate = 8000;
+  state = 'running';
+  destination = new FakeNode(this, 'destination');
+  get sources() {
+    return this.nodes.filter((n): n is FakeSource => n instanceof FakeSource);
+  }
+  /** The audio clock moves on: sources stopped by then end. */
+  advance(seconds: number) {
+    this.currentTime += seconds;
+    for (const s of this.sources) {
+      if (s.stoppedAt !== null && s.stoppedAt <= this.currentTime && s.onended) {
+        const end = s.onended;
+        s.onended = null;
+        end();
+      }
+    }
+  }
+  createGain() {
+    return Object.assign(new FakeNode(this, 'gain'), { gain: new FakeParam(1) });
+  }
+  createBiquadFilter() {
+    return Object.assign(new FakeNode(this, 'filter'), { type: 'lowpass', frequency: new FakeParam(350), Q: new FakeParam(1) });
+  }
+  createStereoPanner() {
+    return Object.assign(new FakeNode(this, 'panner'), { pan: new FakeParam(0) });
+  }
+  createDynamicsCompressor() {
+    return Object.assign(new FakeNode(this, 'compressor'), { threshold: new FakeParam(), knee: new FakeParam(), ratio: new FakeParam(), attack: new FakeParam(), release: new FakeParam() });
+  }
+  createConvolver() {
+    return Object.assign(new FakeNode(this, 'convolver'), { buffer: null });
+  }
+  createBufferSource() {
+    return new FakeSource(this, 'buffer');
+  }
+  createOscillator() {
+    return new FakeSource(this, 'oscillator');
+  }
+  createBuffer(channels: number, length: number, rate: number) {
+    return { duration: length / rate, numberOfChannels: channels, copyToChannel() {} };
+  }
+}
+
+const SEED = 4242;
+const ENV: Environment = { ...deriveEnvironment(SEED), biome: 'forest', variant: 'mixed', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
+
+function setup() {
+  const ctx = new FakeContext();
+  const timers: { fn: () => void; at: number }[] = [];
+  let clock = 1_000_000;
+  const out = ctx.createGain();
+  const engine = new AmbienceEngine(ctx as unknown as BaseAudioContext, out as unknown as AudioNode, {
+    every: () => () => {},
+    after: (fn, ms) => void timers.push({ fn, at: clock + ms }),
+  });
+  /** A second passes on both clocks, and the mixer's tick and any timers due run. */
+  const second = (n = 1) => {
+    for (let i = 0; i < n; i++) {
+      clock += 1000;
+      ctx.advance(1);
+      for (const t of timers.splice(0).filter((t) => t.at <= clock || (timers.push(t), false))) t.fn();
+      engine.tick();
+    }
+  };
+  const place = (weather: WeatherKind, env = ENV, key = 'forest') => planetPlace({ key, now: () => clock, env, seed: SEED, weather });
+  return { ctx, engine, second, place, now: () => clock };
+}
+
+const live = (ctx: FakeContext) => ctx.sources.filter((s) => s.stoppedAt === null);
+
+describe('the ambience mixer', () => {
+  it('builds a bed only while it is heard, and takes it down after a few silent seconds', () => {
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('clear'));
+    // The wind alone: its brown and two pink noises.
+    expect(engine.report().beds.map((b) => b.id)).toEqual(['wind']);
+    const wind = live(ctx).length;
+    expect(wind).toBe(3);
+    engine.setPlace(place('rain'));
+    second();
+    const raining = live(ctx).length;
+    expect(raining).toBeGreaterThan(wind);
+    engine.setPlace(place('clear'));
+    second();
+    // Silent, still there for a while...
+    expect(live(ctx).length).toBe(raining);
+    second(5);
+    // ... then taken down: its sources stopped and every one of its nodes disconnected once they end.
+    expect(live(ctx).length).toBe(wind);
+    second();
+    const rainSources = ctx.sources.filter((s) => s.stoppedAt !== null);
+    expect(rainSources.length).toBe(raining - wind);
+    for (const s of rainSources) expect(s.disconnected).toBe(true);
+  });
+
+  it('builds nothing on an airless world, and nothing while the context is suspended', () => {
+    const { ctx, engine, place } = setup();
+    engine.setPlace(place('storm', { ...ENV, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }, 'airless'));
+    expect(ctx.sources).toEqual([]);
+    const suspended = setup();
+    suspended.ctx.state = 'suspended';
+    suspended.engine.setPlace(suspended.place('storm'));
+    // Only the context's output and the bus.
+    expect(suspended.ctx.nodes.length).toBe(2);
+  });
+
+  it('starts each thunder at its moment on the audio clock', () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('storm'));
+    const world = soundWorld(ENV, SEED);
+    const expected: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      // The next tick, a second on: it schedules from where the last stopped (2.5 s ahead of it) to 2.5 s ahead.
+      const at = ctx.currentTime + 1;
+      const t = now() + 1000;
+      const c = conditionsAt(world, ENV, t, t, { weather: 'storm' });
+      for (const hit of hitsBetween(ENV, world, c, t + 1500, t + 2500)) expected.push(at + (hit.at - t) / 1000);
+      second();
+    }
+    expect(expected.length).toBeGreaterThan(3);
+    // A thunder's rumble: a brown noise source under a curve, started at its moment.
+    const curves = ctx.nodes.flatMap((n) => {
+      const gain = (n as unknown as { gain?: FakeParam }).gain;
+      return gain?.events.filter((e) => e.kind === 'curve').map((e) => e.at) ?? [];
+    });
+    for (const at of expected) expect(curves.some((c) => Math.abs(c - at) < 1e-6), `${at}`).toBe(true);
+    expect(engine.report().hits).toBeGreaterThanOrEqual(expected.length);
+  });
+
+  it('fades out and takes everything down on leaving a planet, then builds the next', () => {
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('rain'));
+    second(3);
+    const before = ctx.nodes.length;
+    engine.setPlace(null);
+    second(2);
+    for (const s of ctx.sources) expect(s.stoppedAt).not.toBeNull();
+    // Every node the planet's soundscape made (all but the context's output and the bus it plays into).
+    for (const n of ctx.nodes.slice(2, before)) expect(n.disconnected, n.kind).toBe(true);
+    expect(engine.report().on).toBe(false);
+    engine.setPlace(place('clear', ENV, 'another'));
+    expect(live(ctx).length).toBe(3);
+  });
+
+  it('keeps its chain when the same place is given again (the viewer moving its hour)', () => {
+    const { ctx, engine, second, place } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const nodes = ctx.nodes.length;
+    engine.setPlace(place('clear'));
+    second();
+    expect(ctx.nodes.length).toBe(nodes);
+  });
+
+  it('plays the gate room on Earth', () => {
+    const { engine } = setup();
+    engine.setPlace(planetPlace({ key: 'earth', now: () => 0, env: ENV, seed: 1, earth: true }));
+    expect(engine.report().beds.map((b) => b.id)).toEqual(['roomTone', 'hum']);
+    expect(engine.report().kind).toBe('gateRoom');
+  });
+});

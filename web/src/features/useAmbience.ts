@@ -1,0 +1,48 @@
+// The planet's soundscape (lib/ambience/, docs/SOUND_PLAN.md): the planet the player is on, as the scene shows it
+// (its environment through the year, its season's look, its seed; Earth the SGC's gate room), handed to the audio
+// manager while the player has the ambience on. The mixer reads the moment itself, once a second: nothing here
+// renders the page again.
+import { planetEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
+import { useEffect, useMemo } from 'react';
+import { audio } from '../lib/audio.ts';
+import { planetPlace } from '../lib/ambience/engine.ts';
+import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
+
+export function useAmbience() {
+  const planet = useStore(currentPlanet);
+  const on = useStore((s) => s.settings.ambience);
+  const volume = useStore((s) => s.settings.ambienceVolume);
+  // The planet list comes again whenever any planet changes: the place is made anew only when this one does.
+  const stored = planet?.environment ?? null;
+  const envKey = useMemo(() => JSON.stringify(stored), [stored]);
+  const place = useMemo(() => {
+    if (!planet || !on) return null;
+    const env = planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: stored });
+    return planetPlace({ key: `planet:${planet.id}:${planet.seed}:${planet.alarm}:${envKey}`, now: serverNow, env, seed: planet.seed, earth: planet.alarm });
+  }, [planet?.id, planet?.seed, planet?.alarm, envKey, on]);
+
+  useEffect(() => audio.setAmbience(place), [place]);
+  useEffect(() => audio.setAmbienceVolume(volume), [volume]);
+  // Leaving the gate page (login, signup) silences it.
+  useEffect(() => () => audio.setAmbience(null), []);
+}
+
+/**
+ * The scene viewer's soundscape (its Sound group): any world under the viewer's conditions (its weather, its frozen
+ * moment), at the player's volumes. The same place while the world is the same, so moving the hour or the weather
+ * keeps the voices playing.
+ */
+export function useViewerAmbience(options: { on: boolean; env: Environment; seed: number; weather?: WeatherKind; time?: number }) {
+  const { on, env, seed, weather, time } = options;
+  const volume = useStore((s) => s.settings.volume);
+  const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
+  const envKey = useMemo(() => JSON.stringify(env), [env]);
+  const place = useMemo(
+    () => (on ? planetPlace({ key: `viewer:${seed}:${envKey}`, now: serverNow, env, seed, ...(weather ? { weather } : {}), ...(time === undefined ? {} : { time }) }) : null),
+    [on, seed, envKey, weather, time],
+  );
+  useEffect(() => audio.setAmbience(place), [place]);
+  useEffect(() => audio.setVolume(volume), [volume]);
+  useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
+  useEffect(() => () => audio.setAmbience(null), []);
+}

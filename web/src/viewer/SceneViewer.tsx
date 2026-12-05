@@ -2,7 +2,8 @@
 // landscape and gate under conditions picked by hand: the biome and its look or season, the hour and day, the
 // weather, the puddles (the puddle tool: how full, a flood, the rain on them), the air, the star, the moons, the gas
 // giant (its kind, size, place, tilt, colour, storm and rings, as the full planet editor offers them), the gate open
-// or shut, the screen, and what draws it (the graphics card, as in the game, or the browser). Starts from any planet
+// or shut, the screen, and what draws it (the graphics card, as in the game, or the browser); its soundscape, with a
+// mixer (lib/ambience/, docs/SOUND_PLAN.md: where each phase of the sound is heard). Starts from any planet
 // (or any seed); the choices are kept in this browser. Not indexed by search engines. Its star system and world
 // are the world panel's (features/world/WorldPanel.tsx), the game's planet editor's too: one panel for both.
 import {
@@ -30,6 +31,8 @@ import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
 import { SystemMap3D } from '../features/SystemMap3D.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
+import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
+import { useViewerAmbience } from '../features/useAmbience.ts';
 import { webgl2Available } from '../features/useGlCanvas.ts';
 import { useStore } from '../lib/store.ts';
 import { api, type Planet } from '../lib/api.ts';
@@ -80,6 +83,8 @@ type Settings = {
   possible?: boolean;
   /** What the stage shows: the planet (its landscape and gate) or its star system's map, in 3D. */
   view?: 'planet' | 'system';
+  /** Its soundscape playing (off unless ticked). */
+  sound?: boolean;
 };
 
 /** The choices a preset keeps (all of them but which preset is open). */
@@ -246,6 +251,8 @@ export function SceneViewer() {
   // A shared moment, exactly; else the hour and day picked (the sliders show the shared one).
   const picked = s.at !== null ? hourAndDay(env, s.at) : { hour: s.hour, days: s.days };
   const time = s.live ? undefined : (s.at ?? timeAt(env, s.hour, s.days));
+  // Its soundscape, under the same conditions as the picture.
+  useViewerAmbience({ on: s.sound === true, env, seed, ...(s.weather ? { weather: s.weather } : {}), ...(time === undefined ? {} : { time }) });
   const savedPicked = saved.at !== null ? hourAndDay(savedEnv, saved.at) : { hour: saved.hour, days: saved.days };
   const changes = changedControls(controlValues(s, env, picked), controlValues(saved, savedEnv, savedPicked));
   /** Whether any of these controls differs from the saved preset (a section's title shows it). */
@@ -537,6 +544,18 @@ export function SceneViewer() {
             <input type="checkbox" checked={s.open} onChange={(e) => set({ open: e.target.checked })} />
           </label>
           {!s.open && <Slider label="Chevrons lit" changed={ch('chevrons')} value={s.chevrons} min={0} max={7} step={1} onChange={(chevrons) => set({ chevrons })} />}
+        </Group>
+
+        <Group id="viewer:sound" title="Sound">
+          <label className="vw-row">
+            <span>Play its soundscape</span>
+            <input type="checkbox" checked={s.sound === true} onChange={(e) => set({ sound: e.target.checked })} />
+          </label>
+          <p className="vw-note">
+            The planet&apos;s ambient sound under the conditions above (its weather, its moment), at your volumes
+            (Settings &gt; Sound). Each layer can be muted here, for listening.
+          </p>
+          {s.sound === true && <AmbienceMixer />}
         </Group>
 
         <Group id="viewer:drawing" title="Drawing" changed={ch('gl', 'frame')}>

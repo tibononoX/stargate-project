@@ -201,7 +201,7 @@ export type StoreView = {
   me: { role: string; superAdmin?: boolean } | null | undefined;
   world: { connection: string; planetId: number | null; gate: { phase: string } | null; players: readonly unknown[]; clockOffset: number };
   ui: { panels: Record<string, boolean>; dhdOpen: boolean };
-  settings: { volume: number; chatSound: boolean; fpsLimit: number | null; browserAnimations?: boolean; graphicsCard?: boolean };
+  settings: { volume: number; chatSound: boolean; fpsLimit: number | null; browserAnimations?: boolean; graphicsCard?: boolean; ambience?: boolean; ambienceVolume?: number };
 };
 
 /** The game's state, as the log keeps it: no name, email, chat or account id, only what bears on how it runs. */
@@ -225,6 +225,9 @@ export type AppState = {
   graphicsCard: boolean;
   volume: number;
   chatSound: boolean;
+  /** The planets' soundscapes on, and their volume (the player's settings; lib/ambience/). */
+  ambience: boolean;
+  ambienceVolume: number;
 };
 
 export function appState(s: StoreView): AppState {
@@ -247,6 +250,8 @@ export function appState(s: StoreView): AppState {
     graphicsCard: s.settings.graphicsCard !== false,
     volume: s.settings.volume,
     chatSound: s.settings.chatSound,
+    ambience: s.settings.ambience !== false,
+    ambienceVolume: s.settings.ambienceVolume ?? 0.7,
   };
 }
 

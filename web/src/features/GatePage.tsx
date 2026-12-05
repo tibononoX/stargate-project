@@ -13,6 +13,7 @@ import { GateArt } from './gate/GateArt.tsx';
 import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
+import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 
 
@@ -29,6 +30,7 @@ export function GatePage() {
   const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
   useSounds();
+  useAmbience();
   const [gateRef, gateBox] = useGateBox();
   const [light, setLight] = useState<Rgb | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);

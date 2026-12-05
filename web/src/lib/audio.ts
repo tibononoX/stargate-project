@@ -1,6 +1,9 @@
-// The AudioManager: Web Audio, every sound fetched and decoded once, one master volume. Browsers only
-// let a page play sound after the player interacts with it, so the context starts on the first click or
-// key; until then one-off sounds are dropped and loops are remembered, then started.
+// The AudioManager: Web Audio, every sound fetched and decoded once, one master volume (the player's) over two
+// buses: the gate's sounds and the planets' soundscapes (lib/ambience/, their own volume). Browsers only let a page
+// play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
+// sounds are dropped, and loops and the soundscape are remembered, then started.
+import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';
+
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 
@@ -12,6 +15,14 @@ type Playing = { source: AudioBufferSourceNode };
 class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** The gate's sounds (the 40 files). */
+  private gateBus: GainNode | null = null;
+  /** The soundscape, its mixer and what it is asked to play. */
+  private ambienceBus: GainNode | null = null;
+  private ambience: AmbienceEngine | null = null;
+  private place: Place | null = null;
+  private ambienceVolume = 0.7;
+  private meter: AnalyserNode | null = null;
   private volume = 0.5;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly wanted = new Set<string>();
@@ -30,11 +41,20 @@ class AudioManager {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
+      this.gateBus = this.ctx.createGain();
+      this.gateBus.connect(this.master);
+      this.ambienceBus = this.ctx.createGain();
+      this.ambienceBus.connect(this.master);
       for (const key of Object.keys(FILES)) void this.load(key.slice('../assets/sounds/'.length, -'.mp3'.length));
     }
     // A context made during a click starts running; one made earlier, or suspended since, needs resume().
-    if (this.ctx.state === 'running') this.syncLoops();
-    else void this.ctx.resume().then(() => this.syncLoops());
+    if (this.ctx.state === 'running') this.synced();
+    else void this.ctx.resume().then(() => this.synced());
+  }
+
+  private synced() {
+    this.syncLoops();
+    this.syncAmbience();
   }
 
   private get running(): boolean {
@@ -42,8 +62,18 @@ class AudioManager {
   }
 
   /** How the sound runs, for the session log: the context's state and timing, the loops on, the sounds loaded. */
-  describe(): { state: string; sampleRate: number | null; baseLatency: number | null; outputLatency: number | null; loops: string[]; loaded: number; volume: number } {
+  describe(): {
+    state: string;
+    sampleRate: number | null;
+    baseLatency: number | null;
+    outputLatency: number | null;
+    loops: string[];
+    loaded: number;
+    volume: number;
+    ambience: { volume: number; beds: string[]; hits: number } | null;
+  } {
     const ctx = this.ctx;
+    const report = this.ambience?.report();
     return {
       state: ctx?.state ?? 'not started',
       sampleRate: ctx?.sampleRate ?? null,
@@ -52,7 +82,55 @@ class AudioManager {
       loops: [...this.loops.keys()],
       loaded: this.buffers.size,
       volume: this.volume,
+      ambience: report?.on ? { volume: this.ambienceVolume, beds: report.beds.filter((b) => b.playing).map((b) => b.id), hits: report.hits } : null,
     };
+  }
+
+  /** The planet whose soundscape plays (lib/ambience/engine.ts planetPlace), or none (off, or no planet). */
+  setAmbience(place: Place | null) {
+    this.place = place;
+    this.syncAmbience();
+  }
+
+  /** The soundscape's volume, a share of the player's. */
+  setAmbienceVolume(volume: number) {
+    this.ambienceVolume = volume;
+    this.ambience?.setVolume(volume);
+  }
+
+  /** The viewer's mixer: what the soundscape plays, and the beds it mutes. */
+  ambienceReport(): AmbienceReport | null {
+    return this.ambience?.report() ?? null;
+  }
+
+  setAmbienceMuted(ids: Iterable<string>) {
+    this.ambience?.setMuted(ids);
+  }
+
+  /** The soundscape's loudness now (dB of full scale, its peak over the last 40 ms), or null: the viewer's meter. */
+  ambienceLevel(): number | null {
+    if (!this.ctx || !this.ambienceBus) return null;
+    if (!this.meter) {
+      this.meter = this.ctx.createAnalyser();
+      this.meter.fftSize = 2048;
+      this.ambienceBus.connect(this.meter);
+    }
+    const samples = new Float32Array(this.meter.fftSize);
+    this.meter.getFloatTimeDomainData(samples);
+    let peak = 0;
+    for (const v of samples) peak = Math.max(peak, Math.abs(v));
+    return peak > 0 ? 20 * Math.log10(peak) : -Infinity;
+  }
+
+  private syncAmbience() {
+    if (!this.running || !this.ctx || !this.ambienceBus) return;
+    if (!this.place) {
+      this.ambience?.setPlace(null);
+      return;
+    }
+    this.ambience ??= new AmbienceEngine(this.ctx, this.ambienceBus);
+    this.ambience.setVolume(this.ambienceVolume);
+    this.ambience.setPlace(this.place);
   }
 
   setVolume(volume: number) {
@@ -78,11 +156,11 @@ class AudioManager {
   }
 
   private start(buffer: AudioBuffer, when: number, loop = false): Playing | null {
-    if (!this.ctx || !this.master) return null;
+    if (!this.ctx || !this.gateBus) return null;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
-    source.connect(this.master);
+    source.connect(this.gateBus);
     source.start(when);
     return { source };
   }

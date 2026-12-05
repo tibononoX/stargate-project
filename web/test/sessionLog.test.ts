@@ -64,6 +64,8 @@ const sample = (over: Partial<Sample> = {}): Sample => ({
   graphicsCard: true,
   volume: 0.5,
   chatSound: true,
+  ambience: true,
+  ambienceVolume: 0.7,
   hour: 22.5,
   sun: -30,
   phase: 'night',
@@ -184,7 +186,7 @@ describe("the game's state", () => {
 
   it('keeps what bears on how the game runs, and no name, email, chat or account id', () => {
     const state = appState(store);
-    expect(state).toEqual({ planet: 6, gate: 'open', players: 2, panels: 'chat settings', dhdOpen: false, connection: 'online', loggedIn: true, role: 'admin', clockOffset: 12, fpsLimit: 60, browserAnimations: false, graphicsCard: true, volume: 0.4, chatSound: false });
+    expect(state).toEqual({ planet: 6, gate: 'open', players: 2, panels: 'chat settings', dhdOpen: false, connection: 'online', loggedIn: true, role: 'admin', clockOffset: 12, fpsLimit: 60, browserAnimations: false, graphicsCard: true, volume: 0.4, chatSound: false, ambience: true, ambienceVolume: 0.7 });
     const text = JSON.stringify(state);
     for (const personal of ['someone', 'example.com', 'hello', '"id"']) expect(text).not.toContain(personal);
     expect(appState({ ...store, me: { role: 'admin', superAdmin: true } }).role).toBe('super admin');

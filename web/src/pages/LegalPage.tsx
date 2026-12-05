@@ -94,6 +94,10 @@ export function LegalPage() {
             Changes made: converted from WAV to MP3. These sounds, as used here, are shared under the same licence,{' '}
             <External href={CC_BY_NC_SA_4}>CC BY-NC-SA 4.0</External>.
           </p>
+          <p>
+            The planets&apos; ambient sounds (their wind, rain, thunder and the rest) are made by the website&apos;s own code
+            in your browser as you listen, from each planet&apos;s rules: nothing is recorded or downloaded for them.
+          </p>
           <h3>The text font</h3>
           <p>
             The website&apos;s text is set in <External href="https://github.com/googlefonts/Exo-2.0">Exo 2</External>,
@@ -154,7 +158,7 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
+              <strong>Your settings</strong> (volume, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
               viewer&apos;s last view and the presets saved in it, under the names you give them, the addresses you
               bookmark in the address book): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
