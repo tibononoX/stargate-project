@@ -329,10 +329,10 @@ describe('the thunder', () => {
     expect(thunderSpl(10)).toBeCloseTo(60 - 5, 1);
     // A thin air takes more on the way.
     expect(thunderSpl(10, { absorb: 10, pitch: 1 })).toBeLessThan(thunderSpl(10) - 40);
-    // The game's scale: 100 dB is the full loudness, the range squeezed to 60 %.
+    // The game's scale: 100 dB is the full loudness, the range squeezed by half.
     expect(gameLevel(100)).toBe(1);
     expect(gameLevel(120)).toBe(1);
-    expect(20 * Math.log10(gameLevel(80))).toBeCloseTo(-12, 6);
+    expect(20 * Math.log10(gameLevel(80))).toBeCloseTo(-10, 6);
     const near = thunderOf(SEED, 1, 0.3, 343);
     const mid = thunderOf(SEED, 1, 3, 343);
     const far = thunderOf(SEED, 1, 15, 343);

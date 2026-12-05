@@ -365,20 +365,28 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        nearly all peak, so its roar came out 25 dB under its crack, under the rain. Now each thunder is made dense by
        its own look-ahead limiter (its peaks held 12 dB over its blast, `limitThunder`, as the ear and recordings have
        it) and played by its loudness (its loudest 0.3 s, `thunderLoudness`), not its peak. The beds (rain, wind) dip
-       under it by its loudness every 0.1 s (the mixer's `duckUnder`, three dips for thunders that overlap: up to
-       12 dB at a close blast, a little under its roar, nothing under a thunder quieter than the rain).
+       under it by its loudness over time (next bullets).
      - **Loudness by distance and by the air** (the owner's baselines: 120 dB at 10 m, spherical spreading, so about
        100 dB at 100 m, 80 at 1 km, 70 at 3, 60 at 10; "take into account sound propagation in different mediums and
        density"): `thunderSpl` (less the air's absorption, half a dB a km on Earth), squeezed into the game's range by
-       `gameLevel` (100 dB SPL at full loudness, each 10 dB of the world 6 in the game). The air's say (`thunderAir`,
+       `gameLevel` (100 dB SPL at full loudness, each 10 dB of the world 5 in the game). The air's say (`thunderAir`,
        from the planet's pressure, gases and speed of sound): a thin air absorbs more (as pressure^-0.7, three times
        more in a thin CO2 air, Mars's 30 times Earth's) and holds the waves lower (as the speed of sound times the
        root of the pressure): on Mars a dull low thud that dies within a few km; on Venus sharp and carrying; on a
-       Titan a little lower and later. Measured in the game's own mix (`mixCheck`: the mixer rendered offline, a heavy
-       rain on a forest, the ambience at its default 70 %): the rain -29 dB; a strike at 0.3 km -16 over its first
-       second, -22 over the next three (the rain dipped under it), peaks -2.8; at 1 km -23.5; at 3 km just over the
-       rain; at 8 and 15 km level with it overall, but heard in the lows (under 150 Hz: +10 dB over the rain's at
-       3 km, +4 at 8, +2.5 at 15), as a far rumble under a downpour is.
+       Titan a little lower and later.
+     - **Room for the thunder** (the owner, 2026-12-05: "much closer but still a little too shy, against the wind and
+       rain it's getting lost a bit, lower the wind and rain to leave thunder space"): the beds dip under every thunder
+       loud enough to matter, by its loudness every 0.1 s (engine.ts `dipCurve`: up to 15 dB under a close blast,
+       about 9 under a thunder at 1 km, 6 at 3 km, 2 or 3 under a far rumble, nothing under one 36 dB below a close
+       blast), falling at once and coming back over 0.7 s, so the roar's swells don't pump them. Thunders that overlap
+       dip them as the deepest of them does, not by their sum (`duckUnder`: six dips, each adding only what the others
+       don't already take). The game's scale eased from 60 % to 50 % of the real range: the middle and far thunders
+       3 to 5 dB louder. Each track's send into the place's echo is muted with it. Measured in the game's own mix
+       (`mixCheck`: the mixer rendered offline, the whole, the beds alone and the thunder alone, a heavy rain on a
+       forest, the ambience at its default 70 %): the rain -29.5 dB; a strike at 0.3 km -16 over its first second
+       (peaks -2.6), the rain under it -40, then -36; at 1 km -22 over the rain's -35; at 3 km its loudest three
+       seconds -26 over the rain's -34.5; at 8 km level with the dipped rain overall but 10 dB over it under 150 Hz; at
+       15 km 8 dB under the rain overall, 2.5 over it under 150 Hz (a far rumble under a downpour).
      - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
        and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
        viewer's and the tuner's mixer.

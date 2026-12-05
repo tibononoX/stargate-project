@@ -145,37 +145,46 @@ export function summary(m: Measure): string {
 /**
  * The thunder in the mix, as the game plays it (the mixer, its beds, dips, echoes and limiter, at the ambience's
  * default volume), rendered offline: a forest planet under `weather`, then a strike at each distance (km) 5 s in.
- * Each: the beds' loudness before it, the whole's over the thunder's first second, the next three and the next four
- * (dB of full scale, RMS), and its peak; then the same under 150 Hz (a far thunder is heard by its lows under the rain's
- * hiss).
+ * Rendered three times: the whole, the beds alone (the thunder's track muted: their dip under it), the thunder alone.
+ * Each: the loudness before it, over the thunder's first second, the next three and the next four (dB of full scale,
+ * RMS), and the whole's peak; then the same under 150 Hz (a far thunder is heard by its lows under the rain's hiss).
  */
 export async function mixCheck(distances = [0.3, 1, 3, 8, 15], weather: WeatherKind = 'rain'): Promise<Record<string, string>> {
   const rate = 24000;
   const seed = 4242;
   const env: Environment = { ...deriveEnvironment(seed), biome: 'forest', variant: 'mixed', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
-  const out: Record<string, string> = {};
-  for (const d of distances) {
+  const render = async (d: number, muted: string[]) => {
     const ctx = new OfflineAudioContext(2, rate * 14, rate);
     // An offline context is 'suspended' until it renders: the mixer schedules only in a running one.
     Object.defineProperty(ctx, 'state', { get: () => 'running' });
     const engine = new AmbienceEngine(ctx, ctx.destination, { every: () => () => {}, after: () => {} });
+    engine.setMuted(muted);
     const now = 1_765_000_000_000;
     engine.setPlace(planetPlace({ key: 'mix', now: () => now, env, seed, weather }));
     engine.play({ id: 'mix', at: now + 5000, voice: 'thunder', pan: 0.2, thunder: thunderOf(seed, 7 + Math.round(d * 10), d, 343) });
-    const buffer = await ctx.startRendering();
-    const lows = await lowpassed(buffer, 150);
-    const line = ([l, r]: [Float32Array, Float32Array], withPeak: boolean) => {
-      const db = (a: number, b: number) => {
-        let e = 0;
-        for (let i = Math.round(a * rate); i < Math.round(b * rate); i++) e += (l[i]! ** 2 + r[i]! ** 2) / 2;
-        return Math.round(100 * Math.log10(e / ((b - a) * rate) + 1e-12)) / 10;
-      };
-      let peak = 0;
-      for (let i = 5 * rate; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]!), Math.abs(r[i]!));
-      return `beds ${db(3, 5)} | first s ${db(5, 6)} | next 3 ${db(6, 9)} | next 4 ${db(9, 13)}${withPeak ? ` | peak ${Math.round(200 * Math.log10(peak)) / 10}` : ''}`;
+    return ctx.startRendering();
+  };
+  const line = ([l, r]: [Float32Array, Float32Array], withPeak: boolean) => {
+    const db = (a: number, b: number) => {
+      let e = 0;
+      for (let i = Math.round(a * rate); i < Math.round(b * rate); i++) e += (l[i]! ** 2 + r[i]! ** 2) / 2;
+      return Math.round(100 * Math.log10(e / ((b - a) * rate) + 1e-12)) / 10;
     };
-    out[`${d} km`] = line([buffer.getChannelData(0), buffer.getChannelData(1)], true);
-    out[`${d} km, lows`] = line(lows, false);
+    let peak = 0;
+    for (let i = 5 * rate; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]!), Math.abs(r[i]!));
+    return `before ${db(3, 5)} | first s ${db(5, 6)} | next 3 ${db(6, 9)} | next 4 ${db(9, 13)}${withPeak ? ` | peak ${Math.round(200 * Math.log10(peak)) / 10}` : ''}`;
+  };
+  const out: Record<string, string> = {};
+  for (const d of distances) {
+    for (const [name, muted] of [
+      ['whole', []],
+      ['beds', ['thunder']],
+      ['thunder', ['wind', 'rain', 'drip', 'hail', 'drift', 'ash']],
+    ] as const) {
+      const buffer = await render(d, [...muted]);
+      out[`${d} km, ${name}`] = line([buffer.getChannelData(0), buffer.getChannelData(1)], name === 'whole');
+      out[`${d} km, ${name}, lows`] = line(await lowpassed(buffer, 150), false);
+    }
   }
   return out;
 }

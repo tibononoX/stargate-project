@@ -158,7 +158,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       flash; limitThunder, thunderLoudness, thunderEnvelope; THUNDER_TUNING matched to the owner's
                       recordings), textures.ts (noise, drops, an echo's impulse, made by code: nothing
                       recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
-                      heard, hits on the audio clock, the beds dipped under each thunder by its loudness (duckUnder),
+                      heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
+                      overlapping thunders dip them as the deepest does),
                       thunder's and the base's sounds on their own tracks, all taken down on leaving; planetPlace);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and

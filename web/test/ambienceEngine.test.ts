@@ -3,7 +3,8 @@
 // clock, and leaving a planet takes every node down.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { AmbienceEngine, planetPlace } from '../src/lib/ambience/engine.ts';
+import { AmbienceEngine, DIP_FLOOR, DIP_MOST, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
+import { THUNDER_LOUDNESS } from '../src/lib/ambience/voices.ts';
 import { conditionsAt, hitsBetween, thunderOf } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
@@ -232,29 +233,69 @@ describe('the ambience mixer', () => {
     expect(ctx.nodes.length).toBe(nodes);
   });
 
-  it('dips the rain and the wind under a close strike by its loudness over time, and lets them come back', () => {
+  it('dips the rain and the wind under a thunder by its loudness over time, and lets them come back', () => {
+    const dipsUnder = (distance: number) => {
+      const { ctx, engine, second, place, now } = setup();
+      engine.setPlace(place('clear'));
+      second();
+      const before = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
+      const th = thunderOf(SEED, 1, distance, 343);
+      engine.play({ id: 'strike', at: now() + th.delay * 1000, voice: 'thunder', pan: 0, thunder: th });
+      const when = ctx.currentTime + th.delay;
+      // One of the beds' dips (a gain there before) follows it from its moment, and is back to 1 at its end.
+      const dips = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve' && Math.abs(e.at - when) < 1e-6).map((e) => e.value as Float32Array));
+      expect(dips.length).toBe(1);
+      expect(dips[0]![dips[0]!.length - 1]).toBe(1);
+      return 20 * Math.log10(Math.min(...dips[0]!));
+    };
+    // Deep under a close blast, less under a farther one, a little under a far rumble: room made for each.
+    const close = dipsUnder(0.3);
+    const mid = dipsUnder(3);
+    const far = dipsUnder(12);
+    expect(close).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
+    expect(close).toBeLessThan(-12);
+    expect(mid).toBeLessThan(-3);
+    expect(mid).toBeGreaterThan(close);
+    expect(far).toBeLessThan(-1);
+    expect(far).toBeGreaterThan(mid);
+  });
+
+  it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
     const { ctx, engine, second, place, now } = setup();
     engine.setPlace(place('clear'));
     second();
-    const gains = () => ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
-    const before = new Set(gains());
-    const curves = () => [...before].flatMap((g) => g.events.filter((e) => e.kind === 'curve').map((e) => ({ gain: g, at: e.at, curve: e.value as Float32Array })));
-    const close = thunderOf(SEED, 1, 0.3, 343);
-    engine.play({ id: 'strike', at: now() + close.delay * 1000, voice: 'thunder', pan: 0, thunder: close });
-    const when = ctx.currentTime + close.delay;
-    // One of the beds' dips (a gain there before) follows it from its moment: well down at its blast, back to 1 at its end.
-    const dip = curves().find((c) => Math.abs(c.at - when) < 1e-6);
-    expect(dip).toBeDefined();
-    expect(Math.min(...dip!.curve)).toBeLessThan(0.7);
-    expect(Math.min(...dip!.curve)).toBeGreaterThanOrEqual(0.25);
-    expect(dip!.curve[dip!.curve.length - 1]).toBe(1);
-    // A far thunder, under the rain, takes nothing down (its dip stays at 1), on another of the dips.
-    const far = thunderOf(SEED, 2, 9, 343);
+    const before = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
+    const near = thunderOf(SEED, 1, 0.3, 343);
+    const far = thunderOf(SEED, 2, 6, 343);
+    // The near one first: it takes the first dip, the far one the next.
+    engine.play({ id: 'near', at: now(), voice: 'thunder', pan: 0, thunder: near });
     engine.play({ id: 'far', at: now(), voice: 'thunder', pan: 0, thunder: far });
-    const farDip = curves().find((c) => c !== dip && c.gain !== dip!.gain);
-    expect(farDip).toBeDefined();
-    expect(Math.min(...farDip!.curve)).toBeGreaterThan(0.99);
-    expect(engine.report().hits).toBe(2);
+    const curves = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve').map((e) => ({ at: e.at, curve: e.value as Float32Array })));
+    expect(curves.length).toBe(2);
+    // Both from the same moment, a point every 0.1 s: together never deeper than the deepest one alone can go.
+    const together = Array.from({ length: Math.min(curves[0]!.curve.length, curves[1]!.curve.length) }, (_, k) => curves[0]!.curve[k]! * curves[1]!.curve[k]!);
+    expect(20 * Math.log10(Math.min(...together))).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
+    // Under the close blast, the far one's dip adds nothing; where the far one alone is heard, it dips on its own.
+    const blast = together.indexOf(Math.min(...together));
+    expect(curves[1]!.curve[blast]).toBeCloseTo(1, 6);
+    expect(Math.min(...curves[1]!.curve)).toBeLessThan(1);
+  });
+
+  it("makes the dip's curve from the thunder's loudness: at once, deeper the louder, back smoothly", () => {
+    const flat = (level: number, n = 20) => new Float32Array(n).fill(level);
+    const full = dipCurve(flat(THUNDER_LOUDNESS));
+    expect(20 * Math.log10(full[0]!)).toBeCloseTo(-DIP_MOST, 6);
+    const tenth = dipCurve(flat(THUNDER_LOUDNESS / 10));
+    expect(20 * Math.log10(tenth[0]!)).toBeLessThan(-3);
+    expect(tenth[0]).toBeGreaterThan(full[0]!);
+    // Under the floor: no dip at all.
+    expect(Math.min(...dipCurve(flat(THUNDER_LOUDNESS * 10 ** ((DIP_FLOOR - 1) / 20))))).toBe(1);
+    // After the thunder, back up step by step (never a jump of more than 2 dB a tenth of a second), to 1 at the end.
+    for (let k = 20; k < full.length; k++) {
+      expect(full[k]!).toBeGreaterThanOrEqual(full[k - 1]!);
+      expect(20 * Math.log10(full[k]! / full[k - 1]!)).toBeLessThan(2);
+    }
+    expect(full[full.length - 1]).toBe(1);
   });
 
   it('plays thunder on its own track, which the mixer can mute', () => {
@@ -266,13 +307,14 @@ describe('the ambience mixer', () => {
     const counts = new Map(params.map((p) => [p, p.events.length]));
     engine.setMuted(['thunder']);
     expect(engine.report().tracks[0]!.muted).toBe(true);
-    // The tracks' gains alone are moved: the thunder's to 0, and back to 1 once heard again.
+    // The tracks' gains alone are moved (each track's own and its send into the place's echo): the thunder's two to
+    // 0, its echo with it, and back to 1 once heard again.
     const moved = params.filter((p) => p.events.length > counts.get(p)!);
-    expect(moved.length).toBe(2);
-    const track = moved.find((p) => p.events.at(-1)!.value === 0);
-    expect(track).toBeDefined();
+    expect(moved.length).toBe(4);
+    const thunder = moved.filter((p) => p.events.at(-1)!.value === 0);
+    expect(thunder.length).toBe(2);
     engine.setMuted([]);
-    expect(track!.events.at(-1)).toMatchObject({ kind: 'target', value: 1 });
+    for (const p of thunder) expect(p.events.at(-1)).toMatchObject({ kind: 'target', value: 1 });
     expect(engine.report().tracks[0]!.muted).toBe(false);
   });
 

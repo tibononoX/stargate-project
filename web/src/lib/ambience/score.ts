@@ -234,11 +234,12 @@ export function thunderSpl(distanceKm: number, air: ThunderAir = { absorb: 1, pi
 }
 
 /**
- * Real sound levels in the game: the range squeezed to 60 % (a storm's real 40 dB from rain to a close strike would
+ * Real sound levels in the game: the range squeezed by half (a storm's real 40 dB from rain to a close strike would
  * leave the rain unheard or the thunder painful), 100 dB SPL at the thunder's full loudness. So heavy rain (about
- * 65 dB) sits where its bed plays, and thunder at 1 km about 9 dB over it. Returns a factor on the full loudness.
+ * 65 dB) sits where its bed plays, a thunder at 3 km a little over it, at 1 km well over it (and the rain dips under
+ * each thunder: engine.ts dipCurve). Returns a factor on the full loudness.
  */
-export const gameLevel = (spl: number) => Math.min(1, 10 ** ((0.6 * (spl - 100)) / 20));
+export const gameLevel = (spl: number) => Math.min(1, 10 ** ((0.5 * (spl - 100)) / 20));
 
 /**
  * A thunder from its flash: `distance` (km) to where it struck, `pan` where in the view (-1 left to 1 right: its

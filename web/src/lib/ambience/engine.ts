@@ -74,6 +74,38 @@ const FADE_IN = 1;
 const FADE_OUT = 0.6;
 
 type Playing = { player: BedPlayer; level: number; quietSince: number | null };
+/** A dip of the beds under a thunder: its gain, and the curve it follows from `start` (audio time), a point a `step`. */
+type Duck = { node: GainNode; busyUntil: number; start: number; step: number; curve: Float32Array | null };
+
+/** Thunders whose dips can overlap (a storm's far rumbles roll on for many seconds). */
+const DUCKS = 6;
+/** The most the beds dip under a thunder (dB): under a full-strength blast (voices.ts THUNDER_LOUDNESS). */
+export const DIP_MOST = 15;
+/** The quietest thunder the beds make room for (dB under a full-strength blast): a far rumble. */
+export const DIP_FLOOR = -36;
+/** How slowly they come back as it fades (s): smooth, not pumping with every swell of the roar. */
+const DIP_RELEASE = 0.7;
+
+/**
+ * The beds' gain under a thunder, a point every `step` s from its start, by its loudness then (its RMS every `step`,
+ * as played): the louder against a full-strength blast, the deeper, up to DIP_MOST (15 dB) at a close blast, about
+ * 9 dB under a thunder at 1 km, 6 at 3 km, 2 or 3 under a far rumble, nothing under one quieter than DIP_FLOOR. It
+ * falls at once and comes back over DIP_RELEASE, on past the thunder's end until it is back to 1. Pure.
+ */
+export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
+  const back = Math.exp(-step / DIP_RELEASE);
+  const tail = Math.ceil((5 * DIP_RELEASE) / step);
+  const curve = new Float32Array(envelope.length + tail + 1);
+  let held = 0;
+  for (let k = 0; k < curve.length - 1; k++) {
+    held = Math.max(envelope[k] ?? 0, held * back);
+    const db = 20 * Math.log10(Math.max(1e-9, held / THUNDER_LOUDNESS));
+    const share = Math.min(1, Math.max(0, (db - DIP_FLOOR) / -DIP_FLOOR));
+    curve[k] = 10 ** ((-DIP_MOST * share ** 1.5) / 20);
+  }
+  curve[curve.length - 1] = 1;
+  return curve;
+}
 
 /** One planet's chain: its voices, its echo, its air, its limiter, its volume. */
 class Chain {
@@ -84,11 +116,13 @@ class Chain {
   readonly outs: Outs;
   /** The one-off sounds' tracks: thunder (its long echo with it), and the base's far sounds in the gate room. */
   readonly tracks: Record<HitTrack, GainNode>;
+  /** Each track's send into the place's echo: muted with it, so a muted track's echo goes too. */
+  private readonly trackEchoes: Record<HitTrack, GainNode>;
   private readonly trackOuts: Record<HitTrack, Outs>;
   private readonly meters = new Map<HitTrack, AnalyserNode>();
   private readonly bedBus: GainNode;
   /** Gains in series after the beds, each one a thunder's dip at a time (so overlapping thunders each have one). */
-  private readonly ducks: { node: GainNode; busyUntil: number }[];
+  private readonly ducks: Duck[];
   private readonly roll: ConvolverNode | null = null;
   private readonly mix: GainNode;
   private readonly air: BiquadFilterNode;
@@ -132,7 +166,7 @@ class Chain {
     this.limiter.connect(this.volume);
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
-    this.ducks = [0, 1, 2].map(() => ({ node: ctx.createGain(), busyUntil: 0 }));
+    this.ducks = Array.from({ length: DUCKS }, () => ({ node: ctx.createGain(), busyUntil: 0, start: 0, step: 0.1, curve: null }));
     let tail: AudioNode = this.bedBus;
     for (const duck of this.ducks) {
       tail.connect(duck.node);
@@ -147,30 +181,43 @@ class Chain {
     }
     this.tracks = { thunder: ctx.createGain(), base: ctx.createGain() };
     for (const track of Object.values(this.tracks)) track.connect(this.mix);
+    this.trackEchoes = { thunder: ctx.createGain(), base: ctx.createGain() };
+    for (const send of Object.values(this.trackEchoes)) send.connect(this.echoIn);
     this.roll?.connect(this.tracks.thunder);
     this.trackOuts = {
-      thunder: { dry: this.tracks.thunder, echo: this.echoIn, ...(this.roll ? { roll: this.roll } : {}) },
-      base: { dry: this.tracks.base, echo: this.echoIn },
+      thunder: { dry: this.tracks.thunder, echo: this.trackEchoes.thunder, ...(this.roll ? { roll: this.roll } : {}) },
+      base: { dry: this.tracks.base, echo: this.trackEchoes.base },
     };
-    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...(this.roll ? [this.roll] : [])];
+    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...(this.roll ? [this.roll] : [])];
   }
 
   /**
-   * The rain and the wind dip under a thunder for as long as it is loud (by its loudness every 0.1 s: up to 12 dB under
-   * a close blast, about 4 under its roar, a little under a far rumble), as a real one drowns them, and come back as it
-   * fades. Each thunder takes a free dip of the three (none free: no dip).
+   * The beds (the rain, the wind) make room for a thunder: they dip under it by its loudness over time (dipCurve) and
+   * come back as it fades. Each thunder takes a free dip of the six (none free: no dip); thunders that overlap dip the
+   * beds as the deepest of them does, not by their sum: each one's dip only adds what the others' don't already.
    */
   duckUnder(at: number, envelope: Float32Array, step = 0.1) {
     const free = this.ducks.find((d) => d.busyUntil <= at);
     if (!free || envelope.length === 0) return;
-    const curve = new Float32Array(envelope.length + 1);
-    // Only for a thunder louder than they are (over about -24 dB of full scale, a heavy rain's level): a far one under
-    // them would only take the storm down with it.
-    for (let k = 0; k < envelope.length; k++) curve[k] = 1 - 0.75 * Math.sqrt(Math.min(1, Math.max(0, (envelope[k]! / THUNDER_LOUDNESS - 0.12) / 0.88)));
-    curve[envelope.length] = 1;
-    const duration = step * curve.length;
+    const wanted = dipCurve(envelope, step);
+    const curve = wanted.map((g, k) => Math.min(1, g / this.dippedAt(at + k * step, free)));
+    curve[curve.length - 1] = 1;
+    const duration = step * (curve.length - 1);
     free.node.gain.setValueCurveAtTime(curve, at, duration);
-    free.busyUntil = at + duration + 0.01;
+    Object.assign(free, { busyUntil: at + duration + 0.01, start: at, step, curve });
+  }
+
+  /** How far the other dips hold the beds down at `t` (audio time): their gains together. */
+  private dippedAt(t: number, except: Duck): number {
+    let gain = 1;
+    for (const duck of this.ducks) {
+      if (duck === except || !duck.curve) continue;
+      const k = (t - duck.start) / duck.step;
+      if (k < 0 || k >= duck.curve.length - 1) continue;
+      const i = Math.floor(k);
+      gain *= duck.curve[i]! + (duck.curve[i + 1]! - duck.curve[i]!) * (k - i);
+    }
+    return gain;
   }
 
   /** Plays a hit at `at` (audio time): a thunder dips the beds under it. */
@@ -182,7 +229,7 @@ class Chain {
 
   /** A track heard or muted (the viewer's and the tuner's mixer). */
   muteTrack(track: HitTrack, muted: boolean) {
-    this.tracks[track].gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
+    for (const node of [this.tracks[track], this.trackEchoes[track]]) node.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
   }
 
   /** A track's loudness now (dB of full scale, its RMS over the last 43 ms), measured from the first time it is asked. */
