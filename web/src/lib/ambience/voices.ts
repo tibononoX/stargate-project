@@ -7,12 +7,12 @@
 import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
 import { GALE, thunderEnvelope } from './score.ts';
-import { drops, impulseResponse, leafDrops, noise, tear } from './textures.ts';
+import { crack, drops, impulseResponse, leafDrops, noise, softClip } from './textures.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops' | 'tear';
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops' | 'crack';
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8, tear: 9 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8, crack: 9 };
 
 export class Kit {
   private readonly buffers = new Map<BufferName, AudioBuffer>();
@@ -28,8 +28,8 @@ export class Kit {
           ? noise(name, Math.round(rate * 4), random)
           : name === 'leafDrops'
             ? leafDrops(rate, 4, 5, random)
-            : name === 'tear'
-              ? tear(rate, 0.6, random)
+            : name === 'crack'
+              ? crack(rate, 0.9, random)
               : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
       buffer = this.ctx.createBuffer(1, samples.length, rate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -84,6 +84,23 @@ class Graph {
     node.type = type;
     node.frequency.value = frequency;
     node.Q.value = q;
+    this.nodes.push(node);
+    return node;
+  }
+
+  /** A delay (s), up to 2 s. */
+  delay(seconds: number): DelayNode {
+    const node = this.ctx.createDelay(2);
+    node.delayTime.value = seconds;
+    this.nodes.push(node);
+    return node;
+  }
+
+  /** A wave shaper on a curve (textures.ts softClip). */
+  shaper(curve: Float32Array): WaveShaperNode {
+    const node = this.ctx.createWaveShaper();
+    node.curve = curve as Float32Array<ArrayBuffer>;
+    node.oversample = '2x';
     this.nodes.push(node);
     return node;
   }
@@ -424,10 +441,15 @@ export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number): Bed
   return BEDS[voice](new Graph(kit.ctx, kit), outs, at);
 }
 
+/** The clipper's curve, made once. */
+let clipCurve: Float32Array | null = null;
+
 /**
- * Thunder, in three parts, by its distance (score.ts thunderOf):
- * - the crack of a close one: the air torn along the channel, a train of shock pulses (textures.ts tear), and the
- *   thump under it;
+ * Thunder, by its distance (score.ts thunderOf):
+ * - close (within about 2 km), the strike: the crack (textures.ts crack: the first snap, the packed burst of shock
+ *   waves, the tearing), driven into a soft clipper as a real one overloads the ear, brighter the closer, wide (one
+ *   side 11 ms after the other); the crash under it (a broadband burst of a few tenths of a second); the thump (a
+ *   sweep down from 60 Hz); and its echoes off the land, two or three, dulled, from all round;
  * - the boom: the low thud of the channel's nearest part, within a few km;
  * - the rumble: deep noise under a lowpass at its distance's dullness, its loudness the rolls' envelope, in two
  *   layers a little apart on either side of its flash (the channel is long), a good share into the place's echo.
@@ -438,39 +460,67 @@ function thunder(g: Graph, outs: Outs, at: number, pan: number, th: Thunder): nu
   const echo = g.gain(0.45 + 0.35 * clamp01((3 - th.distance) / 3));
   out.connect(echo);
   echo.connect(outs.echo);
-  const side = (p: number) => g.panner(Math.max(-1, Math.min(1, p)));
+  const side = (p: number) => {
+    const panner = g.panner(Math.max(-1, Math.min(1, p)));
+    panner.connect(out);
+    return panner;
+  };
   const curve = thunderEnvelope(th);
   const scaled = (k: number) => curve.map((v) => v * th.level * k);
   // The rumble, two layers.
   const a = g.gain(0);
   a.gain.setValueCurveAtTime(scaled(1.4), at, th.duration);
-  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff, 0.9), g.filter('lowpass', th.cutoff * 1.3), a, side(pan - 0.3), out);
+  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff, 0.9), g.filter('lowpass', th.cutoff * 1.3), a, side(pan - 0.3));
   const b = g.gain(0);
   b.gain.setValueCurveAtTime(scaled(1.1), at + 0.06, th.duration);
-  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff * 0.85, 0.9), b, side(pan + 0.3), out);
+  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff * 0.85, 0.9), b, side(pan + 0.3));
   let end = at + 0.06 + th.duration + 0.05;
   // The boom.
   if (th.boom > 0) {
     const boom = g.gain(0);
     const rise = 0.04 + 0.08 * th.distance;
     boom.gain.setValueAtTime(0, at);
-    boom.gain.linearRampToValueAtTime(th.boom * th.level * 2, at + rise);
-    boom.gain.setTargetAtTime(0, at + rise, 0.35 + 0.12 * th.distance);
-    chain(g.loop('brown', at), g.filter('lowpass', 90), g.filter('lowpass', 120), boom, side(pan * 0.7), out);
+    boom.gain.linearRampToValueAtTime(th.boom * th.level * 3.5, at + rise);
+    boom.gain.setTargetAtTime(0, at + rise, 0.4 + 0.12 * th.distance);
+    chain(g.loop('brown', at), g.filter('lowpass', 90), g.filter('lowpass', 120), boom, side(pan * 0.7));
     end = Math.max(end, at + rise + 2.5 + 0.6 * th.distance);
   }
-  // The crack.
+  // The strike.
   if (th.crack > 0) {
-    const crack = g.gain(th.crack * th.level * 0.6);
-    chain(g.loop('tear', at, 0.85 + 0.3 * Math.random(), false), g.filter('highpass', 400), crack, side(pan), out);
-    const thump = g.oscillator('sine', 52, at);
-    thump.frequency.setValueAtTime(52, at);
-    thump.frequency.exponentialRampToValueAtTime(30, at + 0.5);
+    const k = th.crack * th.level;
+    clipCurve ??= softClip(3);
+    // Into the clipper, harder the closer; out of it, the crack wide.
+    const drive = g.gain(1.6 + 2.4 * th.crack);
+    const strike = g.gain(1.1 * k);
+    chain(g.loop('crack', at, 0.92 + 0.16 * Math.random(), false), g.filter('highpass', 120), g.filter('lowpass', 4500 + 10000 * th.crack), drive, g.shaper(clipCurve), strike);
+    strike.connect(side(pan - 0.45));
+    chain(strike, g.delay(0.011), side(pan + 0.45));
+    // The crash under it.
+    const crash = g.gain(0);
+    crash.gain.setValueAtTime(0, at + 0.012);
+    crash.gain.linearRampToValueAtTime(1.3 * k, at + 0.03);
+    crash.gain.setTargetAtTime(0, at + 0.045, 0.22 + 0.2 * Math.random());
+    chain(g.loop('pink', at), g.filter('bandpass', 1100, 0.35), crash, side(pan));
+    // The thump.
+    const thump = g.oscillator('sine', 60, at);
+    thump.frequency.setValueAtTime(60, at);
+    thump.frequency.exponentialRampToValueAtTime(28, at + 0.7);
     const thumpGain = g.gain(0);
     thumpGain.gain.setValueAtTime(0, at);
-    thumpGain.gain.linearRampToValueAtTime(th.crack * th.level * 0.5, at + 0.012);
-    thumpGain.gain.setTargetAtTime(0, at + 0.03, 0.15);
+    thumpGain.gain.linearRampToValueAtTime(1.2 * k, at + 0.01);
+    thumpGain.gain.setTargetAtTime(0, at + 0.04, 0.22);
     chain(thump, thumpGain, out);
+    // Its echoes off the land: two or three, later and duller the farther the slopes.
+    const slap = g.gain(1);
+    strike.connect(slap);
+    crash.connect(slap);
+    const echoes = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < echoes; i++) {
+      const delay = 0.3 + 1.3 * Math.random();
+      const back = g.gain((0.42 - 0.12 * i) * (1 - delay / 2.5));
+      chain(slap, g.delay(delay), g.filter('lowpass', 2600 - 500 * i), back, side(Math.random() * 1.6 - 0.8));
+    }
+    end = Math.max(end, at + 2.6);
   }
   g.stop(end);
   return end;

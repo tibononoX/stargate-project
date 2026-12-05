@@ -347,6 +347,14 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        (measured: -16 dB RMS at 0.3 km, -23 at 3, -28 at 8, -33 at 15). Far thunder too: storms the gate doesn't see
        (the weather's own lightning a few minutes before or after, towering clouds, a storm's hidden flashes) rumble 9
        to 22 km off, from the upwind side.
+     - **A close strike that cracks** (the owner's request, 2026-12-05: "not nearly cracking enough"): the crack
+       (textures.ts `crack`: a first snap at full strength, a packed burst of shock waves, then the tearing in
+       clusters over half a second) driven into a soft clipper (`softClip`), as a close strike overloads the ear,
+       brighter the closer, wide (one side 11 ms after the other); a broadband crash under it; a thump sweeping down
+       from 60 Hz; a heavier boom; two or three echoes off the land over the next two seconds. Everything else dips
+       by up to 12 dB under the crack and comes back over a second (the mixer's beds bus, `duck`). The limiter catches
+       only the peaks now (from -1.5 dB, 2 ms). Measured through it, a strike at 0.3 km: -6 dB RMS over its first
+       50 ms, -7 to -9 over its first second, its echoes -14.
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), and the rain
        slant, grass and clouds could take `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,

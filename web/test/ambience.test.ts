@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
 import { AUDIBLE, GALE, THUNDER_RANGE, bedsOf, conditionsAt, hitsBetween, mixOf, rainSwingAt, thunderEnvelope, thunderOf, windLevel, type Conditions } from '../src/lib/ambience/score.ts';
-import { drops, impulseResponse, leafDrops, noise, rms, tear } from '../src/lib/ambience/textures.ts';
+import { crack, drops, impulseResponse, leafDrops, noise, rms, softClip } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
 const SEED = 4242;
@@ -403,10 +403,26 @@ describe('the raw material', () => {
     expect(rms(leaves)).toBeLessThan(0.2);
   });
 
-  it("makes a close thunder's crack: a train of pulses dying in a few tenths of a second", () => {
-    const s = tear(8000, 0.6, random());
-    expect(s.length).toBe(4800);
-    expect(rms(s.subarray(0, 800))).toBeGreaterThan(rms(s.subarray(3200)) * 5);
+  it("makes a close strike's crack: a snap at full strength, a packed burst, the tearing dying in half a second", () => {
+    const s = crack(48000, 0.9, random());
+    expect(s.length).toBe(43200);
+    // The first snap is the loudest thing in it.
+    const peak = Math.max(...s.map(Math.abs));
+    expect(Math.max(...s.subarray(0, 96).map(Math.abs))).toBeCloseTo(peak, 1);
+    // Dense at first, the tearing after it, near silence at the end.
+    expect(rms(s.subarray(0, 1920))).toBeGreaterThan(rms(s.subarray(9600, 19200)) * 1.5);
+    expect(rms(s.subarray(9600, 19200))).toBeGreaterThan(rms(s.subarray(38400)) * 3);
+  });
+
+  it("rounds a close strike's peaks instead of cutting them (a soft clipper)", () => {
+    const curve = softClip(3);
+    expect(curve.length).toBe(1025);
+    expect(curve[0]).toBeCloseTo(-1, 6);
+    expect(curve[512]).toBeCloseTo(0, 6);
+    expect(curve[1024]).toBeCloseTo(1, 6);
+    // Steep through the middle (louder), flat at the ends (no hard edge).
+    expect(curve[600]! - curve[512]!).toBeGreaterThan((600 - 512) / 512);
+    expect(curve[1024]! - curve[1000]!).toBeLessThan((1024 - 1000) / 512 / 10);
   });
 
   it("makes a place's echo that dies away", () => {

@@ -79,7 +79,10 @@ class Chain {
   readonly beds = new Map<string, Playing>();
   hitsUntil = 0;
   hitsPlaying: number[] = [];
+  /** The beds' way in (which dips under a close strike) and the hits'. */
   readonly outs: Outs;
+  readonly hitOuts: Outs;
+  private readonly bedBus: GainNode;
   private readonly mix: GainNode;
   private readonly air: BiquadFilterNode;
   private readonly level: GainNode;
@@ -103,11 +106,11 @@ class Chain {
     this.level.gain.value = world.air.level;
     this.limiter = ctx.createDynamicsCompressor();
     // A safety limiter: it keeps a storm's peaks from clipping, and leaves the rest alone.
-    this.limiter.threshold.value = -3;
-    this.limiter.knee.value = 4;
+    this.limiter.threshold.value = -1.5;
+    this.limiter.knee.value = 2;
     this.limiter.ratio.value = 12;
-    this.limiter.attack.value = 0.005;
-    this.limiter.release.value = 0.25;
+    this.limiter.attack.value = 0.002;
+    this.limiter.release.value = 0.15;
     this.volume = ctx.createGain();
     this.volume.gain.value = 0;
     this.echoIn = ctx.createGain();
@@ -121,8 +124,27 @@ class Chain {
     this.level.connect(this.limiter);
     this.limiter.connect(this.volume);
     this.volume.connect(out);
-    this.outs = { dry: this.mix, echo: this.echoIn };
-    this.nodes = [this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn];
+    this.bedBus = ctx.createGain();
+    this.bedBus.connect(this.mix);
+    this.outs = { dry: this.bedBus, echo: this.echoIn };
+    this.hitOuts = { dry: this.mix, echo: this.echoIn };
+    this.nodes = [this.bedBus, this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn];
+  }
+
+  /**
+   * A close strike's crack stands out: everything else dips under it (by up to 12 dB for one overhead) and comes back
+   * over a second or so, as the ear does after a bang.
+   */
+  duck(at: number, crack: number) {
+    const gain = this.bedBus.gain;
+    gain.setTargetAtTime(1 - 0.75 * crack, at, 0.004);
+    gain.setTargetAtTime(1, at + 0.2 + 0.25 * crack, 0.5);
+  }
+
+  /** Plays a hit at `at` (audio time): a close strike ducks the rest. */
+  playHit(kit: Kit, hit: Hit, at: number) {
+    if (hit.voice === 'thunder' && hit.thunder.crack > 0) this.duck(at, hit.thunder.crack);
+    this.hitsPlaying.push(playHit(kit, hit, this.hitOuts, at));
   }
 
   setMix(level: number, cutoff: number, at: number) {
@@ -245,7 +267,7 @@ export class AmbienceEngine {
     for (const hit of hits) {
       if (chain.hitsPlaying.length >= MAX_HITS) break;
       const when = at + (hit.at - now) / 1000;
-      chain.hitsPlaying.push(playHit(this.kit, hit, chain.outs, when));
+      chain.playHit(this.kit, hit, when);
       this.hitCount++;
       this.lastHits = [...this.lastHits.slice(-9), hit];
     }
@@ -287,7 +309,7 @@ export class AmbienceEngine {
     const place = this.place;
     if (!chain || !place || this.ctx.state !== 'running') return;
     const at = this.ctx.currentTime + Math.max(0, (hit.at - place.now()) / 1000);
-    chain.hitsPlaying.push(playHit(this.kit, hit, chain.outs, at));
+    chain.playHit(this.kit, hit, at);
     this.hitCount++;
     this.lastHits = [...this.lastHits.slice(-9), hit];
   }

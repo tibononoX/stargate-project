@@ -4,7 +4,7 @@
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, planetPlace } from '../src/lib/ambience/engine.ts';
-import { conditionsAt, hitsBetween } from '../src/lib/ambience/score.ts';
+import { conditionsAt, hitsBetween, thunderOf } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 class FakeParam {
@@ -102,6 +102,12 @@ class FakeContext {
   }
   createDynamicsCompressor() {
     return Object.assign(new FakeNode(this, 'compressor'), { threshold: new FakeParam(), knee: new FakeParam(), ratio: new FakeParam(), attack: new FakeParam(), release: new FakeParam() });
+  }
+  createDelay() {
+    return Object.assign(new FakeNode(this, 'delay'), { delayTime: new FakeParam(0) });
+  }
+  createWaveShaper() {
+    return Object.assign(new FakeNode(this, 'shaper'), { curve: null, oversample: 'none' });
   }
   createConvolver() {
     return Object.assign(new FakeNode(this, 'convolver'), { buffer: null });
@@ -227,6 +233,27 @@ describe('the ambience mixer', () => {
     engine.setPlace(place('clear'));
     second();
     expect(ctx.nodes.length).toBe(nodes);
+  });
+
+  it('dips everything else under a close strike, and lets it come back', () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const gains = () => ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
+    const before = new Set(gains());
+    const close = thunderOf(SEED, 1, 0.3, 343);
+    engine.play({ id: 'strike', at: now() + close.delay * 1000, voice: 'thunder', pan: 0, thunder: close });
+    const when = ctx.currentTime + close.delay;
+    // A gain that was there before (the beds' bus) dips to a quarter at the crack, then is sent back to 1.
+    const dips = [...before].filter((g) => g.events.some((e) => e.kind === 'target' && Math.abs(e.at - when) < 1e-6 && Number(e.value) <= 0.26));
+    expect(dips.length).toBe(1);
+    expect(dips[0]!.events.some((e) => e.kind === 'target' && e.value === 1 && e.at > when)).toBe(true);
+    // A far thunder doesn't.
+    const far = thunderOf(SEED, 2, 9, 343);
+    const count = dips[0]!.events.length;
+    engine.play({ id: 'far', at: now(), voice: 'thunder', pan: 0, thunder: far });
+    expect(dips[0]!.events.length).toBe(count);
+    expect(engine.report().hits).toBe(2);
   });
 
   it('plays the gate room on Earth', () => {
