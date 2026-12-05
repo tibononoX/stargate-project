@@ -442,6 +442,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        planet's own day: most at 17 h, a third in the small hours; a third near freezing): a cold world's storms
        are snowstorms with hardly a flash; hail, from strong lightning, follows. The tuner strikes the ground or
        flashes in the cloud by hand and logs each flash's kind and energy.
+     - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
+       that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
        when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
        `windAt`'s gusts, so what is seen sways with what is heard.
