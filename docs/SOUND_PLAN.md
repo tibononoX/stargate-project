@@ -423,8 +423,28 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
        and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
        viewer's and the tuner's mixer.
-     - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), and the rain
-       slant, grass and clouds could take `windAt`'s gusts, so what is seen sways with what is heard.
+     - **Each flash its own, and most stay in the cloud** (the owner, 2026-12-05: "it lacks variations with more bass
+       and rumble", "the 0.3km strike sounds more like a 1km strike", "only 10% to 33% of all lightning discharges
+       strike the ground", "a lightning hitting right where you are will sound much more intense than a lightning
+       just above you in the sky", "ground strikes happen much more often in warm months and in the
+       afternoon/evening"). Each flash draws its energy (score.ts thunderOf: log-normal as peak currents are, mostly
+       half to twice the usual; a positive ground strike one in ten, three times as strong, one long stroke): it
+       sets its loudness (its sound's energy), its waves' length as its root (Few: a strong one booms deep, a weak
+       one crackles) and its weight in the deep lows; the cloud's runs vary too (two to five, 1.5 to 10 km, some
+       stronger): at 2 km, eight flashes' centroids now 190 to 315 Hz and their lows 6 to 18 % (were 182 to 203 Hz,
+       15 to 18 %). A close strike sounds close: its tearing fades over 0.5 km (was 1.2), and its crack stands up to
+       6 dB higher over the rest within 1.2 km (voices.ts: the limiter's crest 12 to 18 dB): in its first 0.15 s
+       twice a 1 km strike's highs, and what follows 5 to 8 dB under its crack. The weather engine says whether a
+       flash strikes the ground (shared `flashGrounds`: a third of a weak storm's flashes, a tenth of the
+       strongest's; the far storms' one in four); a flash within the cloud runs 4 to 8 km up with a weaker current
+       (four tenths), its thunder timed and as loud as its nearest part up there, no crack: overhead about 16 dB
+       under a strike at 0.3 km, heard 17 s after. And storms flash by the heat (shared `lightningDrive`, on each
+       planet's own day: most at 17 h, a third in the small hours; a third near freezing): a cold world's storms
+       are snowstorms with hardly a flash; hail, from strong lightning, follows. The tuner strikes the ground or
+       flashes in the cloud by hand and logs each flash's kind and energy.
+     - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
+       when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
+       `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
    the seasons, the temperature, the rain; the five alien biomes' voices.
 3. **Water and ground**: surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,

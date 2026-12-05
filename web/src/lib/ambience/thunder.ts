@@ -26,8 +26,9 @@ export type ThunderTuning = {
   /** Its fronts' rise (s): close, and a km farther (the air takes the highs). */
   rise0: number;
   riseKm: number;
-  /** The small kinks' tearing, close. */
+  /** The small kinks' tearing, close, and the distance (km) over which it fades (a close strike's ripping crack). */
   tearing: number;
+  tearingKm: number;
   /** The branches' and the cloud's runs' strength against the main channel's. */
   branch: number;
   cloud: number;
@@ -75,7 +76,8 @@ export const THUNDER_TUNING: ThunderTuning = {
   lengthen: 0.06,
   rise0: 0.00001,
   riseKm: 0.00003,
-  tearing: 0.45,
+  tearing: 1,
+  tearingKm: 0.5,
   branch: 0.4,
   cloud: 0.8,
   reach: 0.7,
@@ -117,6 +119,14 @@ export type Bolt = {
   /** What the planet's air does (score.ts thunderAir, Earth's 1): how fast it takes the highs, how high the waves are. */
   absorb?: number;
   pitch?: number;
+  /**
+   * Its energy against a usual flash's (score.ts thunderOf: mostly half to twice; a positive one about three times):
+   * its waves' length grows as its root (Few: the channel's hot core, so its shock's reach, grows so), so a strong
+   * one booms deep and a weak one crackles; and its weight in the deep lows.
+   */
+  energy?: number;
+  /** A positive ground flash: one long stroke, no others after it. */
+  positive?: boolean;
 };
 
 type V = [number, number, number];
@@ -173,11 +183,12 @@ export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Seg
   } else {
     top = [ground[0], ground[1], base + 500 * random()];
   }
-  // The runs inside the cloud: sideways, kilometres long, a little up and down.
-  const runs = 3 + Math.floor(random() * 2);
+  // The runs inside the cloud: sideways, a little up and down, each flash its own: two to five, 1.5 to 10 km (most
+  // short, a few spreading far through the cloud: the long rolling rumbles), some stronger than others.
+  const runs = 2 + Math.floor(random() * 4);
   for (let i = 0; i < runs; i++) {
     const angle = random() * Math.PI * 2;
-    walk(top, [Math.cos(angle), Math.sin(angle), 0], 2000 + 6000 * random(), tuning.cloud, bolt.kind === 'cloud', 0, base - 400, base + 2500);
+    walk(top, [Math.cos(angle), Math.sin(angle), 0], 1500 + 8500 * random() ** 1.5, tuning.cloud * (0.6 + 0.8 * random()), bolt.kind === 'cloud', 0, base - 400, base + 2500);
   }
   return segments;
 }
@@ -254,6 +265,10 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
   const strokes = [0];
   let extra = 0;
   while (extra < 3 && random() < tuning.strokes) extra++;
+  if (bolt.positive) extra = 0;
+  const energy = bolt.energy ?? 1;
+  // Its waves' length by its energy's root (Few).
+  const reach = Math.sqrt(energy);
   for (let i = 0; i < extra; i++) strokes.push(strokes[strokes.length - 1]! + 0.03 + 0.09 * random());
   const span = Math.min(LONGEST, (Math.max(...distances) - nearest) / speed + strokes[strokes.length - 1]! + 0.6);
   const length = Math.ceil(span * rate);
@@ -278,7 +293,7 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     const current = s.stroke ? 0.5 + 0.5 * Math.exp(-s.z / tuning.climb) : 1;
     const amp = (current * s.strength * Math.sqrt(s.length / 30) * lobe) / Math.max(0.05, km) ** tuning.spread;
     // The N-wave: its half-length (s) and its fronts' rise (s), longer and duller with distance.
-    const half = ((tuning.halfMin + tuning.halfVar * random() + s.length / 20000) * (1 + tuning.lengthen * km)) / (bolt.pitch ?? 1);
+    const half = ((tuning.halfMin + tuning.halfVar * random() + s.length / 20000) * reach * (1 + tuning.lengthen * km)) / (bolt.pitch ?? 1);
     const rise = tuning.rise0 + tuning.riseKm * km * (bolt.absorb ?? 1);
     // Where it is, as a head hears it: the far ear a little later (up to 0.65 ms, straight to one side; nothing for a
     // piece overhead or ahead) and a little weaker (its shadow), so the lows stay alike in both ears and the side is
@@ -297,7 +312,7 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     // Its small kinks' own short waves, smeared over the time its length takes to arrive: the tearing of a close
     // strike (sharp near, gone with distance).
     const smear = (s.length * along) / speed;
-    const tearing = tuning.tearing * Math.exp(-km / 1.2);
+    const tearing = tuning.tearing * Math.exp(-km / tuning.tearingKm);
     const kinks = tearing > 0.02 ? Array.from({ length: 5 }, () => ({ at: (random() - 0.5) * smear, shape: throughAir(nWave(0.00012 + 0.0005 * random(), rise, rate), f3, rate), amp: tearing * (0.4 + 0.6 * random()) * (random() < 0.5 ? 1 : -1) })) : [];
     for (const [k, delay] of strokes.entries()) {
       if (k > 0 && !s.stroke) break;
@@ -322,7 +337,8 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
   const k = 1 - Math.exp((-2 * Math.PI * tuning.tone) / rate);
   const h = 1 - Math.exp((-2 * Math.PI * tuning.bass) / rate);
   const w = 1 - Math.exp((-2 * Math.PI * tuning.bodyHz) / rate);
-  const lift = 10 ** (tuning.body / 20) - 1;
+  // A strong flash weighs more in the deep lows, a weak one less.
+  const lift = 10 ** (Math.max(0, Math.min(11, tuning.body + 3 * Math.log(energy))) / 20) - 1;
   for (const side of [left, right]) {
     let a = 0;
     let b = 0;

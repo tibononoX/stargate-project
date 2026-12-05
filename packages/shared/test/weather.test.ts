@@ -13,6 +13,8 @@ import {
   lightningAt,
   nextLightning,
   flashDistance,
+  flashGrounds,
+  lightningDrive,
   gustFactor,
   windAt,
   windSpeed,
@@ -396,10 +398,36 @@ describe("the flashes' distance", () => {
     for (let i = 0; i < 400; i++) expect(flashDistance(2, i, 1)).toBeGreaterThanOrEqual(0.15);
   });
 
+  it('strikes the ground with a tenth to a third of its flashes, the rest staying in the cloud', () => {
+    const share = (strength: number) => Array.from({ length: 2000 }, (_, i) => flashGrounds(2, i, strength)).filter(Boolean).length / 2000;
+    // Worldwide about 10 to 33 % of flashes reach the ground; the violent storms flash most within themselves.
+    expect(share(0.1)).toBeGreaterThan(0.27);
+    expect(share(0.1)).toBeLessThan(0.34);
+    expect(share(1)).toBeGreaterThan(0.08);
+    expect(share(1)).toBeLessThan(0.13);
+    expect(flashGrounds(2, 17, 0.5)).toBe(flashGrounds(2, 17, 0.5));
+  });
+
+  it("flashes most in the late afternoon and evening, and in the warmth, by the planet's own day", () => {
+    const day = { ...env, day: { ...env.day, minutes: 1440 } };
+    // Late afternoon against the small hours: about three times as many.
+    expect(lightningDrive(day, 17, 25) / lightningDrive(day, 4, 25)).toBeGreaterThan(2.5);
+    expect(lightningDrive(day, 19, 25)).toBeGreaterThan(lightningDrive(day, 11, 25));
+    // Over a whole warm day, as many as the storm has.
+    const mean = Array.from({ length: 96 }, (_, k) => lightningDrive(day, k / 4, 25)).reduce((a, b) => a + b, 0) / 96;
+    expect(mean).toBeCloseTo(1, 1);
+    // A third near freezing, full from about 22 °C.
+    expect(lightningDrive(day, 17, 0) / lightningDrive(day, 17, 25)).toBeCloseTo(0.35, 2);
+    // On a world of a 40-hour day, its own late afternoon.
+    const long = { ...env, day: { ...env.day, minutes: 2400 } };
+    expect(lightningDrive(long, 17, 25)).toBeGreaterThan(lightningDrive(long, 5, 25));
+  });
+
   it('is told with each flash, the same for everyone', () => {
     const next = nextLightning(env, 2, NOW, 0.8)!;
     const flash = lightningAt(env, 2, next + 1, 0.8);
     expect(flash.distance).toBe(flashDistance(2, flash.id, 0.8));
+    expect(flash.ground).toBe(flashGrounds(2, flash.id, 0.8));
     expect(lightningAt(env, 2, next + 1, 0.8)).toEqual(flash);
   });
 });

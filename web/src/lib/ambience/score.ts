@@ -256,16 +256,26 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   const own = (Math.imul(seed, 7919) ^ Math.imul(id, 0x9e3779b1)) >>> 0;
   const random = seededRandom(own, 74);
   const d = Math.max(0.15, distance);
-  const cloud = 1.2 + 2 * random();
-  // Heard first from the nearest of it: the ground where it struck, or the cloud's underside.
+  // A ground strike's channel climbs to the cloud's base (1.2 to 3.2 km); a flash within the cloud runs through its
+  // middle, 4 to 8 km up.
+  const cloud = kind === 'ground' ? 1.2 + 2 * random() : 4 + 4 * random();
+  // Heard first from the nearest of it: the ground where it struck, or the cloud flash's nearest run, kilometres up.
   const first = kind === 'ground' ? d : Math.hypot(d, cloud);
+  const spread = 3 * (random() - 0.5);
+  // Its energy against a usual flash's: lightning's peak currents spread over more than tenfold (log-normal: mostly
+  // half to twice the median), and about one ground flash in ten is a positive one, about three times as strong.
+  const gauss = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  const positive = kind === 'ground' && random() < 0.1;
+  // A flash within the cloud carries weaker currents than a ground strike's return stroke.
+  const energy = Math.min(8, Math.exp(0.6 * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
   return {
     distance: d,
     delay: (first * 1000) / speed,
     speed,
-    level: gameLevel(thunderSpl(d, air) + 3 * (random() - 0.5)),
+    // Louder as it is stronger: its sound's energy with its own.
+    level: gameLevel(thunderSpl(first, air) + 10 * Math.log10(energy) + spread),
     crack: kind === 'ground' ? clamp01((2 - d) / 1.7) : 0,
-    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch },
+    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive },
   };
 }
 
@@ -288,7 +298,8 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
     const flash = lightningAt(env, world.seed, start + 1, c.lightning);
     if (flash.distance > THUNDER_RANGE) continue;
     const pan = sidePan((flash.x - 0.5) * 1.6);
-    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed));
+    // A ground strike or, most often, a flash that stays in its cloud (shared flashGrounds).
+    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed));
     const at = start + thunder.delay * 1000;
     if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder });
   }
@@ -313,8 +324,8 @@ function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: n
     if (at < from || at >= to) continue;
     const distance = 9 + 13 * random();
     const pan = sidePan(0.7 * side + 0.5 * (random() - 0.5));
-    // Most far flashes are within the cloud: a rumble, no strike.
-    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.6 ? 'cloud' : 'ground', thunderAir(env.atmosphere, c.speed)) });
+    // Most flashes stay within their cloud (a ground strike about one in four, as shared flashGrounds has it).
+    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.25 ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed)) });
   }
   return hits;
 }

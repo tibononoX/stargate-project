@@ -270,13 +270,16 @@ describe('the thunder', () => {
     for (const hit of hits) {
       if (hit.voice !== 'thunder') throw new Error('only thunder in a storm');
       const th = hit.thunder;
-      expect(th.delay).toBeCloseTo((th.distance * 1000) / storm.speed, 6);
+      // Heard first from its nearest part: where a ground strike hit, a cloud flash's run kilometres up.
+      const nearest = th.bolt.kind === 'ground' ? th.distance : Math.hypot(th.distance, th.bolt.cloud);
+      expect(th.delay).toBeCloseTo((nearest * 1000) / storm.speed, 6);
       const flash = flashes.find((f) => Math.abs(f + th.delay * 1000 - hit.at) < 1e-6);
       expect(flash, hit.id).toBeDefined();
       const shown = lightningAt(FOREST.env, SEED, flash! + 1, storm.lightning);
       expect(hit.id).toBe(`thunder:${shown.id}`);
-      // The distance the flash itself says (shared flashDistance).
+      // The distance the flash itself says (shared flashDistance), and whether it struck the ground (flashGrounds).
       expect(th.distance).toBeCloseTo(shown.distance, 9);
+      expect(th.bolt.kind).toBe(shown.ground ? 'ground' : 'cloud');
       expect(Math.abs(hit.pan)).toBeLessThanOrEqual(0.85);
     }
   });
@@ -306,10 +309,13 @@ describe('the thunder', () => {
   });
 
   it("hears a storm coming before it breaks, and a forced storm's far flashes", () => {
-    const period = systemMs(FOREST.env);
+    // A warm world's (seed 7, about 27 °C: storms flash most in the warmth, shared lightningDrive; seed 4242's
+    // world is a cold one, its storms snowstorms with hardly a flash).
+    const JUNGLE = world({ biome: 'jungle' }, 7);
+    const period = systemMs(JUNGLE.env);
     let found = false;
-    for (let t = 0; t < 20 * period && !found; t += period / 60) {
-      if (weatherAt(FOREST.env, SEED, t).lightning === 0 && farStormAt(FOREST.env, SEED, t) > 0.15) found = true;
+    for (let t = 0; t < 40 * period && !found; t += period / 60) {
+      if (weatherAt(JUNGLE.env, 7, t).lightning === 0 && farStormAt(JUNGLE.env, 7, t) > 0.15) found = true;
     }
     expect(found).toBe(true);
     expect(farStormAt(FOREST.env, SEED, 0, 'storm')).toBeGreaterThan(0.5);
@@ -343,13 +349,44 @@ describe('the thunder', () => {
     const far = thunderOf(SEED, 1, 15, 343);
     expect(near.level).toBeGreaterThan(mid.level);
     expect(mid.level).toBeGreaterThan(far.level);
-    // Within its ±1.5 dB spread of the physics.
-    expect(Math.abs(20 * Math.log10(mid.level / gameLevel(thunderSpl(3))))).toBeLessThanOrEqual(0.9 + 1e-9);
+    // Within its ±1.5 dB spread of the physics and its flash's energy (a strong one louder, a weak one softer).
+    expect(Math.abs(20 * Math.log10(mid.level / gameLevel(thunderSpl(3) + 10 * Math.log10(mid.bolt.energy!))))).toBeLessThanOrEqual(0.9 + 1e-9);
     expect(near.crack).toBeGreaterThan(0.8);
     expect(mid.crack).toBe(0);
     expect(thunderOf(SEED, 1, 0.3, 343, 0, 'cloud').crack).toBe(0);
     // Later on a Titan: the slower air.
     expect(thunderOf(SEED, 1, 3, 194).delay).toBeGreaterThan(thunderOf(SEED, 1, 3, 343).delay * 1.7);
+  });
+
+  it('is a ground strike or, most often, a flash in the cloud: heard from kilometres up, softer, no crack', () => {
+    const strike = thunderOf(SEED, 5, 0.3, 343);
+    const above = thunderOf(SEED, 5, 0, 343, 0, 'cloud');
+    expect(above.bolt.cloud).toBeGreaterThanOrEqual(4);
+    expect(above.bolt.cloud).toBeLessThanOrEqual(8);
+    // Its delay and loudness by its nearest part, kilometres up; a weaker current than a return stroke's.
+    expect(above.delay).toBeCloseTo((Math.hypot(0.15, above.bolt.cloud) * 1000) / 343, 6);
+    expect(above.crack).toBe(0);
+    let louder = 0;
+    for (let id = 1; id <= 40; id++) if (thunderOf(SEED, id, 0.3, 343).level > thunderOf(SEED, id, 0, 343, 0, 'cloud').level) louder++;
+    expect(louder).toBeGreaterThan(36);
+    // A storm's own flashes: most heard as flashes in the cloud (shared flashGrounds).
+    const c = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'storm' });
+    const kinds = hitsBetween(FOREST.env, FOREST.world, { ...c, farStorm: 0 }, 0, 1_800_000).map((h) => (h.voice === 'thunder' ? h.thunder.bolt.kind : 'other'));
+    expect(kinds.filter((k) => k === 'cloud').length).toBeGreaterThan(2 * kinds.filter((k) => k === 'ground').length);
+  });
+
+  it('gives each flash its own energy: mostly half to twice the usual, a positive strike now and then', () => {
+    const flashes = Array.from({ length: 1000 }, (_, id) => thunderOf(SEED, id, 2, 343).bolt);
+    const energies = flashes.map((b) => b.energy!).sort((a, b) => a - b);
+    expect(energies[500]!).toBeGreaterThan(0.8);
+    expect(energies[500]!).toBeLessThan(1.3);
+    expect(energies[900]! / energies[100]!).toBeGreaterThan(4);
+    const positive = flashes.filter((b) => b.positive).length / 1000;
+    expect(positive).toBeGreaterThan(0.07);
+    expect(positive).toBeLessThan(0.13);
+    // Never a positive one within the cloud; the same for every player.
+    expect(Array.from({ length: 200 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.positive).some(Boolean)).toBe(false);
+    expect(thunderOf(SEED, 9, 2, 343)).toEqual(thunderOf(SEED, 9, 2, 343));
   });
 
   it("is shaped by the planet's air: duller and lower in a thin one, sharper in a dense one", () => {

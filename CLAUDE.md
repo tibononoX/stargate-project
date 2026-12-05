@@ -64,7 +64,10 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (systems by biome climate, season and server time: a severity of seeded waves through
                       the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
                       mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
-                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`);
+                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`),
+                      whether it strikes the ground (`flashGrounds`: a third of a weak storm's flashes, a tenth of the
+                      strongest's; the rest stay in their cloud), the flash rate by the planet's own hour and the warmth
+                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing);
                       the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`); the
                       wet ground from its history; plan: docs/WEATHER_PLAN.md);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set

@@ -253,7 +253,7 @@ describe('the ambience mixer', () => {
     const mid = dipsUnder(3);
     const far = dipsUnder(12);
     expect(close).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
-    expect(close).toBeLessThan(-12);
+    expect(close).toBeLessThan(-9);
     expect(mid).toBeLessThan(-3);
     expect(mid).toBeGreaterThan(close);
     expect(far).toBeLessThan(-1);

@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, gameLevel, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
 
@@ -63,6 +63,8 @@ function handWeather(env: Environment, seed: number, now: number, h: Hand): Weat
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 const STRIKES = [0.3, 1, 2, 4, 8, 15] as const;
+/** Flashes within the cloud, by hand: their horizontal distance (km; 0 overhead, its channel kilometres up). */
+const CLOUD_FLASHES = [0, 2, 6] as const;
 /** A flash's brightness over its 260 ms (as shared lightningAt draws it). */
 const flashAt = (dt: number) => (dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0);
 
@@ -106,18 +108,19 @@ export function SoundTuner() {
   // The flashes: the storm's own (shared lightningAt, as the scene draws them) and the ones struck by hand, on the beat.
   const sky = useRef<HTMLDivElement>(null);
   const bolt = useRef<HTMLDivElement>(null);
-  const struck = useRef<{ start: number; x: number } | null>(null);
+  const struck = useRef<{ start: number; x: number; ground: boolean } | null>(null);
   const [log, setLog] = useState<string[]>([]);
   useEffect(
     () =>
       onBeat(() => {
         const time = Date.now();
         const own = c.lightning > 0 ? lightningAt(env, t.seed, time, c.lightning) : null;
-        const hand = struck.current ? { brightness: flashAt(time - struck.current.start), x: struck.current.x } : null;
+        const hand = struck.current ? { brightness: flashAt(time - struck.current.start), x: struck.current.x, ground: struck.current.ground } : null;
         const flash = hand && hand.brightness > 0 ? hand : own && own.brightness > 0 ? own : null;
         if (sky.current) sky.current.style.opacity = flash ? String(0.15 + 0.6 * flash.brightness) : '0';
         if (bolt.current) {
-          bolt.current.style.opacity = flash ? String(flash.brightness) : '0';
+          // A bolt only for a ground strike; a flash within the cloud lights the sky alone.
+          bolt.current.style.opacity = flash && flash.ground ? String(flash.brightness) : '0';
           if (flash) bolt.current.style.left = `${flash.x * 100}%`;
         }
       }, 'sound tuner flash'),
@@ -137,7 +140,7 @@ export function SoundTuner() {
         const f = lightningAt(env, t.seed, at + 1, c.lightning);
         if (!logged.current.has(f.id)) {
           logged.current.add(f.id);
-          setLog((l) => [`flash ${f.distance.toFixed(1)} km: thunder in ${((f.distance * 1000) / speed).toFixed(1)} s`, ...l].slice(0, 6));
+          setLog((l) => [`${f.ground ? 'ground strike' : 'flash in the cloud'} ${f.distance.toFixed(1)} km off`, ...l].slice(0, 6));
         }
         next();
       }, at - time);
@@ -146,15 +149,22 @@ export function SoundTuner() {
     return () => clearTimeout(timer);
   }, [c.lightning, env, t.seed, speed]);
 
-  const strike = (distance: number) => {
+  const strike = (distance: number, kind: 'ground' | 'cloud' = 'ground') => {
     const time = Date.now();
     const random = seededRandom(time & 0x7fffffff, 3);
     const x = 0.15 + 0.7 * random();
-    const thunder = thunderOf(t.seed, time & 0x7fffffff, distance, c.speed, (x - 0.5) * 1.6, 'ground', thunderAir(env.atmosphere, c.speed));
-    struck.current = { start: time, x };
+    const thunder = thunderOf(t.seed, time & 0x7fffffff, distance, c.speed, (x - 0.5) * 1.6, kind, thunderAir(env.atmosphere, c.speed));
+    struck.current = { start: time, x, ground: kind === 'ground' };
     audio.ambiencePlay({ id: `strike:${time}`, at: time + thunder.delay * 1000, voice: 'thunder', pan: (x - 0.5) * 1.6, thunder });
-    const spl = thunderSpl(distance, thunderAir(env.atmosphere, c.speed));
-    setLog((l) => [`struck ${distance} km: ${Math.round(spl)} dB there, ${(20 * Math.log10(gameLevel(spl))).toFixed(1)} dB in the game; thunder in ${thunder.delay.toFixed(1)} s`, ...l].slice(0, 6));
+    const nearest = kind === 'ground' ? thunder.distance : Math.hypot(thunder.distance, thunder.bolt.cloud);
+    const spl = thunderSpl(nearest, thunderAir(env.atmosphere, c.speed));
+    const energy = thunder.bolt.energy ?? 1;
+    setLog((l) =>
+      [
+        `${kind === 'ground' ? `struck ${distance} km` : `flash in the cloud ${distance} km off, ${thunder.bolt.cloud.toFixed(1)} km up`}: energy ×${energy.toFixed(2)}${thunder.bolt.positive ? ' (positive)' : ''}, ${Math.round(spl + 10 * Math.log10(energy))} dB there, ${(20 * Math.log10(thunder.level)).toFixed(1)} dB in the game; thunder in ${thunder.delay.toFixed(1)} s`,
+        ...l,
+      ].slice(0, 6),
+    );
   };
   const [hum, setHum] = useState(false);
   useEffect(() => audio.setLoops(hum ? ['stargate/wormholeLoop'] : []), [hum]);
@@ -298,7 +308,17 @@ export function SoundTuner() {
               </button>
             ))}
           </div>
-          <p style={NOTE}>A flash, then its thunder after its distance over the speed of sound (about 3 s a km on Earth).</p>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '0 0 8px' }}>
+            {CLOUD_FLASHES.map((d) => (
+              <button key={d} type="button" onClick={() => strike(d, 'cloud')} disabled={!playing}>
+                Flash in the cloud {d === 0 ? 'overhead' : `${d} km off`}
+              </button>
+            ))}
+          </div>
+          <p style={NOTE}>
+            A flash, then its thunder after its distance over the speed of sound (about 3 s a km on Earth). Most flashes stay
+            in their cloud (a tenth to a third strike the ground): a rumble from kilometres up, no crack. Each its own energy.
+          </p>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {log.map((line, i) => (
               <li key={`${i}:${line}`}>{line}</li>

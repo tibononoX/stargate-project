@@ -155,6 +155,12 @@ describe('the sound itself', () => {
     expect(10 * Math.log10(lowShare(weighty, 50) / lowShare(flat, 50))).toBeGreaterThan(2);
   });
 
+  it('booms deeper as its flash is stronger, and crackles when it is weak', () => {
+    const weak = renderThunder(bolt({ distance: 2, energy: 0.3 }), 343, RATE)[0];
+    const strong = renderThunder(bolt({ distance: 2, energy: 3 }), 343, RATE)[0];
+    expect(lowShare(strong, 400)).toBeGreaterThan(lowShare(weak, 400) + 0.1);
+  });
+
   it('is mostly lows: a far one nearly all under about 250 Hz, a close one half', () => {
     const near = renderThunder(bolt({ distance: 0.4 }), 343, RATE)[0];
     const far = renderThunder(bolt({ distance: 8 }), 343, RATE)[0];

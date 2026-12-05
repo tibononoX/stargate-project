@@ -290,7 +290,7 @@ const dayMean = (f: (hour: number) => number) => {
  * Earth, but never passing in less than about five real minutes on a short day (a fog does not come in seconds).
  * Each `…Hours` averages 1 over a day (so a weather keeps its share of the time), `afternoon` its own mean.
  */
-type Rhythm = { afternoon: (h: number) => number; afternoonMean: number; fog: (h: number) => number; mist: (h: number) => number; dust: (h: number) => number };
+type Rhythm = { afternoon: (h: number) => number; afternoonMean: number; fog: (h: number) => number; mist: (h: number) => number; dust: (h: number) => number; flashes: (h: number) => number };
 const RHYTHMS = new Map<number, Rhythm>();
 function rhythm(dayMinutes: number): Rhythm {
   const key = Math.round(dayMinutes * 10);
@@ -303,8 +303,10 @@ function rhythm(dayMinutes: number): Rhythm {
   const fog = (h: number) => 1 + 2.2 * dawn(h) - 0.7 * afternoon(h);
   const mist = (h: number) => 1 + 1.5 * dawn(h);
   const dust = (h: number) => 0.5 + 1.5 * afternoon(h);
-  const [fm, mm, dm] = [dayMean(fog), dayMean(mist), dayMean(dust)];
-  r = { afternoon, afternoonMean: dayMean(afternoon), fog: (h) => fog(h) / fm, mist: (h) => mist(h) / mm, dust: (h) => dust(h) / dm };
+  // Lightning: most in the late afternoon and evening, when the day's storm cells stand tallest.
+  const flashes = (h: number) => 0.35 + 1.3 * hourBell(h, 17, Math.max(3, least));
+  const [fm, mm, dm, lm] = [dayMean(fog), dayMean(mist), dayMean(dust), dayMean(flashes)];
+  r = { afternoon, afternoonMean: dayMean(afternoon), fog: (h) => fog(h) / fm, mist: (h) => mist(h) / mm, dust: (h) => dust(h) / dm, flashes: (h) => flashes(h) / lm };
   if (RHYTHMS.size > 64) RHYTHMS.clear();
   RHYTHMS.set(key, r);
   return r;
@@ -370,6 +372,16 @@ function context(env: Environment, seed: number, now: number): Context {
   };
 }
 
+/**
+ * How much a storm flashes against its mean, by the hour of the planet's own day and the warmth where the gate stands:
+ * lightning follows the heat (on Earth most strikes fall on summer afternoons and evenings): most in the late
+ * afternoon and evening (17 h), about a third as much in the small hours; full from about 22 °C, a third near
+ * freezing (and less still once it snows: skyAt). A world without a day (its sun still) flashes as its hour has it.
+ */
+export function lightningDrive(env: Environment, hour: number, temperature: number): number {
+  return rhythm(env.day.minutes).flashes(hour) * (0.35 + 0.65 * smooth01(temperature / 22));
+}
+
 /** A piecewise line through `points` ([x, y], x rising). */
 function through(points: [number, number][], x: number): number {
   if (x <= points[0]![0]) return points[0]![1];
@@ -430,7 +442,7 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
   let kind = allowed(sky, env, temperature, tidalHeat(env, seed));
   const canFall = kind !== 'cloudy' || sky === 'cloudy';
   const precip = canFall ? falls : 0;
-  lightning *= 1 - snowShare * 0.9;
+  lightning *= (1 - snowShare * 0.9) * lightningDrive(env, hour, temperature);
   if (kind === 'clear' || kind === 'few' || kind === 'scattered' || kind === 'cloudy') {
     const top = (['ash', 'dust', 'fog', 'mist'] as const).find((k) => amount[k] > 0.5);
     if (top) kind = allowed(top, env, temperature, tidalHeat(env, seed)) === top ? top : kind;
@@ -514,8 +526,8 @@ export function weatherAt(env: Environment, seed: number, now: number, forced?: 
  * player computes alike. Returns the flash's brightness at `now` (0 between flashes: a bright stroke, a
  * flicker after it) and where in the sky it strikes (0 left to 1 right).
  */
-export function lightningAt(env: Environment, seed: number, now: number, strength: number): { brightness: number; x: number; id: number; distance: number } {
-  if (strength <= 0) return { brightness: 0, x: 0, id: 0, distance: 0 };
+export function lightningAt(env: Environment, seed: number, now: number, strength: number): { brightness: number; x: number; id: number; distance: number; ground: boolean } {
+  if (strength <= 0) return { brightness: 0, x: 0, id: 0, distance: 0, ground: false };
   for (const second of [Math.floor(now / 1000), Math.floor(now / 1000) - 1]) {
     const random = seededRandom(Math.imul(seed, 31) ^ Math.imul(second, 0x9e3779b1), 62);
     if (random() > 0.13 * strength) continue;
@@ -523,9 +535,20 @@ export function lightningAt(env: Environment, seed: number, now: number, strengt
     const x = 0.1 + random() * 0.8;
     const dt = now - start;
     const brightness = dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0;
-    if (brightness > 0) return { brightness, x, id: second, distance: flashDistance(seed, second, strength) };
+    if (brightness > 0) return { brightness, x, id: second, distance: flashDistance(seed, second, strength), ground: flashGrounds(seed, second, strength) };
   }
-  return { brightness: 0, x: 0, id: 0, distance: 0 };
+  return { brightness: 0, x: 0, id: 0, distance: 0, ground: false };
+}
+
+/**
+ * Whether a flash strikes the ground: most never leave their cloud (worldwide about 10 to 33 % of flashes reach the
+ * ground, the violent storms flashing most within themselves): a third of a weak storm's, a tenth of the strongest's.
+ * By its seed, so the scene, the sound and every player agree. A ground strike near the gate is the violent one
+ * (its crack, web lib/ambience); a flash in the cloud is heard from kilometres up, a rumble.
+ */
+export function flashGrounds(seed: number, id: number, strength: number): boolean {
+  const random = seededRandom(Math.imul(seed, 104729) ^ Math.imul(id, 0x27d4eb2d), 79);
+  return random() < 0.33 - 0.23 * Math.min(1, Math.max(0, strength));
 }
 
 /**
