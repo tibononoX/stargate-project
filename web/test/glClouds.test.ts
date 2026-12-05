@@ -7,7 +7,7 @@ import { cloudPad, cloudX, shadeAlpha, shelfPack } from '../src/lib/glClouds.ts'
 const cloud: Cloud = { kind: 'cumulus', body: '', shade: '', light: '', width: 300, height: 100, y: 120, x: 0.4, duration: 100, delay: -25, opacity: 1, rank: 0, blur: 2 };
 
 describe('the clouds', () => {
-  it('drift as app.css scene-drift moves them: from just off the left to the right edge, linearly, again and again', () => {
+  it('drift as the CSS clouds moved: from just off the left to the right edge, linearly, again and again', () => {
     // 25 s into 100 s (its delay): a quarter of the way from -300 to 1920.
     expect(cloudX(cloud, 0, 1920, false)).toBeCloseTo(-300 + 2220 * 0.25);
     expect(cloudX(cloud, 75, 1920, false)).toBeCloseTo(-300);

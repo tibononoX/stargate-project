@@ -36,12 +36,23 @@ export const LIGHTS_THROUGH_VEIL = 0.55;
  * Null when it changes nothing.
  */
 export function gateMatrix(shade: [number, number, number] | null, veil: Veil | null, share = 1): string | null {
+  const t = gateTint(shade, veil, share);
+  if (!t) return null;
+  const { k, o } = t;
+  return `${k[0]} 0 0 0 ${o[0]} 0 ${k[1]} 0 0 ${o[1]} 0 0 ${k[2]} 0 ${o[2]} 0 0 0 1 0`;
+}
+
+/**
+ * The same as numbers, for the graphics card (lib/glGate.ts): each channel times `k`, plus `o`, the alpha kept
+ * (feColorMatrix's diagonal and its last column). Null when it changes nothing.
+ */
+export function gateTint(shade: [number, number, number] | null, veil: Veil | null, share = 1): { k: [number, number, number]; o: [number, number, number] } | null {
   const v = veil ? veil.amount * share : 0;
   if (!shade && v <= 0.001) return null;
   const k = (i: number) => +(((shade ? shade[i]! : 1) * (1 - v)).toFixed(4));
   const c = veil ? [veil.color.r, veil.color.g, veil.color.b] : [0, 0, 0];
   const o = (i: number) => +(((c[i]! / 255) * v).toFixed(4));
-  return `${k(0)} 0 0 0 ${o(0)} 0 ${k(1)} 0 0 ${o(1)} 0 0 ${k(2)} 0 ${o(2)} 0 0 0 1 0`;
+  return { k: [k(0), k(1), k(2)], o: [o(0), o(1), o(2)] };
 }
 
 /**

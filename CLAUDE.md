@@ -27,7 +27,7 @@ daylight fills its hole and follows the sun, fading (never stopping) as the sun 
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
 - **WebGL only for new things** (the owner's rule, 2026-12-05): the SVG and CSS drawing of the scene is being dropped
-  (docs/GL_PLAN.md: phases 1 and 2 done, 3 (one canvas, the gate, bloom) and 4 to come); anything new in the scene is drawn with WebGL2 and
+  (docs/GL_PLAN.md: phases 1, 2 and 3 done (one canvas, the gate, bloom), 4 to come); anything new in the scene is drawn with WebGL2 and
   gets no SVG fallback.
 - **Every animation respects the player's frame rate limit** (Settings > Display, 60 fps by default; the owner's
   rule, 2026-12-04). `web/src/lib/frameClock.ts` is the game clock: App holds every CSS animation and transition
@@ -227,8 +227,23 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/blackHole.ts's shape, the giant's dark side, the moons; what is farther hidden behind the
                       giant and the moons, the air's turbulence (lib/airShimmer.ts) undone per pixel; drawn as the
                       sky changes and on the beat only while something moves) + features/GlAurora.tsx,
-                      GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: their canvas on the beat, and the way back
-                      to SVG and CSS (no WebGL2, a context lost); src/tuner/glCompare.ts compares the land (sweep)
+                      GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: where each draws (a layer of the scene's one
+                      canvas, or a canvas of its own: the tuners, the benches, the previews) on the beat, and the way
+                      back to SVG and CSS (no WebGL2); lib/glSurface.ts (a renderer's Surface: its own canvas or a
+                      texture of the shared context), lib/glCompositor.ts (the one canvas, GL plan phase 3: every
+                      layer's texture laid in its placeholder's page order, `data-gl-z` as a z-index (the scene 0, the
+                      gate 2, in front of it 3), its CSS blend and transform; `anchored` layers where their placeholder
+                      is (the gate); `setLayerOff`, `setBloomOff` the bench's switches; the bloom, lib/glBloom.ts: from
+                      the lights alone (the owner's choice): a layer's own pixels (`emits`: the event horizon, a cave's
+                      shaft and its sky) or its lights' texture (Surface.lights: the lit chevrons, the sun's disc, the
+                      land's glowing paints, pass 2 of FS_LAND), each hidden by what lies in front, blurred at four
+                      sizes, added as light, stronger in thick air; the halos drawn by hand round lights left out in
+                      the one canvas, the sky's glare and the glows in the air kept) + features/GlCompositor.tsx (useCompositor:
+                      the canvas, made anew when a lost context comes back); PlanetScene's `onCompositor`: the page
+                      draws its gate in the scene's canvas (GatePage, the viewer, WorldStage, the day/night bench put
+                      GateArt under CompositorContext), and what stands in front of the gate joins it; Earth has the
+                      canvas for its gate alone; the old SVG and CSS clouds and aurora are gone (the card's only);
+                      src/tuner/glCompare.ts compares the land (sweep)
                       and the giant (compareGiant, in land.html's &compare) with the SVG pixel by pixel
                       pages/RecoveryPages.tsx (/forgot asks for the link, /reset sets the new password; the login page
                       links to /forgot when GET /api/auth/recovery says the server can send emails)
@@ -260,9 +275,18 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
                       credited on /legal; served by the site, as the CSP's font-src 'self' requires)
-                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
-                      lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
-                      shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
+                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it:
+                      the browser's SVG, or with a compositor above it the graphics card's gate (GL plan phase 3):
+                      gate/gateRaster.tsx (the art rendered once hidden, measured, written out part by part, each part
+                      drawn by the browser into a picture at the screen's resolution in the pose it rests in),
+                      gate/useGlGate.ts (the pictures in turn, the motions on the beat), lib/glGate.ts (the parts laid
+                      in the art's order, the iris, stone and lights groups filtered by lib/gateLight.ts gateTint, a
+                      part on its way turned or slid), lib/gateMotion.ts (the art's CSS transitions: cubic-bezier
+                      timing, turned back as CSS does), the art's clickable shapes kept unseen; src/tuner/gateCompare.tsx
+                      compares it with the browser's drawing (sweepGate, from the console)
+                      lib/eventHorizon.ts + features/gate/EventHorizon.tsx + lib/glHorizon.ts: the rippling event horizon
+                      (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
+                      scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)

@@ -13,6 +13,7 @@ import { boundsOf, fans, flatten, lumOpacity, parseColor, strokes } from './glPa
 import { ringArea, triangulate } from './triangulate.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
 import { PassDrawer, passBox, type Pass, type PassFrame, type Pool } from './glGround.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 /** A layer of shapes, drawn in order; `glow`: the glow layer (a fifth of it by day, each path haloed in --lava). */
 export type GlLayer = { shapes: Shape[]; glow?: boolean };
@@ -37,6 +38,8 @@ export type Paint = {
   tile: number;
   /** Fade: from y, to y; radial: centre x, y, radii; tile: its size. */
   params: [number, number, number, number];
+  /** Its own light (a glowing colour: lava, embers, glowing life), for the bloom: 1, else 0. */
+  emits?: number;
 };
 
 export type Plan = {
@@ -70,6 +73,13 @@ const LUM_HALOS: { sigma: number; color: PaletteColor }[] = [
 ];
 const GLOW_HALOS: { sigma: number; color: PaletteColor }[] = [{ sigma: 2, color: { slot: 'lava' } }];
 const GLOWING = new Set<string>(GLOW_SLOTS);
+/** A paint in a glowing colour gives off its light (the bloom, lib/glBloom.ts). */
+const emitsOf = (slot: string | undefined) => (slot && GLOWING.has(slot) ? 1 : 0);
+/**
+ * How bright the land's lights are for the bloom (lava, embers, glowing plants and polyps): a little brighter than
+ * their colour, as a light seen in the dark is.
+ */
+export const LAND_BLOOM = 1.6;
 
 const union = (a: Rect | null, b: Rect | null): Rect | null => {
   if (!a) return b;
@@ -196,10 +206,10 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
               paint = { color: color({ slot: s.fill }), mode: s.fade ? MODE.fade : MODE.radial, opacity, group: g, clip, mask, tile: -1, params };
               local.push({ paint, tris, opaque: false });
             } else if (s.texture) {
-              paint = { color: color({ slot: s.texture.fill }), mode: MODE.tile, opacity, group: g, clip, mask, tile: tileOf(s.texture), params: [s.texture.w, s.texture.h, 0, 0] };
+              paint = { color: color({ slot: s.texture.fill }), mode: MODE.tile, opacity, group: g, clip, mask, tile: tileOf(s.texture), params: [s.texture.w, s.texture.h, 0, 0], emits: emitsOf(s.texture.fill) };
               local.push({ paint, tris, opaque: false });
             } else if (s.fill) {
-              paint = { color: color({ slot: s.fill }), mode: MODE.solid, opacity, group: g, clip, mask, tile: -1, params: [0, 0, 0, 0] };
+              paint = { color: color({ slot: s.fill }), mode: MODE.solid, opacity, group: g, clip, mask, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.fill) };
               local.push({ paint, tris, opaque: mask === -1 && plain(s.fill) });
             }
           }
@@ -209,7 +219,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
           const sb = boundsOf(tris);
           if (tris.length && sb) {
             runBox = union(runBox, rectOf(sb));
-            local.push({ paint: { color: color({ slot: s.stroke }), mode: MODE.solid, opacity, group: g, clip, mask: -1, tile: -1, params: [0, 0, 0, 0] }, tris, opaque: plain(s.stroke) });
+            local.push({ paint: { color: color({ slot: s.stroke }), mode: MODE.solid, opacity, group: g, clip, mask: -1, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.stroke) }, tris, opaque: plain(s.stroke) });
           }
         }
       }
@@ -337,10 +347,12 @@ out vec2 v_pos;
 flat out vec4 v_color;
 flat out vec4 v_param;
 flat out vec4 v_misc;
+flat out float v_emit;
 void main() {
   int i = int(a_paint + 0.5);
   vec4 t0 = texelFetch(u_table, ivec2(0, i), 0);
   vec4 t1 = texelFetch(u_table, ivec2(1, i), 0);
+  v_emit = t1.w;
   v_param = texelFetch(u_table, ivec2(2, i), 0);
   vec4 g = u_solo > 0 ? vec4(1.0, 0.0, 0.0, 0.0) : u_groups[int(t0.w + 0.5)];
   vec4 c = u_solo > 0 ? vec4(1.0) : texelFetch(u_palette, ivec2(int(t0.x + 0.5), 0), 0);
@@ -359,9 +371,14 @@ in vec2 v_pos;
 flat in vec4 v_color;
 flat in vec4 v_param;
 flat in vec4 v_misc;
+flat in float v_emit;
 uniform vec4 u_maskBox;
 uniform sampler2DArray u_masks;
 uniform sampler2DArray u_tiles;
+// 0: as drawn; 1: with the bloom (the halos drawn by hand round each glowing shape left out: the bloom spreads their
+// light instead; the glows in the air stay, the air lit by them); 2: its lights for the bloom (the glowing paints' light,
+// the rest dark, hiding the lights behind it).
+uniform int u_pass;
 out vec4 o;
 float layerAt(float code) {
   int k = int(code + 0.5);
@@ -372,6 +389,7 @@ float layerAt(float code) {
 }
 void main() {
   int mode = int(v_misc.x + 0.5);
+  if ((u_pass > 0 && mode == 4) || (u_pass == 2 && mode == 2)) discard;
   float a = 1.0;
   if (mode == 1) {
     float d = v_param.y - v_param.x;
@@ -387,7 +405,7 @@ void main() {
   if (v_misc.z > -0.5) a *= layerAt(v_misc.z);
   if (v_misc.w > -0.5) a *= layerAt(v_misc.w);
   float alpha = v_color.a * a;
-  o = vec4(v_color.rgb * alpha, alpha);
+  o = vec4((u_pass == 2 ? v_color.rgb * v_emit : v_color.rgb) * alpha, alpha);
 }`;
 
 // A clip's triangles, white, into one channel of a mask.
@@ -617,7 +635,8 @@ export type SceneItem = (
 export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean };
 
 /** The parts of a canvas the day/night bench can switch off (bench/DayNight.tsx), as `SceneItem.part` names them. */
-export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather';
+/** A part of what the land's renderer draws, for the bench's switches; `cast`: the gate's lights laid on the land. */
+export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather' | 'cast';
 const partsOff = new Set<GroundPart>();
 let partsChanged = 0;
 export function setGroundPartOff(part: GroundPart, off: boolean) {
@@ -635,6 +654,9 @@ type LandBuilt = {
   shapesPx: [number, number];
   msaa: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null;
   resolved: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null;
+  /** Whether it has paints that give off light (lava, glowing life); their light drawn into `lights` (the bloom). */
+  emits: boolean;
+  lights: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null;
   vao: WebGLVertexArrayObject;
   buffer: WebGLBuffer;
   table: WebGLTexture;
@@ -669,7 +691,7 @@ export class LandRenderer {
   /** Scenes built since the bench last read them, and the ms they took (the bench's figures). */
   static builds = { count: 0, ms: 0 };
   private gl: WebGL2RenderingContext;
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private land!: Program;
   private white!: Program;
   private blur!: Program;
@@ -697,21 +719,21 @@ export class LandRenderer {
   private groupTarget: { fbo: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number } | null = null;
 
   /** A renderer on the canvas, or null without WebGL2 (or with too many contexts open: the browser keeps about 16). */
-  static create(canvas: HTMLCanvasElement): LandRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): LandRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new LandRenderer(canvas, gl);
+      return new LandRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
-    this.gl = gl;
-    canvas.addEventListener('webglcontextlost', this.onLost);
-    canvas.addEventListener('webglcontextrestored', this.onRestored);
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    this.gl = surface.gl;
+    canvasOf(surface)?.addEventListener('webglcontextlost', this.onLost);
+    canvasOf(surface)?.addEventListener('webglcontextrestored', this.onRestored);
     this.init();
   }
 
@@ -836,9 +858,7 @@ export class LandRenderer {
     const box = snap(boxes.reduce<Rect | null>((a, b) => union(a, b), null), dpr, width, height) ?? { x: 0, y: 0, w: 1 / dpr, h: 1 / dpr };
     if (box.x !== this.box.x || box.y !== this.box.y || box.w !== this.box.w || box.h !== this.box.h || !sized) {
       this.box = box;
-      this.canvas.width = Math.max(1, Math.round(box.w * dpr));
-      this.canvas.height = Math.max(1, Math.round(box.h * dpr));
-      Object.assign(this.canvas.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+      this.surface.place(Math.max(1, Math.round(box.w * dpr)), Math.max(1, Math.round(box.h * dpr)), box);
     }
     if (built) {
       LandRenderer.builds.count++;
@@ -877,7 +897,7 @@ export class LandRenderer {
     plan.paints.forEach((p, i) => {
       // A halo's texture is in the masks' array, after the clips.
       const tile = p.mode === MODE.halo ? plan.clips.length + p.tile : p.tile;
-      tableData.set([p.color, p.mode, p.opacity, p.group, tile, p.clip, p.mask, 0, ...p.params], i * 12);
+      tableData.set([p.color, p.mode, p.opacity, p.group, tile, p.clip, p.mask, p.emits ?? 0, ...p.params], i * 12);
     });
     const floatTexture = (w: number, h: number, data: Float32Array | null) => {
       const tex = gl.createTexture()!;
@@ -977,6 +997,8 @@ export class LandRenderer {
       shapesPx,
       msaa,
       resolved,
+      emits: plan.paints.some((q) => (q.emits ?? 0) > 0 && q.mode !== MODE.radial && q.mode !== MODE.halo),
+      lights: null,
       vao,
       buffer,
       table,
@@ -1129,6 +1151,7 @@ export class LandRenderer {
         gl.uniform4f(this.land.u.u_maskBox!, shapes.x, shapes.y, shapes.w, shapes.h);
         gl.uniform1f(this.land.u.u_count!, plan.paints.length);
         gl.uniform1i(this.land.u.u_solo!, halo.whole ? 2 : 1);
+        gl.uniform1i(this.land.u.u_pass!, 0);
         this.bindLandTextures(b);
         gl.bindVertexArray(haloVao);
         gl.drawArrays(gl.TRIANGLES, halo.first, halo.count);
@@ -1224,9 +1247,29 @@ export class LandRenderer {
   }
 
   /** Draws one layer of land into its texture: the opaque shapes front first, then the rest back first. */
-  private renderLand(b: LandBuilt) {
+  /** Its lights' texture, as big as its own (made the first time its lights are drawn). */
+  private lightsOf(b: LandBuilt): { fbo: WebGLFramebuffer; tex: WebGLTexture } {
+    if (b.lights) return b.lights;
+    const gl = this.gl;
+    const tex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, b.shapesPx[0], b.shapesPx[1]);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    b.bytes += b.shapesPx[0] * b.shapesPx[1] * 4;
+    b.lights = { fbo, tex };
+    return b.lights;
+  }
+
+  /** Draws a layer of land into its texture (`pass`: as the FS_LAND's u_pass), or its lights into theirs. */
+  private renderLand(b: LandBuilt, pass = 0) {
     const gl = this.gl;
     if (!b.msaa || !b.shapes || !b.resolved) return;
+    const target = pass === 2 ? this.lightsOf(b) : b.resolved;
     gl.bindFramebuffer(gl.FRAMEBUFFER, b.msaa.fbo);
     gl.viewport(0, 0, b.shapesPx[0], b.shapesPx[1]);
     gl.colorMask(true, true, true, true);
@@ -1241,6 +1284,7 @@ export class LandRenderer {
     gl.uniform4f(this.land.u.u_maskBox!, b.shapes.x, b.shapes.y, b.shapes.w, b.shapes.h);
     gl.uniform1f(this.land.u.u_count!, b.plan.paints.length);
     gl.uniform1i(this.land.u.u_solo!, 0);
+    gl.uniform1i(this.land.u.u_pass!, pass);
     gl.uniform4fv(this.land.u.u_groups!, b.values.subarray(0, Math.max(4, b.plan.groups.length * 4)));
     this.bindLandTextures(b);
     gl.bindVertexArray(b.vao);
@@ -1251,7 +1295,7 @@ export class LandRenderer {
     if (b.translucentCount) gl.drawArrays(gl.TRIANGLES, b.opaqueCount, b.translucentCount);
     gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b.msaa.fbo);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.resolved.fbo);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo);
     gl.blitFramebuffer(0, 0, b.shapesPx[0], b.shapesPx[1], 0, 0, b.shapesPx[0], b.shapesPx[1], gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindVertexArray(null);
@@ -1261,6 +1305,9 @@ export class LandRenderer {
   draw(now: number) {
     if (this.lost) return;
     const gl = this.gl;
+    // In the scene's one canvas: the lights' texture, for the bloom (lib/glBloom.ts).
+    const lights = this.surface.lights?.() ?? null;
+    const bloom = !!lights;
     const t = (now - this.start) / 1000;
     const night = this.night;
     let dirty = this.dirty;
@@ -1302,7 +1349,10 @@ export class LandRenderer {
         }
       }
       if (changed) {
-        this.renderLand(b);
+        // In the scene's one canvas its lights bloom (lib/glBloom.ts): drawn without the glows drawn by hand, and
+        // its lights drawn too.
+        this.renderLand(b, bloom ? 1 : 0);
+        if (bloom && b.emits) this.renderLand(b, 2);
         b.drawn = true;
         dirty = true;
       }
@@ -1320,9 +1370,7 @@ export class LandRenderer {
     if (!dirty && !moving && !this.drewMoving) return;
     this.drewMoving = moving;
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.colorMask(true, true, true, true);
+    this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still };
@@ -1330,13 +1378,14 @@ export class LandRenderer {
     let open: Cast | null = null;
     const close = () => {
       if (!open || !this.groupTarget) return;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.surface.fbo);
       const opacity = open.flicker ? flicker : 1;
       if (opacity > 0.0005) this.passes.drawTexture(this.groupTarget.tex, this.box, frame, { pools: open.pools, opacity, screen: open.screen });
       open = null;
     };
     this.items.forEach((item, i) => {
       if (item.part && partsOff.has(item.part)) return;
+      if (item.cast && partsOff.has('cast')) return;
       if (open && item.cast?.id !== open.id) close();
       if (item.cast && !open) {
         open = item.cast;
@@ -1363,14 +1412,30 @@ export class LandRenderer {
       } else this.passes.draw(item.pass, frame);
     });
     close();
+    // The lights of the layers that have any, in their order, into the lights' texture (the bloom).
+    if (lights) {
+      lights.bind();
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      let lit = false;
+      this.items.forEach((item, i) => {
+        if (item.kind !== 'land' || (item.part && partsOff.has(item.part)) || item.cast) return;
+        const b = this.lands[i];
+        if (!b?.emits || !b.lights || !b.shapes) return;
+        this.passes.drawTexture(b.lights.tex, b.shapes, frame);
+        lit = true;
+      });
+      lights.lit = lit;
+      lights.weight = LAND_BLOOM;
+    }
     gl.bindVertexArray(null);
   }
 
   /** The groups' target, as big as the canvas (made again when the canvas changes size). */
   private groupFbo(): WebGLFramebuffer {
     const gl = this.gl;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = this.surface.width;
+    const h = this.surface.height;
     const t = this.groupTarget;
     if (t && t.w === w && t.h === h) return t.fbo;
     if (t) {
@@ -1424,7 +1489,7 @@ export class LandRenderer {
 
   /** What the graphics card holds for this scene, bytes (estimated: the canvas, buffers, textures). */
   memory(): number {
-    let bytes = this.canvas.width * this.canvas.height * 8 + this.passes.memory();
+    let bytes = this.surface.width * this.surface.height * 8 + this.passes.memory();
     for (const b of this.lands) if (b) bytes += b.bytes;
     return bytes;
   }
@@ -1437,9 +1502,10 @@ export class LandRenderer {
       gl.deleteRenderbuffer(b.msaa.color);
       gl.deleteRenderbuffer(b.msaa.depth);
     }
-    if (b.resolved) {
-      gl.deleteFramebuffer(b.resolved.fbo);
-      gl.deleteTexture(b.resolved.tex);
+    for (const t of [b.resolved, b.lights]) {
+      if (!t) continue;
+      gl.deleteFramebuffer(t.fbo);
+      gl.deleteTexture(t.tex);
     }
     gl.deleteBuffer(b.buffer);
     gl.deleteVertexArray(b.vao);
@@ -1464,8 +1530,8 @@ export class LandRenderer {
       }
     }
     this.lands = [];
-    this.canvas.removeEventListener('webglcontextlost', this.onLost);
-    this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvasOf(this.surface)?.removeEventListener('webglcontextlost', this.onLost);
+    canvasOf(this.surface)?.removeEventListener('webglcontextrestored', this.onRestored);
+    releaseSurface(this.surface);
   }
 }

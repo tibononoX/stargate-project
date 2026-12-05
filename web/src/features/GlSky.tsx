@@ -5,9 +5,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { SkyRenderer, type SkyFrame } from '../lib/glSky.ts';
 import { useGlCanvas } from './useGlCanvas.ts';
 
-export function GlSky({ frame, onLost }: { frame: SkyFrame; onLost?: () => void }) {
+/** `emits`: how much of the sky shown blooms as light (a cave's: the daylight through its opening; else none). */
+export function GlSky({ frame, onLost, emits = 0 }: { frame: SkyFrame; onLost?: () => void; emits?: number }) {
   const holder = useRef<HTMLDivElement>(null);
-  const renderer = useGlCanvas(holder, SkyRenderer.create, (r, now) => r.draw(now), 'gl sky', onLost);
+  const renderer = useGlCanvas(holder, SkyRenderer.create, (r, now) => r.draw(now), 'gl sky', onLost, { emits });
   const latest = useRef(frame);
   latest.current = frame;
   // The first time, once its canvas exists (useGlCanvas makes it after the layout effects have run).

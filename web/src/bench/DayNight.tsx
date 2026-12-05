@@ -46,10 +46,13 @@ import { GatePage } from '../features/GatePage.tsx';
 import { EventHorizon } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
+import { CompositorContext } from '../features/useGlCanvas.ts';
+import type { Compositor } from '../lib/glCompositor.ts';
 import { lockAnimations, onBeat, setFrameLimit, takeClockWork } from '../lib/frameClock.ts';
 import { LandRenderer } from '../lib/glLand.ts';
 import { setSkyPassOff } from '../lib/glSky.ts';
 import { setGroundPartOff } from '../lib/glLand.ts';
+import { setBloomOff, setLayerOff } from '../lib/glCompositor.ts';
 import type { Planet } from '../lib/api.ts';
 import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { useStore } from '../lib/store.ts';
@@ -91,15 +94,17 @@ const PARTS: Part[] = [
   ['all', ''],
   ['animations on the browser (no limit)', '', (off) => setFrameLimit(off ? null : FPS > 0 ? FPS : null)],
   ['browser runs the CSS animations (beat kept)', '', browserRuns],
-  ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}'],
+  ['no gate light on the land', '.scene-cast,.scene-cast-box{display:none!important}', (off) => setGroundPartOff('cast', off)],
   // What of the gate's light costs: its flicker (the event horizon's, set every frame), the pool's mask, the ground's
   // clip, the mount drawn again in its light, the glow in the air over the gate.
   ['gate light: flicker held', '.scene-cast-box{opacity:0.6!important}'],
   ['gate light: no pool mask', '.scene-cast-box>.scene-layer{mask-image:none!important;-webkit-mask-image:none!important}'],
   ['gate light: no ground clip', '.scene-cast-box .scene-layer{clip-path:none!important}'],
   ['gate light: no mount in it', '.scene-cast-box svg{display:none!important}'],
-  ['gate light: none in the air', '.scene-air-glow{display:none!important}'],
-  ['no event horizon', '.designer-gate canvas{display:none!important}'],
+  ['gate light: none in the air', '.scene-air-glow{display:none!important}', (off) => setLayerOff('scene-glows', off)],
+  ['no event horizon', '.designer-gate canvas{display:none!important}', (off) => setLayerOff('gate-horizon', off)],
+  ['no gate (drawn by the card)', '', (off) => setLayerOff('scene-gate-gl', off)],
+  ['no bloom', '', setBloomOff],
   ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
   // The sky's parts: their SVG and CSS layers, or their passes on the graphics card (lib/glSky.ts).
   ['no stars', '.scene-stars,.scene-twinkle{display:none!important}', (off) => setSkyPassOff('stars', off)],
@@ -112,13 +117,13 @@ const PARTS: Part[] = [
   ['no moons', '.scene-moons{display:none!important}', (off) => setSkyPassOff('moons', off)],
   ['no other lights (planets, companions)', '.scene-lights{display:none!important}', (off) => setSkyPassOff('lights', off)],
   ['no sky (its gradient and aureoles)', '', (off) => setSkyPassOff('sky', off)],
-  ['no aurora', '.scene-aurora,.scene-aurora-gl{display:none!important}'],
-  ['no clouds', '.scene-cloud,.scene-cloud-still,.scene-clouds-gl{display:none!important}'],
+  ['no aurora', '', (off) => setLayerOff('scene-aurora-gl', off)],
+  ['no clouds', '', (off) => setLayerOff('scene-clouds-gl', off)],
   ['no weather', '.scene-weather{display:none!important}', (off) => setGroundPartOff('weather', off)],
   ['no particles', '.scene-particles{display:none!important}', (off) => setGroundPartOff('particles', off)],
   ['no blend modes', '.planet-scene *{mix-blend-mode:normal!important}'],
   ['all again', ''],
-  ['nothing moves', '*{animation:none!important}.designer-gate canvas{display:none!important}'],
+  ['nothing moves', '*{animation:none!important}.designer-gate canvas{display:none!important}', (off) => setLayerOff('gate-horizon', off)],
 ];
 
 /** The game page's parts, one at a time. */
@@ -305,6 +310,8 @@ function Bench() {
   const [run, setRun] = useState<Run | null>(null);
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  // The scene's canvas, the gate (and the open gate's event horizon) drawn in it too, as on the game page.
+  const [compositor, setCompositor] = useState<Compositor | null>(null);
   const [status, setStatus] = useState('starting');
   const [weather, setWeather] = useState<WeatherKind | undefined>(WEATHER ? (WEATHER as WeatherKind) : undefined);
 
@@ -442,8 +449,10 @@ function Bench() {
         }}
         lights={GATE_OPEN ? gateLights(7, true, true) : gateLights(0, false, false)}
         {...(weather ? { weather } : {})}
+        onCompositor={setCompositor}
       />
-      <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - size / 2, top: gate.top, width: size, height: size }}>
+      <div className="designer-gate" data-gl-z="2" style={{ position: 'absolute', left: gate.cx - size / 2, top: gate.top, width: size, height: size }}>
+        <CompositorContext.Provider value={compositor}>
         {GATE_OPEN && (
           <EventHorizon
             veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null}
@@ -459,6 +468,7 @@ function Bench() {
         <div style={{ position: 'absolute', left: 0, top: 0 }}>
           <GateArt size={size} light={q.has('nogatelight') ? null : light} veil={q.has('nogatelight') ? null : veil} />
         </div>
+        </CompositorContext.Provider>
       </div>
       {tag}
     </>

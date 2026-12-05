@@ -9,7 +9,8 @@ import { WEATHERS, WEATHER_LABELS, biomeColors, climate, weatherAt, type Environ
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Veil } from '../../lib/gateLight.ts';
 import { serverNow, useStore } from '../../lib/store.ts';
-import { webgl2Available } from '../useGlCanvas.ts';
+import type { Compositor } from '../../lib/glCompositor.ts';
+import { CompositorContext, webgl2Available } from '../useGlCanvas.ts';
 import { GateArt } from '../gate/GateArt.tsx';
 import { PlanetScene } from '../PlanetScene.tsx';
 import { SystemMap3D } from '../SystemMap3D.tsx';
@@ -59,6 +60,8 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
   const [fit, setFit] = useState({ scale: 0.25, width: 1920 });
   const [light, setLight] = useState<Rgb | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
+  const [compositor, setCompositor] = useState<Compositor | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -102,9 +105,12 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
               setVeil(v);
             }}
             {...(preview.weather ? { weather: preview.weather } : {})}
+            onCompositor={setCompositor}
           />
           <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top }}>
-            <GateArt size={gate.size} still light={light} veil={veil} />
+            <CompositorContext.Provider value={compositor}>
+              <GateArt size={gate.size} still light={light} veil={veil} />
+            </CompositorContext.Provider>
           </div>
         </div>
       )}

@@ -30,7 +30,8 @@ import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
 import { SystemMap3D } from '../features/SystemMap3D.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
-import { webgl2Available } from '../features/useGlCanvas.ts';
+import { CompositorContext, webgl2Available } from '../features/useGlCanvas.ts';
+import type { Compositor } from '../lib/glCompositor.ts';
 import { useStore } from '../lib/store.ts';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
@@ -173,6 +174,8 @@ export function SceneViewer() {
   const [veil, setVeil] = useState<Veil | null>(null);
   // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
+  // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
+  const [compositor, setCompositor] = useState<Compositor | null>(null);
   const [, tick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ w: 1000, h: 600 });
@@ -339,9 +342,12 @@ export function SceneViewer() {
               {...(s.weather ? { weather: s.weather } : {})}
               {...(s.water.on ? { water: hand } : {})}
               {...(s.aurora ? { aurora: s.aurora } : {})}
+              onCompositor={setCompositor}
             />
             <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
-              <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
+              <CompositorContext.Provider value={compositor}>
+                <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
+              </CompositorContext.Provider>
             </div>
           </div>
         )}
@@ -550,7 +556,7 @@ export function SceneViewer() {
             {card && !cardHere
               ? 'This browser has no WebGL2: the browser draws it, as the game would here.'
               : card
-                ? 'The graphics card draws the sky (its stars, sun, moons and lights), the gas giant, the aurora, the clouds, the land and its particles, as in the game; the gate and the rest stay the browser\'s.'
+                ? 'The graphics card draws the whole scene in one canvas, as in the game: the sky (its stars, sun, moons and lights), the gas giant, the aurora, the clouds, the land, the ground and the weather, and the gate.'
                 : 'The browser draws all of it (SVG and CSS), as the game does with the graphics card setting off.'}
           </p>
           <Pick label="Screen" changed={ch('frame')} value={s.frame} options={Object.keys(FRAMES).map((f) => [f as FrameName, f] as const)} onChange={(frame) => set({ frame })} />

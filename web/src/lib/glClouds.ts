@@ -1,7 +1,7 @@
 // The clouds drawn by the graphics card (the owner's request of 2026-12-05: the scene on WebGL where it fits), as
 // PlanetScene's SVG draws them: each cloud's body in its colour, its shade (a gradient down its own box, clipped to
 // the body) and its lit side (clipped to the body), the whole blurred by its softness (CSS blur: a Gaussian of that
-// deviation), drifting across the sky (app.css scene-drift: from -its width to the screen's width, linearly).
+// deviation), drifting across the sky (from -its width to the screen's width, linearly: as the CSS clouds did).
 //
 // Each cloud is drawn once, when the scene is built, into an atlas: not its colours (they change with the light) but
 // how much of each it shows at each pixel (red: the body's, green: the shade's, blue: the light's, alpha: its own;
@@ -9,8 +9,9 @@
 // place now, its colour the three colours of the moment weighted. Pure parts are exported and tested.
 import type { Cloud } from './clouds.ts';
 import { boundsOf, fans, flatten, parseColor } from './glPath.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
-/** Where a drifting cloud's box is across the sky `t` s after it was shown (app.css scene-drift), or a still one's. */
+/** Where a drifting cloud's box is across the sky `t` s after it was shown, or a still one's. */
 export function cloudX(c: Cloud, t: number, viewportWidth: number, still: boolean): number {
   if (c.duration === 0) return c.width > viewportWidth ? (viewportWidth - c.width) / 2 : c.x * (viewportWidth - c.width);
   if (still) return 0;
@@ -210,7 +211,7 @@ const FLOATS = 14;
 /** The clouds on their canvas: `setClouds` when the sky's clouds change, `draw` on each beat. */
 export class CloudRenderer {
   private gl: WebGL2RenderingContext;
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private cover!: Program;
   private combine!: Program;
   private blur!: Program;
@@ -227,18 +228,19 @@ export class CloudRenderer {
   private shown = false;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  static create(canvas: HTMLCanvasElement): CloudRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): CloudRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new CloudRenderer(canvas, gl);
+      return new CloudRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    const gl = surface.gl;
     this.gl = gl;
     const compile = (vs: string, fs: string): Program => {
       const program = gl.createProgram()!;
@@ -455,9 +457,7 @@ export class CloudRenderer {
     const top = Math.max(0, Math.min(...clouds.map((c, i) => c.y + regions[i]!.y)));
     const bottom = Math.max(...clouds.map((c, i) => c.y + regions[i]!.y + regions[i]!.h));
     this.box = { x: 0, y: Math.floor(top), w: width, h: Math.ceil(bottom) - Math.floor(top) };
-    this.canvas.width = Math.max(1, Math.round(this.box.w * dpr));
-    this.canvas.height = Math.max(1, Math.round(this.box.h * dpr));
-    Object.assign(this.canvas.style, { left: '0px', top: `${this.box.y}px`, width: `${this.box.w}px`, height: `${this.box.h}px` });
+    this.surface.place(Math.max(1, Math.round(this.box.w * dpr)), Math.max(1, Math.round(this.box.h * dpr)), this.box);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.unit);
@@ -505,11 +505,13 @@ export class CloudRenderer {
     const visible = this.opacities.some((o) => o > 0);
     if (!visible && !this.shown) return;
     this.shown = visible;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (!visible) return;
     gl.useProgram(this.cloud.program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
     gl.uniform1f(this.cloud.u.u_time!, (now - this.start) / 1000);
     gl.uniform1i(this.cloud.u.u_still!, this.still ? 1 : 0);
     const body = ['--cloud', '--cloud-amber', '--cloud-iris', '--cloud-ice'].flatMap((v) => parseColor(vars[v]).slice(0, 3));
@@ -539,6 +541,6 @@ export class CloudRenderer {
 
   dispose() {
     this.free();
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseSurface(this.surface);
   }
 }

@@ -20,6 +20,7 @@ import { svgImage } from '../lib/svgImage.ts';
 import { FrameCounter, fpsColor } from '../lib/fps.ts';
 import { onBeat } from '../lib/frameClock.ts';
 import { GlScene } from './GlScene.tsx';
+import { GlCompositor, useCompositor } from './GlCompositor.tsx';
 import { GlAurora } from './GlAurora.tsx';
 import { GlClouds } from './GlClouds.tsx';
 import { GlDecks } from './GlDecks.tsx';
@@ -37,7 +38,8 @@ import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
 import { LimbGlowSvg } from './LimbGlow.tsx';
 import { BlackHoleSun } from './BlackHole.tsx';
 import { AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
-import { webgl2Available } from './useGlCanvas.ts';
+import { CompositorContext, webgl2Available } from './useGlCanvas.ts';
+import type { Compositor } from '../lib/glCompositor.ts';
 import type { GlLayer, SceneItem } from '../lib/glLand.ts';
 import { fogVeil, groundFill, poolsOf, segmentsOf, snowFills, type Pass } from '../lib/glGround.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
@@ -55,6 +57,9 @@ const subscribe = (onChange: () => void) => {
   return () => window.removeEventListener('resize', onChange);
 };
 export const useViewportWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
+
+/** How much a cave's daylight through its opening blooms (lib/glBloom.ts): the glare round the hole. */
+const CAVE_SKY_BLOOM = 1;
 const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
@@ -525,6 +530,15 @@ function puddleShapes(site: PuddleSite, seed: number, biome: Biome, view: { widt
   return shapes;
 }
 
+/**
+ * The scene's layers in one canvas when the graphics card draws them (features/GlCompositor.tsx, docs/GL_PLAN.md phase
+ * 3), rendered once it is there; else as they are (SVG and CSS).
+ */
+function SceneCanvas({ on, compositor, children }: { on: boolean; compositor: Compositor | null; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return compositor && <CompositorContext.Provider value={compositor}>{children}</CompositorContext.Provider>;
+}
+
 /** A tiled layer of rain, snow, dust or ash, moved by CSS, turned for the wind. */
 function Fall({ layer, view }: { layer: FallLayer; view: { width: number; height: number } }) {
   const [w, h] = layer.size;
@@ -703,6 +717,7 @@ export function PlanetScene({
   water,
   gl = false,
   aurora: forcedAurora,
+  onCompositor,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -727,6 +742,11 @@ export function PlanetScene({
   gl?: boolean;
   /** The scene viewer's aurora: none, a quiet one, a storm or a storm breaking up, on any planet with air (instead of its own by the time). */
   aurora?: 'none' | 'quiet' | 'storm' | 'breakup';
+  /**
+   * Given, the page draws its gate in the scene's canvas (GateArt under this compositor): what stands in front of the
+   * gate is then drawn in the same canvas, over it. Told the canvas's compositor (null: none, the browser draws).
+   */
+  onCompositor?: (compositor: Compositor | null) => void;
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -760,6 +780,18 @@ export function PlanetScene({
   const [glLost, setGlLost] = useState(false);
   const onGlLost = useCallback(() => setGlLost(true), []);
   const card = gl && !glLost && webgl2Available();
+  // The scene's canvas, under its layers (docs/GL_PLAN.md phase 3); with the page's gate too when it says so (then what
+  // stands in front of the gate is a layer of it as well, over the gate's: `data-gl-z`).
+  const [canvasHolder, setCanvasHolder] = useState<HTMLDivElement | null>(null);
+  const oneCanvas = card && onCompositor !== undefined;
+  // Earth (the alarm planets) has no landscape: its canvas only holds the page's gate, when the page draws it there.
+  const compositor = useCompositor(canvasHolder, card && (!planet.alarm || oneCanvas), width, height, onGlLost);
+  const toldCompositor = useRef(onCompositor);
+  toldCompositor.current = onCompositor;
+  useEffect(() => {
+    toldCompositor.current?.(card ? compositor : null);
+  }, [card, compositor]);
+  useEffect(() => () => toldCompositor.current?.(null), []);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).
@@ -855,6 +887,9 @@ export function PlanetScene({
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   // The air between the eye and the gate, for the gate to veil itself with.
   const veil = planet.alarm ? null : gateVeil(rain.fog);
+  // The bloom grows in thick air (lib/glBloom.ts): the fog, the mist, the dust in front of the gate.
+  const thickAir = veil ? veil.amount / 0.85 : 0;
+  useEffect(() => compositor?.setAir(thickAir), [compositor, thickAir]);
   const veilKey = veil ? `${Math.round(veil.color.r)},${Math.round(veil.color.g)},${Math.round(veil.color.b)},${veil.amount.toFixed(2)}` : '';
   useEffect(() => {
     onLight?.(lightKey ? look.light : null, veil);
@@ -866,7 +901,15 @@ export function PlanetScene({
   const flashBrightness = bolt ? bolt.brightness : 0;
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
-  if (planet.alarm) return null;
+  if (planet.alarm)
+    // Earth: no landscape, as in the live app; only the scene's canvas when the page's gate is drawn in it.
+    return oneCanvas ? (
+      <>
+        <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={{ width, height }} aria-hidden="true">
+          <div ref={setCanvasHolder} className="scene-layer" />
+        </div>
+      </>
+    ) : null;
 
   const k = vw > 650 ? 1 : vw / 638;
   const horizon = geometry.horizon;
@@ -1302,7 +1345,9 @@ export function PlanetScene({
                 ...nearWeatherItems,
               ]
             : [];
-        const glows: SceneItem[] = passes([
+        // The glows of the gate's lights in thick air, drawn by hand: in the one canvas the bloom gives them instead
+        // (lib/glBloom.ts, from the lit chevrons and the event horizon themselves).
+        const glows: SceneItem[] = oneCanvas ? [] : passes([
           glowInAir && { kind: 'fill', paint: { radial: glowInAir.circle }, opacity: 0.35 + 0.65 * look.night, rect: glowInAir.box, flicker: true, blend: 'screen' },
           bloom && {
             kind: 'bloom',
@@ -1417,7 +1462,10 @@ export function PlanetScene({
   return (
     <>
     <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={style} aria-hidden="true">
-      {skyFrame && <GlSky frame={skyFrame} onLost={onGlLost} />}
+      {card && <div ref={setCanvasHolder} className="scene-layer" />}
+      <SceneCanvas on={card} compositor={compositor}>
+      {/* In a cave, the sky seen through its opening is its light (the bloom). */}
+      {skyFrame && <GlSky frame={skyFrame} onLost={onGlLost} emits={realm === 'cavern' ? CAVE_SKY_BLOOM : 0} />}
       {!card && (
       <>
       {env.sky === 'painted' && !realm && <div className="scene-layer" style={{ background: planet.colors.sky }} />}
@@ -1604,7 +1652,7 @@ export function PlanetScene({
       {/* The aurora is in the planet's own air: in front of the sun, the gas giant and the moons. */}
       {/* The graphics card's aurora kept through the day on a planet that has aurorae (hidden, nothing drawn): its
           shader compiles once, as the scene opens, not as night falls (a compile of seconds froze the page). */}
-      {auroraOf && auroraNear && (card ? (
+      {auroraOf && auroraNear && card && (
         <GlAurora
           look={auroraOf.look}
           oval={auroraNear}
@@ -1617,14 +1665,7 @@ export function PlanetScene({
           viewportWidth={vw}
           onLost={onGlLost}
         />
-      ) : (
-        auroraShows &&
-        look.night > 0.6 && (
-          <div className="scene-aurora" style={{ '--aurora': auroraOf.color, opacity: (look.night - 0.6) * 2.5 * look.stars * (0.4 + 0.8 * auroraNow), top: horizon * 0.08, height: horizon * 0.7 } as CSSProperties}>
-            <div className="scene-aurora-light" />
-          </div>
-        )
-      ))}
+      )}
       {/* The cloud decks over the sky, the sun, the moons, the giant and the aurora (the graphics card's); the
           overcast veil under them only the light's share of the grey (the decks draw the ceiling itself). Without
           the graphics card, the veil a gradient down the sky: darker overhead, paler at the horizon. */}
@@ -1663,42 +1704,6 @@ export function PlanetScene({
           onLost={onGlLost}
         />
       )}
-      {!card && geometry.clouds.map((c, i) => {
-        const opacity = cloudShows(c, clouds);
-        if (opacity < 0.02) return null;
-        const clip = `${uid}-cloud-${i}`;
-        const art = (
-          <svg width={c.width} height={c.height} viewBox={`0 0 ${c.width} ${c.height}`} style={{ overflow: 'visible', ...(c.blur ? { filter: `blur(${c.blur * k}px)` } : {}) }}>
-            <defs>
-              <clipPath id={clip}>
-                <path d={c.body} />
-              </clipPath>
-              {/* The underside's shadow deepens downwards: no edge where it starts. */}
-              <linearGradient id={`${clip}-shade`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 0 }} />
-                <stop offset="0.55" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 0.85 }} />
-                <stop offset="1" style={{ stopColor: 'var(--cloud-shade)', stopOpacity: 1 }} />
-              </linearGradient>
-            </defs>
-            <path d={c.body} style={{ fill: c.tint ? `var(--cloud-${c.tint})` : 'var(--cloud)' }} />
-            {c.shade && <path d={c.shade} clipPath={`url(#${clip})`} fill={`url(#${clip}-shade)`} />}
-            {c.light && <path d={c.light} clipPath={`url(#${clip})`} style={{ fill: 'var(--cloud-lit)' }} />}
-          </svg>
-        );
-        return c.duration === 0 ? (
-          <div key={i} className="scene-cloud-still" style={{ top: c.y, left: c.width > vw ? (vw - c.width) / 2 : c.x * (vw - c.width), opacity }}>
-            {art}
-          </div>
-        ) : (
-          <div
-            key={i}
-            className="scene-cloud"
-            style={{ top: c.y, '--span': vw, '--w': c.width, animationDuration: `${c.duration}s`, animationDelay: `${c.delay}s`, animationTimingFunction: paced(c.duration, vw + c.width, 0.5, fpsLimit), opacity } as CSSProperties}
-          >
-            {art}
-          </div>
-        );
-      })}
       {/* With the graphics card, the land, the ground and the weather up to the particles in one canvas (above). */}
       {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-ground" onLost={onGlLost} />}
       {!card && (
@@ -1793,12 +1798,23 @@ export function PlanetScene({
         </>
       )}
       {showCounter && !mount?.inFront && <FpsCounter />}
+      </SceneCanvas>
     </div>
     {mount?.inFront && (
-      <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true">
-        {glGround ? (
-          <>
+      <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={style} aria-hidden="true" data-gl-z={oneCanvas ? 3 : undefined}>
+        {glGround && oneCanvas ? (
+          // In the scene's canvas, over the gate: the land in front of it, then its lights' glows in the air, added as
+          // light over all that lies under them (the gate included).
+          <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-front" onLost={onGlLost} />
+            {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {showCounter && <FpsCounter />}
+          </SceneCanvas>
+        ) : glGround ? (
+          <>
+            <GlCompositor width={width} height={height} onLost={onGlLost}>
+              <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-front" onLost={onGlLost} />
+            </GlCompositor>
             {showCounter && <FpsCounter />}
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
           </>

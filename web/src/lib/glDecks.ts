@@ -9,6 +9,7 @@
 import { parseColor } from './glPath.ts';
 import type { Deck, Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -196,7 +197,7 @@ export function sunsetOn(height: number, altitude: number, planet = 6371): numbe
 /** The decks on their canvas: `place` when the scene's size changes, `draw` on each beat. */
 export class DeckRenderer {
   private gl: WebGL2RenderingContext;
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private program: WebGLProgram;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
@@ -212,18 +213,19 @@ export class DeckRenderer {
   private shown = false;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  static create(canvas: HTMLCanvasElement): DeckRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): DeckRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new DeckRenderer(canvas, gl);
+      return new DeckRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    const gl = surface.gl;
     this.gl = gl;
     const program = gl.createProgram()!;
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
@@ -256,9 +258,7 @@ export class DeckRenderer {
     this.box = { w: width, h: Math.ceil(horizon) + 2, vw, horizon };
     // Half the screen's resolution: the clouds are soft, and every pixel is a few octaves of noise for three decks.
     const scale = Math.max(0.5, dpr * 0.5);
-    this.canvas.width = Math.max(1, Math.round(width * scale));
-    this.canvas.height = Math.max(1, Math.round(this.box.h * scale));
-    Object.assign(this.canvas.style, { left: '0px', top: '0px', width: `${width}px`, height: `${this.box.h}px` });
+    this.surface.place(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(this.box.h * scale)), { x: 0, y: 0, w: width, h: this.box.h });
     this.last = -Infinity;
   }
 
@@ -271,6 +271,7 @@ export class DeckRenderer {
     const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01 || veil !== null;
     if (!visible) {
       if (this.shown) {
+        this.surface.bind();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         this.shown = false;
@@ -288,7 +289,7 @@ export class DeckRenderer {
       this.offsets[i]![0] += d.wind[0] * dt;
       this.offsets[i]![1] += d.wind[1] * dt;
     });
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.program);
@@ -324,6 +325,6 @@ export class DeckRenderer {
   }
 
   dispose() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseSurface(this.surface);
   }
 }

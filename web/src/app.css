@@ -1891,43 +1891,6 @@ svg.scene-layer {
   position: absolute;
 }
 
-.scene-cloud {
-  position: absolute;
-  left: 0;
-  animation: scene-drift linear infinite;
-  will-change: transform;
-}
-
-@keyframes scene-drift {
-  from { transform: translateX(calc(var(--w, 400) * -1px)); }
-  to { transform: translateX(calc(var(--span) * 1px)); }
-}
-
-.scene-cloud-still { position: absolute; }
-
-.scene-aurora {
-  position: absolute;
-  left: -10%;
-  width: 120%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
-  animation: scene-aurora 18s ease-in-out infinite alternate;
-}
-/* Its curtains, blurred on a layer of their own: drawn once and moved whole, not blurred again every frame. */
-.scene-aurora-light {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(100deg, transparent 0 6%, var(--aurora) 9%, transparent 14% 22%),
-    linear-gradient(to bottom, transparent, var(--aurora) 45%, transparent);
-  filter: blur(6px);
-}
-
-@keyframes scene-aurora {
-  from { transform: translateX(-3%) skewX(-6deg); }
-  to { transform: translateX(3%) skewX(6deg); }
-}
-
 /* The stars' twinkle, the lava's pulse and the water's shimmer, eased as ease-in-out was (as ten straight stretches,
    within half a percent of it), each stretch stepped in even steps of a fortieth of the swing (a few colour levels,
    a quarter of a pixel): ten-odd times a second instead of on every frame (web/src/lib/pace.ts says why).
@@ -2132,7 +2095,7 @@ svg.scene-layer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-cloud, .scene-aurora, .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather-move, .scene-ripple { animation: none; }
+  .scene-twinkle, .scene-pulse, .scene-shimmer, .scene-stars, .scene-weather-move, .scene-ripple { animation: none; }
   .scene-particles { display: none; }
 }
 

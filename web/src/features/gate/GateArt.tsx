@@ -2,10 +2,13 @@
 // iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons. The
 // wormhole's surface ripples (EventHorizon, the owner's request), over the art's flat gradient.
 // Everything it shows comes from the server's gate state.
+// In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3), the graphics card draws it
+// from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
+// blades), unseen, and shows the browser's drawing only until the card's is ready.
 import { ringAngleAt, type GateState } from '@stargate/shared';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
-import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, type GateLights, type Veil } from '../../lib/gateLight.ts';
+import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, gateTint, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -15,7 +18,9 @@ import Iris from './art/Iris.tsx';
 import Ring from './art/Ring.tsx';
 import SvgDef from './art/SvgDef.tsx';
 import Wormhole from './art/Wormhole.tsx';
+import { CompositorContext } from '../useGlCanvas.ts';
 import { EventHorizon, type HorizonHandle } from './EventHorizon.tsx';
+import { useGlGate } from './useGlGate.ts';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
@@ -72,12 +77,84 @@ export function GateArt({
   }, [lit, lockLit, open]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
 
+  // On the graphics card when the scene's canvas is above it (and has not failed it): shown once its pictures are in.
+  const compositor = useContext(CompositorContext);
+  const [failed, setFailed] = useState(false);
+  const card = compositor !== null && !failed;
+  const back = useRef<HTMLDivElement>(null);
+  const front = useRef<HTMLDivElement>(null);
+  const shade = gateShade(light);
+  useGlGate(
+    back,
+    front,
+    size,
+    {
+      ring,
+      locking,
+      lit,
+      lockLit,
+      open,
+      irisClosed: gate?.iris?.closed === true,
+      stone: gateTint(shade, veil),
+      iris: gateTint(null, veil),
+      lights: gateTint(null, veil, LIGHTS_THROUGH_VEIL),
+    },
+    () => setFailed(true),
+    card,
+  );
+
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
   const art = (children: React.ReactNode, style?: React.CSSProperties) => (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} version="1.1" viewBox="0 0 800 800" aria-hidden="true" style={{ overflow: 'visible', ...style }}>
       {children}
     </svg>
   );
+  // A layer of the scene's canvas: its place in the page, the gate's top left.
+  const anchor = { position: 'absolute', left: 0, top: 0, width: 0, height: 0 } as const;
+  const enter = () => (still ? undefined : void send('gate:enter', {}));
+  const horizonOn = open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />;
+
+  if (card) {
+    // The graphics card's gate: its two layers (the event horizon between them), and the art's shapes that catch
+    // clicks, unseen: the wormhole (stepping through, rippling it), the iris's blades (which stop a click on it). The
+    // gate shows once its pictures are in (drawn by the browser, a fraction of a second). `data-gl-z`: between the scene
+    // behind the gate and what stands in front of it (app.css: the gate's z-index).
+    return (
+      <div className="gateContainer" data-gl-z="2">
+        <div style={{ position: 'relative', width: size, height: size }}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width={size}
+            height={size}
+            version="1.1"
+            viewBox="0 0 800 800"
+            role="img"
+            aria-label="The stargate"
+            style={{ overflow: 'visible' }}
+            onPointerDown={(e) => {
+              if ((e.target as Element).classList?.contains('wormhole')) horizon.current?.ripple(e.clientX, e.clientY);
+            }}
+          >
+            {open && (
+              <g style={{ opacity: 0, pointerEvents: 'visible' }}>
+                <Wormhole onEnter={enter} />
+              </g>
+            )}
+          </svg>
+          <div ref={back} className="scene-gate-gl" style={anchor} />
+          {horizonOn}
+          {art(
+            <g style={{ pointerEvents: 'visible' }}>
+              <Iris irisAnim={gate?.iris?.closed === true} />
+            </g>,
+            { ...layer, opacity: 0 },
+          )}
+          <div ref={front} className="scene-gate-gl" style={anchor} />
+        </div>
+      </div>
+    );
+  }
+
 
   // Stacked layers, in the art's order: the wormhole (its rippling surface on a canvas over it), the iris, the
   // stone, the lit chevrons. The stone's
@@ -110,9 +187,10 @@ export function GateArt({
                 </filter>
               ),
           )}
-          {open && <Wormhole onEnter={() => (still ? undefined : void send('gate:enter', {}))} />}
+          {open && <Wormhole onEnter={enter} />}
         </svg>
-        {open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />}
+        {/* The browser's gate: its event horizon on a canvas of its own, even with the scene's canvas above. */}
+        <CompositorContext.Provider value={null}>{horizonOn}</CompositorContext.Provider>
         {art(
           // Only the blades catch clicks, as when they shared the wormhole's SVG.
           <g style={{ pointerEvents: 'visiblePainted' }}>

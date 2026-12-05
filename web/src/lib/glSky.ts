@@ -20,6 +20,7 @@ import type { Box } from './bounds.ts';
 import { GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
 import { SHIMMER_DEFAULTS as SHIMMER } from './sunShimmer.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 /** A colour, 0-1 channels and alpha (not premultiplied). */
 export type Rgba = [number, number, number, number];
@@ -260,6 +261,12 @@ export function holeExtent(r: number, view: HoleView, sigma: number): number {
 
 /** The passes the day/night bench can switch off (bench/DayNight.tsx). */
 export type SkyPass = 'sky' | 'stars' | 'lights' | 'sun' | 'giant' | 'moons';
+
+/**
+ * How much brighter than white the sun's disc is as a light for the bloom (lib/glBloom.ts): the lens's bloom, over the
+ * glare the sky draws round it (the air's: its aureole, spread along the horizon when low, coloured by the air).
+ */
+export const SUN_BLOOM = 12;
 const passesOff = new Set<SkyPass>();
 let passesChanged = 0;
 export function setSkyPassOff(pass: SkyPass, off: boolean) {
@@ -776,7 +783,7 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 
 /** The sky's renderer on its canvas (`SkyRenderer.create`), drawn by features/GlSky.tsx. */
 export class SkyRenderer {
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private gl: WebGL2RenderingContext;
   private lost = false;
   private quad!: WebGLVertexArrayObject;
@@ -799,22 +806,22 @@ export class SkyRenderer {
   private passes = -1;
 
   /** A renderer on the canvas, or null without WebGL2 (or with too many contexts open). */
-  static create(canvas: HTMLCanvasElement): SkyRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): SkyRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new SkyRenderer(canvas, gl);
+      return new SkyRenderer(surface);
     } catch (e) {
       if (import.meta.env?.DEV) console.error(e);
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
-    this.gl = gl;
-    canvas.addEventListener('webglcontextlost', this.onLost);
-    canvas.addEventListener('webglcontextrestored', this.onRestored);
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    this.gl = surface.gl;
+    canvasOf(surface)?.addEventListener('webglcontextlost', this.onLost);
+    canvasOf(surface)?.addEventListener('webglcontextrestored', this.onRestored);
     this.init();
   }
 
@@ -881,9 +888,7 @@ export class SkyRenderer {
     if (!was || was.box.w !== frame.box.w || was.box.h !== frame.box.h || was.box.x !== frame.box.x || was.box.y !== frame.box.y || this.dpr !== dpr) {
       this.dpr = dpr;
       const { box } = frame;
-      this.canvas.width = Math.max(1, Math.round(box.w * dpr));
-      this.canvas.height = Math.max(1, Math.round(box.h * dpr));
-      Object.assign(this.canvas.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+      this.surface.place(Math.max(1, Math.round(box.w * dpr)), Math.max(1, Math.round(box.h * dpr)), box);
     }
   }
 
@@ -928,12 +933,12 @@ export class SkyRenderer {
     const dpr = this.dpr;
     const px = 1 / dpr;
     const view = frame.box;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
     gl.bindVertexArray(this.quad);
+    let sunLit = false;
     const normal = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const screen = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     const use = (p: Program, holes: Disc[]) => {
@@ -1000,7 +1005,7 @@ export class SkyRenderer {
       const a = (angle * Math.PI) / 180;
       gl.uniform2f(u.u_pole!, stars.pole.x, stars.pole.y);
       gl.uniform2f(u.u_rot!, Math.cos(a), Math.sin(a));
-      gl.uniform1f(u.u_canvasH!, this.canvas.height);
+      gl.uniform1f(u.u_canvasH!, this.surface.height);
       for (const [d, width, color, alpha] of [
         [stars.dim, 1.4, [0xdf / 255, 0xe8 / 255, 1], 0.7],
         [stars.bright, 2.4, [1, 1, 1], twinkle],
@@ -1088,6 +1093,18 @@ export class SkyRenderer {
         gl.uniform1f(u.u_rim!, disc.rim);
         const reach = disc.r * 1.35 + 3 * Math.max(disc.smear[0], disc.smear[1]) + 2;
         quadAt(u, sun.x, sun.y, reach);
+        // In the scene's one canvas the disc is a light (the bloom, lib/glBloom.ts): drawn again into the sky's lights'
+        // texture, far brighter than white, as the sun is.
+        const lights = this.surface.lights?.();
+        if (lights) {
+          lights.bind();
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform4f(u.u_disc!, disc.r, disc.ratio, still ? 0 : disc.shimmer, disc.opacity * SUN_BLOOM);
+          quadAt(u, sun.x, sun.y, reach);
+          lights.lit = sunLit = true;
+          this.surface.bind();
+        }
       }
       if (sun.hole) {
         const tex = this.holeTexture(sun.hole);
@@ -1100,10 +1117,20 @@ export class SkyRenderer {
           gl.uniform3f(t.u_hole!, sun.x, sun.y, tex.s);
           gl.uniform3f(t.u_air!, air[0], air[1], air[2]);
           gl.uniform1f(t.u_pulse!, pulse);
-          gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+          gl.viewport(0, 0, this.surface.width, this.surface.height);
           quadAt(t, sun.x + air[0], sun.y, tex.s * 1.05 + Math.abs(air[0]) + 2);
         }
       }
+    }
+
+    // No sun shown: no light of it left in the lights' texture.
+    const lights = this.surface.lights?.();
+    if (lights?.lit && !sunLit) {
+      lights.bind();
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      lights.lit = false;
+      this.surface.bind();
     }
 
     // The gas giant's dark side, then the moons.
@@ -1265,8 +1292,7 @@ export class SkyRenderer {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     [hole.tex, hole.spare] = [hole.spare, hole.tex];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     this.hole = hole;
@@ -1279,9 +1305,9 @@ export class SkyRenderer {
   }
 
   dispose() {
-    this.canvas.removeEventListener('webglcontextlost', this.onLost);
-    this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvasOf(this.surface)?.removeEventListener('webglcontextlost', this.onLost);
+    canvasOf(this.surface)?.removeEventListener('webglcontextrestored', this.onRestored);
+    releaseSurface(this.surface);
   }
 }
 
