@@ -20,6 +20,8 @@ describe('the legal page', () => {
     for (const text of ['Alphathon', 'RufusLynx', 'Stefan-Xp', 'File:Stargate.svg', 'creativecommons.org/licenses/by-sa/3.0/']) expect(page).toContain(text);
     for (const text of ['Carter Addon Pack', 'RafaelDeJongh/cap', 'creativecommons.org/licenses/by-nc-sa/4.0/']) expect(page).toContain(text);
     expect(page.match(/Changes made/g)).toHaveLength(2);
+    // The soundscapes are the site's own, made in the browser (lib/ambience/): nothing to credit, and said so.
+    expect(page).toContain('made by the website&apos;s own code in your browser');
     expect(page.match(/shared under the same licence/g)).toHaveLength(2);
   });
 
@@ -39,7 +41,7 @@ describe('the legal page', () => {
     const settings = source('lib/settings.ts');
     const keys = [...settings.matchAll(/_KEY = '([^']+)'/g)].map((m) => m[1]);
     const layout = [...(settings.match(/LAYOUT_KEYS = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'bookmarks', 'browserAnimations', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsCounter', 'fpsLimit', 'graphicsCard', 'perfOverlay', 'planetDetailsOpen', 'sessionLog', 'starSystemOpen', 'userListOpen', 'volume']);
+    expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'ambience', 'ambienceVolume', 'bookmarks', 'browserAnimations', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsCounter', 'fpsLimit', 'graphicsCard', 'perfOverlay', 'planetDetailsOpen', 'sessionLog', 'starSystemOpen', 'userListOpen', 'volume']);
     const users = (dir: string): string[] =>
       readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => {
         // The local benches and the horizon tuner (a dev page, not built) are not the site.
@@ -47,7 +49,7 @@ describe('the legal page', () => {
         return /\.tsx?$/.test(e.name) && /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(source(`${dir}${e.name}`)) ? [`${dir}${e.name}`] : [];
       });
     expect(users('').sort()).toEqual(['lib/sections.ts', 'lib/sessionStore.ts', 'lib/socket.ts', 'lib/store.ts', 'viewer/SceneViewer.tsx']);
-    for (const text of ['volume', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', 'which panels are open', 'which sections of the settings are open', "scene viewer&apos;s last view", 'the presets saved in it', 'addresses you bookmark', 'reloaded once', 'last five sessions']) expect(page).toContain(text);
+    for (const text of ['volume', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', "whether the planets&apos; ambient sound plays and its volume", 'which panels are open', 'which sections of the settings are open', "scene viewer&apos;s last view", 'the presets saved in it', 'addresses you bookmark', 'reloaded once', 'last five sessions']) expect(page).toContain(text);
   });
 
   it('says what the performance log keeps, and that it is never sent (lib/sessionLog.ts)', () => {

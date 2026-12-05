@@ -64,7 +64,12 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (systems by biome climate, season and server time: a severity of seeded waves through
                       the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
                       mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
-                      minutes, a hot moon's ash; lightning; the wet ground from its history; plan: docs/WEATHER_PLAN.md);
+                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`),
+                      whether it strikes the ground (`flashGrounds`: a third of a weak storm's flashes, a tenth of the
+                      strongest's; the rest stay in their cloud), the flash rate by the planet's own hour and the warmth
+                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing);
+                      the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`); the
+                      wet ground from its history; plan: docs/WEATHER_PLAN.md);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
                       by hand; the sun's declination through the year, so its height at the gate's latitude; the
                       warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
@@ -145,7 +150,38 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
                       The production dump (personal data) is never copied into the repo or a test fixture
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
-                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager),
+                      gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
+                      the player's volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the page's own
+                      (the chat's bell) and the ambience's), ambience/ (the planets' soundscapes,
+                      docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
+                      on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
+                      deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
+                      echo, and how much it closes in, `enclosure`; what covers the gate: shelterOf, SEA_DEPTH; a cave's
+                      echo by its look and size, CAVE_SPACES),
+                      score.ts what plays when
+                      (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
+                      every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
+                      squeezed by gameLevel, and by the air, thunderAir; the land's roll by its enclosure, landRoll, and
+                      the wind on its echoes, landInWind; a thunder through the sea or a cave's rock, thunderThrough:
+                      Snell's window, an opening, the rumble through the rock; none in the gate room), thunder.ts (thunder as it is made: each
+                      flash's channel from its seed, every piece's N-wave arriving after its own distance through the
+                      air it crossed (airAbsorption: ISO 9613-1; airCutoff), each flash its energy, its rip near the ground and
+                      now and then a spider flash's far runs, rendered per flash; limitThunder,
+                      thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
+                      textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
+                      nothing recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
+                      heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
+                      overlapping thunders dip them as the deepest does),
+                      thunder's and the base's sounds on their own tracks, each range's echo of a thunder (LAND_PARTS:
+                      delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
+                      second), all taken down on leaving; planetPlace);
+                      features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
+                      levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
+                      weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
+                      the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
+                      sound's (rain, hail) steadyTexture, a strike's rip ripOf, and in
+                      the game's mix, mixCheck, from the console);
+                      tests ambience*.test.ts, thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
@@ -267,7 +303,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       rights (`stage={false}`: the panel alone), for signup and
                       features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
                       pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the volume, the chat's bell, the planets' ambient sound and its volume), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
                       `seenAs`: an admin seeing the game as a player (the eye at the top of the menu's right column,
                       the store's `asPlayer`, kept nowhere; store.ts `useMe()` the account as the page treats it)

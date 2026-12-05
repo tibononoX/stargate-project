@@ -12,6 +12,12 @@ import {
   deriveEnvironment,
   lightningAt,
   nextLightning,
+  flashDistance,
+  flashGrounds,
+  lightningDrive,
+  gustFactor,
+  windAt,
+  windSpeed,
   spellMs,
   surfaceTemperature,
   weatherAt,
@@ -377,5 +383,88 @@ describe('the weather systems', () => {
     const cool = { ...hot, giant: 'none' as const };
     expect(climate(cool, 1, NOW).ash ?? 0).toBe(0);
     expect(climate(hot, 1, NOW).ash ?? 0).toBeGreaterThan(0.04);
+  });
+});
+
+describe("the flashes' distance", () => {
+  const env = earth('jungle');
+  it('strikes close as often as not under a full storm, only far at its edge', () => {
+    const median = (strength: number) => {
+      const d = Array.from({ length: 400 }, (_, i) => flashDistance(2, i, strength)).sort((a, b) => a - b);
+      return d[200]!;
+    };
+    expect(median(1)).toBeLessThan(4);
+    expect(median(0.5)).toBeGreaterThan(7);
+    for (let i = 0; i < 400; i++) expect(flashDistance(2, i, 1)).toBeGreaterThanOrEqual(0.15);
+  });
+
+  it('strikes the ground with a tenth to a third of its flashes, the rest staying in the cloud', () => {
+    const share = (strength: number) => Array.from({ length: 2000 }, (_, i) => flashGrounds(2, i, strength)).filter(Boolean).length / 2000;
+    // Worldwide about 10 to 33 % of flashes reach the ground; the violent storms flash most within themselves.
+    expect(share(0.1)).toBeGreaterThan(0.27);
+    expect(share(0.1)).toBeLessThan(0.34);
+    expect(share(1)).toBeGreaterThan(0.08);
+    expect(share(1)).toBeLessThan(0.13);
+    expect(flashGrounds(2, 17, 0.5)).toBe(flashGrounds(2, 17, 0.5));
+  });
+
+  it("flashes most in the late afternoon and evening, and in the warmth, by the planet's own day", () => {
+    const day = { ...env, day: { ...env.day, minutes: 1440 } };
+    // Late afternoon against the small hours: about three times as many.
+    expect(lightningDrive(day, 17, 25) / lightningDrive(day, 4, 25)).toBeGreaterThan(2.5);
+    expect(lightningDrive(day, 19, 25)).toBeGreaterThan(lightningDrive(day, 11, 25));
+    // Over a whole warm day, as many as the storm has.
+    const mean = Array.from({ length: 96 }, (_, k) => lightningDrive(day, k / 4, 25)).reduce((a, b) => a + b, 0) / 96;
+    expect(mean).toBeCloseTo(1, 1);
+    // A third near freezing, full from about 22 °C.
+    expect(lightningDrive(day, 17, 0) / lightningDrive(day, 17, 25)).toBeCloseTo(0.35, 2);
+    // On a world of a 40-hour day, its own late afternoon.
+    const long = { ...env, day: { ...env.day, minutes: 2400 } };
+    expect(lightningDrive(long, 17, 25)).toBeGreaterThan(lightningDrive(long, 5, 25));
+  });
+
+  it('is told with each flash, the same for everyone', () => {
+    const next = nextLightning(env, 2, NOW, 0.8)!;
+    const flash = lightningAt(env, 2, next + 1, 0.8);
+    expect(flash.distance).toBe(flashDistance(2, flash.id, 0.8));
+    expect(flash.ground).toBe(flashGrounds(2, flash.id, 0.8));
+    expect(lightningAt(env, 2, next + 1, 0.8)).toEqual(flash);
+  });
+});
+
+describe('the wind', () => {
+  const env = earth('plains');
+  it("blows from the weather's wind: a light air in fair weather, a gale in a storm", () => {
+    expect(windSpeed(0.1)).toBeLessThan(3);
+    expect(windSpeed(0.2)).toBeGreaterThan(2.5);
+    expect(windSpeed(1)).toBeGreaterThan(20);
+    const clear = windAt(env, 3, NOW, weatherAt(env, 3, NOW, 'clear'));
+    const storm = windAt(env, 3, NOW, weatherAt(env, 3, NOW, 'storm'));
+    expect(storm.mean).toBeGreaterThan(clear.mean * 5);
+    expect(windAt(env, 3, NOW).mean).toBeCloseTo(windAt(env, 3, NOW, weatherAt(env, 3, NOW)).mean, 9);
+  });
+
+  it('gusts about its mean, more in a gale, smoothly, the same for everyone', () => {
+    const factors = (intensity: number) => Array.from({ length: 4000 }, (_, i) => gustFactor(5, NOW + i * 1500, intensity));
+    const stats = (f: number[]) => {
+      const mean = f.reduce((a, b) => a + b, 0) / f.length;
+      return { mean, sd: Math.sqrt(f.reduce((a, b) => a + (b - mean) ** 2, 0) / f.length) };
+    };
+    const breeze = stats(factors(0.22));
+    const gale = stats(factors(0.37));
+    expect(breeze.mean).toBeCloseTo(1, 1);
+    expect(breeze.sd).toBeGreaterThan(0.12);
+    expect(breeze.sd).toBeLessThan(0.32);
+    expect(gale.sd).toBeGreaterThan(breeze.sd);
+    // Smooth, no jumps: a tenth of a second changes it little (a sharp gust rises about a tenth of the mean in it).
+    for (let i = 0; i < 2000; i++) expect(Math.abs(gustFactor(5, NOW + i * 977 + 100, 0.3) - gustFactor(5, NOW + i * 977, 0.3))).toBeLessThan(0.15);
+    expect(gustFactor(5, NOW, 0.3)).toBe(gustFactor(5, NOW, 0.3));
+  });
+
+  it("blows the low clouds' way, and not at all without air", () => {
+    const a = windAt(env, 3, NOW);
+    expect(Math.abs(a.direction - windAt(env, 3, NOW + 1000).direction)).toBeLessThan(0.01);
+    const airless = { ...env, atmosphere: { ...env.atmosphere, pressure: 0 } };
+    expect(windAt(airless, 3, NOW).speed).toBe(0);
   });
 });

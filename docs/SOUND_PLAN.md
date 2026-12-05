@@ -1,0 +1,602 @@
+# The planets' soundscapes (OK'd by the owner, 2026-12-05)
+
+The owner's request of 2026-12-05: "an ambient soundscape for each biomes, procedurally generated and modular (so
+sounds can depend on events etc)". Today a planet is silent except for the gate: the 40 sounds of the live app (DHD,
+chevrons, ring, wormhole, iris, alarms). The goal: every world sounds like the place it is, from its own rules: its
+biome and look, its air, its life, its day, its season and its weather of the moment, what its ground and water do,
+and what the gate does in it.
+
+One phase at a time, each with its OK (the working rules). No new dependency: the Web Audio API is built into the
+browser, and everything is synthesised with it.
+
+## What there is now
+
+- `web/src/lib/sounds.ts` (pure, tested in `web/test/sounds.test.ts`): which of the 40 mp3 files plays for each of
+  the server's cues, the looped wormhole and SGC alarms from the gate's state, the ring roll.
+- `web/src/lib/audio.ts`: one `AudioContext`, made on the player's first click or key (browsers allow sound only
+  then), each file fetched and decoded once, everything into one gain: the player's volume.
+- `web/src/features/useSounds.ts`: plays them from the store (cues, loops, roll, the chat's bell).
+- `web/src/lib/settings.ts`: `volume` (its slider on the gate page, on wide screens only) and `chatAudio` (the bell
+  in the chat). No other sound setting.
+
+## What stays
+
+- **The gate's sounds**: the 40 files, their cues and timings, `sounds.ts` as it is, their credit on /legal.
+- **The player's volume** (`volume`) as the master of everything, and the chat's bell (`chatAudio`).
+- **The unlock**: nothing plays before the first click or key.
+- **The rule of the world**: what a planet does is a function of its seed, its environment and the server's time.
+  The soundscape follows it: every player on a planet hears the same bird at the same second and the same thunder
+  after the same flash, as they see the same lightning (`lightningAt`).
+- **Nothing on the server**: the soundscape is computed on each player's page from the shared rules, as the scene is.
+- **The scene's files**: no change to `PlanetScene.tsx`, `lib/gl*.ts`, `features/Gl*.tsx` or the scene's CSS (the
+  WebGL work is under way there). The soundscape derives its state itself, from the same shared functions.
+
+## The principles
+
+- **Synthesised, never recorded**: noise (white, pink, brown), oscillators, filters, envelopes, a reverb whose
+  impulse is generated. Dense textures (raindrops, crackling lava crust, snapping shrimp, blown sand) and short
+  calls (a bird's phrase) are rendered by code into a few seconds of buffer once per planet, from its seed, then
+  played and varied: made by the code each time, not a recording.
+- **Plausible** (the owner's rule for the landscape holds for its sound): a sound plays only where its source could
+  exist. Each voice is a small model of a real source: wind is noise shaped by what it blows through, a bubble rings
+  at the pitch its size gives it (Minnaert), a cricket chirps faster when it is warm (Dolbear's law), thunder comes
+  after its flash by the distance over the air's speed of sound.
+- **Varied by seed**: each living planet gets its own species (a few birds, insects, frogs, each with a song made
+  from its seed), its own wind's voice in its rocks, its own surf. Two forests don't sound alike; a planet always
+  sounds like itself.
+- **The air carries it**: sound needs air. Under a thin air it is quieter and dull (on a Mars, about 20 dB down and
+  its highs gone, more so in carbon dioxide); without air there is no ambience at all, only what comes through the
+  ground (a tremor, an eruption felt more than heard). The speed of sound comes from the air's warmth and its gases
+  (`meanMolarMass`): 343 m/s on Earth, about 200 on a Titan, so the thunder comes later there.
+- **Life only where it lives** (`starSystem(env, seed).planet.life`): animals and plants make sound only where life is
+  `complex`. Microbes are silent. The alien biomes get voices of their own (below), never Earth's birds.
+
+## What drives the layers
+
+All of it already exists in the shared rules, and the soundscape reads it as the scene does:
+
+- **The place**: `planetEnvironment`, the season's look (`isSeasonal`, `seasonNow`, `seasonVariant`, as
+  `PlanetScene` does), the biome and its variant (`variantOf`), the realm (`realmOf`: under the sea, underground),
+  a cave's closeness (`caveCloseness`), the air (`atmosphere.pressure`, its gases), the gas giant (`planetGiant`).
+- **The time of day**: the sun's height from `skyClock` (not the hour): the dawn chorus as the sun nears the
+  horizon, the midday lull, the dusk, the night's voices. Polar days and nights, and a tidally locked world's still
+  sun, follow by themselves.
+- **The season**: `seasonNow` (spring's song at its peak, summer's insects, a quiet autumn, an almost silent winter;
+  the savanna's dry and rainy seasons) and the temperature of the moment (`Weather.temperature`): nothing chirps in
+  the frost.
+- **The weather now**: `weatherAt`: `rain`, `snow`, `sleet`, `hail`, the `liquid` (methane rain falls slow, in big
+  soft drops), `wind`, `fog`, `dust`, `ash`; lightning from `nextLightning` and `lightningAt` for the thunder; the
+  ground from `groundWetness` (drips after the rain, the hush of lying snow).
+- **The sky's events**: the aurora's activity (`auroraActivity`, from `spaceWeather`), a gas giant's eclipse
+  (`Weather.eclipse`).
+- **The gate**: its state in the store (`phase`, `since`, `direction`, `iris`): dialling, the kawoosh, the open
+  wormhole, the iris, travel.
+
+## The engine
+
+Three parts, as the gate's sounds are split today: what plays is pure and tested, the playing is a thin layer.
+
+### 1. The score (pure: `web/src/lib/ambience/`)
+
+- `soundWorld(planet, env, seed)`: what a planet is to the ear, built once per planet and season: its realm, biome
+  and variant, its ground's surfaces (leaves, needles, grass, rock, sand, snow, ice, water, mud), its water (surf,
+  lake, swamp, springs, lava), its space (open, forest, canyon, a cave by its size and closeness, the sea, the gate
+  room), its air (a level and a cutoff from the pressure and gases, the speed of sound), its life (none, or its
+  richness from the biome and `habitability`, and its species from the seed).
+- `conditionsAt(world, env, seed, now, gate)`: the moment: the sun's height, the weather, the season, the
+  temperature, the aurora, the eclipse, the wildlife's hush after the gate's events. The scene viewer passes its
+  own forced conditions instead (its weather, hour, aurora).
+- `beds(world, conditions)`: the continuous layers and their levels: `{ id, voice, level, params }` (wind: its
+  speed, gusts, timbre; rain: its strength, the surface it falls on; the night insects: their species, density...).
+- `hitsBetween(world, conditions, from, to)`: the one-off sounds in a window of server time: `{ at, voice, params }`
+  (a bird's phrase, a frog's call, a drip, a geyser's eruption, a thunderclap). Each voice's time is cut into slots
+  and each slot drawn from its own seeded random, as `lightningAt` does, so every player gets the same hits, and
+  windows join with no gap and no double.
+- Each voice's figures are pure too: a species' song (`songOf`: its notes, slides and rhythm), a thunder's delay and
+  rumble from its distance, a surf's wave period.
+
+### 2. The voices (`web/src/lib/ambience/voices/`)
+
+- Each kind is a small synthesiser on the browser's own nodes (oscillators, buffer sources, biquad filters, gains,
+  panners, wave shapers): a bed is `create(...) -> { set(params, at), stop(at) }`, a hit is `play(...)` and cleans
+  itself up when it ends.
+- **On the audio clock**: parameters move by `AudioParam` automation (ramps and targets), so between two updates the
+  sound evolves on its own, with no JavaScript running. No `requestAnimationFrame` (the frame rate rule) and no
+  `onBeat`: the soundscape draws nothing; its one timer is a plain interval of about a second.
+- **A shared kit** per planet: the noise buffers (a few seconds each, looped from a random point), the rendered
+  textures and calls (`OfflineAudioContext`), the place's reverb (a `ConvolverNode` with a generated impulse: about
+  a second in the open, long and dense in a great cavern, short and close in a tight chamber).
+
+### 3. The mixer (`web/src/lib/ambience/engine.ts`, held by `audio.ts`)
+
+- **Buses**: the player's volume over two buses: the gate's sounds (as today) and the ambience (its own volume and
+  on/off). A limiter on the ambience keeps a storm from clipping; the gate's sounds stay on top of it.
+- **Each second**: it takes the beds of the moment and the hits of the next couple of seconds, starts a bed's voice
+  when its level becomes audible, ramps the levels, and stops and disconnects a voice that has stayed inaudible for
+  a few seconds; it schedules the hits at their exact time on the audio clock (server time mapped onto
+  `currentTime`). A timer that comes late skips past the hits it missed rather than playing them all at once.
+- **A cap**: at most about ten beds and sixteen overlapping hits; the quietest go first.
+- **Leaving a planet** (travel, logout, another page): a short fade, then every voice stopped and disconnected, the
+  kit and the reverb dropped; the next planet's built anew.
+- **Off**: with the ambience off, nothing is built at all.
+
+### The hook
+
+`web/src/features/useAmbience.ts`, called in `GatePage` beside `useSounds()`: it reads the planet, the gate and the
+settings from the store (`getState` in its timer: no re-render of the page), builds the world, and hands the
+moments to the mixer. One line in `GatePage`; nothing in `PlanetScene`.
+
+## The layers
+
+### The open air and its weather
+
+| Layer | Its model | Driven by |
+| --- | --- | --- |
+| Wind | noise through band filters whose centre and level follow its speed and seeded gusts; its timbre from what it blows through: leaves rustle, needles hiss (the sough of conifers), grass swishes, bare branches creak, rock moans and whistles at its edges in strong wind | `wind`, the ground's surfaces, the season's look |
+| Rain | a far hiss and near drops, the drops coloured by what they fall on (leaves patter, rock splats, water plinks, sand is soft, snow almost silent) | `rain`, the surfaces; methane: bigger, slower, lower drops |
+| Sleet and hail | ticks; hail's hard clicks and bounces | `sleet`, `hail` |
+| Thunder | close: a crack, then the rumble; far: only the rumble, low and long. Its delay is its distance (seeded per flash) over the speed of sound | `nextLightning`, `lightningAt`, the air |
+| Blown sand and snow | the hiss of grains hopping over the ground (saltation), only above a wind threshold | `dust`, `snow`, `wind` |
+| Ash | a very soft, sparse fall | `ash` |
+| Snow's hush | lying and falling snow absorb: the ambience duller and quieter, a shorter space | `snow`, `groundWetness().snow` |
+
+Fog has no sound of its own (its drip from the trees comes with the water, below).
+
+### Life (where it is `complex`)
+
+- **Birds**: two to six species per planet by its seed and biome, each with a song made from its seed (a whistle, a
+  trill, a warble, a series of chirps, a coo; its pitch, tempo and length) and a call. They sing most at dawn and
+  dusk, in spring most of all, little at midday and in the cold, not in the rain, and not at night, except the
+  night's own (an owl's hoot, a nightjar's churr).
+- **Insects**: crickets at night, their chirp rate from the temperature; cicadas in the day's heat; grasshoppers in
+  grass; bees over the flower meadows. Silent below about 10 °C.
+- **Frogs**: near water (swamps, the lantern marsh, the jungle, the tundra's lakes in spring, the savanna's rainy
+  season), choruses at night and after rain.
+- **Big animals far off**: rare, low calls in the savanna, the jungle and the taiga, dulled by distance.
+- **Richness**: the jungle densest, the taiga and the tundra sparse; scaled by the planet's `habitability`.
+- **Alien voices** (the five alien biomes): made the ways real life makes sound (stridulation, resonating chambers,
+  gas bladders, wind through structures), but with pitches, rhythms and intervals of no Earth animal:
+  - **fungal**: chitinous clicking choruses rising at night, soft puffs of spores, the hollow columns hooting like
+    bottles in the wind (the lichen barrens: a dry rattle);
+  - **frond**: slow sweeping swishes of the fronds, waves of soft ticking passing through the forest;
+  - **lantern**: an amphibian chorus of glassy trills at odd intervals, the glowing water's lapping, bubbles, drips
+    from the pitchers;
+  - **floaters**: low hums of the gas bladders, their sighs as they vent, the tethers' creak (drifting: no creak,
+    wind tones);
+  - **spires**: the wind through the towers' holes as a chord of its own (seeded), swelling with the gusts; the
+    builders' clicks and scrapes.
+
+### Water and ground
+
+| Biome | What its ground and water do |
+| --- | --- |
+| beach | surf: each wave's rise, crash and backwash, its period from the seed and the wind; the cliffs' boom and echo; seabirds and shorebirds |
+| swamp, lantern, heath (bog) | lapping, marsh gas bubbling up, drips; mangroves' clicks and drips |
+| tundra (lakes), saltflat (mirror) | small lapping; the mirror almost still |
+| forest, jungle, taiga | drips from the leaves after rain and in fog (cloud forest: always); snow sliding off branches in winter |
+| geothermal | springs bubbling (bubble pitches by size), steam's hiss; geysers erupting at seeded times: the gurgle before, the jet's roar, the fall of the spray |
+| volcanic (lava) | the lava's low roar, gas bursting through it, the crust cracking, a hiss of steam where rain falls on it |
+| volcanic (ash) | far eruptions' booms and the ground's rumble at seeded times; ash's fall |
+| ice | glacier: cracks and groans of the ice, wind over it; frozen sea: booms and creaks, and on cold still nights its "singing" (the ringing of thin ice) |
+| crystal | shards ringing faintly in strong wind (inharmonic, sparse); the glass plain ticking as it cools at dusk and warms at dawn |
+| saltflat (crust) | the crust's faint crackle as it heats and cools |
+| desert, rocky | wind only: over the sand, the rock, between the pillars (their tones), its echo in the canyons |
+
+### Under the sea
+
+Everything heard through water: the gate's world dull and close. A low drone of the water, the surge of the swell,
+bubbles rising (Minnaert's pitches).
+- **Coral shallows**: the crackle of snapping shrimp, fish grunting and clicking, rain on the surface above heard as
+  a hiss, a storm's thunder as a muffled boom (done 2026-12-05: score.ts thunderThrough, see "Before phase 2").
+- **Kelp**: the slow surge, the kelp's creak, fewer clicks.
+- **The deep**: a low rumble, almost nothing, now and then a far call, low and long, from something large.
+No birds, wind or weather (`realmOf`), except the surface heard in the shallows.
+
+### Underground (caves and ice caves)
+
+- **The space**: the cave's echo is its reverb, by its size; a tight chamber (`caveCloseness`) is close and short,
+  with strong early reflections, a great cavern long and dark. Every sound in it goes through it. (Done
+  2026-12-05, by its look and its size: world.ts CAVE_SPACES; a storm's thunder goes through it already.)
+- **Drips**: a few seeded drip points, each with its own rate and pitch, echoing; more in a wet cave.
+- **The cave breathing**: where it opens to the sky (a shaft, a moulin), a low moan of air in its mouth, and the
+  weather outside muffled through it: rain, wind, thunder. A closed cave hears nothing of the weather but a
+  thunder's rumble through the rock (done 2026-12-05, with the thunder through an opening: thunderThrough).
+- **By its look**: crystals (a drip now and then rings a crystal), fungi (faint cave crickets: the only cave with
+  complex life), magma (a roar, bubbling, hiss), a shaft (the outside's sounds the most), darkness (near silence).
+- **Ice caves**: the ice's creaks and groans, a trickle of meltwater; a moulin's roar of falling water; a
+  fumarole's hiss; darkness in the ice (silence, a crack now and then).
+
+### A gas giant's moon
+
+The giant itself makes no sound: nothing carries one across space. What it changes:
+- **The eclipse**: when the sun goes behind the giant by day, life does what it does in a total eclipse on Earth:
+  the birds go quiet as at dusk and roost, the night's insects start, the air cools and the wind changes; it all
+  returns with the light.
+- **Tidal heat** (`tidalHeat`): on a close orbit, tremors and more eruptions (the lava, geysers and volcanic booms
+  above come oftener).
+- **Aurorae more often** (below).
+
+### Aurora storms
+
+Under a strong aurora (activity over about 0.6, shown over the gate, on a world with air): now and then a faint
+crackle or a soft clap, the auroral sounds people in the far north have reported and researchers have recorded.
+Rare and quiet; never in a quiet night.
+
+### The gate in its place
+
+- **Its own sounds through the place**: the gate's 40 sounds go through the place's space as well as straight out:
+  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air
+  (never silenced: decision 2).
+- **Dialling**: the first chevron startles the wildlife: a flurry of wings and alarm calls, then silence; the
+  insects pause. They come back over a minute or two after the gate is idle again (from the gate's `phase` and
+  `since`, so the same for every player).
+- **The kawoosh**: a gust from the gate (the leaves, the sand or the snow stirred; under the sea a deep thump and a
+  rush of bubbles).
+- **The open wormhole**: its hum (the live loop) keeps the wildlife quiet; with the iris closed the hum comes
+  muffled through it.
+- **Travel**: the old world's sound cut by the wormhole's whoosh, the new world's faded in.
+- **Ducking**: the ambience dips a few dB under the alarms and the kawoosh (decision 5).
+
+## Earth
+
+Earth's gate stands deep inside Cheyenne Mountain, in the SGC's gate room (`planet.alarm`; its landscape is never
+drawn): no wind, weather, day or life reaches it. Earth gets the gate room:
+- the room tone: the air handling's steady low rush, the hum of the mains (60 Hz, the American grid, and its
+  harmonics, faint), a light's buzz;
+- the room's acoustics: concrete and steel, an echo of a second or more on the gate's sounds and the alarms;
+- the base beyond, rare and far: a heavy door closing, a clank. No voices.
+
+## Settings
+
+- **A Sound tab** in Settings (beside Display): the volume (the same as the gate page's slider, which phones never
+  show: there it is the only one), the chat's bell (the same as the chat's), and the ambience: on or off, and its
+  volume.
+- **Two new keys** in the browser: `ambience` (on or off) and `ambienceVolume` (0 to 1). They go in /legal's privacy
+  section and in `web/test/legal.test.ts`'s list in the same change, with one line in /legal's credits: the planets'
+  sounds are made by the site's own code in the browser.
+- **The performance log** records the ambience: on or off, its volume, the beds playing, the voices, the hits a
+  minute.
+
+## The browser
+
+- **The unlock**: the ambience starts after the first click or key, fading in over a few seconds, never with a
+  jump. Before that nothing is built. Safari suspending the sound (a call, another app) is handled as now: the next
+  click resumes it.
+- **A hidden tab**: the soundscape keeps playing (decision 4). Chrome and Firefox don't throttle the timers of a
+  page that plays sound.
+- **The cost**: the browser's own nodes only (no script processing; an `AudioWorklet` only if a voice can't be done
+  otherwise, and then from the site's own file, which the CSP allows); one reverb per place; noise and textures from
+  shared buffers; a voice only while it is heard; hits that disconnect themselves; the score once a second (a few
+  microseconds). The target: a few percent of one core at the worst moment (a storm over a jungle at dawn, the gate
+  open), measured in Chrome and Firefox.
+- **What I can check, and what only the owner can**: I can't hear. I check that the graph runs, the voices count,
+  the levels (a meter on the ambience bus in the viewer), each voice rendered offline in the browser and its
+  loudness and spectrum against its model (the wind's band rising with its speed, the thunder's delay), and the
+  cost. Whether it sounds right is the owner's ear, in the viewer.
+
+## The viewer: listening to any planet
+
+`/viewer` gets a Sound group: the ambience on or off, and a mixer that lists the beds playing with their levels, a
+solo and a mute for each, and the last hits. With the viewer's own conditions (any biome and look, hour, weather,
+aurora, gate open), every soundscape can be heard on demand: that is where each phase is reviewed.
+
+## Tests
+
+The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
+- no life without `complex` life; no Earth birds on alien worlds; nothing without air, quieter and duller in thin air;
+- the beds follow the weather (rain, wind, snow's hush), the life follows the sun's height, the season, the
+  temperature, the rain;
+- the hits are the same for every call with the same planet and window, windows join with no gap or double, the
+  thunder follows each flash by its distance over the speed of sound;
+- each biome, realm, look and special world gets its layers; Earth only its gate room;
+- the hush after dialling and its return, from the gate's state alone;
+- the mixer with a fake audio context: voices built only while heard, the cap, everything stopped and disconnected
+  on leaving a planet or turning the ambience off;
+- the settings' keys read and written; /legal's list (`legal.test.ts`).
+
+## Phases
+
+1. **The engine and the open air**: the buses (the gate's, the ambience's), the score, the voices and the mixer,
+   the hook in `GatePage`; the Sound tab, its two keys, /legal and its test; the unlock's fade-in and the teardown;
+   the air's say (level, dullness, none without air, the speed of sound); the weather's layers: wind by what it
+   blows through, rain, sleet, hail, methane rain, thunder, blown sand and snow, ash, snow's hush; Earth's gate
+   room; the viewer's Sound group. Under the sea and the caves stay silent until phase 4. **Done 2026-12-05.**
+   - **The files** (`web/src/lib/ambience/`): `world.ts` (what a planet is to the ear: where the gate stands, what
+     the rain falls on and the wind blows through by biome and look, the place's echo, the air: `airOf`,
+     `speedOfSound`), `score.ts` (the conditions, the beds, `mixOf`, the hits: thunder from each flash the scene
+     shows, the base's far sounds on Earth), `textures.ts` (noise, the drops' textures, the echo's impulse),
+     `voices.ts` (wind, rain, hail, blown grains, ash, room tone, hum; thunder, clank, door), `engine.ts` (the mixer,
+     `planetPlace`). `lib/audio.ts`: the gate's bus and the ambience's under the player's volume.
+     `features/useAmbience.ts` (in `GatePage`, and the viewer's), Settings > Sound, the keys `ambience` and
+     `ambienceVolume` (on /legal, with a line in its credits), the viewer's Sound group and mixer
+     (`features/AmbienceMixer.tsx`), the performance log's two fields and the sound's report.
+   - **Tests**: `web/test/ambience.test.ts` (the score, the world, the raw material) and
+     `web/test/ambienceEngine.test.ts` (the mixer on a fake audio context).
+   - **Checked in the browser**: in the viewer, a storm over a forest plays the wind, the rain and a thunder some
+     seconds after each flash (about -7 dB peak on the ambience's bus); on the game page (a local server, a guest on
+     Earth), the first click builds the gate room (the hum at 60, 120 and 180 Hz, the light's buzz, the air
+     handling, its echo, the limiter); the settings keep their two keys. Each voice rendered offline in the browser
+     and measured: the wind brightens as it rises (943 to 5,801 zero crossings a second), methane rain is darker,
+     snow on the ground takes the drops' peaks, a thunder 0.83 km off cracks in its first 50 ms, 2.4 s after its
+     flash, from its flash's side. Each voice is balanced to about -14 dB RMS at its full level. The mixer's work:
+     about 0.05 ms of the main thread a second.
+   - **Not checked**: how it sounds (the owner's ear, in the viewer); turning it off in the browser (the tests cover
+     it); Firefox and Safari; the audio thread's load (phase 6). The levels are first guesses: each bed's in
+     `score.ts`, each voice's balance in `voices.ts`.
+   - **Before phase 2** (the owner's requests, 2026-12-05): **done 2026-12-05.**
+     - **The sound tuner**, `web/sound.html` (`src/tuner/SoundTuner.tsx`, a dev page like `sun.html`, not built): any
+       seed, biome and look, air, Earth's gate room; the weather the planet's own, one of the weathers, or every
+       figure by hand (the wind, rain, showers, sleet, hail, snow falling and lying, the ground's wetness, puddles,
+       fog, dust, ash, lightning, a storm far off, the temperature, methane rain); thunder struck on demand at 0.3 to
+       15 km (its flash drawn, the thunder after its delay); the gate's chevron, kawoosh, closing and wormhole hum over
+       it; the mixer; the readouts (the wind in m/s with its gusts and side, the rain's swing, the speed of sound).
+     - **The wind from the weather engine**: shared `windAt` (weather.ts): the weather's wind as a mean speed in m/s
+       (`windSpeed`: about 2 m/s in fair weather, 8 under rain, 22 in a storm), easing and freshening over minutes,
+       with seeded gusts (`gustFactor`: rising over 1 to 3 s, dying over a few, a fifth to a third of the mean), and
+       its way, the low clouds' own. The sound follows it: its loudness and brightness by the speed, the trees upwind
+       hearing each gust 1.5 s before the near ones (a gust heard coming from its side), the leaves fluttering and the
+       air's rush wandering on the audio clock, and over about 9 m/s the whistle of edges and twigs at their Strouhal
+       pitch (0.2 times the speed over their thickness, seeded per planet), rising with the gusts.
+     - **More varied rain**: its strength swings (showers in bursts, a steady rain a little: `rainSwingAt`), it is
+       driven in sheets by the gusts, falls in three layers (left, right, middle) joining as it pours, each wandering on
+       its own, on three surfaces filtered apart (leaves, hard ground, soft ground), rings on the puddles the weather
+       has made (shared groundWetness), and leaves drip big drops under it and after it while they are wet (and in a
+       cloud forest's fog).
+     - **Thunder matching the lightning**: shared `flashDistance` (weather.ts, returned by `lightningAt`): a flash's
+       distance by its seed and the storm's strength (a full storm overhead, so close strikes; a weak one 9 km and
+       more off). Each flash's thunder follows at that distance (how it sounds: the next bullets). Far thunder too: storms the gate doesn't see
+       (the weather's own lightning a few minutes before or after, towering clouds, a storm's hidden flashes) rumble 9
+       to 22 km off, from the upwind side.
+     - **Thunder as it is made** (the owner's requests, 2026-12-05: "not nearly cracking enough", then "off, not like
+       real thunder, too repetitive", with two recordings to match, a close strike and a farther storm): the first
+       crack, clipper and noise rumble gave way to a physical model, `thunder.ts`. Each flash's channel from its seed:
+       a tortuous walk from where it struck up to the cloud base (steps of 8 to 28 m, turning a few tens of degrees),
+       8 to 13 fainter branches, often the lowest reaching toward the listener (the crackle before the blast), then 3
+       or 4 runs kilometres long inside the cloud (a flash within the cloud: those alone). Every piece of it sends an
+       N-wave, mostly sideways to its own axis, weakening as 1/r^0.8, longer and duller the farther it has come (the
+       air takes the highs), spread in time by its small kinks; one to four return strokes down the channel; each ear
+       a fraction of a millisecond apart. What is heard is all of them arriving, each after its own distance: the
+       nearest piece first, the crash and the peals where the channel lies across the line of hearing, the cloud's
+       runs as the long rumble. Rendered once per flash (24 kHz, tens of ms), the same for every player, no two alike.
+       Its figures (`THUNDER_TUNING`) were matched to the close recording's parts and bands with the dev helper
+       `src/tuner/thunderCompare.ts` (`compare`; at 0.4 km: the crackle before the blast -21 dB, the next 0.6 s -4,
+       the roar -10, against the recording's -19, -8 and -12; its blast's bands within a few dB), the far one's
+       dullness by `riseKm` and `lengthen`.
+     - **The roar going quiet** (the owner: "it seems to go into lower -xx dB, cutting the proper thunder effect"):
+       neither the limiter (1 to 2 dB) nor the dip: each thunder was scaled by its sharpest peak, and a close one is
+       nearly all peak, so its roar came out 25 dB under its crack, under the rain. Now each thunder is made dense by
+       its own look-ahead limiter (its peaks held 12 dB over its blast, `limitThunder`, as the ear and recordings have
+       it) and played by its loudness (its loudest 0.3 s, `thunderLoudness`), not its peak. The beds (rain, wind) dip
+       under it by its loudness over time (next bullets).
+     - **Loudness by distance and by the air** (the owner's baselines: 120 dB at 10 m, spherical spreading, so about
+       100 dB at 100 m, 80 at 1 km, 70 at 3, 60 at 10; "take into account sound propagation in different mediums and
+       density"): `thunderSpl` (less the air's absorption, half a dB a km on Earth), squeezed into the game's range by
+       `gameLevel` (100 dB SPL at full loudness, each 10 dB of the world 5 in the game). The air's say (`thunderAir`,
+       from the planet's pressure, gases and speed of sound): a thin air absorbs more (as pressure^-0.7, three times
+       more in a thin CO2 air, Mars's 30 times Earth's) and holds the waves lower (as the speed of sound times the
+       root of the pressure): on Mars a dull low thud that dies within a few km; on Venus sharp and carrying; on a
+       Titan a little lower and later.
+     - **Room for the thunder** (the owner, 2026-12-05: "much closer but still a little too shy, against the wind and
+       rain it's getting lost a bit, lower the wind and rain to leave thunder space"): the beds dip under every thunder
+       loud enough to matter, by its loudness every 0.1 s (engine.ts `dipCurve`: up to 15 dB under a close blast,
+       about 9 under a thunder at 1 km, 6 at 3 km, 2 or 3 under a far rumble, nothing under one 36 dB below a close
+       blast), falling at once and coming back over 0.7 s, so the roar's swells don't pump them. Thunders that overlap
+       dip them as the deepest of them does, not by their sum (`duckUnder`: six dips, each adding only what the others
+       don't already take). The game's scale eased from 60 % to 50 % of the real range: the middle and far thunders
+       3 to 5 dB louder. Each track's send into the place's echo is muted with it. Measured in the game's own mix
+       (`mixCheck`: the mixer rendered offline, the whole, the beds alone and the thunder alone, a heavy rain on a
+       forest, the ambience at its default 70 %): the rain -29.5 dB; a strike at 0.3 km -16 over its first second
+       (peaks -2.6), the rain under it -40, then -36; at 1 km -22 over the rain's -35; at 3 km its loudest three
+       seconds -26 over the rain's -34.5; at 8 km level with the dipped rain overall but 10 dB over it under 150 Hz; at
+       15 km 8 dB under the rain overall, 2.5 over it under 150 Hz (a far rumble under a downpour).
+     - **A rounder, fuller sound** (the owner, 2026-12-05: "the resolution of the sound still sounds too fake/
+       computery, not round enough", "it lacks bass"). Measured against the close recording third octave by third
+       octave, with how impulsive and how wide it is (`thunderCompare.ts` `texture`): the roar had 6 to 12 dB too much
+       from 630 Hz to 8 kHz (the far pieces' highs, which real air takes), a hollow at 200 to 315 Hz where the
+       recording is fullest, and sides set apart in time (on speakers the two sum, and the lag took the lows of one
+       against the other's). Now each piece's waves arrive through the air they crossed (`airAbsorption`: ISO
+       9613-1 for Earth's air at 15 °C and 70 % humidity, 1.1 dB a km at 250 Hz, 4 at 1 kHz, 27 at 4 kHz; three
+       one-pole lowpasses losing 3 dB where the air does, `airCutoff`: about 2 kHz at 300 m, 300 Hz at 3 km, 125 Hz at
+       8 km; a planet's air scales it), the waves are shorter (their hump at 160 to 250 Hz, as the recording's), the
+       sides differ by loudness alone (6 dB straight to one side; the lows alike in both ears), the lows are cut
+       only under 45 Hz, and a 5 dB low shelf under 90 Hz gives it its weight. The figures were set by a search
+       against the recording (`fitTexture`, `textureError`: under 80 Hz up to 6 dB more bass than the recording, as the
+       owner asked, and no more clicks than it): the third-octave spectra now within ±5 dB (were ±12), the parts at
+       0.4 km -19.7, -6 and -12.6 dB against the recording's -19.1, -8.1 and -12.4. The air's filtering doubles a
+       thunder's render (about 42 ms, 55 with its limiter, on the page's thread, once a flash, 2.5 s before it
+       plays): a frame or two dropped in a storm every 10 to 30 s; phase 6 can move it to a worker.
+     - **Rain with its body, hail as rain but more solid** (the owner, 2026-12-05: "hail sound is hella weird and
+       wrong", "hail basically sounds like rain but a bit more solid", and two rain recordings to match). Measured
+       on their steady stretches (`thunderCompare.ts` `steadyTexture`: 2 s each near the median loudness, so a
+       recording's thunder is left out): a rain's energy is about alike in every third octave from 63 Hz to 8 kHz,
+       and wide. Ours had 15 to 20 dB too little under 400 Hz (its hiss cut under 500 Hz) and was narrow (one noise
+       for both sides). Now the hiss reaches down to 60 Hz, each side its own, and the layers spread wider: within
+       about 4 dB of the recordings in every band, its loudness unchanged within 1 dB. Hail was a sine "ping" a
+       stone (900 to 2600 Hz) 18 a second, but a stone of ice rings far above hearing: what is heard is what it
+       hits. Now `hailstones` (textures.ts): a dense patter as the rain's (90 to 280 stones a second a layer, three
+       layers as it thickens, over the rain's hiss), each stone the click of its contact and a short knock of what it
+       hits, damped as stone, earth and wood are (a few cycles, never a ping): rock's tick and "tock" and the grit it
+       throws, a small rebound now and then; soil's thud and spray; a leaf's slap over a low knock, a second tap as
+       it falls through; water's splash, now and then a bubble's plunk. Sizes 5 to 25 mm, the loudness by their
+       energy, eased; each its own place left to right; built at 24 kHz for the ground the planet has (7 to 20 ms a
+       surface); snow lying muffles it and takes the rock under it. Against the rain on the same ground: about 0.6
+       to 0.8 of its centroid (2 to 6 dB more body from 160 Hz to 1.6 kHz, the same highs) and 1.2 to 1.75 times as
+       impulsive (forest 5.6 against 4.7, rock 10.2 against 7.4, soil 7 against 4).
+     - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
+       and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
+       viewer's and the tuner's mixer.
+     - **Each flash its own, and most stay in the cloud** (the owner, 2026-12-05: "it lacks variations with more bass
+       and rumble", "the 0.3km strike sounds more like a 1km strike", "only 10% to 33% of all lightning discharges
+       strike the ground", "a lightning hitting right where you are will sound much more intense than a lightning
+       just above you in the sky", "ground strikes happen much more often in warm months and in the
+       afternoon/evening"). Each flash draws its energy (score.ts thunderOf: log-normal as peak currents are, mostly
+       half to twice the usual; a positive ground strike one in ten, three times as strong, one long stroke): it
+       sets its loudness (its sound's energy), its waves' length as its root (Few: a strong one booms deep, a weak
+       one crackles) and its weight in the deep lows; the cloud's runs vary too (two to five, 1.5 to 10 km, some
+       stronger): at 2 km, eight flashes' centroids now 190 to 315 Hz and their lows 6 to 18 % (were 182 to 203 Hz,
+       15 to 18 %). A close strike sounds close: its tearing fades over 0.5 km (was 1.2), and its crack stands up to
+       6 dB higher over the rest within 1.2 km (voices.ts: the limiter's crest 12 to 18 dB): in its first 0.15 s
+       twice a 1 km strike's highs, and what follows 5 to 8 dB under its crack. The weather engine says whether a
+       flash strikes the ground (shared `flashGrounds`: a third of a weak storm's flashes, a tenth of the
+       strongest's; the far storms' one in four); a flash within the cloud runs 4 to 8 km up with a weaker current
+       (four tenths), its thunder timed and as loud as its nearest part up there, no crack: overhead about 16 dB
+       under a strike at 0.3 km, heard 17 s after. And storms flash by the heat (shared `lightningDrive`, on each
+       planet's own day: most at 17 h, a third in the small hours; a third near freezing): a cold world's storms
+       are snowstorms with hardly a flash; hail, from strong lightning, follows. The tuner strikes the ground or
+       flashes in the cloud by hand and logs each flash's kind and energy.
+     - **Long rolls, a wider strength, quieter rain and wind, and the rip** (the owner, 2026-12-05: "some strikes
+       should last much longer and have a wider intensity", "the rain/wind is too loud, and gets damped too much",
+       "it's still lacking the ripping sound it sometimes should have, it still feels too gentle"). The cloud's runs
+       keep their course (they wandered round a spot a km across), and now and then a flash spreads far through its
+       cloud (a spider flash: a ground strike's one in eight, a cloud flash's one in four, its runs 2.5 to 4.5 times as
+       long): at 2 km its thunder lasts 9 s typically to -20 dB, 14 s for one in ten, up to 30; a spider flash's up to
+       the render's 50 s cap. A flash's energy goes as its peak current squared (log-normal: a ninth to nine times),
+       its loudness kept wider outside the game's squeeze (as its energy to the 0.4): flashes at one distance differ by
+       about 12 dB (were 5). A cloud flash has no return strokes. The rain, wind, hail, drips and blown grains about
+       4 dB down (a storm's beds -29.5 dB of full scale at the default volume, were -25), the dip under thunder 8 dB
+       at most (was 15; about 4 at 1 km, 3 at 3 km, hardly any under a far rumble). Each ground strike draws its rip
+       (log-normal, a half to twice the usual): a rippy one's near pieces tear with up to 24 small shock fronts each,
+       steep (the air taking from them as from a quarter of the way, a strong shock steepening as the air dulls it),
+       their energy smeared less so its cracks stay apart; the main waves of the first few hundred metres keep more of
+       their highs (`steep`). Measured over the first 0.8 s (`thunderCompare.ts` `ripOf`): at 0.3 km a rippy strike
+       has 32 to 43 sharp pulses a second, spikiness 4.7 to 7.7 and 31 to 57 % highs, a booming one 9 to 17, 3.6 to
+       4.5 (the owner's recording, a boom: 6, 3.2); some still tear at 0.6 km, little at 1 km, none at 3.
+     - **Stronger, longer thunder; rain and wind under it, dipped only by the loud** (the owner, 2026-12-05: "rain
+       and wind should be damped only by heavier, louder strikes, not distant ones", "rain and wind is still too
+       loud", "thunder strikes need to be longer and more strong on average, smaller ones should be rarer"). The beds
+       dip only under thunder within 12 dB of a full-strength close blast (DIP_FLOOR -12): a few dB at a loud close
+       strike's blast, nothing under the distant ones. The rain, wind, hail, drips and blown grains another 4 dB
+       down (a storm's beds -33.7 dB of full scale at the default volume). The wind under the rain ("heavy rain can
+       be quite loud, masking most of the wind"): its curve halved again (a gale 0.12, about 2 dB under the heaviest
+       rain), and masked by the rain (score.ts `windUnderRain`: at 45 % under a downpour): in a storm the wind alone
+       -44.9 dB, the rain -36.9; under a steady rain the wind 14 dB under it; a dry cloudy day's breeze -53. A flash's energy: median 1.65, the weak
+       tail thinner than the strong (a tenth under 0.7, a tenth over 7); its runs through the cloud three to six,
+       3 to 12 km, as strong as the channel's (`cloud` 1), a spider flash a ground strike's one in five, a cloud
+       flash's one in three. At 2 km a thunder now lasts 13 s typically to -20 dB (was 9), 20 s for one in ten; from
+       8 km 24 s; its loudness's median 2 dB up, its softest tenth 4 dB up. In the mix (a usual flash, a storm): 15
+       dB over the beds in its first second at 0.3 km, 9 at 1 and 3 km, level with them at 8 km (in the bass). The
+       render: 35 ms typically, up to about 100 on the page's thread (phase 6: a worker).
+     - **Flashes from the storm's cloud base** (the owner, 2026-12-05: "flash in clouds overhead should depend on the
+       cloudbase, lightning can occur just above you without touching the ground, from a few hundreds of meters if
+       you're just under the cell"). Each world has its sky's low deck (world.ts `cloudBase`: 1.2 km on Earth by the
+       air's scale height, as lib/skyDecks.ts draws it); a storm's base is lower the wetter it is (score.ts
+       `stormBase`: about half of it under a downpour, about twice in a dry storm). A ground strike's channel climbs
+       to about that base; a flash within the cloud runs from it up through the cell, a third along the base itself
+       (under a downpour's cell on Earth, 0.6 to 0.7 km overhead: heard 2 s after, -2 to -10 dB in the game, some
+       crackling), the rest up to 6 km above it. A cloud flash rips too (six tenths of a ground strike's, on the
+       whole), and a close one's crack stands higher by its nearest part's distance, whatever its kind. A ground
+       strike near the gate stays the most violent (0 to -5 dB at 0.5 km). And a distant thunder (its nearest part
+       beyond 2.5 km: engine.ts DIP_NEAR) never dips the rain and the wind, however strong.
+     - **No tin can** (the owner, 2026-12-05: "roaring/ripping thunder can have a canned effect, the high pitch
+       sounds a bit exaggerated", "distant thunder is great, it's really the close, high spike one, sounds too
+       reverby and tin can"). Two causes, measured against the close recording: a close strike went most into the
+       place's short echo (12 ms on: a room's; its send rose with closeness), and its rip was too bright (its blast
+       7 to 15 dB over the recording from 1 to 8 kHz, a bump at 1 to 1.6 kHz: each kink a tiny N-wave, ringing in
+       the band its length sets). Now a thunder in the open air goes only into the land's and the cloud base's echo,
+       which starts 150 ms on, swells over 0.35 s and is duller (textures.ts impulseResponse's `predelay` and
+       `swell`; THUNDER_TUNING echoDelay, echoSwell, echoBrightness 0.2); each kink is a lone shock front dying over
+       0.3 to 1.5 ms (thunder.ts `front`: broad, no band), the air taking from it as from six tenths of the way, and
+       the near shock fronts' exception halved (`steep` 0.3). At 0.3 km a rippy strike's blast is now 4 to 7 dB over
+       the recording at 1 to 1.6 kHz and 2 to 4 above 2.5 kHz (a little nearer than it), 14 to 18 % highs (the
+       recording 15 %), and still rips (22 to 44 sharp pulses a second, `tearing` 1.5).
+     - **One strike, several ways** (the owner, 2026-12-05: "can you make the sounds even more precise?", "let me
+       try the 4 options on the SAME strike"): the tuner's Thunder section plays one flash (a distance, "another
+       strike" for a new one) as it is, with crisper hits (micro 0.3), distinct peals (beam 3, along 0.05), sharper
+       placement (shadow 14 dB), more detail up top (48 kHz), or all four, at once and without its delay; a thunder
+       may carry the tuner's figures and rate (score.ts Thunder `tuning`, `rate`). The owner: "distinct peals and
+       crisper hits are good variation": each flash now draws its own (score.ts thunderOf: `micro` 0.3 to 1, `beam` 1
+       to 3 with `along` 0.15 to 0.05, distinct peals the rarer), laid over the model's figures and under the
+       tuner's (voices.ts `figuresOf`). "Too much reverb?": the tuner's sliders for the land's echo (its send, 0.5)
+       and the cloud's roll (its runs' strength, 1) over every way. Measured on a 1 km strike: the land's echo
+       hardly lengthens it (none: 0.6 s shorter to -40 dB); the cloud's roll is most of the tail (at 0.3, half as
+       long to -20 dB: 6.8 s against 14.8). Waiting on the owner's choice.
+     - **The land's echo dying octave by octave** (the owner, 2026-12-05: "the reverb should be different depending
+       on the frequency, right now it sounds like it applies evenly"). It was one noise darkened by a single gentle
+       filter: at 2.5 s its 1 kHz still 2 dB over its 125 Hz, its 4 kHz only 4 under. Outdoors an echo 3 s late has
+       come a km farther, the air taking 1 dB at 250 Hz, 4 at 1 kHz, 27 at 4 kHz, the ground and leaves more of the
+       highs. Now each octave of it (textures.ts `outdoorImpulse`, ECHO_BANDS 63 Hz to 8 kHz, each cut by two
+       bandpasses in a row so a long-lived low band's skirt does not leak up) dies at its own pace (`echoDecayAt`: 3 s
+       at 63 Hz, 1.9 at 500, 1.3 at 1 kHz, half a second at 4 kHz; THUNDER_TUNING echoDecay 3.2, echoKnee 700): 4 kHz
+       against 125 Hz -6 dB at 0.5 s, -17 at 1 s, -30 at 2.5 s; 1 kHz +2, -3, -12. Built once a planet (30 ms).
+     - **The land's echo from the land the scene draws, live with the wind** (the owner, 2026-12-05: "can the land
+       echo be determined by how enclosed the scene is supposed to look? Land echo should be dynamic, and shouldn't
+       wind affect the echo too?"). world.ts `landOf` reads the ranges lib/terrain.ts `buildTerrain` draws behind
+       the gate (the same seed and look): each within 9 km answers a thunder as a mirror would, as strong as its
+       cover sends sound back (bare rock 0.9, snow 0.7, soil 0.5, grass 0.35, forest 0.25, by the share of its face
+       each zone covers), as much of the sky as it fills (full from about 11°), as steep as its faces, and as near as
+       the extra way (a thunder 3 km off: its image 3 + 2 × the range's distance away); `enclosure`, 0 to 1, those
+       echoes together. Over 8 seeds a rocky world closes in 0.6 to 1, a volcanic, crystal or spired one mostly
+       0.6 to 1, a plain 0.2 to 0.4, a swamp 0.1 to 0.25, an open shore sometimes 0. In the mixer (engine.ts) a
+       thunder's echo send feeds the long roll, as loud and as long as the land closes in (score.ts `landRoll`: an
+       open plain 8 dB under a valley among cliffs, 0.75 to 1.25 times as long), and each range's own echo: three
+       parts across its breadth (left, middle, right; 0.97, 1, 1.03 of its delay), twice its distance over the
+       speed of sound late (a range 3 km off after 18 s), its highs as the planet's air leaves them over that way
+       (`airCutoff`, its `absorb`). Each second the wind of the moment works on them (score.ts `landInWind`): its
+       turbulence scatters them on the way out and back, weaker (a gale 8 dB), duller (a gale halves their highs)
+       and wandering (slow noise into their loudness, up to ±60 % in a gale; the roll 40 % down in a gale); the
+       speed of sound by the warmth sets their delay, set at once on arriving and only slowly after (a gliding
+       delay bends the pitch). A wind along the way speeds the sound out as much as it slows it back: their timing
+       stays the speed of sound's. None under the sea, in caves, in the gate room or without air. The tuner shows
+       the planet's enclosure, its echoes and what the wind does to them now. The beds' own short echo (the place's)
+       is unchanged.
+     - **Thunder under the sea and in caves, and the caves' echo by their look** (the owner, 2026-12-05: "make it
+       take into account if you're in a cave or underwater too! Right now clicking a strike button in ocean makes
+       you hear the crack"; "the caves should have echo/reverb, depending on their sub biomes (some are wide
+       underground area, some are more enclosed)"). world.ts `shelterOf`: what lies between the gate and the sky,
+       the open air, the sea (SEA_DEPTH: a reef 8 m, kelp 20 m, the abyss 1500 m), a cave's rock (an opening over
+       the gate in a shaft or a moulin, or none; its closeness), the SGC's mountain. score.ts `thunderThrough` takes
+       each thunder through it. Under the sea a sound from the air enters only within Snell's window (about 13° of
+       straight down: the air's speed of sound over the water's, WATER_SPEED 1480 m/s), so only a strike within a
+       few hundred metres or a flash in the cloud overhead comes in whole; the rest a dull rumble 20 dB down;
+       never the crack (180 to 500 Hz), the abyss 23 dB under a reef, and narrowed to nearly one place (under water
+       the ears can't place a sound). In a cave through its opening 13 dB down to 1.5 kHz, else only the rumble
+       through the rock (160 Hz, 26 dB down, louder for a strike within 1.5 km that shakes the ground); a chamber
+       less. The voice (voices.ts) drops the close crack's extra crest there, narrows the spread (`narrow`), takes
+       the highs with two lowpasses in a row, and sends it into the place's own echo instead of the land's; the
+       mixer plays none in the gate room. A storm above is now heard in the game under the sea and in caves
+       (conditions' `lightning` and `farStorm` there), their other sounds still for phase 4. Each cave's echo by
+       its look (world.ts CAVE_SPACES: a hall of it rings smooth ice 3.8 s and brightest, crystals 3.5, the ice's
+       gloom 3.4, bare rock 3.2, magma 2.6 (its shimmering air scatters the highs), a shaft 2.4 and a moulin 2.2
+       (open above: part of it goes out), a fumarole 2.2 (steam), fungi 1.8 and dullest (soft growth)) and its
+       size (caveCloseness: a wide hall the whole of it, its first reflections 90 ms on from far walls; a chamber
+       three quarters to under a third as it closes in, 30 to 8 ms, more of what is heard its echo); the sea's dull,
+       1.1 s, 2.2 over the abyss. The tuner shows the cover, the cave's echo and each strike's way in.
+     - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
+       that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
+     - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
+       when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
+       `windAt`'s gusts, so what is seen sways with what is heard.
+2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
+   the seasons, the temperature, the rain; the five alien biomes' voices.
+3. **Water and ground** (the owner sent two lava recordings on 2026-12-05, freesound community loops, kept outside
+   the repo: references to measure the lava's voice against, as the rain's and thunder's were, never played):
+   surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
+   the salt crust.
+4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
+   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.
+5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,
+   the iris's muffle, travel's crossfade, the ducking.
+6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,
+   CLAUDE.md, this plan.
+
+Constraints throughout:
+- Nothing recorded, nothing new to install.
+- Everything a planet plays the same for every player at the same moment.
+- No `requestAnimationFrame`; the scene's files untouched.
+- Every rule tested; `npm run check` passing.
+- /legal true to what the site keeps.
+
+## The owner's decisions (2026-12-05)
+
+The proposed picks, all OK'd with the plan:
+
+1. **The default**: the ambience on for every player, at 70 % of their volume.
+2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
+   one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
+   silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
+   gate, the DHD and the alarms now play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; the chat's bell
+   keeps its own.)
+3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
+4. **A hidden tab**: the soundscape keeps playing.
+5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.
+6. **The order**: phases 1 to 6 in turn, each with its OK.

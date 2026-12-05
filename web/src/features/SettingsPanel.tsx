@@ -1,6 +1,7 @@
 // The settings (the owner's request): a window over the game, opened from the right-hand button column, with a
 // tab for each kind: Display (the frame rate limit, lib/frameClock.ts, kept in the browser with the other
-// settings, lib/settings.ts; the counter; the performance log and its overlay, features/SessionLogPanel.tsx), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
+// settings, lib/settings.ts; the counter; the performance log and its overlay, features/SessionLogPanel.tsx), Sound
+// (the volume, the chat's bell, the planets' soundscapes: lib/ambience/, docs/SOUND_PLAN.md), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
 // only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,6 +15,7 @@ import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
   { key: 'display', label: 'Display' },
+  { key: 'sound', label: 'Sound' },
   { key: 'planet', label: 'Your planet' },
   { key: 'accounts', label: 'Accounts' },
 ] as const;
@@ -36,7 +38,7 @@ export function SettingsPanel() {
   if (!open) return null;
 
   return createPortal(
-    <section className={tab === 'display' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
+    <section className={tab === 'display' || tab === 'sound' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
       <header className="settingsHeader">
         <h1>Settings</h1>
         <button type="button" className="closeChat" onClick={() => close('settings')} aria-label="Close the settings">
@@ -51,7 +53,7 @@ export function SettingsPanel() {
         ))}
       </nav>
       <div className="settingsBody" role="tabpanel">
-        {tab === 'display' ? <DisplaySettings /> : tab === 'accounts' && superAdmin ? <AccountsPanel /> : <YourPlanet />}
+        {tab === 'display' ? <DisplaySettings /> : tab === 'sound' ? <SoundSettings /> : tab === 'accounts' && superAdmin ? <AccountsPanel /> : <YourPlanet />}
       </div>
     </section>,
     document.body,
@@ -111,6 +113,45 @@ function DisplaySettings() {
         <input type="checkbox" checked={fpsCounter} onChange={(e) => setSettings({ fpsCounter: e.target.checked })} />
       </label>
       <SessionLogPanel />
+    </div>
+  );
+}
+
+/** The sound: the volume (the gate page's slider, which phones don't show), the chat's bell, the soundscapes. */
+function SoundSettings() {
+  const volume = useStore((s) => s.settings.volume);
+  const chatSound = useStore((s) => s.settings.chatSound);
+  const ambience = useStore((s) => s.settings.ambience);
+  const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
+  const setSettings = useStore((s) => s.setSettings);
+  return (
+    <div className="form">
+      <label className="settingsRow">
+        <span>Volume</span>
+        <input type="range" min={0} max={1} step={0.02} value={volume} onChange={(e) => setSettings({ volume: e.target.valueAsNumber })} />
+        <output>{Math.round(volume * 100)} %</output>
+      </label>
+      <label className="settingsRow">
+        <span>Chat notification sound</span>
+        <input type="checkbox" checked={chatSound} onChange={(e) => setSettings({ chatSound: e.target.checked })} />
+      </label>
+      <label className="settingsRow">
+        <span>
+          The planets&apos; ambient sound
+          <HelpTip label="The planets' ambient sound">
+            Each planet sounds like the place it is: its wind in what grows there, its rain, its thunder after the
+            lightning, the hush of its snow; quieter and duller under a thin air, none without air. Made by the game
+            in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. Off,
+            only the gate&apos;s own sounds play.
+          </HelpTip>
+        </span>
+        <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />
+      </label>
+      <label className="settingsRow">
+        <span>Ambient sound volume</span>
+        <input type="range" min={0} max={1} step={0.02} value={ambienceVolume} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: e.target.valueAsNumber })} />
+        <output>{Math.round(ambienceVolume * 100)} %</output>
+      </label>
     </div>
   );
 }

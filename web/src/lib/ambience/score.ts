@@ -1,0 +1,444 @@
+// What plays on a planet at a moment (docs/SOUND_PLAN.md): the beds (the continuous layers and their levels) and
+// the hits (one-off sounds at exact moments of server time). Pure: the mixer (engine.ts) plays what these return.
+// The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
+// hears the same thunder after the same flash, and windows of time join with no gap and no double.
+import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import type { Bolt, ThunderTuning } from './thunder.ts';
+import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
+
+/** The moment, as the soundscape hears it. */
+export type Conditions = {
+  /** The weather of the moment (shared weatherAt). */
+  weather: Weather;
+  /**
+   * The lightning's strength as the scene takes it (tenths, PlanetScene's useLightning); under the sea and in a cave the
+   * storm's above, heard there though not seen (its thunder through the water or the rock: thunderThrough); none in
+   * the gate room.
+   */
+  lightning: number;
+  /** The ground (shared groundWetness): the snow lying on it, how wet it is, its puddles, 0 to 1. */
+  snowCover: number;
+  wet: number;
+  puddles: number;
+  /** The speed of sound in the air now (m/s). */
+  speed: number;
+  /** The wind at the gate (shared windAt: m/s, its gusts, its way), on the real clock (it blows in a frozen viewer too). */
+  wind: Wind;
+  /** The wind's speed 1.5 s on (m/s): the gust the trees upwind already hear. */
+  windAhead: number;
+  /** A storm the gate doesn't see, coming or going (shared weather before and after, or towering clouds), 0 to 1: far thunder. */
+  farStorm: number;
+  /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
+  rainSwing: number;
+};
+
+/** The rain's swing: a smooth seeded wave over tens of seconds, wide in showers (`showery` 1), narrow in a steady rain. */
+export function rainSwingAt(seed: number, now: number, showery: number): number {
+  const random = seededRandom(seed, 229);
+  const t = now / 1000;
+  const wave = (period: number) => Math.sin((2 * Math.PI * t) / period + 2 * Math.PI * random());
+  const n = 0.55 * wave(17 + 6 * random()) + 0.3 * wave(41 + 10 * random()) + 0.15 * wave(73 + 20 * random());
+  return Math.min(1.9, Math.max(0.15, 1 + (0.12 + 0.5 * clamp01(showery)) * n));
+}
+
+export type ConditionOptions = {
+  /** A weather forced (the viewer's kind), or one made by hand (the sound tuner's). */
+  weather?: WeatherKind | Weather;
+  /** The ground, from groundWetness (the caller takes it now and then: it replays the last spells' weather). */
+  ground?: { snow: number; wet: number; puddles: number };
+  farStorm?: number;
+};
+
+/** The conditions: the weather at `moment` (the planet's time, or the viewer's frozen one), the wind and swings at `now` (the real time). */
+export function conditionsAt(world: SoundWorld, env: Environment, now: number, moment = now, options: ConditionOptions = {}): Conditions {
+  const weather = typeof options.weather === 'object' ? options.weather : weatherAt(env, world.seed, moment, options.weather);
+  // The scene sees no weather under the sea or in a cave (lib/realms.ts), nor in the gate room; a storm above is heard
+  // under the sea and in a cave all the same, never under the SGC's mountain.
+  const open = world.kind === 'open';
+  const above = world.kind !== 'gateRoom';
+  const ground = open ? (options.ground ?? { snow: 0, wet: 0, puddles: 0 }) : { snow: 0, wet: 0, puddles: 0 };
+  const showery = weather.layers.convective * 1.4 + (weather.front === 'cold' ? 0.4 : 0);
+  return {
+    weather,
+    lightning: above ? Math.round(weather.lightning * 10) / 10 : 0,
+    snowCover: ground.snow,
+    wet: ground.wet,
+    puddles: ground.puddles,
+    speed: speedOfSound(env.atmosphere, weather.temperature),
+    wind: windAt(env, world.seed, now, weather),
+    windAhead: windAt(env, world.seed, now + 1500, weather).speed,
+    farStorm: above ? clamp01(options.farStorm ?? 0) : 0,
+    rainSwing: rainSwingAt(world.seed, now, showery),
+  };
+}
+
+// ------------------------------------------------------------------------------------------ beds
+
+export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum';
+
+/** A continuous layer: its voice, its level (0 to about 1, before the air's say and the ambience's volume), its figures. */
+export type Bed = { id: string; voice: BedVoice; level: number; params: Record<string, number> };
+
+/** Under this a bed is not heard (about -50 dB): its voice is not built, or is taken down. */
+export const AUDIBLE = 0.003;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** A gale's mean wind (m/s): the wind's sound is measured against it. */
+export const GALE = 22;
+
+/** The wind's loudness from its speed (m/s): a light air faint, a gale loud (the noise of air past things grows steeply with its speed). */
+// (The owner, 2026-12-05: the rain and the wind were too loud, and the wind should be under the rain: a gale about
+// 2 dB under the heaviest rain, and masked by it, openBeds.)
+export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01(speed / GALE) ** 1.5 + 0.03 * clamp01((speed - GALE) / 10));
+/** How much of the wind is still heard under the rain (0 to 1, its strength): a heavy rain masks most of it. */
+export const windUnderRain = (rain: number) => 1 - 0.55 * clamp01(rain);
+
+/**
+ * A thunder's long roll off the land and the cloud base, by how much the land closes round the gate (world.ts landOf,
+ * 0 to 1; the owner, 2026-12-05: "can the land echo be determined by how enclosed the scene is supposed to look?"):
+ * `level`, a factor on its loudness (an open sea or plain about 8 dB under a valley among cliffs); `length`, on how
+ * long it rolls on (THUNDER_TUNING.echoDecay).
+ */
+export const landRoll = (enclosure: number) => ({ level: 0.4 + 0.9 * clamp01(enclosure), length: 0.75 + 0.5 * clamp01(enclosure) });
+
+/**
+ * What the wind does to the land's echoes of a thunder (the owner, 2026-12-05: "shouldn't wind affect the echo too?"):
+ * its turbulence scatters them on their way out and back, more as it blows and gusts (the speed of the moment).
+ * `level`, a factor on each range's echo; `roll`, on the long roll; `dull`, on the highs they keep (the small eddies
+ * scatter the shorter waves most); `flutter`, how deep their loudness wanders, a share of it. (A wind along the way
+ * speeds the sound out as much as it slows it back: their timing stays the speed of sound's.)
+ */
+export function landInWind(speed: number) {
+  const windy = clamp01(speed / GALE);
+  return { level: 1 - 0.6 * windy, roll: 1 - 0.4 * windy, dull: 1 - 0.5 * windy, flutter: 0.6 * windy };
+}
+
+/** The open air's beds: the wind, what falls, what drips, what the wind lifts. */
+function openBeds(world: SoundWorld, c: Conditions): Bed[] {
+  const w = c.weather;
+  const { speed, mean, direction } = c.wind;
+  const { ground, cover } = world;
+  const beds: Bed[] = [
+    {
+      id: 'wind',
+      voice: 'wind',
+      // Under a heavy rain, most of it masked (the owner: "heavy rain can be quite loud, masking most of the wind").
+      level: windLevel(speed) * windUnderRain(w.rain * c.rainSwing),
+      params: {
+        speed,
+        ahead: c.windAhead,
+        mean,
+        // The side the gusts come from (the upwind side, -1 left to 1 right): the trees there hear them first.
+        upwind: -Math.cos(direction),
+        leaves: cover.leaves,
+        needles: cover.needles,
+        grass: cover.grass,
+        open: cover.open,
+        tone: cover.tone,
+        edge1: cover.edges[0],
+        edge2: cover.edges[1],
+      },
+    },
+  ];
+  const rain = clamp01(w.rain * c.rainSwing);
+  if (rain > 0.005) {
+    const methane = w.liquid === 'methane' ? 1 : 0;
+    // The puddles the rain has made ring under it too.
+    const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
+    const scale = (1 - water) / (1 - ground.water || 1);
+    beds.push({
+      id: 'rain',
+      voice: 'rain',
+      // Heavy rain about 65 dB SPL: about -34 dB of full scale in the game (gameLevel), well under thunder.
+      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1),
+      params: {
+        rain,
+        gust: c.wind.gust,
+        leaves: ground.leaves * scale,
+        hard: ground.hard * scale,
+        water,
+        soft: ground.soft * scale,
+        snow: c.snowCover,
+        methane,
+        sleet: w.rain > 0 ? clamp01(w.sleet / w.rain) : 0,
+      },
+    });
+  }
+  // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
+  const canopy = ground.leaves + 0.5 * cover.needles;
+  const dripping = canopy * Math.max(rain > 0.005 ? 0.35 + 0.65 * rain : 0, 0.7 * c.wet * (rain > 0.005 ? 1 : 0.8), 0.35 * w.fog);
+  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.1 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
+  // Hail on what is there (the puddles too), snow lying muffling it.
+  if (w.hail > 0.005) {
+    const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
+    const scale = (1 - water) / (1 - ground.water || 1);
+    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
+  }
+  // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
+  const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;
+  const snow = Math.max(w.snow, c.snowCover, world.grains === 'snow' ? 0.6 : 0) * clamp01((speed - 10) / 9);
+  const drift = Math.max(sand, snow);
+  if (drift > 0.005) beds.push({ id: 'drift', voice: 'drift', level: 0.14 * drift ** 0.7, params: { snow: snow > sand ? 1 : 0, speed: clamp01(speed / GALE) } });
+  if (w.ash > 0.01) beds.push({ id: 'ash', voice: 'ash', level: 0.16 * w.ash ** 0.8, params: { ash: w.ash } });
+  return beds;
+}
+
+/** The SGC's gate room: the air handling's low rush, the mains' hum (60 Hz, the American grid) and a light's buzz. */
+const GATE_ROOM: Bed[] = [
+  { id: 'roomTone', voice: 'roomTone', level: 0.1, params: {} },
+  { id: 'hum', voice: 'hum', level: 0.035, params: { mains: 60, buzz: 0.35 } },
+];
+
+/** The beds playing now. Under the sea and in a cave: none yet (docs/SOUND_PLAN.md, phase 4). */
+export function bedsOf(world: SoundWorld, c: Conditions): Bed[] {
+  if (world.air.level <= 0) return [];
+  if (world.kind === 'gateRoom') return GATE_ROOM;
+  if (world.kind === 'open') return openBeds(world, c);
+  return [];
+}
+
+/**
+ * What the air and the place do to everything: its loudness and the highs it lets through (the air's), the hush of
+ * snow (falling and lying snow absorb: duller, a little quieter), the echo of the place.
+ */
+export function mixOf(world: SoundWorld, c: Conditions): { level: number; cutoff: number; hush: number } {
+  const hush = world.kind === 'open' ? clamp01(Math.max(0.8 * c.weather.snow, c.snowCover)) : 0;
+  return { level: world.air.level * (1 - 0.3 * hush), cutoff: Math.max(300, world.air.cutoff * (1 - 0.6 * hush)), hush };
+}
+
+// ------------------------------------------------------------------------------------------ hits
+
+/**
+ * A thunder: where its bolt struck and what it is (thunder.ts renders it from its channel), when it is first heard
+ * after its flash (the nearest piece of its channel over the speed of sound), how loud its peak is by its distance,
+ * and how close a strike it is (`crack`: the mixer dips the rest under a close one).
+ */
+export type Thunder = {
+  /** km, to where it struck */
+  distance: number;
+  /** s after the flash */
+  delay: number;
+  /** m/s: the air's speed of sound, its waves' */
+  speed: number;
+  /** Its peak, 0 to 1. */
+  level: number;
+  /** 0 (beyond 2 km, or a flash in the cloud) to 1 (overhead). */
+  crack: number;
+  bolt: Bolt;
+  /** The sound tuner's only: the same flash rendered with some figures changed, and at another rate (Hz). */
+  tuning?: Partial<ThunderTuning>;
+  rate?: number;
+};
+
+export type Hit =
+  | { id: string; at: number; voice: 'thunder'; pan: number; thunder: Thunder }
+  | { id: string; at: number; voice: 'clank' | 'door'; pan: number; level: number; pitch: number };
+
+/** The speed of sound in a sea (m/s): water's, near enough whatever else is in it. */
+export const WATER_SPEED = 1480;
+
+/**
+ * A thunder as it reaches a gate under cover (world.shelter; the owner, 2026-12-05: under the sea "you hear the
+ * crack"): `level`, a factor on its loudness; `cutoff`, the highs that get through (Hz); `width`, how much of its
+ * spread across the view is kept (0: from one place); `echo`, its send into the place's own echo (the water's, the
+ * cave's). Null in the open air: as it is. Level 0 under the SGC's mountain: none.
+ * - Under the sea: a sound from the air enters the water only within Snell's window, about 13° of straight down (the
+ *   air's speed of sound over the water's; beyond it the surface turns it back), so only a strike within a few hundred
+ *   metres or a flash in the cloud overhead comes in whole (`overhead`: the share of its channel high enough over the
+ *   gate); the rest only as the rough surface and the lows' near field let in, a dull rumble about 20 dB down. Its
+ *   crack never: half a kilohertz at most. Deeper, less (as the square root of the depth past a reef's 8 m: the abyss
+ *   about 23 dB under), and from nowhere in particular (under water the ears can't place a sound: it comes 4.4 times
+ *   faster). The water's own echo with it.
+ * - In a cave with an opening over the gate (a shaft, a moulin): through the hole, about 13 dB down, its highs taken
+ *   by the shaft and the turn into the hall (1.5 kHz), from the hole, and most of it the cave's own echo. Without one:
+ *   through the rock and along the passages only the rumble (160 Hz), about 26 dB down, more of a strike near enough
+ *   to shake the ground (within 1.5 km). A chamber, deeper in, less.
+ */
+export type Through = { level: number; cutoff: number; width: number; echo: number };
+
+export function thunderThrough(world: SoundWorld, th: Thunder): Through | null {
+  const shelter = world.shelter;
+  if (shelter.by === 'sky') return null;
+  if (shelter.by === 'mountain') return { level: 0, cutoff: 0, width: 0, echo: 0 };
+  if (shelter.by === 'water') {
+    const window = Math.tan(Math.asin(Math.min(1, th.speed / WATER_SPEED)));
+    const overhead = clamp01(1 - th.bolt.distance / Math.max(0.01, th.bolt.cloud * window));
+    const deep = Math.min(1, Math.sqrt(SEA_DEPTH.coral / shelter.depth));
+    return { level: deep * (0.1 + 0.5 * overhead), cutoff: 180 + 320 * overhead, width: 0.15, echo: 0.5 };
+  }
+  const near = th.bolt.kind === 'ground' ? clamp01((1.5 - th.bolt.distance) / 1.5) : 0;
+  const deeper = 1 - 0.35 * shelter.closeness;
+  return shelter.opening
+    ? { level: (0.22 + 0.1 * near) * deeper, cutoff: 1500, width: 0.35, echo: 0.9 }
+    : { level: (0.05 + 0.15 * near) * deeper, cutoff: 160, width: 0.1, echo: 0.6 };
+}
+
+/** The farthest thunder heard (km): it carries about this far over the land, a rumble at the end. */
+export const THUNDER_RANGE = 22;
+/** How far back a flash can be and its thunder still to come (ms): the farthest over the slowest air. */
+const THUNDER_LOOKBACK = 150_000;
+
+/**
+ * What an air does to a thunder (relative to Earth's): `absorb`, how fast it takes the highs over distance (more in
+ * a thin air: absorption goes as the inverse of the pressure; much more in a thin carbon dioxide air, which absorbs
+ * strongly at low pressure), and `pitch`, how high its waves are (a stroke's shock wave grows to a size that goes as
+ * the inverse root of the pressure, its pitch as the speed of sound over that size: lower in a thin air, sharper in
+ * a dense one).
+ */
+export type ThunderAir = { absorb: number; pitch: number };
+
+export function thunderAir(atmosphere: Environment['atmosphere'], speed: number): ThunderAir {
+  const p = Math.max(1e-4, atmosphere.pressure);
+  return { absorb: absorbOf(atmosphere), pitch: Math.min(3, Math.max(0.35, (speed / 343) * Math.sqrt(p))) };
+}
+
+/** A thunder's loudness at its source's reference: 120 dB at 10 m (real ones: a pain at 10 m, a loud rumble at 10 km). */
+export const THUNDER_SPL_10M = 120;
+
+/**
+ * How loud a thunder is where the gate is (dB SPL): 120 dB at 10 m, less 20 dB for each tenfold distance (spherical
+ * spreading), less what the air takes on the way (its main energy, a hundred or two Hz: about half a dB a km in
+ * Earth's air, more in a thin one). The owner's baselines (2026-12-05): 100 dB at 100 m, 80 at 1 km, 70 at 3, 60 at 10.
+ */
+export function thunderSpl(distanceKm: number, air: ThunderAir = { absorb: 1, pitch: 1 }): number {
+  const m = Math.max(10, distanceKm * 1000);
+  return THUNDER_SPL_10M - 20 * Math.log10(m / 10) - 0.5 * air.absorb * distanceKm;
+}
+
+/**
+ * Real sound levels in the game: the range squeezed by half (a storm's real 40 dB from rain to a close strike would
+ * leave the rain unheard or the thunder painful), 100 dB SPL at the thunder's full loudness. So heavy rain (about
+ * 65 dB) sits where its bed plays, a thunder at 3 km a little over it, at 1 km well over it (and the rain dips under
+ * each thunder: engine.ts dipCurve). Returns a factor on the full loudness.
+ */
+export const gameLevel = (spl: number) => Math.min(1, 10 ** ((0.5 * (spl - 100)) / 20));
+
+/**
+ * A thunder from its flash: `distance` (km) to where it struck, `pan` where in the view (-1 left to 1 right: its
+ * bearing, up to 60° either side), `kind` a strike or a flash within the cloud, `air` what the planet's air does to it.
+ * Its cloud's base (a storm cloud's: 1.2 to 3.2 km), its loudness's small spread (±1.5 dB) and its channel's every
+ * turn come from its seed (the planet's with the flash's): the same for every player, never twice the same.
+ */
+export function thunderOf(seed: number, id: number, distance: number, speed: number, pan = 0, kind: Bolt['kind'] = 'ground', air: ThunderAir = { absorb: 1, pitch: 1 }, base = 1.2): Thunder {
+  const own = (Math.imul(seed, 7919) ^ Math.imul(id, 0x9e3779b1)) >>> 0;
+  const random = seededRandom(own, 74);
+  const d = Math.max(0.15, distance);
+  // The storm's cloud base (`base`, km: stormBase): a ground strike's channel climbs to it (a little above or below,
+  // a cell's own); a flash within the cloud runs from it up through the cell: a third of them along the base itself
+  // (under a low, heavy cell, a few hundred metres over the gate), the rest up to 6 km into it (owner, 2026-12-05).
+  const [u, v] = [random(), random()];
+  const cloud = kind === 'ground' ? base * (0.8 + 0.4 * u) : base + (u < 0.33 ? 0.3 * v : 0.5 + 5.5 * v ** 1.3);
+  // Heard first from the nearest of it: the ground where it struck, or the cloud flash's nearest run, overhead.
+  const first = kind === 'ground' ? d : Math.hypot(d, cloud);
+  const spread = 3 * (random() - 0.5);
+  // Its energy against a usual flash's, as the square of its peak current: lightning's peak currents spread
+  // log-normally; here strong on the whole and the weak ones rare (the owner, 2026-12-05: "stronger on average,
+  // smaller ones rarer"): its energy's median 1.65, a tenth under 0.7, a tenth over 7; about one ground flash in ten
+  // a positive one, about three times stronger still.
+  const gauss = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  const positive = kind === 'ground' && random() < 0.1;
+  // A flash within the cloud carries weaker currents than a ground strike's return stroke.
+  const energy = Math.min(30, Math.exp(0.5 + (gauss < 0 ? 0.7 : 1.2) * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
+  // How much it rips close by: its channel's tortuousness, its own (some strikes tear, others boom); a flash within
+  // the cloud less on the whole, though one low overhead cracks too.
+  const rip = Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()))) * (kind === 'cloud' ? 0.6 : 1));
+  // How crisp its hits and how distinct its peals, its own (the channel's kinks and lie): from smeared to crisp, from
+  // one roar to separate claps, most in between.
+  const crisp = random();
+  const peals = random() ** 2;
+  return {
+    distance: d,
+    delay: (first * 1000) / speed,
+    speed,
+    // The physics' loudness by its distance, squeezed into the game's range; and its own strength kept wider (four
+    // fifths of its dB, outside the squeeze): flashes at one distance differ by 10 dB and more, as real ones do.
+    level: Math.min(1, gameLevel(thunderSpl(first, air) + spread) * energy ** 0.4),
+    crack: clamp01((2 - first) / 1.7),
+    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive, rip, micro: 1 - 0.7 * crisp, beam: 1 + 2 * peals, along: 0.15 - 0.1 * peals },
+  };
+}
+
+const sidePan = (x: number) => Math.max(-0.85, Math.min(0.85, x));
+
+/**
+ * The storm's cloud base over the gate (km): the sky's low deck (world.cloudBase), lower the wetter the storm (the air
+ * near saturation condenses low: under a downpour's cell about half of it, a few hundred metres on Earth), higher in
+ * a dry one (desert storms' high bases, about twice it).
+ */
+export function stormBase(world: SoundWorld, c: Conditions): number {
+  const wet = clamp01((c.weather.rain + c.weather.snow) * 1.3);
+  return world.cloudBase * (1.8 - 1.35 * wet);
+}
+
+/** Thunder: each flash the scene shows (shared nextLightning, at the scene's strength), heard after its distance's delay. */
+function thunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
+  if (c.lightning <= 0) return [];
+  const hits: Hit[] = [];
+  let t = from - THUNDER_LOOKBACK;
+  while (t < to) {
+    const start = nextLightning(env, world.seed, t, c.lightning);
+    if (start === null) {
+      // None in the next 30 s.
+      t += 29_000;
+      continue;
+    }
+    if (start >= to) break;
+    t = start;
+    const flash = lightningAt(env, world.seed, start + 1, c.lightning);
+    if (flash.distance > THUNDER_RANGE) continue;
+    const pan = sidePan((flash.x - 0.5) * 1.6);
+    // A ground strike or, most often, a flash that stays in its cloud (shared flashGrounds).
+    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+    const at = start + thunder.delay * 1000;
+    if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder });
+  }
+  return hits;
+}
+
+/**
+ * Far thunder, from flashes the gate doesn't see: a storm coming or going beyond the horizon, towering clouds
+ * elsewhere, a storm's flashes hidden in its cloud. A rumble now and then (a slot of 6 s, up to one in three), 9 to
+ * 22 km off, from the side the storm is (upwind, where the weather comes from).
+ */
+function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
+  const storm = Math.max(c.farStorm, 0.6 * c.lightning);
+  if (storm <= 0) return [];
+  const SLOT = 6000;
+  const hits: Hit[] = [];
+  const side = -Math.cos(c.wind.direction);
+  for (let slot = Math.floor(from / SLOT); slot * SLOT < to; slot++) {
+    const random = seededRandom(Math.imul(world.seed, 3301) ^ Math.imul(slot, 0x2c1b3c6d), 83);
+    if (random() > 0.33 * storm) continue;
+    const at = (slot + random()) * SLOT;
+    if (at < from || at >= to) continue;
+    const distance = 9 + 13 * random();
+    const pan = sidePan(0.7 * side + 0.5 * (random() - 0.5));
+    // Most flashes stay within their cloud (a ground strike about one in four, as shared flashGrounds has it).
+    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.25 ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase) });
+  }
+  return hits;
+}
+
+/** The base beyond the gate room, rare and far: a heavy door closing, a clank of metal (a slot of 12 s, 1 chance in 9). */
+function baseSounds(world: SoundWorld, from: number, to: number): Hit[] {
+  const SLOT = 12_000;
+  const hits: Hit[] = [];
+  for (let slot = Math.floor(from / SLOT); slot * SLOT < to; slot++) {
+    const random = seededRandom(Math.imul(world.seed, 1013) ^ Math.imul(slot, 0x27d4eb2d), 79);
+    if (random() > 0.11) continue;
+    const at = (slot + random()) * SLOT;
+    if (at < from || at >= to) continue;
+    const door = random() < 0.5;
+    hits.push({ id: `base:${slot}`, at, voice: door ? 'door' : 'clank', pan: -0.8 + 1.6 * random(), level: 0.12 + 0.2 * random(), pitch: door ? 1 : 160 + 260 * random() });
+  }
+  return hits;
+}
+
+/** The hits due in [from, to) of server time (ms), in order. */
+export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
+  if (world.air.level <= 0 || to <= from) return [];
+  // Thunder wherever the sky's storms reach (under the sea and in a cave through what covers the gate: thunderThrough).
+  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)];
+  return hits.sort((a, b) => a.at - b.at);
+}
