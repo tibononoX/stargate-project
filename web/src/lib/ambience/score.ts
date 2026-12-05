@@ -270,6 +270,9 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   const positive = kind === 'ground' && random() < 0.1;
   // A flash within the cloud carries weaker currents than a ground strike's return stroke.
   const energy = Math.min(30, Math.exp(1.4 * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
+  // How much it rips close by: its channel's tortuousness near the ground, its own (some strikes tear, others boom);
+  // none in a cloud flash.
+  const rip = kind === 'ground' ? Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())))) : 0;
   return {
     distance: d,
     delay: (first * 1000) / speed,
@@ -278,7 +281,7 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
     // fifths of its dB, outside the squeeze): flashes at one distance differ by 10 dB and more, as real ones do.
     level: Math.min(1, gameLevel(thunderSpl(first, air) + spread) * energy ** 0.4),
     crack: kind === 'ground' ? clamp01((2 - d) / 1.7) : 0,
-    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive },
+    bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive, rip },
   };
 }
 

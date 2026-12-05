@@ -180,6 +180,53 @@ describe('the sound itself', () => {
     expect(10 * Math.log10(lowShare(weighty, 50) / lowShare(flat, 50))).toBeGreaterThan(2);
   });
 
+  it('rips close by when its channel is tortuous near the ground: a quick train of sharp cracks; others boom', () => {
+    // At the game's rate: its cracks are in the kHz the tests' 8 kHz cannot hold.
+    const rate = 24000;
+    /** Its highs' spikiness over its first half second: the kurtosis of 20 ms windows over 1.5 kHz (3 a smooth noise). */
+    const spiky = (x: Float32Array) => {
+      const k = Math.exp((-2 * Math.PI * 1500) / rate);
+      let lp = 0;
+      let lp2 = 0;
+      const high = Array.from(x.subarray(0, rate / 2), (v) => {
+        lp = (1 - k) * v + k * lp;
+        lp2 = (1 - k) * lp + k * lp2;
+        return v - lp2;
+      });
+      const w = rate / 50;
+      let sum = 0;
+      let n = 0;
+      for (let s = 0; s + w <= high.length; s += w) {
+        let m2 = 0;
+        let m4 = 0;
+        for (let i = s; i < s + w; i++) {
+          m2 += high[i]! ** 2;
+          m4 += high[i]! ** 4;
+        }
+        if (m2 > 0) {
+          sum += m4 / w / (m2 / w) ** 2;
+          n++;
+        }
+      }
+      return sum / n;
+    };
+    // As the game plays them: made dense, a close strike's crack let 18 dB over its blast (voices.ts).
+    const played = (b: Bolt, crest: number) => {
+      const samples = renderThunder(b, 343, rate);
+      limitThunder(samples, rate, crest);
+      return samples[0];
+    };
+    const ripping = played(bolt({ distance: 0.3, rip: 2 }), 18);
+    const booming = played(bolt({ distance: 0.3, rip: 0.2 }), 18);
+    // The same channel: spikier and brighter in its first half second when it rips.
+    expect(spiky(ripping)).toBeGreaterThan(spiky(booming) + 0.5);
+    const highs = (x: Float32Array) => 1 - lowShare(x.subarray(0, rate / 2), 1500 / (rate / RATE));
+    expect(highs(ripping)).toBeGreaterThan(highs(booming));
+    // Far off, nothing of it is left.
+    const far = played(bolt({ distance: 4, rip: 2 }), 12);
+    expect(spiky(far)).toBeLessThan(spiky(ripping) - 1);
+  });
+
   it('booms deeper as its flash is stronger, and crackles when it is weak', () => {
     const weak = renderThunder(bolt({ distance: 2, energy: 0.3 }), 343, RATE)[0];
     const strong = renderThunder(bolt({ distance: 2, energy: 3 }), 343, RATE)[0];

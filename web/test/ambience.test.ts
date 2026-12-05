@@ -387,6 +387,10 @@ describe('the thunder', () => {
     const positive = flashes.filter((b) => b.positive).length / 1000;
     expect(positive).toBeGreaterThan(0.07);
     expect(positive).toBeLessThan(0.13);
+    // Each its own rip close by (some tear, others boom); a cloud flash none.
+    const rips = flashes.map((b) => b.rip!).sort((a, b) => a - b);
+    expect(rips[900]! / rips[100]!).toBeGreaterThan(4);
+    expect(thunderOf(SEED, 3, 2, 343, 0, 'cloud').bolt.rip).toBe(0);
     // Never a positive one within the cloud; the same for every player.
     expect(Array.from({ length: 200 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.positive).some(Boolean)).toBe(false);
     expect(thunderOf(SEED, 9, 2, 343)).toEqual(thunderOf(SEED, 9, 2, 343));

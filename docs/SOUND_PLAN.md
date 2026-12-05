@@ -442,6 +442,23 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        planet's own day: most at 17 h, a third in the small hours; a third near freezing): a cold world's storms
        are snowstorms with hardly a flash; hail, from strong lightning, follows. The tuner strikes the ground or
        flashes in the cloud by hand and logs each flash's kind and energy.
+     - **Long rolls, a wider strength, quieter rain and wind, and the rip** (the owner, 2026-12-05: "some strikes
+       should last much longer and have a wider intensity", "the rain/wind is too loud, and gets damped too much",
+       "it's still lacking the ripping sound it sometimes should have, it still feels too gentle"). The cloud's runs
+       keep their course (they wandered round a spot a km across), and now and then a flash spreads far through its
+       cloud (a spider flash: a ground strike's one in eight, a cloud flash's one in four, its runs 2.5 to 4.5 times as
+       long): at 2 km its thunder lasts 9 s typically to -20 dB, 14 s for one in ten, up to 30; a spider flash's up to
+       the render's 50 s cap. A flash's energy goes as its peak current squared (log-normal: a ninth to nine times),
+       its loudness kept wider outside the game's squeeze (as its energy to the 0.4): flashes at one distance differ by
+       about 12 dB (were 5). A cloud flash has no return strokes. The rain, wind, hail, drips and blown grains about
+       4 dB down (a storm's beds -29.5 dB of full scale at the default volume, were -25), the dip under thunder 8 dB
+       at most (was 15; about 4 at 1 km, 3 at 3 km, hardly any under a far rumble). Each ground strike draws its rip
+       (log-normal, a half to twice the usual): a rippy one's near pieces tear with up to 24 small shock fronts each,
+       steep (the air taking from them as from a quarter of the way, a strong shock steepening as the air dulls it),
+       their energy smeared less so its cracks stay apart; the main waves of the first few hundred metres keep more of
+       their highs (`steep`). Measured over the first 0.8 s (`thunderCompare.ts` `ripOf`): at 0.3 km a rippy strike
+       has 32 to 43 sharp pulses a second, spikiness 4.7 to 7.7 and 31 to 57 % highs, a booming one 9 to 17, 3.6 to
+       4.5 (the owner's recording, a boom: 6, 3.2); some still tear at 0.6 km, little at 1 km, none at 3.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

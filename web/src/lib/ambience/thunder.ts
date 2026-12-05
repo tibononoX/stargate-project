@@ -29,6 +29,10 @@ export type ThunderTuning = {
   /** The small kinks' tearing, close, and the distance (km) over which it fades (a close strike's ripping crack). */
   tearing: number;
   tearingKm: number;
+  /** The most kinks a piece rips with close by (a ripping strike's; five at least), and how much of the air's dulling
+   * a strong shock front escapes over its first few hundred metres (0 none: the air takes it as any sound). */
+  ripKinks: number;
+  steep: number;
   /** The branches' and the cloud's runs' strength against the main channel's. */
   branch: number;
   cloud: number;
@@ -82,8 +86,10 @@ export const THUNDER_TUNING: ThunderTuning = {
   lengthen: 0.06,
   rise0: 0.00001,
   riseKm: 0.00003,
-  tearing: 1,
+  tearing: 1.4,
   tearingKm: 0.5,
+  ripKinks: 24,
+  steep: 0.6,
   branch: 0.4,
   cloud: 0.8,
   reach: 0.7,
@@ -137,6 +143,12 @@ export type Bolt = {
   energy?: number;
   /** A positive ground flash: one long stroke, no others after it. */
   positive?: boolean;
+  /**
+   * How much it rips close by (score.ts thunderOf: mostly a half to twice the usual, none in a cloud flash): its
+   * channel's small kinks near the ground, each a sharp shock front, heard as a quick train of cracks (a "ripping"
+   * canvas) before and through its blast; some strikes tear, others boom.
+   */
+  rip?: number;
 };
 
 type V = [number, number, number];
@@ -321,25 +333,37 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     const skew = Math.round((side * tuning.lag + (random() - 0.5) * 0.00008) * rate);
     const gl = 10 ** ((-tuning.shadow * Math.max(0, side)) / 20);
     const gr = 10 ** ((-tuning.shadow * Math.max(0, -side)) / 20);
-    const f3 = cutoffAt(km);
+    // A strong shock keeps its front steep over its first few hundred metres (it steepens as the air dulls it): the
+    // air takes less from a near piece's crack than from a sound as weak.
+    const near = Math.exp(-km / 0.8);
+    const f3 = cutoffAt(km * (1 - tuning.steep * near));
+    // How it rips: its flash's, near the ground (fading over the tearing's distance).
+    const ripping = (bolt.rip ?? 1) * Math.exp(-km / tuning.tearingKm);
     // Its waves: a piece is kinked at every scale down to a metre, its small pieces each a little nearer or farther,
     // so its energy arrives spread (a crash, not a pop): over the time its length takes along the line of hearing,
     // and a share of its length (`micro`) however it lies. Many weaker waves, the energy kept.
     const shape = throughAir(nWave(half, rise, rate), f3, rate);
-    const spread = (s.length * Math.max(along, tuning.micro)) / speed;
+    // (A ripping strike's near pieces less so: their cracks stay apart.)
+    const spread = (s.length * Math.max(along, tuning.micro * (1 - 0.75 * Math.min(1, ripping)))) / speed;
     // (Fewer the farther: there its waves are long and smeared anyway, and far runs are many.)
     const tiles = Math.max(1, Math.min(Math.max(4, Math.round(16 - 2 * km)), Math.round(spread / (2 * half)) + 1));
     // Its small kinks' own short waves, smeared over the time its length takes to arrive: the tearing of a close
     // strike (sharp near, gone with distance).
     const smear = (s.length * along) / speed;
-    const tearing = tuning.tearing * Math.exp(-km / tuning.tearingKm);
-    const kinks = tearing > 0.02 ? Array.from({ length: 5 }, () => ({ at: (random() - 0.5) * smear, shape: throughAir(nWave(0.00012 + 0.0005 * random(), rise, rate), f3, rate), amp: tearing * (0.4 + 0.6 * random()) * (random() < 0.5 ? 1 : -1) })) : [];
+    const tearing = tuning.tearing * Math.exp(-km / tuning.tearingKm) * Math.sqrt(bolt.rip ?? 1);
+    // Its kinks' shock fronts, steeper still (a fraction of a ms each): the air takes from them as from a quarter of
+    // the way. A ripping strike's near pieces have many.
+    const kinkAir = cutoffAt(km * 0.25);
+    const count = Math.round(5 + Math.min(tuning.ripKinks - 5, (tuning.ripKinks - 5) * ripping));
+    // Over the time its length takes to arrive, and at least 10 ms (a piece across the line of hearing still tears).
+    const span = Math.max(smear, 0.01);
+    const kinks = tearing > 0.02 ? Array.from({ length: count }, () => ({ at: random() * span, shape: throughAir(nWave(0.00008 + 0.0004 * random(), rise * 0.3, rate), kinkAir, rate), amp: tearing * (0.3 + 0.7 * random() ** 2) * (random() < 0.5 ? 1 : -1) })) : [];
     for (const [k, delay] of strokes.entries()) {
       if (k > 0 && !s.stroke) break;
       const weight = k === 0 ? 1 : 0.75 * 0.8 ** k;
       const at = (r - nearest) / speed + delay;
       for (let n = 0; n < tiles; n++) add(shape, Math.round((at + random() * spread) * rate), (amp * weight) / Math.sqrt(tiles));
-      for (const kink of kinks) add(kink.shape, Math.round((at + Math.max(0, kink.at + smear / 2)) * rate), amp * weight * kink.amp);
+      for (const kink of kinks) add(kink.shape, Math.round((at + kink.at) * rate), amp * weight * kink.amp);
     }
     function add(wave: Float32Array, start: number, a: number) {
       // The far ear later: the left when the piece is to the right.

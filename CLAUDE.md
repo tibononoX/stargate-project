@@ -158,7 +158,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
                       squeezed by gameLevel, and by the air, thunderAir), thunder.ts (thunder as it is made: each
                       flash's channel from its seed, every piece's N-wave arriving after its own distance through the
-                      air it crossed (airAbsorption: ISO 9613-1; airCutoff), rendered per flash; limitThunder,
+                      air it crossed (airAbsorption: ISO 9613-1; airCutoff), each flash its energy, its rip near the ground and
+                      now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
                       nothing recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
@@ -169,7 +170,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
                       weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
-                      sound's (rain, hail) steadyTexture, and in
+                      sound's (rain, hail) steadyTexture, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);
                       tests ambience*.test.ts, thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the

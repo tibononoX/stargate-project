@@ -514,3 +514,72 @@ export async function steadyTextureOfBed(voice: BedVoice, params: Record<string,
 export function steadyLine(t: Texture): string {
   return `centroid ${t.centroid} kurt ${t.kurtosis} crackle ${t.crackle} grain ${t.grain} lr ${t.lr} || ${t.thirds.slice(3).map((v) => Math.round(v)).join(' ')}`;
 }
+
+/**
+ * How a thunder's start rips (a close strike's tearing: a quick train of sharp pulses): over its first `seconds` from
+ * its onset, its highs over 1.5 kHz: the sharp pulses a second (2 ms peaks standing 4 times over the 50 ms around
+ * them), how spiky they are (their kurtosis in 20 ms windows), their share of the energy; and how sudden its onset
+ * is (ms from a tenth to the whole of its first 100 ms's loudest).
+ */
+export function ripOf(left: Float32Array, right: Float32Array, rate: number, seconds = 0.8): { pulses: number; spiky: number; highs: number; onsetMs: number } {
+  const onset = onsetOf(left, right, rate);
+  const a = Math.max(0, Math.round((onset - 0.1) * rate));
+  const b = Math.min(left.length, Math.round((onset + seconds) * rate));
+  const mono = new Float64Array(b - a);
+  for (let i = a; i < b; i++) mono[i - a] = (left[i]! + right[i]!) / 2;
+  const high = new Float64Array(mono.length);
+  const c = Math.exp((-2 * Math.PI * 1500) / rate);
+  let lp = 0;
+  let lp2 = 0;
+  let eAll = 0;
+  let eHigh = 0;
+  for (let i = 0; i < mono.length; i++) {
+    lp = (1 - c) * mono[i]! + c * lp;
+    lp2 = (1 - c) * lp + c * lp2;
+    high[i] = mono[i]! - lp2;
+    eAll += mono[i]! ** 2;
+    eHigh += high[i]! ** 2;
+  }
+  const w = Math.round(0.002 * rate);
+  const around = Math.round(0.025 * rate);
+  let pulses = 0;
+  for (let s = around; s + w + around <= high.length; s += w) {
+    let peak = 0;
+    for (let i = s; i < s + w; i++) peak = Math.max(peak, Math.abs(high[i]!));
+    let e = 0;
+    for (let i = s - around; i < s + w + around; i++) e += high[i]! ** 2;
+    if (peak > 4 * Math.sqrt(e / (w + 2 * around))) pulses++;
+  }
+  const kw = Math.round(0.02 * rate);
+  let k = 0;
+  let kn = 0;
+  for (let s = 0; s + kw <= high.length; s += kw) {
+    let m2 = 0;
+    let m4 = 0;
+    for (let i = s; i < s + kw; i++) {
+      m2 += high[i]! ** 2;
+      m4 += high[i]! ** 4;
+    }
+    if (m2 > 0) {
+      k += m4 / kw / (m2 / kw) ** 2;
+      kn++;
+    }
+  }
+  // The onset: from a tenth to the loudest of its 1 ms loudness in the first 100 ms.
+  const ms = Math.round(0.001 * rate);
+  const fine: number[] = [];
+  for (let s = 0; s + ms <= Math.min(mono.length, Math.round(0.2 * rate)); s += ms) {
+    let e = 0;
+    for (let i = s; i < s + ms; i++) e += mono[i]! ** 2;
+    fine.push(Math.sqrt(e / ms));
+  }
+  const top = Math.max(...fine);
+  const first = fine.findIndex((v) => v > top * 0.1);
+  const peakAt = fine.indexOf(top);
+  return {
+    pulses: Math.round(pulses / (seconds + 0.1)),
+    spiky: Math.round((10 * k) / Math.max(1, kn)) / 10,
+    highs: Math.round((100 * eHigh) / (eAll || 1)),
+    onsetMs: Math.max(0, peakAt - first),
+  };
+}
