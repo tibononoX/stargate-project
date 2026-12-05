@@ -5,7 +5,7 @@
 // alike the two sides are. In the browser (OfflineAudioContext); run it from the console:
 //   const c = await import('/src/tuner/thunderCompare.ts'); await c.compare({ spread: 0.8 }, [0.4, 1]);
 // And the thunder in the game's own mix, over a heavy rain: await c.mixCheck([0.3, 1, 3, 8, 15]).
-import { thunderOf } from '../lib/ambience/score.ts';
+import { thunderOf, type BedVoice } from '../lib/ambience/score.ts';
 import { AmbienceEngine, planetPlace } from '../lib/ambience/engine.ts';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, type Environment, type WeatherKind } from '@stargate/shared';
 import { impulseResponse } from '../lib/ambience/textures.ts';
@@ -458,4 +458,55 @@ export async function fitTexture(url: string, start: Partial<ThunderTuning>, can
     }
   }
   return { best, bestErr, log };
+}
+
+/**
+ * A steady sound's texture (rain, hail, wind): from its steadiest stretches, 2 s each whose loudness is within 3 dB
+ * under to 1.5 dB over its median (so a thunder or a gust in the recording is left out), averaged.
+ */
+export function steadyTexture(left: Float32Array, right: Float32Array, rate: number, most = 10): Texture & { stretches: number } {
+  const w = Math.round(2 * rate);
+  const levels: { at: number; db: number }[] = [];
+  for (let s = 0; s + w <= left.length; s += w) {
+    let e = 0;
+    for (let i = s; i < s + w; i++) e += (left[i]! ** 2 + right[i]! ** 2) / 2;
+    levels.push({ at: s, db: 10 * Math.log10(e / w + 1e-12) });
+  }
+  const median = [...levels].sort((a, b) => a.db - b.db)[Math.floor(levels.length / 2)]!.db;
+  const chosen = levels.filter((l) => l.db > median - 3 && l.db < median + 1.5).slice(0, most);
+  const list = chosen.map((l) => texture(left, right, rate, l.at / rate, (l.at + w) / rate));
+  const mean = (v: number[]) => Math.round((10 * v.reduce((p, q) => p + q, 0)) / v.length) / 10;
+  return {
+    thirds: THIRDS.map((_, k) => mean(list.map((t) => t.thirds[k]!))),
+    centroid: Math.round(mean(list.map((t) => t.centroid))),
+    kurtosis: mean(list.map((t) => t.kurtosis)),
+    crackle: mean(list.map((t) => t.crackle)),
+    grain: mean(list.map((t) => t.grain)),
+    lr: mean(list.map((t) => t.lr)),
+    stretches: list.length,
+  };
+}
+
+/** A recording's steady texture. */
+export async function steadyTextureOfFile(url: string): Promise<Texture & { stretches: number; seconds: number }> {
+  const buffer = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(await (await fetch(url)).arrayBuffer());
+  const t = steadyTexture(buffer.getChannelData(0), buffer.getChannelData(buffer.numberOfChannels > 1 ? 1 : 0), buffer.sampleRate);
+  return { ...t, seconds: Math.round(buffer.duration) };
+}
+
+/** A bed voice's steady texture as the mixer plays it (no echo), at level 1 with `params`, over 12 s. */
+export async function steadyTextureOfBed(voice: BedVoice, params: Record<string, number>): Promise<Texture & { stretches: number }> {
+  const { Kit, startBed } = await import('../lib/ambience/voices.ts');
+  const rate = 48000;
+  const ctx = new OfflineAudioContext(2, rate * 14, rate);
+  const echo = ctx.createGain();
+  echo.gain.value = 0;
+  startBed(new Kit(ctx), voice, { dry: ctx.destination, echo }, 0).set(1, params, 0);
+  const buffer = await ctx.startRendering();
+  return steadyTexture(buffer.getChannelData(0).subarray(rate * 2), buffer.getChannelData(1).subarray(rate * 2), rate);
+}
+
+/** One line: a steady texture's figures and its third octaves from 63 Hz to 8 kHz. */
+export function steadyLine(t: Texture): string {
+  return `centroid ${t.centroid} kurt ${t.kurtosis} crackle ${t.crackle} grain ${t.grain} lr ${t.lr} || ${t.thirds.slice(3).map((v) => Math.round(v)).join(' ')}`;
 }

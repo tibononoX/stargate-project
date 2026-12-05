@@ -138,7 +138,12 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const canopy = ground.leaves + 0.5 * cover.needles;
   const dripping = canopy * Math.max(rain > 0.005 ? 0.35 + 0.65 * rain : 0, 0.7 * c.wet * (rain > 0.005 ? 1 : 0.8), 0.35 * w.fog);
   if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.22 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
-  if (w.hail > 0.005) beds.push({ id: 'hail', voice: 'hail', level: 0.55 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves, hard: ground.hard, water: ground.water, soft: ground.soft } });
+  // Hail on what is there (the puddles too), snow lying muffling it.
+  if (w.hail > 0.005) {
+    const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
+    const scale = (1 - water) / (1 - ground.water || 1);
+    beds.push({ id: 'hail', voice: 'hail', level: 0.55 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
+  }
   // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
   const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;
   const snow = Math.max(w.snow, c.snowCover, world.grains === 'snow' ? 0.6 : 0) * clamp01((speed - 10) / 9);

@@ -318,6 +318,26 @@ describe('the ambience mixer', () => {
     expect(engine.report().tracks[0]!.muted).toBe(false);
   });
 
+  it("builds hail's textures for the ground the planet has, and no other", () => {
+    const { ctx, engine, now } = setup();
+    const world = soundWorld(ENV, SEED);
+    const made: number[] = [];
+    const createBuffer = ctx.createBuffer.bind(ctx);
+    ctx.createBuffer = (channels: number, length: number, rate: number) => {
+      if (channels === 2) made.push(length);
+      return createBuffer(channels, length, rate);
+    };
+    const conditions = { ...conditionsAt(world, ENV, now(), now(), { weather: 'storm' }) };
+    conditions.weather = { ...conditions.weather, hail: 0.6, rain: 0 };
+    engine.setPlace({ key: 'hail', now, at: () => ({ world, env: ENV, conditions }) });
+    expect(engine.report().beds.map((b) => b.id)).toContain('hail');
+    const present = Object.values(world.ground).filter((share) => share > 0.03).length;
+    // One stereo texture (5 s at 24 kHz) for each ground the forest has, three layers each.
+    expect(made.filter((length) => length === 5 * 24000).length).toBe(present);
+    expect(present).toBeGreaterThan(0);
+    expect(present).toBeLessThan(4);
+  });
+
   it('plays the gate room on Earth', () => {
     const { engine } = setup();
     engine.setPlace(planetPlace({ key: 'earth', now: () => 0, env: ENV, seed: 1, earth: true }));

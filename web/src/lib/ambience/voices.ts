@@ -7,13 +7,22 @@
 import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
 import { GALE } from './score.ts';
-import { drops, impulseResponse, leafDrops, noise } from './textures.ts';
+import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise } from './textures.ts';
 import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness } from './thunder.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops';
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'ash' | 'leafDrops' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater';
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, ash: 7, leafDrops: 8, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12 };
+/** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
+const HAIL_RATE = 24000;
+/** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
+const HAIL: Record<HailSurface, { buffer: BufferName; perSecond: number }> = {
+  hard: { buffer: 'hailHard', perSecond: 280 },
+  soft: { buffer: 'hailSoft', perSecond: 240 },
+  leaves: { buffer: 'hailLeaves', perSecond: 90 },
+  water: { buffer: 'hailWater', perSecond: 100 },
+};
 
 export class Kit {
   private readonly buffers = new Map<BufferName, AudioBuffer>();
@@ -24,14 +33,19 @@ export class Kit {
     if (!buffer) {
       const rate = this.ctx.sampleRate;
       const random = seededRandom(0x5a17, BUFFER_SALT[name]);
-      const samples =
-        name === 'white' || name === 'pink' || name === 'brown'
-          ? noise(name, Math.round(rate * 4), random)
-          : name === 'leafDrops'
-            ? leafDrops(rate, 4, 5, random)
-            : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
-      buffer = this.ctx.createBuffer(1, samples.length, rate);
-      buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
+      const at = surface ? HAIL_RATE : rate;
+      const channels: Float32Array[] = surface
+        ? hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random)
+        : [
+            name === 'white' || name === 'pink' || name === 'brown'
+              ? noise(name, Math.round(rate * 4), random)
+              : name === 'leafDrops'
+                ? leafDrops(rate, 4, 5, random)
+                : drops(name as 'patter' | 'plink' | 'ash', rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : 30, random),
+          ];
+      buffer = this.ctx.createBuffer(channels.length, channels[0]!.length, at);
+      channels.forEach((samples, k) => buffer!.copyToChannel(samples as Float32Array<ArrayBuffer>, k));
       this.buffers.set(name, buffer);
     }
     return buffer;
@@ -244,18 +258,22 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
  * Rain: the far rain's hiss (driven in sheets by the gusts), the near drops in three layers (left, right, middle,
  * joining as it pours, each wandering on its own), coloured by what they fall on (leaves patter, hard ground ticks,
  * soft ground thuds; snow on the ground takes them), drops ringing on water and puddles, sleet's ticks. Methane rain:
- * big drops falling slow (the textures played slower: lower and sparser).
+ * big drops falling slow (the textures played slower: lower and sparser). Matched to two recordings the owner chose
+ * (2026-12-05): a rain's energy about alike in every third octave from 63 Hz to 8 kHz (the hiss reaching down to its
+ * body: the many drops' thrum), wide (each side its own hiss, the layers spread).
  */
 function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
   const hissHigh = g.filter('lowpass', 8000);
   const hiss = g.gain();
-  chain(g.loop('pink', at), g.filter('highpass', 500), hissHigh, hiss, out);
+  chain(hissHigh, hiss, out);
+  // Each side its own hiss: wide, as a rain all round is.
+  for (const [rate, pan] of [[1, -1], [0.97, 1]] as const) chain(g.loop('pink', at, rate), g.filter('highpass', 60), g.panner(pan), hissHigh);
   const all = g.gain(1);
   const layers = ([
-    [1, -0.55],
-    [1.13, 0.55],
+    [1, -0.8],
+    [1.13, 0.8],
     [0.91, 0],
   ] as const).map(([rate, pan]) => {
     const source = g.loop('patter', at, rate);
@@ -324,24 +342,57 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-/** Hail: hard clicks and knocks, their pitch by what they hit; two layers as it thickens. */
+/**
+ * Hail: as the rain is made, but harder and fuller (the owner: "like rain but a bit more solid"). Its stones' patter on
+ * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps, the water's splashes),
+ * each surface by its share of the ground (built when first heard); three layers as it thickens (one from the first
+ * stones, a second from 0.3, a third from 0.6, each from its own point in the texture, a shade faster or slower);
+ * over a hiss of the countless far ones, fuller than the rain's. Lying snow takes the rock under it and muffles all.
+ */
 function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
-  const tone = g.filter('bandpass', 2400, 0.6);
-  const a = g.gain();
-  const b = g.gain();
-  chain(g.loop('hail', at), a, tone);
-  chain(g.loop('hail', at, 1.21), b, tone);
-  tone.connect(out);
+  const muffle = g.filter('lowpass', 16000);
+  muffle.connect(out);
+  const surfaces = new Map<HailSurface, { share: GainNode; layers: GainNode[] }>();
+  const hissBand = g.filter('lowpass', 6000);
+  const hiss = g.gain();
+  chain(hissBand, hiss, muffle);
+  // Each side its own hiss, down to the many stones' thrum, as the rain's.
+  for (const [rate, pan] of [[0.93, -1], [0.9, 1]] as const) chain(g.loop('pink', at, rate), g.filter('highpass', 60), g.panner(pan), hissBand);
+  // The hiss swells and eases as the cells pass.
+  const hissWander = g.wander(hiss.gain, 0.006, 0, at);
   return {
     set(level, p, t) {
-      const leaves = p.leaves ?? 0, hard = p.hard ?? 0, soft = p.soft ?? 0, water = p.water ?? 0;
-      const sum = leaves + hard + soft + water || 1;
-      to(out.gain, level * 4.5, t);
-      to(tone.frequency, (leaves * 1800 + hard * 2800 + soft * 900 + water * 1500) / sum, t);
-      to(a.gain, 1, t);
-      to(b.gain, clamp01(((p.hail ?? 0) - 0.3) / 0.4), t);
+      const snow = clamp01(p.snow ?? 0);
+      const shares: Record<HailSurface, number> = { hard: (p.hard ?? 0) * (1 - snow), soft: (p.soft ?? 0) + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0 };
+      const sum = Object.values(shares).reduce((a, b) => a + b, 0) || 1;
+      const thick = clamp01(p.hail ?? 0);
+      const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3)];
+      for (const surface of Object.keys(shares) as HailSurface[]) {
+        const share = shares[surface] / sum;
+        let playing = surfaces.get(surface);
+        if (!playing && share > 0.03) {
+          playing = { share: g.gain(), layers: [] };
+          playing.share.connect(muffle);
+          for (const rate of [1, 1.06, 0.95]) {
+            const layer = g.gain();
+            chain(g.loop(HAIL[surface].buffer, t, rate), layer, playing.share);
+            playing.layers.push(layer);
+          }
+          surfaces.set(surface, playing);
+        }
+        if (!playing) continue;
+        // By power: the surfaces' stones are each their own, so their shares add as energies.
+        to(playing.share.gain, Math.sqrt(share), t);
+        playing.layers.forEach((layer, k) => to(layer.gain, layers[k]!, t));
+      }
+      to(out.gain, level * 1.6, t);
+      to(hissBand.frequency, (shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + shares.water * 5000) / sum, t);
+      const hissLevel = 0.3 * (0.25 + 0.75 * thick);
+      to(hiss.gain, hissLevel, t);
+      to(hissWander.gain, 0.4 * hissLevel, t);
+      to(muffle.frequency, 16000 * (1 - snow) + 2500 * snow, t);
     },
     stop: (t) => g.stop(t),
   };

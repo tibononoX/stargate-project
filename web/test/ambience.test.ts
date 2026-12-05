@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
 import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, thunderAir, thunderOf, thunderSpl, windLevel, type Conditions } from '../src/lib/ambience/score.ts';
-import { drops, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
+import { drops, hailstones, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
 const SEED = 4242;
@@ -147,6 +147,11 @@ describe('the rain', () => {
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.4, sleet: 0.2 })), 'rain')!.params.sleet).toBeCloseTo(0.5);
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.4 }, { snowCover: 0.8 })), 'rain')!.params.snow).toBe(0.8);
     expect(bed(bedsOf(FOREST.world, at({ hail: 0.6 })), 'hail')!.level).toBeGreaterThan(0.2);
+    // Hail lands on what is there, the puddles too; snow lying muffles it.
+    const hail = bed(bedsOf(FOREST.world, at({ hail: 0.6 }, { puddles: 1, snowCover: 0.5 })), 'hail')!;
+    expect(hail.params.water).toBeGreaterThan(FOREST.world.ground.water);
+    expect(hail.params.leaves).toBeLessThan(FOREST.world.ground.leaves);
+    expect(hail.params.snow).toBe(0.5);
   });
 
   it('comes in bursts in showers, steadier under a front, the same for everyone', () => {
@@ -408,7 +413,7 @@ describe('the raw material', () => {
   });
 
   it('makes textures of drops, seamless, most small and a few loud', () => {
-    for (const kind of ['patter', 'plink', 'hail', 'ash'] as const) {
+    for (const kind of ['patter', 'plink', 'ash'] as const) {
       const s = drops(kind, 8000, 2, 50, random());
       expect(s.length).toBe(16000);
       expect(Math.max(...s.map(Math.abs))).toBeCloseTo(0.9, 5);
@@ -418,6 +423,36 @@ describe('the raw material', () => {
     const leaves = leafDrops(8000, 2, 5, random());
     expect(leaves.length).toBe(16000);
     expect(rms(leaves)).toBeLessThan(0.2);
+  });
+
+  it('makes hail as a dense patter, harder than rain, by what it lands on', () => {
+    // At the game's own rate for hail (voices.ts HAIL_RATE); safe at any (see the last lines).
+    const rate = 24000;
+    const textures = (['hard', 'soft', 'leaves', 'water'] as const).map((surface) => [surface, hailstones(surface, rate, 1, 150, random())] as const);
+    for (const [surface, [l, r]] of textures) {
+      expect(l.length, surface).toBe(24000);
+      expect(r.length, surface).toBe(24000);
+      // Its loudness set by its RMS (a few % less once its rarest peaks are rounded off).
+      const both = new Float32Array([...l, ...r]);
+      expect(rms(both), surface).toBeGreaterThan(0.07);
+      expect(rms(both), surface).toBeLessThanOrEqual(0.0801);
+      expect(Math.max(...both.map(Math.abs)), surface).toBeLessThan(0.08 * 10 ** (24 / 20));
+      // Dense, as rain is: no tenth of a second without stones.
+      for (let s = 0; s + 2400 <= l.length; s += 2400) expect(rms(l.subarray(s, s + 2400)), surface).toBeGreaterThan(0.01);
+      // Each stone its own place: the two sides apart.
+      let lr = 0;
+      for (let i = 0; i < l.length; i++) lr += l[i]! * r[i]!;
+      expect(lr / (rms(l) * rms(r) * l.length), surface).toBeLessThan(0.9);
+    }
+    // Soil's thuds duller than rock's taps: less of their change from one sample to the next.
+    const roughness = (s: Float32Array) => rms(s.map((v, i) => v - (s[i - 1] ?? 0))) / rms(s);
+    const of = (surface: string) => textures.find(([name]) => name === surface)![1][0];
+    expect(roughness(of('soft'))).toBeLessThan(roughness(of('hard')));
+    // At a low rate too (its pitches held under the Nyquist frequency): its loudness still its RMS.
+    const low = hailstones('hard', 8000, 1, 150, random());
+    expect(rms(new Float32Array([...low[0], ...low[1]]))).toBeGreaterThan(0.07);
+    // The same for every player.
+    expect(hailstones('hard', rate, 1, 100, (() => { let x = 3; return () => (x = (x * 16807) % 2147483647) / 2147483647; })())).toEqual(hailstones('hard', rate, 1, 100, (() => { let x = 3; return () => (x = (x * 16807) % 2147483647) / 2147483647; })()));
   });
 
   it("makes a place's echo that dies away", () => {

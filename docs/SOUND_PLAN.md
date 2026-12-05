@@ -403,6 +403,23 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        0.4 km -19.7, -6 and -12.6 dB against the recording's -19.1, -8.1 and -12.4. The air's filtering doubles a
        thunder's render (about 42 ms, 55 with its limiter, on the page's thread, once a flash, 2.5 s before it
        plays): a frame or two dropped in a storm every 10 to 30 s; phase 6 can move it to a worker.
+     - **Rain with its body, hail as rain but more solid** (the owner, 2026-12-05: "hail sound is hella weird and
+       wrong", "hail basically sounds like rain but a bit more solid", and two rain recordings to match). Measured
+       on their steady stretches (`thunderCompare.ts` `steadyTexture`: 2 s each near the median loudness, so a
+       recording's thunder is left out): a rain's energy is about alike in every third octave from 63 Hz to 8 kHz,
+       and wide. Ours had 15 to 20 dB too little under 400 Hz (its hiss cut under 500 Hz) and was narrow (one noise
+       for both sides). Now the hiss reaches down to 60 Hz, each side its own, and the layers spread wider: within
+       about 4 dB of the recordings in every band, its loudness unchanged within 1 dB. Hail was a sine "ping" a
+       stone (900 to 2600 Hz) 18 a second, but a stone of ice rings far above hearing: what is heard is what it
+       hits. Now `hailstones` (textures.ts): a dense patter as the rain's (90 to 280 stones a second a layer, three
+       layers as it thickens, over the rain's hiss), each stone the click of its contact and a short knock of what it
+       hits, damped as stone, earth and wood are (a few cycles, never a ping): rock's tick and "tock" and the grit it
+       throws, a small rebound now and then; soil's thud and spray; a leaf's slap over a low knock, a second tap as
+       it falls through; water's splash, now and then a bubble's plunk. Sizes 5 to 25 mm, the loudness by their
+       energy, eased; each its own place left to right; built at 24 kHz for the ground the planet has (7 to 20 ms a
+       surface); snow lying muffles it and takes the rock under it. Against the rain on the same ground: about 0.6
+       to 0.8 of its centroid (2 to 6 dB more body from 160 Hz to 1.6 kHz, the same highs) and 1.2 to 1.75 times as
+       impulsive (forest 5.6 against 4.7, rock 10.2 against 7.4, soil 7 against 4).
      - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
        and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
        viewer's and the tuner's mixer.
