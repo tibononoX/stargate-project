@@ -151,8 +151,11 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
-                      the player's volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the page's own
-                      (the chat's bell) and the ambience's), ambience/ (the planets' soundscapes,
+                      the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the
+                      page's own (the chat's bell) and the ambience's; the master the settings' `volume`, a gain as the
+                      live app kept it), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
+                      place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
+                      `gainOf`, `positionOf`: what is kept and played stays the gain), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
@@ -334,7 +337,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       rights (`stage={false}`: the panel alone), for signup and
                       features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
                       pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the volume, the chat's bell, the planets' ambient sound and its volume), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the master volume, every sound under it; the chat's bell, the planets' ambient sound and its volume under the master), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
                       `seenAs`: an admin seeing the game as a player (the eye at the top of the menu's right column,
                       the store's `asPlayer`, kept nowhere; store.ts `useMe()` the account as the page treats it)
@@ -372,7 +375,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
                       gate, screen size, drawn by the graphics card or the browser (default: the player's setting); a time bar over
                       the render's foot: live or not, the day, the hour, the panel's own settings)
-                      app.css: the live SCSS flattened (same class names and values, original radii)
+                      app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
+                      for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
+                      features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's
+                      request, 2026-12-05
 mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
                       once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the

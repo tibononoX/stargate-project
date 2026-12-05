@@ -11,6 +11,8 @@ import { AccountsPanel } from './AccountsPanel.tsx';
 import { editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
+import { gainOf, positionOf, volumeShown } from '../lib/volume.ts';
+import { rangeFill } from './rangeFill.ts';
 import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
@@ -117,7 +119,10 @@ function DisplaySettings() {
   );
 }
 
-/** The sound: the volume (the gate page's slider, which phones don't show), the chat's bell, the soundscapes. */
+/**
+ * The sound: the master volume (the gate page's slider, which phones don't show: every sound under it), the chat's
+ * bell, the soundscapes and their share of the master. Each slider on an audio taper (lib/volume.ts).
+ */
 function SoundSettings() {
   const volume = useStore((s) => s.settings.volume);
   const chatSound = useStore((s) => s.settings.chatSound);
@@ -127,9 +132,16 @@ function SoundSettings() {
   return (
     <div className="form">
       <label className="settingsRow">
-        <span>Volume</span>
-        <input type="range" min={0} max={1} step={0.02} value={volume} onChange={(e) => setSettings({ volume: e.target.valueAsNumber })} />
-        <output>{Math.round(volume * 100)} %</output>
+        <span>
+          Master volume
+          <HelpTip label="Master volume">
+            Every sound of the game follows it: the gate&apos;s, the chat&apos;s bell and the planets&apos; ambient
+            sound. It moves in steps of loudness, as the ear hears them: halfway is a tenth of the full sound, which
+            sounds about a quarter as loud; at the bottom, silence.
+          </HelpTip>
+        </span>
+        <input type="range" className="ui-range" min={0} max={1} step={0.02} value={positionOf(volume)} style={rangeFill(positionOf(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
+        <output>{volumeShown(volume)} %</output>
       </label>
       <label className="settingsRow">
         <span>Chat notification sound</span>
@@ -148,9 +160,15 @@ function SoundSettings() {
         <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />
       </label>
       <label className="settingsRow">
-        <span>Ambient sound volume</span>
-        <input type="range" min={0} max={1} step={0.02} value={ambienceVolume} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: e.target.valueAsNumber })} />
-        <output>{Math.round(ambienceVolume * 100)} %</output>
+        <span>
+          Ambient sound volume
+          <HelpTip label="Ambient sound volume">
+            The planets&apos; ambient sound, under the master volume: at its top as loud as the master lets it, at its
+            bottom silent.
+          </HelpTip>
+        </span>
+        <input type="range" className="ui-range" min={0} max={1} step={0.02} value={positionOf(ambienceVolume)} style={rangeFill(positionOf(ambienceVolume))} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: gainOf(e.target.valueAsNumber) })} />
+        <output>{volumeShown(ambienceVolume)} %</output>
       </label>
     </div>
   );

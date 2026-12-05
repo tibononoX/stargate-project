@@ -3,6 +3,7 @@
 // transparency); the picker then starts from the layer's default colour and replaces it.
 import { isPlanetColor } from '@stargate/shared';
 import { parseTwoStop, twoStopCss, type TwoStop } from '../lib/gradient.ts';
+import { rangeFill } from './rangeFill.ts';
 
 type Props = {
   label: string;
@@ -36,9 +37,11 @@ export function GradientPicker({ label, value, fallback, error, onChange }: Prop
             <span>Blend starts at {g.from}%</span>
             <input
               type="range"
+              className="ui-range"
               min={0}
               max={100}
               value={g.from}
+              style={rangeFill(g.from, 0, 100)}
               onChange={(e) => {
                 const from = Number(e.target.value);
                 set({ from, to: Math.max(g.to, from) });
@@ -49,9 +52,11 @@ export function GradientPicker({ label, value, fallback, error, onChange }: Prop
             <span>Top colour from {g.to}%</span>
             <input
               type="range"
+              className="ui-range"
               min={0}
               max={100}
               value={g.to}
+              style={rangeFill(g.to, 0, 100)}
               onChange={(e) => {
                 const to = Number(e.target.value);
                 set({ to, from: Math.min(g.from, to) });

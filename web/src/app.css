@@ -115,6 +115,147 @@ select option {
   color: white;
 }
 
+/* Sliders in the game's one look (the owner's request, 2026-12-05: the volume and the sign-up's sliders as the editor's
+   and the viewer's): the track in the menus' grey, edged dark, filled in orange up to the thumb (--fill, from the
+   slider's value: features/rangeFill.ts), a round orange thumb, paler under the pointer; greyed while disabled. */
+.vw-slider input[type='range'],
+input[type='range'].ui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vw-slider input[type='range']::-webkit-slider-runnable-track,
+input[type='range'].ui-range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  border: solid 1px rgb(61, 45, 37);
+  background: linear-gradient(to right, rgb(231, 89, 26) var(--fill, 0%), rgb(83, 81, 81) var(--fill, 0%));
+}
+
+.vw-slider input[type='range']::-moz-range-track,
+input[type='range'].ui-range::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  border: solid 1px rgb(61, 45, 37);
+  background: rgb(83, 81, 81);
+}
+
+.vw-slider input[type='range']::-moz-range-progress,
+input[type='range'].ui-range::-moz-range-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(231, 89, 26);
+}
+
+.vw-slider input[type='range']::-webkit-slider-thumb,
+input[type='range'].ui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: solid 2px rgb(61, 45, 37);
+  background: rgb(238, 127, 79);
+  transition: background 100ms;
+}
+
+.vw-slider input[type='range']::-moz-range-thumb,
+input[type='range'].ui-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: solid 2px rgb(61, 45, 37);
+  background: rgb(238, 127, 79);
+}
+
+.vw-slider input[type='range']:hover::-webkit-slider-thumb,
+input[type='range'].ui-range:hover::-webkit-slider-thumb,
+.vw-slider input[type='range']:focus-visible::-webkit-slider-thumb,
+input[type='range'].ui-range:focus-visible::-webkit-slider-thumb {
+  background: rgb(255, 160, 115);
+}
+
+.vw-slider input[type='range']:hover::-moz-range-thumb,
+input[type='range'].ui-range:hover::-moz-range-thumb,
+.vw-slider input[type='range']:focus-visible::-moz-range-thumb,
+input[type='range'].ui-range:focus-visible::-moz-range-thumb {
+  background: rgb(255, 160, 115);
+}
+
+.vw-slider input[type='range']:focus-visible,
+input[type='range'].ui-range:focus-visible {
+  outline: none;
+}
+
+.vw-slider input[type='range']:focus-visible::-webkit-slider-runnable-track,
+input[type='range'].ui-range:focus-visible::-webkit-slider-runnable-track {
+  border-color: rgb(231, 89, 26);
+}
+
+.vw-slider input[type='range']:disabled,
+input[type='range'].ui-range:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Checkboxes in the game's one look, everywhere (the owner's request, 2026-12-05): a box in the menus' grey, edged
+   dark; ticked, filled in orange with a white check; its edge orange under the pointer; greyed while disabled. */
+input[type='checkbox'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: solid 1px rgb(61, 45, 37);
+  border-radius: 3px;
+  background: rgb(83, 81, 81);
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 100ms, border-color 100ms;
+}
+
+input[type='checkbox']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: white;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+  transform: scale(0);
+  transition: transform 100ms;
+}
+
+input[type='checkbox']:checked {
+  border-color: rgb(171, 64, 17);
+  background: rgb(231, 89, 26);
+}
+
+input[type='checkbox']:checked::before {
+  transform: scale(1);
+}
+
+input[type='checkbox']:hover:not(:disabled) {
+  border-color: rgb(238, 127, 79);
+}
+
+input[type='checkbox']:focus-visible {
+  outline: solid 1px rgb(238, 127, 79);
+  outline-offset: 1px;
+}
+
+input[type='checkbox']:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .volumeControl {
   display: flex;
   z-index: 50;
@@ -1266,6 +1407,15 @@ select option {
   gap: 12px;
 }
 
+.settingsWindow .settingsRow input[type='range'] {
+  flex: none;
+  width: 150px;
+}
+
+.settingsWindow .settingsRow output {
+  white-space: nowrap;
+}
+
 .settingsWindow .settingsNote {
   font-size: 0.85rem;
   color: rgb(170, 165, 160);
@@ -1836,9 +1986,6 @@ select option {
   cursor: pointer;
 }
 
-.gradient-controls input[type='range'] {
-  accent-color: rgb(231, 89, 26);
-}
 
 .gradient-picker details summary {
   cursor: pointer;
