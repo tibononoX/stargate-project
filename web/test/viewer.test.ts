@@ -95,9 +95,12 @@ describe('the scene viewer short link', () => {
     const back = decodeShort(text, FRAMES)!;
     expect(back.giant).toEqual(giant);
     expect(back.env!.variant).toBe('autumn');
+    // A year set by hand rides along.
+    const yearly = decodeShort(encodeShort({ ...base, env: { ...env, year: { hours: 37.5, tilt: 23.4, offset: 0.25 } }, giant }, FRAMES), FRAMES)!;
+    expect(yearly.env!.year).toEqual({ hours: 37.5, tilt: 23.4, offset: 0.25 });
     for (const rings of ['none' as const, {}, { open: 0.1 }]) expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, rings } }, FRAMES), FRAMES)!.giant).toEqual({ ...giant, rings });
     // An older link: no look, no parts.
-    const old = encodeShort({ ...base, env, giant: { mode: 'kind', kind: 'ice', size: 100, altitude: 10, across: 0, tilt: 0 } }, FRAMES).replace(/_[a-z]+$|_x$/, '');
+    const old = encodeShort({ ...base, env, giant: { mode: 'kind', kind: 'ice', size: 100, altitude: 10, across: 0, tilt: 0 } }, FRAMES).replace(/(_x){4}$/, '');
     expect(decodeShort(old, FRAMES)!.env!.variant).toBeUndefined();
     // Parts out of the editor's range are refused.
     expect(decodeShort(encodeShort({ ...base, env: null, giant: { ...giant, rings: { width: 9 } } }, FRAMES), FRAMES)).toBeNull();

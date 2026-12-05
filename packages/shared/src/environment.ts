@@ -4,6 +4,7 @@
 // The clock is anchored to the server's time, so every player on a planet sees the same hour, across
 // restarts too. Pure: the sky colours themselves are computed by the web app (web/src/lib/atmosphere.ts).
 import { z } from 'zod';
+import { sunDeclination } from './calendar.js';
 import { averageColor, toHsl } from './color.js';
 
 export const BIOMES = [
@@ -87,9 +88,6 @@ export const VARIANT_SEASONS: Partial<Record<Variant, Season>> = {
   summer: 'summer', lakes: 'spring', fall: 'autumn', polar: 'winter',
   dry: 'dry', green: 'wet',
 };
-/** How much warmer (°C) a season is than the planet's year round. */
-const SEASON_WARMTH: Record<Season, number> = { spring: -2, summer: 5, autumn: -3, winter: -16, dry: 2, wet: -1 };
-
 export const VARIANT_LABELS: Record<Variant, string> = {
   erg: 'Sand sea', canyon: 'Canyon country',
   mixed: 'Summer woods', spring: 'Spring woods', autumn: 'Autumn woods', winter: 'Winter woods',
@@ -233,6 +231,11 @@ export const environmentSchema = z.strictObject({
   world: z.enum(['seed', 'chosen']).optional(),
   /** With a world set by hand: the gas giant it orbits, chosen (`giantChoiceSchema`), or 'none'. Absent: the seed's. */
   giant: z.union([z.literal('none'), giantChoiceSchema]).optional(),
+  /**
+   * With a world set by hand (or in the scene viewer): its year (calendar.ts): its length in real hours, its axis's
+   * tilt (degrees), where in its year it was at the epoch. Absent: the seed's (or its gas giant's).
+   */
+  year: z.strictObject({ hours: z.number().min(1).max(2000), tilt: z.number().min(0).max(90), offset: fraction }).optional(),
 });
 
 export { GIANT_KIND_NAMES, RING_MATERIAL_NAMES };
@@ -548,13 +551,19 @@ export function seededWorld(seed: number, biome: Biome): Pick<Environment, 'sky'
  * set by hand in the full editor (`world: 'chosen'`) stays as it is.
  */
 export function resolveEnvironment(environment: Environment, seed: number): Environment {
-  if (environment.world === 'chosen') return environment;
-  return { ...environment, ...seededWorld(seed, environment.biome) };
+  // A seasonal biome's look is its season's (calendar.ts): never kept as a pick.
+  const own = seasonalLook(environment.biome) && environment.variant !== undefined ? (({ variant: _variant, ...rest }) => rest)(environment) : environment;
+  if (own.world === 'chosen') return own;
+  const { year: _year, ...rest } = own;
+  return { ...rest, ...seededWorld(seed, own.biome) };
 }
+
+/** Whether a biome's looks are all its seasons (forest, taiga, tundra, savanna): the year chooses them. */
+const seasonalLook = (biome: Biome) => VARIANTS[biome].every((v) => VARIANT_SEASONS[v as Variant] !== undefined);
 
 /** The same environment with its world rolled by the seed again (`world` and a chosen `giant` dropped). */
 export function seededEnvironment(environment: Environment, seed: number): Environment {
-  const { world: _world, giant: _giant, ...rest } = environment;
+  const { world: _world, giant: _giant, year: _year, ...rest } = environment;
   return resolveEnvironment(rest, seed);
 }
 
@@ -603,12 +612,6 @@ export function variantOf(environment: Pick<Environment, 'biome' | 'variant'>, s
 /** The season the planet is shown in, if its variant is a season. */
 export function seasonOf(environment: Pick<Environment, 'biome' | 'variant'>, seed: number): Season | null {
   return VARIANT_SEASONS[variantOf(environment, seed)] ?? null;
-}
-
-/** The planet's temperature in its season (its year-round mean, `surfaceTemperature`, warmer in summer...). */
-export function seasonalTemperature(environment: Environment, seed: number): number {
-  const season = seasonOf(environment, seed);
-  return surfaceTemperature(environment) + (season ? SEASON_WARMTH[season] : 0);
 }
 
 /** The planet's bedrock: the chosen one, or its biome's usual rock, picked by the seed. */
@@ -685,10 +688,11 @@ export function bodyAt(hourAngle: number, declination: number, latitude: number)
   return { altitude: Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD, across: west * westIsRight(latitude), ahead: latitude >= 0 ? -north : north };
 }
 
-/** The seeded details of a planet's sky that the editor doesn't expose: the sun's declination, the moons. */
+/** The seeded details of a planet's sky that the editor doesn't expose: its moons. (The sun's declination is the year's: calendar.ts.) */
 export function skyTraits(seed: number, moons: number) {
   const random = seededRandom(seed, 3);
-  const declination = random() * 40 - 20;
+  // Drawn as before (the sun's old fixed declination), so the moons stay as they were.
+  random();
   const list = Array.from({ length: moons }, () => ({
     /** Synodic period, in planet days. */
     period: 2 + random() * 10,
@@ -697,7 +701,7 @@ export function skyTraits(seed: number, moons: number) {
     size: 0.5 + random() * 1.6,
     tint: random(),
   }));
-  return { declination, moons: list };
+  return { moons: list };
 }
 
 /** Where a planet is in its day at `now` (server time, ms). Everyone on the planet gets the same answer. */
@@ -728,7 +732,8 @@ export function skyClock(environment: Environment, seed: number, now: number): S
       tint: moon.tint,
     };
   });
-  return { phase, hour: phase * 24, sun: bodyAt(sunHour, traits.declination, latitude), moons, starRotation: phase * 360 * westIsRight(latitude) };
+  // The sun's declination through the year (calendar.ts): how high it climbs at the gate today.
+  return { phase, hour: phase * 24, sun: bodyAt(sunHour, sunDeclination(environment, seed, now), latitude), moons, starRotation: phase * 360 * westIsRight(latitude) };
 }
 
 // ------------------------------------------------------------------------------------------ climate

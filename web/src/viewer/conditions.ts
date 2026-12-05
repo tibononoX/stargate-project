@@ -192,8 +192,9 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
       short(e.day.offset, 4),
       short(e.day.latitude),
       String(e.moons),
-      // The biome's look or season (absent: by seed). Older links end before it.
+      // The biome's look (absent: by seed), then the year set by hand (absent: the planet's own). Older links end before them.
       e.variant ?? 'x',
+      ...(e.year ? [short(e.year.hours, 4), short(e.year.tilt), short(e.year.offset, 4)] : ['x', 'x', 'x']),
     );
   }
   return fields.join('_');
@@ -240,7 +241,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   let env: Environment | null = null;
   if (f[i] === 'e') {
     const v = f.slice(i + 1);
-    if (v.length !== 22 && v.length !== 23) return null;
+    if (v.length !== 22 && v.length !== 23 && v.length !== 26) return null;
     const gases = Object.fromEntries(GAS_ORDER.map((gas, k) => [gas, real(v[6 + k])]));
     const parsed = environmentSchema.safeParse({
       biome: BIOMES[Number(v[0])],
@@ -253,6 +254,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
       day: { minutes: int36(v[18]), offset: real(v[19]), latitude: real(v[20]) },
       moons: Number(v[21] ?? NaN),
       ...(v[22] && v[22] !== 'x' ? { variant: v[22] } : {}),
+      ...(v[23] && v[23] !== 'x' ? { year: { hours: real(v[23]), tilt: real(v[24]), offset: real(v[25]) } } : {}),
     });
     if (!parsed.success) return null;
     env = parsed.data;
@@ -342,6 +344,10 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     dayLength: round(env.day.minutes, 1),
     latitude: round(env.day.latitude, 1),
     moons: String(env.moons),
+    // The year as set (the planet's own when absent: the seed's, or its giant's).
+    yearHours: env.year ? round(env.year.hours, 2) : '',
+    yearTilt: env.year ? round(env.year.tilt, 1) : '',
+    yearPhase: env.year ? round(env.year.offset, 4) : '',
     weather: v.weather,
     waterOn: String(v.water.on),
     puddles: v.water.on ? round(v.water.puddles, 2) : '',

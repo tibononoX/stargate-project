@@ -14,3 +14,4 @@ export * from './environment.js';
 export * from './palette.js';
 export * from './weather.js';
 export * from './giant.js';
+export * from './calendar.js';

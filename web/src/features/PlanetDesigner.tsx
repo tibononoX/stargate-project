@@ -38,6 +38,13 @@ import {
   VARIANT_LABELS,
   variantOf,
   surfaceTemperature,
+  SEASON_LABELS,
+  isSeasonal,
+  offsetForYearPhase,
+  seasonNow,
+  yearLength,
+  yearOf,
+  yearPhase,
   type AtmospherePreset,
   type Environment,
   type Gas,
@@ -68,6 +75,7 @@ const PRESSURE = logSlider(-3, 2);
 const GAS = logSlider(-6, 0);
 const INSOLATION = logSlider(-2, Math.log10(5));
 const DAY = logSlider(Math.log10(2), Math.log10(1440));
+const YEAR = logSlider(0, Math.log10(2000));
 
 function percent(fraction: number): string {
   if (fraction <= 0) return '0';
@@ -262,17 +270,24 @@ export function PlanetDesigner({
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>Look (a version of the biome, or one of its seasons)</span>
-          <select value={env.variant && (VARIANTS[env.biome] as readonly string[]).includes(env.variant) ? env.variant : ''} onChange={(e) => setEnv({ variant: e.target.value || undefined })}>
-            <option value="">By the seed ({VARIANT_LABELS[variantOf({ ...env, variant: undefined }, look.seed)]})</option>
-            {VARIANTS[env.biome].map((v) => (
-              <option key={v} value={v}>
-                {VARIANT_LABELS[v]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {isSeasonal(env.biome) ? (
+          // A seasonal biome's look is its season's: the year turns it (shared calendar.ts), no pick.
+          <p className="field hint">
+            Its look follows the seasons of its year: {(() => { const season = seasonNow(env, look.seed, serverNow()); return season ? `${SEASON_LABELS[season].toLowerCase()} now` : 'no seasons on an upright planet'; })()}.
+          </p>
+        ) : (
+          <label className="field">
+            <span>Look (a version of the biome)</span>
+            <select value={env.variant && (VARIANTS[env.biome] as readonly string[]).includes(env.variant) ? env.variant : ''} onChange={(e) => setEnv({ variant: e.target.value || undefined })}>
+              <option value="">By the seed ({VARIANT_LABELS[variantOf({ ...env, variant: undefined }, look.seed)]})</option>
+              {VARIANTS[env.biome].map((v) => (
+                <option key={v} value={v}>
+                  {VARIANT_LABELS[v]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>Bedrock (the stones, and the shapes of the far land)</span>
           <select value={env.rock ?? ''} onChange={(e) => setEnv({ rock: (e.target.value || undefined) as Environment['rock'] })}>
@@ -337,6 +352,14 @@ export function PlanetDesigner({
           <dt>Day</dt>
           <dd>
             {duration(env.day.minutes)}, the gate at {Math.abs(Math.round(env.day.latitude))}° {env.day.latitude < 0 ? 'south' : 'north'}
+          </dd>
+          <dt>Year</dt>
+          <dd>
+            {(() => {
+              const y = yearOf(env, look.seed);
+              const season = seasonNow(env, look.seed, serverNow());
+              return `${yearLength(y.hours)}${giant ? ', with its giant' : ''}, its axis tilted ${Math.round(y.tilt)}°${season ? `; ${SEASON_LABELS[season].toLowerCase()} now` : ''}`;
+            })()}
           </dd>
           <dt>Moons</dt>
           <dd>{env.moons === 0 ? 'None' : env.moons}</dd>
@@ -461,9 +484,50 @@ function WorldEditor({ look, onChange, errors }: { look: PlanetLook; onChange: (
         <Slider label="Latitude of the gate" value={env.day.latitude} min={-80} max={80} step={1} shown={`${env.day.latitude}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
         <Slider label="Moons" value={env.moons} min={0} max={3} step={1} shown={String(env.moons)} onChange={(moons) => setEnv({ moons })} />
       </fieldset>
+      <YearEditor look={look} setEnv={setEnv} />
       <GiantEditor look={look} onChange={onChange} />
       <p className="hint">The weather, the puddles and the snow follow this world's air, warmth and biome, through their own cycles.</p>
     </>
+  );
+}
+
+/**
+ * The full editor's year (shared calendar.ts): its length, the axis's tilt (how high the summer sun climbs and how
+ * low the winter's sinks at the gate's latitude), and the time of year now, the year going on from there.
+ */
+function YearEditor({ look, setEnv }: { look: PlanetLook; setEnv: (patch: Partial<Environment>) => void }) {
+  const env = look.environment;
+  const year = yearOf(env, look.seed);
+  const now = serverNow();
+  const phase = yearPhase(env, look.seed, now);
+  const season = seasonNow(env, look.seed, now);
+  const setYear = (patch: Partial<typeof year>) => setEnv({ year: { ...year, ...patch } });
+  return (
+    <fieldset>
+      <legend>Year and seasons</legend>
+      <Slider
+        label="Length of a year"
+        value={YEAR.toPosition(year.hours)}
+        min={0.001}
+        shown={yearLength(year.hours)}
+        onChange={(p) => {
+          // The time of year stays where it is: only the pace of the year changes.
+          const hours = round(Math.min(2000, Math.max(1, YEAR.toValue(p))), 3);
+          setYear({ hours, offset: offsetForYearPhase(hours, phase, now) });
+        }}
+      />
+      <Slider label="Tilt of the axis" value={year.tilt} min={0} max={90} step={0.5} shown={`${year.tilt}°${year.tilt < 3 ? ': no seasons' : ''}`} onChange={(tilt) => setYear({ tilt })} />
+      <Slider
+        label="Time of year now"
+        value={phase}
+        min={0}
+        max={0.999}
+        step={0.005}
+        shown={`${season ? SEASON_LABELS[season] : 'No seasons'} (day ${Math.floor(phase * ((year.hours * 60) / env.day.minutes)) + 1} of ${Math.max(1, Math.round((year.hours * 60) / env.day.minutes))}), then the year goes on`}
+        onChange={(p) => setYear({ offset: offsetForYearPhase(year.hours, p, serverNow()) })}
+      />
+      <p className="hint">At the gate's latitude, the tilt sets how high the sun climbs in summer and how low it stays in winter (with polar days and nights near the poles). The forest, the taiga, the tundra and the savanna take their season's look.</p>
+    </fieldset>
   );
 }
 

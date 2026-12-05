@@ -102,6 +102,29 @@ describe('the planet editor', () => {
     expect(repos.planets.findById(player.planet.id)!.environment!.world).toBe('chosen');
   });
 
+  it("keeps a year set by hand with the full editor only, and never a season picked for a seasonal biome", async () => {
+    const { admin, player, save } = await setup();
+    const year = { hours: 30, tilt: 41, offset: 0.25 };
+    const own = (await save(admin.agent, admin.planet.id, { environment: { ...HAND_MADE, biome: 'forest', variant: 'autumn', year } })).body.planet.environment;
+    expect(own.year).toEqual(year);
+    // The forest's look is its season's (shared calendar.ts): the pick goes.
+    expect(own.variant).toBeUndefined();
+    const plain = (await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, year } })).body.planet.environment;
+    expect(plain.year).toBeUndefined();
+    // A look that is not a season stays a pick.
+    expect((await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'desert', variant: 'canyon' } })).body.planet.environment.variant).toBe('canyon');
+    expect((await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'taiga', variant: 'snowbound' } })).body.planet.environment.variant).toBeUndefined();
+  });
+
+  it("keeps a hand-set world's year when its player saves, never their season pick", async () => {
+    const { boss, player, save } = await setup();
+    const year = { hours: 300, tilt: 12, offset: 0 };
+    await save(boss.agent, player.planet.id, { environment: { ...HAND_MADE, year } });
+    const res = await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'tundra', variant: 'polar' } });
+    expect(res.body.planet.environment.year).toEqual(year);
+    expect(res.body.planet.environment.variant).toBeUndefined();
+  });
+
   it('renames: an admin their own planet, the super admin any; names stay unique, ignoring case', async () => {
     const { admin, boss, player, save } = await setup();
     const renamed = await save(admin.agent, admin.planet.id, { name: '  Froid-3  ' });

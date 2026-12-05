@@ -1,7 +1,7 @@
 // The REST API under /api: health, contact, glyphs, planets (and the planet editor), signup, login, logout, me,
 // password recovery (forgot, reset), accounts (the super admin's: who is an admin).
 // Realtime (gates, presence, chat, travel) is socket.io, from Phase 5.
-import { PROTOCOL_VERSION, biomeColors, resolveEnvironment, seededEnvironment, type Environment } from '@stargate/shared';
+import { PROTOCOL_VERSION, biomeColors, isSeasonal, resolveEnvironment, seededEnvironment, type Environment } from '@stargate/shared';
 import express, { type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
@@ -313,9 +313,13 @@ function worldFor(environment: Environment, seed: number, fullEditor: boolean): 
   return fullEditor && environment.world === 'chosen' ? resolveEnvironment(environment, seed) : seededEnvironment(environment, seed);
 }
 
-/** The player's choices (biome, its variant, bedrock, mount, detail) over a world set by hand, which stays as it was. */
+/**
+ * The player's choices (biome, its look, bedrock, mount, detail) over a world set by hand, which stays as it was. A
+ * seasonal biome's look is its season's (shared calendar.ts): never kept as a pick.
+ */
 function keptWorld(input: Environment, stored: Environment): Environment {
-  return { ...stored, biome: input.biome, variant: input.variant, rock: input.rock, mount: input.mount, detail: input.detail };
+  const { variant: _variant, ...world } = stored;
+  return { ...world, biome: input.biome, ...(input.variant && !isSeasonal(input.biome) ? { variant: input.variant } : {}), rock: input.rock, mount: input.mount, detail: input.detail };
 }
 
 function createPlanet(repos: Repositories, input: PlanetInput, ownerId: number, fullEditor: boolean) {

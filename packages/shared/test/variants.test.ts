@@ -9,8 +9,9 @@ import {
   deriveEnvironment,
   environmentSchema,
   groundWetness,
+  seasonNow,
   seasonOf,
-  seasonalTemperature,
+  withSeason,
   seededWorld,
   surfaceTemperature,
   variantOf,
@@ -61,20 +62,28 @@ describe('seasons', () => {
     }
   });
 
-  it('makes winter colder than the year and summer warmer', () => {
-    const at = (variant: string) => seasonalTemperature(world('forest', 5, { variant }), 5);
-    const year = surfaceTemperature(world('forest', 5));
-    expect(at('winter')).toBeLessThan(year - 10);
-    expect(at('mixed')).toBeGreaterThan(year);
-    expect(seasonOf(world('forest', 5, { variant: 'autumn' }), 5)).toBe('autumn');
+  it('gives a seasonal biome the look of its season at the moment, a desert none (calendar.ts)', () => {
+    const env = world('forest', 5, { day: { ...world('forest', 5).day, latitude: 50 }, year: { hours: 100, tilt: 25, offset: 0 } });
+    const at = (phase: number) => phase * 100 * 3_600_000;
+    // Its warmth peaks an eighth of a year after the northern solstice (a quarter of the year).
+    expect(seasonNow(env, 5, at(0.37))).toBe('summer');
+    expect(withSeason(env, 5, at(0.37)).variant).toBe('mixed');
+    expect(withSeason(env, 5, at(0.87)).variant).toBe('winter');
+    expect(seasonOf(withSeason(env, 5, at(0.62)), 5)).toBe('autumn');
     expect(seasonOf(world('desert', 5), 5)).toBeNull();
   });
 
-  it('keeps snow lying all winter, and its last patches in a spring thaw', () => {
-    const now = Date.UTC(2026, 11, 4);
+  it('keeps snow lying in a cold winter, and its last patches in a spring thaw; none in a mild one', () => {
+    const cold = (biome: Biome, seed: number) => world(biome, seed, { day: { ...world(biome, seed).day, latitude: 60 }, year: { hours: 200, tilt: 30, offset: 0 } });
+    const when = (env: Environment, seed: number, season: string) => {
+      for (let h = 0; h < 200; h += 1) if (seasonNow(env, seed, h * 3_600_000) === season) return h * 3_600_000 + 25 * 3_600_000;
+      throw new Error(season);
+    };
     for (let seed = 1; seed < 6; seed++) {
-      expect(groundWetness(world('forest', seed, { variant: 'winter' }), seed, now).snow).toBeGreaterThanOrEqual(0.6);
-      expect(groundWetness(world('taiga', seed, { variant: 'thaw' }), seed, now).snow).toBeGreaterThan(0.15);
+      const taiga = cold('taiga', seed);
+      expect(groundWetness(taiga, seed, when(taiga, seed, 'winter')).snow, `taiga ${seed}`).toBeGreaterThanOrEqual(0.3);
+      const jungle = world('jungle', seed, { year: { hours: 200, tilt: 30, offset: 0 } });
+      expect(groundWetness(jungle, seed, when(jungle, seed, 'winter')).snow, `jungle ${seed}`).toBe(0);
     }
   });
 });

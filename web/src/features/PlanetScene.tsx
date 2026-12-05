@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, planetEnvironment, planetGiant, seasonalTemperature, skyClock, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, sunRadius, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -635,11 +635,15 @@ export function PlanetScene({
   const width = frame?.width ?? Math.max(1920, winW);
   const height = frame?.height ?? Math.max(1080, winH);
   const stored = planet.environment;
-  const env = useMemo(
+  const yearRound = useMemo(
     () => environment ?? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: stored ?? null }),
     [environment, stored, planet.seed, planet.colors],
   );
   const now = time ?? serverNow();
+  // A seasonal biome in its season's look (shared calendar.ts: the year chooses, never a pick): the scene is built
+  // again as the seasons turn.
+  const seasonLook = isSeasonal(yearRound.biome) ? seasonVariant(yearRound.biome, seasonNow(yearRound, planet.seed, now)) : null;
+  const env = useMemo(() => (seasonLook && yearRound.variant !== seasonLook ? { ...yearRound, variant: seasonLook } : yearRound), [yearRound, seasonLook]);
   const wait = useRef(250);
   // The colours last given to the land, and when (lib/pace.ts colorsDue): it follows the light a few times a second.
   const shownColors = useRef<{ vars: Record<string, string>; at: number } | null>(null);
@@ -664,8 +668,8 @@ export function PlanetScene({
   const farId = `far-light-${uid}`;
   const emitId = `emit-${uid}`;
 
-  // In the planet's season (a winter world is colder than its year).
-  const temperature = useMemo(() => seasonalTemperature(env, planet.seed), [env, planet.seed]);
+  // In the planet's season (a winter world is colder than its year): its middle, so the land holds still through it.
+  const temperature = Math.round(seasonTemperature(yearRound, planet.seed, now) * 100) / 100;
   const geometry = useMemo(
     () => buildScene({ seed: planet.seed, environment: env, colors: planet.colors, width, height, viewportWidth: vw, viewportHeight: vh, temperature }),
     [planet.seed, planet.colors, env, width, height, vw, vh, temperature],

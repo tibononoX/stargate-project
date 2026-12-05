@@ -31,8 +31,8 @@ on the server, every player sees the same sky. What changes is what that functio
 
 ### 1. A calendar
 
-- **The year**: each planet gets a year (its length in planet days, from the seed: about 20 to 120 days, so a year
-  passes in one to a few weeks of real time) and an axial tilt (0 to 40 degrees, a few planets more). The season at
+- **The year**: each planet gets a year (its length in real time, from the seed: about 8 hours to about 5 weeks,
+  never under a few of its days) and an axial tilt (0 to 40 degrees, a few planets more). The season at
   the gate comes from the sun's declination and the gate's latitude (`day.latitude`, already there): how high the sun
   climbs and how long the day is change through the year. The temperature follows with a lag of about an eighth of a
   year, damped by a thick air or an ocean (beach, swamp), sharp under a thin dry one (desert, tundra).
@@ -134,11 +134,31 @@ on the server, every player sees the same sky. What changes is what that functio
    - **The fix**: blending off for the build, the scratch emptied for each cloud (the blur reads past a cloud's
      corner). Checked by reading the canvas back after rebuilds. A test checks the order in the source (WebGL
      doesn't run under Vitest). The browser's drawing (SVG) never had it.
-1. **The calendar**: year, tilt and seasons from the sun; seasonal temperature with its lag; seasonal biomes going
-   through their looks (decision 2); a gas giant moon's calendar (its eclipses, the giant's seasons, tidal heat).
-   - In `shared`, with tests: a year's statistics per biome; the eclipse timing on Jupiter-like and Saturn-like
-     moons.
-   - The viewer gets the time of year (a slider) and the eclipse.
+1. **The calendar**: **done 2026-12-05** (`packages/shared/src/calendar.ts`, tests in `test/calendar.test.ts`).
+   - **Each planet's year**, by seed: from 8 hours to 5 weeks of real time (never under four of its days), an axial
+     tilt (most 10° to 35°, some under 8°, a few 35° to 70°; at least 12° for a seasonal biome), a start in the year.
+     A world set by hand (the full editor) or the viewer sets it in `environment.year` ({ hours, tilt, offset });
+     the server keeps it with the full editor only, as the rest of a hand-set world.
+   - **The sun's height through the year**: its declination is the tilt times the sine of the year's phase (the
+     sky clock's, replacing the old fixed seeded one; the moons stay as they were). At the gate's latitude its daily
+     path climbs in summer and sinks in winter, with polar days and nights where the latitude and the tilt make them.
+     The gas giant's lighting follows the same sun.
+   - **The warmth**: the day's mean sunlight at the latitude against its year's mean, an eighth of a year later,
+     times the biome's swing (wide inland, small by the sea), damped by a thick air. The weather (its climate, rain
+     or snow, the lying snow) uses the temperature of the moment. Snow lies in a winter only where it freezes.
+   - **The seasons**: spring, summer, autumn, winter in quarters round the warmth's peak, the south half a year off;
+     the savanna's rainy season while the sun is high. None on an upright planet (under 3°).
+   - **Seasonal looks**: forest, taiga, tundra and savanna show their season's look (`withSeason`; PlanetScene
+     builds the scene again when the season turns, its land for the season's middle temperature). The pick of a
+     season is gone (the editor, the viewer); the server drops a stored one. Other biomes keep their pick.
+   - **Gas giant moons**: a moon's year and tilt are its giant's (an ice giant's tilt half again, up to 90°); its
+     tidal heat (`tidalHeat`: 1 very close, 0.45 close, 0.1 far) is computed for the weather; its aurorae show at
+     any latitude and more often (the giant's magnetosphere). Its eclipses were drawn already (PlanetScene); with
+     the sun's declination now moving through the year, they come and go with the seasons.
+   - **The sliders**: the full editor's "Year and seasons" (length, tilt, time of year); the player's editor shows
+     the year in the world's facts; the viewer's "Year" section (in its presets and share links).
+   - **Left for later phases**: the eclipse's cooling and the tidal heat's steam and ash (phase 2, the weather);
+     a crossfade between season looks (the look switches when the season turns; phase 5, the ground).
 2. **The weather systems** (in `shared`): pressure waves, fronts, the day's convection, fog, what falls, the wind;
    the layers' cover and kinds; today's `Weather` kept from it so nothing visible breaks yet.
    - Tests: no jumps from one second to the next, every player the same, and each biome's climate over a simulated
@@ -160,13 +180,15 @@ Constraints throughout:
 - `npm run check` passing.
 - The weather the same for every player at the same moment.
 
-## Decisions for the owner
+## The owner's decisions (2026-12-05)
 
-1. **Year length**: one to a few real weeks per year (seasons change every few days), by seed? Or a fixed length
-   for every planet?
-2. **Seasonal looks**: should forests, taiga, tundra and savanna go through their seasons over the year? Should a
-   planet whose owner picked a season keep it fixed (the editor would offer "Through the year" or one season)?
-3. **Gas giant moons**: everything above (eclipses with their cooling and fog, the giant's seasons, tidal heat,
-   more aurorae), or a part of it?
-4. **Order**: phase 0, then 1 to 5 in turn? Or the sky's layers (3) early, since the overcast band shows the most?
-   It can come before the new model, driven by today's weather.
+1. **Year length**: each planet its own, by seed: from about 8 hours to about 5 weeks of real time (a planet can
+   go round its star in 8 hours, another in 5 weeks).
+2. **Seasonal looks**: forests, taiga, tundra and savanna go through their seasons over the year. The manual pick
+   of a season goes: the season comes from the year, which new sliders control (its length, the planet's tilt,
+   the time of year). Biomes whose looks are not seasons (canyon, mangroves...) keep their pick.
+3. **Gas giant moons**: all of it (eclipses and their cooling, the giant's seasons, tidal heat, more aurorae).
+4. **Order**: phases 1 to 5 in turn (each still with its OK; the owner's go for phase 1 came with these answers).
+5. **The sun's height through the year** (the owner's note): from the planet's axial tilt and the gate's latitude:
+   the sun's declination follows the year, so its daily path climbs in summer and sinks in winter, with polar
+   days and nights where the latitude and the tilt make them.

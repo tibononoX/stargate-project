@@ -6,8 +6,9 @@
 // (libration); a moon farther out may turn on its own, and its giant rises and sets, a little later each day
 // than the day before. The sun goes round, so the giant shows phases: full when it is opposite the sun.
 // Pure: the web app draws it (web/src/features/GasGiant.tsx).
+import { sunDeclination } from './calendar.js';
 import { toHsl } from './color.js';
-import { bodyAt, seededRandom, skyClock, skyTraits, westIsRight, type Environment, type GiantChoice } from './environment.js';
+import { bodyAt, seededRandom, skyClock, westIsRight, type Environment, type GiantChoice } from './environment.js';
 
 export const GIANT_KINDS = ['jovian', 'saturnian', 'ice', 'neptunian'] as const;
 export type GiantKind = (typeof GIANT_KINDS)[number];
@@ -330,7 +331,7 @@ type Vec = [number, number, number];
 /** The sun's direction, in the frame the sky is drawn in: x to the right (west in the north, east in the south), y up, z ahead (the meridian, towards the equator). */
 function sunVector(env: Environment, seed: number, now: number): Vec {
   const clock = skyClock(env, seed, now);
-  return direction((clock.phase - 0.5) * 2 * Math.PI, skyTraits(seed, env.moons).declination, env.day.latitude);
+  return direction((clock.phase - 0.5) * 2 * Math.PI, sunDeclination(env, seed, now), env.day.latitude);
 }
 
 /** A direction from its hour angle (radians) and declination (degrees), at the gate's latitude, in that frame. */

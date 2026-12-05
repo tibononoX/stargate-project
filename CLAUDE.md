@@ -50,10 +50,14 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       hills and ground colours of each biome, plants by star, alien pigments), environment
                       (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
                       weather (spells by biome climate and server time, lightning);
+                      calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
+                      by hand; the sun's declination through the year, so its height at the gate's latitude; the
+                      warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
+                      pick; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
                       planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
-                      environment `variant` = one of the biome's looks or seasons (`VARIANTS`; absent: by seed,
-                      `variantOf`; `seasonalTemperature` for the weather);
+                      environment `variant` = one of the biome's looks (`VARIANTS`; absent: by seed, `variantOf`); a
+                      seasonal biome's is its season's (calendar.ts `withSeason`), never stored;
                       environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
                       editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
                       tests in test/ (fake clock: Sim in test/fixtures.ts)

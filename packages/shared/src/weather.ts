@@ -3,7 +3,8 @@
 // is cold, methane rain on a Titan, dust storms even in a thin Martian air). Like the sky clock, it is a
 // function of the server's time and the planet's seed: every player on a planet sees the same weather,
 // the same flash of lightning, without the server keeping any state. Pure.
-import { normalizedGases, seasonOf, seasonalTemperature, seededRandom, skyClock, surfaceTemperature, type Biome, type Environment } from './environment.js';
+import { seasonalTemperature, seasonNow } from './calendar.js';
+import { normalizedGases, seededRandom, skyClock, surfaceTemperature, type Biome, type Environment } from './environment.js';
 
 export const WEATHERS = ['clear', 'few', 'scattered', 'cloudy', 'rain', 'storm', 'fog', 'mist', 'snow', 'blizzard', 'dust', 'ash'] as const;
 export type WeatherKind = (typeof WEATHERS)[number];
@@ -114,9 +115,9 @@ function allowed(kind: WeatherKind, env: Environment, temperature: number): Weat
  * The climate this planet's air allows: the biome's shares, the wet ones scaled by how cloudy the air is
  * (a sky set clear has no rain), the dust storms by how dusty, each mapped to what can happen.
  */
-export function climate(env: Environment, seed?: number): Partial<Record<WeatherKind, number>> {
-  // In its season, if the planet is shown in one (winter snows where summer rains).
-  const temperature = seed === undefined ? surfaceTemperature(env) : seasonalTemperature(env, seed);
+export function climate(env: Environment, seed?: number, now?: number): Partial<Record<WeatherKind, number>> {
+  // In its season at `now` (calendar.ts: winter snows where summer rains); without it, the year's mean.
+  const temperature = seed === undefined ? surfaceTemperature(env) : seasonalTemperature(env, seed, now);
   const wetness = Math.min(1.6, env.atmosphere.clouds / 0.45);
   const dustiness = 1 + env.atmosphere.dust * 4;
   const out: Partial<Record<WeatherKind, number>> = {};
@@ -208,11 +209,11 @@ const CHANGE = 0.3;
  * come and go in gusts. `forced`: the editor's preview of one weather, at a medium strength.
  */
 export function weatherAt(env: Environment, seed: number, now: number, forced?: WeatherKind): Weather {
-  const temperature = seasonalTemperature(env, seed);
+  const temperature = seasonalTemperature(env, seed, now);
   const x = normalizedGases(env.atmosphere);
   const liquid: Liquid = x.ch4 > 0.01 && temperature < -150 ? 'methane' : 'water';
   if (forced) return { kind: forced, liquid, ...partsOf(forced, 0.6) };
-  const odds = climate(env, seed);
+  const odds = climate(env, seed, now);
   const length = spellMs(env);
   const at = now / length + seededRandom(seed, 61)();
   const n = Math.floor(at);
@@ -274,7 +275,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * The temperature at the gate at a moment (°C): the planet's mean, warmer by day and colder by night, by
  * a few degrees under a moist air, much more under a dry or thin one (a desert, Mars).
  */
-export function localTemperature(env: Environment, seed: number, now: number, mean = seasonalTemperature(env, seed)): number {
+export function localTemperature(env: Environment, seed: number, now: number, mean = seasonalTemperature(env, seed, now)): number {
   const air = env.atmosphere;
   const x = normalizedGases(air);
   const swing = Math.min(25, 4 + 10 * Math.max(0, 1 - air.pressure) + (x.h2o < 0.005 ? 4 : 0));
@@ -306,8 +307,8 @@ export function groundWetness(env: Environment, seed: number, now: number, force
   });
   // A preview of a weather shows its puddles, never a flood (that takes spells of downpour).
   if (forced) return { ...target(partsOf(forced, 0.6)), flood: 0 };
-  const mean = seasonalTemperature(env, seed);
-  const odds = climate(env, seed);
+  const mean = seasonalTemperature(env, seed, now);
+  const odds = climate(env, seed, now);
   const length = spellMs(env);
   // Time constants, in spells: wetting is quick, drying slow.
   const warmth = mean > 25 ? 0.6 : mean < 5 ? 1.6 : 1;
@@ -344,8 +345,9 @@ export function groundWetness(env: Environment, seed: number, now: number, force
       flood = step(flood, floodGoal, dt, floodGoal > flood ? 2.5 : tau * 0.8);
     }
   }
-  // Winter lies white under whatever falls; a spring thaw leaves its last patches.
-  const season = seasonOf(env, seed);
-  const lying = season === 'winter' ? 0.65 : season === 'spring' && (env.biome === 'taiga' || env.biome === 'tundra') ? 0.22 : 0;
+  // A cold winter lies white under whatever falls (only where it freezes: a jungle's winter is only cooler); a
+  // spring thaw leaves its last patches where the winters are long.
+  const season = seasonNow(env, seed, now);
+  const lying = season === 'winter' ? 0.65 * clamp01((2 - mean) / 6) : season === 'spring' && (env.biome === 'taiga' || env.biome === 'tundra') && mean < 10 ? 0.22 : 0;
   return { wet: clamp01(wet), puddles: clamp01(puddles * (1 - lying)), snow: clamp01(Math.max(snow, lying)), flood: clamp01(flood * (1 - lying)) };
 }
