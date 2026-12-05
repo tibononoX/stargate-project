@@ -508,6 +508,14 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        and the cloud's roll (its runs' strength, 1) over every way. Measured on a 1 km strike: the land's echo
        hardly lengthens it (none: 0.6 s shorter to -40 dB); the cloud's roll is most of the tail (at 0.3, half as
        long to -20 dB: 6.8 s against 14.8). Waiting on the owner's choice.
+     - **The land's echo dying octave by octave** (the owner, 2026-12-05: "the reverb should be different depending
+       on the frequency, right now it sounds like it applies evenly"). It was one noise darkened by a single gentle
+       filter: at 2.5 s its 1 kHz still 2 dB over its 125 Hz, its 4 kHz only 4 under. Outdoors an echo 3 s late has
+       come a km farther, the air taking 1 dB at 250 Hz, 4 at 1 kHz, 27 at 4 kHz, the ground and leaves more of the
+       highs. Now each octave of it (textures.ts `outdoorImpulse`, ECHO_BANDS 63 Hz to 8 kHz, each cut by two
+       bandpasses in a row so a long-lived low band's skirt does not leak up) dies at its own pace (`echoDecayAt`: 3 s
+       at 63 Hz, 1.9 at 500, 1.3 at 1 kHz, half a second at 4 kHz; THUNDER_TUNING echoDecay 3.2, echoKnee 700): 4 kHz
+       against 125 Hz -6 dB at 0.5 s, -17 at 1 s, -30 at 2.5 s; 1 kHz +2, -3, -12. Built once a planet (30 ms).
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

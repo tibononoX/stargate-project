@@ -73,9 +73,12 @@ export type ThunderTuning = {
   spiderCloud: number;
   /** How much a run through the cloud keeps its course at each step (0 a random wander). */
   course: number;
-  /** The echo off the land and the cloud base, which rolls a thunder on: its length (s), how bright, how much (the voice's). */
+  /**
+   * The echo off the land and the cloud base, which rolls a thunder on: its lows' decay (s), the frequency (Hz) past
+   * which its decay shortens, the highs dying first (textures.ts outdoorImpulse, echoDecayAt), how much (the voice's).
+   */
   echoDecay: number;
-  echoBrightness: number;
+  echoKnee: number;
   echo: number;
   /** When the land's echoes start (s: the nearest hills' and the cloud base's, a few hundred metres off and back)
    * and how long they take to build up (s). */
@@ -116,8 +119,8 @@ export const THUNDER_TUNING: ThunderTuning = {
   spiderGround: 0.22,
   spiderCloud: 0.35,
   course: 0.6,
-  echoDecay: 3,
-  echoBrightness: 0.2,
+  echoDecay: 3.2,
+  echoKnee: 700,
   echo: 0.5,
   echoDelay: 0.15,
   echoSwell: 0.35,

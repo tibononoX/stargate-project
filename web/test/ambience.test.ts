@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
 import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
-import { drops, hailstones, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
+import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
 const SEED = 4242;
@@ -547,6 +547,44 @@ describe('the raw material', () => {
     const [l] = impulseResponse(8000, 3, 0.2, random(), 0.15, 0.35);
     expect(rms(l.subarray(0, 1200))).toBe(0);
     expect(rms(l.subarray(1200, 1600))).toBeLessThan(rms(l.subarray(3600, 4400)));
+  });
+
+  it("makes the land's echo of a thunder die octave by octave, the highs first", () => {
+    // The decays (s to fall 60 dB): about 3 s in the deep lows, 1.3 at 1 kHz, half a second at 4 kHz.
+    expect(echoDecayAt(63, 3.2, 700)).toBeGreaterThan(2.9);
+    expect(echoDecayAt(1000, 3.2, 700)).toBeCloseTo(1.3, 1);
+    expect(echoDecayAt(4000, 3.2, 700)).toBeLessThan(0.6);
+    const rate = 16000;
+    const [l, r] = outdoorImpulse(rate, 3.2, 700, random(), 0.15, 0.35);
+    expect(l.length).toBe(Math.round(rate * 0.15) + Math.round(rate * 3.2));
+    expect(r).not.toEqual(l);
+    // A band's level in a window (dB): four two-pole bandpasses in a row.
+    const band = (x: Float32Array, f: number, from: number, to: number) => {
+      const w = (2 * Math.PI * f) / rate;
+      const alpha = Math.sin(w) / 2.8;
+      const [b0, a1, a2] = [alpha / (1 + alpha), (-2 * Math.cos(w)) / (1 + alpha), (1 - alpha) / (1 + alpha)];
+      const stages = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+      let e = 0;
+      for (let i = 0; i < Math.round(to * rate); i++) {
+        let v = x[i]!;
+        for (const st of stages) {
+          const y = b0 * v - b0 * st[1]! - a1 * st[2]! - a2 * st[3]!;
+          st[1] = st[0]!;
+          st[0] = v;
+          st[3] = st[2]!;
+          st[2] = y;
+          v = y;
+        }
+        if (i >= from * rate) e += v * v;
+      }
+      return 10 * Math.log10(e + 1e-30);
+    };
+    // Against the lows, the 2 kHz octave far weaker late than early: its highs gone, its lows rolling on.
+    const early = band(l, 2000, 0.5, 0.7) - band(l, 125, 0.5, 0.7);
+    const late = band(l, 2000, 2.2, 2.4) - band(l, 125, 2.2, 2.4);
+    expect(late).toBeLessThan(early - 12);
+    // Nothing before its first echoes.
+    expect(rms(l.subarray(0, Math.round(rate * 0.15)))).toBe(0);
   });
 
   it("makes a place's echo that dies away", () => {

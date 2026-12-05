@@ -184,7 +184,7 @@ class Chain {
     // In the open air, the long echo off the land and the cloud base that rolls a thunder on.
     if (world.kind === 'open') {
       this.roll = ctx.createConvolver();
-      this.roll.buffer = kit.impulse(THUNDER_TUNING.echoDecay, THUNDER_TUNING.echoBrightness, world.seed + 1, THUNDER_TUNING.echoDelay, THUNDER_TUNING.echoSwell);
+      this.roll.buffer = kit.rollImpulse(THUNDER_TUNING.echoDecay, THUNDER_TUNING.echoKnee, world.seed + 1, THUNDER_TUNING.echoDelay, THUNDER_TUNING.echoSwell);
     }
     this.tracks = { thunder: ctx.createGain(), base: ctx.createGain() };
     for (const track of Object.values(this.tracks)) track.connect(this.mix);

@@ -7,7 +7,7 @@
 import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
 import { GALE } from './score.ts';
-import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise } from './textures.ts';
+import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise, outdoorImpulse } from './textures.ts';
 import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type ThunderTuning } from './thunder.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
@@ -51,11 +51,18 @@ export class Kit {
     return buffer;
   }
 
-  /** A place's echo (score: world.space), or a thunder's roll: a stereo impulse made from its length and brightness (and its delay and build-up). */
-  impulse(decay: number, brightness: number, seed: number, predelay?: number, swell?: number): AudioBuffer {
-    const rate = this.ctx.sampleRate;
-    const [l, r] = impulseResponse(rate, decay, brightness, seededRandom(seed, 227), predelay, swell);
-    const buffer = this.ctx.createBuffer(2, l.length, rate);
+  /** A place's echo (score: world.space): a stereo impulse made from its length and brightness. */
+  impulse(decay: number, brightness: number, seed: number): AudioBuffer {
+    return this.stereo(impulseResponse(this.ctx.sampleRate, decay, brightness, seededRandom(seed, 227)));
+  }
+
+  /** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
+  rollImpulse(decay: number, knee: number, seed: number, predelay: number, swell: number): AudioBuffer {
+    return this.stereo(outdoorImpulse(this.ctx.sampleRate, decay, knee, seededRandom(seed, 227), predelay, swell));
+  }
+
+  private stereo([l, r]: [Float32Array, Float32Array]): AudioBuffer {
+    const buffer = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
     buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
     buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
     return buffer;

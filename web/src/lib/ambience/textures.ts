@@ -278,6 +278,63 @@ export function impulseResponse(sampleRate: number, decay: number, brightness: n
   return [side(), side()];
 }
 
+/** The octave bands an outdoor echo dies in, each at its own pace (Hz, their middles). */
+export const ECHO_BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000] as const;
+
+/**
+ * How long an outdoor echo takes to fall 60 dB at `f` Hz: `decay` s for the deep lows, shorter as it rises past
+ * `knee` Hz, the highs dying first (the air takes them on the long way back, ISO 9613-1, and the ground and the leaves
+ * they graze): with a 3.2 s decay and a 700 Hz knee, 3 s at 63 Hz, 1.9 at 500, 1.3 at 1 kHz, half a second at 4 kHz.
+ */
+export const echoDecayAt = (f: number, decay: number, knee: number) => decay / (1 + (f / knee) ** 1.1);
+
+/**
+ * The land's and the cloud base's echo of a thunder: a stereo impulse response whose every octave (ECHO_BANDS) dies
+ * at its own pace (echoDecayAt), after `predelay` s, building up over `swell` s: a crack's highs gone at once, its
+ * lows rolling on. Each side its own noise, so it is wide.
+ */
+export function outdoorImpulse(sampleRate: number, decay: number, knee: number, random: () => number, predelay = 0.15, swell = 0.35): [Float32Array, Float32Array] {
+  const start = Math.round(sampleRate * predelay);
+  const length = Math.max(1, start + Math.round(sampleRate * decay));
+  const side = () => {
+    const noise = new Float32Array(length - start);
+    for (let i = 0; i < noise.length; i++) noise[i] = random() * 2 - 1;
+    const out = new Float32Array(length);
+    for (const f of ECHO_BANDS) {
+      if (f > 0.45 * sampleRate) continue;
+      // The octave around f: two two-pole bandpasses in a row (steep: a long-lived low band's skirt must not leak
+      // into the highs after they have died), its own decay.
+      const w = (2 * Math.PI * f) / sampleRate;
+      const alpha = Math.sin(w) / (2 * 0.9);
+      const b0 = alpha / (1 + alpha);
+      const a1 = (-2 * Math.cos(w)) / (1 + alpha);
+      const a2 = (1 - alpha) / (1 + alpha);
+      const fall = Math.exp(-6.9 / (echoDecayAt(f, decay, knee) * sampleRate));
+      const rise = swell > 0 ? Math.exp(-1 / (swell * sampleRate)) : 0;
+      const s1 = [0, 0, 0, 0];
+      const s2 = [0, 0, 0, 0];
+      const stage = (st: number[], x: number) => {
+        const y = b0 * x - b0 * st[1]! - a1 * st[2]! - a2 * st[3]!;
+        st[1] = st[0]!;
+        st[0] = x;
+        st[3] = st[2]!;
+        st[2] = y;
+        return y;
+      };
+      let env = 1;
+      let grow = 1;
+      for (let i = 0; i < noise.length; i++) {
+        const y = stage(s2, stage(s1, noise[i]!));
+        out[start + i] = out[start + i]! + y * env * (1 - grow);
+        env *= fall;
+        grow *= rise;
+      }
+    }
+    return normalize(out, 0.5);
+  };
+  return [side(), side()];
+}
+
 function removeDc(samples: Float32Array): Float32Array {
   let sum = 0;
   for (const v of samples) sum += v;

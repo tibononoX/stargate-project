@@ -8,7 +8,7 @@
 import { thunderOf, type BedVoice } from '../lib/ambience/score.ts';
 import { AmbienceEngine, planetPlace } from '../lib/ambience/engine.ts';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, type Environment, type WeatherKind } from '@stargate/shared';
-import { impulseResponse } from '../lib/ambience/textures.ts';
+import { outdoorImpulse } from '../lib/ambience/textures.ts';
 import { THUNDER_RATE, THUNDER_TUNING, renderThunder, type ThunderTuning } from '../lib/ambience/thunder.ts';
 
 /** The samples with the thunder's echo added as the voice adds it (a convolver: the land's and the cloud base's). */
@@ -19,7 +19,7 @@ export async function withEcho([left, right]: [Float32Array, Float32Array], rate
   const buffer = ctx.createBuffer(2, left.length, rate);
   buffer.copyToChannel(left as Float32Array<ArrayBuffer>, 0);
   buffer.copyToChannel(right as Float32Array<ArrayBuffer>, 1);
-  const [l, r] = impulseResponse(rate, tuning.echoDecay, tuning.echoBrightness, seededRandom(7, 1), tuning.echoDelay, tuning.echoSwell);
+  const [l, r] = outdoorImpulse(rate, tuning.echoDecay, tuning.echoKnee, seededRandom(7, 1), tuning.echoDelay, tuning.echoSwell);
   const ir = ctx.createBuffer(2, l.length, rate);
   ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
   ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
