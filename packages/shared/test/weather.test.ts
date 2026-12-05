@@ -5,6 +5,8 @@ import {
   CLIMATES,
   WEATHERS,
   climate,
+  giantEclipse,
+  seasonNow,
   groundWetness,
   localTemperature,
   deriveEnvironment,
@@ -15,6 +17,7 @@ import {
   weatherAt,
   type Biome,
   type Environment,
+  type Season,
   type WeatherKind,
 } from '../src/index.js';
 
@@ -283,5 +286,95 @@ describe('settled snow', () => {
       return Math.max(...temps) - Math.min(...temps);
     };
     expect(swing(earth('desert', { atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere }))).toBeGreaterThan(swing(earth('jungle')) * 2);
+  });
+});
+
+describe('the weather systems', () => {
+  // A fixed year (8 days, a fair tilt), so the seasons are where the test says.
+  const year = { hours: 192, tilt: 25, offset: 0 };
+  const inSeason = (env: Environment, season: Season, seed = 3) => {
+    const times: number[] = [];
+    for (let t = 0; t < year.hours * 3_600_000; t += 600_000) if (seasonNow(env, seed, NOW + t) === season) times.push(NOW + t);
+    return times;
+  };
+  const shareOf = (env: Environment, times: number[], test: (w: ReturnType<typeof weatherAt>) => boolean, seed = 3) =>
+    times.filter((t) => test(weatherAt(env, seed, t))).length / times.length;
+  const wet = (w: ReturnType<typeof weatherAt>) => w.kind === 'rain' || w.kind === 'storm' || w.kind === 'snow' || w.kind === 'blizzard';
+
+  it('rains in its season: a Mediterranean winter, a savanna wet season', () => {
+    const med = earth('mediterranean', { year, world: 'chosen', giant: 'none' });
+    expect(shareOf(med, inSeason(med, 'winter'), wet)).toBeGreaterThan(3 * shareOf(med, inSeason(med, 'summer'), wet));
+    const savanna = earth('savanna', { year, world: 'chosen', giant: 'none' });
+    expect(shareOf(savanna, inSeason(savanna, 'wet'), wet)).toBeGreaterThan(5 * Math.max(0.005, shareOf(savanna, inSeason(savanna, 'dry'), wet)));
+  });
+
+  it('snows in a taiga winter, rains in its summer', () => {
+    const taiga = earth('taiga', { year, world: 'chosen', giant: 'none', day: { minutes: 30, offset: 0, latitude: 55 } });
+    const snowy = (w: ReturnType<typeof weatherAt>) => w.kind === 'snow' || w.kind === 'blizzard';
+    const rainy = (w: ReturnType<typeof weatherAt>) => w.kind === 'rain' || w.kind === 'storm';
+    const winter = inSeason(taiga, 'winter');
+    const summer = inSeason(taiga, 'summer');
+    expect(shareOf(taiga, winter, snowy)).toBeGreaterThan(shareOf(taiga, winter, rainy));
+    expect(shareOf(taiga, summer, rainy)).toBeGreaterThan(shareOf(taiga, summer, snowy));
+  });
+
+  it('sends its high cloud and its warm front ahead of the rain', () => {
+    const env = earth('forest', { year, world: 'chosen', giant: 'none' });
+    const step = spellMs(env) / 10;
+    let onsets = 0;
+    let heralded = 0;
+    let prev = weatherAt(env, 4, NOW);
+    for (let t = step; t < spellMs(env) * 300; t += step) {
+      const w = weatherAt(env, 4, NOW + t);
+      if (wet(w) && !wet(prev)) {
+        onsets++;
+        // In the spell before: cirrus thickening, or the warm front itself.
+        let seen = false;
+        for (let b = 1; b <= 10 && !seen; b++) {
+          const before = weatherAt(env, 4, NOW + t - b * step);
+          seen = before.front === 'warm' || before.layers.high > 0.4;
+        }
+        if (seen) heralded++;
+      }
+      prev = w;
+    }
+    expect(onsets).toBeGreaterThan(5);
+    expect(heralded / onsets).toBeGreaterThan(0.6);
+  });
+
+  it('falls as sleet only near freezing, and as rain or snow either side', () => {
+    const env = earth('tundra', { year, world: 'chosen', giant: 'none', day: { minutes: 30, offset: 0, latitude: 60 } });
+    let sleet = 0;
+    for (let t = 0; t < year.hours * 3_600_000; t += 300_000) {
+      const w = weatherAt(env, 2, NOW + t);
+      if (w.sleet > 0) {
+        sleet++;
+        expect(Math.abs(w.temperature)).toBeLessThan(1.5);
+      }
+      if (w.temperature > 2) expect(w.snow).toBe(0);
+      if (w.temperature < -2) expect(w.rain).toBe(0);
+    }
+    expect(sleet).toBeGreaterThan(0);
+  });
+
+  it("cools in its giant's shadow, a while after the eclipse begins", () => {
+    // A far giant (no tidal heat to change the climate), the same year with or without it.
+    const day = { minutes: 60, offset: 0, latitude: 10 };
+    const moon = earth('plains', { world: 'chosen', giant: { size: 100 }, year: { hours: 200, tilt: 5, offset: 0 }, day });
+    const alone = { ...moon, giant: 'none' as const };
+    let start = 0;
+    while (giantEclipse(moon, 1, NOW + start) < 0.9) start += 20_000;
+    expect(weatherAt(moon, 1, NOW + start - 1_800_000).temperature).toBeCloseTo(weatherAt(alone, 1, NOW + start - 1_800_000).temperature, 5);
+    expect(weatherAt(moon, 1, NOW + start).eclipse).toBeGreaterThan(0.9);
+    const later = NOW + start + 300_000;
+    expect(giantEclipse(moon, 1, later)).toBeGreaterThan(0.9);
+    expect(weatherAt(alone, 1, later).temperature - weatherAt(moon, 1, later).temperature).toBeGreaterThan(3);
+  });
+
+  it('brings ash to a moon its giant kneads hot', () => {
+    const hot = earth('rocky', { world: 'chosen', giant: { size: 450 }, year, day: { minutes: 30, offset: 0, latitude: 10 } });
+    const cool = { ...hot, giant: 'none' as const };
+    expect(climate(cool, 1, NOW).ash ?? 0).toBe(0);
+    expect(climate(hot, 1, NOW).ash ?? 0).toBeGreaterThan(0.04);
   });
 });

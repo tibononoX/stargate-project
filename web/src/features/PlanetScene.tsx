@@ -34,6 +34,7 @@ import { serverNow, useStore } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
 import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { cloudShows, cloudWeights } from '../lib/clouds.ts';
+import { SHIMMER_DEFAULTS as SHIMMER, sunFlattening, sunGrain, sunOutline, sunShimmer } from '../lib/sunShimmer.ts';
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
@@ -527,6 +528,22 @@ function useLightning(env: Environment, seed: number, strength: number) {
   return key > 0 ? lightningAt(env, seed, serverNow(), key / 10) : null;
 }
 
+/**
+ * The sun's disc low over the horizon (lib/sunShimmer.ts): flattened by refraction, its edges rippling and sliced by
+ * the turbulent air, moved on the game clock's beat (still with reduced motion). High in the sky, a plain circle.
+ */
+function SunDisc({ x, y, r, ratio, shimmer, grain, seed, horizon, fill, filter, opacity }: { x: number; y: number; r: number; ratio: number; shimmer: number; grain: number; seed: number; horizon: number; fill: string; filter?: string; opacity: number }) {
+  const path = useRef<SVGPathElement>(null);
+  const moving = shimmer > 0.005;
+  useEffect(() => {
+    const el = path.current;
+    if (!el || !moving || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    return onBeat((now) => el.setAttribute('d', sunOutline(x, y, r, ratio, shimmer, now / 1000, seed, horizon, grain)), 'sun shimmer');
+  }, [x, y, r, ratio, shimmer, grain, seed, horizon, moving]);
+  if (ratio > 0.999 && !moving) return <circle cx={x} cy={y} r={r} fill={fill} opacity={opacity} />;
+  return <path ref={path} d={sunOutline(x, y, r, ratio, moving ? shimmer : 0, performance.now() / 1000, seed, horizon, grain)} fill={fill} filter={filter} opacity={opacity} />;
+}
+
 /** A lightning bolt from the clouds to the horizon: a jagged main stroke and a branch, by its flash. */
 function boltPath(x: number, top: number, bottom: number, id: number): string {
   let s = id * 9301 + 49297;
@@ -772,6 +789,11 @@ export function PlanetScene({
   // giant with its rings, the moons.
   const scene: Box = { x: 0, y: 0, w: width, h: height };
   const sunR = look.sun.radius * k;
+  // The disc's radius in the sky, degrees, as drawn by the horizon (lib/skyProjection.ts: there a radian of
+  // altitude is 0.95 / 2 of the horizon's height).
+  const sunDegrees = ((look.sun.radius * 1.08 * k) / ((horizon * 0.95) / 2)) * (180 / Math.PI);
+  const sunRatio = sunFlattening(clock.sun.altitude, env.atmosphere.pressure, sunDegrees);
+  const sunLow = sunShimmer(clock.sun.altitude, env.atmosphere.pressure, sky.wind, sunDegrees);
   const sunBox = within(around(sun.x, sun.y, sunR * 4 * bloomSpread + 2, sunR * 4 + 2), scene);
   const giantBox = giantAt ? within(around(giantAt.x, giantAt.y, giantAt.r * 2.8), scene) : null;
   const moonBox = within(union(moonDiscs.map((m) => around(m.disc.x, m.disc.y, m.disc.r + 2))) ?? { x: 0, y: 0, w: 0, h: 0 }, scene);
@@ -1063,16 +1085,36 @@ export function PlanetScene({
                   the glare round it; never a darker outline. */}
               <radialGradient id={`${bloomId}-disc`}>
                 <stop offset="0" stopColor={look.sun.core} />
-                <stop offset="0.86" stopColor={look.sun.core} />
+                <stop offset={0.86 + SHIMMER.rim * sunLow} stopColor={look.sun.core} />
                 <stop offset="1" stopColor={look.sun.core} stopOpacity={0} />
               </radialGradient>
+              {/* Low, the turbulent air smears its outline a little, more up and down than across. */}
+              {sunLow > 0.005 && (
+                <filter id={`${bloomId}-smear`} x="-20%" y="-25%" width="140%" height="150%">
+                  <feGaussianBlur stdDeviation={`${(sunR * 1.08 * SHIMMER.blurX * sunLow).toFixed(2)} ${(sunR * 1.08 * SHIMMER.blurY * sunLow).toFixed(2)}`} />
+                </filter>
+              )}
             </defs>
             {/* A gas giant or a moon in front of the sun hides it (an eclipse), its night side included. */}
             {occlude('sun', { x: sun.x, y: sun.y, r: look.sun.radius * 4 * k * bloomSpread }, [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)])}
             <g clipPath={clipOf('sun')}>
-              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} />
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 2.4 * k} fill={`url(#${bloomId}-corona)`} />
-              <circle cx={sun.x} cy={sun.y} r={look.sun.radius * 1.08 * k} fill={`url(#${bloomId}-disc)`} opacity={look.sun.opacity} />
+              {/* Low over the horizon the long path through the air takes most of the glare: the disc shows crisp,
+                  its rippled edge with it (lib/sunShimmer.ts), as in a photograph of a sunset. */}
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 4 * k * bloomSpread} ry={look.sun.radius * 4 * k} fill={`url(#${bloomId})`} opacity={1 - SHIMMER.glareWide * sunLow} />
+              <ellipse cx={sun.x} cy={sun.y} rx={look.sun.radius * 2.4 * k} ry={look.sun.radius * 2.4 * k * sunRatio} fill={`url(#${bloomId}-corona)`} opacity={1 - SHIMMER.glareClose * sunLow} />
+              <SunDisc
+                x={sun.x}
+                y={sun.y}
+                r={look.sun.radius * 1.08 * k}
+                ratio={sunRatio}
+                shimmer={sunLow}
+                grain={sunGrain(sunDegrees)}
+                seed={planet.seed}
+                horizon={horizon}
+                fill={`url(#${bloomId}-disc)`}
+                filter={sunLow > 0.005 ? `url(#${bloomId}-smear)` : undefined}
+                opacity={look.sun.opacity}
+              />
             </g>
         </BoxedSvg>
       )}

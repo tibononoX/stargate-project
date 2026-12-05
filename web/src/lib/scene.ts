@@ -2,7 +2,7 @@
 // details along the near hills (trees, dunes, spires, crystals...) and on the ground (grass, rocks, waves, lava
 // cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the same.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
-import { alienPigment, averageColor, normalizedGases, planetGiant, plantColor, rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rgb, type Variant } from '@stargate/shared';
+import { alienPigment, averageColor, inPigment, normalizedGases, planetGiant, plantColor, rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rgb, type Variant } from '@stargate/shared';
 import { bandedSpire, flowers, floater, geyserJet, hoodoo, iceRidge, mangrove } from './flora.ts';
 
 export { plantColor };
@@ -255,17 +255,20 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const BLOOMS = ['#e8d84a', '#e86a8a', '#f2f0ea', '#8a6ae8', '#e8783a', '#5a8ae8', '#d84a4a'];
   const bloomA = BLOOMS[Math.floor(bloom() * BLOOMS.length)]!;
   const bloomB = BLOOMS[Math.floor(bloom() * BLOOMS.length)]!;
-  const plants = plantColor(env.star.temperature);
+  const plants = plantColor(env.star.temperature, env.star.insolation);
   const leafy = ['forest', 'jungle', 'plains', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean'].includes(env.biome);
   const bedrock = rockOf(env, seed);
+  // A green drawn for the Sun's light, carried over to this planet's plants (shared `inPigment`: a darker or a paler
+  // green keeps its place among the others), then half towards them.
+  const pigment = (c: Rgb) => mix(inPigment(c, plants), plants, 0.55);
   const slot = (c: string, layer: Rgb, k: number) => {
-    const color = leafy && c.startsWith('#') && hex(c).g > hex(c).r ? mix(hex(c), plants, 0.55) : hex(c);
+    const color = leafy && c.startsWith('#') && hex(c).g > hex(c).r ? pigment(hex(c)) : hex(c);
     return shade(mix(color, layer, 0.3), k);
   };
   const palette: Record<LitSlot, Rgb> = {
     ...terrain.palette,
     // Green things on any ground (cacti, shrubs, ferns on lava), the colour plants take under this star.
-    plant: shade(mix(mix(hex('#4f6a3a'), plants, 0.55), frontColor, 0.15), 1),
+    plant: shade(mix(pigment(hex('#4f6a3a')), frontColor, 0.15), 1),
     snow: hex('#eef3f7'),
     m0: slot(base.m[0]!, midColor, 0.9),
     m1: slot(base.m[1]!, midColor, 1),

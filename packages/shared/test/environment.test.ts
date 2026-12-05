@@ -14,6 +14,7 @@ import {
   biomeColors,
   isPlanetColor,
   plantColor,
+  usableLight,
   toHsl,
   biomeForColors,
   hasDefaultColors,
@@ -198,6 +199,43 @@ describe("the land takes the biome's colours", () => {
     const sun = plantColor(5800);
     expect(sun.g).toBeGreaterThan(sun.r);
     expect(ground('forest', 3000).l).toBeLessThan(ground('forest', 5800).l);
+  });
+
+  it('colours plants by the light they can use: violet under M stars, red under K, dark when scarce, paler when plentiful', () => {
+    // A red dwarf gives most of its light as infrared: the same warmth brings plants far less of what they use.
+    expect(usableLight(5778, 1)).toBeCloseTo(1, 5);
+    expect(usableLight(3200, 1)).toBeLessThan(0.4);
+    expect(usableLight(4500, 1)).toBeGreaterThan(usableLight(3200, 1));
+    expect(usableLight(5778, 2)).toBeCloseTo(2, 5);
+    const hue = (c: { r: number; g: number; b: number }) => toHsl(c).h;
+    // M: violet to magenta (no green); K: red; G: green.
+    const m = plantColor(3200, 1);
+    expect(hue(m)).toBeGreaterThan(280);
+    expect(m.g).toBeLessThan(Math.min(m.r, m.b));
+    const k = plantColor(4200, 1);
+    expect(hue(k) > 330 || hue(k) < 20).toBe(true);
+    expect(k.r).toBeGreaterThan(k.g * 2);
+    expect(hue(plantColor(5778, 1))).toBeGreaterThan(90);
+    // Scarce light: darker; plentiful: paler and warmer.
+    const light = (c: { r: number; g: number; b: number }) => toHsl(c).l;
+    expect(light(plantColor(5778, 0.3))).toBeLessThan(light(plantColor(5778, 1)));
+    expect(light(plantColor(5778, 3))).toBeGreaterThan(light(plantColor(5778, 1)));
+    expect(plantColor(5778, 3).r / plantColor(5778, 3).g).toBeGreaterThan(plantColor(5778, 1).r / plantColor(5778, 1).g);
+    // Under the Sun, as ever.
+    const sun = plantColor(5800, 1);
+    expect(Math.abs(sun.g - 0x51)).toBeLessThan(3);
+  });
+
+  it("keeps the seasons in the plants' own pigment: a red dwarf's spring and rains are not green", () => {
+    const under = (variant: 'spring' | 'green', biome: 'forest' | 'savanna', temperature: number) =>
+      toHsl(averageColor(biomeColors({ ...env(biome, temperature), variant }, 7).mid)).h;
+    // Green (about 70 to 150) under the Sun; red to violet (over 270 or under 30) under a red dwarf.
+    for (const [variant, biome] of [['spring', 'forest'], ['green', 'savanna']] as const) {
+      expect(under(variant, biome, 5778), variant).toBeGreaterThan(60);
+      expect(under(variant, biome, 5778), variant).toBeLessThan(150);
+      const m = under(variant, biome, 3200);
+      expect(m > 270 || m < 30, `${variant}: ${m}`).toBe(true);
+    }
   });
 
   it("keeps an old planet's biome (from its old colours), then gives it that biome's colours", () => {

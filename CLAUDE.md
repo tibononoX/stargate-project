@@ -47,9 +47,14 @@ tsconfig.base.json    strict, noUncheckedIndexedAccess
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
                       src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
-                      hills and ground colours of each biome, plants by star, alien pigments), environment
+                      hills and ground colours of each biome, plants by the light they can use: `plantColor` from the
+                      star's type (violet under M, red under K, green under G) and `usableLight`, dark when scarce, paler
+                      when plentiful; alien pigments), environment
                       (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
-                      weather (spells by biome climate and server time, lightning);
+                      weather (systems by biome climate, season and server time: a severity of seeded waves through
+                      the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
+                      mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
+                      minutes, a hot moon's ash; lightning; the wet ground from its history; plan: docs/WEATHER_PLAN.md);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
                       by hand; the sun's declination through the year, so its height at the gate's latitude; the
                       warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
@@ -127,6 +132,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       filled from its lowest hollows: puddle shapes, floods, rain rings),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
+                      sunShimmer.ts (the low sun flattened by refraction, its edges rippling and pinched by the air
+                      just above the horizon, a small sun shaken whole and fast, a big one at its sides and slowly;
+                      PlanetScene's SunDisc moves it on the beat; its figures SHIMMER_DEFAULTS, tuned live on the dev
+                      page web/sun.html, src/tuner/SunTuner.tsx, not built),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
                       glPath.ts (paths flattened), triangulate.ts (ear clipping), glLand.ts, glParticles.ts +
                       features/GlLand.tsx: the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game

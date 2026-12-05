@@ -15,25 +15,74 @@ const shade = (a: Rgb, k: number): Rgb => ({ r: Math.min(255, a.r * k), g: Math.
 const css = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
 
 /**
- * The colour plants would take under a star: green under the Sun, darker and purple-black under red
- * dwarfs (they would absorb every photon they can), orange-brown under hotter, bluer stars.
+ * The photons plants can use (400 to 700 nm) in a star's light, per unit of its energy, against the Sun's: a red
+ * dwarf gives most of its light as infrared, so the same warmth brings far less of it (a black body, Planck's law).
  */
-export function plantColor(temperature: number): Rgb {
+function usableShare(temperature: number): number {
+  const photons = (t: number) => {
+    // ∫ λ·B(λ, T) dλ over 400-700 nm, against σT⁴ (the units cancel in the ratio to the Sun's).
+    let sum = 0;
+    for (let i = 0; i < 24; i++) {
+      const lambda = (400 + (i + 0.5) * 12.5) * 1e-9;
+      sum += (lambda / lambda ** 5) / Math.expm1(0.014388 / (lambda * t));
+    }
+    return sum / t ** 4;
+  };
+  return photons(Math.max(1500, temperature)) / photons(5778);
+}
+
+/**
+ * The light plants can use on a planet, against Earth's: its star's light reaching it (`insolation`, Earth's = 1)
+ * times the share of it they can use. A red dwarf's planet as warm as Earth gets about a third of it.
+ */
+export function usableLight(temperature: number, insolation = 1): number {
+  return insolation * usableShare(temperature);
+}
+
+/**
+ * The colour plants take on a planet (the owner's rule, 2026-12-05: by the light on it). Their pigments follow the
+ * star's light, as photosynthesis would: violet under the red dwarfs (M), red and wine under the orange ones (K),
+ * olive then green towards the Sun (G), yellow-olive and brown under hotter, bluer stars (F, A). Then the amount of
+ * light: where it is scarce they absorb all they can and go dark, near black; where it is plentiful they shield
+ * themselves (as reddened leaves in strong sun) and go paler, warmer.
+ */
+export function plantColor(temperature: number, insolation = 1): Rgb {
   const stops: [number, string][] = [
-    [3000, '#241c2a'],
-    [4200, '#3a3424'],
-    [5000, '#34482a'],
+    [2600, '#2c1030'],
+    [3200, '#4a1a46'],
+    [3800, '#5c1e3a'],
+    [4500, '#682a28'],
+    [5200, '#46482a'],
     [5800, '#2f5128'],
     [6600, '#4f5426'],
     [8000, '#6e4a24'],
   ];
-  if (temperature <= stops[0]![0]) return hex(stops[0]![1]);
-  for (let i = 1; i < stops.length; i++) {
-    const [t1, c1] = stops[i]!;
-    const [t0, c0] = stops[i - 1]!;
-    if (temperature <= t1) return mix(hex(c0), hex(c1), (temperature - t0) / (t1 - t0));
-  }
-  return hex(stops[stops.length - 1]![1]);
+  let pigment = hex(stops[stops.length - 1]![1]);
+  if (temperature <= stops[0]![0]) pigment = hex(stops[0]![1]);
+  else
+    for (let i = 1; i < stops.length; i++) {
+      const [t1, c1] = stops[i]!;
+      const [t0, c0] = stops[i - 1]!;
+      if (temperature <= t1) {
+        pigment = mix(hex(c0), hex(c1), (temperature - t0) / (t1 - t0));
+        break;
+      }
+    }
+  const light = usableLight(temperature, insolation);
+  // Earth's light leaves Earth's plants as they are; less, darker (towards black); more, paler and warmer.
+  if (light < 1) return shade(pigment, 0.35 + 0.65 * Math.sqrt(Math.max(0, light)));
+  const more = Math.min(1, Math.log2(light) / 2);
+  return shade(mix(pigment, hex('#8a4a2a'), 0.3 * more), 1 + 0.15 * more);
+}
+
+/**
+ * A green drawn for the Sun's light, carried over to plants of another colour (`plants`, `plantColor`): each
+ * channel by as much as those plants differ from the Sun's, so a fresh pale green stays fresh and pale in their
+ * own pigment (a red dwarf's spring a pale violet), and the Sun's plants keep it as it is.
+ */
+export function inPigment(green: Rgb, plants: Rgb): Rgb {
+  const sun = plantColor(5778, 1);
+  return { r: Math.min(255, (green.r * plants.r) / sun.r), g: Math.min(255, (green.g * plants.g) / sun.g), b: Math.min(255, (green.b * plants.b) / sun.b) };
 }
 
 /** The colour of each rock, freshly broken (weathered surfaces are mixed towards the soil and the air). */
@@ -196,7 +245,7 @@ export function biomeColors(environment: Environment, seed: number): { front: st
 
 function pairs(environment: Environment, seed: number): Pair & { k: number } {
   const random = seededRandom(seed, 30);
-  const plants = plantColor(environment.star.temperature);
+  const plants = plantColor(environment.star.temperature, environment.star.insolation);
   const pair = basePalette(environment.biome, plants, random, rockOf(environment, seed), alienPigment(environment.biome, seed));
   // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
   return { ...varied(pair, variantOf(environment, seed), plants, seededRandom(seed, 36)), k: 0.94 + random() * 0.12 };
@@ -214,7 +263,7 @@ function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number)
     }
     case 'spring': {
       // Fresh leaves, bright and pale; the floor green.
-      const leaves = mix(plants, hex('#8ac850'), 0.45);
+      const leaves = mix(plants, inPigment(hex('#8ac850'), plants), 0.45);
       return { ground: both(mix(avg(pair.ground), leaves, 0.45), 0.9, 1.1), hills: both(leaves, 0.88, 1.1) };
     }
     case 'winter':
@@ -238,7 +287,7 @@ function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number)
       return { ground: pair.ground, hills: both(mix(hex('#c8a040'), avg(pair.hills), 0.3), 0.85, 1.05) };
     case 'green':
       // The rains: the grass green again.
-      return { ground: both(mix(avg(pair.ground), mix(plants, hex('#6a8a3a'), 0.4), 0.65), 0.9, 1.12), hills: both(mix(plants, hex('#5a7a3a'), 0.3), 0.9, 1.15) };
+      return { ground: both(mix(avg(pair.ground), mix(plants, inPigment(hex('#6a8a3a'), plants), 0.4), 0.65), 0.9, 1.12), hills: both(mix(plants, inPigment(hex('#5a7a3a'), plants), 0.3), 0.9, 1.15) };
     case 'canyon': {
       // Red rock country: rust sand, banded red and cream rock.
       const red = mix(hex('#b8643a'), hex('#c87a4a'), random());
@@ -281,7 +330,7 @@ export function landCover(environment: Environment, seed: number): LandCover {
   const ground = shade(mix(g[0], g[1], 0.6), k);
   const hills = shade(mix(h[0], h[1], 0.5), k);
   const random = seededRandom(seed, 35);
-  const plants = plantColor(environment.star.temperature);
+  const plants = plantColor(environment.star.temperature, environment.star.insolation);
   const bedrock = rockOf(environment, seed);
   const straw = hex('#c9b36a');
   // Weathered rock: the fresh colour dulled towards a grey-brown, more or less.

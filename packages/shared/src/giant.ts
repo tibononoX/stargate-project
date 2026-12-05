@@ -373,3 +373,32 @@ export function giantPhase(giant: GasGiant, env: Environment, seed: number, now:
   const cos = s[0] * g[0] + s[1] * g[1] + s[2] * g[2];
   return { lit: (1 - cos) / 2, toward: Math.atan2(-(s[1] - g[1]), s[0] - g[0]) };
 }
+
+/** The sky's scale at the middle of a full-size screen, px a radian (web skyProjection.ts: 0.23 of 1920 px). */
+const SKY_PX_PER_RADIAN = 0.23 * 1920;
+
+/** The share of a disc of radius `r` covered by one of radius `R` whose centre is `d` away. */
+function discCovered(r: number, R: number, d: number): number {
+  if (d >= r + R) return 0;
+  if (d <= Math.abs(R - r)) return R >= r ? 1 : (R * R) / (r * r);
+  const a = r * r * Math.acos((d * d + r * r - R * R) / (2 * d * r));
+  const b = R * R * Math.acos((d * d + R * R - r * r) / (2 * d * R));
+  const c = 0.5 * Math.sqrt(Math.max(0, (-d + r + R) * (d + r - R) * (d - r + R) * (d + r + R)));
+  return Math.min(1, (a + b - c) / (Math.PI * r * r));
+}
+
+/**
+ * How much of the sun the planet's gas giant hides at `now`, 0 to 1: a moon in its giant's shadow (its eclipse),
+ * from where both are in the sky and their sizes there (the sun's, as the web draws it: atmosphere.ts sunRadius).
+ * The weather cools under it. Every player sees the same.
+ */
+export function giantEclipse(env: Environment, seed: number, now: number): number {
+  const chosen = planetGiant(seed, env);
+  if (!chosen) return 0;
+  const giant = giantNow(chosen, env, now);
+  const s = sunVector(env, seed, now);
+  const g = giant.motion.kind === 'free' ? direction(freeHour(giant.motion, env, now), giant.motion.declination, env.day.latitude) : giantVector(giant);
+  const angle = Math.acos(Math.max(-1, Math.min(1, s[0] * g[0] + s[1] * g[1] + s[2] * g[2])));
+  const sunPx = Math.min(90, Math.max(5, 16 * Math.sqrt(env.star.insolation) * Math.pow(5778 / env.star.temperature, 2)));
+  return discCovered(sunPx / SKY_PX_PER_RADIAN, giant.size / SKY_PX_PER_RADIAN, angle);
+}

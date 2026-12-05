@@ -342,19 +342,22 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
  * transparency): none in a clear sky but a rare thin cirrus or a lens over the mountains; a few cumulus
  * with few clouds; many, with mackerel skies, when scattered; stratocumulus under an overcast, with some
  * cumulus below it; the nimbostratus sheet with steady rain or snow; cumulonimbus with lightning; stratus
- * in fog.
+ * in fog. The weather's layers lead: cirrus thickening ahead of a low (`high`), the mackerel sky as it nears
+ * (`mid`), the low deck and its rain (`low`), the day's cumulus building into towers (`convective`).
  */
 export function cloudWeights(w: Weather): Record<CloudKind, number> {
   const wet = clamp(w.rain + w.snow);
   const c = w.cover;
+  const { high, mid, low, convective } = w.layers;
   const fair = c <= 0.55 ? clamp((c - 0.08) * 2.2) : clamp(0.8 - (c - 0.55) * 1.6);
+  const misty = 1 - w.fog * 0.6;
   return {
-    cumulus: fair * (1 - wet * 0.8) * (1 - w.fog * 0.6),
-    congestus: clamp((c - 0.4) * 1.6 + w.lightning) * (1 - w.fog * 0.6),
-    cumulonimbus: clamp(w.lightning * 1.3),
-    stratocumulus: clamp((c - 0.45) * 2.5) * (1 - wet * 0.3),
-    altocumulus: clamp((c - 0.25) * 2.5) * (1 - clamp((c - 0.7) * 3)) * (1 - wet) * (1 - w.fog),
-    cirrus: c < 0.45 ? 0.12 + c : clamp(0.57 - (c - 0.45) * 1.5),
+    cumulus: clamp(Math.max(fair, convective * 0.9) * (1 - wet * 0.8) * misty),
+    congestus: clamp(Math.max((c - 0.4) * 1.2, convective * 1.2 - 0.35) + w.lightning) * misty,
+    cumulonimbus: clamp(w.lightning * 1.3 + Math.max(0, convective - 0.8) * 1.5),
+    stratocumulus: clamp(Math.max((c - 0.45) * 2, low * 0.9)) * (1 - wet * 0.3),
+    altocumulus: clamp(Math.max((c - 0.25) * 1.8 * (1 - clamp((c - 0.7) * 3)), mid * (1 - clamp((low - 0.6) * 2.5)))) * (1 - wet) * (1 - w.fog),
+    cirrus: clamp(Math.max(c < 0.45 ? 0.08 + c * 0.6 : 0.3 - (c - 0.45), high) * (1 - clamp((low - 0.7) * 3))),
     stratus: clamp(w.fog * 1.3 + (c > 0.85 ? 0.3 : 0)),
     nimbostratus: clamp(wet * 1.3),
     lenticular: c < 0.5 ? 0.2 + c * 0.6 : 0,

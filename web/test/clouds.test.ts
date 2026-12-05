@@ -33,6 +33,17 @@ describe('the clouds', () => {
     expect(low.width).toBeLessThan(high.width * 1.2);
   });
 
+  it("follows the weather's layers: cirrus ahead of a low, the mackerel sky, the low deck, the day's towers", () => {
+    const fair = weatherAt(base, 1, 0, 'few');
+    const at = (layers: Partial<typeof fair.layers>) => cloudWeights({ ...fair, layers: { high: 0, mid: 0, low: 0, convective: 0, ...layers } });
+    expect(at({ high: 0.9 }).cirrus).toBeGreaterThan(at({}).cirrus + 0.4);
+    expect(at({ mid: 0.9 }).altocumulus).toBeGreaterThan(at({}).altocumulus + 0.4);
+    expect(at({ low: 0.9 }).stratocumulus).toBeGreaterThan(at({}).stratocumulus + 0.4);
+    expect(at({ convective: 0.9 }).congestus).toBeGreaterThan(at({}).congestus + 0.3);
+    // Under a thick low deck the high cloud is hidden.
+    expect(at({ high: 0.9, low: 1 }).cirrus).toBeLessThan(at({ high: 0.9 }).cirrus);
+  });
+
   it('shows the kinds the weather makes', () => {
     // A clear sky is cloudless but for a rare thin cirrus or a lens over the mountains.
     for (const kind of ['cumulus', 'congestus', 'cumulonimbus', 'stratocumulus', 'altocumulus', 'stratus', 'nimbostratus'] as const) expect(weights('clear')[kind], kind).toBe(0);

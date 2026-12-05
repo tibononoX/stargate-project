@@ -100,6 +100,25 @@ on the server, every player sees the same sky. What changes is what that functio
 - **Drawn on the graphics card**, as now: shapes into an atlas once, the decks as one shader pass over the sky,
   drawn on the frame clock's beat. The browser's SVG stays the fallback.
 
+### The low sun
+
+- **Refraction** flattens the disc near the horizon (its height about 0.82 of its width on Earth's horizon, more
+  under a thick air, none in no air), from about 6° down.
+- **Turbulence**: the disc's edges ripple and shift slice by slice, more in the slices nearer the ground; the
+  layers just above the horizon bend the light away and pinch it, cutting it into slices that drift slowly.
+  `web/src/lib/sunShimmer.ts` (pure, tested), drawn by PlanetScene's `SunDisc` on the game clock's beat (still with
+  reduced motion). **Done 2026-12-05.**
+- **Its reach follows the drawn sun**: the game's sun is many times the real one's size in the sky, so the effect
+  starts a few of its own radii above the horizon (6° plus 2.2 radii), not 6° (when the disc was already half set
+  and the effect lasted a minute).
+- **The glare drops** as it gets low (the long path takes it, as in a photograph): the close glare to 15 %, the wide
+  one to 55 %, and the disc's rim a little crisper, its outline smeared a little by the air (a blur up to 3 % of its radius across, 5.5 % up and down), so the ripples show, soft.
+- **By the sun's size** (the owner's request): the air's eddies have a size of their own in the sky, so a small sun
+  is shaken whole, sliced deep and fast, a big one nibbled at its sides and slowly (`sunGrain`: the reference
+  radius 4°, and a fall-off).
+- **The tuner**: every figure is in `SHIMMER_DEFAULTS`, a slider each on the dev page `web/sun.html` (small,
+  medium and big suns side by side, at a height or setting again and again; copy the settings out).
+
 ### 4. Clouds among the ranges
 
 - **Interleaved with the land**:
@@ -159,13 +178,51 @@ on the server, every player sees the same sky. What changes is what that functio
      the year in the world's facts; the viewer's "Year" section (in its presets and share links).
    - **Left for later phases**: the eclipse's cooling and the tidal heat's steam and ash (phase 2, the weather);
      a crossfade between season looks (the look switches when the season turns; phase 5, the ground).
-2. **The weather systems** (in `shared`): pressure waves, fronts, the day's convection, fog, what falls, the wind;
-   the layers' cover and kinds; today's `Weather` kept from it so nothing visible breaks yet.
-   - Tests: no jumps from one second to the next, every player the same, and each biome's climate over a simulated
-     year matching its targets (rain days, storms, fog, snow by season). Those targets are written into the plan
-     first.
+2. **The weather systems**: **done 2026-12-05** (`packages/shared/src/weather.ts`, tests in `test/weather.test.ts`;
+   the clouds' kinds in `web/src/lib/clouds.ts`).
+   - **Pressure systems**: a severity signal per planet, four seeded waves (periods 1, 0.618, 0.37, 0.23 of the
+     slowest, which is four planet days, held between 1 and 8 real hours), made even over time, plus the day's
+     heating where it is warm and wet. It goes through the season's climate in bins: clear, few, scattered,
+     cloudy, rain or snow, storm or blizzard. Every part (cover, rain, darkness, wind, lightning) is continuous
+     across the bins: no jump from one second to the next.
+   - **Fronts and layers** from the severity's course: rising (a low coming) brings the cirrus, then the mid
+     sheet, then the low deck and its rain (`front: 'warm'`); falling behind it, the towers and the clearing
+     (`front: 'cold'`). `Weather.layers` gives the high, mid, low and convective cover; the clouds' kinds follow
+     them (cirrus from high, altocumulus from mid, stratocumulus from low, cumulus and towers from convective).
+   - **Fog, mist, dust, ash**: in fair weather, each from its own waves, at its hours (fog and mist at dawn, dust
+     in the afternoon), never in less than about five real minutes on a short day.
+   - **What falls**: by the temperature of the moment: rain, snow, sleet between about -1 and 1 °C, hail in a warm
+     storm, methane on a Titan.
+   - **Gas giant moons**: the eclipse cools the air by up to 7 °C, over minutes (the last four minutes' eclipse,
+     the latest most), and brings fog; a moon kneaded hot by its giant (`tidalHeat` over 0.3) gets ash, and steam
+     on a volcanic or geothermal world.
+   - **The targets** (the tests check them):
+     - Over a year, each biome's shares of each weather are its `CLIMATES` row, the air's say applied
+       (`climate`), within a few percent over 400 spells.
+     - By season (`seasonShare`): the savanna's wet season rains at least five times as much as its dry season
+       (wet x2.4, dry x0.2); a Mediterranean winter at least three times its summer (winter and autumn x1.8,
+       summer x0.25); the desert and the salt flat rain in winter (x1.8); jungle and frond rain more in summer
+       (x1.35); storms are summer's (x1.8, winter x0.25); fog is autumn's and winter's (x1.35).
+     - A taiga's winter snows more than it rains, its summer rains more than it snows.
+     - Most rain (over 60 %) comes after high cloud or a warm front in the spell before.
+     - Sleet only between -1.5 and 1.5 °C; no snow above 2 °C, no rain below -2 °C.
+     - Wet ground: wetting quick, drying slow, puddles lasting longer than the damp.
+   - **The low sun's shimmer** (the owner's request of 2026-12-05, with this phase): near the horizon the sun's
+     disc is flattened by refraction and its edges ripple and break into slices in the turbulent air, the more so
+     the lower it is (see "The look").
 3. **The sky's layers**: decks and fields, the overcast to the horizon, the new kinds, the richer tones, the sunset
    undersides; the graphics card first, then the SVG fallback; a pixel comparison; the bench.
+   - **Aurorae, redone** (the owner's request of 2026-12-05: more realistic, better looking). Today's is two CSS
+     gradients (a repeating band, a glow). The new one, on the graphics card first:
+     - Its shape: curtains of fine vertical rays hanging along an arc over the poleward horizon, folding and
+       drifting slowly; a sharp, bright lower edge and rays fading upward; the rays flickering, patches pulsing.
+     - Its colours from the air, as the real ones: oxygen's green at the lower edge and its deep red high above,
+       nitrogen's purple-pink fringe below in strong displays; a hydrogen-rich or a giant's moon's air more pink
+       and violet; faint or none where the air has no such gases.
+     - Its strength over time: quiet nights, now and then a storm of a few hours (seeded, the same for every
+       player), brighter and further from the pole; a giant's moon's more often and anywhere.
+     - Only in the dark (twilight fades it in), stars through it, hidden by the cloud cover, a faint glow cast on
+       the ground and the water.
 4. **Clouds among the ranges**: the interleaving with the land, caps, valley fog, rain shafts, cloud shadows; the
    bench.
 5. **What falls and the ground**: slanted rain, showers, sleet and hail; seasonal snow and leaves; fog in depth.
@@ -192,3 +249,6 @@ Constraints throughout:
 5. **The sun's height through the year** (the owner's note): from the planet's axial tilt and the gate's latitude:
    the sun's declination follows the year, so its daily path climbs in summer and sinks in winter, with polar
    days and nights where the latitude and the tilt make them.
+6. **The low sun's shimmer** (the owner's request, 2026-12-05): the sun near the horizon flattened by refraction,
+   its edges rippling and slicing in the turbulent air (as photographed at sea).
+7. **Aurorae** (the owner's request, 2026-12-05): made more realistic and better looking, in phase 3 (the sky).
