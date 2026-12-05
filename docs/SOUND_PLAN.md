@@ -1,0 +1,330 @@
+# The planets' soundscapes (proposed 2026-12-05, waiting for the owner's OK)
+
+The owner's request of 2026-12-05: "an ambient soundscape for each biomes, procedurally generated and modular (so
+sounds can depend on events etc)". Today a planet is silent except for the gate: the 40 sounds of the live app (DHD,
+chevrons, ring, wormhole, iris, alarms). The goal: every world sounds like the place it is, from its own rules: its
+biome and look, its air, its life, its day, its season and its weather of the moment, what its ground and water do,
+and what the gate does in it.
+
+One phase at a time, each with its OK (the working rules). No new dependency: the Web Audio API is built into the
+browser, and everything is synthesised with it.
+
+## What there is now
+
+- `web/src/lib/sounds.ts` (pure, tested in `web/test/sounds.test.ts`): which of the 40 mp3 files plays for each of
+  the server's cues, the looped wormhole and SGC alarms from the gate's state, the ring roll.
+- `web/src/lib/audio.ts`: one `AudioContext`, made on the player's first click or key (browsers allow sound only
+  then), each file fetched and decoded once, everything into one gain: the player's volume.
+- `web/src/features/useSounds.ts`: plays them from the store (cues, loops, roll, the chat's bell).
+- `web/src/lib/settings.ts`: `volume` (its slider on the gate page, on wide screens only) and `chatAudio` (the bell
+  in the chat). No other sound setting.
+
+## What stays
+
+- **The gate's sounds**: the 40 files, their cues and timings, `sounds.ts` as it is, their credit on /legal.
+- **The player's volume** (`volume`) as the master of everything, and the chat's bell (`chatAudio`).
+- **The unlock**: nothing plays before the first click or key.
+- **The rule of the world**: what a planet does is a function of its seed, its environment and the server's time.
+  The soundscape follows it: every player on a planet hears the same bird at the same second and the same thunder
+  after the same flash, as they see the same lightning (`lightningAt`).
+- **Nothing on the server**: the soundscape is computed on each player's page from the shared rules, as the scene is.
+- **The scene's files**: no change to `PlanetScene.tsx`, `lib/gl*.ts`, `features/Gl*.tsx` or the scene's CSS (the
+  WebGL work is under way there). The soundscape derives its state itself, from the same shared functions.
+
+## The principles
+
+- **Synthesised, never recorded**: noise (white, pink, brown), oscillators, filters, envelopes, a reverb whose
+  impulse is generated. Dense textures (raindrops, crackling lava crust, snapping shrimp, blown sand) and short
+  calls (a bird's phrase) are rendered by code into a few seconds of buffer once per planet, from its seed, then
+  played and varied: made by the code each time, not a recording.
+- **Plausible** (the owner's rule for the landscape holds for its sound): a sound plays only where its source could
+  exist. Each voice is a small model of a real source: wind is noise shaped by what it blows through, a bubble rings
+  at the pitch its size gives it (Minnaert), a cricket chirps faster when it is warm (Dolbear's law), thunder comes
+  after its flash by the distance over the air's speed of sound.
+- **Varied by seed**: each living planet gets its own species (a few birds, insects, frogs, each with a song made
+  from its seed), its own wind's voice in its rocks, its own surf. Two forests don't sound alike; a planet always
+  sounds like itself.
+- **The air carries it**: sound needs air. Under a thin air it is quieter and dull (on a Mars, about 20 dB down and
+  its highs gone, more so in carbon dioxide); without air there is no ambience at all, only what comes through the
+  ground (a tremor, an eruption felt more than heard). The speed of sound comes from the air's warmth and its gases
+  (`meanMolarMass`): 343 m/s on Earth, about 200 on a Titan, so the thunder comes later there.
+- **Life only where it lives** (`starSystem(env, seed).planet.life`): animals and plants make sound only where life is
+  `complex`. Microbes are silent. The alien biomes get voices of their own (below), never Earth's birds.
+
+## What drives the layers
+
+All of it already exists in the shared rules, and the soundscape reads it as the scene does:
+
+- **The place**: `planetEnvironment`, the season's look (`isSeasonal`, `seasonNow`, `seasonVariant`, as
+  `PlanetScene` does), the biome and its variant (`variantOf`), the realm (`realmOf`: under the sea, underground),
+  a cave's closeness (`caveCloseness`), the air (`atmosphere.pressure`, its gases), the gas giant (`planetGiant`).
+- **The time of day**: the sun's height from `skyClock` (not the hour): the dawn chorus as the sun nears the
+  horizon, the midday lull, the dusk, the night's voices. Polar days and nights, and a tidally locked world's still
+  sun, follow by themselves.
+- **The season**: `seasonNow` (spring's song at its peak, summer's insects, a quiet autumn, an almost silent winter;
+  the savanna's dry and rainy seasons) and the temperature of the moment (`Weather.temperature`): nothing chirps in
+  the frost.
+- **The weather now**: `weatherAt`: `rain`, `snow`, `sleet`, `hail`, the `liquid` (methane rain falls slow, in big
+  soft drops), `wind`, `fog`, `dust`, `ash`; lightning from `nextLightning` and `lightningAt` for the thunder; the
+  ground from `groundWetness` (drips after the rain, the hush of lying snow).
+- **The sky's events**: the aurora's activity (`auroraActivity`, from `spaceWeather`), a gas giant's eclipse
+  (`Weather.eclipse`).
+- **The gate**: its state in the store (`phase`, `since`, `direction`, `iris`): dialling, the kawoosh, the open
+  wormhole, the iris, travel.
+
+## The engine
+
+Three parts, as the gate's sounds are split today: what plays is pure and tested, the playing is a thin layer.
+
+### 1. The score (pure: `web/src/lib/ambience/`)
+
+- `soundWorld(planet, env, seed)`: what a planet is to the ear, built once per planet and season: its realm, biome
+  and variant, its ground's surfaces (leaves, needles, grass, rock, sand, snow, ice, water, mud), its water (surf,
+  lake, swamp, springs, lava), its space (open, forest, canyon, a cave by its size and closeness, the sea, the gate
+  room), its air (a level and a cutoff from the pressure and gases, the speed of sound), its life (none, or its
+  richness from the biome and `habitability`, and its species from the seed).
+- `conditionsAt(world, env, seed, now, gate)`: the moment: the sun's height, the weather, the season, the
+  temperature, the aurora, the eclipse, the wildlife's hush after the gate's events. The scene viewer passes its
+  own forced conditions instead (its weather, hour, aurora).
+- `beds(world, conditions)`: the continuous layers and their levels: `{ id, voice, level, params }` (wind: its
+  speed, gusts, timbre; rain: its strength, the surface it falls on; the night insects: their species, density...).
+- `hitsBetween(world, conditions, from, to)`: the one-off sounds in a window of server time: `{ at, voice, params }`
+  (a bird's phrase, a frog's call, a drip, a geyser's eruption, a thunderclap). Each voice's time is cut into slots
+  and each slot drawn from its own seeded random, as `lightningAt` does, so every player gets the same hits, and
+  windows join with no gap and no double.
+- Each voice's figures are pure too: a species' song (`songOf`: its notes, slides and rhythm), a thunder's delay and
+  rumble from its distance, a surf's wave period.
+
+### 2. The voices (`web/src/lib/ambience/voices/`)
+
+- Each kind is a small synthesiser on the browser's own nodes (oscillators, buffer sources, biquad filters, gains,
+  panners, wave shapers): a bed is `create(...) -> { set(params, at), stop(at) }`, a hit is `play(...)` and cleans
+  itself up when it ends.
+- **On the audio clock**: parameters move by `AudioParam` automation (ramps and targets), so between two updates the
+  sound evolves on its own, with no JavaScript running. No `requestAnimationFrame` (the frame rate rule) and no
+  `onBeat`: the soundscape draws nothing; its one timer is a plain interval of about a second.
+- **A shared kit** per planet: the noise buffers (a few seconds each, looped from a random point), the rendered
+  textures and calls (`OfflineAudioContext`), the place's reverb (a `ConvolverNode` with a generated impulse: about
+  a second in the open, long and dense in a great cavern, short and close in a tight chamber).
+
+### 3. The mixer (`web/src/lib/ambience/engine.ts`, held by `audio.ts`)
+
+- **Buses**: the player's volume over two buses: the gate's sounds (as today) and the ambience (its own volume and
+  on/off). A limiter on the ambience keeps a storm from clipping; the gate's sounds stay on top of it.
+- **Each second**: it takes the beds of the moment and the hits of the next couple of seconds, starts a bed's voice
+  when its level becomes audible, ramps the levels, and stops and disconnects a voice that has stayed inaudible for
+  a few seconds; it schedules the hits at their exact time on the audio clock (server time mapped onto
+  `currentTime`). A timer that comes late skips past the hits it missed rather than playing them all at once.
+- **A cap**: at most about ten beds and sixteen overlapping hits; the quietest go first.
+- **Leaving a planet** (travel, logout, another page): a short fade, then every voice stopped and disconnected, the
+  kit and the reverb dropped; the next planet's built anew.
+- **Off**: with the ambience off, nothing is built at all.
+
+### The hook
+
+`web/src/features/useAmbience.ts`, called in `GatePage` beside `useSounds()`: it reads the planet, the gate and the
+settings from the store (`getState` in its timer: no re-render of the page), builds the world, and hands the
+moments to the mixer. One line in `GatePage`; nothing in `PlanetScene`.
+
+## The layers
+
+### The open air and its weather
+
+| Layer | Its model | Driven by |
+| --- | --- | --- |
+| Wind | noise through band filters whose centre and level follow its speed and seeded gusts; its timbre from what it blows through: leaves rustle, needles hiss (the sough of conifers), grass swishes, bare branches creak, rock moans and whistles at its edges in strong wind | `wind`, the ground's surfaces, the season's look |
+| Rain | a far hiss and near drops, the drops coloured by what they fall on (leaves patter, rock splats, water plinks, sand is soft, snow almost silent) | `rain`, the surfaces; methane: bigger, slower, lower drops |
+| Sleet and hail | ticks; hail's hard clicks and bounces | `sleet`, `hail` |
+| Thunder | close: a crack, then the rumble; far: only the rumble, low and long. Its delay is its distance (seeded per flash) over the speed of sound | `nextLightning`, `lightningAt`, the air |
+| Blown sand and snow | the hiss of grains hopping over the ground (saltation), only above a wind threshold | `dust`, `snow`, `wind` |
+| Ash | a very soft, sparse fall | `ash` |
+| Snow's hush | lying and falling snow absorb: the ambience duller and quieter, a shorter space | `snow`, `groundWetness().snow` |
+
+Fog has no sound of its own (its drip from the trees comes with the water, below).
+
+### Life (where it is `complex`)
+
+- **Birds**: two to six species per planet by its seed and biome, each with a song made from its seed (a whistle, a
+  trill, a warble, a series of chirps, a coo; its pitch, tempo and length) and a call. They sing most at dawn and
+  dusk, in spring most of all, little at midday and in the cold, not in the rain, and not at night, except the
+  night's own (an owl's hoot, a nightjar's churr).
+- **Insects**: crickets at night, their chirp rate from the temperature; cicadas in the day's heat; grasshoppers in
+  grass; bees over the flower meadows. Silent below about 10 °C.
+- **Frogs**: near water (swamps, the lantern marsh, the jungle, the tundra's lakes in spring, the savanna's rainy
+  season), choruses at night and after rain.
+- **Big animals far off**: rare, low calls in the savanna, the jungle and the taiga, dulled by distance.
+- **Richness**: the jungle densest, the taiga and the tundra sparse; scaled by the planet's `habitability`.
+- **Alien voices** (the five alien biomes): made the ways real life makes sound (stridulation, resonating chambers,
+  gas bladders, wind through structures), but with pitches, rhythms and intervals of no Earth animal:
+  - **fungal**: chitinous clicking choruses rising at night, soft puffs of spores, the hollow columns hooting like
+    bottles in the wind (the lichen barrens: a dry rattle);
+  - **frond**: slow sweeping swishes of the fronds, waves of soft ticking passing through the forest;
+  - **lantern**: an amphibian chorus of glassy trills at odd intervals, the glowing water's lapping, bubbles, drips
+    from the pitchers;
+  - **floaters**: low hums of the gas bladders, their sighs as they vent, the tethers' creak (drifting: no creak,
+    wind tones);
+  - **spires**: the wind through the towers' holes as a chord of its own (seeded), swelling with the gusts; the
+    builders' clicks and scrapes.
+
+### Water and ground
+
+| Biome | What its ground and water do |
+| --- | --- |
+| beach | surf: each wave's rise, crash and backwash, its period from the seed and the wind; the cliffs' boom and echo; seabirds and shorebirds |
+| swamp, lantern, heath (bog) | lapping, marsh gas bubbling up, drips; mangroves' clicks and drips |
+| tundra (lakes), saltflat (mirror) | small lapping; the mirror almost still |
+| forest, jungle, taiga | drips from the leaves after rain and in fog (cloud forest: always); snow sliding off branches in winter |
+| geothermal | springs bubbling (bubble pitches by size), steam's hiss; geysers erupting at seeded times: the gurgle before, the jet's roar, the fall of the spray |
+| volcanic (lava) | the lava's low roar, gas bursting through it, the crust cracking, a hiss of steam where rain falls on it |
+| volcanic (ash) | far eruptions' booms and the ground's rumble at seeded times; ash's fall |
+| ice | glacier: cracks and groans of the ice, wind over it; frozen sea: booms and creaks, and on cold still nights its "singing" (the ringing of thin ice) |
+| crystal | shards ringing faintly in strong wind (inharmonic, sparse); the glass plain ticking as it cools at dusk and warms at dawn |
+| saltflat (crust) | the crust's faint crackle as it heats and cools |
+| desert, rocky | wind only: over the sand, the rock, between the pillars (their tones), its echo in the canyons |
+
+### Under the sea
+
+Everything heard through water: the gate's world dull and close. A low drone of the water, the surge of the swell,
+bubbles rising (Minnaert's pitches).
+- **Coral shallows**: the crackle of snapping shrimp, fish grunting and clicking, rain on the surface above heard as
+  a hiss, a storm's thunder as a muffled boom.
+- **Kelp**: the slow surge, the kelp's creak, fewer clicks.
+- **The deep**: a low rumble, almost nothing, now and then a far call, low and long, from something large.
+No birds, wind or weather (`realmOf`), except the surface heard in the shallows.
+
+### Underground (caves and ice caves)
+
+- **The space**: the cave's echo is its reverb, by its size; a tight chamber (`caveCloseness`) is close and short,
+  with strong early reflections, a great cavern long and dark. Every sound in it goes through it.
+- **Drips**: a few seeded drip points, each with its own rate and pitch, echoing; more in a wet cave.
+- **The cave breathing**: where it opens to the sky (a shaft, a moulin), a low moan of air in its mouth, and the
+  weather outside muffled through it: rain, wind, thunder. A closed cave hears nothing of the weather.
+- **By its look**: crystals (a drip now and then rings a crystal), fungi (faint cave crickets: the only cave with
+  complex life), magma (a roar, bubbling, hiss), a shaft (the outside's sounds the most), darkness (near silence).
+- **Ice caves**: the ice's creaks and groans, a trickle of meltwater; a moulin's roar of falling water; a
+  fumarole's hiss; darkness in the ice (silence, a crack now and then).
+
+### A gas giant's moon
+
+The giant itself makes no sound: nothing carries one across space. What it changes:
+- **The eclipse**: when the sun goes behind the giant by day, life does what it does in a total eclipse on Earth:
+  the birds go quiet as at dusk and roost, the night's insects start, the air cools and the wind changes; it all
+  returns with the light.
+- **Tidal heat** (`tidalHeat`): on a close orbit, tremors and more eruptions (the lava, geysers and volcanic booms
+  above come oftener).
+- **Aurorae more often** (below).
+
+### Aurora storms
+
+Under a strong aurora (activity over about 0.6, shown over the gate, on a world with air): now and then a faint
+crackle or a soft clap, the auroral sounds people in the far north have reported and researchers have recorded.
+Rare and quiet; never in a quiet night.
+
+### The gate in its place
+
+- **Its own sounds through the place**: the gate's 40 sounds go through the place's space as well as straight out:
+  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air
+  (never silenced: decision 2).
+- **Dialling**: the first chevron startles the wildlife: a flurry of wings and alarm calls, then silence; the
+  insects pause. They come back over a minute or two after the gate is idle again (from the gate's `phase` and
+  `since`, so the same for every player).
+- **The kawoosh**: a gust from the gate (the leaves, the sand or the snow stirred; under the sea a deep thump and a
+  rush of bubbles).
+- **The open wormhole**: its hum (the live loop) keeps the wildlife quiet; with the iris closed the hum comes
+  muffled through it.
+- **Travel**: the old world's sound cut by the wormhole's whoosh, the new world's faded in.
+- **Ducking**: the ambience dips a few dB under the alarms and the kawoosh (decision 5).
+
+## Earth
+
+Earth's gate stands deep inside Cheyenne Mountain, in the SGC's gate room (`planet.alarm`; its landscape is never
+drawn): no wind, weather, day or life reaches it. Earth gets the gate room:
+- the room tone: the air handling's steady low rush, the hum of the mains (60 Hz, the American grid, and its
+  harmonics, faint), a light's buzz;
+- the room's acoustics: concrete and steel, an echo of a second or more on the gate's sounds and the alarms;
+- the base beyond, rare and far: a heavy door closing, a clank. No voices.
+
+## Settings
+
+- **A Sound tab** in Settings (beside Display): the volume (the same as the gate page's slider, which phones never
+  show: there it is the only one), the chat's bell (the same as the chat's), and the ambience: on or off, and its
+  volume.
+- **Two new keys** in the browser: `ambience` (on or off) and `ambienceVolume` (0 to 1). They go in /legal's privacy
+  section and in `web/test/legal.test.ts`'s list in the same change, with one line in /legal's credits: the planets'
+  sounds are made by the site's own code in the browser.
+- **The performance log** records the ambience: on or off, its volume, the beds playing, the voices, the hits a
+  minute.
+
+## The browser
+
+- **The unlock**: the ambience starts after the first click or key, fading in over a few seconds, never with a
+  jump. Before that nothing is built. Safari suspending the sound (a call, another app) is handled as now: the next
+  click resumes it.
+- **A hidden tab**: the soundscape keeps playing (decision 4). Chrome and Firefox don't throttle the timers of a
+  page that plays sound.
+- **The cost**: the browser's own nodes only (no script processing; an `AudioWorklet` only if a voice can't be done
+  otherwise, and then from the site's own file, which the CSP allows); one reverb per place; noise and textures from
+  shared buffers; a voice only while it is heard; hits that disconnect themselves; the score once a second (a few
+  microseconds). The target: a few percent of one core at the worst moment (a storm over a jungle at dawn, the gate
+  open), measured in Chrome and Firefox.
+- **What I can check, and what only the owner can**: I can't hear. I check that the graph runs, the voices count,
+  the levels (a meter on the ambience bus in the viewer), each voice rendered offline in the browser and its
+  loudness and spectrum against its model (the wind's band rising with its speed, the thunder's delay), and the
+  cost. Whether it sounds right is the owner's ear, in the viewer.
+
+## The viewer: listening to any planet
+
+`/viewer` gets a Sound group: the ambience on or off, and a mixer that lists the beds playing with their levels, a
+solo and a mute for each, and the last hits. With the viewer's own conditions (any biome and look, hour, weather,
+aurora, gate open), every soundscape can be heard on demand: that is where each phase is reviewed.
+
+## Tests
+
+The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
+- no life without `complex` life; no Earth birds on alien worlds; nothing without air, quieter and duller in thin air;
+- the beds follow the weather (rain, wind, snow's hush), the life follows the sun's height, the season, the
+  temperature, the rain;
+- the hits are the same for every call with the same planet and window, windows join with no gap or double, the
+  thunder follows each flash by its distance over the speed of sound;
+- each biome, realm, look and special world gets its layers; Earth only its gate room;
+- the hush after dialling and its return, from the gate's state alone;
+- the mixer with a fake audio context: voices built only while heard, the cap, everything stopped and disconnected
+  on leaving a planet or turning the ambience off;
+- the settings' keys read and written; /legal's list (`legal.test.ts`).
+
+## Phases
+
+1. **The engine and the open air**: the buses (the gate's, the ambience's), the score, the voices and the mixer,
+   the hook in `GatePage`; the Sound tab, its two keys, /legal and its test; the unlock's fade-in and the teardown;
+   the air's say (level, dullness, none without air, the speed of sound); the weather's layers: wind by what it
+   blows through, rain, sleet, hail, methane rain, thunder, blown sand and snow, ash, snow's hush; Earth's gate
+   room; the viewer's Sound group. Under the sea and the caves stay silent until phase 4.
+2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
+   the seasons, the temperature, the rain; the five alien biomes' voices.
+3. **Water and ground**: surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
+   the salt crust.
+4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
+   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.
+5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,
+   the iris's muffle, travel's crossfade, the ducking.
+6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,
+   CLAUDE.md, this plan.
+
+Constraints throughout:
+- Nothing recorded, nothing new to install.
+- Everything a planet plays the same for every player at the same moment.
+- No `requestAnimationFrame`; the scene's files untouched.
+- Every rule tested; `npm run check` passing.
+- /legal true to what the site keeps.
+
+## For the owner to decide
+
+1. **The default**: the ambience on for every player at 70 % of their volume (my pick), or off until turned on.
+2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
+   one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
+   silenced (my pick), or they follow the air too.
+3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes
+   (my pick), or the live app's sounds left dry everywhere.
+4. **A hidden tab**: the soundscape keeps playing (my pick), or it fades out until the tab is seen again.
+5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh (my pick), or never.
+6. **The order**: phases 1 to 6 in turn, each with its OK.
