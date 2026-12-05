@@ -25,8 +25,15 @@ import {
   OLD_DEFAULT,
   planetEnvironment,
   planetGiant,
-  seasonOf,
+  SEASON_LABELS,
+  isSeasonal,
+  offsetForYearPhase,
+  seasonNow,
   seasonalTemperature,
+  sunDeclination,
+  yearLength,
+  yearOf,
+  yearPhase,
   skyClock,
   surfaceTemperature,
   variantOf,
@@ -114,7 +121,7 @@ const DEFAULTS: Settings = {
   hour: 21,
   days: 0,
   at: null,
-  live: false,
+  live: true,
   weather: '',
   giant: { mode: 'seed' },
   open: true,
@@ -274,7 +281,9 @@ export function SceneViewer() {
       (savedPlanet ? planetEnvironment({ seed: savedPlanet.seed, colors: savedPlanet.colors, environment: savedPlanet.environment ?? null }) : planetEnvironment({ seed: saved.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
     [saved.env, saved.seed, savedPlanet],
   );
-  const colors = planet ? planet.colors : { ...biomeColors(env, seed), sky: '#87ceeb' };
+  // The same object while nothing it comes from changes: the scene is built again whenever its colours change (with
+  // Live on, a new object each second rebuilt the whole scene each second).
+  const colors = useMemo(() => (planet ? planet.colors : { ...biomeColors(env, seed), sky: '#87ceeb' }), [planet, env, seed]);
   const setEnv = (patch: Partial<Environment>) => set({ env: { ...env, ...patch } });
   const setAir = (patch: Partial<Environment['atmosphere']>) => setEnv({ atmosphere: { ...env.atmosphere, ...patch } });
   // A shared moment, exactly; else the hour and day picked (the sliders show the shared one).
@@ -313,7 +322,11 @@ export function SceneViewer() {
   // The giant the planet itself shows (its seed's, or its world's set by hand): what "the planet's own" means.
   const ownGiant = useMemo(() => planetGiant(seed, env), [seed, env]);
   const variant = variantOf(env, seed);
-  const season = seasonOf(env, seed);
+  // The year (shared calendar.ts): its length, tilt and the time of year at the moment shown.
+  const year = yearOf(env, seed);
+  const season = seasonNow(env, seed, now);
+  const phase = yearPhase(env, seed, now);
+  const setYear = (patch: Partial<typeof year>) => setEnv({ year: { ...year, ...patch } });
   const weatherNow = weatherAt(env, seed, now, s.weather || undefined);
   const clock = skyClock(env, seed, now);
   const giantKind = s.giant.mode === 'kind' ? s.giant : null;
@@ -347,7 +360,8 @@ export function SceneViewer() {
       <div className="vw-stage" ref={box}>
         <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
           <PlanetScene
-            key={`${seed}:${s.frame}`}
+            // Never keyed by the seed or the screen: a new scene in the same component keeps its graphics card's contexts
+            // (a remount made them all again, every shader compiled anew: slow, and very slow in Firefox).
             planet={{ seed, colors, alarm: false }}
             environment={env}
             frame={{ width: W, height: H, viewportWidth: W, viewportHeight: H }}
@@ -433,16 +447,14 @@ export function SceneViewer() {
             </label>
           )}
           <Pick label="Biome" changed={ch('biome')} value={env.biome} options={BIOMES.map((b) => [b, BIOME_LABELS[b]] as const)} onChange={(biome) => setEnv({ biome, variant: undefined })} />
-          <Pick
-            label="Look, season" changed={ch('variant')}
-            value={env.variant && (VARIANTS[env.biome] as readonly string[]).includes(env.variant) ? env.variant : ''}
-            options={[['', `By seed (${VARIANT_LABELS[variant]})`], ...(VARIANTS[env.biome] as readonly Variant[]).map((v) => [v, VARIANT_LABELS[v]] as const)] as const}
-            onChange={(v) => setEnv(v ? { variant: v } : { variant: undefined })}
-          />
-          {season && (
-            <p className="vw-note">
-              In {season === 'dry' ? 'the dry season' : season === 'wet' ? 'the rainy season' : season}: {Math.round(seasonalTemperature(env, seed))} °C on average (the year round: {Math.round(surfaceTemperature(env))} °C).
-            </p>
+          {!isSeasonal(env.biome) && (
+            <Pick
+              label="Look"
+              changed={ch('variant')}
+              value={env.variant && (VARIANTS[env.biome] as readonly string[]).includes(env.variant) ? env.variant : ''}
+              options={[['', `By seed (${VARIANT_LABELS[variant]})`], ...(VARIANTS[env.biome] as readonly Variant[]).map((v) => [v, VARIANT_LABELS[v]] as const)] as const}
+              onChange={(v) => setEnv(v ? { variant: v } : { variant: undefined })}
+            />
           )}
           <Pick label="Bedrock" changed={ch('rock')} value={env.rock ?? ''} options={[['', 'Usual for the biome'], ...ROCKS.map((r) => [r, ROCK_LABELS[r]] as const)] as const} onChange={(rock) => setEnv(rock ? { rock } : { rock: undefined })} />
           <Pick label="Gate stands" changed={ch('mount')} value={env.mount} options={MOUNTS.map((m) => [m, m === 'ramp' ? 'On a platform' : 'Buried'] as const)} onChange={(mount) => setEnv({ mount })} />
@@ -452,7 +464,7 @@ export function SceneViewer() {
           </button>
         </Group>
 
-        <Group title="Time" changed={ch('live', 'hour', 'days', 'dayLength', 'latitude', 'moons')}>
+        <Group title="Time" changed={ch('live', 'hour', 'days', 'dayLength', 'latitude', 'moons', 'yearHours', 'yearTilt', 'yearPhase')}>
           <label className={changedClass('live')}>
             <span>Live</span>
             <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
@@ -471,6 +483,35 @@ export function SceneViewer() {
           <Slider label="Day length" changed={ch('dayLength')} value={env.day.minutes} min={2} max={1440} step={1} shown={`${env.day.minutes} min`} onChange={(minutes) => setEnv({ day: { ...env.day, minutes } })} />
           <Slider label="Latitude" changed={ch('latitude')} value={env.day.latitude} min={-80} max={80} step={1} shown={`${Math.round(env.day.latitude * 10) / 10}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
           <Slider label="Moons" changed={ch('moons')} value={env.moons} min={0} max={3} step={1} onChange={(moons) => setEnv({ moons })} />
+          <Slider
+            label="Length of a year"
+            changed={ch('yearHours')}
+            value={Math.log10(year.hours)}
+            min={0}
+            max={Math.log10(2000)}
+            step={0.005}
+            shown={yearLength(year.hours)}
+            onChange={(v) => {
+              // The time of year stays where it is: only the pace of the year changes.
+              const hours = Math.round(Math.pow(10, v) * 100) / 100;
+              setYear({ hours, offset: offsetForYearPhase(hours, phase, now) });
+            }}
+          />
+          <Slider label="Tilt of the axis" changed={ch('yearTilt')} value={year.tilt} min={0} max={90} step={0.5} shown={`${year.tilt}°`} onChange={(tilt) => setYear({ tilt })} />
+          <Slider
+            label="Time of year"
+            changed={ch('yearPhase')}
+            value={phase}
+            min={0}
+            max={0.999}
+            step={0.002}
+            shown={season ? SEASON_LABELS[season] : 'No seasons'}
+            onChange={(p) => setYear({ offset: offsetForYearPhase(year.hours, p, now) })}
+          />
+          <p className="vw-note">
+            The sun at noon: {Math.round(90 - Math.abs(env.day.latitude - sunDeclination(env, seed, now)))}° up. {Math.round(seasonalTemperature(env, seed, now))} °C now through the year (its mean {Math.round(surfaceTemperature(env))} °C)
+            {planetGiant(seed, env) ? ": a gas giant's moon, on its giant's year and tilt" : ''}.
+          </p>
         </Group>
 
         <Group title="Weather" changed={ch('weather')}>
