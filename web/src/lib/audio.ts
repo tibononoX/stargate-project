@@ -3,6 +3,7 @@
 // play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
 // sounds are dropped, and loops and the soundscape are remembered, then started.
 import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';
+import type { Hit } from './ambience/score.ts';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -101,6 +102,11 @@ class AudioManager {
   /** The viewer's mixer: what the soundscape plays, and the beds it mutes. */
   ambienceReport(): AmbienceReport | null {
     return this.ambience?.report() ?? null;
+  }
+
+  /** Plays one of the soundscape's hits at its moment (the sound tuner's thunder on demand). */
+  ambiencePlay(hit: Hit) {
+    this.ambience?.play(hit);
   }
 
   setAmbienceMuted(ids: Iterable<string>) {

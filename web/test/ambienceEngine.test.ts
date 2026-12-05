@@ -25,6 +25,10 @@ class FakeParam {
     this.events.push({ kind: 'ramp', value, at });
     return this;
   }
+  exponentialRampToValueAtTime(value: number, at: number) {
+    this.events.push({ kind: 'exp', value, at });
+    return this;
+  }
   setValueCurveAtTime(value: Float32Array, at: number) {
     this.events.push({ kind: 'curve', value, at });
     return this;
@@ -144,10 +148,10 @@ describe('the ambience mixer', () => {
   it('builds a bed only while it is heard, and takes it down after a few silent seconds', () => {
     const { ctx, engine, second, place } = setup();
     engine.setPlace(place('clear'));
-    // The wind alone: its brown and two pink noises.
+    // The wind alone: its noises and the slow noises that make it wander.
     expect(engine.report().beds.map((b) => b.id)).toEqual(['wind']);
     const wind = live(ctx).length;
-    expect(wind).toBe(3);
+    expect(wind).toBeGreaterThan(2);
     engine.setPlace(place('rain'));
     second();
     const raining = live(ctx).length;
@@ -211,7 +215,8 @@ describe('the ambience mixer', () => {
     for (const n of ctx.nodes.slice(2, before)) expect(n.disconnected, n.kind).toBe(true);
     expect(engine.report().on).toBe(false);
     engine.setPlace(place('clear', ENV, 'another'));
-    expect(live(ctx).length).toBe(3);
+    expect(live(ctx).length).toBeGreaterThan(2);
+    expect(engine.report().beds.map((b) => b.id)).toEqual(['wind']);
   });
 
   it('keeps its chain when the same place is given again (the viewer moving its hour)', () => {

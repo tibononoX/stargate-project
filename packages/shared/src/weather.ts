@@ -514,8 +514,8 @@ export function weatherAt(env: Environment, seed: number, now: number, forced?: 
  * player computes alike. Returns the flash's brightness at `now` (0 between flashes: a bright stroke, a
  * flicker after it) and where in the sky it strikes (0 left to 1 right).
  */
-export function lightningAt(env: Environment, seed: number, now: number, strength: number): { brightness: number; x: number; id: number } {
-  if (strength <= 0) return { brightness: 0, x: 0, id: 0 };
+export function lightningAt(env: Environment, seed: number, now: number, strength: number): { brightness: number; x: number; id: number; distance: number } {
+  if (strength <= 0) return { brightness: 0, x: 0, id: 0, distance: 0 };
   for (const second of [Math.floor(now / 1000), Math.floor(now / 1000) - 1]) {
     const random = seededRandom(Math.imul(seed, 31) ^ Math.imul(second, 0x9e3779b1), 62);
     if (random() > 0.13 * strength) continue;
@@ -523,9 +523,78 @@ export function lightningAt(env: Environment, seed: number, now: number, strengt
     const x = 0.1 + random() * 0.8;
     const dt = now - start;
     const brightness = dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0;
-    if (brightness > 0) return { brightness, x, id: second };
+    if (brightness > 0) return { brightness, x, id: second, distance: flashDistance(seed, second, strength) };
   }
-  return { brightness: 0, x: 0, id: 0 };
+  return { brightness: 0, x: 0, id: 0, distance: 0 };
+}
+
+/**
+ * How far from the gate a flash strikes (km), by its seed and the storm's strength: a storm at full strength stands
+ * over the gate, a weaker one farther off (at half strength its middle is 9 km away), its flashes spread evenly over
+ * a cell 5 km round its middle. So a strong storm strikes close as often as not, a weak one only far. The thunder
+ * follows the flash by this distance (web lib/ambience); the scene may dim a far one.
+ */
+export function flashDistance(seed: number, id: number, strength: number): number {
+  const random = seededRandom(Math.imul(seed, 7919) ^ Math.imul(id, 0x85ebca6b), 73);
+  const middle = Math.max(0, 1 - strength) * 18;
+  const rho = 5 * Math.sqrt(random());
+  const theta = 2 * Math.PI * random();
+  return Math.max(0.15, Math.hypot(middle + rho * Math.cos(theta), rho * Math.sin(theta)));
+}
+
+// ------------------------------------------------------------------------------------------ wind
+
+/**
+ * The wind at the gate: its mean speed and its speed now with the gusts (m/s), the gusts' factor, and the way it blows
+ * (radians in the view's frame: 0 to the right, π/2 straight away from the viewer; the low clouds' way, web
+ * skyDecks.ts). From the weather's wind (`Weather.wind`), so what blows is what the sky and the rain show.
+ */
+export type Wind = { mean: number; speed: number; gust: number; direction: number };
+
+/** The weather's wind (0 to 1) as a mean speed at the gate (m/s): a light air in fair weather, a gale in a storm. */
+export const windSpeed = (wind: number) => 0.6 + 21.4 * Math.max(0, wind) ** 1.3;
+
+/** Gusts: one may start in each slot of this length (ms). */
+const GUST_SLOT = 3000;
+/** The gusts' sum over time: its mean and spread (measured over many seeds; test/weather.test.ts checks them). */
+const GUST_MEAN = 0.835;
+const GUST_SPREAD = 0.59;
+
+/**
+ * The gusts' factor on the mean wind at a moment: gusts rising over a second or three, dying over a few more, most
+ * modest and a few strong, lulls between; `intensity` how far they swing it (the turbulence: about a fifth of the mean
+ * in a breeze, more in a gale). About 1 on average. Seeded: the same for every player.
+ */
+export function gustFactor(seed: number, now: number, intensity: number): number {
+  let sum = 0;
+  const last = Math.floor(now / GUST_SLOT);
+  for (let slot = last - 12; slot <= last; slot++) {
+    const random = seededRandom(Math.imul(seed, 2246822519) ^ Math.imul(slot, 0x165667b1), 97);
+    if (random() > 0.55) continue;
+    const start = (slot + random()) * GUST_SLOT;
+    const size = 0.4 + 1.6 * random() ** 2;
+    const rise = 1200 + 2200 * random();
+    const decay = 1500 + 4500 * random();
+    const t = now - start;
+    if (t < 0) continue;
+    sum += size * (t < rise ? Math.sin((Math.PI / 2) * (t / rise)) ** 2 : Math.exp(-(t - rise) / decay));
+  }
+  return Math.max(0.15, 1 + (intensity * (sum - GUST_MEAN)) / GUST_SPREAD);
+}
+
+/** The wind at the gate at `now` (server time, ms), from the weather then (`weatherAt`'s, or one given). */
+export function windAt(env: Environment, seed: number, now: number, weather: Pick<Weather, 'wind'> = weatherAt(env, seed, now)): Wind {
+  const random = seededRandom(seed, 90);
+  // The prevailing way, as the low clouds drift (web skyDecks.ts winds: the same draw), wandering a little.
+  const prevailing = random() * Math.PI * 2;
+  const own = seededRandom(seed, 98);
+  const direction = prevailing + 0.25 * Math.sin(now / (20_000 + 20_000 * own()) + 6 * own());
+  if (env.atmosphere.pressure <= 0) return { mean: 0, speed: 0, gust: 1, direction };
+  // Within a weather the wind freshens and eases over minutes.
+  const swell = 1 + 0.15 * Math.sin((2 * Math.PI * now) / (90_000 + 110_000 * own()) + 6 * own());
+  const mean = windSpeed(weather.wind) * swell;
+  const gust = gustFactor(seed, now, 0.22 + 0.15 * Math.min(1, weather.wind));
+  return { mean, speed: mean * gust, gust, direction };
 }
 
 /** When the next flash starts after `now` (ms), within the next 30 s; null if none. */

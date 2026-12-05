@@ -4,7 +4,7 @@
 // planet goes through one chain: the air's dullness and loudness, a limiter, the ambience's volume; leaving a planet
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, WeatherKind } from '@stargate/shared';
-import { groundWetness, isSeasonal, seasonNow, seasonVariant } from '@stargate/shared';
+import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
 import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, mixOf, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
 import { Kit, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
 import { soundWorld, type SoundWorld } from './world.ts';
@@ -20,14 +20,29 @@ export type Place = {
 };
 
 /**
+ * A storm the gate doesn't see (0 to 1): the weather's own lightning a little before and after (a storm coming over
+ * the horizon, or gone past it: a few hundredths of its systems' period, minutes to half an hour), or clouds towering
+ * now (storms elsewhere on a hot afternoon). Far thunder comes from it.
+ */
+export function farStormAt(env: Environment, seed: number, moment: number, weather?: WeatherKind): number {
+  const period = systemMs(env);
+  let storm = 0;
+  // Any lightning there means a thunderstorm (most of a planet's own are mild: a tenth or two of full strength).
+  for (const k of [-0.06, -0.03, 0.03, 0.06]) storm = Math.max(storm, Math.min(1, 3 * weatherAt(env, seed, moment + k * period, weather).lightning) * (Math.abs(k) < 0.04 ? 0.9 : 0.6));
+  const towers = weatherAt(env, seed, moment, weather).layers.convective;
+  return Math.min(1, Math.max(storm, 0.6 * Math.min(1, Math.max(0, (towers - 0.5) / 0.4))));
+}
+
+/**
  * A planet's place, from its environment through the year (as stored) and its seed: in its season's look as the scene
- * shows it (PlanetScene: shared seasonNow, seasonVariant), its lying snow taken every 15 s. `earth`: the SGC's gate
- * room. `weather`, `time`: the scene viewer's forced weather and frozen moment (the gusts and hits keep the real time).
+ * shows it (PlanetScene: shared seasonNow, seasonVariant), its ground (snow, wetness, puddles) and far storms taken
+ * every 15 s. `earth`: the SGC's gate room. `weather`, `time`: the scene viewer's forced weather and frozen moment
+ * (the wind's gusts and the hits keep the real time).
  */
 export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number }): Place {
   const { env: yearRound, seed, earth = false, weather, time } = options;
   let look: { variant: string | undefined; env: Environment; world: SoundWorld } | null = null;
-  let ground: { at: number; snow: number } | null = null;
+  let ground: { at: number; snow: number; wet: number; puddles: number; farStorm: number } | null = null;
   return {
     key: options.key,
     now: options.now,
@@ -39,8 +54,8 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
         look = { variant, env, world: soundWorld(env, seed, earth) };
       }
       const { env, world } = look;
-      if (world.kind === 'open' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, snow: groundWetness(env, seed, moment, weather).snow };
-      const conditions = conditionsAt(world, env, now, moment, { ...(weather ? { weather } : {}), snowCover: ground?.snow ?? 0 });
+      if (world.kind === 'open' && (!ground || Math.abs(moment - ground.at) > 15_000)) ground = { at: moment, ...groundWetness(env, seed, moment, weather), farStorm: farStormAt(env, seed, moment, weather) };
+      const conditions = conditionsAt(world, env, now, moment, { ...(weather ? { weather } : {}), ...(ground ? { ground, farStorm: ground.farStorm } : {}) });
       return { world, env, conditions };
     },
   };
@@ -264,6 +279,17 @@ export class AmbienceEngine {
         chain.beds.delete(id);
       }
     }
+  }
+
+  /** Plays a hit at its moment (`hit.at`, server time; now if past): the sound tuner's thunder on demand. */
+  play(hit: Hit) {
+    const chain = this.chain;
+    const place = this.place;
+    if (!chain || !place || this.ctx.state !== 'running') return;
+    const at = this.ctx.currentTime + Math.max(0, (hit.at - place.now()) / 1000);
+    chain.hitsPlaying.push(playHit(this.kit, hit, chain.outs, at));
+    this.hitCount++;
+    this.lastHits = [...this.lastHits.slice(-9), hit];
   }
 
   /** Takes everything down (the ambience turned off, the page left). */

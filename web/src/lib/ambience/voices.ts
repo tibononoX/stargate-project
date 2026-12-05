@@ -1,14 +1,18 @@
 // The soundscape's voices (docs/SOUND_PLAN.md): each a small synthesiser on the browser's own Web Audio nodes. A bed
 // plays until stopped and follows its level and figures by AudioParam automation (so between two of the mixer's
 // updates it moves on the audio clock, with no JavaScript running); a hit plays once and takes itself down when done.
-// What they play (levels, figures, thunder's rolls) is the score's (score.ts); their raw material, the kit's.
+// What they play (levels, figures, thunder's rolls) is the score's (score.ts); their raw material, the kit's. Slow
+// noise played very slowly into a parameter makes it wander (the leaves' flutter, the rain's unevenness): organic
+// variation on the audio clock, at no cost to the page.
 import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder } from './score.ts';
-import { thunderEnvelope } from './score.ts';
-import { drops, impulseResponse, noise } from './textures.ts';
+import { GALE, thunderEnvelope } from './score.ts';
+import { drops, impulseResponse, leafDrops, noise, tear } from './textures.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash';
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'hail' | 'ash' | 'leafDrops' | 'tear';
+
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7, leafDrops: 8, tear: 9 };
 
 export class Kit {
   private readonly buffers = new Map<BufferName, AudioBuffer>();
@@ -22,7 +26,11 @@ export class Kit {
       const samples =
         name === 'white' || name === 'pink' || name === 'brown'
           ? noise(name, Math.round(rate * 4), random)
-          : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
+          : name === 'leafDrops'
+            ? leafDrops(rate, 4, 5, random)
+            : name === 'tear'
+              ? tear(rate, 0.6, random)
+              : drops(name, rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : name === 'hail' ? 18 : 30, random);
       buffer = this.ctx.createBuffer(1, samples.length, rate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
       this.buffers.set(name, buffer);
@@ -40,8 +48,6 @@ export class Kit {
     return buffer;
   }
 }
-
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, hail: 6, ash: 7 };
 
 /** Where a voice plays into: the dry mix, and the place's echo. */
 export type Outs = { dry: AudioNode; echo: AudioNode };
@@ -95,9 +101,20 @@ class Graph {
     source.buffer = this.kit.buffer(name);
     source.loop = loop;
     source.playbackRate.value = rate;
-    source.start(at, Math.random() * source.buffer.duration);
+    source.start(at, loop ? Math.random() * source.buffer.duration : 0);
     this.sources.push(source);
     return source;
+  }
+
+  /**
+   * A slow random wander, -depth to +depth about 0, into a parameter (added to what it is set to): brown noise played
+   * `slow` times its speed (0.004: changes over a quarter of a second; 0.05: a flutter of a few hertz).
+   */
+  wander(param: AudioParam, slow: number, depth: number, at: number): GainNode {
+    const amount = this.gain(depth);
+    this.loop('brown', at, slow).connect(amount);
+    amount.connect(param);
+    return amount;
   }
 
   oscillator(type: OscillatorType, frequency: number, at: number): OscillatorNode {
@@ -135,11 +152,17 @@ function chain(...nodes: AudioNode[]): void {
 }
 
 const to = (param: AudioParam, value: number, at: number, glide = GLIDE) => param.setTargetAtTime(value, at, glide / 3);
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
- * The wind: the air's own rush (brown noise in a band that rises with its speed), and what it blows through: leaves'
- * rustle (higher, growing faster than the wind), needles' sough, grass's swish, and the whistle of rock edges in a
- * strong wind (a narrow band at the planet's own pitch).
+ * The wind, from its speed (m/s, shared windAt: the weather's wind with its gusts):
+ * - the air's own rush, its band rising and widening with the speed, wandering;
+ * - what it blows through: the leaves' rustle (growing faster than the wind, fluttering), the needles' sough, the
+ *   grass's swish;
+ * - the trees upwind, a little farther and duller, hearing each gust 1.5 s before the near ones (`ahead`): a gust is
+ *   heard coming from its side and sweeping past;
+ * - over about 9 m/s, the whistle of edges and twigs: aeolian tones at 0.2 times the speed over their thickness
+ *   (Strouhal), so they rise and fall with the gusts.
  */
 function wind(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
@@ -147,84 +170,147 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
   const rush = g.filter('bandpass', 300, 0.8);
   const rushGain = g.gain();
   chain(g.loop('brown', at), rush, rushGain, out);
+  g.wander(rush.frequency, 0.004, 120, at);
+  // The whole rush breathes a little too.
+  g.wander(rushGain.gain, 0.003, 0.9, at);
   const a = g.loop('pink', at);
   const b = g.loop('pink', at, 0.97);
-  const rustleHigh = g.filter('highpass', 1800);
+  // The near leaves, fluttering.
   const rustle = g.filter('bandpass', 4000, 0.6);
   const rustleGain = g.gain();
-  chain(a, rustleHigh, rustle, rustleGain, g.panner(-0.35), out);
+  chain(a, g.filter('highpass', 1800), rustle, rustleGain, g.panner(-0.15), out);
+  const flutter = g.wander(rustleGain.gain, 0.05, 0, at);
+  // The trees upwind, the gust there first.
+  const farLeaves = g.filter('bandpass', 3200, 0.6);
+  const farPan = g.panner(0);
+  const farGain = g.gain();
+  chain(b, g.filter('highpass', 1400), farLeaves, g.filter('lowpass', 3200), farGain, farPan, out);
   const sough = g.filter('bandpass', 900, 1.1);
   const soughGain = g.gain();
   chain(b, sough, soughGain, g.panner(0.3), out);
   const swish = g.filter('bandpass', 2600, 0.8);
   const swishGain = g.gain();
   chain(a, swish, swishGain, out);
-  const whistle = g.filter('bandpass', 900, 30);
-  const whistleGain = g.gain();
-  chain(b, whistle, whistleGain, out);
+  const swishFlutter = g.wander(swishGain.gain, 0.03, 0, at);
+  // Two whistles, two edges' thickness.
+  const whistles = [g.filter('bandpass', 400, 35), g.filter('bandpass', 250, 25)];
+  const whistleGains = [g.gain(), g.gain()];
+  const whistleWander = whistles.map((w, i) => {
+    chain(i === 0 ? b : a, w, whistleGains[i]!, g.panner(i === 0 ? 0.4 : -0.4), out);
+    return g.wander(w.frequency, 0.01, 0, at);
+  });
   return {
     set(level, p, t) {
-      const s = p.speed ?? 0;
+      const v = p.speed ?? 0;
+      const s = clamp01(v / GALE);
+      const ahead = clamp01((p.ahead ?? v) / GALE);
+      const leaves = p.leaves ?? 0, needles = p.needles ?? 0, grass = p.grass ?? 0, open = p.open ?? 0;
       to(out.gain, level * 1.3, t);
-      to(rush.frequency, 180 + 520 * s, t);
-      to(rushGain.gain, 2.2 * (0.6 + 0.4 * (p.open ?? 0)), t);
+      to(rush.frequency, 160 + 26 * v, t);
+      to(rush.Q, 0.9 - 0.4 * s, t);
+      to(rushGain.gain, 2.2 * (0.6 + 0.4 * open), t);
       to(rustle.frequency, p.tone ?? 4000, t);
-      to(rustleGain.gain, (p.leaves ?? 0) * (0.15 + 1.6 * s ** 1.5), t);
-      to(soughGain.gain, (p.needles ?? 0) * 1.6 * (0.2 + 1.4 * s ** 1.3), t);
-      to(swishGain.gain, (p.grass ?? 0) * 1.2 * (0.2 + 1.3 * s ** 1.4), t);
-      to(whistle.frequency, (p.whistle ?? 900) * (0.9 + 0.3 * s), t);
-      to(whistleGain.gain, (p.open ?? 0) * 6 * Math.max(0, s - 0.5) * 2, t);
+      const near = leaves * (0.15 + 1.6 * s ** 1.5);
+      to(rustleGain.gain, near, t);
+      to(flutter.gain, 1.6 * near, t);
+      to(farLeaves.frequency, 0.8 * (p.tone ?? 4000), t);
+      to(farGain.gain, (leaves + needles) * 0.8 * (0.15 + 1.6 * ahead ** 1.5), t);
+      to(farPan.pan, 0.8 * Math.max(-1, Math.min(1, p.upwind ?? 0)), t);
+      to(soughGain.gain, needles * 1.6 * (0.2 + 1.4 * s ** 1.3), t);
+      const swishOn = grass * 1.2 * (0.2 + 1.3 * s ** 1.4);
+      to(swishGain.gain, swishOn, t);
+      to(swishFlutter.gain, 1.2 * swishOn, t);
+      const whistling = (open + 0.4 * leaves + 0.3 * needles) * 9 * clamp01((v - 9) / 12) ** 1.5;
+      [p.edge1 ?? 6, p.edge2 ?? 15].forEach((edge, i) => {
+        const f = Math.min(2500, Math.max(120, (0.2 * v) / (edge / 1000)));
+        to(whistles[i]!.frequency, f, t);
+        to(whistleWander[i]!.gain, 0.04 * f, t);
+        to(whistleGains[i]!.gain, whistling * (i === 0 ? 1 : 0.7), t);
+      });
     },
     stop: (t) => g.stop(t),
   };
 }
 
 /**
- * Rain: the far rain's hiss, the near drops coloured by what they fall on (leaves patter, stone ticks, soil is dull,
- * snow takes them), two layers of drops as it grows heavy, drops ringing on water, sleet's ticks. Methane rain: big
- * drops falling slow (the textures played slower: lower and sparser).
+ * Rain: the far rain's hiss (driven in sheets by the gusts), the near drops in three layers (left, right, middle,
+ * joining as it pours, each wandering on its own), coloured by what they fall on (leaves patter, hard ground ticks,
+ * soft ground thuds; snow on the ground takes them), drops ringing on water and puddles, sleet's ticks. Methane rain:
+ * big drops falling slow (the textures played slower: lower and sparser).
  */
 function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
-  const hissLow = g.filter('highpass', 500);
   const hissHigh = g.filter('lowpass', 8000);
   const hiss = g.gain();
-  chain(g.loop('pink', at), hissLow, hissHigh, hiss, out);
-  const p1 = g.loop('patter', at);
-  const p2 = g.loop('patter', at, 1.13);
-  const tone1 = g.filter('bandpass', 2600, 0.7);
-  const tone2 = g.filter('bandpass', 2600, 0.7);
-  const drops1 = g.gain();
-  const drops2 = g.gain();
-  chain(p1, tone1, drops1, g.panner(-0.3), out);
-  chain(p2, tone2, drops2, g.panner(0.3), out);
+  chain(g.loop('pink', at), g.filter('highpass', 500), hissHigh, hiss, out);
+  const all = g.gain(1);
+  const layers = ([
+    [1, -0.55],
+    [1.13, 0.55],
+    [0.91, 0],
+  ] as const).map(([rate, pan]) => {
+    const source = g.loop('patter', at, rate);
+    const gain = g.gain();
+    chain(source, gain, g.panner(pan), all);
+    return { source, rate, gain, wander: g.wander(gain.gain, 0.006, 0, at) };
+  });
+  const leafBand = g.filter('bandpass', 2600, 0.7);
+  const leafGain = g.gain();
+  const hardHigh = g.filter('highpass', 2800);
+  const hardGain = g.gain();
+  const softLow = g.filter('lowpass', 1100);
+  const softGain = g.gain();
+  chain(all, leafBand, leafGain, out);
+  chain(all, hardHigh, hardGain, out);
+  chain(all, softLow, softGain, out);
   const plinks = g.loop('plink', at);
   const plinkGain = g.gain();
-  chain(plinks, plinkGain, out);
-  const ticks = g.loop('patter', at, 1.7);
-  const tickHigh = g.filter('highpass', 4500);
+  chain(plinks, plinkGain, g.panner(0.2), out);
   const tickGain = g.gain();
-  chain(ticks, tickHigh, tickGain, out);
+  chain(g.loop('patter', at, 1.7), g.filter('highpass', 4500), tickGain, out);
   return {
     set(level, p, t) {
       const r = p.rain ?? 0;
       const methane = (p.methane ?? 0) > 0;
-      const leaves = p.leaves ?? 0, hard = p.hard ?? 0, soft = p.soft ?? 0, water = p.water ?? 0;
-      const solid = leaves + hard + soft || 1;
-      const centre = (leaves * 2600 + hard * 3400 + soft * 1100) / solid;
+      const slow = methane ? 0.55 : 1;
       const muffled = 1 - 0.85 * (p.snow ?? 0);
-      const dropsOn = (leaves + hard + 0.6 * soft) * muffled;
+      const gust = p.gust ?? 1;
       to(out.gain, level * 2.2, t);
-      for (const source of [p1, p2, plinks]) to(source.playbackRate, methane ? 0.55 : source === p2 ? 1.13 : 1, t);
       to(hissHigh.frequency, methane ? 3000 : 8000, t);
-      to(hiss.gain, 0.5 * (0.25 + 0.75 * r), t);
-      to(tone1.frequency, centre * (methane ? 0.6 : 1), t);
-      to(tone2.frequency, centre * (methane ? 0.55 : 1.08), t);
-      to(drops1.gain, 2.4 * dropsOn * Math.min(1, r * 3), t);
-      to(drops2.gain, 2.4 * dropsOn * Math.min(1, Math.max(0, (r - 0.35) / 0.4)), t);
-      to(plinkGain.gain, 1.1 * water * (0.3 + 0.7 * r), t);
+      to(hiss.gain, 0.5 * (0.25 + 0.75 * r) * Math.max(0.5, 0.8 + 0.35 * (gust - 1)), t);
+      const density = [Math.min(1, r * 3), clamp01((r - 0.3) / 0.35), clamp01((r - 0.6) / 0.3)];
+      layers.forEach((layer, i) => {
+        to(layer.source.playbackRate, layer.rate * slow, t);
+        const on = 2.4 * muffled * density[i]!;
+        to(layer.gain.gain, on, t);
+        to(layer.wander.gain, 1.1 * on, t);
+      });
+      to(leafBand.frequency, 2600 * slow, t);
+      to(hardHigh.frequency, 2800 * slow, t);
+      to(softLow.frequency, 1100 * slow, t);
+      to(leafGain.gain, p.leaves ?? 0, t);
+      to(hardGain.gain, 0.45 * (p.hard ?? 0), t);
+      to(softGain.gain, 0.8 * (p.soft ?? 0), t);
+      to(plinks.playbackRate, slow, t);
+      to(plinkGain.gain, 1.1 * (p.water ?? 0) * (0.3 + 0.7 * r), t);
       to(tickGain.gain, 1.5 * (p.sleet ?? 0), t);
+    },
+    stop: (t) => g.stop(t),
+  };
+}
+
+/** Big drops from the leaves: plops on both sides, more as they drip faster (`rate`), shaken out by the wind. */
+function drip(g: Graph, outs: Outs, at: number): BedPlayer {
+  const out = g.gain();
+  out.connect(outs.dry);
+  const second = g.gain();
+  chain(g.loop('leafDrops', at), g.panner(-0.5), out);
+  chain(g.loop('leafDrops', at, 0.83), second, g.panner(0.5), out);
+  return {
+    set(level, p, t) {
+      to(out.gain, level * 2.5, t);
+      to(second.gain, clamp01((p.rate ?? 0) * 1.5 + (p.wind ?? 0)), t);
     },
     stop: (t) => g.stop(t),
   };
@@ -247,23 +333,25 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
       to(out.gain, level * 4.5, t);
       to(tone.frequency, (leaves * 1800 + hard * 2800 + soft * 900 + water * 1500) / sum, t);
       to(a.gain, 1, t);
-      to(b.gain, Math.min(1, Math.max(0, ((p.hail ?? 0) - 0.3) / 0.4)), t);
+      to(b.gain, clamp01(((p.hail ?? 0) - 0.3) / 0.4), t);
     },
     stop: (t) => g.stop(t),
   };
 }
 
-/** Blown grains: the hiss of sand hopping over the ground (saltation), or of snow, higher and softer. */
+/** Blown grains: the hiss of sand hopping over the ground (saltation), or of snow, higher and softer, in gusts. */
 function drift(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
   const high = g.filter('highpass', 2500);
   const band = g.filter('bandpass', 6000, 0.5);
   chain(g.loop('white', at), high, band, out);
+  const swirl = g.wander(out.gain, 0.008, 0, at);
   return {
     set(level, p, t) {
       const snow = (p.snow ?? 0) > 0;
       to(out.gain, level * 0.56, t);
+      to(swirl.gain, level * 0.25, t);
       to(high.frequency, snow ? 4000 : 2500, t);
       to(band.frequency, (snow ? 7500 : 5500) * (0.85 + 0.3 * (p.speed ?? 0)), t);
     },
@@ -329,7 +417,7 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<BedVoice, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, hail, drift, ash, roomTone, hum };
+const BEDS: Record<BedVoice, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
 
 /** A bed's voice, started silent at `at`. */
 export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number): BedPlayer {
@@ -337,40 +425,52 @@ export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number): Bed
 }
 
 /**
- * Thunder: a close one's crack (a tearing burst of high noise) and its thump, then the rumble: deep noise under a
- * lowpass at its distance's dullness, its loudness the rolls' envelope (score.ts thunderEnvelope); from where its
- * flash was, and a good share into the place's echo.
+ * Thunder, in three parts, by its distance (score.ts thunderOf):
+ * - the crack of a close one: the air torn along the channel, a train of shock pulses (textures.ts tear), and the
+ *   thump under it;
+ * - the boom: the low thud of the channel's nearest part, within a few km;
+ * - the rumble: deep noise under a lowpass at its distance's dullness, its loudness the rolls' envelope, in two
+ *   layers a little apart on either side of its flash (the channel is long), a good share into the place's echo.
  */
 function thunder(g: Graph, outs: Outs, at: number, pan: number, th: Thunder): number {
-  const panner = g.panner(pan);
-  panner.connect(outs.dry);
-  const echo = g.gain(0.6);
-  panner.connect(echo);
+  const out = g.gain(1);
+  out.connect(outs.dry);
+  const echo = g.gain(0.45 + 0.35 * clamp01((3 - th.distance) / 3));
+  out.connect(echo);
   echo.connect(outs.echo);
-  const rumble = g.loop('brown', at, 0.9 + 0.2 * Math.random());
-  const low = g.filter('lowpass', th.cutoff, 0.9);
-  const low2 = g.filter('lowpass', th.cutoff * 1.3);
-  const body = g.gain(0);
+  const side = (p: number) => g.panner(Math.max(-1, Math.min(1, p)));
   const curve = thunderEnvelope(th);
-  for (let i = 0; i < curve.length; i++) curve[i] = curve[i]! * th.level * 1.8;
-  body.gain.setValueCurveAtTime(curve, at, th.duration);
-  chain(rumble, low, low2, body, panner);
-  const end = at + th.duration + 0.05;
+  const scaled = (k: number) => curve.map((v) => v * th.level * k);
+  // The rumble, two layers.
+  const a = g.gain(0);
+  a.gain.setValueCurveAtTime(scaled(1.4), at, th.duration);
+  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff, 0.9), g.filter('lowpass', th.cutoff * 1.3), a, side(pan - 0.3), out);
+  const b = g.gain(0);
+  b.gain.setValueCurveAtTime(scaled(1.1), at + 0.06, th.duration);
+  chain(g.loop('brown', at, 0.9 + 0.2 * Math.random()), g.filter('lowpass', th.cutoff * 0.85, 0.9), b, side(pan + 0.3), out);
+  let end = at + 0.06 + th.duration + 0.05;
+  // The boom.
+  if (th.boom > 0) {
+    const boom = g.gain(0);
+    const rise = 0.04 + 0.08 * th.distance;
+    boom.gain.setValueAtTime(0, at);
+    boom.gain.linearRampToValueAtTime(th.boom * th.level * 2, at + rise);
+    boom.gain.setTargetAtTime(0, at + rise, 0.35 + 0.12 * th.distance);
+    chain(g.loop('brown', at), g.filter('lowpass', 90), g.filter('lowpass', 120), boom, side(pan * 0.7), out);
+    end = Math.max(end, at + rise + 2.5 + 0.6 * th.distance);
+  }
+  // The crack.
   if (th.crack > 0) {
-    const crack = g.loop('white', at, 1, true);
-    const high = g.filter('highpass', 1200);
-    const crackGain = g.gain(0);
-    const peak = th.crack * th.level * 1.2;
-    crackGain.gain.setValueAtTime(0, at);
-    crackGain.gain.linearRampToValueAtTime(peak, at + 0.005);
-    crackGain.gain.setTargetAtTime(0, at + 0.01, 0.08 + 0.1 * Math.random());
-    chain(crack, high, crackGain, panner);
-    const thump = g.oscillator('sine', 48, at);
+    const crack = g.gain(th.crack * th.level * 0.6);
+    chain(g.loop('tear', at, 0.85 + 0.3 * Math.random(), false), g.filter('highpass', 400), crack, side(pan), out);
+    const thump = g.oscillator('sine', 52, at);
+    thump.frequency.setValueAtTime(52, at);
+    thump.frequency.exponentialRampToValueAtTime(30, at + 0.5);
     const thumpGain = g.gain(0);
     thumpGain.gain.setValueAtTime(0, at);
-    thumpGain.gain.linearRampToValueAtTime(peak * 0.8, at + 0.01);
-    thumpGain.gain.setTargetAtTime(0, at + 0.02, 0.12);
-    chain(thump, thumpGain, panner);
+    thumpGain.gain.linearRampToValueAtTime(th.crack * th.level * 0.5, at + 0.012);
+    thumpGain.gain.setTargetAtTime(0, at + 0.03, 0.15);
+    chain(thump, thumpGain, out);
   }
   g.stop(end);
   return end;

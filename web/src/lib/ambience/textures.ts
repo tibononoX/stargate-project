@@ -76,6 +76,52 @@ export function drops(kind: 'patter' | 'plink' | 'hail' | 'ash', sampleRate: num
 }
 
 /**
+ * Big drops falling from leaves: each a plop (a drop's bubble ringing low, its pitch dropping fast, 250 to 800 Hz) on a
+ * soft splat. Sparse; looped without a seam. Peak 0.9.
+ */
+export function leafDrops(sampleRate: number, seconds: number, perSecond: number, random: () => number): Float32Array {
+  const length = Math.round(sampleRate * seconds);
+  const out = new Float32Array(length);
+  const count = Math.round(perSecond * seconds);
+  for (let n = 0; n < count; n++) {
+    const start = Math.floor(random() * length);
+    const amp = 0.2 + 0.8 * random() ** 2;
+    const f = 250 + 550 * random();
+    const tau = 0.012 + 0.025 * random();
+    const samples = Math.ceil(tau * 6 * sampleRate);
+    let phase = 0;
+    for (let i = 0; i < samples; i++) {
+      const t = i / sampleRate;
+      phase += (2 * Math.PI * f * (1 - 0.45 * Math.min(1, t / (tau * 3)))) / sampleRate;
+      const splat = t < 0.003 ? 0.5 * (random() * 2 - 1) * (1 - t / 0.003) : 0;
+      const j = (start + i) % length;
+      out[j] = out[j]! + amp * (Math.sin(phase) * Math.exp(-t / tau) + splat);
+    }
+  }
+  return normalize(out, 0.9);
+}
+
+/**
+ * The crack of a close thunder: the air torn along the channel, heard as a train of shock pulses (N-waves: a sharp
+ * rise, a ramp down through zero, a sharp return), close together at first, sparser after, dying over a few tenths
+ * of a second, on a hiss. Peak 0.9.
+ */
+export function tear(sampleRate: number, seconds: number, random: () => number): Float32Array {
+  const length = Math.round(sampleRate * seconds);
+  const out = new Float32Array(length);
+  let t = 0;
+  while (t < seconds * 0.85) {
+    const amp = Math.exp(-t / 0.12) * (0.3 + 0.7 * random());
+    const width = Math.max(2, Math.round((0.0003 + 0.0012 * random()) * sampleRate));
+    const start = Math.round(t * sampleRate);
+    for (let i = 0; i < width && start + i < length; i++) out[start + i] = out[start + i]! + amp * (1 - (2 * i) / width);
+    t += 0.0015 + (0.004 + 0.02 * random()) * (0.3 + t * 4);
+  }
+  for (let i = 0; i < length; i++) out[i] = out[i]! + 0.25 * (random() * 2 - 1) * Math.exp(-i / sampleRate / 0.1);
+  return normalize(out, 0.9);
+}
+
+/**
  * The echo of a place: a stereo impulse response, `decay` seconds to fall 60 dB, its highs dying sooner (`brightness`
  * 0 dull to 1 bright), after a short pre-delay. For a ConvolverNode; each side its own noise, so it is wide.
  */

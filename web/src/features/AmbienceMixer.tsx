@@ -39,8 +39,8 @@ export function AmbienceMixer() {
         {report.kind ? `Heard as ${KINDS[report.kind] ?? report.kind}. ` : ''}Loudness: {level === null || !Number.isFinite(level) ? 'silent' : `${level.toFixed(1)} dB`} (peak, of full scale).
       </p>
       {report.beds.map((bed) => (
-        <label key={bed.id} className="vw-row">
-          <span>{bed.id}</span>
+        <label key={bed.id} className="vw-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ flex: 1 }}>{bed.id}</span>
           <input type="checkbox" checked={!muted.has(bed.id)} onChange={() => toggle(bed.id)} title="Heard (untick to mute it here)" />
           <output>
             {bed.level > 0 ? `${(20 * Math.log10(bed.level)).toFixed(1)} dB` : 'silent'}

@@ -12,10 +12,11 @@ export type Ground = { leaves: number; hard: number; water: number; soft: number
 
 /**
  * What the wind blows through, as shares adding up to 1: broad leaves (a rustle, `tone` its pitch: fronds lower, dry
- * leaves higher), needles (the sough of conifers), grass and reeds (a swish), open ground and rock (a moan, a whistle at
- * edges in strong wind: `whistle` its pitch, by the seed).
+ * leaves higher), needles (the sough of conifers), grass and reeds (a swish), open ground and rock (a moan). In a
+ * strong wind, edges and twigs whistle: an aeolian tone at 0.2 times the wind's speed over their thickness (Strouhal),
+ * so its pitch rises with the wind; `edges` two thicknesses (mm), by the seed.
  */
-export type Cover = { leaves: number; needles: number; grass: number; open: number; tone: number; whistle: number };
+export type Cover = { leaves: number; needles: number; grass: number; open: number; tone: number; edges: [number, number] };
 
 /** The echo of the place: its reverb's length (s), how much of every sound goes to it, how bright it stays. */
 export type Space = { decay: number; send: number; brightness: number };
@@ -119,10 +120,10 @@ function groundOf(biome: Biome, variant: Variant): Ground {
   }
 }
 
-const c = (leaves: number, needles: number, grass: number, open: number, tone = 4000): Omit<Cover, 'whistle'> => ({ leaves, needles, grass, open, tone });
+const c = (leaves: number, needles: number, grass: number, open: number, tone = 4000): Omit<Cover, 'edges'> => ({ leaves, needles, grass, open, tone });
 
 /** What the wind blows through, biome by biome. */
-function coverOf(biome: Biome, variant: Variant): Omit<Cover, 'whistle'> {
+function coverOf(biome: Biome, variant: Variant): Omit<Cover, 'edges'> {
   switch (biome) {
     case 'forest':
       return variant === 'winter' ? c(0.05, 0, 0, 0.95) : variant === 'autumn' ? c(0.75, 0, 0.05, 0.2, 5200) : c(0.85, 0, 0.05, 0.1);
@@ -184,7 +185,7 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     biome: env.biome,
     variant,
     ground: groundOf(env.biome, variant),
-    cover: { ...coverOf(env.biome, variant), whistle: Math.round(520 + random() * 780) },
+    cover: { ...coverOf(env.biome, variant), edges: [Math.round((4 + 6 * random()) * 10) / 10, Math.round((10 + 15 * random()) * 10) / 10] },
     space: spaceOf(kind, env.biome, variant),
     // The gate room's air is the mountain's (Earth's); the planet's own elsewhere.
     air: earth ? { level: 1, cutoff: 20000 } : airOf(env.atmosphere),

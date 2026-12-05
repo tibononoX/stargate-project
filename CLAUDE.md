@@ -64,7 +64,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (systems by biome climate, season and server time: a severity of seeded waves through
                       the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
                       mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
-                      minutes, a hot moon's ash; lightning; the wet ground from its history; plan: docs/WEATHER_PLAN.md);
+                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`);
+                      the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`); the
+                      wet ground from its history; plan: docs/WEATHER_PLAN.md);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
                       by hand; the sun's declination through the year, so its height at the gate's latitude; the
                       warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
@@ -153,7 +155,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       every player hears the same), textures.ts (noise, drops, an echo's impulse, made by code: nothing
                       recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
                       heard, hits on the audio clock, all taken down on leaving; planetPlace); features/useAmbience.ts;
-                      the viewer's Sound group, features/AmbienceMixer.tsx; tests ambience*.test.ts),
+                      the viewer's Sound group, features/AmbienceMixer.tsx; the sound tuner web/sound.html
+                      (src/tuner/SoundTuner.tsx, not built: any planet and weather by hand, thunder on demand, the gate's
+                      sounds over it); tests ambience*.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),

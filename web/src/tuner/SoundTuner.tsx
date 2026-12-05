@@ -1,0 +1,333 @@
+// Development page (web/sound.html via soundMain.tsx, not part of the build): the planets' soundscapes (lib/ambience/,
+// docs/SOUND_PLAN.md) under any conditions, to listen and tune. A planet (seed, biome and look, its air, Earth's gate
+// room), its weather (its own by the clock, one of the weathers, or every figure by hand: the wind, the rain and the
+// rest, the lightning, a storm far off), thunder struck on demand at a distance (its flash shown, the thunder after
+// its delay), the gate's own sounds over it to judge the mix, the mixer (each layer's level, a mute each, the last
+// one-off sounds) and the readouts (the wind in m/s with its gusts, the rain's swing, the speed of sound). The choices
+// are kept in this browser.
+import {
+  ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, deriveEnvironment, lightningAt, nextLightning, seededRandom, weatherAt, windSpeed,
+  type AtmospherePreset, type Biome, type Environment, type Weather, type WeatherKind,
+} from '@stargate/shared';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
+import { audio } from '../lib/audio.ts';
+import { planetPlace, type Place } from '../lib/ambience/engine.ts';
+import { conditionsAt, thunderOf, type Conditions } from '../lib/ambience/score.ts';
+import { soundWorld } from '../lib/ambience/world.ts';
+import { onBeat } from '../lib/frameClock.ts';
+
+const STORE = 'stargate-sound-tuner';
+
+type Hand = {
+  wind: number; rain: number; sleet: number; hail: number; snow: number; snowCover: number; wet: number; puddles: number; dust: number; ash: number; fog: number;
+  lightning: number; farStorm: number; temperature: number; showery: number; methane: boolean;
+};
+type Tune = { seed: number; biome: Biome; variant: string; earth: boolean; air: AtmospherePreset; mode: 'own' | 'kind' | 'hand'; kind: WeatherKind; hand: Hand; volume: number; ambienceVolume: number };
+
+const HAND: Hand = { wind: 0.25, rain: 0, sleet: 0, hail: 0, snow: 0, snowCover: 0, wet: 0, puddles: 0, dust: 0, ash: 0, fog: 0, lightning: 0, farStorm: 0, temperature: 15, showery: 0.3, methane: false };
+const DEFAULTS: Tune = { seed: 4242, biome: 'forest', variant: 'mixed', earth: false, air: 'earth', mode: 'kind', kind: 'storm', hand: HAND, volume: 0.6, ambienceVolume: 0.8 };
+
+function load(): Tune {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Tune> | null;
+    const tune = { ...DEFAULTS, ...saved, hand: { ...HAND, ...saved?.hand } };
+    return BIOMES.includes(tune.biome) ? tune : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+/** A weather made by hand from the sliders (the rest of it the planet's clear weather). */
+function handWeather(env: Environment, seed: number, now: number, h: Hand): Weather {
+  const base = weatherAt(env, seed, now, 'clear');
+  return {
+    ...base,
+    kind: h.lightning > 0 ? 'storm' : h.rain > 0 ? 'rain' : h.snow > 0 ? 'snow' : h.dust > 0 ? 'dust' : 'clear',
+    rain: h.rain,
+    sleet: Math.min(h.sleet, h.rain),
+    hail: h.hail,
+    snow: h.snow,
+    dust: h.dust,
+    ash: h.ash,
+    fog: h.fog,
+    wind: h.wind,
+    lightning: h.lightning,
+    liquid: h.methane ? 'methane' : 'water',
+    temperature: h.temperature,
+    front: null,
+    // The rain's swing reads the towering clouds: showers.
+    layers: { ...base.layers, convective: h.showery / 1.4 },
+  };
+}
+
+const pct = (v: number) => `${Math.round(v * 100)} %`;
+const STRIKES = [0.3, 1, 2, 4, 8, 15] as const;
+/** A flash's brightness over its 260 ms (as shared lightningAt draws it). */
+const flashAt = (dt: number) => (dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0);
+
+export function SoundTuner() {
+  const [t, setT] = useState<Tune>(load);
+  const set = (patch: Partial<Tune>) => setT((old) => ({ ...old, ...patch }));
+  const setHand = (patch: Partial<Hand>) => setT((old) => ({ ...old, hand: { ...old.hand, ...patch } }));
+  useEffect(() => localStorage.setItem(STORE, JSON.stringify(t)), [t]);
+
+  const env = useMemo<Environment>(
+    () => ({ ...deriveEnvironment(t.seed), biome: t.biome, variant: t.variant, atmosphere: ATMOSPHERE_PRESETS[t.air].atmosphere }),
+    [t.seed, t.biome, t.variant, t.air],
+  );
+  const world = useMemo(() => soundWorld(env, t.seed, t.earth), [env, t.seed, t.earth]);
+  // The place: the same key while the planet is the same (moving a slider keeps the voices playing).
+  const place = useMemo<Place>(() => {
+    const key = `tuner:${t.seed}:${t.biome}:${t.variant}:${t.earth}:${t.air}`;
+    if (t.mode !== 'hand') return planetPlace({ key, now: Date.now, env, seed: t.seed, earth: t.earth, ...(t.mode === 'kind' ? { weather: t.kind } : {}) });
+    const h = t.hand;
+    return {
+      key,
+      now: Date.now,
+      at: (now) => ({ world, env, conditions: conditionsAt(world, env, now, now, { weather: handWeather(env, t.seed, now, h), ground: { snow: h.snowCover, wet: h.wet, puddles: h.puddles }, farStorm: h.farStorm }) }),
+    };
+  }, [t.mode, t.kind, t.hand, env, world, t.seed, t.earth, t.biome, t.variant, t.air]);
+
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => audio.setAmbience(playing ? place : null), [playing, place]);
+  useEffect(() => audio.setVolume(t.volume), [t.volume]);
+  useEffect(() => audio.setAmbienceVolume(t.ambienceVolume), [t.ambienceVolume]);
+  useEffect(() => () => audio.setAmbience(null), []);
+
+  // The readouts, twice a second.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+  const c: Conditions = place.at(now).conditions;
+
+  // The flashes: the storm's own (shared lightningAt, as the scene draws them) and the ones struck by hand, on the beat.
+  const sky = useRef<HTMLDivElement>(null);
+  const bolt = useRef<HTMLDivElement>(null);
+  const struck = useRef<{ start: number; x: number } | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  useEffect(
+    () =>
+      onBeat(() => {
+        const time = Date.now();
+        const own = c.lightning > 0 ? lightningAt(env, t.seed, time, c.lightning) : null;
+        const hand = struck.current ? { brightness: flashAt(time - struck.current.start), x: struck.current.x } : null;
+        const flash = hand && hand.brightness > 0 ? hand : own && own.brightness > 0 ? own : null;
+        if (sky.current) sky.current.style.opacity = flash ? String(0.15 + 0.6 * flash.brightness) : '0';
+        if (bolt.current) {
+          bolt.current.style.opacity = flash ? String(flash.brightness) : '0';
+          if (flash) bolt.current.style.left = `${flash.x * 100}%`;
+        }
+      }, 'sound tuner flash'),
+    [c.lightning, env, t.seed],
+  );
+  // The storm's own flashes, logged with their distance and thunder's delay (each once).
+  const logged = useRef(new Set<number>());
+  const speed = Math.round(c.speed);
+  useEffect(() => {
+    if (c.lightning <= 0) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const time = Date.now();
+      const at = nextLightning(env, t.seed, time, c.lightning);
+      if (at === null) return void (timer = setTimeout(next, 10_000));
+      timer = setTimeout(() => {
+        const f = lightningAt(env, t.seed, at + 1, c.lightning);
+        if (!logged.current.has(f.id)) {
+          logged.current.add(f.id);
+          setLog((l) => [`flash ${f.distance.toFixed(1)} km: thunder in ${((f.distance * 1000) / speed).toFixed(1)} s`, ...l].slice(0, 6));
+        }
+        next();
+      }, at - time);
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [c.lightning, env, t.seed, speed]);
+
+  const strike = (distance: number) => {
+    const time = Date.now();
+    const random = seededRandom(time & 0x7fffffff, 3);
+    const x = 0.15 + 0.7 * random();
+    const thunder = thunderOf(t.seed, time & 0x7fffffff, distance, c.speed);
+    struck.current = { start: time, x };
+    audio.ambiencePlay({ id: `strike:${time}`, at: time + thunder.delay * 1000, voice: 'thunder', pan: (x - 0.5) * 1.6, thunder });
+    setLog((l) => [`struck ${distance} km: thunder in ${thunder.delay.toFixed(1)} s${thunder.crack > 0 ? ', a crack' : ''}${thunder.boom > 0 ? ', a boom' : ''}`, ...l].slice(0, 6));
+  };
+  const [hum, setHum] = useState(false);
+  useEffect(() => audio.setLoops(hum ? ['stargate/wormholeLoop'] : []), [hum]);
+
+  const slider = (label: string, key: keyof Hand, min: number, max: number, step: number, shown: (v: number) => string = pct) => (
+    <label style={ROW}>
+      <span style={LABEL}>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={Number(t.hand[key])} onChange={(e) => setHand({ [key]: e.target.valueAsNumber } as Partial<Hand>)} style={{ flex: 1 }} />
+      <output style={OUT}>{shown(Number(t.hand[key]))}</output>
+    </label>
+  );
+  const variants: readonly string[] = VARIANTS[t.biome];
+  const wind = c.wind;
+  const from = -Math.cos(wind.direction);
+
+  return (
+    <div style={PAGE}>
+      <h1 style={{ margin: '0 0 8px', fontSize: 20 }}>Soundscape tuner</h1>
+      <p style={NOTE}>The planets&apos; ambient sound (docs/SOUND_PLAN.md) under any conditions. Click once on the page to let the browser play sound.</p>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <section style={PANEL}>
+          <h2 style={H2}>Listen</h2>
+          <label style={ROW}>
+            <span style={LABEL}>Play</span>
+            <input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Volume</span>
+            <input type="range" min={0} max={1} step={0.02} value={t.volume} onChange={(e) => set({ volume: e.target.valueAsNumber })} style={{ flex: 1 }} />
+            <output style={OUT}>{pct(t.volume)}</output>
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Ambience</span>
+            <input type="range" min={0} max={1} step={0.02} value={t.ambienceVolume} onChange={(e) => set({ ambienceVolume: e.target.valueAsNumber })} style={{ flex: 1 }} />
+            <output style={OUT}>{pct(t.ambienceVolume)}</output>
+          </label>
+          <h2 style={H2}>The planet</h2>
+          <label style={ROW}>
+            <span style={LABEL}>Seed</span>
+            <input type="number" min={1} value={t.seed} onChange={(e) => set({ seed: Math.max(1, Math.round(e.target.valueAsNumber) || 1) })} style={{ width: 110 }} />
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Biome</span>
+            <select value={t.biome} onChange={(e) => set({ biome: e.target.value as Biome, variant: VARIANTS[e.target.value as Biome][0] })}>
+              {BIOMES.map((b) => (
+                <option key={b} value={b}>
+                  {BIOME_LABELS[b]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Look</span>
+            <select value={t.variant} onChange={(e) => set({ variant: e.target.value })}>
+              {variants.map((v) => (
+                <option key={v} value={v}>
+                  {VARIANT_LABELS[v as keyof typeof VARIANT_LABELS]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Air</span>
+            <select value={t.air} onChange={(e) => set({ air: e.target.value as AtmospherePreset })}>
+              {(Object.keys(ATMOSPHERE_PRESETS) as AtmospherePreset[]).map((a) => (
+                <option key={a} value={a}>
+                  {ATMOSPHERE_PRESETS[a].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={ROW}>
+            <span style={LABEL}>Earth&apos;s gate room</span>
+            <input type="checkbox" checked={t.earth} onChange={(e) => set({ earth: e.target.checked })} />
+          </label>
+          <p style={NOTE}>
+            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room" : world.kind === 'undersea' ? 'under the sea (silent until phase 4)' : 'a cave (silent until phase 4)'}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
+          </p>
+        </section>
+
+        <section style={PANEL}>
+          <h2 style={H2}>The weather</h2>
+          <label style={ROW}>
+            <span style={LABEL}>From</span>
+            <select value={t.mode} onChange={(e) => set({ mode: e.target.value as Tune['mode'] })}>
+              <option value="own">The planet&apos;s own, by the clock</option>
+              <option value="kind">One of the weathers</option>
+              <option value="hand">Every figure by hand</option>
+            </select>
+          </label>
+          {t.mode === 'kind' && (
+            <label style={ROW}>
+              <span style={LABEL}>Weather</span>
+              <select value={t.kind} onChange={(e) => set({ kind: e.target.value as WeatherKind })}>
+                {WEATHERS.map((w) => (
+                  <option key={w} value={w}>
+                    {WEATHER_LABELS[w]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {t.mode === 'hand' && (
+            <>
+              {slider('Wind', 'wind', 0, 1, 0.01, (v) => `${pct(v)} (${windSpeed(v).toFixed(1)} m/s)`)}
+              {slider('Rain', 'rain', 0, 1, 0.01)}
+              {slider('Showers', 'showery', 0, 1, 0.01)}
+              {slider('Sleet', 'sleet', 0, 1, 0.01)}
+              {slider('Hail', 'hail', 0, 1, 0.01)}
+              {slider('Snow falling', 'snow', 0, 1, 0.01)}
+              {slider('Snow lying', 'snowCover', 0, 1, 0.01)}
+              {slider('Ground wet', 'wet', 0, 1, 0.01)}
+              {slider('Puddles', 'puddles', 0, 1, 0.01)}
+              {slider('Fog', 'fog', 0, 1, 0.01)}
+              {slider('Dust', 'dust', 0, 1, 0.01)}
+              {slider('Ash', 'ash', 0, 1, 0.01)}
+              {slider('Lightning', 'lightning', 0, 1, 0.1)}
+              {slider('A storm far off', 'farStorm', 0, 1, 0.01)}
+              {slider('Temperature', 'temperature', -60, 50, 1, (v) => `${v} °C`)}
+              <label style={ROW}>
+                <span style={LABEL}>Methane rain</span>
+                <input type="checkbox" checked={t.hand.methane} onChange={(e) => setHand({ methane: e.target.checked })} />
+              </label>
+            </>
+          )}
+          <p style={NOTE}>
+            Now: the wind {wind.speed.toFixed(1)} m/s (its mean {wind.mean.toFixed(1)}, gusts ×{wind.gust.toFixed(2)}), from the {from > 0.3 ? 'right' : from < -0.3 ? 'left' : 'front or back'}; the rain {pct(c.weather.rain)} ×{c.rainSwing.toFixed(2)}; lightning {c.lightning.toFixed(1)}; a storm far off {pct(c.farStorm)}; sound at {Math.round(c.speed)} m/s.
+          </p>
+        </section>
+
+        <section style={PANEL}>
+          <h2 style={H2}>Thunder</h2>
+          <div style={SKY}>
+            <div ref={sky} style={GLOW} />
+            <div ref={bolt} style={BOLT} />
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+            {STRIKES.map((d) => (
+              <button key={d} type="button" onClick={() => strike(d)} disabled={!playing}>
+                Strike at {d} km
+              </button>
+            ))}
+          </div>
+          <p style={NOTE}>A flash, then its thunder after its distance over the speed of sound (about 3 s a km on Earth).</p>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+            {log.map((line, i) => (
+              <li key={`${i}:${line}`}>{line}</li>
+            ))}
+          </ul>
+          <h2 style={H2}>The gate over it</h2>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => audio.play('stargate/chev_usual_1')}>A chevron</button>
+            <button type="button" onClick={() => audio.play('stargate/gateOpen')}>The kawoosh</button>
+            <button type="button" onClick={() => audio.play('stargate/gateClose')}>The gate closing</button>
+            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={hum} onChange={(e) => setHum(e.target.checked)} />
+              The wormhole&apos;s hum
+            </label>
+          </div>
+          <h2 style={H2}>The mixer</h2>
+          {playing ? <AmbienceMixer /> : <p style={NOTE}>Tick Play to hear it.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const PAGE: CSSProperties = { fontFamily: 'system-ui, sans-serif', background: '#1c1b1b', color: '#ddd', minHeight: '100vh', padding: 16, boxSizing: 'border-box' };
+const PANEL: CSSProperties = { background: '#2a2828', border: '1px solid #4a4545', borderRadius: 6, padding: 12, width: 380 };
+const H2: CSSProperties = { fontSize: 15, color: '#ee7f4f', margin: '12px 0 6px' };
+const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0', fontSize: 13 };
+const LABEL: CSSProperties = { width: 110, flex: 'none' };
+const OUT: CSSProperties = { width: 110, flex: 'none', textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
+const NOTE: CSSProperties = { fontSize: 12, color: '#aaa', margin: '6px 0' };
+const SKY: CSSProperties = { position: 'relative', height: 90, borderRadius: 4, background: 'linear-gradient(#20242e, #3a3d48)', overflow: 'hidden' };
+const GLOW: CSSProperties = { position: 'absolute', inset: 0, background: 'rgb(220, 225, 255)', opacity: 0 };
+const BOLT: CSSProperties = { position: 'absolute', top: 0, bottom: 20, width: 3, marginLeft: -1, background: '#f4f6ff', boxShadow: '0 0 12px #c8d0ff', opacity: 0 };

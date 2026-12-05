@@ -321,6 +321,34 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
    - **Not checked**: how it sounds (the owner's ear, in the viewer); turning it off in the browser (the tests cover
      it); Firefox and Safari; the audio thread's load (phase 6). The levels are first guesses: each bed's in
      `score.ts`, each voice's balance in `voices.ts`.
+   - **Before phase 2** (the owner's requests, 2026-12-05): **done 2026-12-05.**
+     - **The sound tuner**, `web/sound.html` (`src/tuner/SoundTuner.tsx`, a dev page like `sun.html`, not built): any
+       seed, biome and look, air, Earth's gate room; the weather the planet's own, one of the weathers, or every
+       figure by hand (the wind, rain, showers, sleet, hail, snow falling and lying, the ground's wetness, puddles,
+       fog, dust, ash, lightning, a storm far off, the temperature, methane rain); thunder struck on demand at 0.3 to
+       15 km (its flash drawn, the thunder after its delay); the gate's chevron, kawoosh, closing and wormhole hum over
+       it; the mixer; the readouts (the wind in m/s with its gusts and side, the rain's swing, the speed of sound).
+     - **The wind from the weather engine**: shared `windAt` (weather.ts): the weather's wind as a mean speed in m/s
+       (`windSpeed`: about 2 m/s in fair weather, 8 under rain, 22 in a storm), easing and freshening over minutes,
+       with seeded gusts (`gustFactor`: rising over 1 to 3 s, dying over a few, a fifth to a third of the mean), and
+       its way, the low clouds' own. The sound follows it: its loudness and brightness by the speed, the trees upwind
+       hearing each gust 1.5 s before the near ones (a gust heard coming from its side), the leaves fluttering and the
+       air's rush wandering on the audio clock, and over about 9 m/s the whistle of edges and twigs at their Strouhal
+       pitch (0.2 times the speed over their thickness, seeded per planet), rising with the gusts.
+     - **More varied rain**: its strength swings (showers in bursts, a steady rain a little: `rainSwingAt`), it is
+       driven in sheets by the gusts, falls in three layers (left, right, middle) joining as it pours, each wandering on
+       its own, on three surfaces filtered apart (leaves, hard ground, soft ground), rings on the puddles the weather
+       has made (shared groundWetness), and leaves drip big drops under it and after it while they are wet (and in a
+       cloud forest's fog).
+     - **Thunder matching the lightning**: shared `flashDistance` (weather.ts, returned by `lightningAt`): a flash's
+       distance by its seed and the storm's strength (a full storm overhead, so close strikes; a weak one 9 km and
+       more off). Each flash's thunder follows at that distance: within about 2 km a tearing crack (a train of shock
+       pulses) and a thump, within 6 a boom, then the rumble in two layers, longer, softer and duller the farther
+       (measured: -16 dB RMS at 0.3 km, -23 at 3, -28 at 8, -33 at 15). Far thunder too: storms the gate doesn't see
+       (the weather's own lightning a few minutes before or after, towering clouds, a storm's hidden flashes) rumble 9
+       to 22 km off, from the upwind side.
+     - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), and the rain
+       slant, grass and clouds could take `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
    the seasons, the temperature, the rain; the five alien biomes' voices.
 3. **Water and ground**: surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
