@@ -48,6 +48,7 @@ import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
 import { lockAnimations, onBeat, setFrameLimit, takeClockWork } from '../lib/frameClock.ts';
 import { LandRenderer } from '../lib/glLand.ts';
+import { setSkyPassOff } from '../lib/glSky.ts';
 import type { Planet } from '../lib/api.ts';
 import { gateLights, type Veil } from '../lib/gateLight.ts';
 import { useStore } from '../lib/store.ts';
@@ -99,14 +100,17 @@ const PARTS: Part[] = [
   ['gate light: none in the air', '.scene-air-glow{display:none!important}'],
   ['no event horizon', '.designer-gate canvas{display:none!important}'],
   ['no glows (lava, pulses)', '.scene-glow{display:none!important}'],
-  ['no stars', '.scene-stars,.scene-twinkle{display:none!important}'],
+  // The sky's parts: their SVG and CSS layers, or their passes on the graphics card (lib/glSky.ts).
+  ['no stars', '.scene-stars,.scene-twinkle{display:none!important}', (off) => setSkyPassOff('stars', off)],
   ['stars: no twinkle', '.scene-twinkle{display:none!important}'],
   ['stars: still (no turning)', '.scene-stars{animation:none!important}'],
   ['stars: no dim ones', '.scene-stars>:first-child{display:none!important}'],
-  ['no sun', '.scene-sun{display:none!important}'],
+  ['no sun', '.scene-sun{display:none!important}', (off) => setSkyPassOff('sun', off)],
   ['giant: no blend', '.scene-giant{mix-blend-mode:normal!important}'],
-  ['no gas giant', '.scene-giant{display:none!important}'],
-  ['no moons', '.scene-moons{display:none!important}'],
+  ['no gas giant', '.scene-giant{display:none!important}', (off) => setSkyPassOff('giant', off)],
+  ['no moons', '.scene-moons{display:none!important}', (off) => setSkyPassOff('moons', off)],
+  ['no other lights (planets, companions)', '.scene-lights{display:none!important}', (off) => setSkyPassOff('lights', off)],
+  ['no sky (its gradient and aureoles)', '', (off) => setSkyPassOff('sky', off)],
   ['no aurora', '.scene-aurora,.scene-aurora-gl{display:none!important}'],
   ['no clouds', '.scene-cloud,.scene-cloud-still,.scene-clouds-gl{display:none!important}'],
   ['no weather', '.scene-weather{display:none!important}'],

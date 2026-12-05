@@ -535,8 +535,8 @@ export function SceneViewer() {
             {card && !cardHere
               ? 'This browser has no WebGL2: the browser draws it, as the game would here.'
               : card
-                ? 'The graphics card draws the land, its particles, the aurora, the clouds and the gas giant, as in the game; the gate and the rest stay the browser\'s.'
-                : 'The browser draws all of it (SVG), as the game does with the graphics card setting off, and as the previews do.'}
+                ? 'The graphics card draws the sky (its stars, sun, moons and lights), the gas giant, the aurora, the clouds, the land and its particles, as in the game; the gate and the rest stay the browser\'s.'
+                : 'The browser draws all of it (SVG and CSS), as the game does with the graphics card setting off.'}
           </p>
           <Pick label="Screen" changed={ch('frame')} value={s.frame} options={Object.keys(FRAMES).map((f) => [f as FrameName, f] as const)} onChange={(frame) => set({ frame })} />
         </Group>

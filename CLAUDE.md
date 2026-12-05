@@ -185,7 +185,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       far from its ribbons skipped: test/glAurora.test.ts),
                       glClouds.ts (each cloud's masks stencilled and blurred once into one texture, one
                       instanced draw a frame), glGiant.ts (the gas giant's light: one shader draw per sky tick, its
-                      soft terminator blurred in a small texture; its dark side a CSS disc) + features/GlAurora.tsx,
+                      soft terminator blurred in a small texture; its dark side on the sky's canvas), glSky.ts +
+                      features/GlSky.tsx (the sky and its bodies, docs/GL_PLAN.md phase 1: one canvas behind the
+                      giant's light: the sky's gradient, the painted sky's CSS read once, the aureoles, the stars as
+                      points turning with the day, the other lights and the near planets' discs with their air, the
+                      sun's glare and its low rippling disc, a black hole sun drawn once into a texture from
+                      lib/blackHole.ts's shape, the giant's dark side, the moons; what is farther hidden behind the
+                      giant and the moons, the air's turbulence (lib/airShimmer.ts) undone per pixel; drawn as the
+                      sky changes and on the beat only while something moves) + features/GlAurora.tsx,
                       GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: their canvas on the beat, and the way back
                       to SVG and CSS (no WebGL2, a context lost); src/tuner/glCompare.ts compares the land (sweep)
                       and the giant (compareGiant, in land.html's &compare) with the SVG pixel by pixel
@@ -198,7 +205,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather; lib/limbAir.ts + features/LimbGlow.tsx: the air round a body's limb, scattering, on the
                       giant and the near planets; features/BlackHole.tsx: a black hole sun, light only, edge on or face
-                      on; features/AirShimmer.tsx: the air's turbulence over every body beyond it), features/world (one editor, the owner's request: WorldPanel.tsx the world panel, the
+                      on, its shape and seeded streaks and arms in lib/blackHole.ts; features/AirShimmer.tsx: the air's
+                      turbulence over every body beyond it, its figures in lib/airShimmer.ts; with the graphics card
+                      the sky's layers are features/GlSky.tsx's, the SVG and CSS ones until docs/GL_PLAN.md phase 4),
+                      features/world (one editor, the owner's request: WorldPanel.tsx the world panel, the
                       pyramid: Star system (seed, map, facts, the stars by hand: layout, kinds, temperatures, a black
                       hole's disc, separation, light; the gas giant) › Planet (body, air, day and year, landscape),
                       `full` the controls, else the facts; the viewer's panel too; WorldStage.tsx the render (drawn at

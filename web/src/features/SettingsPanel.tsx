@@ -98,8 +98,9 @@ function DisplaySettings() {
         <span>
           Draw the landscape with the graphics card
           <HelpTip label="Draw the landscape with the graphics card">
-            The land, the clouds, the aurora, the gas giant and the falling rain, snow and embers are drawn by your
-            graphics card (WebGL2): the same picture, far less work for the browser. Off, the browser draws them
+            The sky (its stars, sun, moons and lights), the land, the clouds, the aurora, the gas giant and the falling
+            rain, snow and embers are drawn by your graphics card (WebGL2): the same picture, far less work for the
+            browser. Off, the browser draws them
             itself, as before. If your browser can&apos;t, it draws them itself anyway.
           </HelpTip>
         </span>

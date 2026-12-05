@@ -28,11 +28,13 @@ import { parseColor } from '../lib/glPath.ts';
 import { DECK_KINDS, decksOf } from '../lib/skyDecks.ts';
 import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor, auroraOval } from '../lib/aurora.ts';
 import { GlGiant } from './GlGiant.tsx';
+import { GlSky } from './GlSky.tsx';
+import { aureoleStops, linearGradientOf, rgba01, rgbaOf, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { type GiantLight } from '../lib/glGiant.ts';
 import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
 import { LimbGlowSvg } from './LimbGlow.tsx';
 import { BlackHoleSun } from './BlackHole.tsx';
-import { AirDiv, AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
+import { AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
 import { webgl2Available } from './useGlCanvas.ts';
 import type { GlLayer } from '../lib/glLand.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
@@ -116,6 +118,8 @@ const GLOW_COLORS: Record<GlowSlot, string> = {
   lantern: '#ffc46a',
 };
 
+/** A colour (null: black) with its alpha times `k`. */
+const withAlpha = (c: [number, number, number, number] | null, k: number): [number, number, number, number] => (c ? [c[0], c[1], c[2], c[3] * k] : [0, 0, 0, 0]);
 const rgb = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
 const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g * light.g) / 255, b: (c.b * light.b) / 255 });
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
@@ -206,21 +210,7 @@ function fadeStops(color: string, from = 0) {
 }
 
 function aureole(glow: { inner: string; outer: string }, x: number, y: number, reach: number, altitude: number): string {
-  const parse = (css: string) => {
-    const n = css.match(/[\d.]+/g)!.map(Number);
-    return { r: n[0]!, g: n[1]!, b: n[2]!, a: n[3] ?? 1 };
-  };
-  const inner = parse(glow.inner);
-  const outer = parse(glow.outer);
-  const fall = (t: number) => 0.55 * Math.exp(-t / 0.1) + 0.45 * Math.exp(-t / 0.33);
-  const end = fall(1);
-  const stops = [0, 0.03, 0.07, 0.12, 0.18, 0.26, 0.36, 0.48, 0.62, 0.8, 1].map((t) => {
-    const m = Math.min(1, t / 0.35);
-    const mix = (u: number, v: number) => u + (v - u) * m;
-    const strength = Math.max(0, (fall(t) - end * t) / (1 - end));
-    const alpha = mix(inner.a, outer.a / 0.25) * strength;
-    return `rgba(${Math.round(mix(inner.r, outer.r))}, ${Math.round(mix(inner.g, outer.g))}, ${Math.round(mix(inner.b, outer.b))}, ${Math.min(1, alpha).toFixed(3)}) ${(t * 100).toFixed(0)}%`;
-  });
+  const stops = aureoleStops(glow).map((s) => `rgba(${Math.round(s.r)}, ${Math.round(s.g)}, ${Math.round(s.b)}, ${s.a.toFixed(3)}) ${(s.t * 100).toFixed(0)}%`);
   const wide = sunSpread(altitude);
   return `radial-gradient(ellipse ${(reach * wide).toFixed(0)}px ${reach.toFixed(0)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${stops.join(', ')})`;
 }
@@ -993,25 +983,6 @@ export function PlanetScene({
     card && giant && giantAt && giantLight
       ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), glow: giantGlow }
       : null;
-  const giantDark = (() => {
-    const dark = 0.92 * look.night * (1 - look.overcast.opacity);
-    if (!card || !giantAt || dark <= 0.01) return null;
-    const corner = { x: giantAt.x - giantAt.r, y: giantAt.y - giantAt.r };
-    const top = giantMask?.[0]?.y ?? 0;
-    const bottom = Math.max(giantMask?.[giantMask.length - 1]?.y ?? 1, top + 1);
-    const mask = giantMask
-      ? `linear-gradient(to bottom, ${giantMask.map((m, i) => `rgba(0, 0, 0, ${+m.a.toFixed(3)}) ${(top + ((bottom - top) * i) / (giantMask.length - 1) - corner.y).toFixed(2)}px`).join(', ')})`
-      : undefined;
-    const holes = outside(width, height, giantAt, moonDiscs.map((m) => m.disc), corner);
-    return (
-      <AirDiv
-        air={{ x: giantAt.x, y: giantAt.y, r: giantAt.r, look: giantSeeing, seed: planet.seed + 7 }}
-        origin={{ x: giantAt.r, y: giantAt.r }}
-        className="scene-layer scene-giant"
-        style={{ left: corner.x, top: corner.y, width: 2 * giantAt.r, height: 2 * giantAt.r, borderRadius: '50%', background: '#070a12', opacity: dark, ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}), ...(holes ? { clipPath: `path(evenodd, "${holes}")` } : {}) }}
-      />
-    );
-  })();
 
   // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip
   // path: a multiply layer clipped on top left a bright seam along every edge, from antialiasing.
@@ -1141,9 +1112,105 @@ export function PlanetScene({
     </>
   );
 
+  // With the graphics card: the sky and its bodies on one canvas (lib/glSky.ts, docs/GL_PLAN.md), from the same
+  // numbers as the CSS and SVG below draw them with.
+  const skyFrame: SkyFrame | null = card
+    ? (() => {
+        const white = { r: 255, g: 255, b: 255 };
+        const aureoleOf = (glow: { inner: string; outer: string }, x: number, y: number, altitude: number) => ({
+          x,
+          y,
+          rx: 620 * k * sunSpread(altitude),
+          ry: 620 * k,
+          stops: aureoleStops(glow).map((st) => ({ at: st.t, color: [st.r / 255, st.g / 255, st.b / 255, st.a] as [number, number, number, number] })),
+        });
+        const smear: [number, number] = sunLow > 0.005 ? [sunR * 1.08 * SHIMMER.blurX * sunLow, sunR * 1.08 * SHIMMER.blurY * sunLow] : [0, 0];
+        const lights: SkyLight[] = extraLights.map((l, i) => {
+          if (l.o.kind === 'black hole' && !l.o.disc) return { kind: 'ring', x: l.x, y: l.y, r: 3 * k, width: 0.8 * k, color: rgba01({ r: 235, g: 240, b: 255 }), opacity: l.opacity };
+          const seeing = { look: airOf(l.o.altitude, l.r), seed: planet.seed + 53 * (i + 1), r: l.r };
+          if (!l.disc) return { kind: 'point', x: l.x, y: l.y, r: l.r, glow: l.glow, halo: rgba01(l.color), color: rgba01(mixRgb(l.color, white, 0.6)), opacity: l.opacity, seeing };
+          const lit = l.o.lit ?? 1;
+          const air = l.o.air && l.o.color ? bodyAir(l.o.air, l.o.color) : null;
+          return {
+            kind: 'disc',
+            x: l.x,
+            y: l.y,
+            r: l.r,
+            halo: Math.max(l.r * 1.6, l.glow * 0.5),
+            haloOpacity: 0.35 + 0.65 * lit,
+            haloColor: rgba01(l.color),
+            color: rgba01(l.o.color ?? l.color),
+            lit,
+            toward: litToward(l.o, clock.sun, vw, horizon),
+            glow: air && l.r >= 3 ? limbGlow(air, lit, sunRgbNow, clearSky) : null,
+            opacity: l.opacity,
+            seeing,
+          };
+        });
+        const dark = 0.92 * look.night * (1 - look.overcast.opacity);
+        return {
+          box: { x: 0, y: 0, w: Math.min(width, vw), h: Math.min(height, vh) },
+          painted: env.sky === 'painted' ? linearGradientOf(planet.colors.sky, width, height) : null,
+          sky: { stops: look.stops.map((st) => ({ at: (st.at / 100) * horizon, color: rgbaOf(st.color) ?? [0, 0, 0, 1] })), opacity: look.computedOpacity },
+          aureoles: [aureoleOf(look.glow, sun.x, glowY, clock.sun.altitude), ...(look.glow2 && pairSun ? [aureoleOf(look.glow2, place(pairSun).x, place(pairSun).y, pairSun.altitude)] : [])],
+          holes: [...(giantAt ? [giantAt] : []), ...moonDiscs.map((m) => m.disc)],
+          stars:
+            look.stars > 0.01
+              ? {
+                  dim: geometry.stars.dim,
+                  bright: geometry.stars.bright,
+                  pole: geometry.stars.pole,
+                  k,
+                  opacity: look.stars,
+                  angle: clock.starRotation,
+                  turn: starTurn(env.day.latitude),
+                  dayMs: env.day.minutes * 60_000,
+                  reach: farthest(geometry.stars.pole, vw, vh),
+                  still: time !== undefined,
+                }
+              : null,
+          lights,
+          sun:
+            look.sun.opacity > 0.01
+              ? {
+                  x: sun.x,
+                  y: sun.y,
+                  radius: sunR,
+                  spread: bloomSpread,
+                  ratio: sunRatio,
+                  bloom: withAlpha(rgbaOf(look.sun.bloom), (1 - SHIMMER.glareWide * sunLow) * (hole ? 0.25 : 1)),
+                  corona: withAlpha(rgbaOf(look.sun.corona), (1 - SHIMMER.glareClose * sunLow) * (hole ? 0.2 : 1)),
+                  pulse: pulsing ? Math.min(3, Math.max(0.4, heavens.sun.spin ?? 1)) : null,
+                  disc: hole
+                    ? null
+                    : { r: sunR * 1.08, ratio: sunRatio, shimmer: sunLow, grain: sunGrain(sunDegrees), seed: planet.seed, horizon, core: rgbaOf(look.sun.core) ?? [1, 1, 1, 1], rim: 0.86 + SHIMMER.rim * sunLow, smear, opacity: look.sun.opacity },
+                  hole: hole
+                    ? { r: sunR, color: sunRgbNow, tilt: holeTilt, opacity: look.sun.opacity, seed: planet.seed, view: heavens.sun.view ?? 'edge', smear, seeing: { look: { ratio: sunRatio, shimmer: sunLow, sway: MAX_SWAY * sunLow * airHeat }, seed: planet.seed, r: sunR } }
+                    : null,
+                }
+              : null,
+          giantDark: giantAt && dark > 0.01 ? { x: giantAt.x, y: giantAt.y, r: giantAt.r, opacity: dark, air: giantMask, holes: moonDiscs.map((m) => m.disc), seeing: { look: giantSeeing, seed: planet.seed + 7, r: giantAt.r } } : null,
+          moons: moonDiscs.map(({ moon, disc, i, o }, n) => ({
+            x: disc.x,
+            y: disc.y,
+            r: disc.r,
+            lit: moon.illumination,
+            toward: litToward(moon, clock.sun, vw, horizon),
+            tint: rgba01(mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint)),
+            opacity: o,
+            holes: moonDiscs.slice(n + 1).map((m) => m.disc),
+            seeing: { look: airOf(moon.altitude, disc.r), seed: planet.seed + 31 * (i + 1), r: disc.r },
+          })),
+        };
+      })()
+    : null;
+
   return (
     <>
     <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={style} aria-hidden="true">
+      {skyFrame && <GlSky frame={skyFrame} onLost={onGlLost} />}
+      {!card && (
+      <>
       {env.sky === 'painted' && <div className="scene-layer" style={{ background: planet.colors.sky }} />}
       <div className="scene-layer" style={{ background: `linear-gradient(to bottom, ${skyStops})`, opacity: look.computedOpacity }} />
       <div
@@ -1272,9 +1339,10 @@ export function PlanetScene({
             </g>
         </BoxedSvg>
       )}
+      </>
+      )}
       {/* The gas giant: its dark side over the sky, then its light added to the sky's (screen): by day the
           bright sky washes it out, at night it shows whole. */}
-      {giantBox && card && giantDark}
       {giantBox && giantGl && <GlGiant box={giantBox} light={giantGl} onLost={onGlLost} seeing={giantSeeingProp} />}
       {giantBox && !card && (
         <BoxedSvg box={giantBox} className="scene-layer scene-giant">
@@ -1286,7 +1354,7 @@ export function PlanetScene({
           {giantPart('light', giantGlowSvg())}
         </BoxedSvg>
       )}
-      {moonBox && (
+      {moonBox && !card && (
       <BoxedSvg box={moonBox} className="scene-layer scene-moons">
         {/* Farthest first; each hidden where a nearer one covers it. */}
         {moonDiscs.map(({ moon, disc, i, o }, n) => {
