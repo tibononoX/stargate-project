@@ -11,13 +11,23 @@ const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 /** A one-off sound more than this late (still loading) is skipped rather than played out of step. */
 const MAX_LATE_MS = 400;
 
+/**
+ * The gate's sounds' level (the gate, the DHD, the alarms) against the files as recorded: 0.4, about 8 dB down (the
+ * owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least"). The page's own (the chat's bell,
+ * ui/) keep theirs.
+ */
+export const GATE_LEVEL = 0.4;
+/** Which bus a sound plays on: the page's own (ui/: the chat's bell) or the gate's (the gate, the DHD, the alarms). */
+export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'ui' : 'gate');
+
 type Playing = { source: AudioBufferSourceNode };
 
 class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  /** The gate's sounds (the 40 files). */
+  /** The gate's sounds (the gate, the DHD, the alarms: GATE_LEVEL), and the page's own (the chat's bell). */
   private gateBus: GainNode | null = null;
+  private uiBus: GainNode | null = null;
   /** The soundscape, its mixer and what it is asked to play. */
   private ambienceBus: GainNode | null = null;
   private ambience: AmbienceEngine | null = null;
@@ -43,7 +53,10 @@ class AudioManager {
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
+      this.gateBus.gain.value = GATE_LEVEL;
       this.gateBus.connect(this.master);
+      this.uiBus = this.ctx.createGain();
+      this.uiBus.connect(this.master);
       this.ambienceBus = this.ctx.createGain();
       this.ambienceBus.connect(this.master);
       for (const key of Object.keys(FILES)) void this.load(key.slice('../assets/sounds/'.length, -'.mp3'.length));
@@ -161,12 +174,13 @@ class AudioManager {
     return buffer;
   }
 
-  private start(buffer: AudioBuffer, when: number, loop = false): Playing | null {
-    if (!this.ctx || !this.gateBus) return null;
+  private start(key: string, buffer: AudioBuffer, when: number, loop = false): Playing | null {
+    const bus = busOf(key) === 'ui' ? this.uiBus : this.gateBus;
+    if (!this.ctx || !bus) return null;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
-    source.connect(this.gateBus);
+    source.connect(bus);
     source.start(when);
     return { source };
   }
@@ -179,7 +193,7 @@ class AudioManager {
       if (!buffer || !this.ctx) return;
       const wait = due - performance.now();
       if (wait < -MAX_LATE_MS) return;
-      this.start(buffer, this.ctx.currentTime + Math.max(0, wait) / 1000);
+      this.start(key, buffer, this.ctx.currentTime + Math.max(0, wait) / 1000);
     });
   }
 
@@ -195,7 +209,7 @@ class AudioManager {
       if (!buffer || !this.ctx || roll.cancelled) return;
       const left = until - performance.now();
       if (left <= 0) return;
-      roll.playing = this.start(buffer, this.ctx.currentTime);
+      roll.playing = this.start(key, buffer, this.ctx.currentTime);
       roll.playing?.source.stop(this.ctx.currentTime + left / 1000);
     });
   }
@@ -230,7 +244,7 @@ class AudioManager {
       this.loops.set(key, 'loading');
       void this.load(key).then((buffer) => {
         if (this.loops.get(key) !== 'loading') return;
-        const playing = buffer && this.ctx ? this.start(buffer, this.ctx.currentTime, true) : null;
+        const playing = buffer && this.ctx ? this.start(key, buffer, this.ctx.currentTime, true) : null;
         if (playing) this.loops.set(key, playing);
         else this.loops.delete(key);
       });

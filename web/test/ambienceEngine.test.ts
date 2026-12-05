@@ -242,9 +242,11 @@ describe('the ambience mixer', () => {
       const th = thunderOf(SEED, 1, distance, 343);
       engine.play({ id: 'strike', at: now() + th.delay * 1000, voice: 'thunder', pan: 0, thunder: th });
       const when = ctx.currentTime + th.delay;
-      // One of the beds' dips (a gain there before) follows it from its moment, and is back to 1 at its end.
+      // One of the beds' dips (a gain there before) follows a near one from its moment, back to 1 at its end; a
+      // distant one has none (0 dB).
       const dips = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve' && Math.abs(e.at - when) < 1e-6).map((e) => e.value as Float32Array));
-      expect(dips.length).toBe(1);
+      expect(dips.length).toBeLessThanOrEqual(1);
+      if (dips.length === 0) return 0;
       expect(dips[0]![dips[0]!.length - 1]).toBe(1);
       return 20 * Math.log10(Math.min(...dips[0]!));
     };
@@ -254,8 +256,9 @@ describe('the ambience mixer', () => {
     const far = dipsUnder(12);
     expect(close).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
     expect(close).toBeLessThan(-1);
-    expect(mid).toBeGreaterThan(-0.1);
-    expect(far).toBeGreaterThan(-0.01);
+    // Distant (their nearest part beyond DIP_NEAR): no dip at all, however strong.
+    expect(mid).toBe(0);
+    expect(far).toBe(0);
   });
 
   it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
@@ -263,21 +266,22 @@ describe('the ambience mixer', () => {
     engine.setPlace(place('clear'));
     second();
     const before = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
+    // Two near strikes (the loudest first: it takes the first dip, the other the next), and a distant one.
     const near = thunderOf(SEED, 1, 0.3, 343);
+    const nearToo = thunderOf(SEED, 3, 0.6, 343);
     const far = thunderOf(SEED, 2, 6, 343);
-    // The near one first: it takes the first dip, the far one the next.
     engine.play({ id: 'near', at: now(), voice: 'thunder', pan: 0, thunder: near });
+    engine.play({ id: 'nearToo', at: now(), voice: 'thunder', pan: 0, thunder: nearToo });
     engine.play({ id: 'far', at: now(), voice: 'thunder', pan: 0, thunder: far });
+    // The distant one dips nothing: two curves, the near ones'.
     const curves = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve').map((e) => ({ at: e.at, curve: e.value as Float32Array })));
     expect(curves.length).toBe(2);
     // Both from the same moment, a point every 0.1 s: together never deeper than the deepest one alone can go.
     const together = Array.from({ length: Math.min(curves[0]!.curve.length, curves[1]!.curve.length) }, (_, k) => curves[0]!.curve[k]! * curves[1]!.curve[k]!);
     expect(20 * Math.log10(Math.min(...together))).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
-    // Under the close blast, the far one's dip adds nothing; where the far one alone is heard, it dips on its own.
-    const blast = together.indexOf(Math.min(...together));
-    expect(curves[1]!.curve[blast]).toBeCloseTo(1, 6);
-    // (The far one, distant, dips nothing at all.)
-    expect(Math.min(...curves[1]!.curve)).toBeCloseTo(1, 6);
+    // Where the first is the deeper, the second's dip adds nothing.
+    const deepest = together.indexOf(Math.min(...together));
+    if (curves[0]!.curve[deepest]! < 1) expect(curves[1]!.curve[deepest]).toBeCloseTo(1, 6);
   });
 
   it("makes the dip's curve from the thunder's loudness: at once, deeper the louder, back smoothly", () => {

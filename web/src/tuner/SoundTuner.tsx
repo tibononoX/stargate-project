@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
 
@@ -153,7 +153,7 @@ export function SoundTuner() {
     const time = Date.now();
     const random = seededRandom(time & 0x7fffffff, 3);
     const x = 0.15 + 0.7 * random();
-    const thunder = thunderOf(t.seed, time & 0x7fffffff, distance, c.speed, (x - 0.5) * 1.6, kind, thunderAir(env.atmosphere, c.speed));
+    const thunder = thunderOf(t.seed, time & 0x7fffffff, distance, c.speed, (x - 0.5) * 1.6, kind, thunderAir(env.atmosphere, c.speed), stormBase(world, c));
     struck.current = { start: time, x, ground: kind === 'ground' };
     audio.ambiencePlay({ id: `strike:${time}`, at: time + thunder.delay * 1000, voice: 'thunder', pan: (x - 0.5) * 1.6, thunder });
     const nearest = kind === 'ground' ? thunder.distance : Math.hypot(thunder.distance, thunder.bolt.cloud);

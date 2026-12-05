@@ -257,14 +257,16 @@ export const gameLevel = (spl: number) => Math.min(1, 10 ** ((0.5 * (spl - 100))
  * Its cloud's base (a storm cloud's: 1.2 to 3.2 km), its loudness's small spread (±1.5 dB) and its channel's every
  * turn come from its seed (the planet's with the flash's): the same for every player, never twice the same.
  */
-export function thunderOf(seed: number, id: number, distance: number, speed: number, pan = 0, kind: Bolt['kind'] = 'ground', air: ThunderAir = { absorb: 1, pitch: 1 }): Thunder {
+export function thunderOf(seed: number, id: number, distance: number, speed: number, pan = 0, kind: Bolt['kind'] = 'ground', air: ThunderAir = { absorb: 1, pitch: 1 }, base = 1.2): Thunder {
   const own = (Math.imul(seed, 7919) ^ Math.imul(id, 0x9e3779b1)) >>> 0;
   const random = seededRandom(own, 74);
   const d = Math.max(0.15, distance);
-  // A ground strike's channel climbs to the cloud's base (1.2 to 3.2 km); a flash within the cloud runs through its
-  // middle, 4 to 8 km up.
-  const cloud = kind === 'ground' ? 1.2 + 2 * random() : 4 + 4 * random();
-  // Heard first from the nearest of it: the ground where it struck, or the cloud flash's nearest run, kilometres up.
+  // The storm's cloud base (`base`, km: stormBase): a ground strike's channel climbs to it (a little above or below,
+  // a cell's own); a flash within the cloud runs from it up through the cell: a third of them along the base itself
+  // (under a low, heavy cell, a few hundred metres over the gate), the rest up to 6 km into it (owner, 2026-12-05).
+  const [u, v] = [random(), random()];
+  const cloud = kind === 'ground' ? base * (0.8 + 0.4 * u) : base + (u < 0.33 ? 0.3 * v : 0.5 + 5.5 * v ** 1.3);
+  // Heard first from the nearest of it: the ground where it struck, or the cloud flash's nearest run, overhead.
   const first = kind === 'ground' ? d : Math.hypot(d, cloud);
   const spread = 3 * (random() - 0.5);
   // Its energy against a usual flash's, as the square of its peak current: lightning's peak currents spread
@@ -275,9 +277,9 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
   const positive = kind === 'ground' && random() < 0.1;
   // A flash within the cloud carries weaker currents than a ground strike's return stroke.
   const energy = Math.min(30, Math.exp(0.5 + (gauss < 0 ? 0.7 : 1.2) * gauss) * (positive ? 3 : 1) * (kind === 'cloud' ? 0.4 : 1));
-  // How much it rips close by: its channel's tortuousness near the ground, its own (some strikes tear, others boom);
-  // none in a cloud flash.
-  const rip = kind === 'ground' ? Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())))) : 0;
+  // How much it rips close by: its channel's tortuousness, its own (some strikes tear, others boom); a flash within
+  // the cloud less on the whole, though one low overhead cracks too.
+  const rip = Math.min(4, Math.exp(0.8 * (Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()))) * (kind === 'cloud' ? 0.6 : 1));
   return {
     distance: d,
     delay: (first * 1000) / speed,
@@ -285,12 +287,22 @@ export function thunderOf(seed: number, id: number, distance: number, speed: num
     // The physics' loudness by its distance, squeezed into the game's range; and its own strength kept wider (four
     // fifths of its dB, outside the squeeze): flashes at one distance differ by 10 dB and more, as real ones do.
     level: Math.min(1, gameLevel(thunderSpl(first, air) + spread) * energy ** 0.4),
-    crack: kind === 'ground' ? clamp01((2 - d) / 1.7) : 0,
+    crack: clamp01((2 - first) / 1.7),
     bolt: { seed: own, distance: d, bearing: (Math.max(-1, Math.min(1, pan)) * Math.PI) / 3, cloud, kind, absorb: air.absorb, pitch: air.pitch, energy, positive, rip },
   };
 }
 
 const sidePan = (x: number) => Math.max(-0.85, Math.min(0.85, x));
+
+/**
+ * The storm's cloud base over the gate (km): the sky's low deck (world.cloudBase), lower the wetter the storm (the air
+ * near saturation condenses low: under a downpour's cell about half of it, a few hundred metres on Earth), higher in
+ * a dry one (desert storms' high bases, about twice it).
+ */
+export function stormBase(world: SoundWorld, c: Conditions): number {
+  const wet = clamp01((c.weather.rain + c.weather.snow) * 1.3);
+  return world.cloudBase * (1.8 - 1.35 * wet);
+}
 
 /** Thunder: each flash the scene shows (shared nextLightning, at the scene's strength), heard after its distance's delay. */
 function thunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
@@ -310,7 +322,7 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
     if (flash.distance > THUNDER_RANGE) continue;
     const pan = sidePan((flash.x - 0.5) * 1.6);
     // A ground strike or, most often, a flash that stays in its cloud (shared flashGrounds).
-    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed));
+    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
     const at = start + thunder.delay * 1000;
     if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder });
   }
@@ -336,7 +348,7 @@ function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: n
     const distance = 9 + 13 * random();
     const pan = sidePan(0.7 * side + 0.5 * (random() - 0.5));
     // Most flashes stay within their cloud (a ground strike about one in four, as shared flashGrounds has it).
-    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.25 ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed)) });
+    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.25 ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase) });
   }
   return hits;
 }

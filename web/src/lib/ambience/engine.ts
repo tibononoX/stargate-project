@@ -86,6 +86,8 @@ export const DIP_MOST = 8;
  * owner, 2026-12-05: "rain and wind should be damped only by heavier, louder strikes, not distant ones").
  */
 export const DIP_FLOOR = -12;
+/** The farthest a thunder's nearest part can be (km) and still dip the beds. */
+export const DIP_NEAR = 2.5;
 /** How slowly they come back as it fades (s): smooth, not pumping with every swell of the roar. */
 const DIP_RELEASE = 0.7;
 
@@ -229,7 +231,9 @@ class Chain {
   playHit(kit: Kit, hit: Hit, at: number) {
     const played = playHit(kit, hit, this.trackOuts[trackOf(hit)], at);
     this.hitsPlaying.push(played.end);
-    if (played.envelope) this.duckUnder(at, played.envelope);
+    // Only a near thunder dips the beds (its nearest part within DIP_NEAR): a distant one never, however strong.
+    const near = hit.voice === 'thunder' && (hit.thunder.delay * hit.thunder.speed) / 1000 <= DIP_NEAR;
+    if (played.envelope && near) this.duckUnder(at, played.envelope);
   }
 
   /** A track heard or muted (the viewer's and the tuner's mixer). */

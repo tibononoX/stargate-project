@@ -151,9 +151,11 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
-                      the player's volume over the gate's bus and the ambience's), ambience/ (the planets' soundscapes,
+                      the player's volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the page's own
+                      (the chat's bell) and the ambience's), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
-                      on and the wind blows through, its echo, its air: airOf, speedOfSound), score.ts what plays when
+                      on and the wind blows through, its echo, its air: airOf, speedOfSound, its sky's low cloud deck: cloudBase),
+                      score.ts what plays when
                       (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
                       squeezed by gameLevel, and by the air, thunderAir), thunder.ts (thunder as it is made: each

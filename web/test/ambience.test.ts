@@ -1,12 +1,12 @@
 // The planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md): what a planet is to the ear, what plays at each
 // moment, and the raw material made by code. The mixer itself is tested in ambienceEngine.test.ts.
 import {
-  ATMOSPHERE_PRESETS, BIOMES, VARIANTS, deriveEnvironment, lightningAt, nextLightning, seasonNow, seededRandom, systemMs, weatherAt, windAt, windSpeed,
+  ATMOSPHERE_PRESETS, BIOMES, VARIANTS, deriveEnvironment, lightningAt, nextLightning, seasonNow, seededRandom, starSystem, systemMs, weatherAt, windAt, windSpeed,
   type Environment, type Weather,
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, hailstones, impulseResponse, leafDrops, noise, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, airOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 
@@ -366,14 +366,23 @@ describe('the thunder', () => {
     expect(thunderOf(SEED, 1, 3, 194).delay).toBeGreaterThan(thunderOf(SEED, 1, 3, 343).delay * 1.7);
   });
 
-  it('is a ground strike or, most often, a flash in the cloud: heard from kilometres up, softer, no crack', () => {
-    const strike = thunderOf(SEED, 5, 0.3, 343);
+  it('is a ground strike or, most often, a flash in the cloud: heard from its height over the gate, softer', () => {
+    // From the storm's cloud base up through the cell: a third along the base itself, the rest up to 6 km above it.
+    const heights = Array.from({ length: 300 }, (_, id) => thunderOf(SEED, id, 0, 343, 0, 'cloud', undefined, 0.5).bolt.cloud);
+    for (const h of heights) {
+      expect(h).toBeGreaterThanOrEqual(0.5);
+      expect(h).toBeLessThanOrEqual(6.5);
+    }
+    const low = heights.filter((h) => h < 0.81).length / 300;
+    expect(low).toBeGreaterThan(0.25);
+    expect(low).toBeLessThan(0.42);
+    // Its delay and loudness by its nearest part, overhead; a weaker current than a return stroke's.
     const above = thunderOf(SEED, 5, 0, 343, 0, 'cloud');
-    expect(above.bolt.cloud).toBeGreaterThanOrEqual(4);
-    expect(above.bolt.cloud).toBeLessThanOrEqual(8);
-    // Its delay and loudness by its nearest part, kilometres up; a weaker current than a return stroke's.
     expect(above.delay).toBeCloseTo((Math.hypot(0.15, above.bolt.cloud) * 1000) / 343, 6);
-    expect(above.crack).toBe(0);
+    // A ground strike's channel climbs to about the base.
+    const strike = thunderOf(SEED, 5, 0.3, 343, 0, 'ground', undefined, 0.5);
+    expect(strike.bolt.cloud).toBeGreaterThanOrEqual(0.4);
+    expect(strike.bolt.cloud).toBeLessThanOrEqual(0.6);
     let louder = 0;
     for (let id = 1; id <= 40; id++) if (thunderOf(SEED, id, 0.3, 343).level > thunderOf(SEED, id, 0, 343, 0, 'cloud').level) louder++;
     expect(louder).toBeGreaterThan(36);
@@ -394,13 +403,32 @@ describe('the thunder', () => {
     const positive = flashes.filter((b) => b.positive).length / 1000;
     expect(positive).toBeGreaterThan(0.07);
     expect(positive).toBeLessThan(0.13);
-    // Each its own rip close by (some tear, others boom); a cloud flash none.
+    // Each its own rip close by (some tear, others boom); a cloud flash less on the whole.
     const rips = flashes.map((b) => b.rip!).sort((a, b) => a - b);
     expect(rips[900]! / rips[100]!).toBeGreaterThan(4);
-    expect(thunderOf(SEED, 3, 2, 343, 0, 'cloud').bolt.rip).toBe(0);
+    const cloudRips = Array.from({ length: 1000 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.rip!).sort((a, b) => a - b);
+    expect(cloudRips[500]!).toBeLessThan(0.75 * rips[500]!);
     // Never a positive one within the cloud; the same for every player.
     expect(Array.from({ length: 200 }, (_, id) => thunderOf(SEED, id, 2, 343, 0, 'cloud').bolt.positive).some(Boolean)).toBe(false);
     expect(thunderOf(SEED, 9, 2, 343)).toEqual(thunderOf(SEED, 9, 2, 343));
+  });
+
+  it("comes from the storm's cloud base: low under a downpour's cell, high in a dry storm, the planet's own sky", () => {
+    // The low deck as the scene draws it (lib/skyDecks.ts: 1.2 km by the air's scale height against Earth's): this
+    // seed's cold world's air is squat, its deck low.
+    const tall = (env: Environment, seed: number) => Math.min(2.5, Math.max(0.5, starSystem(env, seed).planet.scaleHeight / 8.5));
+    expect(FOREST.world.cloudBase).toBeCloseTo(1.2 * tall(FOREST.env, SEED), 6);
+    const downpour = stormBase(FOREST.world, at({ rain: 1 }));
+    const dry = stormBase(FOREST.world, at({ rain: 0 }));
+    expect(downpour).toBeLessThan(0.5 * FOREST.world.cloudBase);
+    expect(dry).toBeGreaterThan(1.5 * FOREST.world.cloudBase);
+    // Under a downpour's cell, a flash along its base is heard from a few hundred metres up, about 2 s after.
+    const low = Array.from({ length: 60 }, (_, id) => thunderOf(SEED, id, 0, 343, 0, 'cloud', undefined, downpour)).reduce((a, b) => (b.delay < a.delay ? b : a));
+    expect(low.delay).toBeLessThan(2.6);
+    // Each planet its own: a warm world's air is taller than this cold one's, its deck higher.
+    const warm = world({ biome: 'jungle' }, 7);
+    expect(warm.world.cloudBase).toBeCloseTo(1.2 * tall(warm.env, 7), 6);
+    expect(warm.world.cloudBase).toBeGreaterThan(FOREST.world.cloudBase);
   });
 
   it("is shaped by the planet's air: duller and lower in a thin one, sharper in a dense one", () => {

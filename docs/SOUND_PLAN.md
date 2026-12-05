@@ -474,6 +474,17 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        8 km 24 s; its loudness's median 2 dB up, its softest tenth 4 dB up. In the mix (a usual flash, a storm): 15
        dB over the beds in its first second at 0.3 km, 9 at 1 and 3 km, level with them at 8 km (in the bass). The
        render: 35 ms typically, up to about 100 on the page's thread (phase 6: a worker).
+     - **Flashes from the storm's cloud base** (the owner, 2026-12-05: "flash in clouds overhead should depend on the
+       cloudbase, lightning can occur just above you without touching the ground, from a few hundreds of meters if
+       you're just under the cell"). Each world has its sky's low deck (world.ts `cloudBase`: 1.2 km on Earth by the
+       air's scale height, as lib/skyDecks.ts draws it); a storm's base is lower the wetter it is (score.ts
+       `stormBase`: about half of it under a downpour, about twice in a dry storm). A ground strike's channel climbs
+       to about that base; a flash within the cloud runs from it up through the cell, a third along the base itself
+       (under a downpour's cell on Earth, 0.6 to 0.7 km overhead: heard 2 s after, -2 to -10 dB in the game, some
+       crackling), the rest up to 6 km above it. A cloud flash rips too (six tenths of a ground strike's, on the
+       whole), and a close one's crack stands higher by its nearest part's distance, whatever its kind. A ground
+       strike near the gate stays the most violent (0 to -5 dB at 0.5 km). And a distant thunder (its nearest part
+       beyond 2.5 km: engine.ts DIP_NEAR) never dips the rain and the wind, however strong.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
@@ -504,7 +515,9 @@ The proposed picks, all OK'd with the plan:
 1. **The default**: the ambience on for every player, at 70 % of their volume.
 2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
-   silenced.
+   silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
+   gate, the DHD and the alarms now play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; the chat's bell
+   keeps its own.)
 3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
 4. **A hidden tab**: the soundscape keeps playing.
 5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.

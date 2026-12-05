@@ -503,8 +503,10 @@ export type Played = { end: number; envelope?: Float32Array };
  */
 function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
   const samples = renderThunder(th.bolt, th.speed);
-  // A close strike's crack stands higher over the rest (up to 6 dB more within about 300 m, nothing beyond 1.2 km).
-  const close = th.bolt.kind === 'ground' ? Math.min(1, Math.max(0, (1.2 - th.distance) / 0.9)) : 0;
+  // A close one's crack stands higher over the rest (up to 6 dB more within about 300 m of its nearest part, nothing
+  // beyond 1.2 km): a ground strike near the gate, or a flash low overhead.
+  const nearest = (th.delay * th.speed) / 1000;
+  const close = Math.min(1, Math.max(0, (1.2 - nearest) / 0.9));
   limitThunder(samples, THUNDER_RATE, THUNDER_CREST + 6 * close);
   const buffer = g.ctx.createBuffer(2, samples[0].length, THUNDER_RATE);
   buffer.copyToChannel(samples[0] as Float32Array<ArrayBuffer>, 0);

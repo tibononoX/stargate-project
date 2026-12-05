@@ -1,7 +1,7 @@
 // What a planet is to the ear (docs/SOUND_PLAN.md): where its gate stands (the open air, under the sea, a cave, the
 // SGC's gate room), what the rain falls on and the wind blows through, the space that echoes, and what its air does to
 // sound. Pure: built once per planet and season look from its environment and seed, the same for every player.
-import { normalizedGases, meanMolarMass, seededRandom, variantOf, type Atmosphere, type Biome, type Environment, type Gas, type Variant } from '@stargate/shared';
+import { normalizedGases, meanMolarMass, seededRandom, starSystem, variantOf, type Atmosphere, type Biome, type Environment, type Gas, type Variant } from '@stargate/shared';
 import { realmOf } from '../realms.ts';
 
 /** Where the gate stands, to the ear. */
@@ -35,6 +35,11 @@ export type SoundWorld = {
   air: Air;
   /** The grains the wind can lift: sand and dust, or snow (where the ground is ice or snow). */
   grains: 'sand' | 'snow';
+  /**
+   * The sky's low cloud deck (km), as the scene draws it (lib/skyDecks.ts: 1.2 km on Earth, by the air's scale height
+   * against Earth's 8.5 km, within half to two and a half times): a storm's base is near it (score.ts stormBase).
+   */
+  cloudBase: number;
 };
 
 /** No air worth the name (bar): no sound carried at all. */
@@ -190,5 +195,6 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     // The gate room's air is the mountain's (Earth's); the planet's own elsewhere.
     air: earth ? { level: 1, cutoff: 20000 } : airOf(env.atmosphere),
     grains: icy ? 'snow' : 'sand',
+    cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
   };
 }
