@@ -11,7 +11,10 @@ import { seededRandom } from '@stargate/shared';
 
 /**
  * The model's figures, matched against a recording of a close strike the owner chose (2026-12-05): its blast's energy
- * mostly at 100 to 1000 Hz, a dense crash rather than clicks, its roar about 12 dB under it, dull.
+ * mostly at 100 to 1000 Hz, a dense crash rather than clicks, its roar about 12 dB under it; then (the owner: "too
+ * fake, not round enough, lacks bass") its spectrum third octave by third octave (tuner/thunderCompare.ts fitTexture):
+ * short waves whose highs the air takes by their distance (airAbsorption), the roar a hump at 160 to 250 Hz falling
+ * about 10 dB an octave above, a little more bass under 80 Hz than the recording, the sides by loudness alone.
  */
 export type ThunderTuning = {
   /** How a wave's strength falls with distance: 1/r^spread (gentler than a point's 1: the waves lengthen, keep their energy). */
@@ -33,12 +36,22 @@ export type ThunderTuning = {
   /** The highs the whole keeps (Hz, a gentle two-pole lowpass), and the lows it lets go (Hz, a two-pole highpass). */
   tone: number;
   bass: number;
+  /** Its weight: a low shelf, `body` dB more under about `bodyHz` (a gentle two-pole), what a strike's chest-felt lows are. */
+  body: number;
+  bodyHz: number;
   /** The reaching branches' strength against the other branches'. */
   reachStrength: number;
   /** The return stroke's current weakens as it climbs: its strength's fall with height (m), to a floor. */
   climb: number;
-  /** How wide (stereo): how much a piece's bearing moves it left or right. */
+  /** How wide (stereo): how much a piece's bearing moves it left or right (by when each ear hears it, as a head does). */
   width: number;
+  /** The head's shadow (dB): how much weaker the far ear hears a piece straight to one side. */
+  shadow: number;
+  /** How much later the far ear hears it (s), straight to one side (a head: 0.65 ms; speakers sum the two, and a lag
+   * there takes the lows of one side against the other's). */
+  lag: number;
+  /** How much the air takes, against Earth's (ISO 9613-1, airAbsorption): 1 the real air's. */
+  air: number;
   /** How narrowly a piece sends its wave sideways (an exponent; real channels' beams are broad), and what it sends along itself. */
   beam: number;
   along: number;
@@ -57,20 +70,25 @@ export type ThunderTuning = {
 
 export const THUNDER_TUNING: ThunderTuning = {
   spread: 0.8,
-  halfMin: 0.0006,
-  halfVar: 0.0015,
+  halfMin: 0.00015,
+  halfVar: 0.0005,
   lengthen: 0.06,
-  rise0: 0.00003,
-  riseKm: 0.00015,
+  rise0: 0.00001,
+  riseKm: 0.00003,
   tearing: 0.45,
   branch: 0.4,
   cloud: 0.8,
   reach: 0.7,
   tone: 12000,
-  bass: 100,
+  bass: 45,
+  body: 5,
+  bodyHz: 90,
   reachStrength: 0.1,
   climb: 1200,
   width: 1,
+  shadow: 6,
+  lag: 0,
+  air: 1,
   beam: 1,
   along: 0.15,
   micro: 1,
@@ -164,6 +182,57 @@ export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Seg
   return segments;
 }
 
+/**
+ * How much the air takes from a sound (dB a km) at `f` Hz: ISO 9613-1's classical and molecular absorption, for
+ * Earth's air at 15 °C and 70 % humidity (0.4 dB a km at 125 Hz, 1.1 at 250, 4 at 1 kHz, 27 at 4 kHz). What lets a far
+ * thunder's highs go and leaves its rumble: other airs scale it (Bolt.absorb).
+ */
+export function airAbsorption(f: number): number {
+  const T = 288.15;
+  const T0 = 293.15;
+  // Water vapour's molar share (%) at 70 % humidity, and oxygen's and nitrogen's relaxation frequencies.
+  const h = 70 * 10 ** (-6.8346 * (273.16 / T) ** 1.261 + 4.6151);
+  const frO = 24 + (4.04e4 * h * (0.02 + h)) / (0.391 + h);
+  const frN = (T / T0) ** -0.5 * (9 + 280 * h * Math.exp(-4.17 * ((T / T0) ** (-1 / 3) - 1)));
+  const f2 = f * f;
+  return 8686 * f2 * (1.84e-11 * (T / T0) ** 0.5 + (T / T0) ** -2.5 * ((0.01275 * Math.exp(-2239.1 / T)) / (frO + f2 / frO) + (0.1068 * Math.exp(-3352 / T)) / (frN + f2 / frN)));
+}
+
+/** The frequency (Hz) at which `loss` (km, times the air's absorption against Earth's) of air takes 3 dB. */
+export function airCutoff(loss: number): number {
+  if (loss <= 0 || airAbsorption(1e5) * loss < 3) return Infinity;
+  let lo = 5;
+  let hi = 1e5;
+  for (let i = 0; i < 40; i++) {
+    const mid = Math.sqrt(lo * hi);
+    if (airAbsorption(mid) * loss > 3) hi = mid;
+    else lo = mid;
+  }
+  return lo;
+}
+
+/**
+ * A wave as it arrives through the air: three one-pole lowpasses together losing 3 dB where the air does (`f3`), and
+ * more and more above (the air's loss grows with the frequency squared). Its tail kept.
+ */
+function throughAir(wave: Float32Array, f3: number, rate: number): Float32Array {
+  // Three alike lose 3 dB together where each loses 1: at 0.51 of its own cutoff.
+  const f1 = f3 / 0.51;
+  if (!(f1 < 0.45 * rate)) return wave;
+  const k = 1 - Math.exp((-2 * Math.PI * f1) / rate);
+  const out = new Float32Array(wave.length + Math.ceil((8 * rate) / (2 * Math.PI * f1)));
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  for (let i = 0; i < out.length; i++) {
+    a += k * ((wave[i] ?? 0) - a);
+    b += k * (a - b);
+    c += k * (b - c);
+    out[i] = c;
+  }
+  return out;
+}
+
 /** The render's sample rate: thunder's highs end well under 12 kHz. */
 export const THUNDER_RATE = 24000;
 /** The longest thunder rendered (s). */
@@ -190,6 +259,15 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
   const length = Math.ceil(span * rate);
   const left = new Float32Array(length);
   const right = new Float32Array(length);
+  const absorb = (bolt.absorb ?? 1) * tuning.air;
+  const cutoffs = new Map<number, number>();
+  // The air's cutoff by the piece's distance, every 25 m.
+  const cutoffAt = (km: number) => {
+    const key = Math.round(km * 40);
+    let f = cutoffs.get(key);
+    if (f === undefined) cutoffs.set(key, (f = airCutoff((key / 40) * absorb)));
+    return f;
+  };
   segments.forEach((s, i) => {
     const r = distances[i]!;
     const km = r / 1000;
@@ -202,23 +280,25 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     // The N-wave: its half-length (s) and its fronts' rise (s), longer and duller with distance.
     const half = ((tuning.halfMin + tuning.halfVar * random() + s.length / 20000) * (1 + tuning.lengthen * km)) / (bolt.pitch ?? 1);
     const rise = tuning.rise0 + tuning.riseKm * km * (bolt.absorb ?? 1);
-    // Where it is: left or right by its bearing (equal power).
-    const pan = Math.max(-1, Math.min(1, (tuning.width * s.x) / Math.max(1, Math.hypot(s.x, s.y))));
-    // Each ear its own moment, a fraction of a millisecond apart: wide, as a real one is.
-    const skew = Math.round((random() - 0.5) * 0.0003 * rate);
-    const gl = Math.cos(((pan + 1) * Math.PI) / 4);
-    const gr = Math.sin(((pan + 1) * Math.PI) / 4);
+    // Where it is, as a head hears it: the far ear a little later (up to 0.65 ms, straight to one side; nothing for a
+    // piece overhead or ahead) and a little weaker (its shadow), so the lows stay alike in both ears and the side is
+    // heard by the timing. A few hundredths of a ms more or less each piece: the highs a little apart, as they are.
+    const side = Math.max(-1, Math.min(1, (tuning.width * s.x) / r));
+    const skew = Math.round((side * tuning.lag + (random() - 0.5) * 0.00008) * rate);
+    const gl = 10 ** ((-tuning.shadow * Math.max(0, side)) / 20);
+    const gr = 10 ** ((-tuning.shadow * Math.max(0, -side)) / 20);
+    const f3 = cutoffAt(km);
     // Its waves: a piece is kinked at every scale down to a metre, its small pieces each a little nearer or farther,
     // so its energy arrives spread (a crash, not a pop): over the time its length takes along the line of hearing,
     // and a share of its length (`micro`) however it lies. Many weaker waves, the energy kept.
-    const shape = nWave(half, rise, rate);
+    const shape = throughAir(nWave(half, rise, rate), f3, rate);
     const spread = (s.length * Math.max(along, tuning.micro)) / speed;
     const tiles = Math.max(1, Math.min(16, Math.round(spread / (2 * half)) + 1));
     // Its small kinks' own short waves, smeared over the time its length takes to arrive: the tearing of a close
     // strike (sharp near, gone with distance).
     const smear = (s.length * along) / speed;
     const tearing = tuning.tearing * Math.exp(-km / 1.2);
-    const kinks = tearing > 0.02 ? Array.from({ length: 5 }, () => ({ at: (random() - 0.5) * smear, shape: nWave(0.00012 + 0.0005 * random(), rise, rate), amp: tearing * (0.4 + 0.6 * random()) * (random() < 0.5 ? 1 : -1) })) : [];
+    const kinks = tearing > 0.02 ? Array.from({ length: 5 }, () => ({ at: (random() - 0.5) * smear, shape: throughAir(nWave(0.00012 + 0.0005 * random(), rise, rate), f3, rate), amp: tearing * (0.4 + 0.6 * random()) * (random() < 0.5 ? 1 : -1) })) : [];
     for (const [k, delay] of strokes.entries()) {
       if (k > 0 && !s.stroke) break;
       const weight = k === 0 ? 1 : 0.75 * 0.8 ** k;
@@ -227,8 +307,9 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
       for (const kink of kinks) add(kink.shape, Math.round((at + Math.max(0, kink.at + smear / 2)) * rate), amp * weight * kink.amp);
     }
     function add(wave: Float32Array, start: number, a: number) {
-      const l = Math.max(0, start);
-      const r = Math.max(0, start + skew);
+      // The far ear later: the left when the piece is to the right.
+      const l = Math.max(0, start + Math.max(0, skew));
+      const r = Math.max(0, start + Math.max(0, -skew));
       for (let j = 0; j < wave.length; j++) {
         const v = wave[j]! * a;
         if (l + j < length) left[l + j] = left[l + j]! + v * gl;
@@ -236,20 +317,28 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
       }
     }
   });
-  // The highs the whole keeps and the lows it lets go: two one-pole lowpasses, two one-pole highpasses.
+  // The highs the whole keeps and the lows it lets go: two one-pole lowpasses, two one-pole highpasses; then its
+  // weight, the lows under bodyHz raised by `body` dB.
   const k = 1 - Math.exp((-2 * Math.PI * tuning.tone) / rate);
   const h = 1 - Math.exp((-2 * Math.PI * tuning.bass) / rate);
+  const w = 1 - Math.exp((-2 * Math.PI * tuning.bodyHz) / rate);
+  const lift = 10 ** (tuning.body / 20) - 1;
   for (const side of [left, right]) {
     let a = 0;
     let b = 0;
     let c = 0;
     let d = 0;
+    let e = 0;
+    let f = 0;
     for (let i = 0; i < length; i++) {
       a += k * (side[i]! - a);
       b += k * (a - b);
       c += h * (b - c);
       d += h * (b - c - d);
-      side[i] = b - c - d;
+      const x = b - c - d;
+      e += w * (x - e);
+      f += w * (e - f);
+      side[i] = x + lift * f;
     }
   }
   // The tail faded, so a long one cut at LONGEST ends quietly.

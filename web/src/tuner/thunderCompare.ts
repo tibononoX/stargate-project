@@ -207,3 +207,255 @@ async function lowpassed(buffer: AudioBuffer, hz: number): Promise<[Float32Array
   const out = await ctx.startRendering();
   return [out.getChannelData(0), out.getChannelData(1)];
 }
+
+/** In place: a radix-2 FFT of `re` and `im` (their length a power of two). */
+function fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const angle = (-2 * Math.PI) / size;
+    for (let start = 0; start < n; start += size) {
+      for (let k = 0; k < size / 2; k++) {
+        const wr = Math.cos(angle * k);
+        const wi = Math.sin(angle * k);
+        const a = start + k;
+        const b = a + size / 2;
+        const tr = re[b]! * wr - im[b]! * wi;
+        const ti = re[b]! * wi + im[b]! * wr;
+        re[b] = re[a]! - tr;
+        im[b] = im[a]! - ti;
+        re[a] = re[a]! + tr;
+        im[a] = im[a]! + ti;
+      }
+    }
+  }
+}
+
+const THIRDS = [31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000];
+export type Texture = { thirds: number[]; centroid: number; kurtosis: number; crackle: number; grain: number; lr: number };
+
+/**
+ * How a stretch of sound is made, beyond its loudness: its spectrum in third octaves (dB against its total), its
+ * centroid (Hz), how impulsive it is (the mean kurtosis of 20 ms windows: 3 for a smooth noise, more for clicks; and
+ * of its highs over 1.5 kHz, the crackle), its grain (how much its 5 ms loudness flickers about its 100 ms one, dB)
+ * and how alike its two sides are.
+ */
+export function texture(left: Float32Array, right: Float32Array, rate: number, from: number, to: number): Texture {
+  const a = Math.max(0, Math.round(from * rate));
+  const b = Math.min(left.length, Math.round(to * rate));
+  const mono = new Float64Array(b - a);
+  for (let i = a; i < b; i++) mono[i - a] = (left[i]! + right[i]!) / 2;
+  // Welch's spectrum: 8192-point Hann windows, half overlapping.
+  const size = 8192;
+  const power = new Float64Array(size / 2);
+  let windows = 0;
+  for (let s = 0; s + size <= mono.length || (s === 0 && mono.length > 0); s += size / 2) {
+    const re = new Float64Array(size);
+    const im = new Float64Array(size);
+    for (let i = 0; i < size; i++) re[i] = (mono[s + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+    fft(re, im);
+    for (let k = 0; k < size / 2; k++) power[k] = power[k]! + re[k]! ** 2 + im[k]! ** 2;
+    windows++;
+    if (s + size >= mono.length) break;
+  }
+  const hz = rate / size;
+  let total = 0;
+  let weighted = 0;
+  for (let k = 1; k < size / 2; k++) {
+    if (k * hz < 25 || k * hz > 10000) continue;
+    total += power[k]!;
+    weighted += power[k]! * k * hz;
+  }
+  const thirds = THIRDS.map((f) => {
+    let e = 0;
+    for (let k = Math.ceil((f / 2 ** (1 / 6)) / hz); k * hz < f * 2 ** (1 / 6) && k < size / 2; k++) e += power[k]!;
+    return Math.round(100 * Math.log10(e / total + 1e-12)) / 10;
+  });
+  // Impulsiveness: kurtosis in 20 ms windows, of the whole and of its highs.
+  const kurt = (x: Float64Array) => {
+    const w = Math.round(0.02 * rate);
+    let sum = 0;
+    let n = 0;
+    for (let s = 0; s + w <= x.length; s += w) {
+      let m2 = 0;
+      let m4 = 0;
+      let mean = 0;
+      for (let i = s; i < s + w; i++) mean += x[i]!;
+      mean /= w;
+      for (let i = s; i < s + w; i++) {
+        const d = x[i]! - mean;
+        m2 += d * d;
+        m4 += d ** 4;
+      }
+      if (m2 <= 0) continue;
+      sum += (m4 / w) / (m2 / w) ** 2;
+      n++;
+    }
+    return Math.round((10 * sum) / Math.max(1, n)) / 10;
+  };
+  const highs = new Float64Array(mono.length);
+  const c = Math.exp((-2 * Math.PI * 1500) / rate);
+  let lp = 0;
+  let lp2 = 0;
+  for (let i = 0; i < mono.length; i++) {
+    lp = (1 - c) * mono[i]! + c * lp;
+    lp2 = (1 - c) * lp + c * lp2;
+    highs[i] = mono[i]! - lp2;
+  }
+  // Grain: the 5 ms loudness's flicker about the 100 ms one (dB, its spread).
+  const rmsOf = (x: Float64Array, w: number) => {
+    const out: number[] = [];
+    for (let s = 0; s + w <= x.length; s += w) {
+      let e = 0;
+      for (let i = s; i < s + w; i++) e += x[i]! ** 2;
+      out.push(Math.sqrt(e / w) + 1e-9);
+    }
+    return out;
+  };
+  const fine = rmsOf(mono, Math.round(0.005 * rate));
+  const coarse = rmsOf(mono, Math.round(0.1 * rate));
+  let g = 0;
+  let gn = 0;
+  fine.forEach((v, i) => {
+    const big = coarse[Math.floor(i / 20)];
+    if (!big) return;
+    g += (20 * Math.log10(v / big)) ** 2;
+    gn++;
+  });
+  let l = 0;
+  let r = 0;
+  let lr = 0;
+  for (let i = a; i < b; i++) {
+    l += left[i]! ** 2;
+    r += right[i]! ** 2;
+    lr += left[i]! * right[i]!;
+  }
+  return {
+    thirds,
+    centroid: Math.round(weighted / total),
+    kurtosis: kurt(mono),
+    crackle: kurt(highs),
+    grain: Math.round(10 * Math.sqrt(g / Math.max(1, gn))) / 10,
+    lr: Math.round((100 * lr) / Math.sqrt(l * r)) / 100,
+  };
+}
+
+/** The onset (s): the first 10 ms within 10 dB of the loudest. */
+function onsetOf(left: Float32Array, right: Float32Array, rate: number): number {
+  const w = Math.round(rate * 0.01);
+  const fine: number[] = [];
+  for (let i = 0; i + w <= left.length; i += w) {
+    let e = 0;
+    for (let j = i; j < i + w; j++) e += ((left[j]! + right[j]!) / 2) ** 2;
+    fine.push(Math.sqrt(e / w));
+  }
+  const loudest = Math.max(...fine);
+  return fine.findIndex((v) => v > loudest * 0.316) * 0.01;
+}
+
+const TEXTURE_PARTS = { blast: [0, 0.27], next: [0.27, 0.87], roar: [0.87, 4.17] } as const;
+
+/** A recording's texture, part by part from its onset. */
+export async function textureOfFile(url: string): Promise<Record<string, Texture>> {
+  const buffer = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(await (await fetch(url)).arrayBuffer());
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(buffer.numberOfChannels > 1 ? 1 : 0);
+  const onset = onsetOf(left, right, buffer.sampleRate);
+  return Object.fromEntries(Object.entries(TEXTURE_PARTS).map(([name, [a, b]]) => [name, texture(left, right, buffer.sampleRate, onset + a, onset + b)]));
+}
+
+/** The model's texture as the game plays it (limited, with its echoes), part by part, averaged over five strikes at `distance` km. */
+export async function textureOfModel(distance = 0.4, tune: Partial<ThunderTuning> = {}, crest = 12): Promise<Record<string, Texture>> {
+  const { limitThunder } = await import('../lib/ambience/thunder.ts');
+  const tuning = { ...THUNDER_TUNING, ...tune };
+  const all: Record<string, Texture[]> = {};
+  for (const id of [1, 2, 3, 4, 5]) {
+    const th = thunderOf(4242, id * 7 + Math.round(distance * 10), distance, 343, 0.2);
+    const samples = renderThunder(th.bolt, 343, THUNDER_RATE, tuning);
+    limitThunder(samples, THUNDER_RATE, crest);
+    const [left, right] = await withEcho(samples, THUNDER_RATE, tuning);
+    const onset = onsetOf(left, right, THUNDER_RATE);
+    for (const [name, [a, b]] of Object.entries(TEXTURE_PARTS)) (all[name] ??= []).push(texture(left, right, THUNDER_RATE, onset + a, onset + b));
+  }
+  const mean = (v: number[]) => Math.round((10 * v.reduce((p, q) => p + q, 0)) / v.length) / 10;
+  return Object.fromEntries(
+    Object.entries(all).map(([name, list]) => [
+      name,
+      {
+        thirds: THIRDS.map((_, k) => mean(list.map((t) => t.thirds[k]!))),
+        centroid: Math.round(mean(list.map((t) => t.centroid))),
+        kurtosis: mean(list.map((t) => t.kurtosis)),
+        crackle: mean(list.map((t) => t.crackle)),
+        grain: mean(list.map((t) => t.grain)),
+        lr: mean(list.map((t) => t.lr)),
+      },
+    ]),
+  );
+}
+
+/** Two textures side by side, one line a part: the third-octave spectra's differences (b - a) and the rest. */
+export function textureDiff(a: Record<string, Texture>, b: Record<string, Texture>): Record<string, string> {
+  return Object.fromEntries(
+    Object.keys(a).map((name) => {
+      const x = a[name]!;
+      const y = b[name]!;
+      const diff = THIRDS.map((f, k) => `${f}:${Math.round(10 * (y.thirds[k]! - x.thirds[k]!)) / 10}`).join(' ');
+      return [name, `centroid ${x.centroid}/${y.centroid} kurt ${x.kurtosis}/${y.kurtosis} crackle ${x.crackle}/${y.crackle} grain ${x.grain}/${y.grain} lr ${x.lr}/${y.lr} || ${diff}`];
+    }),
+  );
+}
+
+/**
+ * How far a model's texture is from a recording's: the squared differences of their third-octave spectra (40 Hz to
+ * 6.3 kHz; under 80 Hz up to 6 dB more bass is free, the owner wanting more than the recording has), of their sides'
+ * likeness, and of how impulsive they are (clicks where the recording is a smooth roar sound made by a computer), the
+ * roar weighing half again as much as the blast and what follows it.
+ */
+export function textureError(ref: Record<string, Texture>, model: Record<string, Texture>): number {
+  let e = 0;
+  for (const [part, w] of [['blast', 1], ['next', 1], ['roar', 1.5]] as const) {
+    THIRDS.forEach((f, k) => {
+      if (f < 40 || f > 6300) return;
+      let d = model[part]!.thirds[k]! - ref[part]!.thirds[k]!;
+      if (f <= 80) d = d < 0 ? d : Math.max(0, d - 6);
+      e += w * d * d;
+    });
+    e += w * 100 * (model[part]!.lr - ref[part]!.lr) ** 2;
+    e += w * 200 * (Math.max(0, model[part]!.kurtosis - ref[part]!.kurtosis) ** 2 + Math.max(0, model[part]!.crackle - ref[part]!.crackle) ** 2);
+  }
+  return Math.round(e);
+}
+
+/**
+ * A search for the figures nearest a recording: each figure's candidates tried in turn from `start`, a better one
+ * kept, for at most `budget` ms (the console's patience): run it again from its `best` to go on.
+ */
+export async function fitTexture(url: string, start: Partial<ThunderTuning>, candidates: Partial<Record<keyof ThunderTuning, number[]>>, distance = 0.4, budget = 45000) {
+  const began = performance.now();
+  const ref = await textureOfFile(url);
+  let best = { ...start };
+  let bestErr = textureError(ref, await textureOfModel(distance, best));
+  const log = [`from ${bestErr}`];
+  for (const [name, values] of Object.entries(candidates) as [keyof ThunderTuning, number[]][]) {
+    for (const value of values) {
+      if (performance.now() - began > budget) return { best, bestErr, log: [...log, 'out of time'] };
+      if (best[name] === value) continue;
+      const tune = { ...best, [name]: value };
+      const err = textureError(ref, await textureOfModel(distance, tune));
+      log.push(`${name}=${value}: ${err}`);
+      if (err < bestErr) {
+        bestErr = err;
+        best = tune;
+      }
+    }
+  }
+  return { best, bestErr, log };
+}

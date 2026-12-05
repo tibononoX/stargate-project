@@ -154,9 +154,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
                       squeezed by gameLevel, and by the air, thunderAir), thunder.ts (thunder as it is made: each
-                      flash's channel from its seed, every piece's N-wave arriving after its own distance, rendered per
-                      flash; limitThunder, thunderLoudness, thunderEnvelope; THUNDER_TUNING matched to the owner's
-                      recordings), textures.ts (noise, drops, an echo's impulse, made by code: nothing
+                      flash's channel from its seed, every piece's N-wave arriving after its own distance through the
+                      air it crossed (airAbsorption: ISO 9613-1; airCutoff), rendered per flash; limitThunder,
+                      thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings), textures.ts (noise, drops, an echo's impulse, made by code: nothing
                       recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
                       heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
                       overlapping thunders dip them as the deepest does),
@@ -164,7 +164,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
                       weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
-                      the thunder against a recording, compare, and in the game's mix, mixCheck, from the console);
+                      the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, and in
+                      the game's mix, mixCheck, from the console);
                       tests ambience*.test.ts, thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit

@@ -387,6 +387,22 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        (peaks -2.6), the rain under it -40, then -36; at 1 km -22 over the rain's -35; at 3 km its loudest three
        seconds -26 over the rain's -34.5; at 8 km level with the dipped rain overall but 10 dB over it under 150 Hz; at
        15 km 8 dB under the rain overall, 2.5 over it under 150 Hz (a far rumble under a downpour).
+     - **A rounder, fuller sound** (the owner, 2026-12-05: "the resolution of the sound still sounds too fake/
+       computery, not round enough", "it lacks bass"). Measured against the close recording third octave by third
+       octave, with how impulsive and how wide it is (`thunderCompare.ts` `texture`): the roar had 6 to 12 dB too much
+       from 630 Hz to 8 kHz (the far pieces' highs, which real air takes), a hollow at 200 to 315 Hz where the
+       recording is fullest, and sides set apart in time (on speakers the two sum, and the lag took the lows of one
+       against the other's). Now each piece's waves arrive through the air they crossed (`airAbsorption`: ISO
+       9613-1 for Earth's air at 15 °C and 70 % humidity, 1.1 dB a km at 250 Hz, 4 at 1 kHz, 27 at 4 kHz; three
+       one-pole lowpasses losing 3 dB where the air does, `airCutoff`: about 2 kHz at 300 m, 300 Hz at 3 km, 125 Hz at
+       8 km; a planet's air scales it), the waves are shorter (their hump at 160 to 250 Hz, as the recording's), the
+       sides differ by loudness alone (6 dB straight to one side; the lows alike in both ears), the lows are cut
+       only under 45 Hz, and a 5 dB low shelf under 90 Hz gives it its weight. The figures were set by a search
+       against the recording (`fitTexture`, `textureError`: under 80 Hz up to 6 dB more bass than the recording, as the
+       owner asked, and no more clicks than it): the third-octave spectra now within ±5 dB (were ±12), the parts at
+       0.4 km -19.7, -6 and -12.6 dB against the recording's -19.1, -8.1 and -12.4. The air's filtering doubles a
+       thunder's render (about 42 ms, 55 with its limiter, on the page's thread, once a flash, 2.5 s before it
+       plays): a frame or two dropped in a storm every 10 to 30 s; phase 6 can move it to a worker.
      - **Tracks in the mixer** (the owner: "Is thunder on its own separate track?"): thunder (its long echo with it)
        and the base's far sounds in the gate room on their own buses, each with a live level and a mute in the
        viewer's and the tuner's mixer.

@@ -2,7 +2,7 @@
 // after its own distance, the air's say, and the thunder made dense as the owner's reference recordings are.
 import { describe, expect, it } from 'vitest';
 import { thunderAir, thunderOf } from '../src/lib/ambience/score.ts';
-import { channel, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, thunderPeak, type Bolt } from '../src/lib/ambience/thunder.ts';
+import { THUNDER_TUNING, airAbsorption, airCutoff, channel, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, thunderPeak, type Bolt } from '../src/lib/ambience/thunder.ts';
 import { ATMOSPHERE_PRESETS } from '@stargate/shared';
 
 const RATE = 8000;
@@ -88,6 +88,80 @@ describe('the render', () => {
   it('comes from where it struck: louder on the side of its flash', () => {
     const [left, right] = renderThunder(bolt({ bearing: 0.9 }), 343, RATE);
     expect(rms(right, 0, RATE * 2)).toBeGreaterThan(rms(left, 0, RATE * 2) * 1.2);
+  });
+});
+
+describe('the air on the way', () => {
+  it("takes the highs as ISO 9613-1 gives for Earth's air (15 °C, 70 % humidity)", () => {
+    expect(airAbsorption(125)).toBeCloseTo(0.38, 1);
+    expect(airAbsorption(250)).toBeCloseTo(1.1, 1);
+    expect(airAbsorption(1000)).toBeCloseTo(4.1, 1);
+    expect(airAbsorption(4000)).toBeCloseTo(26.6, 0);
+    for (let f = 50; f < 10000; f *= 1.5) expect(airAbsorption(f * 1.5)).toBeGreaterThan(airAbsorption(f));
+  });
+
+  it('leaves less of the highs the farther: a few kHz at a few hundred metres, the rumble alone at 8 km', () => {
+    expect(airCutoff(0)).toBe(Infinity);
+    const near = airCutoff(0.3);
+    const mid = airCutoff(3);
+    const far = airCutoff(8);
+    expect(near).toBeGreaterThan(1500);
+    expect(mid).toBeGreaterThan(200);
+    expect(mid).toBeLessThan(400);
+    expect(far).toBeLessThan(160);
+    // Where it is cut, the air takes 3 dB; a thin air (Mars: 30 times) takes it nearer.
+    expect(airAbsorption(mid) * 3).toBeCloseTo(3, 1);
+    expect(airCutoff(3 * 30)).toBeLessThan(far);
+  });
+});
+
+describe('the sound itself', () => {
+  /** The share of a sound's energy under `hz` (four one-pole lowpasses, each at `hz`). */
+  const lowShare = (x: Float32Array, hz: number) => {
+    const k = 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+    const p = [0, 0, 0, 0];
+    let low = 0;
+    let all = 0;
+    for (const v of x) {
+      p[0]! += k * (v - p[0]!);
+      for (let j = 1; j < 4; j++) p[j]! += k * (p[j - 1]! - p[j]!);
+      low += p[3]! ** 2;
+      all += v * v;
+    }
+    return low / all;
+  };
+
+  it('keeps its lows alike in both ears, a strike to one side heard by their loudness, never their timing', () => {
+    const [left, right] = renderThunder(bolt({ bearing: 1.2 }), 343, RATE);
+    const k = 1 - Math.exp((-2 * Math.PI * 150) / RATE);
+    let a = 0;
+    let b = 0;
+    let lr = 0;
+    let ll = 0;
+    let rr = 0;
+    for (let i = 0; i < left.length; i++) {
+      a += k * (left[i]! - a);
+      b += k * (right[i]! - b);
+      lr += a * b;
+      ll += a * a;
+      rr += b * b;
+    }
+    expect(lr / Math.sqrt(ll * rr)).toBeGreaterThan(0.9);
+  });
+
+  it('has its weight: more of it in the deep lows with its low shelf than without', () => {
+    const weighty = renderThunder(bolt({ distance: 0.4 }), 343, RATE)[0];
+    const flat = renderThunder(bolt({ distance: 0.4 }), 343, RATE, { ...THUNDER_TUNING, body: 0 })[0];
+    expect(10 * Math.log10(lowShare(weighty, 50) / lowShare(flat, 50))).toBeGreaterThan(2);
+  });
+
+  it('is mostly lows: a far one nearly all under about 250 Hz, a close one half', () => {
+    const near = renderThunder(bolt({ distance: 0.4 }), 343, RATE)[0];
+    const far = renderThunder(bolt({ distance: 8 }), 343, RATE)[0];
+    // Four poles at 600 Hz: 3 dB down at about 260 Hz.
+    expect(lowShare(far, 600)).toBeGreaterThan(0.8);
+    expect(lowShare(near, 600)).toBeGreaterThan(0.4);
+    expect(lowShare(near, 600)).toBeLessThan(lowShare(far, 600) - 0.15);
   });
 });
 
