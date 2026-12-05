@@ -14,6 +14,7 @@ import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
 import { conditionsAt, stormBase, thunderAir, thunderOf, thunderSpl, type Conditions } from '../lib/ambience/score.ts';
+import type { ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
 
@@ -65,6 +66,20 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 const STRIKES = [0.3, 1, 2, 4, 8, 15] as const;
 /** Flashes within the cloud, by hand: their horizontal distance (km; 0 overhead, its channel kilometres up). */
 const CLOUD_FLASHES = [0, 2, 6] as const;
+
+/**
+ * One strike heard several ways, to compare (the owner, 2026-12-05: "make the sounds even more precise", "let me try
+ * the 4 options on the SAME strike"): the same flash (its channel, strength, rip), a few figures changed.
+ */
+const COMPARE: { label: string; note: string; tuning?: Partial<ThunderTuning>; rate?: number }[] = [
+  { label: 'As it is', note: 'the thunder as the game plays it now' },
+  { label: 'Crisper hits', note: "each piece of the channel's sound smeared over a third as long (micro 0.3)", tuning: { micro: 0.3 } },
+  { label: 'Distinct peals', note: 'pieces across the line of hearing far louder than the rest (beam 3, along 0.05)', tuning: { beam: 3, along: 0.05, micro: 0.5 } },
+  { label: 'Sharper placement', note: 'twice the sides apart (the far ear 14 dB weaker straight to one side, was 6)', tuning: { shadow: 14 } },
+  { label: 'More detail up top', note: 'rendered at 48 kHz (was 24)', rate: 48000 },
+  { label: 'All four', note: 'all four together', tuning: { micro: 0.3, beam: 3, along: 0.05, shadow: 14 }, rate: 48000 },
+];
+const COMPARE_DISTANCES = [0.3, 1, 3, 8] as const;
 /** A flash's brightness over its 260 ms (as shared lightningAt draws it). */
 const flashAt = (dt: number) => (dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0);
 
@@ -165,6 +180,21 @@ export function SoundTuner() {
         ...l,
       ].slice(0, 6),
     );
+  };
+  // The compared strike: its distance and its flash (a ground strike), kept until a new one is asked for.
+  const [compare, setCompare] = useState({ distance: 0.3 as number, id: 1, x: 0.5 });
+  const newCompare = (distance = compare.distance) => {
+    const time = Date.now() & 0x7fffffff;
+    setCompare({ distance, id: time, x: 0.15 + 0.7 * seededRandom(time, 3)() });
+  };
+  /** The compared strike played one way, at once (without its distance's delay, to compare), its flash shown. */
+  const playCompared = (way: (typeof COMPARE)[number]) => {
+    const time = Date.now();
+    const pan = (compare.x - 0.5) * 1.6;
+    const thunder = thunderOf(t.seed, compare.id, compare.distance, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+    struck.current = { start: time, x: compare.x, ground: true };
+    audio.ambiencePlay({ id: `compare:${time}`, at: time + 150, voice: 'thunder', pan, thunder: { ...thunder, ...(way.tuning ? { tuning: way.tuning } : {}), ...(way.rate ? { rate: way.rate } : {}) } });
+    setLog((l) => [`${way.label} (${compare.distance} km, energy ×${(thunder.bolt.energy ?? 1).toFixed(2)}, rip ${(thunder.bolt.rip ?? 1).toFixed(2)}): ${way.note}`, ...l].slice(0, 6));
   };
   const [hum, setHum] = useState(false);
   useEffect(() => audio.setLoops(hum ? ['stargate/wormholeLoop'] : []), [hum]);
@@ -318,6 +348,28 @@ export function SoundTuner() {
           <p style={NOTE}>
             A flash, then its thunder after its distance over the speed of sound (about 3 s a km on Earth). Most flashes stay
             in their cloud (a tenth to a third strike the ground): a rumble from kilometres up, no crack. Each its own energy.
+          </p>
+          <h3 style={{ ...H2, fontSize: 14, marginTop: 12 }}>One strike, several ways</h3>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '4px 0' }}>
+            {COMPARE_DISTANCES.map((d) => (
+              <label key={d} style={{ fontSize: 13 }}>
+                <input type="radio" name="compare-distance" checked={compare.distance === d} onChange={() => newCompare(d)} /> {d} km
+              </label>
+            ))}
+            <button type="button" onClick={() => newCompare()}>
+              Another strike
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 8px' }}>
+            {COMPARE.map((way) => (
+              <button key={way.label} type="button" onClick={() => playCompared(way)} disabled={!playing} title={way.note}>
+                {way.label}
+              </button>
+            ))}
+          </div>
+          <p style={NOTE}>
+            The same flash each time (its channel, strength and rip), played at once without its delay; only the way it is
+            rendered changes. Another strike picks a new flash at that distance.
           </p>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {log.map((line, i) => (

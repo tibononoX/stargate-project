@@ -325,6 +325,25 @@ describe('the ambience mixer', () => {
     expect(fed.filter((n) => n > 0).length).toBe(1);
   });
 
+  it("renders a thunder at the rate and with the figures the sound tuner asks for (its comparisons)", () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const made: { length: number; rate: number }[] = [];
+    const createBuffer = ctx.createBuffer.bind(ctx);
+    ctx.createBuffer = (channels: number, length: number, rate: number) => {
+      if (channels === 2) made.push({ length, rate });
+      return createBuffer(channels, length, rate);
+    };
+    const th = thunderOf(SEED, 7, 1, 343);
+    engine.play({ id: 'as', at: now(), voice: 'thunder', pan: 0, thunder: th });
+    engine.play({ id: 'fine', at: now(), voice: 'thunder', pan: 0, thunder: { ...th, rate: 48000 } });
+    engine.play({ id: 'crisp', at: now(), voice: 'thunder', pan: 0, thunder: { ...th, tuning: { micro: 0.3 } } });
+    expect(made.map((m) => m.rate)).toEqual([24000, 48000, 24000]);
+    // The same flash: as long at either rate.
+    expect(made[1]!.length / 48000).toBeCloseTo(made[0]!.length / 24000, 2);
+  });
+
   it('plays thunder on its own track, which the mixer can mute', () => {
     const { ctx, engine, second, place } = setup();
     engine.setPlace(place('storm'));

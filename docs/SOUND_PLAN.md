@@ -497,6 +497,11 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        the near shock fronts' exception halved (`steep` 0.3). At 0.3 km a rippy strike's blast is now 4 to 7 dB over
        the recording at 1 to 1.6 kHz and 2 to 4 above 2.5 kHz (a little nearer than it), 14 to 18 % highs (the
        recording 15 %), and still rips (22 to 44 sharp pulses a second, `tearing` 1.5).
+     - **One strike, several ways** (the owner, 2026-12-05: "can you make the sounds even more precise?", "let me
+       try the 4 options on the SAME strike"): the tuner's Thunder section plays one flash (a distance, "another
+       strike" for a new one) as it is, with crisper hits (micro 0.3), distinct peals (beam 3, along 0.05), sharper
+       placement (shadow 14 dB), more detail up top (48 kHz), or all four, at once and without its delay; a thunder
+       may carry the tuner's figures and rate (score.ts Thunder `tuning`, `rate`). Waiting on the owner's choice.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

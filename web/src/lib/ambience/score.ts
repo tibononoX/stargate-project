@@ -3,7 +3,7 @@
 // The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
-import type { Bolt } from './thunder.ts';
+import type { Bolt, ThunderTuning } from './thunder.ts';
 import { speedOfSound, type SoundWorld } from './world.ts';
 
 /** The moment, as the soundscape hears it. */
@@ -200,6 +200,9 @@ export type Thunder = {
   /** 0 (beyond 2 km, or a flash in the cloud) to 1 (overhead). */
   crack: number;
   bolt: Bolt;
+  /** The sound tuner's only: the same flash rendered with some figures changed, and at another rate (Hz). */
+  tuning?: Partial<ThunderTuning>;
+  rate?: number;
 };
 
 export type Hit =

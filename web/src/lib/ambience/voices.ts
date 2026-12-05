@@ -502,16 +502,18 @@ export type Played = { end: number; envelope?: Float32Array };
  * cloud base that rolls it on.
  */
 function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
-  const samples = renderThunder(th.bolt, th.speed);
+  // (The tuner may ask for the same flash with some figures changed, or at another rate.)
+  const rate = th.rate ?? THUNDER_RATE;
+  const samples = renderThunder(th.bolt, th.speed, rate, th.tuning ? { ...THUNDER_TUNING, ...th.tuning } : THUNDER_TUNING);
   // A close one's crack stands higher over the rest (up to 6 dB more within about 300 m of its nearest part, nothing
   // beyond 1.2 km): a ground strike near the gate, or a flash low overhead.
   const nearest = (th.delay * th.speed) / 1000;
   const close = Math.min(1, Math.max(0, (1.2 - nearest) / 0.9));
-  limitThunder(samples, THUNDER_RATE, THUNDER_CREST + 6 * close);
-  const buffer = g.ctx.createBuffer(2, samples[0].length, THUNDER_RATE);
+  limitThunder(samples, rate, THUNDER_CREST + 6 * close);
+  const buffer = g.ctx.createBuffer(2, samples[0].length, rate);
   buffer.copyToChannel(samples[0] as Float32Array<ArrayBuffer>, 0);
   buffer.copyToChannel(samples[1] as Float32Array<ArrayBuffer>, 1);
-  const k = (THUNDER_LOUDNESS * th.level) / (thunderLoudness(samples, THUNDER_RATE) || 1);
+  const k = (THUNDER_LOUDNESS * th.level) / (thunderLoudness(samples, rate) || 1);
   const out = g.gain(k);
   out.connect(outs.dry);
   // In the open air its echo is the land's and the cloud base's (the roll, tens to hundreds of ms on), never a
@@ -529,7 +531,7 @@ function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
   g.once(buffer, at).connect(out);
   const end = at + buffer.duration + 0.05;
   g.stop(end);
-  return { end, envelope: thunderEnvelope(samples, THUNDER_RATE).map((v) => v * k) };
+  return { end, envelope: thunderEnvelope(samples, rate).map((v) => v * k) };
 }
 
 /** A clank of metal far off in the base: a few inharmonic partials (a struck bar's), dulled, mostly echo. */
