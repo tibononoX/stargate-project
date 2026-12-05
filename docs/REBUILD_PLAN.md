@@ -976,6 +976,13 @@ the whole render, where appropriate". The gate's art stays SVG (it must stay the
 - The first spike (2026-12-04: still parts cached in textures drawn again at each change of light, 800 to 2,200
   calls, 150 to 250 MB) is gone: it was slower in Firefox.
 
+### The weather engine, rebuilt (the owner's request of 2026-12-05)
+
+**Proposed, waiting for the owner's OK**: the plan is its own document, `docs/WEATHER_PLAN.md` (a year and its
+seasons per planet, the seasonal biomes going through their looks, a gas giant's moons' eclipses and seasons,
+weather systems with fronts instead of independent spells, clouds in layers at real heights (an overcast greying the
+whole sky), clouds among the ranges, the boxed-cloud bug first).
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

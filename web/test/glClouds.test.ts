@@ -1,4 +1,5 @@
 // The clouds as the graphics card draws them (lib/glClouds.ts): where they drift, their shade, their atlas.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Cloud } from '../src/lib/clouds.ts';
 import { cloudPad, cloudX, shadeAlpha, shelfPack } from '../src/lib/glClouds.ts';
@@ -44,5 +45,15 @@ describe('the clouds', () => {
         const [bx0, by0, bx1, by1] = boxes[b]!;
         expect(ax1 <= bx0 || bx1 <= ax0 || ay1 <= by0 || by1 <= ay0).toBe(true);
       }
+  });
+
+  it("are rebuilt without the frame's blending: no cloud laid over the last one's leftovers (boxed clouds, 2026-12-05)", () => {
+    // WebGL doesn't run here: the order is checked in the source. setClouds turns blending off before its passes and
+    // empties the scratch textures for each cloud; draw turns it back on for the frame.
+    const source = readFileSync(new URL('../src/lib/glClouds.ts', import.meta.url), 'utf8');
+    const build = source.slice(source.indexOf('setClouds('), source.indexOf('  draw('));
+    expect(build.indexOf('gl.disable(gl.BLEND)')).toBeGreaterThan(-1);
+    expect(build.indexOf('gl.disable(gl.BLEND)')).toBeLessThan(build.indexOf('clouds.forEach('));
+    expect(build.slice(build.indexOf('clouds.forEach(')).indexOf('for (const t of [a, b])')).toBeLessThan(build.slice(build.indexOf('clouds.forEach(')).indexOf('gl.bindFramebuffer(gl.FRAMEBUFFER, ms)'));
   });
 });

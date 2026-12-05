@@ -267,6 +267,10 @@ export class CloudRenderer {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       return { t, fbo };
     };
+    // Every pass below replaces what it draws over: the frame's blending (left on by `draw`) would lay each cloud's
+    // masks, weights and blur over what the cloud before it left in the scratch textures, and a rebuilt sky's clouds
+    // came out as boxes (the owner's screenshot, 2026-12-05).
+    gl.disable(gl.BLEND);
     const atlas = texture(atlasWidth, atlasHeight);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -301,6 +305,12 @@ export class CloudRenderer {
     clouds.forEach((c, i) => {
       const [w, h] = sizes[i]!;
       const region = { ...regions[i]!, w: w / dpr, h: h / dpr };
+      // The scratch emptied: the blur reads past this cloud's corner, where the cloud before it was.
+      for (const t of [a, b]) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
       // The masks: each path's windings counted in the stencil, covered into its channel (the SVG's nonzero rule).
       gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
       gl.viewport(0, 0, w, h);
