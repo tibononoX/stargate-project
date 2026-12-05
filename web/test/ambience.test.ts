@@ -534,9 +534,16 @@ describe('the raw material', () => {
     expect(hailstones('hard', rate, 1, 100, (() => { let x = 3; return () => (x = (x * 16807) % 2147483647) / 2147483647; })())).toEqual(hailstones('hard', rate, 1, 100, (() => { let x = 3; return () => (x = (x * 16807) % 2147483647) / 2147483647; })()));
   });
 
+  it("makes the land's echo of a thunder late and swelling: nothing in its first 0.15 s, then growing", () => {
+    const [l] = impulseResponse(8000, 3, 0.2, random(), 0.15, 0.35);
+    expect(rms(l.subarray(0, 1200))).toBe(0);
+    expect(rms(l.subarray(1200, 1600))).toBeLessThan(rms(l.subarray(3600, 4400)));
+  });
+
   it("makes a place's echo that dies away", () => {
     const [l, r] = impulseResponse(8000, 1.5, 0.5, random());
-    expect(l.length).toBe(12000);
+    // Its 12 ms before the first reflection, then its 1.5 s to die away.
+    expect(l.length).toBe(96 + 12000);
     expect(r).not.toEqual(l);
     expect(rms(l.subarray(10800))).toBeLessThan(rms(l.subarray(100, 1300)) / 20);
   });

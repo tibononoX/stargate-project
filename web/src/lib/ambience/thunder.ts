@@ -77,6 +77,10 @@ export type ThunderTuning = {
   echoDecay: number;
   echoBrightness: number;
   echo: number;
+  /** When the land's echoes start (s: the nearest hills' and the cloud base's, a few hundred metres off and back)
+   * and how long they take to build up (s). */
+  echoDelay: number;
+  echoSwell: number;
 };
 
 export const THUNDER_TUNING: ThunderTuning = {
@@ -86,10 +90,10 @@ export const THUNDER_TUNING: ThunderTuning = {
   lengthen: 0.06,
   rise0: 0.00001,
   riseKm: 0.00003,
-  tearing: 1.4,
+  tearing: 1.5,
   tearingKm: 0.5,
   ripKinks: 24,
-  steep: 0.6,
+  steep: 0.3,
   branch: 0.4,
   cloud: 1,
   reach: 0.7,
@@ -113,8 +117,10 @@ export const THUNDER_TUNING: ThunderTuning = {
   spiderCloud: 0.35,
   course: 0.6,
   echoDecay: 3,
-  echoBrightness: 0.3,
+  echoBrightness: 0.2,
   echo: 0.5,
+  echoDelay: 0.15,
+  echoSwell: 0.35,
 };
 
 /** A piece of the channel: its middle (m: x to the right, y ahead, z up), its direction (unit), length (m), strength. */
@@ -351,13 +357,14 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     // strike (sharp near, gone with distance).
     const smear = (s.length * along) / speed;
     const tearing = tuning.tearing * Math.exp(-km / tuning.tearingKm) * Math.sqrt(bolt.rip ?? 1);
-    // Its kinks' shock fronts, steeper still (a fraction of a ms each): the air takes from them as from a quarter of
-    // the way. A ripping strike's near pieces have many.
-    const kinkAir = cutoffAt(km * 0.25);
+    // Its kinks' shock fronts (a fraction of a ms each): the air takes from them a little less than from a sound as
+    // weak (as from six tenths of the way: brighter, they made a close crack shrill). A ripping strike's near pieces
+    // have many.
+    const kinkAir = cutoffAt(km * 0.6);
     const count = Math.round(5 + Math.min(tuning.ripKinks - 5, (tuning.ripKinks - 5) * ripping));
     // Over the time its length takes to arrive, and at least 10 ms (a piece across the line of hearing still tears).
     const span = Math.max(smear, 0.01);
-    const kinks = tearing > 0.02 ? Array.from({ length: count }, () => ({ at: random() * span, shape: throughAir(nWave(0.00008 + 0.0004 * random(), rise * 0.3, rate), kinkAir, rate), amp: tearing * (0.3 + 0.7 * random() ** 2) * (random() < 0.5 ? 1 : -1) })) : [];
+    const kinks = tearing > 0.02 ? Array.from({ length: count }, () => ({ at: random() * span, shape: throughAir(front(0.0003 + 0.0012 * random(), rise, rate), kinkAir, rate), amp: tearing * (0.3 + 0.7 * random() ** 2) * (random() < 0.5 ? 1 : -1) })) : [];
     for (const [k, delay] of strokes.entries()) {
       if (k > 0 && !s.stroke) break;
       const weight = k === 0 ? 1 : 0.75 * 0.8 ** k;
@@ -409,6 +416,20 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
     right[length - 1 - i] = right[length - 1 - i]! * f;
   }
   return [left, right];
+}
+
+/**
+ * A lone shock front's samples: up over `rise`, then dying away over `tau` (s). A kink's crack: broad, without the
+ * band a short N-wave rings in (its two jumps a fraction of a ms apart made a close strike honk, "tin can").
+ */
+function front(tau: number, rise: number, rate: number): Float32Array {
+  const r = Math.max(1, Math.round(rise * rate));
+  const out = new Float32Array(r + Math.ceil(5 * tau * rate));
+  for (let i = 0; i < r; i++) out[i] = (i + 1) / r;
+  const fall = Math.exp(-1 / (tau * rate));
+  let v = 1;
+  for (let i = r; i < out.length; i++) out[i] = v *= fall;
+  return out;
 }
 
 /** An N-wave's samples: up over `rise`, down through zero over 2 × `half`, back over `rise`. */

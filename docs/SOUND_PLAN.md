@@ -485,6 +485,18 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        whole), and a close one's crack stands higher by its nearest part's distance, whatever its kind. A ground
        strike near the gate stays the most violent (0 to -5 dB at 0.5 km). And a distant thunder (its nearest part
        beyond 2.5 km: engine.ts DIP_NEAR) never dips the rain and the wind, however strong.
+     - **No tin can** (the owner, 2026-12-05: "roaring/ripping thunder can have a canned effect, the high pitch
+       sounds a bit exaggerated", "distant thunder is great, it's really the close, high spike one, sounds too
+       reverby and tin can"). Two causes, measured against the close recording: a close strike went most into the
+       place's short echo (12 ms on: a room's; its send rose with closeness), and its rip was too bright (its blast
+       7 to 15 dB over the recording from 1 to 8 kHz, a bump at 1 to 1.6 kHz: each kink a tiny N-wave, ringing in
+       the band its length sets). Now a thunder in the open air goes only into the land's and the cloud base's echo,
+       which starts 150 ms on, swells over 0.35 s and is duller (textures.ts impulseResponse's `predelay` and
+       `swell`; THUNDER_TUNING echoDelay, echoSwell, echoBrightness 0.2); each kink is a lone shock front dying over
+       0.3 to 1.5 ms (thunder.ts `front`: broad, no band), the air taking from it as from six tenths of the way, and
+       the near shock fronts' exception halved (`steep` 0.3). At 0.3 km a rippy strike's blast is now 4 to 7 dB over
+       the recording at 1 to 1.6 kHz and 2 to 4 above 2.5 kHz (a little nearer than it), 14 to 18 % highs (the
+       recording 15 %), and still rips (22 to 44 sharp pulses a second, `tearing` 1.5).
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
      - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless

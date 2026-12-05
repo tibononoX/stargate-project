@@ -256,20 +256,22 @@ export function leafDrops(sampleRate: number, seconds: number, perSecond: number
 
 /**
  * The echo of a place: a stereo impulse response, `decay` seconds to fall 60 dB, its highs dying sooner (`brightness`
- * 0 dull to 1 bright), after a short pre-delay. For a ConvolverNode; each side its own noise, so it is wide.
+ * 0 dull to 1 bright), after `predelay` s (a room's or a forest's 12 ms; the land's echo of a thunder later), building
+ * up over `swell` s (none: at once). For a ConvolverNode; each side its own noise, so it is wide.
  */
-export function impulseResponse(sampleRate: number, decay: number, brightness: number, random: () => number): [Float32Array, Float32Array] {
-  const length = Math.max(1, Math.round(sampleRate * decay));
-  const predelay = Math.round(sampleRate * 0.012);
+export function impulseResponse(sampleRate: number, decay: number, brightness: number, random: () => number, predelay = 0.012, swell = 0): [Float32Array, Float32Array] {
+  const start = Math.round(sampleRate * predelay);
+  const length = Math.max(1, start + Math.round(sampleRate * decay));
   const side = () => {
     const out = new Float32Array(length);
     let s = 0;
-    for (let i = predelay; i < length; i++) {
-      const t = (i - predelay) / sampleRate;
+    for (let i = start; i < length; i++) {
+      const t = (i - start) / sampleRate;
       // A one-pole lowpass closing over time: the highs fade first.
       const k = 0.04 + 0.9 * brightness * Math.exp((-3 * t) / decay);
       s += k * (random() * 2 - 1 - s);
-      out[i] = s * Math.exp((-6.9 * t) / decay);
+      // Building up over `swell` s (the land's echoes, more and more as they come from farther), then dying away.
+      out[i] = s * Math.exp((-6.9 * t) / decay) * (swell > 0 ? 1 - Math.exp(-t / swell) : 1);
     }
     return normalize(out, 0.5);
   };

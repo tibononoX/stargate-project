@@ -19,7 +19,7 @@ export async function withEcho([left, right]: [Float32Array, Float32Array], rate
   const buffer = ctx.createBuffer(2, left.length, rate);
   buffer.copyToChannel(left as Float32Array<ArrayBuffer>, 0);
   buffer.copyToChannel(right as Float32Array<ArrayBuffer>, 1);
-  const [l, r] = impulseResponse(rate, tuning.echoDecay, tuning.echoBrightness, seededRandom(7, 1));
+  const [l, r] = impulseResponse(rate, tuning.echoDecay, tuning.echoBrightness, seededRandom(7, 1), tuning.echoDelay, tuning.echoSwell);
   const ir = ctx.createBuffer(2, l.length, rate);
   ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
   ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1);

@@ -303,6 +303,28 @@ describe('the ambience mixer', () => {
     expect(full[full.length - 1]).toBe(1);
   });
 
+  it("echoes a thunder in the open air off the land, late and swelling, never in the place's short room-like echo", () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    // The place's echo and the land's: the two convolvers; what feeds each, before the thunder.
+    const convolvers = ctx.nodes.filter((n) => n.kind === 'convolver');
+    expect(convolvers.length).toBe(2);
+    const feeding = (target: FakeNode) => ctx.nodes.filter((n) => n.outputs.has(target));
+    const into = (target: FakeNode) => {
+      // The node feeding a convolver (its send's gain), and every node feeding that.
+      const send = feeding(target);
+      return new Set([...send, ...send.flatMap(feeding)]);
+    };
+    const before = convolvers.map(into);
+    const nodes = ctx.nodes.length;
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: thunderOf(SEED, 1, 0.3, 343) });
+    const added = new Set(ctx.nodes.slice(nodes));
+    // The thunder's new nodes feed one convolver (the land's), not the other (the place's).
+    const fed = convolvers.map((c, i) => [...into(c)].filter((n) => !before[i]!.has(n) && added.has(n)).length);
+    expect(fed.filter((n) => n > 0).length).toBe(1);
+  });
+
   it('plays thunder on its own track, which the mixer can mute', () => {
     const { ctx, engine, second, place } = setup();
     engine.setPlace(place('storm'));

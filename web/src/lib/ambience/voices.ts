@@ -51,10 +51,10 @@ export class Kit {
     return buffer;
   }
 
-  /** A place's echo (score: world.space), or a thunder's roll: a stereo impulse made from its length and brightness. */
-  impulse(decay: number, brightness: number, seed: number): AudioBuffer {
+  /** A place's echo (score: world.space), or a thunder's roll: a stereo impulse made from its length and brightness (and its delay and build-up). */
+  impulse(decay: number, brightness: number, seed: number, predelay?: number, swell?: number): AudioBuffer {
     const rate = this.ctx.sampleRate;
-    const [l, r] = impulseResponse(rate, decay, brightness, seededRandom(seed, 227));
+    const [l, r] = impulseResponse(rate, decay, brightness, seededRandom(seed, 227), predelay, swell);
     const buffer = this.ctx.createBuffer(2, l.length, rate);
     buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
     buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
@@ -514,10 +514,14 @@ function thunder(g: Graph, outs: Outs, at: number, th: Thunder): Played {
   const k = (THUNDER_LOUDNESS * th.level) / (thunderLoudness(samples, THUNDER_RATE) || 1);
   const out = g.gain(k);
   out.connect(outs.dry);
-  const echo = g.gain(0.35 + 0.3 * th.crack);
-  out.connect(echo);
-  echo.connect(outs.echo);
-  if (outs.roll) {
+  // In the open air its echo is the land's and the cloud base's (the roll, tens to hundreds of ms on), never a
+  // room's: the place's short echo made a close crack sound "reverby and tin can" (the owner, 2026-12-05). Elsewhere
+  // (heard muffled in a cave) the place's own.
+  if (!outs.roll) {
+    const echo = g.gain(0.35);
+    out.connect(echo);
+    echo.connect(outs.echo);
+  } else {
     const roll = g.gain(THUNDER_TUNING.echo);
     out.connect(roll);
     roll.connect(outs.roll);
