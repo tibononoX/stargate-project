@@ -4,7 +4,7 @@
 // and the ideas checked: how far one gets by short hops, what stellar drift leaves, which gates share an address.
 // None of the game's gates: those are each server's own, secret. Nothing kept but which sections are open; the link holds the rest.
 import { LORE_SEEDS, LORE_WORLDS, loreAddress, seededRandom } from '@stargate/shared';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import './galaxy.css';
 import { hops, nearest, nextGates, sharedAreas } from './measure.ts';
@@ -147,9 +147,12 @@ export function GalaxyExplorer() {
       document.title = title;
     };
   }, []);
-  useEffect(() => {
+  // (Measured before it first shows, or it would show stretched.)
+  useLayoutEffect(() => {
     const box = canvas.current!.parentElement!;
-    const watch = new ResizeObserver(() => setSize({ w: box.clientWidth, h: box.clientHeight }));
+    const measure = () => setSize((was) => (was.w === box.clientWidth && was.h === box.clientHeight ? was : { w: box.clientWidth, h: box.clientHeight }));
+    measure();
+    const watch = new ResizeObserver(measure);
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
