@@ -112,12 +112,18 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       second sun (in front of the first or behind it, `front`), a wide companion, the planets at their
                       elongation and magnitude);
                       solar.ts (Earth's world and the real Solar System, `EARTH_ENVIRONMENT`, `SOLAR_SYSTEM`: Earth's
-                      planet info and star system, never its seed's; `SystemPlanet.name`/`ringed` for a real system);
+                      planet info and star system, never its seed's; `SystemPlanet.name`/`ringed` for a real system;
+                      its `world: 'earth'`, never stored by the server, makes the sky over its gate the real one in the
+                      viewer and the editor too, nothing of it to set in the editor; the owner's requests, 2026-12-06);
+                      ephemeris.ts (where the Solar System's planets and the Moon really are, JPL's elements and Meeus's
+                      Moon; everything that shows them goes through `solarTime`: 60 times as fast, `EARTH_PACE`, a day
+                      24 minutes, a year six days); vec3.ts;
                       system (the planetary model, docs/PLANET_PLAN.md: a star system from the planet's environment:
                       the seed's stars when the planet lives by their light (else one of its own colour), the orbit
                       (AU, its physical year; never within 1.25 times the stars' Roche limit, `rocheLimit`: a world
                       too near a dim dwarf for its light is set back, its star's tides giving the rest of its warmth,
-                      `orbit.starlight`, `orbit.tides`), the body (radius by seed held to its air by Jeans escape or set by hand
+                      `orbit.starlight`, `orbit.tides`; with two suns about, every planet keeps to an orbit that lasts,
+                      Holman and Wiegert's limits: `aroundBoth`, `aroundOne`, `STABLE_MARGIN`, test/orbits.test.ts), the body (radius by seed held to its air by Jeans escape or set by hand
                       `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
                       scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
                       winds (`starWinds`: activity over distance squared; the oval pushed in by them together), its
@@ -127,7 +133,7 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       whether people can live there unprotected, and why not);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
                       moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
-                      solarBodies.ts (the real Solar System today: JPL's elements, Meeus's Moon);
+                      solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);
                       lore.ts (the canon worlds' data), loreWorlds.ts (which the game shows: the Milky Way's, Earth
                       aside; their addresses as the game takes them, `loreAddress`; `LORE_BUILT` what canon builds there,
                       for the civilisation layer to come; `LORE_GONE`; `LORE_SKIES`), loreFit.ts (whether a seed fits a
