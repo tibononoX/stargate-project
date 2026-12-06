@@ -183,9 +183,9 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const rain = clamp01(w.rain * c.rainSwing);
   if (rain > 0.005) {
     const methane = w.liquid === 'methane' ? 1 : 0;
-    // The puddles the rain has made ring under it too.
-    const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
-    const scale = (1 - water) / (1 - ground.water || 1);
+    // The puddles the rain has made take up to half the rest of the ground: a thin film, not open water.
+    const puddle = 0.5 * c.puddles * (1 - ground.water);
+    const scale = 1 - 0.5 * c.puddles;
     beds.push({
       id: 'rain',
       voice: 'rain',
@@ -196,7 +196,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
         gust: c.wind.gust,
         leaves: ground.leaves * scale,
         hard: ground.hard * scale,
-        water,
+        water: ground.water,
+        puddle,
         soft: ground.soft * scale,
         snow: c.snowCover,
         methane,
@@ -208,7 +209,14 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const canopy = ground.leaves + 0.5 * cover.needles;
   // (A cloud forest drips always: the cloud it stands in condenses on its leaves.)
   const dripping = canopy * Math.max(rain > 0.005 ? 0.35 + 0.65 * rain : 0, 0.7 * c.wet * (rain > 0.005 ? 1 : 0.8), 0.35 * w.fog, world.variant === 'cloud' ? 0.35 : 0);
-  if (dripping > 0.01) beds.push({ id: 'drip', voice: 'drip', level: 0.1 * dripping, params: { rate: dripping, wind: clamp01(speed / GALE) } });
+  if (dripping > 0.01) {
+    // Fewer as they dry, not only fainter; into the water and the puddles under the trees, on the lower leaves, on the
+    // litter and the soil; a gust shakes many loose at once.
+    const pool = Math.min(0.6, ground.water + 0.35 * c.puddles);
+    const under = (1 - pool) * (0.35 + 0.35 * ground.leaves);
+    const shake = clamp01((c.wind.gust - 1.05) * 2.5) * clamp01((speed - 2) / 8);
+    beds.push({ id: 'drip', voice: 'drip', level: 0.1 * dripping ** 0.4, params: { rate: dripping, shake, leaves: under, ground: 1 - pool - under, water: pool, fine: cover.needles / (ground.leaves + cover.needles || 1) } });
+  }
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {
     const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));

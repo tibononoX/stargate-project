@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
 import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
-import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
+import { drops, echoDecayAt, hailstones, impulseResponse, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 import { caveCloseness } from '../src/lib/realms.ts';
 import { narrow } from '../src/lib/ambience/render.ts';
@@ -363,16 +363,26 @@ describe('the rain', () => {
     expect(cold.rainSwing).toBe(rainSwingAt(SEED, 0, 0.7 * 1.4 + 0.4));
   });
 
-  it('rings on the puddles it has made, and drips from the leaves during and after', () => {
+  it('falls in the puddles it has made, apart from open water, and drips from the leaves during and after', () => {
     const dry = bed(bedsOf(FOREST.world, at({ rain: 0.6 })), 'rain')!;
     const puddled = bed(bedsOf(FOREST.world, at({ rain: 0.6 }, { puddles: 1 })), 'rain')!;
-    expect(puddled.params.water).toBeGreaterThan(dry.params.water! + 0.3);
-    const p = puddled.params;
-    expect(p.leaves! + p.hard! + p.water! + p.soft!).toBeCloseTo(1, 6);
+    expect(dry.params.puddle).toBe(0);
+    expect(puddled.params.puddle).toBeGreaterThan(0.3);
+    expect(puddled.params.water).toBe(dry.params.water);
+    for (const { params: p } of [dry, puddled]) expect(p.leaves! + p.hard! + p.water! + p.puddle! + p.soft!).toBeCloseTo(1, 6);
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.6 })), 'drip')!.level).toBeGreaterThan(AUDIBLE);
     // The rain has stopped, the leaves still drip while they are wet; a dry wood doesn't.
     expect(bed(bedsOf(FOREST.world, at({}, { wet: 0.8 })), 'drip')!.level).toBeGreaterThan(AUDIBLE);
     expect(bed(bedsOf(FOREST.world, at({})), 'drip')).toBeUndefined();
+    // On the lower leaves, the ground and the puddles under them; fewer as they dry; a gust shakes more loose.
+    const drip = (rest: Partial<Conditions>) => bed(bedsOf(FOREST.world, at({}, { wet: 0.8, ...rest })), 'drip')!.params;
+    for (const p of [drip({}), drip({ puddles: 1 })]) expect(p.leaves! + p.ground! + p.water!).toBeCloseTo(1, 6);
+    expect(drip({ puddles: 1 }).water).toBeGreaterThan(drip({}).water! + 0.2);
+    expect(drip({ wet: 0.2 }).rate).toBeLessThan(0.5 * drip({}).rate!);
+    expect(drip({}).shake).toBe(0);
+    expect(drip({ wind: { mean: 8, speed: 11, gust: 1.4, direction: 0 } }).shake).toBeGreaterThan(0.5);
+    // A conifer's are finer.
+    expect(bed(bedsOf(world({ biome: 'taiga' }).world, at({}, { wet: 0.8 })), 'drip')!.params.fine).toBeGreaterThan(drip({}).fine!);
     // A cloud forest drips in its fog; a desert has nothing to drip from.
     expect(bed(bedsOf(world({ biome: 'jungle', variant: 'cloud' }).world, at({ fog: 0.8 })), 'drip')).toBeDefined();
     expect(bed(bedsOf(world({ biome: 'desert', variant: 'erg' }).world, at({ rain: 1 }, { wet: 1 })), 'drip')).toBeUndefined();
@@ -722,16 +732,13 @@ describe('the raw material', () => {
   });
 
   it('makes textures of drops, seamless, most small and a few loud', () => {
-    for (const kind of ['patter', 'plink', 'ash'] as const) {
+    for (const kind of ['patter', 'ash'] as const) {
       const s = drops(kind, 8000, 2, 50, random());
       expect(s.length).toBe(16000);
       expect(Math.max(...s.map(Math.abs))).toBeCloseTo(0.9, 5);
       // Sparse: far quieter on the whole than at its peaks.
       expect(rms(s)).toBeLessThan(0.3);
     }
-    const leaves = leafDrops(8000, 2, 5, random());
-    expect(leaves.length).toBe(16000);
-    expect(rms(leaves)).toBeLessThan(0.2);
   });
 
   it('makes hail as a dense patter, harder than rain, by what it lands on', () => {

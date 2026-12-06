@@ -11,6 +11,7 @@ import { THUNDER_RATE, THUNDER_TUNING, type ThunderTuning } from './thunder.ts';
 import { Graph, HAIL, bufferOf, byBlock, chain, clamp01, held, to, type BedPlayer, type Kit, type Outs, type Part } from './kit.ts';
 import type { Rendered, Roll } from './render.ts';
 import type { HailSurface } from './textures.ts';
+import type { DropField } from './waterDrops.ts';
 import type { Chorus, Drone } from './life.ts';
 import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
 import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
@@ -126,7 +127,8 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
 /**
  * Rain: the far rain's hiss (driven in sheets by the gusts), the near drops in three layers (left, right, middle,
  * joining as it pours, each wandering on its own), coloured by what they fall on (leaves patter, hard ground ticks,
- * soft ground thuds; snow on the ground takes them), drops ringing on water and puddles, sleet's ticks. Methane rain:
+ * soft ground thuds; snow on the ground takes them), drops on open water (a fine sizzle, and as it pours the big ones'
+ * bubbles: waterDrops.ts) and in puddles (a thin film's wet slaps), sleet's ticks. Methane rain:
  * big drops falling slow (the textures played slower: lower and sparser). Matched to two recordings the owner chose
  * (2026-12-05): a rain's energy about alike in every third octave from 63 Hz to 8 kHz (the hiss reaching down to its
  * body: the many drops' thrum), wide (each side its own hiss, the layers spread).
@@ -138,7 +140,11 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const hiss = g.gain();
   chain(hissHigh, hiss, out);
   // Each side its own hiss: wide, as a rain all round is.
-  for (const [rate, pan] of [[1, -1], [0.97, 1]] as const) chain(g.loop('pink', at, rate), g.filter('highpass', 60), g.panner(pan), hissHigh);
+  const bodies = ([[1, -1], [0.97, 1]] as const).map(([rate, pan]) => {
+    const body = g.filter('highpass', 60);
+    chain(g.loop('pink', at, rate), body, g.panner(pan), hissHigh);
+    return body;
+  });
   // (Each layer as the rain thickens, each ground by what there is of it: only those heard.)
   const all = g.gain(1);
   const layers = ([
@@ -164,12 +170,16 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const leaves = on('bandpass', 2600, 0.7);
   const hard = on('highpass', 2800, 0.7071);
   const soft = on('lowpass', 1100, 0.7071);
-  const plinks = g.part((q, t) => {
-    const source = q.loop('plink', t);
-    const gain = q.gain();
-    chain(source, gain, q.panner(0.2), out);
-    return { source, gain };
-  });
+  // The water's drops: each field (a stereo loop at its own pace: nothing to resample), a second of the thick ones from
+  // its own point as it pours.
+  const water = (['waterFine', 'waterBig', 'waterBig', 'puddle', 'puddle'] as const).map((field) =>
+    g.part((q, t) => {
+      const source = q.loop(field, t);
+      const gain = q.gain();
+      chain(source, gain, out);
+      return { source, gain };
+    }),
+  );
   const ticks = g.part((q, t) => {
     const gain = q.gain();
     chain(q.loop('patter', t, 1.7), q.filter('highpass', 4500), gain, out);
@@ -204,12 +214,16 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
         to(made.band.frequency, pitch * slow, t);
         to(made.gain.gain, loud, t);
       }
-      const ringing = 1.1 * (p.water ?? 0) * (0.3 + 0.7 * r);
-      const rings = plinks.on(ringing > 0, t);
-      if (rings) {
-        to(rings.source.playbackRate, slow, t);
-        to(rings.gain.gain, ringing, t);
-      }
+      // Far off over open water the rain has no thrum under its hiss: nothing there to drum on.
+      const open = p.water ?? 0;
+      for (const body of bodies) to(body.frequency, 60 * 8 ** open, t);
+      const film = p.puddle ?? 0;
+      [open * (0.35 + 0.25 * r), 0.6 * open * clamp01((r - 0.08) / 0.5), 0.55 * open * clamp01((r - 0.5) / 0.4), film * (0.4 + 0.35 * r), 0.6 * film * clamp01((r - 0.4) / 0.4)].forEach((loud, i) => {
+        const field = water[i]!.on(loud > 0.01, t);
+        if (!field) return;
+        to(field.source.playbackRate, slow, t);
+        to(field.gain.gain, loud, t);
+      });
       const sleet = ticks.on((p.sleet ?? 0) > 0, t);
       if (sleet) to(sleet.gain, 1.5 * (p.sleet ?? 0), t);
     },
@@ -217,17 +231,48 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-/** Big drops from the leaves: plops on both sides, more as they drip faster (`rate`), shaken out by the wind. */
+/**
+ * Big drops from the leaves (waterDrops.ts), landing on what is under the trees (`leaves`, `ground`, `water`: shares):
+ * fewer as the leaves dry rather than fainter (`rate`: more and more drip points, then a thick patter of them), a
+ * conifer's finer (`fine`: higher, lighter), and a shower of them shaken loose by a gust (`shake`).
+ */
 function drip(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
-  const second = g.gain();
-  chain(g.loop('leafDrops', at), g.panner(-0.5), out);
-  chain(g.loop('leafDrops', at, 0.83), second, g.panner(0.5), out);
+  const field = (name: DropField) =>
+    g.part((q, t) => {
+      const source = q.loop(name, t);
+      const gain = q.gain();
+      chain(source, gain, out);
+      return { source, gain };
+    });
+  // The rate each layer joins at; each surface's, how much later and how loud.
+  const LAYERS = [-0.08, 0.2];
+  const SURFACES = [['dripLeaves', 0, 1], ['dripGround', 0.12, 1.5], ['dripWater', 0.06, 0.8]] as const;
+  const surfaces = SURFACES.map(([name]) => LAYERS.map(() => field(name)));
+  const shower = field('dripShower');
   return {
     set(level, p, t) {
-      to(out.gain, level * 2.5, t);
-      to(second.gain, clamp01((p.rate ?? 0) * 1.5 + (p.wind ?? 0)), t);
+      const rate = p.rate ?? 0;
+      const pitch = 1 + 0.3 * (p.fine ?? 0);
+      to(out.gain, level * 1.1, t);
+      [p.leaves ?? 1, p.ground ?? 0, p.water ?? 0].forEach((share, s) => {
+        const [, later, loudness] = SURFACES[s]!;
+        LAYERS.forEach((from, i) => {
+          const loud = loudness * Math.sqrt(Math.max(0, share)) * clamp01((rate - from - later) / 0.12);
+          const made = surfaces[s]![i]!.on(loud > 0.02, t);
+          if (!made) return;
+          to(made.source.playbackRate, pitch, t);
+          to(made.gain.gain, loud, t);
+        });
+      });
+      // Under a heavy rain the drops are past telling apart: one thick field of them, as a gust's.
+      const shaken = Math.max(3 * clamp01(p.shake ?? 0) * clamp01(rate * 2), 1.2 * clamp01((rate - 0.45) / 0.5));
+      const loose = shower.on(shaken > 0.02, t);
+      if (loose) {
+        to(loose.source.playbackRate, pitch, t);
+        to(loose.gain.gain, shaken, t);
+      }
     },
     stop: (t) => g.stop(t),
   };

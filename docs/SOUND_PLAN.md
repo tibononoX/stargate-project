@@ -807,6 +807,22 @@ own flash, anywhere in the storm. Now (shared `lightning.ts`, so the sky shows w
 - Measured in the mixer: a cell of 13 flashes in 28 s, one unbroken rumble swelling and falling. A storm costs what it
   did. Not checked: by ear, in the scene by eye.
 
+**Rain on water and the leaves' drops remade** (the owner, 2026-12-06: "rework and improve the rain on water sounds and
+drops from the leaves sound drastically"): **done 2026-12-06** (`waterDrops.ts`).
+- What was wrong: on water, 40 whistles a second ringing 6 to 20 ms (a bubble of that size: 1 to 3 ms), mono, a loop of
+  4 s: glass plings, 5 dB over the rest. From the leaves, sines falling in pitch: cartoon "boops".
+- On water a drop's splash is all but silent; the air it traps is what is heard (Phillips, Agarwal and Jordan, 2018). Each
+  bubble by its size: its pitch (Minnaert), how soon it dies (van den Doel, 2005), its small rise. A drizzle is a fine
+  sizzle (650 drops a second); as it pours, big drops' cavities close on lower bubbles, their spray falling back. Over
+  open water the far hiss has no thrum. Puddles apart from open water: a thin film's wet slaps, few bubbles.
+- A leaf's drip is about 4 mm (broadleaved trees' median; a raindrop about 1): a crisp tap and the leaf giving under it,
+  the soil's dull thud with the litter's crackle, or a plunk into a puddle. From drip points, each letting go at its own
+  pace on the same spot, and strays. Fewer, not fainter, as the leaves dry; a gust shakes a shower loose; a conifer's
+  are finer.
+- Loops of 7 to 16 s, stereo. A storm costs what it did (4.6 % in Edge, 3.3 in Firefox, a calm plain 4.6 and 3.7 beside
+  it, the machine busy). The tester: "Rain on open water", "After the rain", and each by itself in Every sound.
+- Not checked: by ear.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

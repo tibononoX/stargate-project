@@ -62,6 +62,8 @@ const wind = (id: string, name: string, speed: number, through: Record<string, n
   on(id, name, () => ({ voice: 'wind', level: windLevel(speed), params: { speed, ahead: speed, mean: speed, upwind: -0.5, leaves: 0, needles: 0, grass: 0, open: 0, tone: 4000, edge1: 6, edge2: 15, ...through } }));
 const rain = (id: string, name: string, strength: number, ground: Record<string, number>) =>
   on(id, name, () => ({ voice: 'rain', level: 0.16 * strength ** 0.75, params: { rain: strength, gust: 1, leaves: 0, hard: 0, water: 0, soft: 0, snow: 0, methane: 0, sleet: 0, ...ground } }));
+const drip = (id: string, name: string, rate: number, lands: Record<string, number>) =>
+  on(id, name, () => ({ voice: 'drip', level: 0.1 * rate ** 0.4, params: { rate, leaves: 0, ground: 0, water: 0, shake: 0, fine: 0, ...lands } }));
 const hail = (id: string, name: string, ground: Record<string, number>) => on(id, name, () => ({ voice: 'hail', level: 0.18, params: { hail: 0.8, leaves: 0, hard: 0, water: 0, soft: 0, snow: 0, ...ground } }));
 const chorus = (kind: ChorusKind) =>
   on(kind, nameOf(kind), () => {
@@ -124,11 +126,17 @@ export const LIBRARY: Group[] = [
       rain('rainLeaves', 'Rain on leaves', 0.6, { leaves: 1 }),
       rain('rainRock', 'Rain on rock', 0.6, { hard: 1 }),
       rain('rainSoil', 'Rain on soil', 0.6, { soft: 1 }),
+      rain('drizzleWater', 'Drizzle on water', 0.2, { water: 1 }),
       rain('rainWater', 'Rain on water', 0.6, { water: 1 }),
+      rain('downpourWater', 'A downpour on water', 1, { water: 1 }),
+      rain('rainPuddles', 'Rain in puddles', 0.6, { puddle: 1 }),
       rain('downpour', 'A downpour', 1, { leaves: 0.4, hard: 0.2, water: 0.2, soft: 0.2 }),
       rain('methane', 'Methane rain', 0.6, { hard: 1, methane: 1 }),
       rain('sleet', 'Sleet', 0.5, { hard: 0.5, soft: 0.5, sleet: 0.8 }),
-      steady('drip', 0.08, 'drip', { rate: 0.7, wind: 0.2 }),
+      drip('dripping', 'Leaves dripping in the rain', 0.8, { leaves: 0.55, ground: 0.3, water: 0.15 }),
+      drip('dripAfter', 'Leaves dripping after it', 0.25, { leaves: 0.55, ground: 0.3, water: 0.15 }),
+      drip('dripPool', 'Dripping into a pool', 0.4, { water: 1 }),
+      drip('dripShaken', 'Shaken by a gust', 0.5, { leaves: 0.6, ground: 0.4, shake: 1 }),
       hail('hailRock', 'Hail on rock', { hard: 1 }),
       hail('hailSoil', 'Hail on soil', { soft: 1 }),
       hail('hailLeaves', 'Hail on leaves', { leaves: 1 }),

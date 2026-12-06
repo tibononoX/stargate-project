@@ -24,6 +24,8 @@ export const SCENES: SceneGroup[] = [
     name: 'Weather',
     scenes: [
       scene('Soft rain on leaves', 'A steady rain, drops from the canopy', ['rain', 'drip'], { biome: 'forest', season: 'summer' }, { rain: 0.3, wet: 0.8, wind: 0.1, showery: 0.1 }),
+      scene('After the rain', 'The wood still dripping', ['drip'], { biome: 'forest', season: 'summer', hour: 10 }, { wet: 0.7, puddles: 0.5, wind: 0.2, temperature: 16 }),
+      scene('Rain on open water', 'A flooded salt flat', ['rain'], { biome: 'saltflat', variant: 'mirror' }, { rain: 0.5, wet: 1, puddles: 1, wind: 0.1, showery: 0.3 }),
       scene('Thunderstorm', 'A downpour, lightning near and far', ['rain', 'thunder'], { biome: 'jungle', variant: 'lowland', hour: 17 }, { ...DOWNPOUR, lightning: 1, farStorm: 1, temperature: 24 }),
       scene('Storm far off', 'A dry evening, thunder beyond the horizon', ['thunder'], { biome: 'plains', variant: 'grass', hour: 20 }, { farStorm: 1, temperature: 22 }),
       scene('Hailstorm', 'Hail on rock and soil, thunder over it', ['hail', 'thunder'], { biome: 'rocky', variant: 'barren' }, { hail: 0.9, rain: 0.2, wind: 0.6, lightning: 0.6, temperature: 8 }),

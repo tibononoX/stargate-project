@@ -192,7 +192,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
+                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, drop by drop:
+                      a trapped bubble's pitch, damping and rise by its size; loops played at the context's own rate:
+                      resampling a dozen doubled a storm's cost in Firefox), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
                       (who runs them: a worker, off the page's thread, in place where there is none; never render on the
                       page's thread), convolve.ts (a thunder's roll worked out with it by FFT), kit.ts (the kit of shared buffers, a planet's own kept: Kit.rendered; the graph a
                       voice is built of; `Part`: a part of a voice built only while heard; `held`: silent until its buffers
