@@ -20,6 +20,7 @@ import {
   RING_MATERIALS,
   ROCKS,
   ROCK_LABELS,
+  SEASONAL_BIOMES,
   SEASON_LABELS,
   VARIANTS,
   VARIANT_LABELS,
@@ -427,7 +428,7 @@ function DayEditor({ env, seed, now, ids, ch, localTime, setEnv }: { env: Enviro
       )}
       <Slider label="Latitude of the gate" changed={ch('latitude')} value={env.day.latitude} min={-80} max={80} step={1} shown={`${Math.round(env.day.latitude * 10) / 10}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
       <Slider label="Moons" changed={ch('moons')} value={env.moons} min={0} max={3} step={1} onChange={(moons) => setEnv({ moons })} />
-      <Group id={`${ids}:year`} title="Year and seasons" changed={ch(...YEAR_KEYS)} tip="The forest, the taiga, the tundra and the savanna take their season's look.">
+      <Group id={`${ids}:year`} title="Year and seasons" changed={ch(...YEAR_KEYS)} tip={`Some lands take their season's look: ${SEASONAL_BIOMES.map((b) => BIOME_LABELS[b].replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}.`}>
         <LogSlider
           label="Length of a year"
           changed={ch('yearHours')}

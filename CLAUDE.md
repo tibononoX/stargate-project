@@ -47,6 +47,11 @@ drawn by lib/glBeam.ts).
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
   browser and every file that uses browser storage: a new one fails there until the privacy section says it.
+- **The "?" descriptions stay true** (the owner's rule, 2026-12-06): any change to what a setting does, to what a section
+  holds or to how the game behaves updates the "?" texts about it in the same change (`<HelpTip>` in the settings window;
+  `tip` on `Group` and `Pick`, and the `note`s of `viewer/WeatherEditor.tsx`, in the viewer and the planet editor). Figures
+  in them come from the code, not typed in. `web/test/tips.test.ts` lists the settings they are about: one added, renamed or
+  taken away fails there until its text is read again; a change of behaviour alone it can't see, so search the texts for it.
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
   private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
   (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up

@@ -591,7 +591,7 @@ export function SceneViewer() {
           <Pick
             label="Aurora"
             changed={ch('aurora')}
-            tip="It shows only at night, in the dark (set the hour late). Picked here, it shows on any planet with air."
+            tip="It shows only at night, in the dark (set the hour late). Picked here, it shows on any planet with air, but not under the sea or underground."
             value={s.aurora ?? ''}
             options={[
               ['', 'Its own, by the time'],
@@ -606,7 +606,7 @@ export function SceneViewer() {
             id="viewer:puddles"
             title="Puddles"
             changed={ch('waterOn', 'puddles', 'flood', 'rain')}
-            tip={`Full, this ground's puddles cover ${pct(capacity)} of it (its seed and soil); a flood, up to ${pct(FLOOD_COVER)}${standing > 0 ? `; a marsh, ${pct(standing)} even when dry` : ''}. Moving a slider sets them by hand. Under snow (over 30 %) there are none.`}
+            tip={`Full, this ground's puddles cover ${pct(capacity)} of it (its seed and soil); a flood, up to ${pct(FLOOD_COVER)}${standing > 0 ? `; a marsh, ${pct(standing)} even when dry` : ''}. Moving a slider sets them by hand. Under deep snow there are none.`}
           >
             <label className={changedClass('waterOn')}>
               <span>Set by hand</span>
@@ -646,7 +646,7 @@ export function SceneViewer() {
         <Group closed id="viewer:drawing" title="Drawing" changed={ch('gl', 'frame')}>
           <Pick
             label="Drawn by" changed={ch('gl')}
-            tip="The graphics card draws the whole scene in one canvas, as in the game; the browser draws it with SVG and CSS, as the game does with the graphics card setting off."
+            tip="The graphics card draws the whole scene, as in the game. The browser draws a simpler one, as the game does with that setting off: no clouds, only a grey sky, and no aurora."
             value={s.gl === null ? '' : s.gl ? 'card' : 'browser'}
             options={[['', `My setting: ${playerCard ? 'the graphics card' : 'the browser'}`], ['card', 'The graphics card (WebGL2)'], ['browser', 'The browser (SVG)']] as const}
             onChange={(v) => set({ gl: v === '' ? null : v === 'card' })}

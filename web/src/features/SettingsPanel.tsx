@@ -91,8 +91,8 @@ function DisplaySettings() {
         <span>
           Let the browser run the animations
           <HelpTip label="Let the browser run the animations">
-            The stars, glows and the land&apos;s small motions (and the particles and clouds, if the graphics card
-            doesn&apos;t draw them) are then moved by the browser itself, at your screen&apos;s own rate (they no
+            The stars, glows and the land&apos;s small motions (and the particles, if the graphics card doesn&apos;t draw
+            them) are then moved by the browser itself, at your screen&apos;s own rate (they no
             longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter for
             the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
           </HelpTip>
@@ -103,10 +103,9 @@ function DisplaySettings() {
         <span>
           Draw the landscape with the graphics card
           <HelpTip label="Draw the landscape with the graphics card">
-            The sky (its stars, sun, moons and lights), the land, the clouds, the aurora, the gas giant and the falling
-            rain, snow and embers are drawn by your graphics card (WebGL2): the same picture, far less work for the
-            browser. Off, the browser draws them
-            itself, as before. If your browser can&apos;t, it draws them itself anyway.
+            Your graphics card (WebGL2) draws the whole scene, the gate with it: far less work for the browser. Off, or if
+            your browser can&apos;t, the browser draws it itself, a simpler picture: no clouds, only a grey sky, and no
+            aurora.
           </HelpTip>
         </span>
         <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />
@@ -138,7 +137,8 @@ function SoundSettings() {
           <HelpTip label="Master volume">
             Every sound of the game follows it: the gate&apos;s, the chat&apos;s bell and the planets&apos; ambient
             sound. It moves in steps of loudness, as the ear hears them: halfway is a tenth of the full sound, which
-            sounds about a quarter as loud; at the bottom, silence.
+            sounds about a quarter as loud; at the bottom, silence. Muted (the speaker over the gate), it shows 0: move
+            it to hear the game again.
           </HelpTip>
         </span>
         <VolumeSlider />
@@ -153,9 +153,9 @@ function SoundSettings() {
           The planets&apos; ambient sound
           <HelpTip label="The planets' ambient sound">
             Each planet sounds like the place it is: its wind in what grows there, its rain, its thunder after the
-            lightning, the hush of its snow; quieter and duller under a thin air, none without air. Made by the game
+            lightning, the hush of its snow, its waters, its animals; quieter and duller under a thin air, none without air. Made by the game
             in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. Off,
-            only the gate&apos;s own sounds play.
+            only the gate&apos;s own sounds and the chat&apos;s bell play.
           </HelpTip>
         </span>
         <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />
