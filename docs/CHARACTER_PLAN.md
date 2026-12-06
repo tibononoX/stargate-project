@@ -1,0 +1,74 @@
+# The character (asked for by the owner, 2026-12-06)
+
+The owner's request: a character the player walks about in front of the gate, with the basics of a platformer (walk,
+run, jump, crouch), an experimental feature players turn on or off in the settings. He walks on all the foreground, from
+the gate's foot to the bottom of the screen and to its sides, in perspective: the gate is the ruler (6.7 m across), he
+is an average man of 1.80 m. Keyboard, or a controller if one is connected. No server sync for now; the plants and
+stones are to be redone, so he ignores them for now (he passes in front of all of them).
+
+One phase at a time, each tried by the owner before the next one starts (the working rules). No new dependency: his
+figure, his gait and his drawing are our own code.
+
+## What was chosen
+
+- **Who he is:** an SG team member in olive fatigues, dark vest and boots, a cap, a small pack, the iris code on his left
+  forearm. A figure in three dimensions made by code, in flat tones, so that he turns and walks as a person does from
+  any side and stays crisp however near.
+- **The view** is the one the platform was already drawn in (`lib/mount.ts` VIEW): from 1.7 m up, 12 m in front of the
+  gate. True perspective, so he is big at the bottom of the screen; to be softened if that feels wrong.
+- **WebGL only** (the owner's rule): without the graphics card he does not show, and the settings say so.
+- **Keys by their place on the keyboard** (WASD, ZQSD on a French one). Crouching is to be C, not Ctrl: Ctrl+W closes
+  the tab.
+- **Off by default**, kept in this browser (`character`, said on /legal). Only the player sees him; other players see
+  what they saw before, that the player travelled.
+
+## Phase 1: walk and run (done 2026-12-06, for the owner to try)
+
+- `lib/character/ground.ts`: the ground in metres and its perspective, the planet's own rolling edge, the platform's
+  landing, steps and walls, the screen's sides and bottom. `moves.ts`: a brisk walk (1.7 m/s), a run (5 m/s), slower on
+  steps, off an edge by the planet's gravity. `controls.ts`: keys and controllers (left stick, its tilt the speed, or
+  the cross; right trigger runs), never while typing.
+- `body.ts`: his bones and gait, from measured walking and running: heel, sole, toes; a foot stays where it was put, each
+  whole on its tread, its sole along a slope; hips that ride the line of the steps. `figure.ts`: his shape.
+  `glCharacter.ts`: one layer of the scene's canvas, no bigger than he is, drawn again only when something of him moves
+  (his breath as he stands; none with reduced motion), lit as the gate's stone is by the hour, the sun and the haze.
+  The soft shade under him was brought forward from phase 2: without it he seemed to float.
+- Settings > Experimental; he also walks in the scene viewer when he is on.
+- Cost measured in Edge (GTX 980, the development build): 0.15 to 0.25 ms of the page's time a frame.
+
+### Added by the owner while it was being built (2026-12-06)
+
+- **The SGC's ramp in front of Earth's gate** (with pictures of the gate room; "just the ramp", then the clamps): an
+  owner-made exception to "Earth looks as in the live app". Shown to everyone, character or not, when the graphics card
+  draws. `lib/sgcRamp.ts` is its shape, in the perspective of the owner's front view: the deck's near edge 2.1 times as
+  wide as the far one, seen from 1.23 m up (the first try, seen from 1.7 m, looked steep). A grating deck, handrails with
+  their light boxes (they bloom), three open steps. `lib/glRamp.ts` draws it once for each window size.
+- **What holds the gate:** the four red clamps on the ring's edge, between the lit chevrons, with their arms, hoses, posts
+  and base, part of the same model.
+- **Through the gate** (`lib/character/crossing.ts`): he walks into the open event horizon, which hides what of him is past
+  it and ripples where he touches it, and is taken through as a click on it does; on the other side he walks out of the
+  gate. The server's rules hold: wormholes are one-way, so stepping back into an incoming one is the end of him, as is an
+  iris shut at the other end; another stands by the gate two seconds later. To go back, close the gate and dial. The
+  key he went in with does nothing until it is let go, so it can't turn him back in. In the scene viewer, which has one
+  world, he comes back out of the same gate.
+
+## Phase 2: jump and crouch (waits on the owner's OK)
+
+Space or A/Cross jumps, higher if held; C or B/Circle crouches while held, and he walks crouched. The planet's gravity
+sets the jump: about 1.1 m on Earth, just enough to get onto a platform, 2.75 m at 0.4 g. Space also presses the button
+that has the keyboard: the buttons let go of it after a mouse click while he is on.
+
+## Phase 3: part of the scene (waits on the owner's OK)
+
+The sun casts his real shadow; the lit chevrons and the event horizon light him, and the ramp; rain, snow and fog pass
+in front of him (his layer between the front layer's ground and its near weather). A small page of sliders to tune his
+speeds and his jump.
+
+## Left out for now
+
+Touch controls; other players seeing him; suits for airless worlds and under the sea; bumping into plants and stones
+(once they are redone).
+
+## Not verified yet
+
+A real controller (its readings are tested, no pad was plugged in) and a real phone.

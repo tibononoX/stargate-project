@@ -1,0 +1,307 @@
+// The ground the experimental character walks on (docs/CHARACTER_PLAN.md), in metres, seen as the platform is
+// (lib/mount.ts VIEW): from a person's eyes, 1.7 m up, 12 m in front of the gate, whose ring is the ruler (6.7 m
+// across); on Earth from lower, as its ramp is seen (lib/sgcRamp.ts). x to the right from the gate's middle, y up from the ground, z towards the viewer from the ring's plane.
+// He walks all the ground in front of the gate: from its foot down to the bottom of the screen, as far as the screen's
+// sides, and on what stands there: a planet's platform (its steps, its landing, the walls beside them), Earth's ramp
+// (lib/sgcRamp.ts). Pure.
+import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES, VIEW, type GateBox } from '../mount.ts';
+import { FACE_CORNER, KIND } from '../sgcMesh.ts';
+import { BASE, FOOTPRINT, RAMP, SLOPE, deckAt, rampMesh } from '../sgcRamp.ts';
+
+/** Where the ground is seen from, on the screen: `focal` px a metre at one metre off, `horizon` the eye's level (y, px). */
+export type Eye = { cx: number; horizon: number; focal: number; eye: number; distance: number };
+export type Place = { x: number; y: number; z: number };
+
+/** Something he can stand on or bump into, its top level or sloping along z. */
+export type Solid = { x0: number; x1: number; z0: number; z1: number; top0: number; top1: number };
+
+/**
+ * A flight of steps going down towards the viewer: `half` its half width, `top` and `from` the height and the front edge
+ * of what it goes down from (`lead` higher half a tread back, on a slope), then its treads, the last riser's foot on
+ * the ground.
+ */
+export type Stairs = { half: number; top: number; from: number; rise: number; tread: number; treads: number; lead: number };
+
+/** What can stand in front of him, and take his shade: its corners (x, y, z, how much shade each takes). */
+export type Cover = { corners: Float32Array; triangles: Uint16Array };
+
+/** What the gate stands on: its platform, the ground itself, Earth's ramp, or a plain floor (the whole ring on it). */
+export type Footing = 'ramp' | 'buried' | 'sgc' | 'floor';
+
+export type Ground = {
+  eye: Eye;
+  footing: Footing;
+  view: { width: number; height: number };
+  /** What he can stand on; with what he can only bump into (rails): `blocks`. */
+  solids: readonly Solid[];
+  blocks: readonly Solid[];
+  stairs: Stairs | null;
+  cover: Cover | null;
+  /** The ground's height at a place, without what stands on it. */
+  earth: (x: number, z: number) => number;
+  /** How near the gate's plane he may stand on the ground at `x`. */
+  back: (x: number) => number;
+};
+
+/** How much room he takes, m: what keeps off the walls, and off the screen's sides. */
+export const RADIUS = 0.2;
+const SIDE = 0.34;
+/** What he steps up or down without a jump or a fall, m (a step of the platform is 17 cm, of the ramp 21). */
+export const STEP = 0.22;
+/** In front of the ring, its own thickness and his. */
+export const RING_FRONT = 0.3;
+/**
+ * Through the open gate: how far to each side of its middle he can go (the ring's inner edge where his feet are, less
+ * his shoulders), and where he is wholly past the event horizon.
+ */
+export const OPENING = 1.1;
+export const THROUGH = -0.5;
+/** His feet stay this far above the bottom of the screen, and under the ground's far edge, px. */
+const BOTTOM = 6;
+const UNDER_EDGE = 3;
+/** Never nearer the eye than this, m, on however tall a screen. */
+const NEAREST = 1.7;
+/** How far towards the viewer the ground's rolls along its far edge even out, m. */
+const ROLLS = 8;
+/** How much of his shade what stands upright takes; what hides him lies a hair lower than what he stands on, so his soles show. */
+const UPRIGHT = 0.2;
+const LOWER = 0.012;
+
+/** The ring's outer diameter in the gate art, in gate sizes. */
+const RING = 756 / 800;
+
+/** The view of the ground in front of a gate (as lib/mount.ts draws its platform). */
+export function eyeOf(gate: GateBox, footing: Footing): Eye {
+  const m = (RING * gate.size) / RING_METRES;
+  const level = gate.top + (footing === 'floor' ? RING_BOTTOM : GROUND_LINE) * gate.size;
+  // The ring meets the platform's top there, or the ramp's, else the ground.
+  const up = footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0;
+  const eye = footing === 'sgc' ? RAMP.eye : VIEW.eye;
+  return { cx: gate.cx, horizon: level - m * (eye - up), focal: m * VIEW.distance, eye, distance: VIEW.distance };
+}
+
+/** How many px a metre is, `z` m in front of the gate. */
+export const scaleAt = (eye: Eye, z: number) => eye.focal / (eye.distance - z);
+
+/** Where a place is on the screen, px. */
+export function seen(eye: Eye, p: Place): { x: number; y: number } {
+  const k = scaleAt(eye, p.z);
+  return { x: eye.cx + p.x * k, y: eye.horizon + (eye.eye - p.y) * k };
+}
+
+type Standing = Pick<Ground, 'solids' | 'blocks' | 'stairs' | 'cover'>;
+const NOTHING: Standing = { solids: [], blocks: [], stairs: null, cover: null };
+
+/** The platform as he meets it: the landing, the treads, the walls beside them (lib/mount.ts PLATFORM). */
+const platform = once((): Standing => {
+  const { width: w, height: h, landing: l, stairWidth, rise, tread, wall } = PLATFORM;
+  const treads = Math.round(h / rise) - 1;
+  const half = stairWidth / 2;
+  const solids: Solid[] = [{ x0: -w / 2, x1: w / 2, z0: -1.4, z1: l, top0: h, top1: h }];
+  for (let i = 0; i < treads; i++) {
+    const top = h - (i + 1) * rise;
+    solids.push({ x0: -half, x1: half, z0: l + i * tread, z1: l + (i + 1) * tread, top0: top, top1: top });
+  }
+  for (const side of [-1, 1]) {
+    const [a, b] = [side * half, side * (half + wall)];
+    solids.push({ x0: Math.min(a, b), x1: Math.max(a, b), z0: l, z1: l + (treads + 1) * tread, top0: h + 0.12, top1: 0.3 });
+  }
+  return { solids, blocks: solids, stairs: { half, top: h, from: l, rise, tread, treads, lead: 0 }, cover: coverOf(solids) };
+});
+
+/** Earth's ramp as he meets it: the deck, the treads; the rails, the stringers beside the steps and what holds the gate, which he can't stand on. */
+const ramp = once((): Standing => {
+  const { half, length, rise, tread, treads, rail, clear } = RAMP;
+  const top = deckAt(length);
+  const solids: Solid[] = [{ x0: -half, x1: half, z0: -1, z1: length, top0: deckAt(-1), top1: top }];
+  for (let i = 0; i < treads; i++) solids.push({ x0: -half, x1: half, z0: length + i * tread, z1: length + (i + 1) * tread, top0: top - (i + 1) * rise, top1: top - (i + 1) * rise });
+  const walls = [-1, 1].flatMap((side): Solid[] => {
+    const wall = (from: number, to: number, z0: number, z1: number, top0: number, top1: number): Solid => ({ x0: side < 0 ? -to : from, x1: side < 0 ? -from : to, z0, z1, top0, top1 });
+    return [wall(clear, half, -1, length, deckAt(-1) + rail, top + rail), wall(half, FOOTPRINT.half, length, FOOTPRINT.near, top, 0.25), wall(BASE.from, BASE.to, -1, BASE.near, 9, 9)];
+  });
+  // What hides him is the ramp as it is drawn, its rails' gaps with it.
+  const mesh = rampMesh();
+  const corners = new Float32Array((mesh.corners.length / FACE_CORNER) * 4);
+  for (let i = 0; i < corners.length / 4; i++) {
+    const c = i * FACE_CORNER;
+    // (A light has no shade on it.)
+    const shade = mesh.corners[c + 9] === KIND.lamp ? 0 : mesh.corners[c + 4]! > 0.6 ? 1 : UPRIGHT;
+    corners.set([mesh.corners[c]!, mesh.corners[c + 1]! - LOWER, mesh.corners[c + 2]!, shade], i * 4);
+  }
+  return { solids, blocks: [...solids, ...walls], stairs: { half, top, from: length, rise, tread, treads, lead: -SLOPE * 0.5 * tread }, cover: { corners, triangles: mesh.triangles.slice(0, mesh.solid) } };
+});
+
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | null = null;
+  return () => (made ??= { value: make() }).value;
+}
+
+/** Solids as what hides him: their tops, then their sides. */
+function coverOf(solids: readonly Solid[]): Cover {
+  const corners: number[] = [];
+  const triangles: number[] = [];
+  for (const s of solids) {
+    const first = corners.length / 4;
+    const ring = (shade: number) => corners.push(s.x0, s.top0 - LOWER, s.z0, shade, s.x1, s.top0 - LOWER, s.z0, shade, s.x1, s.top1 - LOWER, s.z1, shade, s.x0, s.top1 - LOWER, s.z1, shade);
+    ring(1);
+    ring(UPRIGHT);
+    corners.push(s.x0, 0, s.z0, UPRIGHT, s.x1, 0, s.z0, UPRIGHT, s.x1, 0, s.z1, UPRIGHT, s.x0, 0, s.z1, UPRIGHT);
+    for (const i of [0, 1, 2, 0, 2, 3, 11, 10, 6, 11, 6, 7, 8, 11, 7, 8, 7, 4, 9, 10, 6, 9, 6, 5]) triangles.push(first + i);
+  }
+  return { corners: new Float32Array(corners), triangles: new Uint16Array(triangles) };
+}
+
+/** A line of points (x, y px) at `x`, between its points, evened out a little. */
+function lineAt(line: readonly (readonly [number, number])[], x: number): number {
+  const at = (px: number) => {
+    let lo = 0;
+    let hi = line.length - 1;
+    if (px <= line[0]![0]) return line[0]![1];
+    if (px >= line[hi]![0]) return line[hi]![1];
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (line[mid]![0] <= px) lo = mid;
+      else hi = mid;
+    }
+    const [x0, y0] = line[lo]!;
+    const [x1, y1] = line[hi]!;
+    return y0 + ((y1 - y0) * (px - x0)) / (x1 - x0 || 1);
+  };
+  return (at(x - 20) + at(x - 10) + 2 * at(x) + at(x + 10) + at(x + 20)) / 6;
+}
+
+/**
+ * The ground in front of a gate. `edge`: the near ground's far edge as drawn (lib/mount.ts PuddleSite, px), which rolls
+ * by the seed: he goes up and down with it. `land`: the far edge of the land's ground behind it, px: beside a platform
+ * he may go on to the gate's plane over that. Neither on Earth, whose floor is level.
+ */
+export function groundOf(input: { gate: GateBox; footing: Footing; view: { width: number; height: number }; edge?: readonly (readonly [number, number])[]; land?: readonly (readonly [number, number])[] }): Ground {
+  const { gate, footing, view, edge, land } = input;
+  const eye = eyeOf(gate, footing);
+  const raised = footing === 'ramp';
+  // Where the near ground's edge lies: at the foot of the platform's face, or along the buried ring.
+  const line = raised ? PLATFORM.landing : 0;
+  const k = scaleAt(eye, line);
+  const flat = footing === 'floor' || footing === 'sgc' || !edge || edge.length < 2;
+  /** How far above or below the level the ground is along its edge. */
+  const along = (x: number) => (flat ? 0 : eye.eye - (lineAt(edge, eye.cx + x * k) + UNDER_EDGE - eye.horizon) / k);
+  const earth = (x: number, z: number) => {
+    if (flat) return 0;
+    const t = Math.min(1, Math.max(0, (z - line) / ROLLS));
+    return along(x) * (1 - t * t * (3 - 2 * t));
+  };
+  const back = (x: number) => {
+    if (flat || !raised) return RING_FRONT;
+    // Beside the platform, as far as ground is drawn behind the near ground's edge.
+    const px = eye.cx + x * k;
+    const top = (land && land.length > 1 ? Math.min(lineAt(edge, px), lineAt(land, px)) : lineAt(edge, px)) + UNDER_EDGE;
+    const z = eye.distance - ((eye.eye - along(x)) * eye.focal) / Math.max(1, top - eye.horizon);
+    return Math.max(RING_FRONT, Math.min(line, z));
+  };
+  return { eye, footing, view, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back };
+}
+
+export const topOf = (s: Solid, z: number) => s.top0 + ((s.top1 - s.top0) * Math.min(1, Math.max(0, (z - s.z0) / (s.z1 - s.z0))));
+const over = (s: Solid, x: number, z: number) => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1;
+
+/** What is under a place: the highest surface there no higher than `reach` (the ground, at least). */
+export function surfaceAt(g: Ground, x: number, z: number, reach = Infinity): number {
+  let y = g.earth(x, z);
+  for (const s of g.solids) {
+    if (!over(s, x, z)) continue;
+    const top = topOf(s, z);
+    if (top <= reach && top > y) y = top;
+  }
+  return y;
+}
+
+/** How much that surface rises a metre towards the viewer (the ground itself: level, near enough for a foot). */
+export function slopeAt(g: Ground, x: number, z: number, reach = Infinity): number {
+  let y = g.earth(x, z);
+  let slope = 0;
+  for (const s of g.solids) {
+    if (!over(s, x, z)) continue;
+    const top = topOf(s, z);
+    if (top > reach || top <= y) continue;
+    y = top;
+    slope = (s.top1 - s.top0) / (s.z1 - s.z0);
+  }
+  return slope;
+}
+
+/** Whether a place is on the steps (the ground at their foot with them). */
+export const onSteps = ({ stairs: s }: Ground, x: number, z: number) => !!s && Math.abs(x) <= s.half && z > s.from - 0.1 && z < s.from + (s.treads + 1) * s.tread;
+
+/** The steps' own slope under him, a straight line through the middle of each tread: how high it is, or null beside them. */
+export function stairLine({ stairs: s }: Ground, x: number, z: number): number | null {
+  if (!s || Math.abs(x) > s.half) return null;
+  const down = (z - s.from) / s.tread + 0.5;
+  return down <= 0 || down >= s.treads + 1 ? null : s.top - s.rise * down + s.lead * Math.max(0, 1 - down);
+}
+
+/** Whether he is on the steps or about to be, going `way` along z: he shortens his step before them. */
+export const atSteps = (g: Ground, x: number, z: number, way: number) => onSteps(g, x, z) || onSteps(g, x, z + 0.45 * Math.sign(way));
+
+/** How far to each side he may go at `z`: to the screen's sides. */
+export function sidesAt(g: Ground, z: number): [number, number] {
+  const k = scaleAt(g.eye, z);
+  const left = -g.eye.cx / k + SIDE;
+  const right = (g.view.width - g.eye.cx) / k - SIDE;
+  return left <= right ? [left, right] : [(left + right) / 2, (left + right) / 2];
+}
+
+/** Whether feet at a place are above the bottom of the screen. */
+export const onScreen = (g: Ground, p: Place) => g.eye.distance - p.z >= NEAREST && seen(g.eye, p).y <= g.view.height - BOTTOM;
+
+/**
+ * The nearest place to (x, z) where he can stand, on whatever is highest there: inside the screen's sides, in front of
+ * the gate, his feet above the bottom of the screen (moved back towards the gate until they are; in a window so low
+ * that the ground beside the gate is under it, up in front of the gate).
+ */
+export function standAt(g: Ground, x: number, z: number): Place {
+  let at = Math.min(z, g.eye.distance - NEAREST);
+  const place = (): Place => {
+    const [left, right] = sidesAt(g, at);
+    const px = Math.min(right, Math.max(left, x));
+    return { x: px, y: surfaceAt(g, px, at), z: at };
+  };
+  let p = place();
+  // (The landing is as far back as it goes; beside it, the ground ends a little nearer.)
+  const last = (q: Place) => backAt(g, q.x, q.y);
+  while (!onScreen(g, p) && at > last(p)) {
+    at -= 0.05;
+    p = place();
+  }
+  if (at < last(p)) {
+    at = last(p);
+    p = place();
+  }
+  if (x !== 0 && g.solids.length && !onScreen(g, p)) {
+    const up = standAt(g, 0, z);
+    if (onScreen(g, up)) return up;
+  }
+  return p;
+}
+
+/** How near the gate's plane he may stand at `x`, his feet at `y`: the ring's front on the landing, else the ground's edge. */
+export const backAt = (g: Ground, x: number, y: number) => (g.footing === 'ramp' && y > PLATFORM.height / 2 ? RING_FRONT : g.back(x));
+
+/**
+ * Where a foot put down near (x, z) goes, and its height: a tread is as deep as a boot is long, so on the steps it is
+ * set down whole on one (`middle`: how far ahead of the foot's place its middle is, along z).
+ */
+export function footingAt(g: Ground, x: number, z: number, middle: number, reach: number): Place {
+  const m = z + middle;
+  if (!onSteps(g, x, m)) return { x, y: surfaceAt(g, x, m, reach), z };
+  const { from, tread, treads, top, rise } = g.stairs!;
+  // (No higher up them than his leg goes.)
+  const i = Math.max(Math.floor((m - from) / tread), Math.ceil((top - reach) / rise - 1 - 1e-6));
+  if (i < 0) return { x, y: surfaceAt(g, x, m, reach), z };
+  // At the foot of the steps, clear of the last one.
+  if (i >= treads) {
+    const clear = Math.max(m, from + (treads + 0.5) * tread);
+    return { x, y: surfaceAt(g, x, clear, reach), z: clear - middle };
+  }
+  const centre = from + (i + 0.5) * tread;
+  return { x, y: surfaceAt(g, x, centre, reach), z: centre - middle };
+}

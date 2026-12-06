@@ -187,6 +187,8 @@ export function SceneViewer() {
   const [s, setS] = useState<Settings>(load);
   // What draws the scene: the viewer's choice, else the player's own setting (Settings > Display), as the game does.
   const playerCard = useStore((st) => st.settings.graphicsCard);
+  // The experimental character, as the player's own setting (Settings > Experimental).
+  const character = useStore((st) => st.settings.character);
   // Its sound plays under the game's master volume, and is muted with it.
   const { heard, toggle: toggleSound } = useMasterVolume();
   const card = s.gl ?? playerCard;
@@ -419,6 +421,8 @@ export function SceneViewer() {
             {...(tweaked ? { tweaks: s.tweaks } : {})}
             open={s.open}
             chevrons={s.chevrons}
+            // (Only one world here: through its gate, he comes back out of it.)
+            character={character ? { filled: s.open, open: s.open, enter: () => Promise.resolve('back') } : null}
           />
         </div>
         {s.view === 'system' && <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />}

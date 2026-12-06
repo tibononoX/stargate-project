@@ -1,8 +1,8 @@
 // The settings (the owner's request): a window over the game, opened from the right-hand button column, with a
 // tab for each kind: Display (the frame rate limit, lib/frameClock.ts, kept in the browser with the other
 // settings, lib/settings.ts; the counter; the performance log and its overlay, features/SessionLogPanel.tsx), Sound
-// (the volume, the chat's bell, the planets' soundscapes: lib/ambience/, docs/SOUND_PLAN.md), Your planet (the planet editor, features/PlanetEditor.tsx) and, for the super admin
-// only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
+// (the volume, the chat's bell, the planets' soundscapes: lib/ambience/, docs/SOUND_PLAN.md), Your planet (the planet editor, features/PlanetEditor.tsx),
+// Experimental (what is still being tried: the character, docs/CHARACTER_PLAN.md) and, for the super admin only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
@@ -20,6 +20,7 @@ const TABS = [
   { key: 'display', label: 'Display' },
   { key: 'sound', label: 'Sound' },
   { key: 'planet', label: 'Your planet' },
+  { key: 'experimental', label: 'Experimental' },
   { key: 'accounts', label: 'Accounts' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
@@ -41,7 +42,7 @@ export function SettingsPanel() {
   if (!open) return null;
 
   return createPortal(
-    <section className={tab === 'display' || tab === 'sound' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
+    <section className={tab === 'display' || tab === 'sound' || tab === 'experimental' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
       <header className="settingsHeader">
         <h1>Settings</h1>
         <button type="button" className="closeChat" onClick={() => close('settings')} aria-label="Close the settings">
@@ -56,7 +57,7 @@ export function SettingsPanel() {
         ))}
       </nav>
       <div className="settingsBody" role="tabpanel">
-        {tab === 'display' ? <DisplaySettings /> : tab === 'sound' ? <SoundSettings /> : tab === 'accounts' && superAdmin ? <AccountsPanel /> : <YourPlanet />}
+        {tab === 'display' ? <DisplaySettings /> : tab === 'sound' ? <SoundSettings /> : tab === 'experimental' ? <ExperimentalSettings /> : tab === 'accounts' && superAdmin ? <AccountsPanel /> : <YourPlanet />}
       </div>
     </section>,
     document.body,
@@ -171,6 +172,31 @@ function SoundSettings() {
         <input type="range" className="ui-range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(ambienceVolume)} style={rangeFill(sliderPosition(ambienceVolume))} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: gainOf(e.target.valueAsNumber) })} />
         <output>{volumeShown(ambienceVolume)} %</output>
       </label>
+    </div>
+  );
+}
+
+/** What is still being tried, each off unless turned on. */
+function ExperimentalSettings() {
+  const character = useStore((s) => s.settings.character);
+  const graphicsCard = useStore((s) => s.settings.graphicsCard);
+  const setSettings = useStore((s) => s.setSettings);
+  return (
+    <div className="form">
+      <p className="settingsNote">Unfinished features you can try. They may change, or go.</p>
+      <label className="settingsRow">
+        <span>A character to walk about in front of the gate</span>
+        <input type="checkbox" checked={character} onChange={(e) => setSettings({ character: e.target.checked })} />
+      </label>
+      {character && !graphicsCard && <p className="settingsNote">He only shows while the graphics card draws the landscape: turn that on under Display.</p>}
+      <p className="settingsNote">
+        Keyboard: W, A, S, D to walk (by the keys&apos; place: Z, Q, S, D on a French keyboard), Shift to run.
+        <br />
+        Controller: the left stick to walk, the right trigger to run. Press one of its buttons first, so that your
+        browser sees it.
+        <br />
+        Walk him into an open event horizon to travel, as a click on it does. Only you see him.
+      </p>
     </div>
   );
 }

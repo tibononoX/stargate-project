@@ -2,11 +2,13 @@
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
 import { useEffect, useState } from 'react';
+import { characterGate, crossedOf } from '../lib/character/crossing.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
+import { send } from '../lib/socket.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import { Dhd } from './Dhd.tsx';
@@ -20,6 +22,8 @@ import { CompositorContext } from './useGlCanvas.ts';
 import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
 
+/** The experimental character has walked into the event horizon: as a click on it. */
+const stepThrough = () => send('gate:enter', {}).then(crossedOf);
 
 export function GatePage() {
   const planet = useStore(currentPlanet);
@@ -30,6 +34,8 @@ export function GatePage() {
   const dhdOpen = useStore((s) => s.ui.dhdOpen);
   // The land, sky parts and particles drawn by the graphics card (the player's setting, on by default).
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
+  // The experimental character (Settings > Experimental).
+  const character = useStore((s) => s.settings.character);
   const width = useViewportWidth();
   useSounds();
   useAmbience();
@@ -57,6 +63,7 @@ export function GatePage() {
           lights={lights}
           gl={graphicsCard}
           onCompositor={setCompositor}
+          character={character ? characterGate(gate, stepThrough) : null}
         />
       )}
       {width >= MOBILE_MAX && (

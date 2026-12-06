@@ -14,6 +14,8 @@
  * scene draws them with SVG and CSS as before.
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
+ * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
+ * turns it on.
  */
 export type Settings = {
   volume: number;
@@ -28,6 +30,7 @@ export type Settings = {
   graphicsCard: boolean;
   ambience: boolean;
   ambienceVolume: number;
+  character: boolean;
 };
 
 const VOLUME_KEY = 'volume';
@@ -41,6 +44,7 @@ const BROWSER_ANIMATIONS_KEY = 'browserAnimations';
 const GRAPHICS_CARD_KEY = 'graphicsCard';
 const AMBIENCE_KEY = 'ambience';
 const AMBIENCE_VOLUME_KEY = 'ambienceVolume';
+const CHARACTER_KEY = 'character';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
 const BOOKMARKS_KEY = 'bookmarks';
@@ -81,6 +85,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     graphicsCard: storage.getItem(GRAPHICS_CARD_KEY) !== 'false',
     ambience: storage.getItem(AMBIENCE_KEY) !== 'false',
     ambienceVolume: Number.isFinite(rawAmbience) ? Math.min(1, Math.max(0, rawAmbience)) : DEFAULT_AMBIENCE_VOLUME,
+    character: storage.getItem(CHARACTER_KEY) === 'true',
   };
 }
 
@@ -96,6 +101,7 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(GRAPHICS_CARD_KEY, String(settings.graphicsCard));
   storage.setItem(AMBIENCE_KEY, String(settings.ambience));
   storage.setItem(AMBIENCE_VOLUME_KEY, String(settings.ambienceVolume));
+  storage.setItem(CHARACTER_KEY, String(settings.character));
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */
