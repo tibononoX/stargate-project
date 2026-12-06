@@ -225,8 +225,8 @@ Rare and quiet; never in a quiet night.
 ### The gate in its place
 
 - **Its own sounds through the place**: the gate's 40 sounds go through the place's space as well as straight out:
-  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air
-  (never silenced: decision 2).
+  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air,
+  silent without air (decision 2, changed 2026-12-06).
 - **Dialling**: the first chevron startles the wildlife: a flurry of wings and alarm calls, then silence; the
   insects pause. They come back over a minute or two after the gate is idle again (from the gate's `phase` and
   `since`, so the same for every player).
@@ -695,9 +695,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      (the gate, the DHD, the alarms) straight out through the place's air and a share into the place's own echo
      (its length and colour as the soundscape's, world.ts space): the open plains 13 % into a 0.8 s echo, a forest
      26 % into 1.2 s, a canyon 35 % into 2.2 s, the SGC's room 56 % into 1.6 s, a cave 56 % into 3.2 to 3.8 s by its
-     look; under the sea dulled above 700 Hz, at 0.8 of its level, half into the water's echo; a thin air dulls them
-     (its cutoff, never under 1.2 kHz) and quietens them (0.3 of their level and up by the air's, Mars about 0.35),
-     never silences them (decision 2). A new place's echo goes into the idle one of two and is crossfaded in (one
+     look; under the sea dulled above 700 Hz, at 0.8 of its level, half into the water's echo; a thin air dulls
+     and quietens them, none silences them (first never under 0.3 of their level; as every sound since 2026-12-06). A new place's echo goes into the idle one of two and is crossfaded in (one
      never swapped under a sound still ringing). The chat's bell is the page's own: not through the place.
    - **The hush** (`stirring`, `hushOf`, Conditions.hush): from the gate's first chevron (or its ring rolling to
      encode, a link coming in; a DHD's first presses don't), and all the while the wormhole is open, the planet's
@@ -841,6 +840,12 @@ surf, falls and geysers plain filtered noise.
 - Levels within about 3 dB of what they were (the cave drips' average lower: shorter). The cost the same or less (cliffs
   in a storm 4.0 % in Edge, 2.9 in Firefox; a reef in the rain 2.8 and 2.1). Not checked: by ear.
 
+**The gate's sound by the air** (the owner, 2026-12-06: decision 2, changed): **done 2026-12-06.** `gatePlaceOf` takes the
+planet's air as the soundscape does (world.ts airOf): no air, no sound at all (the chevrons, the DHD, the kawoosh, the
+hum, going through); a Mars 22 dB down, nothing above 720 Hz; a Titan 2 dB up. Three canon worlds are airless and six
+under 0.1 bar, about 1.5 and 3 % of the seeds' worlds. The page's own sounds (the chat's bell), the SGC's room (Earth's
+air) and the sea (its water) as they were.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.
@@ -857,7 +862,9 @@ The proposed picks, all OK'd with the plan:
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
    silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
    gate, the DHD and the alarms play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; and on 2026-12-06,
-   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own.)
+   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own. And changed on
+   2026-12-06: "the gate shouldn't carry sound in airless conditions either, make its sound physically accurate too":
+   the air carries the gate's sounds as it does every other, none without air.)
 3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
 4. **A hidden tab**: the soundscape keeps playing.
 5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.

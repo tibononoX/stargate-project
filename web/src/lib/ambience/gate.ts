@@ -1,5 +1,5 @@
 // The gate in its place (docs/SOUND_PLAN.md, phase 5): what the place does to the gate's own sounds (its echo, its
-// air, the sea's muffle: never silencing them, the owner's decision 2), what the gate does to the place (the wildlife
+// air, the sea's muffle; without air, silence: the owner, 2026-12-06), what the gate does to the place (the wildlife
 // hushed from its first chevron and back a minute or two after it is idle again, a startled flurry of wings and alarm
 // calls, the kawoosh's gust), the soundscape dipping under the alarms and the kawoosh. Pure, tested
 // (test/ambienceGate.test.ts): everything from the gate's state (its phase and since: the same for every player).
@@ -20,8 +20,10 @@ const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo)
  * How the place colours the gate's own sounds (the gate, the DHD, the alarms): their share sent into the place's own
  * echo (`send`) and that echo's figures (as the soundscape's: world.ts space), how loud they come through (`level`) and
  * the highs they keep (`cutoff`, Hz). A cave's and the SGC's concrete room ring with them, a canyon's walls answer, a
- * forest softens them a little; under the sea they come muffled through the water; a thin air dulls and quietens them;
- * none silences them (an airless world's gate is heard, only dull and faint: the owner's decision 2).
+ * forest softens them a little; under the sea they come muffled through the water. The air carries them as it does every
+ * sound (world.ts airOf): a thin one far fainter and dull (a Mars 22 dB down, nothing above 720 Hz), a thick one a
+ * little louder, none at all where there is none, not even going through (the owner, 2026-12-06: "the gate
+ * shouldn't carry sound in airless conditions either, make its sound physically accurate too").
  */
 export type GatePlace = { send: number; decay: number; brightness: number; predelay: number; level: number; cutoff: number };
 
@@ -34,8 +36,8 @@ export function gatePlaceOf(world: SoundWorld): GatePlace {
   return {
     ...echo,
     send: Math.min(0.75, s.send * 1.6),
-    level: 0.3 + 0.7 * Math.min(1, world.air.level),
-    cutoff: Math.max(1200, Math.min(20000, world.air.cutoff || 0)),
+    level: world.air.level,
+    cutoff: Math.max(300, Math.min(20000, world.air.cutoff)),
   };
 }
 

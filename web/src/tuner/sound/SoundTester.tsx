@@ -244,7 +244,7 @@ export function SoundTester() {
         {k.tab === 'planet' && <PlanetTab {...props} />}
         {k.tab === 'weather' && <WeatherTab {...props} />}
         {k.tab === 'thunder' && <ThunderTab world={world} env={env} seed={s.seed} c={c} />}
-        {k.tab === 'gate' && <GateTab g={gate} earth={s.earth} travel={travel} />}
+        {k.tab === 'gate' && <GateTab g={gate} earth={s.earth} air={world.air.level} travel={travel} />}
         {k.tab === 'library' && <LibraryTab play={play} on={new Set([...Object.keys(alone), ...looped])} />}
       </main>
 

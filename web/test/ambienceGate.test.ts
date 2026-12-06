@@ -37,13 +37,20 @@ describe('the place on the gate', () => {
     expect(sea.cutoff).toBe(700);
   });
 
-  it('dulls and quietens them in a thin air, never silencing them (the owner\'s decision 2)', () => {
+  it('carries them as the air does every sound: far fainter and dull in a thin one, a little louder in a thick one, none without', () => {
     const thin = gatePlaceOf(world('rocky', undefined, 4242, { atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere }));
-    expect(thin.level).toBeLessThan(1);
-    expect(thin.cutoff).toBeLessThan(20000);
+    // A Mars: about 20 dB down (as measured there), the highs gone within metres.
+    expect(20 * Math.log10(thin.level)).toBeGreaterThan(-25);
+    expect(20 * Math.log10(thin.level)).toBeLessThan(-18);
+    expect(thin.cutoff).toBeLessThan(1200);
+    const thick = gatePlaceOf(world('rocky', undefined, 4242, { atmosphere: ATMOSPHERE_PRESETS.titan.atmosphere }));
+    expect(thick.level).toBeGreaterThan(1);
+    expect(thick.level).toBeLessThanOrEqual(1.3);
     const none = gatePlaceOf(world('rocky', undefined, 4242, { atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }));
-    expect(none.level).toBeCloseTo(0.3, 9);
-    expect(none.cutoff).toBe(1200);
+    expect(none.level).toBe(0);
+    // An airless world's cave is as silent; the SGC's room has Earth's air.
+    expect(gatePlaceOf(world('cavern', 'dark', 4242, { atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere })).level).toBe(0);
+    expect(gatePlaceOf(world('plains', undefined, 1, { atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }, true)).level).toBe(1);
   });
 });
 

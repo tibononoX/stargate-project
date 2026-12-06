@@ -996,6 +996,9 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     expect(last(sends[1 - live]!.gain)).toBe(0.5);
     expect(last(sends[live]!.gain)).toBe(0);
     expect(last(air.frequency)).toBe(700);
+    // Without air: nothing, its echo neither (all of it goes out through the place's level).
+    gate.place(soundWorld({ ...ENV, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }, SEED), 103);
+    expect(last(level.gain)).toBe(0);
   });
 
   it("muffles the wormhole's hum through the shut iris, and lets it out as it opens", () => {

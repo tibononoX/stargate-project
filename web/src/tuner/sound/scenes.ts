@@ -78,7 +78,7 @@ export const SCENES: SceneGroup[] = [
       scene("The SGC's gate room", "The mountain's air handling, far doors", ['roomTone', 'hum'], { earth: true }),
       scene('A Mars', 'A thin air: faint and dull', ['wind'], { biome: 'desert', variant: 'erg', air: 'mars' }, { wind: 0.8, dust: 0.7, temperature: -50 }),
       scene('A Titan', 'Slow methane rain in a dense air', ['rain'], { biome: 'rocky', variant: 'barren', air: 'titan' }, { rain: 0.6, methane: true, wind: 0.15, temperature: -60 }),
-      scene('Airless', 'Nothing carries a sound (the gate still does)', [], { biome: 'rocky', variant: 'barren', air: 'airless' }),
+      scene('Airless', 'Silence: no air, so no sound, even from the gate', [], { biome: 'rocky', variant: 'barren', air: 'airless' }),
     ],
   },
 ];

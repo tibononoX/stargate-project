@@ -87,7 +87,7 @@ export function useGate(earth: boolean) {
 
 const PHASES: Partial<Record<GatePhase, string>> = { idle: 'idle', encoding: 'dialling', dialing: 'dialling', locked: 'locked', opening: 'opening', open: 'open' };
 
-export function GateTab({ g, earth, travel }: { g: ReturnType<typeof useGate>; earth: boolean; travel: () => void }) {
+export function GateTab({ g, earth, air, travel }: { g: ReturnType<typeof useGate>; earth: boolean; /** How loud the place's air carries a sound (1: Earth's). */ air: number; travel: () => void }) {
   const { gate } = g;
   const [now, setNow] = useState(Date.now);
   const tick = useCallback(() => setNow(Date.now()), []);
@@ -105,6 +105,7 @@ export function GateTab({ g, earth, travel }: { g: ReturnType<typeof useGate>; e
         Its sounds as this place colours them, and what it does to the place: the first chevron startles the birds and hushes the wildlife, the kawoosh sends a gust.
         {earth ? ' Dialled the SGC way: the ring, the alarm.' : ''}
       </p>
+      {air < 0.5 && <p>{air === 0 ? 'There is no air here: the gate works in silence.' : `The air here is thin: it carries the gate ${Math.round(-20 * Math.log10(air))} dB fainter than on Earth.`}</p>}
       <div className="st-row">
         <button type="button" onClick={g.dial} disabled={!idle}>
           Dial and open it
