@@ -472,6 +472,14 @@ Constraints throughout:
 - `npm run check` passing.
 - The weather the same for every player at the same moment.
 
+**The clouds as the time is moved by hand** (the owner, 2026-12-06: "If I move the time slider too fast, the clouds stops
+moving"). Moved slowly, they raced by accident: each step of the slider threw away a picture drawn up to a second ahead,
+but kept how far the wind had carried them in it; moved at every frame, no picture was drawn ahead, and they went at the
+wind's own crawl. Now (`web/src/lib/rush.ts`) what is thrown away is taken back, and they go on, or back, with the time moved
+(their shapes a third of it), at most 160 px/s overhead however fast it is moved, slowing down within a second of being let
+go; another moment picked at once (a click, another day) leaves them where they are. What hangs among the mountains goes
+along. The viewer's faster paces move them so too.
+
 ## The owner's decisions (2026-12-05)
 
 1. **Year length**: each planet its own, by seed: from about 8 hours to about 5 weeks of real time (a planet can

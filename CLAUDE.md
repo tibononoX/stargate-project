@@ -386,7 +386,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       sun on their thin edges, `IRIS`, `iridescence`), the halo; in front, the low
                       deck at their bases and the overcast's veil; a storm's anvil moving off hangs in `pouches` (mammatus); at half
                       resolution, a picture each time they have moved a pixel (`deckSpeed`, `pictureMs`), each fading into the next
-                      on the beat, their numbers gliding after the weather's, at once only when something is `picked` by hand; each
+                      on the beat, their numbers gliding after the weather's, at once only when something is `picked` by hand; as the time is
+                      moved by hand (the viewer's) they go along, on or back, no faster than the eye follows: rush.ts; each
                       pixel of a cloud, deck or heap, lit by the sun only above the planet's shadow where it is (a
                       cloud's top keeps the sun after its base, one towards the sunset after one away from it: `sunOn`,
                       the planet's radius in DeckFrame), and faded into the sky's horizon colour by `through`) +

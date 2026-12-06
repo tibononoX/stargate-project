@@ -834,6 +834,8 @@ export class LandRenderer {
   snow = 0;
   /** Goes up as something is picked by hand (GlScene): what hangs among the mountains jumps to it. */
   picked = 0;
+  /** How much of the time moved by hand the clouds have gone through, s (lib/rush.ts): what hangs among the mountains too. */
+  rushed = 0;
   /** No motion (the player asked for less; a dev comparison at rest). */
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lums = new Map<string, { from: number; to: number; at: number }>();
@@ -1581,7 +1583,7 @@ export class LandRenderer {
     if (water) this.mirrored = mirror?.version ?? 0;
     this.drewMoving = moving;
     this.drawnAt = now;
-    this.passes.carry(passes, t, this.still, this.picked);
+    this.passes.carry(passes, t, this.still, this.picked, this.rushed);
 
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);

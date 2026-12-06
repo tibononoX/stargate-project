@@ -17,6 +17,7 @@ import { fans, flatten } from './glPath.ts';
 import { linearGradientOf, rgbaOf, type Rgba } from './glSky.ts';
 import { amongSpeed, type AmongForm, type AmongLook } from './among.ts';
 import { Glide } from './glide.ts';
+import { rushMost } from './rush.ts';
 import type { DropsLook } from './drops.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
 import { FS_SEA, SEA_STRIP, VS_SEA } from './glSea.ts';
@@ -1026,6 +1027,7 @@ export class PassDrawer {
   private awaiting = false;
   /** How far the low wind has carried what hangs among the ranges (km: right, ahead), and when that was (s). */
   private carried = { x: 0, z: 0, t: -1 };
+  private rushed = 0;
   /** Each of those things as it has followed the weather so far (carry), and what was picked by hand when it last jumped. */
   private hung = new Map<string, Glide<AmongPass>>();
   private picked = 0;
@@ -1201,15 +1203,19 @@ export class PassDrawer {
   /**
    * Carries what hangs among the ranges with the wind since the last frame drawn (its wind changes from moment to
    * moment: the way it has come is summed, not the time times the wind), and has each thing there follow the weather
-   * gently (lib/glide.ts), or go straight to what was picked by hand (`picked` gone up).
+   * gently (lib/glide.ts), or go straight to what was picked by hand (`picked` gone up). `rushed`: the time moved by hand
+   * the clouds have gone through (lib/rush.ts): these go along, no faster than the eye follows either.
    */
-  carry(passes: readonly Pass[], t: number, still: boolean, picked = 0) {
+  carry(passes: readonly Pass[], t: number, still: boolean, picked = 0, rushed = 0) {
     const air = passes.find((q): q is AmongPass => q.kind === 'among');
     const c = this.carried;
     const dt = c.t < 0 || still ? 0 : Math.min(5, Math.max(0, t - c.t));
+    const most = air ? dt * rushMost(amongSpeed(passes.filter((q): q is AmongPass => q.kind === 'among'))) : 0;
+    const run = Math.min(most, Math.max(-most, rushed - this.rushed));
+    this.rushed = rushed;
     if (air) {
-      c.x += air.wind[0] * dt;
-      c.z += air.wind[1] * dt;
+      c.x += air.wind[0] * (dt + run);
+      c.z += air.wind[1] * (dt + run);
     }
     if (picked !== this.picked) this.hung.clear();
     this.picked = picked;

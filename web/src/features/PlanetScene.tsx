@@ -51,6 +51,7 @@ import type { Cast, GlLayer, GroundPart, SceneItem } from '../lib/glLand.ts';
 import { fogVeil, groundFill, poolsOf, segmentsOf, type Pass } from '../lib/glGround.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
 import { buildScene, type GlowSlot, type Paint, type SceneGeometry, type Shape } from '../lib/scene.ts';
+import { Rush } from '../lib/rush.ts';
 import { LAND_FOCAL, pairFaceLight, seaHeight } from '../lib/terrain.ts';
 import { counterShown } from '../lib/settings.ts';
 import { serverNow, useStore } from '../lib/store.ts';
@@ -642,6 +643,17 @@ function usePicked(...what: unknown[]): number {
   return last.current.n;
 }
 
+/** The time as it is moved by hand (the viewer's, while `held`), for the clouds to go along (lib/rush.ts). Another world: from there. */
+function useRush(world: unknown, now: number, held: boolean): Rush {
+  const at = performance.now();
+  const kept = useRef<{ rush: Rush; world: unknown; now: number; held: boolean; at: number } | null>(null);
+  const last = kept.current ?? { rush: new Rush(), world, now, held, at };
+  // (The clouds go on by themselves meanwhile: played at its real pace, the time moves them no more than that.)
+  if (last.world === world && last.now !== now && (held || last.held)) last.rush.move((now - last.now) / 1000 - Math.min(1, (at - last.at) / 1000), at);
+  kept.current = { rush: last.rush, world, now, held, at };
+  return last.rush;
+}
+
 /** With the weather set by hand (the viewer), a spell of it passes over the ground in this long, s: seven times as fast as in the game or so. */
 const GROUND_SPELL = 100;
 
@@ -1059,6 +1071,7 @@ export function PlanetScene({
   // one (cumulus to cumulonimbus), the lenses over the hills, a hazy moon's bands.
   const decks = tweakDecks(decksOf(sky, env, planet.seed, system.planet), tweaks);
   const picked = usePicked(planet.seed, yearRound, weather, tweaks, time);
+  const rush = useRush(yearRound, now, time !== undefined);
   // The wind at the gate (shared weather.ts windAt, the sound's own): the plants sway (lib/sway.ts) and the rain slants
   // with its gusts, worked out at each beat (features/GlScene.tsx); none in a cave. Under the sea its swell rocks what
   // grows there, more under a stormy sky.
@@ -2053,6 +2066,7 @@ export function PlanetScene({
             veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
           }}
           picked={picked}
+          rush={rush}
           width={width}
           horizon={horizon}
           viewportWidth={vw}
@@ -2066,7 +2080,7 @@ export function PlanetScene({
         />
       )}
       {/* With the graphics card, the land, the ground and the weather up to the particles in one canvas (above). */}
-      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} picked={picked} className="scene-layer scene-ground" onLost={onGlLost} />}
+      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} picked={picked} rush={rush} className="scene-layer scene-ground" onLost={onGlLost} />}
       {!card && (
       <>
       {flash && flashSeen && (

@@ -7,6 +7,7 @@
 import { gustFactor } from '@stargate/shared';
 import { memo, useEffect, useRef } from 'react';
 import { LandRenderer, type SceneItem } from '../lib/glLand.ts';
+import type { Rush } from '../lib/rush.ts';
 import { serverNow } from '../lib/store.ts';
 import type { SwayWind } from '../lib/sway.ts';
 import { madeWith, useGlCanvas } from './useGlCanvas.ts';
@@ -20,6 +21,7 @@ export const GlScene = memo(function GlScene({
   wind = null,
   snow = 0,
   picked = 0,
+  rush = null,
   screen = false,
   className = 'scene-layer',
   onLost,
@@ -36,14 +38,16 @@ export const GlScene = memo(function GlScene({
   snow?: number;
   /** Goes up as something is picked by hand (another world, weather or moment): what hangs among the mountains is then drawn so at once, else it changes gently. */
   picked?: number;
+  /** The time as it is moved by hand: what hangs among the mountains goes along (lib/rush.ts, stepped by the clouds' renderer). */
+  rush?: Rush | null;
   screen?: boolean;
   className?: string;
   /** The graphics card can't draw it (useGlCanvas.ts). */
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const latest = useRef({ items, vars, width, height, flicker, wind, snow, picked });
-  latest.current = { items, vars, width, height, flicker, wind, snow, picked };
+  const latest = useRef({ items, vars, width, height, flicker, wind, snow, picked, rush });
+  latest.current = { items, vars, width, height, flicker, wind, snow, picked, rush };
   const setup = (r: LandRenderer) => {
     const l = latest.current;
     r.flicker = l.flicker ?? null;
@@ -58,6 +62,7 @@ export const GlScene = memo(function GlScene({
     r.clock = ms;
     r.snow = latest.current.snow;
     r.picked = latest.current.picked;
+    r.rushed = latest.current.rush?.gone ?? 0;
     r.draw(now);
   };
   const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), draw, 'gl scene', onLost);

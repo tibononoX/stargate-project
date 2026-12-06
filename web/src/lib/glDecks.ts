@@ -17,6 +17,7 @@ import type { SkyLook } from './atmosphere.ts';
 import { GRID, LENS_PAST, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
 import { Glide } from './glide.ts';
+import { Carried, rushMost, type Rush } from './rush.ts';
 import { requestProgram, ZERO_GLSL, type ProgramRef } from './glProgram.ts';
 import { parseColor } from './glPath.ts';
 import { FAR_AIR, deckSpeed, fadeMs, pictureMs, type Deck, type Decks } from './skyDecks.ts';
@@ -820,6 +821,9 @@ const cloudy = (decks: Decks, veil: DeckFrame['veil']) =>
 type Picture = { tex: WebGLTexture; fbo: WebGLFramebuffer };
 
 /** The decks on their canvas: `place` when the scene's size changes, `draw` on each beat. */
+/** How much of the time moved by hand their shapes go through too (all of it, they boiled). */
+const AGES = 0.35;
+
 export class DeckRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
@@ -851,12 +855,12 @@ export class DeckRenderer {
   /** The clouds' numbers, following the weather's (lib/glide.ts), and what was picked by hand when they last jumped to them. */
   private glide: Glide<Decks> | null = null;
   private picked = -1;
-  private offsets: [number, number][] = [
-    [0, 0],
-    [0, 0],
-    [0, 0],
-    [0, 0],
-  ];
+  /** How far the wind has carried the low, mid and high decks and the clouds that rise. */
+  private carried = new Carried(4);
+  /** The time moved by hand (lib/rush.ts): what their next picture has to go through of it, what they have so far (s); the last beat (ms). */
+  private run = 0;
+  private ran = 0;
+  private beat = NaN;
   private shown = false;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -952,9 +956,10 @@ export class DeckRenderer {
 
   /**
    * Draws the clouds at `now` (ms). `picked`: goes up as something is picked by hand (another world, another weather,
-   * another moment), shown at once; else they follow the weather's numbers gently.
+   * another moment), shown at once; else they follow the weather's numbers gently. `rush`: the time as it is moved by
+   * hand, the clouds going along (lib/rush.ts).
    */
-  draw(now: number, frame: DeckFrame, picked = 0) {
+  draw(now: number, frame: DeckFrame, picked = 0, rush: Rush | null = null) {
     const gl = this.gl;
     if (gl.isContextLost()) return;
     this.glide ??= new Glide(frame.decks);
@@ -983,6 +988,15 @@ export class DeckRenderer {
     this.u = decks.u;
     this.pictures ??= [this.newPicture(), this.newPicture()];
     const speed = deckSpeed(this.glide.now, (this.box.horizon * UP) / 2);
+    const dt = Number.isFinite(this.beat) ? Math.min(0.25, Math.max(0, (now - this.beat) / 1000)) : 0;
+    this.beat = now;
+    const run = rush && !this.still ? rush.step(dt, rushMost(speed)) : 0;
+    if (run !== 0) {
+      // (A picture at every beat meanwhile.)
+      this.run += run;
+      this.until = -Infinity;
+      this.shown = false;
+    }
     if (now >= this.until) {
       // The last picture shows whole: the next one, for when it will. (The first of all for now, shown at once; sooner
       // while the light changes fast.)
@@ -1029,12 +1043,10 @@ export class DeckRenderer {
     const veil = frame.veil && frame.veil.opacity > 0.003 ? frame.veil : null;
     const { convection, lenses } = shown;
     // Each deck carried by its wind since the last picture (its wind may change from moment to moment).
-    const t = this.still ? 0 : (moment - this.start) / 1000;
-    const dt = this.still ? 0 : Math.min(5, since);
-    [...list, convection].forEach((d, i) => {
-      this.offsets[i]![0] += d.wind[0] * dt;
-      this.offsets[i]![1] += d.wind[1] * dt;
-    });
+    this.ran += this.run;
+    const t = this.still ? 0 : (moment - this.start) / 1000 + AGES * this.ran;
+    if (!this.still) this.carried.to(moment, [...list, convection].map((d) => d.wind), this.run);
+    this.run = 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, into.fbo);
     gl.viewport(0, 0, this.surface.width, this.surface.height);
     // (The state a draw starts from: the scene's other renderers draw in this context too.)
@@ -1053,7 +1065,7 @@ export class DeckRenderer {
       const angle = Math.atan2(d.wind[1], d.wind[0]);
       a.push(d.height, d.cover, d.cell, d.stretch);
       b.push(d.lumps, d.soft, d.dark, d.opacity);
-      c.push(this.offsets[i]![0], this.offsets[i]![1], Math.cos(angle), Math.sin(angle));
+      c.push(...this.carried.by[i]!, Math.cos(angle), Math.sin(angle));
       // The field changes slowly: a cell grows or goes in a few minutes.
       dd.push(d.ragged, 0, t / (240 + 60 * i) + i * 7.3, d.pouches);
     });
@@ -1086,7 +1098,7 @@ export class DeckRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // ... the clouds, far to near, carried by the low wind from where this planet's field starts ...
     const cv = convection;
-    const off = this.offsets[3]!;
+    const off = this.carried.by[3]!;
     // (They rise over the low deck: as it closes it hides them. Drawn through it they were ghosts.)
     const hidden = Math.min(1, Math.max(0, (shown.low.cover * shown.low.opacity - 0.55) / 0.33));
     const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air, 1 - hidden * hidden * (3 - 2 * hidden));
