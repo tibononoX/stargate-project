@@ -4,7 +4,9 @@
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
 import { ridgeAt } from './landscape.ts';
-import { groundEdge as plainEdge } from './terrain.ts';
+import { groundEdge as plainEdge, type PlumeSource } from './terrain.ts';
+import { plumeHeight } from './plumes.ts';
+import type { SpringSite } from './springs.ts';
 import {
   acacia, baobab, bigLeaves, brainCoral, branchCoral, broadleaf, cactus, cattail, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, kelp, lilyPad, log, nearBroadleaf, nearConifer,
   nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stalagmite, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
@@ -45,6 +47,22 @@ export type MountGeometry = {
   puddles: PuddleSite;
   /** A lava world's lava on it (lib/lava.ts), what keeps off it asks where. */
   lava?: LavaField | null;
+  /** Steam from the vents and pools round it (lib/plumes.ts; the graphics card's alone), drawn over its shapes. */
+  plumes: PlumeSource[];
+  /**
+   * Hot springs on its ground (lib/springs.ts; the graphics card's alone): drawn after `at` of its shapes (the ground's
+   * patches), before what stands on it; `life` whether something lives in them, else only minerals colour them.
+   */
+  springs: { site: SpringSite; life: boolean; at: number }[];
+};
+
+/** What the ground's details make besides their shapes: steam, hot springs (where in the shapes), and whether life can be in them. */
+type DetailsOut = { plumes: PlumeSource[]; springs: MountGeometry['springs']; life: boolean };
+
+/** A number of its own (0 to 1) for a place: what is drawn there without taking from the random stream. */
+const placeHash = (x: number, y: number) => {
+  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return v - Math.floor(v);
 };
 
 /** The bottom of the ring in the gate art: its outer radius is 378 of 800, centred at 398. */
@@ -203,6 +221,7 @@ function groundDetails(
   variant?: Variant,
   lava: LavaField | null = null,
   taken: Taken = [],
+  out: DetailsOut = { plumes: [], springs: [], life: false },
 ): Shape[] {
   const k = s / 650;
   // `reach`: how far what stands there spreads from its foot, in its own sizes: it keeps that far off the lava.
@@ -314,8 +333,15 @@ function groundDetails(
             return each(4, (p) => hoodoo(p.x, p.y, 24 * p.d, random), 'stone', undefined, 10);
           case 'shards':
             return each(10, (p) => crystal(p.x, p.y, 10 * p.d, (random() - 0.5) * 0.6), 'stoneTop', undefined, 6);
-          case 'vents':
-            return each(3, (p) => geyserJet(p.x, p.y, 30 * p.d, random), 'snow', 0.45);
+          case 'vents': {
+            // Under water, a jet's shimmer; on land, steam (plumes of their own, lib/plumes.ts) from a dark vent.
+            if (biome === 'undersea' || biome === 'frond') return each(3, (p) => geyserJet(p.x, p.y, 30 * p.d, random), 'snow', 0.45);
+            return each(3, (p) => {
+              const power = 0.3 + random() * 0.5;
+              out.plumes.push({ kind: 'steam', x: p.x, y: p.y, w: 4 * p.d, range: -1, distance: 0, perKm: (40 * p.d) / plumeHeight('steam', power), power, seed: Math.floor(random() * 1e6) });
+              return ellipse(p.x, p.y, 2.6 * p.d, 0.9 * p.d);
+            }, 'stoneDark', 0.8);
+          }
           case 'shells':
             return each(30, (p) => ellipse(p.x, p.y, 1.6 * p.d, 1 * p.d), 'stoneTop');
           case 'drifts':
@@ -596,16 +622,19 @@ function groundDetails(
       });
       return all({ d: crust.join(''), stroke: 'f2', width: 1.4 * k, opacity: 0.7 }, pebbles(8, 'f2'), stones(3, 'stone', 0.8));
     }
-    case 'geothermal':
-      // Hot pools ringed by coloured mats (orange, yellow), pale sinter, tough grass and moss.
-      return all(
-        patches(8, 'f1', 36, 0.8),
-        patches(8, 'f0', 26, 0.8),
-        each(8, (p) => ellipse(p.x, p.y, 18 * p.d, 2.6 * p.d), 'water', 0.9),
-        stones(6, 'stone'),
-        grass(24, 'f2', 9),
-        bushes(6, 'f2'),
-      );
+    case 'geothermal': {
+      // Hot pools on pale sinter among coloured patches, tough grass and moss: the pools hot springs of their own
+      // (lib/springs.ts, the owner's request: no plain ellipses), laid on the ground after its patches and before what
+      // stands on it; steam over every third. (Their places drawn as the ellipses' were: nothing after them moves.)
+      const ground = all(patches(8, 'f1', 36, 0.8), patches(8, 'f0', 26, 0.8));
+      places(8, 12, false).forEach((p, i) => {
+        const own = placeHash(p.x, p.y);
+        out.springs.push({ site: { x: p.x, y: p.y, rx: 18 * p.d, ry: 2.6 * p.d, seed: Math.floor(own * 1e6) }, life: out.life, at: ground.length });
+        const power = 0.1 + 0.25 * own;
+        if (i % 3 === 0) out.plumes.push({ kind: 'steam', x: p.x, y: p.y, w: 14 * p.d, range: -1, distance: 0, perKm: ((18 + 22 * own) * p.d) / plumeHeight('steam', power), power, seed: Math.floor(own * 9973) });
+      });
+      return [...ground, ...all(stones(6, 'stone'), grass(24, 'f2', 9), bushes(6, 'f2'))];
+    }
     case 'floaters':
       // A soft floor of moss and low leaves, young floaters still tied close to the ground.
       return all(
@@ -1038,6 +1067,9 @@ function caveWalls(input: { seed: number; environment: Environment; gate: GateBo
   return shapes;
 }
 
+/** What the ground's details make besides their shapes, for a mount: none yet; life by the planet's habitability. */
+const detailsOut = (input: { seed: number; environment: Environment }): DetailsOut => ({ plumes: [], springs: [], life: planetBody(input.environment, input.seed).habitability > 0.1 });
+
 export function buildMount(input: { seed: number; environment: Environment; gate: GateBox; width: number; height: number; viewportWidth?: number; viewportHeight?: number }): MountGeometry {
   const { gate, width, height } = input;
   const view = { width: Math.min(width, input.viewportWidth ?? width), height: Math.min(height, input.viewportHeight ?? height) };
@@ -1067,8 +1099,10 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     // What stands round the gate first, then the ground's own things, which keep clear of it.
     const taken: Taken = [];
     const around = surroundings(input, edge, view, () => false, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
-    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava, taken));
-    return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava };
+    const out = detailsOut(input);
+    // (Its details first: what a spring is laid after counts from the start.)
+    shapes.unshift(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, () => false, variantOf(input.environment, input.seed), lava, taken, out));
+    return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: around.behind, inFront: true, cut, puddles: { edge, keepOut: null }, lava, plumes: out.plumes, springs: out.springs };
   }
 
   // A stone platform the ring is set into, built to human measures and seen as a person standing in front
@@ -1156,9 +1190,12 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   // What stands round the gate first, then the ground's own things, which keep clear of it.
   const taken: Taken = [];
   const around = surroundings(input, edge, view, (x, y) => Math.abs(x - gate.cx) < reach + 0.04 * s && y < stairsBottom + 0.05 * s, { near: lava, behind: lava && groundLava(input.seed, width, height, input.viewportWidth ?? width) }, taken);
-  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava, taken));
+  const out = detailsOut(input);
+  // (Its details after the platform: what a spring is laid after counts from where they start.)
+  const offset = shapes.length;
+  shapes.push(...groundDetails(input.seed, input.environment.biome, bedrock, edge, view, s, input.environment.detail + 0.2, random, (x, y) => (Math.abs(x - gate.cx) < reach && y < stairsBottom + 4), variantOf(input.environment, input.seed), lava, taken, out));
   const puddles: PuddleSite = { edge, keepOut: { cx: gate.cx, halfWidth: reach + 0.04 * s, bottom: stairsBottom + 0.05 * s } };
-  return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava };
+  return { ground: clip(ground), shapes: [...shapes, ...around.front, ...caveWalls(input, view, cut)], behind: [...behind, ...around.behind], inFront: true, cut, puddles, lava, plumes: out.plumes, springs: out.springs.map((sp) => ({ ...sp, at: sp.at + offset })) };
 }
 
 function clip(points: [number, number][]): string {

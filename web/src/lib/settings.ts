@@ -1,5 +1,7 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
 /**
+ * `volume`: the master volume, the gain every sound of the game plays under (0 to 1, as the live app kept it); its
+ * sliders show it on an audio taper (lib/volume.ts).
  * `fpsLimit`: the most frames a second the game draws (lib/frameClock.ts), null for no limit (the screen's rate).
  * `fpsCounter`: the frame rate counter in the scene's top left corner, on unless the player turns it off.
  * `sessionLog`: whether the performance log records (lib/sessionLog.ts), off unless the player turns it on;
@@ -11,7 +13,7 @@
  * the rest; the owner's request of 2026-12-05), on unless the player turns it off; where the browser can't, the
  * scene draws them with SVG and CSS as before.
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
- * owner's choice, 2026-12-05); `ambienceVolume`: theirs, 0 to 1, under the player's volume, 70 % unless chosen.
+ * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
  */
 export type Settings = {
   volume: number;

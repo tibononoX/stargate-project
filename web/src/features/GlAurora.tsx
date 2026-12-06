@@ -5,7 +5,7 @@ import { memo, useEffect, useRef } from 'react';
 import { auroraDance, type AuroraLook, type AuroraOval } from '../lib/aurora.ts';
 import { serverNow } from '../lib/store.ts';
 import { AuroraRenderer } from '../lib/glAurora.ts';
-import { useGlCanvas } from './useGlCanvas.ts';
+import { madeWith, useGlCanvas } from './useGlCanvas.ts';
 
 export const GlAurora = memo(function GlAurora(props: {
   look: AuroraLook;
@@ -25,9 +25,10 @@ export const GlAurora = memo(function GlAurora(props: {
   const latest = useRef(props);
   latest.current = props;
   const lostOnce = useRef(false);
+  const place = (r: AuroraRenderer) => r.place(latest.current.width, latest.current.horizon, latest.current.viewportWidth, window.devicePixelRatio || 1);
   const renderer = useGlCanvas(
     holder,
-    AuroraRenderer.create,
+    madeWith(AuroraRenderer.create, place),
     (r, now) => {
       const p = latest.current;
       // Its shader would not compile: the scene draws it the browser's way instead.
@@ -44,7 +45,7 @@ export const GlAurora = memo(function GlAurora(props: {
   );
   const { width, horizon, viewportWidth } = props;
   useEffect(() => {
-    renderer.current?.place(width, horizon, viewportWidth, window.devicePixelRatio || 1);
+    if (renderer.current) place(renderer.current);
   }, [width, horizon, viewportWidth]);
   return <div ref={holder} className="scene-layer scene-aurora-gl" aria-hidden="true" />;
 });

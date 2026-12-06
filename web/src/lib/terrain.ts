@@ -71,9 +71,29 @@ export type Terrain = {
   nearRidge: HillPoint[];
   /** The ranges' colours, unlit. */
   palette: Partial<Record<LitSlot, Rgb>>;
-  /** Volcanic craters that smoke (ash). */
-  vents: { x: number; y: number; w: number }[];
+  /** Where smoke and steam rise from the land: drawn by the graphics card (lib/plumes.ts), the wind's. */
+  plumes: PlumeSource[];
   cover: LandCover;
+};
+
+/**
+ * Where a plume rises (a live volcano's crater: ash and gas; a hot spring or a geyser: steam); lib/plumes.ts makes
+ * it from the weather, drawn on the graphics card after the shapes of its range.
+ */
+export type PlumeSource = {
+  kind: 'ash' | 'steam';
+  /** The vent's middle and its width, px. */
+  x: number;
+  y: number;
+  w: number;
+  /** The range it rises from (its index in `ranges`), how far that is (km), and a kilometre there in px. */
+  range: number;
+  distance: number;
+  perKm: number;
+  /** How hard it blows, 0 to 1: a volcano's quiet degassing to an eruption's column; a spring's wisp to a geyser. */
+  power: number;
+  /** Its own number (its billows). */
+  seed: number;
 };
 
 export type TerrainInput = {
@@ -969,7 +989,7 @@ export function buildTerrain(input: TerrainInput): Terrain {
 
   const palette: Partial<Record<LitSlot, Rgb>> = {};
   const ranges: Range[] = [];
-  const vents: Terrain['vents'] = [];
+  const plumes: PlumeSource[] = [];
   // The far land lies well beyond the farthest of the nearer ranges.
   const farther = Math.max(0, ...sized.filter((s) => s.plan.place !== 'far').map((s) => s.km));
   sized.forEach(({ plan, top, relief, km }, index) => {
@@ -1104,9 +1124,9 @@ export function buildTerrain(input: TerrainInput): Terrain {
       if (lit.length > 0) shapes.push({ d: lit.join(''), fill: name('forest', 'a') });
       if (dark.length > 0) shapes.push({ d: dark.join(''), fill: name('forest', 'b') });
     }
-    // A live volcano (on volcanic worlds, and the lava world's cones): its crater's light glowing in the air and
-    // the smoke over it, its rim lit from inside, lava thrown up, flows down its flanks (fresh ones glowing, old ones
-    // a dark crust), smoke.
+    // A live volcano (on volcanic worlds, and the lava world's cones): its rim lit from inside, lava thrown up, flows
+    // down its flanks (fresh ones glowing, old ones a dark crust); its smoke a plume of its own (lib/plumes.ts), the
+    // crater's light on it (no glow of its own in the air: the owner's, a shape of light there looked a blob).
     const active = env.biome === 'volcanic' || plan.lava;
     if (profile.vent && active) {
       const cx = profile.vent.u * 1920 * k;
@@ -1114,17 +1134,9 @@ export function buildTerrain(input: TerrainInput): Terrain {
       const cy = at(cx);
       const cw = Math.max(6 * k, profile.vent.w * 1920 * k);
       const lava = variant === 'lava' ? 1.6 : 1;
-      // Smoke rising and leaning with the wind, lit from below by the crater.
-      const wind = (shapeRandom() < 0.5 ? -1 : 1) * between(shapeRandom, [0.4, 1.2]);
-      const puffs: string[] = [];
-      for (let i = 0; i < 9; i++) {
-        const t = i / 8;
-        const r = cw * (0.7 + 2.4 * t) * between(shapeRandom, [0.85, 1.15]);
-        puffs.push(circle(cx + wind * cw * 5 * t * t + (shapeRandom() - 0.5) * cw * 0.4, cy - cw * 0.4 - cw * 7 * t, r));
-      }
-      shapes.push({ d: puffs.join(''), fill: `r${slot}k` as LitSlot, opacity: 0.38 });
-      // The crater's light in the air and on the smoke's underside.
-      shapes.push({ d: ellipse(cx, cy - cw * 0.9, cw * 2.6, cw * 2.2), fill: 'lava', halo: true, opacity: 0.55 * lava, night: true, className: 'scene-pulse' });
+      // How hard it blows (a lava world's cones the livelier), and its own number.
+      const power = Math.min(1, shapeRandom() * (variant === 'lava' ? 1.3 : 1));
+      const own = Math.floor(shapeRandom() * 1e6);
       // The rim, lit from inside.
       const rim: string[] = [];
       for (let x = cx - cw * 1.1; x <= cx + cw * 1.1; x += dx) rim.push(`${f(x)},${f(at(x) + 0.6 * k)}`);
@@ -1160,7 +1172,7 @@ export function buildTerrain(input: TerrainInput): Terrain {
       shapes.push({ d: old.join(''), fill: `r${slot}k` as LitSlot, opacity: 0.55, clip: body });
       shapes.push({ d: fresh.join(''), fill: 'lava', halo: false, opacity: 0.25, width: 3 * k, stroke: 'lava', night: true, clip: body });
       shapes.push({ d: fresh.join(''), fill: 'lava', night: true, clip: body, className: 'scene-pulse' });
-      vents.push({ x: cx, y: cy, w: cw });
+      plumes.push({ kind: 'ash', x: cx, y: cy, w: cw, range: index, distance, perKm: focal / distance, power, seed: own });
     }
     // A lava world's other slopes: rivers of lava down the gullies to the foot, winding round the slope's folds and
     // wider as they slow, between banks of dark crust, their core brightest on the near hills; each spread at the
@@ -1213,22 +1225,18 @@ export function buildTerrain(input: TerrainInput): Terrain {
       shapes.push({ d: pools.join(''), fill: 'sky', opacity: 0.85, clip: body });
       shapes.push({ d: pools.join(''), stroke: `r${slot}k` as LitSlot, width: 0.8 * k, opacity: 0.35, clip: body });
     }
-    // Steam over hot springs and geysers.
+    // Steam over hot springs and geysers (plumes of their own, lib/plumes.ts).
     if (env.biome === 'geothermal' && plan.place !== 'far') {
-      const plumes: string[] = [];
       const count = variant === 'geysers' ? 5 : 3;
       for (let i = 0; i < count; i++) {
         const x = shapeRandom() * visible;
         const j = Math.max(0, Math.min(ys.length - 1, Math.round((x + 10 * k) / dx)));
         const y = ys[j]! + between(shapeRandom, [2, 14]) * k;
-        const h = between(shapeRandom, [40, variant === 'geysers' ? 140 : 80]) * k * (plan.place === 'near' ? 1 : 0.5);
-        for (let p = 0; p < 6; p++) {
-          const t = p / 5;
-          plumes.push(circle(x + t * t * h * 0.3, y - t * h, h * (0.08 + 0.16 * t)));
-        }
+        // A spring's vent a few metres across, a geyser's crater wider; never under a few pixels.
+        const power = between(shapeRandom, variant === 'geysers' ? [0.5, 1] : [0.15, 0.6]);
+        const w = Math.max(3 * k, ((4 + 10 * power) / (distance * 1000)) * focal);
+        plumes.push({ kind: 'steam', x, y, w, range: index, distance, perKm: focal / distance, power, seed: Math.floor(shapeRandom() * 1e6) });
       }
-      used.add('snow');
-      shapes.push({ d: plumes.join(''), fill: name('snow', 'a'), opacity: 0.55 });
     }
     // Crystal glowing faintly from inside at night.
     if (env.biome === 'crystal' && (plan.form === 'shards' || plan.form === 'mesa')) shapes.push({ d: faces.d, fill: 'crystal', opacity: 0.3, night: true, clip: body });
@@ -1279,7 +1287,7 @@ export function buildTerrain(input: TerrainInput): Terrain {
     near: near ? near.shapes : [],
     nearRidge,
     palette,
-    vents,
+    plumes,
     cover,
   };
 }

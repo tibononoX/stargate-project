@@ -36,12 +36,23 @@ export const LIGHTS_THROUGH_VEIL = 0.55;
  * Null when it changes nothing.
  */
 export function gateMatrix(shade: [number, number, number] | null, veil: Veil | null, share = 1): string | null {
+  const t = gateTint(shade, veil, share);
+  if (!t) return null;
+  const { k, o } = t;
+  return `${k[0]} 0 0 0 ${o[0]} 0 ${k[1]} 0 0 ${o[1]} 0 0 ${k[2]} 0 ${o[2]} 0 0 0 1 0`;
+}
+
+/**
+ * The same as numbers, for the graphics card (lib/glGate.ts): each channel times `k`, plus `o`, the alpha kept
+ * (feColorMatrix's diagonal and its last column). Null when it changes nothing.
+ */
+export function gateTint(shade: [number, number, number] | null, veil: Veil | null, share = 1): { k: [number, number, number]; o: [number, number, number] } | null {
   const v = veil ? veil.amount * share : 0;
   if (!shade && v <= 0.001) return null;
   const k = (i: number) => +(((shade ? shade[i]! : 1) * (1 - v)).toFixed(4));
   const c = veil ? [veil.color.r, veil.color.g, veil.color.b] : [0, 0, 0];
   const o = (i: number) => +(((c[i]! / 255) * v).toFixed(4));
-  return `${k(0)} 0 0 0 ${o(0)} 0 ${k(1)} 0 0 ${o(1)} 0 0 ${k(2)} 0 ${o(2)} 0 0 0 1 0`;
+  return { k: [k(0), k(1), k(2)], o: [o(0), o(1), o(2)] };
 }
 
 /**
@@ -125,7 +136,13 @@ export function chevronBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
  * thickens. None in clear air. Round the part of the surface that shows: flat at its base, `cut` (where the
  * platform or the ground hides the gate), with no glow below it (the owner's request).
  */
-export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | null, color: Rgb01, cut = Infinity): { background: string; box: Box } | null {
+export function horizonBloom(
+  gate: GateBox,
+  lights: GateLights,
+  veil: Veil | null,
+  color: Rgb01,
+  cut = Infinity,
+): { background: string; box: Box; circle: { x: number; y: number; r: number; stops: { at: number; color: string }[] } } | null {
   if (!lights.horizon || !veil || veil.amount < 0.03) return null;
   const s = gate.size;
   const v = veil.amount;
@@ -139,6 +156,17 @@ export function horizonBloom(gate: GateBox, lights: GateLights, veil: Veil | nul
   const cy = Math.round(y);
   return {
     background: `radial-gradient(circle ${r}px at ${cx}px ${cy}px, rgba(${c}, 0) ${Math.round(rim * 0.7)}px, rgba(${c}, ${a}) ${Math.round(rim * 0.98)}px, rgba(${c}, 0) 100%)`,
+    // The same, as numbers (the graphics card's: lib/glGround.ts), its stops as shares of the radius.
+    circle: {
+      x: cx,
+      y: cy,
+      r,
+      stops: [
+        { at: Math.round(rim * 0.7) / r, color: `rgba(${c}, 0)` },
+        { at: Math.round(rim * 0.98) / r, color: `rgba(${c}, ${a})` },
+        { at: 1, color: `rgba(${c}, 0)` },
+      ],
+    },
     // Where it shows (its circle, down to the base): the layer, no bigger, cuts it there.
     box: (({ x, y, w, h }) => ({ x, y, w, h: Math.max(0, Math.min(y + h, Math.round(cut)) - y) }))(around(cx, cy, r + 1)),
   };

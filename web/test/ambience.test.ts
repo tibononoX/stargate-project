@@ -672,6 +672,23 @@ describe('the place', () => {
     // Its ground is the weather's (a forced rain soaks it).
     expect(a.conditions.wet).toBeGreaterThan(0.3);
   });
+
+  it("hears the viewer's weather set by hand as the scene shows it: its rain, its wind, its lightning, its far storms", () => {
+    const own = planetPlace({ key: 'v', now: () => 0, env: FOREST.env, seed: SEED, weather: 'clear', time: 123_456 }).at(10_000);
+    const tweaks = { 'weather.rain': 0.9, 'weather.wind': 1, 'weather.lightning': 0.8 };
+    const set = planetPlace({ key: 'v', now: () => 0, env: FOREST.env, seed: SEED, weather: 'clear', time: 123_456, tweaks }).at(10_000);
+    expect(set.conditions.weather.rain).toBe(0.9);
+    expect(set.conditions.lightning).toBe(0.8);
+    expect(set.conditions.wind.speed).toBeGreaterThan(own.conditions.wind.speed);
+    expect(set.conditions.farStorm).toBeGreaterThan(own.conditions.farStorm);
+    // The rest as the weather made it; its ground the weather's own, as the scene's is.
+    expect(set.conditions.weather.snow).toBe(own.conditions.weather.snow);
+    expect(set.conditions.wet).toBe(own.conditions.wet);
+    // None set: as before.
+    expect(planetPlace({ key: 'v', now: () => 0, env: FOREST.env, seed: SEED, weather: 'clear', time: 123_456, tweaks: {} }).at(10_000).conditions).toEqual(own.conditions);
+    // A storm's lightning set to none: no far thunder from it either.
+    expect(farStormAt(FOREST.env, SEED, 0, 'storm', { 'weather.lightning': 0, 'layers.convective': 0 })).toBe(0);
+  });
 });
 
 describe('the raw material', () => {

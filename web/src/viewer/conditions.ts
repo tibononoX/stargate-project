@@ -4,6 +4,7 @@ import {
   BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STAR_LAYOUT_NAMES, STELLAR_KIND_NAMES, STILL, WEATHERS, environmentSchema, giantChoiceSchema, planetGiant,
   type Environment, type GasGiant, type GiantKind, type RingMaterial,
 } from '@stargate/shared';
+import { TWEAKS, tweakFields, tweakPath, tweaksOfFields, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 
 /**
  * The server time at a planet hour (0-24) of a day `days` from today's (moons move from day to day): the
@@ -146,7 +147,7 @@ export function hourAndDay(env: Environment, at: number, now = Date.now()): { ho
  * A shared view in a short link: `env` null when the planet's own conditions were not edited (the friend's
  * page rebuilds them from the planet or the seed, exactly as here).
  */
-export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null; water?: Water };
+export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null; water?: Water; tweaks?: WeatherTweaks };
 
 /** Puddles set by hand (the viewer's puddle tool): how full, the flood, the rain on them (each 0 to 1). */
 export type Water = { puddles: number; flood: number; rain: number };
@@ -222,6 +223,8 @@ export function encodeShort(view: ShortView, frames: readonly string[]): string 
     ...(g.mode === 'seed' ? ['s'] : g.mode === 'none' ? ['n'] : [String(GIANT_KINDS.indexOf(g.kind)), b36(g.size), short(g.altitude), short(g.across, 2), short(g.tilt), ...giantParts(g)]),
     // Puddles set by hand, when they are (older links have none: the weather's own).
     ...(view.water ? ['w', short(view.water.puddles, 2), short(view.water.flood, 2), short(view.water.rain, 2)] : []),
+    // The weather set by hand, when any of it is (lib/weatherTweaks.ts; older links have none).
+    ...tweakFields(view.tweaks),
   ];
   const e = view.env;
   if (e) {
@@ -295,6 +298,15 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
     water = { puddles, flood, rain };
     i += 4;
   }
+  let tweaks: WeatherTweaks | undefined;
+  if (f[i] === 't') {
+    let end = i + 1;
+    while (f[end] !== undefined && f[end] !== 'e') end++;
+    const read = tweaksOfFields(f.slice(i + 1, end));
+    if (!read) return null;
+    tweaks = read;
+    i = end;
+  }
   let env: Environment | null = null;
   if (f[i] === 'e') {
     const v = f.slice(i + 1);
@@ -329,7 +341,7 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
   const open = f[5] === 'o';
   const chevrons = open ? 7 : Number(f[5]);
   if (!(planetId >= 0) || !(seed >= 1) || !(at >= 0) || weather === undefined || !frame || !(chevrons >= 0 && chevrons <= 7) || !validGiant(giant)) return null;
-  return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame, ...(water ? { water } : {}) };
+  return { planetId: planetId || null, seed, env, at, weather, giant, open, chevrons, frame, ...(water ? { water } : {}), ...(tweaks ? { tweaks } : {}) };
 }
 
 // ------------------------------------------------------------------------------------------ presets
@@ -382,6 +394,8 @@ export type ViewParts = {
   aurora?: string;
   /** Kept physically possible (shared limits.ts; absent: yes). */
   possible?: boolean;
+  /** The weather set by hand (lib/weatherTweaks.ts). */
+  tweaks?: WeatherTweaks;
 };
 
 const round = (v: number, digits: number) => String(Math.round(v * 10 ** digits) / 10 ** digits);
@@ -445,6 +459,11 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     aurora: v.aurora ?? '',
   };
   for (const gas of GAS_ORDER) out[`gas:${gas}`] = round(a.gases[gas], 4);
+  // Each number of the weather editor: its value set by hand, or none (the weather's own).
+  for (const d of TWEAKS) {
+    const t = v.tweaks?.[tweakPath(d)];
+    out[`tw:${tweakPath(d)}`] = t === undefined ? '' : round(t, 4);
+  }
   return out;
 }
 

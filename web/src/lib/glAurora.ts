@@ -14,6 +14,7 @@
 import { parseColor } from './glPath.ts';
 import { auroraCurtains, type AuroraOval } from './aurora.ts';
 import { ACROSS, UP } from './skyProjection.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -210,7 +211,7 @@ void main() {
 /** The aurora on its canvas over the sky: `place` when the scene's size changes, `draw` on each beat. */
 export class AuroraRenderer {
   private gl: WebGL2RenderingContext;
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private program: WebGLProgram;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
@@ -227,18 +228,19 @@ export class AuroraRenderer {
   private blank = true;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  static create(canvas: HTMLCanvasElement): AuroraRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): AuroraRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new AuroraRenderer(canvas, gl);
+      return new AuroraRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    const gl = surface.gl;
     this.gl = gl;
     // Compiled without waiting: asking whether it compiled at once would hold the page until it has (seconds on some
     // machines); with KHR_parallel_shader_compile the browser compiles it aside, and it is drawn once it is ready.
@@ -266,9 +268,7 @@ export class AuroraRenderer {
   place(width: number, horizon: number, vw: number, dpr: number) {
     this.box = { w: width, h: Math.ceil(horizon) + 2, vw, horizon };
     const scale = Math.max(0.5, dpr * 0.5);
-    this.canvas.width = Math.max(1, Math.round(width * scale));
-    this.canvas.height = Math.max(1, Math.round(this.box.h * scale));
-    Object.assign(this.canvas.style, { left: '0px', top: '0px', width: `${width}px`, height: `${this.box.h}px` });
+    this.surface.place(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(this.box.h * scale)), { x: 0, y: 0, w: width, h: this.box.h });
   }
 
   /** Whether its shader is ready to draw with (its uniforms then looked up); `failed` if it never will be. */
@@ -301,7 +301,7 @@ export class AuroraRenderer {
     const hidden = opacity <= 0.01 || !this.check();
     if (hidden) {
       if (!this.blank) {
-        gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        this.surface.bind();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         this.blank = true;
@@ -311,7 +311,7 @@ export class AuroraRenderer {
     if (now - this.drawn < (dance > 0.2 ? 33 : 50)) return;
     this.drawn = now;
     this.blank = false;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.program);
@@ -340,6 +340,6 @@ export class AuroraRenderer {
   }
 
   dispose() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseSurface(this.surface);
   }
 }

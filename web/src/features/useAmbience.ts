@@ -6,6 +6,7 @@ import { planetEnvironment, type Environment, type WeatherKind } from '@stargate
 import { useEffect, useMemo } from 'react';
 import { audio } from '../lib/audio.ts';
 import { planetPlace } from '../lib/ambience/engine.ts';
+import type { WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 
 export function useAmbience() {
@@ -32,14 +33,16 @@ export function useAmbience() {
  * moment), at the player's volumes. The same place while the world is the same, so moving the hour or the weather
  * keeps the voices playing.
  */
-export function useViewerAmbience(options: { on: boolean; env: Environment; seed: number; weather?: WeatherKind; time?: number }) {
-  const { on, env, seed, weather, time } = options;
+export function useViewerAmbience(options: { on: boolean; env: Environment; seed: number; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks }) {
+  const { on, env, seed, weather, time, tweaks } = options;
   const volume = useStore((s) => s.settings.volume);
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
   const envKey = useMemo(() => JSON.stringify(env), [env]);
+  // (Its weather set by hand changes what is heard, not the place: the same key, its beds carried on.)
+  const tweaksKey = JSON.stringify(tweaks ?? {});
   const place = useMemo(
-    () => (on ? planetPlace({ key: `viewer:${seed}:${envKey}`, now: serverNow, env, seed, ...(weather ? { weather } : {}), ...(time === undefined ? {} : { time }) }) : null),
-    [on, seed, envKey, weather, time],
+    () => (on ? planetPlace({ key: `viewer:${seed}:${envKey}`, now: serverNow, env, seed, ...(weather ? { weather } : {}), ...(time === undefined ? {} : { time }), ...(tweaks ? { tweaks } : {}) }) : null),
+    [on, seed, envKey, weather, time, tweaksKey],
   );
   useEffect(() => audio.setAmbience(place), [place]);
   useEffect(() => audio.setVolume(volume), [volume]);

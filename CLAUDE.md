@@ -27,7 +27,7 @@ daylight fills its hole and follows the sun, fading (never stopping) as the sun 
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
 - **WebGL only for new things** (the owner's rule, 2026-12-05): the SVG and CSS drawing of the scene is being dropped
-  (docs/GL_PLAN.md, its phases 2 to 4 after the lore planets); anything new in the scene is drawn with WebGL2 and
+  (docs/GL_PLAN.md: phases 1, 2 and 3 done (one canvas, the gate, bloom), 4 to come); anything new in the scene is drawn with WebGL2 and
   gets no SVG fallback.
 - **Every animation respects the player's frame rate limit** (Settings > Display, 60 fps by default; the owner's
   rule, 2026-12-04). `web/src/lib/frameClock.ts` is the game clock: App holds every CSS animation and transition
@@ -151,8 +151,11 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
-                      the player's volume over the gate's bus (its sounds at GATE_LEVEL 0.2, the owner's), the page's own
-                      (the chat's bell) and the ambience's), ambience/ (the planets' soundscapes,
+                      the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.2, the owner's), the
+                      page's own (the chat's bell) and the ambience's; the master the settings' `volume`, a gain as the
+                      live app kept it), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
+                      place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
+                      `gainOf`, `positionOf`: what is kept and played stays the gain), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
@@ -238,19 +241,55 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       just above the horizon, a small sun shaken whole and fast, a big one at its sides and slowly;
                       PlanetScene's SunDisc moves it on the beat; its figures SHIMMER_DEFAULTS, tuned live on the dev
                       page web/sun.html, src/tuner/SunTuner.tsx, not built),
-                      weather.ts (fog, rain, snow, dust, ash layers and their tiles), clouds.ts (cloud kinds by biome and weather)
+                      weather.ts (fog, rain, snow, dust, ash layers and their tiles)
+                      plumes.ts (smoke and steam, the owner's request, 2026-12-05: terrain.ts `PlumeSource`s (a live
+                      volcano's crater, hot springs and geysers on the ranges, scene.ts's on the near ground, mount.ts's
+                      vents round the gate) made into plumes by the weather: as high as their strength (a spring some
+                      metres, a volcano's degassing a kilometre or two, an eruption many), bent downwind by the wind
+                      against their rise, widening, an umbrella on a strong calm one; steam shows in the cold, ash
+                      darker the harder it blows; veiled as their range is (`rangeVeil`); the crater's light on the
+                      smoke alone (no glow of its own in the air, the owner's: a shape of light there looked a blob);
+                      drawn by glGround.ts's `plume` pass, after their range's shapes, their billows rising on the
+                      beat; WebGL only), springs.ts (hot pools, scene.ts's on the near ground and mount.ts's round the gate (MountGeometry
+                      `springs`, laid among its shapes before what stands there), as glGround.ts's `spring` pass: an irregular rim,
+                      deep blue water with the sky in it, fingers of thermophile mats where life can live (planet
+                      habitability), sulphur and iron where none can, a crust of sinter; still)
                       glPath.ts (paths flattened), triangulate.ts (ear clipping), glLand.ts, glParticles.ts +
-                      features/GlLand.tsx: the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game
+                      features/GlLand.tsx (+ features/GlScene.tsx, lib/glGround.ts: GL plan phase 2, the ground and the
+                      weather as passes between the land's layers in one canvas, LandRenderer.setItems: the near ground,
+                      snow, the wet sheen, puddles and rain rings, the sea, fog, rain/snow/dust/ash tiles, lightning, the
+                      gate's light on the land as screen, a light's ground and platform as one group, its glows in thick
+                      air; the overcast's veil in glDecks.ts): the land on the graphics card (WebGL2: PlanetScene's `gl`, on in the game
                       by the player's setting, SVG in the previews; the bench's ?gl, land.html's &gl or &compare): the
                       same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
                       of light is one upload), two draws a frame (opaque front first, the rest back first), masks and
                       halos made once; particles in the vertex shader;
-                      skyDecks.ts (the weather's layers as three cloud decks: low, mid, high (heights by the air's scale
-                      height), their cover, cells, winds,
-                      the halo) + glDecks.ts, features/GlDecks.tsx (one shader over the sky: each pixel's line of sight
-                      meets each deck, a noise field cut at its cover, in perspective, a few flat tones, the sunset's
-                      undersides; at half resolution, as often as they move; they take the sheets and fields from the
-                      sprites, which glClouds.ts shades as the decks are); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
+                      skyDecks.ts (every cloud of the sky, from the weather's layers: three decks, low, mid, high
+                      (heights by the air's scale height), their cover, cells, winds, the halo; the clouds that rise
+                      from the low deck's height, `Convection`: cumulus, congestus, cumulonimbus by the weather
+                      (`risingShares`) and each biome's leaning (`CONVECTIVE`); `Lenses` over the mountains; a smog's
+                      amber bands; the owner's request, 2026-12-05: they replaced the first weather's puff sprites,
+                      clouds.ts and glClouds.ts, gone; `Air`, `airOf`, `airThrough`: the air between the eye and a
+                      cloud, from the sky's own optics (gas and haze by the scale height, dust low) and the weather's
+                      fog, rain, snow, dust and ash near the ground, along each cloud's slant path, `FAR_AIR` of it:
+                      the far clouds fade into the far air, the owner's request) + glDecks.ts, features/GlDecks.tsx
+                      (one shader over the sky:
+                      each pixel's line of sight meets each deck, a noise field cut at its cover, in perspective, a
+                      few flat tones, the sunset's undersides; in two passes, the clouds that rise between them: behind,
+                      the mid and high decks, the lenses (smooth discs within their cells, lib/cloudCells.ts: two that
+                      overlapped cut each other off; their surface found between the march's steps), the halo; in front, the low
+                      deck at their bases and the overcast's veil; at half resolution, as often as they move; each
+                      pixel of a cloud, deck or heap, lit by the sun only above the planet's shadow where it is (a
+                      cloud's top keeps the sun after its base, one towards the sunset after one away from it: `sunOn`,
+                      the planet's radius in DeckFrame), and faded into the sky's horizon colour by `through`) +
+                      heaps.ts (the clouds that rise as sprites, the owner's choice: an endless hashed field of cells
+                      on the low deck's plane, the weather's share of them formed, each placed by the sky's projection,
+                      as wide as its distance makes it, upright, in its own proportions, seen from below overhead, far
+                      to near; glDecks.ts's second program draws each one's shape from its seed: puffs round its
+                      outline melted into a core and each other in a noise-warped frame (no repeated balls, the
+                      owner's), a few heads, a tower's squarer column, a storm's anvil, ragged edges; lit as one mass
+                      rounding off at its outline, roughened by noise, darker towards the flat base, a silver lining
+                      against the sun); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
                       gate is from the planet's own auroral oval, a degree of latitude by the planet's size; none
                       without a field; a giant's moon anywhere; its light on the land, auroraGlow, as moonlight is) +
                       glAurora.ts (light in a volume: each line of sight stepped through the aurora's layer over a curved
@@ -259,8 +298,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       variable length (a fixed one was unrolled into a compile of seconds that froze the page) and its
                       shader compiled in the background, kept on the page through the day; 20 redraws a second, steps
                       far from its ribbons skipped: test/glAurora.test.ts),
-                      glClouds.ts (each cloud's masks stencilled and blurred once into one texture, one
-                      instanced draw a frame), glGiant.ts (the gas giant's light: one shader draw per sky tick, its
+                      glGiant.ts (the gas giant's light: one shader draw per sky tick, its
                       soft terminator blurred in a small texture; its dark side on the sky's canvas), glSky.ts +
                       features/GlSky.tsx (the sky and its bodies, docs/GL_PLAN.md phase 1: one canvas behind the
                       giant's light: the sky's gradient, the painted sky's CSS read once, the aureoles, the stars as
@@ -269,8 +307,24 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/blackHole.ts's shape, the giant's dark side, the moons; what is farther hidden behind the
                       giant and the moons, the air's turbulence (lib/airShimmer.ts) undone per pixel; drawn as the
                       sky changes and on the beat only while something moves) + features/GlAurora.tsx,
-                      GlClouds.tsx, GlGiant.tsx; features/useGlCanvas.ts: their canvas on the beat, and the way back
-                      to SVG and CSS (no WebGL2, a context lost); src/tuner/glCompare.ts compares the land (sweep)
+                      GlGiant.tsx; features/useGlCanvas.ts: where each draws (a layer of the scene's one
+                      canvas, or a canvas of its own: the tuners, the benches, the previews) on the beat, set up as it
+                      is made (`madeWith`: again on a new canvas after a lost context), and the way
+                      back to SVG and CSS (no WebGL2); lib/glSurface.ts (a renderer's Surface: its own canvas or a
+                      texture of the shared context), lib/glCompositor.ts (the one canvas, GL plan phase 3: every
+                      layer's texture laid in its placeholder's page order, `data-gl-z` as a z-index (the scene 0, the
+                      gate 2, in front of it 3), its CSS blend and transform; `anchored` layers where their placeholder
+                      is (the gate); `setLayerOff`, `setBloomOff` the bench's switches; the bloom, lib/glBloom.ts: from
+                      the lights alone (the owner's choice): a layer's own pixels (`emits`: the event horizon, a cave's
+                      shaft and its sky) or its lights' texture (Surface.lights: the lit chevrons, the sun's disc, the
+                      land's glowing paints, pass 2 of FS_LAND), each hidden by what lies in front, blurred at four
+                      sizes, added as light, stronger in thick air; the halos drawn by hand round lights left out in
+                      the one canvas, the sky's glare and the glows in the air kept) + features/GlCompositor.tsx (useCompositor:
+                      the canvas, made anew when a lost context comes back); PlanetScene's `onCompositor`: the page
+                      draws its gate in the scene's canvas (GatePage, the viewer, WorldStage, the day/night bench put
+                      GateArt under CompositorContext), and what stands in front of the gate joins it; Earth has the
+                      canvas for its gate alone; the old SVG and CSS clouds and aurora are gone (the card's only);
+                      src/tuner/glCompare.ts compares the land (sweep)
                       and the giant (compareGiant, in land.html's &compare) with the SVG pixel by pixel
                       pages/RecoveryPages.tsx (/forgot asks for the link, /reset sets the new password; the login page
                       links to /forgot when GET /api/auth/recovery says the server can send emails)
@@ -294,7 +348,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       rights (`stage={false}`: the panel alone), for signup and
                       features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
                       pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
-                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the volume, the chat's bell, the planets' ambient sound and its volume), Your planet (the super admin picks any planet),
+                      (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the master volume, every sound under it; the chat's bell, the planets' ambient sound and its volume under the master), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
                       `seenAs`: an admin seeing the game as a player (the eye at the top of the menu's right column,
                       the store's `asPlayer`, kept nowhere; store.ts `useMe()` the account as the page treats it)
@@ -302,9 +356,18 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
                       credited on /legal; served by the site, as the CSP's font-src 'self' requires)
-                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it
-                      lib/eventHorizon.ts + features/gate/EventHorizon.tsx: the rippling event horizon (a WebGL fragment
-                      shader on a canvas over the art's wormhole disc, between it and the iris; no WebGL: the gradient);
+                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it:
+                      the browser's SVG, or with a compositor above it the graphics card's gate (GL plan phase 3):
+                      gate/gateRaster.tsx (the art rendered once hidden, measured, written out part by part, each part
+                      drawn by the browser into a picture at the screen's resolution in the pose it rests in),
+                      gate/useGlGate.ts (the pictures in turn, the motions on the beat), lib/glGate.ts (the parts laid
+                      in the art's order, the iris, stone and lights groups filtered by lib/gateLight.ts gateTint, a
+                      part on its way turned or slid), lib/gateMotion.ts (the art's CSS transitions: cubic-bezier
+                      timing, turned back as CSS does), the art's clickable shapes kept unseen; src/tuner/gateCompare.tsx
+                      compares it with the browser's drawing (sweepGate, from the console)
+                      lib/eventHorizon.ts + features/gate/EventHorizon.tsx + lib/glHorizon.ts: the rippling event horizon
+                      (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
+                      scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
@@ -315,10 +378,19 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (biome and its look or season, hour,
-                      day, weather, the aurora (the planet's own, none, quiet, a storm), puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
+                      day, weather (its kind, and Weather by hand, viewer/WeatherEditor.tsx + lib/weatherTweaks.ts:
+                      every number of the weather and its clouds, the weather's parts and cloud layers, then each
+                      deck, the heaped clouds (cloud base, how many, spacing, height, tropopause, anvils), the
+                      lenses, set over what the weather makes; in presets and share links; its soundscape hears
+                      them too, ambience/engine.ts planetPlace's `tweaks`), the aurora (the planet's own, none, quiet, a storm), puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
                       giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
-                      gate, screen size, drawn by the graphics card or the browser (default: the player's setting))
-                      app.css: the live SCSS flattened (same class names and values, original radii)
+                      gate, screen size, drawn by the graphics card or the browser (default: the player's setting); a time bar over
+                      the render's foot: live or not, the day, the hour, the panel's own settings; the game's master volume
+                      over its top, centred, as on the gate page)
+                      app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
+                      for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
+                      features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's
+                      request, 2026-12-05
 mobile/               the Android app: a Trusted Web Activity (androidbrowserhelper 2.8.0, Gradle 9.8.2, AGP 9.4.1, SDK 37,
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
                       once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the

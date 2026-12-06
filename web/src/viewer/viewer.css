@@ -21,6 +21,55 @@
   position: absolute;
 }
 
+/* The game's master volume over the top of the render, centred, as on the gate page (app.css .volumeControl). */
+.vw-volume {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  color: white;
+}
+
+/* The time at hand, over the foot of the render: playing or not, the day, the hour on a slider (the panel's own). */
+.vw-timebar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: rgba(30, 28, 28, 0.8);
+  border: solid 1px rgba(231, 89, 26, 0.6);
+  box-sizing: border-box;
+}
+.vw-timebar button {
+  background: rgba(65, 63, 63, 0.9);
+  color: rgb(230, 220, 210);
+  border: solid 1px rgba(231, 89, 26, 0.6);
+  padding: 2px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.vw-timebar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vw-timebar .vw-timebar-on {
+  background: rgb(231, 89, 26);
+  color: white;
+}
+.vw-timebar-when {
+  min-width: 92px;
+  text-align: center;
+  color: rgb(238, 127, 79);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vw-timebar .vw-timebar-hour {
+  flex: 1;
+  margin: 0;
+}
+
 .vw-panel {
   width: 360px;
   overflow-y: auto;

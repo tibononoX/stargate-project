@@ -23,6 +23,6 @@ describe("the aurora's renderer", () => {
 
   it('stays on the page through the day on a planet with aurorae, hidden, so it compiles once', () => {
     const scene = src('features/PlanetScene.tsx');
-    expect(scene).toMatch(/\{auroraOf && auroraNear && \(card \? \(\s*<GlAurora/);
+    expect(scene).toMatch(/\{auroraOf && auroraNear && card && \(\s*<GlAurora/);
   });
 });

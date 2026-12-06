@@ -11,6 +11,7 @@ import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
 import { parseColor } from './glPath.ts';
 import { GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 /** A colour made brighter or darker (`k` times), as GasGiant.tsx's rings: each channel rounded, at most 255. */
 export function shade(hex: string, k: number): string {
@@ -293,7 +294,8 @@ const rgb = (css: string): [number, number, number] => {
 /** The giant's light on its canvas: `set` at each change, `draw` each beat (it draws only after a change). */
 export class GiantRenderer {
   private gl: WebGL2RenderingContext;
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
+  private vao: WebGLVertexArrayObject;
   private main: WebGLProgram;
   private shape: WebGLProgram;
   private blur: WebGLProgram;
@@ -306,23 +308,25 @@ export class GiantRenderer {
   private phase = '';
   private dirty = false;
 
-  static create(canvas: HTMLCanvasElement): GiantRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): GiantRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new GiantRenderer(canvas, gl);
+      return new GiantRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    const gl = surface.gl;
     this.gl = gl;
     this.main = program(gl, VS, FS);
     this.shape = program(gl, VS, FS_SHAPE);
     this.blur = program(gl, VS, FS_BLUR);
-    const vao = gl.createVertexArray();
+    const vao = gl.createVertexArray()!;
+    this.vao = vao;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -359,14 +363,10 @@ export class GiantRenderer {
     // Sized again only when its size changes: setting a canvas's size wipes what it shows, and a giant moving across
     // the sky (every sky tick) flickered blank until the next beat drew it again (Floorp, 2026-12-05).
     const resized = box.w !== this.box.w || box.h !== this.box.h || dpr !== this.dpr;
-    if (resized) {
-      this.canvas.width = Math.max(1, Math.round(box.w * dpr));
-      this.canvas.height = Math.max(1, Math.round(box.h * dpr));
-    }
     if (resized || box.x !== this.box.x || box.y !== this.box.y) {
       this.box = { ...box };
       this.dpr = dpr;
-      Object.assign(this.canvas.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+      this.surface.place(Math.max(1, Math.round(box.w * dpr)), Math.max(1, Math.round(box.h * dpr)), box);
     }
     this.light = light;
     this.dirty = true;
@@ -378,6 +378,7 @@ export class GiantRenderer {
     if (key === this.phase) return;
     this.phase = key;
     const gl = this.gl;
+    gl.bindVertexArray(this.vao);
     gl.viewport(0, 0, MASK_SIZE, MASK_SIZE);
     gl.disable(gl.BLEND);
     gl.useProgram(this.shape);
@@ -409,7 +410,8 @@ export class GiantRenderer {
     const p = this.main;
     const u = (name: string) => this.at(p, name);
     gl.useProgram(p);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
+    gl.bindVertexArray(this.vao);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);
@@ -467,6 +469,13 @@ export class GiantRenderer {
   }
 
   dispose() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const gl = this.gl;
+    if (!gl.isContextLost()) {
+      for (const t of this.masks) gl.deleteTexture(t);
+      for (const f of this.frames) gl.deleteFramebuffer(f);
+      gl.deleteVertexArray(this.vao);
+      for (const p of [this.main, this.shape, this.blur]) gl.deleteProgram(p);
+    }
+    releaseSurface(this.surface);
   }
 }

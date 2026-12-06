@@ -278,7 +278,10 @@ drawn): no wind, weather, day or life reaches it. Earth gets the gate room:
 
 `/viewer` gets a Sound group: the ambience on or off, and a mixer that lists the beds playing with their levels, a
 solo and a mute for each, and the last hits. With the viewer's own conditions (any biome and look, hour, weather,
-aurora, gate open), every soundscape can be heard on demand: that is where each phase is reviewed.
+aurora, gate open), every soundscape can be heard on demand: that is where each phase is reviewed. Its weather set
+by hand (Weather › Weather by hand, lib/weatherTweaks.ts; the owner's request, 2026-12-05) is heard as the scene
+shows it: `planetPlace`'s `tweaks` set the rain, the wind, the lightning and its thunder, and the far storms
+(`farStormAt`); the ground stays the weather's own, as the scene's does.
 
 ## Tests
 

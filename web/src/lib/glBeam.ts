@@ -9,6 +9,7 @@
 // times a second while its streaks drift; screen-blended over the scene by its layer (features/GlBeam.tsx).
 import type { ShaftBeam } from './realms.ts';
 import { parseColor } from './glPath.ts';
+import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -149,8 +150,9 @@ export const BEAM_STEP = 150;
 const RESOLUTION = 0.5;
 
 export class BeamRenderer {
-  private canvas: HTMLCanvasElement;
+  private surface: Surface;
   private gl: WebGL2RenderingContext;
+  private vao: WebGLVertexArrayObject;
   private p: WebGLProgram;
   private u = new Map<string, WebGLUniformLocation | null>();
   private box = { x: 0, y: 0, w: 1, h: 1 };
@@ -161,21 +163,23 @@ export class BeamRenderer {
   private step = -1;
   private dirty = false;
 
-  static create(canvas: HTMLCanvasElement): BeamRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || gl.isContextLost()) return null;
+  static create(target: HTMLCanvasElement | Surface): BeamRenderer | null {
+    const surface = surfaceFor(target);
+    if (!surface) return null;
     try {
-      return new BeamRenderer(canvas, gl);
+      return new BeamRenderer(surface);
     } catch {
       return null;
     }
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.canvas = canvas;
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    const gl = surface.gl;
     this.gl = gl;
     this.p = program(gl);
-    gl.bindVertexArray(gl.createVertexArray());
+    this.vao = gl.createVertexArray()!;
+    gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -190,14 +194,10 @@ export class BeamRenderer {
   /** Its canvas's box in the scene (px), the beam, its light's colour (CSS), the planet's seed. */
   set(box: { x: number; y: number; w: number; h: number }, beam: ShaftBeam, color: string, seed: number, dpr: number) {
     const resized = box.w !== this.box.w || box.h !== this.box.h || dpr !== this.dpr;
-    if (resized) {
-      this.canvas.width = Math.max(1, Math.round(box.w * dpr * RESOLUTION));
-      this.canvas.height = Math.max(1, Math.round(box.h * dpr * RESOLUTION));
-    }
     if (resized || box.x !== this.box.x || box.y !== this.box.y) {
       this.box = { ...box };
       this.dpr = dpr;
-      Object.assign(this.canvas.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+      this.surface.place(Math.max(1, Math.round(box.w * dpr * RESOLUTION)), Math.max(1, Math.round(box.h * dpr * RESOLUTION)), box);
     }
     const c = parseColor(color);
     this.color = [c[0], c[1], c[2]];
@@ -215,13 +215,15 @@ export class BeamRenderer {
     this.dirty = false;
     this.step = step;
     gl.useProgram(this.p);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.surface.bind();
+    gl.bindVertexArray(this.vao);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform4f(this.at('u_box'), this.box.x, this.box.y, this.box.w, this.box.h);
     gl.uniform4f(this.at('u_top'), b.top.x, b.top.y, b.top.half, b.top.ry);
     gl.uniform4f(this.at('u_foot'), b.foot.x, b.foot.y, b.foot.half, b.foot.half * 0.3);
-    gl.uniform3f(this.at('u_hole'), b.hole.rx, b.hole.ry, b.hole.glare);
+    // In the scene's one canvas the glare round the opening is the bloom's (lib/glBloom.ts), not drawn here.
+    gl.uniform3f(this.at('u_hole'), b.hole.rx, b.hole.ry, this.surface.lights ? 0 : b.hole.glare);
     const outline = b.hole.outline.slice(0, MAX_POINTS);
     gl.uniform1i(this.at('u_n'), outline.length);
     if (outline.length) gl.uniform2fv(this.at('u_poly'), outline.flat());
@@ -232,6 +234,6 @@ export class BeamRenderer {
   }
 
   dispose() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseSurface(this.surface);
   }
 }

@@ -1,15 +1,16 @@
 // What a biome draws: the land behind the gate (lib/terrain.ts: ranges from the far land to the near hills),
 // details along the near hills (trees, dunes, spires, crystals...) and on the ground (grass, rocks, waves, lava
-// cracks...), clouds, stars, weather. All of it from the seed, so a planet always looks the same.
+// cracks...), stars, weather. All of it from the seed, so a planet always looks the same.
 // Shapes name a palette slot rather than a colour: the scene lights the palette for the time of day.
 import { auroraColors, type AuroraLook } from './aurora.ts';
 import { alienPigment, averageColor, inPigment, normalizedGases, planetBody, planetGiant, plantColor, rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rgb, type Variant } from '@stargate/shared';
-import { bandedSpire, flowers, floater, geyserJet, hoodoo, iceRidge, mangrove } from './flora.ts';
+import { bandedSpire, flowers, floater, hoodoo, iceRidge, mangrove } from './flora.ts';
+import { plumeHeight } from './plumes.ts';
+import type { SpringSite } from './springs.ts';
 
 export { plantColor };
 import { ridgeAt, type HillPoint } from './landscape.ts';
-import { buildTerrain, groundEdge, type RangeSlot } from './terrain.ts';
-import { buildClouds, type Cloud } from './clouds.ts';
+import { buildTerrain, groundEdge, type PlumeSource, type RangeSlot } from './terrain.ts';
 import { groundLava, lavaShapes, onLava } from './lava.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
 import { starPole } from './skyProjection.ts';
@@ -52,7 +53,6 @@ export type Shape = {
   texture?: { d: string; w: number; h: number; fill: Paint };
 };
 
-export type { Cloud } from './clouds.ts';
 export type Particle = {
   kind: 'snow' | 'rain' | 'ember' | 'ash' | 'dust' | 'spore' | 'firefly' | 'mote';
   x: number;
@@ -74,7 +74,6 @@ export type SceneGeometry = {
   /** What stands on the near ground. */
   details: Shape[];
   glow: Shape[];
-  clouds: Cloud[];
   particles: Particle[];
   /** One path of tiny dots per brightness, around the pole. */
   stars: { dim: string; bright: string; pole: { x: number; y: number } };
@@ -97,6 +96,17 @@ export type SceneGeometry = {
   opening: { x: number; y: number; rx: number; ry: number; floor: number; depth: number; outline: [number, number][] } | null;
   /** The colours this planet's living things glow in, where the seed changes them (alien worlds). */
   lum: Partial<Record<GlowSlot, string>>;
+  /**
+   * Smoke and steam rising from the land (lib/terrain.ts PlumeSource, made by lib/plumes.ts; the graphics card's
+   * alone): drawn after `at` shapes of its land layer (the far land, the near hills: its range's last; or what
+   * stands on the near ground: a geyser's, a hot pool's).
+   */
+  plumes: { source: PlumeSource; layer: 'far' | 'hills' | 'details'; at: number }[];
+  /**
+   * Hot springs on the near ground (lib/springs.ts; the graphics card's alone): drawn after `at` of its details;
+   * `life` whether something lives in them (their mats) or only minerals colour them.
+   */
+  springs: { site: SpringSite; life: boolean; at: number }[];
 };
 
 export type SceneInput = {
@@ -319,12 +329,15 @@ export function buildScene(input: SceneInput): SceneGeometry {
         })()
       : null;
 
-  // Smoke from live volcanoes.
-  for (const v of terrain.vents) {
-    for (let i = 0; i < 10; i++) {
-      particles.push({ kind: 'ash', x: v.x + (random() - 0.5) * v.w * 2, y: v.y, size: (14 + random() * 22) * k, duration: 9 + random() * 8, delay: -random() * 17, drift: 40 + random() * 80 });
-    }
-  }
+  // Smoke and steam over the land: each drawn after its range's shapes (the far land's, or the near hills' own, before
+  // what stands on them), so that the nearer ranges hide it.
+  const nearRange = terrain.ranges.length > 0 && terrain.ranges[terrain.ranges.length - 1]!.place === 'near' ? terrain.ranges.length - 1 : -1;
+  const springs: SceneGeometry['springs'] = [];
+  const plumes: SceneGeometry['plumes'] = terrain.plumes.map((source) =>
+    source.range === nearRange
+      ? { source, layer: 'hills', at: terrain.near.length }
+      : { source, layer: 'far', at: terrain.ranges.slice(0, source.range + 1).reduce((n, r, i) => (i === nearRange ? n : n + r.shapes.length), 0) },
+  );
 
   // Along the far hills' ridge (and the ridge's height at any x, for shapes wider than a trunk).
   const midGround = (x: number) => (ridgeAt(mid, (x / input.width) * 100) / 100) * input.height;
@@ -643,15 +656,20 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // Hot springs: blue pools ringed with orange and yellow mats on pale sinter, cones of geysers, a few trees.
       hills.push({ d: midPlaces(18).map((p) => conifer(p.x, p.y, (20 + random() * 26) * k, 0.6)).join(''), fill: 'm0' });
       hills.push({ d: midPlaces(6).map((p) => mound(p.x, (40 + random() * 50) * k, (6 + random() * 6) * k, midGround)).join(''), fill: 'm2' });
-      const pools = frontPlaces(variant === 'geysers' ? 6 : 10).map((p) => ({ x: p.x, y: p.y, rx: (30 + random() * 50) * k * depth(p), ry: 4 * k * depth(p) }));
-      details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx * 1.25, p.ry * 1.6)).join(''), fill: 'f0', opacity: 0.85 });
-      details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx * 1.1, p.ry * 1.3)).join(''), fill: 'f1', opacity: 0.9 });
-      details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx, p.ry)).join(''), fill: 'water' });
+      // The pools: hot springs of their own (lib/springs.ts), their mats where life can live, else their minerals.
+      const pools = frontPlaces(variant === 'geysers' ? 6 : 10).map((p) => ({ x: p.x, y: p.y, rx: (30 + random() * 50) * k * depth(p), ry: 4 * k * depth(p), seed: Math.floor(random() * 1e6) }));
+      const living = planetBody(env, seed).habitability > 0.1;
+      for (const site of pools) springs.push({ site, life: living, at: details.length });
       details.push({ d: frontPlaces(30).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f2' });
+      // Steam over the hottest pools, and the geysers' columns (plumes of their own, lib/plumes.ts): as high as their
+      // place on the ground makes them.
+      const steamFrom = (x: number, y: number, w: number, high: number, power: number) =>
+        plumes.push({ source: { kind: 'steam', x, y, w, range: -1, distance: 0, perKm: high / plumeHeight('steam', power), power, seed: Math.floor(random() * 1e6) }, layer: 'details', at: details.length });
+      for (const p of pools.filter((_, i) => i % 3 === 0)) steamFrom(p.x, p.y, p.rx * 0.8, (25 + random() * 35) * k * (p.ry / (4 * k)), 0.1 + random() * 0.25);
       if (variant === 'geysers') {
         const vents = frontPlaces(3);
         details.push({ d: vents.map((p) => mound(p.x, 26 * k * depth(p), 6 * k * depth(p), () => p.y)).join(''), fill: 'f1' });
-        details.push({ d: vents.map((p) => geyserJet(p.x, p.y - 4 * k * depth(p), (60 + random() * 80) * k * depth(p), random)).join(''), fill: 'snow', opacity: 0.6, className: 'scene-pulse' });
+        for (const p of vents) steamFrom(p.x, p.y - 4 * k * depth(p), 7 * k * depth(p), (70 + random() * 90) * k * depth(p), 0.7 + random() * 0.3);
       }
       break;
     }
@@ -1011,9 +1029,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
     }
   }
 
-  // Clouds of the kinds the biome's sky holds (clouds.ts); the weather decides which show.
-  const clouds: Cloud[] = buildClouds({ env, random: seededRandom(seed, 80), horizon, visible, scale, perScreen });
-
   // Stars around the pole they turn about: the one in front of the view, below the horizon (skyProjection.ts).
   const pole = starPole(input.viewportWidth, horizon, env.day.latitude);
   const reach = Math.hypot(input.viewportWidth, input.viewportHeight);
@@ -1050,7 +1065,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
     hills,
     details,
     glow,
-    clouds,
     particles,
     stars: { dim, bright, pole },
     aurora,
@@ -1061,5 +1075,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     sea: env.biome === 'beach' ? { y: horizon } : null,
     opening,
     lum: lumOf(env.biome, seed),
+    plumes,
+    springs,
   };
 }

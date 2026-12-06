@@ -1,6 +1,8 @@
-import { ATMOSPHERE_PRESETS, deriveEnvironment, weatherAt, type Environment, type Weather, type WeatherKind } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, weatherAt, type Biome, type Environment, type Weather, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { deckPoint, deckRate, decksOf, skyDirection } from '../src/lib/skyDecks.ts';
+import { CONVECTIVE, FAR_AIR, airOf, airThrough, deckPoint, deckRate, decksOf, risingShares, skyDirection } from '../src/lib/skyDecks.ts';
+import { HEAP_FLOATS, heapSprites } from '../src/lib/heaps.ts';
+import { ACROSS as ACROSS_, UP as UP_ } from '../src/lib/skyProjection.ts';
 import { skyPoint } from '../src/lib/skyProjection.ts';
 
 const base: Environment = { ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }), biome: 'forest', atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.5 } };
@@ -49,14 +51,16 @@ describe('the cloud decks', () => {
     expect(at({ layers: { high: 0.2, mid: 0, low: 0, convective: 0 } }).halo).toBeLessThan(0.05);
   });
 
-  it('has no decks without air or under a smog, only a faint high one in a thin air', () => {
+  it('has no decks without air, only a smog\'s haze bands under a smog, only a faint high one in a thin air', () => {
     const airless = { ...base, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere };
     const titan = { ...base, atmosphere: ATMOSPHERE_PRESETS.titan.atmosphere };
     const mars = { ...base, atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere };
-    for (const env of [airless, titan]) {
-      const d = decksOf({ ...weatherAt(env, 1, 0, 'cloudy'), layers: { high: 1, mid: 1, low: 1, convective: 0 } }, env, 1);
-      expect(d.low.cover + d.mid.cover + d.high.cover).toBe(0);
-    }
+    const full = (env: Environment) => decksOf({ ...weatherAt(env, 1, 0, 'cloudy'), layers: { high: 1, mid: 1, low: 1, convective: 0 } }, env, 1);
+    const none = full(airless);
+    expect(none.low.cover + none.mid.cover + none.high.cover).toBe(0);
+    const smog = full(titan);
+    expect(smog.low.cover + smog.mid.cover).toBe(0);
+    expect(smog.amber).toBe(1);
     const thin = decksOf({ ...weatherAt(mars, 1, 0, 'cloudy'), layers: { high: 1, mid: 1, low: 1, convective: 0 } }, mars, 1);
     expect(thin.low.cover + thin.mid.cover).toBe(0);
     expect(thin.high.cover).toBeGreaterThan(0);
@@ -86,5 +90,120 @@ describe('the cloud decks', () => {
     expect(deckRate(calm, 250)).toBeGreaterThanOrEqual(4);
     expect(deckRate(gale, 250)).toBeGreaterThan(deckRate(calm, 250));
     expect(deckRate(gale, 250)).toBeLessThanOrEqual(30);
+  });
+});
+
+describe("the clouds that rise (instead of the first weather's puff sprites)", () => {
+  const plains: Environment = { ...base, biome: 'plains' };
+  const rising = (kind: WeatherKind, env = plains) => decksOf(weatherAt(env, 1, 0, kind), env, 1).convection;
+
+  it('heap with the weather: none in a clear sky, a few on a fair day, many when scattered, fewer in rain', () => {
+    expect(rising('clear').share).toBe(0);
+    expect(rising('few').share).toBeGreaterThan(0.05);
+    expect(rising('scattered').share).toBeGreaterThan(rising('few').share * 1.5);
+    expect(rising('rain').share).toBeLessThan(rising('scattered').share);
+    expect(risingShares(weatherAt(plains, 1, 0, 'clear')).cumulus).toBe(0);
+  });
+
+  it('build into towers and storms: taller, wider, darker, an anvil against the tropopause', () => {
+    const fair = rising('scattered');
+    const storm = rising('storm', { ...base, biome: 'jungle' });
+    expect(storm.top).toBeGreaterThan(fair.top * 3);
+    expect(storm.cell).toBeGreaterThan(fair.cell * 2);
+    expect(storm.dark).toBeGreaterThan(fair.dark);
+    expect(storm.anvil).toBeGreaterThan(0.5);
+    expect(fair.anvil).toBe(0);
+    // Their bases at the low deck's height, their tops below the tropopause's (they flatten there).
+    expect(fair.base).toBeCloseTo(decksOf(weatherAt(plains, 1, 0, 'scattered'), plains, 1).low.height, 6);
+    expect(storm.cap).toBeGreaterThan(storm.base);
+  });
+
+  it("follow each biome's sky: a beach heaps, a desert barely, a jungle storms, an ice field stands lenses", () => {
+    const at = (biome: Biome, kind: WeatherKind) => decksOf(weatherAt({ ...base, biome }, 1, 0, kind), { ...base, biome }, 1);
+    expect(at('desert', 'scattered').convection.share).toBeLessThan(at('beach', 'scattered').convection.share / 2);
+    expect(at('jungle', 'storm').convection.anvil).toBeGreaterThan(at('desert', 'storm').convection.anvil);
+    expect(at('ice', 'few').lenses.share).toBeGreaterThan(0);
+    expect(at('plains', 'few').lenses.share).toBe(0);
+    expect(at('tundra', 'scattered').convection.share).toBe(0);
+    expect(at('crystal', 'few').lenses.iris).toBe(true);
+    // Every biome has its leaning, each between 0 and 1.
+    for (const biome of BIOMES)
+      for (const v of Object.values(CONVECTIVE[biome])) {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+      }
+  });
+
+  it("none without air or in a thin one; a Titan's amber haze in bands", () => {
+    for (const preset of ['airless', 'mars'] as const) {
+      const env = { ...plains, atmosphere: ATMOSPHERE_PRESETS[preset].atmosphere };
+      const d = decksOf(weatherAt(env, 1, 0, 'scattered'), env, 1);
+      expect(d.convection.share + d.lenses.share).toBe(0);
+    }
+    const titan = { ...plains, atmosphere: ATMOSPHERE_PRESETS.titan.atmosphere };
+    const d = decksOf(weatherAt(titan, 1, 0, 'cloudy'), titan, 1);
+    expect(d.amber).toBe(1);
+    expect(d.high.cover).toBeGreaterThan(0.5);
+  });
+
+  it('hide most of their heaps above a closing overcast', () => {
+    const w = weatherAt(plains, 1, 0, 'scattered');
+    const open = decksOf({ ...w, layers: { ...w.layers, low: 0.2 } }, plains, 1).convection.share;
+    const shut = decksOf({ ...w, layers: { ...w.layers, low: 1 } }, plains, 1).convection.share;
+    expect(shut).toBeLessThan(open * 0.5);
+  });
+
+  it("start where each planet's own field does, and drift with the low wind", () => {
+    const w = weatherAt(plains, 1, 0, 'scattered');
+    expect(decksOf(w, plains, 1).convection.origin).not.toEqual(decksOf(w, plains, 2).convection.origin);
+    const d = decksOf({ ...w, wind: 0.6 }, plains, 1);
+    expect(d.convection.wind).toEqual(d.low.wind);
+  });
+});
+
+
+describe('the air between the eye and the clouds', () => {
+  const clear = weatherAt(base, 1, 0, 'clear');
+  const air = airOf(clear, base, 8.5);
+
+  it('lets less of a cloud through the farther it is, more the higher (thinner air on the way)', () => {
+    expect(airThrough(air, 0, 1)).toBeCloseTo(1, 6);
+    expect(airThrough(air, 80, 1.2)).toBeLessThan(airThrough(air, 20, 1.2));
+    expect(airThrough(air, 80, 9)).toBeGreaterThan(airThrough(air, 80, 1.2));
+    // On a clear day a cumulus some tens of kilometres off still shows, faintly by a hundred.
+    expect(airThrough(air, 30, 1.2)).toBeGreaterThan(0.3);
+    expect(airThrough(air, 100, 1.2)).toBeLessThan(0.3);
+  });
+
+  it('is thicker with fog, blown dust, falling ash, rain; and in a thicker, dustier air', () => {
+    const through = (patch: Partial<Weather>) => airThrough(airOf({ ...clear, ...patch }, base, 8.5), 40, 1.2);
+    const plain = through({});
+    for (const patch of [{ fog: 0.5 }, { dust: 0.5 }, { ash: 0.5 }, { rain: 0.8 }]) expect(through(patch), JSON.stringify(patch)).toBeLessThan(plain);
+    // Fog lies low: it hides a low cloud more than a high one.
+    const foggy = airOf({ ...clear, fog: 0.6 }, base, 8.5);
+    expect(airThrough(foggy, 40, 9) / airThrough(air, 40, 9)).toBeGreaterThan(airThrough(foggy, 40, 1.2) / airThrough(air, 40, 1.2));
+    const thick = { ...base, atmosphere: { ...base.atmosphere, pressure: 3, dust: 0.4 } };
+    expect(airThrough(airOf(clear, thick, 8.5), 40, 1.2)).toBeLessThan(plain);
+  });
+
+  it('is none without air, and rides with the decks', () => {
+    const bare = { ...base, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere };
+    expect(airThrough(airOf(clear, bare, 0), 100, 1)).toBe(1);
+    expect(decksOf(clear, base, 1).air).toEqual(air);
+    expect(FAR_AIR).toBeGreaterThan(0);
+    expect(FAR_AIR).toBeLessThanOrEqual(1);
+  });
+
+  it('hides the far clouds that rise whole: fewer sprites in a thick haze', () => {
+    const w = weatherAt(base, 1, 0, 'scattered');
+    const decks = decksOf(w, base, 1);
+    const view = { vw: 1920, horizon: 560, width: 1920, across: ACROSS_, up: UP_ };
+    const all = heapSprites(decks.convection, [1234, 567], view).length / HEAP_FLOATS;
+    const hazy = heapSprites(decks.convection, [1234, 567], view, airOf({ ...w, dust: 1, fog: 0.5 }, base, 8.5)).length / HEAP_FLOATS;
+    expect(all).toBeGreaterThan(0);
+    expect(hazy).toBeLessThan(all * 0.6);
+    // Each sprite carries its width in km (the shader's height on it).
+    const raw = heapSprites(decks.convection, [1234, 567], view);
+    for (let i = 0; i < raw.length; i += HEAP_FLOATS) expect(raw[i + 12]!).toBeGreaterThan(0);
   });
 });

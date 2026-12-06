@@ -1,5 +1,6 @@
-// The AudioManager: Web Audio, every sound fetched and decoded once, one master volume (the player's) over two
-// buses: the gate's sounds and the planets' soundscapes (lib/ambience/, their own volume). Browsers only let a page
+// The AudioManager: Web Audio, every sound fetched and decoded once, one master volume (the player's: every sound of
+// the game under it, its slider on an audio taper, lib/volume.ts) over its buses: the gate's sounds, the page's own
+// (the chat's bell) and the planets' soundscapes (lib/ambience/, their share of the master). Browsers only let a page
 // play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
 // sounds are dropped, and loops and the soundscape are remembered, then started.
 import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';

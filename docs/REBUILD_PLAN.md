@@ -509,7 +509,8 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
     lasts, slowly wasting away. Drawn as patches spreading into a full cover on the near ground, the front ridge and
     the far hills; it whitens the platform's top, the ground's details (grass pokes through), the far details and the
     lit tops of trees, and hides the puddles.
-- **Clouds of real kinds** (`web/src/lib/clouds.ts`): cumulus (flat shaded bases, lit domes), towering congestus,
+- **Clouds of real kinds** (`web/src/lib/clouds.ts`; replaced on 2026-12-05 by the cloud decks and the clouds that
+  rise from them, docs/WEATHER_PLAN.md phase 3): cumulus (flat shaded bases, lit domes), towering congestus,
   cumulonimbus with anvils on the horizon, stratocumulus rolls, mackerel-sky altocumulus, cirrus wisps, flat stratus,
   the ragged grey nimbostratus of steady rain, lenticular lenses over mountains; amber haze bands on a Titan, faint
   icy cirrus in a thin Martian air, iridescent altocumulus on crystal worlds. Each biome's sky holds its own mix
@@ -921,7 +922,7 @@ the whole render, where appropriate". The gate's art stays SVG (it must stay the
   and the glow under them), swayed and skewed as `scene-aurora-sway` does (18 s, ease-in-out, back and forth),
   worked out per pixel in one draw on a canvas boxed to its band of sky. Its CSS version made the browser draw a
   screen-wide gradient again at every step.
-- **The clouds** (`web/src/lib/glClouds.ts`): each cloud's three masks (its body, the shade under it, its sunlit top)
+- **The clouds** (`web/src/lib/glClouds.ts`, since replaced: docs/WEATHER_PLAN.md phase 3): each cloud's three masks (its body, the shade under it, its sunlit top)
   drawn once, exactly, with the stencil, then blurred as its CSS `filter: blur()` and packed into one texture; each
   frame is then one instanced draw of every cloud at its place in its drift (app.css `scene-drift`, `cloudX`), its
   colours (--cloud, its tint, --cloud-shade, --cloud-lit) and the weather's opacity as numbers. Its CSS version moved

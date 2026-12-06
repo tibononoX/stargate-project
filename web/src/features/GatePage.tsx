@@ -2,6 +2,7 @@
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
 import { useState } from 'react';
+import type { Compositor } from '../lib/glCompositor.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
@@ -15,6 +16,9 @@ import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
+import { CompositorContext } from './useGlCanvas.ts';
+import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
+import { rangeFill } from './rangeFill.ts';
 
 
 export function GatePage() {
@@ -36,6 +40,8 @@ export function GatePage() {
   const [veil, setVeil] = useState<Veil | null>(null);
   // The gate's lights as the gate art draws them (its own report): the halos and the light on the ground follow.
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
+  // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
+  const [compositor, setCompositor] = useState<Compositor | null>(null);
   const head = topInfo(gate, planet, planets);
 
   return (
@@ -50,13 +56,14 @@ export function GatePage() {
           }}
           lights={lights}
           gl={graphicsCard}
+          onCompositor={setCompositor}
         />
       )}
       {width >= MOBILE_MAX && (
         <div className="volumeControl">
           <label className="volumeRange">
-            {Math.floor(volume * 100)}%
-            <input type="range" title="Volume slider" min={0} max={1} step={0.02} value={volume} onChange={(e) => setSettings({ volume: e.target.valueAsNumber })} />
+            {volumeShown(volume)}%
+            <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
           </label>
         </div>
       )}
@@ -91,7 +98,9 @@ export function GatePage() {
             <span className={`headText ${head.kind}`}>{head.text}</span>
           </p>
           <div className="stargate" ref={gateRef}>
-            <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
+            <CompositorContext.Provider value={compositor}>
+              <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
+            </CompositorContext.Provider>
           </div>
           <Dhd />
         </div>
