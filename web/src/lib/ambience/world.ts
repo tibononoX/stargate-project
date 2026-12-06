@@ -3,6 +3,7 @@
 // sound. Pure: built once per planet and season look from its environment and seed, the same for every player.
 import { normalizedGases, meanMolarMass, planetBody, planetGiant, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type StarSystem, type Variant } from '@stargate/shared';
 import { caveCloseness, realmOf } from '../realms.ts';
+import { PLANTS, type Plant, type PlantKind } from './plants.ts';
 import { buildTerrain } from '../terrain.ts';
 import { NO_LIFE, lifeOf, type Life } from './life.ts';
 import { featuresOf, type Feature } from './ground.ts';
@@ -14,12 +15,19 @@ export type SoundKind = 'open' | 'undersea' | 'cavern' | 'gateRoom';
 export type Ground = { leaves: number; hard: number; water: number; soft: number };
 
 /**
- * What the wind blows through, as shares adding up to 1: broad leaves (a rustle, `tone` its pitch: fronds lower, dry
- * leaves higher), needles (the sough of conifers), grass and reeds (a swish), open ground and rock (a moan). In a
- * strong wind, edges and twigs whistle: an aeolian tone at 0.2 times the wind's speed over their thickness (Strouhal),
- * so its pitch rises with the wind; `edges` two thicknesses (mm), by the seed.
+ * What covers the ground, as shares adding up to 1 (broad leaves, needles, grass and reeds, open ground and rock); its
+ * `plants`, what each sounds like in the wind (plants.ts); and what the land does to the wind itself (`relief`). In a
+ * strong wind edges whistle: an aeolian tone at 0.2 times the wind's speed over their thickness (Strouhal), so its pitch
+ * rises with the wind; `edges` two thicknesses (mm), by the seed.
  */
-export type Cover = { leaves: number; needles: number; grass: number; open: number; tone: number; edges: [number, number] };
+export type Cover = { leaves: number; needles: number; grass: number; open: number; plants: Plant[]; relief: Relief; edges: [number, number] };
+
+/**
+ * The land to the wind, each 0 to 1: how rough it is (a salt flat's wind a low smooth rush, a boulder field's a hoarse one),
+ * how hollow (a canyon's walls, sea cliffs, crevasses moaning at their own `notes`, Hz), how many edges stand in it to
+ * whistle.
+ */
+export type Relief = { rough: number; hollow: number; keen: number; notes: [number, number] };
 
 /** The echo of the place: its reverb's length (s), how much of every sound goes to it, how bright it stays. */
 /**
@@ -215,44 +223,133 @@ function groundOf(biome: Biome, variant: Variant): Ground {
   }
 }
 
-const c = (leaves: number, needles: number, grass: number, open: number, tone = 4000): Omit<Cover, 'edges'> => ({ leaves, needles, grass, open, tone });
+type Covered = Pick<Cover, 'leaves' | 'needles' | 'grass' | 'open'>;
+const c = (leaves: number, needles: number, grass: number, open: number): Covered => ({ leaves, needles, grass, open });
 
-/** What the wind blows through, biome by biome. */
-function coverOf(biome: Biome, variant: Variant): Omit<Cover, 'edges'> {
+/** What covers the ground, biome by biome. */
+function coverOf(biome: Biome, variant: Variant): Covered {
   switch (biome) {
     case 'forest':
-      return variant === 'winter' ? c(0.05, 0, 0, 0.95) : variant === 'autumn' ? c(0.75, 0, 0.05, 0.2, 5200) : c(0.85, 0, 0.05, 0.1);
+      return variant === 'winter' ? c(0.05, 0, 0, 0.95) : variant === 'autumn' ? c(0.75, 0, 0.05, 0.2) : c(0.85, 0, 0.05, 0.1);
     case 'jungle':
-      return c(0.9, 0, 0.05, 0.05, 3400);
+      return c(0.9, 0, 0.05, 0.05);
     case 'plains':
       return c(0.05, 0, 0.8, 0.15);
     case 'savanna':
-      return variant === 'dry' ? c(0.1, 0, 0.7, 0.2, 5200) : c(0.15, 0, 0.7, 0.15);
+      return variant === 'dry' ? c(0.1, 0, 0.7, 0.2) : c(0.15, 0, 0.7, 0.15);
     case 'taiga':
-      return variant === 'larch' ? c(0.3, 0.5, 0.05, 0.15, 5000) : c(0.05, 0.8, 0.05, 0.1);
+      return variant === 'larch' ? c(0.3, 0.5, 0.05, 0.15) : c(0.05, 0.8, 0.05, 0.1);
     case 'tundra':
       return variant === 'polar' ? c(0, 0, 0.05, 0.95) : c(0, 0, 0.5, 0.5);
     case 'mediterranean':
-      return variant === 'pines' ? c(0.25, 0.6, 0.05, 0.1, 5000) : c(0.6, 0.1, 0.1, 0.2, 5000);
+      return variant === 'pines' ? c(0.25, 0.6, 0.05, 0.1) : c(0.6, 0.1, 0.1, 0.2);
     case 'heath':
       return c(0, 0, 0.65, 0.35);
     case 'swamp':
       return c(0.5, 0, 0.35, 0.15);
     case 'beach':
-      return variant === 'tropical' ? c(0.4, 0, 0.2, 0.4, 3200) : c(0, 0, 0.3, 0.7);
+      return variant === 'tropical' ? c(0.4, 0, 0.2, 0.4) : c(0, 0, 0.3, 0.7);
     case 'geothermal':
       return c(0.1, 0, 0.35, 0.55);
     case 'frond':
-      return c(0.8, 0, 0, 0.2, 1800);
+      return c(0.8, 0, 0, 0.2);
     case 'lantern':
-      return c(0.4, 0, 0.35, 0.25, 2600);
+      return c(0.4, 0, 0.35, 0.25);
     case 'fungal':
-      return variant === 'lichen' ? c(0, 0, 0.1, 0.9) : c(0.15, 0, 0, 0.85, 2200);
+      return variant === 'lichen' ? c(0, 0, 0.1, 0.9) : c(0.15, 0, 0, 0.85);
     case 'floaters':
-      return c(0.2, 0, 0.1, 0.7, 2200);
+      return c(0.2, 0, 0.1, 0.7);
     default:
       // Desert, ice, volcanic, rocky, crystal, salt flat, spires, and what the open air never reaches.
       return c(0, 0, 0, 1);
+  }
+}
+
+/**
+ * What grows round the gate, as the scene draws it (lib/scene.ts), in its season's look: a summer wood of broad leaves and
+ * some conifers, its leaves young in spring, dry in autumn, its branches bare in winter; a rainforest's hard leaves and
+ * palms; a swamp's feathery cypresses and reeds. How much there is of each (0 to 1), the trees by the biome's detail (the
+ * editor's: 0 bare hills). Under the snow, the low plants are silent (score.ts).
+ */
+export function plantsOf(biome: Biome, variant: Variant, detail: number, seed: number): Plant[] {
+  const grown = ((): Partial<Record<PlantKind, number>> => {
+    switch (biome) {
+      case 'forest':
+        return variant === 'winter' ? { bareBranches: 0.9, needles: 0.3, dryLeaves: 0.06 } : variant === 'autumn' ? { dryLeaves: 0.85, needles: 0.3 } : variant === 'spring' ? { youngLeaves: 0.9, needles: 0.3 } : { broadleaf: 1, needles: 0.3 };
+      case 'jungle':
+        return variant === 'cloud' ? { hardLeaves: 0.9, films: 0.3 } : { hardLeaves: 1, palms: 0.6 };
+      case 'plains':
+        return { grass: variant === 'flowers' ? 0.8 : 1 };
+      case 'savanna':
+        return variant === 'dry' ? { dryGrass: 1, bareBranches: 0.25 } : { grass: 0.9, youngLeaves: 0.3 };
+      case 'taiga':
+        return variant === 'larch' ? { softNeedles: 0.8, needles: 0.5 } : variant === 'snowbound' ? { needles: 0.9, bareBranches: 0.3 } : { needles: 1 };
+      case 'tundra':
+        return variant === 'polar' ? { dryGrass: 0.1 } : variant === 'fall' ? { heather: 0.6, dryGrass: 0.4 } : { heather: 0.6, grass: 0.4 };
+      case 'mediterranean':
+        return variant === 'pines' ? { needles: 0.9, dryGrass: 0.3 } : { hardLeaves: 0.6, needles: 0.4, dryGrass: 0.3 };
+      case 'heath':
+        return variant === 'bog' ? { heather: 0.6, reeds: 0.5 } : { heather: 1, dryGrass: 0.4 };
+      case 'swamp':
+        return variant === 'mangrove' ? { hardLeaves: 0.8 } : { softNeedles: 0.6, reeds: 0.8 };
+      case 'beach':
+        return variant === 'tropical' ? { palms: 0.8 } : { dryGrass: 0.5 };
+      case 'geothermal':
+        return { dryGrass: 0.4, bareBranches: 0.3 };
+      case 'frond':
+        return { fans: 1 };
+      case 'lantern':
+        return variant === 'grove' ? { films: 0.8, reeds: 0.5 } : { reeds: 0.9, films: 0.3 };
+      case 'fungal':
+        return variant === 'lichen' ? { heather: 0.3 } : {};
+      case 'floaters':
+        return { streamers: 0.8 };
+      default:
+        return {};
+    }
+  })();
+  return (Object.entries(grown) as [PlantKind, number][]).map(([kind, amount], i) => ({
+    kind,
+    amount: amount * Math.min(1, PLANTS[kind].low ? 0.5 + detail / 1.2 : detail / 0.6),
+    seed: (Math.imul(seed, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0,
+  }));
+}
+
+/** What the land does to the wind: how rough, how hollow, how many edges. */
+function reliefOf(biome: Biome, variant: Variant): [rough: number, hollow: number, keen: number] {
+  switch (biome) {
+    case 'desert':
+      return variant === 'canyon' ? [0.5, 1, 0.6] : [0.1, 0, 0.1];
+    case 'ice':
+      return variant === 'pack' ? [0.2, 0.15, 0.7] : [0.3, 0.5, 0.9];
+    case 'volcanic':
+      return [0.9, 0.25, 0.5];
+    case 'rocky':
+      return variant === 'pillars' ? [0.7, 0.3, 0.8] : [0.8, 0.2, 0.5];
+    case 'crystal':
+      return variant === 'glass' ? [0.05, 0, 0.5] : [0.4, 0.1, 1];
+    case 'saltflat':
+      return [0, 0, 0.1];
+    case 'spires':
+      return [0.5, 0.4, 0.7];
+    case 'fungal':
+      return variant === 'lichen' ? [0.6, 0.1, 0.4] : [0.3, 0.3, 0.2];
+    case 'beach':
+      return variant === 'cliffs' ? [0.5, 0.7, 0.6] : [0.2, 0, 0.2];
+    case 'tundra':
+      return variant === 'polar' ? [0.1, 0, 0.7] : [0.35, 0, 0.4];
+    case 'heath':
+      return [0.4, 0.2, 0.5];
+    case 'forest':
+      return [0.3, 0, variant === 'winter' ? 0.6 : 0.35];
+    case 'taiga':
+      return [0.3, 0, 0.35];
+    case 'geothermal':
+      return [0.4, 0.1, 0.4];
+    case 'floaters':
+      return [0.4, 0, 0.5];
+    default:
+      return [0.2, 0, 0.2];
   }
 }
 
@@ -304,6 +401,8 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
   const realm = realmOf(env);
   const kind: SoundKind = earth ? 'gateRoom' : realm === 'undersea' ? 'undersea' : realm === 'cavern' ? 'cavern' : 'open';
   const random = seededRandom(seed, 211);
+  const [rough, hollow, keen] = reliefOf(env.biome, variant);
+  const low = 70 + 90 * seededRandom(seed, 213)();
   const icy = env.biome === 'ice' || env.biome === 'icecave' || variant === 'polar' || variant === 'snowbound';
   const shelter = shelterOf(kind, env, variant, seed);
   const features = kind === 'gateRoom' ? [] : featuresOf(env, seed, variant);
@@ -313,7 +412,13 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     biome: env.biome,
     variant,
     ground: groundOf(env.biome, variant),
-    cover: { ...coverOf(env.biome, variant), edges: [Math.round((4 + 6 * random()) * 10) / 10, Math.round((10 + 15 * random()) * 10) / 10] },
+    cover: {
+      ...coverOf(env.biome, variant),
+      plants: kind === 'open' ? plantsOf(env.biome, variant, env.detail, seed) : [],
+      // (A crystal's edges are far thinner than a rock's.)
+      edges: [4 + 6 * random(), 10 + 15 * random()].map((mm) => Math.round(mm * (env.biome === 'crystal' ? 0.4 : 1) * 10) / 10) as [number, number],
+      relief: { rough, hollow, keen, notes: [Math.round(low), Math.round(low * (1.3 + 0.5 * random()))] },
+    },
     space: spaceOf(kind, env.biome, variant, shelter),
     // The gate room's air is the mountain's (Earth's); under the sea, water carries it (as loud, dull as heard through
     // it, hardly taking the highs over distance: a fiftieth of air's); the planet's own elsewhere.

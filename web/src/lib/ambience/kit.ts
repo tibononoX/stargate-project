@@ -9,6 +9,9 @@ export { HAIL, type BufferName };
 
 /** How many of the planets' own rendered buffers the kit keeps (the last planets' choruses): the oldest go first. */
 const RENDERED_KEPT = 24;
+/** And how many of the creatures' phrases (a second or three each), and of the plants' loops (4 to 5 MB each: a planet or two's). */
+const SONGS_KEPT = 64;
+const PLANTS_KEPT = 8;
 
 type Use = (buffer: AudioBuffer) => void;
 
@@ -22,6 +25,8 @@ export function bufferOf(ctx: BaseAudioContext, { channels, rate }: Rendered): A
 export class Kit {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly own = new Map<string, AudioBuffer>();
+  private readonly songs = new Map<string, AudioBuffer>();
+  private readonly plants = new Map<string, AudioBuffer>();
   /** Being rendered: who waits for each. */
   private readonly asked = new Map<string, Use[]>();
   constructor(readonly ctx: BaseAudioContext, readonly renderer: Renderer = inPlace) {}
@@ -47,15 +52,16 @@ export class Kit {
    * while it is among the last RENDERED_KEPT asked for; given to `use` (at once when it is there).
    */
   rendered(key: string, job: Job, use: Use): void {
-    const buffer = this.own.get(key);
+    const [kept, most] = job.kind === 'song' ? [this.songs, SONGS_KEPT] : job.kind === 'plant' ? [this.plants, PLANTS_KEPT] : [this.own, RENDERED_KEPT];
+    const buffer = kept.get(key);
     if (buffer) {
-      this.own.delete(key);
-      this.own.set(key, buffer);
+      kept.delete(key);
+      kept.set(key, buffer);
       return use(buffer);
     }
     this.ask(key, job, use, (made) => {
-      this.own.set(key, made);
-      if (this.own.size > RENDERED_KEPT) this.own.delete(this.own.keys().next().value!);
+      kept.set(key, made);
+      if (kept.size > most) kept.delete(kept.keys().next().value!);
     });
   }
 
@@ -103,6 +109,7 @@ export class Graph {
   private readonly sources: AudioScheduledSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
   private readonly parts: Part<unknown>[] = [];
+  private readonly fed: [AudioNode, AudioNode][] = [];
   private waiting = 0;
   private stopped = false;
   /** Called when the last buffer it waited for has come. */
@@ -151,6 +158,12 @@ export class Graph {
     return node;
   }
 
+  /** Feeds a node of this graph from a source of the voice's that outlives it: let go of when this is taken down. */
+  feed(from: AudioNode, into: AudioNode): void {
+    from.connect(into);
+    this.fed.push([from, into]);
+  }
+
   /** A part of the voice built only while it is heard (Part). */
   part<T>(build: (g: Graph, at: number) => T): Part<T> {
     const part = new Part(this, build);
@@ -167,6 +180,21 @@ export class Graph {
     else source.start(at);
     this.sources.push(source);
     return source;
+  }
+
+  /** A planet's own buffer (Kit.rendered) played once at `at` and `pace`, when it comes (from where it would be by then); `then`, once it is there. */
+  made(key: string, job: Job, at: number, pace: number, then: () => void): GainNode {
+    const out = this.gain(1);
+    this.wait(
+      (use) => this.kit.rendered(key, job, use),
+      (buffer) => {
+        const source = this.once(buffer, at);
+        source.playbackRate.value = pace;
+        source.connect(out);
+        then();
+      },
+    );
+    return out;
   }
 
   /** A buffer looped from a random point, started at `at` (or when it comes). */
@@ -214,12 +242,25 @@ export class Graph {
     return node;
   }
 
-  /** Stops every source at `at`; takes every node down once the last has ended. */
+  /** Whether it has sources of its own (a part fed from its voice's has none). */
+  get sounding(): boolean {
+    return this.sources.length > 0;
+  }
+
+  /** Stops every source at `at`; takes every node down once the last has ended (with them the parts they feed: not before, or they would be cut off as the voice fades). */
   stop(at: number): void {
     this.stopped = true;
-    for (const part of this.parts) part.stop(at);
+    const fed = this.parts.filter((part) => !part.stop(at, true));
     let left = this.sources.length;
     const down = () => {
+      for (const part of fed) part.stop(at);
+      for (const [from, into] of this.fed) {
+        try {
+          from.disconnect(into);
+        } catch {
+          // The voice itself is down already.
+        }
+      }
       for (const node of [...this.sources, ...this.nodes]) node.disconnect();
     };
     if (left === 0) down();
@@ -267,10 +308,13 @@ export class Part<T> {
     return null;
   }
 
-  stop(at: number): void {
+  /** Takes it down at `at`; `sounding`: only if it has sources of its own. Whether it did. */
+  stop(at: number, sounding = false): boolean {
+    if (sounding && this.live && !this.live.graph.sounding) return false;
     this.live?.graph.stop(at);
     this.live = null;
     this.quiet = null;
+    return true;
   }
 }
 

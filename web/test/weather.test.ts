@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, deriveEnvironment, flashDistance, flashGrounds, lightningAt, skyClock, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, lightningAt, skyClock, stormFlashes, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { skyLook } from '../src/lib/atmosphere.ts';
 import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, flashLook, tinted, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
@@ -134,11 +134,9 @@ describe('a lightning flash, seen as it is heard', () => {
 
   it('agrees with the thunder: the same distance and ground strike for the same flash', () => {
     const env = deriveEnvironment(7);
-    for (let t = 0; t < 120_000; t += 50) {
-      const f = lightningAt(env, 7, 1.8e12 + t, 0.8);
-      if (f.brightness <= 0) continue;
-      expect(f.distance).toBe(flashDistance(7, f.id, 0.8));
-      expect(f.ground).toBe(flashGrounds(7, f.id, 0.8));
+    for (const flash of stormFlashes(7, 1.8e12, 1.8e12 + 600_000, 0.8)) {
+      const f = lightningAt(env, 7, flash.at + 1, 0.8);
+      expect(f).toMatchObject({ id: flash.id, distance: flash.distance, ground: flash.ground });
       expect(flashLook(f, view, 1.2, 0).bolt !== null).toBe(f.ground && f.distance < 16);
     }
   });

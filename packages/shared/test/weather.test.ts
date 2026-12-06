@@ -10,10 +10,6 @@ import {
   groundWetness,
   localTemperature,
   deriveEnvironment,
-  lightningAt,
-  nextLightning,
-  flashDistance,
-  flashGrounds,
   lightningDrive,
   gustFactor,
   windAt,
@@ -128,29 +124,6 @@ describe('the weather over time', () => {
     expect(weatherAt(earth('desert'), 1, NOW, 'blizzard')).toMatchObject({ kind: 'blizzard', snow: expect.any(Number) });
     expect(weatherAt(earth('desert'), 1, NOW, 'blizzard').snow).toBeGreaterThan(0.9);
     expect(weatherAt(earth('desert'), 1, NOW, 'clear')).toMatchObject({ rain: 0, snow: 0, fog: 0, lightning: 0 });
-  });
-});
-
-describe('lightning', () => {
-  const env = earth('jungle');
-  it('flashes only in storms, now and then, the same for everyone', () => {
-    expect(lightningAt(env, 2, NOW, 0).brightness).toBe(0);
-    const flashes = new Set<number>();
-    for (let t = 0; t < 600_000; t += 20) {
-      const l = lightningAt(env, 2, NOW + t, 1);
-      if (l.brightness > 0) flashes.add(l.id);
-    }
-    // ~600 s at ≈ 0.13 flashes a second: one every 8 s or so.
-    expect(flashes.size).toBeGreaterThan(45);
-    expect(flashes.size).toBeLessThan(120);
-    expect(lightningAt(env, 2, NOW + 5000, 1)).toEqual(lightningAt(env, 2, NOW + 5000, 1));
-  });
-
-  it('says when the next flash comes, and it does', () => {
-    const next = nextLightning(env, 2, NOW, 1)!;
-    expect(next).toBeGreaterThan(NOW);
-    expect(lightningAt(env, 2, next + 10, 1).brightness).toBeGreaterThan(0.8);
-    expect(nextLightning(env, 2, NOW, 0)).toBeNull();
   });
 });
 
@@ -388,28 +361,8 @@ describe('the weather systems', () => {
   });
 });
 
-describe("the flashes' distance", () => {
+describe("the storms' lightning by the heat", () => {
   const env = earth('jungle');
-  it('strikes close as often as not under a full storm, only far at its edge', () => {
-    const median = (strength: number) => {
-      const d = Array.from({ length: 400 }, (_, i) => flashDistance(2, i, strength)).sort((a, b) => a - b);
-      return d[200]!;
-    };
-    expect(median(1)).toBeLessThan(4);
-    expect(median(0.5)).toBeGreaterThan(7);
-    for (let i = 0; i < 400; i++) expect(flashDistance(2, i, 1)).toBeGreaterThanOrEqual(0.15);
-  });
-
-  it('strikes the ground with a tenth to a third of its flashes, the rest staying in the cloud', () => {
-    const share = (strength: number) => Array.from({ length: 2000 }, (_, i) => flashGrounds(2, i, strength)).filter(Boolean).length / 2000;
-    // Worldwide about 10 to 33 % of flashes reach the ground; the violent storms flash most within themselves.
-    expect(share(0.1)).toBeGreaterThan(0.27);
-    expect(share(0.1)).toBeLessThan(0.34);
-    expect(share(1)).toBeGreaterThan(0.08);
-    expect(share(1)).toBeLessThan(0.13);
-    expect(flashGrounds(2, 17, 0.5)).toBe(flashGrounds(2, 17, 0.5));
-  });
-
   it("flashes most in the late afternoon and evening, and in the warmth, by the planet's own day", () => {
     const day = { ...env, day: { ...env.day, minutes: 1440 } };
     // Late afternoon against the small hours: about three times as many.
@@ -423,14 +376,6 @@ describe("the flashes' distance", () => {
     // On a world of a 40-hour day, its own late afternoon.
     const long = { ...env, day: { ...env.day, minutes: 2400 } };
     expect(lightningDrive(long, 17, 25)).toBeGreaterThan(lightningDrive(long, 5, 25));
-  });
-
-  it('is told with each flash, the same for everyone', () => {
-    const next = nextLightning(env, 2, NOW, 0.8)!;
-    const flash = lightningAt(env, 2, next + 1, 0.8);
-    expect(flash.distance).toBe(flashDistance(2, flash.id, 0.8));
-    expect(flash.ground).toBe(flashGrounds(2, flash.id, 0.8));
-    expect(lightningAt(env, 2, next + 1, 0.8)).toEqual(flash);
   });
 });
 

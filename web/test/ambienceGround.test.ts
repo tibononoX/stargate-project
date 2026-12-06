@@ -19,17 +19,17 @@ const CALM: Weather = {
 const when = (sun: number, weather: Partial<Weather> = {}, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
-const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, aurora: 0, ...m });
+const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, wet: 0, aurora: 0, ...m });
 /** A world's own features (its aurora and its tides' tremors aside: they come from its sky and its giant). */
 const kinds = (fs: Feature[]) => fs.filter((f) => f.kind !== 'aurora' && f.kind !== 'tremors').map((f) => (f.kind === 'texture' ? f.texture.id : f.kind));
 
 describe('what the water and the ground do', () => {
   it('gives each biome its own, in the open, under the sea and underground', () => {
     expect(kinds(world('beach').world.features)).toEqual(['surf']);
-    expect(kinds(world('swamp', 'mangrove').world.features)).toEqual(['lapping', 'bubbles', 'shrimp']);
-    expect(kinds(world('swamp', 'cypress').world.features)).toEqual(['lapping', 'bubbles']);
+    expect(kinds(world('swamp', 'mangrove').world.features)).toEqual(['lapping', 'bubbles', 'shrimp', 'wood']);
+    expect(kinds(world('swamp', 'cypress').world.features)).toEqual(['lapping', 'bubbles', 'wood']);
     expect(kinds(world('geothermal', 'geysers').world.features)).toEqual(['springs', 'geysers']);
     expect(kinds(world('volcanic', 'lava').world.features)).toEqual(['lava', 'eruptions']);
     expect(kinds(world('volcanic', 'ash').world.features)).toEqual(['eruptions']);
@@ -116,16 +116,12 @@ describe('its textures', () => {
 describe('its events', () => {
   const random = () => seededRandom(9, 1);
 
-  it("strikes each as it happens: a wave's crash after its rise, a geyser's gurgles before its roar, the ice's ping gliding down", () => {
+  it("strikes each as it happens: a wave, a geyser, the ice's ping gliding down, a shard's modes", () => {
+    // Water's are made whole (liquids.test.ts).
     const wave = waveStrike(0.8, false, random());
-    const crash = wave.bursts.reduce((a, b) => (b.level > a.level ? b : a));
-    expect(crash.at).toBeGreaterThan(1);
-    expect(wave.bursts[0]!.at).toBe(0);
-    expect(wave.partials).toEqual([]);
-    expect(waveStrike(0.8, true, random()).partials.length).toBe(1);
+    expect(wave.made).toMatchObject({ of: 'wave', cliffs: false });
     const geyser = geyserStrike(random());
-    const roar = Math.min(...geyser.bursts.map((b) => b.at));
-    for (const p of geyser.partials) expect(p.at).toBeLessThan(roar);
+    expect(geyser.made!.of).toBe('geyser');
     expect(geyser.length).toBeGreaterThan(20);
     const ping = iceStrike('ping', random());
     for (const p of ping.partials) expect(p.to).toBeLessThan(p.from / 4);
@@ -140,6 +136,14 @@ describe('its events', () => {
     expect(eventsPerMinute('ping', moment({ sun: -20, temperature: -20, wind: 0.5 }))).toBeGreaterThan(15);
     expect(eventsPerMinute('ping', moment({ sun: 30, temperature: -20, wind: 0.5 }))).toBe(0);
     expect(eventsPerMinute('ping', moment({ sun: -20, temperature: -20, wind: 10 }))).toBe(0);
+    // Wood from a fresh wind up; dry leaves in any breeze, unless the rain or the snow holds them down.
+    for (const kind of ['timber', 'branch', 'deadFrond'] as const) {
+      expect(eventsPerMinute(kind, moment({ wind: 3 })), kind).toBe(0);
+      expect(eventsPerMinute(kind, moment({ wind: 20 })), kind).toBeGreaterThan(7);
+    }
+    expect(eventsPerMinute('litter', moment({ wind: 8 }))).toBeGreaterThan(5);
+    expect(eventsPerMinute('litter', moment({ wind: 8, wet: 0.6 }))).toBe(0);
+    expect(eventsPerMinute('litter', moment({ wind: 8, snowCover: 0.6 }))).toBe(0);
     expect(eventsPerMinute('chime', moment({ wind: 5 }))).toBe(0);
     expect(eventsPerMinute('chime', moment({ wind: 18 }))).toBeGreaterThan(15);
     expect(eventsPerMinute('tick', moment({ sun: 0 }))).toBeGreaterThan(20);
@@ -173,7 +177,9 @@ describe('its events', () => {
     const hits = groundHits(basin, when(30), 0, span).filter((h) => h.id.startsWith('geyser:'));
     geysers.forEach((g, i) => {
       const own = hits.filter((h) => h.id.startsWith(`geyser:${i}:`));
-      expect(own.length).toBe(Math.ceil(span / (g.interval * 60_000)));
+      // (Its last interval may run past the span, its eruption with it.)
+      expect(own.length).toBeLessThanOrEqual(Math.ceil(span / (g.interval * 60_000)));
+      expect(own.length).toBeGreaterThanOrEqual(Math.floor(span / (g.interval * 60_000)));
     });
   });
 

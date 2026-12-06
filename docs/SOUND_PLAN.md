@@ -225,8 +225,8 @@ Rare and quiet; never in a quiet night.
 ### The gate in its place
 
 - **Its own sounds through the place**: the gate's 40 sounds go through the place's space as well as straight out:
-  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air
-  (never silenced: decision 2).
+  an echo in a cave and in the gate room, a slap off a canyon's walls, muffled under the sea, dulled in a thin air,
+  silent without air (decision 2, changed 2026-12-06).
 - **Dialling**: the first chevron startles the wildlife: a flurry of wings and alarm calls, then silence; the
   insects pause. They come back over a minute or two after the gate is idle again (from the gate's `phase` and
   `since`, so the same for every player).
@@ -327,7 +327,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      it); Firefox and Safari; the audio thread's load (phase 6). The levels are first guesses: each bed's in
      `score.ts`, each voice's balance in `voices.ts`.
    - **Before phase 2** (the owner's requests, 2026-12-05): **done 2026-12-05.**
-     - **The sound tuner**, `web/sound.html` (`src/tuner/SoundTuner.tsx`, a dev page like `sun.html`, not built): any
+     - **The sound tuner**, `web/sound.html` (a dev page like `sun.html`, not built; since 2026-12-06 the sound
+       tester, "After phase 6" below): any
        seed, biome and look, air, Earth's gate room; the weather the planet's own, one of the weathers, or every
        figure by hand (the wind, rain, showers, sleet, hail, snow falling and lying, the ground's wetness, puddles,
        fog, dust, ash, lightning, a storm far off, the temperature, methane rain); thunder struck on demand at 0.3 to
@@ -694,9 +695,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      (the gate, the DHD, the alarms) straight out through the place's air and a share into the place's own echo
      (its length and colour as the soundscape's, world.ts space): the open plains 13 % into a 0.8 s echo, a forest
      26 % into 1.2 s, a canyon 35 % into 2.2 s, the SGC's room 56 % into 1.6 s, a cave 56 % into 3.2 to 3.8 s by its
-     look; under the sea dulled above 700 Hz, at 0.8 of its level, half into the water's echo; a thin air dulls them
-     (its cutoff, never under 1.2 kHz) and quietens them (0.3 of their level and up by the air's, Mars about 0.35),
-     never silences them (decision 2). A new place's echo goes into the idle one of two and is crossfaded in (one
+     look; under the sea dulled above 700 Hz, at 0.8 of its level, half into the water's echo; a thin air dulls
+     and quietens them, none silences them (first never under 0.3 of their level; as every sound since 2026-12-06). A new place's echo goes into the idle one of two and is crossfaded in (one
      never swapped under a sound still ringing). The chat's bell is the page's own: not through the place.
    - **The hush** (`stirring`, `hushOf`, Conditions.hush): from the gate's first chevron (or its ring rolling to
      encode, a link coming in; a DHD's first presses don't), and all the while the wormhole is open, the planet's
@@ -755,8 +755,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      | Scene | Firefox | Edge |
      |---|---|---|
      | a calm plain | 3.8 -> 2.3 | 5.4 -> 2.7 |
-     | a forest at dawn | 4.2 -> 1.6 | 4.4 -> 1.6 |
-     | a jungle at night | 2.6 -> 0.7 | 4.1 -> 1.0 |
+     | a forest at dawn (its birds) | 2.7 -> 2.1 | 5.7 -> 2.7 |
+     | a jungle at night (its choruses) | 3.2 -> 2.6 | 5.4 -> 2.7 |
      | a jungle in a storm | 7.7 -> 2.3 | 9.5 -> 3.1 |
      | a hailstorm | 5.3 -> 3.9 | 9.3 (the desktop app's) -> 4.2 |
      | cliffs in a storm | 4.2 -> 2.8 | 9.3 -> 4.4 |
@@ -765,6 +765,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      | a reef, a cave (their echo is most of it) | 2.0 to 2.4, the same | 2.8 to 4.2, the same |
      | the gate room | 0.65 -> 0.27 | 0.83 -> 0.55 |
 
+     (The dawn and the night measured again on 2026-12-06, on a world that has them: the first figures, 1.6 and 0.7 to
+     1.0 %, came from a tidally locked one, its sun still, its choruses silent. Their loudness is what it was.)
      In the heaviest storm (far more lightning than most) the thunders take another 1.2 to 2 % in the worker.
    - **The sound**: every voice by itself is what it was to -70 dB or less (rounding), but the wind's rush and the
      fronds at -43 to -45 dB under themselves (their filters by block); every scene within 0.04 dB in all, 0.23 dB in
@@ -776,6 +778,115 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
    - **The performance log**: each snapshot says what plays, the mixer's work on the page's thread, the buffers made
      and their time (audio.ts `describe`).
    - **Not checked**: by ear; a phone (its worker has 2.5 s to make each thunder: 0.3 s here); Safari.
+
+**After phase 6: the sound tester** (the owner's requests, 2026-12-06: "make it more complete and user friendly", then "a
+way to finetune the mix so I can give you what sounds best"): **done 2026-12-06.** `web/sound.html` remade
+(`src/tuner/sound/`):
+- Ready-made scenes, one click each, and one's own saved; any planet (by hand, a canon world, any seed) and weather;
+  thunder struck by clicking a map; the gate dialled, opened and stepped through; all 139 sounds of the game one by one.
+- A mixer always in view (only this, mute, a level each), the one-off sounds just heard (again, or flagged).
+- **The mix by hand**: a fader for each family of sounds, far thunder's, how far the rest drops under a close thunder and
+  under the gate (down to off), one strike over a steady rain every 12 s, that mix and the game's in turns. "Copy my
+  notes" gives every figure moved: what to set in the game. The game's own mix is unchanged until then.
+- Open: the owner finds the rain too loud against the thunder, and thinks of dropping the dips altogether: the figures
+  to come.
+
+**Storm cells** (the owner, 2026-12-06: "sometimes a lightning can be isolated, but sometimes a whole cell will break out
+very close in time and space and will give longer, better rumbles"): **done 2026-12-06.** Each second used to draw its
+own flash, anywhere in the storm. Now (shared `lightning.ts`, so the sky shows what is heard):
+- A storm has three cells at a time, each in its place for six minutes, drifting with the wind. Its flashes come as one
+  alone (a cell's, or anywhere) or, as often in a full storm, a cell breaking out: 3 to 14 flashes about two seconds
+  apart, quickening then slowing, within a kilometre or two, striking the ground more towards the end; then a lull (20 s
+  now and then, rarely a minute). About ten flashes a minute at full strength (eight before). Far storms the same.
+- Never two flashes within 900 ms (each flickers twice: over three flickers a second can harm a photosensitive viewer).
+- In an outbreak only the first and the last may be spider flashes (those belong to a storm's wider, quieter part): the
+  rumbles run into one without a dozen buffers of 50 s. The thunders are made up to 10 s ahead (six ready at most), so
+  several coming at once keep their cracks; 32 one-off sounds at a time (16 before).
+- The tester: "A whole cell breaking out", where one clicks on the Thunder map, and over a steady rain in the Mix tab.
+- Measured in the mixer: a cell of 13 flashes in 28 s, one unbroken rumble swelling and falling. A storm costs what it
+  did. Not checked: by ear, in the scene by eye.
+
+**Rain on water and the leaves' drops remade** (the owner, 2026-12-06: "rework and improve the rain on water sounds and
+drops from the leaves sound drastically"): **done 2026-12-06** (`waterDrops.ts`).
+- What was wrong: on water, 40 whistles a second ringing 6 to 20 ms (a bubble of that size: 1 to 3 ms), mono, a loop of
+  4 s: glass plings, 5 dB over the rest. From the leaves, sines falling in pitch: cartoon "boops".
+- On water a drop's splash is all but silent; the air it traps is what is heard (Phillips, Agarwal and Jordan, 2018). Each
+  bubble by its size: its pitch (Minnaert), how soon it dies (van den Doel, 2005), its small rise. A drizzle is a fine
+  sizzle (650 drops a second); as it pours, big drops' cavities close on lower bubbles, their spray falling back. Over
+  open water the far hiss has no thrum. Puddles apart from open water: a thin film's wet slaps, few bubbles.
+- A leaf's drip is about 4 mm (broadleaved trees' median; a raindrop about 1): a crisp tap and the leaf giving under it,
+  the soil's dull thud with the litter's crackle, or a plunk into a puddle. From drip points, each letting go at its own
+  pace on the same spot, and strays. Fewer, not fainter, as the leaves dry; a gust shakes a shower loose; a conifer's
+  are finer.
+- Loops of 7 to 16 s, stereo. A storm costs what it did (4.6 % in Edge, 3.3 in Firefox, a calm plain 4.6 and 3.7 beside
+  it, the machine busy). The tester: "Rain on open water", "After the rain", and each by itself in Every sound.
+- Not checked: by ear.
+
+**Every water remade** (the owner, 2026-12-06, after the rain's: "Great, please do a pass on all liquid sounds to make them
+sound much more realistic too"): **done 2026-12-06** (`liquids.ts`, of waterDrops.ts's parts: bubbles by their size,
+splashes, spray). What was wrong everywhere: bubbles ringing 10 to 60 ms and sliding up by half, strewn evenly; waves,
+surf, falls and geysers plain filtered noise.
+- **Cave drips**: short and dry (the ringing is the cave's), each point into its pool (always about the same bubble), a
+  film or on rock. **Marsh gas** in trains from one spot, each bubble breaking with a small spit. **Springs** boiling in
+  surges from six vents. **Meltwater** babbling: runs of bubbles of one size, then another. **Undersea bubbles** in fine
+  streams, a big one now and then. **Lapping**: small waves, a slosh, sometimes a slap, the water gurgling back.
+- **Waves** (made in the worker, five kept, each time at another pace): the heave, the break running along the beach, the
+  foam fizzing up the sand, the drain back, 9.5 s; against cliffs a boom, the spray raining back, the water sucked out of
+  the rocks. **Far surf**: breakers overlapping over 34 s, not one swell like a machine. **Falls**: a torrent's air and
+  splashes over a lower roar. **Geysers**: heaves and slops, a pulsing jet, its water raining back, steam, last gulps.
+- **Under the sea**: the rain heard from below is its own drops on the surface; two swells crossing; the kawoosh's air
+  coming up in a rush, the biggest bubbles first.
+- Left: hail on water (its bubbles were right), the lava (matched to the owner's recordings).
+- Levels within about 3 dB of what they were (the cave drips' average lower: shorter). The cost the same or less (cliffs
+  in a storm 4.0 % in Edge, 2.9 in Firefox; a reef in the rain 2.8 and 2.1). Not checked: by ear.
+
+**The gate's sound by the air** (the owner, 2026-12-06: decision 2, changed): **done 2026-12-06.** `gatePlaceOf` takes the
+planet's air as the soundscape does (world.ts airOf): no air, no sound at all (the chevrons, the DHD, the kawoosh, the
+hum, going through); a Mars 22 dB down, nothing above 720 Hz; a Titan 2 dB up. Three canon worlds are airless and six
+under 0.1 bar, about 1.5 and 3 % of the seeds' worlds. The page's own sounds (the chat's bell), the SGC's room (Earth's
+air) and the sea (its water) as they were.
+
+**Every animal remade** (the owner, 2026-12-06: "do a pass on all animals sounds so far, and improve them a lot"): **done
+2026-12-06** (`vocal.ts`, `creatures.ts`). Each call was one oscillator sliding in straight lines, its notes random.
+- **Phrases made whole in the worker** (2 to 18 ms each, 64 kept), as animals make sound: a syrinx's tone (curved glides,
+  breath, a little wobble, faint harmonics, two voices); a throat (vocal folds never quite even, breaking, wild in a
+  roar, through a mouth that opens); pulses ringing a body; breath. Built as song is: a species' own syllables, repeated
+  and strung in its own order, each time a little different (three takes).
+- **Birds**: a tit's couplet over and over, small tunes, slurs; one-syllable trills that swell; a thrush's fluty phrases
+  and thin twitter; sparrows; a dove's lilt, some purring; hoarse crows; a wood owl's long hoot, wait and quaver, or a
+  great owl's rhythm; a nightjar changing gear; a gull's long call; redshanks, curlews bubbling over. **Far animals**:
+  wolves joining on notes of their own, a lion's moans, roars and grunts, a hyena's whoop, an elk climbing by steps then
+  grunting, a great reptile's bellow. **Under the sea**: a fish's drumming, the deep's slow bending units. **Alien**:
+  tethers sticking and slipping, scales rattling, counted knocks on stone, caps popping, floaters' valves fluttering.
+- **Choruses**: a file struck tooth by tooth, a tymbal buckling in and out, a vocal sac ringing (bullfrogs now); some near,
+  twice as many beyond; in bouts, frogs answering each other. **The warmth** quickens them without raising their pitch (a
+  faster loop did: on a hot night crickets were half as high again, on a cold one a third of it).
+- **Bees** come, hover, land and leave, bending as they pass; the bladders breathe. **Startled birds** scold or seep, their
+  wings beat the air and clap. **The dawn chorus** fuller: each song bird 6 to 12 phrases a minute at its height (3 to
+  11 before), two to four of each kind within hearing.
+- Checked by their spectrograms against what such animals' look like, and their loudness against the old ones (within a
+  few dB). Cheaper: a calm plain 2.0 % of a core in Edge and 1.3 in Firefox (2.8 and 2.4 before), a forest at dawn 2.2 and
+  1.3 (2.7 and 2.1). Not checked: by ear.
+
+**The wind, plant by plant** (the owner, 2026-12-06: "more variety, more details depending on biomes and if there's trees
+etc, trees can make a lot of noise under the wind, sometimes louder than the wind itself"): **done 2026-12-06**
+(`plants.ts`, `plantVoices.ts`). Leaves, needles and grass were filtered noise inside the wind's own voice, as loud as it.
+- **Fifteen plants**, each a bed of its own, by what the scene draws there and its season (`world.ts` plantsOf): a summer wood,
+  its young spring leaves, dry autumn ones, bare winter branches; hard evergreen leaves; palms; conifers; larches and
+  cypresses; green and dry grass, reeds, heather; alien fans (the old `fronds` drone's place), film-thin leaves, streamers.
+  Each planet's a little its own.
+- **Two ways of sounding**: leaves touching, one by one, in bunches as a branch trembles and eddies sweep the crown (a branch
+  here and there in a light air, all of them in a wind); and the sough off needles and twigs, 0.2 times the wind's speed
+  over their thickness, so it climbs with each gust.
+- **Gusts go by**: the trees upwind first, those here, then those downwind.
+- **Wood**: trunks creak (a few trees, each its own voice), branches knock or snap, dead fronds slap, dry leaves scuttle the
+  way the wind blows (not when wet or under snow). Soaked leaves are duller; grass under snow is silent.
+- **The land**: smooth (a salt flat) a low rush, rough (cinders, boulders) hoarse, hollow (a canyon, sea cliffs, crevasses)
+  moaning at its own notes, edges whistling; a gale buffets. All from one loop of turbulent air, wide.
+- **How loud** (measured, A-weighted): bare land as before; a summer wood over the wind itself by 10 dB at 5 m/s, 12 at 9, 7
+  in a gale, where it is about as loud as the heaviest rain; under that rain, 4 dB less.
+- Cost, on a busy machine: a calm plain 1.9 % of a core in Edge and 1.1 in Firefox, a forest at dawn 2.7 and 1.8, a forest in a
+  gale 2.9 and 2.0. Loops made in the worker in up to about 0.3 s each, the last eight kept. Not checked: by ear.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.
@@ -793,7 +904,9 @@ The proposed picks, all OK'd with the plan:
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
    silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
    gate, the DHD and the alarms play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; and on 2026-12-06,
-   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own.)
+   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own. And changed on
+   2026-12-06: "the gate shouldn't carry sound in airless conditions either, make its sound physically accurate too":
+   the air carries the gate's sounds as it does every other, none without air.)
 3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
 4. **A hidden tab**: the soundscape keeps playing.
 5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.

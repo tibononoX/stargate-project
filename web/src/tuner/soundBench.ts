@@ -27,12 +27,13 @@ const WET = { snow: 0, wet: 1, puddles: 0.8 };
 /** The scenes: a calm world, then the heaviest of each kind. */
 export const SCENES: Record<string, Scene> = {
   'plains calm': { biome: 'plains', hour: 13, weather: { wind: 0.2, temperature: 20 } },
-  'forest dawn': { biome: 'forest', variant: 'spring', hour: 6, weather: { wind: 0.25, temperature: 16 } },
-  'jungle night': { biome: 'jungle', hour: 22, weather: { wind: 0.2, temperature: 26 } },
+  'forest dawn': { biome: 'forest', variant: 'spring', seed: 46, hour: 6, weather: { wind: 0.25, temperature: 16 } },
+  'jungle night': { biome: 'jungle', seed: 46, hour: 22, weather: { wind: 0.2, temperature: 26 } },
   'jungle storm': { biome: 'jungle', hour: 6, weather: DOWNPOUR, ground: WET, farStorm: 1 },
   'forest hail': { biome: 'forest', variant: 'summer', hour: 16, weather: { ...DOWNPOUR, hail: 1, sleet: 0.3 }, ground: WET, farStorm: 1 },
   'cliffs storm': { biome: 'beach', variant: 'cliffs', hour: 18, weather: DOWNPOUR, ground: WET, farStorm: 1 },
   'lava rain': { biome: 'volcanic', variant: 'lava', hour: 20, weather: { ...DOWNPOUR, ash: 0.6 }, farStorm: 1 },
+  'forest gale': { biome: 'forest', variant: 'mixed', hour: 13, weather: { wind: 1, temperature: 16 } },
   'floaters wind': { biome: 'floaters', hour: 21, weather: { wind: 0.6, temperature: 20 } },
   'reef rain': { biome: 'undersea', variant: 'coral', hour: 12, weather: DOWNPOUR },
   'magma cave': { biome: 'cavern', variant: 'magma', hour: 12, weather: DOWNPOUR },

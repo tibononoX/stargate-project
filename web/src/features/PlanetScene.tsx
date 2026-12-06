@@ -667,7 +667,7 @@ function useGround(env: Environment, seed: number, now: number, picked: boolean,
   return tweakGround(l ? l.ground : picked ? { ...own, blown: false, puddles: own.filled } : own, tweaks);
 }
 
-function useLightning(env: Environment, seed: number, strength: number) {
+function useLightning(env: Environment, seed: number, strength: number, power: number) {
   const [, redraw] = useState(0);
   const key = Math.round(strength * 10);
   useEffect(() => {
@@ -678,7 +678,7 @@ function useLightning(env: Environment, seed: number, strength: number) {
     const schedule = () => {
       if (stopped) return;
       const now = serverNow();
-      const next = nextLightning(env, seed, now, key / 10);
+      const next = nextLightning(env, seed, now, key / 10, power);
       if (next === null) {
         timer = setTimeout(schedule, 10_000);
         return;
@@ -702,8 +702,8 @@ function useLightning(env: Environment, seed: number, strength: number) {
       clearTimeout(timer);
       off();
     };
-  }, [env, seed, key]);
-  return key > 0 ? lightningAt(env, seed, serverNow(), key / 10) : null;
+  }, [env, seed, key, power]);
+  return key > 0 ? lightningAt(env, seed, serverNow(), key / 10, power) : null;
 }
 
 /**
@@ -1040,7 +1040,7 @@ export function PlanetScene({
   // The open sky's look, then what the gate sees of it where it stands (under the sea, in a cavern: lib/realms.ts).
   const openLook = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed, auroraShine, heavens.sunSize, nightLights, secondSun), sky);
   const look = realmLook(openLook, env, planet.seed);
-  const lightning = useLightning(env, planet.seed, realm ? 0 : sky.lightning);
+  const lightning = useLightning(env, planet.seed, realm ? 0 : sky.lightning, sky.power);
   const wetness = useGround(env, planet.seed, now, time !== undefined, weather, tweaks, sky);
   // The clouds (lib/skyDecks.ts), drawn by the graphics card: the three decks, the heaped clouds rising from the low
   // one (cumulus to cumulonimbus), the lenses over the hills, a hazy moon's bands.

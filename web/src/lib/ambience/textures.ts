@@ -1,5 +1,5 @@
 // The soundscape's raw material, made by code (never recorded): noise of three colours, textures of many small
-// sounds (raindrops on leaves and stone, drops on water, hailstones, falling ash) and the echo of a place (a reverb's
+// sounds (raindrops on leaves and stone, hailstones, falling ash; drops on water and the leaves' drips: waterDrops.ts) and the echo of a place (a reverb's
 // impulse). Pure: each returns samples from a seeded random, the voices (voices.ts) put them in buffers once.
 
 /** White, pink (equal energy per octave: wind, rain's hiss) or brown (deeper still: rumble, air handling) noise, peak 0.9. */
@@ -33,12 +33,11 @@ export function noise(kind: 'white' | 'pink' | 'brown', length: number, random: 
  * A texture of many small sounds, `seconds` long, about `perSecond` of them, looped without a seam (each one that runs
  * past the end goes on at the start):
  * - `patter`: a drop's tick on a leaf or stone, a short burst of noise;
- * - `plink`: a drop on water, the ring of the bubble it traps (a rising whistle, 1 to 5 kHz, gone in tens of ms);
  * - `ash`: the faintest ticks.
  * (Hail has its own: hailstones.)
  * Most are small, a few loud (their loudness cubed), as in the real thing. Peak 0.9.
  */
-export function drops(kind: 'patter' | 'plink' | 'ash', sampleRate: number, seconds: number, perSecond: number, random: () => number): Float32Array {
+export function drops(kind: 'patter' | 'ash', sampleRate: number, seconds: number, perSecond: number, random: () => number): Float32Array {
   const length = Math.round(sampleRate * seconds);
   const out = new Float32Array(length);
   const add = (start: number, sample: (t: number) => number, samples: number) => {
@@ -48,16 +47,9 @@ export function drops(kind: 'patter' | 'plink' | 'ash', sampleRate: number, seco
   for (let n = 0; n < count; n++) {
     const start = Math.floor(random() * length);
     const amp = 0.12 + 0.88 * random() ** 3;
-    if (kind === 'patter' || kind === 'ash') {
-      const tau = kind === 'ash' ? 0.0002 + 0.0003 * random() : 0.0005 + 0.0016 * random();
-      const a = kind === 'ash' ? amp * 0.4 : amp;
-      add(start, (t) => a * (random() * 2 - 1) * Math.exp(-t / tau), Math.ceil(tau * 6 * sampleRate));
-    } else {
-      const f = 1200 + 3800 * random();
-      const tau = 0.006 + 0.014 * random();
-      const life = tau * 5;
-      add(start, (t) => amp * (0.25 * (t < 0.0006 ? random() * 2 - 1 : 0) + Math.sin(2 * Math.PI * f * t * (1 + (0.15 * t) / life)) * Math.exp(-t / tau)), Math.ceil(life * sampleRate));
-    }
+    const tau = kind === 'ash' ? 0.0002 + 0.0003 * random() : 0.0005 + 0.0016 * random();
+    const a = kind === 'ash' ? amp * 0.4 : amp;
+    add(start, (t) => a * (random() * 2 - 1) * Math.exp(-t / tau), Math.ceil(tau * 6 * sampleRate));
   }
   return normalize(out, 0.9);
 }
@@ -226,32 +218,6 @@ export function hailstones(surface: HailSurface, sampleRate: number, seconds: nu
     right[i] = round(right[i]!);
   }
   return [left, right];
-}
-
-/**
- * Big drops falling from leaves: each a plop (a drop's bubble ringing low, its pitch dropping fast, 250 to 800 Hz) on a
- * soft splat. Sparse; looped without a seam. Peak 0.9.
- */
-export function leafDrops(sampleRate: number, seconds: number, perSecond: number, random: () => number): Float32Array {
-  const length = Math.round(sampleRate * seconds);
-  const out = new Float32Array(length);
-  const count = Math.round(perSecond * seconds);
-  for (let n = 0; n < count; n++) {
-    const start = Math.floor(random() * length);
-    const amp = 0.2 + 0.8 * random() ** 2;
-    const f = 250 + 550 * random();
-    const tau = 0.012 + 0.025 * random();
-    const samples = Math.ceil(tau * 6 * sampleRate);
-    let phase = 0;
-    for (let i = 0; i < samples; i++) {
-      const t = i / sampleRate;
-      phase += (2 * Math.PI * f * (1 - 0.45 * Math.min(1, t / (tau * 3)))) / sampleRate;
-      const splat = t < 0.003 ? 0.5 * (random() * 2 - 1) * (1 - t / 0.003) : 0;
-      const j = (start + i) % length;
-      out[j] = out[j]! + amp * (Math.sin(phase) * Math.exp(-t / tau) + splat);
-    }
-  }
-  return normalize(out, 0.9);
 }
 
 /**

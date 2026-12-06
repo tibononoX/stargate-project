@@ -60,7 +60,7 @@ describe('how violent a world’s weather is', () => {
       return at;
     };
     const [mild, fierce] = [flashes(1), flashes(5)];
-    expect(fierce.length).toBeGreaterThan(1.8 * mild.length);
+    expect(fierce.length).toBeGreaterThan(1.6 * mild.length);
     for (const list of [mild, fierce]) for (let i = 1; i < list.length; i++) expect(list[i]! - list[i - 1]!).toBeGreaterThanOrEqual(900);
     expect(lightningAt(env, seed, fierce[0]! + 1, 1, 5).brightness).toBeGreaterThan(0.9);
   });

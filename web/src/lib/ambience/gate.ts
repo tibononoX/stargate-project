@@ -1,5 +1,5 @@
 // The gate in its place (docs/SOUND_PLAN.md, phase 5): what the place does to the gate's own sounds (its echo, its
-// air, the sea's muffle: never silencing them, the owner's decision 2), what the gate does to the place (the wildlife
+// air, the sea's muffle; without air, silence: the owner, 2026-12-06), what the gate does to the place (the wildlife
 // hushed from its first chevron and back a minute or two after it is idle again, a startled flurry of wings and alarm
 // calls, the kawoosh's gust), the soundscape dipping under the alarms and the kawoosh. Pure, tested
 // (test/ambienceGate.test.ts): everything from the gate's state (its phase and since: the same for every player).
@@ -7,6 +7,7 @@ import type { GateState } from '@stargate/shared';
 import { seededRandom } from '@stargate/shared';
 import { STRIKE_TRIM, type Burst, type Strike } from './ground.ts';
 import { songOf } from './life.ts';
+import { WINGS_SECONDS } from './vocal.ts';
 import type { Hit } from './score.ts';
 import { LOOPS, loopsFor } from '../sounds.ts';
 import type { SoundWorld } from './world.ts';
@@ -20,8 +21,10 @@ const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo)
  * How the place colours the gate's own sounds (the gate, the DHD, the alarms): their share sent into the place's own
  * echo (`send`) and that echo's figures (as the soundscape's: world.ts space), how loud they come through (`level`) and
  * the highs they keep (`cutoff`, Hz). A cave's and the SGC's concrete room ring with them, a canyon's walls answer, a
- * forest softens them a little; under the sea they come muffled through the water; a thin air dulls and quietens them;
- * none silences them (an airless world's gate is heard, only dull and faint: the owner's decision 2).
+ * forest softens them a little; under the sea they come muffled through the water. The air carries them as it does every
+ * sound (world.ts airOf): a thin one far fainter and dull (a Mars 22 dB down, nothing above 720 Hz), a thick one a
+ * little louder, none at all where there is none, not even going through (the owner, 2026-12-06: "the gate
+ * shouldn't carry sound in airless conditions either, make its sound physically accurate too").
  */
 export type GatePlace = { send: number; decay: number; brightness: number; predelay: number; level: number; cutoff: number };
 
@@ -34,8 +37,8 @@ export function gatePlaceOf(world: SoundWorld): GatePlace {
   return {
     ...echo,
     send: Math.min(0.75, s.send * 1.6),
-    level: 0.3 + 0.7 * Math.min(1, world.air.level),
-    cutoff: Math.max(1200, Math.min(20000, world.air.cutoff || 0)),
+    level: world.air.level,
+    cutoff: Math.max(300, Math.min(20000, world.air.cutoff)),
   };
 }
 
@@ -83,17 +86,9 @@ export function gateEvents(prev: GateState | null, gate: GateState | null): Gate
   return out;
 }
 
-/** A bird taking off: its wingbeats, quick soft bursts of air, slowing and fading as it climbs away. */
+/** A bird or a few taking off: their wingbeats (vocal.ts wings), slowing and fading as they climb away. */
 function wingsStrike(random: () => number): Strike {
-  const beats = 12 + Math.floor(random() * 10);
-  const rate = between(random, 14, 24);
-  const bursts: Burst[] = [];
-  for (let i = 0; i < beats; i++) {
-    const at = i / (rate * (1 - (0.35 * i) / beats));
-    bursts.push({ at, band: between(random, 900, 2200), to: 800, q: 0.8, level: 1 - (0.7 * i) / beats, attack: 0.008, hold: 0.004, decay: 0.03 });
-  }
-  const end = Math.max(...bursts.map((b) => b.at + b.attack + b.hold + b.decay));
-  return { kind: 'wings', partials: [], bursts, length: end + 0.1, trim: STRIKE_TRIM.wings };
+  return { kind: 'wings', partials: [], bursts: [], length: WINGS_SECONDS + 0.1, trim: STRIKE_TRIM.wings, made: { of: 'wings', seed: 1 + Math.floor(8 * random()) } };
 }
 
 /**
@@ -114,8 +109,8 @@ export function startleHits(world: SoundWorld, at: number, random = seededRandom
   for (let k = 0; k < calls; k++) {
     const bird = birds[Math.floor(random() * birds.length)]!;
     const who = bird.individuals[Math.floor(random() * bird.individuals.length)]!;
-    // An alarm call: short sharp chirps, higher than its song.
-    const song = songOf({ kind: 'chirps', seed: bird.seed + 7, pitch: Math.min(7000, bird.pitch * 1.3) }, 0, random);
+    // Its alarm call: a hard quick scolding, or a thin high seep (vocal.ts).
+    const song = songOf({ ...bird, pitch: Math.min(5200, Math.max(2200, bird.pitch * 1.2)) }, 0, random, true);
     hits.push({ id: `startle:call:${at}:${k}`, at: at + between(random, 100, 1500), voice: 'song', pan: who.pan, level: bird.level * Math.min(1, 15 / who.distance), song, cutoff: 16000, echo: 0.2 });
   }
   return hits;
@@ -133,7 +128,7 @@ export function kawooshHits(world: SoundWorld, at: number, random = seededRandom
     return { kind: 'gust', partials, bursts, length: end + 0.1, trim: STRIKE_TRIM.gust };
   };
   if (world.kind === 'undersea') {
-    return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.2, cutoff: 5000, echo: 0.5, strike: strike([{ at: 0.05, band: 1500, to: 3000, q: 0.4, level: 0.6, attack: 0.1, hold: 0.8, decay: 1.5 }], [{ at: 0, from: 38, to: 28, level: 1, attack: 0.01, hold: 0, decay: 1.2 }]) }];
+    return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.2, cutoff: 5000, echo: 0.5, strike: { ...strike([], [{ at: 0, from: 38, to: 28, level: 1, attack: 0.01, hold: 0, decay: 1.2 }]), length: 4.3, made: { of: 'rush', seed: 1 + Math.floor(3 * random()) } } }];
   }
   const rush: Burst = { at: 0, band: 400, to: 1500, q: 0.5, level: 1, attack: 0.15, hold: 0.3, decay: 1.5 };
   if (world.kind !== 'open') return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: world.kind === 'gateRoom' ? 0.05 : 0.1, cutoff: 16000, echo: 0.8, strike: strike([rush]) }];

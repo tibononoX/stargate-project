@@ -19,9 +19,9 @@ const CALM: Weather = {
 const when = (sun: number, weather: Partial<Weather> = {}, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising: true, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun, rising: true, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
-const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, aurora: 0, ...m });
+const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, wet: 0, aurora: 0, ...m });
 const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.id === id);
 const count = (hits: ReturnType<typeof groundHits>, prefix: string) => hits.filter((h) => h.id.startsWith(prefix)).length;
 
@@ -62,15 +62,8 @@ describe('under the sea', () => {
 });
 
 describe('underground', () => {
-  it("drips from its own few points, each its own pitch and pace, mostly its echo, more in a wet spell", () => {
-    const drips = textureOf('drips', 77);
-    expect(drips.grains.length).toBeGreaterThanOrEqual(3);
-    expect(drips.grains.length).toBeLessThanOrEqual(6);
-    for (const g of drips.grains) {
-      expect(g.regular).toBe(true);
-      expect(g.rate).toBeGreaterThanOrEqual(0.1);
-      expect(g.rate).toBeLessThanOrEqual(1.2);
-    }
+  it('drips, mostly its echo, more in a wet spell', () => {
+    // (How they sound: liquids.test.ts.)
     const cave = world('cavern', 'dark').world;
     const dry = bed(bedsOf(cave, when(30)), 'drips')!;
     expect(dry.params.wet).toBe(1);

@@ -15,6 +15,7 @@
 // frogs at night, in spring and after rain; all by the season (spring's song, summer's insects, an almost silent
 // winter; the savanna's rainy season), hushed by rain, a strong wind, snow.
 import { ALIEN_BIOMES, planetBody, seededRandom, type Biome, type Environment, type Season, type Variant } from '@stargate/shared';
+import { TAKES, phraseOf, type SongSpec } from './vocal.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (v: number, lo: number, hi: number) => clamp01((v - lo) / (hi - lo));
@@ -23,27 +24,11 @@ const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo)
 
 // ------------------------------------------------------------------------------------------ songs
 
-/** A note of a phrase: when in it (s), how long, its pitch from and to (Hz; for noise, its band's middle), how loud (0 to 1). */
-export type Note = { at: number; length: number; from: number; to: number; level: number };
-
 /**
- * A phrase as it is sung: its notes and their voice: a pure tone (`sine`: a whistle), a softer one with a few
- * harmonics (`triangle`: a coo, a hoot), a throat's or a reed's (`sawtooth` or `square` through a resonance at `band`
- * with its sharpness `q`: a caw, a gull's cry, a roar; a slow one, a train of clicks ringing at `band`: a creak, a
- * rattle), or a breath of noise (`noise`, its band at each note's pitch: a puff, a sigh, a scrape). `vibrato`: its
- * pitch wavering (rate Hz, depth a share of it); `tremolo`: its loudness throbbing (a nightjar's churr).
+ * A phrase as it is sung: which one (vocal.ts renders it whole, in the worker), how long it is as played (s), at what
+ * pace (a shade faster and higher, or slower and lower, each time).
  */
-export type Song = {
-  notes: Note[];
-  length: number;
-  wave: 'sine' | 'triangle' | 'sawtooth' | 'square' | 'noise';
-  band?: number;
-  q?: number;
-  vibrato?: { rate: number; depth: number };
-  tremolo?: { rate: number; depth: number };
-  /** Its kind's trim (dB, SONG_TRIM): every kind about as loud at the same level. */
-  trim?: number;
-};
+export type Song = { spec: SongSpec; length: number; pace: number };
 
 /**
  * The kinds of song. Birds: a whistle (a few pure notes, sliding), a trill (one note repeated fast), a warble (a quick
@@ -58,12 +43,15 @@ export type SongKind =
   | 'creak' | 'rattle' | 'clicks' | 'puff' | 'sigh' | 'scrape'
   | 'grunt' | 'knock' | 'moan';
 
-/** The pitch each kind of song sits at (Hz: a species' own somewhere in it), and how loud it is at 15 m (the game's scale). */
-const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [number, number]; far?: boolean }> = {
-  whistle: { pitch: [1700, 4000], level: 0.12, rate: [4, 8] },
-  trill: { pitch: [3000, 6500], level: 0.1, rate: [4, 8] },
-  warble: { pitch: [2400, 4800], level: 0.09, rate: [3, 6] },
-  chirps: { pitch: [3200, 5600], level: 0.08, rate: [6, 11] },
+/**
+ * The pitch each kind of song sits at (Hz: a species' own somewhere in it), how loud it is at 15 m (the game's scale),
+ * and how many phrases a minute each one sings at its most (a song bird at dawn 6 to 12).
+ */
+export const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [number, number]; far?: boolean }> = {
+  whistle: { pitch: [1700, 4000], level: 0.12, rate: [7, 11] },
+  trill: { pitch: [3000, 6500], level: 0.1, rate: [7, 11] },
+  warble: { pitch: [2400, 4800], level: 0.09, rate: [6, 10] },
+  chirps: { pitch: [3200, 5600], level: 0.08, rate: [8, 12] },
   coo: { pitch: [380, 700], level: 0.08, rate: [2, 4] },
   caw: { pitch: [480, 900], level: 0.14, rate: [1, 3] },
   hoot: { pitch: [300, 560], level: 0.11, rate: [1.5, 3] },
@@ -89,175 +77,13 @@ const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [n
 };
 
 /**
- * Each kind's trim (dB): measured offline in the browser (2026-12-06), every kind's phrase at level 1 to about -16 dB
- * RMS where it sounds in each ear (-14 before the centre's 3 dB), as every voice: short notes' attacks and releases,
- * a churr's throb, slow clicks' silences and noise's breadth make them differ.
+ * A species' phrase: `version` one of its songs (a species has a few); `random`, this time's small differences (one of
+ * a few takes of it, a shade higher or lower), as a bird never sings a song quite the same twice. `alarm`: its alarm call.
  */
-export const SONG_TRIM: Record<SongKind, number> = {
-  whistle: 2.8, trill: 4.1, warble: 4.4, chirps: 3.3, coo: 2.3, caw: 3.5, hoot: 1.6, churr: 5, cry: -1.4, pipe: 3.1,
-  howl: 2, roar: 3.7, whoop: 1.5, bugle: 3.2, bellow: 1.8, creak: 8.8, rattle: 4.2, clicks: 6, puff: -4.3, sigh: 0, scrape: -6.1,
-  grunt: -5.4, knock: 2.6, moan: 0.9,
-};
-
-/**
- * A species' phrase: `version` one of its songs (a species has a few), the same notes every time it sings it;
- * `random`, this rendition's own small differences (a shade higher or lower, a little faster or slower, a trill a
- * note longer or shorter), as a bird never sings a song quite the same twice.
- */
-export function songOf(singer: Pick<Singer, 'kind' | 'seed' | 'pitch'>, version: number, random: () => number): Song {
-  return { ...shapeOf(singer, version, random), trim: SONG_TRIM[singer.kind] };
-}
-
-function shapeOf(singer: Pick<Singer, 'kind' | 'seed' | 'pitch'>, version: number, random: () => number): Song {
-  const r = seededRandom(singer.seed, 31 + version);
-  const pitch = singer.pitch * 2 ** ((random() - 0.5) * 0.08);
-  const pace = 1 + (random() - 0.5) * 0.12;
-  const notes: Note[] = [];
-  let t = 0;
-  const note = (length: number, from: number, to: number, level = 1, gap = 0) => {
-    notes.push({ at: t, length: length * pace, from, to, level });
-    t += (length + gap) * pace;
-  };
-  switch (singer.kind) {
-    case 'whistle': {
-      const n = 2 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) {
-        const from = pitch * 2 ** (r() * 0.8 - 0.4);
-        note(between(r, 0.12, 0.42), from, from * 2 ** ((r() - 0.5) * 0.6), 0.7 + 0.3 * r(), between(r, 0.04, 0.14));
-      }
-      break;
-    }
-    case 'trill': {
-      const rate = between(r, 10, 22);
-      const n = Math.max(5, 8 + Math.floor(r() * 16) + Math.round((random() - 0.5) * 3));
-      const fall = 1 - 0.15 * r();
-      if (r() < 0.4) note(between(r, 0.15, 0.3), pitch * 0.8, pitch * 0.9, 0.8, 0.05);
-      for (let i = 0; i < n; i++) {
-        const p = pitch * fall ** (i / n);
-        note(0.6 / rate, p * 1.15, p * 0.85, 0.85, 0.4 / rate);
-      }
-      break;
-    }
-    case 'warble': {
-      const n = 10 + Math.floor(r() * 13);
-      for (let i = 0; i < n; i++) {
-        const from = pitch * between(r, 0.7, 1.6);
-        note(between(r, 0.04, 0.12), from, from * 2 ** ((r() - 0.5) * 0.4), 0.6 + 0.4 * r(), between(r, 0.01, 0.04));
-      }
-      break;
-    }
-    case 'chirps': {
-      const n = 3 + Math.floor(r() * 6);
-      for (let i = 0; i < n; i++) note(between(r, 0.05, 0.09), pitch * 1.5, pitch * 0.7, 0.9, between(r, 0.08, 0.2));
-      break;
-    }
-    case 'coo': {
-      const n = 2 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) note(between(r, 0.25, 0.6), pitch, pitch * between(r, 0.95, 1.1), i === 0 ? 0.7 : 1, between(r, 0.15, 0.4));
-      break;
-    }
-    case 'caw': {
-      const n = 1 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) note(between(r, 0.25, 0.4), pitch * 1.1, pitch * 0.9, 1, between(r, 0.2, 0.35));
-      return { notes, length: t, wave: 'sawtooth', band: 1400 + 600 * r(), q: 2 };
-    }
-    case 'hoot': {
-      const n = 2 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) note(i === 0 ? between(r, 0.4, 0.7) : between(r, 0.3, 0.5), pitch * 1.05, pitch * 0.97, i === 0 ? 1 : 0.8, between(r, 0.25, 0.8));
-      return { notes, length: t, wave: 'triangle', band: pitch * 3, q: 0.7 };
-    }
-    case 'churr': {
-      note(between(r, 2.5, 4.5), pitch, pitch * between(r, 0.95, 1.05), 1);
-      return { notes, length: t, wave: 'sine', tremolo: { rate: between(r, 25, 40), depth: 0.9 }, vibrato: { rate: between(r, 0.5, 1.5), depth: 0.04 } };
-    }
-    case 'cry': {
-      const n = 1 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) {
-        note(between(r, 0.08, 0.14), pitch * 0.9, pitch * 1.3, 0.8);
-        note(between(r, 0.25, 0.45), pitch * 1.3, pitch * 0.8, 1, between(r, 0.15, 0.3));
-      }
-      return { notes, length: t, wave: 'sawtooth', band: 1100 + 500 * r(), q: 1.5 };
-    }
-    case 'pipe': {
-      const n = 2 + Math.floor(r() * 5);
-      for (let i = 0; i < n; i++) note(between(r, 0.08, 0.15), pitch * 1.05, pitch * 0.95, 0.9, between(r, 0.06, 0.14));
-      break;
-    }
-    case 'howl': {
-      // Rising to its note, held, falling away: a long breath, its pitch wavering.
-      const top = pitch * between(r, 1.3, 1.7);
-      note(between(r, 0.4, 0.8), pitch, top, 0.8);
-      note(between(r, 1.2, 2.4), top, top * between(r, 0.92, 1.02), 1);
-      note(between(r, 0.6, 1.2), top, pitch * 0.8, 0.7);
-      return { notes, length: t, wave: 'triangle', band: top * 2.5, q: 0.7, vibrato: { rate: between(r, 4, 6), depth: 0.012 } };
-    }
-    case 'roar': {
-      // A deep roar and the grunts after it, each lower and shorter.
-      note(between(r, 1, 1.8), pitch * 1.2, pitch, 1, 0.3);
-      const n = 3 + Math.floor(r() * 5);
-      for (let i = 0; i < n; i++) note(between(r, 0.35, 0.55) * 0.92 ** i, pitch * 0.95, pitch * 0.8, 0.9 * 0.9 ** i, between(r, 0.25, 0.45));
-      return { notes, length: t, wave: 'sawtooth', band: pitch * 3.5, q: 1.2 };
-    }
-    case 'whoop': {
-      const n = 2 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) note(between(r, 0.6, 1), pitch, pitch * between(r, 2, 2.8), 0.9, between(r, 0.4, 0.9));
-      return { notes, length: t, wave: 'triangle', band: pitch * 6, q: 0.7 };
-    }
-    case 'bugle': {
-      note(between(r, 0.3, 0.5), pitch * 0.6, pitch, 0.7);
-      note(between(r, 0.8, 1.6), pitch, pitch * between(r, 1.05, 1.25), 1);
-      note(between(r, 0.3, 0.6), pitch, pitch * 0.5, 0.6);
-      return { notes, length: t, wave: 'sine', vibrato: { rate: between(r, 5, 8), depth: 0.02 } };
-    }
-    case 'bellow': {
-      const n = 1 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) note(between(r, 0.8, 1.5), pitch * 1.05, pitch * 0.95, 1, between(r, 0.4, 0.8));
-      return { notes, length: t, wave: 'sawtooth', band: pitch * 4, q: 1 };
-    }
-    case 'creak': {
-      note(between(r, 0.5, 1.4), pitch, pitch * between(r, 0.6, 1.6), 1);
-      return { notes, length: t, wave: 'sawtooth', band: between(r, 300, 800), q: 12 };
-    }
-    case 'rattle': {
-      note(between(r, 0.4, 1), pitch, pitch * 0.8, 1);
-      return { notes, length: t, wave: 'square', band: between(r, 2500, 4500), q: 8 };
-    }
-    case 'clicks': {
-      const n = 1 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) note(between(r, 0.3, 0.8), pitch, pitch * between(r, 0.8, 1.3), 1, between(r, 0.2, 0.6));
-      return { notes, length: t, wave: 'square', band: between(r, 1800, 3600), q: 10 };
-    }
-    case 'puff':
-      note(between(r, 0.2, 0.5), pitch, pitch * 0.6, 1);
-      return { notes, length: t, wave: 'noise', q: 1.2 };
-    case 'sigh':
-      note(between(r, 0.8, 2), pitch * 1.4, pitch * 0.6, 1);
-      return { notes, length: t, wave: 'noise', q: 2.5 };
-    case 'scrape': {
-      const n = 1 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) note(between(r, 0.2, 0.6), pitch, pitch * between(r, 0.8, 1.2), 1, between(r, 0.1, 0.3));
-      return { notes, length: t, wave: 'noise', q: 4 };
-    }
-    case 'grunt': {
-      // Its swim bladder drummed: a few pulse trains (`pitch` pulses a second) ringing low.
-      const n = 1 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) note(between(r, 0.15, 0.5), pitch, pitch * between(r, 0.85, 1.1), 1, between(r, 0.08, 0.25));
-      return { notes, length: t, wave: 'square', band: between(r, 150, 400), q: 3 };
-    }
-    case 'knock': {
-      const n = 2 + Math.floor(r() * 5);
-      for (let i = 0; i < n; i++) note(between(r, 0.1, 0.25), pitch, pitch, 1, between(r, 0.05, 0.2));
-      return { notes, length: t, wave: 'square', band: between(r, 600, 1200), q: 6 };
-    }
-    case 'moan': {
-      // A long low call rising and falling, wavering, from far off in the deep.
-      const top = pitch * between(r, 1.3, 2);
-      note(between(r, 1.5, 3), pitch, top, 0.8);
-      note(between(r, 1.5, 3.5), top, pitch * between(r, 0.8, 1.1), 1);
-      return { notes, length: t, wave: 'triangle', band: top * 3, q: 0.7, vibrato: { rate: between(r, 0.5, 1.5), depth: 0.02 } };
-    }
-  }
-  return { notes, length: t, wave: singer.kind === 'chirps' ? 'triangle' : 'sine' };
+export function songOf(singer: Pick<Singer, 'kind' | 'seed' | 'pitch'>, version: number, random: () => number, alarm = false): Song {
+  const spec: SongSpec = { kind: singer.kind, seed: singer.seed, pitch: singer.pitch, version, take: Math.floor(random() * TAKES), ...(alarm ? { alarm } : {}) };
+  const pace = 2 ** ((random() - 0.5) * 0.08);
+  return { spec, length: phraseOf(spec).length / pace, pace };
 }
 
 // ------------------------------------------------------------------------------------------ species
@@ -334,8 +160,7 @@ export type Chorus = {
 export type Drone =
   | { id: 'bees'; kind: 'bees'; class: Class; pitch: number }
   | { id: 'bladders'; kind: 'bladders'; class: Class; pitches: number[] }
-  | { id: 'pipes'; kind: 'pipes'; class: Class; pitches: number[]; q: number }
-  | { id: 'fronds'; kind: 'fronds'; class: Class; band: number };
+  | { id: 'pipes'; kind: 'pipes'; class: Class; pitches: number[]; q: number };
 
 /** A planet's life to the ear: its singers, its choruses, its drones, and how rich it is (0 to 1). */
 export type Life = { singers: Singer[]; choruses: Chorus[]; drones: Drone[]; richness: number };
@@ -392,9 +217,10 @@ export function callOf(kind: ChorusKind, random: () => number): Call {
         const f = between(r, 2400, 3200);
         return { pulse: { kind: 'tone', f, to: f * 1.15, length: between(r, 0.12, 0.2), q: 0 }, pulses: 1, pulseRate: 1, period: between(r, 0.8, 1.6), alternate: 1, swell: 0 };
       }
-      if (call === 'croak') return { pulse: { kind: 'ring', f: between(r, 300, 900), to: 0, length: 0.03, q: 4 }, pulses: 6 + Math.floor(r() * 14), pulseRate: between(r, 60, 150), period: between(r, 1.5, 3), alternate: 1, swell: 0.2 };
-      if (call === 'trill') return { pulse: { kind: 'ring', f: between(r, 1400, 2600), to: 0, length: 0.02, q: 6 }, pulses: 60 + Math.floor(r() * 90), pulseRate: between(r, 30, 50), period: between(r, 5, 9), alternate: 1, swell: 0.2 };
-      return { pulse: { kind: 'ring', f: between(r, 150, 350), to: 0, length: 0.08, q: 3 }, pulses: 1 + Math.floor(r() * 2), pulseRate: 15, period: between(r, 1.5, 3), alternate: 1, swell: 0 };
+      if (call === 'croak') return { pulse: { kind: 'ring', f: between(r, 300, 900), to: 0, length: 0.03, q: 11 }, pulses: 6 + Math.floor(r() * 14), pulseRate: between(r, 60, 150), period: between(r, 1.5, 3), alternate: 1, swell: 0.2 };
+      if (call === 'trill') return { pulse: { kind: 'ring', f: between(r, 1400, 2600), to: 0, length: 0.02, q: 36 }, pulses: 60 + Math.floor(r() * 90), pulseRate: between(r, 30, 50), period: between(r, 5, 9), alternate: 1, swell: 0.2 };
+      // A bullfrog's: a deep beat, held a third of a second or more.
+      return { pulse: { kind: 'ring', f: between(r, 160, 300), to: 0, length: 0.03, q: 9 }, pulses: 28 + Math.floor(r() * 30), pulseRate: between(r, 80, 110), period: between(r, 2, 4), alternate: 1, swell: 0.5 };
     }
     case 'clicks':
       // Chitin clicking in bursts: hard rings at 2 to 5 kHz, an odd rhythm.
@@ -482,7 +308,8 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
         else drones.push({ id: 'pipes', kind: 'pipes', class: 'alien', pitches: chordOf(random, between(random, 90, 220), 2 + Math.floor(random() * 3)), q: 25 });
         break;
       case 'frond':
-        drones.push({ id: 'fronds', kind: 'fronds', class: 'alien', band: Math.round(between(random, 500, 1100)) });
+        // (Its fronds in the wind: plants.ts `fans`. The draw was theirs: kept, so the rest stays as it was.)
+        random();
         choruses.push(chorus('ticks', 'ticks'));
         break;
       case 'lantern':
@@ -507,7 +334,12 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
   if (!biome) return { singers, choruses, drones, richness };
   // The day's birds: two to six species, each its own kind of song (a second of a kind sings it its own way).
   const count = Math.max(1, Math.round(between(random, biome.birds[0], biome.birds[1] + 0.99) * (0.6 + 0.4 * richness) - 0.4));
-  for (let i = 0; i < count; i++) singers.push(singer(`bird${i}`, biome.songs[Math.floor(random() * biome.songs.length)]!, 'bird', 'dawn'));
+  for (let i = 0; i < count; i++) {
+    const bird = singer(`bird${i}`, biome.songs[Math.floor(random() * biome.songs.length)]!, 'bird', 'dawn');
+    // Two to four of each within hearing, answering one another (one more, from its own stream: the planet's others as they were).
+    const more = seededRandom(bird.seed, 403);
+    singers.push({ ...bird, individuals: [...bird.individuals, { pan: between(more, -0.9, 0.9), distance: Math.round(between(more, 25, 120)) }] });
+  }
   for (const [kind, odds] of biome.night) if (random() < odds) singers.push(singer(kind, kind, 'bird', kind === 'churr' ? 'dusk' : 'night'));
   for (const [kind, odds] of biome.insects) if (random() < odds) choruses.push(chorus(kind, kind));
   const frogs = biome.frogs + (variant === 'bog' || variant === 'lakes' || variant === 'marsh' ? 0.6 : 0);
@@ -608,7 +440,7 @@ export function activity(who: { class: Class; active: Active }, m: LifeMoment): 
 /**
  * How fast a chorus calls at `temperature` (°C), against its pace at 20 °C: crickets and katydids by Dolbear's law (a
  * snowy tree cricket's chirps a minute about 7 × T - 30: 110 at 20 °C, 40 at 10, 180 at 30), frogs a little (3 % a
- * degree), the rest not. Its pitch goes with it (a tree cricket's rises with the warmth too).
+ * degree), the rest not. Its pitch hardly goes with it (creatures.ts warmedCall).
  */
 export function chorusPace(warmth: Chorus['warmth'], temperature: number): number {
   if (warmth === 'dolbear') return Math.min(1.7, Math.max(0.35, (7 * temperature - 30) / 110));

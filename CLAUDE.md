@@ -68,10 +68,13 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (systems by biome climate, season and server time: a severity of seeded waves through
                       the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
                       mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
-                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`),
-                      whether it strikes the ground (`flashGrounds`: a third of a weak storm's flashes, a tenth of the
-                      strongest's; the rest stay in their cloud), the flash rate by the planet's own hour and the warmth
-                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing);
+                      minutes, a hot moon's ash; the flash rate by the planet's own hour and the warmth
+                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing); lightning.ts (the
+                      flashes themselves, the owner's request, 2026-12-06: one alone, or a whole cell breaking out, 3 to 14
+                      seconds apart within a km or two, then a lull; three cells at a time drifting with the wind, a weak
+                      storm's far off upwind; `stormFlashes`, `flashesOf`, `outbreak`; a third of a weak storm's flashes
+                      strike the ground, a tenth of the strongest's; never two within 900 ms, `FLASHES_APART`: safe for
+                      photosensitive players, keep it);
                       the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`,
                       `gustIntensity`; the scene's grass and rain take the same gusts); the
                       wet ground from its history; plan: docs/WEATHER_PLAN.md);
@@ -189,7 +192,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
+                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, drop by drop:
+                      a trapped bubble's pitch, damping and rise by its size; loops played at the context's own rate:
+                      resampling a dozen doubled a storm's cost in Firefox), liquids.ts (every other water of those same
+                      parts: lapping, marsh gas, springs, undersea bubbles, cave drips, meltwater; a torrent, the far surf; and
+                      the events made whole in the worker, Strike `made`: a wave, a geyser, the gate's rush of bubbles under the sea), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
                       (who runs them: a worker, off the page's thread, in place where there is none; never render on the
                       page's thread), convolve.ts (a thunder's roll worked out with it by FFT), kit.ts (the kit of shared buffers, a planet's own kept: Kit.rendered; the graph a
                       voice is built of; `Part`: a part of a voice built only while heard; `held`: silent until its buffers
@@ -197,8 +204,18 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       planet's life, lifeOf: singers (birds, far animals, alien calls; under the sea a reef's fish and the
                       deep's far moan) and choruses (insects, frogs, alien; a fungal cave's crickets) by seed and biome,
                       only where life is complex; songOf, callOf; activity by the sun's height, the
-                      season, the warmth, the weather; chorusPace: Dolbear's law), creatures.ts (a chorus rendered into
-                      two loops, loudestTenths), lifeVoices.ts (the chorus bed, the drones, songHit), ground.ts (phase 3,
+                      season, the warmth, the weather; chorusPace: Dolbear's law), vocal.ts (every creature's
+                      phrase rendered whole in the worker, as animals make sound: a syrinx's tones, vocal folds through a mouth,
+                      pulses ringing a body, breath; a species' own syllables and motifs, three takes of each song, alarm calls;
+                      birds taking off), creatures.ts (a chorus rendered into two loops, near and far, in bouts, at the warmth's
+                      pace but hardly higher: `warmedCall`; the bees' and the bladders' loops; loudestTenths), lifeVoices.ts
+                      (the chorus bed, the drones, songHit), plants.ts (what the wind blows through, plant by plant, the
+                      owner's request, 2026-12-06: `PLANTS` each kind's nature; two loops of leaves touching, `stir` a
+                      light air and `rush` a wind; the sough off needles and twigs, its pitch by Strouhal; the air's own
+                      loop `airLoop`; wood: trunks creaking, branches, dead fronds, dry leaves scuttling, `woodEvent`;
+                      world.ts `plantsOf` what grows round the gate by biome and season, `Relief` what the land does to
+                      the wind; score.ts `plantLevel`: a wood is louder than the wind itself from a fresh breeze up),
+                      plantVoices.ts (a plant live: the gust upwind first, here, then gone by), ground.ts (phase 3,
                       pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
                       salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
                       branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,
@@ -218,8 +235,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
                       and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
-                      levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
-                      weather by hand, the hour and the season, the planet's life, water and ground now, thunder on demand, the gate's sounds over it and the gate's moments (its first chevron, the kawoosh, idle again, the iris); src/tuner/thunderCompare.ts measures
+                      levels, mutes); the sound tester web/sound.html (src/tuner/sound/, not built; the owner's tool, its choices kept in
+                      the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or
+                      by seed as a Place, MixTab.tsx + mix.ts the mix by hand (a fader a family of sounds, far thunder, how far the rest
+                      dips under thunder and the gate, one strike over a steady rain, that mix and the game's in turns), copied
+                      out as notes to act on (mixLines), Thunder.tsx a map to strike, Gate.tsx the gate dialled over it, library.ts
+                      every sound one by one, Mixer.tsx; the engine's hooks for it, never set by the game: `Place.beds`, `setByHand`
+                      (MixByHand); test/soundTester.test.ts: a new sound needs its name, its family and its place in the library);
+                      src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
                       sound's (rain, hail) steadyTexture, its bursts bursty, a ground texture's groundTextureCheck, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);
