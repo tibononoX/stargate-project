@@ -611,7 +611,40 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
 3. **Water and ground** (the owner sent two lava recordings on 2026-12-05, freesound community loops, kept outside
    the repo: references to measure the lava's voice against, as the rain's and thunder's were, never played):
    surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
-   the salt crust.
+   the salt crust. **Done 2026-12-06** (the owner: "Yes, phase 3").
+   - **The files** (`web/src/lib/ambience/`): `ground.ts` (pure: `featuresOf`, what each biome's water and ground
+     do, by its look and seed, none yet under the sea or in a cave: a beach's surf (a wave each swell's period, 7 to
+     14 s by seed; against cliffs a boom); a swamp's, a lantern marsh's, a bog's lapping and marsh gas, a mangrove's
+     snapping shrimp; a thaw's lakes and a salt mirror lapping; a salt crust crackling; a hot spring's bubbling and
+     steam, a geyser basin's geysers (one to three, each erupting once in its interval of 4 to 15 min: gurgles, the
+     jet's roar held, the spray falling); a lava lake bubbling, bursting and cracking, its far volcanoes booming; an
+     ash field's eruptions oftener; a glacier's cracks and groans, a frozen sea's booms, creaks and singing on cold
+     still nights; a crystal field's shards ringing in a strong wind, a glass plain ticking at dusk and dawn; a rocky
+     world's pillars sounding in the wind; a forest's and a taiga's snow sliding off the branches. A moon its giant's
+     tides knead (shared tidalHeat) erupts up to three times as often. `textureOf` (a texture's events), the strikes
+     (`waveStrike`, `geyserStrike`, `boomStrike`, `iceStrike`, `chimeStrike`, `tickStrike`, `snowStrike`: tones and
+     bursts of noise, each its start, attack, hold and decay, gliding), `textureLevel`, `eventsPerMinute`.)
+     `groundTextures.ts` (pure: a texture rendered once per planet into two loops, each event to one side, its far
+     side a fraction of a millisecond later). `groundVoices.ts` (the texture bed, with a lava lake's roar and the
+     hiss where rain falls on it, a hot spring's steam; the surf's wash; `strikeHit`). The pillars reuse life's wind
+     through holes (lifeVoices.ts windHoles). In the score `groundBeds`, `groundHits` (seeded slots: every player
+     hears the same wave), the mixer's fourth track (the water's and the ground's events), a cloud forest's drip
+     always (the plan's), the tuner's readout of the planet's water and ground.
+   - **The lava against the owner's recordings** (measured in the browser, `thunderCompare.ts` `bursty` and
+     `groundTextureCheck`, the recordings copied next to the page and deleted after): their bursts 1.3 to 1.6 a
+     second standing 7.4 to 8.7 dB over the rest, mine 1.2 to 1.4 and 7.3 to 7.8; their crackle 4 to 4.7, mine 4
+     to 4.7; their sides alike 0.1 to 0.3, mine 0.2 to 0.3; every third octave from 31.5 Hz to 8 kHz within 5 dB of
+     theirs (theirs differ by up to 7 from each other). Still short: its centroid 101 to 126 Hz (theirs 85 to 99) and
+     its grain, how much its loudness flickers within a tenth of a second, 5.5 to 5.9 dB (theirs 7.2 to 7.5).
+   - **Measured**: every event at level 1 trimmed to about -16 dB RMS over its loudest second (ground.ts
+     STRIKE_TRIM; a glass tick, a hundredth of a second, left faint); the textures as loud while they sound as
+     every voice (a salt crust's and the shrimps' sparse crackle held by their peaks, their levels set higher).
+   - **Tests**: `web/test/ambienceGround.test.ts` (each biome's own, eruptions oftener with tides, the textures'
+     loops, when they sound, the events as struck, their windows, the beds), the mixer's (`ambienceEngine.test.ts`:
+     an event on the audio clock, a lava lake's loops, roar and hiss).
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against the rest are first guesses
+     (each feature's in ground.ts and score.ts); the scene draws its geysers' jets steadily (a pulse), the sound
+     erupts them now and then: matching them is the scene's (the WebGL work's) to do.
 4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
    breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.
 5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,

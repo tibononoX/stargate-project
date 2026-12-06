@@ -9,6 +9,7 @@ import { thunderOf, type BedVoice } from '../lib/ambience/score.ts';
 import { AmbienceEngine, planetPlace } from '../lib/ambience/engine.ts';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, type Environment, type WeatherKind } from '@stargate/shared';
 import { outdoorImpulse } from '../lib/ambience/textures.ts';
+import type { TextureId } from '../lib/ambience/ground.ts';
 import { THUNDER_RATE, THUNDER_TUNING, renderThunder, type ThunderTuning } from '../lib/ambience/thunder.ts';
 
 /** The samples with the thunder's echo added as the voice adds it (a convolver: the land's and the cloud base's). */
@@ -582,4 +583,49 @@ export function ripOf(left: Float32Array, right: Float32Array, rate: number, sec
     highs: Math.round((100 * eHigh) / (eAll || 1)),
     onsetMs: Math.max(0, peakAt - first),
   };
+}
+
+/**
+ * A steady sound's make as the reference recordings' were measured (the owner's lava, 2026-12-06): its texture
+ * (steadyTexture) and its bursts, the 20 ms loudness peaks standing 6 dB over the second round them (how many a
+ * second, how far over on average).
+ */
+export function bursty(left: Float32Array, right: Float32Array, rate: number) {
+  const t = steadyTexture(left, right, rate);
+  const w = Math.round(rate * 0.02);
+  const env: number[] = [];
+  for (let s = 0; s + w <= left.length; s += w) {
+    let e = 0;
+    for (let i = s; i < s + w; i++) e += (left[i]! ** 2 + right[i]! ** 2) / 2;
+    env.push(10 * Math.log10(e / w + 1e-12));
+  }
+  const over: number[] = [];
+  for (let k = 25; k < env.length - 25; k++) {
+    const med = env.slice(k - 25, k + 25).sort((a, b) => a - b)[25]!;
+    if (env[k]! > med + 6 && env[k]! >= env[k - 1]! && env[k]! > env[k + 1]!) over.push(env[k]! - med);
+  }
+  const seconds = left.length / rate;
+  return {
+    centroid: Math.round(t.centroid),
+    kurtosis: Math.round(t.kurtosis * 10) / 10,
+    crackle: Math.round(t.crackle * 10) / 10,
+    grain: Math.round(t.grain * 10) / 10,
+    lr: Math.round(t.lr * 100) / 100,
+    bursts: Math.round((over.length / seconds) * 100) / 100,
+    over: over.length ? Math.round((over.reduce((a, b) => a + b, 0) / over.length) * 10) / 10 : 0,
+    thirds: t.thirds.map((v) => Math.round(v)),
+  };
+}
+
+/** A ground texture (ground.ts textureOf) as the mixer plays it at level 1, measured as bursty does, over 24 s. */
+export async function groundTextureCheck(id: TextureId, seed: number, params: Record<string, number> = {}) {
+  const { Kit, startBed } = await import('../lib/ambience/voices.ts');
+  const { textureOf } = await import('../lib/ambience/ground.ts');
+  const rate = 44100;
+  const ctx = new OfflineAudioContext(2, rate * 26, rate);
+  const echo = ctx.createGain();
+  echo.gain.value = 0;
+  startBed(new Kit(ctx), 'texture', { dry: ctx.destination, echo }, 0, { texture: textureOf(id, seed) }).set(1, params, 0);
+  const buffer = await ctx.startRendering();
+  return bursty(buffer.getChannelData(0).subarray(rate * 2), buffer.getChannelData(1).subarray(rate * 2), rate);
 }

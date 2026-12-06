@@ -10,7 +10,9 @@ import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvel
 import { Graph, HAIL, chain, clamp01, to, type BedPlayer, type Kit, type Outs } from './kit.ts';
 import type { HailSurface } from './textures.ts';
 import type { Chorus, Drone } from './life.ts';
-import { chorusBed, droneBed, songHit } from './lifeVoices.ts';
+import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
+import { strikeHit, textureBed, washBed } from './groundVoices.ts';
+import type { Texture } from './ground.ts';
 export { Kit, type BedPlayer, type BufferName, type Outs } from './kit.ts';
 
 
@@ -314,11 +316,20 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind']>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
 
 /** A bed's voice, started silent at `at`; life's (lifeVoices.ts) with its species' own chorus or drone (`own`). */
-export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own: { chorus?: Chorus; drone?: Drone } = {}): BedPlayer {
+export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own: { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number } } = {}): BedPlayer {
   const g = new Graph(kit.ctx, kit);
+  if (voice === 'texture') {
+    if (!own.texture) throw new Error('a texture bed needs its texture');
+    return textureBed(g, outs, at, own.texture);
+  }
+  if (voice === 'wash') return washBed(g, outs, at);
+  if (voice === 'tones') {
+    if (!own.tones) throw new Error('a tones bed needs its tones');
+    return windHoles(g, outs, at, own.tones.pitches, own.tones.q);
+  }
   if (voice === 'chorus') {
     if (!own.chorus) throw new Error('a chorus bed needs its chorus');
     return chorusBed(g, outs, at, own.chorus);
@@ -475,6 +486,7 @@ export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number, through: Thr
   const g = new Graph(kit.ctx, kit);
   if (hit.voice === 'thunder') return thunder(g, outs, at, hit.thunder, through);
   if (hit.voice === 'song') return { end: songHit(g, outs, at, hit) };
+  if (hit.voice === 'strike') return { end: strikeHit(g, outs, at, hit) };
   if (hit.voice === 'clank') return { end: clank(g, outs, at, hit.pan, hit.level, hit.pitch) };
   return { end: door(g, outs, at, hit.pan, hit.level) };
 }

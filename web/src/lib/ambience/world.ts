@@ -5,6 +5,7 @@ import { normalizedGases, meanMolarMass, planetBody, seededRandom, starSystem, s
 import { caveCloseness, realmOf } from '../realms.ts';
 import { buildTerrain } from '../terrain.ts';
 import { NO_LIFE, lifeOf, type Life } from './life.ts';
+import { featuresOf, type Feature } from './ground.ts';
 
 /** Where the gate stands, to the ear. */
 export type SoundKind = 'open' | 'undersea' | 'cavern' | 'gateRoom';
@@ -53,6 +54,8 @@ export type SoundWorld = {
   shelter: Shelter;
   /** Its life to the ear (life.ts lifeOf): its singers, choruses and drones; none under the sea or in a cave yet. */
   life: Life;
+  /** What its water and ground do (ground.ts featuresOf): its textures and events; none under the sea or in a cave yet. */
+  features: Feature[];
 };
 
 /**
@@ -316,5 +319,6 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },
     shelter,
     life: kind === 'open' ? lifeOf(env, seed, variant) : NO_LIFE,
+    features: kind === 'open' ? featuresOf(env, seed, variant) : [],
   };
 }

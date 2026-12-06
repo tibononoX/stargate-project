@@ -82,10 +82,11 @@ function bladders(g: Graph, outs: Outs, at: number, pitches: number[]): BedPlaye
 }
 
 /**
- * The wind through holes (a spire reef's towers, a fungal forest's hollow columns, a drifting floater's vents): each
+ * The wind through holes (a spire reef's towers, a fungal forest's hollow columns, a drifting floater's vents, a rocky
+ * world's pillars: groundVoices.ts): each
  * hole a narrow resonance of the wind's noise at its note (a chord no instrument tunes), speaking as the gusts reach it.
  */
-function pipes(g: Graph, outs: Outs, at: number, pitches: number[], q: number): BedPlayer {
+export function windHoles(g: Graph, outs: Outs, at: number, pitches: number[], q: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
   const wet = g.gain(0.5);
@@ -133,7 +134,7 @@ export function droneBed(g: Graph, outs: Outs, at: number, drone: Drone): BedPla
     case 'bladders':
       return bladders(g, outs, at, drone.pitches);
     case 'pipes':
-      return pipes(g, outs, at, drone.pitches, drone.q);
+      return windHoles(g, outs, at, drone.pitches, drone.q);
     case 'fronds':
       return fronds(g, outs, at, drone.band);
   }

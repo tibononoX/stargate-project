@@ -14,8 +14,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, landInWind, landRoll, lifeMoment, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, groundMoment, landInWind, landRoll, lifeMoment, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
 import { activity } from '../lib/ambience/life.ts';
+import { eventsPerMinute, textureLevel } from '../lib/ambience/ground.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
@@ -422,6 +423,30 @@ export function SoundTuner() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section style={PANEL}>
+          <h2 style={H2}>Water and ground</h2>
+          <p style={NOTE}>
+            {world.features.length === 0
+              ? world.kind === 'open'
+                ? 'Nothing of its own (its wind and weather only).'
+                : 'For phase 4.'
+              : world.features
+                  .map((f) => {
+                    const m = groundMoment(c);
+                    if (f.kind === 'texture') return `${f.texture.id} ${pct(textureLevel(f.texture.id, m))}`;
+                    if (f.kind === 'surf') return `surf, a wave every ${f.period} s${f.cliffs ? ' against cliffs' : ''}`;
+                    if (f.kind === 'geysers') return `${f.geysers.length} geyser${f.geysers.length > 1 ? 's' : ''} (every ${f.geysers.map((g) => g.interval).join(', ')} min, ${f.geysers.map((g) => g.distance).join(', ')} m off)`;
+                    if (f.kind === 'eruptions') return `far eruptions about every ${f.interval} min, ${f.distance[0]} to ${f.distance[1]} km off`;
+                    if (f.kind === 'ice') return f.sea ? `a frozen sea: booms ${eventsPerMinute('iceBoom', m).toFixed(1)}, creaks ${eventsPerMinute('creak', m).toFixed(1)}, singing ${eventsPerMinute('ping', m).toFixed(1)} a minute` : `a glacier: cracks ${eventsPerMinute('crack', m).toFixed(1)}, groans ${eventsPerMinute('groan', m).toFixed(1)} a minute`;
+                    if (f.kind === 'shards') return `shards ringing ${eventsPerMinute('chime', m).toFixed(1)} a minute`;
+                    if (f.kind === 'glass') return `the glass ticking ${eventsPerMinute('tick', m).toFixed(1)} a minute`;
+                    if (f.kind === 'tones') return `pillars sounding ${f.pitches.join(', ')} Hz in the wind`;
+                    return `snow sliding off the branches ${eventsPerMinute('snow', m).toFixed(1)} a minute`;
+                  })
+                  .join('; ') + '.'}
+          </p>
         </section>
 
         <section style={PANEL}>
