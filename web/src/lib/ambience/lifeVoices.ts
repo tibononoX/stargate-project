@@ -3,8 +3,8 @@
 // gives it, thickening and thinning; a drone is a small synthesiser (the bees passing, the floaters' bladders humming,
 // the wind through holes sounding their notes, through the fronds sweeping); a phrase (life.ts songOf) is one
 // oscillator, or a breath of noise, whose pitch and loudness follow its notes on the audio clock, near or far.
-import { CHORUS_RATE, chorusSeconds, renderChorus } from './creatures.ts';
-import { chain, to, type BedPlayer, type Graph, type Outs } from './kit.ts';
+import { CHORUS_RATE, chorusSeconds } from './creatures.ts';
+import { byBlock, chain, to, type BedPlayer, type Graph, type Outs } from './kit.ts';
 import type { Chorus, Drone, Song } from './life.ts';
 import type { Hit } from './score.ts';
 
@@ -16,9 +16,7 @@ export function chorusBed(g: Graph, outs: Outs, at: number, ch: Chorus): BedPlay
   out.connect(wet);
   wet.connect(outs.echo);
   const layers = [0, 1].map((layer) => {
-    const seconds = chorusSeconds(ch.call, layer);
-    const buffer = g.kit.rendered(`chorus:${ch.seed}:${layer}`, CHORUS_RATE, () => renderChorus(ch, CHORUS_RATE, seconds, layer));
-    const source = g.play(buffer, at);
+    const source = g.play(`chorus:${ch.seed}:${layer}`, { kind: 'chorus', chorus: ch, rate: CHORUS_RATE, seconds: chorusSeconds(ch.call, layer), layer }, at);
     source.connect(out);
     return source;
   });
@@ -46,7 +44,7 @@ function bees(g: Graph, outs: Outs, at: number, pitch: number): BedPlayer {
     const near = g.gain(0);
     g.wander(near.gain, 0.006 + 0.002 * i, 0.45, at);
     const side = g.panner(0);
-    g.wander(side.pan, 0.004, 0.8, at);
+    g.wander(byBlock(side.pan), 0.004, 0.8, at);
     chain(buzz, near, side, dull);
   }
   return {
@@ -176,7 +174,7 @@ export function songHit(g: Graph, outs: Outs, at: number, hit: Extract<Hit, { vo
   wet.connect(outs.echo);
   let pitch: AudioParam;
   if (s.wave === 'noise') {
-    const band = g.filter('bandpass', first.from, s.q ?? 1);
+    const band = g.filter('bandpass', first.from, s.q ?? 1, true);
     chain(g.loop('white', at), band, env);
     pitch = band.frequency;
   } else {

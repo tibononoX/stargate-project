@@ -3,11 +3,12 @@
 // (the chat's bell) and the planets' soundscapes (lib/ambience/, their share of the master). Browsers only let a page
 // play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
 // sounds are dropped, and loops and the soundscape are remembered, then started.
-import { seededRandom, type GateState } from '@stargate/shared';
+import type { GateState } from '@stargate/shared';
 import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';
 import { IRIS_MUFFLE, OPEN_GATE, gatePlaceOf, type GatePlace } from './ambience/gate.ts';
 import type { Hit } from './ambience/score.ts';
-import { impulseResponse } from './ambience/textures.ts';
+import { bufferOf } from './ambience/kit.ts';
+import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
 import { LOOPS } from './sounds.ts';
 
@@ -16,6 +17,8 @@ const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 
 /** A one-off sound more than this late (still loading) is skipped rather than played out of step. */
 const MAX_LATE_MS = 400;
+/** How long at volume 0 before the soundscape is taken down (ms): a slider dragged through it changes nothing. */
+const SILENT_MS = 5000;
 
 /**
  * The gate's sounds' level (the gate, the DHD, the alarms) against the files as recorded: 0.2, about 14 dB down (the
@@ -43,11 +46,13 @@ export class GatePath {
   private readonly air: BiquadFilterNode[];
   private readonly echoes: { send: GainNode; echo: ConvolverNode }[];
   private live = 0;
+  private asked = 0;
 
   constructor(
     private readonly ctx: BaseAudioContext,
     from: AudioNode,
     to: AudioNode,
+    private readonly renderer: Renderer = inPlace,
   ) {
     this.level = ctx.createGain();
     this.air = [ctx.createBiquadFilter(), ctx.createBiquadFilter()];
@@ -86,16 +91,18 @@ export class GatePath {
     const place: GatePlace = world ? gatePlaceOf(world) : OPEN_GATE;
     this.level.gain.setTargetAtTime(place.level, at, 0.2);
     for (const filter of this.air) filter.frequency.setTargetAtTime(this.highest(place.cutoff), at, 0.2);
-    // The new echo into the idle one, crossfaded in over half a second.
-    const next = 1 - this.live;
-    const [l, r] = impulseResponse(this.ctx.sampleRate, place.decay, place.brightness, seededRandom(world?.seed ?? 1, 229), place.predelay);
-    const buffer = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
-    buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
-    buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
-    this.echoes[next]!.echo.buffer = buffer;
-    this.echoes[this.live]!.send.gain.setTargetAtTime(0, at, 0.15);
-    this.echoes[next]!.send.gain.setTargetAtTime(place.send, at, 0.15);
-    this.live = next;
+    // The new echo, once made (renderer.ts), into the idle one, crossfaded in over half a second.
+    const asked = ++this.asked;
+    this.renderer.run({ kind: 'echo', rate: this.ctx.sampleRate, decay: place.decay, brightness: place.brightness, seed: world?.seed ?? 1, salt: 229, predelay: place.predelay }, (out) => {
+      // (Another place since: its own is coming.)
+      if (asked !== this.asked) return;
+      const t = Math.max(at, this.ctx.currentTime);
+      const next = 1 - this.live;
+      this.echoes[next]!.echo.buffer = bufferOf(this.ctx, out);
+      this.echoes[this.live]!.send.gain.setTargetAtTime(0, t, 0.15);
+      this.echoes[next]!.send.gain.setTargetAtTime(place.send, t, 0.15);
+      this.live = next;
+    });
   }
 
   /** The iris shut or open, from `at` (audio time), over about its own closing or opening, a couple of seconds. */
@@ -117,6 +124,9 @@ class AudioManager {
   private place: Place | null = null;
   private ambienceVolume = 0.7;
   private meter: AnalyserNode | null = null;
+  /** Who makes the soundscape's buffers and the places' echoes: a worker, off the page's thread. */
+  private readonly renderer = pageRenderer();
+  private silence: ReturnType<typeof setTimeout> | null = null;
   private volume = 0.5;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly wanted = new Set<string>();
@@ -141,7 +151,7 @@ class AudioManager {
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
       this.gateBus.gain.value = GATE_LEVEL;
-      this.gatePath = new GatePath(this.ctx, this.gateBus, this.master);
+      this.gatePath = new GatePath(this.ctx, this.gateBus, this.master, this.renderer);
       this.gatePath.place(this.gateWorld, 0);
       this.gatePath.iris(this.gate?.iris?.closed ?? false, 0);
       this.uiBus = this.ctx.createGain();
@@ -191,10 +201,12 @@ class AudioManager {
     loops: string[];
     loaded: number;
     volume: number;
-    ambience: { volume: number; beds: string[]; hits: number } | null;
+    /** The soundscape: what plays, the mixer's work on the page's thread (ms in all, its longest), and the buffers made for it (in the worker, but for `onPage` of them). */
+    ambience: { volume: number; beds: string[]; hits: number; sounding: number; mixer: { ticks: number; ms: number; longest: number }; rendered: { jobs: number; ms: number; onPage: number } | null } | null;
   } {
     const ctx = this.ctx;
-    const report = this.ambience?.report();
+    const report = this.ambience?.report(false);
+    const { work } = this.renderer;
     return {
       state: ctx?.state ?? 'not started',
       sampleRate: ctx?.sampleRate ?? null,
@@ -203,7 +215,7 @@ class AudioManager {
       loops: [...this.loops.keys()],
       loaded: this.buffers.size,
       volume: this.volume,
-      ambience: report?.on ? { volume: this.ambienceVolume, beds: report.beds.filter((b) => b.playing).map((b) => b.id), hits: report.hits } : null,
+      ambience: report?.on ? { volume: this.ambienceVolume, beds: report.beds.filter((b) => b.playing).map((b) => b.id), hits: report.hits, sounding: report.sounding, mixer: { ...this.ambience!.work }, rendered: work ? { ...work } : null } : null,
     };
   }
 
@@ -217,6 +229,7 @@ class AudioManager {
   setAmbienceVolume(volume: number) {
     this.ambienceVolume = volume;
     this.ambience?.setVolume(volume);
+    this.heard();
   }
 
   /** The viewer's mixer: what the soundscape plays, and the beds it mutes. */
@@ -250,12 +263,12 @@ class AudioManager {
 
   private syncAmbience() {
     if (!this.running || !this.ctx || !this.ambienceBus) return;
-    if (!this.place) {
-      this.ambience?.setPlace(null);
+    if (!this.place || this.volume * this.ambienceVolume === 0) {
+      if (!this.place) this.ambience?.setPlace(null);
       return;
     }
     if (!this.ambience) {
-      this.ambience = new AmbienceEngine(this.ctx, this.ambienceBus);
+      this.ambience = new AmbienceEngine(this.ctx, this.ambienceBus, { renderer: this.renderer });
       // The gate as it is when the soundscape starts: no startle nor kawoosh for what was already under way.
       this.ambience.setGate(this.gate, false);
     }
@@ -263,9 +276,23 @@ class AudioManager {
     this.ambience.setPlace(this.place);
   }
 
+  /** At volume 0 (the game's, or the soundscape's) for a few seconds, nothing of the soundscape plays; back as soon as it is heard. */
+  private heard() {
+    const silent = this.volume * this.ambienceVolume === 0;
+    if (silent === (this.silence !== null)) return;
+    if (silent) {
+      this.silence = setTimeout(() => this.ambience?.setPlace(null), SILENT_MS);
+      return;
+    }
+    clearTimeout(this.silence!);
+    this.silence = null;
+    this.syncAmbience();
+  }
+
   setVolume(volume: number) {
     this.volume = volume;
     if (this.master && this.ctx) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);
+    this.heard();
   }
 
   private load(key: string): Promise<AudioBuffer | null> {

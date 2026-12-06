@@ -1,89 +1,74 @@
 // The soundscape's shared parts (docs/SOUND_PLAN.md): the kit of buffers every voice draws on, made by code once per
-// audio context (noise, drops, hailstones; a planet's own creatures' choruses, rendered once and kept a while), and
-// the graph a voice is built of (its nodes, stopped and taken down together). The voices themselves: voices.ts
-// (the weather's, the gate room's, thunder) and lifeVoices.ts (the planets' life).
-import { seededRandom } from '@stargate/shared';
-import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise, outdoorImpulse } from './textures.ts';
-
-/** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'ash' | 'leafDrops' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater';
-
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, ash: 7, leafDrops: 8, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12 };
-/** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
-const HAIL_RATE = 24000;
-/** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
-export const HAIL: Record<HailSurface, { buffer: BufferName; perSecond: number }> = {
-  hard: { buffer: 'hailHard', perSecond: 280 },
-  soft: { buffer: 'hailSoft', perSecond: 240 },
-  leaves: { buffer: 'hailLeaves', perSecond: 90 },
-  water: { buffer: 'hailWater', perSecond: 100 },
-};
+// audio context (render.ts, in a worker: they come a moment after they are asked for; noise, drops, hailstones; a
+// planet's own creatures' choruses, rendered once and kept a while), and the graph a voice is built of (its nodes,
+// stopped and taken down together; its parts built only while they are heard). The voices themselves: voices.ts (the
+// weather's, the gate room's, thunder), lifeVoices.ts (the planets' life), groundVoices.ts (the water and the ground).
+import { HAIL, type BufferName, type Job, type Rendered } from './render.ts';
+import { inPlace, type Renderer } from './renderer.ts';
+export { HAIL, type BufferName };
 
 /** How many of the planets' own rendered buffers the kit keeps (the last planets' choruses): the oldest go first. */
 const RENDERED_KEPT = 24;
 
+type Use = (buffer: AudioBuffer) => void;
+
+/** A render's channels as a buffer of the context's. */
+export function bufferOf(ctx: BaseAudioContext, { channels, rate }: Rendered): AudioBuffer {
+  const buffer = ctx.createBuffer(channels.length, channels[0]!.length, rate);
+  channels.forEach((samples, k) => buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, k));
+  return buffer;
+}
+
 export class Kit {
-  private readonly buffers = new Map<BufferName, AudioBuffer>();
+  private readonly buffers = new Map<string, AudioBuffer>();
   private readonly own = new Map<string, AudioBuffer>();
-  constructor(readonly ctx: BaseAudioContext) {}
+  /** Being rendered: who waits for each. */
+  private readonly asked = new Map<string, Use[]>();
+  constructor(readonly ctx: BaseAudioContext, readonly renderer: Renderer = inPlace) {}
+
+  private ask(key: string, job: Job, use: Use, keep: (buffer: AudioBuffer) => void) {
+    const waiting = this.asked.get(key);
+    if (waiting) {
+      waiting.push(use);
+      return;
+    }
+    const uses = [use];
+    this.asked.set(key, uses);
+    this.renderer.run(job, (out) => {
+      this.asked.delete(key);
+      const buffer = bufferOf(this.ctx, out);
+      keep(buffer);
+      for (const each of uses) each(buffer);
+    });
+  }
 
   /**
-   * A buffer of a planet's own (a species' chorus), rendered by `make` at `rate` the first time its `key` is asked for
-   * and kept while it is among the last RENDERED_KEPT asked for.
+   * A buffer of a planet's own (a species' chorus), rendered by `job` the first time its `key` is asked for and kept
+   * while it is among the last RENDERED_KEPT asked for; given to `use` (at once when it is there).
    */
-  rendered(key: string, rate: number, make: () => Float32Array[]): AudioBuffer {
-    let buffer = this.own.get(key);
+  rendered(key: string, job: Job, use: Use): void {
+    const buffer = this.own.get(key);
     if (buffer) {
       this.own.delete(key);
       this.own.set(key, buffer);
-      return buffer;
+      return use(buffer);
     }
-    const channels = make();
-    buffer = this.ctx.createBuffer(channels.length, channels[0]!.length, rate);
-    channels.forEach((samples, k) => buffer!.copyToChannel(samples as Float32Array<ArrayBuffer>, k));
-    this.own.set(key, buffer);
-    if (this.own.size > RENDERED_KEPT) this.own.delete(this.own.keys().next().value!);
-    return buffer;
+    this.ask(key, job, use, (made) => {
+      this.own.set(key, made);
+      if (this.own.size > RENDERED_KEPT) this.own.delete(this.own.keys().next().value!);
+    });
   }
 
-  buffer(name: BufferName): AudioBuffer {
-    let buffer = this.buffers.get(name);
-    if (!buffer) {
-      const rate = this.ctx.sampleRate;
-      const random = seededRandom(0x5a17, BUFFER_SALT[name]);
-      const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
-      const at = surface ? HAIL_RATE : rate;
-      const channels: Float32Array[] = surface
-        ? hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random)
-        : [
-            name === 'white' || name === 'pink' || name === 'brown'
-              ? noise(name, Math.round(rate * 4), random)
-              : name === 'leafDrops'
-                ? leafDrops(rate, 4, 5, random)
-                : drops(name as 'patter' | 'plink' | 'ash', rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : 30, random),
-          ];
-      buffer = this.ctx.createBuffer(channels.length, channels[0]!.length, at);
-      channels.forEach((samples, k) => buffer!.copyToChannel(samples as Float32Array<ArrayBuffer>, k));
-      this.buffers.set(name, buffer);
-    }
-    return buffer;
+  /** A buffer every voice shares, given to `use` (at once when it is there). */
+  shared(name: BufferName, use: Use = () => {}): void {
+    const buffer = this.buffers.get(name);
+    if (buffer) return use(buffer);
+    this.ask(name, { kind: 'shared', name, rate: this.ctx.sampleRate }, use, (made) => this.buffers.set(name, made));
   }
 
-  /** A place's echo (score: world.space): a stereo impulse made from its length and brightness. */
-  impulse(decay: number, brightness: number, seed: number, predelay?: number): AudioBuffer {
-    return this.stereo(impulseResponse(this.ctx.sampleRate, decay, brightness, seededRandom(seed, 227), predelay));
-  }
-
-  /** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
-  rollImpulse(decay: number, knee: number, seed: number, predelay: number, swell: number): AudioBuffer {
-    return this.stereo(outdoorImpulse(this.ctx.sampleRate, decay, knee, seededRandom(seed, 227), predelay, swell));
-  }
-
-  private stereo([l, r]: [Float32Array, Float32Array]): AudioBuffer {
-    const buffer = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
-    buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
-    buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
-    return buffer;
+  /** What a job makes, kept by no one: a thunder, a place's echo. */
+  once(job: Job, use: (out: Rendered, buffer: AudioBuffer) => void): void {
+    this.renderer.run(job, (out) => use(out, bufferOf(this.ctx, out)));
   }
 }
 
@@ -104,11 +89,42 @@ export interface BedPlayer {
  */
 export const GLIDE = 0.6;
 
+/**
+ * A parameter worked out once every 128 samples (3 ms) instead of at every sample: a filter's coefficients are most of
+ * its cost when it moves, and what moves them takes tenths of a second (Firefox always works them out so).
+ */
+export function byBlock<T extends AudioParam>(param: T): T {
+  if ('automationRate' in param) param.automationRate = 'k-rate';
+  return param;
+}
+
 /** A graph's parts: made here, all stopped and disconnected together. */
 export class Graph {
   private readonly sources: AudioScheduledSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
+  private readonly parts: Part<unknown>[] = [];
+  private waiting = 0;
+  private stopped = false;
+  /** Called when the last buffer it waited for has come. */
+  onReady: (() => void) | null = null;
   constructor(readonly ctx: BaseAudioContext, readonly kit: Kit) {}
+
+  /** Whether every buffer it plays is there (the worker's come a moment after they are asked for). */
+  get ready(): boolean {
+    return this.waiting === 0;
+  }
+
+  private wait(ask: (use: Use) => void, use: Use) {
+    this.waiting++;
+    let late = false;
+    ask((buffer) => {
+      this.waiting--;
+      if (this.stopped) return;
+      use(buffer);
+      if (late && this.waiting === 0) this.onReady?.();
+    });
+    late = true;
+  }
 
   gain(value = 0): GainNode {
     const node = this.ctx.createGain();
@@ -117,11 +133,13 @@ export class Graph {
     return node;
   }
 
-  filter(type: BiquadFilterType, frequency: number, q = 0.7071): BiquadFilterNode {
+  /** A filter; `fine`: one that glides fast (a hit's chirp), worked out at every sample. */
+  filter(type: BiquadFilterType, frequency: number, q = 0.7071, fine = false): BiquadFilterNode {
     const node = this.ctx.createBiquadFilter();
     node.type = type;
     node.frequency.value = frequency;
     node.Q.value = q;
+    if (!fine) for (const param of [node.frequency, node.Q]) byBlock(param);
     this.nodes.push(node);
     return node;
   }
@@ -133,40 +151,52 @@ export class Graph {
     return node;
   }
 
-  /** A buffer of its own played once, from its start, at `at`. */
+  /** A part of the voice built only while it is heard (Part). */
+  part<T>(build: (g: Graph, at: number) => T): Part<T> {
+    const part = new Part(this, build);
+    this.parts.push(part);
+    return part;
+  }
+
+  /** A buffer of its own played once, from its start, at `at` (from where it would be by now, if that has passed). */
   once(buffer: AudioBuffer, at: number): AudioBufferSourceNode {
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
-    source.start(at);
+    const late = this.ctx.currentTime - at;
+    if (late > 0) source.start(this.ctx.currentTime, late);
+    else source.start(at);
     this.sources.push(source);
     return source;
   }
 
-  /** A buffer of a planet's own (Kit.rendered) looped from a random point, started at `at`. */
-  play(buffer: AudioBuffer, at: number, rate = 1): AudioBufferSourceNode {
+  /** A buffer looped from a random point, started at `at` (or when it comes). */
+  private looped(ask: (use: Use) => void, at: number, rate: number): AudioBufferSourceNode {
     const source = this.ctx.createBufferSource();
-    source.buffer = buffer;
     source.loop = true;
     source.playbackRate.value = rate;
-    source.start(at, Math.random() * buffer.duration);
-    this.sources.push(source);
+    this.nodes.push(source);
+    this.wait(ask, (buffer) => {
+      source.buffer = buffer;
+      source.start(Math.max(at, this.ctx.currentTime), Math.random() * buffer.duration);
+      this.sources.push(source);
+    });
     return source;
   }
 
-  /** A buffer played (looped, from a random point), started at `at`. */
-  loop(name: BufferName, at: number, rate = 1, loop = true): AudioBufferSourceNode {
-    const source = this.ctx.createBufferSource();
-    source.buffer = this.kit.buffer(name);
-    source.loop = loop;
-    source.playbackRate.value = rate;
-    source.start(at, loop ? Math.random() * source.buffer.duration : 0);
-    this.sources.push(source);
-    return source;
+  /** A buffer of a planet's own (Kit.rendered) looped. */
+  play(key: string, job: Job, at: number, rate = 1): AudioBufferSourceNode {
+    return this.looped((use) => this.kit.rendered(key, job, use), at, rate);
+  }
+
+  /** A shared buffer looped. */
+  loop(name: BufferName, at: number, rate = 1): AudioBufferSourceNode {
+    return this.looped((use) => this.kit.shared(name, use), at, rate);
   }
 
   /**
-   * A slow random wander, -depth to +depth about 0, into a parameter (added to what it is set to): brown noise played
-   * `slow` times its speed (0.004: changes over a quarter of a second; 0.05: a flutter of a few hertz).
+   * A slow random wander, -depth to +depth about 0, into a parameter (added to what it is set to):
+   * brown noise played `slow` times its speed (0.004: changes over a quarter of a second; 0.05: a flutter of a few
+   * hertz). (Not written ahead as value curves, which cost far less: some lengths hang Firefox's sound for good.)
    */
   wander(param: AudioParam, slow: number, depth: number, at: number): GainNode {
     const amount = this.gain(depth);
@@ -186,6 +216,8 @@ export class Graph {
 
   /** Stops every source at `at`; takes every node down once the last has ended. */
   stop(at: number): void {
+    this.stopped = true;
+    for (const part of this.parts) part.stop(at);
     let left = this.sources.length;
     const down = () => {
       for (const node of [...this.sources, ...this.nodes]) node.disconnect();
@@ -204,10 +236,71 @@ export class Graph {
   }
 }
 
+/** How long a part stays silent before it is taken down (s): its gain long gone (it glides there in under a second). */
+const PART_LINGER = 4;
+
+/**
+ * A part of a voice (the needles' sough, a gale's whistles, the third layer of a downpour) built only while it is
+ * heard: a branch at zero costs as much as one at full. `build` makes it, its gains at 0; the voice then sets it.
+ */
+export class Part<T> {
+  private live: { graph: Graph; made: T } | null = null;
+  private quiet: number | null = null;
+  constructor(private readonly g: Graph, private readonly build: (g: Graph, at: number) => T) {}
+
+  /** The part, to be set, if it is there: built when `heard`, taken down once it has not been for a while. */
+  on(heard: boolean, at: number): T | null {
+    if (heard) {
+      this.quiet = null;
+      if (!this.live) {
+        const graph = new Graph(this.g.ctx, this.g.kit);
+        this.live = { graph, made: this.build(graph, at) };
+        // (Its buffers come later: the voice is set again then.)
+        graph.onReady = () => this.g.onReady?.();
+      }
+      return this.live.graph.ready ? this.live.made : null;
+    }
+    if (!this.live) return null;
+    this.quiet ??= at;
+    if (at - this.quiet < PART_LINGER) return this.live.made;
+    this.stop(at);
+    return null;
+  }
+
+  stop(at: number): void {
+    this.live?.graph.stop(at);
+    this.live = null;
+    this.quiet = null;
+  }
+}
+
+/** A voice that waits for its buffers: silent until they are all there, then set as it was last asked. */
+export function held(g: Graph, player: BedPlayer): BedPlayer {
+  let last: { level: number; params: Record<string, number> } | null = null;
+  g.onReady = () => {
+    if (last && g.ready) player.set(last.level, last.params, g.ctx.currentTime);
+  };
+  return {
+    set(level, params, at) {
+      last = { level, params };
+      if (g.ready) player.set(level, params, at);
+    },
+    stop: (at) => player.stop(at),
+  };
+}
+
 /** a -> b -> c... */
 export function chain(...nodes: AudioNode[]): void {
   for (let i = 0; i < nodes.length - 1; i++) nodes[i]!.connect(nodes[i + 1]!);
 }
 
-export const to = (param: AudioParam, value: number, at: number, glide = GLIDE) => param.setTargetAtTime(value, at, glide / 3);
+/** What each parameter was last sent to: sent there again, it would only be worked out at every sample for nothing. */
+const sent = new WeakMap<AudioParam, { value: number; glide: number }>();
+
+export const to = (param: AudioParam, value: number, at: number, glide = GLIDE) => {
+  const was = sent.get(param);
+  if (was ? was.value === value && was.glide === glide : param.value === Math.fround(value)) return;
+  sent.set(param, { value, glide });
+  param.setTargetAtTime(value, at, glide / 3);
+};
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

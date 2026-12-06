@@ -4,8 +4,8 @@
 // rocky world's pillars sound in the wind (lifeVoices.ts windHoles); a strike (ground.ts) plays its tones and bursts
 // of noise on the audio clock, from where it is, near or far.
 import type { Strike, Texture } from './ground.ts';
-import { TEXTURE_RATE, renderTexture, textureSeconds } from './groundTextures.ts';
-import { chain, to, type BedPlayer, type Graph, type Outs } from './kit.ts';
+import { TEXTURE_RATE, textureSeconds } from './groundTextures.ts';
+import { chain, to, type BedPlayer, type Graph, type Outs, type Part } from './kit.ts';
 import { windHoles } from './lifeVoices.ts';
 import type { Hit } from './score.ts';
 
@@ -23,11 +23,10 @@ export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): 
   const loops = g.gain(1);
   loops.connect(out);
   for (const layer of [0, 1]) {
-    const seconds = textureSeconds(texture, layer);
-    g.play(g.kit.rendered(`ground:${texture.id}:${texture.seed}:${layer}`, TEXTURE_RATE, () => renderTexture(texture, TEXTURE_RATE, seconds, layer)), at).connect(loops);
+    g.play(`ground:${texture.id}:${texture.seed}:${layer}`, { kind: 'texture', texture, rate: TEXTURE_RATE, seconds: textureSeconds(texture, layer), layer }, at).connect(loops);
   }
   g.wander(loops.gain, 0.004, 0.25, at);
-  let hiss: GainNode | null = null;
+  let hiss: Part<GainNode> | null = null;
   if (texture.id === 'lava') {
     // The melt's deep roar (the owner's recordings: most of their sound under 200 Hz), wide and churning.
     for (const [pan, rate] of [[-1, 1], [1, 0.96]] as const) {
@@ -35,8 +34,11 @@ export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): 
       g.wander(roar.gain, 0.01, 0.45, at);
       chain(g.loop('brown', at, rate), g.filter('lowpass', 55), g.filter('lowpass', 55), roar, g.panner(pan), out);
     }
-    hiss = g.gain(0);
-    chain(g.loop('white', at), g.filter('highpass', 2500), hiss, out);
+    hiss = g.part((p, t) => {
+      const gain = p.gain();
+      chain(p.loop('white', t), p.filter('highpass', 2500), gain, out);
+      return gain;
+    });
   }
   if (texture.id === 'springs') {
     const steam = g.gain(0.15);
@@ -47,7 +49,8 @@ export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): 
     set(level, p, t) {
       to(out.gain, level, t);
       to(wet.gain, p.wet ?? 0.2, t);
-      if (hiss) to(hiss.gain, 0.6 * Math.min(1, p.rain ?? 0), t);
+      const steaming = hiss?.on((p.rain ?? 0) > 0, t);
+      if (steaming) to(steaming.gain, 0.6 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };
@@ -72,8 +75,11 @@ export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
   chain(lfo, depth);
   depth.connect(surge.gain);
   chain(g.loop('pink', at, 0.9), g.filter('lowpass', 500), surge, out);
-  const hiss = g.gain(0);
-  chain(g.loop('white', at), g.filter('highpass', 2500), g.filter('lowpass', 9000), hiss, out);
+  const rain = g.part((p, t) => {
+    const gain = p.gain();
+    chain(p.loop('white', t), p.filter('highpass', 2500), p.filter('lowpass', 9000), gain, out);
+    return gain;
+  });
   return {
     set(level, p, t) {
       const abyss = (p.depth ?? 8) > 100;
@@ -81,7 +87,8 @@ export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
       to(deep.frequency, abyss ? 120 : (p.depth ?? 8) > 12 ? 220 : 320, t);
       to(lfo.frequency, 1 / Math.max(4, p.period ?? 10), t, 2);
       to(surge.gain, abyss ? 0.15 : 0.5, t);
-      to(hiss.gain, 0.5 * Math.min(1, p.rain ?? 0), t);
+      const hiss = rain.on((p.rain ?? 0) > 0, t);
+      if (hiss) to(hiss.gain, 0.5 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };
@@ -132,12 +139,16 @@ export function fallsBed(g: Graph, outs: Outs, at: number): BedPlayer {
  */
 export function breathBed(g: Graph, outs: Outs, at: number, pitches: number[]): BedPlayer {
   const moan = windHoles(g, outs, at, pitches, 4);
-  const rain = g.gain(0);
-  chain(g.loop('pink', at, 0.85), g.filter('lowpass', 1200), rain, outs.echo);
+  const outside = g.part((p, t) => {
+    const gain = p.gain();
+    chain(p.loop('pink', t, 0.85), p.filter('lowpass', 1200), gain, outs.echo);
+    return gain;
+  });
   return {
     set(level, p, t) {
       moan.set(level * (p.wind ?? 0), p, t);
-      to(rain.gain, level * 4 * Math.min(1, p.rain ?? 0), t);
+      const rain = outside.on((p.rain ?? 0) > 0, t);
+      if (rain) to(rain.gain, level * 4 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };
@@ -154,7 +165,6 @@ export function washBed(g: Graph, outs: Outs, at: number): BedPlayer {
   depth.connect(swell.gain);
   for (const [pan, rate] of [[-0.8, 1], [0.8, 0.97]] as const) chain(g.loop('pink', at, rate), g.filter('lowpass', 700), g.panner(pan), swell);
   swell.connect(out);
-  g.wander(out.gain, 0.003, 0, at);
   return {
     set(level, p, t) {
       to(out.gain, level * 1.5, t);
@@ -203,7 +213,7 @@ export function strikeHit(g: Graph, outs: Outs, at: number, hit: Extract<Hit, { 
   for (const b of s.bursts) {
     const t0 = at + b.at;
     const end = t0 + b.attack + b.hold + b.decay;
-    const band = g.filter('bandpass', b.band, b.q);
+    const band = g.filter('bandpass', b.band, b.q, true);
     band.frequency.setValueAtTime(b.band, t0);
     band.frequency.exponentialRampToValueAtTime(Math.max(20, b.to), end);
     const env = g.gain(0);

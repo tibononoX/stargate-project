@@ -7,7 +7,10 @@ import type { Environment, GateState, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
 import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
-import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
+import { Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
+import type { Roll } from './render.ts';
+import type { Renderer } from './renderer.ts';
+import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
 import { DUCK, alarmSounds, gateEvents, hushOf, kawooshHits, startleHits } from './gate.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
@@ -84,11 +87,9 @@ const ARRIVAL_DELAY = 0.8;
 const ARRIVAL_FADE = 1.2;
 
 type Playing = { player: BedPlayer; level: number; quietSince: number | null };
-/** A dip of the beds under a thunder: its gain, and the curve it follows from `start` (audio time), a point a `step`. */
-type Duck = { node: GainNode; busyUntil: number; start: number; step: number; curve: Float32Array | null };
+/** The beds' gain under the thunders now: the curve it follows from `start` (audio time), a point a `step`; 1 before and after. */
+type Dip = { start: number; step: number; values: Float32Array };
 
-/** Thunders whose dips can overlap (a storm's far rumbles roll on for many seconds). */
-const DUCKS = 6;
 /** The most the beds dip under a thunder (dB): under a full-strength blast (voices.ts THUNDER_LOUDNESS). */
 export const DIP_MOST = 8;
 /**
@@ -96,8 +97,6 @@ export const DIP_MOST = 8;
  * owner, 2026-12-05: "rain and wind should be damped only by heavier, louder strikes, not distant ones").
  */
 export const DIP_FLOOR = -12;
-/** The longest a range's echo can take (s): world.ts ECHO_REACH's round trip in the slowest air the game has. */
-const LAND_ECHO_MAX = 90;
 /** A range's echo comes back from its whole breadth: three parts across the view (pan), each a little apart (its delay's factor). */
 export const LAND_PARTS = [[-0.6, 0.97], [0, 1], [0.6, 1.03]] as const;
 
@@ -135,35 +134,48 @@ export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
   return curve;
 }
 
+/** A range that answers a thunder: its nodes while an echo of its sounds (three parts across the view, live with the wind), and those echoes. */
+type LandTap = { echo: LandEcho; cutoff: number; n: number; playing: { end: number; stop(at: number): void }[]; live: { graph: Graph; parts: { filter: BiquadFilterNode; gain: GainNode }[]; flutter: GainNode } | null };
+/** A range's echo to come: a thunder's own sound again, from one part of the range, at `at` (audio time). */
+type LandReply = { at: number; tap: LandTap; part: number; buffer: AudioBuffer; gain: number };
+
+/**
+ * The limiter's own gain, under its threshold (Web Audio's compressor makes up for what it may take: measured the same
+ * at every level, in Chrome and Firefox): what doesn't go through it plays at it too.
+ */
+export const LIMITER_GAIN = 1.05669;
+/** The tracks that can come near full scale (a close strike, a far volcano's boom): through the limiter, which sleeps while they are silent. */
+const LOUD: readonly HitTrack[] = ['thunder', 'ground'];
+
 /** One planet's chain: its voices, its echo, its air, its limiter, its volume. */
 class Chain {
   readonly beds = new Map<string, Playing>();
   hitsUntil = 0;
-  hitsPlaying: number[] = [];
+  hitsPlaying: { end: number; stop?: (at: number) => void }[] = [];
+  private closed = false;
   /** The beds' way in (which dips under a close strike) and the hits'. */
   readonly outs: Outs;
   /** The one-off sounds' tracks: thunder (its long echo with it), the base's far sounds in the gate room, life's phrases, the water's and the ground's events. */
-  readonly tracks: Record<HitTrack, GainNode>;
+  readonly tracks: Partial<Record<HitTrack, GainNode>> = {};
   /** Each track's send into the place's echo: muted with it, so a muted track's echo goes too. */
-  private readonly trackEchoes: Record<HitTrack, GainNode>;
-  private readonly trackOuts: Record<HitTrack, Outs>;
+  private readonly trackEchoes: Partial<Record<HitTrack, GainNode>> = {};
   private readonly meters = new Map<HitTrack, AnalyserNode>();
   private readonly bedBus: GainNode;
-  /** Gains in series after the beds, each one a thunder's dip at a time (so overlapping thunders each have one). */
-  private readonly ducks: Duck[];
-  private readonly roll: ConvolverNode | null = null;
-  /** What a thunder sends to its echoes (the land's and the roll), and the roll's own level (by the enclosure, the wind). */
-  private readonly rollIn: GainNode | null = null;
+  /** The beds' dip under the thunders (bedBus's gain). */
+  private dipped: Dip | null = null;
+  /** A thunder's roll off the land and the cloud base (rendered with it): its figures, and its level live (by the enclosure, the wind). */
+  private readonly roll: Roll | null = null;
   private readonly rollOut: GainNode | null = null;
   /** The ranges' echoes (world.land): each in three parts across the view, live with the wind and the air. */
-  private readonly landTaps: { echo: LandEcho; cutoff: number; parts: { delay: DelayNode; filter: BiquadFilterNode; gain: GainNode; at: number }[]; flutter: GainNode }[] = [];
+  private readonly landTaps: LandTap[] = [];
+  private replies: LandReply[] = [];
+  /** The wind on the echoes and the speed of sound, as last set (setLand). */
+  private land = { wind: landInWind(0), speed: 343 };
   private readonly enclosure: number = 0;
   private landSet = false;
-  private readonly sources: AudioScheduledSourceNode[] = [];
-  private readonly mix: GainNode;
-  private readonly air: BiquadFilterNode;
-  private readonly level: GainNode;
-  private readonly limiter: DynamicsCompressorNode;
+  /** Through the planet's air (the highs it lets through, its loudness): the mix, and the loud tracks on their way to the limiter. */
+  private readonly mix: { air: BiquadFilterNode; level: GainNode };
+  private readonly loud: { air: BiquadFilterNode; level: GainNode };
   readonly volume: GainNode;
   /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
   private readonly duck: GainNode;
@@ -173,111 +185,70 @@ class Chain {
 
   constructor(
     private readonly ctx: BaseAudioContext,
-    kit: Kit,
+    private readonly kit: Kit,
     out: AudioNode,
     private readonly world: SoundWorld,
   ) {
-    this.mix = ctx.createGain();
-    this.air = ctx.createBiquadFilter();
-    this.air.type = 'lowpass';
-    this.air.frequency.value = Math.min(20000, world.air.cutoff || 20000);
-    this.level = ctx.createGain();
-    this.level.gain.value = world.air.level;
-    this.limiter = ctx.createDynamicsCompressor();
+    const throughAir = (gain: number) => {
+      const air = ctx.createBiquadFilter();
+      air.type = 'lowpass';
+      air.frequency.value = Math.min(20000, world.air.cutoff || 20000);
+      byBlock(air.frequency);
+      const level = ctx.createGain();
+      level.gain.value = world.air.level * gain;
+      air.connect(level);
+      return { air, level };
+    };
+    this.mix = throughAir(LIMITER_GAIN);
+    this.loud = throughAir(1);
     // A safety limiter: it keeps a storm's peaks from clipping, and leaves the rest alone.
-    this.limiter.threshold.value = -1.5;
-    this.limiter.knee.value = 2;
-    this.limiter.ratio.value = 12;
-    this.limiter.attack.value = 0.002;
-    this.limiter.release.value = 0.15;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1.5;
+    limiter.knee.value = 2;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.15;
     this.volume = ctx.createGain();
     this.volume.gain.value = 0;
     this.echoIn = ctx.createGain();
     this.echoIn.gain.value = world.space.send * 3;
     this.echo = ctx.createConvolver();
-    this.echo.buffer = kit.impulse(world.space.decay, world.space.brightness, world.seed, world.space.predelay);
+    const { decay, brightness, predelay } = world.space;
+    kit.once({ kind: 'echo', rate: ctx.sampleRate, decay, brightness, seed: world.seed, salt: 227, ...(predelay === undefined ? {} : { predelay }) }, (_, buffer) => {
+      if (!this.closed) this.echo.buffer = buffer;
+    });
     this.echoIn.connect(this.echo);
-    this.echo.connect(this.mix);
-    this.mix.connect(this.air);
-    this.air.connect(this.level);
-    this.level.connect(this.limiter);
+    this.echo.connect(this.mix.air);
     this.duck = ctx.createGain();
-    this.limiter.connect(this.duck);
+    this.mix.level.connect(this.duck);
+    this.loud.level.connect(limiter);
+    limiter.connect(this.duck);
     this.duck.connect(this.volume);
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
-    this.ducks = Array.from({ length: DUCKS }, () => ({ node: ctx.createGain(), busyUntil: 0, start: 0, step: 0.1, curve: null }));
-    let tail: AudioNode = this.bedBus;
-    for (const duck of this.ducks) {
-      tail.connect(duck.node);
-      tail = duck.node;
-    }
-    tail.connect(this.mix);
+    this.bedBus.connect(this.mix.air);
     this.outs = { dry: this.bedBus, echo: this.echoIn };
-    this.tracks = { thunder: ctx.createGain(), base: ctx.createGain(), life: ctx.createGain(), ground: ctx.createGain() };
-    for (const track of Object.values(this.tracks)) track.connect(this.mix);
-    this.trackEchoes = { thunder: ctx.createGain(), base: ctx.createGain(), life: ctx.createGain(), ground: ctx.createGain() };
-    for (const send of Object.values(this.trackEchoes)) send.connect(this.echoIn);
-    const landNodes: AudioNode[] = [];
+    for (const track of world.kind === 'gateRoom' ? (['base'] as const) : (['thunder', 'life', 'ground'] as const)) {
+      (this.tracks[track] = ctx.createGain()).connect(LOUD.includes(track) ? this.loud.air : this.mix.air);
+      (this.trackEchoes[track] = ctx.createGain()).connect(this.echoIn);
+    }
     // In the open air, a thunder's echoes: the long roll off the land and the cloud base, as long and as strong as
     // the land closes round the gate (world.land.enclosure: a valley among cliffs rolls on, the open sea hardly),
     // and each range's own echo, late (twice its distance over the speed of sound) and dull (the air on the way).
     if (world.kind === 'open') {
       this.enclosure = world.land.enclosure;
-      this.rollIn = ctx.createGain();
       this.rollOut = ctx.createGain();
       const roll = landRoll(this.enclosure);
       this.rollOut.gain.value = roll.level;
-      this.roll = ctx.createConvolver();
-      this.roll.buffer = kit.rollImpulse(THUNDER_TUNING.echoDecay * roll.length, THUNDER_TUNING.echoKnee, world.seed + 1, THUNDER_TUNING.echoDelay, THUNDER_TUNING.echoSwell);
-      this.rollIn.connect(this.roll);
-      this.roll.connect(this.rollOut);
-      this.rollOut.connect(this.tracks.thunder);
-      landNodes.push(this.rollIn, this.rollOut, this.roll);
+      const { echoDecay, echoKnee, echoDelay, echoSwell } = THUNDER_TUNING;
+      this.roll = { decay: echoDecay * roll.length, knee: echoKnee, seed: world.seed + 1, predelay: echoDelay, swell: echoSwell };
+      this.rollOut.connect(this.tracks.thunder!);
       // (None where no air carries a sound: no thunder is heard there.)
       (world.air.level > 0 ? world.land.echoes : []).forEach((echo, n) => {
-        const cutoff = Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb));
-        // Its flutter in the wind's turbulence: a slow wander of its loudness, as deep as the wind is strong.
-        const flutter = ctx.createGain();
-        flutter.gain.value = 0;
-        const wander = ctx.createBufferSource();
-        wander.buffer = kit.buffer('brown');
-        wander.loop = true;
-        wander.playbackRate.value = 0.015 + 0.005 * n;
-        wander.connect(flutter);
-        wander.start(ctx.currentTime, (n * 0.37) % 1);
-        this.sources.push(wander);
-        landNodes.push(flutter);
-        // Three parts across the view (the range is broad: its echo comes from its whole width, a little apart).
-        const parts = LAND_PARTS.map(([pan, at]) => {
-          const delay = ctx.createDelay(LAND_ECHO_MAX);
-          delay.delayTime.value = Math.min(LAND_ECHO_MAX, ((2 * echo.distance * 1000) / 343) * at);
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.value = cutoff;
-          const gain = ctx.createGain();
-          gain.gain.value = landGain(echo);
-          const panner = ctx.createStereoPanner();
-          panner.pan.value = pan;
-          this.rollIn!.connect(delay);
-          delay.connect(filter);
-          filter.connect(gain);
-          gain.connect(panner);
-          panner.connect(this.tracks.thunder);
-          flutter.connect(gain.gain);
-          landNodes.push(delay, filter, gain, panner);
-          return { delay, filter, gain, at };
-        });
-        this.landTaps.push({ echo, cutoff, parts, flutter });
+        this.landTaps.push({ echo, cutoff: Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb)), n, playing: [], live: null });
       });
     }
-    this.trackOuts = {
-      thunder: { dry: this.tracks.thunder, echo: this.trackEchoes.thunder, ...(this.rollIn ? { roll: this.rollIn } : {}) },
-      base: { dry: this.tracks.base, echo: this.trackEchoes.base },
-      life: { dry: this.tracks.life, echo: this.trackEchoes.life },
-      ground: { dry: this.tracks.ground, echo: this.trackEchoes.ground },
-    };
-    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.duck, this.volume, this.echo, this.echoIn, ...landNodes];
+    this.nodes = [this.bedBus, ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix.air, this.mix.level, this.loud.air, this.loud.level, limiter, this.duck, this.volume, this.echo, this.echoIn, ...(this.rollOut ? [this.rollOut] : [])];
   }
 
   /**
@@ -287,78 +258,159 @@ class Chain {
    */
   setLand(c: Conditions, at: number) {
     if (!this.rollOut) return;
-    // The first time at once (a delay that glides bends the pitch of what passes: only slow changes after).
-    const first = !this.landSet;
+    this.land = { wind: landInWind(c.wind.speed), speed: c.speed };
+    const loudness = landRoll(this.enclosure).level * this.land.wind.roll;
+    // The first time at once.
+    if (!this.landSet) this.rollOut.gain.setValueAtTime(loudness, at);
+    else to(this.rollOut.gain, loudness, at, 1.5);
     this.landSet = true;
-    const to = (param: AudioParam, value: number, tau: number) => (first ? param.setValueAtTime(value, at) : param.setTargetAtTime(value, at, tau));
-    const wind = landInWind(c.wind.speed);
-    to(this.rollOut.gain, landRoll(this.enclosure).level * wind.roll, 0.5);
-    for (const tap of this.landTaps) {
-      const base = landGain(tap.echo) * wind.level;
-      to(tap.flutter.gain, base * wind.flutter, 0.5);
-      for (const part of tap.parts) {
-        to(part.gain.gain, base, 0.5);
-        to(part.filter.frequency, tap.cutoff * wind.dull, 0.5);
-        to(part.delay.delayTime, Math.min(LAND_ECHO_MAX, ((2 * tap.echo.distance * 1000) / c.speed) * part.at), 4);
-      }
+    for (const tap of this.landTaps) this.setTap(tap, (param, value) => to(param, value, at, 1.5));
+  }
+
+  private setTap(tap: LandTap, set: (param: AudioParam, value: number) => void) {
+    if (!tap.live) return;
+    const { wind } = this.land;
+    const base = landGain(tap.echo) * wind.level;
+    set(tap.live.flutter.gain, base * wind.flutter);
+    for (const part of tap.live.parts) {
+      set(part.gain.gain, base);
+      set(part.filter.frequency, tap.cutoff * wind.dull);
     }
+  }
+
+  /**
+   * The ranges' echoes of a thunder played at `at`: its own sound again from each part of each range, after twice the
+   * range's distance over the speed of sound (held until it is due: a range at 9 km answers 50 s later).
+   */
+  private answer(at: number, played: Played, send: number) {
+    for (const tap of this.landTaps) {
+      LAND_PARTS.forEach(([, late], part) => {
+        this.replies.push({ at: at + ((2 * tap.echo.distance * 1000) / this.land.speed) * late, tap, part, buffer: played.buffer!, gain: played.gain! * send });
+      });
+    }
+    this.playReplies(this.ctx.currentTime);
+  }
+
+  /** Starts the echoes due in the next seconds, each range's nodes built for them and taken down after. */
+  playReplies(now: number) {
+    const due = this.replies.filter((r) => r.at < now + LOOKAHEAD / 1000);
+    if (due.length > 0) this.replies = this.replies.filter((r) => !due.includes(r));
+    for (const { at, tap, part, buffer, gain } of due) {
+      tap.live ??= this.buildTap(tap, now);
+      // (Each its own graph: gone with its thunder's buffer when it ends, however long the storm.)
+      const graph = new Graph(this.ctx, this.kit);
+      chain(graph.once(buffer, at), graph.gain(gain), tap.live.parts[part]!.filter);
+      const end = at + buffer.duration + 0.05;
+      graph.stop(end);
+      tap.playing.push({ end, stop: (t) => graph.stop(t) });
+    }
+    for (const tap of this.landTaps) {
+      tap.playing = tap.playing.filter((reply) => reply.end + 0.5 > now);
+      if (!tap.live || tap.playing.length > 0) continue;
+      tap.live.graph.stop(now);
+      tap.live = null;
+    }
+  }
+
+  private buildTap(tap: LandTap, now: number): NonNullable<LandTap['live']> {
+    const graph = new Graph(this.ctx, this.kit);
+    // Its flutter in the wind's turbulence: a slow wander of its loudness, as deep as the wind is strong.
+    const flutter = graph.gain();
+    graph.loop('brown', now, 0.015 + 0.005 * tap.n).connect(flutter);
+    // Three parts across the view (the range is broad: its echo comes from its whole width, a little apart).
+    const parts = LAND_PARTS.map(([pan]) => {
+      const filter = graph.filter('lowpass', tap.cutoff);
+      const gain = graph.gain();
+      chain(filter, gain, graph.panner(pan), this.tracks.thunder!);
+      flutter.connect(gain.gain);
+      return { filter, gain };
+    });
+    tap.live = { graph, parts, flutter };
+    this.setTap(tap, (param, value) => (param.value = value));
+    return tap.live;
   }
 
   /**
    * The beds (the rain, the wind) make room for a thunder: they dip under it by its loudness over time (dipCurve) and
-   * come back as it fades. Each thunder takes a free dip of the six (none free: no dip); thunders that overlap dip the
-   * beds as the deepest of them does, not by their sum: each one's dip only adds what the others' don't already.
+   * come back as it fades. Thunders that overlap dip the beds as the deepest of them does, not by their sum.
    */
   duckUnder(at: number, envelope: Float32Array, step = 0.1) {
-    const free = this.ducks.find((d) => d.busyUntil <= at);
-    if (!free || envelope.length === 0) return;
-    const wanted = dipCurve(envelope, step);
-    const curve = wanted.map((g, k) => Math.min(1, g / this.dippedAt(at + k * step, free)));
-    curve[curve.length - 1] = 1;
-    const duration = step * (curve.length - 1);
-    free.node.gain.setValueCurveAtTime(curve, at, duration);
-    Object.assign(free, { busyUntil: at + duration + 0.01, start: at, step, curve });
+    // (One come late, its sound begun: from where it is.)
+    const now = this.ctx.currentTime;
+    const gone = Math.max(0, Math.ceil((now - at) / step - 1e-6));
+    if (gone >= envelope.length) return;
+    const dip = { start: at + gone * step, step, values: dipCurve(envelope.subarray(gone), step) };
+    const before = this.dipped;
+    if (before && dip.start < before.start) {
+      // One that comes before those already written: they are laid over it, each falling at its own moment.
+      this.bedBus.gain.cancelScheduledValues(dip.start);
+      this.dipped = null;
+      this.lay(dip);
+      this.lay(before);
+    } else this.lay(dip);
   }
 
-  /** How far the other dips hold the beds down at `t` (audio time): their gains together. */
-  private dippedAt(t: number, except: Duck): number {
-    let gain = 1;
-    for (const duck of this.ducks) {
-      if (duck === except || !duck.curve) continue;
-      const k = (t - duck.start) / duck.step;
-      if (k < 0 || k >= duck.curve.length - 1) continue;
-      const i = Math.floor(k);
-      gain *= duck.curve[i]! + (duck.curve[i + 1]! - duck.curve[i]!) * (k - i);
+  /** Lays a dip over those that began before it: the deepest at each moment. */
+  private lay({ start, step, values: wanted }: Dip) {
+    const before = this.dipped;
+    const until = before ? before.start + before.step * (before.values.length - 1) : 0;
+    const values = new Float32Array(Math.max(wanted.length, Math.ceil((until - start) / step) + 1));
+    for (let k = 0; k < values.length; k++) values[k] = Math.min(wanted[k] ?? 1, dippedAt(before, start + k * step));
+    values[values.length - 1] = 1;
+    const gain = this.bedBus.gain;
+    // Whatever was to come from here on written again with this one's, from where it is then.
+    gain.cancelScheduledValues(start);
+    if (before && start > before.start && start < until) gain.linearRampToValueAtTime(dippedAt(before, start), start);
+    gain.setValueAtTime(values[0]!, start);
+    for (let k = 1; k < values.length; k++) {
+      // (Nothing to say while it stays at 1.)
+      if (values[k] === 1 && values[k - 1] === 1 && (values[k + 1] ?? 1) === 1) continue;
+      gain.linearRampToValueAtTime(values[k]!, start + k * step);
     }
-    return gain;
+    this.dipped = { start, step, values };
   }
 
   /**
-   * Plays a hit at `at` (audio time): a thunder through what covers the gate (score.ts thunderThrough: the water, a
-   * cave's rock; none under the SGC's mountain), dipping the beds under it.
+   * Plays a hit at `at` (audio time): a thunder, once rendered, through what covers the gate (score.ts thunderThrough:
+   * the water, a cave's rock; none under the SGC's mountain), dipping the beds under it, answered by the ranges.
    */
-  playHit(kit: Kit, hit: Hit, at: number) {
-    const through = hit.voice === 'thunder' ? thunderThrough(this.world, hit.thunder) : null;
+  playHit(hit: Hit, at: number) {
+    const track = trackOf(hit);
+    const [dry, echo] = [this.tracks[track], this.trackEchoes[track]];
+    if (!dry || !echo) return;
+    if (hit.voice !== 'thunder') {
+      this.hitsPlaying.push(playHit(this.kit, hit, { dry, echo }, at));
+      return;
+    }
+    const th = hit.thunder;
+    const through = thunderThrough(this.world, th);
     if (through && through.level <= 0) return;
-    const played = playHit(kit, hit, this.trackOuts[trackOf(hit)], at, through);
-    this.hitsPlaying.push(played.end);
-    // Only a near thunder dips the beds (its nearest part within DIP_NEAR): a distant one never, however strong.
-    const near = hit.voice === 'thunder' && (hit.thunder.delay * hit.thunder.speed) / 1000 <= DIP_NEAR;
-    if (played.envelope && near) this.duckUnder(at, played.envelope);
+    const playing: { end: number; stop?: (at: number) => void } = { end: at + 10 };
+    this.hitsPlaying.push(playing);
+    makeThunder(this.kit, th, through, this.roll, (made, buffer) => {
+      if (this.closed) return;
+      const played = playThunder(this.kit, { dry, echo, ...(this.rollOut ? { roll: this.rollOut } : {}) }, at, th, through, made, buffer);
+      Object.assign(playing, played);
+      // Only a near thunder dips the beds (its nearest part within DIP_NEAR): a distant one never, however strong.
+      if ((th.delay * th.speed) / 1000 <= DIP_NEAR) this.duckUnder(at, played.envelope!);
+      if (this.roll) this.answer(at, played, figuresOf(th).echo);
+    });
   }
 
   /** A track heard or muted (the viewer's and the tuner's mixer). */
   muteTrack(track: HitTrack, muted: boolean) {
-    for (const node of [this.tracks[track], this.trackEchoes[track]]) node.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
+    for (const node of [this.tracks[track], this.trackEchoes[track]]) node?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
   }
 
   /** A track's loudness now (dB of full scale, its RMS over the last 43 ms), measured from the first time it is asked. */
   trackLevel(track: HitTrack): number {
+    const from = this.tracks[track];
+    if (!from) return -Infinity;
     let meter = this.meters.get(track);
     if (!meter && 'createAnalyser' in this.ctx) {
       meter = (this.ctx as AudioContext).createAnalyser();
       meter.fftSize = 2048;
-      this.tracks[track].connect(meter);
+      from.connect(meter);
       this.meters.set(track, meter);
       this.nodes.push(meter);
     }
@@ -371,8 +423,9 @@ class Chain {
   }
 
   setMix(level: number, cutoff: number, at: number) {
-    this.level.gain.setTargetAtTime(level, at, 0.5);
-    this.air.frequency.setTargetAtTime(Math.min(20000, cutoff), at, 0.5);
+    to(this.mix.level.gain, level * LIMITER_GAIN, at, 1.5);
+    to(this.loud.level.gain, level, at, 1.5);
+    for (const { air } of [this.mix, this.loud]) to(air.frequency, Math.min(20000, cutoff), at, 1.5);
   }
 
   /**
@@ -380,7 +433,8 @@ class Chain {
    * a moment (the kawoosh) and back.
    */
   setDuck(level: number, at: number) {
-    if (this.dipUntil > at) return;
+    if (this.dipUntil > at || level === this.duckedTo) return;
+    this.duckedTo = level;
     this.duck.gain.setTargetAtTime(level, at, 0.4);
   }
 
@@ -389,9 +443,11 @@ class Chain {
     this.duck.gain.setTargetAtTime(level, at, 0.08);
     this.duck.gain.setTargetAtTime(back, at + seconds, 0.6);
     this.dipUntil = at + seconds;
+    this.duckedTo = back;
   }
 
   private dipUntil = 0;
+  private duckedTo = 1;
 
   /** Fades out and takes everything down. */
   close(at: number, after: (fn: () => void, ms: number) => void) {
@@ -399,11 +455,27 @@ class Chain {
     this.volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
     for (const bed of this.beds.values()) bed.player.stop(at + FADE_OUT + 0.1);
     this.beds.clear();
-    for (const source of this.sources) source.stop(at + FADE_OUT + 0.1);
+    // What is still sounding too (a thunder rolls on for most of a minute: its buffer let go).
+    for (const hit of this.hitsPlaying) if (hit.end > at) hit.stop?.(at + FADE_OUT + 0.1);
+    for (const tap of this.landTaps) {
+      for (const reply of tap.playing) if (reply.end > at) reply.stop(at + FADE_OUT + 0.1);
+      tap.live?.graph.stop(at + FADE_OUT + 0.1);
+    }
+    this.replies = [];
+    this.closed = true;
     after(() => {
-      for (const node of [...this.nodes, ...this.sources]) node.disconnect();
+      for (const node of this.nodes) node.disconnect();
     }, (FADE_OUT + 0.3) * 1000);
   }
+}
+
+/** How far a dip holds the beds down at `t` (audio time). */
+function dippedAt(dip: Dip | null, t: number): number {
+  if (!dip) return 1;
+  const k = (t - dip.start) / dip.step;
+  if (k < 0 || k >= dip.values.length - 1) return 1;
+  const i = Math.floor(k);
+  return dip.values[i]! + (dip.values[i + 1]! - dip.values[i]!) * (k - i);
 }
 
 /** The one-off sounds' tracks in the mixer. */
@@ -419,6 +491,8 @@ export type AmbienceReport = {
   /** The one-off sounds' tracks this place has (thunder in the open air, the base's sounds in the gate room): their loudness now (dB), muted or not. */
   tracks: { id: HitTrack; level: number; muted: boolean }[];
   hits: number;
+  /** How many of them sound now. */
+  sounding: number;
   lastHits: { id: string; voice: string; at: number }[];
 };
 
@@ -426,6 +500,8 @@ export type EngineOptions = {
   /** Timers (the tests' fake ones); default setInterval and setTimeout. */
   every?: (fn: () => void, ms: number) => () => void;
   after?: (fn: () => void, ms: number) => void;
+  /** Who renders the buffers (renderer.ts): the page's worker, or in place (the tests, the offline checks). */
+  renderer?: Renderer;
 };
 
 export class AmbienceEngine {
@@ -452,7 +528,7 @@ export class AmbienceEngine {
     private readonly out: AudioNode,
     options: EngineOptions = {},
   ) {
-    this.kit = new Kit(ctx);
+    this.kit = new Kit(ctx, options.renderer);
     this.every =
       options.every ??
       ((fn, ms) => {
@@ -501,8 +577,20 @@ export class AmbienceEngine {
     for (const track of ['thunder', 'base', 'life', 'ground'] as const) this.chain.muteTrack(track, this.muted.has(track));
   }
 
+  /** The mixer's own work on the page's thread so far (ms), and its longest (the performance log). */
+  readonly work = { ticks: 0, ms: 0, longest: 0 };
+
   /** Once a second: the beds of the moment, the hits of the next seconds. */
   tick() {
+    const start = performance.now();
+    this.mixNow();
+    const ms = performance.now() - start;
+    this.work.ticks++;
+    this.work.ms += ms;
+    this.work.longest = Math.max(this.work.longest, ms);
+  }
+
+  private mixNow() {
     const place = this.place;
     // A context suspended (Safari after a call, before the first click) holds its clock: nothing is scheduled.
     if (!place || this.ctx.state !== 'running') return;
@@ -533,11 +621,12 @@ export class AmbienceEngine {
     const to = now + LOOKAHEAD;
     const hits = hitsBetween(env, world, conditions, from, to);
     chain.hitsUntil = to;
-    chain.hitsPlaying = chain.hitsPlaying.filter((end) => end > at);
+    chain.playReplies(at);
+    chain.hitsPlaying = chain.hitsPlaying.filter((hit) => hit.end > at);
     for (const hit of hits) {
       if (chain.hitsPlaying.length >= MAX_HITS) break;
       const when = at + (hit.at - now) / 1000;
-      chain.playHit(this.kit, hit, when);
+      chain.playHit(hit, when);
       this.hitCount++;
       this.lastHits = [...this.lastHits.slice(-9), hit];
     }
@@ -599,7 +688,7 @@ export class AmbienceEngine {
     const place = this.place;
     if (!chain || !place || this.ctx.state !== 'running') return;
     const at = this.ctx.currentTime + Math.max(0, (hit.at - place.now()) / 1000);
-    chain.playHit(this.kit, hit, at);
+    chain.playHit(hit, at);
     this.hitCount++;
     this.lastHits = [...this.lastHits.slice(-9), hit];
   }
@@ -609,7 +698,7 @@ export class AmbienceEngine {
     this.setPlace(null);
   }
 
-  report(): AmbienceReport {
+  report(metered = true): AmbienceReport {
     const playing = this.chain?.beds;
     return {
       on: this.place !== null,
@@ -618,10 +707,11 @@ export class AmbienceEngine {
       beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(playing?.get(b.id) && playing.get(b.id)!.level > 0) })),
       tracks: (this.lastKind === 'gateRoom' ? (['base'] as const) : this.lastKind === null ? [] : (['thunder', 'life', 'ground'] as const)).map((id) => ({
         id,
-        level: this.chain ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
+        level: this.chain && metered ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
         muted: this.muted.has(id),
       })),
       hits: this.hitCount,
+      sounding: this.chain?.hitsPlaying.length ?? 0,
       lastHits: this.lastHits.map((h) => ({ id: h.id, voice: h.voice, at: h.at })),
     };
   }

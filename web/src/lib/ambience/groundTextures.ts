@@ -2,7 +2,7 @@
 // rendered by code once per planet into a loop the voice plays (groundVoices.ts), each event placed at random through
 // it, wrapping round its end so it joins seamlessly, from its own place across the view. Pure, tested
 // (test/ambienceGround.test.ts). Nothing recorded.
-import { seededRandom } from '@stargate/shared';
+import { seededRandom } from '@stargate/shared/random';
 import { loudestTenths } from './creatures.ts';
 import type { Grain, Texture } from './ground.ts';
 

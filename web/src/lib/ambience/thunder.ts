@@ -7,7 +7,7 @@
 // only a low roll is left. A flash usually has several return strokes down the same channel, tens of milliseconds
 // apart. Each flash's channel is drawn from its seed, so no two thunders are the same, and every player hears the
 // same one. Pure: the samples are rendered here, the voice (voices.ts) plays them.
-import { seededRandom } from '@stargate/shared';
+import { seededRandom } from '@stargate/shared/random';
 
 /**
  * The model's figures, matched against a recording of a close strike the owner chose (2026-12-05): its blast's energy
@@ -388,11 +388,11 @@ export function renderThunder(bolt: Bolt, speed: number, rate = THUNDER_RATE, tu
       // The far ear later: the left when the piece is to the right.
       const l = Math.max(0, start + Math.max(0, skew));
       const r = Math.max(0, start + Math.max(0, -skew));
-      for (let j = 0; j < wave.length; j++) {
-        const v = wave[j]! * a;
-        if (l + j < length) left[l + j] = left[l + j]! + v * gl;
-        if (r + j < length) right[r + j] = right[r + j]! + v * gr;
-      }
+      // (Each side by itself, to the end of the thunder at most: the render's innermost loops.)
+      const nl = Math.min(wave.length, length - l);
+      for (let j = 0; j < nl; j++) left[l + j] = left[l + j]! + wave[j]! * a * gl;
+      const nr = Math.min(wave.length, length - r);
+      for (let j = 0; j < nr; j++) right[r + j] = right[r + j]! + wave[j]! * a * gr;
     }
   });
   // The highs the whole keeps and the lows it lets go: two one-pole lowpasses, two one-pole highpasses; then its
@@ -502,6 +502,17 @@ export function thunderLoudness([left, right]: [Float32Array, Float32Array], rat
   const w = Math.max(1, Math.round(0.3 * rate));
   const step = Math.max(1, Math.round(0.05 * rate));
   let best = 0;
+  if (w === 6 * step && left.length >= w) {
+    // The same windows, each step's energy taken once, not six times.
+    const steps = new Float64Array(Math.floor(left.length / step));
+    for (let k = 0; k < steps.length; k++) {
+      let e = 0;
+      for (let j = k * step; j < (k + 1) * step; j++) e += (left[j]! * left[j]! + right[j]! * right[j]!) / 2;
+      steps[k] = e;
+    }
+    for (let k = 0; k + 6 <= steps.length; k++) best = Math.max(best, steps[k]! + steps[k + 1]! + steps[k + 2]! + steps[k + 3]! + steps[k + 4]! + steps[k + 5]!);
+    return Math.sqrt(best / w);
+  }
   for (let i = 0; i + w <= left.length || i === 0; i += step) {
     let e = 0;
     const end = Math.min(left.length, i + w);
