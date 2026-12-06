@@ -36,6 +36,9 @@ import { tweakAmong, tweakDecks, tweakGround, tweakWeather, type WeatherTweaks }
 import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor, auroraOval } from '../lib/aurora.ts';
 import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
+import type { CharacterGate } from '../lib/character/crossing.ts';
+import { CharacterLayer } from './CharacterLayer.tsx';
+import { SgcRamp } from './SgcRamp.tsx';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
@@ -817,6 +820,7 @@ export function PlanetScene({
   aurora: forcedAurora,
   tweaks,
   onCompositor,
+  character = null,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -848,6 +852,8 @@ export function PlanetScene({
    * gate is then drawn in the same canvas, over it. Told the canvas's compositor (null: none, the browser draws).
    */
   onCompositor?: (compositor: Compositor | null) => void;
+  /** The experimental character walks about in front of the gate (docs/CHARACTER_PLAN.md), where the page's gate is in the scene's canvas: the gate as he meets it, null without him. */
+  character?: CharacterGate | null;
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -1098,12 +1104,21 @@ export function PlanetScene({
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   if (planet.alarm)
-    // Earth: no landscape, as in the live app; only the scene's canvas when the page's gate is drawn in it.
+    // Earth: no landscape, as in the live app; only the scene's canvas when the page's gate is drawn in it, and over
+    // the gate the SGC's ramp (lib/sgcRamp.ts).
     return oneCanvas ? (
       <>
         <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={{ width, height }} aria-hidden="true">
           <div ref={setCanvasHolder} className="scene-layer" />
         </div>
+        {gate && (
+          <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={{ width, height }} aria-hidden="true" data-gl-z={3}>
+            <SceneCanvas on compositor={compositor}>
+              <SgcRamp gate={gate} view={view} onLost={onGlLost} />
+              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} light={null} veil={null} sun={null} onLost={onGlLost} />}
+            </SceneCanvas>
+          </div>
+        )}
       </>
     ) : null;
 
@@ -2158,6 +2173,22 @@ export function PlanetScene({
           <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {character && gate && (
+              <CharacterLayer
+                world={planet.seed}
+                gate={gate}
+                footing={env.mount}
+                view={view}
+                edge={mount.puddles.edge}
+                land={{ seed: planet.seed, width, height }}
+                through={character}
+                gravity={system.planet.gravity}
+                light={look.light}
+                veil={gateAir}
+                sun={{ across: clock.sun.across, up: Math.sin((clock.sun.altitude * Math.PI) / 180), ahead: clock.sun.ahead, shows: realm ? 0 : look.sun.opacity * (1 - eclipsed) * (1 - look.overcast.opacity) }}
+                onLost={onGlLost}
+              />
+            )}
             {showCounter && <FpsCounter />}
           </SceneCanvas>
         ) : glGround ? (

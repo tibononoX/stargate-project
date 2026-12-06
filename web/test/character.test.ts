@@ -1,0 +1,387 @@
+// The experimental character (docs/CHARACTER_PLAN.md): the ground he walks on and its perspective, how he moves, what the
+// player asks of him, the gate he walks through (his body: characterBody.test.ts).
+import { planetEnvironment, type Environment, type GateState } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { characterGate, crossedOf, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
+import { OPENING, THROUGH, footingAt, groundOf, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
+import { RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
+import { fromKeys, fromPad, isHis, strongest, takesLetters, type Pad } from '../src/lib/character/controls.ts';
+import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
+import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
+import { groundEdge } from '../src/lib/terrain.ts';
+
+const SCREENS = {
+  '1080p': { view: { width: 1920, height: 950 }, gate: { cx: 960, top: 57, size: 650 } },
+  '1440p': { view: { width: 2518, height: 1298 }, gate: { cx: 1259, top: 78, size: 650 } },
+  laptop: { view: { width: 1366, height: 650 }, gate: { cx: 683, top: 39, size: 650 } },
+  phone: { view: { width: 390, height: 780 }, gate: { cx: 195, top: 39, size: 390 } },
+} satisfies Record<string, { view: { width: number; height: number }; gate: GateBox }>;
+type Screen = keyof typeof SCREENS;
+
+const colors = { front: '#8a7a5a', mid: '#7a6a4a', sky: '#87ceeb' };
+function world(screen: Screen, mount: 'ramp' | 'buried', seed = 1234): { ground: Ground; edge: [number, number][]; cut: number } {
+  const { view, gate } = SCREENS[screen];
+  const environment: Environment = { ...planetEnvironment({ seed, colors }), mount };
+  const width = Math.max(1920, view.width);
+  const height = Math.max(1080, view.height);
+  const built = buildMount({ seed, environment, gate, width, height, viewportWidth: view.width, viewportHeight: view.height });
+  const land = groundEdge(seed, view.width).map((p): [number, number] => [(p.x / 100) * width, (p.y / 100) * height]);
+  return { ground: groundOf({ gate, footing: mount, view, edge: built.puddles.edge, land }), edge: built.puddles.edge, cut: built.cut };
+}
+const floor = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'floor' });
+const earth = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'sgc' });
+/** Every ground of a screen that shows some (a whole ring's foot is past the bottom of a low window). */
+const grounds = (screen: Screen) => [world(screen, 'ramp').ground, world(screen, 'buried').ground, earth(screen), ...(screen === 'laptop' ? [] : [floor(screen)])];
+const go = (x: number, z: number, run = false): Input => ({ x, z, run });
+/** Him after `seconds` of the same order, a beat of 60 at a time. */
+function after(m: Mover, input: Input, g: Ground, seconds: number, gravity = 1) {
+  for (let t = 0; t < seconds - 1e-9; t += 1 / 60) m = moved(m, input, g, 1 / 60, gravity);
+  return m;
+}
+
+describe('the ground he walks on', () => {
+  it('is measured by the gate: the ring 6.7 m across, a man of 1.80 m beside it 27 % of it', () => {
+    const { ground } = world('1080p', 'buried');
+    const [left, right] = [-3.35, 3.35].map((x) => seen(ground.eye, { x, y: 0, z: 0 }).x);
+    expect(right! - left!).toBeCloseTo((756 / 800) * 650, 6);
+    const tall = seen(ground.eye, { x: 0, y: 0, z: 0 }).y - seen(ground.eye, { x: 0, y: 1.8, z: 0 }).y;
+    expect(tall / ((756 / 800) * 650)).toBeCloseTo(1.8 / 6.7, 6);
+  });
+
+  it('meets the ring where the scene draws it: the landing, the buried ground, Earth\'s ramp, the foot of a whole ring', () => {
+    for (const screen of Object.keys(SCREENS) as Screen[]) {
+      const { gate } = SCREENS[screen];
+      const cut = gate.top + GROUND_LINE * gate.size;
+      expect(seen(world(screen, 'ramp').ground.eye, { x: 0, y: PLATFORM.height, z: 0 }).y).toBeCloseTo(cut, 6);
+      expect(seen(world(screen, 'buried').ground.eye, { x: 0, y: 0, z: 0 }).y).toBeCloseTo(cut, 6);
+      expect(seen(earth(screen).eye, { x: 0, y: RAMP.top, z: 0 }).y).toBeCloseTo(cut, 6);
+      // (Earth's ring rests on the floor the ramp goes down to.)
+      expect(seen(earth(screen).eye, { x: 0, y: 0, z: 0 }).y).toBeCloseTo(gate.top + RING_BOTTOM * gate.size, 0);
+      expect(seen(floor(screen).eye, { x: 0, y: 0, z: 0 }).y).toBeCloseTo(gate.top + RING_BOTTOM * gate.size, 6);
+    }
+  });
+
+  it('gets nearer down the screen: he grows with it, everywhere', () => {
+    for (const mount of ['ramp', 'buried'] as const)
+      for (const seed of [1, 7, 1234, 98765]) {
+        const { ground: g } = world('1440p', mount, seed);
+        for (const x of [-9, -5, 0, 5, 9]) {
+          let y = -Infinity;
+          for (let z = mount === 'ramp' ? 3.5 : 0.3; z < 9.5; z += 0.1) {
+            const at = seen(g.eye, { x, y: g.earth(x, z), z }).y;
+            expect(at).toBeGreaterThan(y);
+            y = at;
+          }
+        }
+        expect(scaleAt(g.eye, 6)).toBeCloseTo(2 * scaleAt(g.eye, 0), 6);
+      }
+  });
+
+  it('follows the edge the scene draws: his feet never over what lies behind the ground', () => {
+    for (const mount of ['ramp', 'buried'] as const)
+      for (const seed of [1, 7, 1234, 98765]) {
+        const { ground: g, edge } = world('1440p', mount, seed);
+        const line = mount === 'ramp' ? PLATFORM.landing : 0;
+        for (let x = -10; x <= 10; x += 0.5) {
+          const at = seen(g.eye, { x, y: g.earth(x, line), z: line });
+          const near = edge.reduce((a, b) => (Math.abs(b[0] - at.x) < Math.abs(a[0] - at.x) ? b : a));
+          expect(Math.abs(at.y - 3 - near[1])).toBeLessThan(6);
+        }
+      }
+  });
+
+  it('keeps him on the screen, from its sides to its bottom', () => {
+    const { ground: g } = world('1080p', 'buried');
+    const [left, right] = sidesAt(g, 5);
+    expect(seen(g.eye, { x: left, y: 0, z: 5 }).x).toBeGreaterThan(0);
+    expect(seen(g.eye, { x: right, y: 0, z: 5 }).x).toBeLessThan(1920);
+    for (const screen of Object.keys(SCREENS) as Screen[])
+      for (const ground of grounds(screen)) {
+        const p = standAt(ground, 1, 99);
+        expect(onScreen(ground, p)).toBe(true);
+        expect(p.y).toBeCloseTo(surfaceAt(ground, p.x, p.z), 6);
+      }
+  });
+
+  it('stands him by the ring when even its foot is off the screen', () => {
+    const g = floor('laptop');
+    const m = after(standing(standAt(g, 1, 5)), go(1, 1), g, 2);
+    expect(m.z).toBeCloseTo(0.3, 6);
+    expect(m.x).toBeGreaterThan(2);
+  });
+
+  it('stands him up in front of the gate when the ground beside it is under the bottom of the window', () => {
+    const g = earth('laptop');
+    const p = standAt(g, 3, 5);
+    expect(onScreen(g, p)).toBe(true);
+    expect(p.x).toBe(0);
+    expect(p.y).toBeGreaterThan(0.7);
+    // Nor does he leave a landing by an edge whose foot is there.
+    const { ground: platform } = world('laptop', 'ramp');
+    for (const input of [go(0, 1, true), go(1, 0.4, true)]) expect(onScreen(platform, after(standing(standAt(platform, 3, 0.6)), input, platform, 3))).toBe(true);
+  });
+
+  it('knows the slope underfoot, and the line the steps follow without a jump', () => {
+    const { ground: g } = world('1080p', 'ramp');
+    const sgc = earth('1080p');
+    expect(slopeAt(sgc, 0, 3)).toBeCloseTo((RAMP.rise * 3 - RAMP.top) / RAMP.length, 6);
+    expect(slopeAt(sgc, 3, 3)).toBe(0);
+    expect(slopeAt(g, 0, 1)).toBe(0);
+    for (const ground of [g, sgc]) {
+      let was = surfaceAt(ground, 0, 0.5);
+      for (let z = 0.5; z < 7.8; z += 0.01) {
+        const y = stairLine(ground, 0, z) ?? surfaceAt(ground, 0, z);
+        // (The near ground of a planet rolls a little.)
+        expect(Math.abs(y - was)).toBeLessThan(ground === g ? 0.06 : 0.012);
+        was = y;
+      }
+    }
+  });
+
+  it('sets a foot down whole on a tread', () => {
+    const { ground: g } = world('1080p', 'ramp');
+    for (let z = 1.62; z < 3.05; z += 0.07) {
+      const f = footingAt(g, 0.1, z - 0.08, 0.08, Infinity);
+      const middle = f.z + 0.08;
+      expect(onSteps(g, 0.1, middle)).toBe(true);
+      expect(((middle - PLATFORM.landing) / PLATFORM.tread) % 1).toBeCloseTo(0.5, 5);
+      expect(f.y).toBeCloseTo(surfaceAt(g, 0.1, middle), 6);
+      expect(Math.abs(middle - z)).toBeLessThan(0.16);
+    }
+  });
+});
+
+describe('his moves', () => {
+  const { ground: plain } = world('1440p', 'buried');
+  const { ground: ramp } = world('1440p', 'ramp');
+  const sgc = earth('1440p');
+
+  it('walks and runs the way he is asked, as far each way as diagonally, and stops', () => {
+    for (const [input, speed] of [[go(1, 0), WALK], [go(0, 1), WALK], [go(Math.SQRT1_2, Math.SQRT1_2), WALK], [go(-1, 0, true), RUN], [go(0.5, 0), WALK / 2]] as const) {
+      const m = after(standing(standAt(plain, 0, 3)), input, plain, 0.8);
+      expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(speed, 2);
+      expect(Math.abs(turnTo(m.facing, Math.atan2(input.x, input.z)))).toBeLessThan(0.05);
+      const still = after(m, STILL, plain, 0.6);
+      expect(Math.hypot(still.vx, still.vz)).toBe(0);
+    }
+  });
+
+  it('moves the same whatever the frame rate', () => {
+    const start = standing(standAt(plain, 0, 3));
+    const run = (fps: number) => {
+      let m = start;
+      for (let i = 0; i < fps; i++) m = moved(m, go(1, 0, true), plain, 1 / fps);
+      return m;
+    };
+    for (const fps of [30, 45, 144]) expect(Math.abs(run(fps).x - run(60).x)).toBeLessThan(0.05);
+  });
+
+  it('is stopped by the gate, the sides and the bottom of the screen, and stands there', () => {
+    for (const g of [plain, ramp, earth('1080p'), floor('1080p')])
+      for (const input of [go(0, -1, true), go(0, 1, true), go(1, 0, true), go(-1, 0, true)]) {
+        const m = after(standing(standAt(g, 5, 5)), input, g, 8);
+        expect(m.z).toBeGreaterThanOrEqual(0.3 - 1e-6);
+        expect(onScreen(g, m)).toBe(true);
+        const [left, right] = sidesAt(g, m.z);
+        expect(m.x).toBeGreaterThanOrEqual(left - 1e-6);
+        expect(m.x).toBeLessThanOrEqual(right + 1e-6);
+        expect(Math.hypot(m.vx, m.vz)).toBeLessThan(0.05);
+      }
+  });
+
+  it('climbs the steps to the landing, slower than he walks, and comes back down', () => {
+    const start = standing(standAt(ramp, 0, 4));
+    let m = start;
+    let t = 0;
+    let top = 0;
+    while (m.y < PLATFORM.height - 0.001 && t < 5) {
+      m = moved(m, go(0, -1), ramp, 1 / 60);
+      top = Math.max(top, onSteps(ramp, m.x, m.z) && m.y > 0.4 ? -m.vz : 0);
+      t += 1 / 60;
+      expect(m.grounded).toBe(true);
+    }
+    expect(m.y).toBeCloseTo(PLATFORM.height, 6);
+    expect(top).toBeLessThan(WALK * 0.7);
+    m = after(m, go(0, -1), ramp, 2);
+    expect(m.z).toBeCloseTo(0.3, 2);
+    m = after(m, go(0, 1), ramp, 5);
+    expect(m.y).toBeLessThan(0.05);
+    expect(m.z).toBeGreaterThan(3.4);
+  });
+
+  it('does not walk through the platform, its walls, or up its face', () => {
+    const face = after(standing(standAt(ramp, 3, 4)), go(0, -1, true), ramp, 3);
+    expect(face.y).toBeLessThan(0.1);
+    expect(face.z).toBeGreaterThan(PLATFORM.landing + 0.15);
+    const wall = after(standing(standAt(ramp, 3, 2.6)), go(-1, 0, true), ramp, 3);
+    expect(wall.x).toBeGreaterThan(2.35 + 0.15);
+    const beside = after(standing(standAt(ramp, 5, 1.2)), go(-1, 0, true), ramp, 3);
+    expect(beside.x).toBeGreaterThan(PLATFORM.width / 2 + 0.15);
+  });
+
+  it('climbs the SGC\'s ramp between its rails, which stop him, as what holds the gate does', () => {
+    let m = standing(standAt(sgc, 0, 7.6));
+    expect(m.y).toBe(0);
+    for (let t = 0; t < 7; t += 1 / 60) {
+      m = moved(m, go(0, -1), sgc, 1 / 60);
+      expect(m.grounded).toBe(true);
+    }
+    expect(m.z).toBeCloseTo(0.3, 2);
+    expect(m.y).toBeCloseTo(deckAt(0.3), 6);
+    for (const way of [-1, 1]) {
+      const rail = after({ ...m, ...{ z: 3, y: deckAt(3) } }, go(way, 0, true), sgc, 1.5);
+      expect(Math.abs(rail.x)).toBeCloseTo(RAMP.clear - 0.2, 2);
+      expect(rail.y).toBeCloseTo(deckAt(3), 2);
+    }
+    // From the floor beside it, neither up its side nor through the base of the clamps' posts.
+    const side = after(standing(standAt(sgc, 3, 4)), go(-1, 0, true), sgc, 2);
+    expect(side.x).toBeCloseTo(RAMP.half + 0.2, 2);
+    expect(side.y).toBe(0);
+    const base = after(standing(standAt(sgc, 4, 3)), go(0, -1, true), sgc, 2);
+    expect(base.z).toBeCloseTo(BASE.near + 0.2, 2);
+  });
+
+  it('drops off the landing, sooner the heavier the world, clear of its face', () => {
+    const edge = after(standing(standAt(ramp, 3, 0.8)), go(0, -1), ramp, 0.5);
+    expect(edge.y).toBeCloseTo(PLATFORM.height, 6);
+    const fall = (gravity: number) => {
+      let m = edge;
+      let air = 0;
+      for (let i = 0; i < 600; i++) {
+        m = moved(m, go(0, 1), ramp, 1 / 60, gravity);
+        if (!m.grounded) air += 1 / 60;
+      }
+      expect(m.grounded).toBe(true);
+      expect(m.y).toBeLessThan(0.05);
+      return air;
+    };
+    expect(fall(1)).toBeCloseTo(Math.sqrt((2 * PLATFORM.height) / 9.81), 1);
+    expect(fall(0.4)).toBeGreaterThan(fall(1) * 1.4);
+    expect(fall(2)).toBeLessThan(fall(1) * 0.8);
+  });
+
+  it('finds a place to stand when the screen changes', () => {
+    const m = standing(standAt(world('1440p', 'ramp').ground, 8, 8));
+    for (const screen of Object.keys(SCREENS) as Screen[])
+      for (const g of grounds(screen)) {
+        const there = settled(m, g);
+        expect(onScreen(g, there)).toBe(true);
+        expect(settled(there, g)).toBe(there);
+      }
+  });
+});
+
+describe('the gate he walks through', () => {
+  const places = { buried: world('1080p', 'buried').ground, ramp: world('1080p', 'ramp').ground, sgc: earth('1080p') };
+  const into = (g: Ground, x: number, open: boolean, seconds = 1.2) => {
+    let m = standing(standAt(g, x, 0.7));
+    for (let t = 0; t < seconds; t += 1 / 60) m = moved(m, go(0, -1), g, 1 / 60, 1, open);
+    return m;
+  };
+
+  it('takes him through when it is open, wherever it stands; shut, it stops him', () => {
+    for (const g of Object.values(places)) {
+      expect(into(g, 0.4, true).z).toBe(THROUGH);
+      expect(into(g, 0.4, false).z).toBeCloseTo(0.3, 2);
+    }
+  });
+
+  it('lets him in between the ring\'s sides alone', () => {
+    const g = places.buried;
+    expect(into(g, 1.6, true).z).toBeCloseTo(0.3, 2);
+    let m = into(g, 0.9, true, 0.35);
+    expect(m.z).toBeLessThan(0.3);
+    for (let t = 0; t < 1; t += 1 / 60) m = moved(m, go(1, 0), g, 1 / 60, 1, true);
+    expect(m.x).toBeCloseTo(OPENING, 6);
+    // It shuts with him in it: out in front of it.
+    for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, g, 1 / 60, 1, false);
+    expect(m.z).toBeCloseTo(0.3, 2);
+  });
+
+  it('is open to him as to a click: not while it dials or shuts, nor behind an iris', () => {
+    const gate = (phase: GateState['phase'], iris: GateState['iris'] = null) => ({ phase, iris }) as GateState;
+    const enter = () => Promise.resolve('back' as const);
+    const meets = (g: GateState | null) => {
+      const { filled, open } = characterGate(g, enter);
+      return [filled, open];
+    };
+    expect(meets(null)).toEqual([false, false]);
+    expect(meets(gate('idle'))).toEqual([false, false]);
+    expect(meets(gate('dialing'))).toEqual([false, false]);
+    expect(meets(gate('open'))).toEqual([true, true]);
+    expect(meets(gate('closing'))).toEqual([true, false]);
+    expect(meets(gate('open', { closed: true, movingUntil: 1 }))).toEqual([true, false]);
+    expect(meets(gate('idle', { closed: true, movingUntil: null }))).toEqual([true, false]);
+    expect(meets(gate('open', { closed: false, movingUntil: 1 }))).toEqual([true, true]);
+  });
+
+  it('knows from the server\'s answer what became of him', () => {
+    expect(crossedOf({ ok: true, outcome: 'travel' })).toBe('travel');
+    expect(crossedOf({ ok: true, outcome: 'wrongWay' })).toBe('lost');
+    expect(crossedOf({ ok: true, outcome: 'irisHit' })).toBe('lost');
+    expect(crossedOf({ ok: false, error: 'ignored', reason: 'no_wormhole' })).toBe('back');
+    expect(crossedOf({ ok: false, error: 'ignored', reason: 'offline' })).toBe('back');
+  });
+
+  it('does not let the key he went in with turn him back into it', () => {
+    const held = go(0, -1);
+    expect(stillHeld(held, go(0, -1, true))).toBe(held);
+    expect(stillHeld(held, go(0.3, -0.9))).toBe(held);
+    expect(stillHeld(held, STILL)).toBe(null);
+    expect(stillHeld(held, go(1, 0))).toBe(null);
+    expect(stillHeld(held, go(0, 1))).toBe(null);
+    expect(stillHeld(null, go(0, -1))).toBe(null);
+    expect(stillHeld(STILL, go(0, -1))).toBe(null);
+  });
+
+  it('ripples the event horizon where he touches it: below its middle', () => {
+    const at = onDisc(0.5, 1.25);
+    expect(at.x).toBeGreaterThan(0.1);
+    expect(at.x).toBeLessThan(0.3);
+    expect(at.y).toBeLessThan(-0.1);
+    expect(at.x ** 2 + at.y ** 2).toBeLessThan(1);
+    expect(onDisc(0, 0.58 * 3.35).y).toBeCloseTo(0, 2);
+  });
+});
+
+describe('what the player asks', () => {
+  const pad = (axes: number[], held: Record<number, number> = {}): Pad => ({ connected: true, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: (held[i] ?? 0) > 0.5, value: held[i] ?? 0 })) });
+
+  it('takes WASD by the keys\' places, 1 long whichever way, and Shift to run', () => {
+    expect(fromKeys(new Set(['KeyW']))).toEqual({ x: 0, z: -1, run: false });
+    expect(fromKeys(new Set(['KeyS', 'ShiftLeft']))).toEqual({ x: 0, z: 1, run: true });
+    const diagonal = fromKeys(new Set(['KeyD', 'KeyS']));
+    expect(Math.hypot(diagonal.x, diagonal.z)).toBeCloseTo(1, 9);
+    expect(fromKeys(new Set(['KeyA', 'KeyD']))).toEqual({ x: 0, z: 0, run: false });
+    expect(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].every(isHis)).toBe(true);
+    expect(['KeyE', 'ControlLeft', 'ArrowUp', 'toString'].some(isHis)).toBe(false);
+  });
+
+  it('takes a stick by its tilt, none near its middle, and the cross and the right trigger', () => {
+    expect(fromPad(pad([0.1, -0.1]))).toEqual({ x: 0, z: 0, run: false });
+    const half = fromPad(pad([0.56, 0]));
+    expect(half.x).toBeGreaterThan(0.4);
+    expect(half.x).toBeLessThan(0.6);
+    const full = fromPad(pad([0.75, 0.75], { 7: 1 }));
+    expect(Math.hypot(full.x, full.z)).toBeCloseTo(1, 6);
+    expect(full.run).toBe(true);
+    expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual({ x: 0, z: -1, run: false });
+    expect(fromPad({ connected: true, axes: [], buttons: [] })).toEqual({ x: 0, z: 0, run: false });
+  });
+
+  it('follows whichever asks the most', () => {
+    expect(strongest([{ x: 0, z: 0, run: true }, { x: 0.5, z: 0, run: false }, { x: 0, z: -1, run: false }])).toEqual({ x: 0, z: -1, run: true });
+    expect(strongest([])).toEqual(STILL);
+  });
+
+  it('leaves the keys to what is typed', () => {
+    expect(takesLetters({ tagName: 'INPUT', type: 'text' })).toBe(true);
+    expect(takesLetters({ tagName: 'input', type: 'search' })).toBe(true);
+    expect(takesLetters({ tagName: 'TEXTAREA' })).toBe(true);
+    expect(takesLetters({ tagName: 'SELECT' })).toBe(true);
+    expect(takesLetters({ tagName: 'DIV', isContentEditable: true })).toBe(true);
+    expect(takesLetters({ tagName: 'INPUT', type: 'range' })).toBe(false);
+    expect(takesLetters({ tagName: 'BUTTON' })).toBe(false);
+    expect(takesLetters(null)).toBe(false);
+  });
+});

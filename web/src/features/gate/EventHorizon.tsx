@@ -1,9 +1,9 @@
 // The rippling event horizon (lib/eventHorizon.ts, drawn by lib/glHorizon.ts) over the art's wormhole disc: a layer
 // of the scene's canvas when the gate is drawn there (docs/GL_PLAN.md phase 3), else a canvas of its own. Without
 // WebGL2, or if the context is lost, it draws nothing and the art's flat gradient shows instead.
-import { useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { Veil } from '../../lib/gateLight.ts';
-import { HORIZON, HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type HorizonParams } from '../../lib/eventHorizon.ts';
+import { HORIZON, HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, onHorizonTouch, type HorizonParams } from '../../lib/eventHorizon.ts';
 import { HorizonRenderer } from '../../lib/glHorizon.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 
@@ -62,23 +62,26 @@ export function EventHorizon({
   const k = size / 800;
   const diameter = HORIZON.r * 2 * k;
 
+  // A ripple from a point of the disc (as the shader's, y up).
+  const rippleFrom = (x: number, y: number) => {
+    if (x * x + y * y > 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const now = performance.now();
+    waves.current = [...waves.current.filter((w) => now - w.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
+  };
   useImperativeHandle(
     ref,
     () => ({
       ripple(clientX, clientY) {
         const rect = box.current?.getBoundingClientRect();
-        if (!rect || rect.width === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!rect || rect.width === 0) return;
         const half = rect.width / 2;
-        // Disc coordinates as the shader's, y up.
-        const x = (clientX - rect.left - half) / half;
-        const y = -(clientY - rect.top - half) / half;
-        if (x * x + y * y > 1) return;
-        const now = performance.now();
-        waves.current = [...waves.current.filter((w) => now - w.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
+        rippleFrom((clientX - rect.left - half) / half, -(clientY - rect.top - half) / half);
       },
     }),
     [],
   );
+  // The experimental character walking through it.
+  useEffect(() => onHorizonTouch(rippleFrom), []);
 
   // Drawn on the game clock's beat (lib/frameClock.ts): at most the frame rate limit (60 by default) on any screen,
   // in step with everything else that moves. Its context's power preference and its light meter are set when it is

@@ -188,6 +188,8 @@ export function SceneViewer() {
   const [s, setS] = useState<Settings>(load);
   // What draws the scene: the viewer's choice, else the player's own setting (Settings > Display), as the game does.
   const playerCard = useStore((st) => st.settings.graphicsCard);
+  // The experimental character, as the player's own setting (Settings > Experimental).
+  const character = useStore((st) => st.settings.character);
   // The game's master volume (Settings > Sound): its sound here plays under it, as it does in the game.
   const volume = useStore((st) => st.settings.volume);
   const setSettings = useStore((st) => st.setSettings);
@@ -383,6 +385,8 @@ export function SceneViewer() {
               {...(s.aurora ? { aurora: s.aurora } : {})}
               {...(tweaked ? { tweaks: s.tweaks } : {})}
               onCompositor={setCompositor}
+              // (Only one world here: through its gate, he comes back out of it.)
+              character={character ? { filled: s.open, open: s.open, enter: () => Promise.resolve('back') } : null}
             />
             <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
               <CompositorContext.Provider value={compositor}>

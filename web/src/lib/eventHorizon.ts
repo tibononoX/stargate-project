@@ -27,6 +27,17 @@ export function horizonAlpha(sinceShown: number, untilDark: number | null): numb
 export const MAX_WAVES = 4;
 export const WAVE_SECONDS = 3;
 
+// What touches the surface besides a click: the experimental character walking through it (features/CharacterLayer.tsx).
+const touched = new Set<(x: number, y: number) => void>();
+/** Sends a ripple out from a point of the disc (its own coordinates: y up, 1 at its edge). */
+export function touchHorizon(x: number, y: number) {
+  for (const listen of touched) listen(x, y);
+}
+export function onHorizonTouch(listen: (x: number, y: number) => void): () => void {
+  touched.add(listen);
+  return () => touched.delete(listen);
+}
+
 /**
  * The u_waves values for the ripples alive at `now` (ms): where each is (disc coordinates, y up), its age in
  * seconds, its strength; unused slots are zero. Pure, so it is tested.
