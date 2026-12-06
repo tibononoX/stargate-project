@@ -6,6 +6,7 @@ import { planetEnvironment, type Environment, type WeatherKind } from '@stargate
 import { useEffect, useMemo } from 'react';
 import { audio } from '../lib/audio.ts';
 import { planetPlace } from '../lib/ambience/engine.ts';
+import { soundWorld } from '../lib/ambience/world.ts';
 import type { WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 
@@ -22,10 +23,23 @@ export function useAmbience() {
     return planetPlace({ key: `planet:${planet.id}:${planet.seed}:${planet.alarm}:${envKey}`, now: serverNow, env, seed: planet.seed, earth: planet.alarm });
   }, [planet?.id, planet?.seed, planet?.alarm, envKey, on]);
 
+  // The place the gate's own sounds are heard in (its echo, its air, the sea's muffle), the ambience on or off.
+  const world = useMemo(() => {
+    if (!planet) return null;
+    return soundWorld(planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: stored }), planet.seed, planet.alarm);
+  }, [planet?.id, planet?.seed, planet?.alarm, envKey]);
+
   useEffect(() => audio.setAmbience(place), [place]);
+  useEffect(() => audio.setGatePlace(world), [world]);
   useEffect(() => audio.setAmbienceVolume(volume), [volume]);
   // Leaving the gate page (login, signup) silences it.
-  useEffect(() => () => audio.setAmbience(null), []);
+  useEffect(
+    () => () => {
+      audio.setAmbience(null);
+      audio.setGatePlace(null);
+    },
+    [],
+  );
 }
 
 /**

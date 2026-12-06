@@ -1,0 +1,156 @@
+// The gate in its place (docs/SOUND_PLAN.md, phase 5): what the place does to the gate's own sounds (its echo, its
+// air, the sea's muffle: never silencing them, the owner's decision 2), what the gate does to the place (the wildlife
+// hushed from its first chevron and back a minute or two after it is idle again, a startled flurry of wings and alarm
+// calls, the kawoosh's gust), the soundscape dipping under the alarms and the kawoosh. Pure, tested
+// (test/ambienceGate.test.ts): everything from the gate's state (its phase and since: the same for every player).
+import type { GateState } from '@stargate/shared';
+import { seededRandom } from '@stargate/shared';
+import { STRIKE_TRIM, type Burst, type Strike } from './ground.ts';
+import { songOf } from './life.ts';
+import type { Hit } from './score.ts';
+import { LOOPS, loopsFor } from '../sounds.ts';
+import type { SoundWorld } from './world.ts';
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo) * random();
+
+// ------------------------------------------------------------------------------------------ the place on the gate
+
+/**
+ * How the place colours the gate's own sounds (the gate, the DHD, the alarms): their share sent into the place's own
+ * echo (`send`) and that echo's figures (as the soundscape's: world.ts space), how loud they come through (`level`) and
+ * the highs they keep (`cutoff`, Hz). A cave's and the SGC's concrete room ring with them, a canyon's walls answer, a
+ * forest softens them a little; under the sea they come muffled through the water; a thin air dulls and quietens them;
+ * none silences them (an airless world's gate is heard, only dull and faint: the owner's decision 2).
+ */
+export type GatePlace = { send: number; decay: number; brightness: number; predelay: number; level: number; cutoff: number };
+
+export const OPEN_GATE: GatePlace = { send: 0, decay: 0.8, brightness: 0.5, predelay: 0.012, level: 1, cutoff: 20000 };
+
+export function gatePlaceOf(world: SoundWorld): GatePlace {
+  const s = world.space;
+  const echo = { decay: s.decay, brightness: s.brightness, predelay: s.predelay ?? 0.012 };
+  if (world.kind === 'undersea') return { ...echo, send: 0.5, level: 0.8, cutoff: 700 };
+  return {
+    ...echo,
+    send: Math.min(0.75, s.send * 1.6),
+    level: 0.3 + 0.7 * Math.min(1, world.air.level),
+    cutoff: Math.max(1200, Math.min(20000, world.air.cutoff || 0)),
+  };
+}
+
+/** The wormhole's hum through the closed iris (a titanium-alloy shield a few centimetres off the horizon): dull and faint. */
+export const IRIS_MUFFLE = { cutoff: 350, level: 0.45 };
+
+// ------------------------------------------------------------------------------------------ the gate on the place
+
+/**
+ * Whether the gate is stirring (its first chevron lit, its ring rolling to encode, a link coming in, a wormhole
+ * forming, open or closing, a dial failing or resetting): a DHD's first presses (dialing, no chevron yet) don't yet.
+ */
+export function stirring(gate: GateState | null): boolean {
+  if (!gate || gate.phase === 'idle') return false;
+  return !(gate.phase === 'dialing' && gate.chevrons === 0);
+}
+
+/** A hush comes back over this (ms) once the gate is idle again: nothing for the first 20 s, all of it by two minutes. */
+export const HUSH_BACK: [number, number] = [20_000, 120_000];
+
+/**
+ * How hushed the planet's wildlife is by the gate, 0 to 1: all of it while the gate stirs (the open wormhole's hum
+ * keeps it quiet), coming back over a minute or two after it is idle again (from its phase and since: the same for
+ * every player).
+ */
+export function hushOf(gate: GateState | null, now: number): number {
+  if (!gate) return 0;
+  if (stirring(gate)) return 1;
+  if (gate.phase !== 'idle') return 0;
+  return 1 - clamp01((now - gate.since - HUSH_BACK[0]) / (HUSH_BACK[1] - HUSH_BACK[0]));
+}
+
+export type GateEvent = 'startle' | 'kawoosh';
+
+/**
+ * What the gate's change from `prev` to `gate` does to the place: its first stir startles the wildlife, its opening is
+ * the kawoosh. Only a change seen happen: none from no gate known yet (the page opened on a gate already stirring) or
+ * from another planet's (a player arriving).
+ */
+export function gateEvents(prev: GateState | null, gate: GateState | null): GateEvent[] {
+  if (!prev || !gate || prev.planetId !== gate.planetId) return [];
+  const out: GateEvent[] = [];
+  if (stirring(gate) && !stirring(prev)) out.push('startle');
+  if (gate?.phase === 'opening' && prev?.phase !== 'opening') out.push('kawoosh');
+  return out;
+}
+
+/** A bird taking off: its wingbeats, quick soft bursts of air, slowing and fading as it climbs away. */
+function wingsStrike(random: () => number): Strike {
+  const beats = 12 + Math.floor(random() * 10);
+  const rate = between(random, 14, 24);
+  const bursts: Burst[] = [];
+  for (let i = 0; i < beats; i++) {
+    const at = i / (rate * (1 - (0.35 * i) / beats));
+    bursts.push({ at, band: between(random, 900, 2200), to: 800, q: 0.8, level: 1 - (0.7 * i) / beats, attack: 0.008, hold: 0.004, decay: 0.03 });
+  }
+  const end = Math.max(...bursts.map((b) => b.at + b.attack + b.hold + b.decay));
+  return { kind: 'wings', partials: [], bursts, length: end + 0.1, trim: STRIKE_TRIM.wings };
+}
+
+/**
+ * The wildlife startled by the gate's first stir (`at`, server time): where there are birds, a flurry of wings taking
+ * off on all sides and sharp alarm calls, a few, quickly; then the hush. None where nothing flies (under the sea, in a
+ * cave, an alien world's own life: it only falls silent).
+ */
+export function startleHits(world: SoundWorld, at: number, random = seededRandom(world.seed ^ Math.floor(at / 1000), 701)): Hit[] {
+  const birds = world.life.singers.filter((s) => s.class === 'bird' && s.active === 'dawn');
+  if (birds.length === 0) return [];
+  const hits: Hit[] = [];
+  const flights = 3 + Math.floor(random() * 4);
+  for (let k = 0; k < flights; k++) {
+    const metres = between(random, 15, 80);
+    hits.push({ id: `startle:wings:${at}:${k}`, at: at + between(random, 0, 900), voice: 'strike', pan: between(random, -0.9, 0.9), level: 0.05 * Math.min(1, 15 / metres), strike: wingsStrike(random), cutoff: 16000, echo: 0.2 });
+  }
+  const calls = 2 + Math.floor(random() * 3);
+  for (let k = 0; k < calls; k++) {
+    const bird = birds[Math.floor(random() * birds.length)]!;
+    const who = bird.individuals[Math.floor(random() * bird.individuals.length)]!;
+    // An alarm call: short sharp chirps, higher than its song.
+    const song = songOf({ kind: 'chirps', seed: bird.seed + 7, pitch: Math.min(7000, bird.pitch * 1.3) }, 0, random);
+    hits.push({ id: `startle:call:${at}:${k}`, at: at + between(random, 100, 1500), voice: 'song', pan: who.pan, level: bird.level * Math.min(1, 15 / who.distance), song, cutoff: 16000, echo: 0.2 });
+  }
+  return hits;
+}
+
+/**
+ * The kawoosh's gust (`at`: the gate opening), a moment after the vortex lunges: a rush of air from the gate and what it
+ * stirs round it (leaves, sand, snow; in a cave the gust's echo; in the SGC's room, little); under the sea a deep thump
+ * and a rush of bubbles instead.
+ */
+export function kawooshHits(world: SoundWorld, at: number, random = seededRandom(world.seed ^ Math.floor(at / 1000), 703)): Hit[] {
+  const start = at + 400;
+  const strike = (bursts: Burst[], partials: Strike['partials'] = []): Strike => {
+    const end = Math.max(...bursts.map((b) => b.at + b.attack + b.hold + b.decay), ...partials.map((p) => p.at + p.attack + p.hold + p.decay));
+    return { kind: 'gust', partials, bursts, length: end + 0.1, trim: STRIKE_TRIM.gust };
+  };
+  if (world.kind === 'undersea') {
+    return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.2, cutoff: 5000, echo: 0.5, strike: strike([{ at: 0.05, band: 1500, to: 3000, q: 0.4, level: 0.6, attack: 0.1, hold: 0.8, decay: 1.5 }], [{ at: 0, from: 38, to: 28, level: 1, attack: 0.01, hold: 0, decay: 1.2 }]) }];
+  }
+  const rush: Burst = { at: 0, band: 400, to: 1500, q: 0.5, level: 1, attack: 0.15, hold: 0.3, decay: 1.5 };
+  if (world.kind !== 'open') return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: world.kind === 'gateRoom' ? 0.05 : 0.1, cutoff: 16000, echo: 0.8, strike: strike([rush]) }];
+  const stirred: Burst[] = [];
+  const canopy = world.cover.leaves + world.cover.needles;
+  if (canopy > 0.3) stirred.push({ at: 0.15, band: between(random, 2500, 3500), to: 2500, q: 0.7, level: 0.6 * canopy, attack: 0.05, hold: 0.5, decay: 1.2 });
+  if (world.grains === 'snow') stirred.push({ at: 0.1, band: 7000, to: 6000, q: 0.6, level: 0.4, attack: 0.05, hold: 0.4, decay: 1 });
+  else if (world.cover.open > 0.5) stirred.push({ at: 0.1, band: 6000, to: 5000, q: 0.6, level: 0.35, attack: 0.05, hold: 0.4, decay: 1 });
+  return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.12, cutoff: 16000, echo: 0.3, strike: strike([rush, ...stirred]) }];
+}
+
+// ------------------------------------------------------------------------------------------ ducking
+
+/** The soundscape under the SGC's alarms (about 4 dB down, the owner's decision 5) and under the kawoosh (6 dB, for 2.5 s). */
+export const DUCK = { alarm: 0.6, kawoosh: 0.5, kawooshSeconds: 2.5 };
+
+/** Whether an alarm sounds (lib/sounds.ts loopsFor: the SGC's, on Earth). */
+export function alarmSounds(gate: GateState | null, alarm: boolean): boolean {
+  return loopsFor(gate, alarm).some((key) => key === LOOPS.sgcAlarm || key === LOOPS.offworldAlarm);
+}

@@ -8,7 +8,7 @@
 import {
   ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, SEASON_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, deriveEnvironment, lightningAt, nextLightning, seasonAt, seededRandom,
   skyClock, weatherAt, windSpeed, yearOf, yearPhase,
-  type AtmospherePreset, type Biome, type Environment, type Season, type Weather, type WeatherKind,
+  type AtmospherePreset, type Biome, type Environment, type GatePhase, type GateState, type Season, type Weather, type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
@@ -16,6 +16,7 @@ import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
 import { conditionsAt, groundMoment, landInWind, landRoll, lifeMoment, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
 import { activity } from '../lib/ambience/life.ts';
+import { gatePlaceOf, hushOf } from '../lib/ambience/gate.ts';
 import { eventsPerMinute, textureLevel } from '../lib/ambience/ground.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
@@ -23,6 +24,14 @@ import { onBeat } from '../lib/frameClock.ts';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 
 const STORE = 'stargate-sound-tuner';
+
+/** A gate by hand (its phase and when it began, its iris), as the server would send it: the tuner's. */
+function tunerGate(phase: GatePhase, since: number, iris: boolean): GateState {
+  return {
+    planetId: 0, phase, direction: phase === 'idle' ? null : 'outbound', since, until: null, timeoutAt: null, dialed: [], chevrons: phase === 'idle' ? 0 : 1,
+    litAt: null, peer: null, ring: { from: 0, to: 0, startedAt: 0, durationMs: 0 }, iris: { closed: iris, movingUntil: null }, queued: [], auto: false, autoAt: null, aborting: false,
+  };
+}
 
 type Hand = {
   wind: number; rain: number; sleet: number; hail: number; snow: number; snowCover: number; wet: number; puddles: number; dust: number; ash: number; fog: number;
@@ -239,6 +248,18 @@ export function SoundTuner() {
   };
   const [hum, setHum] = useState(false);
   useEffect(() => audio.setLoops(hum ? ['stargate/wormholeLoop'] : []), [hum]);
+  // The gate's sounds through this planet's place (its echo, its air, the sea's muffle), and a gate by hand: its hush,
+  // its startle and kawoosh, its iris (ambience/gate.ts).
+  useEffect(() => audio.setGatePlace(world), [world]);
+  useEffect(() => () => audio.setGatePlace(null), []);
+  const [gate, setGate] = useState<{ phase: GatePhase; since: number }>({ phase: 'idle', since: 0 });
+  const [iris, setIris] = useState(false);
+  useEffect(() => audio.setGate(tunerGate(gate.phase, gate.since, iris)), [gate, iris]);
+  useEffect(() => () => audio.setGate(null), []);
+  const stir = (phase: GatePhase, sound: string) => {
+    audio.play(sound);
+    setGate({ phase, since: Date.now() });
+  };
 
   const slider = (label: string, key: keyof Hand, min: number, max: number, step: number, shown: (v: number) => string = pct) => (
     <label style={ROW}>
@@ -520,14 +541,24 @@ export function SoundTuner() {
           </ul>
           <h2 style={H2}>The gate over it</h2>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => audio.play('stargate/chev_usual_1')}>A chevron</button>
-            <button type="button" onClick={() => audio.play('stargate/gateOpen')}>The kawoosh</button>
-            <button type="button" onClick={() => audio.play('stargate/gateClose')}>The gate closing</button>
+            <button type="button" onClick={() => stir('dialing', 'stargate/chev_usual_1')}>The first chevron</button>
+            <button type="button" onClick={() => stir('opening', 'stargate/gateOpen')}>The kawoosh</button>
+            <button type="button" onClick={() => stir('idle', 'stargate/gateClose')}>Closing, idle again</button>
             <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <input type="checkbox" checked={hum} onChange={(e) => setHum(e.target.checked)} />
               The wormhole&apos;s hum
             </label>
+            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={iris} onChange={(e) => setIris(e.target.checked)} />
+              The iris shut
+            </label>
           </div>
+          <p style={NOTE}>
+            The gate {gate.phase === 'idle' ? 'idle' : gate.phase === 'dialing' ? 'dialling' : 'open'}: the wildlife {pct(1 - hushOf(tunerGate(gate.phase, gate.since, iris), now))} back. Its sounds here: {(() => {
+              const p = gatePlaceOf(world);
+              return `${(20 * Math.log10(p.level)).toFixed(1)} dB, highs to ${Math.round(p.cutoff)} Hz, ${pct(p.send)} into a ${p.decay.toFixed(1)} s echo`;
+            })()}.
+          </p>
           <h2 style={H2}>The mixer</h2>
           {playing ? <AmbienceMixer /> : <p style={NOTE}>Tick Play to hear it.</p>}
         </section>

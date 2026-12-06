@@ -1,7 +1,7 @@
 // The soundscape's mixer (lib/ambience/engine.ts) on a fake audio context (Vitest has no Web Audio): a voice is built
 // only while it is heard and taken down when it has been silent a while, the hits start at their moment on the audio
 // clock, and leaving a planet takes every node down.
-import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type GatePhase, type GateState, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
 import { Kit, THUNDER_LOUDNESS, figuresOf, startBed, type Outs } from '../src/lib/ambience/voices.ts';
@@ -10,6 +10,9 @@ import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
+import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
+import { GatePath } from '../src/lib/audio.ts';
+import { lifeBeds } from '../src/lib/ambience/score.ts';
 
 class FakeParam {
   value: number;
@@ -149,7 +152,7 @@ function setup() {
     }
   };
   const place = (weather: WeatherKind, env = ENV, key = 'forest') => planetPlace({ key, now: () => clock, env, seed: SEED, weather });
-  return { ctx, engine, second, place, now: () => clock };
+  return { ctx, engine, second, place, out, now: () => clock };
 }
 
 const live = (ctx: FakeContext) => ctx.sources.filter((s) => s.stoppedAt === null);
@@ -606,5 +609,181 @@ describe('the ambience mixer', () => {
     engine.setPlace(planetPlace({ key: 'earth', now: () => 0, env: ENV, seed: 1, earth: true }));
     expect(engine.report().beds.map((b) => b.id)).toEqual(['roomTone', 'hum']);
     expect(engine.report().kind).toBe('gateRoom');
+  });
+});
+
+const gateAt = (phase: GatePhase, since: number, patch: Partial<GateState> = {}): GateState => ({
+  planetId: 1, phase, direction: phase === 'idle' ? null : 'outbound', since, until: null, timeoutAt: null, dialed: [], chevrons: 0, litAt: null, peer: null,
+  ring: { from: 0, to: 0, startedAt: 0, durationMs: 0 }, iris: null, queued: [], auto: false, autoAt: null, aborting: false, ...patch,
+});
+/** The soundscape's volume (the chain's last gain, into the bus) and the gate's dip just before it: the newest. */
+const chainEnd = (ctx: FakeContext, out: FakeNode) => {
+  type Gain = FakeNode & { gain: FakeParam };
+  const volume = ctx.nodes.filter((n) => n.outputs.has(out)).at(-1) as Gain;
+  const duck = ctx.nodes.filter((n) => n.outputs.has(volume)).at(-1) as Gain;
+  return { volume, duck };
+};
+
+describe('the gate in its place (phase 5)', () => {
+  it('startles the wildlife at the first chevron: wings and alarm calls at their moments, once', () => {
+    const { engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const before = engine.report().hits;
+    engine.setGate(gateAt('idle', now()));
+    engine.setGate(gateAt('dialing', now()));
+    expect(engine.report().hits).toBe(before);
+    engine.setGate(gateAt('dialing', now(), { chevrons: 1 }));
+    const startled = startleHits(soundWorld(ENV, SEED), now()).length;
+    expect(startled).toBeGreaterThan(3);
+    expect(engine.report().hits).toBe(before + startled);
+    expect(engine.report().lastHits.every((h) => h.id.startsWith('startle:'))).toBe(true);
+    // The gate already stirring: no second startle.
+    engine.setGate(gateAt('dialing', now(), { chevrons: 2 }));
+    expect(engine.report().hits).toBe(before + startled);
+  });
+
+  it("startles nothing for a gate found already stirring (a player arriving, the page opened): only its hush", () => {
+    const { engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const before = engine.report().hits;
+    engine.setGate(gateAt('open', now()), false);
+    expect(engine.report().hits).toBe(before);
+    engine.setGate(gateAt('open', now()));
+    expect(engine.report().hits).toBe(before);
+    // The page opened on it after a click elsewhere (the soundscape already on): no gate known, then an open one.
+    engine.setGate(null);
+    engine.setGate(gateAt('opening', now()));
+    expect(engine.report().hits).toBe(before);
+  });
+
+  it('hushes the night chorus while the gate stirs, and brings it back a minute or two after it is idle', () => {
+    const env: Environment = { ...deriveEnvironment(3), biome: 'jungle', variant: 'lowland', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
+    const world = soundWorld(env, 3);
+    const { engine, second, now } = setup();
+    const conditions = { ...conditionsAt(world, env, now(), now(), { weather: 'clear' }), sun: -20, rising: false };
+    const life = lifeBeds(world, conditions).map((b) => b.id);
+    expect(life.length).toBeGreaterThan(0);
+    engine.setPlace({ key: 'jungle', now, at: () => ({ world, env, conditions }) });
+    const ids = () => engine.report().beds.map((b) => b.id);
+    expect(ids()).toEqual(expect.arrayContaining(life));
+    engine.setGate(gateAt('open', now()));
+    second();
+    for (const id of life) expect(ids()).not.toContain(id);
+    engine.setGate(gateAt('idle', now()));
+    second(HUSH_BACK[0] / 1000);
+    for (const id of life) expect(ids()).not.toContain(id);
+    second((HUSH_BACK[1] - HUSH_BACK[0]) / 1000);
+    expect(ids()).toEqual(expect.arrayContaining(life));
+  });
+
+  it("gusts as it opens and dips the soundscape under the kawoosh for a moment, then lets it back", () => {
+    const { ctx, engine, second, place, out, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    engine.setGate(gateAt('locked', now()));
+    const hits = engine.report().hits;
+    const { duck } = chainEnd(ctx, out);
+    const at = ctx.currentTime;
+    engine.setGate(gateAt('opening', now()));
+    expect(engine.report().hits).toBe(hits + 1);
+    expect(engine.report().lastHits.at(-1)!.id).toMatch(/^kawoosh:/);
+    const targets = () => duck.gain.events.filter((e) => e.kind === 'target');
+    expect(targets()).toContainEqual({ kind: 'target', value: DUCK.kawoosh, at });
+    expect(targets()).toContainEqual({ kind: 'target', value: 1, at: at + DUCK.kawooshSeconds });
+    // The mixer's tick doesn't undo the dip while it lasts.
+    const during = targets().length;
+    second();
+    expect(targets().length).toBe(during);
+    second(3);
+    expect(targets().at(-1)!.value).toBe(1);
+  });
+
+  it("dips the SGC's soundscape under its alarm while it sounds, back once it stops", () => {
+    const { ctx, engine, second, out, now } = setup();
+    engine.setPlace(planetPlace({ key: 'earth', now, env: ENV, seed: 1, earth: true }));
+    const { duck } = chainEnd(ctx, out);
+    engine.setGate(gateAt('dialing', now(), { direction: 'inbound', chevrons: 2 }));
+    second();
+    expect(duck.gain.events.at(-1)).toMatchObject({ kind: 'target', value: DUCK.alarm });
+    // The gate room has no wildlife to startle.
+    expect(engine.report().lastHits).toEqual([]);
+    engine.setGate(gateAt('idle', now()));
+    second();
+    expect(duck.gain.events.at(-1)).toMatchObject({ kind: 'target', value: 1 });
+  });
+
+  it("fades a new world in after the wormhole's whoosh on arriving, at once when the soundscape is first turned on", () => {
+    const { ctx, engine, second, place, out } = setup();
+    const first = ctx.currentTime;
+    engine.setPlace(place('clear'));
+    expect(chainEnd(ctx, out).volume.gain.events[0]).toMatchObject({ kind: 'target', at: first });
+    second(3);
+    const arrived = ctx.currentTime;
+    engine.setPlace(place('clear', ENV, 'another world'));
+    const target = chainEnd(ctx, out).volume.gain.events[0]!;
+    expect(target.kind).toBe('target');
+    expect(target.at).toBeGreaterThan(arrived + 0.5);
+    expect(target.at).toBeLessThan(arrived + 1.5);
+    // Turned off and on again: no wait.
+    engine.setPlace(null);
+    second();
+    const again = ctx.currentTime;
+    engine.setPlace(place('clear', ENV, 'a third'));
+    expect(chainEnd(ctx, out).volume.gain.events[0]).toMatchObject({ kind: 'target', at: again });
+  });
+});
+
+describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () => {
+  const world = (biome: Environment['biome'], variant: string) => soundWorld({ ...deriveEnvironment(SEED), atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere, biome, variant }, SEED);
+  const path = () => {
+    const ctx = new FakeContext();
+    ctx.sampleRate = 48000;
+    const from = ctx.createGain();
+    const to = ctx.createGain();
+    const gate = new GatePath(ctx as unknown as BaseAudioContext, from as unknown as AudioNode, to as unknown as AudioNode);
+    type Gain = FakeNode & { gain: FakeParam };
+    type Filter = FakeNode & { frequency: FakeParam };
+    const sends = [...from.outputs].filter((n) => n.kind === 'gain') as Gain[];
+    const air = [...from.outputs].find((n) => n.kind === 'filter') as Filter;
+    const level = ctx.nodes.find((n) => n.outputs.has(to)) as Gain;
+    const last = (param: FakeParam) => param.events.at(-1)!.value;
+    return { ctx, from, gate, sends, air, level, last };
+  };
+
+  it('plays them straight out through the place\'s air and into its echo: as recorded in the open, ringing in a cave, muffled under the sea', () => {
+    const { gate, sends, air, level, last } = path();
+    expect(sends).toHaveLength(2);
+    for (const send of sends) expect(only(only(send)), 'its echo into the air').toBe(air);
+    gate.place(null, 0);
+    expect(last(level.gain)).toBe(1);
+    expect(last(air.frequency)).toBe(20000);
+    expect(sends.map((s) => last(s.gain))).toEqual([0, 0]);
+    // A cave: its echo in the other send, crossfaded with the first.
+    const cave = world('cavern', 'dark');
+    gate.place(cave, 1);
+    const live = sends.findIndex((s) => last(s.gain) === gatePlaceOf(cave).send);
+    expect(live).toBeGreaterThanOrEqual(0);
+    expect(gatePlaceOf(cave).send).toBeGreaterThan(0.3);
+    expect(sends[1 - live]!.gain.events.at(-1)).toMatchObject({ value: 0, at: 1 });
+    expect((only(sends[live]!) as unknown as { buffer: unknown }).buffer).not.toBeNull();
+    // Under the sea: the next place in the other send again, dull.
+    gate.place(world('undersea', 'coral'), 2);
+    expect(last(sends[1 - live]!.gain)).toBe(0.5);
+    expect(last(sends[live]!.gain)).toBe(0);
+    expect(last(air.frequency)).toBe(700);
+  });
+
+  it("muffles the wormhole's hum through the shut iris, and lets it out as it opens", () => {
+    const { from, gate, last } = path();
+    const iris = only(gate.wormhole as unknown as FakeNode) as FakeNode & { gain: FakeParam };
+    expect(only(iris)).toBe(from);
+    gate.iris(true, 3);
+    expect(last((gate.wormhole as unknown as { frequency: FakeParam }).frequency)).toBe(IRIS_MUFFLE.cutoff);
+    expect(last(iris.gain)).toBe(IRIS_MUFFLE.level);
+    gate.iris(false, 5);
+    expect(last((gate.wormhole as unknown as { frequency: FakeParam }).frequency)).toBe(20000);
+    expect(last(iris.gain)).toBe(1);
   });
 });

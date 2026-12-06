@@ -3,12 +3,13 @@
 // silent a while, follows the levels, and schedules each hit at its exact moment on the audio clock. Everything of a
 // planet goes through one chain: the air's dullness and loudness, a limiter, the ambience's volume; leaving a planet
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
-import type { Environment, WeatherKind } from '@stargate/shared';
+import type { Environment, GateState, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
 import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
 import { Kit, THUNDER_LOUDNESS, playHit, startBed, type BedPlayer, type Outs } from './voices.ts';
 import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
+import { DUCK, alarmSounds, gateEvents, hushOf, kawooshHits, startleHits } from './gate.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
@@ -78,6 +79,9 @@ const LINGER = 4000;
 /** The fade in (a time constant, s: about three to full), and out on leaving a planet (s). */
 const FADE_IN = 1;
 const FADE_OUT = 0.6;
+/** Arriving through the gate: the new world comes in after the wormhole's whoosh (s), over a few seconds (a time constant). */
+const ARRIVAL_DELAY = 0.8;
+const ARRIVAL_FADE = 1.2;
 
 type Playing = { player: BedPlayer; level: number; quietSince: number | null };
 /** A dip of the beds under a thunder: its gain, and the curve it follows from `start` (audio time), a point a `step`. */
@@ -161,6 +165,8 @@ class Chain {
   private readonly level: GainNode;
   private readonly limiter: DynamicsCompressorNode;
   readonly volume: GainNode;
+  /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
+  private readonly duck: GainNode;
   private readonly echo: ConvolverNode;
   private readonly echoIn: GainNode;
   private readonly nodes: AudioNode[];
@@ -195,7 +201,9 @@ class Chain {
     this.mix.connect(this.air);
     this.air.connect(this.level);
     this.level.connect(this.limiter);
-    this.limiter.connect(this.volume);
+    this.duck = ctx.createGain();
+    this.limiter.connect(this.duck);
+    this.duck.connect(this.volume);
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
     this.ducks = Array.from({ length: DUCKS }, () => ({ node: ctx.createGain(), busyUntil: 0, start: 0, step: 0.1, curve: null }));
@@ -269,7 +277,7 @@ class Chain {
       life: { dry: this.tracks.life, echo: this.trackEchoes.life },
       ground: { dry: this.tracks.ground, echo: this.trackEchoes.ground },
     };
-    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...landNodes];
+    this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.duck, this.volume, this.echo, this.echoIn, ...landNodes];
   }
 
   /**
@@ -367,6 +375,24 @@ class Chain {
     this.air.frequency.setTargetAtTime(Math.min(20000, cutoff), at, 0.5);
   }
 
+  /**
+   * The soundscape under the gate: held at `level` (an alarm sounding: DUCK.alarm, else 1), or dipped at `at` for
+   * a moment (the kawoosh) and back.
+   */
+  setDuck(level: number, at: number) {
+    if (this.dipUntil > at) return;
+    this.duck.gain.setTargetAtTime(level, at, 0.4);
+  }
+
+  dip(level: number, seconds: number, at: number, back: number) {
+    this.duck.gain.cancelScheduledValues(at);
+    this.duck.gain.setTargetAtTime(level, at, 0.08);
+    this.duck.gain.setTargetAtTime(back, at + seconds, 0.6);
+    this.dipUntil = at + seconds;
+  }
+
+  private dipUntil = 0;
+
   /** Fades out and takes everything down. */
   close(at: number, after: (fn: () => void, ms: number) => void) {
     this.volume.gain.cancelScheduledValues(at);
@@ -411,6 +437,11 @@ export class AmbienceEngine {
   private lastBeds: Bed[] = [];
   private lastHits: Hit[] = [];
   private lastKind: string | null = null;
+  /** The gate where the player stands (the store's), for its hush, its events and the ducking (gate.ts). */
+  private gate: GateState | null = null;
+  private lastWorld: SoundWorld | null = null;
+  /** A place come after another (travel): the new one fades in after the wormhole's whoosh. */
+  private arriving = false;
   private hitCount = 0;
   private muted = new Set<string>();
   private readonly every: (fn: () => void, ms: number) => () => void;
@@ -437,8 +468,10 @@ export class AmbienceEngine {
       if (place) this.place = place;
       return;
     }
+    this.arriving = this.chain !== null && place !== null;
     this.chain?.close(this.ctx.currentTime, this.after);
     this.chain = null;
+    this.lastWorld = null;
     this.place = place;
     this.lastBeds = [];
     this.lastHits = [];
@@ -474,16 +507,23 @@ export class AmbienceEngine {
     // A context suspended (Safari after a call, before the first click) holds its clock: nothing is scheduled.
     if (!place || this.ctx.state !== 'running') return;
     const now = place.now();
-    const { world, env, conditions } = place.at(now);
+    const { world, env, conditions: weather } = place.at(now);
+    // The wildlife hushed by the gate (gate.ts hushOf): from its first chevron, back a minute or two after it is idle.
+    const conditions = { ...weather, hush: hushOf(this.gate, now) };
     this.lastKind = world.kind;
+    this.lastWorld = world;
     const at = this.ctx.currentTime;
     if (!this.chain) {
       this.chain = new Chain(this.ctx, this.kit, this.out, world);
-      this.chain.volume.gain.setTargetAtTime(this.volume, at, FADE_IN);
+      // Arriving through the gate: the new world fades in after the wormhole's whoosh, over a few seconds.
+      if (this.arriving) this.chain.volume.gain.setTargetAtTime(this.volume, at + ARRIVAL_DELAY, ARRIVAL_FADE);
+      else this.chain.volume.gain.setTargetAtTime(this.volume, at, FADE_IN);
+      this.arriving = false;
       this.chain.hitsUntil = now;
       this.applyMutes();
     }
     const chain = this.chain;
+    chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? DUCK.alarm : 1, at);
     const mix = mixOf(world, conditions);
     chain.setMix(mix.level, mix.cutoff, at);
     chain.setLand(conditions, at);
@@ -530,6 +570,26 @@ export class AmbienceEngine {
         playing.player.stop(at);
         chain.beds.delete(id);
       }
+    }
+  }
+
+  /**
+   * The gate where the player stands (the store's, as it changes): its stir startles the wildlife (a flurry of wings
+   * and alarm calls), its opening is the kawoosh (its gust, the soundscape dipped under it); its state hushes the
+   * wildlife on each tick.
+   */
+  setGate(gate: GateState | null, heard = true) {
+    const events = heard ? gateEvents(this.gate, gate) : [];
+    this.gate = gate;
+    const chain = this.chain;
+    const place = this.place;
+    const world = this.lastWorld;
+    if (!chain || !place || !world || this.ctx.state !== 'running' || events.length === 0) return;
+    const now = place.now();
+    for (const event of events) {
+      const hits = event === 'startle' ? startleHits(world, now) : kawooshHits(world, now);
+      for (const hit of hits) this.play(hit);
+      if (event === 'kawoosh') chain.dip(DUCK.kawoosh, DUCK.kawooshSeconds, this.ctx.currentTime, alarmSounds(gate, world.kind === 'gateRoom') ? DUCK.alarm : 1);
     }
   }
 

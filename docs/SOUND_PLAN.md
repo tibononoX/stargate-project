@@ -684,7 +684,46 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      sound).
    - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against each other are first guesses.
 5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,
-   the iris's muffle, travel's crossfade, the ducking.
+   the iris's muffle, travel's crossfade, the ducking. **Done 2026-12-06** (the owner: "Effect like reverb,
+   muffling ect don't apply to the stargate's audio???", then "Yes, phase 5"). The rules in
+   `web/src/lib/ambience/gate.ts` (pure), the sound in `lib/audio.ts` (`GatePath`) and the mixer (engine.ts).
+   - **The gate's sounds through the place** (`gatePlaceOf`, played by `GatePath`): every sound on the gate's bus
+     (the gate, the DHD, the alarms) straight out through the place's air and a share into the place's own echo
+     (its length and colour as the soundscape's, world.ts space): the open plains 13 % into a 0.8 s echo, a forest
+     26 % into 1.2 s, a canyon 35 % into 2.2 s, the SGC's room 56 % into 1.6 s, a cave 56 % into 3.2 to 3.8 s by its
+     look; under the sea dulled above 700 Hz, at 0.8 of its level, half into the water's echo; a thin air dulls them
+     (its cutoff, never under 1.2 kHz) and quietens them (0.3 of their level and up by the air's, Mars about 0.35),
+     never silences them (decision 2). A new place's echo goes into the idle one of two and is crossfaded in (one
+     never swapped under a sound still ringing). The chat's bell is the page's own: not through the place.
+   - **The hush** (`stirring`, `hushOf`, Conditions.hush): from the gate's first chevron (or its ring rolling to
+     encode, a link coming in; a DHD's first presses don't), and all the while the wormhole is open, the planet's
+     life is silent (its choruses and calls scaled by 1 - hush); once the gate is idle again nothing for 20 s, then
+     life back over the next 100 s (from the gate's `phase` and `since`: the same for every player).
+   - **The startle** (`startleHits`): at the first stir, where there are birds (a planet's dawn singers), three to six
+     flurries of wings taking off on all sides (`wings`: quick soft bursts of air, slowing and fading as each climbs
+     away) and two to four sharp alarm calls (chirps higher than the bird's song), within a second and a half, seeded
+     by the moment; none under the sea, in a cave or from an alien world's life (it only falls silent). A player
+     who comes to a gate already stirring (arriving, the page opened) hears only its hush.
+   - **The kawoosh** (`kawooshHits`, the gate going to `opening`): its gust 0.4 s on (`gust`: a rush of air, and what
+     it stirs round the gate: leaves in a canopy, snow, sand or grit on open ground); in a cave or the SGC's room the
+     rush and its echo, faint in the room; under the sea a deep thump (38 to 28 Hz) and a rush of bubbles.
+   - **The iris**: the wormhole's hum (the live loop) goes in through the iris, dulled to 350 Hz and to 0.45 of its
+     level while it is shut, over half a second's time constant as it closes or opens (`IRIS_MUFFLE`).
+   - **The ducking** (decision 5, `DUCK`): the soundscape at 0.6 (about 4 dB down) while the SGC's alarms sound
+     (`alarmSounds`, from sounds.ts loopsFor: on Earth), at 0.5 (6 dB) for 2.5 s under the kawoosh, then back; one
+     gain after the soundscape's limiter (engine.ts Chain `setDuck`, `dip`), the thunder's own dips unchanged.
+   - **Travel**: the old world's soundscape fades out as it did (in 0.6 s), the new one fades in 0.8 s later over
+     about 1.2 s' time constant, after the wormhole's whoosh; the ambience turned on starts at once as before.
+   - **The tuner**: "The gate over it": the first chevron, the kawoosh, closing and idle again, the wormhole's hum,
+     the iris shut, with the wildlife's share back and the gate's sounds' figures in the place.
+   - **Measured** (offline in the browser): the wings 6.4 dB up, the gust 4.3 dB down (ground.ts STRIKE_TRIM), to
+     the others' -16 dB over their loudest second.
+   - **Tests**: `web/test/ambienceGate.test.ts` (the place on the gate, the stir, the hush, the startle, the kawoosh,
+     the ducking's rule), `web/test/ambienceEngine.test.ts` (the startle and the kawoosh played once and never for a
+     gate found stirring, the night chorus hushed and back, the kawoosh's dip and the alarm's, the arrival's fade,
+     `GatePath`'s echo, air and iris).
+   - **Not checked**: how it sounds (the owner's ear, in the tuner, and in the game with a real gate); the levels of
+     the wings, the calls and the gust against the gate's own sounds are first guesses.
 6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,
    CLAUDE.md, this plan.
 
