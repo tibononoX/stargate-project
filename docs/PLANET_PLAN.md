@@ -229,17 +229,29 @@ planet changes its air, star or look, and every number below is consistent with 
    editor's realism hints from the body (an air too heavy for its world to hold, a field too weak to shield life).
    Seen while doing phase 4: `system.ts`'s habitability counts no liquid water under a −5 °C mean, so a cold taiga
    or tundra world reads "Habitable at 0 %; plants and more": the two must agree here.
-6. **The star system map** (a first version, 2026-12-05: `web/src/lib/systemMap.ts` lays it out, features/SystemMap.tsx
-   draws it, at the top of the Star system section in the editor and the viewer): the stars in the middle (a close
-   pair side by side, a black hole dark in its disc, a pulsar a point with its beams), the orbits as tilted ellipses
-   a step out each (the log of their distances), the planets lit from their star with rings and moons, the gate's
-   world on an orange orbit under a gate's ring, a far companion at the edge with its distance; hovering a planet
-   says what it is. And in 3D (the owner's request: "3D and interactive", in place of the planet view in a star
-   system map mode, the little map kept): `web/src/lib/systemMap3d.ts` (the model: orbits a step out each, slightly
-   tilted, Kepler's periods in seconds, moons; the camera, its projection, what is under the pointer) and
-   features/SystemMap3D.tsx (a canvas drawn on the frame clock's beat: drag to turn, wheel or + and − to zoom, a
-   planet clicked to follow it with its card, "Back to the star", pause): the viewer's stage ("Planet" / "Star
-   system", the panel's little map opening it) and the editor's (the same buttons, WorldStage).
-   The viewer's gas giant chosen by hand is the system's too (`withGiant`): the gate's world its moon on the map.
-   The game page's own: the star system panel (`features/StarSystemPanel.tsx`, the left column's third button: the
-   3D map and the facts).
+6. **The star system map** (reworked 2026-12-06, the owner's request: "better visuals, live visualisation of bodies
+   positions, ability to click on a planet (including moons) to visualise their specific informations, and other QoL").
+   One map, `web/src/features/StarMap.tsx`, in the game's star system panel, over the scene viewer's stage and in the
+   planet editor's and sign-up's preview; a still of it (features/StarMapStill.tsx) in the world panel opens it.
+   - **Where everything is**: shared `bodies.ts` (`systemBodies`): every star, planet and moon at the server's time, the
+     same for everyone, on the gate's sky's own clocks (sky.ts `systemMotion`, giant.ts `giantPlace`, the calendar), so the
+     map and the sky agree: tested. `skyOf` says where a body is in the gate's sky; `nextHorizon`, `nextNearest`,
+     `nextEclipse`, `nextFull`, `inShadow` what comes next. What the sky doesn't show (the neighbours' moons, their
+     spins) goes at the gate's days' pace.
+   - **The neighbours and their moons**: shared `moons.ts`, on seed streams of their own (800 and up), so no world
+     changed: past the Roche limit, within 0.42 of the Hill sphere, one face to their planet, sized by it; five shown at
+     most, the rest counted. The gate's world's moons are its sky's.
+   - **The Solar System** is the real one, today: `solarBodies.ts` (JPL's approximate elements, the Moon by Meeus's main
+     terms; Mercury, Venus, Saturn and Pluto checked against JPL Horizons, Jupiter's moons against Meeus; the other
+     moons are good to a few degrees). Earth has its real land (`web/src/lib/earthMap.ts`), the right side lit.
+   - **How it is drawn**: WebGL2 (`lib/glMap.ts`, six small programs), flat tones, every ball, ring and shadow per pixel,
+     lit from where its star really is; looks in `lib/starMapLooks.ts`, from what each body is and its seed. Two scales,
+     one turning into the other: readable (each orbit a step out, its moons in a space of their own) and true.
+     `lib/starMap.ts` lays it out, holds the camera and the names, `lib/starMapCards.ts` writes the cards. Drawn only when
+     something moved by a third of a pixel: once or twice a second while live.
+   - **Using it**: drag or a finger turns it, the wheel or two fingers zoom, a click goes to a body; Esc goes up a step, the
+     arrows from body to body; its clock runs faster or backwards and comes back to now; "Enlarge" opens it over the
+     window. Nothing of it is kept in the browser.
+   - The viewer's gas giant chosen by hand is the system's too (`withGiant`): the gate's world its moon on the map.
+   - Seen while doing it, not changed (it would change worlds): 3 % of seeds circle two suns from nearer than the suns
+     are apart, 0.3 % orbit beyond their "far" companion. The map draws those so that they leave room.

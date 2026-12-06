@@ -1,0 +1,577 @@
+/* The star system map (features/StarMap.tsx). A <dialog> always open: in its box (the game's column, a stage), or over
+   the whole window in the page's top layer. Over a stage or the window, the list of bodies on the left, the card of the
+one picked on the right, the clock at its foot; as its box gets smaller, the list goes behind a button, the card under
+the map. In the game's look: the panels' dark grey edged in orange, Exo 2. */
+.star-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  color: rgb(222, 218, 214);
+  background: rgb(8, 10, 16);
+  font: 13px/1.3 'Exo 2', Arial, Helvetica, sans-serif;
+  user-select: none;
+}
+.star-map::backdrop {
+  background: rgb(8, 10, 16);
+}
+.star-map[data-full] {
+  position: fixed;
+  z-index: 100;
+}
+.sm-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sm-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.sm-canvas:active {
+  cursor: grabbing;
+}
+.sm-canvas:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(238, 127, 79, 0.55);
+}
+.sm-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sm-failed {
+  position: absolute;
+  inset: auto 20% 50%;
+  text-align: center;
+}
+
+/* The bodies' names, moved by the map. */
+.sm-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sm-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 15px;
+  white-space: nowrap;
+  color: rgb(196, 204, 220);
+  text-shadow: 0 0 3px rgb(5, 6, 10), 0 0 3px rgb(5, 6, 10), 0 1px 2px rgb(5, 6, 10);
+}
+.sm-label.sm-moon {
+  font-size: 11px;
+  line-height: 14px;
+  color: rgb(162, 170, 188);
+}
+.sm-label.sm-here {
+  color: rgb(255, 158, 108);
+  font-weight: 600;
+}
+.sm-label.sm-on {
+  color: white;
+}
+.sm-label.sm-here.sm-on {
+  color: rgb(255, 180, 140);
+}
+
+/* Its buttons and its clock. (As strong as an id's, so the forms' own button styles never reach in: the settings window,
+   sign-up.) */
+:is(#sm, .star-map) button {
+  font: inherit;
+  color: rgb(222, 218, 214);
+  background: rgba(34, 33, 36, 0.86);
+  border: solid 1px rgba(150, 140, 134, 0.4);
+  border-radius: 4px;
+  padding: 3px 9px;
+  width: auto;
+  cursor: pointer;
+}
+:is(#sm, .star-map) button:hover:not(:disabled) {
+  border-color: rgb(238, 127, 79);
+  color: white;
+}
+:is(#sm, .star-map) button:focus-visible {
+  outline: solid 1px rgb(238, 127, 79);
+  outline-offset: 1px;
+}
+:is(#sm, .star-map) button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:is(#sm, .star-map) button[aria-pressed='true'] {
+  border-color: rgb(231, 89, 26);
+  color: rgb(255, 170, 126);
+  background: rgba(74, 44, 32, 0.9);
+}
+.sm-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 5px;
+}
+.sm-time {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(24, 24, 28, 0.82);
+  border: solid 1px rgba(150, 140, 134, 0.28);
+  border-radius: 6px;
+}
+:is(#sm, .star-map) .sm-time button {
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+}
+.sm-time output {
+  min-width: 118px;
+  text-align: center;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sm-time output small {
+  display: block;
+  font-size: 10.5px;
+  color: rgb(160, 160, 168);
+}
+.sm-time .sm-live {
+  color: rgb(255, 160, 112);
+}
+.sm-time .sm-live::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: rgb(238, 100, 50);
+}
+/* Its signs: triangles and bars, drawn by their borders. */
+.sm-i {
+  display: block;
+  width: 0;
+  height: 0;
+  border: solid 5px transparent;
+}
+.sm-play,
+.sm-fast {
+  border-left: solid 9px currentColor;
+  border-right: none;
+}
+.sm-back {
+  border-right: solid 9px currentColor;
+  border-left: none;
+}
+.sm-fast,
+.sm-back {
+  position: relative;
+}
+.sm-fast {
+  margin-left: -7px;
+}
+.sm-back {
+  margin-right: -7px;
+}
+.sm-fast::after,
+.sm-back::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  border: solid 5px transparent;
+}
+.sm-fast::after {
+  left: -1px;
+  border-left: solid 9px currentColor;
+  border-right: none;
+}
+.sm-back::after {
+  right: -1px;
+  border-right: solid 9px currentColor;
+  border-left: none;
+}
+.sm-pause {
+  width: 9px;
+  height: 10px;
+  border: none;
+  border-left: solid 3px currentColor;
+  border-right: solid 3px currentColor;
+}
+
+/* Every body, to pick from. */
+.sm-list {
+  position: absolute;
+  top: 46px;
+  left: 10px;
+  bottom: 62px;
+  width: 196px;
+  overflow-y: auto;
+  pointer-events: none;
+}
+.sm-bodies,
+.sm-bodies ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:is(#sm, .star-map) .sm-bodies button {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 10px auto 1fr;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  margin: 1px 0;
+  padding: 3px 8px;
+  text-align: left;
+  background: rgba(20, 21, 26, 0.62);
+  border: solid 1px transparent;
+  border-radius: 3px;
+}
+:is(#sm, .star-map) .sm-bodies button:hover {
+  background: rgba(44, 42, 46, 0.85);
+}
+:is(#sm, .star-map) .sm-bodies button.sm-on {
+  border-color: rgba(238, 127, 79, 0.75);
+  background: rgba(60, 42, 34, 0.85);
+}
+.sm-bodies i {
+  align-self: center;
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.sm-bodies i[data-role='star'] {
+  width: 10px;
+  height: 10px;
+}
+.sm-bodies i[data-role='moon'] {
+  width: 5px;
+  height: 5px;
+}
+.sm-bodies span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sm-bodies small {
+  font-size: 11px;
+  color: rgb(146, 146, 154);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(#sm, .star-map) .sm-bodies button[data-gate] span,
+:is(#sm, .star-map) .sm-bodies button[data-gate] small {
+  color: rgb(255, 158, 108);
+}
+.sm-listed {
+  display: none;
+}
+
+/* The card of the body picked. */
+.sm-card {
+  position: absolute;
+  top: 46px;
+  right: 8px;
+  width: 310px;
+  max-height: calc(100% - 46px - 62px);
+  overflow-y: auto;
+  padding: 10px 12px 11px;
+  background: rgba(26, 26, 30, 0.9);
+  border: solid 1px rgba(150, 140, 134, 0.28);
+  border-left: solid 2px rgb(231, 89, 26);
+  border-radius: 4px;
+  user-select: text;
+}
+.sm-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.star-map .sm-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: white;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.star-map .sm-gate-title,
+.star-map .sm-card h3.sm-gate-title {
+  color: rgb(255, 158, 108);
+}
+.sm-card header p {
+  margin: 1px 0 0;
+  color: rgb(176, 174, 176);
+}
+:is(#sm, .star-map) .sm-close {
+  flex: none;
+  padding: 0 8px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.sm-card dl {
+  margin: 0;
+}
+.sm-card dl > div {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 8px;
+  padding: 2px 0;
+  border-top: solid 1px rgba(150, 140, 134, 0.14);
+}
+.star-map .sm-card dt {
+  color: rgb(156, 154, 158);
+}
+.star-map .sm-card dd {
+  margin: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.sm-moons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+:is(#sm, .star-map) .sm-moons button {
+  padding: 1px 8px;
+}
+:is(#sm, .star-map) .sm-moons button.sm-gate-title {
+  color: rgb(255, 158, 108);
+}
+
+/* A smaller stage: the list behind its button. */
+.star-map[data-size='medium'] .sm-listed,
+.star-map[data-size='small'] .sm-listed {
+  display: block;
+}
+.star-map[data-size='medium'] .sm-list,
+.star-map[data-size='small'] .sm-list {
+  display: none;
+}
+.star-map[data-size='medium'] .sm-list[data-open],
+.star-map[data-size='small'] .sm-list[data-open] {
+  display: block;
+  top: 40px;
+  left: auto;
+  right: 8px;
+  bottom: 8px;
+  width: min(270px, 80%);
+  z-index: 3;
+  pointer-events: auto;
+}
+:is(#sm, .star-map)[data-size='medium'] .sm-list[data-open] button,
+:is(#sm, .star-map)[data-size='small'] .sm-list[data-open] button {
+  background: rgba(24, 24, 28, 0.94);
+}
+.star-map[data-size='medium'] .sm-card {
+  width: 266px;
+  top: 40px;
+  max-height: calc(100% - 48px);
+  font-size: 12px;
+}
+.star-map[data-size='medium'] .sm-card dl > div {
+  grid-template-columns: 92px 1fr;
+}
+.star-map[data-size='medium'][data-picked] .sm-time {
+  left: calc((100% - 274px) / 2);
+}
+
+/* A small one (a narrow preview, a phone): only its name and what it is over a low stage; on a phone's whole screen, the
+   card under the map. */
+.star-map[data-size='small'] .sm-extra {
+  display: none;
+}
+.star-map[data-size='small'] .sm-tools {
+  top: 5px;
+  right: 5px;
+}
+:is(#sm, .star-map)[data-size='small'] .sm-tools button {
+  padding: 1px 7px;
+  font-size: 12px;
+}
+.star-map[data-size='small'] .sm-time {
+  bottom: 5px;
+  padding: 2px;
+}
+:is(#sm, .star-map)[data-size='small'] .sm-time button {
+  height: 22px;
+  min-width: 26px;
+  padding: 0 5px;
+}
+.star-map[data-size='small'] .sm-time output {
+  min-width: 92px;
+  font-size: 12px;
+}
+.star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card dl,
+.star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-moons {
+  display: none;
+}
+.star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card {
+  top: 5px;
+  left: 5px;
+  right: auto;
+  width: auto;
+  max-width: 62%;
+  max-height: none;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card header {
+  margin: 0;
+}
+
+/* The editor's and sign-up's stages keep their top right for their own buttons (world.css): the map's on the left. */
+.world-frame .star-map:not([data-full]) .sm-tools,
+.world-split-stage .star-map:not([data-full]) .sm-tools {
+  left: 8px;
+  right: auto;
+}
+.world-frame .star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card,
+.world-split-stage .star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card {
+  top: 32px;
+}
+
+/* Over the whole window on a phone: the map above, the card under it, scrolling. */
+@media (max-width: 649px) {
+  .star-map[data-full] {
+    display: flex;
+    flex-direction: column;
+  }
+  .star-map[data-full] .sm-view {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .star-map[data-full] .sm-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    max-height: 46%;
+    border: none;
+    border-top: solid 2px rgb(231, 89, 26);
+    border-radius: 0;
+    font-size: 13px;
+  }
+  .star-map[data-full]:not([data-picked]) .sm-extra {
+    display: block;
+  }
+  .star-map[data-full] .sm-tools {
+    left: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  :is(#sm, .star-map)[data-full] .sm-tools button {
+    padding: 4px 8px;
+  }
+  :is(#sm, .star-map)[data-full] .sm-time button {
+    height: 32px;
+    min-width: 38px;
+  }
+  .star-map[data-full] .sm-list[data-open] {
+    top: 74px;
+  }
+}
+
+/* In the game's column: the map, then the card of the body picked, or the list and the system's facts. */
+.star-map[data-place='panel']:not([data-full]) {
+  position: static;
+  height: auto;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+.star-map[data-place='panel']:not([data-full]) .sm-view {
+  position: relative;
+  inset: auto;
+  height: min(300px, 25vh);
+  min-height: 170px;
+  border-radius: 4px;
+  background: rgb(8, 10, 16);
+}
+.star-map[data-place='panel']:not([data-full]) .sm-list,
+.star-map[data-place='panel']:not([data-full]) .sm-card {
+  display: block;
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  pointer-events: auto;
+}
+.star-map[data-place='panel']:not([data-full]) .sm-card {
+  margin-top: 6px;
+  padding: 8px 10px 9px;
+  background: rgba(30, 29, 31, 0.55);
+}
+.star-map[data-place='panel']:not([data-full])[data-picked] .sm-list {
+  display: none;
+}
+.star-map[data-place='panel']:not([data-full]) .sm-list {
+  margin-top: 5px;
+}
+.star-map[data-place='panel']:not([data-full]) .sm-listed,
+.star-map[data-place='panel']:not([data-full]) .sm-extra {
+  display: none;
+}
+:is(#sm, .star-map)[data-place='panel']:not([data-full]) .sm-bodies button {
+  background: none;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.star-map[data-place='panel']:not([data-full]) .sm-bodies small {
+  color: rgb(170, 165, 160);
+}
+
+/* The panel's still picture of the system, opening the map. */
+:is(#sm, .star-map-still) {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 4px auto;
+  padding: 0;
+  border: solid 1px rgba(116, 98, 83, 0.6);
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgb(8, 10, 16);
+  cursor: pointer;
+}
+:is(#sm, .star-map-still):hover {
+  border-color: rgb(238, 127, 79);
+}
+.star-map-still canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.35;
+}

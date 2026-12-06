@@ -1,11 +1,12 @@
 // The star system panel (the owner's request, 2026-12-05), under the planet details in the left column and in the
-// same place (opening one closes the others): the current planet's star system in 3D (features/SystemMap3D.tsx: drag
-// to turn, wheel to zoom, a planet clicked to follow it; on the frame clock's beat, and only while the panel is open),
-// then its facts (features/world/facts.tsx SystemFacts). Earth's is the real Solar System (shared solar.ts).
+// same place (opening one closes the others): the current planet's star system map (features/StarMap.tsx: live, every
+// body clickable down to the moons; drawn only while the panel is open), then its list of bodies and its facts
+// (features/world/facts.tsx SystemFacts), or the card of the body picked. Earth's is the real Solar System (shared
+// solar.ts, solarBodies.ts).
 import { useMemo } from 'react';
 import { worldOf } from '../lib/planetDetails.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
-import { SystemMap3D } from './SystemMap3D.tsx';
+import { StarMap } from './StarMap.tsx';
 import { SystemFacts } from './world/facts.tsx';
 
 export function StarSystemPanel() {
@@ -24,10 +25,9 @@ export function StarSystemPanel() {
       </header>
       {planet && world && open && (
         <div className="detailsBody">
-          <div className="starSystemMap">
-            <SystemMap3D environment={world.env} seed={planet.seed} {...(planet.alarm ? { system: world.system } : {})} />
-          </div>
-          <SystemFacts system={world.system} />
+          <StarMap env={world.env} seed={planet.seed} system={world.system} name={planet.name} place="panel">
+            <SystemFacts system={world.system} />
+          </StarMap>
         </div>
       )}
     </div>

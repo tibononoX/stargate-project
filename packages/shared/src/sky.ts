@@ -75,12 +75,85 @@ export type SystemSky = {
 
 const RAD = Math.PI / 180;
 /** The Sun's radius, AU: a body of r AU at d AU looks r / d / SUN_RADIUS_AU times the Sun's size from Earth. */
-const SUN_RADIUS_AU = 0.00465;
+export const SUN_RADIUS_AU = 0.00465;
+/** Earth's radius, AU. */
+export const EARTH_RADIUS_AU = 4.26e-5;
 /** The apparent magnitude of a light (Earth's sunlight = 1). */
 const magnitudeOf = (flux: number) => (flux > 0 ? -26.74 - 2.5 * Math.log10(flux) : 99);
 /** The apparent size of a star, the Sun's from Earth = 1. */
 const starSize = (star: Star, distance: number) =>
   star.kind === 'neutron star' || star.kind === 'pulsar' || star.kind === 'magnetar' ? 0 : star.kind === 'black hole' ? (star.disc ? 1.6 : 0) : star.radius / Math.max(1e-6, distance);
+
+/**
+ * How the system's bodies go round, by the seed: what the gate's sky is worked out from (`systemSky`) and the star
+ * system map too (bodies.ts), so both always agree. `year`: the game's year (calendar.ts), real hours, for the
+ * planet's real one: the pair's dance and the planets' rounds go as fast.
+ */
+export type SystemMotion = {
+  year: number;
+  /** The day, real ms. */
+  dayMs: number;
+  /** A close pair's second sun: which star it is, its round as the gate's world sees it (its days), where in it at the epoch. */
+  pair: { second: Star; period: number; start: number } | null;
+  /** A far companion: how far off (AU), where among the stars (its right ascension from the sun's at the year's start, radians; its declination, degrees). */
+  far: { star: Star; distance: number; ra: number; dec: number } | null;
+  /** The gate's world (or its giant) on its orbit at the epoch (radians, counter-clockwise seen from the north). */
+  gate: number;
+  /** Each planet, in the system's order: how far off the sun's path it passes in the gate's sky (degrees), where on its orbit at the epoch, its rounds a year of the gate's world. */
+  planets: { tilt: number; start: number; rounds: number }[];
+};
+
+export function systemMotion(system: StarSystem, env: Environment, seed: number): SystemMotion {
+  const random = seededRandom(seed, 160);
+  const year = yearOf(env, seed);
+  const yearDays = (year.hours * 60) / env.day.minutes;
+  const lit = system.layout === 'close pair' || system.layout === 'triple' ? system.stars.slice(0, 2) : [];
+  const second = lit.find((s) => s !== system.star);
+  let pair: SystemMotion['pair'] = null;
+  if (second) {
+    const realDays = 365.25 * Math.sqrt(system.separation ** 3 / Math.max(1e-3, lit.reduce((sum, s) => sum + s.mass, 0)));
+    const period = Math.min(60, Math.max(0.5, (realDays / Math.max(1e-3, system.orbit.periodDays)) * yearDays));
+    pair = { second, period, start: random() * 2 * Math.PI };
+  }
+  const star = system.layout === 'wide pair' ? system.stars[1] : system.layout === 'triple' ? system.stars[2] : undefined;
+  let far: SystemMotion['far'] = null;
+  if (star) {
+    const distance = system.layout === 'wide pair' ? system.separation : 50 * Math.exp(random() * Math.log(10));
+    const ra = random() * 2 * Math.PI;
+    far = { star, distance, ra, dec: (random() - 0.5) * 70 };
+  }
+  const mass = system.stars.slice(0, lit.length || 1).reduce((sum, s) => sum + s.mass, 0);
+  const gate = random() * 2 * Math.PI;
+  const planets = system.planets.map((p) => {
+    const tilt = (random() - 0.5) * 6;
+    const start = random() * 2 * Math.PI;
+    if (p.gate) return { tilt: 0, start: gate, rounds: 1 };
+    const realDays = 365.25 * Math.sqrt(p.distance ** 3 / Math.max(1e-3, mass));
+    return { tilt, start, rounds: system.orbit.periodDays / Math.max(1e-3, realDays) };
+  });
+  return { year: year.hours, dayMs: env.day.minutes * 60_000, pair, far, gate, planets };
+}
+
+/** Where they are at `now` (server time, ms), radians. */
+export type SystemAngles = {
+  /** The gate's years since the epoch. */
+  years: number;
+  /** A close pair's second sun on its round as the gate's world sees it: west of the first (0), behind it (a quarter), east of it, in front of it. */
+  pair: number | null;
+  /** The gate's world (or its giant) on its orbit, and each planet, in the system's order (the gate's: the same). */
+  gate: number;
+  planets: number[];
+};
+
+export function systemAngles(motion: SystemMotion, now: number): SystemAngles {
+  const years = now / (motion.year * 3_600_000);
+  return {
+    years,
+    pair: motion.pair ? (2 * Math.PI * (now / motion.dayMs)) / motion.pair.period + motion.pair.start : null,
+    gate: 2 * Math.PI * years + motion.gate,
+    planets: motion.planets.map((p) => 2 * Math.PI * years * p.rounds + p.start),
+  };
+}
 
 /** The sky of the gate's world at `now` (server time, ms): what of its system shows where, how big, how bright. */
 export function systemSky(system: StarSystem, env: Environment, seed: number, now: number): SystemSky {
@@ -89,24 +162,17 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
   const sunHour = (clock.phase - 0.5) * 2 * Math.PI;
   const sunDec = sunDeclination(env, seed, now);
   const d = system.orbit.distance;
-  const random = seededRandom(seed, 160);
-  // The game's year (calendar.ts) for the planet's real one: the pair's dance and the planets' rounds go as fast.
-  const year = yearOf(env, seed);
-  const yearDays = (year.hours * 60) / env.day.minutes;
-  const days = now / (env.day.minutes * 60_000);
-  const years = now / (year.hours * 3_600_000);
+  const motion = systemMotion(system, env, seed);
+  const at = systemAngles(motion, now);
   const others: SkyObject[] = [];
   const place = (id: string, role: SkyObject['role'], kind: string, hourAngle: number, declination: number, rest: Pick<SkyObject, 'temperature' | 'size' | 'flux'> & Partial<SkyObject>) =>
     others.push({ ...bodyAt(hourAngle, declination, latitude), id, role, kind, magnitude: magnitudeOf(rest.flux), ...rest });
 
   // A close pair's (or a triple's close pair's) second sun.
-  const lit = system.layout === 'close pair' || system.layout === 'triple' ? system.stars.slice(0, 2) : [];
-  const second = lit.find((s) => s !== system.star);
-  if (second) {
+  if (motion.pair && at.pair !== null) {
+    const second = motion.pair.second;
     const separation = system.separation / Math.max(1e-6, d);
-    const realDays = 365.25 * Math.sqrt(system.separation ** 3 / Math.max(1e-3, lit.reduce((sum, s) => sum + s.mass, 0)));
-    const period = Math.min(60, Math.max(0.5, (realDays / Math.max(1e-3, system.orbit.periodDays)) * yearDays));
-    const angle = (2 * Math.PI * days) / period + random() * 2 * Math.PI;
+    const angle = at.pair;
     // Seen almost edge on: it swings from one side of the first to the other, a little to the south of it on the near
     // half of its round (in front of it: where their discs meet it hides the first's), to the north on the far half.
     place(second.id, 'sun', second.kind, sunHour + separation * Math.cos(angle), sunDec + (separation * 0.3 * Math.sin(angle)) / RAD, {
@@ -119,12 +185,9 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
     });
   }
   // A far companion: fixed among the stars, so the sun passes it once a year.
-  const far = system.layout === 'wide pair' ? system.stars[1] : system.layout === 'triple' ? system.stars[2] : undefined;
-  if (far) {
-    const distance = system.layout === 'wide pair' ? system.separation : 50 * Math.exp(random() * Math.log(10));
-    const ra = random() * 2 * Math.PI;
-    const dec = (random() - 0.5) * 70;
-    place(far.id, 'companion', far.kind, sunHour + 2 * Math.PI * years - ra, dec, {
+  if (motion.far) {
+    const { star: far, distance, ra, dec } = motion.far;
+    place(far.id, 'companion', far.kind, sunHour + 2 * Math.PI * at.years - ra, dec, {
       temperature: far.temperature,
       size: starSize(far, distance),
       flux: far.luminosity / (distance * distance),
@@ -133,15 +196,11 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
     });
   }
   // The other planets, from the gate's world: each at its place on its orbit (circles, nearly in one plane).
-  const mass = system.stars.slice(0, lit.length || 1).reduce((sum, s) => sum + s.mass, 0);
-  const gateAngle = 2 * Math.PI * years + random() * 2 * Math.PI;
-  const G: [number, number] = [d * Math.cos(gateAngle), d * Math.sin(gateAngle)];
-  for (const p of system.planets) {
-    const tilt = (random() - 0.5) * 6;
-    const start = random() * 2 * Math.PI;
+  const G: [number, number] = [d * Math.cos(at.gate), d * Math.sin(at.gate)];
+  for (const [i, p] of system.planets.entries()) {
     if (p.gate) continue;
-    const realDays = 365.25 * Math.sqrt(p.distance ** 3 / Math.max(1e-3, mass));
-    const angle = 2 * Math.PI * years * (system.orbit.periodDays / Math.max(1e-3, realDays)) + start;
+    const { tilt } = motion.planets[i]!;
+    const angle = at.planets[i]!;
     const P: [number, number] = [p.distance * Math.cos(angle), p.distance * Math.sin(angle)];
     const toStar: [number, number] = [-G[0], -G[1]];
     const toPlanet: [number, number] = [P[0] - G[0], P[1] - G[1]];
@@ -151,7 +210,7 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
     const fromStar = Math.hypot(P[0], P[1]);
     const cosPhase = ((-P[0]) * (G[0] - P[0]) + (-P[1]) * (G[1] - P[1])) / Math.max(1e-9, fromStar * distance);
     const albedo = p.kind === 'gas giant' || p.kind === 'ice giant' ? 0.5 : 0.3;
-    const radiusAu = p.radius * 4.26e-5;
+    const radiusAu = p.radius * EARTH_RADIUS_AU;
     const flux = (albedo * p.insolation * radiusAu * radiusAu * (1 + cosPhase)) / 2 / Math.max(1e-9, distance * distance);
     // East of the sun (counter-clockwise, as the planets go): it rises after it, its hour angle smaller.
     // Its apparent size: a neighbour in a tight system can look bigger than Earth's Moon (TRAPPIST-1's do).
@@ -160,7 +219,7 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
       size: radiusAu / Math.max(1e-9, distance) / SUN_RADIUS_AU,
       flux,
       lit: Number(((1 + cosPhase) / 2).toFixed(4)),
-      ...neighbourLook(p, seed, system.planets.indexOf(p)),
+      ...neighbourLook(p, seed, i),
     });
   }
   return { sunSize: starSize(system.star, d), sun: system.star, others };
