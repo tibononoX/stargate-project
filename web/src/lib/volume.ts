@@ -37,5 +37,15 @@ export function positionOf(gain: number): number {
   return (lo + hi) / 2;
 }
 
-/** A gain as its slider shows it: how far along the slider stands, in percent. */
-export const volumeShown = (gain: number) => `${Math.round(positionOf(gain) * 100)}`;
+/** The volume sliders' steps: a fiftieth of their travel. */
+export const VOLUME_STEPS = 50;
+export const VOLUME_STEP = 1 / VOLUME_STEPS;
+
+/**
+ * Where a slider stands for a gain, on its steps: where the browser puts its thumb (a value between two steps it moves
+ * to the nearer), so its thumb, its fill and its number agree. The gain kept stays as it is until the slider moves.
+ */
+export const sliderPosition = (gain: number) => Math.round(positionOf(gain) * VOLUME_STEPS) / VOLUME_STEPS;
+
+/** A gain as its slider shows it: how far along the slider stands (on its steps), in percent. */
+export const volumeShown = (gain: number) => `${Math.round(sliderPosition(gain) * 100)}`;

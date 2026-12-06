@@ -11,7 +11,7 @@ import { AccountsPanel } from './AccountsPanel.tsx';
 import { editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
-import { gainOf, positionOf, volumeShown } from '../lib/volume.ts';
+import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 import { rangeFill } from './rangeFill.ts';
 import { SessionLogPanel } from './SessionLogPanel.tsx';
 
@@ -140,7 +140,7 @@ function SoundSettings() {
             sounds about a quarter as loud; at the bottom, silence.
           </HelpTip>
         </span>
-        <input type="range" className="ui-range" min={0} max={1} step={0.02} value={positionOf(volume)} style={rangeFill(positionOf(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
+        <input type="range" className="ui-range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
         <output>{volumeShown(volume)} %</output>
       </label>
       <label className="settingsRow">
@@ -167,7 +167,7 @@ function SoundSettings() {
             bottom silent.
           </HelpTip>
         </span>
-        <input type="range" className="ui-range" min={0} max={1} step={0.02} value={positionOf(ambienceVolume)} style={rangeFill(positionOf(ambienceVolume))} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: gainOf(e.target.valueAsNumber) })} />
+        <input type="range" className="ui-range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(ambienceVolume)} style={rangeFill(sliderPosition(ambienceVolume))} disabled={!ambience} onChange={(e) => setSettings({ ambienceVolume: gainOf(e.target.valueAsNumber) })} />
         <output>{volumeShown(ambienceVolume)} %</output>
       </label>
     </div>

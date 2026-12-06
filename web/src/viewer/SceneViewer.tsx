@@ -2,8 +2,9 @@
 // landscape and gate under conditions picked by hand: the biome and its look or season, the hour and day, the
 // weather (its kind, and any of its and its clouds' numbers by hand: WeatherEditor.tsx), the puddles (the puddle tool: how full, a flood, the rain on them), the air, the star, the moons, the gas
 // giant (its kind, size, place, tilt, colour, storm and rings, as the full planet editor offers them), the gate open
-// or shut, the screen, and what draws it (the graphics card, as in the game, or the browser); its soundscape, with a
-// mixer (lib/ambience/, docs/SOUND_PLAN.md: where each phase of the sound is heard). Starts from any planet
+// or shut, the screen, and what draws it (the graphics card, as in the game, or the browser); its soundscape, under the
+// game's master volume (its slider over the top of the scene, as on the gate page) with a mixer (lib/ambience/, docs/SOUND_PLAN.md: where each phase of the
+// sound is heard). Starts from any planet
 // (or any seed); the choices are kept in this browser. Not indexed by search engines. Its star system and world
 // are the world panel's (features/world/WorldPanel.tsx), the game's planet editor's too: one panel for both.
 import {
@@ -37,6 +38,8 @@ import { useViewerAmbience } from '../features/useAmbience.ts';
 import { CompositorContext, webgl2Available } from '../features/useGlCanvas.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { useStore } from '../lib/store.ts';
+import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
+import { rangeFill } from '../features/rangeFill.ts';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
@@ -180,6 +183,9 @@ export function SceneViewer() {
   const [s, setS] = useState<Settings>(load);
   // What draws the scene: the viewer's choice, else the player's own setting (Settings > Display), as the game does.
   const playerCard = useStore((st) => st.settings.graphicsCard);
+  // The game's master volume (Settings > Sound): its sound here plays under it, as it does in the game.
+  const volume = useStore((st) => st.settings.volume);
+  const setSettings = useStore((st) => st.setSettings);
   const card = s.gl ?? playerCard;
   const cardHere = useMemo(() => webgl2Available(), []);
   const [planets, setPlanets] = useState<Planet[]>([]);
@@ -376,6 +382,16 @@ export function SceneViewer() {
                 <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
               </CompositorContext.Provider>
             </div>
+          </div>
+        )}
+        {s.view !== 'system' && (
+          // The game's master volume over the top of the render, as on the gate page (the owner's request): the same
+          // setting (Settings > Sound), its slider on the audio taper (lib/volume.ts).
+          <div className="volumeControl vw-volume" style={{ top: (fit.h - H * scale) / 2 + 8 }}>
+            <label className="volumeRange">
+              {volumeShown(volume)}%
+              <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
+            </label>
           </div>
         )}
         {s.view !== 'system' && (
@@ -613,8 +629,9 @@ export function SceneViewer() {
             <input type="checkbox" checked={s.sound === true} onChange={(e) => set({ sound: e.target.checked })} />
           </label>
           <p className="vw-note">
-            The planet&apos;s ambient sound under the conditions above (its weather, its moment), at your volumes
-            (Settings &gt; Sound). Each layer can be muted here, for listening.
+            The planet&apos;s ambient sound under the conditions above (its weather, its moment), under the master volume
+            over the top of the scene (the game&apos;s own, as in Settings &gt; Sound, where the ambient sound&apos;s share
+            of it is set too). Each layer can be muted here, for listening.
           </p>
           {s.sound === true && <AmbienceMixer />}
         </Group>

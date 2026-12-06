@@ -1,7 +1,7 @@
 // The volume sliders' audio taper (lib/volume.ts): equal moves of a slider, equal changes of loudness; what is kept
 // and played stays the gain, as the live app kept it.
 import { describe, expect, it } from 'vitest';
-import { FADE, TAPER_DB, gainOf, positionOf, volumeShown } from '../src/lib/volume.ts';
+import { FADE, TAPER_DB, VOLUME_STEP, gainOf, positionOf, sliderPosition, volumeShown } from '../src/lib/volume.ts';
 
 const db = (gain: number) => 20 * Math.log10(gain);
 
@@ -34,11 +34,26 @@ describe('the volume sliders', () => {
     for (const p of [0, 0.03, 0.1, 0.42, 0.86, 1]) expect(positionOf(gainOf(p))).toBeCloseTo(p, 6);
     // A player's kept volume from the live app (a gain): the same loudness, the slider at its place on the taper.
     expect(positionOf(0.5)).toBeCloseTo(0.8495, 3);
-    expect(volumeShown(0.5)).toBe('85');
     expect(volumeShown(1)).toBe('100');
     expect(volumeShown(0)).toBe('0');
     // Out of range: held to it.
     expect(gainOf(2)).toBe(1);
     expect(positionOf(-1)).toBe(0);
+  });
+
+  it('show their number where their thumb stands: on their steps, as the browser puts it', () => {
+    // A kept gain between two steps: the thumb at the nearer one (0.8495 -> 0.84), its number and fill with it.
+    expect(sliderPosition(0.5)).toBe(0.84);
+    expect(volumeShown(0.5)).toBe('84');
+    for (const g of [0, 0.003, 0.05, 0.1, 0.37, 0.5, 0.7, 0.8, 1]) {
+      const p = sliderPosition(g);
+      expect(Math.abs(p / VOLUME_STEP - Math.round(p / VOLUME_STEP))).toBeLessThan(1e-9);
+      expect(Math.abs(p - positionOf(g))).toBeLessThanOrEqual(VOLUME_STEP / 2 + 1e-9);
+      expect(volumeShown(g)).toBe(`${Math.round(p * 100)}`);
+    }
+    // A step the slider gave: its own place back, exactly.
+    for (let i = 0; i <= 50; i++) expect(sliderPosition(gainOf(i * VOLUME_STEP))).toBe(Math.round(i * VOLUME_STEP * 50) / 50);
+    expect(volumeShown(1)).toBe('100');
+    expect(volumeShown(0)).toBe('0');
   });
 });

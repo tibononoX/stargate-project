@@ -375,7 +375,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       them too, ambience/engine.ts planetPlace's `tweaks`), the aurora (the planet's own, none, quiet, a storm), puddles (the puddle tool: how full, flood, rain on them), air, star, moons, gas
                       giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
                       gate, screen size, drawn by the graphics card or the browser (default: the player's setting); a time bar over
-                      the render's foot: live or not, the day, the hour, the panel's own settings)
+                      the render's foot: live or not, the day, the hour, the panel's own settings; the game's master volume
+                      over its top, centred, as on the gate page)
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

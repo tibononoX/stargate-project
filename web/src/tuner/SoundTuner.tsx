@@ -17,7 +17,7 @@ import { conditionsAt, landInWind, landRoll, stormBase, thunderAir, thunderOf, t
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
-import { gainOf, positionOf, volumeShown } from '../lib/volume.ts';
+import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 
 const STORE = 'stargate-sound-tuner';
 
@@ -232,12 +232,12 @@ export function SoundTuner() {
           </label>
           <label style={ROW}>
             <span style={LABEL}>Master</span>
-            <input type="range" min={0} max={1} step={0.02} value={positionOf(t.volume)} onChange={(e) => set({ volume: gainOf(e.target.valueAsNumber) })} style={{ flex: 1 }} />
+            <input type="range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(t.volume)} onChange={(e) => set({ volume: gainOf(e.target.valueAsNumber) })} style={{ flex: 1 }} />
             <output style={OUT}>{volumeShown(t.volume)} %</output>
           </label>
           <label style={ROW}>
             <span style={LABEL}>Ambience</span>
-            <input type="range" min={0} max={1} step={0.02} value={positionOf(t.ambienceVolume)} onChange={(e) => set({ ambienceVolume: gainOf(e.target.valueAsNumber) })} style={{ flex: 1 }} />
+            <input type="range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(t.ambienceVolume)} onChange={(e) => set({ ambienceVolume: gainOf(e.target.valueAsNumber) })} style={{ flex: 1 }} />
             <output style={OUT}>{volumeShown(t.ambienceVolume)} %</output>
           </label>
           <h2 style={H2}>The planet</h2>

@@ -17,7 +17,7 @@ import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 import { CompositorContext } from './useGlCanvas.ts';
-import { gainOf, positionOf, volumeShown } from '../lib/volume.ts';
+import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 import { rangeFill } from './rangeFill.ts';
 
 
@@ -63,7 +63,7 @@ export function GatePage() {
         <div className="volumeControl">
           <label className="volumeRange">
             {volumeShown(volume)}%
-            <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={0.02} value={positionOf(volume)} style={rangeFill(positionOf(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
+            <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
           </label>
         </div>
       )}
