@@ -1,0 +1,164 @@
+/* The galaxy explorer (web/galaxy.html, development only): a map, and the scene viewer's panel and controls beside it. */
+.gx {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: rgb(14, 15, 20);
+  color: rgb(214, 214, 214);
+  font: 13px/1.3 'Exo 2', Arial, Helvetica, sans-serif;
+}
+.gx * {
+  box-sizing: border-box;
+}
+.gx-map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.gx-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.gx-map canvas:active {
+  cursor: grabbing;
+}
+.gx-views {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.gx-views button {
+  pointer-events: auto;
+}
+.gx-hint {
+  margin-left: 6px;
+  color: rgb(170, 168, 166);
+}
+.gx-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  max-width: calc(100% - 190px);
+  pointer-events: none;
+}
+.gx-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+.gx-scale {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  padding-top: 3px;
+  border-top: solid 2px rgb(214, 214, 214);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gx button:not(.helpTipButton, .link) {
+  width: auto;
+  font: inherit;
+  color: inherit;
+  background: rgb(61, 58, 58);
+  border: solid 1px rgb(96, 92, 90);
+  border-radius: 5px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.gx button:not(.helpTipButton, .link):hover:not(:disabled) {
+  background: rgb(88, 82, 79);
+}
+.gx button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gx button:focus-visible {
+  outline: solid 2px rgb(255, 160, 115);
+  outline-offset: 1px;
+}
+.gx-panel {
+  flex: none;
+  width: 370px;
+  overflow-y: auto;
+  padding: 4px 12px 20px;
+  background: rgb(65, 63, 63);
+  border-left: solid 2px rgb(231, 89, 26);
+}
+.gx-dialled {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0;
+}
+.gx-dialled span {
+  flex: 1;
+  height: 40px;
+  border-bottom: solid 3px;
+  background: rgb(48, 46, 46);
+  font: 26px/37px 'sg1Glyph';
+  text-align: center;
+  color: white;
+}
+.gx-glyphs {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  margin: 6px 0;
+}
+.gx .gx-glyphs button:not(.helpTipButton, .link) {
+  height: 30px;
+  padding: 0;
+  font: 20px/28px 'sg1Glyph';
+  color: white;
+}
+.gx-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0;
+}
+.gx-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 5px 0;
+}
+.gx-facts dt {
+  color: rgb(190, 186, 182);
+}
+.gx-facts dd {
+  margin: 0;
+  text-align: right;
+  color: white;
+}
+@media (max-width: 760px) {
+  .gx {
+    flex-direction: column;
+  }
+  .gx-panel {
+    width: 100%;
+    height: 50%;
+    border-left: none;
+    border-top: solid 2px rgb(231, 89, 26);
+  }
+  .gx-hint {
+    display: none;
+  }
+}

@@ -7,6 +7,11 @@ What a galaxy map and the hidden worlds' clues (docs/BACKLOG.md) could build on.
 ours, or still open. The figures come from trials outside the game, with addresses drawn at random: the real gates are each
 server's own (`hidden_gates`), and neither they nor a rule that gives them ever goes in this repository, which is public.
 
+**To try it all: the galaxy explorer** (the owner's request, 2026-12-07), a development page, `web/galaxy.html` (on the web dev server:
+`/galaxy.html`; `src/tuner/galaxy/`, not built; test/galaxy.test.ts). A galaxy from a seed and sliders, seen from anywhere; an
+address dialled glyph by glyph, the gates on its sheets lit as they come; any gate clicked for its address and what is next to it; hops,
+stellar drift, twins. Its link holds its settings; "Copy as notes" gives them with the figures.
+
 ## 1. From six glyphs to a place
 
 The film: six constellations, three lines between them, the destination where they cross, the seventh glyph the start.
@@ -61,8 +66,12 @@ gate that is there answers.
    roads, and gaps where the gates were.
 
 **Tried**: 21,376 gates, 82 % on hubs, roads and branches (210 hubs), 12 % alone, 6 % moved into 11 domains. A net along the
-spiral arms, with voids; the next gate is 150 light years away (median, seen from above). Today's are even, as their
-addresses are drawn at random.
+spiral arms, with voids; the next gate is 200 light years away (median). Today's are even, as their addresses are drawn at
+random.
+
+**The short-ranged first gates hold up** (ten galaxies of the explorer's): with a reach of 800 light years Earth gets to some 75 %
+of the net, hop by hop (nine galaxies of ten), with 1,000 to more than 90 % in all of them. Were the gates even, 800 would get it
+nowhere, and it would take 1,200 to 2,000.
 
 **Place first, address after**: a place's address is found by searching for the three sheets that meet nearest to it: 37 light years
 off (median), and the gate is then put where its address says. 22 ms each: 8 minutes for all of them, so made
@@ -73,18 +82,20 @@ faster, or done once in the background, never at a start of the small server.
 - **A galaxy map**, showing only the gates the player has found: a precise place gives its address away.
 - **Clues by roads**: a world's ruins name the next gate on its road; hubs know many, lone gates none.
 - **Clues by sheets**: a signal, a star chart or a tablet gives one sheet, so two glyphs; three sheets, the whole address.
-- **Twin gates** (the owner's idea): two gates with one address, one of them asleep. By chance a galaxy has none or one
-  (0 or 1 in each of the twelve tried), so they would be placed on purpose, where a moved gate was brought beside an old
-  one. Open: which one answers, what wakes the other (the first one buried or busy, a surge), whether a traveller comes
+- **Twin gates** (the owner's idea): two gates with one address, one of them asleep. A net has some ten pairs by chance (7 to 14
+  in the ten tried; none where the gates are even), and more can be placed on purpose, where a moved gate was brought beside
+  an old one. Open: which one answers, what wakes the other (the first one buried or busy, a surge), whether a traveller comes
   out of the wrong one now and then.
 
 ## 4. To settle together
 
-1. The shares: how many gates on the roads, alone, moved; how many hubs; how strong the arms.
-2. The canon worlds and the players' planets keep their addresses, so they land wherever those say, off the roads mostly. Fine
-   as lone worlds, or bring the roads to them?
-3. The hidden gates drawn again as a net: simple before the cutover. After it, the worlds already found keep their address.
-4. Whether the two rules of clues (roads, sheets) are both kept.
-5. The twins: in the game or not, and their rule.
-6. Where the delays are kept: in the code, anyone could place any address; that alone doesn't say where there is a gate, but
+1. Canon's other worlds: only Earth and Abydos were put in their place, the rest land where the delays say, which other delays
+   would change. Are there any whose place the show gives?
+2. The shares: how many gates on the roads, alone, moved; how many hubs; how strong the arms.
+3. The canon worlds and the players' planets keep their addresses, so they land wherever those say, off the roads mostly. Fine
+   as lone worlds, or bring the roads to them (the explorer's "Canon hubs")?
+4. The hidden gates drawn again as a net: simple before the cutover. After it, the worlds already found keep their address.
+5. Whether the two rules of clues (roads, sheets) are both kept.
+6. The twins: in the game or not, and their rule.
+7. Where the delays are kept: in the code, anyone could place any address; that alone doesn't say where there is a gate, but
    with a rule for the roads it would narrow it down. The roads' seed then stays in the server's database.

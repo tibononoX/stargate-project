@@ -530,6 +530,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, not built): real beaches
                       at their own hours and weather (?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
+                      web/galaxy.html (src/tuner/galaxy/, not built; docs/GATE_SYSTEM.md, a draft): the galaxy explorer, how an
+                      address names a place (system.ts), where the gates could be (net.ts), measured (measure.ts); simulated, never
+                      the game's hidden gates
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
                       minute, the game page with ?ui, a weather x time matrix with ?matrix, a planet's whole year with ?year

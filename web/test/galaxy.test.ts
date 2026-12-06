@@ -1,0 +1,167 @@
+// The galaxy explorer's rules (web/galaxy.html, src/tuner/galaxy/; docs/GATE_SYSTEM.md): an address names one place in three
+// dimensions, the gates make a net, and what is measured of it is right.
+import { seededRandom } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { Boxes, hops, nearest, nextGates, sharedAreas } from '../src/tuner/galaxy/measure.ts';
+import { LORDS, NET, makeGalaxy } from '../src/tuner/galaxy/net.ts';
+import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, subspaceOf, toLetters, type Vec3 } from '../src/tuner/galaxy/system.ts';
+
+const system = calibrate();
+const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
+
+describe('an address is a place', () => {
+  it('counts the addresses, and reads them both ways', () => {
+    expect(DIAL).toHaveLength(38);
+    expect(ADDRESSES).toBe(1_987_690_320);
+    expect(toLetters(fromLetters('IBWOkT'))).toBe('IBWOkT');
+  });
+
+  it("puts Earth's address on Earth, and Abydos's next to it", () => {
+    expect(apart(placeOf(system, EARTH), SUN)).toBeLessThan(0.5);
+    expect(apart(placeOf(system, ABYDOS), ABYDOS_PLACE)).toBeLessThan(0.5);
+    expect(apart(ABYDOS_PLACE, SUN)).toBeCloseTo(301, 0);
+  });
+
+  it('gives every address one place in the galaxy, on its three sheets', () => {
+    const random = seededRandom(1);
+    for (let i = 0; i < 300; i++) {
+      const address = randomAddress(random);
+      const place = placeOf(system, address);
+      expect(Math.hypot(place[0], place[1])).toBeLessThanOrEqual(GALAXY_RADIUS);
+      // (At the far ends of subspace, the last thousandth of the mass, places are squeezed against the edge.)
+      if (Math.hypot(place[0], place[1]) > 0.9 * GALAXY_RADIUS || Math.hypot(place[0], place[1]) < 600 || Math.abs(place[2]) > 4000) continue;
+      for (const sheet of sheetsOf(system, address)) expect(offSheet(system, sheet, place)).toBeLessThan(1);
+    }
+  });
+
+  it('finds its way from a place to subspace', () => {
+    const random = seededRandom(2);
+    for (let i = 0; i < 100; i++) {
+      const place = placeOf(system, randomAddress(random));
+      if (Math.hypot(place[0], place[1]) > 0.9 * GALAXY_RADIUS) continue;
+      const s = subspaceOf(system, place);
+      expect(s.every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it('minds the order of the glyphs', () => {
+    const random = seededRandom(3);
+    const moved = Array.from({ length: 400 }, () => {
+      const [a, b, ...rest] = randomAddress(random) as [number, number, ...number[]];
+      return apart(placeOf(system, [a, b, ...rest]), placeOf(system, [b, a, ...rest]));
+    });
+    expect(median(moved)).toBeGreaterThan(2000);
+  });
+
+  it('spreads the addresses as the stars are', () => {
+    const random = seededRandom(4);
+    const places = Array.from({ length: 6000 }, () => placeOf(system, randomAddress(random)));
+    const far = places.map((p) => Math.hypot(p[0], p[1]));
+    // Half the mass of the model is within some 16,000 light years of the centre; the disc is thin.
+    expect(median(far)).toBeGreaterThan(13_000);
+    expect(median(far)).toBeLessThan(19_000);
+    expect(median(places.map((p) => Math.abs(p[2])))).toBeLessThan(1400);
+  });
+
+  it('draws the sheets of what is dialled so far, where they pass', () => {
+    const chulak = fromLetters('IBWOkT');
+    expect(sheetsOf(system, chulak.slice(0, 1))).toHaveLength(0);
+    expect(sheetsOf(system, chulak.slice(0, 5))).toHaveLength(2);
+    const place = placeOf(system, chulak);
+    for (const sheet of sheetsOf(system, chulak)) {
+      const lines = sheetLines(system, sheet, place[2]);
+      const points = lines.flat();
+      // In a piece or two (a third where it is cut at the far side), without gaps.
+      expect(lines.length).toBeLessThan(4);
+      for (const line of lines) line.forEach((p, i) => i > 0 && expect(apart(p, line[i - 1]!)).toBeLessThan(250));
+      expect(points.length).toBeGreaterThan(10);
+      expect(Math.min(...points.map((p) => apart(p, place)))).toBeLessThan(400);
+    }
+  });
+
+  it('finds an address for a place', () => {
+    const find = addressFinder(system);
+    const off = ([[-20_000, 9000, 120], [15_000, -12_000, -300], [4000, 21_000, 50], [-30_000, -4000, 10], [9000, 3000, 200]] as Vec3[]).map((place) => {
+      const address = find(place);
+      expect(new Set(address).size).toBe(6);
+      return apart(placeOf(system, address), place);
+    });
+    expect(median(off)).toBeLessThan(150);
+  });
+
+  it('covers some 100 stars with each, which drift out of it: Abydos far more slowly', () => {
+    expect(areaWidth([-15_000, 0, 0])).toBeGreaterThan(8);
+    expect(areaWidth(SUN)).toBeLessThan(60);
+    const random = seededRandom(5);
+    const lost = (place: () => Vec3) => Array.from({ length: 1500 }, () => lastsFor(place(), random) < 10_000).filter(Boolean).length / 1500;
+    const worlds = lost(() => placeOf(system, randomAddress(random)));
+    expect(worlds).toBeGreaterThan(0.35);
+    expect(worlds).toBeLessThan(0.7);
+    expect(lost(() => ABYDOS_PLACE)).toBeLessThan(0.1);
+  });
+});
+
+describe('the net', () => {
+  const canon = [
+    { name: 'Earth', at: SUN },
+    { name: 'Abydos', at: ABYDOS_PLACE },
+  ];
+  const few = { ...NET, gates: 6000, hubs: 90 };
+  const galaxy = makeGalaxy(few, canon);
+  const places = galaxy.gates.map((g) => g.at);
+  const count = (kind: string) => galaxy.gates.filter((g) => g.kind === kind).length / galaxy.gates.length;
+
+  it('has as many gates as asked for, Earth first, the same for a seed', () => {
+    expect(galaxy.gates).toHaveLength(6000);
+    expect(galaxy.gates[0]).toEqual({ at: SUN, kind: 'canon', name: 'Earth' });
+    expect(makeGalaxy(few, canon)).toEqual(galaxy);
+    expect(makeGalaxy({ ...few, seed: 8 }, canon).gates[100]).not.toEqual(galaxy.gates[100]);
+    expect(makeGalaxy({ ...few, layout: 'even' }, canon).gates).toHaveLength(6000);
+    expect(places.every((p) => Math.hypot(p[0], p[1]) <= GALAXY_RADIUS)).toBe(true);
+  });
+
+  it('shares them out', () => {
+    expect(count('road')).toBeCloseTo(0.3, 1);
+    expect(count('branch')).toBeCloseTo(0.52, 1);
+    expect(count('alone')).toBeCloseTo(0.12, 1);
+    expect(count('moved')).toBeCloseTo(0.06, 1);
+    expect(new Set(LORDS).size).toBe(LORDS.length);
+    expect(galaxy.gates.filter((g) => g.kind === 'moved').every((g) => LORDS.slice(0, NET.domains).includes(g.name!))).toBe(true);
+  });
+
+  it('brings the roads to the canon worlds when asked', () => {
+    const far: Vec3 = [30_000, 20_000, 0];
+    const roads = (canonHubs: boolean) => makeGalaxy({ ...few, canonHubs }, [...canon, { name: 'Chulak', at: far }]).roads;
+    expect(roads(true).some((r) => [r[0]!, r.at(-1)!].some((end) => apart(end, far) < 1))).toBe(true);
+    expect(roads(false).some((r) => [r[0]!, r.at(-1)!].some((end) => apart(end, far) < 1))).toBe(false);
+  });
+
+  it('holds together by short hops where an even one would not', () => {
+    const reached = (at: Vec3[]) => hops(at, 900).filter((h) => h >= 0).length / at.length;
+    const even = makeGalaxy({ ...few, layout: 'even' }, canon).gates.map((g) => g.at);
+    expect(reached(places)).toBeGreaterThan(2 * reached(even));
+  });
+
+  it("puts the twins in another gate's area", () => {
+    const twins = galaxy.gates.flatMap((g, i) => (g.kind === 'twin' ? [i] : []));
+    expect(twins).toHaveLength(NET.twins);
+    const shared = sharedAreas(places);
+    for (const i of twins) expect(shared).toContainEqual([galaxy.gates[i]!.twin!, i]);
+  });
+});
+
+describe('the measures', () => {
+  const line: Vec3[] = [0, 100, 190, 600, 640].map((x) => [x, 0, 0]);
+  it('counts hops within reach', () => {
+    expect([...hops(line, 120)]).toEqual([0, 1, 2, -1, -1]);
+    expect([...hops(line, 500)]).toEqual([0, 1, 1, 2, 2]);
+    expect(hops([], 10)).toHaveLength(0);
+  });
+  it('finds the nearest, and how far the next ones are', () => {
+    expect(nearest(line, line[2]!, 2, 2).map((n) => n.index)).toEqual([1, 0]);
+    expect(nextGates(line)).toEqual([40, 40, 90, 90, 100]);
+    // (One farther off than it first looks.)
+    expect(nextGates([[0, 0, 0], [3000, 0, 0]])).toEqual([3000, 3000]);
+    expect(new Boxes(line, 95).within([150, 0, 0]).sort()).toEqual([1, 2]);
+  });
+});
