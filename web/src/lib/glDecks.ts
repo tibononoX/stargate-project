@@ -13,7 +13,7 @@
 // closes (it lies at their bases) and the overcast's veil.
 import { GRID, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
-import { requestProgram, type ProgramRef } from './glProgram.ts';
+import { requestProgram, ZERO_GLSL, type ProgramRef } from './glProgram.ts';
 import { parseColor } from './glPath.ts';
 import { FAR_AIR, type Deck, type Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
@@ -91,6 +91,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec2 v_pos;
+${ZERO_GLSL}
 // The view (its width, the horizon's height), the projection's ACROSS and UP.
 uniform vec4 u_view;
 // Per deck (low, mid, high): a = height, cover, cell, stretch; b = lumps, soft, dark, opacity;
@@ -154,7 +155,7 @@ vec2 field(vec3 q, float fw) {
   float amp = 0.5;
   float kept = 0.0;
   float total = 0.0;
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 5 + u_zero; i++) {
     float keep = 1.0 - smoothstep(0.25, 0.7, fw);
     sum += amp * gnoise(q) * keep;
     kept += amp * amp * keep;
@@ -302,11 +303,20 @@ void main() {
   float Y = (horizon - v_pos.y) / (horizon * u_view.w);
   float r2 = X * X + Y * Y;
   vec3 dir = vec3(2.0 * X, 2.0 * Y, 1.0 - r2) / (1.0 + r2);
-  // A pixel's width, as an angle (before anything is left out: derivatives need every pixel).
+  // A pixel's width, as an angle (before anything is left out: derivatives need every pixel). In the test below too,
+  // though never that wide: the lenses alone use it, and Windows' compiler took its derivative inside their branch,
+  // beside pixels that don't run it (lenses drawn near the horizon where there were none).
   float pixA = max(length(fwidth(dir)), 1e-5);
-  if (dir.y <= 0.0005) discard;
+  if (min(dir.y, 10.0 - pixA) <= 0.0005) discard;
   float toSun = dot(dir, u_sun.xyz);
   vec4 acc = vec4(0.0);
+  // The lenses, between the low deck and the mid one: worked out here, laid in there (inside the decks' loop, theirs
+  // made the shader's compile half as long again).
+  vec4 lens = vec4(0.0);
+  if (u_pass == 0) {
+    float lensAt;
+    lens = lensed(dir, pixA, toSun, lensAt);
+  }
   for (int i = 0; i < 3; i++) {
     // Drawn in two passes, the clouds that rise between them: the mid and high decks behind them; the low deck, at
     // their bases, behind them while it is a few scattered bits (in front, they read as smudges on the heaps), in
@@ -315,12 +325,7 @@ void main() {
     float front = smoothstep(0.45, 0.85, u_a[0].y);
     float part = i == 0 ? (u_pass == 1 ? front : 1.0 - front) : 1.0;
     if (part < 0.003) continue;
-    // The lenses, between the low deck and the mid one.
-    if (i == 1 && acc.a < 0.995) {
-      float lensAt;
-      vec4 l = lensed(dir, pixA, toSun, lensAt);
-      acc += (1.0 - acc.a) * l;
-    }
+    if (i == 1 && acc.a < 0.995) acc += (1.0 - acc.a) * lens;
     vec4 a = u_a[i];
     vec4 b = u_b[i];
     vec4 c = u_c[i];
@@ -335,6 +340,7 @@ void main() {
     // Into the wind's frame, longer along it (rolls, streaks), in cells.
     vec2 w = vec2(dot(p, c.zw), dot(p, vec2(-c.w, c.z)));
     vec3 q = vec3(w.x / (a.w * a.z), w.y / a.z, d.z);
+    // (0 on Windows, as in any loop with a continue: the far detail never fades there. docs/BACKLOG.md.)
     float fw = max(length(fwidth(q.xy)), 1e-4);
     vec2 f = field(q, fw);
     float thr = threshold(cover);
@@ -452,6 +458,7 @@ flat in vec4 v_a;
 flat in vec4 v_b;
 flat in vec3 v_sun;
 flat in vec2 v_c;
+${ZERO_GLSL}
 uniform vec3 u_lit;
 uniform vec3 u_body;
 uniform vec3 u_shade;
@@ -482,7 +489,7 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
   float s = 0.0;
   float a = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + u_zero; i++) {
     s += a * vnoise(p);
     p = p * 2.07 + vec2(13.7, 7.1);
     a *= 0.5;
@@ -524,8 +531,8 @@ float core(vec2 q, out vec2 cq) {
 float shape(vec2 q) {
   vec2 cq;
   float d = core(q, cq);
-  for (int i = 0; i < 26; i++) {
-    if (i >= g_around) break;
+  // (As many as it has, 8 to 26: main's g_around.)
+  for (int i = 0; i < g_around; i++) {
     float fi = float(i);
     float a = hash(g_seed + fi * 1.37);
     float b = hash(g_seed + fi * 2.71 + 3.0);

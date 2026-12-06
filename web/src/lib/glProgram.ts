@@ -14,6 +14,16 @@
 // draw the same things (the land and the ground's passes of each GlScene) share their programs, compiled once.
 // A program found in error is said in the console once, and its renderer draws nothing (`failed`).
 
+/**
+ * GLSL: an int always 0 (a uniform never set: 0 from the link on). A loop to `N + u_zero` runs N times, but the shader
+ * compiler can't tell, so it keeps it a loop. For the octaves of a noise: Windows' compiler copied them out one after
+ * the other, which made the clouds' shaders most of the scene's compile time (over a second in Floorp). The other loops
+ * it keeps already, or they compile no faster so (and the smoke's points drew slower). Never for a loop that takes a
+ * derivative (fwidth, dFdx) or reads texture(): those before it, or textureLod (on Windows the browsers make
+ * derivatives 0, and texture() reads its sharpest level, in a loop with a `break` or a `continue`).
+ */
+export const ZERO_GLSL = 'uniform highp int u_zero;';
+
 export type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 
 type Parallel = { COMPLETION_STATUS_KHR: number };

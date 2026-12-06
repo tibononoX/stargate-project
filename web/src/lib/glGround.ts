@@ -17,7 +17,7 @@ import { PLUME_POINTS, plumeBox, type PlumeLook } from './plumes.ts';
 import { springBox, type SpringLook } from './springs.ts';
 import type { Tint } from './tint.ts';
 import type { FallLayer } from './weather.ts';
-import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
+import { requestProgram, resolveAll, ZERO_GLSL, type Program, type ProgramRef } from './glProgram.ts';
 import { maxSamples } from './glLimits.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -511,6 +511,7 @@ uniform float u_rise;
 uniform float u_t;
 uniform float u_seed;
 uniform int u_steam;
+${ZERO_GLSL}
 out vec4 o;
 
 float hash2(vec2 p) {
@@ -527,7 +528,7 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
   float s = 0.0;
   float a = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + u_zero; i++) {
     s += a * vnoise(p);
     p = p * 2.07 + vec2(13.7, 7.1);
     a *= 0.5;
@@ -627,6 +628,7 @@ uniform vec3 u_b2;
 uniform vec3 u_run;
 uniform vec3 u_sinter;
 uniform vec3 u_sky;
+${ZERO_GLSL}
 out vec4 o;
 
 float hash2(vec2 p) {
@@ -643,7 +645,7 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
   float s = 0.0;
   float a = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + u_zero; i++) {
     s += a * vnoise(p);
     p = p * 2.07 + vec2(13.7, 7.1);
     a *= 0.5;
@@ -765,15 +767,19 @@ export function slantIn(angle: number, gust = 1): number {
 }
 
 /** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
-type PassPrograms = 'fill' | 'fall' | 'ripple' | 'bolt' | 'tex' | 'white' | 'blur' | 'plume' | 'spring';
+type PassPrograms = 'fill' | 'fall' | 'ripple' | 'bolt' | 'tex' | 'white' | 'blur';
+/** Those asked for when a planet first shows some (most have neither plumes nor hot springs). */
+type LatePrograms = 'plume' | 'spring';
 
 /** Draws passes in a WebGL2 context it shares (the land's): its programs, and what it made once for them. */
 export class PassDrawer {
   private gl: WebGL2RenderingContext;
   private refs!: Record<PassPrograms, ProgramRef>;
   private compiledAll = false;
-  /** One of its programs will never be ready (lib/glProgram.ts said why in the console). */
-  failed = false;
+  private late: Partial<Record<LatePrograms, ProgramRef>> = {};
+  /** A plume or a spring left out while its program compiles: drawn once it is ready (`lateReady`). */
+  private awaiting = false;
+  private broken = false;
   private fill!: Program;
   private fall!: Program;
   private ripple!: Program;
@@ -781,8 +787,6 @@ export class PassDrawer {
   private tex!: Program;
   private white!: Program;
   private blur!: Program;
-  private plume!: Program;
-  private spring!: Program;
   private quad!: WebGLVertexArrayObject;
   private ringVao!: WebGLVertexArrayObject;
   private ringBuffer!: WebGLBuffer;
@@ -815,7 +819,9 @@ export class PassDrawer {
     };
     const tex0 = (p: Program) => gl.uniform1i(p.u.u_tex!, 0);
     this.compiledAll = false;
-    this.failed = false;
+    this.broken = false;
+    this.late = {};
+    this.awaiting = false;
     // Asked now, before the programs go (asked later, it would wait for them).
     maxSamples(gl);
     this.refs = {
@@ -826,8 +832,6 @@ export class PassDrawer {
       tex: requestProgram(gl, VS_QUAD, FS_TEX, textures),
       white: requestProgram(gl, VS_CLIP, FS_WHITE),
       blur: requestProgram(gl, VS_FULL, FS_BLUR, tex0),
-      plume: requestProgram(gl, VS_QUAD, FS_PLUME),
-      spring: requestProgram(gl, VS_QUAD, FS_SPRING),
     };
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
@@ -859,10 +863,30 @@ export class PassDrawer {
   compiled(): boolean {
     if (this.compiledAll) return true;
     const { programs, failed } = resolveAll(this.refs);
-    this.failed = failed;
+    this.broken = failed;
     if (!programs) return false;
     Object.assign(this, programs);
     this.compiledAll = true;
+    return true;
+  }
+
+  /** One of its programs will never be ready (lib/glProgram.ts said why in the console). */
+  get failed(): boolean {
+    return this.broken || Object.values(this.late).some((r) => r.failed);
+  }
+
+  /** The plume's or the spring's program, asked for when one is first drawn; null until it is ready. */
+  private lateProgram(name: LatePrograms): Program | null {
+    const ref = (this.late[name] ??= requestProgram(this.gl, VS_QUAD, name === 'plume' ? FS_PLUME : FS_SPRING));
+    const p = ref.get();
+    if (!p && !ref.failed) this.awaiting = true;
+    return p;
+  }
+
+  /** Whether what was left out for want of its program can be drawn now: the frame is drawn again (asked each frame). */
+  lateReady(): boolean {
+    if (!this.awaiting || Object.values(this.late).some((r) => !r.get() && !r.failed)) return false;
+    this.awaiting = false;
     return true;
   }
 
@@ -1343,7 +1367,8 @@ export class PassDrawer {
         return;
       }
       case 'plume': {
-        const p = this.plume;
+        const p = this.lateProgram('plume');
+        if (!p) return;
         const n = Math.min(PLUME_POINTS, Math.floor(pass.points.length / 4));
         if (n < 2) return;
         const points = new Float32Array(PLUME_POINTS * 4);
@@ -1377,7 +1402,8 @@ export class PassDrawer {
         return;
       }
       case 'spring': {
-        const p = this.spring;
+        const p = this.lateProgram('spring');
+        if (!p) return;
         gl.useProgram(p.program);
         gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
         gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);

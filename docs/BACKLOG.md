@@ -57,11 +57,10 @@ CSS and a short notice; the gate, the DHD and the chat working as ever. Waits on
 ### The first load's rest (the load investigation, 2026-12-06)
 Its first three fixes are done (lib/glProgram.ts: the programs compiled aside, shared, the clouds' at first need;
 in Firefox in waves behind a fence, the scene holding still meanwhile; the gate's first, the browser's gate shown
-until the card's has drawn). What it measured and left:
-- Floorp: the scene's frames still pause while a wave compiles (the page answers meanwhile): about 1 s for the
-  clouds' program alone, 0.5 s for the heaped clouds'. Loops the shader compiler can't unroll in glDecks.ts (decks,
-  heaped clouds) and glGround.ts's big passes would shorten them (Edge's compile 20-30 % shorter in a bench; Floorp
-  not measured).
+until the card's has drawn), and a fourth, the shaders cheaper to compile (lib/glProgram.ts `ZERO_GLSL`, the smoke's
+and the springs' at first need: Chulak's whole scene drawn at 3.1 s in Floorp, from 4.6 s). What is left:
+- Floorp: the scene's frames still pause while a wave compiles (the page answers meanwhile): about 0.5 s for the
+  clouds' program, 0.3 s each for the heaped clouds' and the aurora's. Their other loops compile no faster kept loops.
 - Floorp: once in four loads the page held 0.9 s while the clouds compiled, with no GL call over 2 ms in it: maybe
   the gate's pictures uploaded during a wave (useGlGate's `add`, outside the scene's frame), not held.
 - Floorp: each WebGL2 context takes some 0.22 s to make; two are made at every load, one only to ask whether WebGL2
@@ -73,6 +72,19 @@ until the card's has drawn). What it measured and left:
   the details; the ambience's kit built over several beats (the first click holds the page 0.35-0.43 s in Edge).
   The gate art (26 % of the chunk) is the SVGO item above.
 Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
+
+### The far clouds' specks and the lens clouds' steps (found 2026-12-06, comparing the cheaper shaders' pictures)
+Both older than that work:
+- On Windows the decks' far detail never fades (`lib/glDecks.ts`). A pixel's size in the field (`fwidth(q.xy)`) is
+  taken inside the decks' loop, which has `continue`s, and there the browsers (ANGLE) make every derivative 0. So near
+  the horizon the clouds break into specks a pixel wide, crawling as they drift, where they should thin into a band of
+  their cover (`field`'s `keep`, `near`). Taken before the loop it works (`dir.xz / dir.y` and its derivatives, put
+  through each deck's frame), but the band then starts with a visible edge: its fade needs softening.
+- A lens high in the sky has an outline in steps: `/viewer#1_0_h1_mxaub540_3_0_0_n` (seed 613, 16:00), left of the
+  gate's top. In the lenses' field (`lib/cloudCells.ts`) a lens's number stops at the last texel of its disc, where it
+  is still up to two fifths of its thickness: it is cut there, along texels 490 m wide (not the march's samples: four
+  times as many draw the same steps). Its number carried past its rim would let it thin out.
+Waits on: the owner's OK (it changes the far sky's look).
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:

@@ -349,14 +349,20 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/glProgram.ts (the shader programs compiled without holding the page, the owner's request,
                       2026-12-06: the first load froze 2.7 s in Edge, 4.5 s in Floorp): `requestProgram` compiles
                       without asking how it went (asking waits for the graphics process), one program per sources per
-                      context (the scene's canvases share theirs, 54 compiles down to 27), handed out once done: where
+                      context (the scene's canvases share theirs, 54 compiles down to 27, 25 without smoke or
+                      springs), handed out once done: where
                       the browser compiles aside (KHR_parallel_shader_compile: Chrome, Edge), at once and asked with
                       COMPLETION_STATUS_KHR; else (Firefox) in waves, those asked for meanwhile (up to `WAVE_CHARS`)
                       after the frame, a fence behind them, all read once it is passed, the scene holding still
                       meanwhile (`compiling`: lib/glCompositor.ts draws nothing, as in Firefox drawing while programs
                       compile waits for them); each renderer draws once its programs are (the land and its ground's
                       passes, the sky, the aurora, the gate, the clouds' decks from their first draw, the heaped
-                      clouds only when there are some); the gate's asked for first, as the scene's canvas is made
+                      clouds, the smoke and the hot springs only when there are some: glGround.ts `lateProgram`);
+                      cheap to compile (the owner's request, 2026-12-06; the picture the same): a noise's octaves
+                      loop to `N + u_zero` (`ZERO_GLSL`), a bound Windows' compiler can't know, as it copied them
+                      out one by one; the lenses worked out before the decks' loop, their pixel's width used at the
+                      top too so its derivative is taken there; test/shaderCost.test.ts; 27 programs from 3.3 s to
+                      2.2 s in Floorp; the gate's asked for first, as the scene's canvas is made
                       (glGate.ts `prepareGate`), and the page shows the browser's gate until the card's has drawn
                       (GateArt `glShown`, useGlGate `onShown`); one in error said once in the console;
                       test/glProgram.test.ts); lib/glLimits.ts (MAX_SAMPLES asked once a context, before anything
