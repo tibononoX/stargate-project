@@ -1,0 +1,253 @@
+// The scene's shader programs, compiled without holding the page (the owner's request, 2026-12-06: the first load of
+// a planet froze the page while its shaders compiled, 2.7 s in Edge, 4.5 s in Floorp). Every renderer asks here for
+// its programs, and draws once they are ready. Asking how a program went waits until the graphics process has done
+// it (and whatever it is compiling meanwhile), so it is asked only once it is known to be done:
+// - With KHR_parallel_shader_compile (Chrome, Edge) the browser compiles them aside, several at a time: each is
+//   compiled at once, and `get` asks whether it is done (COMPLETION_STATUS_KHR, which never waits).
+// - Without it (Firefox) they go in waves: those asked for meanwhile, up to WAVE_CHARS of sources, are compiled
+//   together after the frame being drawn, a fence behind them (a WebGL2 sync object, whose status never waits); once
+//   it is passed they are all read at once, nothing else compiling then, and the next wave goes after the next frame
+//   (Floorp 161: 27 programs read in 3 ms of the page's time, against 3 s of waits read one by one). Meanwhile the
+//   scene holds still (`compiling`, lib/glCompositor.ts): in Firefox, drawing while programs compile waits for them
+//   (a frame into the canvas, and every frame of the page with it; draws into textures, the page itself).
+// One program per sources per context: the scene's canvases share one context (lib/glCompositor.ts), and those that
+// draw the same things (the land and the ground's passes of each GlScene) share their programs, compiled once.
+// A program found in error is said in the console once, and its renderer draws nothing (`failed`).
+
+export type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
+
+type Parallel = { COMPLETION_STATUS_KHR: number };
+
+type Entry = {
+  vs: string;
+  fs: string;
+  program: WebGLProgram | null;
+  shaders: WebGLShader[];
+  /** `waiting`: for its wave (without the extension); `compiling`: sent to the graphics process. */
+  state: 'waiting' | 'compiling' | 'ready' | 'failed';
+  value: Program | null;
+  /** Run once when it is ready (its samplers' units, its constant uniforms). */
+  setups: ((p: Program) => void)[];
+};
+
+/** Without the extension: programs compiled together, and the fence behind them. */
+type Wave = { entries: Entry[]; sync: WebGLSync | null; since: number };
+
+type Context = {
+  parallel: Parallel | null;
+  entries: Map<string, Entry>;
+  /** Asked for, waiting for the next wave. */
+  waiting: Entry[];
+  wave: Wave | null;
+  /** The next wave is to go once this task and the frame being drawn are done. */
+  starting: boolean;
+};
+
+const contexts = new WeakMap<WebGL2RenderingContext, Context>();
+
+/** A wave whose fence still isn't passed after this long (ms) is read anyway, waiting if it must. */
+export const WAVE_LIMIT = 10_000;
+/**
+ * About how much source a wave takes at most (characters; a program bigger goes alone): the scene holds still while a
+ * wave compiles, some 1.5 s in Floorp on the owner's machine; fewer waves, less time between them.
+ */
+export const WAVE_CHARS = 24_000;
+
+function contextOf(gl: WebGL2RenderingContext): Context {
+  let c = contexts.get(gl);
+  if (!c) {
+    const made: Context = {
+      parallel: gl.getExtension('KHR_parallel_shader_compile') as Parallel | null,
+      entries: new Map(),
+      waiting: [],
+      wave: null,
+      starting: false,
+    };
+    // A lost context takes its programs with it: made again when they are asked for once it is back (asking the
+    // context whether an old one still is one could wait on the graphics process).
+    (gl.canvas as EventTarget | null)?.addEventListener?.('webglcontextlost', () => {
+      made.entries.clear();
+      made.waiting = [];
+      made.wave = null;
+    });
+    contexts.set(gl, made);
+    c = made;
+  }
+  return c;
+}
+
+/** A program on its way: the same for every renderer of the context that asks for the same sources. */
+export class ProgramRef {
+  constructor(
+    private gl: WebGL2RenderingContext,
+    private entry: Entry,
+  ) {}
+
+  /** The program once it is compiled and linked, else null (meanwhile, never waiting). */
+  get(): Program | null {
+    return resolve(this.gl, contextOf(this.gl), this.entry);
+  }
+
+  /** It will never be ready: its sources did not compile or link (said in the console). */
+  get failed(): boolean {
+    return this.entry.state === 'failed';
+  }
+}
+
+/**
+ * The program of `vs` and `fs` in `gl`, on its way (compiled without waiting, at once or in the next wave), or the
+ * one already made for the same sources. `setup` runs once when it is ready, with it in use (the samplers' units and
+ * other uniforms that never change): the same for whoever asks for the same sources.
+ */
+export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void): ProgramRef {
+  const c = contextOf(gl);
+  const key = `${vs}\u0000${fs}`;
+  let e = c.entries.get(key);
+  if (!e) {
+    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [] };
+    c.entries.set(key, e);
+    if (c.parallel) compile(gl, e);
+    else {
+      c.waiting.push(e);
+      nextWave(gl, c);
+    }
+  }
+  if (setup) {
+    if (e.state === 'ready') runSetup(gl, e.value!, setup);
+    else if (e.state !== 'failed' && !e.setups.includes(setup)) e.setups.push(setup);
+  }
+  return new ProgramRef(gl, e);
+}
+
+/** Compiled and linked, without asking how it went. */
+function compile(gl: WebGL2RenderingContext, e: Entry) {
+  const program = gl.createProgram()!;
+  e.shaders = [
+    [gl.VERTEX_SHADER, e.vs],
+    [gl.FRAGMENT_SHADER, e.fs],
+  ].map(([type, src]) => {
+    const shader = gl.createShader(type as number)!;
+    gl.shaderSource(shader, src as string);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    return shader;
+  });
+  gl.linkProgram(program);
+  e.program = program;
+  e.state = 'compiling';
+}
+
+/**
+ * The next wave sent once this task and the frame being drawn are done (unless one is on its way: it goes after it):
+ * those asked for together go together, and the frame's canvas goes to the screen before the compiles.
+ */
+function nextWave(gl: WebGL2RenderingContext, c: Context) {
+  if (c.wave || c.starting || c.waiting.length === 0) return;
+  c.starting = true;
+  setTimeout(() => {
+    c.starting = false;
+    startWave(gl, c);
+  }, 0);
+}
+
+/** Waiting programs sent together, up to WAVE_CHARS of sources, a fence behind them. */
+function startWave(gl: WebGL2RenderingContext, c: Context) {
+  if (c.wave || c.waiting.length === 0 || gl.isContextLost()) return;
+  const entries: Entry[] = [];
+  let chars = 0;
+  while (c.waiting.length > 0) {
+    const size = c.waiting[0]!.vs.length + c.waiting[0]!.fs.length;
+    if (entries.length > 0 && chars + size > WAVE_CHARS) break;
+    entries.push(c.waiting.shift()!);
+    chars += size;
+  }
+  for (const e of entries) compile(gl, e);
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  c.wave = { entries, sync, since: performance.now() };
+}
+
+function runSetup(gl: WebGL2RenderingContext, p: Program, setup: (p: Program) => void) {
+  const was = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
+  gl.useProgram(p.program);
+  setup(p);
+  gl.useProgram(was);
+}
+
+function resolve(gl: WebGL2RenderingContext, c: Context, e: Entry): Program | null {
+  if (e.state === 'ready') return e.value;
+  if (e.state === 'failed' || gl.isContextLost()) return null;
+  if (c.parallel) {
+    if (!gl.getProgramParameter(e.program!, c.parallel.COMPLETION_STATUS_KHR)) return null;
+    read(gl, e);
+    return e.value;
+  }
+  // Whichever wave is on its way, asked about by any of its programs or those waiting after it.
+  advance(gl, c);
+  // (Set only once it is ready.)
+  return e.value;
+}
+
+/** The wave on its way read once its fence is passed (or after WAVE_LIMIT), and the next sent. */
+function advance(gl: WebGL2RenderingContext, c: Context) {
+  const wave = c.wave;
+  if (!wave) return;
+  const passed = !wave.sync || gl.getSyncParameter(wave.sync, gl.SYNC_STATUS) === gl.SIGNALED;
+  if (!passed && performance.now() - wave.since < WAVE_LIMIT) return;
+  if (wave.sync) gl.deleteSync(wave.sync);
+  c.wave = null;
+  for (const w of wave.entries) read(gl, w);
+  nextWave(gl, c);
+}
+
+/**
+ * Without the browser compiling aside: whether a wave is compiling now (one done is read first). The scene holds
+ * still meanwhile, nothing drawn (lib/glCompositor.ts): in Firefox drawing would wait for the compiles, and hold the
+ * page until they are done.
+ */
+export function compiling(gl: WebGL2RenderingContext): boolean {
+  const c = contexts.get(gl);
+  if (!c || c.parallel || !c.wave || gl.isContextLost()) return false;
+  advance(gl, c);
+  return c.wave !== null;
+}
+
+/** How it went (asked once it is done: no wait), its uniforms, its setups. */
+function read(gl: WebGL2RenderingContext, e: Entry) {
+  const program = e.program!;
+  if (!(gl.getProgramParameter(program, gl.LINK_STATUS) as boolean)) {
+    e.state = 'failed';
+    const logs = [...e.shaders.map((s) => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(program)].filter((l) => l && l.trim());
+    console.error(`A shader program did not compile: ${logs.join('\n') || 'no log'}`);
+    return;
+  }
+  const u: Program['u'] = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+  for (let i = 0; i < count; i++) {
+    const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
+    u[name] = gl.getUniformLocation(program, name);
+  }
+  e.value = { program, u };
+  e.state = 'ready';
+  for (const s of e.setups) runSetup(gl, e.value, s);
+  e.setups = [];
+}
+
+/**
+ * Every program in `refs` resolved, or null while one is still on its way; `failed` if one will never be ready.
+ */
+export function resolveAll<K extends string>(refs: Record<K, ProgramRef>): { programs: Record<K, Program> | null; failed: boolean } {
+  const programs = {} as Record<K, Program>;
+  let missing = false;
+  let failed = false;
+  for (const k of Object.keys(refs) as K[]) {
+    const ref = refs[k];
+    const p = ref.get();
+    if (p) programs[k] = p;
+    else {
+      missing = true;
+      if (ref.failed) failed = true;
+    }
+  }
+  return { programs: missing ? null : programs, failed };
+}

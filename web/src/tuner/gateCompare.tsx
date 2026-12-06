@@ -122,6 +122,11 @@ async function cardGate(c: Required<GateCase>): Promise<HTMLCanvasElement> {
     ...parts.blades.map((p, i): [PartName, typeof p, number] => [`blade${i}`, p, at(c.iris)]),
   ];
   for (const [name, part, pose, motion] of jobs) r.add(name, await rasterize(part, pose, motion ? scale * 2 : scale), pose, motion);
+  // Its program compiled aside (lib/glProgram.ts): asked after each pause until it is ready.
+  while (!r.ready) {
+    if (r.failed) throw new Error('the gate program did not compile');
+    await new Promise((done) => setTimeout(done, 20));
+  }
   const shade = gateShade(c.light);
   r.draw({
     open: c.open,

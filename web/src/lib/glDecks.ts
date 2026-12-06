@@ -13,6 +13,7 @@
 // closes (it lies at their bases) and the overcast's veil.
 import { GRID, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
+import { requestProgram, type ProgramRef } from './glProgram.ts';
 import { parseColor } from './glPath.ts';
 import { FAR_AIR, type Deck, type Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
@@ -628,31 +629,6 @@ void main() {
   o = vec4(col * alpha, alpha);
 }`;
 
-function compileProgram(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
-  const program = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, src);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
-  return program;
-}
-
-function uniformsOf(gl: WebGL2RenderingContext, program: WebGLProgram): Record<string, WebGLUniformLocation | null> {
-  const u: Record<string, WebGLUniformLocation | null> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < count; i++) {
-    const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
-    u[name] = gl.getUniformLocation(program, name);
-  }
-  return u;
-}
-
 /** What a frame draws with: the decks, the light's colours (CSS colours), the sun's direction and how much it shows. */
 export type DeckFrame = {
   decks: Decks;
@@ -682,11 +658,17 @@ export function sunsetOn(height: number, altitude: number, planet = 6371): numbe
 export class DeckRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
-  private program: WebGLProgram;
+  // Its two programs (lib/glProgram.ts), each asked for when a frame first needs it, after what the scene's first
+  // frame needs (the renderers ask for theirs as they are made, the decks at their first draw): the decks' with
+  // anything of a deck, a lens, the halo or the veil to draw, the heaped clouds' with heaped clouds (a clear sky never
+  // compiles them). Drawn once ready, nothing before.
+  private decksRef: ProgramRef | null = null;
+  private heapsRef: ProgramRef | null = null;
+  private program: WebGLProgram | null = null;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
   private lenses: WebGLTexture;
-  private heaps: WebGLProgram;
+  private heaps: WebGLProgram | null = null;
   private hu: Record<string, WebGLUniformLocation | null> = {};
   private heapVao: WebGLVertexArrayObject;
   private heapBuffer: WebGLBuffer;
@@ -717,10 +699,6 @@ export class DeckRenderer {
     this.surface = surface;
     const gl = surface.gl;
     this.gl = gl;
-    this.program = compileProgram(gl, VS, FS);
-    this.u = uniformsOf(gl, this.program);
-    this.heaps = compileProgram(gl, VS_HEAP, FS_HEAP);
-    this.hu = uniformsOf(gl, this.heaps);
     const unit = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, unit);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -760,6 +738,11 @@ export class DeckRenderer {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipped);
   }
 
+  /** One of its programs will never be ready (lib/glProgram.ts said why): the scene goes back to the browser's drawing. */
+  get failed(): boolean {
+    return !!this.decksRef?.failed || !!this.heapsRef?.failed;
+  }
+
   /** The sky's box: the scene `width` wide, down to the horizon; the view `vw` wide (the projection's). */
   place(width: number, horizon: number, vw: number, dpr: number) {
     this.box = { w: width, h: Math.ceil(horizon) + 2, vw, horizon };
@@ -787,6 +770,11 @@ export class DeckRenderer {
       return;
     }
     if (this.shown && now - this.last < 1000 / rate) return;
+    this.decksRef ??= requestProgram(gl, VS, FS);
+    const decks = this.decksRef.get();
+    if (!decks) return;
+    this.program = decks.program;
+    this.u = decks.u;
     this.last = now;
     this.shown = true;
     // Each deck carried by its wind since the last frame (its wind may change from moment to moment).
@@ -846,7 +834,11 @@ export class DeckRenderer {
     const cv = convection;
     const off = this.offsets[3]!;
     const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air);
-    if (sprites.length > 0) {
+    if (sprites.length > 0) this.heapsRef ??= requestProgram(gl, VS_HEAP, FS_HEAP);
+    const heaps = sprites.length > 0 ? this.heapsRef!.get() : null;
+    if (heaps) {
+      this.heaps = heaps.program;
+      this.hu = heaps.u;
       gl.useProgram(this.heaps);
       gl.uniform4f(this.hu.u_box!, 0, 0, this.box.w, this.box.h);
       gl.uniform4f(this.hu.u_sun!, ...frame.sun);
@@ -874,8 +866,7 @@ export class DeckRenderer {
       this.gl.deleteVertexArray(this.vao);
       this.gl.deleteVertexArray(this.heapVao);
       this.gl.deleteBuffer(this.heapBuffer);
-      this.gl.deleteProgram(this.program);
-      this.gl.deleteProgram(this.heaps);
+      // (Its programs stay the context's: lib/glProgram.ts, for the next renderer that asks.)
     }
     releaseSurface(this.surface);
   }

@@ -15,6 +15,7 @@ import { parseColor } from './glPath.ts';
 import { auroraCurtains, type AuroraOval } from './aurora.ts';
 import { ACROSS, UP } from './skyProjection.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
+import { requestProgram, type ProgramRef } from './glProgram.ts';
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -212,16 +213,15 @@ void main() {
 export class AuroraRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
-  private program: WebGLProgram;
+  /** Compiled aside with the scene's other programs (lib/glProgram.ts), drawn once it is ready. */
+  private programRef: ProgramRef;
+  private program: WebGLProgram | null = null;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
   private box = { w: 1, h: 1, vw: 1, horizon: 1 };
   private start = performance.now();
   private flow = 0;
   private last = 0;
-  /** Its shader compiled and linked (in the background where the browser can: KHR_parallel_shader_compile). */
-  private ready = false;
-  private parallel: { COMPLETION_STATUS_KHR: number } | null;
   /** Its shader would not compile: the scene falls back to the browser's drawing. */
   failed = false;
   private drawn = -Infinity;
@@ -242,18 +242,9 @@ export class AuroraRenderer {
     this.surface = surface;
     const gl = surface.gl;
     this.gl = gl;
-    // Compiled without waiting: asking whether it compiled at once would hold the page until it has (seconds on some
-    // machines); with KHR_parallel_shader_compile the browser compiles it aside, and it is drawn once it is ready.
-    this.parallel = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
-    const program = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, src);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    this.program = program;
+    // Compiled without waiting (asking whether it compiled at once would hold the page until it has, seconds on some
+    // machines): drawn once it is ready.
+    this.programRef = requestProgram(gl, VS, FS);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     const buffer = gl.createBuffer()!;
@@ -273,20 +264,15 @@ export class AuroraRenderer {
 
   /** Whether its shader is ready to draw with (its uniforms then looked up); `failed` if it never will be. */
   private check(): boolean {
-    if (this.ready) return true;
+    if (this.program) return true;
     if (this.failed) return false;
-    const gl = this.gl;
-    if (this.parallel && !gl.getProgramParameter(this.program, this.parallel.COMPLETION_STATUS_KHR)) return false;
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
-      this.failed = true;
+    const p = this.programRef.get();
+    if (!p) {
+      this.failed = this.programRef.failed;
       return false;
     }
-    const count = gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS) as number;
-    for (let i = 0; i < count; i++) {
-      const name = gl.getActiveUniform(this.program, i)!.name;
-      this.u[name] = gl.getUniformLocation(this.program, name);
-    }
-    this.ready = true;
+    this.program = p.program;
+    this.u = p.u;
     return true;
   }
 

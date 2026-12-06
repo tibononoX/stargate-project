@@ -4,6 +4,8 @@
 // placeholders hold nothing to see), the size of the scene.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Compositor } from '../lib/glCompositor.ts';
+import { prepareGate } from '../lib/glGate.ts';
+import { maxSamples } from '../lib/glLimits.ts';
 import { CompositorContext } from './useGlCanvas.ts';
 
 /** How long a lost context may take to come back before the scene goes back to the browser's drawing. */
@@ -36,6 +38,10 @@ export function useCompositor(holder: HTMLDivElement | null, on: boolean, width:
       return;
     }
     c.size(width, height, window.devicePixelRatio || 1);
+    // The gate's program first, before the scene's (lib/glGate.ts prepareGate); what the scene's renderers will ask of
+    // the card, asked now, before anything compiles (lib/glLimits.ts).
+    maxSamples(c.gl);
+    prepareGate(c.gl);
     let wait = 0;
     const off = c.onContextLost(() => {
       wait = window.setTimeout(() => latest.current?.(), RESTORE_WAIT_MS);

@@ -15,10 +15,14 @@ describe("the aurora's renderer", () => {
     expect(fs).not.toMatch(/const int/);
   });
 
-  it('compiles without waiting for it (in the background where the browser can), and draws once it is ready', () => {
-    expect(renderer).toContain('KHR_parallel_shader_compile');
-    expect(renderer).toContain('COMPLETION_STATUS_KHR');
+  it('compiles without waiting for it (lib/glProgram.ts: aside where the browser can, else in waves), and draws once it is ready', () => {
+    expect(renderer).toContain('requestProgram(');
     expect(renderer).not.toContain('COMPILE_STATUS');
+    expect(renderer).not.toContain('LINK_STATUS');
+    const helper = src('lib/glProgram.ts');
+    expect(helper).toContain('KHR_parallel_shader_compile');
+    expect(helper).toContain('COMPLETION_STATUS_KHR');
+    expect(helper).not.toContain('COMPILE_STATUS');
   });
 
   it('stays on the page through the day on a planet with aurorae, hidden, so it compiles once', () => {

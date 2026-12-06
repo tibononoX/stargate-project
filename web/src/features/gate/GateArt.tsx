@@ -77,10 +77,15 @@ export function GateArt({
   }, [lit, lockLit, open]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
 
-  // On the graphics card when the scene's canvas is above it (and has not failed it): shown once its pictures are in.
+  // On the graphics card when the scene's canvas is above it (and has not failed it): shown once its pictures are in,
+  // the browser's drawing until then (`glShown`).
   const compositor = useContext(CompositorContext);
   const [failed, setFailed] = useState(false);
   const card = compositor !== null && !failed;
+  const [glShown, setGlShown] = useState(false);
+  // A new canvas (its context lost and made again): the browser's drawing until the card's gate is drawn on it.
+  useEffect(() => setGlShown(false), [compositor]);
+  const browser = !card || !glShown;
   const back = useRef<HTMLDivElement>(null);
   const front = useRef<HTMLDivElement>(null);
   const shade = gateShade(light);
@@ -101,6 +106,7 @@ export function GateArt({
     },
     () => setFailed(true),
     card,
+    () => setGlShown(true),
   );
 
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
@@ -114,55 +120,20 @@ export function GateArt({
   const enter = () => (still ? undefined : void send('gate:enter', {}));
   const horizonOn = open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />;
 
-  if (card) {
-    // The graphics card's gate: its two layers (the event horizon between them), and the art's shapes that catch
-    // clicks, unseen: the wormhole (stepping through, rippling it), the iris's blades (which stop a click on it). The
-    // gate shows once its pictures are in (drawn by the browser, a fraction of a second). `data-gl-z`: between the scene
-    // behind the gate and what stands in front of it (app.css: the gate's z-index).
-    return (
-      <div className="gateContainer" data-gl-z="2">
-        <div style={{ position: 'relative', width: size, height: size }}>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width={size}
-            height={size}
-            version="1.1"
-            viewBox="0 0 800 800"
-            role="img"
-            aria-label="The stargate"
-            style={{ overflow: 'visible' }}
-            onPointerDown={(e) => {
-              if ((e.target as Element).classList?.contains('wormhole')) horizon.current?.ripple(e.clientX, e.clientY);
-            }}
-          >
-            {open && (
-              <g style={{ opacity: 0, pointerEvents: 'visible' }}>
-                <Wormhole onEnter={enter} />
-              </g>
-            )}
-          </svg>
-          <div ref={back} className="scene-gate-gl" style={anchor} />
-          {horizonOn}
-          {art(
-            <g style={{ pointerEvents: 'visible' }}>
-              <Iris irisAnim={gate?.iris?.closed === true} />
-            </g>,
-            { ...layer, opacity: 0 },
-          )}
-          <div ref={front} className="scene-gate-gl" style={anchor} />
-        </div>
-      </div>
-    );
-  }
-
-
-  // Stacked layers, in the art's order: the wormhole (its rippling surface on a canvas over it), the iris, the
-  // stone, the lit chevrons. The stone's
-  // light is a filter applied from outside, to its own GPU layer: a filter inside the SVG made the browser
-  // redraw all of the gate's paths each time the hour's light changed; from outside, the drawn stone is
-  // only re-filtered. Clicks go through the upper layers to the wormhole.
+  // One tree for both drawings, so that the browser's art stays put (not drawn again) while the card's gate comes:
+  // - The browser's gate (`browser`): stacked layers, in the art's order: the wormhole (its rippling surface on a
+  //   canvas over it), the iris, the stone, the lit chevrons. The stone's light is a filter applied from outside, to
+  //   its own GPU layer: a filter inside the SVG made the browser redraw all of the gate's paths each time the hour's
+  //   light changed; from outside, the drawn stone is only re-filtered. Clicks go through the upper layers to the
+  //   wormhole.
+  // - The graphics card's gate (`card`): its two layers (the event horizon between them), and the art's shapes that
+  //   catch clicks, unseen: the wormhole (stepping through, rippling it), the iris's blades (which stop a click on
+  //   it). It shows once its pictures are in (drawn by the browser, a fraction of a second; seconds in Firefox while
+  //   the scene's shaders compile): the browser's drawing until then (the page no longer freezes as the scene comes
+  //   in, so the gate would blink out). `data-gl-z`: between the scene behind the gate and what stands in front of it
+  //   (app.css: the gate's z-index).
   return (
-    <div className="gateContainer">
+    <div className="gateContainer" data-gl-z={card ? '2' : undefined}>
       <div style={{ position: 'relative', width: size, height: size }}>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -178,36 +149,49 @@ export function GateArt({
             if ((e.target as Element).classList?.contains('wormhole')) horizon.current?.ripple(e.clientX, e.clientY);
           }}
         >
-          <SvgDef />
-          {filters.map(
-            ([id, values]) =>
-              values && (
-                <filter key={id} id={id} colorInterpolationFilters="sRGB">
-                  <feColorMatrix type="matrix" values={values} />
-                </filter>
-              ),
-          )}
-          {open && <Wormhole onEnter={enter} />}
+          {browser && <SvgDef />}
+          {browser &&
+            filters.map(
+              ([id, values]) =>
+                values && (
+                  <filter key={id} id={id} colorInterpolationFilters="sRGB">
+                    <feColorMatrix type="matrix" values={values} />
+                  </filter>
+                ),
+            )}
+          {open &&
+            (browser ? (
+              <Wormhole onEnter={enter} />
+            ) : (
+              <g style={{ opacity: 0, pointerEvents: 'visible' }}>
+                <Wormhole onEnter={enter} />
+              </g>
+            ))}
         </svg>
+        {card && <div ref={back} className="scene-gate-gl" style={anchor} />}
         {/* The browser's gate: its event horizon on a canvas of its own, even with the scene's canvas above. */}
-        <CompositorContext.Provider value={null}>{horizonOn}</CompositorContext.Provider>
+        {browser ? <CompositorContext.Provider value={null}>{horizonOn}</CompositorContext.Provider> : horizonOn}
         {art(
           // Only the blades catch clicks, as when they shared the wormhole's SVG.
-          <g style={{ pointerEvents: 'visiblePainted' }}>
+          <g style={{ pointerEvents: browser ? 'visiblePainted' : 'visible' }}>
             <Iris irisAnim={gate?.iris?.closed === true} />
           </g>,
-          { ...layer, filter: filterOf(1) },
+          browser ? { ...layer, filter: filterOf(1) } : { ...layer, opacity: 0 },
         )}
-        <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: filterOf(0) }}>
-          {art(
-            <>
-              <GateBg />
-              <Ring angle={ring.angle} durationMs={ring.durationMs} />
-              <GateFrame locking={locking} />
-            </>,
-          )}
-        </div>
-        {(lit > 0 || lockLit) &&
+        {browser && (
+          <div style={{ ...layer, width: size, height: size, willChange: 'transform', filter: filterOf(0) }}>
+            {art(
+              <>
+                <GateBg />
+                <Ring angle={ring.angle} durationMs={ring.durationMs} />
+                <GateFrame locking={locking} />
+              </>,
+            )}
+          </div>
+        )}
+        {card && <div ref={front} className="scene-gate-gl" style={anchor} />}
+        {browser &&
+          (lit > 0 || lockLit) &&
           art(
             <>
               {CHEVRONS.map((Chevron, i) => (i < lit ? <Chevron key={i} /> : null))}

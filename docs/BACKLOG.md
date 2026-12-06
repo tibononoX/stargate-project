@@ -54,6 +54,26 @@ and CSS branches and what only they use (`Shapes`, `BoxedSvg`, `lib/svgImage.ts`
 LimbGlow and BlackHole, the scene's CSS layers), and `src/tuner/glCompare.ts`. Without WebGL2: a still backdrop in
 CSS and a short notice; the gate, the DHD and the chat working as ever. Waits on: the owner's OK for the phase.
 
+### The first load's rest (the load investigation, 2026-12-06)
+Its first three fixes are done (lib/glProgram.ts: the programs compiled aside, shared, the clouds' at first need;
+in Firefox in waves behind a fence, the scene holding still meanwhile; the gate's first, the browser's gate shown
+until the card's has drawn). What it measured and left:
+- Floorp: the scene's frames still pause while a wave compiles (the page answers meanwhile): about 1 s for the
+  clouds' program alone, 0.5 s for the heaped clouds'. Loops the shader compiler can't unroll in glDecks.ts (decks,
+  heaped clouds) and glGround.ts's big passes would shorten them (Edge's compile 20-30 % shorter in a bench; Floorp
+  not measured).
+- Floorp: once in four loads the page held 0.9 s while the clouds compiled, with no GL call over 2 ms in it: maybe
+  the gate's pictures uploaded during a wave (useGlGate's `add`, outside the scene's frame), not held.
+- Floorp: each WebGL2 context takes some 0.22 s to make; two are made at every load, one only to ask whether WebGL2
+  works (useGlCanvas.ts `webgl2Available`): the compositor's own could answer that.
+- The renderers not yet on the helper (glGiant, glHorizon, glBeam, glBloom, glCompositor: small programs, each asked
+  about at once; in Firefox a wave on its way makes them wait).
+- The pages not shown at the gate in chunks of their own (signup, login, legal, recovery, the planet editor,
+  settings, the star map and the planet details: some 125 kB of the 1.67 MB main chunk), the lore texts loaded with
+  the details; the ambience's kit built over several beats (the first click holds the page 0.35-0.43 s in Edge).
+  The gate art (26 % of the chunk) is the SVGO item above.
+Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines

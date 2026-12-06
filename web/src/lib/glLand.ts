@@ -16,6 +16,8 @@ import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
 import { PassDrawer, passBox, type Pass, type PassFrame, type Pool } from './glGround.ts';
 import { gustFactor } from '@stargate/shared';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
+import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
+import { maxSamples } from './glLimits.ts';
 
 /** A layer of shapes, drawn in order; `glow`: the glow layer (a fifth of it by day, each path haloed in --lava). */
 export type GlLayer = { shapes: Shape[]; glow?: boolean };
@@ -667,8 +669,6 @@ const BLINKS = ['pulse', 'flash', 'double', 'glow', 'burst', 'flicker'];
 const PARTICLE_FLOATS = 20;
 const SHAPES = { disc: 0, drop: 1, puff: 2 } as const;
 
-type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
-
 /**
  * What a canvas draws, in order (docs/GL_PLAN.md phase 2): layers of land, each drawn once into a texture of its own
  * box and laid on the canvas (again only when its light or a motion changes); the particles; the ground and weather
@@ -754,6 +754,11 @@ export class LandRenderer {
   private white!: Program;
   private blur!: Program;
   private particle!: Program;
+  /** Its programs on their way (lib/glProgram.ts): nothing is built or drawn until they and the passes' are ready. */
+  private refs!: Record<'land' | 'white' | 'blur' | 'particle', ProgramRef>;
+  private compiledAll = false;
+  /** What to draw, asked for before the programs were ready: built once they are. */
+  private deferred: { items: SceneItem[]; width: number; height: number; dpr: number } | null = null;
   private unitQuad!: WebGLVertexArrayObject;
   private passes!: PassDrawer;
   private items: SceneItem[] = [];
@@ -822,29 +827,25 @@ export class LandRenderer {
 
   private init() {
     const gl = this.gl;
-    const compile = (vs: string, fs: string): Program => {
-      const program = gl.createProgram()!;
-      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-        const shader = gl.createShader(type)!;
-        gl.shaderSource(shader, src);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-        gl.attachShader(program, shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
-      const u: Program['u'] = {};
-      const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-      for (let i = 0; i < count; i++) {
-        const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
-        u[name] = gl.getUniformLocation(program, name);
-      }
-      return { program, u };
+    // Compiled aside (lib/glProgram.ts), the same programs as the scene's other canvases'; their samplers' units set
+    // once each is ready: the paint table, the palette, the masks and halos, the tiles; the blur's source and halo.
+    this.compiledAll = false;
+    // Asked now, before the programs go (asked later, it would wait for them).
+    maxSamples(gl);
+    this.refs = {
+      land: requestProgram(gl, VS_LAND, FS_LAND, (p) => {
+        gl.uniform1i(p.u.u_table!, 0);
+        gl.uniform1i(p.u.u_palette!, 1);
+        gl.uniform1i(p.u.u_masks!, 2);
+        gl.uniform1i(p.u.u_tiles!, 3);
+      }),
+      white: requestProgram(gl, VS_WHITE, FS_WHITE),
+      blur: requestProgram(gl, VS_FULL, FS_BLUR, (p) => {
+        gl.uniform1i(p.u.u_tex!, 4);
+        gl.uniform1i(p.u.u_source!, 5);
+      }),
+      particle: requestProgram(gl, VS_PARTICLE, FS_PARTICLE),
     };
-    this.land = compile(VS_LAND, FS_LAND);
-    this.white = compile(VS_WHITE, FS_WHITE);
-    this.blur = compile(VS_FULL, FS_BLUR);
-    this.particle = compile(VS_PARTICLE, FS_PARTICLE);
     this.unitQuad = gl.createVertexArray()!;
     gl.bindVertexArray(this.unitQuad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -852,17 +853,24 @@ export class LandRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    // Samplers: the paint table, the palette, the masks and halos, the tiles.
-    gl.useProgram(this.land.program);
-    gl.uniform1i(this.land.u.u_table!, 0);
-    gl.uniform1i(this.land.u.u_palette!, 1);
-    gl.uniform1i(this.land.u.u_masks!, 2);
-    gl.uniform1i(this.land.u.u_tiles!, 3);
-    gl.useProgram(this.blur.program);
-    gl.uniform1i(this.blur.u.u_tex!, 4);
-    gl.uniform1i(this.blur.u.u_source!, 5);
     if (this.passes) this.passes.init();
     else this.passes = new PassDrawer(gl);
+  }
+
+  /** Whether its programs and the passes' are ready (asked each frame until they are; none waits where the browser compiles aside). */
+  private compiled(): boolean {
+    if (this.compiledAll) return true;
+    const own = resolveAll(this.refs);
+    const passes = this.passes.compiled();
+    if (!own.programs || !passes) return false;
+    Object.assign(this, own.programs);
+    this.compiledAll = true;
+    return true;
+  }
+
+  /** One of its programs will never be ready (lib/glProgram.ts said why): the scene goes back to the browser's drawing. */
+  get failed(): boolean {
+    return Object.values(this.refs).some((r) => r.failed) || this.passes.failed;
   }
 
   /** The shapes and particles to draw (one layer of land and the particles over it), in a scene `width` × `height`. */
@@ -876,6 +884,13 @@ export class LandRenderer {
 
   /** What to draw, in order, in a scene `width` × `height` at `dpr` device pixels a pixel. */
   setItems(items: SceneItem[], width: number, height: number, dpr: number) {
+    // Built once its programs are ready (the masks and halos are drawn with them): until then, kept for `draw`.
+    if (!this.compiled()) {
+      this.deferred = { items, width, height, dpr };
+      this.dirty = true;
+      return;
+    }
+    this.deferred = null;
     const sized = this.scene.width === width && this.scene.height === height && this.scene.dpr === dpr;
     if (sized && items === this.items) return;
     const began = performance.now();
@@ -1024,7 +1039,7 @@ export class LandRenderer {
     let msaa: LandBuilt['msaa'] = null;
     let resolved: LandBuilt['resolved'] = null;
     if (shapes) {
-      const samples = Math.min(LandRenderer.samples, gl.getParameter(gl.MAX_SAMPLES) as number);
+      const samples = Math.min(LandRenderer.samples, maxSamples(gl));
       const color = gl.createRenderbuffer()!;
       gl.bindRenderbuffer(gl.RENDERBUFFER, color);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, shapesPx[0], shapesPx[1]);
@@ -1109,7 +1124,7 @@ export class LandRenderer {
     const total = plan.clips.length + plan.halos.length;
     if (!shapes || total === 0) return;
     const [w, h] = b.shapesPx;
-    const samples = Math.min(LandRenderer.samples, gl.getParameter(gl.MAX_SAMPLES) as number);
+    const samples = Math.min(LandRenderer.samples, maxSamples(gl));
     const rb = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
@@ -1368,6 +1383,12 @@ export class LandRenderer {
   /** Draws the frame if anything in it changed: the light, a moving run, the particles, the weather, the flicker. */
   draw(now: number) {
     if (this.lost) return;
+    // Nothing until its programs are ready (each frame asks again), then what was asked for meanwhile.
+    if (!this.compiled()) return;
+    if (this.deferred) {
+      const d = this.deferred;
+      this.setItems(d.items, d.width, d.height, d.dpr);
+    }
     const gl = this.gl;
     // In the scene's one canvas: the lights' texture, for the bloom (lib/glBloom.ts).
     const lights = this.surface.lights?.() ?? null;

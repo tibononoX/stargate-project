@@ -10,6 +10,7 @@
 import type { Surface } from './glSurface.ts';
 import type { Box, GateParts, Raster } from '../features/gate/gateRaster.tsx';
 import { RING_CENTRE } from './gateMotion.ts';
+import { requestProgram, type ProgramRef } from './glProgram.ts';
 
 /**
  * How much the lit chevrons give off for the bloom (lib/glBloom.ts), times their light as seen: more than the event
@@ -146,7 +147,9 @@ export class GateRenderer {
   private gl: WebGL2RenderingContext;
   private back: Layer;
   private front: Layer;
-  private program!: WebGLProgram;
+  /** Compiled aside (lib/glProgram.ts); drawn once it is ready. */
+  private programRef: ProgramRef;
+  private program: WebGLProgram | null = null;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao!: WebGLVertexArrayObject;
   private pictures = new Map<string, Picture[]>();
@@ -169,19 +172,7 @@ export class GateRenderer {
     this.back = new Layer(back);
     this.front = new Layer(front);
     const gl = this.gl;
-    const program = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, src);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'gate shader');
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'gate program');
-    this.program = program;
-    for (const name of ['u_rect', 'u_m0', 'u_m1', 'u_size', 'u_flip', 'u_tex', 'u_smooth', 'u_k', 'u_o']) this.u[name] = gl.getUniformLocation(program, name);
+    this.programRef = prepareGate(gl);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     const buffer = gl.createBuffer();
@@ -246,10 +237,25 @@ export class GateRenderer {
     this.version++;
   }
 
-  /** Draws the gate as `pose` says, if anything changed since it last did. */
+  /** Its program is ready: it can draw. */
+  get ready(): boolean {
+    if (this.program) return true;
+    const p = this.programRef.get();
+    if (!p) return false;
+    this.program = p.program;
+    this.u = p.u;
+    return true;
+  }
+
+  /** Its program will never be ready (it did not compile): the gate goes back to the browser's art. */
+  get failed(): boolean {
+    return this.programRef.failed;
+  }
+
+  /** Draws the gate as `pose` says, if anything changed since it last did (nothing before its program is ready). */
   draw(pose: GatePose) {
     const gl = this.gl;
-    if (gl.isContextLost()) return;
+    if (gl.isContextLost() || !this.ready) return;
     const key = `${this.version}|${JSON.stringify(pose)}`;
     if (key === this.drawn) return;
     this.drawn = key;
@@ -444,8 +450,17 @@ export class GateRenderer {
     if (!gl.isContextLost()) {
       this.clear();
       this.freeGroup();
+      // (Its program stays the context's: lib/glProgram.ts.)
       gl.deleteVertexArray(this.vao);
-      gl.deleteProgram(this.program);
     }
   }
+}
+
+/**
+ * The gate's program, asked for (compiled aside, lib/glProgram.ts). As the scene's canvas is made
+ * (features/GlCompositor.tsx), before the scene's own programs: where the browser compiles them one wave after
+ * another (Firefox), the gate's is in the first, and the gate shows before the sky and the land.
+ */
+export function prepareGate(gl: WebGL2RenderingContext): ProgramRef {
+  return requestProgram(gl, VS, FS);
 }
