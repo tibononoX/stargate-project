@@ -387,11 +387,12 @@ describe('chat', () => {
 
 describe('hidden worlds (db/hidden.ts)', () => {
   const abydosPoo = glyphById(40)!.letter;
-  /** A server with hidden worlds, the address of one. */
+  /** A server with hidden worlds, the address of one: none of the listed planets' has its first glyph, so dialling it points to none of them on the way. */
   async function hiding(options: Parameters<typeof start>[0] = {}) {
     const s = await start(options);
     ensureHiddenGates(s.repos, 30);
-    const { address } = s.db.prepare<[], { address: string }>('SELECT address FROM hidden_gates').get()!;
+    const listed = s.repos.planets.list().map((p) => p.gateAddress).join('');
+    const { address } = s.db.prepare<[], { address: string }>('SELECT address FROM hidden_gates').all().find((g) => !listed.includes(g.address[0]!))!;
     return { ...s, address };
   }
 

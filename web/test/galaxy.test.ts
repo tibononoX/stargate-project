@@ -1,10 +1,11 @@
-// The galaxy explorer's rules (web/galaxy.html, src/tuner/galaxy/; docs/GATE_SYSTEM.md): an address names one place in three
+// The galaxy explorer's rules (/galaxyexplorer, src/galaxy/; docs/GATE_SYSTEM.md): an address names one place in three
 // dimensions, the gates make a net, and what is measured of it is right.
 import { seededRandom } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { Boxes, hops, nearest, nextGates, sharedAreas } from '../src/tuner/galaxy/measure.ts';
-import { LORDS, NET, makeGalaxy } from '../src/tuner/galaxy/net.ts';
-import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, subspaceOf, toLetters, type Vec3 } from '../src/tuner/galaxy/system.ts';
+import { Boxes, hops, nearest, nextGates, sharedAreas } from '../src/galaxy/measure.ts';
+import { LORDS, NET, makeGalaxy } from '../src/galaxy/net.ts';
+import { HOME, moved, onScreen, zoomed } from '../src/galaxy/view.ts';
+import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, subspaceOf, toLetters, type Vec3 } from '../src/galaxy/system.ts';
 
 const system = calibrate();
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
@@ -147,6 +148,25 @@ describe('the net', () => {
     expect(twins).toHaveLength(NET.twins);
     const shared = sharedAreas(places);
     for (const i of twins) expect(shared).toContainEqual([galaxy.gates[i]!.twin!, i]);
+  });
+});
+
+describe('its view', () => {
+  const size = { w: 800, h: 600 };
+  it('shows Earth above the centre, and keeps what is under the pointer there, dragged or zoomed', () => {
+    const [x, y] = onScreen(HOME, size)(SUN);
+    expect(x).toBeCloseTo(400);
+    expect(y).toBeLessThan(300);
+    for (const view of [HOME, { ...HOME, turn: 40, tilt: 50 }, { ...HOME, turn: -70, tilt: 88, across: 20_000 }]) {
+      const at = onScreen(view, size)(ABYDOS_PLACE);
+      const dragged = onScreen(moved(view, size, 35, -20), size)(ABYDOS_PLACE);
+      expect(dragged[0] - at[0]).toBeCloseTo(35);
+      expect(dragged[1] - at[1]).toBeCloseTo(-20);
+      const near = onScreen(zoomed(view, size, 0.2, at[0] - 400, at[1] - 300), size)(ABYDOS_PLACE);
+      expect(near[0]).toBeCloseTo(at[0]);
+      expect(near[1]).toBeCloseTo(at[1]);
+    }
+    expect(zoomed(HOME, size, 1e-9).across).toBe(20);
   });
 });
 

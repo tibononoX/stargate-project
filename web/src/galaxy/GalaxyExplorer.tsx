@@ -1,17 +1,16 @@
-// Development page (web/galaxy.html via galaxyMain.tsx, not part of the build): the gate system's ideas to try (docs/
-// GATE_SYSTEM.md, the owner's request, 2026-12-07). A galaxy of gates made from a seed and some sliders, to look at from
+// The galaxy explorer (/galaxyexplorer: its own chunk, linked from nowhere, noindex, no game session; the owner's request,
+// 2026-12-07, to share with friends): the gate system's ideas to try (docs/GATE_SYSTEM.md, a draft). A galaxy of gates made from a seed and some sliders, to look at from
 // anywhere; an address dialled glyph by glyph, its sheets drawn as they come; any gate clicked, its address, what is next to it;
 // and the ideas checked: how far one gets by short hops, what stellar drift leaves, which gates share an address.
 // None of the game's gates: those are each server's own, secret. Nothing kept but which sections are open; the link holds the rest.
 import { LORE_SEEDS, LORE_WORLDS, loreAddress, seededRandom } from '@stargate/shared';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import '../../app.css';
-import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../../features/world/controls.tsx';
+import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import './galaxy.css';
 import { hops, nearest, nextGates, sharedAreas } from './measure.ts';
 import { NET, makeGalaxy, type Gate, type Kind, type NetParams } from './net.ts';
 import { ADDRESSES, DIAL, EARTH, STARS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, toLetters, type Vec3 } from './system.ts';
-import { HOME, fitting, moved, onScreen, pixels, type View } from './view.ts';
+import { HOME, moved, onScreen, pixels, zoomed, type View } from './view.ts';
 
 const system = calibrate();
 const findAddress = addressFinder(system);
@@ -79,6 +78,18 @@ export function GalaxyExplorer() {
   const [copied, setCopied] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; view: View; turn: boolean; moved: boolean } | null>(null);
+  // The fingers (or the mouse) down on the map, and how two of them were when the second came: a pinch.
+  const down = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ x: number; y: number; apart: number; view: View } | null>(null);
+  const fingers = (box: DOMRect) => {
+    const [a, b] = [...down.current.values()];
+    return a && b ? { x: (a.x + b.x) / 2 - box.left - size.w / 2, y: (a.y + b.y) / 2 - box.top - size.h / 2, apart: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) } : null;
+  };
+  const lift = (id: number) => {
+    down.current.delete(id);
+    pinch.current = null;
+    drag.current = null;
+  };
   const change = (to: Partial<NetParams>) => {
     setPicked(null);
     setNet((n) => ({ ...n, ...to }));
@@ -123,6 +134,19 @@ export function GalaxyExplorer() {
   useEffect(() => {
     history.replaceState(null, '', asLink(net, show, toLetters(dialled)));
   }, [net, show, dialled]);
+  // Kept out of search engines, and titled while it is open.
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.append(meta);
+    const title = document.title;
+    document.title = 'Stargate: galaxy explorer';
+    return () => {
+      meta.remove();
+      document.title = title;
+    };
+  }, []);
   useEffect(() => {
     const box = canvas.current!.parentElement!;
     const watch = new ResizeObserver(() => setSize({ w: box.clientWidth, h: box.clientHeight }));
@@ -223,7 +247,7 @@ export function GalaxyExplorer() {
     if (target) ring(target, 12, '#ffffff');
   });
 
-  const zoom = (by: number) => setView((v) => ({ ...v, across: fitting(v.across * by) }));
+  const zoom = (by: number, x = 0, y = 0) => setView((v) => zoomed(v, size, by, x, y));
   const wide = 130 / pixels(view, size);
   const ten = 10 ** Math.floor(Math.log10(wide));
   const ruler = [5, 2, 1].map((n) => n * ten).find((n) => n <= wide) ?? ten;
@@ -265,9 +289,15 @@ export function GalaxyExplorer() {
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = { x: e.clientX, y: e.clientY, view, turn: e.button === 2 || e.shiftKey, moved: false };
+            down.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            const two = fingers(e.currentTarget.getBoundingClientRect());
+            pinch.current = two && { ...two, view };
+            drag.current = two ? null : { x: e.clientX, y: e.clientY, view, turn: e.button === 2 || e.shiftKey, moved: false };
           }}
           onPointerMove={(e) => {
+            if (down.current.has(e.pointerId)) down.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            const [was, now] = [pinch.current, fingers(e.currentTarget.getBoundingClientRect())];
+            if (was && now) return setView(moved(zoomed(was.view, size, was.apart / now.apart, was.x, was.y), size, now.x - was.x, now.y - was.y));
             const d = drag.current;
             if (!d) return;
             const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
@@ -277,7 +307,7 @@ export function GalaxyExplorer() {
           }}
           onPointerUp={(e) => {
             const d = drag.current;
-            drag.current = null;
+            lift(e.pointerId);
             if (!d || d.moved || d.turn) return;
             // The gate nearest to the click.
             const box = e.currentTarget.getBoundingClientRect();
@@ -290,8 +320,11 @@ export function GalaxyExplorer() {
             });
             if (hit >= 0) choose(hit);
           }}
-          onPointerCancel={() => (drag.current = null)}
-          onWheel={(e) => zoom(Math.exp(e.deltaY * 0.0012))}
+          onPointerCancel={(e) => lift(e.pointerId)}
+          onWheel={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            zoom(Math.exp(e.deltaY * 0.0012), e.clientX - box.left - size.w / 2, e.clientY - box.top - size.h / 2);
+          }}
         />
         <div className="gx-views">
           <button type="button" onClick={() => setView(HOME)}>Whole galaxy</button>
@@ -311,7 +344,12 @@ export function GalaxyExplorer() {
       </div>
 
       <div className="gx-panel world-panel">
-        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet across the galaxy, and three sheets meet at one place. While you dial, the gates on every sheet so far stay lit.">
+        <Group id="gx-about" title="What is this?">
+          <p className="gx-about">A map of how the Milky Way&apos;s stargates could really work. Each glyph is a direction, set by a quasar far behind that constellation. Two glyphs draw a sheet across the galaxy, and three sheets meet at one place: the gate you dialled.</p>
+          <p className="gx-about">Pick a canon world or dial six glyphs, click any gate for its address, or change how the Ancients laid them out. It&apos;s an experiment: the gates are made up, not the game&apos;s.</p>
+        </Group>
+
+        <Group id="gx-dial" title="Dial" tip="While you dial, the gates on every sheet so far stay lit.">
           <div className="gx-dialled" role="img" aria-label={`Dialled: ${dialled.map((g) => DIAL[g]!.label).join(', ') || 'nothing'}`}>
             {Array.from({ length: 6 }, (_, i) => {
               const glyph = dialled[i] === undefined ? undefined : DIAL[dialled[i]];
@@ -421,7 +459,7 @@ export function GalaxyExplorer() {
 
         <Group id="gx-net" title="The galaxy" tip="How the gates are laid out. The canon worlds stay where their addresses put them.">
           <SeedRow seed={net.seed} onSeed={(seed) => change({ seed })} />
-          <Pick label="Layout" value={net.layout} options={[['net', 'Hubs and roads'], ['even', 'Even, as the game draws them']]} onChange={(layout) => change({ layout })} />
+          <Pick label="Layout" value={net.layout} options={[['net', 'Hubs and roads'], ['even', 'Spread evenly']]} onChange={(layout) => change({ layout })} />
           <Slider label="Gates" value={net.gates} min={1000} max={40_000} step={1} shown={whole(net.gates)} onChange={(gates) => change({ gates })} />
           <Slider label="Twins placed on purpose" value={net.twins} min={0} max={100} step={1} onChange={(twins) => change({ twins })} />
           {isNet && (
@@ -440,11 +478,11 @@ export function GalaxyExplorer() {
             </>
           )}
           <div className="gx-row">
-            <button type="button" onClick={() => change(NET)}>Back to the draft&apos;s</button>
+            <button type="button" onClick={() => change(NET)}>Start over</button>
             <button type="button" onClick={() => void copy('Link', asLink(net, show, toLetters(dialled)))}>Copy the link</button>
             <button type="button" onClick={() => void copy('Notes', notes())}>Copy as notes</button>
           </div>
-          <p className="vw-note" role="status">{copied || 'None of these are the game’s real gates.'}</p>
+          <p className="vw-note" role="status">{copied}</p>
         </Group>
       </div>
     </div>

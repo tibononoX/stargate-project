@@ -1,4 +1,4 @@
-// How the galaxy explorer looks at the galaxy (web/galaxy.html): from so far that nothing gets smaller with distance, Earth
+// How the galaxy explorer looks at the galaxy (/galaxyexplorer): from so far that nothing gets smaller with distance, Earth
 // at the top, tilted from above (0) to its side (90). Pure.
 import type { Vec3 } from './system.ts';
 
@@ -20,6 +20,13 @@ export function onScreen(view: View, size: Size): (p: Vec3) => [number, number] 
     const [x, y, z] = [p[0] - view.x, p[1] - view.y, p[2] - view.z];
     return [size.w / 2 + (y * ca - x * sa) * s, size.h / 2 + ((y * sa + x * ca) * ct - z * st) * s];
   };
+}
+
+/** The view `by` times as wide, what is at that point of the window (from its middle, pixels) staying there. */
+export function zoomed(view: View, size: Size, by: number, x = 0, y = 0): View {
+  const next = { ...view, across: fitting(view.across * by) };
+  const nearer = view.across / next.across;
+  return moved(next, size, x * (1 - nearer), y * (1 - nearer));
 }
 
 /** The view dragged by that many pixels: what was under the pointer stays under it, in the galaxy's plane. */

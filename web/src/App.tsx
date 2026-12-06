@@ -16,14 +16,17 @@ import { SignupPage } from './pages/SignupPage.tsx';
 // The scene viewer (/viewer): its own chunk, loaded only there.
 const SceneViewer = lazy(() => import('./viewer/SceneViewer.tsx').then((m) => ({ default: m.SceneViewer })));
 
+// The galaxy explorer (/galaxyexplorer), the same.
+const GalaxyExplorer = lazy(() => import('./galaxy/GalaxyExplorer.tsx').then((m) => ({ default: m.GalaxyExplorer })));
+
 let started = false;
 
 export function App() {
   const route = useRoute();
   useEffect(() => {
-    // Once per page load (React's StrictMode runs effects twice in development). Not for the scene viewer or the
-    // legal page: they play no part in the game (no socket, their visitors are not players yet).
-    if (started || route === 'viewer' || route === 'legal') return;
+    // Once per page load (React's StrictMode runs effects twice in development). Not for the scene viewer, the
+    // galaxy explorer or the legal page: they play no part in the game (no socket, their visitors are not players yet).
+    if (started || route === 'viewer' || route === 'galaxy' || route === 'legal') return;
     started = true;
     void startSession();
   }, [route]);
@@ -78,6 +81,12 @@ function page(route: ReturnType<typeof useRoute>) {
       return (
         <Suspense fallback={null}>
           <SceneViewer />
+        </Suspense>
+      );
+    case 'galaxy':
+      return (
+        <Suspense fallback={null}>
+          <GalaxyExplorer />
         </Suspense>
       );
     default:

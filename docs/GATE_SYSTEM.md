@@ -7,8 +7,8 @@ What a galaxy map and the hidden worlds' clues (docs/BACKLOG.md) could build on.
 ours, or still open. The figures come from trials outside the game, with addresses drawn at random: the real gates are each
 server's own (`hidden_gates`), and neither they nor a rule that gives them ever goes in this repository, which is public.
 
-**To try it all: the galaxy explorer** (the owner's request, 2026-12-07), a development page, `web/galaxy.html` (on the web dev server:
-`/galaxy.html`; `src/tuner/galaxy/`, not built; test/galaxy.test.ts). A galaxy from a seed and sliders, seen from anywhere; an
+**To try it all: the galaxy explorer** (the owner's request, 2026-12-07), at `/galaxyexplorer`, to share with friends: linked from
+nowhere, its own chunk, no game session (`web/src/galaxy/`, test/galaxy.test.ts). A galaxy from a seed and sliders, seen from anywhere; an
 address dialled glyph by glyph, the gates on its sheets lit as they come; any gate clicked for its address and what is next to it; hops,
 stellar drift, twins. Its link holds its settings; "Copy as notes" gives them with the figures.
 

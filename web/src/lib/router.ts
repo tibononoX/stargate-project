@@ -1,14 +1,14 @@
-// A tiny router on the History API (the app has nine routes; no router package needed).
+// A tiny router on the History API (the app has ten routes; no router package needed).
 import { useSyncExternalStore } from 'react';
 
-export type Route = 'gate' | 'login' | 'logout' | 'signup' | 'forgot' | 'reset' | 'planet' | 'viewer' | 'legal';
+export type Route = 'gate' | 'login' | 'logout' | 'signup' | 'forgot' | 'reset' | 'planet' | 'viewer' | 'galaxy' | 'legal';
 
 const listeners = new Set<() => void>();
 
 /**
  * Like the old app: /login, /logout, /signup, and the gate everywhere else; plus /forgot and /reset (password
  * recovery: the emailed link opens /reset), /planet, the planet editor, /legal (legal notice, credits, privacy)
- * and /viewer, the scene viewer (linked from nowhere: for those who have the link).
+ * and /viewer, the scene viewer, and /galaxyexplorer, the galaxy explorer (linked from nowhere: for those who have the link).
  */
 export function routeOf(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '').toLowerCase();
@@ -19,6 +19,7 @@ export function routeOf(pathname: string): Route {
   if (path === '/reset') return 'reset';
   if (path === '/planet') return 'planet';
   if (path === '/viewer') return 'viewer';
+  if (path === '/galaxyexplorer') return 'galaxy';
   if (path === '/legal') return 'legal';
   return 'gate';
 }

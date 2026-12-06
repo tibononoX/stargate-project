@@ -1,4 +1,4 @@
-// Where the stargates are (docs/GATE_SYSTEM.md section 2, the net the owner likes; the galaxy explorer's, web/galaxy.html,
+// Where the stargates are (docs/GATE_SYSTEM.md section 2, the net the owner likes; the galaxy explorer's, /galaxyexplorer,
 // nothing of it in the game, and none of the game's own gates in it: each server keeps its own, secret). Pure.
 // The first gates reached only so far: survey ships went from a hub to the next good world, and the next. Roads between the hubs,
 // branches off them, along the spiral arms; later gates alone, wherever there was something to see; some gates then moved by

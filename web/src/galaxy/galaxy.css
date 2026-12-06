@@ -1,4 +1,4 @@
-/* The galaxy explorer (web/galaxy.html, development only): a map, and the scene viewer's panel and controls beside it. */
+/* The galaxy explorer (/galaxyexplorer): a map, and the scene viewer's panel and controls beside it. */
 .gx {
   position: fixed;
   inset: 0;
@@ -101,6 +101,10 @@
   padding: 4px 12px 20px;
   background: rgb(65, 63, 63);
   border-left: solid 2px rgb(231, 89, 26);
+}
+.gx-about {
+  margin: 4px 0 6px;
+  line-height: 1.4;
 }
 .gx-dialled {
   display: flex;

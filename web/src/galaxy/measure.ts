@@ -1,4 +1,4 @@
-// What the galaxy explorer measures of a galaxy's gates (web/galaxy.html): their neighbours, how far one gets by hops of a
+// What the galaxy explorer measures of a galaxy's gates (/galaxyexplorer): their neighbours, how far one gets by hops of a
 // given reach, which share an address's area. Pure.
 import { apart, areaWidth, type Vec3 } from './system.ts';
 

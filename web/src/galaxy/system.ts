@@ -1,5 +1,5 @@
 // How a gate address names a place (docs/GATE_SYSTEM.md, a draft to think over with the owner; the galaxy explorer's,
-// web/galaxy.html, nothing of it in the game). Pure.
+// /galaxyexplorer, nothing of it in the game). Pure.
 // A glyph is a direction: a quasar far behind its constellation, the same from every planet. Two glyphs are a sheet: where
 // the two signals arrive with a given delay between them. Three sheets meet at one point, in subspace, which measures mass:
 // equal steps hold equal shares of the galaxy's stars. Places are in light years from the galactic centre: the Sun on the
