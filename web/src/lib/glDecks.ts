@@ -18,6 +18,32 @@ import { FAR_AIR, type Deck, type Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
+/**
+ * A crystal world's lenses iridescent (the plan's "iridescent altocumulus on crystal worlds"): sunlight diffracted
+ * by droplets or crystals all of one size, so its colours go by the angle from the sun, in bands round it some
+ * degrees apart (as in a corona and in real iridescent clouds), pale, on a lens's thin edges, within some 35° of the
+ * sun and only while the sun lights the lens (degrees: `far` none, `full` all of it, none in the sun's glare inside
+ * `glare`, all from `clear`; a band every `band`; the lens's thickness shifts them a little, `thick` of a band from
+ * its edge to its middle). Not by its thickness alone: nine bands over it drew rainbow rings and speckles across the
+ * whole lens (2026-12-06, the owner's no-go: marbling).
+ */
+export const IRIS = { far: 38, full: 22, glare: 3, clear: 7, band: 7, thick: 0.1, amount: 0.5 };
+
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * How much of a lens shows its colours (0 to IRIS.amount) and where in the bands it is (cycles), `deg` from the sun,
+ * at `thickness` (0 its edge, 1 its middle), with `sun` of the sun's light on it (0 to 1). As the shader has it.
+ */
+export function iridescence(deg: number, thickness: number, sun: number): { amount: number; phase: number } {
+  const near = (1 - smooth(IRIS.full, IRIS.far, deg)) * smooth(IRIS.glare, IRIS.clear, deg);
+  const thin = 1 - smooth(0.15, 0.6, thickness);
+  return { amount: near * thin * Math.min(1, Math.max(0, sun)) * IRIS.amount, phase: deg / IRIS.band + IRIS.thick * thickness };
+}
+
 // The air between the eye and a cloud, and the planet's shadow on the clouds (lib/skyDecks.ts Air, airThrough): the far
 // clouds fade into the far air, by its thickness, fog, dust and ash (the owner's request, 2026-12-05); a cloud keeps
 // the sun after the ground has lost it, its top after its base, one towards the sunset after one away from it.
@@ -165,13 +191,17 @@ vec3 tones(float lam, float base, float dark, float sunShows, float sunset, floa
 // The lenses, standing still: smooth, thickest at their middle, longer across than deep. And how high the line of sight
 // meets them (km; 1e9: not at all).
 // How far the line of sight at distance t is into a lens (km; negative: outside it), and the field there.
+// A lens's half thickness where the field reads c (km).
+float lensHalf(vec4 c, float share, float th) {
+  float present = 1.0 - smoothstep(share - 0.004, share + 0.004, c.g);
+  return present * th * pow(c.r, 0.8);
+}
 float lensPen(vec3 dir, float t, float pixA, float tile, float share, float h0, float th, out vec4 c) {
   vec3 p = dir * t;
   vec2 xz = (p.xz + u_lnb.xy) * vec2(1.0, 2.6);
   float lod = log2(max(1.0, t * pixA * LENS / tile));
   c = textureLod(u_lenses, xz / tile, lod);
-  float present = smoothstep(share + 0.004, share - 0.004, c.g);
-  float lensTop = present * th * pow(c.r, 0.8);
+  float lensTop = lensHalf(c, share, th);
   return lensTop > 1e-4 ? lensTop - abs(p.y - h0) : -1e3;
 }
 
@@ -207,20 +237,14 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
   // Nowhere near one.
   if (best < -th) return vec4(0.0);
   // Its surface found between the samples (else its outline and its shading come in steps): where the line of sight
-  // goes in, or, passing by, the nearest it comes.
+  // goes in, or, passing by, the nearest it comes. Passing by between two samples that both missed, it may still go
+  // through a thin part they stepped over: then in after all, its way in found as any other's (two ways of finding
+  // it, two shadings, rings where the samples began or ceased to catch it: a marbled lens, the owner's no-go).
   vec4 c;
-  if (hit) {
-    float a = max(t0, bt - dt);
-    float b = bt;
-    for (int i = 0; i < 6; i++) {
-      float m = 0.5 * (a + b);
-      if (lensPen(dir, m, pixA, tile, share, h0, th, c) > 0.0) b = m;
-      else a = m;
-    }
-    bt = b;
-    lensPen(dir, bt, pixA, tile, share, h0, th, bc);
-  } else {
-    float a = max(t0, bt - dt);
+  float lo = max(t0, bt - dt);
+  float hi = bt;
+  if (!hit) {
+    float a = lo;
     float b = min(t1, bt + dt);
     for (int i = 0; i < 5; i++) {
       float m1 = mix(a, b, 0.3333);
@@ -228,8 +252,25 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
       if (lensPen(dir, m1, pixA, tile, share, h0, th, c) > lensPen(dir, m2, pixA, tile, share, h0, th, c)) b = m2;
       else a = m1;
     }
-    bt = 0.5 * (a + b);
-    best = lensPen(dir, bt, pixA, tile, share, h0, th, bc);
+    float near = 0.5 * (a + b);
+    best = lensPen(dir, near, pixA, tile, share, h0, th, bc);
+    bt = near;
+    if (best > 0.0) {
+      hit = true;
+      hi = near;
+    }
+  }
+  if (hit) {
+    // Seen from the ground it goes in from below: through the lens's underside, as deep as the lens is thick there
+    // (its rim alone fades, however the samples fell).
+    for (int i = 0; i < 6; i++) {
+      float m = 0.5 * (lo + hi);
+      if (lensPen(dir, m, pixA, tile, share, h0, th, c) > 0.0) hi = m;
+      else lo = m;
+    }
+    bt = hi;
+    lensPen(dir, bt, pixA, tile, share, h0, th, bc);
+    best = max(best, lensHalf(bc, share, th));
   }
   float edge = max(bt * pixA * 1.5, 0.005);
   float alpha = smoothstep(-edge, edge, best);
@@ -239,11 +280,15 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
   vec2 sl = sunOn(h0, dot(dir.xz * bt, sunFlat()));
   float tr = through(bt, h0);
   vec3 col = tones(y > 0.0 ? 0.5 : -0.3, smoothstep(0.0, -0.6 * th, y), 0.0, u_sun.w * sl.x, sl.y, tr, toSun);
-  // A crystal world's: its thin edges in pale shifting colours.
+  // A crystal world's: its thin edges near the sun in pale colours, in bands round the sun (IRIS, iridescence).
   if (u_lnb.z > 0.5) {
-    float k = bc.r * 9.0 + bc.g * 3.0;
-    vec3 iris = 0.5 + 0.5 * cos(6.2832 * (k + vec3(0.0, 0.33, 0.67)));
-    col = mix(col, mix(col, iris, 0.5), (1.0 - bc.r) * 0.6);
+    float deg = degrees(acos(clamp(toSun, -1.0, 1.0)));
+    float near = (1.0 - smoothstep(${IRIS.full.toFixed(1)}, ${IRIS.far.toFixed(1)}, deg)) * smoothstep(${IRIS.glare.toFixed(1)}, ${IRIS.clear.toFixed(1)}, deg);
+    float thin = 1.0 - smoothstep(0.15, 0.6, bc.r);
+    float amount = near * thin * clamp(u_sun.w * sl.x, 0.0, 1.0) * ${IRIS.amount.toFixed(3)};
+    float phase = deg / ${IRIS.band.toFixed(2)} + ${IRIS.thick.toFixed(3)} * bc.r;
+    vec3 iris = 0.5 + 0.5 * cos(6.2832 * (phase + vec3(0.0, 0.33, 0.67)));
+    col = mix(col, col * (0.75 + 0.5 * iris), amount);
   }
   alpha *= mix(0.75, 1.0, tr);
   return vec4(col * alpha, alpha);

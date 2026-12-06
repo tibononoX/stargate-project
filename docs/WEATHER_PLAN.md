@@ -338,7 +338,11 @@ on the server, every player sees the same sky. What changes is what that functio
      haze, the heaped clouds (cloud base, how many, spacing, the tallest's height, the tropopause, anvils, dark bases)
      and the lenses, set over what the layers make. Kept in presets and in share links (`t` and each number's index
      in `TWEAKS`), checked against their ranges. Lenses: smooth discs over the mountains
-     (`cloudCells.ts`), iridescent on crystal worlds. A Titan's amber haze: its high deck in bands. Checked in the
+     (`cloudCells.ts`), iridescent on crystal worlds: pale bands by the angle from the sun on their thin edges,
+     within some 35° of it while it lights them (2026-12-06: the colours had cycled nine times over each lens's
+     thickness, rainbow rings and speckles over the whole lens; and the lenses' shading had rings where the march's
+     samples began or ceased to catch a thin part: now every line of sight goes in the same way, through the
+     underside, and only the rim fades; web glDecks.ts `IRIS`, `iridescence`). A Titan's amber haze: its high deck in bands. Checked in the
      viewer: few, scattered, cloudy, sunset, a storm, an ice world's lenses.
    - **The far clouds in the far air, the planet's shadow on the clouds** (the owner's request, 2026-12-05: "further
      clouds should be affected by atmosphere density and fog, smoke, so the furthest look more distant"): each

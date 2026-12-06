@@ -2,6 +2,7 @@ import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, weatherAt, type Biome, t
 import { describe, expect, it } from 'vitest';
 import { CONVECTIVE, FAR_AIR, airOf, airThrough, deckPoint, deckRate, decksOf, risingShares, skyDirection } from '../src/lib/skyDecks.ts';
 import { HEAP_FLOATS, heapSprites } from '../src/lib/heaps.ts';
+import { IRIS, iridescence } from '../src/lib/glDecks.ts';
 import { ACROSS as ACROSS_, UP as UP_ } from '../src/lib/skyProjection.ts';
 import { skyPoint } from '../src/lib/skyProjection.ts';
 
@@ -205,5 +206,29 @@ describe('the air between the eye and the clouds', () => {
     // Each sprite carries its width in km (the shader's height on it).
     const raw = heapSprites(decks.convection, [1234, 567], view);
     for (let i = 0; i < raw.length; i += HEAP_FLOATS) expect(raw[i + 12]!).toBeGreaterThan(0);
+  });
+});
+
+describe("a crystal world's iridescent lenses", () => {
+  it('colour only their thin edges, near the sun but out of its glare, while it lights them', () => {
+    expect(iridescence(15, 0.05, 1).amount).toBeGreaterThan(0.3);
+    expect(iridescence(IRIS.far + 1, 0.05, 1).amount).toBe(0);
+    expect(iridescence(60, 0.05, 1).amount).toBe(0);
+    expect(iridescence(IRIS.glare - 0.5, 0.05, 1).amount).toBe(0);
+    expect(iridescence(15, 1, 1).amount).toBe(0);
+    expect(iridescence(15, 0.05, 0).amount).toBe(0);
+    expect(iridescence(15, 0.05, 1).amount).toBeLessThanOrEqual(IRIS.amount);
+  });
+
+  it('band by the angle from the sun, never across one lens: no rings or speckles over it (no marbling)', () => {
+    // Over a whole lens, edge to middle, less than a fifth of a band.
+    expect(Math.abs(iridescence(15, 1, 1).phase - iridescence(15, 0, 1).phase)).toBeLessThan(0.2);
+    // Round the sun, a band every several degrees, its colours changing smoothly with the angle.
+    for (let deg = 4; deg < IRIS.far; deg += 0.5) {
+      const step = iridescence(deg + 0.5, 0.1, 1);
+      const here = iridescence(deg, 0.1, 1);
+      expect(Math.abs(step.phase - here.phase)).toBeLessThan(0.1);
+      expect(Math.abs(step.amount - here.amount)).toBeLessThan(0.1);
+    }
   });
 });

@@ -307,7 +307,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       each pixel's line of sight meets each deck, a noise field cut at its cover, in perspective, a
                       few flat tones, the sunset's undersides; in two passes, the clouds that rise between them: behind,
                       the mid and high decks, the lenses (smooth discs within their cells, lib/cloudCells.ts: two that
-                      overlapped cut each other off; their surface found between the march's steps), the halo; in front, the low
+                      overlapped cut each other off; their surface found between the march's steps, every line of sight going in
+                      through the underside, the rim alone fading; a crystal world's iridescent by the angle from the
+                      sun on their thin edges, `IRIS`, `iridescence`), the halo; in front, the low
                       deck at their bases and the overcast's veil; at half resolution, as often as they move; each
                       pixel of a cloud, deck or heap, lit by the sun only above the planet's shadow where it is (a
                       cloud's top keeps the sun after its base, one towards the sunset after one away from it: `sunOn`,
