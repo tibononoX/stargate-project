@@ -1,5 +1,5 @@
 // The scene viewer's mixer (docs/SOUND_PLAN.md: how each phase of the soundscapes is heard and reviewed): the layers
-// playing and their levels, the one-off sounds' tracks (thunder) and their loudness as they play, a mute for each, the
+// playing and their levels, the one-off sounds' tracks (thunder, life's calls) and their loudness as they play, a mute for each, the
 // last one-off sounds, and the soundscape's loudness. Read from the
 // audio manager twice a second (a readout, not an animation: a timer).
 import { useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import type { AmbienceReport } from '../lib/ambience/engine.ts';
 import { serverNow } from '../lib/store.ts';
 
 /** The one-off sounds' tracks: their loudness as they play (the layers above show their set level). */
-const TRACKS: Record<string, string> = { thunder: 'thunder (its echo with it)', base: "the base's far sounds" };
+const TRACKS: Record<string, string> = { thunder: 'thunder (its echo with it)', base: "the base's far sounds", life: "life's calls (birds, far animals, alien calls)" };
 
 const KINDS: Record<string, string> = { open: 'the open air', undersea: "under the sea (a storm's thunder through the water; its own sounds in phase 4)", cavern: "a cave (a storm's thunder through the rock or its opening; its own sounds in phase 4)", gateRoom: "the SGC's gate room" };
 

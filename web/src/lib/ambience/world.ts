@@ -4,6 +4,7 @@
 import { normalizedGases, meanMolarMass, planetBody, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type Variant } from '@stargate/shared';
 import { caveCloseness, realmOf } from '../realms.ts';
 import { buildTerrain } from '../terrain.ts';
+import { NO_LIFE, lifeOf, type Life } from './life.ts';
 
 /** Where the gate stands, to the ear. */
 export type SoundKind = 'open' | 'undersea' | 'cavern' | 'gateRoom';
@@ -50,6 +51,8 @@ export type SoundWorld = {
   land: Land;
   /** What lies between the gate and the sky (shelterOf): what a thunder must come through. */
   shelter: Shelter;
+  /** Its life to the ear (life.ts lifeOf): its singers, choruses and drones; none under the sea or in a cave yet. */
+  life: Life;
 };
 
 /**
@@ -312,5 +315,6 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
     land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },
     shelter,
+    life: kind === 'open' ? lifeOf(env, seed, variant) : NO_LIFE,
   };
 }

@@ -132,7 +132,7 @@ class Chain {
   hitsPlaying: number[] = [];
   /** The beds' way in (which dips under a close strike) and the hits'. */
   readonly outs: Outs;
-  /** The one-off sounds' tracks: thunder (its long echo with it), and the base's far sounds in the gate room. */
+  /** The one-off sounds' tracks: thunder (its long echo with it), the base's far sounds in the gate room, life's phrases. */
   readonly tracks: Record<HitTrack, GainNode>;
   /** Each track's send into the place's echo: muted with it, so a muted track's echo goes too. */
   private readonly trackEchoes: Record<HitTrack, GainNode>;
@@ -200,9 +200,9 @@ class Chain {
     }
     tail.connect(this.mix);
     this.outs = { dry: this.bedBus, echo: this.echoIn };
-    this.tracks = { thunder: ctx.createGain(), base: ctx.createGain() };
+    this.tracks = { thunder: ctx.createGain(), base: ctx.createGain(), life: ctx.createGain() };
     for (const track of Object.values(this.tracks)) track.connect(this.mix);
-    this.trackEchoes = { thunder: ctx.createGain(), base: ctx.createGain() };
+    this.trackEchoes = { thunder: ctx.createGain(), base: ctx.createGain(), life: ctx.createGain() };
     for (const send of Object.values(this.trackEchoes)) send.connect(this.echoIn);
     const landNodes: AudioNode[] = [];
     // In the open air, a thunder's echoes: the long roll off the land and the cloud base, as long and as strong as
@@ -260,6 +260,7 @@ class Chain {
     this.trackOuts = {
       thunder: { dry: this.tracks.thunder, echo: this.trackEchoes.thunder, ...(this.rollIn ? { roll: this.rollIn } : {}) },
       base: { dry: this.tracks.base, echo: this.trackEchoes.base },
+      life: { dry: this.tracks.life, echo: this.trackEchoes.life },
     };
     this.nodes = [this.bedBus, ...this.ducks.map((d) => d.node), ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix, this.air, this.level, this.limiter, this.volume, this.echo, this.echoIn, ...landNodes];
   }
@@ -373,8 +374,8 @@ class Chain {
 }
 
 /** The one-off sounds' tracks in the mixer. */
-export type HitTrack = 'thunder' | 'base';
-const trackOf = (hit: Hit): HitTrack => (hit.voice === 'thunder' ? 'thunder' : 'base');
+export type HitTrack = 'thunder' | 'base' | 'life';
+const trackOf = (hit: Hit): HitTrack => (hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : 'base');
 
 /** What the mixer reports (the performance log, the viewer's mixer). */
 export type AmbienceReport = {
@@ -457,7 +458,7 @@ export class AmbienceEngine {
 
   private applyMutes() {
     if (!this.chain) return;
-    for (const track of ['thunder', 'base'] as const) this.chain.muteTrack(track, this.muted.has(track));
+    for (const track of ['thunder', 'base', 'life'] as const) this.chain.muteTrack(track, this.muted.has(track));
   }
 
   /** Once a second: the beds of the moment, the hits of the next seconds. */
@@ -505,7 +506,7 @@ export class AmbienceEngine {
     for (const bed of heard) {
       let playing = chain.beds.get(bed.id);
       if (!playing) {
-        playing = { player: startBed(this.kit, bed.voice, chain.outs, at), level: 0, quietSince: null };
+        playing = { player: startBed(this.kit, bed.voice, chain.outs, at, bed), level: 0, quietSince: null };
         chain.beds.set(bed.id, playing);
       }
       playing.player.set(bed.level, bed.params, at);
@@ -548,7 +549,7 @@ export class AmbienceEngine {
       place: this.place?.key ?? null,
       kind: this.place ? this.lastKind : null,
       beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(playing?.get(b.id) && playing.get(b.id)!.level > 0) })),
-      tracks: (this.lastKind === 'open' ? (['thunder'] as const) : this.lastKind === 'gateRoom' ? (['base'] as const) : []).map((id) => ({
+      tracks: (this.lastKind === 'gateRoom' ? (['base'] as const) : this.lastKind === null ? [] : (['thunder', 'life'] as const)).map((id) => ({
         id,
         level: this.chain ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
         muted: this.muted.has(id),

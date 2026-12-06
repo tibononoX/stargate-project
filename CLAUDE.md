@@ -169,19 +169,24 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
+                      nothing recorded), kit.ts (the kit of shared buffers, a planet's own kept: Kit.rendered; the graph a
+                      voice is built of), voices.ts (the synthesisers on Web Audio nodes), life.ts (phase 2, pure: the
+                      planet's life, lifeOf: singers (birds, far animals, alien calls) and choruses (insects, frogs, alien)
+                      by seed and biome, only where life is complex; songOf, callOf; activity by the sun's height, the
+                      season, the warmth, the weather; chorusPace: Dolbear's law), creatures.ts (a chorus rendered into
+                      two loops, loudestTenths), lifeVoices.ts (the chorus bed, the drones, songHit), engine.ts (the mixer: a voice only while
                       heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
                       overlapping thunders dip them as the deepest does),
-                      thunder's and the base's sounds on their own tracks, each range's echo of a thunder (LAND_PARTS:
+                      thunder's, the base's and life's calls on their own tracks, each range's echo of a thunder (LAND_PARTS:
                       delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
                       second), all taken down on leaving; planetPlace);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
-                      weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
+                      weather by hand, the hour and the season, the planet's life now, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
                       sound's (rain, hail) steadyTexture, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);
-                      tests ambience*.test.ts, thunder.test.ts),
+                      tests ambience*.test.ts (ambienceLife.test.ts: phase 2), thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),

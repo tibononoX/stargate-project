@@ -567,7 +567,47 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
        `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
-   the seasons, the temperature, the rain; the five alien biomes' voices.
+   the seasons, the temperature, the rain; the five alien biomes' voices. **Done 2026-12-06** (the owner: "go for
+   phase 2").
+   - **The files** (`web/src/lib/ambience/`): `life.ts` (pure: who lives there, `lifeOf`: none unless the planet's
+     life is complex (shared planetBody), none yet under the sea or in a cave (phase 4); the same species every
+     season (the look decides only where they can be: a bog's or a thaw's frogs, a meadow's bees, a fungal forest's
+     hollow columns or its lichen's rattle, a floater's tether); richer the more habitable. Singers, heard phrase by
+     phrase: birds by biome (two to six species, each a kind of song: whistle, trill, warble, chirps, coo, caw; the
+     night's hoot and churr; the shore's cry and pipe), far animals (howl, roar, whoop, bugle, bellow, 0.7 to 3 km
+     off), each species' pitch, rate, repertoire and individuals (where, how far) from its seed, `songOf` its phrase
+     (each version the same notes, each rendition a shade its own). Choruses, heard together: crickets, katydids,
+     cicadas, grasshoppers, frogs (peep, croak, trill, bark), `callOf` their calls. The alien worlds' own: a fungal
+     forest's clicking chorus, spore puffs, the wind through its hollow columns (its lichen barrens a rattle); a
+     frond forest's sweeping swishes and its waves of ticking; a lantern marsh's glassy two-note trills at intervals
+     no Earth frog sings; a floater grove's humming bladders, their venting sighs, the tethers' creak in the wind (a
+     drifting grove: wind tones); a spire reef's wind chord through the towers' holes, the builders' clicks and
+     scrapes. `activity`: the dawn chorus (peaking as the sun clears the horizon), less at dusk, a midday lull, the
+     night's own; by the season (birds most in spring, insects in summer, frogs in spring and the rainy season,
+     winter almost silent), the warmth (insects not below about 10 °C, frogs 6, birds little in a hard frost), the
+     weather (rain, snow, a strong wind hush birds and insects, not frogs, who call more on wet ground); a locked
+     world's still sun no dawn. `chorusPace`: crickets by Dolbear's law (110 chirps a minute at 20 °C, 40 at 10,
+     180 at 30), frogs 3 % a degree.) `creatures.ts` (pure: a chorus rendered once per planet into two loops of
+     lengths that never line up, each individual its own place, distance and shade of pitch, its calls a whole
+     number in the loop so it joins; a tone, a ring or a band of noise per pulse; as loud while it calls as every
+     voice, `loudestTenths`). `lifeVoices.ts` (the chorus bed, the drones: bees, bladders, the wind through holes,
+     fronds; `songHit`: a phrase's pitch and loudness on the audio clock, near or far). `kit.ts` (the kit and the
+     graph, out of voices.ts; `Kit.rendered`: a planet's own buffers kept for the last 24). In the score:
+     `Conditions` carries the sun's height, whether it is rising and the season; `lifeBeds`, `lifeHits` (each
+     individual at most a phrase in each slot of 5 s, seeded by the planet, the species, the individual and the slot:
+     every player hears the same bird at the same second; as loud as it is near, its highs as far through the air as
+     it is, more of it in the place's echo the farther). The mixer's third track, life's calls (a mute in the viewer
+     and the tuner). The tuner: the time of day (the planet's own clock or an hour by hand), the season, and the
+     planet's life with each species' activity now.
+   - **Tests**: `web/test/ambienceLife.test.ts` (who lives where, never Earth's kinds on an alien world, the species
+     by seed, the songs, when they sing, the hits' windows, the choruses' loops), and the mixer's
+     (`ambienceEngine.test.ts`: a phrase on the audio clock, a chorus from its loops at its pace, kept in the kit).
+   - **Measured in the browser** (offline renders, 2026-12-06): every kind of phrase at level 1 within 1.5 dB of -16
+     dB RMS where it sounds (each kind trimmed: life.ts SONG_TRIM), the drones -14.5 to -15.6 dB, the choruses -12
+     to -16 dB over their loudest tenths of a second (an alien fungal forest's clicks and a frond forest's ticks are
+     mostly peak: -20 and -22, their levels set 6 dB higher). The eight choruses rendered in about 0.3 s together.
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against the weather's beds are
+     first guesses (each species' in life.ts); Firefox and Safari.
 3. **Water and ground** (the owner sent two lava recordings on 2026-12-05, freesound community loops, kept outside
    the repo: references to measure the lava's voice against, as the rain's and thunder's were, never played):
    surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,

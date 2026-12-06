@@ -2,7 +2,9 @@
 // the hits (one-off sounds at exact moments of server time). Pure: the mixer (engine.ts) plays what these return.
 // The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
-import { lightningAt, nextLightning, seededRandom, weatherAt, windAt, type Environment, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import { lightningAt, nextLightning, seasonNow, seededRandom, skyClock, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
+import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
 import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
 
@@ -26,6 +28,11 @@ export type Conditions = {
   wind: Wind;
   /** The wind's speed 1.5 s on (m/s): the gust the trees upwind already hear. */
   windAhead: number;
+  /** The sun's height at the gate (°, shared skyClock), whether it is rising (morning; null on a locked world: its sun stands still). */
+  sun: number;
+  rising: boolean | null;
+  /** The season (shared seasonNow; null on a world without seasons). */
+  season: Season | null;
   /** A storm the gate doesn't see, coming or going (shared weather before and after, or towering clouds), 0 to 1: far thunder. */
   farStorm: number;
   /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
@@ -58,6 +65,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
   const above = world.kind !== 'gateRoom';
   const ground = open ? (options.ground ?? { snow: 0, wet: 0, puddles: 0 }) : { snow: 0, wet: 0, puddles: 0 };
   const showery = weather.layers.convective * 1.4 + (weather.front === 'cold' ? 0.4 : 0);
+  const clock = skyClock(env, world.seed, moment);
   return {
     weather,
     lightning: above ? Math.round(weather.lightning * 10) / 10 : 0,
@@ -67,6 +75,9 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     speed: speedOfSound(env.atmosphere, weather.temperature),
     wind: windAt(env, world.seed, now, weather),
     windAhead: windAt(env, world.seed, now + 1500, weather).speed,
+    sun: clock.sun.altitude,
+    rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
+    season: seasonNow(env, world.seed, moment),
     farStorm: above ? clamp01(options.farStorm ?? 0) : 0,
     rainSwing: rainSwingAt(world.seed, now, showery),
   };
@@ -74,10 +85,11 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
 
 // ------------------------------------------------------------------------------------------ beds
 
-export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum';
+export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum' | 'chorus' | 'bees' | 'bladders' | 'pipes' | 'fronds';
 
 /** A continuous layer: its voice, its level (0 to about 1, before the air's say and the ambience's volume), its figures. */
-export type Bed = { id: string; voice: BedVoice; level: number; params: Record<string, number> };
+/** A bed: its voice, level and figures of the moment; a life's chorus or drone its species' own (life.ts), the same while it plays. */
+export type Bed = { id: string; voice: BedVoice; level: number; params: Record<string, number>; chorus?: Chorus; drone?: Drone };
 
 /** Under this a bed is not heard (about -50 dB): its voice is not built, or is taken down. */
 export const AUDIBLE = 0.003;
@@ -194,8 +206,80 @@ const GATE_ROOM: Bed[] = [
 export function bedsOf(world: SoundWorld, c: Conditions): Bed[] {
   if (world.air.level <= 0) return [];
   if (world.kind === 'gateRoom') return GATE_ROOM;
-  if (world.kind === 'open') return openBeds(world, c);
+  if (world.kind === 'open') return [...openBeds(world, c), ...lifeBeds(world, c)];
   return [];
+}
+
+// ------------------------------------------------------------------------------------------ life
+
+/** The moment as life takes it (life.ts activity). */
+export function lifeMoment(c: Conditions): LifeMoment {
+  const w = c.weather;
+  return { sun: c.sun, rising: c.rising, season: c.season, temperature: w.temperature, rain: w.rain, snow: w.snow, fog: w.fog, wind: c.wind.speed, wet: c.wet };
+}
+
+/**
+ * Life's beds (docs/SOUND_PLAN.md, phase 2): each chorus as loud as its species is active now (life.ts activity) and
+ * the planet rich, at its pace for the warmth (chorusPace: Dolbear's law); an alien world's drones: the floaters'
+ * bladders humming, the bees over a meadow by day, the wind through the spires' or the columns' holes and through the
+ * fronds as it blows.
+ */
+export function lifeBeds(world: SoundWorld, c: Conditions): Bed[] {
+  const life = world.life;
+  if (life.choruses.length + life.drones.length === 0) return [];
+  const m = lifeMoment(c);
+  const beds: Bed[] = [];
+  const rich = 0.5 + 0.5 * life.richness;
+  for (const chorus of life.choruses) {
+    const level = chorus.level * activity(chorus, m) * rich;
+    if (level > 0) beds.push({ id: chorus.id, voice: 'chorus', level, params: { pace: chorusPace(chorus.warmth, m.temperature) }, chorus });
+  }
+  const wind = c.wind.speed;
+  for (const drone of life.drones) {
+    const level =
+      drone.kind === 'bees'
+        ? 0.05 * activity({ class: 'insect', active: 'day' }, m) * rich
+        : drone.kind === 'bladders'
+          ? 0.06 * activity({ class: 'alien', active: 'always' }, m) * rich
+          : drone.kind === 'pipes'
+            ? 0.09 * clamp01((wind - 3) / 12) ** 1.5
+            : 0.06 * (0.25 + 0.75 * clamp01((wind - 1) / 9));
+    if (level > 0) beds.push({ id: drone.id, voice: drone.kind, level, params: { speed: wind }, drone });
+  }
+  return beds;
+}
+
+/** A slot of life's hits (ms): each individual sings at most one phrase in each. */
+const LIFE_SLOT = 5000;
+
+/**
+ * Life's phrases due in [from, to) of server time: each singer's individuals, each slot of LIFE_SLOT drawn from its
+ * own seeded random (the planet's, the singer's, the individual's, the slot's: every player hears the same bird at the
+ * same second), as often as the species sings a minute times how active it is now; a song from its repertoire, sung
+ * this time its own way; as loud as it is near (its loudness at 15 m over its distance), its highs as far through the
+ * air as it is, more of it in the place's echo the farther.
+ */
+export function lifeHits(world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
+  const singers = world.life.singers;
+  if (singers.length === 0) return [];
+  const m = lifeMoment(c);
+  const hits: Hit[] = [];
+  singers.forEach((singer, k) => {
+    const chance = (activity(singer, m) * singer.rate) / (60_000 / LIFE_SLOT);
+    if (chance <= 0) return;
+    for (let slot = Math.floor(from / LIFE_SLOT); slot * LIFE_SLOT < to; slot++) {
+      singer.individuals.forEach((who, i) => {
+        const random = seededRandom(Math.imul(world.seed, 2971) ^ Math.imul(slot, 0x2c1b3c6d) ^ Math.imul(k * 16 + i + 1, 0x165667b1), 89);
+        if (random() >= chance) return;
+        const song = songOf(singer, Math.floor(random() * singer.songs), random);
+        const at = slot * LIFE_SLOT + random() * Math.max(0, LIFE_SLOT - song.length * 1000);
+        if (at < from || at >= to) return;
+        const cutoff = Math.min(16000, airCutoff((who.distance / 1000) * world.air.absorb));
+        hits.push({ id: `life:${singer.id}:${i}:${slot}`, at, voice: 'song', pan: who.pan, level: singer.level * Math.min(1, 15 / who.distance), song, cutoff, echo: 0.15 + 0.5 * clamp01(who.distance / 150) });
+      });
+    }
+  });
+  return hits;
 }
 
 /**
@@ -233,7 +317,9 @@ export type Thunder = {
 
 export type Hit =
   | { id: string; at: number; voice: 'thunder'; pan: number; thunder: Thunder }
-  | { id: string; at: number; voice: 'clank' | 'door'; pan: number; level: number; pitch: number };
+  | { id: string; at: number; voice: 'clank' | 'door'; pan: number; level: number; pitch: number }
+  /** A creature's phrase (life.ts songOf): how loud where it is, the highs its distance leaves, its share of the place's echo. */
+  | { id: string; at: number; voice: 'song'; pan: number; level: number; song: Song; cutoff: number; echo: number };
 
 /** The speed of sound in a sea (m/s): water's, near enough whatever else is in it. */
 export const WATER_SPEED = 1480;
@@ -439,6 +525,6 @@ function baseSounds(world: SoundWorld, from: number, to: number): Hit[] {
 export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   if (world.air.level <= 0 || to <= from) return [];
   // Thunder wherever the sky's storms reach (under the sea and in a cave through what covers the gate: thunderThrough).
-  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)];
+  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to), ...lifeHits(world, c, from, to)];
   return hits.sort((a, b) => a.at - b.at);
 }
