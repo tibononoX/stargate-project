@@ -116,16 +116,12 @@ describe('its textures', () => {
 describe('its events', () => {
   const random = () => seededRandom(9, 1);
 
-  it("strikes each as it happens: a wave's crash after its rise, a geyser's gurgles before its roar, the ice's ping gliding down", () => {
+  it("strikes each as it happens: a wave, a geyser, the ice's ping gliding down, a shard's modes", () => {
+    // Water's are made whole (liquids.test.ts).
     const wave = waveStrike(0.8, false, random());
-    const crash = wave.bursts.reduce((a, b) => (b.level > a.level ? b : a));
-    expect(crash.at).toBeGreaterThan(1);
-    expect(wave.bursts[0]!.at).toBe(0);
-    expect(wave.partials).toEqual([]);
-    expect(waveStrike(0.8, true, random()).partials.length).toBe(1);
+    expect(wave.made).toMatchObject({ of: 'wave', cliffs: false });
     const geyser = geyserStrike(random());
-    const roar = Math.min(...geyser.bursts.map((b) => b.at));
-    for (const p of geyser.partials) expect(p.at).toBeLessThan(roar);
+    expect(geyser.made!.of).toBe('geyser');
     expect(geyser.length).toBeGreaterThan(20);
     const ping = iceStrike('ping', random());
     for (const p of ping.partials) expect(p.to).toBeLessThan(p.from / 4);
@@ -173,7 +169,9 @@ describe('its events', () => {
     const hits = groundHits(basin, when(30), 0, span).filter((h) => h.id.startsWith('geyser:'));
     geysers.forEach((g, i) => {
       const own = hits.filter((h) => h.id.startsWith(`geyser:${i}:`));
-      expect(own.length).toBe(Math.ceil(span / (g.interval * 60_000)));
+      // (Its last interval may run past the span, its eruption with it.)
+      expect(own.length).toBeLessThanOrEqual(Math.ceil(span / (g.interval * 60_000)));
+      expect(own.length).toBeGreaterThanOrEqual(Math.floor(span / (g.interval * 60_000)));
     });
   });
 

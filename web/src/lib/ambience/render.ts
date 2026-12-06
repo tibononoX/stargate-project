@@ -10,12 +10,13 @@ import type { Texture } from './ground.ts';
 import type { Chorus } from './life.ts';
 import { drops, hailstones, impulseResponse, noise, outdoorImpulse, type HailSurface } from './textures.ts';
 import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
-import { DROP_SECONDS, dropField, type DropField } from './waterDrops.ts';
+import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
+import { farSurf, torrent, waterEvent, type WaterEvent } from './liquids.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | DropField;
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | DropField;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
@@ -33,6 +34,8 @@ export type Job =
   | { kind: 'texture'; texture: Texture; rate: number; seconds: number; layer: number }
   /** A place's echo (score: world.space): a stereo impulse made from its length and brightness; `salt`, whose (the soundscape's, the gate's). */
   | { kind: 'echo'; rate: number; decay: number; brightness: number; seed: number; salt: number; predelay?: number }
+  /** An event of water (liquids.ts): a wave, a geyser, the gate's rush of bubbles under the sea. */
+  | { kind: 'water'; event: WaterEvent; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
@@ -52,6 +55,8 @@ export function runJob(job: Job): Rendered {
       return { channels: renderTexture(job.texture, job.rate, job.seconds, job.layer), rate: job.rate };
     case 'echo':
       return { channels: impulseResponse(job.rate, job.decay, job.brightness, seededRandom(job.seed, job.salt), job.predelay), rate: job.rate };
+    case 'water':
+      return { channels: waterEvent(job.event, job.rate), rate: job.rate };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       limitThunder(channels, job.rate, job.crest);
@@ -84,6 +89,17 @@ function shared(name: BufferName, rate: number): Rendered {
   const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
   if (surface) return { channels: hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random), rate: HAIL_RATE };
   if (name === 'white' || name === 'pink' || name === 'brown') return { channels: [noise(name, Math.round(rate * 4), random)], rate };
+  if (name === 'torrent') {
+    const field = new Field(rate, 6, random);
+    torrent(field, 6);
+    return { channels: even(field, 14), rate };
+  }
+  if (name === 'surf') {
+    // (Far off, all of it low: a third of the rate does.)
+    const field = new Field(16000, 34, random);
+    farSurf(field, 34);
+    return { channels: even(field, 16), rate: 16000 };
+  }
   // (At the context's own rate: played as they are, where a browser resampling a dozen loops costs more than the rain.)
   if (name in DROP_SECONDS) return { channels: dropField(name as DropField, rate, random), rate };
   return { channels: [drops(name as 'patter' | 'ash', rate, 4, name === 'patter' ? 260 : 30, random)], rate };

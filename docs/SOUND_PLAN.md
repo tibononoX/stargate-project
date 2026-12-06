@@ -823,6 +823,24 @@ drops from the leaves sound drastically"): **done 2026-12-06** (`waterDrops.ts`)
   it, the machine busy). The tester: "Rain on open water", "After the rain", and each by itself in Every sound.
 - Not checked: by ear.
 
+**Every water remade** (the owner, 2026-12-06, after the rain's: "Great, please do a pass on all liquid sounds to make them
+sound much more realistic too"): **done 2026-12-06** (`liquids.ts`, of waterDrops.ts's parts: bubbles by their size,
+splashes, spray). What was wrong everywhere: bubbles ringing 10 to 60 ms and sliding up by half, strewn evenly; waves,
+surf, falls and geysers plain filtered noise.
+- **Cave drips**: short and dry (the ringing is the cave's), each point into its pool (always about the same bubble), a
+  film or on rock. **Marsh gas** in trains from one spot, each bubble breaking with a small spit. **Springs** boiling in
+  surges from six vents. **Meltwater** babbling: runs of bubbles of one size, then another. **Undersea bubbles** in fine
+  streams, a big one now and then. **Lapping**: small waves, a slosh, sometimes a slap, the water gurgling back.
+- **Waves** (made in the worker, five kept, each time at another pace): the heave, the break running along the beach, the
+  foam fizzing up the sand, the drain back, 9.5 s; against cliffs a boom, the spray raining back, the water sucked out of
+  the rocks. **Far surf**: breakers overlapping over 34 s, not one swell like a machine. **Falls**: a torrent's air and
+  splashes over a lower roar. **Geysers**: heaves and slops, a pulsing jet, its water raining back, steam, last gulps.
+- **Under the sea**: the rain heard from below is its own drops on the surface; two swells crossing; the kawoosh's air
+  coming up in a rush, the biggest bubbles first.
+- Left: hail on water (its bubbles were right), the lava (matched to the owner's recordings).
+- Levels within about 3 dB of what they were (the cave drips' average lower: shorter). The cost the same or less (cliffs
+  in a storm 4.0 % in Edge, 2.9 in Firefox; a reef in the rain 2.8 and 2.1). Not checked: by ear.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

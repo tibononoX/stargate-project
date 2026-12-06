@@ -194,7 +194,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
                       nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, drop by drop:
                       a trapped bubble's pitch, damping and rise by its size; loops played at the context's own rate:
-                      resampling a dozen doubled a storm's cost in Firefox), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
+                      resampling a dozen doubled a storm's cost in Firefox), liquids.ts (every other water of those same
+                      parts: lapping, marsh gas, springs, undersea bubbles, cave drips, meltwater; a torrent, the far surf; and
+                      the events made whole in the worker, Strike `made`: a wave, a geyser, the gate's rush of bubbles under the sea), render.ts (phase 6: every buffer made by a job, pure), renderWorker.ts + renderer.ts
                       (who runs them: a worker, off the page's thread, in place where there is none; never render on the
                       page's thread), convolve.ts (a thunder's roll worked out with it by FFT), kit.ts (the kit of shared buffers, a planet's own kept: Kit.rendered; the graph a
                       voice is built of; `Part`: a part of a voice built only while heard; `held`: silent until its buffers

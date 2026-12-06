@@ -23,12 +23,12 @@ export type DropField =
 
 type Random = () => number;
 /** Between two figures, more often small (`skew` over 1) or evenly (1). */
-const between = (random: Random, lo: number, hi: number, skew = 1) => lo + (hi - lo) * random() ** skew;
+export const between = (random: Random, lo: number, hi: number, skew = 1) => lo + (hi - lo) * random() ** skew;
 /** A size between two, spread evenly by its ratio. */
-const scaled = (random: Random, lo: number, hi: number, skew = 1) => lo * (hi / lo) ** (random() ** skew);
+export const scaled = (random: Random, lo: number, hi: number, skew = 1) => lo * (hi / lo) ** (random() ** skew);
 
 /** A loop the drops are written into: each at its place, wrapping round its end so it joins. */
-class Field {
+export class Field {
   readonly left: Float32Array;
   readonly right: Float32Array;
   constructor(readonly rate: number, seconds: number, readonly random: Random) {
@@ -52,11 +52,11 @@ class Field {
     }
   }
 
-  /** A trapped bubble's ring: `rise`, how much it climbs (0.1: as most do). Out of nothing in a cycle's quarter. */
-  bubble(at: number, gain: number, pan: number, radius: number, rise: number) {
+  /** A trapped bubble's ring: `rise`, how much it climbs (0.1: as most do); `torn`, how much sooner it dies (a big one, no sphere). */
+  bubble(at: number, gain: number, pan: number, radius: number, rise: number, torn = 1) {
     const f = bubblePitch(radius);
     if (f > 0.45 * this.rate) return;
-    const d = bubbleDamping(radius);
+    const d = bubbleDamping(radius) * torn;
     let phase = 0;
     this.put(at, Math.ceil((6 / d) * this.rate), gain, pan, (i) => {
       const t = i / this.rate;
@@ -89,13 +89,13 @@ class Field {
 }
 
 /** A drop's place: across the view, and how far (its loudness there; the near ones few, as a field's are). */
-function place(random: Random, nearest: number, farthest: number) {
+export function place(random: Random, nearest: number, farthest: number) {
   const distance = Math.max(nearest, farthest * Math.sqrt(random()));
   return { pan: random() * 2 - 1, distance, gain: nearest / distance };
 }
 
 /** The spray a drop throws, falling back: tiny bubbles and ticks over the next tenth of a second. */
-function spray(field: Field, at: number, gain: number, pan: number, count: number, over: number) {
+export function spray(field: Field, at: number, gain: number, pan: number, count: number, over: number) {
   const { random } = field;
   for (let k = 0; k < count; k++) {
     const when = at + between(random, 0.03, over, 1.4);
@@ -106,7 +106,7 @@ function spray(field: Field, at: number, gain: number, pan: number, count: numbe
 }
 
 /** A drop into water deep enough for a cavity: a faint splash, then the bubble it pinches off, and its smaller ones. */
-function plunge(field: Field, at: number, gain: number, pan: number, size: { radius: [number, number]; often: number; splash: number; after: [number, number] }) {
+export function plunge(field: Field, at: number, gain: number, pan: number, size: { radius: [number, number]; often: number; splash: number; after: [number, number] }) {
   const { random } = field;
   field.burst(at, gain * size.splash * between(random, 0.5, 1), pan, scaled(random, 0.002, 0.006), 1800, scaled(random, 5000, 10000), 0.0008);
   if (random() >= size.often) return;
@@ -209,12 +209,15 @@ export function dropField(kind: DropField, rate: number, random: Random, seconds
   else if (kind === 'dripGround') drips(field, 'ground', seconds, 3, 0.3);
   else drips(field, 'water', seconds, 2, 0.15);
 
-  // As loud as each other (by their RMS), the rarest peaks rounded off smoothly.
-  const { left, right } = field;
+  return even(field, CREST[kind]);
+}
+
+/** A loop as loud as every other (its RMS), its rarest peaks, over `crest` dB above it, rounded off smoothly. */
+export function even({ left, right }: Field, crest: number): [Float32Array, Float32Array] {
   let e = 0;
   for (let i = 0; i < left.length; i++) e += (left[i]! ** 2 + right[i]! ** 2) / 2;
   const scale = LOUD / (Math.sqrt(e / left.length) || 1);
-  const ceiling = LOUD * 10 ** (CREST[kind] / 20);
+  const ceiling = LOUD * 10 ** (crest / 20);
   for (const side of [left, right]) {
     for (let i = 0; i < side.length; i++) {
       const x = Math.abs(side[i]! * scale);

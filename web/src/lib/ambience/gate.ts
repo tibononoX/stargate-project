@@ -133,7 +133,7 @@ export function kawooshHits(world: SoundWorld, at: number, random = seededRandom
     return { kind: 'gust', partials, bursts, length: end + 0.1, trim: STRIKE_TRIM.gust };
   };
   if (world.kind === 'undersea') {
-    return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.2, cutoff: 5000, echo: 0.5, strike: strike([{ at: 0.05, band: 1500, to: 3000, q: 0.4, level: 0.6, attack: 0.1, hold: 0.8, decay: 1.5 }], [{ at: 0, from: 38, to: 28, level: 1, attack: 0.01, hold: 0, decay: 1.2 }]) }];
+    return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: 0.2, cutoff: 5000, echo: 0.5, strike: { ...strike([], [{ at: 0, from: 38, to: 28, level: 1, attack: 0.01, hold: 0, decay: 1.2 }]), length: 4.3, made: { of: 'rush', seed: 1 + Math.floor(3 * random()) } } }];
   }
   const rush: Burst = { at: 0, band: 400, to: 1500, q: 0.5, level: 1, attack: 0.15, hold: 0.3, decay: 1.5 };
   if (world.kind !== 'open') return [{ id: `kawoosh:${at}`, at: start, voice: 'strike', pan: 0, level: world.kind === 'gateRoom' ? 0.05 : 0.1, cutoff: 16000, echo: 0.8, strike: strike([rush]) }];

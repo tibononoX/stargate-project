@@ -9,7 +9,7 @@ import { runJob } from '../src/lib/ambience/render.ts';
 import type { Renderer } from '../src/lib/ambience/renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, startBed } from '../src/lib/ambience/voices.ts';
 import { lifeOf, songOf } from '../src/lib/ambience/life.ts';
-import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
+import { boomStrike, textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough, thundersBetween } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
@@ -645,10 +645,10 @@ describe('the ambience mixer', () => {
     engine.setPlace(place('clear'));
     second();
     const nodes = ctx.nodes.length;
-    const strike = waveStrike(0.8, true, () => 0.5);
-    engine.play({ id: 'wave', at: now(), voice: 'strike', pan: -0.3, level: 0.1, strike, cutoff: 14000, echo: 0.4 });
+    const strike = boomStrike(6, () => 0.5);
+    engine.play({ id: 'boom', at: now(), voice: 'strike', pan: -0.3, level: 0.1, strike, cutoff: 14000, echo: 0.4 });
     const added = ctx.nodes.slice(nodes);
-    // A tone for its cliff's boom, a noise for each burst, each from its start.
+    // A tone for its thump, a noise for each burst, each from its start.
     const tones = added.filter((n) => n.kind === 'oscillator') as FakeSource[];
     const noises = added.filter((n) => n.kind === 'buffer') as FakeSource[];
     expect(tones.length).toBe(strike.partials.length);
@@ -661,6 +661,33 @@ describe('the ambience mixer', () => {
     for (const band of bands) expect(band.frequency.events.some((e) => e.kind === 'exp')).toBe(true);
     for (const s of [...tones, ...noises]) expect(s.stoppedAt).toBeCloseTo(at + strike.length + 0.1, 9);
     expect(engine.report().tracks.map((t) => t.id)).toContain('ground');
+  });
+
+  it("plays a wave made in the worker at its moment and pace, then takes it down; none once the planet is left", () => {
+    const water: { done: () => void }[] = [];
+    const late: Renderer = { run: (job, done) => (job.kind === 'water' ? void water.push({ done: () => done({ channels: [new Float32Array(24000), new Float32Array(24000)], rate: 24000 }) }) : quietThunders.run(job, done)) };
+    const { ctx, engine, second, place, now } = setup(late);
+    engine.setPlace(place('clear'));
+    second();
+    const strike = waveStrike(0.8, false, () => 0.5);
+    const wave = (id: string) => engine.play({ id, at: now() + 2000, voice: 'strike', pan: 0, level: 0.1, strike, cutoff: 14000, echo: 0.2 });
+    wave('one');
+    const at = ctx.currentTime + 2;
+    second();
+    const before = ctx.sources.length;
+    water.shift()!.done();
+    const source = ctx.sources[before]!;
+    expect(source.startedAt).toBeCloseTo(at, 6);
+    expect(source.playbackRate.value).toBe(strike.pace);
+    expect(source.stoppedAt).toBeCloseTo(at + strike.length + 0.1, 6);
+    // The same wave again: kept, played at once. Another, come after its planet is left: not at all.
+    wave('again');
+    expect(ctx.sources.length).toBe(before + 2);
+    engine.play({ id: 'other', at: now() + 2000, voice: 'strike', pan: 0, level: 0.1, strike: waveStrike(0.8, true, () => 0.5), cutoff: 14000, echo: 0.2 });
+    engine.setPlace(null);
+    const left = ctx.sources.length;
+    water.shift()!.done();
+    expect(ctx.sources.length).toBe(left);
   });
 
   it("plays a lava lake from its two rendered loops, its deep roar, and steam's hiss where the rain falls", () => {

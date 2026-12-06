@@ -71,13 +71,19 @@ export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
   for (const [pan, rate] of [[-0.8, 1], [0.8, 0.95]] as const) chain(g.loop('brown', at, rate), g.panner(pan), deep);
   const surge = g.gain(0.5);
   const lfo = g.oscillator('sine', 1 / 10, at);
-  const depth = g.gain(0.45);
-  chain(lfo, depth);
-  depth.connect(surge.gain);
+  // (Two swells crossing: never the same surge twice running.)
+  const cross = g.oscillator('sine', 1 / 13.7, at);
+  for (const [swell, deep] of [[lfo, 0.27], [cross, 0.18]] as const) {
+    const depth = g.gain(deep);
+    chain(swell, depth);
+    depth.connect(surge.gain);
+  }
   chain(g.loop('pink', at, 0.9), g.filter('lowpass', 500), surge, out);
   const rain = g.part((p, t) => {
+    // (The rain's own drops on the surface above, waterDrops.ts: their bubbles are what carries down.)
     const gain = p.gain();
-    chain(p.loop('white', t), p.filter('highpass', 2500), p.filter('lowpass', 9000), gain, out);
+    for (const field of ['waterFine', 'waterBig'] as const) chain(p.loop(field, t), gain);
+    chain(gain, p.filter('lowpass', 9000), out);
     return gain;
   });
   return {
@@ -86,9 +92,10 @@ export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
       to(out.gain, level * 0.9, t);
       to(deep.frequency, abyss ? 120 : (p.depth ?? 8) > 12 ? 220 : 320, t);
       to(lfo.frequency, 1 / Math.max(4, p.period ?? 10), t, 2);
+      to(cross.frequency, 0.73 / Math.max(4, p.period ?? 10), t, 2);
       to(surge.gain, abyss ? 0.15 : 0.5, t);
       const hiss = rain.on((p.rain ?? 0) > 0, t);
-      if (hiss) to(hiss.gain, 0.5 * Math.min(1, p.rain ?? 0), t);
+      if (hiss) to(hiss.gain, 1.1 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };
@@ -112,7 +119,7 @@ export function steamBed(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-/** A moulin's falling water: the roar of a torrent dropping into the ice, its spray, on both sides, its echo. */
+/** A moulin's falling water: the roar of a torrent dropping into the ice, the air it drags down and its splashes (liquids.ts), its spray, its echo. */
 export function fallsBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
@@ -120,14 +127,14 @@ export function fallsBed(g: Graph, outs: Outs, at: number): BedPlayer {
   out.connect(wet);
   wet.connect(outs.echo);
   for (const [pan, rate] of [[-0.6, 1], [0.6, 0.96]] as const) {
-    const roar = g.gain(0.7);
-    g.wander(roar.gain, 0.004, 0.2, at);
-    chain(g.loop('pink', at, rate), g.filter('bandpass', 600, 0.4), roar, g.panner(pan), out);
-    chain(g.loop('white', at, rate), g.filter('bandpass', 3000, 0.5), g.gain(0.15), g.panner(-pan), out);
+    const roar = g.gain(0.4);
+    g.wander(roar.gain, 0.004, 0.15, at);
+    chain(g.loop('pink', at, rate), g.filter('bandpass', 400, 0.4), roar, g.panner(pan), out);
   }
+  chain(g.loop('torrent', at), g.gain(1.4), out);
   return {
     set(level, _p, t) {
-      to(out.gain, level * 2.2, t);
+      to(out.gain, level * 1.6, t);
     },
     stop: (t) => g.stop(t),
   };
@@ -154,21 +161,16 @@ export function breathBed(g: Graph, outs: Outs, at: number, pitches: number[]): 
   };
 }
 
-/** The surf's far wash along the shore: a low roar of water swelling and easing with the swell's period (`period` s). */
+/** The surf's far wash along the shore: breakers far off, one swelling as another dies (liquids.ts farSurf), quicker or slower by the swell's period (`period` s). */
 export function washBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
-  const swell = g.gain(0.6);
-  const lfo = g.oscillator('sine', 1 / 10, at);
-  const depth = g.gain(0.4);
-  chain(lfo, depth);
-  depth.connect(swell.gain);
-  for (const [pan, rate] of [[-0.8, 1], [0.8, 0.97]] as const) chain(g.loop('pink', at, rate), g.filter('lowpass', 700), g.panner(pan), swell);
-  swell.connect(out);
+  const surf = g.loop('surf', at);
+  chain(surf, g.filter('lowpass', 900), out);
   return {
     set(level, p, t) {
       to(out.gain, level * 1.5, t);
-      to(lfo.frequency, 1 / Math.max(4, p.period ?? 10), t, 2);
+      to(surf.playbackRate, Math.min(1.15, Math.max(0.85, 10 / (p.period ?? 10))), t, 2);
     },
     stop: (t) => g.stop(t),
   };
@@ -223,6 +225,8 @@ export function strikeHit(g: Graph, outs: Outs, at: number, hit: Extract<Hit, { 
     chain(g.loop('white', t0), band, fill, env, out);
   }
   const end = at + s.length + 0.1;
-  g.stop(end);
+  // (Water's, made in the worker: taken down only once it has come.)
+  if (s.made) g.made(`water:${JSON.stringify(s.made)}`, { kind: 'water', event: s.made, rate: TEXTURE_RATE }, at, s.pace ?? 1, () => g.stop(end)).connect(out);
+  else g.stop(end);
   return end;
 }

@@ -5,6 +5,7 @@
 import { seededRandom } from '@stargate/shared/random';
 import { loudestTenths } from './creatures.ts';
 import type { Grain, Texture } from './ground.ts';
+import { isLiquid, liquidField } from './liquids.ts';
 
 /** The textures' rate (Hz): a crust's ticks and the shrimps' clicks reach about 10 kHz. */
 export const TEXTURE_RATE = 24000;
@@ -20,8 +21,8 @@ export const textureSeconds = (texture: Texture, layer: number) => texture.secon
  */
 export function renderTexture(texture: Texture, rate: number, seconds: number, layer: number): [Float32Array, Float32Array] {
   const length = Math.max(1, Math.round(rate * seconds));
-  const left = new Float32Array(length);
-  const right = new Float32Array(length);
+  // The waters, bubble by bubble (liquids.ts); the rest, their grains.
+  const [left, right] = isLiquid(texture.id) ? liquidField(texture.id, rate, seconds, texture.seed, layer) : [new Float32Array(length), new Float32Array(length)];
   const random = seededRandom(texture.seed, 70 + layer);
   for (const g of texture.grains) {
     // A regular one (a cave's drip point): one place, its drops evenly spaced through the loop (a whole number of

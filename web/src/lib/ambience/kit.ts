@@ -169,6 +169,21 @@ export class Graph {
     return source;
   }
 
+  /** A planet's own buffer (Kit.rendered) played once at `at` and `pace`, when it comes (from where it would be by then); `then`, once it is there. */
+  made(key: string, job: Job, at: number, pace: number, then: () => void): GainNode {
+    const out = this.gain(1);
+    this.wait(
+      (use) => this.kit.rendered(key, job, use),
+      (buffer) => {
+        const source = this.once(buffer, at);
+        source.playbackRate.value = pace;
+        source.connect(out);
+        then();
+      },
+    );
+    return out;
+  }
+
   /** A buffer looped from a random point, started at `at` (or when it comes). */
   private looped(ask: (use: Use) => void, at: number, rate: number): AudioBufferSourceNode {
     const source = this.ctx.createBufferSource();

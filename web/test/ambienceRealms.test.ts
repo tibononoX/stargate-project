@@ -62,15 +62,8 @@ describe('under the sea', () => {
 });
 
 describe('underground', () => {
-  it("drips from its own few points, each its own pitch and pace, mostly its echo, more in a wet spell", () => {
-    const drips = textureOf('drips', 77);
-    expect(drips.grains.length).toBeGreaterThanOrEqual(3);
-    expect(drips.grains.length).toBeLessThanOrEqual(6);
-    for (const g of drips.grains) {
-      expect(g.regular).toBe(true);
-      expect(g.rate).toBeGreaterThanOrEqual(0.1);
-      expect(g.rate).toBeLessThanOrEqual(1.2);
-    }
+  it('drips, mostly its echo, more in a wet spell', () => {
+    // (How they sound: liquids.test.ts.)
     const cave = world('cavern', 'dark').world;
     const dry = bed(bedsOf(cave, when(30)), 'drips')!;
     expect(dry.params.wet).toBe(1);

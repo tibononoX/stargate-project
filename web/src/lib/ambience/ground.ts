@@ -9,6 +9,7 @@
 // of partials (decaying tones, gliding: a boom, a bar's modes, the ice's dispersive "pew") and bursts (noise in a
 // band, gliding: a crash, a roar, a hiss), each with its own start, attack, hold and decay.
 import { planetBody, planetGiant, seededRandom, tidalHeat, type Environment, type Variant } from '@stargate/shared';
+import { LIQUID_SECONDS, waterSeconds, type WaterEvent } from './liquids.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (v: number, lo: number, hi: number) => clamp01((v - lo) / (hi - lo));
@@ -36,15 +37,14 @@ export function textureOf(id: TextureId, seed: number): Texture {
   const tune = 2 ** ((r() - 0.5) * 0.5);
   const f = (lo: number, hi: number): [number, number] => [Math.round(lo * tune), Math.round(hi * tune)];
   switch (id) {
+    // The waters: made bubble by bubble (liquids.ts).
     case 'lapping':
-      // Small waves slapping a bank, and the little bubbles they trap.
-      return { id, seed, seconds: 8, grains: [grain('slap', 1.6, f(250, 900), [0.04, 0.12], [0.4, 1], 1, 1.2), grain('bubble', 2, f(500, 1600), [0.01, 0.03], [0.1, 0.35], 1.4)] };
     case 'bubbles':
-      // Marsh gas rising now and then: a few big low bloops, a smaller one or two after.
-      return { id, seed, seconds: 10, grains: [grain('bubble', 0.6, f(120, 500), [0.03, 0.09], [0.5, 1], 1.6), grain('bubble', 0.8, f(500, 1200), [0.01, 0.03], [0.2, 0.5], 1.4)] };
     case 'springs':
-      // A hot spring's dense small bubbles, a bigger one now and then.
-      return { id, seed, seconds: 7, grains: [grain('bubble', 40, f(300, 2200), [0.006, 0.025], [0.2, 1], 1.3), grain('bubble', 4, f(120, 400), [0.03, 0.07], [0.5, 1], 1.4)] };
+    case 'seaBubbles':
+    case 'drips':
+    case 'trickle':
+      return { id, seed, seconds: LIQUID_SECONDS[id], grains: [] };
     case 'lava':
       // Molten rock bubbling (big slow bubbles in a thick melt: tens of hertz, a tenth of a second), gas bursting
       // through it about one and a half times a second (the owner's recordings: 7 to 9 dB over the rest), the splash,
@@ -66,22 +66,6 @@ export function textureOf(id: TextureId, seed: number): Texture {
     case 'crust':
       // A salt crust crackling as it heats or cools.
       return { id, seed, seconds: 8, grains: [grain('tick', 6, [0, 0], [0.0005, 0.001], [0.05, 0.4]), grain('click', 2, f(3000, 8000), [0, 0], [0.1, 0.4], 1, 4)] };
-    case 'seaBubbles':
-      // Bubbles rising through the water: now and then a big one, and fine streams of small ones.
-      return { id, seed, seconds: 9, grains: [grain('bubble', 1.5, f(400, 2500), [0.01, 0.04], [0.3, 1], 1.5), grain('bubble', 6, f(1500, 4000), [0.004, 0.012], [0.1, 0.3], 1.3)] };
-    case 'drips': {
-      // A cave's drip points: three to six, each its own pitch (the pool it falls in) and pace, as steady as a drip
-      // is, each drop's ring climbing (the "plink").
-      const points = 3 + Math.floor(r() * 4);
-      const grains = Array.from({ length: points }, () => {
-        const pitch = between(r, 900, 3500);
-        return { ...grain('bubble', between(r, 0.1, 1.2), [pitch, pitch * 1.03], [0.03, 0.06], [0.6, 1], 1.8), regular: true };
-      });
-      return { id, seed, seconds: 12, grains };
-    }
-    case 'trickle':
-      // Meltwater trickling over ice: a stream of small bubbles and little splashes.
-      return { id, seed, seconds: 7, grains: [grain('bubble', 25, f(700, 2800), [0.005, 0.02], [0.2, 0.7], 1.3), grain('slap', 3, f(300, 1200), [0.02, 0.05], [0.3, 0.6], 1, 1.5)] };
   }
 }
 
@@ -92,15 +76,18 @@ export type Partial = { at: number; from: number; to: number; level: number; att
 /** A burst of noise in a band (its middle gliding `band` to `to`, `band / q` wide), with the same envelope. */
 export type Burst = { at: number; band: number; to: number; q: number; level: number; attack: number; hold: number; decay: number };
 export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust';
-/** One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). */
-export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; length: number; trim: number };
+/**
+ * One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). Water's
+ * is `made` (liquids.ts, in the worker), played at its `pace`.
+ */
+export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; length: number; trim: number; made?: WaterEvent; pace?: number };
 
 /**
  * Each kind's trim (dB): measured offline in the browser (2026-12-06), every kind at level 1 to about -16 dB RMS
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
- * 10 dB up: they stay faint).
+ * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: -2.9, geyser: -11, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 6.4, gust: -4.3 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 6.4, gust: -4.3 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
@@ -109,40 +96,23 @@ const strike = (kind: StrikeKind, partials: Partial[], bursts: Burst[]): Strike 
   return { kind, partials, bursts, length: Math.max(0, ...partials.map(end), ...bursts.map(end)) + 0.1, trim: STRIKE_TRIM[kind] };
 };
 
+/** A strike made whole (liquids.ts). */
+const made = (kind: StrikeKind, event: WaterEvent, pace = 1): Strike => ({ kind, partials: [], bursts: [], length: waterSeconds(event) / pace + 0.3, trim: STRIKE_TRIM[kind], made: event, pace });
+
+/** How many waves each shore has, over and over, each a little faster or slower, from another side: none is known again. */
+const WAVES = 5;
+
 /**
- * A wave on the shore, `size` 0 to 1 (the swell and the wind): the water rising and curling, its crash (the roar of a
- * breaking wave and its low thud), the backwash's long hiss running back over the sand; against cliffs, a boom.
+ * A wave on the shore, `size` 0 to 1 (the swell and the wind), made by liquids.ts: it heaves up, breaks along the
+ * beach, its foam fizzing up the sand, the water draining back; against cliffs, a boom and its spray.
  */
 export function waveStrike(size: number, cliffs: boolean, random: () => number): Strike {
-  const s = 0.6 + 0.4 * clamp01(size);
-  const crash = between(random, 1.1, 1.6);
-  return strike(
-    'wave',
-    cliffs ? [tone(crash + 0.1, between(random, 40, 55), 28, 0.9 * s, 0.02, 0, 1.4)] : [],
-    [
-      burst(0, 300, 650, 0.7, 0.25, crash - 0.1, 0.05, 0.4),
-      burst(crash, between(random, 1500, 2200), 800, 0.5, s, 0.04, 0.2 + 0.3 * size, between(random, 1.4, 2.2)),
-      burst(crash, 120, 85, 0.7, 0.6 * s, 0.05, 0.3, 1.8),
-      burst(crash + between(random, 1.2, 1.8), between(random, 4000, 5500), 3000, 0.8, 0.35 * s, 0.6, between(random, 0.8, 1.6), 2.5),
-    ],
-  );
+  return made('wave', { of: 'wave', size: Math.round(clamp01(size) * 3) / 3, cliffs, seed: 1 + Math.floor(WAVES * random()) }, between(random, 0.88, 1.12));
 }
 
-/** A geyser erupting: its gurgles first (the water boiling up its throat), then its jet's roar, held, and its spray falling. */
+/** A geyser erupting (liquids.ts): its water heaving in its throat and slopping over, then its jet, held, its water raining back, its steam. */
 export function geyserStrike(random: () => number): Strike {
-  const gurgles = 6 + Math.floor(random() * 7);
-  const lead = between(random, 6, 10);
-  const partials: Partial[] = [];
-  for (let i = 0; i < gurgles; i++) {
-    const f = between(random, 60, 180);
-    partials.push(tone((lead * i) / gurgles + 0.4 * random(), f, f * 1.4, between(random, 0.4, 0.8), 0.01, 0, 0.15));
-  }
-  const hold = between(random, 15, 40);
-  return strike('geyser', partials, [
-    burst(lead, 400, 1400, 0.4, 1, 3, hold, 6),
-    burst(lead, 90, 120, 0.6, 0.7, 2, hold, 5),
-    burst(lead + 3, 5000, 4000, 0.6, 0.4, 4, hold - 3, 8),
-  ]);
+  return made('geyser', { of: 'geyser', seed: Math.floor(random() * 2 ** 31) });
 }
 
 /** A far volcano's boom (`distance` km): a low thump and the long rumble after it; near enough, a crack in it. */
@@ -262,13 +232,13 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
       break;
     }
     case 'cavern':
-      out.push(texture('drips', variant === 'dark' ? 0.04 : 0.07, 1));
+      out.push(texture('drips', variant === 'dark' ? 0.055 : 0.095, 1));
       if (variant === 'crystals') out.push({ kind: 'crystalDrips', seed: own() });
       if (variant === 'magma') out.push(texture('lava', 0.06, 0.6), { kind: 'steam', level: 0.04 });
       if (variant === 'shaft') out.push(breath());
       break;
     case 'icecave':
-      if (variant !== 'gloom') out.push(texture('trickle', variant === 'fumarole' ? 0.05 : 0.03, 0.8));
+      if (variant !== 'gloom') out.push(texture('trickle', variant === 'fumarole' ? 0.033 : 0.02, 0.8));
       out.push({ kind: 'ice', seed: own(), sea: false, rate: variant === 'gloom' ? 0.15 : 0.35 });
       if (variant === 'moulin') out.push({ kind: 'falls' }, breath());
       if (variant === 'fumarole') out.push({ kind: 'steam', level: 0.06 });
