@@ -1,0 +1,678 @@
+// The star system map (the owner's request, 2026-12-06: "better visuals, live visualisation of bodies positions, ability to
+// click on a planet (including moons) to visualise their specific informations, and other QoL"), in the game's star
+// system panel, over the scene viewer's stage and in the planet editor's preview. Every body where it really is now
+// (shared bodies.ts: the gate's sky's own clocks), drawn by the graphics card (lib/glMap.ts) on the game clock's beat,
+// and only when something moved. Drag or one finger turns it, the wheel or two fingers come nearer, a click picks a body:
+// the camera goes to it (a planet with its moons), its card says what it is. The clock runs faster, back, or returns to
+// now; Esc goes up a step, the arrows from body to body. It opens over the whole window (a <dialog>: the same canvas in
+// the page's top layer, so nothing is made again). Nothing of it is kept in the browser.
+import { starSystem, systemBodies, type Environment, type GasGiant, type StarSystem, type SystemBodies, type Vec3 } from '@stargate/shared';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { onBeat } from '../lib/frameClock.ts';
+import { MapRenderer, sweeps } from '../lib/glMap.ts';
+import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, isHidden, momentWords, PITCH, placeLabels, siblings, speedsOf, speedWords, type Flight, type Insets, type Shown } from '../lib/starMap.ts';
+import { bodyCard, bodyKind, bodyName, shortKind } from '../lib/starMapCards.ts';
+import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../lib/starMapScene.ts';
+import { serverNow } from '../lib/store.ts';
+import './starMap.css';
+
+/** The world whose system a map shows. */
+export type MapWorld = {
+  env: Environment;
+  seed: number;
+  /** A real system, given whole (Earth's); else the world's own. */
+  system?: StarSystem | undefined;
+  /** The giant its sky shows, when it isn't the world's own (the scene viewer's, set by hand). */
+  giant?: GasGiant | null | undefined;
+};
+
+export function useSystemBodies({ env, seed, system, giant }: MapWorld): SystemBodies {
+  return useMemo(() => systemBodies(system ?? starSystem(env, seed), env, seed, giant), [system, env, seed, giant]);
+}
+
+type Size = 'wide' | 'medium' | 'small';
+const sizeOf = (w: number, h: number): Size => (w >= 860 && h >= 420 ? 'wide' : w >= 520 && h >= 300 ? 'medium' : 'small');
+
+/** What is over the map, px from each side, so the system is fitted in what is left. */
+function insetsOf(size: Size, place: 'panel' | 'stage', full: boolean, picked: boolean, tall: boolean): Insets {
+  if (place === 'panel' && !full) return { top: 14, right: 10, bottom: 34, left: 10 };
+  if (size === 'wide') return { top: 46, right: picked ? 326 : 24, bottom: 62, left: 214 };
+  if (size === 'medium') return { top: 42, right: picked ? 282 : 20, bottom: 54, left: 20 };
+  return tall ? { top: 48, right: 12, bottom: 60, left: 12 } : { top: 34, right: 10, bottom: 40, left: 10 };
+}
+
+type Camera = { yaw: number; pitch: number; distance: number; want: number; cx: number; cy: number; offset: Vec3 };
+
+export function StarMap({
+  env,
+  seed,
+  system: given,
+  giant,
+  name,
+  at,
+  place,
+  onClose,
+  children,
+}: MapWorld & {
+  /** The gate's world's name. */
+  name?: string | undefined;
+  /** The moment shown instead of now (server time, ms: the scene viewer's hour picked). */
+  at?: number | undefined;
+  /** In the game's column, its card under it; or over a stage, its card over it. */
+  place: 'panel' | 'stage';
+  /** Opened over the whole window at once, gone when it is closed. */
+  onClose?: () => void;
+  /** In the panel, under the list of bodies. */
+  children?: ReactNode;
+}) {
+  const map = useSystemBodies({ env, seed, system: given, giant });
+  const model = useMemo(() => modelOf(map, at ?? serverNow()), [map]);
+  const { layout } = model;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
+  const [size, setSize] = useState<Size>('small');
+  const [listOpen, setListOpen] = useState(false);
+  const [truth, setTruth] = useState(false);
+  const [zone, setZone] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const [, tick] = useState(0);
+  const picked = selected !== null ? (layout.byId.get(selected) ?? -1) : -1;
+  const speeds = useMemo(() => speedsOf(layout), [layout]);
+
+  const live = useRef({
+    model,
+    camera: null as Camera | null,
+    /** What it follows (its place in the list; -1: the whole system). */
+    focus: -1,
+    flight: null as Flight | null,
+    truth: 0,
+    zone: 0,
+    /** How far the map's clock has been run from now, ms. */
+    offset: 0,
+    last: -1,
+    ticked: 0,
+    /** When it last looked whether anything moved, when it was last drawn. */
+    looked: 0,
+    painted: 0,
+    width: 0,
+    height: 0,
+    hover: -1,
+    /** The whole system, untouched: fitted again as its box changes. */
+    home: true,
+    shown: [] as Shown[],
+    drawn: null as null | { shown: Shown[]; facings: Vec3[] },
+    dirty: true,
+    pointers: new Map<number, { x: number; y: number }>(),
+    moved: 0,
+    pinch: 0,
+    /** The names' boxes, measured once, and which side of its body each was last put. */
+    widths: new Map<string, [number, number]>(),
+    sides: new Map<string, number>(),
+    /** Where the mouse is over the map: what moves under it is pointed at. */
+    mouse: null as { x: number; y: number } | null,
+  });
+  const now = useRef({ at, picked, speed, full, size, place, truth, zone });
+  now.current = { at, picked, speed, full, size, place, truth, zone };
+  live.current.model = model;
+
+  /** The map's moment: now (or the one picked), and how far its clock has been run from there. */
+  const moment = () => (now.current.at ?? serverNow()) + live.current.offset;
+  const insets = () => {
+    const l = live.current;
+    return insetsOf(now.current.size, now.current.place, now.current.full, now.current.picked >= 0, l.height > l.width * 1.1);
+  };
+
+  /** The camera on its way to a body (with what goes round it), or to the whole system. */
+  const fly = useCallback((index: number, ms?: number) => {
+    const l = live.current;
+    if (!l.width) return;
+    const t = moment();
+    const ins = insets();
+    const was = l.camera;
+    const goal = now.current.truth ? 1 : 0;
+    let to: Flight['to'];
+    if (index >= 0) {
+      const shot = bodyShot(l.model, index, t, l.width, l.height, ins, was ?? { yaw: homeYaw(l.model, t), pitch: 0.35 }, goal);
+      to = { ...shot, cx: ins.left + (l.width - ins.left - ins.right) / 2, cy: ins.top + (l.height - ins.top - ins.bottom) / 2 };
+    } else {
+      const home = homeShot(l.model, t, l.width, l.height, ins, was?.yaw ?? homeYaw(l.model, t), goal);
+      to = { yaw: home.camera.yaw, pitch: home.camera.pitch, distance: home.camera.distance, cx: home.center.x, cy: home.center.y };
+    }
+    l.dirty = true;
+    l.home = index < 0;
+    if (!was) {
+      l.camera = { ...to, want: to.distance, offset: [0, 0, 0] };
+      l.focus = index;
+      return;
+    }
+    // From where it looks now to where it will: the way between carried along as an offset that fades.
+    const places = placesAt(l.model, l.model.map.places(t), l.truth);
+    const a = places[l.focus] ?? [0, 0, 0];
+    const b = places[index] ?? [0, 0, 0];
+    l.flight = {
+      from: { yaw: was.yaw, pitch: was.pitch, distance: was.distance, cx: was.cx, cy: was.cy },
+      to,
+      offset: [a[0] + was.offset[0] - b[0], a[1] + was.offset[1] - b[1], a[2] + was.offset[2] - b[2]],
+      start: performance.now(),
+      ms: ms ?? flightMs(was.distance, to.distance),
+    };
+    l.focus = index;
+  }, []);
+
+  const pick = useCallback(
+    (index: number) => {
+      setSelected(index >= 0 ? live.current.model.layout.items[index]!.body.id : null);
+      setListOpen(false);
+      now.current.picked = index;
+      fly(index);
+    },
+    [fly],
+  );
+  /** A step up: a moon's planet, then the whole system; false when there already. */
+  const up = useCallback(() => {
+    const i = now.current.picked;
+    if (i < 0) return false;
+    pick(live.current.model.layout.items[i]!.parent);
+    return true;
+  }, [pick]);
+
+  // Another system: seen whole, now; the same one changed (an editor's slider): the camera stays.
+  const system = `${map.system.id}:${map.seed}`;
+  useEffect(() => {
+    const l = live.current;
+    l.camera = null;
+    l.focus = -1;
+    l.flight = null;
+    l.offset = 0;
+    setSelected(null);
+    setSpeed(1);
+    now.current.picked = -1;
+    fly(-1);
+  }, [system, fly]);
+  useEffect(() => {
+    const l = live.current;
+    l.dirty = true;
+    l.widths.clear();
+    // (What was picked may be gone: a moon fewer.)
+    if (selected !== null && !layout.byId.has(selected)) pick(-1);
+    else if (l.camera && l.home) fly(-1, 1);
+    else l.focus = now.current.picked;
+  }, [layout]);
+  useEffect(() => {
+    live.current.dirty = true;
+  }, [zone, name]);
+  // The scale turned: the camera goes where it sees the same thing.
+  const scaled = useRef(truth);
+  useEffect(() => {
+    if (scaled.current === truth) return;
+    scaled.current = truth;
+    fly(now.current.picked, 1100);
+  }, [truth, fly]);
+
+  // Its box, as it changes: what it shows fitted in it again.
+  useEffect(() => {
+    const el = view.current;
+    if (!el) return;
+    const fit = () => {
+      const l = live.current;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w < 20 || h < 20 || (w === l.width && h === l.height)) return;
+      l.width = w;
+      l.height = h;
+      now.current.size = sizeOf(w, h);
+      setSize(now.current.size);
+      fly(l.focus, 1);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fly]);
+
+  // The canvas, drawn on the beat.
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    holder.current!.append(canvas);
+    const renderer = MapRenderer.create(canvas);
+    if (!renderer) {
+      setFailed(true);
+      canvas.remove();
+      return;
+    }
+    live.current.dirty = true;
+    const draw = (beat: number) => {
+      const l = live.current;
+      const dt = l.last < 0 ? 0 : Math.min(250, beat - l.last);
+      l.last = beat;
+      const cam = l.camera;
+      if (!cam || !l.width) return;
+      if (renderer.failed) {
+        setFailed(true);
+        return;
+      }
+      const { at: held, speed: pace } = now.current;
+      // Live, its clock is the server's; else it runs at its own pace (from a moment held: from there).
+      l.offset += held === undefined ? (pace - 1) * dt : pace === 1 ? 0 : pace * dt;
+      const t = moment();
+      let moving = false;
+      if (l.flight) {
+        const f = flightAt(l.flight, performance.now());
+        Object.assign(cam, { yaw: f.yaw, pitch: f.pitch, distance: f.distance, want: l.flight.to.distance, cx: f.cx, cy: f.cy, offset: f.offset });
+        if (f.done) l.flight = null;
+        moving = true;
+      } else if (Math.abs(cam.want / cam.distance - 1) > 1e-4) {
+        cam.distance *= Math.pow(cam.want / cam.distance, 1 - Math.exp(-dt / 75));
+        moving = true;
+      }
+      for (const [key, goal] of [['truth', now.current.truth ? 1 : 0], ['zone', now.current.zone ? 1 : 0]] as const) {
+        if (l[key] === goal) continue;
+        const step = dt / (key === 'truth' ? 1000 : 300);
+        l[key] = goal > l[key] ? Math.min(goal, l[key] + step) : Math.max(goal, l[key] - step);
+        moving = true;
+      }
+      // Live, its bodies hardly move from beat to beat: looked at 20 times a second.
+      if (!moving && !l.dirty && pace === 1 && beat - l.looked < 45) return;
+      l.looked = beat;
+      const m = l.model;
+      const real = m.map.places(t);
+      const eased = l.truth * l.truth * (3 - 2 * l.truth);
+      const places = placesAt(m, real, eased);
+      // What it looks at: the body it follows where it is now, or the middle.
+      const target = places[l.focus] ?? [0, 0, 0];
+      const camera = { target: [target[0] + cam.offset[0], target[1] + cam.offset[1], target[2] + cam.offset[2]] as Vec3, yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance };
+      const frame = frameAt(
+        m,
+        { now: t, camera, center: { x: cam.cx, y: cam.cy }, width: l.width, height: l.height, dpr: Math.min(2, window.devicePixelRatio || 1), truth: eased, zone: l.zone, selected: now.current.picked, hover: l.hover, seconds: (t / 1000) % 3600 },
+        real,
+        places,
+      );
+      l.shown = frame.shown;
+      if (l.mouse && l.pointers.size === 0) hoverAt(bodyUnder(l.shown, l.mouse.x, l.mouse.y, 11));
+      // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
+      if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
+        l.dirty = !renderer.draw(frame);
+        if (l.dirty) return;
+        l.painted = beat;
+        l.drawn = { shown: frame.shown, facings: frame.facings };
+        names();
+      }
+      // The card's and the clock's figures: each second, oftener as the map's time runs.
+      if (beat - l.ticked < (pace === 1 || pace === 0 ? 1000 : 200)) return;
+      l.ticked = beat;
+      tick((n) => n + 1);
+    };
+    const names = () => {
+      const l = live.current;
+      const box = labels.current;
+      if (!box) return;
+      const { items } = l.model.layout;
+      const small = now.current.size === 'small';
+      const chosen = now.current.picked;
+      const all = [...(box.children as HTMLCollectionOf<HTMLElement>)].map((el) => {
+        const i = Number(el.dataset.index);
+        const s = l.shown[i];
+        const it = items[i];
+        // Every star and planet; a planet's moons once it is near; on a small map only what matters.
+        const near = it && it.parent >= 0 && ((l.shown[it.parent]?.r ?? 0) > 45 || it.parent === chosen);
+        const on = !!s && !!it && s.depth > 0 && s.show > 0.6 && s.r < 0.32 * Math.min(l.width, l.height) && (i === chosen || i === l.hover || it.body.gate || (!small && (it.parent < 0 || near))) && !isHidden(l.shown, i);
+        return { el, i, s, on, rank: i === l.hover ? 0 : i === chosen ? 1 : it?.body.gate ? 2 : it?.body.star ? 3 : it && it.parent < 0 ? 4 : 5 };
+      });
+      const shown = all.filter((w) => w.on).sort((a, b) => a.rank - b.rank || (b.s?.r ?? 0) - (a.s?.r ?? 0));
+      const spots = placeLabels(
+        shown.map((w) => {
+          const key = w.el.dataset.name ?? '';
+          let box2 = l.widths.get(key);
+          if (!box2) {
+            box2 = [w.el.offsetWidth, w.el.offsetHeight];
+            if (box2[0]) l.widths.set(key, box2);
+          }
+          // (Clear of the gate's mark, of a planet's bright rings.)
+          const rings = items[w.i]!.body.world?.rings?.ringlets.some((k) => k.opacity > 0.3) ? 1.55 : 1;
+          return { x: w.s!.x, y: w.s!.y, r: w.s!.r * Math.max(rings, w.rank < 3 ? 1.1 : 1) + (w.rank < 3 ? 8 : 1), w: box2[0], h: box2[1], always: w.rank < 2, last: l.sides.get(key) };
+        }),
+        // (The gate's world with the mark round it; a moon only once its planet is near.)
+        l.shown.map((s, i) => (i === l.model.gate ? { ...s, r: s.r * 1.1 + 8 } : s)).filter((s, i) => s.show > 0.5 && s.depth > 0 && (items[i]!.parent < 0 || items[i]!.body.gate || l.shown[items[i]!.parent]!.r > 45)),
+        l.width,
+        l.height,
+      );
+      const at = new Map(shown.map((w, k) => [w.el, spots[k] ?? null]));
+      shown.forEach((w, k) => spots[k] && l.sides.set(w.el.dataset.name ?? '', spots[k].side));
+      for (const { el, i } of all) {
+        const spot = at.get(el);
+        el.style.opacity = spot ? '1' : '0';
+        if (spot) el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
+        el.classList.toggle('sm-on', i === chosen);
+      }
+    };
+    const stop = onBeat(draw, 'star map');
+    return () => {
+      stop();
+      renderer.dispose();
+      canvas.remove();
+    };
+  }, []);
+
+  // ---------------------------------------------------------------------------------------- what the player does
+
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const l = live.current;
+      const cam = l.camera;
+      if (!cam) return;
+      if (l.flight) {
+        cam.want = l.flight.to.distance;
+        cam.offset = [0, 0, 0];
+        l.flight = null;
+      }
+      const { layout: lay } = l.model;
+      const goal = now.current.truth ? 1 : 0;
+      const it = l.focus >= 0 ? lay.items[l.focus]! : null;
+      const nearest = it ? drawnSize(it, lay, goal) * 5 : lay.items[0]!.cell * 4;
+      // (Never much farther than where the whole system fits.)
+      const farthest = 1.5 * homeShot(l.model, moment(), l.width, l.height, insets(), cam.yaw, goal).camera.distance;
+      cam.want = Math.min(farthest, Math.max(nearest, cam.want * factor));
+      l.home = false;
+      // Drawn far back from a body: back to what it goes round.
+      if (it && factor > 1 && cam.want > focusDistance(it, lay, goal, l.width, l.height, insets()) * 7) up();
+    },
+    [up],
+  );
+  useEffect(() => {
+    const el = holder.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const l = live.current;
+      const px = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1);
+      // Nearing the whole system with a body under the pointer: to that body.
+      if (px < 0 && l.hover >= 0 && now.current.picked < 0 && !l.flight) pick(l.hover);
+      else zoomBy(Math.exp(Math.max(-400, Math.min(400, px)) * (e.ctrlKey ? 0.006 : 0.0015)));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [pick, zoomBy]);
+
+  const point = (e: ReactPointerEvent) => {
+    const r = holder.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const hoverAt = (index: number) => {
+    const l = live.current;
+    if (l.hover === index) return;
+    l.hover = index;
+    l.dirty = true;
+    holder.current!.style.cursor = index >= 0 ? 'pointer' : '';
+  };
+  const down = (e: ReactPointerEvent) => {
+    const l = live.current;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (l.pointers.size === 0) l.moved = 0;
+    l.pointers.set(e.pointerId, point(e));
+    l.pinch = 0;
+  };
+  const move = (e: ReactPointerEvent) => {
+    const l = live.current;
+    const p = point(e);
+    const was = l.pointers.get(e.pointerId);
+    if (e.pointerType !== 'touch') l.mouse = p;
+    if (!was) return;
+    l.pointers.set(e.pointerId, p);
+    const dx = p.x - was.x;
+    const dy = p.y - was.y;
+    l.moved += Math.abs(dx) + Math.abs(dy);
+    const cam = l.camera;
+    if (!cam || l.moved < 5) return;
+    const touches = [...l.pointers.values()];
+    if (touches.length === 2) {
+      const apart = Math.hypot(touches[0]!.x - touches[1]!.x, touches[0]!.y - touches[1]!.y);
+      if (l.pinch) zoomBy(l.pinch / Math.max(1, apart));
+      l.pinch = apart;
+    }
+    const k = 0.0058 / touches.length;
+    cam.yaw -= dx * k;
+    cam.pitch = Math.min(PITCH[1], Math.max(PITCH[0], cam.pitch + dy * k));
+    if (l.flight) {
+      // Turned on its way: it keeps going there, from the side it is turned to.
+      l.flight.from.yaw = l.flight.to.yaw = cam.yaw;
+      l.flight.from.pitch = l.flight.to.pitch = cam.pitch;
+    }
+    l.home = false;
+    l.dirty = true;
+  };
+  const lift = (e: ReactPointerEvent) => {
+    const l = live.current;
+    if (!l.pointers.delete(e.pointerId) || l.pointers.size > 0 || l.moved >= 5 || e.type === 'pointercancel') return;
+    const p = point(e);
+    const i = bodyUnder(l.shown, p.x, p.y, e.pointerType === 'touch' ? 24 : 12);
+    if (i >= 0 || now.current.picked >= 0) pick(i);
+  };
+
+  const step = (by: number) => setSpeed(speeds[Math.min(speeds.length - 1, Math.max(0, Math.max(0, speeds.indexOf(speed)) + by))]!);
+  const backToNow = () => {
+    live.current.offset = 0;
+    live.current.dirty = true;
+    setSpeed(1);
+  };
+  const open = () => {
+    const d = dialog.current;
+    if (!d) return;
+    d.close();
+    d.showModal();
+    setFull(true);
+    holder.current?.focus();
+  };
+  const close = () => {
+    if (onClose) return onClose();
+    const d = dialog.current;
+    if (!d) return;
+    if (d.open) d.close();
+    d.setAttribute('open', '');
+    setFull(false);
+  };
+  useEffect(() => {
+    if (onClose) open();
+  }, []);
+  const keys = (e: KeyboardEvent) => {
+    const i = now.current.picked;
+    const button = (e.target as HTMLElement).tagName === 'BUTTON';
+    const go = (by: number) => {
+      if (i < 0) return pick(model.gate);
+      const list = siblings(layout, i);
+      pick(list[(list.indexOf(i) + by + list.length) % list.length]!);
+    };
+    const moon = i < 0 ? model.gate : layout.items.findIndex((it) => it.parent === i);
+    const acts: Record<string, (() => void) | undefined> = {
+      ArrowRight: () => go(1),
+      ArrowLeft: () => go(-1),
+      ArrowUp: () => void up(),
+      ArrowDown: moon >= 0 ? () => pick(moon) : undefined,
+      Home: () => pick(-1),
+      '+': () => zoomBy(0.7),
+      '=': () => zoomBy(0.7),
+      '-': () => zoomBy(1 / 0.7),
+      ' ': button ? undefined : () => setSpeed(speed === 0 ? 1 : 0),
+      n: backToNow,
+      Escape: full || i >= 0 ? () => void (up() || close()) : undefined,
+    };
+    const act = e.ctrlKey || e.metaKey || e.altKey ? undefined : acts[e.key];
+    if (!act) return;
+    e.preventDefault();
+    e.stopPropagation();
+    act();
+  };
+
+  // ---------------------------------------------------------------------------------------- the page's part
+
+  const offset = live.current.offset;
+  const atNow = speed === 1 && Math.abs(offset) < 1000;
+  const card = picked >= 0 ? bodyCard(map, selected!, moment(), name) : null;
+  const parent = picked >= 0 ? layout.items[picked]!.parent : -1;
+  const moons = picked >= 0 ? layout.items.map((it, i) => ({ it, i })).filter(({ it }) => it.parent === picked) : [];
+  const nameOf = (i: number) => bodyName(map, layout.items[i]!.body, name);
+  const here = picked >= 0 && layout.items[picked]!.body.gate;
+
+  return (
+    <dialog
+      ref={dialog}
+      open
+      className="star-map"
+      data-place={place}
+      data-full={full || undefined}
+      data-size={size}
+      data-picked={picked >= 0 || undefined}
+      role={full ? undefined : 'group'}
+      aria-label="The star system map"
+      onKeyDown={keys}
+      // A phone's back gesture (Esc is the map's own: `keys`); closed by the browser whatever it was told: back in its box.
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!up()) close();
+      }}
+      onClose={() => {
+        if (dialog.current && !dialog.current.open) close();
+      }}
+    >
+      <div className="sm-view" ref={view}>
+        <div
+          ref={holder}
+          className="sm-canvas"
+          tabIndex={0}
+          role="application"
+          aria-label="The star system: drag to turn it, the wheel to zoom, click a body to go to it; the arrows go from body to body, Escape goes back"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={lift}
+          onPointerCancel={lift}
+          onPointerLeave={() => {
+            live.current.mouse = null;
+            hoverAt(-1);
+          }}
+        />
+        {failed && <p className="sm-failed">This browser can&apos;t draw the map (it has no WebGL2). Its bodies are in the list.</p>}
+        <div className="sm-labels" ref={labels} aria-hidden>
+          {layout.items.map((it, i) => (
+            <span key={it.body.id} data-index={i} data-name={`${nameOf(i)}${it.body.gate ? '*' : ''}${it.body.role}`} className={it.body.gate ? 'sm-label sm-here' : it.body.role === 'moon' ? 'sm-label sm-moon' : 'sm-label'}>
+              {nameOf(i)}
+            </span>
+          ))}
+        </div>
+        <div className="sm-tools">
+          <button type="button" className="sm-listed" aria-pressed={listOpen} onClick={() => setListOpen((o) => !o)}>
+            Bodies
+          </button>
+          {picked >= 0 && (
+            <button type="button" className="sm-whole" onClick={() => pick(-1)}>
+              Whole system
+            </button>
+          )}
+          <button type="button" className="sm-extra" aria-pressed={zone} title="Where water could be liquid: neither too near its star nor too far" onClick={() => setZone((z) => !z)}>
+            Habitable zone
+          </button>
+          <button type="button" className="sm-extra" aria-pressed={truth} title="Distances and sizes as they really are (a body is never drawn smaller than a dot)" onClick={() => setTruth((v) => !v)}>
+            True scale
+          </button>
+          <button type="button" onClick={full ? close : open} title={full ? 'Back to the page (Esc)' : 'Open it over the whole window'}>
+            {full ? 'Close' : 'Enlarge'}
+          </button>
+        </div>
+        <div className="sm-time" role="group" aria-label="The map's clock">
+          <button type="button" onClick={() => step(-1)} disabled={speed === speeds[0]} title="Slower, then backwards" aria-label="Slower, then backwards">
+            <i className="sm-i sm-back" />
+          </button>
+          <button type="button" onClick={() => setSpeed(speed === 0 ? 1 : 0)} title={speed === 0 ? 'Let it run' : 'Stop it here'} aria-label={speed === 0 ? 'Let it run' : 'Stop it here'}>
+            <i className={speed === 0 ? 'sm-i sm-play' : 'sm-i sm-pause'} />
+          </button>
+          <button type="button" onClick={() => step(1)} disabled={speed === speeds[speeds.length - 1]} title="Faster" aria-label="Faster">
+            <i className="sm-i sm-fast" />
+          </button>
+          <output className={atNow ? 'sm-live' : undefined}>
+            {atNow ? (at === undefined ? 'Live' : "The scene's moment") : momentWords(offset)}
+            {!atNow && <small>{speedWords(speed)}</small>}
+          </output>
+          <button type="button" className="sm-now" onClick={backToNow} disabled={atNow}>
+            Now
+          </button>
+        </div>
+      </div>
+      <div className="sm-list" data-open={listOpen || undefined}>
+        <BodyList model={model} name={name} picked={picked} onPick={pick} />
+      </div>
+      {card && (
+        <section className="sm-card">
+          <header>
+            <div>
+              <h3 className={here ? 'sm-gate-title' : undefined}>{card.title}</h3>
+              <p>{here ? `You are here. ${card.kind}` : card.kind}</p>
+            </div>
+            <button type="button" className="sm-close" onClick={() => pick(parent)} title={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'} aria-label={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'}>
+              {parent >= 0 ? `‹ ${nameOf(parent)}` : '×'}
+            </button>
+          </header>
+          <dl>
+            {card.rows.map((r) => (
+              <div key={r.label}>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {moons.length > 0 && (
+            <p className="sm-moons">
+              {moons.map(({ it, i }) => (
+                <button key={it.body.id} type="button" className={it.body.gate ? 'sm-gate-title' : undefined} onClick={() => pick(i)} title={bodyKind(map, it.body)}>
+                  {nameOf(i)}
+                </button>
+              ))}
+            </p>
+          )}
+        </section>
+      )}
+      {place === 'panel' && !full && !card && children}
+    </dialog>
+  );
+}
+
+/** Whether nothing in the picture moved enough to see since it was drawn: a third of a pixel, a world's turn under its light counted. */
+function still(shown: readonly Shown[], facings: readonly Vec3[], drawn: { shown: Shown[]; facings: Vec3[] }, width: number, height: number): boolean {
+  if (shown.length !== drawn.shown.length) return false;
+  // (With the rings and the light round it.)
+  const out = (s: Shown) => s.show < 0.02 || s.x + s.r * 4 + 20 < 0 || s.x - s.r * 4 - 20 > width || s.y + s.r * 4 + 20 < 0 || s.y - s.r * 4 - 20 > height;
+  return shown.every((s, i) => {
+    const d = drawn.shown[i]!;
+    if (out(s) && out(d)) return true;
+    const f = facings[i]!;
+    const g = drawn.facings[i]!;
+    const turned = s.r > 7 ? s.r * Math.hypot(f[0] - g[0], f[1] - g[1], f[2] - g[2]) : 0;
+    return Math.abs(s.x - d.x) + Math.abs(s.y - d.y) + Math.abs(s.r - d.r) < 0.33 && Math.abs(s.show - d.show) < 0.02 && turned < 0.5;
+  });
+}
+
+/** Every body, to pick from: the stars, the planets from the star out, the moons of the one picked and of the gate's. */
+function BodyList({ model, name, picked, onPick }: { model: MapModel; name?: string | undefined; picked: number; onPick: (index: number) => void }) {
+  const { map, layout, colors } = model;
+  const open = new Set<number>();
+  for (let i = picked; i >= 0; i = layout.items[i]!.parent) open.add(i);
+  for (let i = layout.items[model.gate]!.parent; i >= 0; i = layout.items[i]!.parent) open.add(i);
+  const row = (i: number, depth: number): ReactNode => {
+    const { body } = layout.items[i]!;
+    const kids = layout.items.map((_, k) => k).filter((k) => layout.items[k]!.parent === i);
+    const [r, g, b] = colors[i]!;
+    return (
+      <li key={body.id}>
+        <button type="button" className={i === picked ? 'sm-on' : undefined} data-gate={body.gate || undefined} style={{ paddingLeft: 8 + depth * 14 }} aria-current={i === picked || undefined} onClick={() => onPick(i)}>
+          <i style={{ background: `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})` }} data-role={body.role} />
+          <span>{bodyName(map, body, name)}</span>
+          <small>{body.gate ? 'here' : shortKind(map, body)}</small>
+        </button>
+        {kids.length > 0 && open.has(i) && <ul>{kids.map((k) => row(k, depth + 1))}</ul>}
+      </li>
+    );
+  };
+  return <ul className="sm-bodies">{layout.items.map((it, i) => (it.parent < 0 ? row(i, 0) : null))}</ul>;
+}

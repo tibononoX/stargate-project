@@ -236,7 +236,7 @@ export function planetGiant(seed: number, environment: Environment | null | unde
  * Saturn's Cassini division) and their density vary from giant to giant, and so does what they are made of.
  * `open`: how open the rings rolled earlier look, or null when that roll gave none.
  */
-function ringSystem(kind: GiantKind, open: number | null, random: () => number): Rings | null {
+export function ringSystem(kind: GiantKind, open: number | null, random: () => number): Rings | null {
   const faint = open === null;
   const roll = random();
   if (faint && (kind === 'saturnian' || kind === 'ice' || roll >= 0.35)) return null;
@@ -472,6 +472,24 @@ function giantVector(giant: GasGiant): Vec {
   // Drawn where its `across` says; never more to the right than its altitude leaves room for.
   const right = Math.max(-Math.cos(alt), Math.min(Math.cos(alt), giant.across));
   return [right, up, Math.sqrt(Math.max(0, 1 - right * right - up * up))];
+}
+
+/**
+ * Where the giant stands in the gate's sky, as the sky's clock measures it: its hour angle (radians, growing westwards)
+ * and its declination (degrees). `giant`: where it is at `now` (`giantNow`). The star system map works out from it
+ * where on its orbit the gate's world is (bodies.ts), so the giant's phases and eclipses are the map's too.
+ */
+export function giantPlace(giant: GasGiant, env: Environment, now: number): { hour: number; declination: number } {
+  if (giant.motion.kind === 'free') return { hour: freeHour(giant.motion, env, now), declination: giant.motion.declination };
+  // `direction` the other way round, from where it hangs.
+  const [right, up, ahead] = giantVector(giant);
+  const lat = (env.day.latitude * Math.PI) / 180;
+  const west = right * westIsRight(env.day.latitude);
+  const north = lat >= 0 ? -ahead : ahead;
+  return {
+    hour: Math.atan2(west, Math.cos(lat) * up - Math.sin(lat) * north),
+    declination: (Math.asin(Math.max(-1, Math.min(1, Math.sin(lat) * up + Math.cos(lat) * north))) * 180) / Math.PI,
+  };
 }
 
 /**

@@ -34,7 +34,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
-import { SystemMap3D } from '../features/SystemMap3D.tsx';
+import { StarMap } from '../features/StarMap.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { useViewerAmbience } from '../features/useAmbience.ts';
@@ -303,7 +303,7 @@ export function SceneViewer() {
   const [W, H] = FRAMES[s.frame];
   const scale = Math.min(fit.w / W, fit.h / H);
   const gate = { cx: W / 2, top: Math.round(H * 0.06), size: Math.min(650, W) };
-  const giant = giantFor(s.giant, seed, env);
+  const giant = useMemo(() => giantFor(s.giant, seed, env), [s.giant, seed, env]);
   // The giant the planet itself shows (its seed's, or its world's set by hand): what "the planet's own" means.
   const ownGiant = useMemo(() => planetGiant(seed, env), [seed, env]);
   const weatherNow = weatherAt(env, seed, now, s.weather || undefined);
@@ -348,7 +348,7 @@ export function SceneViewer() {
   return (
     <div className="vw">
       <div className="vw-stage" ref={box}>
-        {/* The star system map mode: its 3D map in place of the planet view (the owner's request, 2026-12-05). */}
+        {/* The star system map mode: the map in place of the planet view (the owner's request, 2026-12-05). */}
         <div className="vw-mode" role="radiogroup" aria-label="What the stage shows">
           <button type="button" className={s.view === 'system' ? undefined : 'vw-mode-on'} onClick={() => set({ view: 'planet' })}>
             Planet
@@ -358,7 +358,7 @@ export function SceneViewer() {
           </button>
         </div>
         {s.view === 'system' ? (
-          <SystemMap3D environment={systemEnv} seed={seed} />
+          <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />
         ) : (
           <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
             <PlanetScene
@@ -488,6 +488,7 @@ export function SceneViewer() {
           onEnv={(next) => set({ env: next })}
           ch={ch}
           systemEnv={systemEnv}
+          skyGiant={giant}
           onMap={() => set({ view: 'system' })}
           top={
             <>

@@ -262,18 +262,6 @@
   background: rgb(231, 89, 26);
   color: white;
 }
-/* The panel's little map opens the big one. */
-.vw-map-open {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-  color: inherit;
-}
-
 /* Facts in the panel (what a player sees of what they can't set). */
 .vw-facts {
   display: grid;

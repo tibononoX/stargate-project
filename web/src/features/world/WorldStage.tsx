@@ -1,6 +1,6 @@
 // The world's stage in the game's planet editor and at sign-up (the scene viewer's, in its light version): the real
 // scene, scaled to its box, at the hour picked (or now) and in the weather picked (or the planet's own); or its star
-// system's 3D map, the stage's other mode (the owner's request, 2026-12-05). What is picked here is only looked at:
+// system's map (features/StarMap.tsx), the stage's other mode (the owner's request, 2026-12-05). What is picked here is only looked at:
 // nothing of it is saved. Two layouts: stacked (the settings window: `WorldStage`, the render sticking to the top of
 // what scrolls while the panel under it scrolls, so its parent must hold the whole panel) and split (sign-up, as the
 // viewer: `WorldRender` filling the left of the screen, `PreviewControls` in the panel on the right; the owner's
@@ -13,7 +13,7 @@ import type { Compositor } from '../../lib/glCompositor.ts';
 import { CompositorContext, webgl2Available } from '../useGlCanvas.ts';
 import { GateArt } from '../gate/GateArt.tsx';
 import { PlanetScene } from '../PlanetScene.tsx';
-import { SystemMap3D } from '../SystemMap3D.tsx';
+import { StarMap } from '../StarMap.tsx';
 import { Group, Pick, Slider } from './controls.tsx';
 
 /** The scene's height, in the game's pixels: its width follows the box's shape (wider than 16:9 shows more land). */
@@ -48,7 +48,7 @@ function timeOf(env: Environment, hour: number | null): number | undefined {
 
 /**
  * The render: the scene drawn at its box's shape (a screen 1080 game pixels high, as wide as the box makes it), scaled
- * to fill it, the gate where the viewer puts it; or the 3D map. Nothing cut but up to a step of land on the right, so
+ * to fill it, the gate where the viewer puts it; or the star system map. Nothing cut but up to a step of land on the right, so
  * the fps counter keeps its corner. `className` places the box.
  */
 export function WorldRender({ env, seed, sky, preview, className }: { env: Environment; seed: number; /** Its painted sky (CSS). */ sky: string; preview: Preview; className: string }) {
@@ -90,7 +90,7 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
         </button>
       </div>
       {preview.mode === 'system' ? (
-        <SystemMap3D environment={env} seed={seed} />
+        <StarMap env={env} seed={seed} at={time} place="stage" />
       ) : (
         <div style={{ transform: `scale(${fit.scale})`, transformOrigin: '0 0', width: W, height: HEIGHT, position: 'absolute', left: 0, top: 0 }}>
           <PlanetScene

@@ -52,6 +52,7 @@ import {
   yearOf,
   yearPhase,
   type Environment,
+  type GasGiant,
   type GiantChoice,
   type HoleView,
   type Rgb,
@@ -61,8 +62,9 @@ import {
   type StellarKind,
   type Variant,
 } from '@stargate/shared';
-import { useMemo, type ReactNode } from 'react';
-import { SystemMap } from '../SystemMap.tsx';
+import { useMemo, useState, type ReactNode } from 'react';
+import { StarMap } from '../StarMap.tsx';
+import { StarMapStill } from '../StarMapStill.tsx';
 import { Check, Group, LogSlider, Pick, Slider } from './controls.tsx';
 import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, duration, percent } from './facts.tsx';
 
@@ -118,8 +120,9 @@ export type WorldPanelProps = {
   onPossible: (possible: boolean) => void;
   /** Whether any of these controls differs from what was saved (the viewer's marks); none: nothing marked. */
   ch?: (...keys: string[]) => boolean;
-  /** The world whose star system the map draws (the viewer's, with the giant it shows). */
+  /** The world whose star system the map draws (the viewer's, with the giant it shows), and that giant as its sky has it. */
   systemEnv?: Environment;
+  skyGiant?: GasGiant | null | undefined;
   /** What heads the star system: the seed, the planet picked. */
   top?: ReactNode;
   /** The gas giant's controls, in place of the panel's (the viewer's, placed by hand in its sky). */
@@ -128,7 +131,7 @@ export type WorldPanelProps = {
   paintedSky?: ReactNode;
   /** The local time now, set (the editor: the day goes on from there). */
   localTime?: boolean;
-  /** The little map opens the big one. */
+  /** The little map opens the stage's; without one, the map over the whole window. */
   onMap?: () => void;
   /** The way back to the world's own (the viewer: the planet's; the editor: the seed's). */
   reset?: { label: string; onClick: () => void; disabled?: boolean };
@@ -144,18 +147,14 @@ export function WorldPanel(props: WorldPanelProps) {
   const apply = (next: Environment) => props.onEnv(possible ? withinLimits(next, seed) : next);
   const setEnv = (patch: Partial<Environment>) => apply({ ...env, ...patch });
   const id = (name: string) => `${ids}:${name}`;
-  const map = <SystemMap environment={props.systemEnv ?? env} seed={seed} />;
+  const [map, setMap] = useState(false);
+  const world = { env: props.systemEnv ?? env, seed, giant: props.skyGiant };
 
   return (
     <Group id={id('system')} title="Star system" changed={ch(...SYSTEM_KEYS)}>
       {props.top}
-      {props.onMap ? (
-        <button type="button" className="vw-map-open" onClick={props.onMap} title="Open the star system map, in 3D">
-          {map}
-        </button>
-      ) : (
-        map
-      )}
+      <StarMapStill {...world} onOpen={props.onMap ?? (() => setMap(true))} />
+      {map && <StarMap {...world} place="stage" onClose={() => setMap(false)} />}
       <SystemFacts system={system} />
       {full && (
         <Group id={id('star')} title="Stars" changed={ch(...STAR_KEYS)}>

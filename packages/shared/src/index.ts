@@ -26,3 +26,6 @@ export * from './system.js';
 export * from './limits.js';
 export * from './sky.js';
 export * from './solar.js';
+export * from './moons.js';
+export * from './bodies.js';
+export { EARTH_GATE_LONGITUDE, moonAt, solarBodies } from './solarBodies.js';

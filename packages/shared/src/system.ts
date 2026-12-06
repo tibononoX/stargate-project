@@ -90,7 +90,7 @@ const logPick = (random: () => number, lo: number, hi: number) => Math.exp(Math.
 const thermalSpeed = (kelvin: number, mu: number) => 0.129 * Math.sqrt(kelvin / mu);
 
 /** A world's density (g/cm³) by its iron share and size (bigger worlds squeezed denser). */
-const densityOf = (iron: number, radius: number) => (3.3 + 4 * iron) * (1 + 0.27 * Math.pow(radius, 1.5));
+export const densityOf = (iron: number, radius: number) => (3.3 + 4 * iron) * (1 + 0.27 * Math.pow(radius, 1.5));
 
 /**
  * The Roche limit (AU) round stars of `suns` solar masses for a body of `density` g/cm³: nearer, their tides would tear
