@@ -634,8 +634,8 @@ The proposed picks, all OK'd with the plan:
 2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
    silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
-   gate, the DHD and the alarms now play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; the chat's bell
-   keeps its own.)
+   gate, the DHD and the alarms play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; and on 2026-12-06,
+   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own.)
 3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
 4. **A hidden tab**: the soundscape keeps playing.
 5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.
