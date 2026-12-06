@@ -182,7 +182,20 @@ planet changes its air, star or look, and every number below is consistent with 
    `skyBands`, the graphics card only); the aurora by the stars' winds (system.ts `starWinds`: each star's activity
    over its distance squared, a close pair's two, a wide companion's): its storms by the strongest, its oval pushed
    in by them together (a close pair's oval 1 to 2.5° further from the pole, a wide pair's by hundredths: 19,317
-   worlds of 100,000, their land, air and sky unchanged).
+   worlds of 100,000, their land, air and sky unchanged). The gas giant's own air (2026-12-06, the owner: "improve
+   the gas giant's atmosphere look, so it can have varying thickness, colors depending on the giant's composition"):
+   shared giant.ts `giantAtmosphere`, from a seeded stream of its own (no world changes): its mass by its kind (0.4 to
+   3 Jupiters, a Saturn's 0.15 to 0.6, an ice giant's 0.035 to 0.09), its radius from it, so its gravity; its warmth
+   from its sun's light at its orbit and its own heat (Jupiter's 124 K where Jupiter is; a giant in a habitable zone
+   some 200 K); its clouds by the light it gets (Sudarsky: ammonia, water, none), its warmth then by their brightness;
+   its scale height from the warmth, the gravity and its gas's weight, against its size (a heavy Jupiter's air the
+   thinnest, an ice giant's reaching highest); its methane by kind (ten times a Jupiter's in an ice giant); its upper
+   haze made from it by its sun's ultraviolet (thick and brown round a hot star, thin and pale round a red dwarf); now
+   and then a haze layer floating above the rest (more often under much ultraviolet). Web limbAir.ts `giantAir`: its
+   glow as thick as that height (squeezed, to stay drawable), the haze's colour over its white cloud tops, the gas's
+   blue, its methane swallowing the red (an ice giant's ring cyan); the graphics card's alone: its lit edge veiled in
+   its haze's colour (`limbVeil`), the floating layer a thin ring above the glow (`layerProfile`). The planet details
+   say it ("The giant's air").
 4. **Who edits what** (done, 2026-12-05): players roll their planet's seed at sign-up (previewed, then confirmed: it
    is final, its address with it) and name it; only the super admin moves a seed, the address following (`access.ts`
    `seed`, the router); admins (on their own planet) and the super admin (on any) set the star

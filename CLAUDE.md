@@ -79,7 +79,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
                       pick; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
-                      planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
+                      planetGiant: the one a world set by hand chooses, part by part, the rest from the seed; its air,
+                      `giantAtmosphere`: mass, gravity, warmth, clouds, scale height, methane, a haze by its sun's
+                      ultraviolet, a floating layer, seeded on its own);
                       stars (the seed's stars first: every kind, main sequence O to M, brown and white dwarfs, giants,
                       supergiants, Wolf-Rayet, neutron stars, pulsars, magnetars, black holes; alone, close or wide pair,
                       triple; `seededStars`, `starName`; each kind by its physics: Stefan-Boltzmann, under `EDDINGTON`,
@@ -367,7 +369,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       from the server's CONTACT_EMAIL setting (GET /api/contact), set in CapRover, never in the repo
                       features/PlanetScene.tsx (the landscape: sky, sun/moons/stars, gas giant (GasGiant.tsx), clouds, hills, details, light,
                       weather; lib/limbAir.ts + features/LimbGlow.tsx: the air round a body's limb, scattering, on the
-                      giant and the near planets; features/BlackHole.tsx: a black hole sun, light only, edge on or face
+                      giant and the near planets, the giant's from its own air (`giantAir`: as thick as its scale
+                      height, its haze's colour, its methane's cyan; on the graphics card its lit edge veiled,
+                      `limbVeil`, and a floating haze layer, `layerProfile`); features/BlackHole.tsx: a black hole sun, light only, edge on or face
                       on, its shape and seeded streaks and arms in lib/blackHole.ts; features/AirShimmer.tsx: the air's
                       turbulence over every body beyond it, its figures in lib/airShimmer.ts; with the graphics card
                       the sky's layers are features/GlSky.tsx's, the SVG and CSS ones until docs/GL_PLAN.md phase 4),

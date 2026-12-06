@@ -310,6 +310,119 @@ export function giantCycle(giant: GasGiant): number | null {
   return giant.motion.kind === 'free' ? 1 / (1 - 1 / giant.motion.orbit) : null;
 }
 
+/**
+ * A giant's clouds by the light it gets (Sudarsky's classes): ammonia ice when it gets little (Jupiter's, Saturn's),
+ * water when it is temperate (a giant in its sun's habitable zone, bright and white), none when it is hot (clear: its
+ * air's own blue).
+ */
+export type GiantClouds = 'ammonia' | 'water' | 'clear';
+
+/**
+ * What a giant's air is made of and how it hangs (the owner's request, 2026-12-06: "the gas giant's atmosphere ...
+ * varying thickness, colours depending on the giant's composition"). Its mass and size by its kind (a Jupiter's,
+ * a Saturn's, an ice giant's), so its gravity; its clouds by the light it gets; its warmth from that light, their
+ * brightness and its own heat; its scale height from the warmth, the gravity and the weight of its gas, so how high its air reaches
+ * against its size (an ice giant's, small and light, reaches the highest); the methane in it, swallowing the red
+ * (an ice giant's cyan); its upper haze, made from that methane by its sun's ultraviolet (thick round a hot star,
+ * thin round a red dwarf), in the colour of its grains; now and then a haze layer floating above the rest
+ * (Titan's, Jupiter's). Seeded from a stream of its own (nothing else about a world changes); `star`: its sun's
+ * surface (K) and the light the giant gets (Earth's = 1).
+ */
+export type GiantAtmosphere = {
+  /** Its mass and radius, Jupiter's = 1; its gravity at the cloud tops (m/s²). */
+  mass: number;
+  radius: number;
+  gravity: number;
+  /** Its effective temperature (K): its sun's light and its own heat. */
+  temperature: number;
+  clouds: GiantClouds;
+  /** Its gas's mean molar mass (g/mol), its scale height (km) and that height over its radius. */
+  molar: number;
+  scaleHeight: number;
+  height: number;
+  /** The methane in its air, a share (Jupiter's 0.002, Uranus's 0.023). */
+  methane: number;
+  /** Its upper haze: how thick (optical depth), the colour its grains scatter, how fine they are (0 coarse: forward and white; 1 fine: wider and bluer). */
+  haze: { depth: number; color: { r: number; g: number; b: number }; fine: number };
+  /** A haze layer floating above the rest: how high and how thick (its own scale heights over the main haze), how dense against it; or none. */
+  layer: { at: number; width: number; depth: number } | null;
+};
+
+/** Each kind's: its mass (Jupiter's) and how it varies, the methane and molar mass of its air, its own heat (K, at its mass). */
+const KIND_AIR: Record<GiantKind, { mass: [number, number]; at: number; methane: number; molar: number; heat: number }> = {
+  jovian: { mass: [0.4, 3], at: 1, methane: 0.0021, molar: 2.3, heat: 99 },
+  saturnian: { mass: [0.15, 0.6], at: 0.3, methane: 0.0045, molar: 2.25, heat: 77 },
+  ice: { mass: [0.035, 0.07], at: 0.046, methane: 0.023, molar: 2.64, heat: 32 },
+  neptunian: { mass: [0.04, 0.09], at: 0.054, methane: 0.019, molar: 2.6, heat: 53 },
+};
+/** Jupiter's radius (km) and its gravity (m/s²) at a radius and mass of 1. */
+const JUPITER_KM = 71_492;
+const JUPITER_G = 24.79;
+/** The gas constant (J/(mol K)). */
+const R_GAS = 8.314;
+/** The tholins' colour, the reddish-brown grains ultraviolet makes of methane (Titan's haze), as they scatter forward. */
+const THOLIN = { r: 222, g: 160, b: 96 };
+/** Its clouds' Bond albedo, by kind (Sudarsky): its warmth depends on it. */
+const CLOUD_ALBEDO: Record<GiantClouds, number> = { ammonia: 0.34, water: 0.75, clear: 0.12 };
+
+/** The radius (Jupiter's) of a giant of its kind and mass: a Jupiter's hardly changes with its mass, a Saturn's grows with it, an ice giant's a little. */
+function giantRadius(kind: GiantKind, mass: number): number {
+  if (kind === 'jovian') return Math.pow(mass, -0.04);
+  if (kind === 'saturnian') return 0.843 * Math.pow(mass / 0.299, 0.17);
+  return 0.35 * Math.pow(mass / 0.05, 0.1);
+}
+
+export function giantAtmosphere(giant: GasGiant, seed: number, star: { temperature: number; starlight: number }): GiantAtmosphere {
+  const random = seededRandom(seed, 75);
+  const k = KIND_AIR[giant.kind];
+  const [lo, hi] = k.mass;
+  const mass = Math.exp(Math.log(lo) + random() * (Math.log(hi) - Math.log(lo)));
+  const metal = random();
+  const heat = k.heat * Math.pow(mass / k.at, 0.3) * (0.8 + 0.4 * random());
+  const hazeRoll = random();
+  const fine = 0.25 + 0.5 * random();
+  const layerRoll = random();
+  const layerAt = random();
+  const layerWidth = random();
+  const layerDepth = random();
+  const radius = giantRadius(giant.kind, mass);
+  const gravity = (JUPITER_G * mass) / (radius * radius);
+  // Its warmth: its sun's light on it (as bright as its clouds let it be) and its own heat from within.
+  const light = Math.max(0, star.starlight);
+  const warmth = (albedo: number) => Math.pow(Math.pow(278.3 * Math.pow(light, 0.25) * Math.pow(1 - albedo, 0.25), 4) + Math.pow(heat, 4), 0.25);
+  // Its clouds by the light it gets (Sudarsky's classes go by it): its warmth then with their albedo and its own heat.
+  const irradiated = 278.3 * Math.pow(light, 0.25) * Math.pow(1 - CLOUD_ALBEDO.ammonia, 0.25);
+  const clouds: GiantClouds = irradiated < 170 ? 'ammonia' : irradiated < 330 ? 'water' : 'clear';
+  const temperature = warmth(CLOUD_ALBEDO[clouds]);
+  const molar = k.molar + (metal - 0.5) * 0.1;
+  // How high its air reaches: the scale height where its haze hangs (a little cooler than its effective warmth).
+  const scaleHeight = (R_GAS * 0.9 * temperature) / ((molar / 1000) * gravity) / 1000;
+  const methane = k.methane * (0.6 + 0.9 * metal);
+  // Its sun's ultraviolet on it, the Sun's on Jupiter-at-Earth's-distance = 1: steeply more round a hotter star.
+  const uv = light * Math.min(8, Math.max(0.08, Math.pow(star.temperature / 5778, 4)));
+  // The haze its methane makes in that ultraviolet; a hot giant's clear air makes little.
+  const made = 0.28 * Math.pow(uv, 0.35) * Math.pow(methane / 0.0021, 0.15) * (0.6 + 0.8 * hazeRoll) * (clouds === 'clear' ? 0.3 : 1);
+  const depth = Math.min(0.9, made);
+  // Its grains brown more as they pile up (a thin haze over white clouds stays pale).
+  const brown = Math.min(1, depth / 0.6);
+  const color = { r: Math.round(255 + (THOLIN.r - 255) * brown), g: Math.round(255 + (THOLIN.g - 255) * brown), b: Math.round(255 + (THOLIN.b - 255) * brown) };
+  // A haze layer floating above the rest, more often where much haze is made.
+  const layer = layerRoll < 0.2 + 0.3 * Math.min(1, uv / 2) ? { at: round3(3.2 + 1.2 * layerAt), width: round3(0.35 + 0.3 * layerWidth), depth: round3(0.15 + 0.25 * layerDepth) } : null;
+  return {
+    mass: round3(mass),
+    radius: round3(radius),
+    gravity: Math.round(gravity * 100) / 100,
+    temperature: Math.round(temperature),
+    clouds,
+    molar: round3(molar),
+    scaleHeight: Math.round(scaleHeight * 10) / 10,
+    height: Number((scaleHeight / (radius * JUPITER_KM)).toPrecision(3)),
+    methane: Number(methane.toPrecision(3)),
+    haze: { depth: round3(depth), color, fine: round3(fine) },
+    layer,
+  };
+}
+
 /** The giant's overall colour (its bands averaged by their height), 0-255: the colour of the light it casts. */
 export function giantColor(giant: GasGiant): { r: number; g: number; b: number } {
   const sum = { r: 0, g: 0, b: 0 };

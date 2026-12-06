@@ -1,12 +1,14 @@
 // The air round a body's limb (lib/limbAir.ts): lit from behind, a ring; from the front, a faint blue edge; the far
 // side in the shadow; reddened where the light grazed through; fading with height.
-import { GIANT_COLORS, type GasGiant } from '@stargate/shared';
+import { GIANT_COLORS, giantAtmosphere, type GasGiant } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { bodyAir, giantAir, glowAt, glowProfile, GLOW_IN, GLOW_OUT, limbGlow } from '../src/lib/limbAir.ts';
+import { bodyAir, giantAir, glowAt, glowProfile, GLOW_IN, GLOW_OUT, layerProfile, limbGlow, limbVeil } from '../src/lib/limbAir.ts';
 
 const giant: GasGiant = { kind: 'saturnian', orbit: 'close', size: 200, altitude: 20, across: 0, tilt: 10, bands: [{ from: -1, color: GIANT_COLORS.saturnian.bands[0]! }], spot: null, rings: null, motion: { kind: 'locked', sway: 0, phase: 0 } };
 const WHITE = { r: 255, g: 255, b: 255 };
-const glowOf = (lit: number, air = giantAir(giant)) => limbGlow(air, lit, WHITE, 1)!;
+const SUN = { temperature: 5778, starlight: 1 };
+const airOf = (g: GasGiant, seed = 7, star = SUN) => giantAir(g, giantAtmosphere(g, seed, star));
+const glowOf = (lit: number, air = airOf(giant)) => limbGlow(air, lit, WHITE, 1)!;
 const strength = (lit: number) => glowOf(lit).stops.map((s) => s[3]);
 
 describe("a body's air round its limb", () => {
@@ -64,5 +66,57 @@ describe("a body's air round its limb", () => {
     expect(t[0]).toBeGreaterThan(t[2]);
     // No light, or an overcast hiding it: none.
     expect(limbGlow(earth, 0, WHITE, 0)).toBeNull();
+  });
+});
+
+describe("a gas giant's own air round its limb (shared giant.ts giantAtmosphere)", () => {
+  const as = (kind: GasGiant['kind']): GasGiant => ({ ...giant, kind, bands: [{ from: -1, color: GIANT_COLORS[kind].bands[0]! }] });
+  const ratio = (stop: number[]) => stop[2]! / stop[0]!;
+
+  it("is as thick as its scale height against its size makes it: a small ice giant's the thickest, a heavy Jupiter's the thinnest", () => {
+    const mean = (kind: GasGiant['kind']) => Array.from({ length: 60 }, (_, s) => airOf(as(kind), s + 1).height).reduce((a, b) => a + b, 0) / 60;
+    expect(mean('ice')).toBeGreaterThan(mean('saturnian'));
+    expect(mean('saturnian')).toBeGreaterThan(mean('jovian'));
+    const heights = Array.from({ length: 60 }, (_, s) => airOf(as('jovian'), s + 1).height);
+    expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.3);
+    for (const h of heights) expect(h).toBeLessThanOrEqual(0.045);
+  });
+
+  it("rings an ice giant cyan (its methane swallows the red), a hazy Jupiter warm", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const ice = limbGlow(airOf(as('ice'), seed), 0, WHITE, 1)!;
+      const jove = limbGlow(airOf(as('jovian'), seed, { temperature: 7500, starlight: 1 }), 0, WHITE, 1)!;
+      expect(ratio(ice.stops[4]!)).toBeGreaterThan(1.2);
+      expect(ratio(ice.stops[4]!)).toBeGreaterThan(ratio(jove.stops[4]!) * 1.3);
+    }
+  });
+
+  it("hazes under a hot star's ultraviolet, warmer and thicker; stays pale and clear round a red dwarf", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const red = airOf(as('jovian'), seed, { temperature: 3200, starlight: 1 });
+      const hot = airOf(as('jovian'), seed, { temperature: 9000, starlight: 1 });
+      expect(hot.depth).toBeGreaterThan(red.depth);
+      expect(hot.rayleigh).toBeLessThan(red.rayleigh);
+      expect(hot.haze.b / hot.haze.r).toBeLessThan(red.haze.b / red.haze.r);
+      // Its lit edge veiled in its haze the more it is hazy.
+      expect(limbVeil(hot)[3]).toBeGreaterThan(limbVeil(red)[3]);
+    }
+  });
+
+  it('floats a layer over some, a thin band above the limb, bluer than the glow under it', () => {
+    const seed = Array.from({ length: 200 }, (_, s) => s + 1).find((s) => airOf(giant, s).layer)!;
+    const glow = limbGlow(airOf(giant, seed), 0, WHITE, 1)!;
+    const L = glow.layer!;
+    expect(L.tint[2]).toBeGreaterThanOrEqual(L.tint[0]);
+    const h = glow.height;
+    const peak = layerProfile(glow, 1 + L.at * h);
+    expect(peak).toBeGreaterThan(layerProfile(glow, 1 + (L.at + 2 * L.width) * h));
+    expect(peak).toBeGreaterThan(layerProfile(glow, 1 + (L.at - 2 * L.width) * h));
+    expect(layerProfile(glow, 1)).toBeLessThan(peak * 0.01);
+    expect(layerProfile(glow, 1 + GLOW_OUT * h)).toBe(0);
+    expect(layerProfile(glow, 0.9)).toBe(0);
+    // None without one.
+    const plain = Array.from({ length: 200 }, (_, s) => s + 1).find((s) => !airOf(giant, s).layer)!;
+    expect(limbGlow(airOf(giant, plain), 0, WHITE, 1)!.layer).toBeNull();
   });
 });

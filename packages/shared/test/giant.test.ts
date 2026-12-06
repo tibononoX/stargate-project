@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, RING_COLORS, RING_MATERIALS, deriveEnvironment, gasGiant, giantColor, giantCycle, giantNow, giantPhase, type Environment } from '../src/index.js';
+import { GIANT_KINDS, GIANT_ODDS, GIANT_ORBITS, RING_COLORS, RING_MATERIALS, deriveEnvironment, gasGiant, giantAtmosphere, giantColor, giantCycle, giantNow, giantPhase, type Environment, type GasGiant } from '../src/index.js';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const seeds = Array.from({ length: 2000 }, (_, i) => i + 1);
@@ -144,5 +144,61 @@ describe("a gas giant's colour", () => {
     const neptunian = giantColor(giants.find((g) => g.kind === 'neptunian')!);
     expect(jovian.r).toBeGreaterThan(jovian.b);
     expect(neptunian.b).toBeGreaterThan(neptunian.r);
+  });
+});
+
+describe("a gas giant's air", () => {
+  const seeds = Array.from({ length: 4000 }, (_, i) => i + 1).filter((s) => gasGiant(s) !== null).slice(0, 300);
+  const SUN = { temperature: 5778, starlight: 1 };
+  const as = (kind: GasGiant['kind'], seed: number) => ({ ...gasGiant(seed)!, kind });
+
+  it("is a Jupiter's where Jupiter is: cold, ammonia clouds, a scale height of some tens of km", () => {
+    for (const seed of seeds) {
+      const air = giantAtmosphere(as('jovian', seed), seed, { temperature: 5778, starlight: 0.037 });
+      expect(air.clouds).toBe('ammonia');
+      // Jupiter's own 124 K; a heavier one warmer from within.
+      expect(air.temperature).toBeGreaterThan(100);
+      expect(air.temperature).toBeLessThan(185);
+      // Jupiter's own 27 km; a light one (weaker gravity) higher, a heavy one lower.
+      expect(air.scaleHeight).toBeGreaterThan(5);
+      expect(air.scaleHeight).toBeLessThan(60);
+    }
+  });
+
+  it('warms in its sun\'s light: water clouds in a habitable zone, its air reaching higher', () => {
+    for (const seed of seeds) {
+      const far = giantAtmosphere(as('saturnian', seed), seed, { temperature: 5778, starlight: 0.011 });
+      const near = giantAtmosphere(as('saturnian', seed), seed, SUN);
+      expect(near.temperature).toBeGreaterThan(far.temperature);
+      expect(near.clouds).toBe('water');
+      expect(near.scaleHeight).toBeGreaterThan(far.scaleHeight);
+    }
+  });
+
+  it("reaches highest on a small light giant: an ice giant's air against its size, then a Saturn's, then a Jupiter's", () => {
+    const mean = (kind: GasGiant['kind']) => seeds.reduce((sum, s) => sum + giantAtmosphere(as(kind, s), s, SUN).height, 0) / seeds.length;
+    expect(mean('ice')).toBeGreaterThan(mean('saturnian'));
+    expect(mean('saturnian')).toBeGreaterThan(mean('jovian'));
+    // Varied from giant to giant of one kind: their masses differ.
+    const jovians = seeds.map((s) => giantAtmosphere(as('jovian', s), s, SUN).height);
+    expect(Math.max(...jovians) / Math.min(...jovians)).toBeGreaterThan(2);
+  });
+
+  it("holds methane as its kind does (an ice giant ten times a Jupiter's), and hazes as its sun's ultraviolet makes it", () => {
+    for (const seed of seeds.slice(0, 40)) {
+      expect(giantAtmosphere(as('ice', seed), seed, SUN).methane).toBeGreaterThan(5 * giantAtmosphere(as('jovian', seed), seed, SUN).methane);
+      const red = giantAtmosphere(as('jovian', seed), seed, { temperature: 3200, starlight: 1 });
+      const hot = giantAtmosphere(as('jovian', seed), seed, { temperature: 9000, starlight: 1 });
+      expect(hot.haze.depth).toBeGreaterThan(red.haze.depth * 2);
+      // A thick haze browns; a thin one over white clouds stays pale.
+      expect(hot.haze.color.b).toBeLessThan(red.haze.color.b);
+    }
+  });
+
+  it('floats a haze layer over some, the same for every player; the giant itself unchanged', () => {
+    const layered = seeds.filter((s) => giantAtmosphere(gasGiant(s)!, s, SUN).layer !== null).length / seeds.length;
+    expect(layered).toBeGreaterThan(0.15);
+    expect(layered).toBeLessThan(0.7);
+    expect(giantAtmosphere(gasGiant(seeds[0]!)!, seeds[0]!, SUN)).toEqual(giantAtmosphere(gasGiant(seeds[0]!)!, seeds[0]!, SUN));
   });
 });

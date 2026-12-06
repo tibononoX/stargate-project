@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, gustIntensity, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, windAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantAtmosphere, giantColor, giantNow, giantPhase, groundWetness, gustIntensity, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, windAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -37,7 +37,7 @@ import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
 import { type GiantLight } from '../lib/glGiant.ts';
-import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
+import { bodyAir, giantAir, limbGlow, limbVeil } from '../lib/limbAir.ts';
 import { LimbGlowSvg } from './LimbGlow.tsx';
 import { BlackHoleSun } from './BlackHole.tsx';
 import { AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
@@ -881,6 +881,12 @@ export function PlanetScene({
   // The planet's star system (shared system.ts): its star, its orbit, its body (size, gravity, field, its air's
   // height...), for the details that depend on them.
   const system = useMemo(() => starSystem(env, planet.seed), [env, planet.seed]);
+  // Its gas giant's air (shared giant.ts giantAtmosphere: its warmth from this sun's light, its haze from its
+  // ultraviolet), as its limb shows it (lib/limbAir.ts).
+  const giantLimb = useMemo(
+    () => (chosen ? giantAir(chosen, giantAtmosphere(chosen, planet.seed, { temperature: system.star.temperature, starlight: system.orbit.starlight })) : null),
+    [chosen, planet.seed, system],
+  );
   // What its sky holds of the system (shared sky.ts): the sun as big as it really looks, a close pair's second sun,
   // a far companion, the bright planets; a far companion's light on the night land (as moonlight is: a full Moon is
   // 2.5 millionths of Earth's sunlight).
@@ -1160,7 +1166,7 @@ export function PlanetScene({
     const m = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
     return { r: m[0] ?? 255, g: m[1] ?? 255, b: m[2] ?? 255 };
   })();
-  const giantGlow = giant && giantLight ? limbGlow(giantAir(giant), giantLight.lit, sunRgbNow, 1 - look.overcast.opacity) : null;
+  const giantGlow = giant && giantLight && giantLimb ? limbGlow(giantLimb, giantLight.lit, sunRgbNow, 1 - look.overcast.opacity) : null;
   // A near neighbour's disc (shared sky.ts: its phase, its air, its colour): its lit side towards its sun as drawn,
   // its air's glow round it when it is big enough to show one.
   const neighbourDisc = (l: (typeof extraLights)[number], i: number) => {
@@ -1194,7 +1200,7 @@ export function PlanetScene({
   // above; its dark side a plain dark disc of CSS, under the same air and the same moons.
   const giantGl: GiantLight | null =
     card && giant && giantAt && giantLight
-      ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), glow: giantGlow }
+      ? { giant, x: giantAt.x, y: giantAt.y, r: giantAt.r, lit: giantLight.lit, toward: giantLight.toward, opacity: 0.95 * (1 - look.overcast.opacity), air: giantMask, holes: moonDiscs.map((m) => m.disc).filter((d) => overlaps(giantAt, d)), glow: giantGlow, veil: giantLimb ? limbVeil(giantLimb) : null }
       : null;
 
   // The land is lit (and the far hills veiled) by a colour matrix on each layer, applied before its clip

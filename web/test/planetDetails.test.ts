@@ -147,8 +147,11 @@ describe('planet details: the panel', () => {
     const withGiant = planet({ seed });
     const g = gasGiant(seed)!;
     expect(row(withGiant, 'Orbits')).toBe(`${GIANT_LABELS[g.kind]}, ${GIANT_ORBIT_LABELS[g.orbit]}`);
+    // Its air: its clouds, its haze, its methane, its warmth and how high it reaches (shared giant.ts giantAtmosphere).
+    expect(row(withGiant, "The giant's air")).toMatch(/^(Ammonia|Water|No) clouds under (a clear sky|a (thin|thick) (pale|tan|brown) haze)(, a haze layer floating higher up)?; [\d.]+ % methane; -?\d+ °C at the cloud tops, a scale height of \d+ km$/);
     const lone = Array.from({ length: 200 }, (_, i) => i + 1).find((n) => gasGiant(n) === null)!;
     expect(row(planet({ seed: lone }), 'Orbits')).toBeUndefined();
+    expect(row(planet({ seed: lone }), "The giant's air")).toBeUndefined();
   });
 
   it("leaves out the sky's weather and hour on Earth's underground gate", () => {

@@ -68,6 +68,8 @@ export type GiantLight = {
   holes: Disc[];
   /** Its own air's glow round its limb (lib/limbAir.ts), or none. */
   glow: LimbGlow | null;
+  /** Its lit disc's edge seen through its air (lib/limbAir.ts limbVeil: colour, how much of the edge's shading is that lit haze); none: darkened. */
+  veil?: [number, number, number, number] | null;
 };
 
 /** At most this many bands, ringlets and moons in front: more are not drawn (a giant rolls 11, 8 and 3 at most). */
@@ -155,6 +157,9 @@ uniform int u_holes;
 uniform vec3 u_hole[${MAX_HOLES}];
 uniform vec4 u_glow;      // has a glow, its scale height (radii), the tangent column, the Chapman factor
 uniform vec4 u_glowStop[9]; // along the limb, from the far side to the sun's: colour, strength
+uniform vec4 u_veil;      // the lit edge's haze: colour, how much of its shading it is
+uniform vec4 u_layer;     // a floating haze layer: strength, height, thickness (scale heights); none: 0
+uniform vec3 u_layerTint; // its colour times the glow's
 out vec4 o;
 
 vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
@@ -243,21 +248,30 @@ void main() {
       float a = 0.85 * cover(-spot, fwSpot);
       body = over(vec4(u_spotColor * a, a), body);
     }
-    // The limb, darker: through more of its haze.
+    // The limb, darker: through more of its air, veiled in its haze's lit colour as much as its air is hazy.
     float limb = 0.45 * clamp((len - 0.55) / 0.45, 0.0, 1.0) * disc;
-    body = over(vec4(0.0, 0.0, 0.0, limb), body);
+    body = over(vec4(u_veil.rgb * u_veil.a * limb, limb), body);
     float lit = texture(u_mask, (u + 1.3) / 2.6).r;
     g = over(body * (lit * u_body.x * disc), g);
     if (u_rings.w > 0.5 && f.y > -2.0 * fwy) g = over(rings(w, rho, fwRho) * (u_body.y * cover(f.y, fwy) * disc), g);
   }
-  // Its own air's glow round the limb, over the disc's edge and above it (limbAir.ts).
+  // Its own air's glow round the limb, over the disc's edge and above it (limbAir.ts), and a haze layer floating
+  // above it (limbAir.ts layerProfile).
   if (u_glow.x > 0.5) {
     float p = glowProfile(len);
-    if (p > 0.0) {
+    float z = (len - 1.0) / u_glow.y;
+    float q = 0.0;
+    if (u_layer.x > 0.0 && z > 0.0 && z < ${GLOW_OUT.toFixed(1)}) {
+      float d = (z - u_layer.y) / u_layer.z;
+      q = u_layer.x * exp(-0.5 * d * d) * (1.0 - smoothstep(${(GLOW_OUT - 1).toFixed(1)}, ${GLOW_OUT.toFixed(1)}, z));
+    }
+    if (p > 0.0 || q > 0.0) {
       vec2 n = len > 1e-4 ? u / len : vec2(0.0);
       vec4 c = glowAt((dot(n, vec2(cos(u_body2.x), sin(u_body2.x))) + 1.0) * 0.5);
       float a = c.a * p;
       g = over(vec4(c.rgb * a, a), g);
+      float b = c.a * q;
+      g = over(vec4(min(c.rgb * u_layerTint, vec3(1.0)) * b, b), g);
     }
   }
   // The air it shines through, and the moons in front of it (an even-odd clip: where two overlap, it shows again).
@@ -464,6 +478,11 @@ export class GiantRenderer {
     gl.uniform4f(u('u_glow'), glow ? 1 : 0, glow?.height ?? 0.01, glow?.tangent ?? 0, glow?.chapman ?? 1);
     gl.uniform2f(u('u_body2'), l.toward, 0);
     if (glow) gl.uniform4fv(u('u_glowStop'), glow.stops.flat());
+    const veil = l.veil;
+    gl.uniform4f(u('u_veil'), veil?.[0] ?? 0, veil?.[1] ?? 0, veil?.[2] ?? 0, veil?.[3] ?? 0);
+    const layer = glow?.layer;
+    gl.uniform4f(u('u_layer'), layer?.strength ?? 0, layer?.at ?? 0, Math.max(0.05, layer?.width ?? 1), 0);
+    gl.uniform3f(u('u_layerTint'), layer?.tint[0] ?? 1, layer?.tint[1] ?? 1, layer?.tint[2] ?? 1);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

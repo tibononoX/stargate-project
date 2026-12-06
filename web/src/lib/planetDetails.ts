@@ -21,6 +21,7 @@ import {
   isSeasonal,
   layoutName,
   planetGiant,
+  giantAtmosphere,
   giantCycle,
   normalizedGases,
   planetEnvironment,
@@ -37,6 +38,7 @@ import {
   yearOf,
   type Environment,
   type GasGiant,
+  type GiantAtmosphere,
   type Star,
   type StarSystem,
 } from '@stargate/shared';
@@ -210,13 +212,13 @@ export function planetDetails(planet: Planet, now: number): DetailSection[] {
     text: [...(planet.about ? [planet.about] : []), ...describePlanet(planet, now)],
     rows: planet.goneWhy ? [{ label: 'Its gate', value: `Gone. ${planet.goneWhy}` }] : [],
   });
-  sections.push({ title: 'Overview', rows: planet.alarm ? earthOverview() : overview(planet, env, now) });
+  sections.push({ title: 'Overview', rows: planet.alarm ? earthOverview() : overview(planet, env, now, system) });
   sections.push(...worldSections(env, system, planet));
   return sections;
 }
 
 /** The overview of a planet other than Earth: its land, its warmth, its sky's hour and weather, its day and year. */
-function overview(planet: Planet, env: Environment, now: number): DetailRow[] {
+function overview(planet: Planet, env: Environment, now: number, system: StarSystem): DetailRow[] {
   const temperature = Math.round(surfaceTemperature(env));
   const season = seasonNow(env, planet.seed, now);
   const realm = realmOf(env);
@@ -246,8 +248,24 @@ function overview(planet: Planet, env: Environment, now: number): DetailRow[] {
   if (giant) {
     overview.push({ label: 'Orbits', value: `${GIANT_LABELS[giant.kind]}, ${GIANT_ORBIT_LABELS[giant.orbit]}` });
     overview.push({ label: 'The giant in the sky', value: giantMotion(giant, env.day.minutes) });
+    overview.push({ label: "The giant's air", value: giantAirWords(giantAtmosphere(giant, planet.seed, { temperature: system.star.temperature, starlight: system.orbit.starlight })) });
   }
   return overview;
+}
+
+/**
+ * A gas giant's air in plain words (shared giant.ts giantAtmosphere): its clouds, its haze (as thick and as brown as
+ * its sun's ultraviolet makes it), a layer floating above, its methane, its warmth at the cloud tops, how high its
+ * air reaches (its scale height).
+ */
+export function giantAirWords(air: GiantAtmosphere): string {
+  const clouds = air.clouds === 'ammonia' ? 'Ammonia clouds' : air.clouds === 'water' ? 'Water clouds' : 'No clouds';
+  const d = air.haze.depth;
+  const tone = d < 0.18 ? 'pale' : d < 0.42 ? 'tan' : 'brown';
+  const haze = d < 0.1 ? 'a clear sky' : `${d < 0.3 ? 'a thin' : 'a thick'} ${tone} haze`;
+  const layer = air.layer ? ', a haze layer floating higher up' : '';
+  const methane = (air.methane * 100).toLocaleString('en', { maximumSignificantDigits: 2 });
+  return `${clouds} under ${haze}${layer}; ${methane} % methane; ${Math.round(air.temperature - 273.15)} °C at the cloud tops, a scale height of ${Math.round(air.scaleHeight)} km`;
 }
 
 /** The world itself and whether people can live there unprotected, its air, its star system, its gate. */
