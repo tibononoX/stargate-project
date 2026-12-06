@@ -4,7 +4,9 @@
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
-import { THUNDER_LOUDNESS, figuresOf } from '../src/lib/ambience/voices.ts';
+import { Kit, THUNDER_LOUDNESS, figuresOf, startBed, type Outs } from '../src/lib/ambience/voices.ts';
+import { lifeOf, songOf } from '../src/lib/ambience/life.ts';
+import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
@@ -480,20 +482,103 @@ describe('the ambience mixer', () => {
     const { ctx, engine, second, place } = setup();
     engine.setPlace(place('storm'));
     second();
-    expect(engine.report().tracks.map((t) => t.id)).toEqual(['thunder']);
+    expect(engine.report().tracks.map((t) => t.id)).toEqual(['thunder', 'life', 'ground']);
     const params = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
     const counts = new Map(params.map((p) => [p, p.events.length]));
     engine.setMuted(['thunder']);
     expect(engine.report().tracks[0]!.muted).toBe(true);
-    // The tracks' gains alone are moved (each track's own and its send into the place's echo): the thunder's two to
-    // 0, its echo with it, and back to 1 once heard again.
+    // The tracks' gains alone are moved (each of the four tracks' own and its send into the place's echo): the
+    // thunder's two to 0, its echo with it, and back to 1 once heard again.
     const moved = params.filter((p) => p.events.length > counts.get(p)!);
-    expect(moved.length).toBe(4);
+    expect(moved.length).toBe(8);
     const thunder = moved.filter((p) => p.events.at(-1)!.value === 0);
     expect(thunder.length).toBe(2);
     engine.setMuted([]);
     for (const p of thunder) expect(p.events.at(-1)).toMatchObject({ kind: 'target', value: 1 });
     expect(engine.report().tracks[0]!.muted).toBe(false);
+  });
+
+  it("sings a creature's phrase on the life track: its notes' pitch and loudness on the audio clock, then gone", () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const nodes = ctx.nodes.length;
+    const song = songOf({ kind: 'whistle', seed: 5, pitch: 3000 }, 0, () => 0.5);
+    engine.play({ id: 'bird', at: now(), voice: 'song', pan: 0.4, level: 0.1, song, cutoff: 12000, echo: 0.3 });
+    const added = ctx.nodes.slice(nodes);
+    const voice = added.find((n) => n.kind === 'oscillator') as FakeSource;
+    expect(voice.type).toBe('sine');
+    const at = voice.startedAt!;
+    // Each note's pitch set at its start and gliding to its end.
+    const glides = voice.frequency.events.filter((e) => e.kind === 'exp');
+    expect(glides.length).toBe(song.notes.length);
+    song.notes.forEach((n, i) => expect(glides[i]!.at).toBeCloseTo(at + n.at + n.length, 9));
+    // Its loudness rising and falling with each note.
+    const env = added.find((n) => n.kind === 'gain' && (n as unknown as { gain: FakeParam }).gain.events.some((e) => e.kind === 'ramp')) as unknown as { gain: FakeParam };
+    expect(env.gain.events.filter((e) => e.kind === 'ramp').length).toBe(2 * song.notes.length);
+    // Stopped once sung, and on the life track (a mute takes it).
+    expect(voice.stoppedAt).toBeCloseTo(at + song.length + 0.2, 9);
+    expect(engine.report().tracks.map((t) => t.id)).toContain('life');
+  });
+
+  it("plays a chorus from its species' two rendered loops, once rendered, at the pace the warmth gives", () => {
+    const ctx = new FakeContext();
+    const kit = new Kit(ctx as unknown as BaseAudioContext);
+    const life = lifeOf({ ...ENV, biome: 'jungle' }, 3, 'lowland');
+    const chorus = life.choruses[0]!;
+    const out = ctx.createGain();
+    const outs = { dry: out, echo: out } as unknown as Outs;
+    const buffers = () => ctx.nodes.filter((n) => n.kind === 'buffer' && (n as FakeSource).buffer?.duration && (n as FakeSource).buffer!.duration > 5);
+    const player = startBed(kit, 'chorus', outs, 0, { chorus });
+    const loops = buffers() as FakeSource[];
+    expect(loops.length).toBe(2);
+    for (const l of loops) expect(l.loop).toBe(true);
+    expect(loops[1]!.buffer!.duration / loops[0]!.buffer!.duration).toBeCloseTo(1.21, 3);
+    player.set(0.05, { pace: 1.3 }, 1);
+    for (const l of loops) expect(l.playbackRate.events.at(-1)).toMatchObject({ kind: 'target', value: 1.3 });
+    // A second time, the same buffers (kept in the kit), not rendered again.
+    startBed(kit, 'chorus', outs, 0, { chorus });
+    const again = buffers() as FakeSource[];
+    expect(again[2]!.buffer).toBe(loops[0]!.buffer);
+    expect(() => startBed(kit, 'chorus', outs, 0)).toThrow();
+  });
+
+  it("strikes the ground's event on its own track: its tones and bursts of noise on the audio clock, then gone", () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const nodes = ctx.nodes.length;
+    const strike = waveStrike(0.8, true, () => 0.5);
+    engine.play({ id: 'wave', at: now(), voice: 'strike', pan: -0.3, level: 0.1, strike, cutoff: 14000, echo: 0.4 });
+    const added = ctx.nodes.slice(nodes);
+    // A tone for its cliff's boom, a noise for each burst, each from its start.
+    const tones = added.filter((n) => n.kind === 'oscillator') as FakeSource[];
+    const noises = added.filter((n) => n.kind === 'buffer') as FakeSource[];
+    expect(tones.length).toBe(strike.partials.length);
+    expect(noises.length).toBe(strike.bursts.length);
+    const at = Math.min(...noises.map((s) => s.startedAt!));
+    strike.bursts.forEach((b, i) => expect(noises[i]!.startedAt).toBeCloseTo(at + b.at, 9));
+    // Each burst's band gliding to its end.
+    const bands = added.filter((n) => n.kind === 'filter' && (n as unknown as { type: string }).type === 'bandpass') as unknown as { frequency: FakeParam }[];
+    expect(bands.length).toBe(strike.bursts.length);
+    for (const band of bands) expect(band.frequency.events.some((e) => e.kind === 'exp')).toBe(true);
+    for (const s of [...tones, ...noises]) expect(s.stoppedAt).toBeCloseTo(at + strike.length + 0.1, 9);
+    expect(engine.report().tracks.map((t) => t.id)).toContain('ground');
+  });
+
+  it("plays a lava lake from its two rendered loops, its deep roar, and steam's hiss where the rain falls", () => {
+    const ctx = new FakeContext();
+    const kit = new Kit(ctx as unknown as BaseAudioContext);
+    const out = ctx.createGain();
+    const outs = { dry: out, echo: out } as unknown as Outs;
+    const texture = textureOf('lava', 3);
+    const player = startBed(kit, 'texture', outs, 0, { texture });
+    const loops = (ctx.nodes.filter((n) => n.kind === 'buffer') as FakeSource[]).filter((s) => Math.abs(s.buffer!.duration - texture.seconds) < 0.01 || Math.abs(s.buffer!.duration - texture.seconds * 1.21) < 0.01);
+    expect(loops.length).toBe(2);
+    player.set(0.1, { rain: 0.5 }, 1);
+    const hiss = ctx.nodes.filter((n) => n.kind === 'gain').map((n) => (n as unknown as { gain: FakeParam }).gain).find((g) => g.events.some((e) => e.kind === 'target' && e.value === 0.3));
+    expect(hiss).toBeDefined();
+    expect(() => startBed(kit, 'texture', outs, 0)).toThrow();
   });
 
   it("builds hail's textures for the ground the planet has, and no other", () => {

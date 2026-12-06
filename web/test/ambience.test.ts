@@ -27,7 +27,7 @@ const CALM: Weather = {
 const at = (weather: Partial<Weather>, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun: 30, rising: true, season: null, aurora: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.id === id);
 
@@ -423,14 +423,15 @@ describe('the other beds', () => {
     expect(new Set(hits.map((h) => h.voice))).toEqual(new Set(['door', 'clank']));
   });
 
-  it('keeps the sea and the caves their own sounds for their own phase, but lets a storm above be heard there', () => {
+  it("gives the sea and the caves their own sounds, none of the open air's weather, and lets a storm above be heard there", () => {
     for (const [biome, variant] of [['undersea', 'kelp'], ['cavern', 'shaft'], ['icecave', 'moulin']] as const) {
       const w = world({ biome, variant });
       const c = conditionsAt(w.world, w.env, 0, 0, { weather: 'storm', farStorm: 1 });
-      expect(bedsOf(w.world, c)).toEqual([]);
+      const beds = bedsOf(w.world, c).map((b) => b.voice);
+      expect(beds.length).toBeGreaterThan(0);
+      for (const weather of ['wind', 'rain', 'drip', 'hail', 'drift', 'ash'] as const) expect(beds).not.toContain(weather);
       const hits = hitsBetween(w.env, w.world, c, 0, 600_000);
-      expect(hits.length).toBeGreaterThan(0);
-      expect(hits.every((h) => h.voice === 'thunder')).toBe(true);
+      expect(hits.some((h) => h.voice === 'thunder')).toBe(true);
     }
     // None under the SGC's mountain.
     const earth = world({ biome: 'plains' }, 1, true);
@@ -487,9 +488,10 @@ describe('the thunder', () => {
   });
 
   it('rumbles far off from storms the gate does not see, from their side', () => {
-    expect(hitsBetween(FOREST.env, FOREST.world, at({}), 0, 3_600_000)).toEqual([]);
+    const thunder = (hits: ReturnType<typeof hitsBetween>) => hits.filter((h) => h.voice === 'thunder');
+    expect(thunder(hitsBetween(FOREST.env, FOREST.world, at({}), 0, 3_600_000))).toEqual([]);
     const coming = at({}, { farStorm: 1, wind: { mean: 5, speed: 5, gust: 1, direction: 0 } });
-    const far = hitsBetween(FOREST.env, FOREST.world, coming, 0, 3_600_000);
+    const far = thunder(hitsBetween(FOREST.env, FOREST.world, coming, 0, 3_600_000));
     // Up to one in three slots of 6 s: about one every 18 s at full.
     expect(far.length).toBeGreaterThan(100);
     expect(far.length).toBeLessThan(300);

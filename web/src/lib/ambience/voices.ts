@@ -4,184 +4,17 @@
 // What they play (levels, figures, thunder's rolls) is the score's (score.ts); their raw material, the kit's. Slow
 // noise played very slowly into a parameter makes it wander (the leaves' flutter, the rain's unevenness): organic
 // variation on the audio clock, at no cost to the page.
-import { seededRandom } from '@stargate/shared';
 import type { BedVoice, Hit, Thunder, Through } from './score.ts';
 import { GALE } from './score.ts';
-import { drops, hailstones, type HailSurface, impulseResponse, leafDrops, noise, outdoorImpulse } from './textures.ts';
 import { THUNDER_RATE, THUNDER_TUNING, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type ThunderTuning } from './thunder.ts';
+import { Graph, HAIL, chain, clamp01, to, type BedPlayer, type Kit, type Outs } from './kit.ts';
+import type { HailSurface } from './textures.ts';
+import type { Chorus, Drone } from './life.ts';
+import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
+import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
+import type { Texture } from './ground.ts';
+export { Kit, type BedPlayer, type BufferName, type Outs } from './kit.ts';
 
-/** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'ash' | 'leafDrops' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater';
-
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, ash: 7, leafDrops: 8, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12 };
-/** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
-const HAIL_RATE = 24000;
-/** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
-const HAIL: Record<HailSurface, { buffer: BufferName; perSecond: number }> = {
-  hard: { buffer: 'hailHard', perSecond: 280 },
-  soft: { buffer: 'hailSoft', perSecond: 240 },
-  leaves: { buffer: 'hailLeaves', perSecond: 90 },
-  water: { buffer: 'hailWater', perSecond: 100 },
-};
-
-export class Kit {
-  private readonly buffers = new Map<BufferName, AudioBuffer>();
-  constructor(readonly ctx: BaseAudioContext) {}
-
-  buffer(name: BufferName): AudioBuffer {
-    let buffer = this.buffers.get(name);
-    if (!buffer) {
-      const rate = this.ctx.sampleRate;
-      const random = seededRandom(0x5a17, BUFFER_SALT[name]);
-      const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
-      const at = surface ? HAIL_RATE : rate;
-      const channels: Float32Array[] = surface
-        ? hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random)
-        : [
-            name === 'white' || name === 'pink' || name === 'brown'
-              ? noise(name, Math.round(rate * 4), random)
-              : name === 'leafDrops'
-                ? leafDrops(rate, 4, 5, random)
-                : drops(name as 'patter' | 'plink' | 'ash', rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : 30, random),
-          ];
-      buffer = this.ctx.createBuffer(channels.length, channels[0]!.length, at);
-      channels.forEach((samples, k) => buffer!.copyToChannel(samples as Float32Array<ArrayBuffer>, k));
-      this.buffers.set(name, buffer);
-    }
-    return buffer;
-  }
-
-  /** A place's echo (score: world.space): a stereo impulse made from its length and brightness. */
-  impulse(decay: number, brightness: number, seed: number, predelay?: number): AudioBuffer {
-    return this.stereo(impulseResponse(this.ctx.sampleRate, decay, brightness, seededRandom(seed, 227), predelay));
-  }
-
-  /** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
-  rollImpulse(decay: number, knee: number, seed: number, predelay: number, swell: number): AudioBuffer {
-    return this.stereo(outdoorImpulse(this.ctx.sampleRate, decay, knee, seededRandom(seed, 227), predelay, swell));
-  }
-
-  private stereo([l, r]: [Float32Array, Float32Array]): AudioBuffer {
-    const buffer = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
-    buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
-    buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
-    return buffer;
-  }
-}
-
-/** Where a voice plays into: the dry mix, the place's echo, and (in the open air) the long echo off the land and the cloud base that rolls a thunder on. */
-export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode };
-
-export interface BedPlayer {
-  /** Its level and figures from `at` (audio time, s), reached smoothly. */
-  set(level: number, params: Record<string, number>, at: number): void;
-  /** Stops it at `at` and takes it down then. */
-  stop(at: number): void;
-}
-
-/**
- * Each voice is balanced to about -14 dB RMS at level 1 (measured by rendering it offline in the browser), so the
- * score's levels mean the same loudness whatever the voice. The time a bed takes to follow a change (s): smooth over
- * the mixer's second.
- */
-const GLIDE = 0.6;
-
-/** A graph's parts: made here, all stopped and disconnected together. */
-class Graph {
-  private readonly sources: AudioScheduledSourceNode[] = [];
-  private readonly nodes: AudioNode[] = [];
-  constructor(readonly ctx: BaseAudioContext, readonly kit: Kit) {}
-
-  gain(value = 0): GainNode {
-    const node = this.ctx.createGain();
-    node.gain.value = value;
-    this.nodes.push(node);
-    return node;
-  }
-
-  filter(type: BiquadFilterType, frequency: number, q = 0.7071): BiquadFilterNode {
-    const node = this.ctx.createBiquadFilter();
-    node.type = type;
-    node.frequency.value = frequency;
-    node.Q.value = q;
-    this.nodes.push(node);
-    return node;
-  }
-
-  panner(pan: number): StereoPannerNode {
-    const node = this.ctx.createStereoPanner();
-    node.pan.value = pan;
-    this.nodes.push(node);
-    return node;
-  }
-
-  /** A buffer of its own played once, from its start, at `at`. */
-  once(buffer: AudioBuffer, at: number): AudioBufferSourceNode {
-    const source = this.ctx.createBufferSource();
-    source.buffer = buffer;
-    source.start(at);
-    this.sources.push(source);
-    return source;
-  }
-
-  /** A buffer played (looped, from a random point), started at `at`. */
-  loop(name: BufferName, at: number, rate = 1, loop = true): AudioBufferSourceNode {
-    const source = this.ctx.createBufferSource();
-    source.buffer = this.kit.buffer(name);
-    source.loop = loop;
-    source.playbackRate.value = rate;
-    source.start(at, loop ? Math.random() * source.buffer.duration : 0);
-    this.sources.push(source);
-    return source;
-  }
-
-  /**
-   * A slow random wander, -depth to +depth about 0, into a parameter (added to what it is set to): brown noise played
-   * `slow` times its speed (0.004: changes over a quarter of a second; 0.05: a flutter of a few hertz).
-   */
-  wander(param: AudioParam, slow: number, depth: number, at: number): GainNode {
-    const amount = this.gain(depth);
-    this.loop('brown', at, slow).connect(amount);
-    amount.connect(param);
-    return amount;
-  }
-
-  oscillator(type: OscillatorType, frequency: number, at: number): OscillatorNode {
-    const node = this.ctx.createOscillator();
-    node.type = type;
-    node.frequency.value = frequency;
-    node.start(at);
-    this.sources.push(node);
-    return node;
-  }
-
-  /** Stops every source at `at`; takes every node down once the last has ended. */
-  stop(at: number): void {
-    let left = this.sources.length;
-    const down = () => {
-      for (const node of [...this.sources, ...this.nodes]) node.disconnect();
-    };
-    if (left === 0) down();
-    for (const source of this.sources) {
-      source.onended = () => {
-        if (--left === 0) down();
-      };
-      try {
-        source.stop(at);
-      } catch {
-        // Already stopped.
-      }
-    }
-  }
-}
-
-/** a -> b -> c... */
-function chain(...nodes: AudioNode[]): void {
-  for (let i = 0; i < nodes.length - 1; i++) nodes[i]!.connect(nodes[i + 1]!);
-}
-
-const to = (param: AudioParam, value: number, at: number, glide = GLIDE) => param.setTargetAtTime(value, at, glide / 3);
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
  * The wind, from its speed (m/s, shared windAt: the weather's wind with its gusts):
@@ -483,11 +316,36 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<BedVoice, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
 
-/** A bed's voice, started silent at `at`. */
-export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number): BedPlayer {
-  return BEDS[voice](new Graph(kit.ctx, kit), outs, at);
+/** A bed's voice, started silent at `at`; life's (lifeVoices.ts) with its species' own chorus or drone (`own`). */
+export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own: { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number } } = {}): BedPlayer {
+  const g = new Graph(kit.ctx, kit);
+  if (voice === 'texture') {
+    if (!own.texture) throw new Error('a texture bed needs its texture');
+    return textureBed(g, outs, at, own.texture);
+  }
+  if (voice === 'wash') return washBed(g, outs, at);
+  if (voice === 'sea') return seaBed(g, outs, at);
+  if (voice === 'steam') return steamBed(g, outs, at);
+  if (voice === 'falls') return fallsBed(g, outs, at);
+  if (voice === 'breath') {
+    if (!own.tones) throw new Error('a breath bed needs its notes');
+    return breathBed(g, outs, at, own.tones.pitches);
+  }
+  if (voice === 'tones') {
+    if (!own.tones) throw new Error('a tones bed needs its tones');
+    return windHoles(g, outs, at, own.tones.pitches, own.tones.q);
+  }
+  if (voice === 'chorus') {
+    if (!own.chorus) throw new Error('a chorus bed needs its chorus');
+    return chorusBed(g, outs, at, own.chorus);
+  }
+  if (voice === 'bees' || voice === 'bladders' || voice === 'pipes' || voice === 'fronds') {
+    if (own.drone?.kind !== voice) throw new Error(`a ${voice} bed needs its drone`);
+    return droneBed(g, outs, at, own.drone);
+  }
+  return BEDS[voice](g, outs, at);
 }
 
 /**
@@ -615,7 +473,6 @@ function door(g: Graph, outs: Outs, at: number, pan: number, level: number): num
   return end;
 }
 
-/** Plays a hit at `at` (audio time, s): it takes itself down when done. */
 /**
  * A stereo sound's spread narrowed, in place: `width` 1 as it is, 0 the same in both ears (each side keeps its own
  * share, the rest the other's).
@@ -635,6 +492,8 @@ export function narrow([left, right]: [Float32Array, Float32Array], width: numbe
 export function playHit(kit: Kit, hit: Hit, outs: Outs, at: number, through: Through | null = null): Played {
   const g = new Graph(kit.ctx, kit);
   if (hit.voice === 'thunder') return thunder(g, outs, at, hit.thunder, through);
+  if (hit.voice === 'song') return { end: songHit(g, outs, at, hit) };
+  if (hit.voice === 'strike') return { end: strikeHit(g, outs, at, hit) };
   if (hit.voice === 'clank') return { end: clank(g, outs, at, hit.pan, hit.level, hit.pitch) };
   return { end: door(g, outs, at, hit.pan, hit.level) };
 }

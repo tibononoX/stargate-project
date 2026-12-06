@@ -154,7 +154,7 @@ packages/shared/src/protocol.ts  socket events: zod schemas for client intents, 
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
-                      the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.4, the owner's), the
+                      the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.2, the owner's), the
                       page's own (the chat's bell) and the ambience's; the master the settings' `volume`, a gain as the
                       live app kept it), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
                       place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
@@ -163,31 +163,48 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
                       echo, and how much it closes in, `enclosure`; what covers the gate: shelterOf, SEA_DEPTH; a cave's
-                      echo by its look and size, CAVE_SPACES),
+                      echo by its look and size, CAVE_SPACES; under the sea the water carries it; auroraOf: its aurora's
+                      system where it has one),
                       score.ts what plays when
                       (pure: the beds and their levels, the hits at their moments, thunder after each flash, seeded so
                       every player hears the same; thunder's loudness by distance from the owner's baselines, thunderSpl,
                       squeezed by gameLevel, and by the air, thunderAir; the land's roll by its enclosure, landRoll, and
-                      the wind on its echoes, landInWind; a thunder through the sea or a cave's rock, thunderThrough:
+                      the wind on its echoes, landInWind; the aurora over the gate, auroraAt; a giant's eclipse hushing
+                      life as at nightfall, lifeMoment; a thunder through the sea or a cave's rock, thunderThrough:
                       Snell's window, an opening, the rumble through the rock; none in the gate room), thunder.ts (thunder as it is made: each
                       flash's channel from its seed, every piece's N-wave arriving after its own distance through the
                       air it crossed (airAbsorption: ISO 9613-1; airCutoff), each flash its energy, its rip near the ground and
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), voices.ts (the synthesisers on Web Audio nodes), engine.ts (the mixer: a voice only while
+                      nothing recorded), kit.ts (the kit of shared buffers, a planet's own kept: Kit.rendered; the graph a
+                      voice is built of), voices.ts (the synthesisers on Web Audio nodes), life.ts (phase 2, pure: the
+                      planet's life, lifeOf: singers (birds, far animals, alien calls; under the sea a reef's fish and the
+                      deep's far moan) and choruses (insects, frogs, alien; a fungal cave's crickets) by seed and biome,
+                      only where life is complex; songOf, callOf; activity by the sun's height, the
+                      season, the warmth, the weather; chorusPace: Dolbear's law), creatures.ts (a chorus rendered into
+                      two loops, loudestTenths), lifeVoices.ts (the chorus bed, the drones, songHit), ground.ts (phase 3,
+                      pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
+                      salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
+                      branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,
+                      eventsPerMinute; phase 4: under the sea (the water's drone and swell, bubbles, shrimp, kelp), the
+                      caves' drips by look (crystals ringing, magma, a shaft's or a moulin's breath, an ice cave's ice and
+                      meltwater, falls, steam), tidal tremors, the aurora's crackles and claps), groundTextures.ts (a
+                      texture's loops; a drip point's drops evenly spaced), groundVoices.ts (the texture bed with a lava
+                      lake's roar, the surf's wash, the sea, steam, falls, a cave's breath, strikeHit), engine.ts (the mixer: a voice only while
                       heard, hits on the audio clock, the beds dipped under each thunder by its loudness (dipCurve; duckUnder:
                       overlapping thunders dip them as the deepest does),
-                      thunder's and the base's sounds on their own tracks, each range's echo of a thunder (LAND_PARTS:
+                      thunder's, the base's, life's calls and the ground's events on their own tracks, each range's echo of a thunder (LAND_PARTS:
                       delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
                       second), all taken down on leaving; planetPlace);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
-                      weather by hand, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
+                      weather by hand, the hour and the season, the planet's life, water and ground now, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
-                      sound's (rain, hail) steadyTexture, a strike's rip ripOf, and in
+                      sound's (rain, hail) steadyTexture, its bursts bursty, a ground texture's groundTextureCheck, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);
-                      tests ambience*.test.ts, thunder.test.ts),
+                      tests ambience*.test.ts (ambienceLife.test.ts: phase 2, ambienceGround.test.ts: phase 3,
+                      ambienceRealms.test.ts: phase 4), thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),

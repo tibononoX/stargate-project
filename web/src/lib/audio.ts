@@ -13,11 +13,11 @@ const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 const MAX_LATE_MS = 400;
 
 /**
- * The gate's sounds' level (the gate, the DHD, the alarms) against the files as recorded: 0.4, about 8 dB down (the
- * owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least"). The page's own (the chat's bell,
- * ui/) keep theirs.
+ * The gate's sounds' level (the gate, the DHD, the alarms) against the files as recorded: 0.2, about 14 dB down (the
+ * owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": 0.4; 2026-12-06: "lower the base
+ * gate sound by half again"). The page's own (the chat's bell, ui/) keep theirs.
  */
-export const GATE_LEVEL = 0.4;
+export const GATE_LEVEL = 0.2;
 /** Which bus a sound plays on: the page's own (ui/: the chat's bell) or the gate's (the gate, the DHD, the alarms). */
 export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'ui' : 'gate');
 

@@ -570,13 +570,119 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
        `windAt`'s gusts, so what is seen sways with what is heard.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
-   the seasons, the temperature, the rain; the five alien biomes' voices.
+   the seasons, the temperature, the rain; the five alien biomes' voices. **Done 2026-12-06** (the owner: "go for
+   phase 2").
+   - **The files** (`web/src/lib/ambience/`): `life.ts` (pure: who lives there, `lifeOf`: none unless the planet's
+     life is complex (shared planetBody), none yet under the sea or in a cave (phase 4); the same species every
+     season (the look decides only where they can be: a bog's or a thaw's frogs, a meadow's bees, a fungal forest's
+     hollow columns or its lichen's rattle, a floater's tether); richer the more habitable. Singers, heard phrase by
+     phrase: birds by biome (two to six species, each a kind of song: whistle, trill, warble, chirps, coo, caw; the
+     night's hoot and churr; the shore's cry and pipe), far animals (howl, roar, whoop, bugle, bellow, 0.7 to 3 km
+     off), each species' pitch, rate, repertoire and individuals (where, how far) from its seed, `songOf` its phrase
+     (each version the same notes, each rendition a shade its own). Choruses, heard together: crickets, katydids,
+     cicadas, grasshoppers, frogs (peep, croak, trill, bark), `callOf` their calls. The alien worlds' own: a fungal
+     forest's clicking chorus, spore puffs, the wind through its hollow columns (its lichen barrens a rattle); a
+     frond forest's sweeping swishes and its waves of ticking; a lantern marsh's glassy two-note trills at intervals
+     no Earth frog sings; a floater grove's humming bladders, their venting sighs, the tethers' creak in the wind (a
+     drifting grove: wind tones); a spire reef's wind chord through the towers' holes, the builders' clicks and
+     scrapes. `activity`: the dawn chorus (peaking as the sun clears the horizon), less at dusk, a midday lull, the
+     night's own; by the season (birds most in spring, insects in summer, frogs in spring and the rainy season,
+     winter almost silent), the warmth (insects not below about 10 °C, frogs 6, birds little in a hard frost), the
+     weather (rain, snow, a strong wind hush birds and insects, not frogs, who call more on wet ground); a locked
+     world's still sun no dawn. `chorusPace`: crickets by Dolbear's law (110 chirps a minute at 20 °C, 40 at 10,
+     180 at 30), frogs 3 % a degree.) `creatures.ts` (pure: a chorus rendered once per planet into two loops of
+     lengths that never line up, each individual its own place, distance and shade of pitch, its calls a whole
+     number in the loop so it joins; a tone, a ring or a band of noise per pulse; as loud while it calls as every
+     voice, `loudestTenths`). `lifeVoices.ts` (the chorus bed, the drones: bees, bladders, the wind through holes,
+     fronds; `songHit`: a phrase's pitch and loudness on the audio clock, near or far). `kit.ts` (the kit and the
+     graph, out of voices.ts; `Kit.rendered`: a planet's own buffers kept for the last 24). In the score:
+     `Conditions` carries the sun's height, whether it is rising and the season; `lifeBeds`, `lifeHits` (each
+     individual at most a phrase in each slot of 5 s, seeded by the planet, the species, the individual and the slot:
+     every player hears the same bird at the same second; as loud as it is near, its highs as far through the air as
+     it is, more of it in the place's echo the farther). The mixer's third track, life's calls (a mute in the viewer
+     and the tuner). The tuner: the time of day (the planet's own clock or an hour by hand), the season, and the
+     planet's life with each species' activity now.
+   - **Tests**: `web/test/ambienceLife.test.ts` (who lives where, never Earth's kinds on an alien world, the species
+     by seed, the songs, when they sing, the hits' windows, the choruses' loops), and the mixer's
+     (`ambienceEngine.test.ts`: a phrase on the audio clock, a chorus from its loops at its pace, kept in the kit).
+   - **Measured in the browser** (offline renders, 2026-12-06): every kind of phrase at level 1 within 1.5 dB of -16
+     dB RMS where it sounds (each kind trimmed: life.ts SONG_TRIM), the drones -14.5 to -15.6 dB, the choruses -12
+     to -16 dB over their loudest tenths of a second (an alien fungal forest's clicks and a frond forest's ticks are
+     mostly peak: -20 and -22, their levels set 6 dB higher). The eight choruses rendered in about 0.3 s together.
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against the weather's beds are
+     first guesses (each species' in life.ts); Firefox and Safari.
 3. **Water and ground** (the owner sent two lava recordings on 2026-12-05, freesound community loops, kept outside
    the repo: references to measure the lava's voice against, as the rain's and thunder's were, never played):
    surf, lapping, drips, springs, geysers, lava, volcanic booms and tremors, ice, crystal,
-   the salt crust.
+   the salt crust. **Done 2026-12-06** (the owner: "Yes, phase 3").
+   - **The files** (`web/src/lib/ambience/`): `ground.ts` (pure: `featuresOf`, what each biome's water and ground
+     do, by its look and seed, none yet under the sea or in a cave: a beach's surf (a wave each swell's period, 7 to
+     14 s by seed; against cliffs a boom); a swamp's, a lantern marsh's, a bog's lapping and marsh gas, a mangrove's
+     snapping shrimp; a thaw's lakes and a salt mirror lapping; a salt crust crackling; a hot spring's bubbling and
+     steam, a geyser basin's geysers (one to three, each erupting once in its interval of 4 to 15 min: gurgles, the
+     jet's roar held, the spray falling); a lava lake bubbling, bursting and cracking, its far volcanoes booming; an
+     ash field's eruptions oftener; a glacier's cracks and groans, a frozen sea's booms, creaks and singing on cold
+     still nights; a crystal field's shards ringing in a strong wind, a glass plain ticking at dusk and dawn; a rocky
+     world's pillars sounding in the wind; a forest's and a taiga's snow sliding off the branches. A moon its giant's
+     tides knead (shared tidalHeat) erupts up to three times as often. `textureOf` (a texture's events), the strikes
+     (`waveStrike`, `geyserStrike`, `boomStrike`, `iceStrike`, `chimeStrike`, `tickStrike`, `snowStrike`: tones and
+     bursts of noise, each its start, attack, hold and decay, gliding), `textureLevel`, `eventsPerMinute`.)
+     `groundTextures.ts` (pure: a texture rendered once per planet into two loops, each event to one side, its far
+     side a fraction of a millisecond later). `groundVoices.ts` (the texture bed, with a lava lake's roar and the
+     hiss where rain falls on it, a hot spring's steam; the surf's wash; `strikeHit`). The pillars reuse life's wind
+     through holes (lifeVoices.ts windHoles). In the score `groundBeds`, `groundHits` (seeded slots: every player
+     hears the same wave), the mixer's fourth track (the water's and the ground's events), a cloud forest's drip
+     always (the plan's), the tuner's readout of the planet's water and ground.
+   - **The lava against the owner's recordings** (measured in the browser, `thunderCompare.ts` `bursty` and
+     `groundTextureCheck`, the recordings copied next to the page and deleted after): their bursts 1.3 to 1.6 a
+     second standing 7.4 to 8.7 dB over the rest, mine 1.2 to 1.4 and 7.3 to 7.8; their crackle 4 to 4.7, mine 4
+     to 4.7; their sides alike 0.1 to 0.3, mine 0.2 to 0.3; every third octave from 31.5 Hz to 8 kHz within 5 dB of
+     theirs (theirs differ by up to 7 from each other). Still short: its centroid 101 to 126 Hz (theirs 85 to 99) and
+     its grain, how much its loudness flickers within a tenth of a second, 5.5 to 5.9 dB (theirs 7.2 to 7.5).
+   - **Measured**: every event at level 1 trimmed to about -16 dB RMS over its loudest second (ground.ts
+     STRIKE_TRIM; a glass tick, a hundredth of a second, left faint); the textures as loud while they sound as
+     every voice (a salt crust's and the shrimps' sparse crackle held by their peaks, their levels set higher).
+   - **Tests**: `web/test/ambienceGround.test.ts` (each biome's own, eruptions oftener with tides, the textures'
+     loops, when they sound, the events as struck, their windows, the beds), the mixer's (`ambienceEngine.test.ts`:
+     an event on the audio clock, a lava lake's loops, roar and hiss).
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against the rest are first guesses
+     (each feature's in ground.ts and score.ts); the scene draws its geysers' jets steadily (a pulse), the sound
+     erupts them now and then: matching them is the scene's (the WebGL work's) to do.
 4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
-   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.
+   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles. **Done 2026-12-06**
+   (the owner: "Merge, then phase 4": origin/rebuild merged into this branch first, 7fbba3f).
+   - **Under the sea**: heard through the water (world.ts: as loud, dull above 5 kHz, a fiftieth of air's loss over
+     distance; its echo the sea's). ground.ts: the water's drone and swell (`sea`: deeper and darker the deeper the
+     gate, its surge with the swell's period, little in the deep), the rain on the surface above a hiss in the
+     shallows (half in the kelp, none in the deep), bubbles rising (`seaBubbles`), a reef's snapping shrimp, fewer in
+     the kelp, the kelp creaking with the swell. life.ts: a reef's fish grunting (a swim bladder drummed: pulse trains
+     ringing low) and knocking, one in the kelp, the deep's something large calling now and then from far off, a long
+     low moan; `still` (none of the day, the season or the weather reaches them).
+   - **Underground**: each cave its own drip points (`drips`: three to six, each its pitch and pace, as steady as a
+     drip is, from one place, mostly the cave's echo, more in a wet spell); a crystal cave's crystals ringing as the
+     drips fall (twice a minute); a magma cave's lava (its texture, quieter, half echo) and steam; a fungal cave's
+     crickets (the only cave with complex life), slow in its cool, night and day alike; a shaft's breath (the air
+     moaning in its mouth at two low notes as the wind blows outside, the rain outside muffled through it); a dark
+     cave its drips alone. An ice cave: meltwater trickling (more as it warms outside), the ice's creaks and groans at a
+     third of a glacier's (its gloom's at a seventh, no trickle), a moulin's falling water and breath, a fumarole's steam.
+   - **A giant's moon**: in its eclipse by day (Weather.eclipse) life does what it does in a total eclipse on Earth
+     (score.ts lifeMoment: the sun taken 45° lower in a full one): the birds go quiet and roost, the night's insects
+     start, all of it back with the light. Where its giant's tides knead it (shared tidalHeat 0.3 and over), tremors
+     (ground.ts tremorStrike: the ground's deep shudder over seconds, loose stones rattling), 2 to 12 an hour by the
+     heat, under the sea and underground too.
+   - **The aurora**: score.ts `auroraAt`, the aurora over the gate as the scene shows it (its space weather's
+     strength, its oval by the planet's field and size, a giant's moon's anywhere; near or overhead, at night, under
+     a clear sky; the scene's rule for which worlds have one: air, and a field or a giant; the scene drops 15 % of a
+     giant's moons' by a roll of its own the sound doesn't make); its crackles (a run of faint clicks) up to 1.2 a
+     minute and soft claps up to 0.4, only over about 0.35 and 0.45 of it: never in a quiet night.
+   - **Measured** (offline in the browser): the new events and calls trimmed as the others (ground.ts STRIKE_TRIM:
+     the tremor 11 dB down; the aurora's sounds, a fraction of a second each, only 10 dB up: faint; life.ts SONG_TRIM:
+     the grunt 5 dB down); the sea's bed -14.6 dB, the deep's -16.7, steam, falls and breath -14.6 to -16.4, the
+     drips, bubbles and trickle -16 to -17.
+   - **Tests**: `web/test/ambienceRealms.test.ts` (the sea's water, beds, life, kelp; the caves' drips, crystals,
+     breath, looks; the eclipse; the tremors; the aurora), and the earlier tests updated (the sea and the caves now
+     sound).
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against each other are first guesses.
 5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,
    the iris's muffle, travel's crossfade, the ducking.
 6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,
@@ -597,8 +703,8 @@ The proposed picks, all OK'd with the plan:
 2. **Thin air and the gate's sounds**: the ambience follows the air (quieter and dull in a thin one, none without
    one); the gate's own sounds stay as the live app's everywhere, only coloured by the place in phase 5, never
    silenced. (Changed by the owner, 2026-12-05: "the gate's sounds are too loud, halve their volume at least": the
-   gate, the DHD and the alarms now play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; the chat's bell
-   keeps its own.)
+   gate, the DHD and the alarms play at 0.4 of their recorded level, lib/audio.ts GATE_LEVEL; and on 2026-12-06,
+   "lower the base gate sound by half again": 0.2, about 14 dB down; the chat's bell keeps its own.)
 3. **The gate's sounds through the place** (phase 5: echo in caves and the gate room, muffled under the sea): yes.
 4. **A hidden tab**: the soundscape keeps playing.
 5. **Ducking**: the ambience dips a few dB under the alarms and the kawoosh.

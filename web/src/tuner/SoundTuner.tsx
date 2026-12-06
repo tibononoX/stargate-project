@@ -6,14 +6,17 @@
 // one-off sounds) and the readouts (the wind in m/s with its gusts, the rain's swing, the speed of sound). The choices
 // are kept in this browser.
 import {
-  ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, deriveEnvironment, lightningAt, nextLightning, seededRandom, weatherAt, windSpeed,
-  type AtmospherePreset, type Biome, type Environment, type Weather, type WeatherKind,
+  ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, SEASON_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, deriveEnvironment, lightningAt, nextLightning, seasonAt, seededRandom,
+  skyClock, weatherAt, windSpeed, yearOf, yearPhase,
+  type AtmospherePreset, type Biome, type Environment, type Season, type Weather, type WeatherKind,
 } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { audio } from '../lib/audio.ts';
 import { planetPlace, type Place } from '../lib/ambience/engine.ts';
-import { conditionsAt, landInWind, landRoll, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
+import { conditionsAt, groundMoment, landInWind, landRoll, lifeMoment, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions } from '../lib/ambience/score.ts';
+import { activity } from '../lib/ambience/life.ts';
+import { eventsPerMinute, textureLevel } from '../lib/ambience/ground.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../lib/ambience/thunder.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
 import { onBeat } from '../lib/frameClock.ts';
@@ -25,10 +28,34 @@ type Hand = {
   wind: number; rain: number; sleet: number; hail: number; snow: number; snowCover: number; wet: number; puddles: number; dust: number; ash: number; fog: number;
   lightning: number; farStorm: number; temperature: number; showery: number; methane: boolean;
 };
-type Tune = { seed: number; biome: Biome; variant: string; earth: boolean; air: AtmospherePreset; mode: 'own' | 'kind' | 'hand'; kind: WeatherKind; hand: Hand; volume: number; ambienceVolume: number };
+type Tune = {
+  seed: number; biome: Biome; variant: string; earth: boolean; air: AtmospherePreset; mode: 'own' | 'kind' | 'hand'; kind: WeatherKind; hand: Hand; volume: number; ambienceVolume: number;
+  /** The time of day: the planet's own clock, or an hour by hand; the season: its own, or one by hand. */
+  clock: 'own' | 'hand'; hour: number; season: Season | 'own';
+};
 
 const HAND: Hand = { wind: 0.25, rain: 0, sleet: 0, hail: 0, snow: 0, snowCover: 0, wet: 0, puddles: 0, dust: 0, ash: 0, fog: 0, lightning: 0, farStorm: 0, temperature: 15, showery: 0.3, methane: false };
-const DEFAULTS: Tune = { seed: 4242, biome: 'forest', variant: 'mixed', earth: false, air: 'earth', mode: 'kind', kind: 'storm', hand: HAND, volume: 0.6, ambienceVolume: 0.8 };
+const DEFAULTS: Tune = { seed: 4242, biome: 'forest', variant: 'mixed', earth: false, air: 'earth', mode: 'kind', kind: 'storm', hand: HAND, volume: 0.6, ambienceVolume: 0.8, clock: 'own', hour: 6, season: 'own' };
+
+/**
+ * The moment (server time, ms) from `now` when the planet is in `season` (its middle; as it is if none by hand) and its
+ * clock reads `hour` (as it is if null): the tuner's held moment, its weather and sun and life's.
+ */
+function momentFor(env: Environment, seed: number, now: number, hour: number | null, season: Season | 'own'): number {
+  let moment = now;
+  if (season !== 'own') {
+    const phases = Array.from({ length: 200 }, (_, i) => i / 200).filter((p) => seasonAt(env, seed, p) === season);
+    if (phases.length > 0) {
+      // The season's middle (a circular mean: a season may run over the year's turn).
+      const x = phases.reduce((a, p) => a + Math.cos(2 * Math.PI * p), 0);
+      const y = phases.reduce((a, p) => a + Math.sin(2 * Math.PI * p), 0);
+      const target = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1;
+      moment += (((target - yearPhase(env, seed, now)) % 1) + 1) % 1 * yearOf(env, seed).hours * 3_600_000;
+    }
+  }
+  if (hour !== null) moment += (((((hour - skyClock(env, seed, moment).hour) / 24) % 1) + 1) % 1) * env.day.minutes * 60_000;
+  return Math.round(moment);
+}
 
 function load(): Tune {
   try {
@@ -96,16 +123,21 @@ export function SoundTuner() {
   );
   const world = useMemo(() => soundWorld(env, t.seed, t.earth), [env, t.seed, t.earth]);
   // The place: the same key while the planet is the same (moving a slider keeps the voices playing).
+  // The moment held by hand (an hour, a season), or none: the planet's own clock.
+  const held = useMemo(
+    () => (t.clock === 'own' && t.season === 'own' ? undefined : momentFor(env, t.seed, Date.now(), t.clock === 'hand' ? t.hour : null, t.season)),
+    [env, t.seed, t.clock, t.hour, t.season],
+  );
   const place = useMemo<Place>(() => {
     const key = `tuner:${t.seed}:${t.biome}:${t.variant}:${t.earth}:${t.air}`;
-    if (t.mode !== 'hand') return planetPlace({ key, now: Date.now, env, seed: t.seed, earth: t.earth, ...(t.mode === 'kind' ? { weather: t.kind } : {}) });
+    if (t.mode !== 'hand') return planetPlace({ key, now: Date.now, env, seed: t.seed, earth: t.earth, ...(t.mode === 'kind' ? { weather: t.kind } : {}), ...(held === undefined ? {} : { time: held }) });
     const h = t.hand;
     return {
       key,
       now: Date.now,
-      at: (now) => ({ world, env, conditions: conditionsAt(world, env, now, now, { weather: handWeather(env, t.seed, now, h), ground: { snow: h.snowCover, wet: h.wet, puddles: h.puddles }, farStorm: h.farStorm }) }),
+      at: (now) => ({ world, env, conditions: conditionsAt(world, env, now, held ?? now, { weather: handWeather(env, t.seed, held ?? now, h), ground: { snow: h.snowCover, wet: h.wet, puddles: h.puddles }, farStorm: h.farStorm }) }),
     };
-  }, [t.mode, t.kind, t.hand, env, world, t.seed, t.earth, t.biome, t.variant, t.air]);
+  }, [t.mode, t.kind, t.hand, env, world, t.seed, t.earth, t.biome, t.variant, t.air, held]);
 
   const [playing, setPlaying] = useState(false);
   useEffect(() => audio.setAmbience(playing ? place : null), [playing, place]);
@@ -279,8 +311,33 @@ export function SoundTuner() {
             <span style={LABEL}>Earth&apos;s gate room</span>
             <input type="checkbox" checked={t.earth} onChange={(e) => set({ earth: e.target.checked })} />
           </label>
+          <label style={ROW}>
+            <span style={LABEL}>Time of day</span>
+            <select value={t.clock} onChange={(e) => set({ clock: e.target.value as Tune['clock'] })}>
+              <option value="own">The planet&apos;s own clock</option>
+              <option value="hand">By hand</option>
+            </select>
+          </label>
+          {t.clock === 'hand' && (
+            <label style={ROW}>
+              <span style={LABEL}>Hour</span>
+              <input type="range" min={0} max={24} step={0.25} value={t.hour} onChange={(e) => set({ hour: Number(e.target.value) })} />
+              <span>{`${Math.floor(t.hour)}:${String(Math.round((t.hour % 1) * 60)).padStart(2, '0')}`}</span>
+            </label>
+          )}
+          <label style={ROW}>
+            <span style={LABEL}>Season</span>
+            <select value={t.season} onChange={(e) => set({ season: e.target.value as Tune['season'] })}>
+              <option value="own">The planet&apos;s own</option>
+              {(['spring', 'summer', 'autumn', 'winter', 'wet', 'dry'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {SEASON_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
           <p style={NOTE}>
-            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room (no thunder under the mountain)" : world.kind === 'undersea' ? `under the sea, ${world.shelter.by === 'water' ? world.shelter.depth : 0} m down (its own sounds silent until phase 4; thunder through the water, its echo ${world.space.decay.toFixed(1)} s)` : `a cave, ${world.shelter.by === 'rock' ? `${world.shelter.closeness > 0 ? `a chamber ${Math.round(100 * world.shelter.closeness)} % closed in` : 'a wide hall'}, ${world.shelter.opening ? 'open to the sky over the gate' : 'no opening over the gate'}` : ''} (its own sounds silent until phase 4; thunder through the ${world.shelter.by === 'rock' && world.shelter.opening ? 'opening' : 'rock'}, its echo ${world.space.decay.toFixed(1)} s, first reflections ${Math.round(1000 * (world.space.predelay ?? 0.012))} ms, walls ${Math.round(100 * world.space.brightness)} % bright)`}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
+            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room (no thunder under the mountain)" : world.kind === 'undersea' ? `under the sea, ${world.shelter.by === 'water' ? world.shelter.depth : 0} m down (carried by the water; thunder through it, its echo ${world.space.decay.toFixed(1)} s)` : `a cave, ${world.shelter.by === 'rock' ? `${world.shelter.closeness > 0 ? `a chamber ${Math.round(100 * world.shelter.closeness)} % closed in` : 'a wide hall'}, ${world.shelter.opening ? 'open to the sky over the gate' : 'no opening over the gate'}` : ''} (thunder through the ${world.shelter.by === 'rock' && world.shelter.opening ? 'opening' : 'rock'}, its echo ${world.space.decay.toFixed(1)} s, first reflections ${Math.round(1000 * (world.space.predelay ?? 0.012))} ms, walls ${Math.round(100 * world.space.brightness)} % bright)`}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
             {world.kind === 'open' && (
               <>
                 {' '}The land closes round the gate {Math.round(100 * world.land.enclosure)} % (a thunder&apos;s roll {(20 * Math.log10(landRoll(world.land.enclosure).level)).toFixed(1)} dB, {landRoll(world.land.enclosure).length.toFixed(2)}× as long); echoes off{' '}
@@ -337,6 +394,67 @@ export function SoundTuner() {
           )}
           <p style={NOTE}>
             Now: the wind {wind.speed.toFixed(1)} m/s (its mean {wind.mean.toFixed(1)}, gusts ×{wind.gust.toFixed(2)}), from the {from > 0.3 ? 'right' : from < -0.3 ? 'left' : 'front or back'}; the rain {pct(c.weather.rain)} ×{c.rainSwing.toFixed(2)}; lightning {c.lightning.toFixed(1)}; a storm far off {pct(c.farStorm)}; sound at {Math.round(c.speed)} m/s; the land&apos;s echoes in this wind {(20 * Math.log10(landInWind(wind.speed).level)).toFixed(1)} dB, their highs ×{landInWind(wind.speed).dull.toFixed(2)}, wandering ±{pct(landInWind(wind.speed).flutter)}.
+          </p>
+        </section>
+
+        <section style={PANEL}>
+          <h2 style={H2}>Life</h2>
+          <p style={NOTE}>
+            The sun {c.sun.toFixed(1)}° {c.rising === null ? '(it stands still: a locked world)' : c.rising ? 'and rising' : 'and setting'}; {c.season ? SEASON_LABELS[c.season].toLowerCase() : 'no seasons'}; {c.weather.temperature.toFixed(1)} °C.{' '}
+            {world.life.singers.length + world.life.choruses.length + world.life.drones.length === 0
+              ? world.kind === 'open'
+                ? 'No life to hear (its life is not complex).'
+                : 'No life to hear here.'
+              : `Its life ${pct(world.life.richness)} rich.`}
+          </p>
+          {world.life.singers.length + world.life.choruses.length > 0 && (
+            <ul style={{ ...NOTE, margin: 0, paddingLeft: '1.2em' }}>
+              {world.life.singers.map((s) => (
+                <li key={s.id}>
+                  {s.id}: {s.kind} at {s.pitch} Hz ({s.active}), {s.individuals.length === 1 ? `one, ${s.individuals[0]!.distance} m off` : `${s.individuals.length}, ${s.individuals.map((i) => i.distance).join(', ')} m off`}, {s.rate.toFixed(1)} phrases a minute at most; now {pct(activity(s, lifeMoment(c)))}
+                </li>
+              ))}
+              {world.life.choruses.map((ch) => (
+                <li key={ch.id}>
+                  {ch.id}: a chorus of {ch.individuals} {ch.kind} ({ch.active}); now {pct(activity(ch, lifeMoment(c)))}
+                </li>
+              ))}
+              {world.life.drones.map((d) => (
+                <li key={d.id}>{d.id}: {d.kind}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section style={PANEL}>
+          <h2 style={H2}>Water and ground</h2>
+          <p style={NOTE}>
+            {world.features.length === 0
+              ? world.kind === 'open'
+                ? 'Nothing of its own (its wind and weather only).'
+                : 'Nothing of its own.'
+              : world.features
+                  .map((f) => {
+                    const m = groundMoment(c);
+                    if (f.kind === 'texture') return `${f.texture.id} ${pct(textureLevel(f.texture.id, m))}`;
+                    if (f.kind === 'surf') return `surf, a wave every ${f.period} s${f.cliffs ? ' against cliffs' : ''}`;
+                    if (f.kind === 'geysers') return `${f.geysers.length} geyser${f.geysers.length > 1 ? 's' : ''} (every ${f.geysers.map((g) => g.interval).join(', ')} min, ${f.geysers.map((g) => g.distance).join(', ')} m off)`;
+                    if (f.kind === 'eruptions') return `far eruptions about every ${f.interval} min, ${f.distance[0]} to ${f.distance[1]} km off`;
+                    if (f.kind === 'ice') return f.sea ? `a frozen sea: booms ${eventsPerMinute('iceBoom', m).toFixed(1)}, creaks ${eventsPerMinute('creak', m).toFixed(1)}, singing ${eventsPerMinute('ping', m).toFixed(1)} a minute` : `a glacier: cracks ${eventsPerMinute('crack', m).toFixed(1)}, groans ${eventsPerMinute('groan', m).toFixed(1)} a minute`;
+                    if (f.kind === 'shards') return `shards ringing ${eventsPerMinute('chime', m).toFixed(1)} a minute`;
+                    if (f.kind === 'glass') return `the glass ticking ${eventsPerMinute('tick', m).toFixed(1)} a minute`;
+                    if (f.kind === 'tones') return `pillars sounding ${f.pitches.join(', ')} Hz in the wind`;
+                    if (f.kind === 'sea') return `the water, ${f.depth} m down, its swell every ${f.period} s`;
+                    if (f.kind === 'kelp') return 'the kelp creaking with the swell';
+                    if (f.kind === 'steam') return 'steam hissing';
+                    if (f.kind === 'falls') return 'water falling into the ice';
+                    if (f.kind === 'breath') return `the cave's mouth moaning at ${f.pitches.join(', ')} Hz as the wind blows outside`;
+                    if (f.kind === 'crystalDrips') return 'drips ringing its crystals';
+                    if (f.kind === 'tremors') return `tidal tremors about ${f.perHour} an hour`;
+                    if (f.kind === 'aurora') return `the aurora's crackles (${pct(c.aurora)} overhead now: ${eventsPerMinute('crackle', m).toFixed(1)} a minute)`;
+                    return `snow sliding off the branches ${eventsPerMinute('snow', m).toFixed(1)} a minute`;
+                  })
+                  .join('; ') + '.'}
           </p>
         </section>
 
