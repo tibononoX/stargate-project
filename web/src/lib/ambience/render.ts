@@ -1,0 +1,103 @@
+// The soundscape's buffers, each made by a job (docs/SOUND_PLAN.md, phase 6): the noises and drops every voice shares,
+// the hailstones, a species' chorus, the ground's textures, the places' echoes, each thunder. Pure: the same job gives
+// the same samples wherever it runs. They take 5 to 170 ms each: renderer.ts runs them in a worker (renderWorker.ts),
+// off the page's thread, so nothing on the screen waits for a sound.
+import { seededRandom } from '@stargate/shared/random';
+import { convolve, convolverScale, echoOf, halved, type Echo } from './convolve.ts';
+import { renderChorus } from './creatures.ts';
+import { renderTexture } from './groundTextures.ts';
+import type { Texture } from './ground.ts';
+import type { Chorus } from './life.ts';
+import { drops, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, type HailSurface } from './textures.ts';
+import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
+
+/** The buffers every voice shares, made by code once per audio context (a few seconds each). */
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'plink' | 'ash' | 'leafDrops' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater';
+
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, plink: 5, ash: 7, leafDrops: 8, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12 };
+/** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
+const HAIL_RATE = 24000;
+/** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
+export const HAIL: Record<HailSurface, { buffer: BufferName; perSecond: number }> = {
+  hard: { buffer: 'hailHard', perSecond: 280 },
+  soft: { buffer: 'hailSoft', perSecond: 240 },
+  leaves: { buffer: 'hailLeaves', perSecond: 90 },
+  water: { buffer: 'hailWater', perSecond: 100 },
+};
+
+export type Job =
+  /** One of the buffers every voice shares, for a context at `rate`. */
+  | { kind: 'shared'; name: BufferName; rate: number }
+  | { kind: 'chorus'; chorus: Chorus; rate: number; seconds: number; layer: number }
+  | { kind: 'texture'; texture: Texture; rate: number; seconds: number; layer: number }
+  /** A place's echo (score: world.space): a stereo impulse made from its length and brightness; `salt`, whose (the soundscape's, the gate's). */
+  | { kind: 'echo'; rate: number; decay: number; brightness: number; seed: number; salt: number; predelay?: number }
+  /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
+  | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
+
+/** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
+export type Roll = { decay: number; knee: number; seed: number; predelay: number; swell: number };
+
+/** What a job makes: its channels at their rate; a thunder's loudness (its blast's RMS), its loudness over time (RMS every 0.1 s) and its roll (as a ConvolverNode would play it). */
+export type Rendered = { channels: Float32Array[]; rate: number; loudness?: number; envelope?: Float32Array; roll?: Float32Array[] };
+
+export function runJob(job: Job): Rendered {
+  switch (job.kind) {
+    case 'shared':
+      return shared(job.name, job.rate);
+    case 'chorus':
+      return { channels: renderChorus(job.chorus, job.rate, job.seconds, job.layer), rate: job.rate };
+    case 'texture':
+      return { channels: renderTexture(job.texture, job.rate, job.seconds, job.layer), rate: job.rate };
+    case 'echo':
+      return { channels: impulseResponse(job.rate, job.decay, job.brightness, seededRandom(job.seed, job.salt), job.predelay), rate: job.rate };
+    case 'thunder': {
+      const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
+      limitThunder(channels, job.rate, job.crest);
+      if (job.width < 1) narrow(channels, job.width);
+      return { channels, rate: job.rate, loudness: thunderLoudness(channels, job.rate), envelope: thunderEnvelope(channels, job.rate), ...(job.roll ? { roll: convolve(channels, rollOf(job.roll, job.rate)) } : {}) };
+    }
+  }
+}
+
+/** The last place's roll, ready to convolve (every thunder there has it). */
+let lastRoll: { key: string; echo: Echo } | null = null;
+
+function rollOf(roll: Roll, rate: number): Echo {
+  const key = JSON.stringify([roll, rate]);
+  if (lastRoll?.key === key) return lastRoll.echo;
+  // Made at 48 kHz, as a context plays it, then at the thunder's own rate: nothing of a thunder is above half of it.
+  const FULL = 48000;
+  const sides = outdoorImpulse(FULL, roll.decay, roll.knee, seededRandom(roll.seed, 227), roll.predelay, roll.swell);
+  const scale = convolverScale(sides, FULL) * (FULL / rate);
+  const half = 2 * rate === FULL;
+  if (!half && rate !== FULL) throw new Error(`a thunder at ${FULL} or ${FULL / 2} Hz`);
+  const [left, right] = sides.map((side) => (half ? halved(side) : side).map((v) => v * scale)) as [Float32Array, Float32Array];
+  const echo = echoOf([left, right]);
+  lastRoll = { key, echo };
+  return echo;
+}
+
+function shared(name: BufferName, rate: number): Rendered {
+  const random = seededRandom(0x5a17, BUFFER_SALT[name]);
+  const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
+  if (surface) return { channels: hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random), rate: HAIL_RATE };
+  if (name === 'white' || name === 'pink' || name === 'brown') return { channels: [noise(name, Math.round(rate * 4), random)], rate };
+  if (name === 'leafDrops') return { channels: [leafDrops(rate, 4, 5, random)], rate };
+  return { channels: [drops(name as 'patter' | 'plink' | 'ash', rate, 4, name === 'patter' ? 260 : name === 'plink' ? 40 : 30, random)], rate };
+}
+
+/**
+ * A stereo sound's spread narrowed, in place: `width` 1 as it is, 0 the same in both ears (each side keeps its own
+ * share, the rest the other's).
+ */
+export function narrow([left, right]: [Float32Array, Float32Array], width: number): void {
+  const own = (1 + width) / 2;
+  const other = (1 - width) / 2;
+  for (let i = 0; i < left.length; i++) {
+    const l = left[i]!;
+    const r = right[i]!;
+    left[i] = own * l + other * r;
+    right[i] = own * r + other * l;
+  }
+}

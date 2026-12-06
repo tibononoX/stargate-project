@@ -3,7 +3,7 @@
 // rendered by code once per planet into a few seconds of buffer the voice loops (lifeVoices.ts). Each individual its own
 // place across the view, its own distance and a shade of its own pitch; its calls a little its own pace, fitted so the
 // loop joins seamlessly. Pure, tested (test/ambienceLife.test.ts). Nothing recorded.
-import { seededRandom } from '@stargate/shared';
+import { seededRandom } from '@stargate/shared/random';
 import type { Call, Chorus } from './life.ts';
 
 /** The choruses' rate (Hz): nothing in them above about 11 kHz (a grasshopper's scrape, a katydid's rasp). */

@@ -10,7 +10,7 @@ import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, landInWind
 import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 import { caveCloseness } from '../src/lib/realms.ts';
-import { narrow } from '../src/lib/ambience/voices.ts';
+import { narrow } from '../src/lib/ambience/render.ts';
 
 const SEED = 4242;
 const world = (patch: Partial<Environment>, seed = SEED, earth = false) => {

@@ -266,7 +266,7 @@ drawn): no wind, weather, day or life reaches it. Earth gets the gate room:
   page that plays sound.
 - **The cost**: the browser's own nodes only (no script processing; an `AudioWorklet` only if a voice can't be done
   otherwise, and then from the site's own file, which the CSP allows); one reverb per place; noise and textures from
-  shared buffers; a voice only while it is heard; hits that disconnect themselves; the score once a second (a few
+  shared buffers, made in a worker; a voice, and each part of it, only while it is heard; hits that disconnect themselves; the score once a second (a few
   microseconds). The target: a few percent of one core at the worst moment (a storm over a jungle at dawn, the gate
   open), measured in Chrome and Firefox.
 - **What I can check, and what only the owner can**: I can't hear. I check that the graph runs, the voices count,
@@ -728,7 +728,54 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
    - **Not checked**: how it sounds (the owner's ear, in the tuner, and in the game with a real gate); the levels of
      the wings, the calls and the gust against the gate's own sounds are first guesses.
 6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,
-   CLAUDE.md, this plan.
+   CLAUDE.md, this plan. **Done 2026-12-06** (the owner: "add an optimization pass to it, to make the sound as cheap
+   as possible right now WITHOUT SACRIFICING any of the current FIDELITY").
+   - **The bench** (`web/src/tuner/soundBench.ts`, not built): the game's own mixer on an offline audio context, ticked
+     as the game ticks it, in twelve scenes (a calm plain to a hailstorm, the sea, caves, the gate room): `costs()`
+     (the audio thread's share of one core, the page's work, the memory), `parts()` (what a filter, a gain, an echo
+     cost), `compare()` (two versions of the code, one taken from the other). `node scripts/bench/sound.mjs firefox|
+     floorp|edge <site>` runs it headless in a throwaway profile (`web/soundbench.html`).
+   - **The buffers made in a worker** (`render.ts` the jobs, `renderWorker.ts`, `renderer.ts` who runs them: started
+     for work, ended after a minute without; in place where there are no workers). Noise, choruses, textures, echoes
+     and each thunder were rendered on the page's thread: 80 to 290 ms on arriving, 60 to 185 ms a thunder, the picture
+     frozen meanwhile. In the production build, 25 s of storm and three thunders: no task over 50 ms. A voice stays
+     silent until its buffers are there (kit.ts `held`). The worker loads only `@stargate/shared/random` (20 kB).
+   - **Thunder**: its render a third faster, sample for sample the same; its long roll worked out with it, once, by
+     large Fourier transforms (`convolve.ts`, as a ConvolverNode would play it) instead of a live convolver all through
+     a storm; the ranges' echoes its own buffer played again when due (held until then), instead of delay lines of 90 s
+     (100 to 300 MB reserved).
+   - **Only what is heard** (kit.ts `Part`): the needles' sough where there are needles, the whistles in a gale, the
+     rain's second and third layers as it thickens: a branch at zero costs as much as one at full. One gain dips the
+     beds under the thunders (six in a row before). Filters that move are worked out every 128 samples (3 ms), as
+     Firefox always has; a parameter already where it is sent is not sent again. The limiter only on what can reach it
+     (thunder, the ground's events): it sleeps otherwise, the rest at its make-up gain (LIMITER_GAIN). Nothing plays
+     at volume 0. What still sounds on leaving a planet is stopped (a thunder's buffer was kept before).
+   - **Measured** (% of one core, the audio thread; before -> now, 30 s of each scene):
+
+     | Scene | Firefox | Edge |
+     |---|---|---|
+     | a calm plain | 3.8 -> 2.3 | 5.4 -> 2.7 |
+     | a forest at dawn | 4.2 -> 1.6 | 4.4 -> 1.6 |
+     | a jungle at night | 2.6 -> 0.7 | 4.1 -> 1.0 |
+     | a jungle in a storm | 7.7 -> 2.3 | 9.5 -> 3.1 |
+     | a hailstorm | 5.3 -> 3.9 | 9.3 (the desktop app's) -> 4.2 |
+     | cliffs in a storm | 4.2 -> 2.8 | 9.3 -> 4.4 |
+     | a lava world in the rain | 4.6 -> 3.0 | 11.3 -> 4.2 |
+     | floaters in the wind | 2.8 -> 2.4 | 5.6 -> 3.0 |
+     | a reef, a cave (their echo is most of it) | 2.0 to 2.4, the same | 2.8 to 4.2, the same |
+     | the gate room | 0.65 -> 0.27 | 0.83 -> 0.55 |
+
+     In the heaviest storm (far more lightning than most) the thunders take another 1.2 to 2 % in the worker.
+   - **The sound**: every voice by itself is what it was to -70 dB or less (rounding), but the wind's rush and the
+     fronds at -43 to -45 dB under themselves (their filters by block); every scene within 0.04 dB in all, 0.23 dB in
+     any one second. A thunder's roll is the live one's to -76 dB, and 0.06 dB quieter in Chrome, whose convolver isn't
+     quite the spec's. The beds come 6 ms sooner (they no longer pass through the limiter).
+   - **Tried and dropped**: the slow wanders as value curves (a tenth of the work in Firefox): some lengths hang its
+     sound for good. **Left as it is**: the places' live echoes (0.6 to 3.6 %, most of what is left): baking them
+     into the loops would change how they follow the loudness and the pace.
+   - **The performance log**: each snapshot says what plays, the mixer's work on the page's thread, the buffers made
+     and their time (audio.ts `describe`).
+   - **Not checked**: by ear; a phone (its worker has 2.5 s to make each thunder: 0.3 s here); Safari.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.

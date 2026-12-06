@@ -4,6 +4,7 @@
 // The clock is anchored to the server's time, so every player on a planet sees the same hour, across
 // restarts too. Pure: the sky colours themselves are computed by the web app (web/src/lib/atmosphere.ts).
 import { z } from 'zod';
+import { seededRandom } from './random.js';
 import { sunDeclination, yearPhase } from './calendar.js';
 import { averageColor, toHsl } from './color.js';
 import { seededStars, type StarLayout, type StellarKind } from './stars.js';
@@ -318,17 +319,7 @@ export function meanMolarMass(atmosphere: Atmosphere): number {
 
 // ------------------------------------------------------------------------------------------ old planets
 
-/** A small, good PRNG (mulberry32): the derived values use their own stream, so the hills don't change. */
-export function seededRandom(seed: number, salt = 0): () => number {
-  let a = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca77)) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { seededRandom };
 
 /** The ground and hill colours the old signup started with: most players never changed them. */
 export const OLD_DEFAULT = {

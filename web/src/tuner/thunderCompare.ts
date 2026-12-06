@@ -501,7 +501,8 @@ export async function steadyTextureOfFile(url: string): Promise<Texture & { stre
 
 /** A bed voice's steady texture as the mixer plays it (no echo), at level 1 with `params`, over 12 s. */
 export async function steadyTextureOfBed(voice: BedVoice, params: Record<string, number>): Promise<Texture & { stretches: number }> {
-  const { Kit, startBed } = await import('../lib/ambience/voices.ts');
+  const { Kit } = await import('../lib/ambience/kit.ts');
+  const { startBed } = await import('../lib/ambience/voices.ts');
   const rate = 48000;
   const ctx = new OfflineAudioContext(2, rate * 14, rate);
   const echo = ctx.createGain();
@@ -619,7 +620,8 @@ export function bursty(left: Float32Array, right: Float32Array, rate: number) {
 
 /** A ground texture (ground.ts textureOf) as the mixer plays it at level 1, measured as bursty does, over 24 s. */
 export async function groundTextureCheck(id: TextureId, seed: number, params: Record<string, number> = {}) {
-  const { Kit, startBed } = await import('../lib/ambience/voices.ts');
+  const { Kit } = await import('../lib/ambience/kit.ts');
+  const { startBed } = await import('../lib/ambience/voices.ts');
   const { textureOf } = await import('../lib/ambience/ground.ts');
   const rate = 44100;
   const ctx = new OfflineAudioContext(2, rate * 26, rate);

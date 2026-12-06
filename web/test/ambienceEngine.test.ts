@@ -4,7 +4,10 @@
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type GatePhase, type GateState, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
-import { Kit, THUNDER_LOUDNESS, figuresOf, startBed, type Outs } from '../src/lib/ambience/voices.ts';
+import { Graph, Kit, to, type Outs } from '../src/lib/ambience/kit.ts';
+import { runJob } from '../src/lib/ambience/render.ts';
+import type { Renderer } from '../src/lib/ambience/renderer.ts';
+import { THUNDER_LOUDNESS, figuresOf, startBed } from '../src/lib/ambience/voices.ts';
 import { lifeOf, songOf } from '../src/lib/ambience/life.ts';
 import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
@@ -40,8 +43,19 @@ class FakeParam {
     this.events.push({ kind: 'curve', value, at });
     return this;
   }
-  cancelScheduledValues() {
+  cancelScheduledValues(at: number) {
+    this.events = this.events.filter((e) => e.at < at);
     return this;
+  }
+  /** Its value at `t` from its sets and ramps. */
+  at(t: number): number {
+    let [value, from] = [this.value, 0];
+    for (const e of this.events) {
+      const next = e.value as number;
+      if (e.at > t) return e.kind === 'ramp' ? value + ((next - value) * (t - from)) / (e.at - from) : value;
+      [value, from] = [next, e.at];
+    }
+    return value;
   }
 }
 
@@ -70,8 +84,10 @@ class FakeSource extends FakeNode {
   playbackRate = new FakeParam(1);
   frequency = new FakeParam(440);
   type = '';
-  start(at: number) {
+  offset = 0;
+  start(at: number, offset = 0) {
     this.startedAt = at;
+    this.offset = offset;
   }
   stop(at: number) {
     this.stoppedAt = at;
@@ -133,13 +149,19 @@ class FakeContext {
 const SEED = 4242;
 const ENV: Environment = { ...deriveEnvironment(SEED), biome: 'forest', variant: 'mixed', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
 
-function setup() {
+/** Thunders that are a moment of silence (a storm's, where only when they start matters: each real one takes a while to make). */
+const quietThunders: Renderer = {
+  run: (job, done) => done(job.kind === 'thunder' ? { channels: [new Float32Array(100), new Float32Array(100)], rate: job.rate, loudness: 1, envelope: new Float32Array(1), roll: [new Float32Array(200), new Float32Array(200)] } : runJob(job)),
+};
+
+function setup(renderer?: Renderer) {
   const ctx = new FakeContext();
   const timers: { fn: () => void; at: number }[] = [];
   let clock = 1_000_000;
   const out = ctx.createGain();
   const engine = new AmbienceEngine(ctx as unknown as BaseAudioContext, out as unknown as AudioNode, {
     every: () => () => {},
+    ...(renderer ? { renderer } : {}),
     after: (fn, ms) => void timers.push({ fn, at: clock + ms }),
   });
   /** A second passes on both clocks, and the mixer's tick and any timers due run. */
@@ -196,7 +218,7 @@ describe('the ambience mixer', () => {
   });
 
   it('starts each thunder at its moment on the audio clock', () => {
-    const { ctx, engine, second, place, now } = setup();
+    const { ctx, engine, second, place, now } = setup(quietThunders);
     engine.setPlace(place('storm'));
     const world = soundWorld(ENV, SEED);
     const expected: number[] = [];
@@ -241,22 +263,28 @@ describe('the ambience mixer', () => {
     expect(ctx.nodes.length).toBe(nodes);
   });
 
+  /** The beds' dip: the one gain that ramps. */
+  const dipOf = (ctx: FakeContext) => {
+    const ramped = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam && g.events.some((e) => e.kind === 'ramp'));
+    expect(ramped.length).toBeLessThanOrEqual(1);
+    return ramped[0] ?? null;
+  };
+  const deepest = (dip: FakeParam, from: number) => Math.min(...Array.from({ length: 600 }, (_, k) => dip.at(from + k * 0.1)));
+
   it('dips the rain and the wind under a loud close strike by its loudness over time (a few dB), not under a far one', () => {
     const dipsUnder = (distance: number) => {
       const { ctx, engine, second, place, now } = setup();
       engine.setPlace(place('clear'));
       second();
-      const before = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
       const th = thunderOf(SEED, 1, distance, 343);
       engine.play({ id: 'strike', at: now() + th.delay * 1000, voice: 'thunder', pan: 0, thunder: th });
       const when = ctx.currentTime + th.delay;
-      // One of the beds' dips (a gain there before) follows a near one from its moment, back to 1 at its end; a
-      // distant one has none (0 dB).
-      const dips = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve' && Math.abs(e.at - when) < 1e-6).map((e) => e.value as Float32Array));
-      expect(dips.length).toBeLessThanOrEqual(1);
-      if (dips.length === 0) return 0;
-      expect(dips[0]![dips[0]!.length - 1]).toBe(1);
-      return 20 * Math.log10(Math.min(...dips[0]!));
+      // The beds' gain follows a near one from its moment, back to 1 at its end; a distant one leaves it alone (0 dB).
+      const dip = dipOf(ctx);
+      if (!dip) return 0;
+      expect(dip.at(when - 0.01)).toBe(1);
+      expect(dip.at(when + 60)).toBe(1);
+      return 20 * Math.log10(deepest(dip, when));
     };
     // Under a loud close strike only: a few dB at its blast; nothing under the distant ones.
     const close = dipsUnder(0.3);
@@ -270,26 +298,24 @@ describe('the ambience mixer', () => {
   });
 
   it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
-    const { ctx, engine, second, place, now } = setup();
-    engine.setPlace(place('clear'));
-    second();
-    const before = ctx.nodes.map((n) => (n as unknown as { gain?: FakeParam }).gain).filter((g): g is FakeParam => g instanceof FakeParam);
-    // Two near strikes (the loudest first: it takes the first dip, the other the next), and a distant one.
     const near = thunderOf(SEED, 1, 0.3, 343);
     const nearToo = thunderOf(SEED, 3, 0.6, 343);
-    const far = thunderOf(SEED, 2, 6, 343);
-    engine.play({ id: 'near', at: now(), voice: 'thunder', pan: 0, thunder: near });
-    engine.play({ id: 'nearToo', at: now(), voice: 'thunder', pan: 0, thunder: nearToo });
-    engine.play({ id: 'far', at: now(), voice: 'thunder', pan: 0, thunder: far });
-    // The distant one dips nothing: two curves, the near ones'.
-    const curves = before.flatMap((g) => g.events.filter((e) => e.kind === 'curve').map((e) => ({ at: e.at, curve: e.value as Float32Array })));
-    expect(curves.length).toBe(2);
-    // Both from the same moment, a point every 0.1 s: together never deeper than the deepest one alone can go.
-    const together = Array.from({ length: Math.min(curves[0]!.curve.length, curves[1]!.curve.length) }, (_, k) => curves[0]!.curve[k]! * curves[1]!.curve[k]!);
-    expect(20 * Math.log10(Math.min(...together))).toBeGreaterThanOrEqual(-DIP_MOST - 1e-6);
-    // Where the first is the deeper, the second's dip adds nothing.
-    const deepest = together.indexOf(Math.min(...together));
-    if (curves[0]!.curve[deepest]! < 1) expect(curves[1]!.curve[deepest]).toBeCloseTo(1, 6);
+    /** The beds' gain every 50 ms under these strikes, each `after` s from now. */
+    const under = (strikes: { thunder: typeof near; after: number }[]) => {
+      const { ctx, engine, second, place, now } = setup();
+      engine.setPlace(place('clear'));
+      second();
+      const start = ctx.currentTime;
+      strikes.forEach(({ thunder, after }, i) => engine.play({ id: `${i}`, at: now() + after * 1000, voice: 'thunder', pan: 0, thunder }));
+      const dip = dipOf(ctx)!;
+      return Array.from({ length: 800 }, (_, k) => dip.at(start + 0.025 + k * 0.05));
+    };
+    const first = under([{ thunder: near, after: 0 }]);
+    const later = under([{ thunder: nearToo, after: 1 }]);
+    // In either order, one begun within the other's dip: at every moment the deeper of the two.
+    for (const both of [under([{ thunder: near, after: 0 }, { thunder: nearToo, after: 1 }]), under([{ thunder: nearToo, after: 1 }, { thunder: near, after: 0 }])]) {
+      both.forEach((gain, k) => expect(gain, `${k}`).toBeCloseTo(Math.min(first[k]!, later[k]!), 2));
+    }
   });
 
   it("makes the dip's curve from the thunder's loudness: at once, deeper the louder, back smoothly", () => {
@@ -311,86 +337,79 @@ describe('the ambience mixer', () => {
     expect(full[full.length - 1]).toBe(1);
   });
 
-  it("echoes a thunder in the open air off the land, late and swelling, never in the place's short room-like echo", () => {
+  it("rolls a thunder in the open air off the land, worked out with it, never in the place's short room-like echo", () => {
     const { ctx, engine, second, place, now } = setup();
     engine.setPlace(place('clear'));
     second();
-    // The place's echo and the land's: the two convolvers; what feeds each, before the thunder.
-    const convolvers = ctx.nodes.filter((n) => n.kind === 'convolver');
-    expect(convolvers.length).toBe(2);
+    // The place's echo, the only convolver: the thunder's nodes don't feed its sends.
+    const [echo, ...others] = ctx.nodes.filter((n) => n.kind === 'convolver');
+    expect(others).toEqual([]);
     const feeding = (target: FakeNode) => ctx.nodes.filter((n) => n.outputs.has(target));
-    const into = (target: FakeNode) => {
-      // The node feeding a convolver (its send's gain), and every node feeding that.
-      const send = feeding(target);
-      return new Set([...send, ...send.flatMap(feeding)]);
-    };
-    const before = convolvers.map(into);
+    const sends = feeding(echo!).flatMap(feeding);
     const nodes = ctx.nodes.length;
-    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: thunderOf(SEED, 1, 0.3, 343) });
-    const added = new Set(ctx.nodes.slice(nodes));
-    // The thunder's new nodes feed one convolver (the land's), not the other (the place's).
-    const fed = convolvers.map((c, i) => [...into(c)].filter((n) => !before[i]!.has(n) && added.has(n)).length);
-    expect(fed.filter((n) => n > 0).length).toBe(1);
+    const at = ctx.currentTime;
+    const th = thunderOf(SEED, 1, 0.3, 343);
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: th });
+    const added = ctx.nodes.slice(nodes);
+    for (const n of added) expect(sends.some((send) => n.outputs.has(send))).toBe(false);
+    // Two buffers at its moment: the thunder, and its roll (longer by the echo), each into the thunder's track, the
+    // roll at the model's share of it through the gain the land's enclosure and the wind set.
+    const [dry, roll] = (added.filter((n) => n.kind === 'buffer' && (n as FakeSource).startedAt === at) as FakeSource[]).sort((a, b) => a.buffer!.duration - b.buffer!.duration);
+    const land = soundWorld(ENV, SEED).land;
+    expect(roll!.buffer!.duration - dry!.buffer!.duration).toBeCloseTo(THUNDER_TUNING.echoDelay + THUNDER_TUNING.echoDecay * landRoll(land.enclosure).length, 2);
+    const gainOf = (n: FakeNode) => (n as unknown as { gain: FakeParam }).gain;
+    expect(gainOf(only(roll!)).value / gainOf(only(dry!)).value).toBeCloseTo(THUNDER_TUNING.echo, 6);
+    const rollOut = only(only(roll!));
+    expect(only(rollOut)).toBe(only(only(dry!)));
+    expect(gainOf(rollOut).events[0]).toMatchObject({ kind: 'set' });
   });
 
   it("echoes a thunder off each range of the land: twice its distance over the speed of sound late, dulled by the air, across the view", () => {
     const { ctx, engine, second, place, now } = setup();
     const here = place('clear');
-    // Entering the planet sets them at once, by the conditions then.
-    const entered = now();
     engine.setPlace(here);
     second();
     const world = soundWorld(ENV, SEED);
     expect(world.land.echoes.length).toBeGreaterThan(1);
-    type Param = { events: { kind: string; value: unknown }[] };
+    type Param = { value: number; events: { kind: string; value: unknown }[] };
     const param = (n: FakeNode, name: string) => (n as unknown as Record<string, Param>)[name]!;
-    const first = (p: Param) => p.events.find((e) => e.kind === 'set')?.value as number;
-    const latest = (p: Param) => p.events[p.events.length - 1]!.value as number;
-    // What a thunder sends to the land: one node feeding the roll's convolver and every range's echo.
-    const roll = ctx.nodes.find((n) => n.kind === 'convolver' && ctx.nodes.some((m) => m.outputs.has(n) && [...m.outputs].some((o) => o.kind === 'delay')))!;
-    const send = ctx.nodes.find((n) => n.outputs.has(roll))!;
-    const taps = ctx.nodes.filter((n) => n.kind === 'delay' && send.outputs.has(n));
-    expect(taps.length).toBe(LAND_PARTS.length * world.land.echoes.length);
-    // The roll as loud as the land closes in (less in the wind), into the thunder's track, as the echoes are.
-    const rollOut = only(roll);
-    const track = only(rollOut);
-    const { conditions } = here.at(entered);
-    expect(first(param(rollOut, 'gain'))).toBeCloseTo(landRoll(world.land.enclosure).level * landInWind(conditions.wind.speed).roll, 6);
-    world.land.echoes.forEach((echo, i) => {
-      const parts = taps.slice(3 * i, 3 * i + 3);
-      // Set at once (no glide, which would bend the pitch): twice the distance over the speed of sound, its three
-      // parts a little apart and across the view.
-      const delays = parts.map((d) => first(param(d, 'delayTime')));
-      expect(delays[1]).toBeCloseTo((2000 * echo.distance) / conditions.speed, 6);
-      expect(delays[0]! / delays[1]!).toBeCloseTo(LAND_PARTS[0][1], 6);
-      expect(delays[2]! / delays[1]!).toBeCloseTo(LAND_PARTS[2][1], 6);
-      parts.forEach((delay, k) => {
-        const filter = only(delay);
-        const gain = only(filter);
-        const panner = only(gain);
-        // Its highs as twice its distance of air leaves them (fewer in the wind).
-        const cutoff = Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb));
-        expect(first(param(filter, 'frequency'))).toBeCloseTo(cutoff * landInWind(conditions.wind.speed).dull, 3);
-        // As strong as the range answers against the thunder's send, its power split over the parts.
-        const level = echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length);
-        expect(first(param(gain, 'gain'))).toBeCloseTo(level * landInWind(conditions.wind.speed).level, 6);
-        expect(param(panner, 'pan') as unknown as { value: number }).toMatchObject({ value: LAND_PARTS[k]![0] });
-        expect(panner.outputs.has(track)).toBe(true);
-      });
-    });
-    // Each second after: the wind of the moment, its gusts weakening, dulling and fluttering them as they come.
-    second(4);
-    const later = here.at(now()).conditions;
-    const wind = landInWind(later.wind.speed);
-    const echo = world.land.echoes[0]!;
-    const gain = only(only(taps[0]!));
-    const level = (echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length)) * wind.level;
-    expect(latest(param(gain, 'gain'))).toBeCloseTo(level, 6);
-    expect(latest(param(only(taps[0]!), 'frequency'))).toBeCloseTo(Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb)) * wind.dull, 3);
-    // Its flutter: slow noise into the gains of the range's three parts, as deep as the wind makes it.
-    const flutter = ctx.nodes.find((n) => n.kind === 'gain' && [...n.outputs].includes(param(gain, 'gain') as unknown as FakeNode))!;
-    expect(latest(param(flutter, 'gain'))).toBeCloseTo(level * wind.flutter, 6);
-    expect(ctx.sources.some((s) => s.outputs.has(flutter) && s.loop)).toBe(true);
+    const latest = (p: Param) => (p.events.at(-1)?.value ?? p.value) as number;
+    const at = ctx.currentTime;
+    const { conditions } = here.at(now());
+    const nodes = ctx.nodes.length;
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: thunderOf(SEED, 1, 0.3, 343) });
+    const thunder = (ctx.nodes.slice(nodes).filter((n) => n.kind === 'buffer') as FakeSource[])
+      .filter((s) => s.startedAt === at && !s.loop)
+      .sort((a, b) => a.buffer!.duration - b.buffer!.duration)[0]!;
+    const track = only(only(thunder));
+    // Its own sound again, the same buffer, from three parts of each range: nothing of a range built before its echo is due.
+    const replies = () => ctx.sources.filter((s) => s !== thunder && s.buffer === thunder.buffer);
+    const farthest = Math.max(...world.land.echoes.map((e) => (2000 * e.distance * LAND_PARTS[2][1]) / conditions.speed));
+    expect(replies().length).toBeLessThan(3 * world.land.echoes.length);
+    const seen = new Map<FakeSource, { filter: FakeNode; gain: FakeNode; panner: FakeNode }>();
+    for (let s = 0; s < farthest + 2; s++) {
+      for (const reply of replies()) {
+        if (seen.has(reply)) continue;
+        const filter = only(only(reply));
+        seen.set(reply, { filter, gain: only(filter), panner: only(only(filter)) });
+        const wind = landInWind(here.at(now()).conditions.wind.speed);
+        // As strong as the range answers against the thunder's send (less in the wind), its flutter slow noise into it.
+        const echo = world.land.echoes.find((e) => LAND_PARTS.some(([, late]) => Math.abs(reply.startedAt! - at - ((2000 * e.distance) / conditions.speed) * late) < 1e-6))!;
+        expect(echo, `${reply.startedAt! - at}`).toBeDefined();
+        const level = (echo.strength / THUNDER_TUNING.echo / Math.sqrt(LAND_PARTS.length)) * wind.level;
+        expect(latest(param(only(filter), 'gain'))).toBeCloseTo(level, 6);
+        expect(latest(param(filter, 'frequency'))).toBeCloseTo(Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb)) * wind.dull, 3);
+        const flutter = ctx.nodes.find((n) => n.kind === 'gain' && [...n.outputs].includes(param(only(filter), 'gain') as unknown as FakeNode))!;
+        expect(latest(param(flutter, 'gain'))).toBeCloseTo(level * wind.flutter, 6);
+      }
+      second();
+    }
+    expect(seen.size).toBe(LAND_PARTS.length * world.land.echoes.length);
+    expect([...seen.values()].map(({ panner }) => param(panner, 'pan').value).sort()).toEqual(world.land.echoes.flatMap(() => LAND_PARTS.map(([pan]) => pan)).sort());
+    // Its nodes gone once the last echo has ended, however long after; none is left to run.
+    second(Math.ceil(thunder.buffer!.duration) + 3);
+    for (const { filter } of seen.values()) expect(filter.disconnected).toBe(true);
+    expect(track.disconnected).toBe(false);
   });
 
   it("plays a thunder under the sea through the water: steeply muffled, quieter, into the water's own echo", () => {
@@ -464,9 +483,10 @@ describe('the ambience mixer', () => {
     engine.play({ id: 'as', at: now(), voice: 'thunder', pan: 0, thunder: th });
     engine.play({ id: 'fine', at: now(), voice: 'thunder', pan: 0, thunder: { ...th, rate: 48000 } });
     engine.play({ id: 'crisp', at: now(), voice: 'thunder', pan: 0, thunder: { ...th, tuning: { micro: 0.3 } } });
-    expect(made.map((m) => m.rate)).toEqual([24000, 48000, 24000]);
+    // (Each with its roll.)
+    expect(made.map((m) => m.rate)).toEqual([24000, 24000, 48000, 48000, 24000, 24000]);
     // The same flash: as long at either rate.
-    expect(made[1]!.length / 48000).toBeCloseTo(made[0]!.length / 24000, 2);
+    expect(made[2]!.length / 48000).toBeCloseTo(made[0]!.length / 24000, 2);
   });
 
   it("plays a thunder with the model's figures, its flash's own over them, and the tuner's over both", () => {
@@ -490,10 +510,10 @@ describe('the ambience mixer', () => {
     const counts = new Map(params.map((p) => [p, p.events.length]));
     engine.setMuted(['thunder']);
     expect(engine.report().tracks[0]!.muted).toBe(true);
-    // The tracks' gains alone are moved (each of the four tracks' own and its send into the place's echo): the
+    // The tracks' gains alone are moved (each of the place's three tracks' own and its send into the place's echo): the
     // thunder's two to 0, its echo with it, and back to 1 once heard again.
     const moved = params.filter((p) => p.events.length > counts.get(p)!);
-    expect(moved.length).toBe(8);
+    expect(moved.length).toBe(6);
     const thunder = moved.filter((p) => p.events.at(-1)!.value === 0);
     expect(thunder.length).toBe(2);
     engine.setMuted([]);
@@ -602,6 +622,97 @@ describe('the ambience mixer', () => {
     expect(made.filter((length) => length === 5 * 24000).length).toBe(present);
     expect(present).toBeGreaterThan(0);
     expect(present).toBeLessThan(4);
+  });
+
+  it('keeps a voice silent until its buffers come from the worker, then sets it as it was last asked', () => {
+    const ctx = new FakeContext();
+    const waiting: (() => void)[] = [];
+    const kit = new Kit(ctx as unknown as BaseAudioContext, { run: (job, done) => void waiting.push(() => done(runJob(job))) });
+    const out = ctx.createGain();
+    const player = startBed(kit, 'wind', { dry: out, echo: out } as unknown as Outs, 100);
+    const level = ctx.nodes.find((n) => n.outputs.has(out)) as unknown as { gain: FakeParam };
+    const wind = { speed: 5, open: 1 };
+    player.set(0.1, wind, 100);
+    ctx.advance(1);
+    player.set(0.2, wind, 101);
+    expect(level.gain.events).toEqual([]);
+    expect(ctx.sources.every((s) => s.startedAt === null)).toBe(true);
+    while (waiting.length > 0) waiting.shift()!();
+    expect(level.gain.events).toEqual([{ kind: 'target', value: 0.2 * 1.3, at: 101 }]);
+    expect(ctx.sources.every((s) => s.startedAt === 101)).toBe(true);
+    // One stopped before they come starts nothing, and is gone.
+    const nodes = ctx.nodes.length;
+    const late = startBed(new Kit(ctx as unknown as BaseAudioContext, { run: (job, done) => void waiting.push(() => done(runJob(job))) }), 'drift', { dry: out, echo: out } as unknown as Outs, 101);
+    late.set(0.1, {}, 101);
+    late.stop(101);
+    while (waiting.length > 0) waiting.shift()!();
+    for (const n of ctx.nodes.slice(nodes)) {
+      expect(n.disconnected, n.kind).toBe(true);
+      if (n instanceof FakeSource) expect(n.startedAt).toBeNull();
+    }
+  });
+
+  it("builds a voice's part only while it is heard: a gale's whistles, what the wind blows through", () => {
+    const ctx = new FakeContext();
+    const out = ctx.createGain();
+    const player = startBed(new Kit(ctx as unknown as BaseAudioContext), 'wind', { dry: out, echo: out } as unknown as Outs, 100);
+    const sounding = () => ctx.sources.filter((s) => s.stoppedAt === null).length;
+    const set = (params: Record<string, number>) => {
+      ctx.advance(1);
+      player.set(0.1, { open: 1, ...params }, ctx.currentTime);
+    };
+    // Over bare ground: the rush, and the two slow noises it wanders by.
+    set({ speed: 5 });
+    expect(sounding()).toBe(3);
+    // A gale: two whistles, each from its noise, each wandering.
+    set({ speed: 18 });
+    expect(sounding()).toBe(7);
+    set({ speed: 5 });
+    expect(sounding()).toBe(7);
+    for (let i = 0; i < 5; i++) set({ speed: 5 });
+    expect(sounding()).toBe(3);
+    // Leaves: the near ones fluttering, the far ones.
+    set({ speed: 5, leaves: 0.8 });
+    expect(sounding()).toBe(6);
+  });
+
+  it("sends a parameter nowhere it already is (a filter told its own pitch is worked out at every sample for nothing)", () => {
+    const param = new FakeParam(0.5);
+    const send = (value: number, at: number, glide?: number) => to(param as unknown as AudioParam, value, at, glide);
+    send(0.5, 1);
+    expect(param.events).toEqual([]);
+    send(0.7, 2);
+    send(0.7, 3);
+    send(0.5, 4);
+    expect(param.events.map((e) => e.at)).toEqual([2, 4]);
+  });
+
+  it('stops what still sounds on leaving a planet: a thunder rolling on, its echoes to come', () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    engine.play({ id: 'strike', at: now(), voice: 'thunder', pan: 0, thunder: thunderOf(SEED, 1, 0.3, 343) });
+    second();
+    engine.setPlace(null);
+    const left = ctx.currentTime;
+    for (const s of ctx.sources) expect(s.stoppedAt).toBeLessThan(left + 1);
+    const nodes = ctx.nodes.length;
+    second(60);
+    expect(ctx.nodes.length).toBe(nodes);
+  });
+
+  it('plays a thunder rendered late from where it would be by then', () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('clear'));
+    second();
+    const nodes = ctx.nodes.length;
+    const graph = new Graph(ctx as unknown as BaseAudioContext, new Kit(ctx as unknown as BaseAudioContext));
+    const buffer = { duration: 10 } as unknown as AudioBuffer;
+    const late = graph.once(buffer, ctx.currentTime - 0.3) as unknown as FakeSource;
+    expect(late.startedAt).toBe(ctx.currentTime);
+    expect(late.offset).toBeCloseTo(0.3, 9);
+    expect(ctx.nodes.length).toBe(nodes + 1);
+    expect(now()).toBeGreaterThan(0);
   });
 
   it('plays the gate room on Earth', () => {
@@ -762,14 +873,14 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     expect(sends.map((s) => last(s.gain))).toEqual([0, 0]);
     // A cave: its echo in the other send, crossfaded with the first.
     const cave = world('cavern', 'dark');
-    gate.place(cave, 1);
+    gate.place(cave, 101);
     const live = sends.findIndex((s) => last(s.gain) === gatePlaceOf(cave).send);
     expect(live).toBeGreaterThanOrEqual(0);
     expect(gatePlaceOf(cave).send).toBeGreaterThan(0.3);
-    expect(sends[1 - live]!.gain.events.at(-1)).toMatchObject({ value: 0, at: 1 });
+    expect(sends[1 - live]!.gain.events.at(-1)).toMatchObject({ value: 0, at: 101 });
     expect((only(sends[live]!) as unknown as { buffer: unknown }).buffer).not.toBeNull();
     // Under the sea: the next place in the other send again, dull.
-    gate.place(world('undersea', 'coral'), 2);
+    gate.place(world('undersea', 'coral'), 102);
     expect(last(sends[1 - live]!.gain)).toBe(0.5);
     expect(last(sends[live]!.gain)).toBe(0);
     expect(last(air.frequency)).toBe(700);
