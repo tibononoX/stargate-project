@@ -61,13 +61,17 @@ float hash3(ivec3 p) {
   h = (h ^ (h >> 13u)) * 1274126177u;
   return float((h ^ (h >> 16u)) & 65535u) / 65535.0;
 }
+vec4 corners(uvec4 h) {
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return vec4((h ^ (h >> 16u)) & 65535u) / 65535.0;
+}
 float vnoise(vec3 p) {
   ivec3 i = ivec3(floor(p));
   vec3 f = fract(p);
   f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec4 x = mix(
-    vec4(hash3(i), hash3(i + ivec3(0, 1, 0)), hash3(i + ivec3(0, 0, 1)), hash3(i + ivec3(0, 1, 1))),
-    vec4(hash3(i + ivec3(1, 0, 0)), hash3(i + ivec3(1, 1, 0)), hash3(i + ivec3(1, 0, 1)), hash3(i + ivec3(1, 1, 1))), f.x);
+  // hash3 at the eight corners, four at a time.
+  uvec4 h = uint(i.x) * 374761393u + uint(i.y) * 668265263u + uint(i.z) * 1440662683u + uvec4(0u, 668265263u, 1440662683u, 2108927946u);
+  vec4 x = mix(corners(h), corners(h + 374761393u), f.x);
   vec2 y = mix(x.xz, x.yw, f.y);
   return mix(y.x, y.y, f.z);
 }
@@ -176,7 +180,9 @@ out vec4 o;
 float cells(vec3 s) {
   vec3 a = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * s;
   vec3 b = mat3(0.6, 0.0, 0.8, 0.48, 0.8, -0.36, -0.64, 0.6, 0.48) * s;
-  return (vnoise(a * 2.6 + u_face.w) + vnoise(b * 3.1 + u_face.w * 1.7) + vnoise((a + b) * 1.9 - u_face.w)) / 3.0;
+  float sum = 0.0;
+  for (int k = 0; k < 3 + u_zero; k++) sum += vnoise(k == 0 ? a * 2.6 + u_face.w : k == 1 ? b * 3.1 + u_face.w * 1.7 : (a + b) * 1.9 - u_face.w);
+  return sum / 3.0;
 }
 void main() {
   float len = length(v_q);
@@ -319,8 +325,7 @@ float unshaded(vec3 n, vec3 L) {
 // The rings rho radii out (w: a pixel there): how dense, how bright; one finer than a pixel as much fainter.
 vec2 ringAt(float rho, float w) {
   vec2 r = vec2(0.0);
-  for (int i = 0; i < ${MAX_RINGLETS}; i++) {
-    if (i >= u_ringlets) break;
+  for (int i = 0; i < u_ringlets; i++) {
     vec4 k = u_ringlet[i];
     float a = k.z * inside(min(rho - k.x, k.y - rho), w) * min(1.0, (k.y - k.x) / w);
     r = a > r.x ? vec2(a, k.w) : r;
@@ -330,7 +335,17 @@ vec2 ringAt(float rho, float w) {
 
 vec3 ground(vec3 s, float w, out float molten) {
   float id = u_grain.w;
-  float n = fbm(s * u_grain.x + id * vec3(0.17, 0.31, 0.53));
+  // Its patches, what is molten, its sea and its clouds: in one loop, the noise compiled once for the four.
+  vec4 f = vec4(0.0);
+  for (int k = 0; k < 4 + u_zero; k++) {
+    if ((k == 1 && u_over.w >= 1.0) || (k == 2 && u_over.y <= 0.0) || (k == 3 && u_over.z >= 1.0)) continue;
+    vec3 p = k == 0 ? s * u_grain.x + id * vec3(0.17, 0.31, 0.53)
+      : k == 1 ? s * 3.4 + id * 0.37
+      : k == 2 ? s * 1.35 + id * vec3(0.41, 0.23, 0.19)
+      : vec3(s.xy * 1.5, s.z * 4.4) + id * vec3(0.29, 0.11, 0.47);
+    f += fbm(p) * vec4(equal(ivec4(k), ivec4(0, 1, 2, 3)));
+  }
+  float n = f.x;
   float e = max(w * u_grain.x * 0.8, 0.004);
   vec3 c = mix(u_ground, u_second, u_detail * smoothstep(u_over.x - e, u_over.x + e, n));
   if (u_craters > 0.0) {
@@ -347,16 +362,17 @@ vec3 ground(vec3 s, float w, out float molten) {
       c = mix(c, c * 1.16 + 0.03, 0.8 * k2 * inside(0.012 + 0.05 * rad - abs(x - rad), w));
     }
   }
-  molten = u_over.w < 1.0 ? smoothstep(u_over.w - 0.02, u_over.w + 0.02, fbm(s * 3.4 + id * 0.37)) : 0.0;
+  molten = u_over.w < 1.0 ? smoothstep(u_over.w - 0.02, u_over.w + 0.02, f.y) : 0.0;
   if (u_over.y > 0.0) {
-    float h = fbm(s * 1.35 + id * vec3(0.41, 0.23, 0.19));
-    float sea = 1.0 - smoothstep(u_over.y - e, u_over.y + e, h);
+    float sea = 1.0 - smoothstep(u_over.y - e, u_over.y + e, f.z);
     c = mix(c, u_sea, sea);
     molten *= 1.0 - sea;
   }
   if (u_mapped > -5.0) {
     // Earth: its own land, its coasts broken up a little.
-    vec3 j = normalize(s + 0.05 * (vec3(vnoise(s * 11.0), vnoise(s * 11.0 + 7.7), vnoise(s * 11.0 + 15.1)) - 0.5));
+    vec3 j = vec3(-0.5);
+    for (int k = 0; k < 3 + u_zero; k++) j += vnoise(s * 11.0 + (k == 0 ? 0.0 : k == 1 ? 7.7 : 15.1)) * vec3(equal(ivec3(k), ivec3(0, 1, 2)));
+    j = normalize(s + 0.05 * j);
     vec3 m = textureLod(u_map, vec2(atan(j.y, j.x) / 6.2831853 + 0.5 + u_mapped, asin(clamp(j.z, -1.0, 1.0)) / 3.14159265 + 0.5), 0.0).rgb;
     vec3 cut = smoothstep(vec3(0.5 - 12.0 * w), vec3(0.5 + 12.0 * w), m);
     c = mix(u_sea, mix(mix(u_ground, u_second, cut.g), u_cap, cut.b), cut.r);
@@ -365,8 +381,7 @@ vec3 ground(vec3 s, float w, out float molten) {
   c = mix(c, u_cap, max(inside(lat - u_grain.y, w), inside(-lat - u_grain.z, w)));
   if (u_over.z < 1.0) {
     // Clouds in streaks along its turn.
-    float k = fbm(vec3(s.xy * 1.5, s.z * 4.4) + id * vec3(0.29, 0.11, 0.47));
-    c = mix(c, u_cloud, 0.92 * smoothstep(u_over.z - e * 2.0, u_over.z + e * 2.0, k));
+    c = mix(c, u_cloud, 0.92 * smoothstep(u_over.z - e * 2.0, u_over.z + e * 2.0, f.w));
   }
   return c;
 }
@@ -399,10 +414,7 @@ void main() {
     float molten = 0.0;
     if (u_mode == 0) face = ground(s, u_px / max(z, 0.2), molten);
     else if (u_mode == 1) {
-      for (int i = 0; i < ${MAX_BANDS}; i++) {
-        if (i >= u_bands) break;
-        face = mix(face, u_band[i].rgb, inside(s.z - u_band[i].a, fwLat));
-      }
+      for (int i = 0; i < u_bands; i++) face = mix(face, u_band[i].rgb, inside(s.z - u_band[i].a, fwLat));
       face = mix(face, u_spotColor, 0.9 * u_spot.w * inside(-spot, fwSpot));
     } else face = mix(u_ground, u_second, 0.8 * u_detail * smoothstep(0.46, 0.54, vnoise(vec3(0.5, s.z * 3.2 + u_grain.w, 0.5))));
     for (int i = 0; i < 2; i++) {
@@ -799,6 +811,9 @@ const bandOf = (seed: number): Vec3 => {
   return unit3([Math.cos(a) * 0.75, Math.sin(a) * 0.75, 0.66]);
 };
 
+/** Its programs' sources, for making one ready ahead (lib/mapRenderers.ts). */
+export const MAP_PROGRAMS: readonly (readonly [string, string])[] = [[VS_FULL, FS_SPACE], [VS_POINTS, FS_POINTS], [VS_BODY, FS_STAR], [VS_LINE, FS_LINE], [VS_BODY, FS_WORLD], [VS_BODY, FS_HOLE]];
+
 export class MapRenderer {
   readonly canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext;
@@ -815,9 +830,19 @@ export class MapRenderer {
 
   /** A renderer on the canvas, or null without WebGL2. */
   static create(canvas: HTMLCanvasElement): MapRenderer | null {
+    const gl = MapRenderer.context(canvas);
+    return gl && new MapRenderer(canvas, gl);
+  }
+
+  /** The context it draws with. */
+  static context(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, preserveDrawingBuffer: false });
-    if (!gl || gl.isContextLost()) return null;
-    return new MapRenderer(canvas, gl);
+    return gl && !gl.isContextLost() ? gl : null;
+  }
+
+  /** Whether another map can have it: its context there, its programs sound. */
+  get usable(): boolean {
+    return !this.lost && !this.failed;
   }
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {

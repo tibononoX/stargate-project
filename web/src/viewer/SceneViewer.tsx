@@ -41,6 +41,7 @@ import { useStore } from '../lib/store.ts';
 import { VolumeControl, useMasterVolume } from '../features/VolumeControl.tsx';
 import { api, type Planet } from '../lib/api.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
+import { prepareMap } from '../lib/mapRenderers.ts';
 import { worldOf } from '../lib/planetDetails.ts';
 import { planetClock } from '../lib/state.ts';
 import { amongOf, humidityAt } from '../lib/among.ts';
@@ -228,6 +229,8 @@ export function SceneViewer() {
   useEffect(() => {
     api.planets().then(setPlanets, () => setPlanets([]));
   }, []);
+  // Its star system map ready before it is opened.
+  useEffect(prepareMap, []);
   // Live again, however: nothing left playing to come back to.
   useEffect(() => {
     if (s.live) setPlayed(null);
@@ -389,7 +392,7 @@ export function SceneViewer() {
   return (
     <div className="vw">
       <div className="vw-stage" ref={box}>
-        {/* The star system map mode: the map in place of the planet view (the owner's request, 2026-12-05). */}
+        {/* The star system map mode: the map in place of the planet view (the owner's request, 2026-12-05), which stays loaded behind it. */}
         <div className="vw-mode" role="radiogroup" aria-label="What the stage shows">
           <button type="button" className={s.view === 'system' ? undefined : 'vw-mode-on'} onClick={() => set({ view: 'planet' })}>
             Planet
@@ -398,29 +401,27 @@ export function SceneViewer() {
             Star system
           </button>
         </div>
-        {s.view === 'system' ? (
-          <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />
-        ) : (
-          <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
-            <Stage
-              play={play}
-              dayMs={dayMs}
-              time={time}
-              planet={{ seed, colors, alarm: false }}
-              environment={env}
-              frame={{ width: W, height: H, viewportWidth: W, viewportHeight: H }}
-              gate={gate}
-              giant={giant}
-              gl={card}
-              {...(s.weather ? { weather: s.weather } : {})}
-              {...(s.water.on ? { water: hand } : {})}
-              {...(s.aurora ? { aurora: s.aurora } : {})}
-              {...(tweaked ? { tweaks: s.tweaks } : {})}
-              open={s.open}
-              chevrons={s.chevrons}
-            />
-          </div>
-        )}
+        <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
+          <Stage
+            away={s.view === 'system'}
+            play={play}
+            dayMs={dayMs}
+            time={time}
+            planet={{ seed, colors, alarm: false }}
+            environment={env}
+            frame={{ width: W, height: H, viewportWidth: W, viewportHeight: H }}
+            gate={gate}
+            giant={giant}
+            gl={card}
+            {...(s.weather ? { weather: s.weather } : {})}
+            {...(s.water.on ? { water: hand } : {})}
+            {...(s.aurora ? { aurora: s.aurora } : {})}
+            {...(tweaked ? { tweaks: s.tweaks } : {})}
+            open={s.open}
+            chevrons={s.chevrons}
+          />
+        </div>
+        {s.view === 'system' && <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />}
         {s.view !== 'system' && (
           // The game's master volume over the top of the render, as on the gate page (the owner's request).
           <VolumeControl className="vw-volume" style={{ top: (fit.h - H * scale) / 2 + 8 }} />

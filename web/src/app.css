@@ -2353,6 +2353,15 @@ svg.scene-layer {
   pointer-events: none;
 }
 
+/* Kept loaded behind the star system map (features/SceneStage.tsx): not drawn, nothing of it moving. */
+.scene-away {
+  visibility: hidden;
+}
+
+.scene-away * {
+  animation: none !important;
+}
+
 /* The gate's lights on the land: added like light (screen), never darkening. */
 .scene-cast {
   mix-blend-mode: screen;

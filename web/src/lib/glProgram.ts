@@ -174,6 +174,7 @@ function startWave(gl: WebGL2RenderingContext, c: Context) {
   for (const e of entries) compile(gl, e);
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
+  waves.set(gl, c);
   c.wave = { entries, sync, since: performance.now() };
 }
 
@@ -210,16 +211,22 @@ function advance(gl: WebGL2RenderingContext, c: Context) {
   nextWave(gl, c);
 }
 
+/** The contexts with a wave on its way. */
+const waves = new Map<WebGL2RenderingContext, Context>();
+
 /**
- * Without the browser compiling aside: whether a wave is compiling now (one done is read first). The scene holds
- * still meanwhile, nothing drawn (lib/glCompositor.ts): in Firefox drawing would wait for the compiles, and hold the
- * page until they are done.
+ * Without the browser compiling aside: whether a wave is compiling now (one done is read first), in this context or
+ * another of the page (the star system map's: lib/mapRenderers.ts). The scene holds still meanwhile, nothing drawn
+ * (lib/glCompositor.ts): in Firefox drawing would wait for the compiles, whichever context they are in, and hold the page
+ * until they are done.
  */
 export function compiling(gl: WebGL2RenderingContext): boolean {
-  const c = contexts.get(gl);
-  if (!c || c.parallel || !c.wave || gl.isContextLost()) return false;
-  advance(gl, c);
-  return c.wave !== null;
+  if (contextOf(gl).parallel) return false;
+  for (const [other, c] of waves) {
+    if (!other.isContextLost()) advance(other, c);
+    if (other.isContextLost() || !c.wave) waves.delete(other);
+  }
+  return waves.size > 0;
 }
 
 /** How it went (asked once it is done: no wait), its uniforms, its setups. */

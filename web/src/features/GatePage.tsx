@@ -1,7 +1,7 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
@@ -17,6 +17,7 @@ import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 import { CompositorContext } from './useGlCanvas.ts';
+import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
 
 
@@ -40,6 +41,8 @@ export function GatePage() {
   // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   const head = topInfo(gate, planet, planets);
+  // The star system map ready before it is opened.
+  useEffect(prepareMap, []);
 
   return (
     <div className="page">

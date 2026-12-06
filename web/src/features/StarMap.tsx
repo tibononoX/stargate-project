@@ -9,7 +9,8 @@
 import { starSystem, systemBodies, type Environment, type GasGiant, type StarSystem, type SystemBodies, type Vec3 } from '@stargate/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
-import { MapRenderer, sweeps } from '../lib/glMap.ts';
+import { sweeps } from '../lib/glMap.ts';
+import { giveMapRenderer, takeMapRenderer } from '../lib/mapRenderers.ts';
 import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, isHidden, momentWords, PITCH, placeLabels, siblings, speedsOf, speedWords, type Flight, type Insets, type Shown } from '../lib/starMap.ts';
 import { bodyCard, bodyKind, bodyName, shortKind } from '../lib/starMapCards.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../lib/starMapScene.ts';
@@ -237,14 +238,12 @@ export function StarMap({
 
   // The canvas, drawn on the beat.
   useEffect(() => {
-    const canvas = document.createElement('canvas');
-    holder.current!.append(canvas);
-    const renderer = MapRenderer.create(canvas);
+    const renderer = takeMapRenderer();
     if (!renderer) {
       setFailed(true);
-      canvas.remove();
       return;
     }
+    holder.current!.append(renderer.canvas);
     live.current.dirty = true;
     const draw = (beat: number) => {
       const l = live.current;
@@ -353,8 +352,7 @@ export function StarMap({
     const stop = onBeat(draw, 'star map');
     return () => {
       stop();
-      renderer.dispose();
-      canvas.remove();
+      giveMapRenderer(renderer);
     };
   }, []);
 

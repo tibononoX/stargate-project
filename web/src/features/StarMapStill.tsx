@@ -3,14 +3,11 @@
 // renderer draws every such picture of the page into a canvas no one sees, copied here: no WebGL context of its own.
 import { useEffect, useMemo, useRef } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
-import { MapRenderer } from '../lib/glMap.ts';
+import { stillRenderer } from '../lib/mapRenderers.ts';
 import { stillFrame, stillModel } from '../lib/starMapScene.ts';
 import { serverNow } from '../lib/store.ts';
 import { useSystemBodies, type MapWorld } from './StarMap.tsx';
 import './starMap.css';
-
-let shared: MapRenderer | null | undefined;
-const renderer = () => (shared === undefined ? (shared = MapRenderer.create(document.createElement('canvas'))) : shared);
 
 /** How often it is drawn again, ms: its planets hardly move in that time. */
 const EVERY = 5000;
@@ -24,7 +21,7 @@ export function StarMapStill({ env, seed, system, giant, at, onOpen }: MapWorld 
     return onBeat((beat) => {
       const c = canvas.current;
       if (!c || beat < due || c.clientWidth === 0) return;
-      const r = renderer();
+      const r = stillRenderer();
       if (!r || r.failed) {
         due = Infinity;
         return;

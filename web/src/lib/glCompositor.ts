@@ -16,6 +16,8 @@ import { compiling } from './glProgram.ts';
 
 const layersOff = new Set<string>();
 let layersChanged = 0;
+/** How many beats a scene made asleep draws on first (`Compositor.sleep`). */
+const WARM_FRAMES = 120;
 /**
  * The day/night bench's switches (bench/DayNight.tsx): the layers whose placeholder has this class are not laid (each
  * still draws: what laying it costs, and what it hides).
@@ -229,6 +231,9 @@ export class Compositor {
   private stop: () => void;
   private lostHandlers = new Set<() => void>();
   lost = false;
+  private asleep = false;
+  /** Beats it has drawn on. */
+  private drawn = 0;
 
   /** A compositor on `canvas`, or null without WebGL2. */
   static create(canvas: HTMLCanvasElement): Compositor | null {
@@ -341,16 +346,34 @@ export class Compositor {
     this.queued = true;
     queueMicrotask(() => {
       this.queued = false;
-      if (this.dirty) this.composite();
+      if (this.dirty && !this.resting) this.composite();
     });
+  }
+
+  /**
+   * Asleep while something else is shown in the scene's place (features/SceneStage.tsx): nothing drawn, all of it kept; back,
+   * what changed drawn at once. It first draws for a while (`WARM_FRAMES`) if it has not yet: a scene made behind the map
+   * has asked for all its programs by the time it is seen.
+   */
+  sleep(on: boolean) {
+    if (on === this.asleep) return;
+    this.asleep = on;
+    if (on) return;
+    this.dirty = true;
+    this.frame(performance.now());
+  }
+
+  private get resting() {
+    return this.asleep && this.drawn >= WARM_FRAMES;
   }
 
   /** The beat: each layer draws what changed, then the canvas is laid again if anything did (or moved). */
   frame(now: number) {
-    if (this.lost) return;
+    if (this.lost || this.resting) return;
     // Programs compiling without the browser's help (Firefox): the scene holds still until they are done, its layers
     // undrawn, as anything drawn now would wait for them, and hold the page (lib/glProgram.ts compiling).
     if (compiling(this.gl)) return;
+    this.drawn++;
     for (const l of this.layers) l.draw?.(now);
     if (this.transformKey() !== this.transforms || this.switches !== layersChanged) this.dirty = true;
     for (const l of this.layers) {
