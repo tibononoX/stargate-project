@@ -483,6 +483,8 @@ export class GiantRenderer {
     if (!this.dirty || !l || gl.isContextLost()) return;
     this.dirty = false;
     this.maskFor(l.lit, l.toward);
+    // (Before the mask is bound: made at first asking, its texture would take the mask's place.)
+    const lights = this.surface.lights?.();
     const p = this.main;
     const u = (name: string) => this.at(p, name);
     gl.useProgram(p);
@@ -564,7 +566,6 @@ export class GiantRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // In the scene's one canvas its air lit from behind is a light (the bloom, lib/glBloom.ts): a halo round its
     // brightest part, by the sun, spilling a little over the dark disc.
-    const lights = this.surface.lights?.();
     if (lights && glow && glow.peak >= RIM_BLOOM_FROM) {
       lights.bind();
       gl.clearColor(0, 0, 0, 0);
