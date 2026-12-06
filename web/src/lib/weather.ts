@@ -3,6 +3,7 @@
 // drop), and the tiles themselves. Pure, so it is tested; PlanetScene draws it.
 import { type Environment, type Rgb, type Weather } from '@stargate/shared';
 import type { SkyLook } from './atmosphere.ts';
+import { LAND_FOCAL } from './terrain.ts';
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const scale = (c: Rgb, k: number): Rgb => ({ r: c.r * k, g: c.g * k, b: c.b * k });
@@ -34,6 +35,46 @@ export function weatherLook(look: SkyLook, w: Weather): SkyLook {
     horizon: scale(look.horizon, 1 - 0.35 * w.dark),
     overcast: { color: css(cloud), opacity: Math.max(look.overcast.opacity, 0.6 * w.dark) },
   };
+}
+
+/**
+ * A lightning flash as the scene shows it, matched to what is heard (shared weather.ts `lightningAt`: its distance
+ * and whether it struck the ground, as the thunder has them): the sky and the land lit less the farther it is (`sky`,
+ * times the flash's own brightness), a far one's light gathered low over where it is (`glow`) rather than all over;
+ * a bolt only for a ground strike (a flash that stays in its cloud lights the cloud and no more), as tall as it looks
+ * from where it lands (from the cloud base, `base` km, down to the ground in the land's perspective: a near one spans
+ * the sky, a far one stands low over the horizon), thinner and fainter far off, lost in the rain (`rain`, 0-1)
+ * beyond what can be seen through it. `scale`: how much of a near bolt's sideways reach it keeps.
+ */
+export type FlashLook = {
+  sky: number;
+  glow: { x: number; y: number; r: number; opacity: number } | null;
+  bolt: { top: number; bottom: number; width: number; opacity: number; scale: number } | null;
+};
+
+export function flashLook(flash: { brightness: number; x: number; distance: number; ground: boolean }, view: { width: number; horizon: number; k: number }, base: number, rain: number): FlashLook {
+  const smooth = (a: number, b: number, v: number) => {
+    const t = clamp((v - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
+  const d = Math.max(0.15, flash.distance);
+  // Its light on the clouds, seen from here: fading slowly with distance (they spread it), a far one's low over it.
+  const near = 1 / Math.sqrt(1 + (d / 6) ** 2);
+  const far = smooth(3, 10, d);
+  const shine = flash.brightness * near * (flash.ground ? 1 : 0.8);
+  const x = flash.x * view.width;
+  const cloud = view.horizon - LAND_FOCAL * view.k * (Math.max(0.3, base) / d);
+  const glow = far > 0.01 ? { x, y: clamp(cloud, 0, view.horizon), r: view.horizon * (0.4 + 0.5 * (1 - far)), opacity: shine * far } : null;
+  // A ground strike's channel, seen as far as the rain lets one see.
+  const seen = 16 * (1 - 0.6 * clamp(rain));
+  const shows = flash.ground ? 1 - smooth(seen * 0.6, seen, d) : 0;
+  const top = Math.max(view.horizon * 0.05, cloud);
+  const bottom = view.horizon + 10;
+  const bolt =
+    shows > 0.01
+      ? { top, bottom, width: view.k * Math.max(1, 2.4 * Math.min(1, 3 / d)), opacity: flash.brightness * shows * (0.5 + 0.5 * near), scale: (bottom - top) / (bottom - view.horizon * 0.05) }
+      : null;
+  return { sky: shine * (1 - 0.7 * far), glow, bolt };
 }
 
 /** A tiled layer: its tile (white, see `tinted`) and size, how far the tile moves per cycle (whole tiles, so it loops), the turn. */

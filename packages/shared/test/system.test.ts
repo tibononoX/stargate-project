@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERE_PRESETS, BIOMES, ROCHE_MARGIN, mainSequence, planetBody, rocheLimit, seededPlanet, seededWorld, spaceWeather, starSystem, type Environment } from '../src/index.js';
+import { ATMOSPHERE_PRESETS, BIOMES, ROCHE_MARGIN, mainSequence, planetBody, rocheLimit, seededPlanet, seededWorld, spaceWeather, starSystem, starWinds, type Environment } from '../src/index.js';
 
 const world = (biome: Environment['biome'], seed: number): Environment => ({ biome, detail: 0.6, mount: 'ramp', ...seededWorld(seed, biome) });
 const earth = (patch: Partial<Environment> = {}): Environment => ({
@@ -163,6 +163,25 @@ describe('the space weather (aurora storms)', () => {
       red += sample(earth({ star: { temperature: 3300, insolation: 1 } }), seed).storm;
     }
     expect(red).toBeGreaterThan(sunlike * 1.5);
+  });
+
+  it("storms by the strongest of the stars' winds: a close pair's more active star, its oval pushed in by both", () => {
+    const seed = Array.from({ length: 4000 }, (_, i) => i + 1).find((s) => { const sys = starSystem(seededPlanet(s), s); return sys.layout === 'close pair' && sys.planet.oval !== null; })!;
+    const sys = starSystem(seededPlanet(seed), seed);
+    const winds = starWinds(sys);
+    expect(winds).toHaveLength(2);
+    expect(winds[0]!.wind).toBeGreaterThanOrEqual(winds[1]!.wind);
+    // The companion stirred up: the storms follow it; quietened, the planet's star's own.
+    const other = sys.stars.find((s) => s !== sys.star)!;
+    const withOther = (activity: number) => ({ ...sys, stars: sys.stars.map((s) => (s === other ? { ...other, activity } : s)) });
+    const stormy = withOther(sys.star.activity * 20);
+    expect(starWinds(stormy)[0]!.star.id).toBe(other.id);
+    const count = (system: typeof sys) => Array.from({ length: 6000 }, (_, i) => spaceWeather(system, seed, 1.8e12 + i * 900_000)).filter((v) => v > 0.45).length;
+    expect(count(stormy)).toBeGreaterThan(count(withOther(0)));
+    expect(count(withOther(0))).toBe(count({ ...sys, stars: sys.stars.filter((s) => s !== other), layout: 'single' }));
+    // A lone star: its own wind alone.
+    const lone = starSystem(earth(), 3);
+    expect(starWinds(lone)).toEqual([{ star: lone.star, wind: lone.star.activity / lone.orbit.distance ** 2 }]);
   });
 
   it('changes smoothly: no jump from one second to the next', () => {

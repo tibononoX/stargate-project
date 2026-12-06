@@ -59,16 +59,6 @@ Buildings and ruins as a layer of their own (the land has none, by the owner's r
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines
 and outposts, 5 temples and palaces, 23 ruins; docs/LORE_PLANETS.md). Waits on: a plan of its own.
 
-### The sky's last parts (PLANET_PLAN phase 3, "still to come")
-A close pair's two suns casting two shadows apart; one sun eclipsing the other; a near neighbour planet's bands; the
-aurora by the strongest of the stars' winds.
-
-### What is seen, matched to what is heard (SOUND_PLAN, left for the scene)
-The thunder already knows each flash's distance and whether it struck the ground (shared weather.ts
-`flashDistance`, `flashGrounds`); the scene doesn't: a far flash could be dimmer and without a bolt, one that stays in
-its cloud without a bolt. The sound's wind has gusts (`windAt`, `gustFactor`); the rain's slant, the grass and the
-clouds could sway with them.
-
 ### The gate as a lightning rod (the owner, 2026-12-05: not now)
 A 6.7 m ring of metal drawing the ground strikes that would land within some 30 m of it: now and then a strike on
 the gate, seen and heard.

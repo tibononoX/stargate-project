@@ -2,7 +2,7 @@
 // numbers as the CSS and SVG twins: the light pools, the clips, the gradients, the tiles' motion, the rain rings.
 import { describe, expect, it } from 'vitest';
 import { gateEmitters, horizonBloom } from '../src/lib/gateLight.ts';
-import { clipPolygons, easeOut, fallShift, fogVeil, paintGradient, passBox, poolsOf, rippleAt, segmentsOf, snowFills, unionOf } from '../src/lib/glGround.ts';
+import { clipPolygons, easeOut, fallShift, fogVeil, paintGradient, passBox, poolsOf, rippleAt, segmentsOf, slantIn, snowFills, unionOf } from '../src/lib/glGround.ts';
 import { FOG } from '../src/lib/weather.ts';
 
 const gate = { cx: 960, top: 200, size: 600 };
@@ -70,5 +70,17 @@ describe('the ground and the weather on the graphics card', () => {
     expect(rippleAt(0, 0.5).opacity).toBeCloseTo(0.5, 6);
     expect(rippleAt(0.98, 0.5).opacity).toBeCloseTo(0.6, 2);
     expect(rippleAt(1.3999, 0.5).scale).toBeCloseTo(1, 2);
+  });
+});
+
+describe('the rain and the snow in the gusts', () => {
+  it('slant more in a gust and less in a lull, as fast as the wind blows them; level drifts and still air untouched', () => {
+    expect(slantIn(22, 1)).toBe(22);
+    expect(slantIn(22)).toBe(22);
+    expect(slantIn(0, 2)).toBe(0);
+    expect(slantIn(22, 2)).toBeGreaterThan(35);
+    expect(slantIn(22, 2)).toBeLessThan(45);
+    expect(slantIn(22, 0.5)).toBeLessThan(12);
+    expect(slantIn(55, 3)).toBeLessThan(90);
   });
 });

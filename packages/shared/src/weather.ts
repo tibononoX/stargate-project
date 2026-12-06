@@ -605,6 +605,9 @@ export function gustFactor(seed: number, now: number, intensity: number): number
   return Math.max(0.15, 1 + (intensity * (sum - GUST_MEAN)) / GUST_SPREAD);
 }
 
+/** How far the gusts swing the wind (`gustFactor`'s intensity) in a weather's wind (0 to 1): more in a gale. */
+export const gustIntensity = (wind: number) => 0.22 + 0.15 * Math.min(1, Math.max(0, wind));
+
 /** The wind at the gate at `now` (server time, ms), from the weather then (`weatherAt`'s, or one given). */
 export function windAt(env: Environment, seed: number, now: number, weather: Pick<Weather, 'wind'> = weatherAt(env, seed, now)): Wind {
   const random = seededRandom(seed, 90);
@@ -616,7 +619,7 @@ export function windAt(env: Environment, seed: number, now: number, weather: Pic
   // Within a weather the wind freshens and eases over minutes.
   const swell = 1 + 0.15 * Math.sin((2 * Math.PI * now) / (90_000 + 110_000 * own()) + 6 * own());
   const mean = windSpeed(weather.wind) * swell;
-  const gust = gustFactor(seed, now, 0.22 + 0.15 * Math.min(1, weather.wind));
+  const gust = gustFactor(seed, now, gustIntensity(weather.wind));
   return { mean, speed: mean * gust, gust, direction };
 }
 

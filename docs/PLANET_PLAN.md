@@ -170,9 +170,19 @@ planet changes its air, star or look, and every number below is consistent with 
    seen edge on (after NASA's visualisation: the arch of its far side, the ring of its underside, the photon ring)
    or face on (a vortex, after the series), by the star (`view`, set by hand in the star editor), softened by the
    air; the air's turbulence over every body (web `features/AirShimmer.tsx`: flattening by refraction, as big as
-   it is, and a sway of a pixel and a half at most near the horizon, by density, wind and heat). Still to come:
-   their shadows apart, one sun eclipsing the other, a near neighbour's bands, the aurora by the strongest wind
-   (in docs/BACKLOG.md).
+   it is, and a sway of a pixel and a half at most near the horizon, by density, wind and heat). Then its last parts
+   (2026-12-06, the owner: "go for the scene's sky last part"): one sun of a close pair passing in front of the
+   other on the near half of its round (shared sky.ts `front`), as drawn (the same places and sizes): the one in
+   front hides the other's disc in the sky's canvas (lib/glSky.ts `cover`), the hidden one's light cut by as much
+   (the first's as an eclipse cuts it, the second's by atmosphere.ts `SecondSun.hidden`, a trace left), the giant
+   and the moons cutting the second's light too; both suns lighting the land's faces, each by its share of the light
+   on flat ground and in its own colour (terrain.ts `pairFaceLight`, the sky's `pair`): a face turned from one is in
+   its shade and the other's light (the scene casts no shadows of things, so their two shades are the faces');
+   a near gas giant's belts and zones on its disc, an ice giant's faint, its poles tilted by its seed (glSky.ts
+   `skyBands`, the graphics card only); the aurora by the stars' winds (system.ts `starWinds`: each star's activity
+   over its distance squared, a close pair's two, a wide companion's): its storms by the strongest, its oval pushed
+   in by them together (a close pair's oval 1 to 2.5° further from the pole, a wide pair's by hundredths: 19,317
+   worlds of 100,000, their land, air and sky unchanged).
 4. **Who edits what** (done, 2026-12-05): players roll their planet's seed at sign-up (previewed, then confirmed: it
    is final, its address with it) and name it; only the super admin moves a seed, the address following (`access.ts`
    `seed`, the router); admins (on their own planet) and the super admin (on any) set the star

@@ -166,7 +166,22 @@ function bodySize(env: Environment, seed: number, giant: boolean) {
   return { ...r, radius, density, mass: (density / 5.51) * radius ** 3 };
 }
 
-function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null): PlanetBody {
+/**
+ * Each star's wind on the planet, its activity over its distance squared (the Sun's at Earth = about 1), strongest
+ * first: a close pair's two from the planet's distance, a wide companion's from the pair's separation (a triple's far
+ * one, hundreds of AU off, never counts). The aurora's storms follow the strongest; the winds together push the
+ * magnetosphere in, its oval with it.
+ */
+export function starWinds(system: Pick<StarSystem, 'stars' | 'layout' | 'separation' | 'star'> & { orbit: Pick<Orbit, 'distance'> }): { star: Star; wind: number }[] {
+  const d = Math.max(1e-4, system.orbit.distance);
+  const near = system.layout === 'close pair' || system.layout === 'triple' ? system.stars.slice(0, 2) : [system.star];
+  const winds = near.map((star) => ({ star, wind: star.activity / (d * d) }));
+  const far = system.layout === 'wide pair' ? system.stars.find((s) => s !== system.star) : undefined;
+  if (far) winds.push({ star: far, wind: far.activity / Math.max(1e-4, system.separation) ** 2 });
+  return winds.sort((a, b) => b.wind - a.wind);
+}
+
+function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null, windSum = star.activity / (distance * distance)): PlanetBody {
   const air = env.atmosphere;
   const p = air.pressure;
   const { random, iron, radius, density, mass } = bodySize(env, seed, giant !== null);
@@ -184,7 +199,7 @@ function bodyOf(env: Environment, seed: number, star: Star, distance: number, gi
   // where the field lines from inside it reach the ground (Earth's 64° and 74°).
   let oval: PlanetBody['oval'] = null;
   if (magnetic >= 0.05) {
-    const wind = (star.activity / (distance * distance)) ** (-1 / 6);
+    const wind = windSum ** (-1 / 6);
     const k = Math.cbrt(magnetic) * wind;
     oval = { equatorward: Number(footLatitude(5.2 * k).toFixed(2)), poleward: Number(footLatitude(13 * k).toFixed(2)) };
   }
@@ -322,10 +337,12 @@ export function starSystem(env: Environment, seed: number): StarSystem {
     yearHours: yearOf(env, seed).hours,
     locked: env.day.locked !== undefined,
   };
-  const planet = bodyOf(env, seed, star, distance, giant);
-  // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).
   const layout = own ? sky.layout : 'single';
   const separation = own ? sky.separation : 0;
+  // Its oval pushed in by every star's wind together.
+  const windSum = starWinds({ stars, layout, separation, star, orbit: { distance } }).reduce((sum, w) => sum + w.wind, 0);
+  const planet = bodyOf(env, seed, star, distance, giant, windSum);
+  // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).
   const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), layout === 'close pair' || layout === 'triple' ? 2.5 * separation : 0);
   const outer = layout === 'wide pair' || (layout === 'triple' && separation > 0) ? Math.max(distance * 1.2, (layout === 'wide pair' ? separation : 200) / 3) : 80 * Math.sqrt(Math.max(1, light));
   // (None of its planets within the stars' tearing tides either.)
@@ -346,7 +363,10 @@ const SLOT = 3 * 3_600_000;
  * moon lives in its giant's magnetosphere: never quite quiet, stirred more often. Seeded: the same for every player.
  */
 export function spaceWeather(system: StarSystem, seed: number, now: number): number {
-  const { star } = system;
+  // The strongest wind's star (`starWinds`): a close pair's more active one, now and then a near wide companion; its
+  // activity as if it blew from where the planet's own star does.
+  const strongest = starWinds(system)[0]!;
+  const star = strongest.star === system.star ? system.star : { ...strongest.star, activity: strongest.wind * Math.max(1e-4, system.orbit.distance) ** 2 };
   const giant = system.giant !== null;
   const cycle = 0.5 + 0.5 * Math.sin((2 * Math.PI * now) / (star.cycleHours * 3_600_000) + 2 * Math.PI * star.cycleOffset);
   const chance = clamp(0.07 * star.activity * (0.35 + 1.3 * cycle) * (giant ? 1.8 : 1) + (giant ? 0.08 : 0), 0, 0.7);

@@ -1,7 +1,7 @@
-import { ATMOSPHERE_PRESETS, deriveEnvironment, skyClock, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, flashDistance, flashGrounds, lightningAt, skyClock, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { skyLook } from '../src/lib/atmosphere.ts';
-import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, tinted, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
+import { ASH, DUST, FOG, RAIN_FAR, RAIN_NEAR, SNOW_FAR, SNOW_NEAR, flashLook, tinted, weatherAir, weatherLayers, weatherLook } from '../src/lib/weather.ts';
 
 const env: Environment = {
   ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }),
@@ -101,5 +101,45 @@ describe("what falls, by the planet's gravity", () => {
       expect(heavy.near[i]!.duration).toBeCloseTo(layer.duration / Math.sqrt(2.5), 6);
     }
     expect(weatherLayers(w, look, ground, 0.05).near[0]!.duration).toBeCloseTo(earth.near[0]!.duration / 0.55, 6);
+  });
+});
+
+describe('a lightning flash, seen as it is heard', () => {
+  const view = { width: 1920, horizon: 470, k: 1 };
+  const at = (distance: number, ground: boolean, rain = 0.5) => flashLook({ brightness: 1, x: 0.5, distance, ground }, view, 1.2, rain);
+
+  it('lights the sky less the farther it is, a far one low over where it is', () => {
+    expect(at(1, true).sky).toBeGreaterThan(at(8, true).sky);
+    expect(at(8, true).sky).toBeGreaterThan(at(20, true).sky);
+    expect(at(1, true).glow).toBeNull();
+    const far = at(20, false).glow!;
+    expect(far.x).toBe(960);
+    expect(far.y).toBeGreaterThan(view.horizon * 0.6);
+    expect(far.y).toBeLessThanOrEqual(view.horizon);
+  });
+
+  it('draws a bolt for a ground strike only: across the sky near, short, thin and faint far off, none beyond the rain', () => {
+    expect(at(1, false).bolt).toBeNull();
+    const near = at(1, true).bolt!;
+    const far = at(9, true).bolt!;
+    expect(near.top).toBeCloseTo(view.horizon * 0.05, 6);
+    expect(near.scale).toBeCloseTo(1, 6);
+    expect(far.top).toBeGreaterThan(view.horizon * 0.6);
+    expect(far.scale).toBeLessThan(0.4);
+    expect(far.width).toBeLessThan(near.width);
+    expect(far.opacity).toBeLessThan(near.opacity);
+    expect(at(14, true, 0).bolt).not.toBeNull();
+    expect(at(14, true, 1).bolt).toBeNull();
+  });
+
+  it('agrees with the thunder: the same distance and ground strike for the same flash', () => {
+    const env = deriveEnvironment(7);
+    for (let t = 0; t < 120_000; t += 50) {
+      const f = lightningAt(env, 7, 1.8e12 + t, 0.8);
+      if (f.brightness <= 0) continue;
+      expect(f.distance).toBe(flashDistance(7, f.id, 0.8));
+      expect(f.ground).toBe(flashGrounds(7, f.id, 0.8));
+      expect(flashLook(f, view, 1.2, 0).bolt !== null).toBe(f.ground && f.distance < 16);
+    }
   });
 });

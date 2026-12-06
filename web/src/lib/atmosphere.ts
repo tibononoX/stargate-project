@@ -234,8 +234,11 @@ const FULL_MOON = (() => {
   return 0.003 * Math.sin(50 * RAD) * lum(radiance(o, irradiance(EARTH, 30, o), 50, 30, 0)) * 1.2;
 })();
 
-/** A close pair's second sun, for `skyLook`. */
-export type SecondSun = { altitude: number; temperature: number; share: number; first: number };
+/**
+ * A close pair's second sun, for `skyLook`; `hidden`: how much of its disc the first sun (in front of it), the giant
+ * or a moon covers (0-1), its light cut by as much.
+ */
+export type SecondSun = { altitude: number; temperature: number; share: number; first: number; hidden?: number };
 
 /** An aurora's light on the land: its colour, and how bright, in full Moons (lib/aurora.ts auroraGlow). */
 export type AuroraShine = { color: Rgb; strength: number };
@@ -270,6 +273,11 @@ export type SkyLook = {
   cloud: Rgb;
   /** 0 full day, 1 full night: emissive details (lava, crystals, fireflies) show more at night. */
   night: number;
+  /**
+   * A close pair's suns: each one's light on flat ground (linear, before the eye adapts: only their ratio and colour
+   * count), so a face turned to one and away from the other takes the one's light in its colour (PlanetScene's faces).
+   */
+  pair?: { first: [number, number, number]; second: [number, number, number] };
 };
 
 const toByte = (v: number) => Math.round(clamp(v) * 255);
@@ -339,12 +347,14 @@ export function skyLook(
   const env1 = second ? envOf(second.first, share) : env;
   const env2 = second ? envOf(second.temperature, second.share) : null;
   const h2 = second ? second.altitude : -90;
+  // What of the second sun shows (the first in front of it, the giant, a moon), its light cut as the first's is.
+  const secondLeft = 1 - 0.98 * clamp(second?.hidden ?? 0);
   const daynessOf = (alt: number) => smoothstep(-8, 6, alt) * (1 - bare) + sunAbove(env, alt) * bare;
   // Day while either is up, by the light it gives (the brighter one's share counting full).
   const lead = Math.max(share, second?.share ?? 0);
-  const dayness = Math.min(1, (share * daynessOf(h) * sunLeft + (second ? second.share * daynessOf(h2) : 0)) / lead);
+  const dayness = Math.min(1, (share * daynessOf(h) * sunLeft + (second ? second.share * daynessOf(h2) * secondLeft : 0)) / lead);
   // The eye adapts to the sun that lights the most now.
-  const hEye = second && second.share * daynessOf(h2) > share * daynessOf(h) * sunLeft ? h2 : h;
+  const hEye = second && second.share * daynessOf(h2) * secondLeft > share * daynessOf(h) * sunLeft ? h2 : h;
   // The eye adapts: a bit to a dim world, more to the night.
   const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
   const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, hEye)) + 4 * (1 - smoothstep(-12, -1, hEye)));
@@ -353,7 +363,8 @@ export function skyLook(
 
   const sunlight = irradiance(env1, h, o);
   const e = map3((c) => sunlight[c] * sunLeft);
-  const e2 = env2 ? irradiance(env2, h2, o) : null;
+  const sunlight2 = env2 ? irradiance(env2, h2, o) : null;
+  const e2 = sunlight2 ? map3((c) => sunlight2[c] * secondLeft) : null;
   // The night's own light, from the air (or starlight alone, without air).
   const glow = airy > 0 ? nightGlow(env.atmosphere) : map3((c) => GLOW_HUES.starlight[c] / lum(GLOW_HUES.starlight));
   // The land's darkest light, in the night's hue, softened (the land shows its own colours under it).
@@ -455,7 +466,7 @@ export function skyLook(
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
   const lit = groundLight(o, env1, h);
   const lit2 = env2 ? groundLight(o, env2, h2) : null;
-  const ground = map3((c) => lit[c] * sunLeft + (lit2 ? lit2[c] : 0));
+  const ground = map3((c) => lit[c] * sunLeft + (lit2 ? lit2[c] * secondLeft : 0));
   const noon = lum(cached.noonLight);
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
   // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
@@ -480,7 +491,7 @@ export function skyLook(
     // The glow round the sun is its light scattered in the air around us: in an eclipse's shadow, the sun no
     // longer lights that air, and it goes (faster than the light: it needs the sun itself, not the sky).
     glow: { inner: css(inner, alpha(inner) * sunLeft * sunLeft), outer: css(outer, alpha(outer) * 0.6 * sunLeft * sunLeft) },
-    glow2: second ? { inner: css(inner2, alpha(inner2) * second.share), outer: css(outer2, alpha(outer2) * 0.6 * second.share) } : null,
+    glow2: second ? { inner: css(inner2, alpha(inner2) * second.share * secondLeft * secondLeft), outer: css(outer2, alpha(outer2) * 0.6 * second.share * secondLeft * secondLeft) } : null,
     sun: {
       color: css(disc),
       core: css(core),
@@ -493,6 +504,7 @@ export function skyLook(
       bloom: css(disc, 0.35 * sunOpacity * Math.sqrt(sunLeft)),
     },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
+    ...(lit2 ? { pair: { first: map3((c) => lit[c] * sunLeft), second: map3((c) => lit2[c] * secondLeft) } } : {}),
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
     aerial: aerial * (0.4 + 0.6 * dayness),
     stars,

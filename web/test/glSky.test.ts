@@ -3,7 +3,7 @@
 // the air's turbulence undone exactly, the black hole's texture holding its whole shape (lib/blackHole.ts).
 import { describe, expect, it } from 'vitest';
 import { BLACK_HOLE, domeAt, edgeStreaks, faceArms } from '../src/lib/blackHole.ts';
-import { airNow, aureoleStops, backThroughAir, FADE_A, holeExtent, linearGradientOf, pulseAt, starPoints, throughAir, twinkleAt } from '../src/lib/glSky.ts';
+import { airNow, aureoleStops, backThroughAir, FADE_A, holeExtent, linearGradientOf, pulseAt, skyBands, starPoints, throughAir, twinkleAt } from '../src/lib/glSky.ts';
 
 /** A gradient's t at a point. */
 const tAt = (g: NonNullable<ReturnType<typeof linearGradientOf>>, x: number, y: number) => (x - g.x) * g.dx + (y - g.y) * g.dy;
@@ -157,5 +157,24 @@ describe('a black hole sun', () => {
     expect(arms.length).toBeGreaterThanOrEqual(6);
     expect(arms.length).toBeLessThanOrEqual(9);
     expect(faceArms(42)).toEqual(arms);
+  });
+});
+
+describe("a near giant neighbour's bands", () => {
+  it("bands a gas giant's disc plainly, an ice giant's faintly, a rocky world's not at all, the same for the same planet", () => {
+    const gas = skyBands('giant', 30, 12345)!;
+    const ice = skyBands('ice giant', 30, 12345)!;
+    expect(gas.strength).toBeGreaterThan(ice.strength * 2);
+    expect(gas.count).toBeGreaterThan(ice.count);
+    expect(Math.abs(gas.tilt)).toBeLessThanOrEqual(0.3);
+    expect(skyBands('earthlike', 30, 12345)).toBeNull();
+    expect(skyBands(undefined, 30, 12345)).toBeNull();
+    expect(skyBands('giant', 30, 12345)).toEqual(gas);
+    expect(skyBands('giant', 30, 54321)).not.toEqual(gas);
+  });
+
+  it('shows none on a disc too small to show them, fading in as it grows', () => {
+    expect(skyBands('giant', 3, 7)).toBeNull();
+    expect(skyBands('giant', 8, 7)!.strength).toBeLessThan(skyBands('giant', 20, 7)!.strength);
   });
 });

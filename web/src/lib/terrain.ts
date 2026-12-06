@@ -915,6 +915,29 @@ export function faceLight(sun: { altitude: number; across: number; ahead: number
   return { a: face(-1), b: face(1) };
 }
 
+/**
+ * A face's light lit by a close pair's two suns, channel by channel, times what flat ground gets: each sun's
+ * `faceLight` weighted by the light it gives flat ground now, in its own colour (`second.light`: atmosphere.ts
+ * skyLook's `pair`), so a face turned from one sun to the other is in the one's shade and the other's light, its
+ * shade lit in the other's colour. Without a second sun, the one sun's face light on every channel.
+ */
+export function pairFaceLight(
+  sun: { body: { altitude: number; across: number; ahead: number }; hidden: number },
+  second: { body: { altitude: number; across: number; ahead: number }; hidden: number; light: { first: readonly number[]; second: readonly number[] } } | null,
+  steep: number,
+): { a: readonly [number, number, number]; b: readonly [number, number, number] } {
+  const one = faceLight(sun.body, sun.hidden, steep);
+  if (!second) return { a: [one.a, one.a, one.a], b: [one.b, one.b, one.b] };
+  const two = faceLight(second.body, second.hidden, steep);
+  const mix = (k1: number, k2: number) =>
+    ([0, 1, 2] as const).map((c) => {
+      const l1 = second.light.first[c] ?? 0;
+      const l2 = second.light.second[c] ?? 0;
+      return l1 + l2 > 1e-12 ? (l1 * k1 + l2 * k2) / (l1 + l2) : k1;
+    }) as unknown as readonly [number, number, number];
+  return { a: mix(one.a, two.a), b: mix(one.b, two.b) };
+}
+
 /** How steep each landform's faces are, degrees. */
 const STEEP: Record<Landform, number> = {
   alpine: 40, crags: 45, worn: 22, mesa: 50, domes: 35, karst: 55, volcano: 30, columns: 55, dunes: 20,

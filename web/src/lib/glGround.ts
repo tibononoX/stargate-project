@@ -751,7 +751,17 @@ const bloomKey = (pass: Bloom) => JSON.stringify([pass.d, pass.near, pass.far, p
 const clipBoxes = new Map<string, Rect | null>();
 
 /** What a frame needs to draw the passes: the canvas's box (px in the scene), the time, the scene's colours. */
-export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean };
+/** `gust`: the wind's gusts now (shared weather.ts `gustFactor`, 1 the mean wind), slanting the rain and the snow more or less. */
+export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number };
+
+/**
+ * A falling layer's slant (degrees) in a gust: what falls is blown sideways as fast as the wind blows, so the slant's
+ * tangent goes with the wind's speed (`gust` times the mean); none without wind (dust and fog drift level).
+ */
+export function slantIn(angle: number, gust = 1): number {
+  if (!angle || gust === 1) return angle;
+  return (Math.atan(Math.tan((angle * Math.PI) / 180) * Math.max(0, gust)) * 180) / Math.PI;
+}
 
 /** Draws passes in a WebGL2 context it shares (the land's): its programs, and what it made once for them. */
 export class PassDrawer {
@@ -1269,11 +1279,12 @@ export class PassDrawer {
         gl.uniform4f(p.u.u_color!, c[0] * layer.opacity, c[1] * layer.opacity, c[2] * layer.opacity, layer.opacity);
         gl.uniform2f(p.u.u_size!, ...layer.size);
         gl.uniform2f(p.u.u_shift!, ...(frame.still ? ([0, 0] as [number, number]) : fallShift(layer, frame.t)));
-        const turn = (layer.angle * Math.PI) / 180;
+        const angle = slantIn(layer.angle, frame.gust);
+        const turn = (angle * Math.PI) / 180;
         const cos = Math.abs(Math.cos(turn));
         const sin = Math.abs(Math.sin(turn));
-        const ow = layer.angle ? view.width * cos + view.height * sin : view.width;
-        const oh = layer.angle ? view.width * sin + view.height * cos : view.height;
+        const ow = angle ? view.width * cos + view.height * sin : view.width;
+        const oh = angle ? view.width * sin + view.height * cos : view.height;
         gl.uniform2f(p.u.u_center!, view.width / 2, view.height / 2);
         gl.uniform2f(p.u.u_rot!, Math.cos(turn), Math.sin(turn));
         gl.uniform2f(p.u.u_outer!, ow, oh);

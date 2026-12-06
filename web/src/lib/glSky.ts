@@ -13,7 +13,7 @@
 // the game clock's beat only while something in it moves: the stars turning (as often as their outermost moves a
 // quarter of a pixel), the twinkle (a fortieth of its swing), a low sun's outline, the air's sway, a pulsar.
 // Pure helpers are tested (test/glSky.test.ts); the shaders mirror them.
-import { cssColors, type HoleView, type Rgb } from '@stargate/shared';
+import { cssColors, seededRandom, type HoleView, type Rgb } from '@stargate/shared';
 import { airSway, type AirLook } from './airShimmer.ts';
 import { ARM_BAND_OPACITY, ARM_BANDS, BLACK_HOLE, type ArcStreak, DOME_PROFILE, DOME_SLOPES, edgeColors, edgeStreaks, faceArms, faceColors, holeBlur } from './blackHole.ts';
 import type { Box } from './bounds.ts';
@@ -31,12 +31,33 @@ export type GradStop = { at: number; color: Rgba };
 export type Seeing = { look: AirLook; seed: number; r: number };
 
 export type SkyLight =
-  /** A point of light: a star or a planet, its glare round it. */
-  | { kind: 'point'; x: number; y: number; r: number; glow: number; halo: Rgba; color: Rgba; opacity: number; seeing: Seeing | null }
+  /** A point of light: a star or a planet, its glare round it; `cover`: what else hides it (a close pair's first sun in front of its second). */
+  | { kind: 'point'; x: number; y: number; r: number; glow: number; halo: Rgba; color: Rgba; opacity: number; seeing: Seeing | null; cover?: Disc[] }
   /** A quiet black hole far off: a thin ring of bent light. */
   | { kind: 'ring'; x: number; y: number; r: number; width: number; color: Rgba; opacity: number }
-  /** A near planet's disc: lit on its sun's side (`toward`, radians), its glare and its air's glow. */
-  | { kind: 'disc'; x: number; y: number; r: number; halo: number; haloOpacity: number; haloColor: Rgba; color: Rgba; lit: number; toward: number; glow: LimbGlow | null; opacity: number; seeing: Seeing | null };
+  /**
+   * A near planet's disc: lit on its sun's side (`toward`, radians), its glare and its air's glow; a giant's `bands`
+   * (`skyBands`): how strong, its poles' tilt (radians), how many, where they start.
+   */
+  | { kind: 'disc'; x: number; y: number; r: number; halo: number; haloOpacity: number; haloColor: Rgba; color: Rgba; lit: number; toward: number; glow: LimbGlow | null; opacity: number; seeing: Seeing | null; bands?: Bands | null };
+
+/** A giant neighbour's bands across its disc: how strong (0 none), its poles' tilt (radians), how many from pole to pole, where they start. */
+export type Bands = { strength: number; tilt: number; count: number; phase: number };
+
+/**
+ * A near giant neighbour's bands, as its disc shows them (shared sky.ts `neighbourLook`'s air): a gas giant's belts
+ * and zones plain, an ice giant's faint; its poles tilted by its own seed (`hash`), none where the disc is too small
+ * to show them (px).
+ */
+export function skyBands(air: string | undefined, r: number, hash: number): Bands | null {
+  const strength = air === 'giant' ? 0.2 : air === 'ice giant' ? 0.06 : 0;
+  const shows = Math.min(1, Math.max(0, (r - 4) / 8));
+  if (strength * shows <= 0) return null;
+  const random = seededRandom(hash, 180);
+  const tilt = (random() - 0.5) * 0.6;
+  const count = air === 'giant' ? 7 + Math.floor(random() * 5) : 3 + Math.floor(random() * 3);
+  return { strength: strength * shows, tilt, count, phase: random() * 2 * Math.PI };
+}
 
 export type SkySun = {
   x: number;
@@ -50,6 +71,8 @@ export type SkySun = {
   corona: Rgba;
   /** A pulsar's flicker: its period (s). */
   pulse: number | null;
+  /** What else hides it: a close pair's second sun passing in front of it. */
+  cover?: Disc[];
   /** Its disc (lib/sunShimmer.ts): radius, height ratio, shimmer, grain, seed, the horizon (px), its colour, where its rim fades, the air's smear (px), opacity. */
   disc: { r: number; ratio: number; shimmer: number; grain: number; seed: number; horizon: number; core: Rgba; rim: number; smear: [number, number]; opacity: number } | null;
   /** A black hole instead (lib/blackHole.ts): its radius as drawn, its disc's light (0-255), tilt (degrees), opacity, seed, view, the air's smear and sway. */
@@ -432,6 +455,7 @@ uniform vec4 u_color;
 uniform vec3 u_air;
 uniform vec4 u_limb;
 uniform vec4 u_limbStop[9];
+uniform vec4 u_bands;
 float glowProfile(float rho) {
   float h = u_limb.y;
   float z = rho - 1.0;
@@ -465,7 +489,17 @@ void main() {
       float along = ct * q.x + st * q.y;
       if (u_halo.z > 0.005) {
         vec2 l = vec2(along, -st * q.x + ct * q.y) / u_body.z;
-        c = over(pm(u_color) * fillCov(litSd(l, u_halo.z) * u_body.z, u_px), c);
+        vec4 face = u_color;
+        if (u_bands.x > 0.0) {
+          // A giant's belts and zones, by its own latitude (its poles tilted by u_bands.y): closer near its poles as
+          // the sphere turns away; the belts browner, the zones paler.
+          vec2 r = q / u_body.z;
+          float lat = asin(clamp(-sin(u_bands.y) * r.x + cos(u_bands.y) * r.y, -1.0, 1.0));
+          float n = u_bands.z;
+          float b = 0.65 * sin(lat * n + u_bands.w) + 0.35 * sin(lat * n * 2.3 + u_bands.w * 1.7);
+          face.rgb = clamp(face.rgb * (1.0 + u_bands.x * b * vec3(0.8, 1.0, 1.35)), 0.0, 1.0);
+        }
+        c = over(pm(face) * fillCov(litSd(l, u_halo.z) * u_body.z, u_px), c);
       }
       if (u_limb.x > 0.5) {
         vec4 s = glowAt(0.5 + along / (2.0 * u_body.z));
@@ -941,15 +975,18 @@ export class SkyRenderer {
     let sunLit = false;
     const normal = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const screen = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
-    const use = (p: Program, holes: Disc[]) => {
-      gl.useProgram(p.program);
-      gl.uniform4f(p.u.u_view!, view.x, view.y, view.w, view.h);
-      gl.uniform1f(p.u.u_px!, px);
+    const setHoles = (p: Program, holes: Disc[]) => {
       const list = holes.slice(0, 8);
       const flat = new Float32Array(24);
       list.forEach((h, i) => flat.set([h.x, h.y, h.r], i * 3));
       gl.uniform3fv(p.u.u_holes!, flat);
       gl.uniform1i(p.u.u_holeCount!, list.length);
+    };
+    const use = (p: Program, holes: Disc[]) => {
+      gl.useProgram(p.program);
+      gl.uniform4f(p.u.u_view!, view.x, view.y, view.w, view.h);
+      gl.uniform1f(p.u.u_px!, px);
+      setHoles(p, holes);
       return p.u;
     };
     const quadAt = (u: Program['u'], x: number, y: number, rx: number, ry = rx) => {
@@ -1027,7 +1064,12 @@ export class SkyRenderer {
     if (frame.lights.length && !passesOff.has('lights')) {
       screen();
       const u = use(this.light, frame.holes);
+      let covered = false;
       for (const l of frame.lights) {
+        // A light hidden by more than the giant and the moons (a close pair's second sun behind the first).
+        const cover = l.kind === 'point' && l.cover?.length ? l.cover : null;
+        if (cover || covered) setHoles(this.light, cover ? [...frame.holes, ...cover] : frame.holes);
+        covered = cover !== null;
         const air = airOf('seeing' in l ? l.seeing : null);
         gl.uniform3f(u.u_air!, air[0], air[1], air[2]);
         gl.uniform4f(u.u_body!, l.x, l.y, l.r, l.opacity);
@@ -1047,6 +1089,8 @@ export class SkyRenderer {
         } else {
           gl.uniform1i(u.u_kind!, 2);
           gl.uniform4f(u.u_halo!, l.halo, l.haloOpacity, l.lit, l.toward);
+          const b = l.bands;
+          gl.uniform4f(u.u_bands!, b?.strength ?? 0, b?.tilt ?? 0, b?.count ?? 0, b?.phase ?? 0);
           gl.uniform4fv(u.u_haloColor!, l.haloColor);
           gl.uniform4fv(u.u_color!, l.color);
           const g = l.glow;
@@ -1062,7 +1106,8 @@ export class SkyRenderer {
     const sun = frame.sun;
     if (sun && !passesOff.has('sun')) {
       screen();
-      const u = use(this.sun, frame.holes);
+      const sunHoles = sun.cover?.length ? [...frame.holes, ...sun.cover] : frame.holes;
+      const u = use(this.sun, sunHoles);
       gl.uniform4f(u.u_sun!, sun.x, sun.y, sun.radius, sun.spread);
       gl.uniform1f(u.u_ratio!, sun.ratio);
       gl.uniform1f(u.u_pulse!, pulse);
@@ -1109,7 +1154,7 @@ export class SkyRenderer {
       if (sun.hole) {
         const tex = this.holeTexture(sun.hole);
         if (tex) {
-          const t = use(this.tex, frame.holes);
+          const t = use(this.tex, sunHoles);
           const air = airOf(sun.hole.seeing);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, tex.tex);

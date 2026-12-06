@@ -27,6 +27,8 @@ export type SkyObject = Body & {
   magnitude: number;
   disc?: boolean;
   spin?: number;
+  /** A close pair's second sun: whether it passes in front of the first now (else behind it). */
+  front?: boolean;
   /** A planet's lit share as seen from here (0 new, 1 full), its air and its colour (`neighbourLook`). */
   lit?: number;
   air?: BodyAir;
@@ -105,9 +107,11 @@ export function systemSky(system: StarSystem, env: Environment, seed: number, no
     const realDays = 365.25 * Math.sqrt(system.separation ** 3 / Math.max(1e-3, lit.reduce((sum, s) => sum + s.mass, 0)));
     const period = Math.min(60, Math.max(0.5, (realDays / Math.max(1e-3, system.orbit.periodDays)) * yearDays));
     const angle = (2 * Math.PI * days) / period + random() * 2 * Math.PI;
-    // Seen almost edge on: it swings from one side of the first to the other, now and then in front of it.
+    // Seen almost edge on: it swings from one side of the first to the other, a little to the south of it on the near
+    // half of its round (in front of it: where their discs meet it hides the first's), to the north on the far half.
     place(second.id, 'sun', second.kind, sunHour + separation * Math.cos(angle), sunDec + (separation * 0.3 * Math.sin(angle)) / RAD, {
       temperature: second.temperature,
+      front: Math.sin(angle) < 0,
       size: starSize(second, d),
       flux: second.luminosity / (d * d),
       ...(second.disc !== undefined ? { disc: second.disc } : {}),

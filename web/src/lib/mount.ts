@@ -258,10 +258,11 @@ function groundDetails(
   const stones = (n: number, fill: LitSlotName, size = 1) => tones(places(n, 20 * size).map((p) => group(p.x, p.y, 16 * p.d * size, 9 * p.d * size)), fill === 'stone' ? stoneTones : [fill, 'stoneDark']);
   const patches = (n: number, fill: LitSlotName, w: number, opacity = 0.7) => ({ d: places(n, 12, false).map((p) => ellipse(p.x, p.y, w * p.d * (0.6 + random() * 0.8), w * 0.13 * p.d)).join(''), fill, opacity });
   const pebbles = (n: number, fill: LitSlotName) => tones(places(n, 16, false).map((p) => pebbleCluster(p.x, p.y, 2.2 * p.d, random)), [fill, 'stone', 'stoneDark']);
-  const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n, 12, false).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']);
+  const grass = (n: number, fill: LitSlotName, h = 12) => tones(places(n, 12, false).map((p) => tuft(p.x, p.y, h * p.d, random)), [fill, fill === 'f1' ? 'f0' : 'f1']).map((sh) => ({ ...sh, sway: 1 }));
   const clumps = (n: number, fill: LitSlotName) => ({
     d: places(n, 12, false).map((p) => tuft(p.x - 6 * p.d, p.y, 10 * p.d, random) + tuft(p.x, p.y + p.d, 15 * p.d, random) + tuft(p.x + 6 * p.d, p.y, 9 * p.d, random)).join(''),
     fill,
+    sway: 1,
   });
   // Shrubs of the forms the biome grows (shapes.ts `shrub`), each its own size and shape.
   const shrubForms: ShrubKind[] = (
@@ -349,7 +350,7 @@ function groundDetails(
           case 'deadwood':
             return { d: places(5).map((p) => deadTree(p.x, p.y, 18 * p.d, random)).join(''), stroke: 'bark', width: 1.6 * k };
           case 'ferns':
-            return each(10, (p) => fern(p.x, p.y, 12 * p.d), 'plant');
+            return { ...each(10, (p) => fern(p.x, p.y, 12 * p.d), 'plant'), sway: 0.5 };
           case 'shrubs':
             return bushes(10, 'f2');
         }
@@ -364,7 +365,7 @@ function groundDetails(
         logs(2),
         bushes(8, 'f2'),
         stones(10, 'stone'),
-        each(18, (p) => fern(p.x, p.y, 14 * p.d), 'f0'),
+        { ...each(18, (p) => fern(p.x, p.y, 14 * p.d), 'f0'), sway: 0.5 },
         clumps(24, 'f0'),
         grass(50, 'f1'),
         flowers(12),
@@ -374,7 +375,7 @@ function groundDetails(
       return all(
         bushes(10, 'f2'),
         each(14, (p) => bigLeaves(p.x, p.y, 26 * p.d, random), 'f0'),
-        each(20, (p) => fern(p.x, p.y, 16 * p.d), 'f1'),
+        { ...each(20, (p) => fern(p.x, p.y, 16 * p.d), 'f1'), sway: 0.5 },
         clumps(24, 'f0'),
         grass(30, 'f1', 16),
         stones(4, 'stone'),
@@ -436,7 +437,7 @@ function groundDetails(
         );
       }
       // Lava rock and cinders; the first ferns on old flows.
-      return all(stones(14, 'stone'), pebbles(40, 'stoneDark'), each(4, (p) => fern(p.x, p.y, 10 * p.d), 'plant'));
+      return all(stones(14, 'stone'), pebbles(40, 'stoneDark'), { ...each(4, (p) => fern(p.x, p.y, 10 * p.d), 'plant'), sway: 0.5 });
     }
     case 'rocky':
       return all(stones(18, 'stone'), pebbles(40, 'f2'), grass(14, 'f1', 9));
@@ -531,7 +532,7 @@ function groundDetails(
         patches(8, 'f2', 8, 0.8),
         each(10, (p) => conifer(p.x, p.y, 22 * p.d, 0.7), 'tree0'),
         bushes(10, 'f0'),
-        each(8, (p) => fern(p.x, p.y, 12 * p.d), 'f1'),
+        { ...each(8, (p) => fern(p.x, p.y, 12 * p.d), 'f1'), sway: 0.5 },
         grass(20, 'f1', 9),
       );
     case 'tundra': {
@@ -559,7 +560,7 @@ function groundDetails(
         stones(12, 'stone'),
         pebbles(20, 'f2'),
         bushes(14, 'f0'),
-        each(16, (p) => tuft(p.x, p.y, 12 * p.d, random), 'plant'),
+        { ...each(16, (p) => tuft(p.x, p.y, 12 * p.d, random), 'plant'), sway: 1 },
         each(40, (p) => circle(p.x + (random() - 0.5) * 6 * p.d, p.y - (8 + random() * 5) * p.d, 1.4 * p.d), 'f1'),
         grass(30, 'f0', 9),
       );
@@ -1093,7 +1094,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     shapes.push({ d: `M${rim.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`, stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
     const lava = nearLava(input, edge, view, 0, 0.62 * s);
-    if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
+    if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0', sway: 1 });
     else {
       // Grit and stones along it, here and there, each its own size and turn, sunk a little into the edge: no ruled
       // bottoms (the owner's rule), never in a row (one stone on every other point of the edge read as a dotted line).
@@ -1192,8 +1193,8 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const ground = [...edge, [width, height], [0, height]] as [number, number][];
   if (lush) {
     const besides = edge.filter(([x]) => Math.abs(x - gate.cx) > (W / 2) * m * 0.97 && Math.abs(x - gate.cx) < (W / 2) * m + 0.4 * s);
-    shapes.push({ d: tufts(besides, 1, s * 0.026), fill: 'f0' });
-    shapes.push({ d: tufts([-1, 1].map((side) => P(side * (Ws / 2 + Wc + 0.15), 0, end)), 1, s * 0.022), fill: 'f0' });
+    shapes.push({ d: tufts(besides, 1, s * 0.026), fill: 'f0', sway: 1 });
+    shapes.push({ d: tufts([-1, 1].map((side) => P(side * (Ws / 2 + Wc + 0.15), 0, end)), 1, s * 0.022), fill: 'f0', sway: 1 });
   }
   // The ground around and in front of the platform, but nothing on the platform or the stairs.
   const stairsBottom = P(0, 0, end)[1];

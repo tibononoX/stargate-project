@@ -42,6 +42,17 @@ describe('the rest of the system in the sky', () => {
     }
   });
 
+  it("passes a close pair's second sun in front of the first on half its round, behind it on the other half", () => {
+    const seed = find((s) => seededStars(s).layout === 'close pair');
+    let front = 0;
+    const hours = 400;
+    for (let t = 0; t < hours; t++) front += skyOf(seed, NOW + t * 3_600_000).sky.others.find((o) => o.role === 'sun')!.front ? 1 : 0;
+    expect(front / hours).toBeGreaterThan(0.3);
+    expect(front / hours).toBeLessThan(0.7);
+    const wide = skyOf(find((s) => seededStars(s).layout === 'wide pair'));
+    expect(wide.sky.others.find((o) => o.role === 'companion')!.front).toBeUndefined();
+  });
+
   it('puts a wide pair\'s companion among the stars, a single star with none', () => {
     const wide = skyOf(find((s) => seededStars(s).layout === 'wide pair'));
     expect(wide.sky.others.filter((o) => o.role === 'companion')).toHaveLength(1);

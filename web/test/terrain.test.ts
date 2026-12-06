@@ -3,7 +3,7 @@
 import { ATMOSPHERE_PRESETS, BIOMES, ROCKS, seededWorld, surfaceTemperature, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { pathBounds } from '../src/lib/bounds.ts';
-import { buildTerrain, extremes, faceLight, groundEdge, heightLines, textureTile, type Terrain } from '../src/lib/terrain.ts';
+import { buildTerrain, extremes, faceLight, groundEdge, heightLines, pairFaceLight, textureTile, type Terrain } from '../src/lib/terrain.ts';
 
 const world = (biome: Biome, seed: number, patch: Partial<Environment> = {}): Environment => ({ biome, detail: 1, mount: 'ramp', ...seededWorld(seed, biome), ...patch });
 const land = (env: Environment, seed: number, viewportWidth = 1920): Terrain =>
@@ -174,6 +174,25 @@ describe('the light on the land', () => {
     const gentle = faceLight(sun(45, 0.1, 0.7), 0, 6);
     expect(Math.abs(gentle.a - 1)).toBeLessThan(0.12);
     expect(Math.abs(gentle.b - 1)).toBeLessThan(0.12);
+  });
+
+  it("lights each face by a close pair's two suns, each by its share and in its colour: shade from one, light from the other", () => {
+    // A white sun low on the left, a red one as bright low on the right.
+    const white = { body: sun(5, -0.9, 0.3), hidden: 0 };
+    const red = { body: sun(5, 0.9, 0.3), hidden: 0 };
+    const light = { first: [1, 1, 1], second: [1, 0.4, 0.2] };
+    const both = pairFaceLight(white, { ...red, light }, 40);
+    const alone = faceLight(white.body, 0, 40);
+    // The face turned from the white sun is lit by the red one: brighter than in the white one's shade, and redder.
+    expect(both.b[0]).toBeGreaterThan(alone.b);
+    expect(both.b[0]).toBeGreaterThan(both.b[2]);
+    // The face towards the white sun is in the red one's shade: bluer than the one sun alone would leave it.
+    expect(both.a[2]).toBeGreaterThan(both.a[0]);
+    // A second sun giving no light (set, or hidden) changes nothing; none, the one sun's light on every channel.
+    const dark = pairFaceLight(white, { ...red, light: { first: [1, 1, 1], second: [0, 0, 0] } }, 40);
+    expect(dark.a[0]).toBeCloseTo(alone.a, 9);
+    expect(dark.b[2]).toBeCloseTo(alone.b, 9);
+    expect(pairFaceLight(white, null, 40)).toEqual({ a: [alone.a, alone.a, alone.a], b: [alone.b, alone.b, alone.b] });
   });
 });
 

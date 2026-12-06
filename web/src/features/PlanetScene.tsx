@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantColor, giantNow, giantPhase, groundWetness, gustIntensity, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, windAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -34,7 +34,7 @@ import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor
 import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
 import { GlSky } from './GlSky.tsx';
-import { aureoleStops, linearGradientOf, rgba01, rgbaOf, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
+import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
 import { type GiantLight } from '../lib/glGiant.ts';
 import { bodyAir, giantAir, limbGlow } from '../lib/limbAir.ts';
@@ -47,11 +47,11 @@ import type { GlLayer, SceneItem } from '../lib/glLand.ts';
 import { fogVeil, groundFill, poolsOf, segmentsOf, snowFills, type Pass } from '../lib/glGround.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
 import { buildScene, type GlowSlot, type Paint, type SceneGeometry, type Shape } from '../lib/scene.ts';
-import { faceLight } from '../lib/terrain.ts';
+import { pairFaceLight } from '../lib/terrain.ts';
 import { counterShown } from '../lib/settings.ts';
 import { serverNow, useStore } from '../lib/store.ts';
 import { tintFill, type Tint } from '../lib/tint.ts';
-import { FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
+import { flashLook, FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { SHIMMER_DEFAULTS as SHIMMER, sunFlattening, sunGrain, sunOutline, sunShimmer } from '../lib/sunShimmer.ts';
 
 const subscribe = (onChange: () => void) => {
@@ -150,23 +150,27 @@ function snowyness(slot: string): number {
 
 /**
  * The palette slots, lit for this moment: far ones veiled more by the air than near ones. The ranges' (lib/terrain.ts)
- * each by its own distance, their faces by where the sun is (terrain.ts faceLight: `sun`, how much of it is hidden).
+ * each by its own distance, their faces by where the sun is (terrain.ts faceLight: `sun`, how much of it is hidden);
+ * a close pair's by both, each by its share of the light on the land and in its own colour (`sun.second`, the sky's
+ * `pair`): a face turned from one sun to the other is in the one's shade and the other's light.
  */
-function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: { body: SkyClock['sun']; hidden: number; planet?: number }): CSSProperties {
+type SunOnLand = { body: { altitude: number; across: number; ahead: number }; hidden: number };
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: SunOnLand & { planet?: number; second?: SunOnLand | null }): CSSProperties {
   const vars: Record<string, string> = {};
   const haze = look.veil ?? times(look.horizon, look.light);
-  const faces = geometry.ranges.map((r) => (sun ? faceLight(sun.body, sun.hidden, r.steep) : { a: 1, b: 1 }));
+  const second = sun?.second && look.pair ? { ...sun.second, light: look.pair } : null;
+  const faces = geometry.ranges.map((r) => (sun ? pairFaceLight(sun, second, r.steep) : { a: [1, 1, 1] as const, b: [1, 1, 1] as const }));
   for (const [slot, color] of Object.entries(geometry.palette) as [string, Rgb][]) {
     const range = /^r(\d)/.exec(slot);
     if (range) {
       const i = Number(range[1]);
       const air = geometry.ranges[i]?.air ?? 0;
-      const k = (slot.endsWith('b') ? faces[i]?.b : faces[i]?.a) ?? 1;
+      const [kr, kg, kb] = (slot.endsWith('b') ? faces[i]?.b : faces[i]?.a) ?? [1, 1, 1];
       const lit = times(color, look.light);
       // What the sun leaves in shade the sky still lights, in its own colour: blue shadows on snow.
       const sky = times(color, look.horizon);
-      const shaded = Math.max(0, 1 - k) * 0.3;
-      const faced = { r: Math.min(255, lit.r * k + sky.r * shaded), g: Math.min(255, lit.g * k + sky.g * shaded), b: Math.min(255, lit.b * k + sky.b * shaded) };
+      const shaded = Math.max(0, 1 - (kr + kg + kb) / 3) * 0.3;
+      const faced = { r: Math.min(255, lit.r * kr + sky.r * shaded), g: Math.min(255, lit.g * kg + sky.g * shaded), b: Math.min(255, lit.b * kb + sky.b * shaded) };
       // The air between: little before the near hills, most of the light lost on the way from the far land.
       const veil = rangeVeil(look.aerial, air);
       vars[`--${slot}`] = rgb(mixRgb(mixRgb(faced, times(SNOW, look.light), snow * snowyness(slot)), haze, veil));
@@ -645,8 +649,19 @@ function SunDisc({ x, y, r, ratio, shimmer, grain, seed, horizon, fill, filter, 
   return <path ref={path} d={sunOutline(x, y, r, ratio, moving ? shimmer : 0, performance.now() / 1000, seed, horizon, grain)} fill={fill} filter={filter} opacity={opacity} />;
 }
 
-/** A lightning bolt from the clouds to the horizon: a jagged main stroke and a branch, by its flash. */
-function boltPath(x: number, top: number, bottom: number, id: number): string {
+/** A far flash's light low over where it is (lib/weather.ts flashLook): the flash's white, fading out. */
+const FLASH_GLOW = [
+  { at: 0, color: 'rgba(238, 242, 255, 1)' },
+  { at: 0.35, color: 'rgba(238, 242, 255, 0.45)' },
+  { at: 0.7, color: 'rgba(238, 242, 255, 0.12)' },
+  { at: 1, color: 'rgba(238, 242, 255, 0)' },
+];
+
+/**
+ * A lightning bolt from the clouds to the horizon: a jagged main stroke and a branch, by its flash; `scale`: its
+ * sideways reach, a far one's narrower as it is shorter.
+ */
+function boltPath(x: number, top: number, bottom: number, id: number, scale = 1): string {
   let s = id * 9301 + 49297;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   let d = `M${x.toFixed(0)},${top.toFixed(0)}`;
@@ -654,10 +669,10 @@ function boltPath(x: number, top: number, bottom: number, id: number): string {
   let branch = '';
   const steps = 9;
   for (let i = 1; i <= steps; i++) {
-    bx += (r() - 0.5) * 60;
+    bx += (r() - 0.5) * 60 * scale;
     const y = top + ((bottom - top) * i) / steps;
     d += `L${bx.toFixed(0)},${y.toFixed(0)}`;
-    if (i === 3) branch = `M${bx.toFixed(0)},${y.toFixed(0)}l${((r() - 0.3) * 90).toFixed(0)},${((bottom - top) * 0.18).toFixed(0)}l${((r() - 0.5) * 40).toFixed(0)},${((bottom - top) * 0.12).toFixed(0)}`;
+    if (i === 3) branch = `M${bx.toFixed(0)},${y.toFixed(0)}l${((r() - 0.3) * 90 * scale).toFixed(0)},${((bottom - top) * 0.18).toFixed(0)}l${((r() - 0.5) * 40 * scale).toFixed(0)},${((bottom - top) * 0.12).toFixed(0)}`;
   }
   return d + branch;
 }
@@ -876,20 +891,30 @@ export function PlanetScene({
     .map((o) => ({ color: o.role === 'planet' ? { r: 255, g: 240, b: 215 } : starRgb(o.temperature), strength: Math.min(15, (o.flux / 2.5e-6) * Math.sin((o.altitude * Math.PI) / 180)) }));
   // A close pair's second sun: its own light from where it stands (lib/atmosphere.ts skyLook), its share by its light.
   const pairSun = heavens.others.find((o) => o.role === 'sun');
-  const secondSun = pairSun
-    ? { altitude: pairSun.altitude, temperature: pairSun.temperature, share: pairSun.flux / (pairSun.flux + system.star.luminosity / system.orbit.distance ** 2), first: system.star.temperature }
-    : null;
   // An eclipse: how much of the sun the giant and the moons cover, as drawn (the same places and sizes as below),
-  // and how much the giant alone does.
-  const [eclipsed, behindGiant] = (() => {
+  // and how much the giant alone does; a close pair's suns, as drawn, the one in front hiding the other's disc
+  // (shared sky.ts `front`), the hidden one's light cut by as much (the one in front still shines).
+  const [eclipsed, behindGiant, pairHidden, pairCover] = (() => {
     const kk = vw > 650 ? 1 : vw / 638;
     const at = (b: { altitude: number; across: number }) => skyPoint(b, vw, geometry.horizon);
     const sunDisc = { ...at(clock.sun), r: sunRadiusOf(env, heavens.sunSize) * kk };
     const discs: Disc[] = clock.moons.filter((m) => m.altitude > -1).map((m) => ({ ...at(m), r: 11 * m.size * kk }));
     const giantDisc = giant ? { ...at(giant), r: giant.size * kk } : null;
     if (giantDisc) discs.push(giantDisc);
-    return [covered(sunDisc, discs), giantDisc ? covered(sunDisc, [giantDisc]) : 0];
+    const pairDisc = pairSun && pairSun.size > 0 ? { ...at(pairSun), r: sunRadiusOf(env, pairSun.size) * kk } : null;
+    const inFront = pairDisc && pairSun?.front ? pairDisc : null;
+    const behind = pairDisc && !pairSun?.front ? sunDisc : null;
+    return [
+      covered(sunDisc, inFront ? [...discs, inFront] : discs),
+      giantDisc ? covered(sunDisc, [giantDisc]) : 0,
+      pairDisc ? covered(pairDisc, behind ? [...discs, behind] : discs) : 0,
+      // What of the two suns' discs hides the other's in the sky's drawing (lib/glSky.ts): one of them, or none.
+      inFront ? { sun: [inFront], pair: [] } : behind ? { sun: [], pair: [behind] } : { sun: [], pair: [] },
+    ] as const;
   })();
+  const secondSun = pairSun
+    ? { altitude: pairSun.altitude, temperature: pairSun.temperature, share: pairSun.flux / (pairSun.flux + system.star.luminosity / system.orbit.distance ** 2), first: system.star.temperature, hidden: pairHidden }
+    : null;
   // How the giant is lit. With the sun behind it, we are in its shadow: none of its face towards us is in
   // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it. Its lit
   // side faces the sun along the sky, as drawn, by the same rule as the moons' (lib/skyProjection.ts).
@@ -914,7 +939,18 @@ export function PlanetScene({
   // The clouds (lib/skyDecks.ts), drawn by the graphics card: the three decks, the heaped clouds rising from the low
   // one (cumulus to cumulonimbus), the lenses over the hills, a hazy moon's bands.
   const decks = tweakDecks(decksOf(sky, env, planet.seed, system.planet), tweaks);
-  const rain = realmWeather(weatherLayers(sky, look, averageColor(planet.colors.front), system.planet.gravity), look, env);
+  // The wind at the gate (shared weather.ts windAt, the sound's own): the grass sways and the rain slants with its
+  // gusts, worked out at each beat (features/GlScene.tsx); none under the sea or in a cave.
+  const breeze = realm ? null : windAt(env, planet.seed, now, sky);
+  const breezeMean = breeze ? Math.round(breeze.mean * 10) / 10 : 0;
+  const breezeAcross = breeze ? Math.round(Math.cos(breeze.direction) * 20) / 20 : 0;
+  const breezeGusts = Math.round(gustIntensity(sky.wind) * 100) / 100;
+  const swayWind = useMemo(() => (breezeMean > 0 ? { seed: planet.seed, mean: breezeMean, intensity: breezeGusts, across: breezeAcross } : null), [planet.seed, breezeMean, breezeGusts, breezeAcross]);
+  // What falls slants the way the wind blows (the grass bends and the low clouds drift that way): a layer's angle
+  // turns it clockwise, its drops drifting left, so a wind to the right turns it back.
+  const fallen = realmWeather(weatherLayers(sky, look, averageColor(planet.colors.front), system.planet.gravity), look, env);
+  const downwind = breezeAcross > 0 ? -1 : 1;
+  const rain = downwind === 1 ? fallen : { ...fallen, far: fallen.far.map((l) => ({ ...l, angle: -l.angle })), near: fallen.near.map((l) => ({ ...l, angle: -l.angle })) };
   const lightKey = planet.alarm ? '' : `${Math.round(look.light.r)},${Math.round(look.light.g)},${Math.round(look.light.b)}`;
   // The air between the eye and the gate, for the gate to veil itself with.
   const veil = planet.alarm ? null : gateVeil(rain.fog);
@@ -927,9 +963,13 @@ export function PlanetScene({
   }, [lightKey, veilKey]);
   useEffect(() => () => onLight?.(null, null), []);
   // The flash, for the event horizon to catch (it reads it every frame). Hooks: before the early return below.
-  const bolt = lightning && lightning.brightness > 0 && !planet.alarm ? lightning : null;
+  // As the scene shows it (lib/weather.ts flashLook): dimmer far off, a bolt only for a ground strike, as the thunder
+  // has it.
+  const flash = lightning && lightning.brightness > 0 ? lightning : null;
+  const flashSeen = flash ? flashLook(flash, { width: vw, horizon: geometry.horizon, k: vw > 650 ? 1 : vw / 638 }, decks.convection.base, sky.rain) : null;
+  const bolt = flash && !planet.alarm ? flash : null;
   const flashSide = bolt && gate ? Math.max(-1, Math.min(1, (bolt.x * vw - gate.cx) / gate.size)) : 0;
-  const flashBrightness = bolt ? bolt.brightness : 0;
+  const flashBrightness = bolt && flashSeen ? Math.min(1, flashSeen.sky + 0.5 * (flashSeen.glow?.opacity ?? 0)) : 0;
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   if (planet.alarm)
@@ -985,7 +1025,12 @@ export function PlanetScene({
     : water
       ? { ...wetness, puddles: water.puddles, flood: water.flood, wet: Math.max(wetness.wet, Math.min(1, water.puddles * 0.8 + water.flood)) }
       : wetness;
-  const colors = slotColors(geometry, look, soil.wet, soil.snow, { body: clock.sun, hidden: look.overcast.opacity + eclipsed, planet: system.planet.radiusKm }) as Record<string, string>;
+  const colors = slotColors(geometry, look, soil.wet, soil.snow, {
+    body: clock.sun,
+    hidden: look.overcast.opacity + eclipsed,
+    planet: system.planet.radiusKm,
+    second: pairSun ? { body: pairSun, hidden: look.overcast.opacity + pairHidden } : null,
+  }) as Record<string, string>;
   const paintedAt = performance.now();
   if (time !== undefined || colorsDue(shownColors.current?.vars ?? null, colors, paintedAt - (shownColors.current?.at ?? 0))) shownColors.current = { vars: colors, at: paintedAt };
   // Held back: come back soon enough to give them the latest.
@@ -1179,7 +1224,6 @@ export function PlanetScene({
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
   const fog = rgb(rain.fog.color);
   const frontTop = (horizon + height * 0.53) / 2;
-  const flash = lightning && lightning.brightness > 0 ? lightning : null;
   // Fog thickest far away: over the far land, then the middle ground, then a veil before the gate.
   const fogLayer = (opacity: number, from: number, to: number) =>
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
@@ -1194,7 +1238,7 @@ export function PlanetScene({
       {rain.near.map((l, i) => (
         <Fall key={i} layer={l} view={view} />
       ))}
-      {flash && <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.22 }} />}
+      {flashSeen && <div className="scene-layer scene-flash" style={{ opacity: flashSeen.sky * 0.22 }} />}
     </>
   );
   // The event horizon's light flickers with its surface (drawn at the flicker's top, shown at its level); the
@@ -1239,7 +1283,7 @@ export function PlanetScene({
   const skyShine = mixRgb(times(look.horizon, look.light), look.cloud, Math.min(1, look.overcast.opacity + 0.25));
   // What a rain ring on a puddle reflects: the sky above it, a lightning flash, the gate's light where it falls.
   const ringLight = (x: number, y: number): Rgb => {
-    const f = flash ? flash.brightness : 0;
+    const f = flashSeen ? flashSeen.sky : 0;
     const g = gate && shining && mount ? gateLightAt(gate, shining, mount.cut, exposure, x, y, horizonGlow) : [0, 0, 0];
     const ch = (sky: number, bolt: number, gateLight: number) => Math.min(255, sky + f * bolt + gateLight * 255);
     return { r: ch(skyShine.r, 215, g[0]!), g: ch(skyShine.g, 225, g[1]!), b: ch(skyShine.b, 255, g[2]!) };
@@ -1290,7 +1334,7 @@ export function PlanetScene({
           list.filter((q): q is Pass => !!q).map((pass) => ({ kind: 'pass', pass, part: pass.kind === 'fall' || pass.kind === 'bolt' || (pass.kind === 'fill' && !pass.clip && !pass.pools) ? 'weather' : 'ground' }));
         const fall = (layer: FallLayer): Pass => ({ kind: 'fall', layer, view });
         const bank = (opacity: number): Pass | null => (opacity > 0.01 ? fall({ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }) : null);
-        const flashFill = (k: number): Pass | null => (flash ? { kind: 'fill', paint: { color: '#eef2ff' }, opacity: flash.brightness * k, blend: 'screen' } : null);
+        const flashFill = (k: number): Pass | null => (flashSeen && flashSeen.sky > 0.005 ? { kind: 'fill', paint: { color: '#eef2ff' }, opacity: flashSeen.sky * k, blend: 'screen' } : null);
         const landTintNow = landFilter ? landTint : null;
         const puddlePasses = (): Pass[] => {
           if (!((soil.puddles > 0.01 || soil.flood > 0.01 || STANDING_WATER.includes(env.biome)) && soil.snow < 0.3 && mount && gate)) return [];
@@ -1368,7 +1412,8 @@ export function PlanetScene({
         const back: SceneItem[] = [
           ...passes([
             flashFill(0.45),
-            flash && { kind: 'bolt', segments: segmentsOf(boltPath(flash.x * vw, horizon * 0.05, horizon + 10, flash.id)), width: 2.4 * k, opacity: flash.brightness },
+            flash && flashSeen?.glow && { kind: 'fill', paint: { radial: { x: flashSeen.glow.x, y: flashSeen.glow.y, r: flashSeen.glow.r, stops: FLASH_GLOW } }, opacity: flashSeen.glow.opacity * 0.5, blend: 'screen' },
+            flash && flashSeen?.bolt && { kind: 'bolt', segments: segmentsOf(boltPath(flash.x * vw, flashSeen.bolt.top, flashSeen.bolt.bottom, flash.id, flashSeen.bolt.scale)), width: flashSeen.bolt.width, opacity: flashSeen.bolt.opacity },
           ]),
           ...landWithPlumes(glLayers.far, 'far'),
           ...(geometry.sea
@@ -1446,6 +1491,10 @@ export function PlanetScene({
         const lights: SkyLight[] = extraLights.map((l, i) => {
           if (l.o.kind === 'black hole' && !l.o.disc) return { kind: 'ring', x: l.x, y: l.y, r: 3 * k, width: 0.8 * k, color: rgba01({ r: 235, g: 240, b: 255 }), opacity: l.opacity };
           const seeing = { look: airOf(l.o.altitude, l.r), seed: planet.seed + 53 * (i + 1), r: l.r };
+          // A close pair's second sun: its disc hidden where the first is in front of it, its glare dimmed as the
+          // first's is by what covers it.
+          if (!l.disc && l.o.role === 'sun')
+            return { kind: 'point', x: l.x, y: l.y, r: l.r, glow: l.glow, halo: rgba01(l.color, Math.sqrt(1 - 0.98 * pairHidden)), color: rgba01(mixRgb(l.color, white, 0.6)), opacity: l.opacity, seeing, cover: pairCover.pair };
           if (!l.disc) return { kind: 'point', x: l.x, y: l.y, r: l.r, glow: l.glow, halo: rgba01(l.color), color: rgba01(mixRgb(l.color, white, 0.6)), opacity: l.opacity, seeing };
           const lit = l.o.lit ?? 1;
           const air = l.o.air && l.o.color ? bodyAir(l.o.air, l.o.color) : null;
@@ -1463,6 +1512,7 @@ export function PlanetScene({
             glow: air && l.r >= 3 ? limbGlow(air, lit, sunRgbNow, clearSky) : null,
             opacity: l.opacity,
             seeing,
+            bands: skyBands(l.o.air, l.r, [...l.o.id].reduce((h, ch) => Math.imul(h, 31) + ch.charCodeAt(0), planet.seed)),
           };
         });
         const dark = 0.92 * look.night * (1 - look.overcast.opacity);
@@ -1499,6 +1549,7 @@ export function PlanetScene({
                   bloom: withAlpha(rgbaOf(look.sun.bloom), (1 - SHIMMER.glareWide * sunLow) * (hole ? 0.25 : 1)),
                   corona: withAlpha(rgbaOf(look.sun.corona), (1 - SHIMMER.glareClose * sunLow) * (hole ? 0.2 : 1)),
                   pulse: pulsing ? Math.min(3, Math.max(0.4, heavens.sun.spin ?? 1)) : null,
+                  cover: pairCover.sun,
                   disc: hole
                     ? null
                     : { r: sunR * 1.08, ratio: sunRatio, shimmer: sunLow, grain: sunGrain(sunDegrees), seed: planet.seed, horizon, core: rgbaOf(look.sun.core) ?? [1, 1, 1, 1], rim: 0.86 + SHIMMER.rim * sunLow, smear, opacity: look.sun.opacity },
@@ -1757,15 +1808,23 @@ export function PlanetScene({
         />
       )}
       {/* With the graphics card, the land, the ground and the weather up to the particles in one canvas (above). */}
-      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-ground" onLost={onGlLost} />}
+      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} className="scene-layer scene-ground" onLost={onGlLost} />}
       {!card && (
       <>
-      {flash && (
+      {flash && flashSeen && (
         <>
-          <div className="scene-layer scene-flash" style={{ opacity: flash.brightness * 0.45 }} />
-          <svg className="scene-layer" width={width} height={height}>
-            <path d={boltPath(flash.x * vw, horizon * 0.05, horizon + 10, flash.id)} className="scene-bolt" style={{ opacity: flash.brightness }} strokeWidth={2.4 * k} />
-          </svg>
+          <div className="scene-layer scene-flash" style={{ opacity: flashSeen.sky * 0.45 }} />
+          {flashSeen.glow && (
+            <div
+              className="scene-layer"
+              style={{ background: `radial-gradient(circle ${flashSeen.glow.r.toFixed(0)}px at ${flashSeen.glow.x.toFixed(0)}px ${flashSeen.glow.y.toFixed(0)}px, ${FLASH_GLOW.map((st) => `${st.color} ${st.at * 100}%`).join(', ')})`, mixBlendMode: 'screen', opacity: flashSeen.glow.opacity * 0.5 }}
+            />
+          )}
+          {flashSeen.bolt && (
+            <svg className="scene-layer" width={width} height={height}>
+              <path d={boltPath(flash.x * vw, flashSeen.bolt.top, flashSeen.bolt.bottom, flash.id, flashSeen.bolt.scale)} className="scene-bolt" style={{ opacity: flashSeen.bolt.opacity }} strokeWidth={flashSeen.bolt.width} />
+            </svg>
+          )}
         </>
       )}
       <Shapes shapes={geometry.far} width={width} height={height} className="scene-layer scene-far" />
@@ -1831,7 +1890,7 @@ export function PlanetScene({
       </>
       )}
       {beam && beamBox && (card ? <GlBeam box={beamBox} beam={beam} color={openLook.sun.color} seed={planet.seed} onLost={onGlLost} /> : <CaveBeam beam={beam} color={openLook.sun.color} box={beamBox} />)}
-      {glGround && <GlScene items={glGround.middle} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-near" onLost={onGlLost} />}
+      {glGround && <GlScene items={glGround.middle} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} className="scene-layer scene-near" onLost={onGlLost} />}
       {!card && (
         <>
           {fogLayer(rain.fog.mid, horizon * 0.6, frontTop)}
@@ -1858,14 +1917,14 @@ export function PlanetScene({
           // In the scene's canvas, over the gate: the land in front of it, then its lights' glows in the air, added as
           // light over all that lies under them (the gate included).
           <SceneCanvas on compositor={compositor}>
-            <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-front" onLost={onGlLost} />
+            <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
             {showCounter && <FpsCounter />}
           </SceneCanvas>
         ) : glGround ? (
           <>
             <GlCompositor width={width} height={height} onLost={onGlLost}>
-              <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} className="scene-layer scene-front" onLost={onGlLost} />
+              <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} className="scene-layer scene-front" onLost={onGlLost} />
             </GlCompositor>
             {showCounter && <FpsCounter />}
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}

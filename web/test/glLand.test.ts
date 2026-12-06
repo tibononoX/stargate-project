@@ -1,18 +1,70 @@
 // The land as the graphics card draws it (lib/glLand.ts, lib/glParticles.ts): the paints and triangles it is
 // built from, what moves and how, where the particles are.
 import { describe, expect, it } from 'vitest';
-import { MODE, cubicBezier, groupAt, motionAt, particlesBox, planLand, snap } from '../src/lib/glLand.ts';
+import { MODE, cubicBezier, groupAt, motionAt, particlesBox, planLand, snap, swayNow, swayWeights } from '../src/lib/glLand.ts';
+import { flatten } from '../src/lib/glPath.ts';
+import { tuft } from '../src/lib/shapes.ts';
+import { seededRandom } from '@stargate/shared';
 import { easeInOut, particleAt } from '../src/lib/glParticles.ts';
 import type { Particle, Shape } from '../src/lib/scene.ts';
 import { trianglesArea } from '../src/lib/triangulate.ts';
 
 const rect = (x: number, y: number, w: number, h: number) => `M${x},${y}L${x + w},${y}L${x + w},${y + h}L${x},${y + h}Z`;
-/** The vertices (x, y) of one paint in a buffer of x, y, paint. */
+/** The vertices (x, y) of one paint in a buffer of x, y, paint, sway. */
 const of = (buffer: Float32Array, paint: number) => {
   const out: number[] = [];
-  for (let k = 0; k < buffer.length; k += 3) if (buffer[k + 2] === paint) out.push(buffer[k]!, buffer[k + 1]!);
+  for (let k = 0; k < buffer.length; k += 4) if (buffer[k + 2] === paint) out.push(buffer[k]!, buffer[k + 1]!);
   return out;
 };
+
+describe('grass swaying in the wind', () => {
+  it("bends each blade from its own foot: none there, most at its tip, as pliant as the shape", () => {
+    const d = tuft(100, 200, 20, seededRandom(3, 1));
+    const polys = flatten(d);
+    const tris = polys.flatMap((p) => p.points);
+    const weights = swayWeights(polys, tris, 1);
+    const half = swayWeights(polys, tris, 0.5);
+    polys.forEach((p) => {
+      const ys = p.points.filter((_, i) => i % 2 === 1);
+      const foot = Math.max(...ys);
+      const top = Math.min(...ys);
+      expect(foot - top).toBeGreaterThan(5);
+    });
+    expect(Math.min(...weights)).toBe(0);
+    expect(Math.max(...weights)).toBeGreaterThan(10);
+    weights.forEach((w, i) => expect(half[i]).toBeCloseTo(w / 2, 9));
+  });
+
+  it('puts the swaying blades in a group of their own, their bend in their vertices', () => {
+    const grass = tuft(100, 200, 20, seededRandom(3, 1));
+    const plan = planLand([{ shapes: [{ d: rect(0, 0, 50, 50), fill: 'r0sa' }, { d: grass, fill: 'f0', sway: 1 }] }], 1920, 1080, 1);
+    const g = plan.paints[1]!.group;
+    expect(plan.groups[g]!.sway).toBe(true);
+    expect(plan.paints[0]!.group).toBe(0);
+    const bends = Array.from({ length: plan.translucent.length / 4 }, (_, k) => plan.translucent[k * 4 + 3]!);
+    expect(Math.max(...bends)).toBeGreaterThan(10);
+    expect(Array.from({ length: plan.opaque.length / 4 }, (_, k) => plan.opaque[k * 4 + 3])).toEqual(Array(plan.opaque.length / 4).fill(0));
+  });
+
+  it("bends them with the wind's gusts, more in a gale, its way across the view; still in a light air", () => {
+    const wind = (mean: number, across = 1) => ({ seed: 5, mean, intensity: 0.3, across });
+    expect(swayNow(null, 1.8e12)).toBeNull();
+    expect(swayNow(wind(0.6), 1.8e12, 1)).toBeNull();
+    const breeze = swayNow(wind(6), 1.8e12, 1)!;
+    const gale = swayNow(wind(20), 1.8e12, 1)!;
+    expect(breeze.bend).toBeGreaterThan(0.02);
+    expect(gale.bend).toBeGreaterThan(breeze.bend * 2);
+    expect(gale.bend).toBeLessThan(0.46);
+    expect(swayNow(wind(6), 1.8e12, 1.6)!.bend).toBeGreaterThan(breeze.bend);
+    expect(swayNow(wind(6, -0.8), 1.8e12, 1)!.bend).toBeLessThan(0);
+    // Its steps too small to show: a hundredth of a pixel's bend on a blade 25 px high, a sixtieth of the wave.
+    for (let t = 0; t < 3000; t += 16) {
+      const a = swayNow(wind(8), 1.8e12 + t)!;
+      const b = swayNow(wind(8), 1.8e12 + t + 16)!;
+      expect(Math.abs(a.bend - b.bend) * 25).toBeLessThan(0.5);
+    }
+  });
+});
 
 describe('the plan', () => {
   it('draws opaque fills front first, and the rest in order, each paint at its place in the drawing order', () => {
@@ -27,10 +79,10 @@ describe('the plan', () => {
     const plan = planLand([{ shapes }], 1920, 1080, 1);
     expect(plan.paints.map((p) => p.mode)).toEqual([MODE.solid, MODE.solid, MODE.solid, MODE.solid, MODE.solid, MODE.solid]);
     // Opaque: the plain fills and the stroke, nearest (last drawn) first.
-    const opaquePaints = [...new Set(Array.from({ length: plan.opaque.length / 3 }, (_, k) => plan.opaque[k * 3 + 2]))];
+    const opaquePaints = [...new Set(Array.from({ length: plan.opaque.length / 4 }, (_, k) => plan.opaque[k * 4 + 2]))];
     expect(opaquePaints).toEqual([5, 4, 0]);
     // The rest: the clipped fill, the pulsing lava, the half-faded fill, in order.
-    const rest = [...new Set(Array.from({ length: plan.translucent.length / 3 }, (_, k) => plan.translucent[k * 3 + 2]))];
+    const rest = [...new Set(Array.from({ length: plan.translucent.length / 4 }, (_, k) => plan.translucent[k * 4 + 2]))];
     expect(rest).toEqual([1, 2, 3]);
     expect(trianglesArea(of(plan.opaque, 0))).toBeCloseTo(10000);
     expect(plan.paints[1]!.clip).toBe(0);

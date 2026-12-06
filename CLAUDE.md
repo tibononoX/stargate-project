@@ -71,7 +71,8 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       whether it strikes the ground (`flashGrounds`: a third of a weak storm's flashes, a tenth of the
                       strongest's; the rest stay in their cloud), the flash rate by the planet's own hour and the warmth
                       (`lightningDrive`: most in the late afternoon and evening, a third near freezing);
-                      the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`); the
+                      the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`,
+                      `gustIntensity`; the scene's grass and rain take the same gusts); the
                       wet ground from its history; plan: docs/WEATHER_PLAN.md);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
                       by hand; the sun's declination through the year, so its height at the gate's latitude; the
@@ -88,7 +89,8 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       seed (hostile as often as its star makes it, a biome its light suits, `seededWorld` for it), what
                       `resolveEnvironment` gives every world not set by hand;
                       sky (`systemSky`: the sky's share of the system: the sun's real apparent size, a close pair's
-                      second sun, a wide companion, the planets at their elongation and magnitude);
+                      second sun (in front of the first or behind it, `front`), a wide companion, the planets at their
+                      elongation and magnitude);
                       solar.ts (Earth's world and the real Solar System, `EARTH_ENVIRONMENT`, `SOLAR_SYSTEM`: Earth's
                       planet info and star system, never its seed's; `SystemPlanet.name`/`ringed` for a real system);
                       system (the planetary model, docs/PLANET_PLAN.md: a star system from the planet's environment:
@@ -97,8 +99,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       too near a dim dwarf for its light is set back, its star's tides giving the rest of its warmth,
                       `orbit.starlight`, `orbit.tides`), the body (radius by seed held to its air by Jeans escape or set by hand
                       `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
-                      scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the star's activity and
-                      cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
+                      scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
+                      winds (`starWinds`: activity over distance squared; the oval pushed in by them together), its
+                      activity and cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
                       planet's warmth, no clouds without air, a radius that holds its air: `worldLimits`,
                       `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
                       whether people can live there unprotected, and why not);
@@ -218,7 +221,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       ambienceRealms.test.ts: phase 4, ambienceGate.test.ts: phase 5), thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
-                      by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
+                      by the sun's place (a close pair's two, each by its share and colour: `pairFaceLight`), textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
                       lava.ts (a lava world's channels and lakes, laid out on the ground in metres and seen in
                       perspective: levees, crusted edges, hot core, Voronoi crust plates, lakes' seams and fountains;
                       onLava: where nothing may stand), flora.ts (mangroves, hoodoos, ice ridges, floaters, banded spires, geysers, flowers), alien.ts (the
@@ -262,7 +265,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       just above the horizon, a small sun shaken whole and fast, a big one at its sides and slowly;
                       PlanetScene's SunDisc moves it on the beat; its figures SHIMMER_DEFAULTS, tuned live on the dev
                       page web/sun.html, src/tuner/SunTuner.tsx, not built),
-                      weather.ts (fog, rain, snow, dust, ash layers and their tiles)
+                      weather.ts (fog, rain, snow, dust, ash layers and their tiles; a lightning flash as the thunder
+                      has it, `flashLook`: dimmer far off, a bolt only for a ground strike, as tall as its distance
+                      makes it)
                       plumes.ts (smoke and steam, the owner's request, 2026-12-05: terrain.ts `PlumeSource`s (a live
                       volcano's crater, hot springs and geysers on the ranges, scene.ts's on the near ground, mount.ts's
                       vents round the gate) made into plumes by the weather: as high as their strength (a spring some
@@ -284,7 +289,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       by the player's setting, SVG in the previews; the bench's ?gl, land.html's &gl or &compare): the
                       same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
                       of light is one upload), two draws a frame (opaque front first, the rest back first), masks and
-                      halos made once; particles in the vertex shader;
+                      halos made once; particles in the vertex shader; the near ground's grass and ferns swaying with
+                      the wind's gusts (Shape `sway`, `swayWeights`, `swayNow`: a group's bend, each vertex its height
+                      over its blade's foot; reeds and cattails still, their heads apart), the rain and the snow slanted
+                      by them (glGround.ts `slantIn`) and the way the wind blows; GlScene's `wind` (PlanetScene from
+                      shared `windAt`), its gusts worked out at each beat;
                       skyDecks.ts (every cloud of the sky, from the weather's layers: three decks, low, mid, high
                       (heights by the air's scale height), their cover, cells, winds, the halo; the clouds that rise
                       from the low deck's height, `Convection`: cumulus, congestus, cumulonimbus by the weather
@@ -323,7 +332,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       soft terminator blurred in a small texture; its dark side on the sky's canvas), glSky.ts +
                       features/GlSky.tsx (the sky and its bodies, docs/GL_PLAN.md phase 1: one canvas behind the
                       giant's light: the sky's gradient, the painted sky's CSS read once, the aureoles, the stars as
-                      points turning with the day, the other lights and the near planets' discs with their air, the
+                      points turning with the day, the other lights and the near planets' discs with their air (a
+                      giant's bands, `skyBands`), a close pair's suns hiding each other's disc (`cover`), the
                       sun's glare and its low rippling disc, a black hole sun drawn once into a texture from
                       lib/blackHole.ts's shape, the giant's dark side, the moons; what is farther hidden behind the
                       giant and the moons, the air's turbulence (lib/airShimmer.ts) undone per pixel; drawn as the

@@ -5,7 +5,8 @@
 // in one buffer that never changes; each fill and stroke a "paint" in a table the shaders read (its colour slot,
 // its fade, glow or texture, its clip, its opacity and what that follows); clips drawn into masks, the glowing
 // plants' halos blurred into textures. A change of light is one small upload (the palette: each slot's colour);
-// the pulse, the shimmer and the night's glow are a few numbers a frame; the particles move in the vertex shader.
+// the pulse, the shimmer, the grass swaying in the wind and the night's glow are a few numbers a frame; the particles
+// move in the vertex shader.
 // A frame is two draws: what is opaque from front to back (the depth test skips what lies behind), then the rest
 // from back to front, each paint covering a pixel once (its own depth: SVG's nonzero rule over its subpaths).
 import { GLOW_SLOTS, type Particle, type Shape } from './scene.ts';
@@ -13,14 +14,18 @@ import { boundsOf, fans, flatten, lumOpacity, parseColor, strokes } from './glPa
 import { ringArea, triangulate } from './triangulate.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
 import { PassDrawer, passBox, type Pass, type PassFrame, type Pool } from './glGround.ts';
+import { gustFactor } from '@stargate/shared';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
 /** A layer of shapes, drawn in order; `glow`: the glow layer (a fifth of it by day, each path haloed in --lava). */
 export type GlLayer = { shapes: Shape[]; glow?: boolean };
 export type Rect = { x: number; y: number; w: number; h: number };
 type Motion = 'pulse' | 'shimmer' | null;
-/** What a paint's opacity (and offset) follows: its run's animation, the night, a glowing plant's step, the glow layer. */
-export type Group = { motion: Motion; night: boolean; lum: string | null; glow: boolean };
+/**
+ * What a paint's opacity (and offset) follows: its run's animation, the night, a glowing plant's step, the glow layer,
+ * the wind (`sway`: blades bending, lib/scene.ts Shape `sway`).
+ */
+export type Group = { motion: Motion; night: boolean; lum: string | null; glow: boolean; sway?: boolean };
 export type PaletteColor = { slot: string } | { css: string };
 export const MODE = { solid: 0, fade: 1, radial: 2, tile: 3, halo: 4 } as const;
 
@@ -46,7 +51,7 @@ export type Plan = {
   paints: Paint[];
   colors: PaletteColor[];
   groups: Group[];
-  /** x, y, paint: the opaque paints, front first; then the rest, back first. */
+  /** x, y, paint, sway (how far it bends: its height over its blade's foot times how pliant it is, px): the opaque paints, front first; then the rest, back first. */
   opaque: Float32Array;
   translucent: Float32Array;
   /** The masks' (clips', and shapes' own) windings: fans to count in the stencil, a quad to cover them; x, y. */
@@ -100,6 +105,56 @@ export function snap(r: Rect | null, dpr: number, width: number, height: number)
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
+/**
+ * How far each vertex of a swaying shape bends (px per unit of bend): its height over its blade's foot (the lowest
+ * point of the subpath it belongs to: a blade of grass, a fern's frond), times how pliant the shape is. A vertex not on
+ * a subpath (a mask's band along the outline) takes the subpath round it.
+ */
+export function swayWeights(polys: { points: number[] }[], tris: number[], pliant: number): number[] {
+  const rings = polys.map((p) => {
+    let x0 = Infinity, x1 = -Infinity, top = Infinity, foot = -Infinity;
+    for (let i = 0; i < p.points.length; i += 2) {
+      const x = p.points[i]!, y = p.points[i + 1]!;
+      x0 = Math.min(x0, x), x1 = Math.max(x1, x), top = Math.min(top, y), foot = Math.max(foot, y);
+    }
+    return { x0, x1, top, foot };
+  });
+  const feet = new Map<string, number>();
+  polys.forEach((p, r) => {
+    for (let i = 0; i < p.points.length; i += 2) feet.set(`${p.points[i]},${p.points[i + 1]}`, rings[r]!.foot);
+  });
+  const out: number[] = [];
+  for (let v = 0; v < tris.length; v += 2) {
+    const x = tris[v]!, y = tris[v + 1]!;
+    const foot = feet.get(`${x},${y}`) ?? rings.find((b) => x >= b.x0 - 3 && x <= b.x1 + 3 && y >= b.top - 3 && y <= b.foot + 3)?.foot ?? y;
+    out.push(Math.max(0, foot - y) * pliant);
+  }
+  return out;
+}
+
+/** The wind on the swaying blades (PlanetScene, from shared weather.ts `windAt`): its seed, mean (m/s), gusts' intensity, its share across the view (-1 left to 1 right). */
+export type SwayWind = { seed: number; mean: number; intensity: number; across: number };
+
+/** A wave of the wind through the grass passes in this long (s). */
+const SWAY_WAVE = 3;
+
+/**
+ * How far the blades bend now (px per px of height, rightwards) and where the wave through them is (radians): by the
+ * wind at the gate with its gusts (shared `gustFactor`: the same gusts the sound blows), the drag growing as its
+ * square, a gale laying them nearly half over; a light air leaves them still. Stepped finely enough that no step
+ * shows (a hundredth of a px on a blade 25 px high, a sixtieth of the wave), so the land is drawn again only as often
+ * as they visibly move. `ms`: server time.
+ */
+export function swayNow(wind: SwayWind | null, ms: number, gust?: number): { bend: number; phase: number } | null {
+  if (!wind || wind.mean <= 0) return null;
+  const speed = wind.mean * (gust ?? gustFactor(wind.seed, ms, wind.intensity));
+  const side = wind.across < 0 ? -1 : 1;
+  const bend = side * Math.max(0.35, Math.abs(wind.across)) * 0.45 * (1 - Math.exp(-((speed / 12) ** 2)));
+  if (Math.abs(bend) < 0.005) return null;
+  const turn = (((ms / 1000 / SWAY_WAVE) % 1) + 1) % 1;
+  return { bend: Math.round(bend / 0.002) * 0.002, phase: side * Math.round(turn * 60) * ((2 * Math.PI) / 60) };
+}
+
 const motionOf = (className: string | undefined): Motion => (className?.includes('scene-pulse') ? 'pulse' : className?.includes('scene-shimmer') ? 'shimmer' : null);
 
 /**
@@ -121,9 +176,9 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
     return i;
   };
   const groups: Group[] = [{ motion: null, night: false, lum: null, glow: false }];
-  const groupKeys = new Map<string, number>([['null|false|null|false', 0]]);
+  const groupKeys = new Map<string, number>([['null|false|null|false|false', 0]]);
   const group = (g: Group) => {
-    const key = `${g.motion}|${g.night}|${g.lum}|${g.glow}`;
+    const key = `${g.motion}|${g.night}|${g.lum}|${g.glow}|${!!g.sway}`;
     let i = groupKeys.get(key);
     if (i === undefined) {
       i = groups.length;
@@ -161,7 +216,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
     }
     return i;
   };
-  const opaqueParts: { paint: number; tris: number[] }[] = [];
+  const opaqueParts: { paint: number; tris: number[]; sway: number[] | null }[] = [];
   const translucent: number[] = [];
   const haloVertices: number[] = [];
   const halos: Plan['halos'] = [];
@@ -181,11 +236,11 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
       const motion = motionOf(className);
       const lum = className?.includes('scene-lum') ? className : null;
       // Each shape's fill and stroke: triangles and a paint (indices given once the run's halos are counted).
-      const local: { paint: Paint; tris: number[]; opaque: boolean }[] = [];
+      const local: { paint: Paint; tris: number[]; opaque: boolean; sway?: number[] | null }[] = [];
       let runBox: Rect | null = null;
       for (const s of run) {
         const polys = flatten(s.d);
-        const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow });
+        const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow, sway: !!s.sway });
         const clip = s.clip ? clipOf(s.clip) : -1;
         const opacity = s.opacity ?? 1;
         const plain = (slot: string) => g === 0 && clip === -1 && opacity === 1 && !GLOWING.has(slot);
@@ -210,7 +265,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
               local.push({ paint, tris, opaque: false });
             } else if (s.fill) {
               paint = { color: color({ slot: s.fill }), mode: MODE.solid, opacity, group: g, clip, mask, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.fill) };
-              local.push({ paint, tris, opaque: mask === -1 && plain(s.fill) });
+              local.push({ paint, tris, opaque: mask === -1 && plain(s.fill), sway: s.sway ? swayWeights(polys, tris, s.sway) : null });
             }
           }
         }
@@ -245,22 +300,22 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
           const opacity = layer.glow ? (run[0]!.opacity ?? 1) : 1;
           paints.push({ color: color(def.color), mode: MODE.halo, opacity, group: runGroup, clip: -1, mask: -1, tile: halos.length, params: [0, 0, 0, 0] });
           halos.push({ first, count, sigma: def.sigma, whole: !!layer.glow, occlude: !!layer.glow });
-          translucent.push(x, y, index, x + w, y, index, x + w, y + h, index, x, y, index, x + w, y + h, index, x, y + h, index);
+          translucent.push(x, y, index, 0, x + w, y, index, 0, x + w, y + h, index, 0, x, y, index, 0, x + w, y + h, index, 0, x, y + h, index, 0);
         }
       }
       for (const l of local) {
         const index = paints.length;
         paints.push(l.paint);
-        if (l.opaque) opaqueParts.push({ paint: index, tris: l.tris });
-        else for (let v = 0; v < l.tris.length; v += 2) translucent.push(l.tris[v]!, l.tris[v + 1]!, index);
+        if (l.opaque) opaqueParts.push({ paint: index, tris: l.tris, sway: l.sway ?? null });
+        else for (let v = 0; v < l.tris.length; v += 2) translucent.push(l.tris[v]!, l.tris[v + 1]!, index, l.sway?.[v / 2] ?? 0);
       }
     }
   }
   // The opaque paints front first: what lies behind a nearer one fails the depth test before it is shaded.
   const opaque: number[] = [];
   for (let k = opaqueParts.length - 1; k >= 0; k--) {
-    const { paint, tris } = opaqueParts[k]!;
-    for (let v = 0; v < tris.length; v += 2) opaque.push(tris[v]!, tris[v + 1]!, paint);
+    const { paint, tris, sway } = opaqueParts[k]!;
+    for (let v = 0; v < tris.length; v += 2) opaque.push(tris[v]!, tris[v + 1]!, paint, sway?.[v / 2] ?? 0);
   }
   return {
     paints,
@@ -337,6 +392,7 @@ const MAX_GROUPS = 64;
 const VS_LAND = `#version 300 es
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in float a_paint;
+layout(location = 2) in float a_sway;
 uniform vec4 u_box;
 uniform float u_count;
 uniform int u_solo;
@@ -359,7 +415,9 @@ void main() {
   v_color = vec4(c.rgb, c.a * (u_solo == 2 ? 1.0 : t0.z) * g.x);
   v_misc = vec4(t0.y, t1.x, t1.y, t1.z);
   v_pos = a_pos;
-  vec2 p = (a_pos + vec2(g.y, 0.0) - u_box.xy) / u_box.zw * 2.0 - 1.0;
+  // A swaying blade: bent by the wind (g.z) as far as it stands over its foot, a wave of it passing along (g.w).
+  float bend = a_sway * g.z * (1.0 + 0.35 * sin(a_pos.x * 0.012 - g.w));
+  vec2 p = (a_pos + vec2(g.y + bend, 0.0) - u_box.xy) / u_box.zw * 2.0 - 1.0;
   float z = 1.0 - 2.0 * (float(i) + 1.0) / (u_count + 2.0);
   gl_Position = vec4(p.x, -p.y, z, 1.0);
 }`;
@@ -712,6 +770,10 @@ export class LandRenderer {
   private partsSeen = -1;
   /** The event horizon's flicker now (0 to 1), read each frame by what flickers with it. */
   flicker: { current: number } | null = null;
+  /** The wind on the swaying blades now (`swayNow`), set before each frame; null: still. */
+  sway: { bend: number; phase: number } | null = null;
+  /** The gusts now (shared `gustFactor`: 1 the mean wind), set before each frame: the rain's and the snow's slant. */
+  gust = 1;
   /** No motion (the player asked for less; a dev comparison at rest). */
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lums = new Map<string, { from: number; to: number; at: number }>();
@@ -886,9 +948,11 @@ export class LandRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     bytes += vertices.byteLength;
     gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 12, 0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
     gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 12, 8);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 8);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 16, 12);
     gl.bindVertexArray(null);
 
     // The paint table: three texels a paint.
@@ -1005,8 +1069,8 @@ export class LandRenderer {
       palette,
       masks,
       tiles,
-      opaqueCount: plan.opaque.length / 3,
-      translucentCount: plan.translucent.length / 3,
+      opaqueCount: plan.opaque.length / 4,
+      translucentCount: plan.translucent.length / 4,
       vars: null,
       paletteDirty: true,
       values: new Float32Array(MAX_GROUPS * 4),
@@ -1335,10 +1399,13 @@ export class LandRenderer {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.max(1, plan.colors.length), 1, gl.RGBA, gl.FLOAT, data);
         changed = true;
       }
+      const sway = this.still ? null : this.sway;
       plan.groups.forEach((g, i) => {
         const [o, dx] = groupAt(g, t, night, g.lum ? this.lumNow(g.lum, now) : 1, this.still);
         b.values[i * 4] = o;
         b.values[i * 4 + 1] = dx;
+        b.values[i * 4 + 2] = g.sway && sway ? sway.bend : 0;
+        b.values[i * 4 + 3] = g.sway && sway ? sway.phase : 0;
       });
       const n = plan.groups.length * 4;
       for (let i = 0; i < n; i++) {
@@ -1373,7 +1440,7 @@ export class LandRenderer {
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still };
+    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust };
     // A group: drawn into its target, laid on the canvas when the next item isn't of it.
     let open: Cast | null = null;
     const close = () => {

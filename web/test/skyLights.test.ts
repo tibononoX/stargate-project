@@ -25,6 +25,26 @@ describe('a close pair of suns', () => {
   });
 });
 
+describe('one sun of a close pair in front of the other', () => {
+  it("cuts the hidden one's light on the land and its glow by as much as it covers, a trace left", () => {
+    const second = { altitude: 12, temperature: 4500, share: 0.4, first: 5778 };
+    const shown = skyLook(env, at(-10), null, 0, null, undefined, [], second);
+    const half = skyLook(env, at(-10), null, 0, null, undefined, [], { ...second, hidden: 0.5 });
+    const whole = skyLook(env, at(-10), null, 0, null, undefined, [], { ...second, hidden: 1 });
+    const alone = skyLook(env, at(-10));
+    expect(lum(half.light)).toBeLessThan(lum(shown.light));
+    expect(lum(whole.light)).toBeLessThan(lum(half.light));
+    // (The eye adapts to the dimmer light: the land looks less than its light's fall.)
+    expect(lum(whole.light)).toBeLessThan(lum(shown.light) * 0.4);
+    expect(lum(whole.light)).toBeLessThan(lum(alone.light) * 2);
+    const alpha = (css: string) => Number(css.match(/[\d.]+/g)![3]);
+    expect(alpha(whole.glow2!.inner)).toBeLessThan(alpha(shown.glow2!.inner) * 0.05);
+    // The first sun hidden by the second in front of it: its share of the light cut as an eclipse cuts it.
+    const both = { ...second, altitude: 40 };
+    expect(lum(skyLook(env, at(40), null, 0.6, null, undefined, [], both).light)).toBeLessThan(lum(skyLook(env, at(40), null, 0, null, undefined, [], both).light));
+  });
+});
+
 describe('a far companion star at night', () => {
   it('brightens the night sky and the land in its colour', () => {
     const night = skyLook(env, at(-40));

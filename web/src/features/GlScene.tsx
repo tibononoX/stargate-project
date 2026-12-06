@@ -1,9 +1,13 @@
 // Layers of the scene drawn by the graphics card in one canvas (lib/glLand.ts LandRenderer, docs/GL_PLAN.md phase 2):
 // the land's layers with the ground and the weather between them (lib/glGround.ts), the particles; boxed to what it
 // holds, drawn on the game clock's beat (lib/frameClock.ts), as every animation of the page. `screen`: the canvas adds
-// to what is under it as light (the gate's glows in thick air, over the gate).
+// to what is under it as light (the gate's glows in thick air, over the gate). `wind`: the wind at the gate, its gusts
+// worked out at each beat (shared weather.ts `gustFactor`, server time: the gusts every player sees and hears), the
+// grass swaying and the rain slanting with them.
+import { gustFactor } from '@stargate/shared';
 import { memo, useEffect, useRef } from 'react';
-import { LandRenderer, type SceneItem } from '../lib/glLand.ts';
+import { LandRenderer, swayNow, type SceneItem, type SwayWind } from '../lib/glLand.ts';
+import { serverNow } from '../lib/store.ts';
 import { madeWith, useGlCanvas } from './useGlCanvas.ts';
 
 export const GlScene = memo(function GlScene({
@@ -12,6 +16,7 @@ export const GlScene = memo(function GlScene({
   width,
   height,
   flicker,
+  wind = null,
   screen = false,
   className = 'scene-layer',
   onLost,
@@ -23,21 +28,29 @@ export const GlScene = memo(function GlScene({
   height: number;
   /** The event horizon's flicker now (0 to 1), read each frame. */
   flicker?: { current: number };
+  wind?: SwayWind | null;
   screen?: boolean;
   className?: string;
   /** The graphics card can't draw it (useGlCanvas.ts). */
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const latest = useRef({ items, vars, width, height, flicker });
-  latest.current = { items, vars, width, height, flicker };
+  const latest = useRef({ items, vars, width, height, flicker, wind });
+  latest.current = { items, vars, width, height, flicker, wind };
   const setup = (r: LandRenderer) => {
     const l = latest.current;
     r.flicker = l.flicker ?? null;
     r.setVars(l.vars);
     r.setItems(l.items, l.width, l.height, window.devicePixelRatio || 1);
   };
-  const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), (r, now) => r.draw(now), 'gl scene', onLost);
+  const draw = (r: LandRenderer, now: number) => {
+    const w = latest.current.wind;
+    const ms = serverNow();
+    r.gust = w && w.mean > 0 ? gustFactor(w.seed, ms, w.intensity) : 1;
+    r.sway = swayNow(w, ms, r.gust);
+    r.draw(now);
+  };
+  const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), draw, 'gl scene', onLost);
   useEffect(() => {
     if (renderer.current) renderer.current.flicker = flicker ?? null;
   }, [flicker]);

@@ -566,9 +566,12 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
        1.1 s, 2.2 over the abyss. The tuner shows the cover, the cave's echo and each strike's way in.
      - Not now (the owner, 2026-12-05): the gate as a lightning rod (a 6.7 m ring of metal drawing the ground strikes
        that would land within about 30 m of it: a rare strike on the gate, which the scene would draw too).
-     - Left for the scene (the WebGL work): the flash could be dimmer and boltless when far (`distance`), boltless
-       when it stays in its cloud (`lightningAt`'s `ground`), and the rain slant, grass and clouds could take
-       `windAt`'s gusts, so what is seen sways with what is heard.
+     - The scene matched to it (done 2026-12-06, docs/PLANET_PLAN.md phase 3): each flash as the thunder has it
+       (web lib/weather.ts `flashLook`: dimmer far off, a far one's light low over where it is, a bolt only for a
+       ground strike, as tall as it looks from its distance, lost in the rain beyond ~16 km); the grass and the ferns
+       swaying and the rain and the snow slanting with `windAt`'s gusts, the rain the way the wind blows (graphics
+       card only). Not the clouds: the gusts are the eddies of the air near the ground, over seconds; the clouds
+       drift with the steadier wind aloft (their decks' own winds), as they did.
 2. **Life**: the species by seed, the birds, insects, frogs and far animals, the day's chorus by the sun's height,
    the seasons, the temperature, the rain; the five alien biomes' voices. **Done 2026-12-06** (the owner: "go for
    phase 2").
