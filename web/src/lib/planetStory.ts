@@ -301,6 +301,10 @@ export function describePlanet(planet: Planet, now: number): string[] {
   else if (body.gravity > 1.4) world.push(`It is a big, heavy world: everything weighs ${g === 2 ? 'twice' : `${g} times`} what it does on Earth.`);
   if (body.magnetic < 0.05) world.push(`It has no magnetic field of its own to shield it from its star's wind${giant ? '' : ', and so no aurorae'}.`);
   if (tidalHeat(env, seed) >= 0.4) world.push("Its giant's pull squeezes and kneads it, heating it from within.");
+  // A world set back past its star's Roche limit (shared system.ts): its star's tides give it the warmth its light can't.
+  const tides = system.orbit.tides;
+  if (tides >= 0.5) world.push("Its star gives it little light: it is warmed from within, so close that the star's pull kneads it, as Jupiter's kneads its moon Io.");
+  else if (tides >= 0.1) world.push("It circles so close to its star that the star's pull kneads it, adding to the warmth its light gives.");
   if (body.life === 'none') world.push('Nothing lives here.');
   else if (body.life === 'microbial') world.push('Nothing lives here but microbes.');
   else if (GREEN.includes(env.biome)) {

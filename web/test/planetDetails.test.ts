@@ -62,6 +62,18 @@ describe('planet details: numbers in words', () => {
     expect(ovalWords({ equatorward: 8.05, poleward: 8.05 })).toBe('About 8° from its equator');
   });
 
+  it("says how much of a world's warmth its star's tides give, set back past its Roche limit", () => {
+    const tidesOf = (n: number) => starSystem(deriveEnvironment(n, COLORS), n).orbit.tides;
+    const seeds = Array.from({ length: 20000 }, (_, i) => i + 1);
+    const kneaded = seeds.find((n) => tidesOf(n) > 0.5)!;
+    const p = planet({ seed: kneaded }, deriveEnvironment(kneaded, COLORS));
+    expect(row(p, 'Heat from tides')).toMatch(/^\d+ % of its warmth/);
+    // The light it really gets there, far less than its warmth (shared system.ts `starlight`).
+    expect(Number(row(p, 'Light received')!.split(' ')[0])).toBeLessThan(0.5);
+    const plain = seeds.find((n) => tidesOf(n) === 0)!;
+    expect(row(planet({ seed: plain }, deriveEnvironment(plain, COLORS)), 'Heat from tides')).toBeUndefined();
+  });
+
   it("describes the planet's sun as the star named above it, for every kind of star", () => {
     // Seeds round every kind (a magnetar's world, a brown dwarf's...): the class row agrees with the star's name.
     const kinds = new Set<string>();

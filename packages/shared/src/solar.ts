@@ -78,7 +78,7 @@ export const SOLAR_SYSTEM: StarSystem = {
   layout: 'single',
   separation: 0,
   star: SUN,
-  orbit: { distance: 1, periodDays: 365.25, yearHours: EARTH_YEAR.hours, locked: false },
+  orbit: { distance: 1, periodDays: 365.25, starlight: 1, tides: 0, yearHours: EARTH_YEAR.hours, locked: false },
   giant: null,
   planets: PLANETS.map(([name, kind, distance, radius, moons]) => ({
     id: name.toLowerCase(),

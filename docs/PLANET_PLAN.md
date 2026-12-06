@@ -29,7 +29,12 @@ planet changes its air, star or look, and every number below is consistent with 
   **cycle** (Earth's sun has eleven years: here a few real days to a few weeks, by seed) modulating it.
 - **The orbit**: the distance from the star (AU) from the starlight the planet receives and the star's
   luminosity; its physical period (days) for the map. The game's year (`calendar.ts`, 8 hours to 5 weeks of real
-  time) stays the clock the seasons run on: a game time, as a day is.
+  time) stays the clock the seasons run on: a game time, as a day is. Never nearer than 1.25 times the star's Roche
+  limit (`rocheLimit`, `ROCHE_MARGIN`), where its tides would tear the planet apart (the owner's call, 2026-12-06):
+  round a dim brown dwarf or a cool white dwarf the light a world's warmth needs would put it there (about one world
+  in a hundred), so it is set back past it, its land and warmth kept, its star's tides warming it the rest of the way
+  (`orbit.starlight`, the light it really gets; `orbit.tides`, the tides' share of its warmth; shown in the planet
+  info and the story). No other planet of the system lies within the limit either.
 - **The gas giant** (a moon's), as `giant.ts` has it, and the moon's distance from it.
 - **The planet's body**:
   - **Radius** (Earth radii) by seed, within what its air allows: an airless world 0.15 to 0.6, a thin air 0.3 to

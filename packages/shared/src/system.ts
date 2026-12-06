@@ -14,6 +14,13 @@ export type Orbit = {
   /** From the star, AU (a gas giant's moon: its giant's); its physical period, days (for the map). */
   distance: number;
   periodDays: number;
+  /**
+   * The light its star (or close pair) gives it there, Earth's = 1, and the share of its warmth its star's tides give
+   * it (0 to 1): none, but for a world too near its star for the light it has (a dim brown dwarf's), set back past the
+   * Roche limit (`ROCHE_MARGIN`), the tides kneading it warm the rest of the way (as Jupiter's knead Io).
+   */
+  starlight: number;
+  tides: number;
   /** The game's year (calendar.ts): the clock the seasons run on, real hours. */
   yearHours: number;
   /** Tidally locked to its star (`tidalLock`): its sun stands still in the gate's sky. */
@@ -84,6 +91,16 @@ const thermalSpeed = (kelvin: number, mu: number) => 0.129 * Math.sqrt(kelvin / 
 
 /** A world's density (g/cm³) by its iron share and size (bigger worlds squeezed denser). */
 const densityOf = (iron: number, radius: number) => (3.3 + 4 * iron) * (1 + 0.27 * Math.pow(radius, 1.5));
+
+/**
+ * The Roche limit (AU) round stars of `suns` solar masses for a body of `density` g/cm³: nearer, their tides would tear
+ * it apart (a fluid body's, 2.44 times the radius a ball of the stars' mass would have at its density).
+ */
+export const rocheLimit = (suns: number, density: number) => (2.44 * Math.cbrt((3 * suns * 1.989e33) / (4 * Math.PI * density))) / 1.496e13;
+/** No world circles its star nearer than this many times its Roche limit; a gas giant's density (Jupiter's) for a moon's. */
+export const ROCHE_MARGIN = 1.25;
+const GIANT_DENSITY = 1.33;
+const ROCKY_DENSITY = 5.5;
 
 /** The latitude (degrees) where field lines from `L` planet radii out reach the ground (a dipole). */
 const footLatitude = (L: number) => 90 - (Math.asin(Math.sqrt(1 / Math.max(1.02, L))) * 180) / Math.PI;
@@ -260,7 +277,15 @@ function litBy(env: Environment, seed: number) {
   const stars = own ? sky.stars : [mainStar(`star-${seed}-a`, env.star.temperature, seededRandom(seed, 100))];
   const lit = own ? sky.lit : 1;
   const light = own ? sky.light.luminosity : stars[0]!.luminosity;
-  return { sky, own, stars, lit, light, distance: Math.sqrt(light / Math.max(1e-4, env.star.insolation)) };
+  const mass = stars.slice(0, lit).reduce((sum, s) => sum + s.mass, 0);
+  // (`light` is held to a millionth of the Sun's at least, for where it puts the planet; `shine` is their own.)
+  const shine = stars.slice(0, lit).reduce((sum, s) => sum + s.luminosity, 0);
+  // Where the light it gets puts it, but never within its star's tearing tides: round a dim brown dwarf, that light
+  // would put it a hair over the dwarf's face (the owner's call, 2026-12-06: such worlds keep their land and warmth,
+  // set back past the Roche limit, the dwarf's tides warming them the rest of the way).
+  const density = planetGiant(seed, env) ? GIANT_DENSITY : bodySize(env, seed, false).density;
+  const distance = Math.max(Math.sqrt(light / Math.max(1e-4, env.star.insolation)), ROCHE_MARGIN * rocheLimit(mass, density));
+  return { sky, own, stars, lit, light, shine, mass, distance };
 }
 
 /**
@@ -281,14 +306,19 @@ export function tidalLock(env: Environment, seed: number): { locked: boolean; ye
 }
 
 export function starSystem(env: Environment, seed: number): StarSystem {
-  const { sky, own, stars, lit, light, distance } = litBy(env, seed);
+  const { sky, own, stars, lit, light, shine, mass, distance } = litBy(env, seed);
   const star = stars.slice(0, lit).reduce((a, b) => (b.luminosity > a.luminosity ? b : a));
-  // The starlight it gets (Earth's = 1) from what lights it: its distance (AU), its physical year.
-  const mass = stars.slice(0, lit).reduce((sum, s) => sum + s.mass, 0);
+  // The starlight it gets (Earth's = 1) from what lights it: its distance (AU), its physical year; set back past the
+  // Roche limit (or round a dwarf dimmer than the millionth of the Sun's light that placed it), less than its warmth
+  // needs, its star's tides giving the rest.
   const giant = planetGiant(seed, env);
+  const starlight = shine / distance ** 2;
+  const warmth = Math.max(1e-4, env.star.insolation);
   const orbit: Orbit = {
     distance: Number(distance.toPrecision(4)),
     periodDays: Number((365.25 * Math.sqrt(distance ** 3 / Math.max(1e-3, mass))).toPrecision(4)),
+    starlight: Number(starlight.toPrecision(3)),
+    tides: starlight < warmth * 0.995 ? Number((1 - starlight / warmth).toFixed(3)) : 0,
     yearHours: yearOf(env, seed).hours,
     locked: env.day.locked !== undefined,
   };
@@ -298,7 +328,8 @@ export function starSystem(env: Environment, seed: number): StarSystem {
   const separation = own ? sky.separation : 0;
   const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), layout === 'close pair' || layout === 'triple' ? 2.5 * separation : 0);
   const outer = layout === 'wide pair' || (layout === 'triple' && separation > 0) ? Math.max(distance * 1.2, (layout === 'wide pair' ? separation : 200) / 3) : 80 * Math.sqrt(Math.max(1, light));
-  const planets = planetsOf(seed, { distance, radius: planet.radius, giant, moons: env.moons }, light, Math.min(inner, distance / 1.3), outer);
+  // (None of its planets within the stars' tearing tides either.)
+  const planets = planetsOf(seed, { distance, radius: planet.radius, giant, moons: env.moons }, light, Math.max(rocheLimit(mass, ROCKY_DENSITY), Math.min(inner, distance / 1.3)), outer);
   return { id: `system-${seed}`, stars, layout, separation, star, orbit, giant, planets, planet };
 }
 

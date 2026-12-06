@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERE_PRESETS, BIOMES, mainSequence, planetBody, seededWorld, spaceWeather, starSystem, type Environment } from '../src/index.js';
+import { ATMOSPHERE_PRESETS, BIOMES, ROCHE_MARGIN, mainSequence, planetBody, rocheLimit, seededPlanet, seededWorld, spaceWeather, starSystem, type Environment } from '../src/index.js';
 
 const world = (biome: Environment['biome'], seed: number): Environment => ({ biome, detail: 0.6, mount: 'ramp', ...seededWorld(seed, biome) });
 const earth = (patch: Partial<Environment> = {}): Environment => ({
@@ -92,6 +92,44 @@ describe("the planet's body", () => {
       expect(body.life).toBe('complex');
       expect(body.habitability).toBeGreaterThan(0.05);
     }
+  });
+});
+
+describe("the planet's orbit and its star's tides", () => {
+  it('gives the Roche limit of a body round a star: an Earth round a 0.06-Sun brown dwarf, 0.0028 AU', () => {
+    expect(rocheLimit(0.06, 5.5)).toBeCloseTo(0.00282, 4);
+    // A denser body may come nearer; a heavier star tears from farther.
+    expect(rocheLimit(0.06, 8)).toBeLessThan(rocheLimit(0.06, 5.5));
+    expect(rocheLimit(1, 5.5)).toBeGreaterThan(rocheLimit(0.06, 5.5));
+  });
+
+  it("never sets a world within its star's tearing tides: one too close for its light is set back, its warmth kept", () => {
+    let moved = 0;
+    for (let seed = 1; seed <= 6000; seed++) {
+      const env = seededPlanet(seed);
+      const s = starSystem(env, seed);
+      // (Its brightest sun's mass alone: a close pair's limit is farther still.)
+      expect(s.orbit.distance, `seed ${seed}`).toBeGreaterThanOrEqual(ROCHE_MARGIN * rocheLimit(s.star.mass, s.planet.density) * 0.995);
+      for (const p of s.planets.filter((q) => !q.gate)) expect(p.distance).toBeGreaterThanOrEqual(rocheLimit(s.star.mass, 5.5) * 0.995);
+      if (s.orbit.tides > 0) {
+        moved++;
+        // Less light than its warmth needs; the tides give the rest, its world (its warmth) unchanged.
+        expect(s.orbit.starlight).toBeLessThan(env.star.insolation);
+        expect(s.orbit.starlight / env.star.insolation).toBeCloseTo(1 - s.orbit.tides, 2);
+      } else expect(s.orbit.starlight / env.star.insolation).toBeCloseTo(1, 2);
+    }
+    // Round dim brown dwarfs and cool white dwarfs: about one world in a hundred.
+    expect(moved).toBeGreaterThan(20);
+    expect(moved).toBeLessThan(150);
+  });
+
+  it('warms a world round a dim brown dwarf mostly by tides', () => {
+    const seed = Array.from({ length: 20000 }, (_, i) => i + 1).find((n) => starSystem(seededPlanet(n), n).star.spectral === 'Y')!;
+    const s = starSystem(seededPlanet(seed), seed);
+    expect(s.orbit.tides).toBeGreaterThan(0.5);
+    // Earth's own orbit: its light, no tides.
+    const earthLike = starSystem({ ...world('plains', 3), star: { temperature: 5778, insolation: 1 } }, 3);
+    expect(earthLike.orbit.tides).toBe(0);
   });
 });
 

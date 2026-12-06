@@ -81,6 +81,7 @@ export function SystemFacts({ system }: { system: StarSystem }) {
       <dt>Orbit</dt>
       <dd>
         {au(orbit.distance)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, {orbitTime(orbit.periodDays)} round
+        {orbit.tides > 0 ? `; ${times(orbit.starlight)} × Earth's light, its star's tides giving ${percent(orbit.tides)} of its warmth` : ''}
       </dd>
     </dl>
   );

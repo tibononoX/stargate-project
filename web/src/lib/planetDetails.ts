@@ -298,7 +298,9 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
       { label: 'Class', value: starClass(sun) },
       { label: 'Temperature', value: starTemperature(sun) },
       { label: 'Its sun', value: `${sun.mass.toFixed(2)} Suns, ${times(sun.luminosity)} × the Sun's light, ${age(sun.age)} years old` },
-      { label: 'Light received', value: `${+env.star.insolation.toFixed(2)} × Earth's` },
+      // (Set back past its star's Roche limit, it gets less light than its warmth needs: the tides give the rest.)
+      { label: 'Light received', value: `${system.orbit.tides > 0 ? times(system.orbit.starlight) : +env.star.insolation.toFixed(2)} × Earth's` },
+      ...(system.orbit.tides > 0 ? [{ label: 'Heat from tides', value: `${percent(system.orbit.tides)} of its warmth: so close, its star's pull kneads it` }] : []),
       { label: 'Orbit', value: `${au(system.orbit.distance)} from ${system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, ${orbitTime(system.orbit.periodDays)} round` },
       {
         label: 'Planets',

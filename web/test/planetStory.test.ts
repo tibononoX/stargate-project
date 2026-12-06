@@ -1,5 +1,5 @@
 // The planet in plain words (lib/planetStory.ts): the planet info panel's description, before its figures.
-import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, glyphByLetter, seededPlanet, type Biome, type Environment } from '@stargate/shared';
+import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, glyphByLetter, seededPlanet, starSystem, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
 import { describePlanet, lockedWords, plantWords, starWords, warmthWord } from '../src/lib/planetStory.ts';
@@ -74,6 +74,12 @@ describe('the planet in plain words', () => {
     const tilted = (tilt: number) => text(chosen(7, { giant: 'none', year: { hours: 100, tilt, offset: 0 } }));
     expect(tilted(2.6)).toMatch(/barely tilts, so it has no real seasons/);
     expect(tilted(3.2)).toMatch(/its axis tilts 3°, giving it seasons/);
+  });
+
+  it("says a world set back past its star's Roche limit is warmed by its tides", () => {
+    const seed = Array.from({ length: 20000 }, (_, i) => i + 1).find((n) => starSystem(seededPlanet(n), n).orbit.tides >= 0.5)!;
+    expect(text(planet(seed))).toMatch(/warmed from within, so close that the star's pull kneads it/);
+    expect(text(planet(7))).not.toMatch(/kneads/);
   });
 
   it('names a gas giant overhead', () => {

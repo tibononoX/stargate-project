@@ -88,7 +88,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       planet info and star system, never its seed's; `SystemPlanet.name`/`ringed` for a real system);
                       system (the planetary model, docs/PLANET_PLAN.md: a star system from the planet's environment:
                       the seed's stars when the planet lives by their light (else one of its own colour), the orbit
-                      (AU, its physical year), the body (radius by seed held to its air by Jeans escape or set by hand
+                      (AU, its physical year; never within 1.25 times the stars' Roche limit, `rocheLimit`: a world
+                      too near a dim dwarf for its light is set back, its star's tides giving the rest of its warmth,
+                      `orbit.starlight`, `orbit.tides`), the body (radius by seed held to its air by Jeans escape or set by hand
                       `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
                       scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the star's activity and
                       cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
