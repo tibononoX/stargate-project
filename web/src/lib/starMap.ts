@@ -212,6 +212,8 @@ export type MapCamera = {
   yaw: number;
   pitch: number;
   distance: number;
+  /** How long its lens is (1: the map's): the longer, the flatter the picture. */
+  lens?: number;
 };
 
 /** How much the camera sees: half its height at a distance of 1 is tan(FOV / 2). */
@@ -239,7 +241,7 @@ export function viewOf(cam: MapCamera, width: number, height: number, center = {
   const right: Vec3 = [-Math.sin(cam.yaw), Math.cos(cam.yaw), 0];
   const up: Vec3 = [-Math.sin(cam.pitch) * Math.cos(cam.yaw), -Math.sin(cam.pitch) * Math.sin(cam.yaw), cp];
   const eye: Vec3 = [cam.target[0] + back[0] * cam.distance, cam.target[1] + back[1] * cam.distance, cam.target[2] + back[2] * cam.distance];
-  return { width, height, cx: center.x, cy: center.y, f: focal(height), eye, right, up, back };
+  return { width, height, cx: center.x, cy: center.y, f: focal(height) * (cam.lens ?? 1), eye, right, up, back };
 }
 
 export type Point = { x: number; y: number; depth: number; /** px a scene unit there. */ scale: number };

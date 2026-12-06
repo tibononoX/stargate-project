@@ -1,7 +1,7 @@
 // The star system map put together for a moment: the system's bodies (shared bodies.ts), their layout (lib/starMap.ts),
 // their looks (lib/starMapLooks.ts) and a camera, as the frame lib/glMap.ts draws. Pure: the same system, moment and
 // camera make the same picture for everyone. Tested (test/starMap.test.ts).
-import { add3, giantEclipse, scale3, sub3, unit3, type SystemBodies, type Vec3 } from '@stargate/shared';
+import { add3, giantEclipse, length3, orbitAt, scale3, sub3, unit3, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
 import type { MapFrame } from './glMap.ts';
 import { clearView, drawnSize, focusDistance, homePitch, homeView, layoutOf, scenePlaces, shownBodies, sideFor, turnBetween, viewOf, type Insets, type MapCamera, type MapLayout } from './starMap.ts';
 import { heatColor, markColor, starLook, worldLook, type C3, type StarLook, type WorldLook } from './starMapLooks.ts';
@@ -39,18 +39,22 @@ export function modelOf(map: SystemBodies, now: number): MapModel {
   return { map, layout, looks, colors, lights: lights.length ? lights : [{ index: 0, color: [0.5, 0.52, 0.58] }], gate: layout.byId.get(map.gate.id)! };
 }
 
+/** A far companion star. */
+const isFar = (b: SystemBody) => !!b.star && !!b.orbit && !Number.isFinite(b.orbit.hours);
+/** How far round from straight in front the gate's world is put: half of it lit. */
+const ASIDE = 1.1;
+
 /** The side the whole system is first seen from: the gate's world in front, off to one side (half of it lit), a far companion star behind. */
 export function homeYaw(model: MapModel, now: number): number {
   const { map } = model;
   const places = map.places(now);
   const home = places.get(map.gate.parent ?? map.gate.id)!;
   const gate = Math.atan2(home[1], home[0]);
-  const far = map.bodies.find((b) => b.star && b.orbit && !Number.isFinite(b.orbit.hours));
-  const aside = 1.1;
-  if (!far) return gate - aside;
+  const far = map.bodies.find(isFar);
+  if (!far) return gate - ASIDE;
   const at = places.get(far.id)!;
   const back = Math.atan2(at[1], at[0]) + Math.PI;
-  return [gate - aside, gate + aside, back - 0.45, back + 0.45].find((yaw) => Math.abs(turnBetween(yaw, back)) < 0.95) ?? back;
+  return [gate - ASIDE, gate + ASIDE, back - 0.45, back + 0.45].find((yaw) => Math.abs(turnBetween(yaw, back)) < 0.95) ?? back;
 }
 
 export type Shot = {
@@ -105,6 +109,59 @@ export function frameAt(model: MapModel, shot: Shot, real: Map<string, Vec3> = m
   };
 }
 
+/** A system with each planet on a plain circle in one plane, at its mean distance: the Solar System's are oval, and lean. */
+function flatSystem(map: SystemBodies): SystemBodies {
+  if (!map.bodies.some((b) => b.role === 'planet' && b.orbit!.e > 0)) return map;
+  const bodies = map.bodies.map((b): SystemBody => {
+    if (b.role !== 'planet') return b;
+    const orbit = b.orbit!;
+    const at = (now: number) => {
+      const v = orbitAt(orbit, orbit.at(now));
+      return Math.atan2(v[1], v[0]);
+    };
+    return { ...b, orbit: { ...orbit, e: 0, p: [1, 0, 0], q: [0, 1, 0], at } };
+  });
+  const byId = new Map(bodies.map((b) => [b.id, b]));
+  const places = (now: number) => {
+    const out = new Map<string, Vec3>();
+    for (const b of bodies) {
+      const rel: Vec3 = b.orbit ? orbitAt(b.orbit, b.orbit.at(now)) : [0, 0, 0];
+      out.set(b.id, b.parent ? add3(out.get(b.parent)!, rel) : rel);
+    }
+    return out;
+  };
+  return { ...map, bodies, byId, gate: byId.get(map.gate.id)!, places };
+}
+
+/** A system ready for its still picture. */
+export const stillModel = (map: SystemBodies, now: number): MapModel => modelOf(flatSystem(map), now);
+
+/** How high over the planets' plane the still picture is seen from: its orbits a third as tall as wide. */
+const STILL_PITCH = 0.35;
+/** Its lens, so long that the near side of an orbit is drawn no bigger than the far one. */
+const STILL_LENS = 60;
+
+/**
+ * The system at a glance, the still picture of the world panel (the owner's request, 2026-12-06: "flatter, better to
+ * understand ... always keep the main star centered"): a plain diagram, its star (or close pair) in the middle, every orbit
+ * round it at the same slant, the gate's world in front. A far companion star is left out: it would stand among the orbits.
+ * `model`: from `stillModel`.
+ */
+export function stillFrame(model: MapModel, now: number, width: number, height: number, dpr: number): MapFrame {
+  const { map, layout } = model;
+  const places = map.places(now);
+  const home = places.get(map.gate.parent ?? map.gate.id)!;
+  const yaw = Math.atan2(home[1], home[0]) - ASIDE;
+  const camera: MapCamera = { target: [0, 0, 0], yaw, pitch: STILL_PITCH, distance: 1, lens: STILL_LENS };
+  // As big as it can be with the middle in the middle: the outermost orbit, and whatever its planet's moons and rings need.
+  const drawn = placesAt(model, places, 0);
+  const reach = layout.items.reduce((most, it, i) => (it.body.role === 'planet' ? Math.max(most, length3(drawn[i]!) + it.cell) : most), layout.extent);
+  const room = Math.min(width / 2 - 6, (height / 2 - 6) / Math.sin(STILL_PITCH));
+  camera.distance = (reach * viewOf(camera, width, height).f) / room;
+  const frame = frameAt(model, { now, camera, center: { x: width / 2, y: height / 2 }, width, height, dpr, truth: 0, zone: 0, selected: -1, hover: -1, seconds: 1 }, places, drawn);
+  return { ...frame, plain: true, eclipse: 0, shown: frame.shown.map((s, i) => (isFar(layout.items[i]!.body) ? { ...s, show: 0 } : s)) };
+}
+
 /** A body in a box, with all that goes round it: the side to see it from (the nearest to `from`), how far. */
 export function bodyShot(model: MapModel, index: number, now: number, width: number, height: number, insets: Insets, from: { yaw: number; pitch: number }, truth: number): { yaw: number; pitch: number; distance: number } {
   const { map, layout } = model;
@@ -121,7 +178,7 @@ export function bodyShot(model: MapModel, index: number, now: number, width: num
   return { ...sideFor(from, sub3(real.get(map.system.star.id)!, real.get(it.body.id)!), distance, beside), distance };
 }
 
-/** The whole system in a box, from its home side: the still picture of the editor's panel, and where the map opens. */
+/** The whole system in a box, from its home side: where the map opens. */
 export function homeShot(model: MapModel, now: number, width: number, height: number, insets: Insets, yaw = homeYaw(model, now), truth = 0): { camera: MapCamera; center: { x: number; y: number } } {
   const pitch = homePitch(width - insets.left - insets.right, height - insets.top - insets.bottom);
   const places = placesAt(model, model.map.places(now), truth);

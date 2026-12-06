@@ -46,6 +46,8 @@ export type MapFrame = {
   /** Seconds, for what turns on its own (a pulsar's beams). */
   seconds: number;
   seed: number;
+  /** A plain diagram (the world panel's still picture): every world lit from its star's side of the screen, most of its face showing; no shadows, no moons' orbits. */
+  plain?: boolean;
 };
 
 const HEAD = `#version 300 es
@@ -647,7 +649,7 @@ export function mapLines(frame: MapFrame, scene = new Ribbons(), marks = new Rib
     const orbit = it.body.orbit;
     if (!orbit || !Number.isFinite(orbit.hours) || (it.body.star && shown[i]!.show < 1)) return;
     const s = shown[i]!;
-    if (s.show <= 0.02 && it.parent >= 0) return;
+    if ((s.show <= 0.02 || frame.plain) && it.parent >= 0) return;
     const chosen = i === frame.selected || i === frame.hover;
     // The gate's world's way round, its giant's with it, in the game's orange.
     const own = i === frame.gate || i === home;
@@ -1035,7 +1037,8 @@ export class MapRenderer {
     const lights: number[] = [];
     for (let k = 0; k < 2; k++) {
       const l = frame.lights[k];
-      const d = l ? inView(unit3(sub3(frame.real[l.index]!, at))) : ([0, 0, 1] as Vec3);
+      let d = l ? inView(unit3(sub3(frame.real[l.index]!, at))) : ([0, 0, 1] as Vec3);
+      if (frame.plain) d = unit3([d[0], d[1], 0.8 * Math.hypot(d[0], d[1]) + 1e-6]);
       suns.push(...d);
       const dim = i === frame.gate ? 1 - 0.94 * frame.eclipse : 1;
       lights.push(...(l ? l.color.map((c) => c * dim) : [0, 0, 0]));
@@ -1076,7 +1079,7 @@ export class MapRenderer {
     // Its planet's shadow, in true proportions (the gate's world's eclipses are its sky's: `eclipse`; none on its own moons,
     // which its sky shows lit: shared bodies.ts `inShadow`).
     const it = frame.layout.items[i]!;
-    if (it.parent >= 0 && i !== frame.gate && it.parent !== frame.gate) {
+    if (it.parent >= 0 && i !== frame.gate && it.parent !== frame.gate && !frame.plain) {
       const c = inView(sub3(frame.real[it.parent]!, at));
       gl.uniform4f(p.u.u_shadow!, c[0] / it.real, c[1] / it.real, c[2] / it.real, frame.layout.items[it.parent]!.real / it.real);
     } else gl.uniform4f(p.u.u_shadow!, 0, 0, 0, 0);
