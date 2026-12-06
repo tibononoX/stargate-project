@@ -19,7 +19,7 @@ export type HeapView = { vw: number; horizon: number; width: number; across: num
  * A sprite's numbers, as the shader takes them: its base's middle on the screen (px), its half width and height (px);
  * its look's seed (its whole part; the rest, about a half: which side of a tower it is on), its height over its width, its distance (km), its bearing (radians, 0 ahead, right positive); how
  * thick it is (0 a thin wisp, white through; 1 a kilometre and a half or more, its base grey), how much it is seen
- * from below, its lean downwind (-1 to 1 across the screen), its anvil; its width (km), what falls from it (0 to 1),
+ * from below, its lean downwind (-1 to 1 across the screen), its anvil (below 0: a part in front of the rest of it, `inner`); its width (km), what falls from it (0 to 1),
  * how far down the ground is below its base (in its half widths, as drawn; nothing falling from it, how high its foot is
  * over the clouds' base, km: a tower's upper parts, below 0 an anvil), how much of it there is (0 to 1: forming, or lost far off).
  */
@@ -62,6 +62,26 @@ const GROWING = 0.05;
 export const grownOf = (id: number, share: number) => clamp01((share - id) / GROWING);
 const formed = (share: number) => share + 0.5 * Math.min(share, GROWING);
 
+/**
+ * How far the weather builds its clouds up (0 a fair day's flat heaps, 1 towers), from how deep it makes them against how
+ * high their base is: the same on a world whose air is deep, its clouds' heights all stretched, as on Earth.
+ */
+export const toweringOf = ({ top, base }: Pick<Convection, 'top' | 'base'>) => ease((top / Math.max(0.05, base) - 1.25) / 2.2);
+
+/**
+ * A cloud's width and depth (km) from those the weather would give it: as steep as its kind can be (the owner,
+ * 2026-12-06: a fair day's small clouds, as deep as the air let them, stood in the sky as pillars). A fair day's heap
+ * at most a third to three fifths as deep as it is wide, a tower up to nearly twice; one too deep for its width grows wider for part of it,
+ * a tower for all of it. `own`: its own number, 0 to 1.
+ */
+export function builtOf(width: number, whole: number, towering: number, own: number): { width: number; whole: number } {
+  const steepest = (0.28 + 0.32 * own) * (1 - towering) + (1.15 + 0.6 * own) * towering;
+  const over = whole / (steepest * width);
+  if (over <= 1) return { width, whole };
+  const wider = width * over ** (0.4 + 0.6 * towering);
+  return { width: wider, whole: steepest * wider };
+}
+
 /** Where clouds gather and where they leave gaps, over the cells of a field: how many more or fewer of them form there (about 1). */
 export function gathered(i: number, j: number, n: number): number {
   const [u, v] = [i / 3, j / 3];
@@ -78,9 +98,10 @@ export const buildOf = (own: number, field: number) => (field >= 2 ? 1.15 * Math
 
 /**
  * A part of a tower: its middle and its width (the tower's widths), how high its foot is and its height (its widths
- * too), where it lies across the tower (-1 to 1: the side of the sun or the other); an anvil's flat underside shows.
+ * too), where it lies across the tower (-1 to 1: the side of the sun or the other); an anvil's flat underside shows;
+ * `inner`: 0 on the cloud's outline (its edge shines with the sun behind it) to 1 in front of the rest of it.
  */
-export type Lobe = { x: number; y: number; w: number; h: number; side: number; flat: boolean };
+export type Lobe = { x: number; y: number; w: number; h: number; side: number; flat: boolean; inner: number };
 
 const between = (points: readonly (readonly [number, number])[], y: number) => {
   for (let i = 1; i < points.length; i++) {
@@ -90,6 +111,57 @@ const between = (points: readonly (readonly [number, number])[], y: number) => {
   }
   return points[points.length - 1]![1];
 };
+
+/**
+ * A fair day's heap (the owner, 2026-12-06: "shapes and believability" in every sky, not towers squashed flat): a few
+ * domes of their own sizes side by side on one base, the tallest anywhere along it, each with smaller puffs on its crown
+ * and down its front. Back to front, in its own widths; `detail` as a tower's.
+ */
+export function heapLobes(own: (k: number) => number, ratio: number, lean: number, detail: 0 | 1 | 2 = 2): Lobe[] {
+  const domes = 2 + Math.floor(3.4 * own(0));
+  const tallest = 0.62 * (own(1) - 0.5);
+  const slope = 0.5 + 1.1 * own(2);
+  const lobes: Lobe[] = [];
+  const add = (x: number, y: number, w: number, h: number, side: number, inner: number) =>
+    lobes.push({ x: x + 0.22 * lean * y, y, w, h, side: Math.min(0.9, Math.max(-0.9, 1.5 * x + side)), flat: false, inner });
+  const all = Array.from({ length: domes }, (_, i) => {
+    const k = 10 + 40 * i;
+    const x = ((i + 0.5 + 0.55 * (own(k) - 0.5)) / domes - 0.5) * 0.8;
+    // (Lower towards its ends: no wall at either.)
+    const h = ratio * Math.max(0.26, (1 - slope * Math.abs(x - tallest) - 0.22 * own(k + 1)) * (1 - 2.6 * x * x));
+    return { k, x, h, w: (1.05 / domes + 0.14) * (0.78 + 0.5 * own(k + 2)) };
+  }).sort((a, b) => b.h - a.h);
+  // (The tallest of them reaches the cloud's height.)
+  const up = ratio / all[0]!.h;
+  const shown = detail === 0 ? all.slice(0, 3) : all;
+  for (const dome of shown) {
+    // (As wide as it is tall at least: no dome a finger.)
+    const h = dome.h * up;
+    const d = { ...dome, w: Math.max(dome.w, h / 0.95) };
+    // The crown's puffs behind, then its body, then those on its front.
+    const crown = detail === 2 ? 4 : detail === 1 ? 2 : 0;
+    for (let j = 0; j < crown; j++) {
+      const a = Math.PI * ((j + 0.5 + 0.7 * (own(d.k + 3 + 3 * j) - 0.5)) / crown);
+      const s = d.w * (detail === 2 ? 0.26 + 0.24 * own(d.k + 4 + 3 * j) : 0.4 + 0.2 * own(d.k + 4 + 3 * j));
+      add(d.x - 0.36 * d.w * Math.cos(a), Math.max(0.04 * ratio, h * (0.5 + 0.46 * Math.sin(a)) - 0.84 * s), s, 0.96 * s, -0.35 * Math.cos(a), 0);
+    }
+    add(d.x, 0.02 - 0.07 * own(d.k + 20) * Math.min(1, 2 * ratio), d.w, 0.94 * h, 0, detail === 0 ? 0.3 : 0.8);
+    const front = detail === 2 ? 3 : 0;
+    for (let j = 0; j < front; j++) {
+      const s = d.w * (0.24 + 0.22 * own(d.k + 22 + 3 * j));
+      add(d.x + 0.62 * d.w * ((j + own(d.k + 23 + 3 * j)) / front - 0.5), h * (0.1 + 0.42 * own(d.k + 24 + 3 * j)), s, Math.min(0.7 * s, 0.6 * h), 0.5 * ((j + 0.5) / front - 0.5), 1);
+    }
+  }
+  // The base they share: broad and low, run together, uneven, thinner towards its ends.
+  const along = detail === 2 ? 5 : detail === 1 ? 3 : 1;
+  for (let j = 0; j < along; j++) {
+    const k = 230 + 4 * j;
+    const x = along === 1 ? 0 : ((j + 0.5 + 0.35 * (own(k + 1) - 0.5)) / along - 0.5) * 0.94;
+    const w = along === 1 ? 0.98 : (1.45 / along) * (0.75 + 0.55 * own(k)) * (1 - 0.35 * Math.abs(2 * x));
+    add(x, (0.03 - 0.11 * own(k + 2)) * Math.min(1, 1.6 * ratio), w, Math.max(0.2 * w, Math.min(0.42 * ratio, 0.5 * w)), 0, 0.85);
+  }
+  return lobes;
+}
 
 /**
  * The ways a tower is built, each as often as `TOWERS` says: a broad skirt, a waist and a swelling head; a column in
@@ -163,7 +235,7 @@ export function towerLobes(own: (k: number) => number, ratio: number, lean: numb
     const tall = (ratio * h) / w;
     const pile = pileOf((k) => own(k + 97 * p), outline, tall, lean, p === 0 ? anvil : 0, n, detail, w);
     // (Lit as one tower, each of its piles turning its own sides a little too.)
-    return pile.map((l) => ({ x: x + w * l.x, y: w * l.y, w: w * l.w, h: w * l.h, side: Math.min(0.9, Math.max(-0.9, piles.length > 1 ? 0.55 * l.side + 1.5 * x : l.side)), flat: l.flat }));
+    return pile.map((l) => ({ x: x + w * l.x, y: w * l.y, w: w * l.w, h: w * l.h, side: Math.min(0.9, Math.max(-0.9, piles.length > 1 ? 0.55 * l.side + 1.5 * x : l.side)), flat: l.flat, inner: Math.max(l.inner, kind === 'bank' && outline === 'wall' ? 0.6 : 0) }));
   });
 }
 
@@ -187,7 +259,7 @@ function pileOf(own: (k: number) => number, kind: Tower | 'wall', ratio: number,
     const head = across(0.95);
     const far = own(5);
     const wide = head + ((0.7 + 1.5 * far) * anvil) / share;
-    lobes.push({ x: middle(1) + Math.sign(lean || 1) * 0.28 * (wide - head), y: 0.9 * ratio, w: wide, h: (0.1 + 0.05 * own(6)) * ratio * (0.4 + 0.6 * anvil) + 0.03, side: 0, flat: true });
+    lobes.push({ x: middle(1) + Math.sign(lean || 1) * 0.28 * (wide - head), y: 0.9 * ratio, w: wide, h: (0.1 + 0.05 * own(6)) * ratio * (0.4 + 0.6 * anvil) + 0.03, side: 0, flat: true, inner: 0 });
   }
   let k = 8;
   for (let r = rows - 1; r >= 0; r--) {
@@ -205,14 +277,14 @@ function pileOf(own: (k: number) => number, kind: Tower | 'wall', ratio: number,
       const foot = r === 0 ? 0.02 - 0.06 * own(k + 2) : Math.max(0.05, (r - 0.95 - 0.35 * own(k + 2)) * step);
       // (Rounded at its shoulders, some knobs higher than others.)
       const top = (r + 1 + 0.35 * (own(k + 3) - 0.5) - (r === rows - 1 ? 0.1 : 0.45) * side * side) * step;
-      lobes.push({ x: middle(y) + 0.5 * side * Math.max(0, wide - 0.72 * w) + 0.05 * (own(k + 4) - 0.5), y: foot, w, h: Math.min(1.15 * w, Math.max(0.34 * w, top - foot)), side: 0.9 * side, flat: false });
+      lobes.push({ x: middle(y) + 0.5 * side * Math.max(0, wide - 0.72 * w) + 0.05 * (own(k + 4) - 0.5), y: foot, w, h: Math.min(1.15 * w, Math.max(0.34 * w, top - foot)), side: 0.9 * side, flat: false, inner: r === rows - 1 ? 0 : 0.8 * (1 - side * side) });
       k += 5;
     }
     // A knob on the front of the row, now and then.
     if (detail === 2) {
       const side = 1.5 * (own(k) - 0.5);
       const w = (0.11 + 0.1 * own(k + 1)) * (0.6 + 0.6 * wide);
-      if (own(k + 2) < 0.7) lobes.push({ x: middle(y) + 0.5 * side * Math.max(0, wide - w), y: Math.max(r === 0 ? 0.25 * step : 0, (r + 0.1 + 0.5 * own(k + 3)) * step - 0.4 * w), w, h: 0.85 * w, side: 0.9 * side, flat: false });
+      if (own(k + 2) < 0.7) lobes.push({ x: middle(y) + 0.5 * side * Math.max(0, wide - w), y: Math.max(r === 0 ? 0.25 * step : 0, (r + 0.1 + 0.5 * own(k + 3)) * step - 0.4 * w), w, h: 0.85 * w, side: 0.9 * side, flat: false, inner: 0.9 });
       k += 4;
     }
   }
@@ -221,10 +293,11 @@ function pileOf(own: (k: number) => number, kind: Tower | 'wall', ratio: number,
 
 /**
  * The sprites of the clouds that rise, far to near (`HEAP_FLOATS` numbers each), at most `max` (the nearest); none
- * that `air` hides whole (lib/skyDecks.ts airThrough: hardly any of its top's light comes through).
+ * that `air` hides whole (lib/skyDecks.ts airThrough: hardly any of its top's light comes through). `open`: how much of
+ * them the low deck lets show (0 to 1: they rise over it, hidden from below as it closes).
  */
-export function heapSprites(cv: Convection, offset: readonly [number, number], view: HeapView, air?: Air, max = 3200): Float32Array {
-  if (cv.share < 0.0005) return new Float32Array(0);
+export function heapSprites(cv: Convection, offset: readonly [number, number], view: HeapView, air?: Air, open = 1, max = 3200): Float32Array {
+  if (cv.share < 0.0005 || open < 0.004) return new Float32Array(0);
   const scale = view.vw * view.across;
   const [ox, oz] = offset;
   const wind = Math.hypot(cv.wind[0], cv.wind[1]);
@@ -242,11 +315,12 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     const at = count++ * HEAP_FLOATS;
     for (let k = 0; k < HEAP_FLOATS; k++) gathering[at + k] = numbers[k]!;
   };
-  /** One cloud: where it stands (km from the gate), how wide and how deep it is (km), its own numbers. */
-  const add = (c: { x: number; z: number; width: number; whole: number; reach: number; own: (k: number) => number; shows: number; anvil: number; rains: boolean; piles: boolean }) => {
+  const towering = toweringOf(cv);
+  /** One cloud: where it stands (km from the gate), how wide and how deep the weather would have it (km), its own numbers. */
+  const add = (c: { x: number; z: number; width: number; whole: number; reach: number; own: (k: number) => number; shows: number; anvil: number; rains: boolean }) => {
     const { x, z } = c;
-    // (Never slimmer than this: a tower stands on a foot as broad as half its height or more.)
-    const width = Math.max(c.width, c.whole / (c.piles ? 1.75 : 2)) * (c.piles ? SPREAD[towerOf(c.own(2))] : 1);
+    const built = builtOf(c.width, c.whole, towering, c.own(1));
+    const width = built.width * (1 + (SPREAD[towerOf(c.own(2))] - 1) * towering);
     const dist = Math.hypot(x, cv.base, z);
     if (dist > c.reach) return;
     const dx = x / dist;
@@ -262,7 +336,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     const half = (width / 2 / dist) * perRad;
     // (Its sprite reaches past its width: a leaning crown, an anvil.)
     if (half < 0.7 || px + 5 * half < 0 || px - 5 * half > view.width) return;
-    const tall = Math.max(0.22, c.whole / width);
+    const tall = Math.max(0.2, built.whole / width);
     const whole = tall * width;
     // High overhead it is seen from below: its sides foreshortened, its flat base more of it.
     const elevation = Math.asin(dy);
@@ -274,7 +348,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     const lean = wx * Math.cos(bearing) - wz * Math.sin(bearing);
     const thick = Math.min(1, whole / 1.5);
     // The deep ones rain, three in five of them; seen from the side only (overhead it rains on the gate).
-    const deep = clamp01((c.whole - 2.2) / 2.5);
+    const deep = clamp01((whole - 2.2) / 2.5);
     const falls = c.rains ? cv.rain * deep * Math.max(0, 1 - 3 * below) : 0;
     // A far one's base drawn higher than the sky's drawing, which squeezes its height, would put it: else its rain is
     // a line on the horizon.
@@ -284,19 +358,25 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     // (Drawn fading out below a third of its light through: lost in the air below a hundredth.)
     if (air && airThrough(air, dist, cv.base + whole) < 0.01) return;
     // None comes or goes at once: thin as it forms, thin where the farthest are left out, or too small to see.
-    const shows = c.shows * ease((c.reach - dist) / (0.15 * c.reach)) * clamp01((half - 0.7) / 0.7);
+    const shows = open * c.shows * ease((c.reach - dist) / (0.15 * c.reach)) * clamp01((half - 0.7) / 0.7);
     if (shows < 0.004) return;
-    // A deep one near enough to see its parts is made of heaps, a farther one of fewer, a speck a shape of its own: each
-    // comes over the last, which goes once it is hidden (both half there, the sky would show through them).
+    // One big enough on the screen to see its parts is made of heaps, a smaller one of fewer, a speck a shape of its own:
+    // each comes over the last, which goes once it is hidden (both half there, the sky would show through them).
     const from = count;
-    const piled = c.piles ? clamp01((half - 10) / 4) : 0;
-    const nearer = clamp01((half - 22) / 8);
-    const closer = clamp01((half - 60) / 16);
+    const seen = half * (0.7 + 0.6 * tall);
+    const piled = clamp01((seen - 14) / 5);
+    const nearer = clamp01((seen - 34) / 12);
+    const closer = clamp01((seen - 84) / 24);
     const comes = (v: number) => Math.min(1, 2 * v);
-    if (piled < 1) put(px, base, half, height, Math.floor(c.own(0) * 997) + 0.5, tall, dist, bearing, thick, below, lean, c.anvil, width, falls, ground, shows * comes(1 - piled));
-    for (const [detail, part] of [[0, comes(piled) * comes(1 - nearer)], [1, comes(piled) * comes(nearer) * comes(1 - closer)], [2, comes(piled) * comes(closer)]] as const) {
+    // (A speck never taller than wide: a far tower's would be a little pillar on the horizon.)
+    const speck = Math.min(1, 0.95 / tall);
+    if (piled < 1) put(px, base, half, height * speck, Math.floor(c.own(0) * 997) + 0.5, tall * speck, dist, bearing, thick, below, lean, c.anvil, width, falls, ground * speck, shows * comes(1 - piled));
+    // (A fair day's heap as it builds up into a tower: the one's parts over the other's, once it is as tall as that.)
+    const rises = ease((tall - 0.72) / 0.16);
+    for (const [detail, level] of [[0, comes(piled) * comes(1 - nearer)], [1, comes(piled) * comes(nearer) * comes(1 - closer)], [2, comes(piled) * comes(closer)]] as const) for (const tower of [false, true]) {
+      const part = level * comes(tower ? rises : 1 - rises);
       if (part <= 0) continue;
-      const lobes = towerLobes((k) => c.own(k + 2), tall, lean, c.anvil, detail);
+      const lobes = tower ? towerLobes((k) => c.own(k + 2), tall, lean, c.anvil, detail) : heapLobes((k) => c.own(k + 2), tall, lean, detail);
       lobes.forEach((l, i) => {
         const h = half * l.w;
         const under = l.y <= 0;
@@ -304,7 +384,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
         put(
           px + 2 * half * l.x, base - 2 * half * l.y * (1 - 0.5 * below), h, 2 * t * h * (1 - 0.5 * below),
           Math.floor(c.own(i + 300) * 997) + 0.5 + 0.49 * l.side, t, dist, bearing,
-          under || l.flat ? thick : 0.8 * thick, below, lean, 0,
+          under || l.flat ? thick : 0.8 * thick, below, lean, -l.inner,
           width * l.w, under ? falls : 0, under ? (falls > 0 ? (ground * half) / h : 0) : (l.flat ? -1 : 1) * l.y * width, shows * part,
         );
       });
@@ -334,7 +414,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
         const whole = Math.min(cv.top * (0.5 + 0.5 * rank * rank), cv.cap - cv.base) * (n >= 2 ? 0.36 + 0.64 * size ** 1.4 : 0.55 + 0.45 * size);
         const anvil = cv.anvil * Math.min(1, Math.max(0, (cv.top * (0.5 + 0.5 * rank * rank)) / (cv.cap - cv.base) - 0.85) / 0.15);
         const full = 0.3 + 0.7 * ease(grown);
-        add({ x, z, width: width * full, whole: whole * full, reach, own: (k) => (k === 0 ? own(4) : own(k + 40)), shows: ease(grown / 0.5), anvil: anvil * ease(grown), rains: own(5) < 0.6, piles: n >= 2 });
+        add({ x, z, width: width * full, whole: whole * full, reach, own: (k) => (k === 0 ? own(4) : own(k + 40)), shows: ease(grown / 0.5), anvil: anvil * ease(grown), rains: own(5) < 0.6 });
         // A deep one seldom stands alone: up to three younger ones beside it, in a line of their own, each lower than the
         // last (a storm's flanking line); they come after it and go before it.
         // (Too far off to tell apart, none.)
@@ -359,7 +439,6 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
             shows: ease(young / 0.5),
             anvil: 0,
             rains: false,
-            piles: true,
           });
           from += 0.35 * wide;
         }

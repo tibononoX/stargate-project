@@ -399,6 +399,25 @@ on the server, every player sees the same sky. What changes is what that functio
      and height, of a few great heaps or many small ones; a storm's head is flattened and flared into an anvil. One side
      white, the whole other side blue-grey. They stand in groups with gaps between (`gathered`), younger ones beside the
      deep ones, in a line. Bases uneven and soft, one shade over the lowest kilometre, never a straight cut.
+   - **Believable in every real sky** (the owner, 2026-12-06, showing a fair day full of pillars: "you fixed the clouds on
+     your specific scene's parameters, but what drives those parameters also produces this"): of 1,020 real skies (420
+     worlds at twelve moments, by day), 607 had clouds drawn as single columns. A world's air stretches its clouds'
+     heights by its scale height, their widths hardly; small clouds came out twice as tall as wide. Now no sky has any:
+     - **A cloud's proportions are its weather's** (`heaps.ts` `toweringOf`, `builtOf`): a fair day's heap at most a third to
+       three fifths as deep as it is wide, a tower up to 1.75 times, the same on every world.
+     - **A fair day's heap has a build of its own** (`heapLobes`): two to five domes of their own sizes on one base, puffs
+       on their crowns and fronts; every cloud big enough to see is made of parts.
+     - **A thin layer is faint, soft patches in groups** (it was torn scraps); the mid deck's puffs are a few degrees
+       wide, as altocumulus are. Towers go as the low deck closes over them, and what rises past a closed mid deck is
+       hidden by it (they showed through as ghosts).
+     - **Judged on real skies**: `web/skies.html` (a dev page, `src/tuner/skies.ts`) draws dozens of them at once, each a
+       world by its seed at a moment of its own day, its own weather, the game's renderer. A test walks 160 worlds.
+   - **The land lit by its sky** (the owner, 2026-12-06: at the golden hours "the sky should light up and color the scene
+     properly"; the eye adapted to the sky, the land stayed near black under it): `atmosphere.ts` `skyOver`, the whole sky
+     as drawn, with the clouds the low sun lights, and `litBySky`, the land as bright as that and in its colours from dusk
+     to some 20° up; by day the sun outshines it, at night nothing changes, a dim world stays dim, no dawn dims the
+     land as the sun climbs (885 dawns). Clouds take the sunset only as far as its light gets through the air
+     (`sun.reach`).
 4. **Clouds among the ranges**: **done 2026-12-06** (`web/src/lib/among.ts`, drawn by `glGround.ts`'s `among` pass
    between the land's layers; tests in `test/among.test.ts`). Each thing at its distance, after the range it lies in
    front of and before the nearer one: a low cloud passes in front of the far mountains and behind the near hills.

@@ -23,7 +23,9 @@ ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows th
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only
 with the wind and change gently, never in steps; towers as in photographs (a broad heaped skirt, a waist, a swelling
 leaning head, one side white and the other blue-grey, flat tops flaring into anvils), their bases uneven and soft, never
-a straight cut. What lies on the ground (hail, snow, ice, puddles) gathers and goes gradually, by the heat it gets.
+a straight cut. Every real sky must be believable, not a scene set by hand: judge clouds on `web/skies.html` (dozens of
+worlds, their own weather). At dawn and dusk the sky lights the land in its colours. What lies on the ground (hail, snow,
+ice, puddles) gathers and goes gradually, by the heat it gets.
 
 ## Working rules (the owner's, same as Questline)
 
@@ -267,7 +269,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       ambienceRealms.test.ts: phase 4, ambienceGate.test.ts: phase 5, ambienceRender.test.ts: phase 6), thunder.test.ts); what the sound costs and
                       whether a change of its code changes it: src/tuner/soundBench.ts (web/soundbench.html, not built; run
                       in a throwaway browser by scripts/bench/sound.mjs)),
-                      atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
+                      atmosphere.ts (sky colours by scattering; the land's light: the sun's, the night's, and at low sun the whole
+                      sky's as drawn, `skyOver`, `litBySky`), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place (a close pair's two, each by its share and colour: `pairFaceLight`), textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
                       lava.ts (a lava world's channels and lakes, laid out on the ground in metres and seen in
@@ -374,10 +377,12 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       heaps.ts (the clouds that rise as sprites, the owner's choice: endless hashed fields of cells
                       on the low deck's plane, of fixed sizes (`HEAP_CELLS`: a cloud's place never depends on the weather, or it
                       races across the sky), the weather's share of them formed, each growing from a wisp where it is, placed by the
-                      sky's projection, as wide as its distance makes it, upright, seen from below overhead, far to near; a deep one
-                      is made of heaps (`towerLobes`: three levels of detail by its size on the screen, a speck one shape), one of
-                      seven builds (`TOWERS`), its own width and height (`buildOf`), in groups (`gathered`), younger towers beside it,
-                      rain under some; glDecks.ts's second program draws each shape from its seed: puffs
+                      sky's projection, as wide as its distance makes it, upright, seen from below overhead, far to near; its
+                      proportions by how far the weather builds up (`toweringOf`, `builtOf`: a fair day's lie flat, on every world);
+                      made of parts (three levels of detail by its size on the screen, a speck one shape): a fair day's of a few
+                      domes on one base (`heapLobes`), a tower of heaps (`towerLobes`), one of seven builds (`TOWERS`), its own
+                      width and height (`buildOf`), in groups (`gathered`), younger towers beside it, rain under some; hidden as
+                      the low deck closes; glDecks.ts's second program draws each shape from its seed: puffs
                       round its outline melted into a core and each other in a noise-warped frame (no repeated balls, the owner's),
                       ragged edges; lit as one mass, a tower's parts as one tower, a silver lining against the sun, the base uneven,
                       soft and grey); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
@@ -488,7 +493,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
-                      (src/tuner, not built); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
+                      (src/tuner, not built); web/skies.html (src/tuner/skies.ts, not built): dozens of real skies at once, the clouds alone
+                      (?from, &count, &kinds, &hour, &towering, &crop); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a

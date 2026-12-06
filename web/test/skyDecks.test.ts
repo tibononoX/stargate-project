@@ -46,6 +46,15 @@ describe('the cloud decks', () => {
     expect(rain.low.lumps).toBeLessThan(preview('few').low.lumps);
   });
 
+  it('is faint and soft while there is little of a layer (solid, it was torn scraps), whole once it closes', () => {
+    const mid = (cover: number) => at({ layers: { high: 0, mid: cover, low: 0, convective: 0 } }).mid;
+    expect(mid(0.06).opacity).toBe(0);
+    expect(mid(0.2).opacity).toBeLessThan(0.4);
+    expect(mid(0.2).soft).toBeGreaterThan(mid(0.5).soft);
+    expect(mid(0.6).opacity).toBeGreaterThan(0.9);
+    expect(preview('cloudy').low.opacity).toBe(1);
+  });
+
   it('shows a halo only through a thin high veil', () => {
     expect(at({ layers: { high: 0.9, mid: 0, low: 0, convective: 0 } }).halo).toBeGreaterThan(0.5);
     expect(at({ layers: { high: 0.9, mid: 0, low: 0.9, convective: 0 }, cover: 0.95 }).halo).toBe(0);

@@ -257,7 +257,16 @@ export type SkyLook = {
    * white, tinted only by the air it shines through: pale yellow at sunset), `color` the colour the air leaves
    * its light, `corona` the tight glare round the disc (between the two), `bloom` the wider one.
    */
-  sun: { color: string; core: string; corona: string; opacity: number; radius: number; bloom: string };
+  sun: {
+    color: string;
+    core: string;
+    corona: string;
+    opacity: number;
+    radius: number;
+    bloom: string;
+    /** How much of its light still reaches the clouds (0 to 1), by the sky it lights: hardly any through a very thick air at dusk. */
+    reach: number;
+  };
   /** Multiplied onto the land: white at an Earth noon. */
   light: Rgb;
   /** Colour of the far air, and how much of it veils the far hills. */
@@ -428,6 +437,7 @@ export function skyLook(
   const glow2At = Math.max(3, h2);
   const inner2 = second ? tone(at(glow2At, Math.cos(4 * RAD))) : inner;
   const outer2 = second ? tone(at(glow2At, Math.cos(30 * RAD))) : outer;
+  const reach = clamp(3 * lum(outer)) * airy + 1 - airy;
   const alpha = (v: V3) => clamp((lum(v) - lum(base)) * 2.2 + 0.15 * smoothstep(0, 0.03, lum(v) - lum(base))) * airy;
 
   // The sun's disc: its light after crossing the air, and its size from the star's brightness and colour.
@@ -474,7 +484,7 @@ export function skyLook(
   const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c] + auroraLight[c]) * 150);
   const y = Math.max(1e-9, lum(relative));
   const seen = Math.pow(y, 0.4) / y;
-  const light = map3((c) => clamp(relative[c] * seen + floor[c]));
+  const direct = map3((c) => clamp(relative[c] * seen + floor[c]));
 
   const horizon = tone(at(1, away(1)));
   const aerial = clamp(1 - Math.exp(-0.8 * (o.rayleigh[1] + o.dust[1] + o.haze[1])), 0, 0.6);
@@ -483,7 +493,15 @@ export function skyLook(
 
   const x = normalizedGases(env.atmosphere);
   const tint: V3 = x.so2 > 1e-4 ? [1, 0.93, 0.72] : env.atmosphere.haze > 0.4 ? [1, 0.85, 0.6] : [1, 1, 1];
-  const cloud = map3((c) => clamp(light[c] * 1.08 * tint[c] + (1 - dayness) * 0.04));
+  const cloud = map3((c) => clamp(direct[c] * 1.08 * tint[c] + (1 - dayness) * 0.04));
+  // The sky's own light on the land while the sun is low, as the eye sees that sky (the owner, 2026-12-06: at the golden
+  // hours "the sky should light up and color the scene properly"; the eye had adapted to the sky alone, over black land):
+  // a white stone under a sky is as bright as it is, all of it together, with the clouds the low sun lights.
+  const under = skyOver(
+    (elevation, azimuth) => tone(at(elevation, Math.sin(elevation * RAD) * sinH + Math.cos(elevation * RAD) * cosH * Math.cos(azimuth * RAD))),
+    { color: map3((c) => cloud[c] + (0.85 * disc[c] - cloud[c]) * 0.75 * reach * smoothstep(-3.5, -0.5, hEye) * (1 - smoothstep(3, 12, hEye)) * (1 - overcastOpacity)), cover: env.atmosphere.clouds },
+  );
+  const light = litBySky(direct, under, hEye, airy, dim);
 
   return {
     stops,
@@ -502,6 +520,7 @@ export function skyLook(
       opacity: sunOpacity,
       radius,
       bloom: css(disc, 0.35 * sunOpacity * Math.sqrt(sunLeft)),
+      reach,
     },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
     ...(lit2 ? { pair: { first: map3((c) => lit[c] * sunLeft), second: map3((c) => lit2[c] * secondLeft) } } : {}),
@@ -512,6 +531,42 @@ export function skyLook(
     cloud: { r: cloud[0] * 255, g: cloud[1] * 255, b: cloud[2] * 255 },
     night: 1 - dayness,
   };
+}
+
+/**
+ * The colour of the whole sky together (as drawn: 0 to 1 a channel), as level ground and what stands on it have it: `at`
+ * its colour at an elevation and an azimuth from the sun (degrees); the clouds' share of it.
+ */
+export function skyOver(at: (elevation: number, azimuth: number) => V3, clouds: { color: V3; cover: number }): V3 {
+  const sum: V3 = [0, 0, 0];
+  // (Half what falls on level ground, mostly from overhead, half on something upright, more from low down.)
+  for (const [elevation, weight] of [[58, 0.34], [32, 0.32], [16, 0.19], [7, 0.1], [2, 0.05]] as const)
+    for (const [azimuth, share] of [[20, 0.35], [90, 0.45], [160, 0.2]] as const) {
+      const color = at(elevation, azimuth);
+      for (const c of [0, 1, 2] as const) sum[c] += weight * share * color[c] ** 2.2;
+    }
+  // (Seen low over the land, a few clouds already fill much of the sky.)
+  const cover = Math.min(0.9, 1.1 * clamp(clouds.cover) ** 0.6);
+  return map3((c) => (sum[c] * (1 - cover) + clamp(clouds.color[c]) ** 2.2 * cover) ** (1 / 2.2));
+}
+
+/**
+ * The land's light with the sky's on it: `direct` the sun's and the night's; the sky's counts from dusk to a low sun
+ * (`altitude`, degrees; by day the sun outshines it), the more the less light there is, the eye adapting. About the
+ * brighter of the two, in the colour of both, the sun's first. `dim`: how bright the world's own noon is (1: Earth's).
+ */
+export function litBySky(direct: V3, sky: V3, altitude: number, air: number, dim = 1): V3 {
+  const gain = air * smoothstep(-10, -4, altitude) * (1.35 - 0.45 * smoothstep(-6, 3, altitude) - 0.9 * smoothstep(8, 24, altitude));
+  const a = lum(direct);
+  // (Never brighter than the land is a little later: the eye's own adapting would light it up at sunrise, then dim it.)
+  const most = Math.min(1.05, dim) * (0.37 + 0.21 * smoothstep(-4, 4, altitude) + 0.1 * smoothstep(3, 14, altitude));
+  const full = gain * lum(sky);
+  const b = (full * most) / (full ** 4 + most ** 4) ** 0.25;
+  if (b < 1e-4) return direct;
+  const bright = (a ** 4 + b ** 4) ** 0.25;
+  const first = 1.3 + 2.7 * smoothstep(-0.5, 5, altitude);
+  const own = (first * a ** 3) / (first * a ** 3 + b ** 3);
+  return map3((c) => clamp((own * (direct[c] / Math.max(1e-6, a)) + (1 - own) * (sky[c] / Math.max(1e-6, lum(sky)))) * bright));
 }
 
 /** What the eye would see change: the light, the sky's colours, the glow, where the sun and moons are. */

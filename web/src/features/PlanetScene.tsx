@@ -24,7 +24,7 @@ import { GlScene } from './GlScene.tsx';
 import { GlCompositor, useCompositor } from './GlCompositor.tsx';
 import { GlAurora } from './GlAurora.tsx';
 import { GlDecks } from './GlDecks.tsx';
-import { sunsetOn, type DeckFrame } from '../lib/glDecks.ts';
+import { cloudColors, sunsetOn, type DeckFrame } from '../lib/glDecks.ts';
 import { parseColor } from '../lib/glPath.ts';
 import { amongLooks, amongOf, gapsOf, humidityAt, openCurtain, type AmongLook, type AmongScene } from '../lib/among.ts';
 import { dropsOf, rainVeil, sprayIn, type DropsLook } from '../lib/drops.ts';
@@ -244,16 +244,11 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
   vars['--capShade'] = rgb(mixRgb({ r: pile.r * 0.76, g: pile.g * 0.8, b: pile.b * 0.86 }, times(look.horizon, look.light), 0.2));
   vars['--haze'] = rgb(haze);
   vars['--sky'] = rgb(look.horizon);
-  // Clouds: lit body; undersides in their own shadow, bluer with the sky's light; tops in the sun.
   const cloud = look.cloud;
-  const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
-  // At sunset the undersides take the low sun's colour, as the decks' do (lib/glDecks.ts sunsetOn).
-  const dusk = sun ? sunsetOn(1.5, sun.body.altitude, sun.planet) * (1 - Math.min(1, sun.hidden)) : 0;
-  const [sr, sg, sb] = parseColor(look.sun.color);
-  const sunset: Rgb = { r: sr * 255, g: sg * 255, b: sb * 255 };
-  vars['--cloud'] = rgb(mixRgb(cloud, sunset, 0.25 * dusk));
-  vars['--cloud-shade'] = rgb(mixRgb(mixRgb(lift(cloud, 0.7), times(look.horizon, look.light), 0.25), lift(sunset, 0.85), 0.55 * dusk));
-  vars['--cloud-lit'] = rgb(mixRgb(lift(cloud, 1.14), lift(look.light, 1), 0.2));
+  const clouds = cloudColors(look, sun ? { altitude: sun.body.altitude, hidden: sun.hidden, planet: sun.planet } : null);
+  vars['--cloud'] = rgb(clouds.body);
+  vars['--cloud-shade'] = rgb(clouds.shade);
+  vars['--cloud-lit'] = rgb(clouds.lit);
   vars['--cloud-amber'] = rgb(mixRgb(cloud, times({ r: 214, g: 150, b: 80 }, look.light), 0.6));
   vars['--cloud-iris'] = rgb(mixRgb(cloud, times({ r: 205, g: 180, b: 255 }, look.light), 0.4));
   vars['--cloud-ice'] = rgb(mixRgb(cloud, times({ r: 210, g: 228, b: 255 }, look.light), 0.45));
@@ -2023,7 +2018,7 @@ export function PlanetScene({
           frame={{
             decks,
             colors: { lit: shownColors.current!.vars['--cloud-lit']!, body: shownColors.current!.vars['--cloud']!, shade: shownColors.current!.vars['--cloud-shade']!, haze: shownColors.current!.vars['--sky']!, sunset: look.sun.color },
-            sun: [clock.sun.across, Math.sin(clock.sun.altitude * (Math.PI / 180)), clock.sun.ahead, look.sun.opacity * (1 - eclipsed)],
+            sun: [clock.sun.across, Math.sin(clock.sun.altitude * (Math.PI / 180)), clock.sun.ahead, look.sun.opacity * look.sun.reach * (1 - eclipsed)],
             planet: system.planet.radiusKm,
             veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
           }}

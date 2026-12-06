@@ -1,10 +1,10 @@
 // The clouds that rise as sprites (lib/heaps.ts), the lenses' field (lib/cloudCells.ts), and the decks' shaders that
 // draw them (lib/glDecks.ts): how they look is seen in the scene viewer.
 import { readFileSync, readdirSync } from 'node:fs';
-import { ATMOSPHERE_PRESETS, deriveEnvironment, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, planetBody, seededPlanet, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { GRID, LENS_SIZE, lensCells, lensThickness } from '../src/lib/cloudCells.ts';
-import { buildOf, cellHash, gathered, grownOf, HEAP_CELLS, HEAP_FLOATS, heapFields, heapSprites, towerLobes, towerOf, TOWERS, type HeapView, type Tower } from '../src/lib/heaps.ts';
+import { buildOf, builtOf, cellHash, gathered, grownOf, HEAP_CELLS, HEAP_FLOATS, heapFields, heapLobes, heapSprites, towerLobes, toweringOf, towerOf, TOWERS, type HeapView, type Tower } from '../src/lib/heaps.ts';
 import { decksOf, type Convection } from '../src/lib/skyDecks.ts';
 import { ACROSS, UP } from '../src/lib/skyProjection.ts';
 
@@ -31,8 +31,9 @@ describe('the clouds that rise, as sprites', () => {
     for (let n = 1; n < list.length; n++) expect(list[n]!.dist).toBeLessThanOrEqual(list[n - 1]!.dist * 1.02);
     for (const s of list) {
       expect(s.y).toBeLessThan(view.horizon);
-      expect(s.x + 5 * s.half).toBeGreaterThan(0);
-      expect(s.x - 5 * s.half).toBeLessThan(view.width);
+      // (Or just past its sides: a cloud half in view.)
+      expect(s.x).toBeGreaterThan(-view.width / 2);
+      expect(s.x).toBeLessThan(1.5 * view.width);
       expect(s.half).toBeGreaterThan(0);
       expect(s.height).toBeGreaterThan(0);
       expect(Number.isFinite(s.seed + s.tall + s.bearing + s.below + s.lean + s.anvil)).toBe(true);
@@ -63,8 +64,9 @@ describe('the clouds that rise, as sprites', () => {
     const tallest = (list: typeof fair) => Math.max(...list.filter((s) => s.below === 0).map((s) => (view.horizon - s.y + s.height) * s.dist));
     expect(Math.max(...fair.map((s) => s.tall))).toBeLessThan(1.6);
     expect(tallest(storm)).toBeGreaterThan(2 * tallest(fair));
-    expect(storm.some((s) => s.anvil > 0.5)).toBe(true);
-    expect(fair.every((s) => s.anvil === 0)).toBe(true);
+    // (An anvil is a part of its own, its underside seen: how high its foot is, below 0.)
+    expect(storm.some((s) => s.ground < 0)).toBe(true);
+    expect(fair.every((s) => s.ground >= 0 && s.anvil <= 0)).toBe(true);
   });
 
   it('rain from the deep ones, some of them, down to the ground; none overhead, none from a fair day’s', () => {
@@ -87,6 +89,92 @@ describe('the clouds that rise, as sprites', () => {
     // Carried along: the same clouds a little farther on.
     const moved = heapSprites(rising('scattered'), [1234.5, 567], view);
     expect(moved).not.toEqual(heapSprites(rising('scattered'), [1234, 567], view));
+  });
+});
+
+describe('what a cloud can be, whatever the weather and the world', () => {
+  it('lies flat on a fair day and towers as the weather builds it up, the same where the air is deep', () => {
+    expect(toweringOf(rising('scattered'))).toBe(0);
+    expect(toweringOf(rising('storm', { ...plains, biome: 'jungle' }))).toBe(1);
+    const deep = decksOf(weatherAt(plains, 1, 0, 'scattered'), plains, 1, { scaleHeight: 15 }).convection;
+    expect(deep.top).toBeGreaterThan(1.5 * rising('scattered').top);
+    expect(toweringOf(deep)).toBe(0);
+    for (const own of [0, 0.5, 1]) {
+      // As deep as the air would let a small one be: wider, and no deeper than three quarters of that.
+      const fair = builtOf(0.8, 2, 0, own);
+      expect(fair.width).toBeGreaterThan(0.8);
+      expect(fair.whole / fair.width).toBeLessThan(0.75);
+      // A tower keeps its height, on a foot broad enough for it; a shallow cloud stays as it is.
+      const tower = builtOf(2, 8, 1, own);
+      expect(tower.whole).toBeCloseTo(8, 6);
+      expect(tower.whole / tower.width).toBeLessThanOrEqual(1.75 + 1e-9);
+      expect(builtOf(3, 0.6, 0, own)).toEqual({ width: 3, whole: 0.6 });
+    }
+  });
+
+  it('is never a pillar in the sky, on any world (the owner: a scene set by hand was good, the real weather’s was not)', () => {
+    let skies = 0;
+    for (let seed = 1; seed <= 160; seed++) {
+      const env = seededPlanet(seed);
+      if (env.atmosphere.pressure < 0.05) continue;
+      for (const at of [1.7965e12, 1.7965e12 + 9_137_000]) {
+        const decks = decksOf(weatherAt(env, seed, at), env, seed, planetBody(env, seed));
+        const cv = decks.convection;
+        if (cv.share < 0.01) continue;
+        skies++;
+        const fair = toweringOf(cv) === 0;
+        for (const s of read(heapSprites(cv, cv.origin, view, decks.air))) {
+          // (A part of a cloud, or a cloud too small to see its parts: never much taller than wide.)
+          expect(s.tall, `${seed} ${env.biome}`).toBeLessThanOrEqual(fair ? 1 : 1.2);
+        }
+      }
+    }
+    expect(skies).toBeGreaterThan(60);
+  }, 30_000);
+
+  it('goes as the low deck closes under it', () => {
+    const whole = read(heapSprites(rising('scattered'), [1234, 567], view));
+    const half = read(heapSprites(rising('scattered'), [1234, 567], view, undefined, 0.5));
+    expect(Math.max(...half.map((s) => s.shows))).toBeCloseTo(0.5 * Math.max(...whole.map((s) => s.shows)), 2);
+    expect(heapSprites(rising('scattered'), [1234, 567], view, undefined, 0)).toHaveLength(0);
+  });
+});
+
+describe('a fair day’s heap, as a few domes on one base', () => {
+  const heap = (seed: number, ratio = 0.5, detail: 0 | 1 | 2 = 2) => heapLobes((k) => cellHash(seed, 11, k), ratio, 0.4, detail);
+  const wide = (lobes: ReturnType<typeof heap>) => [Math.min(...lobes.map((l) => l.x - l.w / 2)), Math.max(...lobes.map((l) => l.x + l.w / 2))] as const;
+
+  it('is as high as it is said, on a base about as wide as it is, no part of it a finger', () => {
+    for (let seed = 1; seed <= 100; seed++)
+      for (const detail of [0, 1, 2] as const) {
+        const lobes = heap(seed, 0.5, detail);
+        const top = Math.max(...lobes.map((l) => l.y + l.h));
+        expect(top, String(seed)).toBeGreaterThan(0.5 * 0.75);
+        expect(top, String(seed)).toBeLessThan(0.5 * 1.35);
+        const [left, right] = wide(lobes);
+        expect(right - left, String(seed)).toBeGreaterThan(0.8);
+        expect(right - left, String(seed)).toBeLessThan(1.7);
+        for (const l of lobes) expect(l.h / l.w, String(seed)).toBeLessThan(1);
+      }
+  });
+
+  it('has domes of its own, the tallest anywhere along it, and keeps its parts as it grows', () => {
+    const peaks = Array.from({ length: 200 }, (_, i) => heap(i + 1).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a)).x);
+    expect(peaks.filter((x) => x < -0.12).length).toBeGreaterThan(20);
+    expect(peaks.filter((x) => x > 0.12).length).toBeGreaterThan(20);
+    expect(new Set(Array.from({ length: 60 }, (_, i) => heap(i + 1).length)).size).toBeGreaterThan(2);
+    for (let seed = 1; seed <= 40; seed++) {
+      const [a, b] = [heap(seed, 0.5), heap(seed, 0.505)];
+      expect(b.length).toBe(a.length);
+      a.forEach((l, i) => expect(Math.abs(l.x - b[i]!.x) + Math.abs(l.y - b[i]!.y) + Math.abs(l.w - b[i]!.w) + Math.abs(l.h - b[i]!.h), String(seed)).toBeLessThan(0.05));
+    }
+  });
+
+  it('has fewer parts the smaller it looks', () => {
+    const mean = (detail: 0 | 1 | 2) => Array.from({ length: 200 }, (_, i) => heap(i + 1, 0.5, detail).length).reduce((a, b) => a + b, 0) / 200;
+    expect(mean(0)).toBeLessThan(5);
+    expect(mean(1)).toBeLessThan(15);
+    expect(mean(2)).toBeLessThan(38);
   });
 });
 

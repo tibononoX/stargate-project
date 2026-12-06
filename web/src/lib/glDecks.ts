@@ -13,6 +13,7 @@
 // second program, drawn far to near between two passes of the decks: behind them the mid and high decks, the lenses
 // (cut from smooth discs, lib/cloudCells.ts), the halo and a scattered low deck; in front of them the low deck as it
 // closes (it lies at their bases) and the overcast's veil.
+import type { SkyLook } from './atmosphere.ts';
 import { GRID, LENS_PAST, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
 import { Glide } from './glide.ts';
@@ -382,11 +383,15 @@ void main() {
     vec2 size = abs(vec2(dot(sx, c.zw), dot(sx, vec2(-c.w, c.z))) * cells) + abs(vec2(dot(sy, c.zw), dot(sy, vec2(-c.w, c.z))) * cells);
     float fw = max(length(size), 1e-4);
     vec2 f = field(q, fw);
+    // Broad darker and lighter patches across a ceiling; a thin cover in groups there, the sky clear between (cut evenly
+    // from the field it was torn scraps strewn all over).
+    float blotch = gnoise(vec3(q.xy * (i == 1 ? 0.085 : 0.23), d.z * 0.5 + 9.0));
+    float there = f.x + 0.42 * (1.0 - smoothstep(0.15, 0.6, cover)) * blotch;
     float thr = threshold(cover);
     float soft = b.y;
     // Detail lost to distance: the field's own variation gone, the cloud its mean (the cover) there.
     float near = smoothstep(0.15, 0.6, f.y);
-    float dens = mix(cover, smoothstep(thr - soft, thr + soft, f.x), near);
+    float dens = mix(cover, smoothstep(thr - soft, thr + soft, there), near);
     if (dens < 0.003) continue;
     // Tones on the cells' own pattern, even where the deck is whole (cut no lower than a broken deck's): thin lit
     // edges (where whole, the paler seams between the cells), the body, the thick base, the dark core.
@@ -395,8 +400,6 @@ void main() {
     float body = smoothstep(tt + 0.02, tt + 0.08, f.x);
     float thick = smoothstep(tt + 0.12, tt + 0.2, f.x);
     float core = smoothstep(tt + 0.24, tt + 0.34, f.x);
-    // Broad darker and lighter patches across a ceiling.
-    float blotch = gnoise(vec3(q.xy * 0.23, d.z * 0.5 + 9.0));
     // Smooth decks (altostratus, a veil) keep little of their cells; far ones none (their mean).
     float shows = b.x * near;
     body = mix(0.85, body, shows);
@@ -488,7 +491,7 @@ void main() {
   // go through for each.)
   float top = 2.0 * a_look.y;
   bool part = a_look.y < 1.3 && (a_km.z != 0.0 || fract(a_look.x) != 0.5);
-  float side = part ? 1.38 + 0.14 * top : 1.6 + 0.25 * top + 2.0 * a_more.w;
+  float side = part ? 1.38 + 0.14 * top : 1.6 + 0.25 * top + 2.0 * max(0.0, a_more.w);
   vec2 q = vec2(mix(-side, side, a_unit.x), mix(part ? top * 1.2 + 0.25 : top * 1.25 + 0.6, -max(0.22, a_km.y > 0.01 ? a_km.z : 0.0), a_unit.y));
   float up = a_box.w / max(top, 1e-3);
   vec2 px = vec2(a_box.x + q.x * a_box.z, a_box.y - q.y * up);
@@ -527,6 +530,8 @@ uniform float u_base;
 uniform vec2 u_tone;
 // What falls from the deep ones: how much of it is snow, how much is gone before it lands (virga).
 uniform vec2 u_fall;
+// The mid deck they rise into: its height (km), how much of it there is.
+uniform vec2 u_mid;
 out vec4 o;
 ${AIR_GLSL}
 
@@ -603,7 +608,8 @@ float shape(vec2 q) {
     float cx = cos(th);
     float sy = sin(th);
     float ex = sign(cx) * pow(abs(cx), mix(1.0, 0.7, g_tower));
-    float ey = pow(sy, mix(1.0, 0.6, g_tower)) * (1.0 + 0.2 * sin(th * g_heads + g_phase) * sy);
+    // (Its heads no higher than its puffs are big: past that the sky showed between them and its core.)
+    float ey = pow(sy, mix(1.0, 0.6, g_tower)) * (1.0 + min(0.2, 0.2 / g_top) * sin(th * g_heads + g_phase) * sy);
     // Many sizes: a few big bulges up on its crown, smaller ones down its sides, small at its base's ends.
     float r = mix(0.1, 0.36, b * b * b) * mix(0.55, 1.0, sy) * mix(1.0, 0.75, g_tower) * g_grow * min(1.0, g_around - fi);
     vec2 edge = vec2(ex * g_wide + g_skew * ey * g_top * 0.22, ey * g_top);
@@ -643,7 +649,7 @@ void main() {
   // (A part of a tower has fewer: there are many of it.)
   g_around = clamp(8.0 + 8.0 * tall, 8.0, 26.0) * (across != 0.0 || v_c.w != 0.0 ? 0.62 : 1.0);
   g_grow = min(1.0, 0.45 + 0.7 * tall);
-  g_anvil = v_b.z;
+  g_anvil = max(0.0, v_b.z);
   g_lean = v_b.y;
   vec2 q = v_q;
   float fw = max(length(fwidth(q)), 1e-4);
@@ -667,8 +673,8 @@ void main() {
   bool upper = v_c.z <= 0.01 && v_c.w > 0.001;
   float foot = upper ? smoothstep(0.0, 0.5, q.y / max(g_top, 0.45) + 0.16 * (fbm(q * 2.6 + at + 9.0) - 0.47)) : 1.0;
   // (No straight cut, the owner's: it sags here and is worn there, curls up towards its ends, and frays into the air
-  // below; a small one's nearly flat.)
-  float wide = smoothstep(0.3, 2.2, v_c.x) * min(1.0, g_top);
+  // below; a small one's less.)
+  float wide = mix(0.45, 1.0, smoothstep(0.3, 2.2, v_c.x)) * min(1.0, g_top);
   float under = (0.03 + 0.14 * wide) * q.x * q.x + wide * (0.42 * (fbm(vec2(q.x * 1.7, 3.0) + at) - 0.47) + 0.2 * (fbm(vec2(q.x * 6.0, 9.0) + at) - 0.47));
   if (!upper) {
     sdf = max(sdf, under - q.y);
@@ -678,13 +684,14 @@ void main() {
   // What falls from it, down to the ground: a veil in fine streaks, trailing as the wind drops towards the ground, gone
   // partway in dry air.
   float rain = 0.0;
-  if (v_c.z > 0.01 && q.y < 0.05) {
+  if (v_c.z > 0.01 && q.y < 0.4) {
     float down = clamp(-q.y / max(v_c.w, 0.05), 0.0, 1.0);
     float x = q.x - v_b.y * 0.3 * down;
     float wide = vnoise(vec2(x * 2.6, down * 1.4) + at);
-    float streaks = vnoise(vec2(x * 24.0, down * 2.2) + at);
-    rain = v_c.z * smoothstep(0.85, 0.3, abs(x) + 0.5 * (wide - 0.5)) * mix(1.0, 0.55 + 0.9 * streaks, fine * (1.0 - 0.7 * u_fall.x));
-    rain *= 0.62 * (1.0 - u_fall.y * smoothstep(0.2, 0.85, down + 0.4 * (wide - 0.5)));
+    float streaks = vnoise(vec2(x * 15.0, down * 2.2) + at);
+    // (From inside its base, behind it, so that none starts with an edge; its sides soft, thinner as it falls.)
+    rain = v_c.z * smoothstep(0.4, 0.0, q.y) * mix(1.0, 0.6, down) * smoothstep(0.95, 0.05, abs(x) + 0.6 * (wide - 0.5)) * mix(1.0, 0.75 + 0.5 * streaks, fine * (1.0 - 0.7 * u_fall.x));
+    rain *= 0.5 * (1.0 - u_fall.y * smoothstep(0.2, 0.85, down + 0.4 * (wide - 0.5)));
   }
   if (max(alpha, rain) < 0.003) discard;
   vec3 sun = normalize(v_sun + 1e-5);
@@ -704,6 +711,8 @@ void main() {
   float hkm = u_base + max(q.y, 0.0) * v_c.x * 0.5 + (v_c.z > 0.01 ? 0.0 : abs(v_c.w));
   vec2 sl = sunOn(hkm, v_c.y);
   float tr = through(v_a.z, hkm);
+  // (What rises past the mid deck is hidden behind it, seen from below.)
+  alpha *= 1.0 - u_mid.y * smoothstep(0.85, 1.15, hkm / u_mid.x);
   float shows = u_tone.x * sl.x;
   float dark = u_tone.y;
   // A thin cloud is white through (the light scattered in it); a thick one's shade deep, its base grey.
@@ -721,12 +730,13 @@ void main() {
   col = mix(col, u_shade * mix(1.0, 0.78, dark), base * (upper ? 0.45 : 0.85) * deep);
   float low = 0.0;
   if (across != 0.0 || upper) {
-    low = (1.0 - smoothstep(0.0, 1.3, hkm - u_base + 0.25 * (n0 - 0.47))) * thick;
+    // (A shallow one's, the foot of it.)
+    low = (1.0 - smoothstep(0.0, 0.1 + 1.2 * thick * thick, hkm - u_base + 0.25 * thick * (n0 - 0.47))) * thick;
     col = mix(col, u_shade * mix(0.88, 0.72, dark), 0.85 * low * low);
   }
   // Its thin edges brighter (the light through them); a silver lining with the sun behind it.
-  // (None inside its own shade: each part would stand out as a pebble.)
-  float rim = smoothstep(-0.08, 0.0, sdf) * (1.0 - inner) * (upper ? 0.4 : 1.0) * (1.0 - min(1.0, 1.6 * low));
+  // (None inside its own shade, nor on a part in front of the rest of it: each would stand out as a pebble.)
+  float rim = smoothstep(-0.08, 0.0, sdf) * (1.0 - inner) * (upper ? 0.4 : 1.0) * (1.0 - min(1.0, 1.6 * low)) * (1.0 + min(0.0, v_b.z));
   float behind = smoothstep(0.0, -0.6, sun.z) * shows;
   col = mix(col, u_lit * 1.08, rim * (0.2 * mix(0.3, 1.0, sl.x) + 0.6 * behind) * (1.0 - base));
   // The sunset's colour on its sunlit side and its underside (the low sun under it), its shaded side cooler.
@@ -780,6 +790,27 @@ export function sunsetOn(height: number, altitude: number, planet = 6371): numbe
   const rise = Math.min(1, Math.max(0, (altitude + below) / Math.max(0.5, below)));
   const fall = 1 - Math.min(1, Math.max(0, (altitude - 2) / 10));
   return rise * fall;
+}
+
+type Rgb = { r: number; g: number; b: number };
+/**
+ * The clouds' colours in the light of the moment: their body; their undersides in their own shadow, bluer with the
+ * sky's light; their tops in the sun. At sunset the undersides take the low sun's colour, as the decks' do (`sunsetOn`).
+ * `altitude`: the sun's, degrees; `hidden`: how much of it is (0 to 1); `planet`: its radius, km.
+ */
+export function cloudColors(look: Pick<SkyLook, 'cloud' | 'horizon' | 'light' | 'sun'>, sun: { altitude: number; hidden: number; planet?: number } | null): { lit: Rgb; body: Rgb; shade: Rgb } {
+  const { cloud, horizon, light } = look;
+  const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
+  const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
+  const dusk = sun ? sunsetOn(1.5, sun.altitude, sun.planet) * (1 - Math.min(1, sun.hidden)) : 0;
+  const [sr, sg, sb] = parseColor(look.sun.color);
+  const sunset: Rgb = { r: sr * 255, g: sg * 255, b: sb * 255 };
+  const air: Rgb = { r: (horizon.r * light.r) / 255, g: (horizon.g * light.g) / 255, b: (horizon.b * light.b) / 255 };
+  return {
+    body: mix(cloud, sunset, 0.25 * dusk),
+    shade: mix(mix(lift(cloud, 0.7), air, 0.25), lift(sunset, 0.85), 0.55 * dusk),
+    lit: mix(lift(cloud, 1.14), lift(light, 1), 0.2),
+  };
 }
 
 /** Whether there is anything of the clouds to draw. */
@@ -1056,8 +1087,9 @@ export class DeckRenderer {
     // ... the clouds, far to near, carried by the low wind from where this planet's field starts ...
     const cv = convection;
     const off = this.offsets[3]!;
-    // (None under a whole overcast, which hides them.)
-    const sprites = shown.low.cover > 0.992 && shown.low.opacity >= 1 ? new Float32Array(0) : heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air);
+    // (They rise over the low deck: as it closes it hides them. Drawn through it they were ghosts.)
+    const hidden = Math.min(1, Math.max(0, (shown.low.cover * shown.low.opacity - 0.55) / 0.33));
+    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air, 1 - hidden * hidden * (3 - 2 * hidden));
     if (sprites.length > 0) this.heapsRef ??= requestProgram(gl, VS_HEAP, FS_HEAP);
     const heaps = sprites.length > 0 ? this.heapsRef!.get() : null;
     if (heaps) {
@@ -1069,6 +1101,8 @@ export class DeckRenderer {
       for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.hu[`u_${k}`]!, v);
       gl.uniform2f(this.hu.u_tone!, frame.sun[3], cv.dark);
       gl.uniform2f(this.hu.u_fall!, cv.snow, cv.virga);
+      const closing = Math.min(1, Math.max(0, (shown.mid.cover * shown.mid.opacity - 0.35) / 0.45));
+      gl.uniform2f(this.hu.u_mid!, Math.max(0.1, shown.mid.height), closing);
       gl.uniform1f(this.hu.u_base!, cv.base);
       gl.uniform4f(this.hu.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
       gl.uniform4f(this.hu.u_airB!, air.weather, air.weatherScale, frame.planet, 0);

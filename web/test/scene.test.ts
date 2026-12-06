@@ -1,6 +1,6 @@
 import { ATMOSPHERE_PRESETS, BIOMES, VARIANTS, climate, deriveEnvironment, isSeasonal, planetBody, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, litBySky, nextWait, nightGlow, skyLook, skyOver, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
 import { ridgeAt } from '../src/lib/landscape.ts';
 import { buildTerrain } from '../src/lib/terrain.ts';
@@ -173,6 +173,39 @@ describe('the atmosphere', () => {
     const titan = skyLook(world('titan', 0.011), at(60)).light;
     expect(titan.r).toBeGreaterThan(titan.b * 1.5);
     expect(gateShade(dwarf)![0]).toBeGreaterThan(gateShade(dwarf)![2]);
+  });
+
+  it('lights the land by the sky it stands under at the golden hours: as bright as that sky, in its colour and its clouds’', () => {
+    const cloudy = { ...world('earth'), atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.4 } };
+    const mean = (c: { r: number; g: number; b: number }) => (c.r + c.g + c.b) / 3;
+    const dawn = skyLook(cloudy, at(-0.5)).light;
+    // (It was near black, under a bright orange sky: the owner's screenshot.)
+    expect(mean(dawn)).toBeGreaterThan(80);
+    expect(dawn.r).toBeGreaterThan(1.4 * dawn.b);
+    // Warmer under clouds the low sun lights than under a clear sky.
+    const clear = skyLook(world('earth'), at(-0.5)).light;
+    expect(dawn.r / dawn.b).toBeGreaterThan(clear.r / clear.b);
+    // Nights and days as ever: the sun outshines the sky, and the night's own sky counts for nothing more.
+    const own: [number, number, number] = [0.2, 0.22, 0.24];
+    for (const altitude of [-30, -10, 24, 60]) expect(litBySky(own, [0.5, 0.4, 0.3], altitude, 1)).toEqual(own);
+    expect(litBySky(own, [0.5, 0.4, 0.3], 0, 0)).toEqual(own);
+    // The whole sky together: its own colour when it is all one, the clouds' by their share.
+    skyOver(() => [0.2, 0.4, 0.6], { color: [1, 0, 0], cover: 0 }).forEach((v, i) => expect(v).toBeCloseTo([0.2, 0.4, 0.6][i]!, 6));
+    expect(skyOver(() => [0.2, 0.4, 0.6], { color: [1, 0.5, 0.1], cover: 0.5 })[0]).toBeGreaterThan(0.6);
+  });
+
+  it('never dims the land as the sun climbs, whatever the air', () => {
+    for (const preset of ['earth', 'mars', 'titan'] as const)
+      for (const clouds of [0, 0.4, 0.8]) {
+        const env = { ...world(preset), atmosphere: { ...ATMOSPHERE_PRESETS[preset].atmosphere, clouds } };
+        let most = 0;
+        for (let altitude = -12; altitude <= 40; altitude++) {
+          const { r, g, b } = skyLook(env, at(altitude)).light;
+          const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          expect(bright, `${preset} ${clouds} ${altitude}`).toBeGreaterThan(most - 7);
+          most = Math.max(most, bright);
+        }
+      }
   });
 
   it('lights the land white at an Earth noon, darker and warmer near sunset', () => {
