@@ -49,6 +49,16 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
 - To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
 Waits on: its turn.
 
+### Hidden worlds to find: 11,226 stargates in the Milky Way (the owner, 2026-12-06)
+Some of the worlds nobody owns get a gate, dialled by whoever finds their address. Not all of them: every world that could have
+a gate would then have one, which isn't the show's. **11,226** gates, the owner's choice (a number drawn between 9,000 and
+12,000): the show never says how many ("A lot", Carter in "Reckoning, Part 2"; fans' lexicons say thousands).
+- **Found, not guessed**: a random address has 1 chance in 177,061 of being one of them; the addresses come from clues (carvings
+  in ruins, the civilisation layer's; players trading them). Trying addresses by the thousand is to be slowed by the server.
+- Proposed, to settle with the owner when it starts: the canon worlds counted among the 11,226, the players' planets on top; most
+  on worlds people can live on (shared limits.ts `survival`), a few hostile; which seeds, fixed once for all, kept off sign-up.
+Waits on: its turn. Goes with the civilisation layer (the clues).
+
 ### Chat kept in the database (REBUILD_PLAN, "Out of scope until parity ships")
 Today the last 1,500 messages live in the server's memory, lost at a restart. Keeping them changes what the site
 keeps about players: /legal's privacy section in the same change (the owner's rule). Waits on: the parity shipping.
