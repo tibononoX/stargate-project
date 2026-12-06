@@ -17,6 +17,8 @@ import { PLUME_POINTS, plumeBox, type PlumeLook } from './plumes.ts';
 import { springBox, type SpringLook } from './springs.ts';
 import type { Tint } from './tint.ts';
 import type { FallLayer } from './weather.ts';
+import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
+import { maxSamples } from './glLimits.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 /** A light's pool on the ground (lib/gateLight.ts `pool`): its ellipse, and its strength at the centre. */
@@ -743,7 +745,6 @@ void main() {
   o = vec4(sum / total);
 }`;
 
-type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 
 const bloomKey = (pass: Bloom) => JSON.stringify([pass.d, pass.near, pass.far, pass.alpha, pass.color, pass.box]);
 
@@ -763,9 +764,16 @@ export function slantIn(angle: number, gust = 1): number {
   return (Math.atan(Math.tan((angle * Math.PI) / 180) * Math.max(0, gust)) * 180) / Math.PI;
 }
 
+/** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
+type PassPrograms = 'fill' | 'fall' | 'ripple' | 'bolt' | 'tex' | 'white' | 'blur' | 'plume' | 'spring';
+
 /** Draws passes in a WebGL2 context it shares (the land's): its programs, and what it made once for them. */
 export class PassDrawer {
   private gl: WebGL2RenderingContext;
+  private refs!: Record<PassPrograms, ProgramRef>;
+  private compiledAll = false;
+  /** One of its programs will never be ready (lib/glProgram.ts said why in the console). */
+  failed = false;
   private fill!: Program;
   private fall!: Program;
   private ripple!: Program;
@@ -792,37 +800,35 @@ export class PassDrawer {
     this.init();
   }
 
-  /** Programs and buffers (again after a context is restored: everything else is made again as it is needed). */
+  /**
+   * Programs and buffers (again after a context is restored: everything else is made again as it is needed). The
+   * programs are compiled aside (lib/glProgram.ts): nothing is drawn until `compiled` says they all are.
+   */
   init() {
     const gl = this.gl;
-    const compile = (vs: string, fs: string): Program => {
-      const program = gl.createProgram()!;
-      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-        const shader = gl.createShader(type)!;
-        gl.shaderSource(shader, src);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-        gl.attachShader(program, shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
-      const u: Program['u'] = {};
-      const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-      for (let i = 0; i < count; i++) {
-        const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
-        u[name] = gl.getUniformLocation(program, name);
-      }
-      return { program, u };
+    // Their samplers' units, once each is ready.
+    const textures = (p: Program) => {
+      if (p.u.u_ramp) gl.uniform1i(p.u.u_ramp, 0);
+      if (p.u.u_clipTex) gl.uniform1i(p.u.u_clipTex, 1);
+      if (p.u.u_tileTex) gl.uniform1i(p.u.u_tileTex, 2);
+      if (p.u.u_tex) gl.uniform1i(p.u.u_tex, 0);
     };
-    this.fill = compile(VS_QUAD, FS_FILL);
-    this.fall = compile(VS_QUAD, FS_FALL);
-    this.ripple = compile(VS_RIPPLE, FS_RIPPLE);
-    this.bolt = compile(VS_QUAD, FS_BOLT);
-    this.tex = compile(VS_QUAD, FS_TEX);
-    this.white = compile(VS_CLIP, FS_WHITE);
-    this.blur = compile(VS_FULL, FS_BLUR);
-    this.plume = compile(VS_QUAD, FS_PLUME);
-    this.spring = compile(VS_QUAD, FS_SPRING);
+    const tex0 = (p: Program) => gl.uniform1i(p.u.u_tex!, 0);
+    this.compiledAll = false;
+    this.failed = false;
+    // Asked now, before the programs go (asked later, it would wait for them).
+    maxSamples(gl);
+    this.refs = {
+      fill: requestProgram(gl, VS_QUAD, FS_FILL, textures),
+      fall: requestProgram(gl, VS_QUAD, FS_FALL, tex0),
+      ripple: requestProgram(gl, VS_RIPPLE, FS_RIPPLE),
+      bolt: requestProgram(gl, VS_QUAD, FS_BOLT),
+      tex: requestProgram(gl, VS_QUAD, FS_TEX, textures),
+      white: requestProgram(gl, VS_CLIP, FS_WHITE),
+      blur: requestProgram(gl, VS_FULL, FS_BLUR, tex0),
+      plume: requestProgram(gl, VS_QUAD, FS_PLUME),
+      spring: requestProgram(gl, VS_QUAD, FS_SPRING),
+    };
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -847,17 +853,17 @@ export class PassDrawer {
     gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 36, 32);
     gl.vertexAttribDivisor(3, 1);
     gl.bindVertexArray(null);
-    for (const p of [this.fill, this.tex]) {
-      gl.useProgram(p.program);
-      if (p.u.u_ramp) gl.uniform1i(p.u.u_ramp, 0);
-      if (p.u.u_clipTex) gl.uniform1i(p.u.u_clipTex, 1);
-      if (p.u.u_tileTex) gl.uniform1i(p.u.u_tileTex, 2);
-      if (p.u.u_tex) gl.uniform1i(p.u.u_tex, 0);
-    }
-    gl.useProgram(this.fall.program);
-    gl.uniform1i(this.fall.u.u_tex!, 0);
-    gl.useProgram(this.blur.program);
-    gl.uniform1i(this.blur.u.u_tex!, 0);
+  }
+
+  /** Whether all its programs are ready to draw with (asked each frame until they are; `failed` if one never will be). */
+  compiled(): boolean {
+    if (this.compiledAll) return true;
+    const { programs, failed } = resolveAll(this.refs);
+    this.failed = failed;
+    if (!programs) return false;
+    Object.assign(this, programs);
+    this.compiledAll = true;
+    return true;
   }
 
   /** Forgets what the context held (it was lost): made again as needed once it is back. */
@@ -983,7 +989,7 @@ export class PassDrawer {
   /** Fills `fan`'s nonzero (or even-odd) coverage white into `tex` (w × h px over `box`), multisampled. */
   private drawWhite(w: number, h: number, box: Rect, fan: Float32Array, cover: Float32Array, evenodd: boolean, tex: WebGLTexture) {
     const gl = this.gl;
-    const samples = Math.min(SAMPLES, gl.getParameter(gl.MAX_SAMPLES) as number);
+    const samples = Math.min(SAMPLES, maxSamples(gl));
     const color = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, color);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.R8, w, h);

@@ -11,6 +11,7 @@
 import { Bloom, bloomStrength } from './glBloom.ts';
 import { onBeat } from './frameClock.ts';
 import { GL_ATTRIBUTES, type Lights, type Rect, type Surface } from './glSurface.ts';
+import { compiling } from './glProgram.ts';
 
 const layersOff = new Set<string>();
 let layersChanged = 0;
@@ -323,6 +324,9 @@ export class Compositor {
   /** The beat: each layer draws what changed, then the canvas is laid again if anything did (or moved). */
   frame(now: number) {
     if (this.lost) return;
+    // Programs compiling without the browser's help (Firefox): the scene holds still until they are done, its layers
+    // undrawn, as anything drawn now would wait for them, and hold the page (lib/glProgram.ts compiling).
+    if (compiling(this.gl)) return;
     for (const l of this.layers) l.draw?.(now);
     if (this.transformKey() !== this.transforms || this.switches !== layersChanged) this.dirty = true;
     for (const l of this.layers) {

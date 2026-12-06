@@ -21,6 +21,7 @@ import { GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
 import { SHIMMER_DEFAULTS as SHIMMER } from './sunShimmer.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
+import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 
 /** A colour, 0-1 channels and alpha (not premultiplied). */
 export type Rgba = [number, number, number, number];
@@ -810,7 +811,6 @@ void main() {
   o = sum / total;
 }`;
 
-type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type HoleTexture = { key: string; tex: WebGLTexture; spare: WebGLTexture; fbo: WebGLFramebuffer; n: number; s: number };
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -829,6 +829,10 @@ export class SkyRenderer {
   private tex!: Program;
   private holeDraw: Program | null = null;
   private blur: Program | null = null;
+  /** Its programs on their way (lib/glProgram.ts): nothing is drawn until they are ready; a black hole's when one shows. */
+  private refs!: Record<'sky' | 'stars' | 'light' | 'sun' | 'body' | 'tex', ProgramRef>;
+  private compiledAll = false;
+  private holeRefs: { draw: ProgramRef; blur: ProgramRef } | null = null;
   private starBuffers = new Map<string, { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }>();
   private hole: HoleTexture | null = null;
   private frame: SkyFrame | null = null;
@@ -865,6 +869,7 @@ export class SkyRenderer {
     this.hole = null;
     this.holeDraw = null;
     this.blur = null;
+    this.holeRefs = null;
     this.starBuffers.clear();
   };
 
@@ -874,35 +879,17 @@ export class SkyRenderer {
     this.dirty = true;
   };
 
-  private compile(vs: string, fs: string): Program {
-    const gl = this.gl;
-    const program = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, src);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program');
-    const u: Program['u'] = {};
-    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-    for (let i = 0; i < count; i++) {
-      const name = gl.getActiveUniform(program, i)!.name.replace(/\[0\]$/, '');
-      u[name] = gl.getUniformLocation(program, name);
-    }
-    return { program, u };
-  }
-
   private init() {
     const gl = this.gl;
-    this.sky = this.compile(VS, FS_SKY);
-    this.stars = this.compile(VS_STARS, FS_STARS);
-    this.light = this.compile(VS, FS_LIGHT);
-    this.sun = this.compile(VS, FS_SUN);
-    this.body = this.compile(VS, FS_BODY);
-    this.tex = this.compile(VS, FS_TEX);
+    this.compiledAll = false;
+    this.refs = {
+      sky: requestProgram(gl, VS, FS_SKY),
+      stars: requestProgram(gl, VS_STARS, FS_STARS),
+      light: requestProgram(gl, VS, FS_LIGHT),
+      sun: requestProgram(gl, VS, FS_SUN),
+      body: requestProgram(gl, VS, FS_BODY),
+      tex: requestProgram(gl, VS, FS_TEX),
+    };
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -910,6 +897,21 @@ export class SkyRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+  }
+
+  /** Whether its programs are ready (asked each frame until they are; none waits where the browser compiles aside). */
+  private compiled(): boolean {
+    if (this.compiledAll) return true;
+    const { programs } = resolveAll(this.refs);
+    if (!programs) return false;
+    Object.assign(this, programs);
+    this.compiledAll = true;
+    return true;
+  }
+
+  /** One of its programs will never be ready (lib/glProgram.ts said why): the scene goes back to the browser's drawing. */
+  get failed(): boolean {
+    return Object.values(this.refs).some((r) => r.failed) || (this.holeRefs !== null && (this.holeRefs.draw.failed || this.holeRefs.blur.failed));
   }
 
   /** The sky to draw from now on (drawn by `draw`). */
@@ -930,6 +932,8 @@ export class SkyRenderer {
   draw(now: number, force = false) {
     const frame = this.frame;
     if (!frame || this.lost) return;
+    // Nothing until its programs are ready: it stays to be drawn, asked again each frame.
+    if (!this.compiled()) return;
     const seconds = now / 1000;
     const still = this.still;
     // What moves on its own: the stars' turn (a step each quarter of a pixel at their outermost), their twinkle, a pulsar.
@@ -1246,8 +1250,16 @@ export class SkyRenderer {
     const n = Math.min(1024, Math.max(16, Math.ceil(2 * s * this.dpr)));
     const key = [h.r.toFixed(2), h.view, h.seed, h.tilt.toFixed(2), h.opacity.toFixed(3), Math.round(h.color.r), Math.round(h.color.g), Math.round(h.color.b), sx.toFixed(2), sy.toFixed(2), n].join('|');
     if (this.hole?.key === key) return this.hole;
-    this.holeDraw ??= this.compile(VS, FS_HOLE);
-    this.blur ??= this.compile(VS, FS_BLUR);
+    // Its programs asked for when a black hole first shows; until they are ready, drawn again each frame without it.
+    this.holeRefs ??= { draw: requestProgram(gl, VS, FS_HOLE), blur: requestProgram(gl, VS, FS_BLUR) };
+    const holeDraw = this.holeRefs.draw.get();
+    const blur = this.holeRefs.blur.get();
+    if (!holeDraw || !blur) {
+      this.dirty = true;
+      return null;
+    }
+    this.holeDraw = holeDraw;
+    this.blur = blur;
     let hole = this.hole;
     if (!hole || hole.n !== n) {
       if (hole) {

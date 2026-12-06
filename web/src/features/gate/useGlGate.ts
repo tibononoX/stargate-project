@@ -5,7 +5,8 @@
 // turning); the ring again at each angle it stops at. What moves, moves as the art's CSS transitions move it
 // (lib/gateMotion.ts), on the game clock's beat. The gate is drawn once the pictures it shows at rest are in (then,
 // at a new size, with those it has, scaled, until the new ones come). `onLost`: the card cannot draw it (the page
-// then shows the browser's art). `enabled`: drawn by the card at all.
+// then shows the browser's art). `enabled`: drawn by the card at all. `onShown`: told once the card has drawn it
+// (until then the page shows the browser's art: the gate never blinks out as the scene's canvas comes in).
 import { useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { IRIS, LOCK, RING_EASE, Tween, linear } from '../../lib/gateMotion.ts';
 import { GateRenderer, frontBox, type GatePose, type PartName, type Tint } from '../../lib/glGate.ts';
@@ -28,11 +29,19 @@ export type GateShown = {
 /** A picture to draw: `base`, one the gate needs to be shown at all. */
 type Job = { name: PartName; part: Part; pose: number; motion?: boolean; base?: boolean };
 
-export function useGlGate(back: RefObject<HTMLDivElement | null>, front: RefObject<HTMLDivElement | null>, size: number, shown: GateShown, onLost: () => void, enabled: boolean) {
+export function useGlGate(
+  back: RefObject<HTMLDivElement | null>,
+  front: RefObject<HTMLDivElement | null>,
+  size: number,
+  shown: GateShown,
+  onLost: () => void,
+  enabled: boolean,
+  onShown?: () => void,
+) {
   const context = useContext(CompositorContext);
   const compositor = enabled ? context : null;
-  const latest = useRef({ shown, onLost });
-  latest.current = { shown, onLost };
+  const latest = useRef({ shown, onLost, onShown });
+  latest.current = { shown, onLost, onShown };
   // The gate's size, and how the renderer is told of a new one (its pictures drawn again at it).
   const sizeRef = useRef(size);
   sizeRef.current = size;
@@ -75,7 +84,15 @@ export function useGlGate(back: RefObject<HTMLDivElement | null>, front: RefObje
       return;
     }
     // Both layers drawn on the front one's beat.
+    let failed = false;
+    let told = false;
     frontLayer.setDraw((now) => {
+      // Its program would not compile (lib/glProgram.ts): the gate goes back to the browser's art.
+      if (r.failed) {
+        if (!failed) lost();
+        failed = true;
+        return;
+      }
       const s = latest.current.shown;
       const pose: GatePose = {
         open: s.open,
@@ -91,7 +108,14 @@ export function useGlGate(back: RefObject<HTMLDivElement | null>, front: RefObje
         irisTint: s.iris,
         lights: s.lights,
       };
-      if (shownOnce) r.draw(pose);
+      if (shownOnce) {
+        r.draw(pose);
+        // Drawn (laid into the canvas this frame): the browser's art can go.
+        if (!told && r.ready) {
+          told = true;
+          latest.current.onShown?.();
+        }
+      }
       wants(pose, now);
     });
 

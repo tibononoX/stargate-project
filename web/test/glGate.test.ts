@@ -83,7 +83,7 @@ describe('the one canvas', () => {
   it('lays the gate between the scene behind it and what stands in front of it, as their CSS z-indexes', () => {
     // The compositor orders layers by the nearest `data-gl-z` (lib/glCompositor.ts), the scene's being 0.
     expect(src('lib/glCompositor.ts')).toMatch(/closest\('\[data-gl-z\]'\)/);
-    expect(src('features/gate/GateArt.tsx')).toContain('data-gl-z="2"');
+    expect(src('features/gate/GateArt.tsx')).toContain(`data-gl-z={card ? '2' : undefined}`);
     expect(src('features/PlanetScene.tsx')).toMatch(/planet-scene-front[^\n]*data-gl-z=\{oneCanvas \? 3 : undefined\}/);
   });
 

@@ -330,7 +330,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       planet, up to three ribbons winding round the magnetic pole in S-curves, 100 to 530 km up: far
                       off a low band, overhead across the zenith; green lower edge, violet-magenta tops; its loops of
                       variable length (a fixed one was unrolled into a compile of seconds that froze the page) and its
-                      shader compiled in the background, kept on the page through the day; 20 redraws a second, steps
+                      shader compiled aside (lib/glProgram.ts), kept on the page through the day; 20 redraws a second, steps
                       far from its ribbons skipped: test/glAurora.test.ts),
                       glGiant.ts (the gas giant's light: one shader draw per sky tick, its
                       soft terminator blurred in a small texture; its dark side on the sky's canvas), glSky.ts +
@@ -345,7 +345,22 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       GlGiant.tsx; features/useGlCanvas.ts: where each draws (a layer of the scene's one
                       canvas, or a canvas of its own: the tuners, the benches, the previews) on the beat, set up as it
                       is made (`madeWith`: again on a new canvas after a lost context), and the way
-                      back to SVG and CSS (no WebGL2); lib/glSurface.ts (a renderer's Surface: its own canvas or a
+                      back to SVG and CSS (no WebGL2, or a renderer's programs that will not compile: `failed`);
+                      lib/glProgram.ts (the shader programs compiled without holding the page, the owner's request,
+                      2026-12-06: the first load froze 2.7 s in Edge, 4.5 s in Floorp): `requestProgram` compiles
+                      without asking how it went (asking waits for the graphics process), one program per sources per
+                      context (the scene's canvases share theirs, 54 compiles down to 27), handed out once done: where
+                      the browser compiles aside (KHR_parallel_shader_compile: Chrome, Edge), at once and asked with
+                      COMPLETION_STATUS_KHR; else (Firefox) in waves, those asked for meanwhile (up to `WAVE_CHARS`)
+                      after the frame, a fence behind them, all read once it is passed, the scene holding still
+                      meanwhile (`compiling`: lib/glCompositor.ts draws nothing, as in Firefox drawing while programs
+                      compile waits for them); each renderer draws once its programs are (the land and its ground's
+                      passes, the sky, the aurora, the gate, the clouds' decks from their first draw, the heaped
+                      clouds only when there are some); the gate's asked for first, as the scene's canvas is made
+                      (glGate.ts `prepareGate`), and the page shows the browser's gate until the card's has drawn
+                      (GateArt `glShown`, useGlGate `onShown`); one in error said once in the console;
+                      test/glProgram.test.ts); lib/glLimits.ts (MAX_SAMPLES asked once a context, before anything
+                      compiles); lib/glSurface.ts (a renderer's Surface: its own canvas or a
                       texture of the shared context), lib/glCompositor.ts (the one canvas, GL plan phase 3: every
                       layer's texture laid in its placeholder's page order, `data-gl-z` as a z-index (the scene 0, the
                       gate 2, in front of it 3), its CSS blend and transform; `anchored` layers where their placeholder
@@ -396,7 +411,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
                       credited on /legal; served by the site, as the CSP's font-src 'self' requires)
                       src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it:
-                      the browser's SVG, or with a compositor above it the graphics card's gate (GL plan phase 3):
+                      the browser's SVG, or with a compositor above it the graphics card's gate (GL plan phase 3; the
+                      browser's SVG until the card's has drawn once, in the same tree so it is not drawn again):
                       gate/gateRaster.tsx (the art rendered once hidden, measured, written out part by part, each part
                       drawn by the browser into a picture at the screen's resolution in the pose it rests in),
                       gate/useGlGate.ts (the pictures in turn, the motions on the beat), lib/glGate.ts (the parts laid

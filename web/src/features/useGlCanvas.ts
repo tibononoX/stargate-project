@@ -5,7 +5,8 @@
 // `onLost`: the browser could not make its context (no WebGL2) or took it back (too many on the page, the graphics
 // driver reset); the scene then draws that part as it did before the graphics card did, with SVG and CSS
 // (PlanetScene's `gl`). In the shared canvas, a context taken back is the compositor's to make again
-// (features/GlCompositor.tsx): the layer is made anew on the new one.
+// (features/GlCompositor.tsx): the layer is made anew on the new one. A renderer whose programs (compiled aside,
+// lib/glProgram.ts) turn out not to compile says so with `failed`: the same as a context it could not make.
 import { createContext, useContext, useEffect, useRef, type RefObject } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
 import type { Compositor, LayerHandle, LayerOptions } from '../lib/glCompositor.ts';
@@ -26,6 +27,14 @@ export function useGlCanvas<R extends { dispose(): void }>(
   const renderer = useRef<R | null>(null);
   const latest = useRef({ draw, onLost });
   latest.current = { draw, onLost };
+  // Drawn, then whether its programs turned out not to compile (said once).
+  const drawn = (r: R, now: number, failed: { said: boolean }) => {
+    latest.current.draw(r, now);
+    if (!failed.said && (r as { failed?: boolean }).failed) {
+      failed.said = true;
+      latest.current.onLost?.();
+    }
+  };
   const compositor = useContext(CompositorContext);
   const handle = useRef<LayerHandle | null>(null);
   // How much of its own light blooms, as it changes (a cave's sky through its opening).
@@ -44,7 +53,8 @@ export function useGlCanvas<R extends { dispose(): void }>(
         return;
       }
       renderer.current = r;
-      layer.setDraw((now) => latest.current.draw(r, now));
+      const failed = { said: false };
+      layer.setDraw((now) => drawn(r, now, failed));
       layer.setEmits(emits);
       handle.current = layer;
       return () => {
@@ -66,7 +76,8 @@ export function useGlCanvas<R extends { dispose(): void }>(
       return;
     }
     canvas.addEventListener('webglcontextlost', lost);
-    const stop = onBeat((now) => latest.current.draw(r, now), beat);
+    const failed = { said: false };
+    const stop = onBeat((now) => drawn(r, now, failed), beat);
     return () => {
       // Not a loss: the renderer frees its context itself (which the browser reports as one).
       canvas.removeEventListener('webglcontextlost', lost);
