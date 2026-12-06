@@ -11,7 +11,7 @@ import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
-import { buildMount, type GateBox, type PuddleSite } from '../lib/mount.ts';
+import { buildMount, type GateBox, type MountGeometry, type PuddleSite } from '../lib/mount.ts';
 import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots } from '../lib/puddles.ts';
 import { ACROSS, litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
@@ -843,7 +843,23 @@ export function PlanetScene({
     [gate?.cx, gate?.top, gate?.size, planet.seed, env, width, height, vw, vh],
   );
   // The platform's layers for the graphics card: behind the gate's plane, and in front of its foot.
-  const mountLayers = useMemo(() => (mount ? ({ behind: [{ shapes: mount.behind }], shapes: [{ shapes: mount.shapes }] } satisfies Record<string, GlLayer[]>) : null), [mount]);
+  // Its shapes in parts where a hot spring lies on its ground (lib/springs.ts): each spring after the shapes under it,
+  // before what stands on it (all of them in one part where there is none; the gate's light lays them all again).
+  const mountLayers = useMemo(() => {
+    if (!mount) return null;
+    const shapes = [{ shapes: mount.shapes }] satisfies GlLayer[];
+    const ats = [...new Set([...mount.springs.map((sp) => sp.at), mount.shapes.length])].sort((a, b) => a - b);
+    let from = 0;
+    const parts =
+      mount.springs.length === 0
+        ? [{ layers: shapes, springs: [] as MountGeometry['springs'] }]
+        : ats.map((at) => {
+            const part = { layers: [{ shapes: mount.shapes.slice(from, at) }] satisfies GlLayer[], springs: mount.springs.filter((sp) => sp.at === at) };
+            from = at;
+            return part;
+          });
+    return { behind: [{ shapes: mount.behind }] satisfies GlLayer[], shapes, parts };
+  }, [mount]);
   const clock = skyClock(env, planet.seed, now);
   // The weather of the moment changes the air the sky is computed from, then darkens it under storms.
   const sky = tweakWeather(weatherAt(env, planet.seed, now, weather), tweaks);
@@ -1345,6 +1361,8 @@ export function PlanetScene({
           });
         const springItems = (springs: SceneGeometry['springs']): SceneItem[] =>
           springs.map((s): SceneItem => ({ kind: 'pass', pass: { kind: 'spring', ...springLook(s.site, s.life, landTintNow ? wetLight : look.light, skyShine) }, part: 'near' }));
+        // The platform and what lies round it, its hot springs between its parts.
+        const mountItems = (): SceneItem[] => (mountLayers?.parts ?? []).flatMap((p): SceneItem[] => [...(p.layers[0]!.shapes.length > 0 ? [{ kind: 'land', layers: p.layers } satisfies SceneItem] : []), ...springItems(p.springs)]);
         const landWithPlumes = (parts: { layers: GlLayer[]; plumes: PlumeSource[]; springs: SceneGeometry['springs'] }[], part: 'far' | 'hills' | 'near'): SceneItem[] =>
           parts.flatMap((p): SceneItem[] => [...(p.layers[0]!.shapes.length > 0 ? [{ kind: 'land', layers: p.layers, part } satisfies SceneItem] : []), ...springItems(p.springs), ...plumeItems(p.plumes)]);
         const back: SceneItem[] = [
@@ -1372,14 +1390,14 @@ export function PlanetScene({
           ...passes([fogVeil(fog, rain.fog.mid, horizon * 0.6, frontTop, height), ...rain.far.map(fall)]),
           ...(mount && mountLayers && mount.behind.length > 0 ? [{ kind: 'land', layers: mountLayers.behind } satisfies SceneItem] : []),
           ...passes([bank(rain.fog.mid * 0.6)]),
-          ...(mount && mountLayers && !mount.inFront ? [...groundAt(mount.ground), { kind: 'land', layers: mountLayers.shapes } satisfies SceneItem, ...plumeItems(mount.plumes)] : []),
+          ...(mount && mountLayers && !mount.inFront ? [...groundAt(mount.ground), ...mountItems(), ...plumeItems(mount.plumes)] : []),
           ...(!mount?.inFront ? nearWeatherItems : []),
         ];
         const inFront: SceneItem[] =
           mount && mountLayers && mount.inFront
             ? [
                 ...groundAt(mount.ground),
-                { kind: 'land', layers: mountLayers.shapes },
+                ...mountItems(),
                 // Each light: the ground and the platform lit by it alone, laid together where its pools fall, as light.
                 ...emitters.flatMap((e, i): SceneItem[] => {
                   const cast = { id: i + 1, pools: poolsOf(e.mask), screen: true, flicker: e.horizon };
@@ -1388,6 +1406,8 @@ export function PlanetScene({
                     { kind: 'land', layers: mountLayers.shapes, vars: { ...shownColors.current!.vars, ...(litBy(e) as Record<string, string>) }, cast },
                   ];
                 }),
+                // The steam from the vents round it (lib/plumes.ts), over the ground and the platform in its light.
+                ...plumeItems(mount.plumes),
                 ...nearWeatherItems,
               ]
             : [];

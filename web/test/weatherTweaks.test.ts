@@ -66,6 +66,13 @@ describe('the weather set by hand', () => {
     expect(validTweaks({ 'weather.rain': Number.NaN })).toBe(false);
     expect(validTweaks([])).toBe(false);
   });
+
+  it('still takes every number a range allowed before: a kept preset or link never goes invalid', () => {
+    // The lenses' spacing went from 1-30 km to 1-40 km when their field changed; its floor stayed.
+    expect(validTweaks({ 'lenses.cell': 1 })).toBe(true);
+    expect(validTweaks({ 'lenses.cell': 30 })).toBe(true);
+    expect(def('lenses.cell').min).toBeLessThanOrEqual(1);
+  });
 });
 
 describe('the weather set by hand in a share link', () => {

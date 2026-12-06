@@ -180,4 +180,26 @@ describe('where the scene puts them', () => {
     for (const m of withVents('geothermal')) for (const p of m.plumes) expect(p.kind).toBe('steam');
     expect(withVents('undersea')).toEqual([]);
   });
+
+  it('lays hot springs on the ground round the gate in place of its plain pools, under what stands there, steam over some', () => {
+    const gate = { cx: 960, top: 54, size: 650 };
+    for (const seed of [7, 4242, 12487]) {
+      for (const mount of ['ramp', 'buried'] as const) {
+        const env = { ...world('geothermal', seed), mount };
+        const m = buildMount({ seed, environment: env, gate, ...box });
+        expect(m.springs.length, `seed ${seed} ${mount}`).toBeGreaterThan(0);
+        // No pool drawn as a shape any more (they were the only water on this ground).
+        expect(m.shapes.some((s) => s.fill === 'water')).toBe(false);
+        for (const sp of m.springs) {
+          // Laid among the shapes, with something standing after it (stones, grass, moss).
+          expect(sp.at).toBeGreaterThan(0);
+          expect(sp.at).toBeLessThan(m.shapes.length);
+          expect(sp.site.rx).toBeGreaterThan(sp.site.ry);
+        }
+        expect(m.plumes.filter((p) => p.kind === 'steam').length).toBeGreaterThanOrEqual(Math.ceil(m.springs.length / 3));
+      }
+    }
+    // Other worlds have none.
+    expect(buildMount({ seed: 7, environment: world('forest', 7), gate, ...box }).springs).toEqual([]);
+  });
 });

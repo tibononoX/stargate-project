@@ -360,7 +360,8 @@ on the server, every player sees the same sky. What changes is what that functio
      smoke alone at night (the round glow over the crater gone: "that ugly round orange blob", the owner). The old
      puffs, the ash particles at the vents and the geysers' stacked ellipses are gone; nothing drawn in their place
      without the graphics card (WebGL only). Hot pools (the owner: "that elliptical thing on the ground needs
-     rework"): `springs.ts`, the `spring` pass: an irregular rim, deep blue water with the sky in it, fingers of
+     rework"), the scene's and those round the gate (`mount.ts`, which the game shows in front of the gate):
+     `springs.ts`, the `spring` pass: an irregular rim, deep blue water with the sky in it, fingers of
      mats (thermophile colours where the planet's habitability allows life, sulphur and iron where not), sinter.
    - **The gas giant's shimmer in Floorp** (the owner's report): its canvas was sized again at every sky tick
      (which wipes it) and drawn on the next beat, after the page had painted its CSS dark side; now it is sized

@@ -240,7 +240,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       darker the harder it blows; veiled as their range is (`rangeVeil`); the crater's light on the
                       smoke alone (no glow of its own in the air, the owner's: a shape of light there looked a blob);
                       drawn by glGround.ts's `plume` pass, after their range's shapes, their billows rising on the
-                      beat; WebGL only), springs.ts (hot pools as glGround.ts's `spring` pass: an irregular rim,
+                      beat; WebGL only), springs.ts (hot pools, scene.ts's on the near ground and mount.ts's round the gate (MountGeometry
+                      `springs`, laid among its shapes before what stands there), as glGround.ts's `spring` pass: an irregular rim,
                       deep blue water with the sky in it, fingers of thermophile mats where life can live (planet
                       habitability), sulphur and iron where none can, a crust of sinter; still)
                       glPath.ts (paths flattened), triangulate.ts (ear clipping), glLand.ts, glParticles.ts +

@@ -56,7 +56,8 @@ export const TWEAKS: readonly TweakDef[] = [
   part('heaps', 'dark', 'Dark bases'),
   part('lenses', 'share', 'How many'),
   part('lenses', 'height', 'Height', 'km', 1, 15, 0.1),
-  part('lenses', 'cell', 'Spacing', 'km', 2, 40, 0.1),
+  // (From 1 km, as it always was: a preset or a link kept with a closer spacing stays valid.)
+  part('lenses', 'cell', 'Spacing', 'km', 1, 40, 0.1),
   part('lenses', 'thick', 'Thickness', 'km', 0.05, 2, 0.01),
   part('lenses', 'iris', 'Iridescent', '', 0, 1, 1),
 ];
