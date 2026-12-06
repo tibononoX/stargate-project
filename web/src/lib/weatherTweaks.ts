@@ -103,6 +103,12 @@ export function withTweak(t: WeatherTweaks | undefined, d: TweakDef, value: numb
   return next;
 }
 
+/** The tweaks with one number given back to the weather. */
+export function withoutTweak(t: WeatherTweaks | undefined, d: TweakDef): WeatherTweaks {
+  const { [tweakPath(d)]: _gone, ...rest } = t ?? {};
+  return rest;
+}
+
 /** The tweaks with a whole group given back to the weather. */
 export function withoutGroup(t: WeatherTweaks | undefined, group: TweakGroup): WeatherTweaks {
   return Object.fromEntries(Object.entries(t ?? {}).filter(([path]) => !path.startsWith(`${group}.`)));

@@ -8,7 +8,7 @@ import type { AmbienceReport } from '../lib/ambience/engine.ts';
 import { serverNow } from '../lib/store.ts';
 
 /** The one-off sounds' tracks: their loudness as they play (the layers above show their set level). */
-const TRACKS: Record<string, string> = { thunder: 'thunder (its echo with it)', base: "the base's far sounds", life: "life's calls (birds, far animals, alien calls)", ground: "the water's and the ground's events (waves, geysers, the ice, far eruptions)" };
+const TRACKS: Record<string, string> = { thunder: 'thunder', base: "the base's far sounds", life: 'animal calls', ground: 'waves, geysers, ice, eruptions' };
 
 const KINDS: Record<string, string> = { open: 'the open air', undersea: "under the sea (its water and life; a storm's thunder through the water)", cavern: "a cave (its drips, echo and look; a storm's thunder through the rock or its opening)", gateRoom: "the SGC's gate room" };
 
@@ -40,7 +40,7 @@ export function AmbienceMixer() {
   return (
     <div className="vw-mixer">
       <p className="vw-note">
-        {report.kind ? `Heard as ${KINDS[report.kind] ?? report.kind}. ` : ''}Loudness: {level === null || !Number.isFinite(level) ? 'silent' : `${level.toFixed(1)} dB`} (peak, of full scale).
+        {report.kind ? `Heard as ${KINDS[report.kind] ?? report.kind}. ` : ''}Loudness: {level === null || !Number.isFinite(level) ? 'silent' : `${level.toFixed(1)} dB`}.
       </p>
       {report.beds.map((bed) => (
         <label key={bed.id} className="vw-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

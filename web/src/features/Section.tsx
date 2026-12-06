@@ -3,12 +3,16 @@
 // marked `closed` (the owner's requests, 2026-12-06). A main one with others inside it opens or closes them all at once.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useSectionOpen } from '../lib/sections.ts';
+import { HelpTip } from './HelpTip.tsx';
 
 /** What the sections inside a main one tell it: whether each is open, and how to open or close it. */
 type Main = { report(id: string, open: boolean, set: (open: boolean) => void): void; leave(id: string): void };
 const Inside = createContext<Main | null>(null);
+/** Every section open for now, whatever is kept (a search going through them: viewer/find.ts). */
+export const AllOpen = createContext(false);
 
-export function Section(props: { id: string; title: ReactNode; className: string; /** A main one that starts closed. */ closed?: boolean; children: ReactNode }) {
+export function Section(props: { id: string; title: string; className: string; /** A main one that starts closed. */ closed?: boolean; /** What it is about, behind a "?". */ tip?: ReactNode; children: ReactNode }) {
+  const allOpen = useContext(AllOpen);
   const main = useContext(Inside);
   // (Inside another, kept under an id of its own: what was kept when they all started open is forgotten.)
   const id = main ? `${props.id}:inside` : props.id;
@@ -38,14 +42,15 @@ export function Section(props: { id: string; title: ReactNode; className: string
   return (
     <details
       className={props.className}
-      open={open}
+      open={open || allOpen}
       onToggle={(e) => {
         const now = e.currentTarget.open;
-        if (now !== open) setOpen(now);
+        if (now !== open && !allOpen) setOpen(now);
       }}
     >
       <summary>
         {props.title}
+        {props.tip && <HelpTip label={props.title}>{props.tip}</HelpTip>}
         {/* Either, or both while some are open and some closed. */}
         {states.length > 0 && (
           <span className="section-all">

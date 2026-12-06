@@ -7,7 +7,7 @@ import type { Weather } from '@stargate/shared';
 import { Check, Group, Slider } from '../features/world/controls.tsx';
 import type { Among } from '../lib/among.ts';
 import type { Decks } from '../lib/skyDecks.ts';
-import { TWEAKS, groupSet, tweakPath, tweakShown, tweakValueIn, withTweak, withoutGroup, type TweakDef, type TweakGroup, type WeatherTweaks } from '../lib/weatherTweaks.ts';
+import { TWEAKS, groupSet, tweakPath, tweakShown, tweakValueIn, withTweak, withoutGroup, withoutTweak, type TweakDef, type TweakGroup, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 
 const SECTIONS: { groups: TweakGroup[]; title: string; note: string }[] = [
   { groups: ['weather'], title: 'The weather', note: 'What falls, blows and darkens; the cloud cover lowers the sky’s light.' },
@@ -54,17 +54,17 @@ export function WeatherEditor({
         min={d.min}
         max={d.max}
         step={d.step}
-        shown={`${tweakShown(d, value)}${set ? '' : ' (its own)'}`}
+        shown={tweakShown(d, value)}
+        own={!set}
+        onReset={() => onTweaks(withoutTweak(tweaks, d))}
         onChange={(v) => onTweaks(withTweak(tweaks, d, v))}
       />
     );
   };
   return (
-    <Group id="viewer:weather-editor" title="Weather by hand" changed={ch(...TWEAKS.map(key))}>
-      <p className="vw-note">Each slider shows the weather’s own number until moved; moved, it holds it. The layers make the clouds below them: a cloud’s own numbers, set, hold over what the layers make.</p>
+    <Group id="viewer:weather-editor" title="Weather by hand" changed={ch(...TWEAKS.map(key))} tip="Each slider shows the weather’s own number, in grey, until moved; moved, it holds it. The layers make the clouds below them: a cloud’s own numbers, set, hold over what the layers make.">
       {SECTIONS.map((section) => (
-        <Group key={section.title} id={`viewer:weather-${section.groups[0]}`} title={section.title} changed={ch(...TWEAKS.filter((d) => section.groups.includes(d.group)).map(key))}>
-          <p className="vw-note">{section.note}</p>
+        <Group key={section.title} id={`viewer:weather-${section.groups[0]}`} title={section.title} changed={ch(...TWEAKS.filter((d) => section.groups.includes(d.group)).map(key))} tip={section.note}>
           {TWEAKS.filter((d) => section.groups.includes(d.group)).map(control)}
           <button type="button" className="vw-reset" onClick={() => onTweaks(section.groups.reduce<WeatherTweaks>((t, g) => withoutGroup(t, g), tweaks ?? {}))} disabled={!groupSet(tweaks, ...section.groups)}>
             Back to the weather’s own
