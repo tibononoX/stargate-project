@@ -74,16 +74,36 @@ export class GlowMeter {
 let current: HorizonGlow | null = null;
 const listeners = new Set<(glow: HorizonGlow | null) => void>();
 
+/** The gate's iris takes this long to close or open, ms (iris.css). */
+const IRIS_MS = 3000;
+let iris = { closed: false, at: -Infinity };
+/** How much of the surface's light an iris lets out, `since` ms after it started closing, or opening. */
+export function pastIris(closed: boolean, since: number): number {
+  const t = Math.min(1, Math.max(0, since / IRIS_MS));
+  const k = t * t * (3 - 2 * t);
+  return closed ? 1 - k : k;
+}
+/** The gate's iris starts closing over the surface, or opening (`already`: it is so since before): its light goes, or comes back, with it. */
+export function irisOver(closed: boolean, already = false) {
+  if (closed === iris.closed) return;
+  iris = { closed, at: already ? -Infinity : performance.now() };
+  publishGlow(current);
+  // (A surface held still says its light once: said again when the iris is there.)
+  if (!already) setTimeout(() => publishGlow(current), IRIS_MS + 50);
+}
+const shown = (): HorizonGlow | null => (current && iris.at + IRIS_MS > performance.now() ? { ...current, level: current.level * pastIris(iris.closed, performance.now() - iris.at) } : current && iris.closed ? { ...current, level: 0 } : current);
+
 /** The surface's light now, or null when there is no open gate. */
 export function publishGlow(glow: HorizonGlow | null) {
   current = glow;
-  for (const listen of listeners) listen(glow);
+  const now = shown();
+  for (const listen of listeners) listen(now);
 }
 
 /** Listens to the surface's light (called at once with the current one); returns the unsubscribe. */
 export function subscribeGlow(listen: (glow: HorizonGlow | null) => void): () => void {
   listeners.add(listen);
-  listen(current);
+  listen(shown());
   return () => listeners.delete(listen);
 }
 

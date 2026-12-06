@@ -20,8 +20,8 @@ export const HORIZON_BLOOM = 0.3;
  */
 export const horizonResolution = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
 
-/** What the gate can do with the surface: ripple it from a point on the screen (a click). */
-export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void };
+/** What the gate can do with the surface: ripple it from a point on the screen (a click), say where on it that is (its own coordinates; null: off it). */
+export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void; placeOf: (clientX: number, clientY: number) => { x: number; y: number } | null };
 
 /**
  * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
@@ -68,19 +68,23 @@ export function EventHorizon({
     const now = performance.now();
     waves.current = [...waves.current.filter((w) => now - w.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
   };
-  useImperativeHandle(
-    ref,
-    () => ({
+  useImperativeHandle(ref, () => {
+    const placeOf = (clientX: number, clientY: number) => {
+      const rect = box.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0) return null;
+      const half = rect.width / 2;
+      const [x, y] = [(clientX - rect.left - half) / half, -(clientY - rect.top - half) / half];
+      return x * x + y * y > 1 ? null : { x, y };
+    };
+    return {
+      placeOf,
       ripple(clientX, clientY) {
-        const rect = box.current?.getBoundingClientRect();
-        if (!rect || rect.width === 0) return;
-        const half = rect.width / 2;
-        rippleFrom((clientX - rect.left - half) / half, -(clientY - rect.top - half) / half);
+        const at = placeOf(clientX, clientY);
+        if (at) rippleFrom(at.x, at.y);
       },
-    }),
-    [],
-  );
-  // The experimental character walking through it.
+    };
+  }, []);
+  // The experimental character walking through it, another player stepping through.
   useEffect(() => onHorizonTouch(rippleFrom), []);
 
   // Drawn on the game clock's beat (lib/frameClock.ts): at most the frame rate limit (60 by default) on any screen,

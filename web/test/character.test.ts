@@ -2,9 +2,9 @@
 // player asks of him, the gate he walks through (his body: characterBody.test.ts).
 import { planetEnvironment, type Environment, type GateState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { characterGate, crossedOf, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
-import { OPENING, THROUGH, footingAt, groundOf, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { CROUCH, RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
+import { characterGate, comingOut, crossedOf, entryOf, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
+import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, footingAt, groundOf, isBehind, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
+import { MOVES, RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
 import { fromKeys, fromPad, isGamepad, isHis, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
 import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
@@ -180,7 +180,8 @@ describe('his moves', () => {
     for (const g of [plain, ramp, earth('1080p'), floor('1080p')])
       for (const input of [go(0, -1, true), go(0, 1, true), go(1, 0, true), go(-1, 0, true)]) {
         const m = after(standing(standAt(g, 5, 5)), input, g, 8);
-        expect(m.z).toBeGreaterThanOrEqual(0.3 - 1e-6);
+        // (Beside the ring he goes on behind it, where there is ground: below.)
+        expect(m.z).toBeGreaterThanOrEqual(Math.max(FARTHEST, Math.min(0.3, g.drawn(m.x))) - 1e-6);
         expect(onScreen(g, m)).toBe(true);
         const [left, right] = sidesAt(g, m.z);
         expect(m.x).toBeGreaterThanOrEqual(left - 1e-6);
@@ -352,7 +353,7 @@ describe('his moves', () => {
     const start = standing(standAt(plain, 0, 4));
     const m = after(start, { ...go(1, 0, true), crouch: true }, plain, 1);
     expect(m.crouched).toBe(true);
-    expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(CROUCH, 2);
+    expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(MOVES.crouch, 2);
     expect(after(m, go(1, 0), plain, 0.5).crouched).toBe(false);
     expect(moved(start, { ...STILL, jump: true, crouch: true }, plain, 1 / 60).crouched).toBe(false);
   });
@@ -395,16 +396,70 @@ describe('the gate he walks through', () => {
     expect(m.z).toBeCloseTo(0.3, 2);
   });
 
+  it('lets him walk round it and a few metres behind, wherever there is ground, and back', () => {
+    for (const g of [places.sgc, boundless(places.sgc), floor('1440p')]) {
+      let m = standing(standAt(g, 5.2, 2));
+      const walk = (input: Input, seconds: number, way: Way = false) => {
+        for (let t = 0; t < seconds; t += 1 / 60) {
+          m = moved(m, input, g, 1 / 60, 1, way);
+          // Never in the ring's stone.
+          expect(m.z > RING_BACK + 1e-6 && m.z < RING_FRONT - 1e-6 && Math.abs(m.x) < RING_SIDE - 1e-6).toBe(false);
+        }
+      };
+      walk(go(0, -1, true), 3);
+      expect(m.z).toBeCloseTo(FARTHEST, 2);
+      expect(isBehind(m)).toBe(true);
+      walk(go(-1, 0), 3);
+      expect(Math.abs(m.x)).toBeLessThan(1);
+      // From behind, an open gate is a wall, as a shut one.
+      walk(go(0, 1), 3, true);
+      expect(m.z).toBeLessThanOrEqual(RING_BACK + 1e-6);
+      expect(isBehind(m)).toBe(true);
+      walk(go(0, -1), 1.2);
+      walk(go(1, 0, true), 1.6);
+      walk(go(0, 1, true), 2);
+      expect(m.z).toBeGreaterThan(1);
+    }
+  });
+
+  it('empty, lets him through the ring to what is behind it; a wormhole forming in it puts him out first', () => {
+    const land = groundOf({ ...SCREENS['1080p'], footing: 'buried', edge: [[0, 543], [1920, 543]], land: [[0, 420], [1920, 420]] });
+    for (const g of [land, places.sgc]) {
+      let m = standing({ x: 0.4, y: surfaceAt(g, 0.4, 1.5), z: 1.5 });
+      for (let t = 0; t < 4; t += 1 / 60) m = moved(m, go(0, -1), g, 1 / 60, 1, 'empty');
+      expect(m.z).toBeCloseTo(FARTHEST, 2);
+      expect(m.y).toBe(g.earth(m.x, m.z));
+    }
+    for (const [from, to] of [[-0.3, RING_FRONT], [-0.55, RING_BACK]] as const) {
+      let m = standing({ x: 0.4, y: 0, z: from });
+      for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, land, 1 / 60, 1, false);
+      expect(m.z).toBeCloseTo(to, 3);
+    }
+    // No way back round it on a narrow window: the ring over the SGC's deck stays shut.
+    const phone = earth('phone');
+    expect(phone.round).toBe(false);
+    let m = standing({ x: 0, y: surfaceAt(phone, 0, 1.5), z: 1.5 });
+    for (let t = 0; t < 2; t += 1 / 60) m = moved(m, go(0, -1), phone, 1 / 60, 1, 'empty');
+    expect(m.z).toBeCloseTo(RING_FRONT, 3);
+    // Where the land shows no ground behind, he stays in front.
+    const bare = groundOf({ ...SCREENS['1080p'], footing: 'buried', edge: [[0, 543], [1920, 543]], land: [[0, 700], [1920, 700]] });
+    m = standing({ x: 0.4, y: 0, z: 1.5 });
+    for (let t = 0; t < 2; t += 1 / 60) m = moved(m, go(0, -1), bare, 1 / 60, 1, 'empty');
+    expect(m.z).toBeCloseTo(RING_FRONT, 3);
+  });
+
   it('is open to him as to a click: not while it dials or shuts, nor behind an iris', () => {
     const gate = (phase: GateState['phase'], iris: GateState['iris'] = null) => ({ phase, iris }) as GateState;
     const enter = () => Promise.resolve('back' as const);
     const meets = (g: GateState | null) => {
-      const { filled, open } = characterGate(g, enter);
+      const { filled, open, empty } = characterGate(g, enter);
+      expect(empty).toBe(!!g && !filled && g.phase !== 'opening');
       return [filled, open];
     };
     expect(meets(null)).toEqual([false, false]);
     expect(meets(gate('idle'))).toEqual([false, false]);
     expect(meets(gate('dialing'))).toEqual([false, false]);
+    expect(meets(gate('opening'))).toEqual([false, false]);
     expect(meets(gate('open'))).toEqual([true, true]);
     expect(meets(gate('closing'))).toEqual([true, false]);
     expect(meets(gate('open', { closed: true, movingUntil: 1 }))).toEqual([true, false]);
@@ -438,6 +493,39 @@ describe('the gate he walks through', () => {
     expect(at.y).toBeLessThan(-0.1);
     expect(at.x ** 2 + at.y ** 2).toBeLessThan(1);
     expect(onDisc(0, 0.58 * 3.35).y).toBeCloseTo(0, 2);
+  });
+});
+
+describe('coming out of the next gate', () => {
+  const [ramp, buried, sgc] = [world('1080p', 'ramp').ground, world('1080p', 'buried').ground, earth('1080p')];
+  it('he is as far from its middle as he went in, on the other side of it, as high and as fast', () => {
+    for (const [from, to] of [[sgc, ramp], [ramp, buried], [buried, sgc]] as const) {
+      // Running in to the right of the middle, then jumping in to the left of it.
+      let m: Mover = { ...standing({ x: 0.83, y: surfaceAt(from, 0.83, 1.2), z: 1.2 }, Math.PI), vz: -RUN };
+      let before = m;
+      while (m.z > THROUGH) m = moved((before = m), go(0, -1, true), from, 1 / 60, 1, true);
+      const run = comingOut(entryOf(m, before, from, true), to);
+      expect(run.x).toBeCloseTo(-0.83, 6);
+      expect(run.y).toBeCloseTo(surfaceAt(to, -0.83, THROUGH), 6);
+      expect(run.z).toBe(THROUGH);
+      expect(run.vz).toBeGreaterThan(RUN * 0.7);
+      expect(run.grounded).toBe(true);
+      const air: Mover = { ...m, x: -0.4, y: surfaceAt(from, -0.4, m.z) + 0.6, vx: 0.2, vy: 1.5, grounded: false };
+      const leapt = comingOut(entryOf(air, before, from, true), to);
+      expect(leapt.x).toBeCloseTo(0.4, 6);
+      expect(leapt.y - surfaceAt(to, 0.4, THROUGH)).toBeCloseTo(0.6, 6);
+      expect([leapt.vx, leapt.vy, leapt.grounded]).toEqual([-0.2, 1.5, false]);
+      // Out he comes, and lands.
+      let n = leapt;
+      for (let i = 0; i < 90; i++) n = moved(n, go(0, 1), to, 1 / 60, 1, true);
+      expect(n.grounded).toBe(true);
+      expect(n.z).toBeGreaterThan(0.5);
+      expect(n.x).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('a click on the event horizon brings him out at its middle, walking', () => {
+    expect(comingOut(null, sgc)).toMatchObject({ x: 0, z: THROUGH, vz: WALK, grounded: true });
   });
 });
 

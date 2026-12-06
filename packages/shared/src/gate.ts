@@ -614,13 +614,13 @@ class Run {
     const from = current.planetId;
     if (current.direction === 'inbound') {
       this.cue(from, 'death', this.now, { actor: true });
-      this.cue(from, 'travelWormhole', this.now, { actor: true });
+      this.cue(from, 'travelWormhole');
       return { kind: 'wrongWay' };
     }
     const to = current.peer;
     const destination = this.read(to);
     if (destination?.iris?.closed) {
-      this.cue(from, 'travelWormhole', this.now, { actor: true });
+      this.cue(from, 'travelWormhole');
       this.cue(from, 'death', this.now + this.t.travelDeath, { actor: true });
       this.cue(from, 'irisHit', this.now + this.t.irisHit, { actor: true });
       this.cue(to, 'irisHit', this.now + this.t.irisHit);

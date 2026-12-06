@@ -8,7 +8,7 @@ import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
-import { send, tellCharacter } from '../lib/socket.ts';
+import { send, tellCharacter, tellTouch } from '../lib/socket.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import { Dhd } from './Dhd.tsx';
@@ -64,7 +64,7 @@ export function GatePage() {
           lights={lights}
           gl={graphicsCard}
           onCompositor={setCompositor}
-          character={character ? { ...characterGate(gate, stepThrough), shared: { as, say: tellCharacter } } : null}
+          character={character ? { ...characterGate(gate, stepThrough), shared: { as, say: tellCharacter, touch: tellTouch } } : null}
         />
       )}
       {width >= MOBILE_MAX && (

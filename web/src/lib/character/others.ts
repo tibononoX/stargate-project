@@ -6,7 +6,7 @@
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
 import { walkerAt, walked, type Walker } from './body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
-import { standing, moved, type Input, type Mover } from './moves.ts';
+import { standing, moved, type Input, type Mover, type Way } from './moves.ts';
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const held = (v: number, most: number) => round(Math.min(most, Math.max(-most, v)));
@@ -20,7 +20,7 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
   const below = asked.z > 0 && m.grounded && !onScreen(g, { x: m.x, y: surfaceAt(g, m.x, near, m.y + 0.3), z: near });
   return {
     x: held(m.x, 60),
-    z: round(Math.min(12, Math.max(-1, m.z))),
+    z: round(Math.min(12, Math.max(-5, m.z))),
     over: round(over),
     vx: held(m.vx, 12),
     vy: m.grounded ? 0 : held(m.vy, 60),
@@ -84,12 +84,12 @@ export function otherTold(o: Other, state: CharacterState, g: Ground): Other {
 
 /**
  * Him `dt` s later, and as this screen shows him. `g`: the ground without the screen's limits (ground.ts `boundless`), `screen`:
- * with them. `open`: the gate lets him through.
+ * with them. `gate`: whether it lets him through.
  */
-export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, open: boolean, still: boolean): Other & { shown: Mover } {
+export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, gate: Way, still: boolean): Other & { shown: Mover } {
   const quiet = o.quiet + dt;
   const asked = quiet > QUIET ? { ...o.asked, x: 0, z: 0, jump: false } : o.asked;
-  const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, open) : o.m;
+  const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, gate) : o.m;
   const k = Math.exp(-dt / EASE);
   const [x, y, z] = [o.x * k, o.y * k, o.z * k].map((v) => (Math.abs(v) < 1e-3 ? 0 : v)) as [number, number, number];
   let shown: Mover = x || y || z ? { ...m, x: m.x + x, y: m.y + y, z: m.z + z, vx: m.vx - x / EASE, vz: m.vz - z / EASE } : m;

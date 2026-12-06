@@ -1,12 +1,13 @@
 // Crossing the gate with the experimental character (the owner's request, 2026-12-06; docs/CHARACTER_PLAN.md): he walks
 // into the open event horizon, which hides what of him is past it, and is taken through as a click on it does (the
 // server's own rules: an incoming wormhole or a closed iris at the other end is the end of him); on the world he comes
-// to, he walks out of its gate. Pure.
-import type { Ack, CharacterState, GateState } from '@stargate/shared';
+// to, he walks out of its gate, as far from its middle as he went in and as fast (the owner's request, 2026-12-07). Pure.
+import type { Ack, CharacterState, GateState, OnHorizon } from '@stargate/shared';
 import { wormholeVisible } from '../gateGeometry.ts';
 import { HORIZON } from '../eventHorizon.ts';
 import { GROUND_LINE, RING_METRES } from '../mount.ts';
-import type { Input } from './moves.ts';
+import { THROUGH, surfaceAt, type Ground } from './ground.ts';
+import { WALK, standing, type Input, type Mover, type Way } from './moves.ts';
 
 /** What became of him: on another world, lost, or nothing (no wormhole after all: he comes back out). */
 export type Crossed = 'travel' | 'lost' | 'back';
@@ -17,16 +18,39 @@ export function crossedOf(ack: Ack): Crossed {
 
 /**
  * The gate as he meets it: `filled`, its event horizon or its iris hides what is past it; `open`, he can step through;
+ * `empty`, it is a bare ring he can walk through to what is behind it (not as a wormhole forms in it);
  * `enter`, when he has. `shared`, in the game: the other players here are told of him (`say`, null: gone), as this
- * player on this planet (`as`: another connection or planet, and they are told again).
+ * player on this planet (`as`: another connection or planet, and they are told again), and of his steps into the event
+ * horizon and out of it (`touch`).
  */
-export type CharacterGate = { filled: boolean; open: boolean; enter: () => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void } };
+export type CharacterGate = { filled: boolean; open: boolean; empty: boolean; enter: () => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void; touch: (way: 'in' | 'out', at: OnHorizon) => void } };
+
+/** How he went in: how far to the right of the gate's middle and over its floor, m, his speed (m/s, `ahead` into it), whether he ran. */
+export type Entry = { x: number; over: number; vx: number; vy: number; ahead: number; run: boolean };
+export function entryOf(m: Mover, before: Mover, g: Ground, run: boolean): Entry {
+  // (As fast as he was: past it, the gate has stopped him.)
+  return { x: m.x, over: m.grounded ? 0 : Math.max(0, m.y - surfaceAt(g, m.x, m.z, m.y + 0.05)), vx: m.vx, vy: m.grounded ? 0 : m.vy, ahead: -before.vz, run };
+}
+/**
+ * Him just past the event horizon, on his way out: at the same place of it, so on the other side of its middle (he went in
+ * with his back to the viewer, and comes out facing), as high if he jumped in, and as fast. None known (a click on the
+ * event horizon): at its middle, walking.
+ */
+export function comingOut(entry: Entry | null, g: Ground): Mover {
+  const x = entry ? 0 - entry.x : 0;
+  const m = standing({ x, y: surfaceAt(g, x, THROUGH), z: THROUGH });
+  if (!entry) return { ...m, vz: WALK };
+  const air = entry.over > 0;
+  return { ...m, y: m.y + entry.over, vx: 0 - entry.vx, vy: air ? entry.vy : 0, vz: Math.max(WALK, entry.ahead), grounded: !air, off: air ? 1 : 0 };
+}
 
 /** The game's gate: an iris stops him as it starts closing, as it does a click. */
 export function characterGate(gate: GateState | null, enter: () => Promise<Crossed>): CharacterGate {
   const shut = gate?.iris?.closed === true;
-  return { filled: wormholeVisible(gate) || shut, open: gate?.phase === 'open' && !shut, enter };
+  const filled = wormholeVisible(gate) || shut;
+  return { filled, open: gate?.phase === 'open' && !shut, empty: !!gate && !filled && gate.phase !== 'opening', enter };
 }
+export const wayOf = (gate: CharacterGate): Way => gate.open || (gate.empty ? 'empty' : false);
 
 /**
  * The keys he walked into the gate with are still held as he comes out, and would turn him straight back into it: what

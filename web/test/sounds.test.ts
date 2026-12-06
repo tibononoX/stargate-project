@@ -61,6 +61,8 @@ describe('sounds', () => {
     expect(cueSound('earthChev')).toBe('stargate/chev_lock1');
     expect(cueSound('travelWormhole', undefined, () => 0)).toBe('stargate/teleport_1');
     expect(cueSound('travelWormhole', undefined, () => 0.9999)).toBe('stargate/teleport_7');
+    // (The one the server picked, for everyone.)
+    expect(cueSound('travelWormhole', 4, () => 0)).toBe('stargate/teleport_4');
   });
 
   it('loops the wormhole while it shows, and the SGC alarms on alarm planets only', () => {

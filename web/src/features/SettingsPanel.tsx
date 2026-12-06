@@ -204,8 +204,9 @@ function ExperimentalSettings() {
         Controller: the left stick to walk, the right trigger to run, A or Cross to jump, B or Circle to crouch. Press one
         of its buttons first, so that your browser sees it.
         <br />
-        Walk into an open event horizon to travel, as a click on it does. The players on the same planet who have turned
-        this on see your character, with your name, and you see theirs.
+        Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other
+        gate. You can go a few metres behind the gate, round it or through it while it is empty. The players on the same
+        planet who have turned this on see your character, with your name, and you see theirs.
       </p>
     </div>
   );

@@ -11,11 +11,14 @@ import {
   clientEvents,
   gateOf,
   glyphLetters,
+  WHOOSHES,
   type Ack,
   type CharacterState,
   type ChatMessage,
   type ClientEventName,
   type ClientPayload,
+  type CueMessage,
+  type OnHorizon,
   type ClientToServer,
   type GateEvent,
   type GateState,
@@ -81,6 +84,10 @@ type Player = PlayerView & {
   /** Their character (experimental), as their page last had him; null: off, or not yet on this planet. */
   character: CharacterState | null;
   characterBucket: TokenBucket;
+  /** Stepping through a wormhole: the whoosh everyone hears, where on the event horizon, whether those here have heard it yet (a character's, as he steps in), and when. */
+  crossing: { whoosh: number; at: OnHorizon | null; heard: boolean; since: number } | null;
+  /** Their character is on his way out of the gate they came to: those there hear him as he steps out, or after a while anyway. */
+  arriving: { cue: CueMessage; timer: NodeJS.Timeout } | null;
   /** Its wrong addresses (`GUESSES`), shared by every player of the same IP address. */
   guesses: TokenBucket;
 };
@@ -88,6 +95,10 @@ type Player = PlayerView & {
 const room = (planetId: number) => `planet:${planetId}`;
 /** The characters that moved are sent together, this often at most, ms: as many messages however many move. */
 const CHARACTERS_EVERY = 66;
+/** A character who has come through is heard this long after at the latest, ms: his page is still making the world. */
+const ARRIVES = 3500;
+/** He steps into an event horizon no more often than this, ms. */
+const STEPS_IN = 1200;
 const LINKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
@@ -214,10 +225,42 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       if (previous) notices(previous, gate, actor);
     }
     for (const cue of result.cues) {
+      if (cue.name === 'travelWormhole' && actor) {
+        whoosh(actor, cue.planetId);
+        continue;
+      }
       const message = { planetId: cue.planetId, name: cue.name, delayMs: Math.max(0, cue.at - now), ...(cue.n === undefined ? {} : { n: cue.n }) };
       if (cue.audience === 'actor') actor?.socket.emit('gate:cue', message);
       else io.to(room(cue.planetId)).emit('gate:cue', message);
     }
+  }
+
+  // ------------------------------------------------------------------------ stepping through the wormhole
+
+  const crossingOf = (player: Player, at: OnHorizon | null) => (player.crossing = { whoosh: 1 + Math.floor(Math.random() * WHOOSHES), at, heard: false, since: clock.now() });
+  const whooshCue = (player: Player, planetId: number, at: OnHorizon | null): CueMessage => ({ planetId, name: 'travelWormhole', n: player.crossing?.whoosh ?? 1, delayMs: 0, by: player.id, ...(at ? { at } : {}) });
+  /**
+   * Someone goes through: everyone on both worlds hears the same whoosh, and sees the event horizon ripple where they went
+   * in, and where they come out (the other way round: one goes in with one's back to the viewer). A character was heard
+   * as he stepped in, and is there as he steps out.
+   */
+  function whoosh(player: Player, planetId: number) {
+    const crossing = player.crossing ?? crossingOf(player, null);
+    if (planetId === player.planetId) {
+      if (!crossing.heard) io.to(room(planetId)).emit('gate:cue', whooshCue(player, planetId, crossing.at));
+      crossing.heard = true;
+      return;
+    }
+    const cue = whooshCue(player, planetId, crossing.at && { x: -crossing.at.x, y: crossing.at.y });
+    if (player.character) player.arriving = { cue, timer: setTimeout(() => arrived(player, null), ARRIVES) };
+    else io.to(room(planetId)).emit('gate:cue', cue);
+  }
+  function arrived(player: Player, at: OnHorizon | null) {
+    if (!player.arriving) return;
+    const { cue, timer } = player.arriving;
+    clearTimeout(timer);
+    player.arriving = null;
+    player.socket.to(room(cue.planetId)).emit('gate:cue', at ? { ...cue, at } : cue);
   }
 
   /** The old app's server notices in the planet channels. */
@@ -271,6 +314,8 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       chatBucket: new TokenBucket(5, 0.5, () => clock.now()),
       // His moves: bursts of 40, 25 a second (the page sends 15 at most).
       character: null,
+      crossing: null,
+      arriving: null,
       characterBucket: new TokenBucket(40, 25, () => clock.now()),
       guesses: guessesOf(addressOf(socket, deps.trustProxy ?? false)),
     };
@@ -313,7 +358,27 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       if (!mayWorkIris(superAdmin, account, planets.get(player.planetId)?.ownerId ?? null)) return { ok: false, error: 'not_allowed', reason: 'not_yours' };
       return gateIntent({ type: 'toggleIris', planetId: player.planetId });
     });
-    on(socket, 'gate:enter', player.gateBucket, () => gateIntent({ type: 'enterWormhole', planetId: player.planetId }));
+    on(socket, 'gate:enter', player.gateBucket, ({ at }) => {
+      // (A character's: the step in just before.)
+      if (!player.crossing?.heard || clock.now() - player.crossing.since > ARRIVES) crossingOf(player, at ?? null);
+      const ack = gateIntent({ type: 'enterWormhole', planetId: player.planetId });
+      player.crossing = null;
+      return ack;
+    });
+    on(socket, 'gate:touch', player.gateBucket, ({ planetId, way, at }) => {
+      if (planetId !== player.planetId || !player.character) return { ok: false, error: 'ignored', reason: 'elsewhere' };
+      if (way === 'out') {
+        if (player.arriving?.cue.planetId !== planetId) return { ok: false, error: 'ignored', reason: 'not_arriving' };
+        arrived(player, at);
+        return { ok: true };
+      }
+      const gate = runtime.gate(planetId);
+      if (gate?.phase !== 'open' || gate.iris?.closed) return { ok: false, error: 'ignored', reason: 'no_wormhole' };
+      if (player.crossing && clock.now() - player.crossing.since < STEPS_IN) return { ok: false, error: 'ignored', reason: 'too_soon' };
+      crossingOf(player, at);
+      whoosh(player, planetId);
+      return { ok: true };
+    });
     on(socket, 'character:move', player.characterBucket, ({ planetId, state }) => {
       // (Sent before their page knew they had travelled.)
       if (planetId !== player.planetId) return { ok: false, error: 'ignored', reason: 'elsewhere' };
@@ -335,6 +400,8 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     });
 
     socket.on('disconnect', () => {
+      if (player.arriving) clearTimeout(player.arriving.timer);
+      player.arriving = null;
       characterGone(player);
       players.delete(socket.id);
       broadcastPresence();
@@ -387,6 +454,7 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     },
     close() {
       if (sending) clearTimeout(sending);
+      for (const p of players.values()) if (p.arriving) clearTimeout(p.arriving.timer);
       runtime.stop();
       return new Promise((resolve) => {
         io.close(() => resolve());

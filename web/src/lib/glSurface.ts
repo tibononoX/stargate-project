@@ -29,6 +29,8 @@ export interface Surface {
   lights?(): Lights;
   /** In the scene's one canvas: its order among the layers (as `data-gl-z`), for what moves in depth (the characters). */
   order?(z: number): void;
+  /** In the scene's one canvas: how much of it is laid, 0 to 1 (a light that flickers, without being drawn again). */
+  gain?(k: number): void;
   /**
    * In the scene's one canvas: what lies behind this layer, for its water to mirror (lib/glCover.ts), drawn while
    * `used` says so. None on a canvas of its own.

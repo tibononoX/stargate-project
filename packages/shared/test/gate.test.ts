@@ -298,7 +298,8 @@ describe('travel and iris', () => {
     const sim = new Sim();
     openAbydosToEarth(sim);
     expect(sim.send({ type: 'enterWormhole', planetId: EARTH.id }).outcome).toEqual({ kind: 'wrongWay' });
-    expect(sim.cues.every((c) => c.audience === 'actor')).toBe(true);
+    // (Everyone there hears them go in; the rest is theirs alone.)
+    expect(sim.cues.map((c) => [c.name, c.audience])).toEqual([['death', 'actor'], ['travelWormhole', 'planet']]);
     expect(sim.takeCues(EARTH.id)).toEqual(['death', 'travelWormhole']);
   });
 
@@ -314,7 +315,7 @@ describe('travel and iris', () => {
     const result = sim.send({ type: 'enterWormhole', planetId: ABYDOS.id });
     expect(result.outcome).toEqual({ kind: 'irisHit', from: ABYDOS.id, to: EARTH.id });
     expect(result.cues.map((c) => [c.planetId, c.name, c.at - sim.now, c.audience])).toEqual([
-      [ABYDOS.id, 'travelWormhole', 0, 'actor'],
+      [ABYDOS.id, 'travelWormhole', 0, 'planet'],
       [ABYDOS.id, 'death', TIMINGS.travelDeath, 'actor'],
       [ABYDOS.id, 'irisHit', TIMINGS.irisHit, 'actor'],
       [EARTH.id, 'irisHit', TIMINGS.irisHit, 'planet'],

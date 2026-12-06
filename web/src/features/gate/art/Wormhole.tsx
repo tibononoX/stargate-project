@@ -1,6 +1,8 @@
 // The event horizon; clicking it steps through.
 // Art copied unchanged from the live app (branch dev, frontend/src/components/graphics/Stargate).
-const Wormhole = ({ onEnter }: { onEnter: () => void }) => {
+import type { MouseEvent } from 'react';
+
+const Wormhole = ({ onEnter }: { onEnter: (e: MouseEvent) => void }) => {
   return (
     <path
       className="wormhole"

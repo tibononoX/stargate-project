@@ -14,7 +14,7 @@ export const CHAT_NOTIFICATION = 'ui/notif';
 
 const chevron = (n: number | undefined) => Math.min(7, Math.max(1, Math.trunc(n ?? 1)));
 
-/** The sound for a server cue. `travelWormhole` picks one of the 7 teleport sounds the live app used. */
+/** The sound for a server cue. `travelWormhole` is one of the 7 teleport sounds the live app used: the one the server picked, the same for everyone (none picked: any). */
 export function cueSound(name: CueName, n?: number, random: () => number = Math.random): string {
   switch (name) {
     case 'dhdInput':
@@ -46,7 +46,7 @@ export function cueSound(name: CueName, n?: number, random: () => number = Math.
     case 'irisHit':
       return 'stargate/iris_hit';
     case 'travelWormhole':
-      return `stargate/teleport_${1 + Math.min(6, Math.floor(random() * 7))}`;
+      return `stargate/teleport_${n === undefined ? 1 + Math.min(6, Math.floor(random() * 7)) : chevron(n)}`;
     case 'death':
       return 'stargate/death';
     case 'startAutoDial':

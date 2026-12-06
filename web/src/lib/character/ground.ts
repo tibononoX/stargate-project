@@ -3,7 +3,8 @@
 // across); on Earth from lower, as its ramp is seen (lib/sgcRamp.ts). x to the right from the gate's middle, y up from the ground, z towards the viewer from the ring's plane.
 // He walks all the ground in front of the gate: from its foot down to the bottom of the screen, as far as the screen's
 // sides, and on what stands there: a planet's platform (its steps, its landing, the walls beside them), Earth's ramp
-// (lib/sgcRamp.ts). Pure.
+// (lib/sgcRamp.ts). And a few metres behind it (the owner's request, 2026-12-07), as far as the land's ground is drawn
+// there: round the ring, or through it while it is empty. Pure.
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES, VIEW, type GateBox } from '../mount.ts';
 import { FACE_CORNER, KIND } from '../sgcMesh.ts';
 import { BASE, FOOTPRINT, RAMP, SLOPE, deckAt, rampMesh } from '../sgcRamp.ts';
@@ -41,8 +42,13 @@ export type Ground = {
   cover: Cover | null;
   /** The ground's height at a place, without what stands on it. */
   earth: (x: number, z: number) => number;
-  /** How near the gate's plane he may stand on the ground at `x`. */
+  /** How near the gate's plane he may stand on the ground at `x`, in front of it. */
   back: (x: number) => number;
+  /** Where the near ground begins (z): behind that line it is the land's, drawn behind the gate; how far back that goes at `x`. */
+  line: number;
+  drawn: (x: number) => number;
+  /** The screen shows a way round the gate: one who goes through the empty ring can come back. */
+  round: boolean;
 };
 
 /** How much room he takes, m: what keeps off the walls, and off the screen's sides. */
@@ -58,6 +64,10 @@ export const RING_FRONT = 0.3;
  */
 export const OPENING = 1.1;
 export const THROUGH = -0.5;
+/** Behind the ring, its thickness and his; beside it, how far from its middle he is clear of it; how far behind it he goes. */
+export const RING_BACK = -0.6;
+export const RING_SIDE = RING_METRES / 2 + 0.2;
+export const FARTHEST = -4;
 /** His feet stay this far above the bottom of the screen, and under the ground's far edge, px. */
 const BOTTOM = 6;
 const UNDER_EDGE = 3;
@@ -200,7 +210,33 @@ export function groundOf(input: { gate: GateBox; footing: Footing; view: { width
     const z = eye.distance - ((eye.eye - along(x)) * eye.focal) / Math.max(1, top - eye.horizon);
     return Math.max(RING_FRONT, Math.min(line, z));
   };
-  return { eye, footing, view, free: false, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back };
+  // The land's ground behind that: as far as it is drawn (a wide window shows more of it further off).
+  const drawn = (x: number) => {
+    if (flat) return -10;
+    if (!land || land.length < 2) return line || RING_FRONT;
+    let z = line;
+    for (let i = 0; i < 3; i++) {
+      const px = eye.cx + x * scaleAt(eye, z);
+      const top = Math.min(lineAt(edge, px), lineAt(land, px)) + UNDER_EDGE;
+      z = Math.max(-10, Math.min(line || RING_FRONT, eye.distance - ((eye.eye - along(x)) * eye.focal) / Math.max(1, top - eye.horizon)));
+    }
+    return z;
+  };
+  const g: Ground = { eye, footing, view, free: false, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back, line, drawn, round: footing === 'buried' };
+  if (raised || footing === 'sgc') {
+    const past = (raised ? PLATFORM.width / 2 : BASE.to) + RADIUS + 0.1;
+    g.round = sidesAt(g, 0)[1] >= past && [-past, past].some((x) => drawn(x) < -2);
+  }
+  return g;
+}
+
+/** Whether someone there is behind the gate (not on his way through it). */
+export const isBehind = (p: { x: number; z: number }) => p.z < 0 && !(Math.abs(p.x) <= OPENING + 0.01 && p.z >= THROUGH - 0.01);
+
+/** How far back he may go at `x`, his feet at `y`: a few metres behind the gate, where there is ground; on a platform, off its back only where there is some. */
+export function farAt(g: Ground, x: number, y: number): number {
+  const far = Math.max(FARTHEST, g.drawn(x));
+  return g.footing === 'ramp' && y > PLATFORM.height / 2 ? (far < -2 ? far : -1.25) : far;
 }
 
 export const topOf = (s: Solid, z: number) => s.top0 + ((s.top1 - s.top0) * Math.min(1, Math.max(0, (z - s.z0) / (s.z1 - s.z0))));
@@ -245,7 +281,7 @@ export function stairLine({ stairs: s }: Ground, x: number, z: number): number |
 export const atSteps = (g: Ground, x: number, z: number, way: number) => onSteps(g, x, z) || onSteps(g, x, z + 0.45 * Math.sign(way));
 
 /** The same ground, as far as any screen shows it. */
-export const boundless = (g: Ground): Ground => ({ ...g, free: true });
+export const boundless = (g: Ground): Ground => ({ ...g, free: true, round: g.footing !== 'floor' });
 
 const sized = new WeakMap<Ground, { size: number; ground: Ground }>();
 /** What is underfoot as someone `size` times as tall as the average man meets it, lengths in shares of their own size: to them it is that much bigger. */
@@ -257,7 +293,7 @@ export function groundFor(g: Ground, size: number): Ground {
   const solid = (s: Solid): Solid => ({ x0: s.x0 * k, x1: s.x1 * k, z0: s.z0 * k, z1: s.z1 * k, top0: s.top0 * k, top1: s.top1 * k });
   const s = g.stairs;
   const stairs = s && { half: s.half * k, top: s.top * k, from: s.from * k, rise: s.rise * k, tread: s.tread * k, treads: s.treads, lead: s.lead * k };
-  const ground: Ground = { ...g, solids: g.solids.map(solid), blocks: g.blocks.map(solid), stairs, earth: (x, z) => g.earth(x * size, z * size) * k, back: (x) => g.back(x * size) * k };
+  const ground: Ground = { ...g, solids: g.solids.map(solid), blocks: g.blocks.map(solid), stairs, earth: (x, z) => g.earth(x * size, z * size) * k, back: (x) => g.back(x * size) * k, line: g.line * k, drawn: (x) => g.drawn(x * size) * k };
   sized.set(g, { size, ground });
   return ground;
 }
