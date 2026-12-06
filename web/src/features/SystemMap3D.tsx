@@ -6,6 +6,7 @@
 import { averageColor, BIOME_LABELS, biomeColors, starSystem, survival, SURVIVAL_MESSAGES, type Environment, type StarSystem } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
+import { orbitTime } from '../lib/planetDetails.ts';
 import { bodyAt, bodyUnder, cameraFrame, DEFAULT_CAMERA, orbitPoint, project, projectDirection, systemScene, turned, zoomed, type Camera, type Projected, type V3 } from '../lib/systemMap3d.ts';
 
 const KIND: Record<string, string> = { rocky: 'A rocky world', dwarf: 'A dwarf planet', 'gas giant': 'A gas giant', 'ice giant': 'An ice giant' };
@@ -385,7 +386,7 @@ export function SystemMap3D({ environment, seed, system: given }: { environment:
           <>
             <strong>{chosen.name ? `${chosen.name}${chosen.gate ? ", the gate's world" : ''}` : chosen.gate ? (system.giant ? `The gate's world, a moon of ${KIND[chosen.kind]!.toLowerCase()}` : `The gate's world: ${BIOME_LABELS[environment.biome].toLowerCase()}`) : KIND[chosen.kind]}</strong>
             <span>
-              {chosen.distance < 0.1 ? chosen.distance.toFixed(3) : chosen.distance.toFixed(2)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its stars' : 'its star'}, {chosen.days.toLocaleString('en')} days round
+              {chosen.distance < 0.1 ? chosen.distance.toFixed(3) : chosen.distance.toFixed(2)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its stars' : 'its star'}, {orbitTime(chosen.days)} round
             </span>
             <span>
               × {chosen.radius.toFixed(2)} Earth&apos;s size{chosen.moonCount ? `, ${chosen.moonCount} moon${chosen.moonCount > 1 ? 's' : ''}` : ''}

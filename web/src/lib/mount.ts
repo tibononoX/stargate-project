@@ -9,7 +9,7 @@ import { plumeHeight } from './plumes.ts';
 import type { SpringSite } from './springs.ts';
 import {
   acacia, baobab, bigLeaves, brainCoral, branchCoral, broadleaf, cactus, cattail, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, kelp, lilyPad, log, nearBroadleaf, nearConifer,
-  nearDeadTree, nearPalm, olive, palm, pebbles as pebbleCluster, poly, reeds, shrub, spire, stalagmite, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
+  nearDeadTree, nearPalm, olive, palm, pebble, pebbles as pebbleCluster, poly, reeds, shrub, spire, stalagmite, stone, termiteMound, tuft, umbrellaPine, type NearTree, type ShrubKind,
 } from './shapes.ts';
 import type { GlowSlot, LitSlot, Shape } from './scene.ts';
 import { bandedSpire, floater, flowers as blooms, geyserJet, hoodoo } from './flora.ts';
@@ -1094,7 +1094,19 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
     const lava = nearLava(input, edge, view, 0, 0.62 * s);
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
-    else shapes.push({ d: near.filter((_, i) => i % 2 === 0).filter(([x, y]) => !onLava(lava, x, y + 4, 10)).map(([x, y]) => poly([[x - 6, y + 3], [x - 3, y - 4], [x + 4, y - 3], [x + 7, y + 3]])).join(''), fill: 'f2' });
+    else {
+      // Grit and stones along it, here and there, each its own size and turn, sunk a little into the edge: no ruled
+      // bottoms (the owner's rule), never in a row (one stone on every other point of the edge read as a dotted line).
+      // Their own random stream: nothing else round the gate changes with them.
+      const grit = seededRandom(input.seed, 26);
+      const bits = near
+        .filter(([x, y]) => grit() < 0.5 && !onLava(lava, x, y + 4, 10))
+        .map(([x, y]) => {
+          const r = s * (0.004 + 0.008 * grit() * grit());
+          return pebble(x + (grit() - 0.5) * 0.03 * s, y + r * 0.4, r * (1 + 0.6 * grit()), r * (0.5 + 0.3 * grit()), grit);
+        });
+      shapes.push({ d: bits.join(''), fill: 'f2' });
+    }
     // The ground itself: grass, stones, snow... from the edge down, under the rim and the crest's grass.
     // What stands round the gate first, then the ground's own things, which keep clear of it.
     const taken: Taken = [];

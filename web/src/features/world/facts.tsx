@@ -27,9 +27,10 @@ import {
   type StarSystem,
   type SystemPlanet,
 } from '@stargate/shared';
+import { age, orbitTime, ovalWords, times } from '../../lib/planetDetails.ts';
 
-/** Fewer digits for small numbers. */
-export const short = (v: number, digits: number) => (v < 10 ** -digits ? v.toExponential(1) : v.toFixed(digits));
+/** Fewer digits for small numbers (two figures below the digits shown: "0.0012", never "1.2e-3"). */
+export const short = (v: number, digits: number) => (v < 10 ** -digits ? times(v) : v.toFixed(digits));
 const round = (v: number, digits = 3) => Number(v.toPrecision(digits));
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const au = (d: number) => (d < 0.1 ? d.toFixed(3) : d.toFixed(2));
@@ -66,7 +67,7 @@ export function SystemFacts({ system }: { system: StarSystem }) {
       <dt>{system.stars.length > 1 ? 'Its sun' : 'Its light'}</dt>
       <dd>
         {system.stars.length > 1 ? `${capital(starName(star))}: ` : ''}
-        {star.mass.toFixed(2)} Suns, {short(star.luminosity, 2)} × the Sun&apos;s light, {star.age.toFixed(1)} billion years old; its storms × {star.activity.toFixed(1)} the Sun&apos;s
+        {star.mass.toFixed(2)} Suns, {times(star.luminosity)} × the Sun&apos;s light, {age(star.age)} years old; its storms × {star.activity.toFixed(1)} the Sun&apos;s
       </dd>
       <dt>Planets</dt>
       <dd>
@@ -79,7 +80,7 @@ export function SystemFacts({ system }: { system: StarSystem }) {
       </dd>
       <dt>Orbit</dt>
       <dd>
-        {au(orbit.distance)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, {Math.round(orbit.periodDays).toLocaleString('en')} days round
+        {au(orbit.distance)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, {orbitTime(orbit.periodDays)} round
       </dd>
     </dl>
   );
@@ -106,7 +107,7 @@ export function BodyFacts({ system, env }: { system: StarSystem; env: Environmen
       </dd>
       <dt>Aurorae</dt>
       <dd>
-        {system.giant ? "Its giant's, at any latitude" : body.oval ? `About ${Math.round(body.oval.equatorward)}° to ${Math.round(body.oval.poleward)}° from its equator, nearer it in storms` : 'None: no field to guide them'}
+        {system.giant ? "Its giant's, at any latitude" : body.oval ? `${ovalWords(body.oval)}, nearer it in storms` : 'None: no field to guide them'}
       </dd>
       <dt>Air</dt>
       <dd>{body.scaleHeight > 0 ? `Thins by two thirds every ${body.scaleHeight.toFixed(1)} km up (clouds as high)` : 'None'}</dd>

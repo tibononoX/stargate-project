@@ -155,7 +155,15 @@ export type ShaftBeam = {
   rays: { at: number; width: number; strength: number }[];
   strength: number;
 };
-export function shaftBeam(opening: { x: number; y: number; rx: number; ry: number; floor: number; depth: number; outline?: [number, number][] }, sun: Body, seed: number): ShaftBeam | null {
+/** The share of a shaft's light left when no sun shows through the clouds overhead: the sky's own, through the hole. */
+export const SHAFT_DIFFUSE = 0.3;
+
+/**
+ * A cave's shaft of daylight where the sun puts it. `sunShows`: how much of the sun shows through the open sky's clouds
+ * (skyLook's `sun.opacity`): its direct light makes the bright beam, its streaks and the patch on the floor; under an
+ * overcast or a storm only the sky's diffuse light falls through the hole, a dim column (it read as clear before).
+ */
+export function shaftBeam(opening: { x: number; y: number; rx: number; ry: number; floor: number; depth: number; outline?: [number, number][] }, sun: Body, seed: number, sunShows = 1): ShaftBeam | null {
   // The sky through the opening, blown out by day, from twilight on; nothing to draw at night.
   const glare = Math.min(1, Math.max(0, (sun.altitude + 6) / 12));
   if (glare <= 0) return null;
@@ -174,13 +182,14 @@ export function shaftBeam(opening: { x: number; y: number; rx: number; ry: numbe
   const toward = Math.max(-1, Math.min(3, sun.ahead / up));
   // (`floor`: the nearest it can land and still be seen; farther off when the sun is behind the view.)
   const y = Math.min(opening.floor, Math.max(opening.floor - opening.depth * 0.3, opening.floor + (toward - 1) * opening.depth * 0.12));
-  const rays = Array.from({ length: 5 + Math.floor(random() * 3) }, () => ({ at: (random() - 0.5) * 1.6, width: 0.04 + random() * 0.1, strength: 0.15 + random() * 0.3 }));
+  const direct = Math.min(1, Math.max(0, sunShows));
+  const rays = Array.from({ length: 5 + Math.floor(random() * 3) }, () => ({ at: (random() - 0.5) * 1.6, width: 0.04 + random() * 0.1, strength: (0.15 + random() * 0.3) * direct }));
   return {
     top: { x: opening.x, y: opening.y, half: opening.rx * 0.95, ry: opening.ry * 0.95 },
     hole: { rx: opening.rx, ry: opening.ry, glare, outline: opening.outline ?? [] },
     foot: { x: opening.x + lean * (y - opening.y), y, half: opening.rx * (1.15 + 0.25 * Math.abs(lean)) },
     rays,
-    strength,
+    strength: strength * (SHAFT_DIFFUSE + (1 - SHAFT_DIFFUSE) * direct),
   };
 }
 

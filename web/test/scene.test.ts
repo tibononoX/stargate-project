@@ -319,6 +319,26 @@ describe('what the gate stands on', () => {
     expect(Math.max(...ys(m.shapes[0]!.d)) - cut).toBeLessThan(0.03 * gate.size);
   });
 
+  it('lines a bare buried foot with stones here and there, of their own sizes, never in a row or flat-bottomed', () => {
+    for (const biome of ['crystal', 'ice', 'volcanic'] as const) {
+      const m = buildMount({ seed: 7, environment: { ...base, biome, mount: 'buried' }, gate, width: 1920, height: 1080 });
+      // Just after the dark rim where the ring goes in.
+      const rimAt = m.shapes.findIndex((sh) => sh.stroke === 'f2' && sh.opacity === 0.8);
+      const stones = [...m.shapes[rimAt + 1]!.d.matchAll(/M([^Z]+)Z/g)].map((sub) => [...sub[1]!.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const));
+      expect(stones.length, biome).toBeGreaterThan(5);
+      const widths = stones.map((pts) => Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])));
+      const centres = stones.map((pts) => pts.reduce((sum, p) => sum + p[0], 0) / pts.length).sort((a, b) => a - b);
+      const gaps = centres.slice(1).map((c, i) => c - centres[i]!);
+      expect(Math.max(...widths) / Math.min(...widths), biome).toBeGreaterThan(1.5);
+      expect(Math.max(...gaps) / Math.min(...gaps), biome).toBeGreaterThan(1.5);
+      // Their lowest two corners never level (a ruled bottom).
+      for (const pts of stones) {
+        const ys = pts.map((p) => p[1]).sort((a, b) => b - a);
+        expect(ys[0]! - ys[1]!).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('follows the gate and has no broken numbers', () => {
     for (const m of [mount('ramp'), mount('buried')]) {
       expect(m.ground).not.toMatch(/NaN/);

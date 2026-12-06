@@ -2,7 +2,7 @@
 // daylight placed by the sun.
 import { describe, expect, it } from 'vitest';
 import { seededPlanet, type Body, type Environment } from '@stargate/shared';
-import { beamOutline, caveCloseness, daylight, realmLook, realmOf, realmWeather, shaftBeam, TIGHT_ODDS, waterRays, WATERS } from '../src/lib/realms.ts';
+import { beamOutline, caveCloseness, daylight, realmLook, realmOf, realmWeather, SHAFT_DIFFUSE, shaftBeam, TIGHT_ODDS, waterRays, WATERS } from '../src/lib/realms.ts';
 import type { SkyLook } from '../src/lib/atmosphere.ts';
 
 const noon: SkyLook = {
@@ -129,6 +129,18 @@ describe('a cave’s shaft of daylight', () => {
       last = strength;
     }
     expect(last).toBe(0);
+  });
+
+  it("dims to the sky's diffuse light under clouds that hide the sun, never going out", () => {
+    const clear = shaftBeam(opening, sun(50, 0.2), 7)!;
+    const overcast = shaftBeam(opening, sun(50, 0.2), 7, 0)!;
+    expect(overcast.strength).toBeCloseTo(clear.strength * SHAFT_DIFFUSE, 9);
+    expect(overcast.strength).toBeGreaterThan(0);
+    // Its streaks are the sun's own: none under a full overcast.
+    expect(overcast.rays.every((r) => r.strength === 0)).toBe(true);
+    expect(shaftBeam(opening, sun(50, 0.2), 7, 0.5)!.strength).toBeGreaterThan(overcast.strength);
+    // Where it falls stays the same.
+    expect(overcast.foot).toEqual(clear.foot);
   });
 
   it('lands no nearer than the floor it is given; the opening glows by day, nothing at night', () => {

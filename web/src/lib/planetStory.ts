@@ -277,7 +277,8 @@ export function describePlanet(planet: Planet, now: number): string[] {
   else sky.push(`A full day and night there pass in ${duration(env.day.minutes)} of our time.`);
   const year = yearOf(env, seed);
   const tilt = Math.round(year.tilt);
-  const seasons = tilt < NO_SEASONS ? 'its axis barely tilts, so it has no real seasons' : tilt > 40 ? `its axis tilts ${tilt}°, so its seasons are extreme` : `its axis tilts ${tilt}°, giving it seasons`;
+  // (Its unrounded tilt, as shared calendar.ts tests it: 2.6° is no seasons there, though it reads "3°".)
+  const seasons = year.tilt < NO_SEASONS ? 'its axis barely tilts, so it has no real seasons' : tilt > 40 ? `its axis tilts ${tilt}°, so its seasons are extreme` : `its axis tilts ${tilt}°, giving it seasons`;
   const season = isSeasonal(env.biome) ? seasonNow(env, seed, now) : null;
   sky.push(
     `${giant ? "Its year, its giant's journey round the sun," : 'Its year'} lasts ${yearLength(year.hours)} of our time; ${seasons}${season ? `. At the gate it is ${lower(SEASON_LABELS[season])} now` : ''}.`,

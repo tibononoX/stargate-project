@@ -1,7 +1,7 @@
-import { ATMOSPHERE_PRESETS, GIANT_LABELS, GIANT_ORBIT_LABELS, deriveEnvironment, gasGiant, glyphByLetter, type Environment } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, GIANT_LABELS, GIANT_ORBIT_LABELS, deriveEnvironment, gasGiant, glyphByLetter, starName, starSystem, type Environment, type Star } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
-import { amount, composition, duration, latitude, percent, planetDetails, pressure, starClass } from '../src/lib/planetDetails.ts';
+import { age, amount, composition, duration, latitude, orbitTime, ovalWords, percent, planetDetails, pressure, starClass, starTemperature, times } from '../src/lib/planetDetails.ts';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const planet = (over: Partial<Planet> = {}, env: Partial<Environment> = {}): Planet => ({
@@ -34,10 +34,48 @@ describe('planet details: numbers in words', () => {
     expect([amount(0), amount(0.1), amount(0.3), amount(0.6), amount(0.9)].map((a) => a.split(' ')[0])).toEqual(['None', 'Little', 'Some', 'Much', 'Thick']);
   });
 
-  it('names the star by its temperature', () => {
-    expect(starClass(5800)).toMatch(/^G/);
-    expect(starClass(3000)).toMatch(/^M: red dwarf/);
-    expect(starClass(12000)).toMatch(/^B/);
+  it("names the star's own class and temperature, whatever it is", () => {
+    const star = (kind: Star['kind'], spectral: Star['spectral'], temperature = 0, disc?: boolean) => ({ kind, spectral, temperature, disc });
+    expect(starClass(star('main', 'G'))).toBe('G: yellow star, like the Sun');
+    expect(starClass(star('main', 'M'))).toBe('M: red dwarf');
+    expect(starClass(star('main', 'O'))).toBe('O: blue star');
+    // Not as a main-sequence star of their light's colour (a red giant was "M: red dwarf", a magnetar "B").
+    expect(starClass(star('giant', 'M'))).toBe('M: red giant');
+    expect(starClass(star('brown dwarf', 'Y'))).toBe('Y: brown dwarf');
+    expect(starClass(star('white dwarf', 'D'))).toBe('D: white dwarf');
+    expect(starClass(star('magnetar', 'NS'))).toMatch(/^None/);
+    expect(starClass(star('black hole', 'BH'))).toMatch(/^None/);
+    // Its own temperature, not held to what the scene draws (2,000 to 15,000 K).
+    expect(starTemperature(star('main', 'G', 5772))).toBe('5,772 K');
+    expect(starTemperature(star('pulsar', 'NS', 850000))).toBe('850,000 K');
+    expect(starTemperature(star('brown dwarf', 'Y', 420))).toBe('420 K');
+    expect(starTemperature(star('black hole', 'BH', 12800, true))).toBe('12,800 K (its disc)');
+    expect(starTemperature(star('black hole', 'BH', 0, false))).toMatch(/^None/);
+  });
+
+  it('writes light, ages and orbits as people read them (no "2e-7", "0.0 billion" or "1 days")', () => {
+    expect([times(570000), times(1.1), times(0.0063), times(2e-7)]).toEqual(['570,000', '1.1', '0.0063', '0.0000002']);
+    expect([age(4.6), age(0.9), age(0.027), age(0.01)]).toEqual(['4.6 billion', '900 million', '27 million', '10 million']);
+    expect([orbitTime(365.25), orbitTime(1.6), orbitTime(1), orbitTime(0.33)]).toEqual(['365 days', '2 days', '24 h', '7 h 55 min']);
+    // The auroral oval's band, or one latitude where its star's wind presses it flat (it read "8° to 8°").
+    expect(ovalWords({ equatorward: 64.2, poleward: 73.9 })).toBe('64° to 74° from its equator');
+    expect(ovalWords({ equatorward: 8.05, poleward: 8.05 })).toBe('About 8° from its equator');
+  });
+
+  it("describes the planet's sun as the star named above it, for every kind of star", () => {
+    // Seeds round every kind (a magnetar's world, a brown dwarf's...): the class row agrees with the star's name.
+    const kinds = new Set<string>();
+    for (let seed = 1; seed < 4000 && kinds.size < 10; seed++) {
+      const p = planet({ seed }, deriveEnvironment(seed, COLORS));
+      const sun = starSystem(p.environment, seed).star;
+      if (kinds.has(sun.kind)) continue;
+      kinds.add(sun.kind);
+      expect(row(p, 'Class'), starName(sun)).toBe(starClass(sun));
+      expect(row(p, 'Temperature')).toBe(starTemperature(sun));
+      expect(row(p, 'Its sun')).not.toMatch(/e-\d|0\.0 billion/);
+      expect(row(p, 'Orbit')).not.toMatch(/\b[01] days/);
+    }
+    expect(kinds.size).toBeGreaterThan(6);
   });
 });
 

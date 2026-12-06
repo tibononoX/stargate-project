@@ -172,8 +172,10 @@ function bodyOf(env: Environment, seed: number, star: Star, distance: number, gi
     oval = { equatorward: Number(footLatitude(5.2 * k).toFixed(2)), poleward: Number(footLatitude(13 * k).toFixed(2)) };
   }
   // Habitability: liquid water, enough air to keep it, a shield (a field or a thick air), a gravity life can stand.
+  // Water by the year's mean warmth, best at 22 °C, none from −18 °C (below a mean of freezing, a tundra's summers
+  // still thaw: cut off at −5 °C, every tundra, its plants drawn and named, was "habitable at 0 %").
   const c = kelvin - 273.15;
-  const water = c > -5 && c < 60 ? 1 - Math.abs(c - 22) / 40 : 0;
+  const water = c > -18 && c < 60 ? 1 - Math.abs(c - 22) / 40 : 0;
   const thick = clamp((p - 0.05) / 0.5, 0, 1);
   const shield = clamp(magnetic / 0.3 + p / 5, 0, 1);
   const bearable = gravity > 0.15 && gravity < 3 ? 1 - Math.abs(Math.log(gravity)) / 2 : 0;

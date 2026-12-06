@@ -37,6 +37,7 @@ import {
   yearOf,
   type Environment,
   type GasGiant,
+  type Star,
   type StarSystem,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
@@ -87,21 +88,68 @@ export function giantMotion(giant: GasGiant, dayMinutes: number): string {
   return `Rises and sets, back every ${duration(cycle * dayMinutes)} (real time)`;
 }
 
-/** The star's spectral class by its temperature (Harvard classes). */
-export function starClass(kelvin: number): string {
-  const [letter, name] =
-    kelvin >= 10000
-      ? ['B', 'blue-white star']
-      : kelvin >= 7500
-        ? ['A', 'white star']
-        : kelvin >= 6000
-          ? ['F', 'yellow-white star']
-          : kelvin >= 5200
-            ? ['G', 'yellow star, like the Sun']
-            : kelvin >= 3700
-              ? ['K', 'orange star']
-              : ['M', 'red dwarf'];
-  return `${letter}: ${name}`;
+const MAIN_CLASS_NAMES: Partial<Record<Star['spectral'], string>> = {
+  O: 'blue star',
+  B: 'blue-white star',
+  A: 'white star',
+  F: 'yellow-white star',
+  G: 'yellow star, like the Sun',
+  K: 'orange star',
+  M: 'red dwarf',
+};
+
+/**
+ * A star's spectral class, in words: a main-sequence star's Harvard letter, a brown dwarf's, a white dwarf's D, a
+ * giant's; none for a dead star's collapsed core or a black hole. The star's own (shared stars.ts), so it always
+ * agrees with the stars named above it, never the light the scene draws (held to 2,000 to 15,000 K).
+ */
+export function starClass(star: Pick<Star, 'kind' | 'spectral'>): string {
+  switch (star.kind) {
+    case 'main':
+      return `${star.spectral}: ${MAIN_CLASS_NAMES[star.spectral] ?? 'star'}`;
+    case 'brown dwarf':
+      return `${star.spectral}: brown dwarf`;
+    case 'white dwarf':
+      return 'D: white dwarf';
+    case 'giant':
+      return star.spectral === 'K' ? 'K: orange giant' : 'M: red giant';
+    case 'supergiant':
+      return star.spectral === 'B' ? 'B: blue supergiant' : 'M: red supergiant';
+    case 'wolf-rayet':
+      return 'W: Wolf-Rayet star';
+    case 'neutron star':
+    case 'pulsar':
+    case 'magnetar':
+      return 'None: the collapsed core of a dead star';
+    case 'black hole':
+      return 'None: a black hole';
+  }
+}
+
+/** A star's surface temperature (a black hole's: its disc's, or none). */
+export function starTemperature(star: Pick<Star, 'kind' | 'temperature' | 'disc'>): string {
+  const kelvin = `${Math.round(star.temperature).toLocaleString('en')} K`;
+  if (star.kind === 'black hole') return star.disc ? `${kelvin} (its disc)` : 'None: it gives no light';
+  return kelvin;
+}
+
+/** A number of times something, to two figures as people read them: "570,000", "1.1", "0.0063", "0.0000002". */
+export const times = (x: number) => x.toLocaleString('en', { maximumSignificantDigits: 2 });
+
+/** A star's age (billions of years) in words: "4.6 billion", "900 million", "27 million". */
+export function age(billions: number): string {
+  return billions >= 0.995 ? `${billions.toFixed(1)} billion` : `${times(billions * 1000)} million`;
+}
+
+/** Where the auroral oval lies: its band of latitude ("64° to 74°"), or one latitude where its star's wind presses it flat. */
+export function ovalWords(oval: { equatorward: number; poleward: number }): string {
+  const [from, to] = [Math.round(oval.equatorward), Math.round(oval.poleward)];
+  return from === to ? `About ${from}° from its equator` : `${from}° to ${to}° from its equator`;
+}
+
+/** How long an orbit takes: in days, or hours and minutes when shorter than a day and a half. */
+export function orbitTime(days: number): string {
+  return days < 1.5 ? duration(days * 1440) : `${Math.round(days).toLocaleString('en')} days`;
 }
 
 /** How much of something there is (dust, haze, clouds), in words. */
@@ -215,7 +263,7 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
       { label: 'Magnetic field', value: body.magnetic >= 0.05 ? `× ${body.magnetic.toFixed(2)} Earth's` : 'None to speak of' },
       {
         label: 'Aurorae',
-        value: system.giant ? "Its giant's, at any latitude" : body.oval ? `${Math.round(body.oval.equatorward)}° to ${Math.round(body.oval.poleward)}° from its equator` : 'None: no field to guide them',
+        value: system.giant ? "Its giant's, at any latitude" : body.oval ? ovalWords(body.oval) : 'None: no field to guide them',
       },
       { label: 'Life', value: `${body.life === 'complex' ? 'Plants and more' : body.life === 'microbial' ? 'Microbes only' : 'None'} (habitable at ${Math.round(body.habitability * 100)} %)` },
       { label: 'People', value: problems.length === 0 ? 'Can live here unprotected' : `Need a suit: ${problems.map((p) => SURVIVAL_MESSAGES[p]).join(', ')}` },
@@ -238,8 +286,7 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
     ],
   });
 
-  // Rounded as shown, and classed from the same number (so "5200 K" is never called a K star).
-  const kelvin = Math.round(env.star.temperature / 100) * 100;
+  // Its sun's own class and temperature (the brightest star it lives by), not its light's as the scene draws it.
   const sun = system.star;
   sections.push({
     title: 'Star system',
@@ -248,11 +295,11 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
         label: system.stars.length > 1 ? 'Stars' : 'Star',
         value: system === SOLAR_SYSTEM ? 'The Sun, a G yellow star' : `${system.stars.map(starName).join(', ')}${system.stars.length > 1 ? `: ${layoutName(system.layout, system.separation)}` : ''}`,
       },
-      { label: 'Class', value: starClass(kelvin) },
-      { label: 'Temperature', value: `${kelvin} K` },
-      { label: 'Its sun', value: `${sun.mass.toFixed(2)} Suns, ${+sun.luminosity.toPrecision(2)} × the Sun's light, ${sun.age.toFixed(1)} billion years old` },
+      { label: 'Class', value: starClass(sun) },
+      { label: 'Temperature', value: starTemperature(sun) },
+      { label: 'Its sun', value: `${sun.mass.toFixed(2)} Suns, ${times(sun.luminosity)} × the Sun's light, ${age(sun.age)} years old` },
       { label: 'Light received', value: `${+env.star.insolation.toFixed(2)} × Earth's` },
-      { label: 'Orbit', value: `${au(system.orbit.distance)} from ${system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, ${Math.round(system.orbit.periodDays).toLocaleString('en')} days round` },
+      { label: 'Orbit', value: `${au(system.orbit.distance)} from ${system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, ${orbitTime(system.orbit.periodDays)} round` },
       {
         label: 'Planets',
         value: system === SOLAR_SYSTEM ? 'Eight, and the dwarf Pluto' : `${system.planets.length}, the gate's world among them${system.giant ? ' (a moon of one)' : ''}`,

@@ -15,8 +15,9 @@ Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, ke
 CAVERN_ODDS: about 1 world in 500 each); about half the caves are tight chambers (web realms.ts caveCloseness). Things
 standing on the ground never have a ruled flat bottom (shapes.ts `footBack`/`grounded`: their foot curves down) and
 never stand on one another (mount.ts and scene.ts keep solid things clear of each other: `reach`). A cave's shaft of
-daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth
-(realms.ts shaftBeam; drawn by lib/glBeam.ts).
+daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth,
+and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
+drawn by lib/glBeam.ts).
 
 ## Working rules (the owner's, same as Questline)
 

@@ -70,6 +70,12 @@ describe('the planet in plain words', () => {
     expect(text(chosen(7, { day: { minutes: 30, offset: 0, latitude: 0, locked: 180 } }))).toMatch(/tidally locked.*darkness that never ends/);
   });
 
+  it('gives a world seasons as its calendar does: none under a tilt of 3°, though 2.6° reads "3°"', () => {
+    const tilted = (tilt: number) => text(chosen(7, { giant: 'none', year: { hours: 100, tilt, offset: 0 } }));
+    expect(tilted(2.6)).toMatch(/barely tilts, so it has no real seasons/);
+    expect(tilted(3.2)).toMatch(/its axis tilts 3°, giving it seasons/);
+  });
+
   it('names a gas giant overhead', () => {
     const seed = Array.from({ length: 300 }, (_, i) => i + 1).find((n) => gasGiant(n) !== null)!;
     expect(text(planet(seed))).toMatch(/It is itself a moon of a .*giant/);

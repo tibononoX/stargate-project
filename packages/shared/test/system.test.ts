@@ -86,6 +86,12 @@ describe("the planet's body", () => {
     expect(planetBody({ ...world('rocky', 5), atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }, 5).habitability).toBe(0);
     expect(planetBody(earth(), 3).life).toBe('complex');
     expect(planetBody(world('rocky', 5), 5).life).toBe('none');
+    // A tundra's year is below freezing on average, but its summers thaw: its plants live there, so it is habitable.
+    for (let seed = 1; seed <= 40; seed++) {
+      const body = planetBody(world('tundra', seed), seed);
+      expect(body.life).toBe('complex');
+      expect(body.habitability).toBeGreaterThan(0.05);
+    }
   });
 });
 

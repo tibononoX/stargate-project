@@ -117,7 +117,7 @@ export function systemScene(system: StarSystem, seed: number, gateColor: string)
       // Kepler's third law, shown in seconds: the innermost round in about forty.
       period: 40 * Math.pow(orbit / inner, 1.5),
       distance: p.distance,
-      days: Math.round(365.25 * Math.sqrt(p.distance ** 3 / Math.max(1e-3, central.reduce((sum, s) => sum + s.mass, 0)))),
+      days: 365.25 * Math.sqrt(p.distance ** 3 / Math.max(1e-3, central.reduce((sum, s) => sum + s.mass, 0))),
       r,
       color: bodyColor(p, random, gateColor, giant),
       ring: ringed ? { inner: r * 1.3, outer: r * 2.2, color: p.kind === 'ice giant' ? 'rgba(170, 200, 220, 0.55)' : 'rgba(215, 180, 135, 0.6)' } : null,

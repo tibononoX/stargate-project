@@ -1004,9 +1004,9 @@ export function PlanetScene({
   // Each sky body's layer only as big as it is drawn (lib/bounds.ts), within the scene: the sun's glare, the
   // giant with its rings, the moons.
   const scene: Box = { x: 0, y: 0, w: width, h: height };
-  // A cave's shaft of daylight, where the sun puts it (none at night).
-  // Its patch on the floor beyond the gate's own ground (which is drawn over the cave's floor, in front).
-  const beam = geometry.opening ? shaftBeam({ ...geometry.opening, floor: Math.min(geometry.opening.floor, (mount?.cut ?? Infinity) - 24) }, clock.sun, planet.seed) : null;
+  // A cave's shaft of daylight, where the sun puts it (none at night), as bright as the sun shows through the clouds
+  // over the cave. Its patch on the floor beyond the gate's own ground (which is drawn over the cave's floor, in front).
+  const beam = geometry.opening ? shaftBeam({ ...geometry.opening, floor: Math.min(geometry.opening.floor, (mount?.cut ?? Infinity) - 24) }, clock.sun, planet.seed, openLook.sun.opacity) : null;
   const beamBox = beam
     ? within(union([around(beam.top.x, beam.top.y, beam.hole.rx * 2.2, beam.hole.ry * 2.5), around(beam.foot.x, beam.foot.y, beam.foot.half * 1.9, beam.foot.half * 0.6), around((beam.top.x + beam.foot.x) / 2, (beam.top.y + beam.foot.y) / 2, Math.abs(beam.foot.x - beam.top.x) / 2 + beam.foot.half * 1.3, Math.abs(beam.foot.y - beam.top.y) / 2)])!, scene)
     : null;
