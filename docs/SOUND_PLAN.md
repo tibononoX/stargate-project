@@ -892,6 +892,19 @@ etc, trees can make a lot of noise under the wind, sometimes louder than the win
 - Cost, on a busy machine: a calm plain 1.9 % of a core in Edge and 1.1 in Firefox, a forest at dawn 2.7 and 1.8, a forest in a
   gale 2.9 and 2.0. Loops made in the worker in up to about 0.3 s each, the last eight kept. Not checked: by ear.
 
+**Each cave its own** (the owner, 2026-12-06: "do they always have the dripping sound tho? If so, make it varied, not all
+caves should have it. Also if you think you can improve cave sounds, go ahead"): **done 2026-12-06** (`caves.ts`). Every
+rock cave dripped.
+- **Its water**, by seed and look, none where its world has none: of 80 caves of the game's worlds, 28 dry, 21 damp (one to
+  three drip points, a drop every 4 to 17 s), 24 wet (the drips as they were), 7 with a stream in their passages (half of
+  those drip too). Fungi always have some, magma little. A dry shaft drips only as the rain falls in.
+- **A draught** in closed caves, always in a dry one; pebbles tumbling, grit trickling, the rock settling, about every two
+  minutes; a magma cave's hot rock cracking, a drop boiling away on it; bat-like things in half of the fungal ones (the
+  only caves with animals). A dry crystal cave's crystals ring only now and then.
+- **Ice caves**: most lie far below freezing, yet their meltwater always ran. A fumarole's still does, and about half of the
+  others' (fed from under the ice); the rest freeze in the cold. Frost tinkles down under about -3 °C.
+- The drips, the echoes and the rest of what was there are unchanged. Not checked: by ear.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

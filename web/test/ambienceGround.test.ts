@@ -41,13 +41,11 @@ describe('what the water and the ground do', () => {
     expect(kinds(world('undersea', 'coral').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp']);
     expect(kinds(world('undersea', 'kelp').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp', 'kelp']);
     expect(kinds(world('undersea', 'abyss').world.features)).toEqual(['sea', 'seaBubbles']);
-    expect(kinds(world('cavern', 'crystals').world.features)).toEqual(['drips', 'crystalDrips']);
-    expect(kinds(world('cavern', 'magma').world.features)).toEqual(['drips', 'lava', 'steam']);
-    expect(kinds(world('cavern', 'shaft').world.features)).toEqual(['drips', 'breath']);
-    expect(kinds(world('cavern', 'dark').world.features)).toEqual(['drips']);
-    expect(kinds(world('icecave', 'moulin').world.features)).toEqual(['trickle', 'ice', 'falls', 'breath']);
+    // (A rock cave's water: ambienceRealms.test.ts.)
+    expect(kinds(world('cavern', 'magma').world.features)).toEqual(['lava', 'steam', 'cave']);
+    expect(kinds(world('icecave', 'moulin').world.features)).toEqual(['trickle', 'ice', 'falls', 'breath', 'cave']);
     expect(kinds(world('icecave', 'fumarole').world.features)).toEqual(['trickle', 'ice', 'steam']);
-    expect(kinds(world('icecave', 'gloom').world.features)).toEqual(['ice']);
+    expect(kinds(world('icecave', 'gloom').world.features).filter((k) => k !== 'draught')).toEqual(['ice', 'cave']);
     // The same every time, and each planet its own.
     expect(world('beach', undefined, 7).world.features).toEqual(world('beach', undefined, 7).world.features);
     const periods = new Set([1, 2, 3, 4, 5, 6].map((s) => (world('beach', undefined, s).world.features[0] as { period: number }).period));

@@ -13,6 +13,7 @@ import { drops, hailstones, impulseResponse, noise, outdoorImpulse, type HailSur
 import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
 import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
 import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
+import { caveEvent, isCaveEvent } from './caves.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
@@ -42,7 +43,7 @@ export type Job =
   | { kind: 'drone'; drone: Extract<Drone, { kind: 'bees' | 'bladders' }> }
   /** A plant's leaves in the wind (plants.ts): one of its two loops. */
   | { kind: 'plant'; plant: PlantKind; seed: number; layer: PlantLayer; rate: number }
-  /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off, wood (a trunk creaking: plants.ts). */
+  /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off, wood (a trunk creaking: plants.ts), a cave's (a pebble falling: caves.ts). */
   | { kind: 'event'; event: MadeEvent; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
@@ -84,7 +85,8 @@ export function runJob(job: Job): Rendered {
 
 function eventOf(event: MadeEvent, rate: number): [Float32Array, Float32Array] {
   if (event.of === 'wave' || event.of === 'geyser' || event.of === 'rush') return waterEvent(event, rate);
-  return evented(...(event.of === 'wings' ? wings(event.seed, rate) : woodEvent(event, rate)), rate);
+  if (event.of === 'wings') return evented(...wings(event.seed, rate), rate);
+  return evented(...(isCaveEvent(event) ? caveEvent(event, rate) : woodEvent(event, rate)), rate);
 }
 
 /** The last place's roll, ready to convolve (every thunder there has it). */

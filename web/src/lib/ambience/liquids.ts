@@ -10,9 +10,9 @@ import { seededRandom } from '@stargate/shared/random';
 import { Field, between, place, plunge, scaled, spray } from './waterDrops.ts';
 
 /** The textures that are water (ground.ts TextureId). */
-export type LiquidId = 'lapping' | 'bubbles' | 'springs' | 'seaBubbles' | 'drips' | 'trickle';
+export type LiquidId = 'lapping' | 'bubbles' | 'springs' | 'seaBubbles' | 'drips' | 'trickle' | 'stream';
 /** Each one's loop (s). */
-export const LIQUID_SECONDS: Record<LiquidId, number> = { lapping: 15, bubbles: 18, springs: 8, seaBubbles: 14, drips: 19, trickle: 9 };
+export const LIQUID_SECONDS: Record<LiquidId, number> = { lapping: 15, bubbles: 18, springs: 8, seaBubbles: 14, drips: 19, trickle: 9, stream: 11 };
 export const isLiquid = (id: string): id is LiquidId => id in LIQUID_SECONDS;
 
 const side = (pan: number) => Math.max(-1, Math.min(1, pan));
@@ -124,6 +124,13 @@ export function liquidField(id: LiquidId, rate: number, seconds: number, seed: n
           spray(field, at, 0.5 * a, pan, 1 + Math.floor(5 * random()), 0.1);
         }
       }
+    }
+  } else if (id === 'stream') {
+    // A stream somewhere in a cave's passages: over two sills into its pools, gulping air; its small sounds lost on the way.
+    for (let f = 0; f < 2; f++) {
+      const pan = f === 0 ? -0.35 : 0.3;
+      each(7, (at) => run(field, at, between(random, 0.25, 1), pan, 3 + Math.floor(8 * random()), tune * scaled(random, 0.0035, 0.011, 1.2), scaled(random, 0.014, 0.05)));
+      each(26, (at) => field.burst(at, between(random, 0.15, 0.5), side(pan + 0.5 * (random() - 0.5)), scaled(random, 0.02, 0.09), 180, scaled(random, 600, 1700), 0.015));
     }
   } else {
     // Meltwater running over ice: three small falls, each babbling (runs of bubbles, the hollow's size of the moment)

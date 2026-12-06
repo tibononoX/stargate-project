@@ -3,7 +3,7 @@
 import { seededRandom } from '@stargate/shared';
 import { SOUND_KEYS } from '../../lib/audio.ts';
 import { kawooshHits, startleHits } from '../../lib/ambience/gate.ts';
-import { auroraStrike, boomStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
+import { auroraStrike, boomStrike, caveStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
 import { SONGS, callOf, songOf, type Chorus, type ChorusKind, type Drone, type SongKind } from '../../lib/ambience/life.ts';
 import { PLANTS, type PlantKind } from '../../lib/ambience/plants.ts';
 import { dripLevel, plantLevel, thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
@@ -36,6 +36,7 @@ const song = (kind: SongKind): Item => ({
 });
 
 const ICE = { crack: 0.12, groan: 0.06, iceBoom: 0.1, ping: 0.06, creak: 0.04 } as const;
+const CAVE = { drop: 0.08, stone: 0.05, spall: 0.07, sizzle: 0.04, frost: 0.025 } as const;
 const STRIKES: { kind: StrikeKind; level: number; make(random: () => number): Strike }[] = [
   { kind: 'wave', level: 0.12, make: (r) => waveStrike(0.7, false, r) },
   { kind: 'geyser', level: 0.16, make: geyserStrike },
@@ -48,6 +49,7 @@ const STRIKES: { kind: StrikeKind; level: number; make(random: () => number): St
   { kind: 'crackle', level: 0.03, make: (r) => auroraStrike('crackle', r) },
   { kind: 'clap', level: 0.025, make: (r) => auroraStrike('clap', r) },
   ...(['timber', 'branch', 'deadFrond', 'litter'] as const).map((kind) => ({ kind, level: 0.07, make: (r: () => number) => woodStrike(kind, fresh(), r() < 0.5 ? -1 : 1, r) })),
+  ...(['drop', 'stone', 'spall', 'sizzle', 'frost'] as const).map((kind) => ({ kind, level: CAVE[kind], make: (r: () => number) => caveStrike(kind, r, fresh()) })),
 ];
 const strikes = STRIKES.map(({ kind, level, make }): Item => ({
   id: `strike:${kind}`,
@@ -79,7 +81,7 @@ const chorus = (kind: ChorusKind) =>
     return { voice: 'chorus', level: made.level, params: { pace: 1 }, chorus: made };
   });
 const drone = (made: Drone) => on(made.kind, nameOf(made.kind), () => ({ voice: made.kind, level: 0.06, params: { speed: 8 }, drone: made }));
-const texture = (id: TextureId) => on(id, nameOf(id), () => ({ voice: 'texture', level: 0.06, params: { rain: 0, wet: id === 'drips' ? 1 : 0.2 }, texture: textureOf(id, fresh()) }));
+const texture = (id: TextureId) => on(id, nameOf(id), () => ({ voice: 'texture', level: 0.06, params: { rain: 0, wet: id === 'drips' || id === 'stream' ? 1 : 0.2 }, texture: textureOf(id, fresh()) }));
 const steady = (id: string, level: number, voice: Bed['voice'], params: Record<string, number> = {}, tones?: Bed['tones']) => on(id, nameOf(id), () => ({ voice, level, params, ...(tones ? { tones } : {}) }));
 
 const thunder = (km: number, kind: 'ground' | 'cloud'): Item => ({
@@ -100,6 +102,7 @@ export const LIBRARY: Group[] = [
   { name: 'Far animals', note: 'About a kilometre off: quiet.', items: (['howl', 'roar', 'whoop', 'bugle', 'bellow'] as const).map(song) },
   { name: 'Alien calls', note: 'No animal of Earth.', items: (['creak', 'rattle', 'clicks', 'puff', 'sigh', 'scrape'] as const).map(song) },
   { name: 'Sea life', note: 'Best heard in an undersea scene.', items: (['grunt', 'knock', 'moan'] as const).map(song) },
+  { name: 'Cave life', note: 'Best heard in a cave scene.', items: (['bat'] as const).map(song) },
   { name: 'Choruses', note: 'Many at once; another species each time.', items: (['crickets', 'katydids', 'cicadas', 'grasshoppers', 'frogs', 'clicks', 'ticks', 'glass'] as const).map(chorus) },
   {
     name: 'Humming and sounding',
@@ -166,7 +169,7 @@ export const LIBRARY: Group[] = [
     name: 'Water, lava, steam',
     note: 'The steady ones.',
     items: [
-      ...(['lapping', 'bubbles', 'springs', 'lava', 'shrimp', 'crust', 'seaBubbles', 'drips', 'trickle'] as const).map(texture),
+      ...(['lapping', 'bubbles', 'springs', 'lava', 'shrimp', 'crust', 'seaBubbles', 'drips', 'trickle', 'stream'] as const).map(texture),
       steady('wash', 0.06, 'wash', { period: 10 }),
       steady('sea', 0.07, 'sea', { depth: 8, period: 10, rain: 0 }),
       steady('steam', 0.06, 'steam'),

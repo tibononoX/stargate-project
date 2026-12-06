@@ -4,7 +4,7 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { flashesOf, seasonNow, seededRandom, skyClock, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
-import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
+import { auroraStrike, boomStrike, caveStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
 import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
 import { airCutoff } from './thunder.ts';
@@ -611,7 +611,7 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
   const beds: Bed[] = [];
   for (const f of world.features) {
     if (f.kind === 'texture') {
-      const level = f.level * textureLevel(f.texture.id, m);
+      const level = f.level * textureLevel(f.texture.id, m) * (f.rain ? clamp01(2 * m.rain) : 1) * (f.melts ? clamp01((m.temperature + 6) / 7) : 1);
       if (level > 0) beds.push({ id: f.texture.id, voice: 'texture', level, params: { rain: c.weather.rain, wet: f.wet ?? 0.2 }, texture: f.texture });
     } else if (f.kind === 'sea') {
       // The water's drone and swell, the rain on the surface above a hiss in the shallows (none in the deep).
@@ -619,7 +619,10 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
     } else if (f.kind === 'steam') {
       beds.push({ id: 'steam', voice: 'steam', level: f.level, params: {} });
     } else if (f.kind === 'falls') {
-      beds.push({ id: 'falls', voice: 'falls', level: 0.08 * (0.5 + 0.5 * clamp01((m.temperature + 15) / 17)), params: {} });
+      beds.push({ id: 'falls', voice: 'falls', level: 0.08 * (f.fed ? 0.5 + 0.5 * clamp01((m.temperature + 15) / 17) : clamp01((m.temperature + 9) / 11)), params: {} });
+    } else if (f.kind === 'draught') {
+      // (The pressure outside drives it, a wind there a little more.)
+      beds.push({ id: 'draught', voice: 'breath', level: 0.04 + 0.02 * clamp01((m.wind - 2) / 12), params: { wind: 1, rain: 0 }, tones: { pitches: f.pitches, q: 4 } });
     } else if (f.kind === 'breath') {
       // The air moaning in the cave's mouth as the wind blows outside, the rain outside muffled through it.
       const level = 0.06 * Math.max(clamp01((m.wind - 2) / 12) ** 1.2, 0.3 * clamp01(c.weather.rain * 2));
@@ -689,6 +692,22 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
         });
         break;
       }
+      case 'drops':
+        f.points.forEach((point, i) =>
+          slots(point.period * 1000, salt + i + 1, (slot, r) => push(`drop:${i}:${slot}`, (slot + 0.5 + 0.12 * (r() - 0.5)) * point.period * 1000, caveStrike('drop', r, point.seed), DROP_LEVEL * (0.8 + 0.2 * r()) * textureLevel('drips', m), point.pan, 15, 1)),
+        );
+        break;
+      case 'cave':
+        f.events.forEach((kind, i) => {
+          const chance = eventsPerMinute(kind, m) / 12;
+          slots(5000, salt + i + 1, (slot, r) => {
+            if (r() >= chance) return;
+            const at = (slot + 0.9 * r()) * 5000;
+            const metres = 6 + 50 * r() ** 2;
+            push(`${kind}:${slot}`, at, caveStrike(kind, r), CAVE_LEVEL[kind] * Math.min(1, 12 / metres), -0.8 + 1.6 * r(), metres, 0.9);
+          });
+        });
+        break;
       case 'kelp':
       case 'crystalDrips':
       case 'ice':
@@ -709,7 +728,7 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
         // fall on them (two a minute), the kelp creaks with the swell (one and a half), whatever the wind.
         const rate = f.kind === 'ice' ? (f.rate ?? 1) : 1;
         kinds.forEach((kind, j) => {
-          const expected = (f.kind === 'crystalDrips' ? 2 : f.kind === 'kelp' ? 1.5 : eventsPerMinute(kind, m) * rate) / 12;
+          const expected = (f.kind === 'crystalDrips' ? f.perMinute : f.kind === 'kelp' ? 1.5 : eventsPerMinute(kind, m) * rate) / 12;
           if (expected <= 0) return;
           slots(5000, salt + j + 1, (slot, r) => {
             const count = Math.floor(expected) + (r() < expected - Math.floor(expected) ? 1 : 0);
@@ -732,4 +751,7 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
 }
 
 /** How loud each kind of the ground's events is near (the game's scale, at its nearest). */
+/** A lone cave drop, as loud as the drips' own; a cave's other events. */
+const DROP_LEVEL = 0.08;
+const CAVE_LEVEL = { stone: 0.05, spall: 0.07, sizzle: 0.04, frost: 0.025 } as const;
 const STRIKE_LEVEL = { crack: 0.12, groan: 0.06, iceBoom: 0.1, creak: 0.04, ping: 0.06, chime: 0.025, tick: 0.02, snow: 0.05, crackle: 0.03, clap: 0.025, timber: 0.07, branch: 0.07, deadFrond: 0.06, litter: 0.05 } as const;

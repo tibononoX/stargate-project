@@ -464,6 +464,20 @@ export function phraseOf(spec: SongSpec): Phrase {
       });
       return done();
     }
+    case 'bat': {
+      // Leathery wings, a dozen beats a second, louder as it passes; its chatter (the calls it steers by are past hearing).
+      const beat = between(s, 10, 14);
+      const passes = between(r, 1.1, 1.9);
+      put(passes, (v, at, l) => {
+        for (let t = 0; t < l - 0.08; t += (1 / beat) * between(v.random, 0.85, 1.2)) {
+          const near = Math.sin((Math.PI * t) / l) ** 2;
+          v.air(at + t, 0.055, [[0, 520], [0.4, 1100], [1, 420]], 0.8, [[0, 0], [0.35, 0.9 * near], [1, 0]]);
+        }
+      }, -0.75 * passes);
+      for (let k = 2 + Math.floor(3 * r()); k > 0; k--)
+        for (let i = 3 + Math.floor(5 * r()), f = pitch * between(r, 0.85, 1.15); i > 0; i--) put(between(r, 0.012, 0.03), (v, at, l) => v.tone(at, l, [[0, f * 1.3], [1, f * 0.8]], [[0, 0], [0.2, 0.32], [1, 0]], { h: [0.2] }), i === 1 ? between(r, 0.1, 0.3) : between(r, 0.02, 0.05));
+      return done();
+    }
     case 'sigh': {
       // A floater letting gas go: a valve that opens, flutters and shuts, a hollow note in its breath.
       put(between(r, 1, 2.4), (v, at, l) => {

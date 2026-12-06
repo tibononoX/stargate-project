@@ -41,7 +41,8 @@ export type SongKind =
   | 'whistle' | 'trill' | 'warble' | 'chirps' | 'coo' | 'caw' | 'hoot' | 'churr' | 'cry' | 'pipe'
   | 'howl' | 'roar' | 'whoop' | 'bugle' | 'bellow'
   | 'creak' | 'rattle' | 'clicks' | 'puff' | 'sigh' | 'scrape'
-  | 'grunt' | 'knock' | 'moan';
+  | 'grunt' | 'knock' | 'moan'
+  | 'bat';
 
 /**
  * The pitch each kind of song sits at (Hz: a species' own somewhere in it), how loud it is at 15 m (the game's scale),
@@ -74,6 +75,8 @@ export const SONGS: Record<SongKind, { pitch: [number, number]; level: number; r
   grunt: { pitch: [20, 60], level: 0.09, rate: [2, 5] },
   knock: { pitch: [6, 14], level: 0.07, rate: [2, 5] },
   moan: { pitch: [35, 110], level: 0.9, rate: [0.2, 0.6], far: true },
+  // In a cave: a bat-like thing fluttering past, what of its chatter can be heard.
+  bat: { pitch: [6000, 9500], level: 0.035, rate: [0.7, 1.8] },
 };
 
 /**
@@ -283,7 +286,7 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
   const choruses: Chorus[] = [];
   const drones: Drone[] = [];
   // Under the sea: a reef's fish grunting and knocking (fewer in the kelp), the deep's something large calling now and
-  // then, far off. Underground: a fungal cavern's crickets (the only cave with complex life), slow in its cool.
+  // then, far off. Underground: a fungal cavern's crickets (the only cave with complex life), slow in its cool; bats in some.
   if (env.biome === 'undersea') {
     if (variant !== 'abyss') {
       const fish = variant === 'kelp' ? 1 : 2 + Math.floor(random() * 2);
@@ -296,6 +299,8 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
       const own = Math.floor(random() * 2 ** 31);
       const call = callOf('crickets', seededRandom(own, 7));
       choruses.push({ id: 'caveCrickets', kind: 'crickets', class: 'still', active: 'always', seed: own, call: { ...call, period: call.period * 1.6 }, individuals: 3 + Math.floor(random() * 4), level: 0.04, warmth: 'none' });
+      // Bat-like things in some.
+      if (random() < 0.55) singers.push(singer('bats', 'bat', 'still', 'always', 2 + Math.floor(random() * 2)));
     }
     return { singers, choruses, drones, richness };
   }
