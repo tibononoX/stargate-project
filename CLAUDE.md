@@ -392,9 +392,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       weather; lib/limbAir.ts + features/LimbGlow.tsx: the air round a body's limb, scattering, on the
                       giant and the near planets, the giant's from its own air (`giantAir`: as thick as its scale
                       height, its haze's colour, its methane's cyan; on the graphics card its lit edge veiled,
-                      `limbVeil`, and a floating haze layer, `layerProfile`; seen from near, its air in its shadow
-                      with the sun behind it, `shadowShare`: an arc by the sun, a ring only round a small one, per
-                      pixel on the graphics card); features/BlackHole.tsx: a black hole sun, light only, edge on or face
+                      `limbVeil`, a floating haze layer, `layerProfile`, its light per pixel, `rimLight`, its
+                      brightest part blooming; with the sun behind it, its air in its shadow (`shadowShare`) but for
+                      an arc by the sun (a full ring only round a small one), by the sun as drawn near it,
+                      `drawnLit`); features/BlackHole.tsx: a black hole sun, light only, edge on or face
                       on, its shape and seeded streaks and arms in lib/blackHole.ts; features/AirShimmer.tsx: the air's
                       turbulence over every body beyond it, its figures in lib/airShimmer.ts; with the graphics card
                       the sky's layers are features/GlSky.tsx's, the SVG and CSS ones until docs/GL_PLAN.md phase 4),

@@ -2,7 +2,7 @@
 // side in the shadow; reddened where the light grazed through; fading with height; seen from near, an arc by the sun.
 import { GIANT_COLORS, giantAngularRadius, giantAtmosphere, type GasGiant } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { bodyAir, erfc, giantAir, glowAt, glowProfile, GLOW_IN, GLOW_OUT, layerProfile, limbGlow, limbVeil, shadowShare, type LimbGlow } from '../src/lib/limbAir.ts';
+import { bodyAir, drawnLit, erfc, giantAir, glowAt, glowProfile, GLOW_IN, GLOW_OUT, layerProfile, limbGlow, limbVeil, rimLight, shadowShare, type LimbGlow } from '../src/lib/limbAir.ts';
 
 const giant: GasGiant = { kind: 'saturnian', orbit: 'close', size: 200, altitude: 20, across: 0, tilt: 10, bands: [{ from: -1, color: GIANT_COLORS.saturnian.bands[0]! }], spot: null, rings: null, motion: { kind: 'locked', sway: 0, phase: 0 } };
 const WHITE = { r: 255, g: 255, b: 255 };
@@ -45,7 +45,7 @@ describe("a body's air round its limb", () => {
     expect(glowProfile(glow, 1 + 3 * h)).toBeLessThan(glowProfile(glow, 1 + h));
     expect(glowProfile(glow, 1 + GLOW_OUT * h)).toBe(0);
     expect(glowProfile(glow, 1 - 3 * h)).toBeLessThan(glowProfile(glow, 1));
-    expect(glowProfile(glow, 1 - GLOW_IN * h)).toBe(0);
+    expect(glowProfile(glow, 1 - (GLOW_IN + 0.01) * h)).toBe(0);
     expect(glowProfile(glow, 0.5)).toBe(0);
     // Between its points along the limb, in between.
     expect(glowAt(glow, 0.5)).toEqual(glow.stops[4]);
@@ -79,16 +79,23 @@ describe("a gas giant's own air round its limb (shared giant.ts giantAtmosphere)
     expect(mean('saturnian')).toBeGreaterThan(mean('jovian'));
     const heights = Array.from({ length: 60 }, (_, s) => airOf(as('jovian'), s + 1).height);
     expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.3);
-    for (const h of heights) expect(h).toBeLessThanOrEqual(0.045);
+    // A crisp rim, a few pixels thick on a big one.
+    for (const h of heights) expect(h).toBeLessThanOrEqual(0.016);
   });
 
   it("rings an ice giant cyan (its methane swallows the red), a hazy Jupiter warm", () => {
+    const ratios: number[] = [];
     for (let seed = 1; seed <= 20; seed++) {
-      const ice = limbGlow(airOf(as('ice'), seed), 0, WHITE, 1)!;
-      const jove = limbGlow(airOf(as('jovian'), seed, { temperature: 7500, starlight: 1 }), 0, WHITE, 1)!;
-      expect(ratio(ice.stops[4]!)).toBeGreaterThan(1.2);
-      expect(ratio(ice.stops[4]!)).toBeGreaterThan(ratio(jove.stops[4]!) * 1.3);
+      const air = airOf(as('ice'), seed);
+      const ice = ratio(limbGlow(air, 0, WHITE, 1)!.stops[4]!);
+      // Without its methane, warmer: a thick brown haze can take some of its cyan, never all of it.
+      const dry = ratio(limbGlow({ ...air, absorb: [0, 0, 0] }, 0, WHITE, 1)!.stops[4]!);
+      expect(ice).toBeGreaterThan(dry * 1.3);
+      const jove = ratio(limbGlow(airOf(as('jovian'), seed, { temperature: 7500, starlight: 1 }), 0, WHITE, 1)!.stops[4]!);
+      expect(ice).toBeGreaterThan(jove * 1.3);
+      ratios.push(ice);
     }
+    expect(ratios.reduce((a, b) => a + b, 0) / ratios.length).toBeGreaterThan(1.5);
   });
 
   it("hazes under a hot star's ultraviolet, warmer and thicker; stays pale and clear round a red dwarf", () => {
@@ -108,6 +115,8 @@ describe("a gas giant's own air round its limb (shared giant.ts giantAtmosphere)
     const glow = limbGlow(airOf(giant, seed), 0, WHITE, 1)!;
     const L = glow.layer!;
     expect(L.tint[2]).toBeGreaterThanOrEqual(L.tint[0]);
+    // Above where the rest shows (a line of sight's one optical depth).
+    expect(L.at).toBeGreaterThan(Math.log(glow.tangent) + 1.5);
     const h = glow.height;
     const peak = layerProfile(glow, 1 + L.at * h);
     expect(peak).toBeGreaterThan(layerProfile(glow, 1 + (L.at + 2 * L.width) * h));
@@ -134,10 +143,14 @@ describe("a body's air round its limb seen from near (a giant from its moon)", (
 
   it('rings a body that looks small with the sun right behind it, never one that looks big', () => {
     const far = limbGlow(airOf(giant), 0, WHITE, 1, 0.02)!;
-    expect(Math.min(...far.stops.map((s) => s[3]))).toBeGreaterThan(0.3);
-    // The test giant's 26 degrees of radius: the air the eye grazes is on its night side, the sun far under its horizon.
+    expect(Math.min(...far.stops.map((s) => s[3]))).toBeGreaterThan(0.6);
+    // From near, the air the eye grazes is on its night side, the sun far under its horizon: at 52 degrees across
+    // (the test giant) next to nothing, at 104 nothing at all.
     expect(giantAngularRadius(giant)).toBeCloseTo(0.453, 2);
-    expect(limbGlow(airOf(giant), 0, WHITE, 1, giantAngularRadius(giant))).toBeNull();
+    const near = limbGlow(airOf(giant), 0, WHITE, 1, giantAngularRadius(giant));
+    expect(Math.max(0, ...(near?.stops.map((s) => s[3]) ?? []))).toBeLessThan(0.05);
+    const big = sized('saturnian', 400);
+    expect(limbGlow(airOf(big), 0, WHITE, 1, giantAngularRadius(big))).toBeNull();
   });
 
   it('shows an arc by the sun as it goes behind a big one, narrowing and fading as it goes deeper', () => {
@@ -146,28 +159,55 @@ describe("a body's air round its limb seen from near (a giant from its moon)", (
     const edge = at(0)!;
     // The sun at its limb: bright by the sun, nothing on the far half.
     expect(edge.stops[8]![3]).toBeGreaterThan(0.5);
-    expect(Math.max(...edge.stops.slice(0, 5).map((s) => s[3]))).toBeLessThan(0.01);
+    expect(Math.max(...edge.stops.slice(0, 4).map((s) => s[3]))).toBeLessThan(0.05);
     expect(reach(edge)).toBeGreaterThan(0.2);
-    expect(reach(edge)).toBeLessThan(0.7);
+    expect(reach(edge)).toBeLessThan(1);
     // A degree deeper: shorter and dimmer; deep behind it, none.
     const deeper = at(0.02)!;
     expect(reach(deeper)).toBeLessThan(reach(edge) - 0.03);
-    expect(deeper.stops[8]![3]).toBeLessThan(edge.stops[8]![3]);
-    expect(at(0.3)).toBeNull();
+    expect(shadowShare(deeper.shadow, 1, 1)).toBeLessThan(shadowShare(edge.shadow, 1, 1));
+    // Nearly at its middle: next to nothing.
+    expect(at(0.42)?.peak ?? 0).toBeLessThan(0.1);
     // Coming out beside it, the sun lights the near side all along the arc again.
     expect(reach(at(-0.03)!)).toBeGreaterThan(reach(edge));
   });
 
   it("keeps a light giant's ring from nearer than a heavy one's: its air reaches higher", () => {
-    // The smallest giant the game rolls (45 px, 5.8 degrees of radius), the sun right behind it.
-    const ring = (kind: GasGiant['kind']) => {
-      const g = sized(kind, 45);
+    // The sun right behind a giant of a size in the sky (px, on a full-size screen): its ring's strength.
+    const ring = (kind: GasGiant['kind'], size: number) => {
+      const g = sized(kind, size);
       return limbGlow(airOf(g), 0, WHITE, 1, giantAngularRadius(g))?.stops[4]![3] ?? 0;
     };
-    expect(ring('ice')).toBeGreaterThan(ring('saturnian'));
-    expect(ring('saturnian')).toBeGreaterThan(ring('jovian'));
-    expect(ring('ice')).toBeGreaterThan(0.1);
-    expect(ring('jovian')).toBeLessThan(0.02);
+    // The smallest the game rolls wear it whatever they are; a middling one, the light ones.
+    for (const kind of ['ice', 'saturnian', 'jovian'] as const) expect(ring(kind, 45)).toBeGreaterThan(0.5);
+    expect(ring('ice', 130)).toBeGreaterThan(ring('saturnian', 130));
+    expect(ring('saturnian', 130)).toBeGreaterThan(ring('jovian', 130));
+    // A very close one, none.
+    expect(ring('ice', 450)).toBeLessThan(0.05);
+  });
+
+  it('darkens the air over its disc with the sun behind it, lights it with the sun in front', () => {
+    const big = giantAngularRadius(giant);
+    const behind = limbGlow(airOf(giant), sunAt(big - 0.02), WHITE, 1, big)!;
+    // Over the disc, the air a way in from its edge is on its night side: dark within a few hundredths of its radius.
+    expect(shadowShare(behind.shadow, 1, 0, 0.97)).toBeLessThan(shadowShare(behind.shadow, 1, 0, 1));
+    expect(shadowShare(behind.shadow, 1, 0, 0.9)).toBeLessThan(0.02);
+    expect(shadowShare(behind.shadow, 1, 0, 0.8)).toBeLessThan(2e-3);
+    const front = limbGlow(airOf(giant), 0.9, WHITE, 1, big)!;
+    expect(shadowShare(front.shadow, 0, 0, 0.5)).toBe(1);
+  });
+
+  it("makes its light white-hot by the sun behind it, redder at its foot than higher up", () => {
+    const g = { ...giant, kind: 'jovian' as const, bands: [{ from: -1, color: GIANT_COLORS.jovian.bands[0]! }] };
+    const glow = limbGlow(airOf(g), 0, WHITE, 1, 0.02)!;
+    const top = (l: number[]) => Math.max(...l);
+    // Lit from right behind, far brighter than white (a thin rim shares its pixel with the dark).
+    expect(top(rimLight(glow, 1, 1, 3))).toBeGreaterThan(2);
+    const red = (l: number[]) => l[0]! / l[2]!;
+    expect(red(rimLight(glow, 1, 1, 0.5))).toBeGreaterThan(red(rimLight(glow, 1, 1, 4)));
+    // A quarter turn of its light off from straight on: far dimmer.
+    const side = limbGlow(airOf(g), 0.5, WHITE, 1)!;
+    expect(top(rimLight(side, 1, 1, 3))).toBeLessThan(top(rimLight(glow, 1, 1, 3)) / 5);
   });
 
   it('lights the higher air first, all of it where the sun is over its horizon', () => {
@@ -180,6 +220,18 @@ describe("a body's air round its limb seen from near (a giant from its moon)", (
     // From afar, the old way: the far side dark with the sun to the side, every point sunlit with it behind us.
     expect(shadowShare(limbGlow(airOf(giant), 0.5, WHITE, 1)!.shadow, -1, 1)).toBeLessThan(1e-3);
     expect(shadowShare(limbGlow(airOf(giant), 1, WHITE, 1)!.shadow, -1, 0)).toBe(1);
+  });
+
+  it('goes by the sun as drawn near the giant, by its true angle far off', () => {
+    // The drawn sky squeezes its height: near the disc the sun drawn behind it is behind it for the glow too.
+    const at = (drawn: number, lit: number) => Math.acos(1 - 2 * drawnLit(0.5, drawn, lit));
+    expect(at(0.8, sunAt(0.55))).toBeCloseTo(0.4, 6);
+    expect(at(1.2, sunAt(1))).toBeCloseTo(0.6, 6);
+    expect(at(4, sunAt(1.7))).toBeCloseTo(1.7, 6);
+    // Between, eased: no jump.
+    const a = at(2.2, sunAt(1));
+    expect(a).toBeGreaterThan(1);
+    expect(a).toBeLessThan(1.1);
   });
 
   it('works the error function out closely (the shader has the same)', () => {

@@ -37,7 +37,7 @@ import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
 import { type GiantLight } from '../lib/glGiant.ts';
-import { bodyAir, giantAir, limbGlow, limbVeil } from '../lib/limbAir.ts';
+import { bodyAir, drawnLit, giantAir, limbGlow, limbVeil } from '../lib/limbAir.ts';
 import { LimbGlowSvg } from './LimbGlow.tsx';
 import { BlackHoleSun } from './BlackHole.tsx';
 import { AirShimmer, airLook, MAX_SWAY, type AirLook } from './AirShimmer.tsx';
@@ -1167,9 +1167,14 @@ export function PlanetScene({
     const m = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
     return { r: m[0] ?? 255, g: m[1] ?? 255, b: m[2] ?? 255 };
   })();
-  // Its air's glow by where the sun really is, behind the giant or not, seen from its moon as big as it looks there
-  // (lib/limbAir.ts: from near, no ring with the sun behind it, only an arc by the sun as it goes behind and comes out).
-  const giantGlow = giant && giantSun && giantLimb ? limbGlow(giantLimb, giantSun.lit, sunRgbNow, 1 - look.overcast.opacity, giantAngularRadius(giant)) : null;
+  // Its air's glow by where the sun is, behind the giant or not, as drawn near it (lib/limbAir.ts drawnLit: the sky's
+  // drawing squeezes its height, so there the sun can be drawn behind the disc, the sky darkened by the eclipse, while
+  // it is still beside it in true angles), seen from its moon as big as it looks (from near, no ring with the sun
+  // behind it, only an arc by the sun as it goes behind and comes out).
+  const giantGlow =
+    giant && giantSun && giantLimb && giantAt
+      ? limbGlow(giantLimb, drawnLit(giantAngularRadius(giant), Math.hypot(sun.x - giantAt.x, sun.y - giantAt.y) / giantAt.r, giantSun.lit), sunRgbNow, 1 - look.overcast.opacity, giantAngularRadius(giant))
+      : null;
   // A near neighbour's disc (shared sky.ts: its phase, its air, its colour): its lit side towards its sun as drawn,
   // its air's glow round it when it is big enough to show one.
   const neighbourDisc = (l: (typeof extraLights)[number], i: number) => {

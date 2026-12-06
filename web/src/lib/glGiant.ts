@@ -9,7 +9,7 @@
 // 2026-12-05): here a tick is one draw, made on the game clock's beat. Pure helpers are tested; the shader mirrors them.
 import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
 import { parseColor } from './glPath.ts';
-import { GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
+import { extinctionOf, GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
@@ -71,6 +71,11 @@ export type GiantLight = {
   /** Its lit disc's edge seen through its air (lib/limbAir.ts limbVeil: colour, how much of the edge's shading is that lit haze); none: darkened. */
   veil?: [number, number, number, number] | null;
 };
+
+/** From how bright its air's glow blooms (lib/glBloom.ts): a halo round the brightest of it, by the sun behind it. */
+const RIM_BLOOM_FROM = 0.15;
+/** How many points of its air's glow each pixel averages: its rim can be thinner than one. */
+const RIM_SAMPLES = 6;
 
 /** At most this many bands, ringlets and moons in front: more are not drawn (a giant rolls 11, 8 and 3 at most). */
 export const MAX_BANDS = 16;
@@ -156,9 +161,13 @@ uniform vec3 u_airY;      // top, bottom, has air
 uniform int u_holes;
 uniform vec3 u_hole[${MAX_HOLES}];
 uniform vec4 u_glow;      // has a glow, its scale height (radii), the tangent column, the Chapman factor
-uniform vec4 u_glowStop[9]; // along the limb, from the far side to the sun's: colour, strength where its air is sunlit
-uniform vec4 u_shade;     // where its air is in its shadow (limbAir.ts LimbShadow): rise, base, spin, turn
-uniform float u_shadeSpread; // and its spread
+uniform vec4 u_lampSun;   // what its light is made of (limbAir.ts rimLight): its sun's colour, how bright
+uniform vec4 u_lampAir;   // its gas's share of its scattering, its haze's g, its depth, 0
+uniform vec3 u_lampHaze;  // its haze's colour
+uniform vec3 u_lampBeta;  // its extinction of red, green and blue
+uniform vec3 u_lampAbsorb; // its gas's swallowing of them, a scale height up
+uniform vec4 u_shade;     // where its air is in its shadow (limbAir.ts LimbShadow): sinA, cosA, radius, spread
+uniform float u_rimOnly;  // 1: only its air's glow, as a light for the bloom (lib/glBloom.ts), brighter than white
 uniform vec4 u_veil;      // the lit edge's haze: colour, how much of its shading it is
 uniform vec4 u_layer;     // a floating haze layer: strength, height, thickness (scale heights); none: 0
 uniform vec3 u_layerTint; // its colour times the glow's
@@ -211,13 +220,6 @@ float glowProfile(float rho) {
   return (1.0 - exp(-u_glow.z * min(1.0, 1.0 / max(2.0 * u_glow.w * mu, 1e-4)))) * exp(z / (2.0 * h));
 }
 
-// Its colour and strength along the limb: t 0 the far side, 1 the sun's (limbAir.ts glowAt).
-vec4 glowAt(float t) {
-  float x = clamp(t, 0.0, 1.0) * 8.0;
-  int i = int(min(floor(x), 7.0));
-  return mix(u_glowStop[i], u_glowStop[i + 1], x - float(i));
-}
-
 // The complementary error function (limbAir.ts erfc, the same numbers).
 float erfc(float x) {
   float z = abs(x);
@@ -226,14 +228,33 @@ float erfc(float x) {
   return x >= 0.0 ? y : 2.0 - y;
 }
 
-// How much of the air a line of sight grazing the limb k scale heights up crosses is sunlit, c along the limb from the
-// far side (-1) to the sun's (1) (limbAir.ts shadowShare, the same numbers).
-float shadowShare(float c, float k) {
-  float sinE = u_shade.x * c + u_shade.y;
-  if (sinE >= 0.0) return 1.0;
-  float w = max(0.05, 1.0 + u_shade.z * c + u_shade.w);
-  float lo = max(1e-4, -sinE / (w * u_shadeSpread));
-  return 0.5 * erfc(lo - k / (2.0 * lo * w));
+// The sun's height over the air the eye meets rho radii out, c along the limb, and its light's turn to come to us
+// (limbAir.ts sunOver, the same numbers).
+vec2 sunOver(float c, float rho) {
+  float r = clamp(rho, 0.0, 1.0);
+  float beta = u_shade.z * r;
+  float sinI = u_shade.z < 1e-4 ? r : min(1.0, sin(beta) / sin(u_shade.z));
+  float psi = asin(sinI) - beta;
+  return vec2(sin(psi) * c * u_shade.x + cos(psi) * u_shade.y, sin(beta) * c * u_shade.x - cos(beta) * u_shade.y);
+}
+
+// The light the air k scale heights over the limb sends us, e its sun's height and its light's turn there (sunOver),
+// as much of it as is sunlit: the air a line of sight grazing it crosses past where the sun shows over the giant
+// (limbAir.ts rimLight times shadowShare, the same numbers).
+vec3 rimLight(vec2 e, float k) {
+  float w = max(0.05, 1.0 + e.y);
+  bool low = e.x < 0.0;
+  float lo = low ? max(1e-4, -e.x / (w * u_shade.w)) : 0.0;
+  float share = low ? 0.5 * erfc(lo - k / (2.0 * lo * w)) : 1.0;
+  if (share <= 0.0) return vec3(0.0);
+  float pr = 0.75 * (1.0 + e.y * e.y);
+  float g = u_lampAir.y;
+  float ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * e.y, 1.5);
+  float mass = low ? u_glow.w * (2.0 - exp(-lo * lo)) : min(u_glow.w, 1.0 / max(e.x, 1.0 / u_glow.w));
+  float depthToSun = u_lampAir.z * exp(-k) * mass;
+  float gasPath = exp(1.0 - k) * (0.36787944 * mass + u_glow.w);
+  vec3 light = u_lampSun.rgb * exp(-depthToSun * u_lampBeta - u_lampAbsorb * gasPath);
+  return light * (u_lampAir.x * pr * vec3(0.3, 0.55, 1.0) + (1.0 - u_lampAir.x) * ph * u_lampHaze) * (u_lampSun.a * share);
 }
 
 void main() {
@@ -252,7 +273,8 @@ void main() {
   vec2 e = (f - u_spot.xy) / max(u_spot.zw, vec2(1e-3));
   float spot = dot(e, e) - 1.0;
   float fwSpot = fwidth(spot);
-  if (u_rings.w > 0.5) g = rings(w, rho, fwRho) * u_body.y;
+  // The rings' far half, behind the body; their near half goes over it and its air's glow, below.
+  if (u_rings.w > 0.5 && f.y < 0.0) g = rings(w, rho, fwRho) * u_body.y;
   // The black disc: it adds no light, it only hides the rings behind the body.
   g = over(vec4(0.0, 0.0, 0.0, disc), g);
   if (disc > 0.0) {
@@ -273,30 +295,37 @@ void main() {
     body = over(vec4(u_veil.rgb * u_veil.a * limb, limb), body);
     float lit = texture(u_mask, (u + 1.3) / 2.6).r;
     g = over(body * (lit * u_body.x * disc), g);
-    if (u_rings.w > 0.5 && f.y > -2.0 * fwy) g = over(rings(w, rho, fwRho) * (u_body.y * cover(f.y, fwy) * disc), g);
   }
   // Its own air's glow round the limb, over the disc's edge and above it (limbAir.ts), and a haze layer floating
   // above it (limbAir.ts layerProfile).
-  if (u_glow.x > 0.5) {
-    float p = glowProfile(len);
-    float z = (len - 1.0) / u_glow.y;
-    float q = 0.0;
-    if (u_layer.x > 0.0 && z > 0.0 && z < ${GLOW_OUT.toFixed(1)}) {
-      float d = (z - u_layer.y) / u_layer.z;
-      q = u_layer.x * exp(-0.5 * d * d) * (1.0 - smoothstep(${(GLOW_OUT - 1).toFixed(1)}, ${GLOW_OUT.toFixed(1)}, z));
+  vec3 shine = vec3(0.0);
+  float fwLen = max(fwidth(len), 1e-6);
+  if (u_glow.x > 0.5 && len + 0.5 * fwLen > 1.0 - ${GLOW_IN.toFixed(1)} * u_glow.y && len - 0.5 * fwLen < 1.0 + ${GLOW_OUT.toFixed(1)} * u_glow.y) {
+    vec2 n = len > 1e-4 ? u / len : vec2(0.0);
+    float along = dot(n, vec2(cos(u_body2.x), sin(u_body2.x)));
+    // Averaged over the pixel: its rim can be thinner than one.
+    for (int i = 0; i < ${RIM_SAMPLES}; i++) {
+      float rho = len + fwLen * ((float(i) + 0.5) / ${RIM_SAMPLES.toFixed(1)} - 0.5);
+      float z = (rho - 1.0) / u_glow.y;
+      float p = glowProfile(rho);
+      float q = 0.0;
+      if (u_layer.x > 0.0 && z > 0.0 && z < ${GLOW_OUT.toFixed(1)}) {
+        float d = (z - u_layer.y) / u_layer.z;
+        q = u_layer.x * exp(-0.5 * d * d) * (1.0 - smoothstep(${(GLOW_OUT - 1).toFixed(1)}, ${GLOW_OUT.toFixed(1)}, z));
+      }
+      // (Over the disc, the air down onto it.)
+      if (p > 0.0 || q > 0.0) shine += rimLight(sunOver(along, rho), max(z, 0.0)) * (p + q * u_layerTint);
     }
-    if (p > 0.0 || q > 0.0) {
-      vec2 n = len > 1e-4 ? u / len : vec2(0.0);
-      float along = dot(n, vec2(cos(u_body2.x), sin(u_body2.x)));
-      vec4 c = glowAt((along + 1.0) * 0.5);
-      // As much of it as is sunlit, by how high this line of sight grazes (over the disc, the limb's foot).
-      float sunlit = shadowShare(along, max(z, 0.0));
-      float a = c.a * p * sunlit;
-      g = over(vec4(c.rgb * a, a), g);
-      float b = c.a * q * sunlit;
-      g = over(vec4(min(c.rgb * u_layerTint, vec3(1.0)) * b, b), g);
-    }
+    shine /= ${RIM_SAMPLES.toFixed(1)};
   }
+  vec4 rim = vec4(min(shine, vec3(1.0)), min(1.0, max(shine.r, max(shine.g, shine.b))));
+  g = over(rim, g);
+  // The rings' near half, in front of the body and of its air.
+  vec4 ringNear = u_rings.w > 0.5 && f.y >= 0.0 ? rings(w, rho, fwRho) * u_body.y : vec4(0.0);
+  g = over(ringNear, g);
+  // For the bloom: the glow alone, brighter than white where it is (its brightest parts, by the sun behind it), behind
+  // the near rings.
+  if (u_rimOnly > 0.5) g = vec4(min(max(shine - 0.25, vec3(0.0)), vec3(4.0)) * 0.75, rim.a) * (1.0 - ringNear.a);
   // The air it shines through, and the moons in front of it (an even-odd clip: where two overlap, it shows again).
   float hole = 0.0;
   for (int i = 0; i < ${MAX_HOLES}; i++) {
@@ -501,18 +530,43 @@ export class GiantRenderer {
     gl.uniform4f(u('u_glow'), glow ? 1 : 0, glow?.height ?? 0.01, glow?.tangent ?? 0, glow?.chapman ?? 1);
     gl.uniform2f(u('u_body2'), l.toward, 0);
     if (glow) {
-      gl.uniform4fv(u('u_glowStop'), glow.sunlit.flat());
+      const { sun, gain, air } = glow.lamp;
+      const beta = extinctionOf(air);
+      gl.uniform4f(u('u_lampSun'), sun[0], sun[1], sun[2], gain);
+      gl.uniform4f(u('u_lampAir'), air.rayleigh, air.g, air.depth, 0);
+      gl.uniform3f(u('u_lampHaze'), air.haze.r / 255, air.haze.g / 255, air.haze.b / 255);
+      gl.uniform3f(u('u_lampBeta'), beta[0], beta[1], beta[2]);
+      const absorb = air.absorb ?? [0, 0, 0];
+      gl.uniform3f(u('u_lampAbsorb'), absorb[0], absorb[1], absorb[2]);
       const sh = glow.shadow;
-      gl.uniform4f(u('u_shade'), sh.rise, sh.base, sh.spin, sh.turn);
-      gl.uniform1f(u('u_shadeSpread'), sh.spread);
+      gl.uniform4f(u('u_shade'), sh.sinA, sh.cosA, sh.radius, sh.spread);
     }
     const veil = l.veil;
     gl.uniform4f(u('u_veil'), veil?.[0] ?? 0, veil?.[1] ?? 0, veil?.[2] ?? 0, veil?.[3] ?? 0);
     const layer = glow?.layer;
     gl.uniform4f(u('u_layer'), layer?.strength ?? 0, layer?.at ?? 0, Math.max(0.05, layer?.width ?? 1), 0);
     gl.uniform3f(u('u_layerTint'), layer?.tint[0] ?? 1, layer?.tint[1] ?? 1, layer?.tint[2] ?? 1);
+    gl.uniform1f(u('u_rimOnly'), 0);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // In the scene's one canvas its air lit from behind is a light (the bloom, lib/glBloom.ts): a halo round its
+    // brightest part, by the sun, spilling a little over the dark disc.
+    const lights = this.surface.lights?.();
+    if (lights && glow && glow.peak >= RIM_BLOOM_FROM) {
+      lights.bind();
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(u('u_rimOnly'), 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      lights.lit = true;
+      this.surface.bind();
+    } else if (lights?.lit) {
+      lights.bind();
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      lights.lit = false;
+      this.surface.bind();
+    }
   }
 
   dispose() {

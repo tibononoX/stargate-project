@@ -7,20 +7,20 @@
 // the sun moves off from right behind, the ring shrinks to its side. Seen from near (a giant from its moon, the owner's
 // question, 2026-12-06: shouldn't the rim be invisible from close by?), the limb we see is on our side of the body, so
 // with the sun behind it the air there is in its shadow too: a full ring only round a body that looks small, an arc by
-// the sun round a big one as the sun goes behind it and comes out (`shadowShare`). Its glow fades with height (drawn
-// about a hundred times thicker than real air, which is thinner than a pixel), and reaches a little over the disc.
+// the sun round a big one, thickest and white-hot there, fading round the edge (`shadowShare`; the owner's references:
+// Elite Dangerous and others, "the atmosphere lit up by the star behind it ... put in the real math"). Its glow fades
+// with height (a neighbour's drawn about a hundred times thicker than real air, which is thinner than a pixel; a
+// giant's some twenty times, a crisp rim a few pixels thick), and reaches a little over the disc.
 // What it costs: the light along the limb is worked out here at nine points, from the far side to the sun's (`stops`),
-// and the glow by height is one profile (`glowProfile`): the graphics card reads both per pixel (lib/glGiant.ts, the
-// shadow too), the SVG draws them as two gradients, one masking the other (features/LimbGlow.tsx). Pure, tested
-// (test/limbAir.test.ts).
+// and the glow by height is one profile (`glowProfile`): the SVG draws them as two gradients, one masking the other
+// (features/LimbGlow.tsx); the graphics card works the giant's light out per pixel (`rimLight`, lib/glGiant.ts), the
+// brightest of it a light for the bloom. Pure, tested (test/limbAir.test.ts).
 import { giantColor, type BodyAir, type GasGiant, type GiantAtmosphere, type GiantClouds, type Rgb } from '@stargate/shared';
 
 /** A body's air as its limb shows it. */
 export type LimbAir = {
-  /** Its scale height, a share of the body's radius (as drawn). */
+  /** Its scale height, a share of the body's radius (as drawn: its shadow and its light go by the air as thick as that). */
   height: number;
-  /** Its real scale height, a share of the radius, for where its shadow falls (the drawing's is squeezed); none: `height`. */
-  real?: number;
   /** Its optical depth straight up from the surface (the haze that shows). */
   depth: number;
   /** The gas's share of its scattering (blue); the rest is its haze's. */
@@ -61,30 +61,29 @@ export function bodyAir(air: BodyAir, color: Rgb): LimbAir | null {
 
 /** Jupiter's own scale height over its radius (its air's height as shared giant.ts works it out), drawn GIANT_HEIGHT thick. */
 const JUPITER_HEIGHT = 2.3e-4;
-const GIANT_HEIGHT = 0.012;
+const GIANT_HEIGHT = 0.0042;
 /** The scattering its cloud tops add at the limb's foot (white). */
 const CLOUD_DEPTH: Record<GiantClouds, number> = { ammonia: 0.1, water: 0.15, clear: 0 };
 /** The gas's own scattering at the glow's height, against which the haze's counts. */
 const GAS_DEPTH = 0.12;
-/** Methane's vertical optical depth at the glow's height in red, green and blue, an Uranus's (2.3 % of its air). */
-const METHANE: [number, number, number] = [0.15, 0.04, 0.004];
+/** Methane's vertical optical depth a scale height up in red, green and blue, an Uranus's (2.3 % of its air). */
+const METHANE: [number, number, number] = [0.26, 0.07, 0.007];
 
 /**
  * The gas giant's air as its limb shows it (shared giant.ts `giantAtmosphere`): as thick as its scale height
- * against its size (squeezed: its glow from a Jupiter's 1.2 % of the radius, half again for a heavy one, two or
- * three times for a light Saturn or an ice giant), its haze in its grains' colour over its white cloud tops (a
- * little of its own colour in it), the gas's blue against them, its methane swallowing the red (an ice giant's
- * cyan), a haze layer floating above it now and then.
+ * against its size (squeezed, and some twenty times thicker than a Jupiter's real air, which would be a hairline: a
+ * crisp rim a few pixels thick, thinner for a heavy giant, two or three times thicker for a light Saturn or an ice
+ * giant), its haze in its grains' colour over its white cloud tops (a little of its own colour in it), the gas's blue
+ * against them, its methane swallowing the red (an ice giant's cyan), a haze layer floating above it now and then.
  */
 export function giantAir(giant: GasGiant, air: GiantAtmosphere): LimbAir {
-  const height = Math.min(0.045, Math.max(0.007, GIANT_HEIGHT * Math.pow(air.height / JUPITER_HEIGHT, 0.4)));
+  const height = Math.min(0.016, Math.max(0.0025, GIANT_HEIGHT * Math.pow(air.height / JUPITER_HEIGHT, 0.4)));
   const depth = air.haze.depth + CLOUD_DEPTH[air.clouds];
   const own = hazeOf(giantColor(giant));
   const haze = { r: Math.round(air.haze.color.r * 0.75 + own.r * 0.25), g: Math.round(air.haze.color.g * 0.75 + own.g * 0.25), b: Math.round(air.haze.color.b * 0.75 + own.b * 0.25) };
   const m = air.methane / 0.023;
   return {
     height,
-    real: air.height,
     depth,
     rayleigh: GAS_DEPTH / (GAS_DEPTH + depth),
     haze,
@@ -103,17 +102,20 @@ export function giantAir(giant: GasGiant, air: GiantAtmosphere): LimbAir {
 export function limbVeil(air: LimbAir): [number, number, number, number] {
   const share = air.depth / (air.depth + 0.25);
   const a = air.absorb ?? [0, 0, 0];
-  const c = [air.haze.r, air.haze.g, air.haze.b].map((v, k) => (v / 255) * Math.exp(-6 * a[k]!) * 0.6);
+  const c = [air.haze.r, air.haze.g, air.haze.b].map((v, k) => (v / 255) * Math.exp(-3.5 * a[k]!) * 0.6);
   return [c[0]!, c[1]!, c[2]!, Number((0.7 * share).toFixed(3))];
 }
 
-/**
- * Where the air round a body's limb is in its shadow as seen from here (limbGlow works it out, shadowShare reads it).
- * At a point of the limb, its part towards the sun `c` (−1 the far side, 1 the sun's): the sun stands `rise·c + base`
- * (a sine) over the horizon of the air the eye grazes there, and its light turns `spin·c + turn` (a cosine) to come to
- * us; `spread` is √(2H), H the air's real scale height over the body's radius.
- */
-export type LimbShadow = { rise: number; base: number; spin: number; turn: number; spread: number };
+/** Where the air round a body's limb is in its shadow as seen from here (limbGlow works it out, shadowShare reads it). */
+export type LimbShadow = {
+  /** The sun's direction from the body: across the sky towards it (a sine) and towards us (a cosine). */
+  sinA: number;
+  cosA: number;
+  /** How big the body looks: its angular radius (radians; 0 from afar). */
+  radius: number;
+  /** √(2H), H the air's scale height over the body's radius. */
+  spread: number;
+};
 
 /** The glow of a body's limb now: its profile by height and its colour and strength along the limb. */
 export type LimbGlow = {
@@ -128,10 +130,12 @@ export type LimbGlow = {
    * strength, its shadow in it (at a scale height up).
    */
   stops: [number, number, number, number][];
-  /** The same where its air is sunlit, its shadow left out: the graphics card works the shadow out per pixel (`shadow`). */
-  sunlit: [number, number, number, number][];
+  /** What its light is made of, for the graphics card, which works it out per pixel (rimLight): its sun, its air. */
+  lamp: { sun: [number, number, number]; gain: number; air: LimbAir };
   /** Where its air is in its shadow (shadowShare). */
   shadow: LimbShadow;
+  /** The brightest it gets anywhere (0 to 1): what the bloom spreads round it (the graphics card's). */
+  peak: number;
   /**
    * A haze layer floating above the rest (the graphics card's): where and how thick (scale heights over the limb),
    * how bright against the glow there, its colour times the glow's (its fine grains bluer, its light less reddened).
@@ -143,10 +147,12 @@ export type LimbGlow = {
 const RAYLEIGH: [number, number, number] = [0.3, 0.55, 1];
 const RAY_EXTINCTION: [number, number, number] = [0.25, 0.5, 1];
 const HAZE_EXTINCTION = 0.6;
+/** Its extinction of red, green and blue: its gas's and its haze's shares. */
+export const extinctionOf = (air: LimbAir): [number, number, number] => RAY_EXTINCTION.map((e) => air.rayleigh * e + (1 - air.rayleigh) * HAZE_EXTINCTION) as [number, number, number];
 /** How bright a glow of a given scattered light is drawn (calibrated: a giant lit from right behind, a full ring). */
 const GAIN = 0.6;
-/** The glow reaches this many scale heights above the limb, and this many under it over the disc. */
-export const GLOW_OUT = 6;
+/** The glow reaches this many scale heights above the limb (its floating layer the highest), and this many under it over the disc. */
+export const GLOW_OUT = 9;
 export const GLOW_IN = 8;
 
 /**
@@ -170,69 +176,113 @@ export function limbGlow(air: LimbAir, lit: number, sun: Rgb, light: number, rad
   // The sun's direction from the body: x towards the sun across the sky, z towards us.
   const cosA = Math.min(1, Math.max(-1, 2 * lit - 1));
   const sinA = Math.sqrt(1 - cosA * cosA);
-  // The limb we see, tilted towards us by the body's angular radius (none from afar): the sun's height over the air
-  // the eye grazes along it, and the light's turn there to come to us (forward, 1, with the sun behind the body).
-  const sinR = Math.sin(Math.min(1.5, Math.max(0, radius)));
-  const cosR = Math.sqrt(1 - sinR * sinR);
-  const shadow: LimbShadow = {
-    rise: cosR * sinA,
-    base: sinR * cosA,
-    spin: sinR * sinA,
-    turn: -cosR * cosA,
-    spread: Math.sqrt(2 * (air.real ?? h)),
+  // The limb we see is tilted towards us by the body's angular radius (none from afar): along it, the sun's height
+  // over the air the eye grazes and the light's turn there to come to us (sunOver).
+  const shadow: LimbShadow = { sinA, cosA, radius: Math.min(1.5, Math.max(0, radius)), spread: Math.sqrt(2 * h) };
+  const glow: LimbGlow = {
+    height: h,
+    tangent,
+    chapman,
+    stops: [],
+    lamp: { sun: [sun.r / 255, sun.g / 255, sun.b / 255], gain: GAIN * light, air },
+    shadow,
+    peak: 0,
+    layer: null,
   };
-  const g = air.g;
-  const beta = RAY_EXTINCTION.map((e) => air.rayleigh * e + (1 - air.rayleigh) * HAZE_EXTINCTION);
-  // Its gas's own swallowing (a giant's methane), along the light's way in and the eye's along the limb.
-  const absorb = air.absorb ?? [0, 0, 0];
-  const haze = [air.haze.r / 255, air.haze.g / 255, air.haze.b / 255];
-  const sunRgb = [sun.r / 255, sun.g / 255, sun.b / 255];
-  const sunlit: [number, number, number, number][] = [];
-  const stops: [number, number, number, number][] = [];
+  // The height it shows at: where a line of sight grazing it goes through one optical depth of it.
+  const shown = Math.max(1, Math.log(tangent));
   let most = 0;
   for (let i = 0; i <= 8; i++) {
-    // A point of the limb's air, a scale height up, its part towards the sun `c` (−1 the far side, 1 the sun's).
+    // A point of the limb's air at that height, its part towards the sun `c` (−1 the far side, 1 the sun's).
     const c = (i / 8) * 2 - 1;
-    const sinE = shadow.rise * c + shadow.base;
-    const cosT = shadow.spin * c + shadow.turn;
-    const pr = 0.75 * (1 + cosT * cosT);
-    const ph = (1 - g * g) / Math.pow(1 + g * g - 2 * g * cosT, 1.5);
-    // The sun over its horizon: its light comes down to it, through the air above it only. Under it: the light that
-    // reaches the sunlit air beyond grazed through the air on the way, the more of it the lower the sun.
-    const { u } = under(shadow, c);
-    const depthToSun =
-      sinE >= 0
-        ? air.depth * Math.exp(-1) * Math.min(chapman, 1 / Math.max(sinE, 1 / chapman))
-        : air.depth * Math.exp(-1) * chapman * (2 - Math.exp(-u * u));
-    const gasPath = depthToSun / Math.max(air.depth, 1e-3) + chapman;
-    const col = [0, 1, 2].map((k) => sunRgb[k]! * Math.exp(-depthToSun * beta[k]! - absorb[k]! * gasPath) * (air.rayleigh * pr * RAYLEIGH[k]! + (1 - air.rayleigh) * ph * haze[k]!));
-    const top = Math.max(col[0]!, col[1]!, col[2]!);
-    const a = Math.min(0.95, top * GAIN * light);
-    const rgb: [number, number, number] = top > 1e-6 ? [col[0]! / top, col[1]! / top, col[2]! / top] : [0, 0, 0];
-    sunlit.push(top > 1e-6 ? [...rgb, Number(a.toFixed(4))] : [0, 0, 0, 0]);
-    stops.push(top > 1e-6 ? [...rgb, Number((a * shadowShare(shadow, c, 1)).toFixed(4))] : [0, 0, 0, 0]);
+    const col = rimLight(glow, c, 1, shown);
+    const top = Math.max(col[0], col[1], col[2]);
+    const a = Math.min(0.95, top * shadowShare(shadow, c, shown));
+    glow.stops.push(top > 1e-6 ? [col[0] / top, col[1] / top, col[2] / top, Number(a.toFixed(4))] : [0, 0, 0, 0]);
     // The most of it that shows at any height (its foot the first in the shadow, its thin top the last).
-    for (let z = 0; z < GLOW_OUT; z++) most = Math.max(most, a * shadowShare(shadow, c, z) * glowProfile({ height: h, tangent, chapman }, 1 + z * h));
+    for (let z = 0; z < GLOW_OUT; z++) {
+      const l = rimLight(glow, c, 1, z);
+      most = Math.max(most, Math.max(l[0], l[1], l[2]) * shadowShare(shadow, c, z) * glowProfile(glow, 1 + z * h));
+    }
   }
   if (most < 0.01) return null;
+  glow.peak = Number(Math.min(1, most).toFixed(3));
   // The floating layer: fine grains high up, where little of the light was reddened on its way (bluer than the glow
   // below it), seen along its own long grazing path.
   const L = air.layer;
   const fine = air.fine ?? 0.5;
-  const layer = L
-    ? { at: L.at, width: L.width, strength: Number(Math.min(1.2, L.depth * 2.5).toFixed(3)), tint: [1 - 0.28 * fine, 1 - 0.12 * fine, 1].map((v) => Number(v.toFixed(3))) as [number, number, number] }
-    : null;
-  return { height: h, tangent, chapman, stops, sunlit, shadow, layer };
+  if (L) glow.layer = { at: shown + L.at - 1, width: L.width, strength: Number(Math.min(1.2, L.depth * 2.5).toFixed(3)), tint: [1 - 0.28 * fine, 1 - 0.12 * fine, 1].map((v) => Number(v.toFixed(3))) as [number, number, number] };
+  return glow;
 }
 
 /**
- * How low the sun is under the horizon of the air grazed at `c` along the limb, against how high that air reaches (0:
- * over it), and the light's turn there (1 + its cosine).
+ * The light the air `k` scale heights over the limb sends us, at `c` along the limb (−1 the far side, 1 the sun's),
+ * `rho` radii from the body's centre (under 1, the air over the disc, down onto it): its sun's light reaching it
+ * through the air above it (or, the sun under its horizon, grazed through the air on the way, the more of it the lower
+ * the sun), reddened, scattered towards us by its gas (Rayleigh: blue, both ways alike) and its haze (Henyey-Greenstein:
+ * in its own colour, mostly forward), its gas's swallowing (a giant's methane, the red) along both ways. Red, green,
+ * blue; a light lit from right behind is far brighter than white (its rim thin, it shares its pixel with the dark).
+ * The shader in lib/glGiant.ts is the same.
  */
-function under(shadow: LimbShadow, c: number): { u: number; w: number } {
-  const sinE = shadow.rise * c + shadow.base;
-  const w = Math.max(0.05, 1 + shadow.spin * c + shadow.turn);
-  return { u: sinE >= 0 ? 0 : Math.max(1e-4, -sinE / (w * shadow.spread)), w };
+export function rimLight(glow: Pick<LimbGlow, 'lamp' | 'shadow' | 'chapman'>, c: number, rho: number, k: number): [number, number, number] {
+  const { sun, gain, air } = glow.lamp;
+  const { u, sinE, cosT } = under(glow.shadow, c, rho);
+  const pr = 0.75 * (1 + cosT * cosT);
+  const g = air.g;
+  const ph = (1 - g * g) / Math.pow(1 + g * g - 2 * g * cosT, 1.5);
+  const density = Math.exp(-k);
+  const mass = sinE >= 0 ? Math.min(glow.chapman, 1 / Math.max(sinE, 1 / glow.chapman)) : glow.chapman * (2 - Math.exp(-u * u));
+  const depthToSun = air.depth * density * mass;
+  // (Its methane's depth is given a scale height up.)
+  const gasPath = Math.exp(1 - k) * (Math.exp(-1) * mass + glow.chapman);
+  const absorb = air.absorb ?? [0, 0, 0];
+  const beta = extinctionOf(air);
+  const haze = [air.haze.r / 255, air.haze.g / 255, air.haze.b / 255];
+  return [0, 1, 2].map((i) => sun[i]! * Math.exp(-depthToSun * beta[i]! - absorb[i]! * gasPath) * (air.rayleigh * pr * RAYLEIGH[i]! + (1 - air.rayleigh) * ph * haze[i]!) * gain) as [number, number, number];
+}
+
+/**
+ * The lit share limbGlow takes for a giant `radius` big (its angular radius) whose sun is drawn `drawn` of its radii
+ * from its centre, `lit` its true lit share. The sky's drawing squeezes its height, so near the giant the sun's angle
+ * as drawn is not the true one: there it goes by the drawing (its angular radius times `drawn`), as the eclipse does
+ * (the sun drawn behind the disc, the sky darkened, is behind it for the glow too); from three radii off, by the true
+ * angle, easing between from one and a half.
+ */
+export function drawnLit(radius: number, drawn: number, lit: number): number {
+  const near = radius * Math.max(0, drawn);
+  const far = Math.acos(Math.min(1, Math.max(-1, 1 - 2 * lit)));
+  const w = Math.min(1, Math.max(0, (drawn - 1.5) / 1.5));
+  const angle = Math.min(Math.PI, near + (far - near) * w);
+  return (1 - Math.cos(angle)) / 2;
+}
+
+/**
+ * The sun's height (a sine) over the air the eye meets `rho` radii from the body's centre at `c` along the limb (−1
+ * the far side, 1 the sun's), and the turn of its light there to come to us (a cosine). At the limb and above it, the
+ * air a line of sight grazes, on the limb we see, tilted towards us by the body's angular radius; over the disc, the
+ * air down onto its ground, which faces us the more the further in (a line of sight `beta` from the centre meets it
+ * at an angle whose sine is sin(beta) over sin(radius)). The shader in lib/glGiant.ts is the same.
+ */
+function sunOver(shadow: LimbShadow, c: number, rho: number): { sinE: number; cosT: number } {
+  const r = Math.min(1, Math.max(0, rho));
+  const beta = shadow.radius * r;
+  const sinI = shadow.radius < 1e-4 ? r : Math.min(1, Math.sin(beta) / Math.sin(shadow.radius));
+  // The ground's normal there, its angle from the direction towards us.
+  const psi = Math.asin(sinI) - beta;
+  return {
+    sinE: Math.sin(psi) * c * shadow.sinA + Math.cos(psi) * shadow.cosA,
+    cosT: Math.sin(beta) * c * shadow.sinA - Math.cos(beta) * shadow.cosA,
+  };
+}
+
+/**
+ * How low the sun is under the horizon of the air the eye meets at `c` along the limb, `rho` radii out, against how
+ * high that air reaches (`u`, 0: over it), the light's turn there (`w`: 1 + its cosine), and sunOver's two.
+ */
+function under(shadow: LimbShadow, c: number, rho = 1): { u: number; w: number; sinE: number; cosT: number } {
+  const { sinE, cosT } = sunOver(shadow, c, rho);
+  const w = Math.max(0.05, 1 + cosT);
+  return { u: sinE >= 0 ? 0 : Math.max(1e-4, -sinE / (w * shadow.spread)), w, sinE, cosT };
 }
 
 /**
@@ -241,10 +291,11 @@ function under(shadow: LimbShadow, c: number): { u: number; w: number } {
  * limb high enough to see the sun over the body: that line of sight first meets it some way past the limb, higher up
  * the lower the sun (by the square of how low, so it is soon thin air), the sooner the higher the line grazes; the
  * share of its column past that point, the air's density falling by its scale height (a Gaussian along the line: half
- * its complementary error function). The shader in lib/glGiant.ts is the same.
+ * its complementary error function). Over the disc (`rho` under 1), the air down onto its ground: with the sun behind
+ * the body, dark but at its very edge. The shader in lib/glGiant.ts is the same.
  */
-export function shadowShare(shadow: LimbShadow, c: number, k: number): number {
-  const { u, w } = under(shadow, c);
+export function shadowShare(shadow: LimbShadow, c: number, k: number, rho = 1): number {
+  const { u, w } = under(shadow, c, rho);
   return u === 0 ? 1 : 0.5 * erfc(u - k / (2 * u * w));
 }
 
