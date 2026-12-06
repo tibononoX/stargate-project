@@ -54,7 +54,9 @@ The 21,376 gates answer (REBUILD_PLAN, "Hidden worlds"), but nothing in the game
 in some 93,000. To come: carvings, cartouches and ruins in the landscape (the civilisation layer's), perhaps a first simple step
 before it, such as an address held by each canon world. Each server has its own list (its database's `hidden_gates`), so clues are
 made from it by the server, never written in the code. If a player ever knows thousands of them, the planet list sent at each load
-(0.9 kB a planet) should keep to names and addresses. Waits on: the owner's word.
+(0.9 kB a planet) should keep to names and addresses. A draft to think over
+together: docs/GATE_SYSTEM.md (what an address means, where the gates are, a galaxy map, clues by roads and by sheets, twin
+gates). Waits on: the owner's word.
 
 ### Chat kept in the database (REBUILD_PLAN, "Out of scope until parity ships")
 Today the last 1,500 messages live in the server's memory, lost at a restart. Keeping them changes what the site
