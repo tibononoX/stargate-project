@@ -125,6 +125,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       planet's warmth, no clouds without air, a radius that holds its air: `worldLimits`,
                       `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
                       whether people can live there unprotected, and why not);
+                      bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
+                      moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
+                      solarBodies.ts (the real Solar System today: JPL's elements, Meeus's Moon);
                       lore.ts (the canon worlds' data), loreWorlds.ts (which the game shows: the Milky Way's, Earth
                       aside; their addresses as the game takes them, `loreAddress`; `LORE_BUILT` what canon builds there,
                       for the civilisation layer to come; `LORE_GONE`; `LORE_SKIES`), loreFit.ts (whether a seed fits a
@@ -291,12 +294,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       email or chat), page, browser and device each second; events, snapshots; pure, tested),
                       sessionRecorder.ts (its browser side), sessionStore.ts (IndexedDB `stargate-log`: the last 5
                       sessions, 2 h each, a piece every 10 s; a session is kept from its first piece);
-                      systemMap.ts + features/SystemMap.tsx (the star system map: stars, orbits, planets, the gate's world;
-                      in the editor's and the viewer's Star system); systemMap3d.ts + features/SystemMap3D.tsx (the same in 3D, on
-                      the beat: turn, zoom, follow a planet; the viewer's stage and the editor's preview in their star
-                      system map mode; the game's star system panel, features/StarSystemPanel.tsx: the left column's
-                      third button, in the address book's and the planet details' place, the map and SystemFacts,
-                      layout key `starSystemOpen`); planetDetails.ts + features/PlanetDetails.tsx (the planet info
+                      features/StarMap.tsx (the star system map, the owner's request, 2026-12-06: every star, planet and moon where it
+                      is at the server's time, on the gate's sky's own clocks (shared bodies.ts), each clickable, its card in plain
+                      words (lib/starMapCards.ts); a clock, readable or true scale, the whole window; in the game's star system
+                      panel (features/StarSystemPanel.tsx: the left column's third button, layout key `starSystemOpen`), over the
+                      viewer's stage, in the editor's and sign-up's preview; features/StarMapStill.tsx at a glance in the world panel),
+                      lib/starMap.ts (layout, camera, names), starMapLooks.ts (each body's look), starMapScene.ts, glMap.ts (drawn
+                      on the beat, only when something moved), earthMap.ts (Earth's coasts); nothing of it kept in the browser; planetDetails.ts + features/PlanetDetails.tsx (the planet info
                       panel: About first (a canon world's description, then planetStory.ts: the planet in plain words,
                       its land, air, sun and sky, days and seasons, size, aurorae, life, what is unusual), then the
                       overview, the world, the air, the star system, the gate; `worldOf`: Earth's from solar.ts); sections.ts + features/Section.tsx (the settings' sections, nested, open or closed as last left in
