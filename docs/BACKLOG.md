@@ -33,6 +33,22 @@ Atlantis's and Destiny's gates (the old app has their fonts; the rebuild ships o
 `sg1-glyphs.ttf`). The engine and the glyph and planet data were meant to leave room for them without a rewrite.
 Waits on: the parity shipping. Goes with the other galaxies' canon worlds (below).
 
+### A point of origin of its own for each stargate (the owner, 2026-12-06)
+A symbol generated for each planet, drawn from its seed, as in the show, where each gate has its own. Today a player's planet
+has one of the 38 glyphs every address is made of (shared `address.ts` `seededAddress`, `planets.poo_glyph_id`); only Earth
+and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
+- **What it changes**: a gate refuses a glyph twice, so an address with your point of origin in it can't be dialled: 6 in 38
+  (16 %) of them, from any one planet; two planets can call each other both ways 71 % of the time. With a symbol of its own,
+  every gate reaches every other, and `routeKind`'s `unreachable` and `oneWay` go. It makes no room for more planets: the six
+  glyphs alone name a destination (1,987,690,320 of them; the draw from the seeds gives 1,758,624,744).
+- **What it takes**: a generator of symbols in the glyphs' own style (strokes and dots in one weight, read at the DHD's size, no two
+  alike, none like the 40), as a path from the seed; shown on the ring's slot 0 (the art's, and the graphics card's pictures
+  of it), the DHD, the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
+  planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
+  symbol was shown (Earth, Abydos, others) keep the show's.
+- To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
+Waits on: its turn.
+
 ### Chat kept in the database (REBUILD_PLAN, "Out of scope until parity ships")
 Today the last 1,500 messages live in the server's memory, lost at a restart. Keeping them changes what the site
 keeps about players: /legal's privacy section in the same change (the owner's rule). Waits on: the parity shipping.
