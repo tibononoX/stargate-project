@@ -1401,7 +1401,8 @@ export class LandRenderer {
       this.partsSeen = partsChanged;
       dirty = true;
     }
-    if (this.passes.ready) {
+    // A tile loaded, or a plume's or a spring's program compiled: the passes left out for it drawn now.
+    if (this.passes.lateReady() || this.passes.ready) {
       this.passes.ready = false;
       dirty = true;
     }

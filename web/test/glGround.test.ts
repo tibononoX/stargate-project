@@ -1,8 +1,9 @@
 // The ground and the weather on the graphics card (lib/glGround.ts, docs/GL_PLAN.md phase 2): the passes read the same
 // numbers as the CSS and SVG twins: the light pools, the clips, the gradients, the tiles' motion, the rain rings.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { gateEmitters, horizonBloom } from '../src/lib/gateLight.ts';
-import { clipPolygons, easeOut, fallShift, fogVeil, paintGradient, passBox, poolsOf, rippleAt, segmentsOf, slantIn, snowFills, unionOf } from '../src/lib/glGround.ts';
+import { clipPolygons, easeOut, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, rippleAt, segmentsOf, slantIn, snowFills, unionOf, type PassFrame } from '../src/lib/glGround.ts';
+import { springLook } from '../src/lib/springs.ts';
 import { FOG } from '../src/lib/weather.ts';
 
 const gate = { cx: 960, top: 200, size: 600 };
@@ -82,5 +83,89 @@ describe('the rain and the snow in the gusts', () => {
     expect(slantIn(22, 2)).toBeLessThan(45);
     expect(slantIn(22, 0.5)).toBeLessThan(12);
     expect(slantIn(55, 3)).toBeLessThan(90);
+  });
+});
+
+// A WebGL2 context that draws nothing: it says which programs were asked for, and what was drawn with each.
+function fakeGl() {
+  type FakeProgram = { shaders: string[]; done: boolean; ok: boolean; draws: number };
+  const programs: FakeProgram[] = [];
+  let current: FakeProgram | null = null;
+  const own: Record<string, unknown> = {
+    LINK_STATUS: 1,
+    canvas: new EventTarget(),
+    isContextLost: () => false,
+    getExtension: (name: string) => (name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 99 } : null),
+    getParameter: () => 4,
+    createProgram: () => {
+      const p = { shaders: [], done: false, ok: true, draws: 0 };
+      programs.push(p);
+      return p;
+    },
+    createShader: () => ({ src: '' }),
+    shaderSource: (s: { src: string }, src: string) => (s.src = src),
+    attachShader: (p: FakeProgram, s: { src: string }) => p.shaders.push(s.src),
+    getProgramParameter: (p: FakeProgram, name: number) => (name === 99 ? p.done : name === 1 ? p.ok : 0),
+    getShaderInfoLog: () => '',
+    getProgramInfoLog: () => 'a link error',
+    useProgram: (p: FakeProgram | null) => (current = p),
+    drawArrays: () => current && current.draws++,
+  };
+  // Every other call does nothing, every other constant is 0.
+  const gl = new Proxy(own, { get: (o, k) => (k in o ? o[k as string] : /^[A-Z\d_]+$/.test(String(k)) ? 0 : () => ({})) });
+  return { gl: gl as unknown as WebGL2RenderingContext, programs, withSource: (mark: string) => programs.filter((p) => p.shaders.some((s) => s.includes(mark))) };
+}
+
+describe("the smoke's and the springs' programs", () => {
+  const grey = { r: 120, g: 120, b: 120 };
+  const spring = { kind: 'spring' as const, ...springLook({ x: 400, y: 800, rx: 40, ry: 12, seed: 7 } as never, true, grey, grey) };
+  const frame: PassFrame = { box: { x: 0, y: 0, w: 1920, h: 1080 }, dpr: 1, t: 0, vars: {}, flicker: 1, still: false };
+  const start = () => {
+    const fake = fakeGl();
+    const passes = new PassDrawer(fake.gl);
+    for (const p of fake.programs) p.done = true;
+    expect(passes.compiled()).toBe(true);
+    passes.prepare([spring], 1920, 1080, 1);
+    return { ...fake, passes };
+  };
+
+  it('are asked for when a planet first shows some, and not before (most have neither)', () => {
+    const { passes, withSource } = start();
+    expect([...withSource('u_steam'), ...withSource('u_sinter')]).toHaveLength(0);
+    passes.draw(spring, frame);
+    passes.draw(spring, frame);
+    expect(withSource('u_sinter')).toHaveLength(1);
+    expect(withSource('u_steam')).toHaveLength(0);
+  });
+
+  it('leave a spring out until its own is compiled, then have the frame drawn again, once', () => {
+    const { passes, withSource } = start();
+    expect(passes.lateReady()).toBe(false);
+    passes.draw(spring, frame);
+    const [program] = withSource('u_sinter');
+    expect(program!.draws).toBe(0);
+    expect(passes.lateReady()).toBe(false);
+    program!.done = true;
+    expect(passes.lateReady()).toBe(true);
+    passes.draw(spring, frame);
+    expect(program!.draws).toBe(1);
+    expect(passes.lateReady()).toBe(false);
+    expect(passes.failed).toBe(false);
+  });
+
+  it('say so when one will never compile, without asking for a frame each time', () => {
+    const { passes, withSource } = start();
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    passes.draw(spring, frame);
+    const [program] = withSource('u_sinter');
+    program!.done = true;
+    program!.ok = false;
+    passes.lateReady();
+    passes.draw(spring, frame);
+    expect(passes.failed).toBe(true);
+    expect(passes.lateReady()).toBe(false);
+    expect(program!.draws).toBe(0);
+    expect(said).toHaveBeenCalledTimes(1);
+    said.mockRestore();
   });
 });
