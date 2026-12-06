@@ -135,7 +135,8 @@ export function LegalPage() {
               <strong>Your account</strong>, if you create one: your username, your email address (to log in, and to send you
               a link to choose a new password if you ask for one), your password
               (only as a one-way argon2id hash: it cannot be read back), the date you signed up, your planet (its name, address
-              and look) and the planet you are on. Needed to give you your account and your planet.
+              and look), the planet you are on, and the hidden worlds you have travelled to, with when you first did (to list them
+              in your address book). Needed to give you your account, your planet and your discoveries.
             </li>
             <li>
               <strong>A session cookie</strong> (<code>sg_session</code>), when you log in: it keeps you logged in for up to 30

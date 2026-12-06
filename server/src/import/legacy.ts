@@ -60,7 +60,7 @@ export function importLegacy(db: Db, sql: string, options: ImportOptions = {}): 
   const dump = readDump(sql, options.database ?? LEGACY_DATABASE);
   if (!dump.utcTimestamps) throw new Error("the dump doesn't say its timestamps are UTC (mysqldump --tz-utc)");
   const repos = createRepositories(db);
-  const seededOnly = repos.users.count() === 0 && repos.planets.list().every((p) => p.ownerId === null && (p.id <= 3 || p.lore !== null));
+  const seededOnly = repos.users.count() === 0 && repos.planets.list().every((p) => p.ownerId === null && (p.id <= 3 || p.lore !== null || p.hidden));
   if (!seededOnly) throw new Error('the target database is not empty');
   db.prepare('DELETE FROM planets').run();
 

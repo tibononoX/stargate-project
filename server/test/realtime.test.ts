@@ -17,8 +17,9 @@ import request from 'supertest';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashToken } from '../src/auth/sessions.js';
+import { ensureHiddenGates, hiddenWorldAt } from '../src/db/hidden.js';
 import { toPlanetInfo } from '../src/db/repositories.js';
-import { attachRealtime, type Realtime } from '../src/realtime/server.js';
+import { attachRealtime, type Realtime, type RealtimeDeps } from '../src/realtime/server.js';
 import { testApp } from './helpers.js';
 
 type Client = Socket<ServerToClient, ClientToServer>;
@@ -35,11 +36,11 @@ afterEach(async () => {
   while (open.length > 0) await open.pop()!.close();
 });
 
-async function start(options: { superAdmin?: number } = {}) {
+async function start(options: Pick<RealtimeDeps, 'superAdmin' | 'guesses'> = {}) {
   const t = testApp();
   const http = t.app.listen(0);
   await new Promise<void>((resolve) => http.once('listening', () => resolve()));
-  const realtime = attachRealtime(http, { repos: t.repos, startPlanetId: 1, timings: scaled(TIMINGS), superAdmin: options.superAdmin ?? null });
+  const realtime = attachRealtime(http, { repos: t.repos, startPlanetId: 1, timings: scaled(TIMINGS), superAdmin: null, ...options });
   const url = `http://localhost:${(http.address() as AddressInfo).port}`;
   const clients: Client[] = [];
   open.push({
@@ -142,7 +143,7 @@ describe('joining', () => {
   it('a guest gets a name, starts on Earth, and sees the gate, players and chat', async () => {
     const s = await start();
     const guest = await s.join();
-    expect(guest.snapshot).toMatchObject({ protocol: 1, planetId: EARTH, you: { role: 'guest', userId: null, planetId: EARTH } });
+    expect(guest.snapshot).toMatchObject({ protocol: 2, planetId: EARTH, planet: null, you: { role: 'guest', userId: null, planetId: EARTH } });
     expect(guest.snapshot.you.name).toMatch(/^Guest\d{4}$/);
     expect(guest.snapshot.gate).toMatchObject({ planetId: EARTH, phase: 'idle', iris: { closed: false } });
     expect(guest.snapshot.players).toEqual([
@@ -379,6 +380,77 @@ describe('chat', () => {
     const c = await s.join(s.account('Sam', EARTH).cookie);
     expect(b.snapshot.chat.some((m) => m.text === 'only on Earth')).toBe(false);
     expect(c.snapshot.chat.some((m) => m.text === 'only on Earth')).toBe(true);
+  });
+});
+
+describe('hidden worlds (db/hidden.ts)', () => {
+  const abydosPoo = glyphById(40)!.letter;
+  /** A server with hidden worlds, the address of one. */
+  async function hiding(options: Parameters<typeof start>[0] = {}) {
+    const s = await start(options);
+    ensureHiddenGates(s.repos, 30);
+    const { address } = s.db.prepare<[], { address: string }>('SELECT address FROM hidden_gates').get()!;
+    return { ...s, address };
+  }
+
+  it('say nothing until the point of origin is in, then answer; who goes there knows them, followers too, a guest for now', async () => {
+    const s = await hiding();
+    const { user, cookie } = s.account('Hammond', ABYDOS);
+    const dialer = await s.join(cookie);
+    const follower = s.account('Sam', ABYDOS);
+    const sam = await s.join(follower.cookie);
+    await s.dial(dialer, s.address);
+    expect(dialer.seen.states.every((m) => m.gate.peer === null)).toBe(true);
+    expect(s.repos.planets.findByAddress(s.address)).toBeUndefined();
+    await dialer.send('gate:press', { glyph: glyphByLetter(abydosPoo)!.id });
+    await dialer.waitGate(ABYDOS, (g) => g.phase === 'locked');
+    const planet = s.repos.planets.findByAddress(s.address)!;
+    expect(planet.hidden).toBe(true);
+    await dialer.send('gate:activate', {});
+    await dialer.waitGate(ABYDOS, (g) => g.phase === 'open' && g.peer === planet.id);
+    // Opening it is not having been there.
+    expect(s.repos.discoveries.has(user.id, planet.id)).toBe(false);
+    for (const [p, id] of [[dialer, user.id], [sam, follower.user.id]] as const) {
+      expect(await p.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
+      const there = await waitFor(() => p.seen.snapshots.find((x) => x.planetId === planet.id));
+      expect(there.planet).toMatchObject({ id: planet.id, name: planet.name, address: s.address, hidden: true });
+      expect(s.repos.discoveries.has(id, planet.id)).toBe(true);
+      await waitFor(() => p.seen.chat.find((m) => m.channel === planet.id && m.text.includes(`discovered ${planet.name}`)));
+    }
+    // Back later: they start there, with the planet.
+    expect((await s.join(cookie)).snapshot).toMatchObject({ planetId: planet.id, planet: { id: planet.id } });
+  });
+
+  it('say nothing to a wrong point of origin, nor to themselves', async () => {
+    const s = await hiding();
+    const p = await s.join(s.account('Hammond', ABYDOS).cookie);
+    const other = 'BCDEFGHIJKL'.split('').find((l) => !s.address.includes(l) && l !== abydosPoo)!;
+    await s.dial(p, s.address + other);
+    await p.waitGate(ABYDOS, (g) => g.phase === 'failed' && g.peer === null);
+    expect(s.repos.planets.findByAddress(s.address)).toBeUndefined();
+    const planet = hiddenWorldAt(s.repos, s.address)!;
+    s.realtime.planetsChanged();
+    const there = await s.join(s.account('Sam', planet.id).cookie);
+    await s.dial(there, s.address + glyphById(planet.pooGlyphId)!.letter);
+    await there.waitGate(planet.id, (g) => g.phase === 'failed' && g.peer === null);
+  });
+
+  it('stop answering whoever has tried too many wrong addresses (no script finds them); the listed planets still do', async () => {
+    const s = await hiding({ guesses: { burst: 1, perSecond: 0.0001 } });
+    const p = await s.join(s.account('Hammond', ABYDOS).cookie);
+    const failed = async (address: string) => {
+      await s.dial(p, address + abydosPoo);
+      await p.waitGate(ABYDOS, (g) => g.phase === 'failed');
+      await p.send('gate:activate', {});
+      await p.waitGate(ABYDOS, (g) => g.phase === 'idle');
+    };
+    await failed('MNOPQR');
+    await new Promise((r) => setTimeout(r, 1000)); // (the presses' own limit)
+    await failed(s.address);
+    expect(s.repos.planets.findByAddress(s.address)).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 1000));
+    await s.dial(p, s.repos.planets.findById(EARTH)!.gateAddress + abydosPoo);
+    await p.waitGate(ABYDOS, (g) => g.phase === 'locked' && g.peer === EARTH);
   });
 });
 

@@ -12,10 +12,20 @@ export class TokenBucket {
     this.last = now();
   }
 
-  take(): boolean {
+  /** Whether one more could be taken now. */
+  get ready(): boolean {
+    this.refill();
+    return this.tokens >= 1;
+  }
+
+  private refill() {
     const now = this.now();
     this.tokens = Math.min(this.capacity, this.tokens + ((now - this.last) / 1000) * this.perSecond);
     this.last = now;
+  }
+
+  take(): boolean {
+    this.refill();
     if (this.tokens < 1) return false;
     this.tokens -= 1;
     return true;

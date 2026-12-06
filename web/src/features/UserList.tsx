@@ -14,7 +14,7 @@ export function UserList() {
 
   const here = players.filter((p) => p.planetId === planet?.id);
   const shown = planetOnly ? here : players;
-  const planetName = (id: number) => planets.find((p) => p.id === id)?.name ?? '?';
+  const planetName = (id: number) => planets.find((p) => p.id === id)?.name ?? 'Unknown planet';
 
   return (
     <div className={open ? 'userInfos' : 'userInfos closed'} aria-hidden={!open}>

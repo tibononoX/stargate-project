@@ -15,6 +15,8 @@ export interface PlanetInfo {
   readonly dialMode: DialMode;
   /** Whether the gate has an iris (Earth today). */
   readonly hasIris: boolean;
+  /** A hidden world (server db/hidden.ts): never recognised before its whole address is in (`matchDestinations`). */
+  readonly hidden?: boolean;
 }
 
 export type AddressProblem =
@@ -97,7 +99,8 @@ export function dialSequence(from: PlanetInfo, to: PlanetInfo): string | null {
 /**
  * Planets, other than `fromId`, whose address contains the glyphs dialled so far, in that order and
  * side by side. Same rule as the old app (a substring match, not only a prefix), so a destination can be
- * recognised before its whole address is dialled.
+ * recognised before its whole address is dialled. Never a hidden world: its address could then be guessed a few glyphs at a
+ * time (the gate looks for it once the point of origin is in: gate.ts `checkLock`).
  */
 export function matchDestinations(
   dialed: readonly GlyphId[],
@@ -108,7 +111,7 @@ export function matchDestinations(
   const matches: PlanetInfo[] = [];
   if (letters.length === 0) return matches;
   for (const planet of planets) {
-    if (planet.id !== fromId && planet.address.includes(letters)) matches.push(planet);
+    if (planet.id !== fromId && !planet.hidden && planet.address.includes(letters)) matches.push(planet);
   }
   return matches;
 }

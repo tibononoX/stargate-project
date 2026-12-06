@@ -162,6 +162,11 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       4 = unique seeds, shared ones re-rolled on the newer planet; 5 = every planet but the built-in
                       ones given its seed's gate address: a migration may `run` code after its SQL), database.ts
                       (openDatabase: WAL, FKs, migrate), repositories.ts
+                      src/db/hidden.ts: the hidden worlds (the owner's request, 2026-12-06; REBUILD_PLAN "Hidden worlds"): 21,376 gates
+                      in the Milky Way, canon's among them; each server draws its own at startup into `hidden_gates` (migration 7), never
+                      from the code (the repo is public); dialled, one becomes a planet (`planets.hidden`), listed only for the
+                      accounts in `discoveries`; silent until the 7th glyph (gate.ts `findHidden`), wrong addresses limited by IP;
+                      any route that gives out a planet goes through `listKnown` / `knownPlanet`
                       src/db/lore.ts: ensureLorePlanets, the canon worlds added at startup (and by seed-dev) once the
                       built-in planets exist (migration 6: planets.lore, planets.gone; a gone gate can't be dialled)
                       src/import: mysqlDump.ts (reads a mysqldump file), legacy.ts (importer + report, ids only)

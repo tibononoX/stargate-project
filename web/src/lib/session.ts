@@ -16,6 +16,7 @@ export async function startSession(): Promise<void> {
 export async function sessionChanged(): Promise<void> {
   const me = await api.me().catch(() => null);
   useStore.getState().setMe(me);
+  useStore.getState().forgetFound();
   void api.planets().then((planets) => useStore.getState().setPlanets(planets));
   connect();
 }

@@ -1016,6 +1016,22 @@ whole sky), clouds among the ranges, the boxed-cloud bug first).
 - Not done, ideas: tides from the moons, surf that glows at night on some worlds, foam round the rocks, a line of weed on
   the sand.
 
+### Hidden worlds (the owner's request of 2026-12-06)
+
+**Done 2026-12-06** (the ways to find their addresses aside: docs/BACKLOG.md). The Milky Way has **21,376** stargates that can be
+reached, a number the owner had drawn between 20,000 and 25,000 (not every world that could have a gate: that isn't the show's);
+the canon worlds that answer are among them, the players' planets on top.
+- **Each server draws its own, once** (`server/src/db/hidden.ts`, at startup, into `hidden_gates`): the repository is public, so
+  neither a list nor a rule that gives them is in the code. Any seed but those of the sign-up's dice; people can live on nine in
+  ten, as on any seed's world; Earth can be dialled back from every one. Put right and filled up at each start.
+- **Dialled, not guessed**: the gate says nothing of them until the point of origin is in (`matchDestinations` skips them,
+  `checkLock` asks `findHidden`): recognised earlier, as the other planets are, they could be found a few glyphs at a time. One IP
+  address gets 60 wrong addresses at once, then one each 6 s (faster than by hand); over that they don't answer it.
+- **A planet once dialled** (`planets.hidden`, a designation such as P3X-421), in the address book of the accounts that have been
+  there, once each (`discoveries`), whoever dialled; nobody else's, the super admin's too. A guest's finds last as long as the page
+  (the owner: intended). Others may see its name in the player list or a notice (no big deal, the owner).
+- A hidden world's data comes with the snapshot (`Snapshot.planet`; protocol 2). The address book's "Found" filter.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

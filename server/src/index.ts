@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import path from 'node:path';
 import { DB_FILE_NAME, openDatabase } from './db/database.js';
 import { seedBuiltinPlanets } from './db/builtins.js';
+import { ensureHiddenGates } from './db/hidden.js';
 import { ensureLorePlanets } from './db/lore.js';
 import { createRepositories } from './db/repositories.js';
 import { attachRealtime, type Realtime } from './realtime/server.js';
@@ -29,6 +30,9 @@ if (lore.added.length + lore.reseeded.length + lore.renamed.length + lore.readdr
   );
 }
 if (lore.skipped.length) console.warn(`[server] canon worlds left out (their seeds taken): ${lore.skipped.join(', ')}`);
+// The hidden worlds (db/hidden.ts): drawn once, then only put right.
+const hidden = ensureHiddenGates(repos);
+if (hidden.added + hidden.dropped > 0) console.log(`[server] hidden worlds: ${hidden.added} added, ${hidden.dropped} dropped for another planet's address or seed`);
 if (!repos.planets.findById(config.startPlanetId)) {
   console.warn(
     `[server] planet ${config.startPlanetId} (START_PLANET_ID) doesn't exist: signup will fail. ` +
@@ -50,7 +54,7 @@ const server = app.listen(config.port, () => {
   console.log(`[server] Stargate server on http://localhost:${config.port}`);
 });
 // socket.io on the same server and port: /socket.io
-realtime = attachRealtime(server, { repos, startPlanetId: config.startPlanetId, superAdmin: config.superAdmin });
+realtime = attachRealtime(server, { repos, startPlanetId: config.startPlanetId, superAdmin: config.superAdmin, trustProxy: config.trustProxy });
 
 const stop = () => {
   void realtime?.close().finally(() => {

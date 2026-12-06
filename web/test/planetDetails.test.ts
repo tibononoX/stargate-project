@@ -12,6 +12,7 @@ const planet = (over: Partial<Planet> = {}, env: Partial<Environment> = {}): Pla
   environment: { ...deriveEnvironment(9, COLORS), ...env },
   environmentChosen: true,
   lore: null,
+  hidden: false,
   gone: false,
   about: null,
   goneWhy: null,

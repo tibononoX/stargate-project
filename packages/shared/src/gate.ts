@@ -159,6 +159,11 @@ export interface StepContext {
   readonly now: number;
   readonly planets: ReadonlyMap<number, PlanetInfo>;
   readonly timings?: Timings;
+  /**
+   * The hidden world at a whole address dialled from `from` (the server's: db/hidden.ts), asked only as the gate locks and no
+   * other planet has the address. It is in `planets` once found.
+   */
+  readonly findHidden?: (address: string, from: number) => PlanetInfo | undefined;
 }
 
 export interface StepResult {
@@ -272,6 +277,7 @@ class Run {
   private readonly cues: Cue[] = [];
   private readonly t: Timings;
   private readonly planets: ReadonlyMap<number, PlanetInfo>;
+  private readonly findHidden: StepContext['findHidden'];
   private readonly end: number;
   /** The time transitions happen at: a due deadline while catching up, `ctx.now` for the intent. */
   private now: number;
@@ -280,6 +286,7 @@ class Run {
     for (const gate of Object.values(world.gates)) this.gates.set(gate.planetId, gate);
     this.t = ctx.timings ?? TIMINGS;
     this.planets = ctx.planets;
+    this.findHidden = ctx.findHidden;
     this.end = ctx.now;
     this.now = ctx.now;
   }
@@ -660,9 +667,15 @@ class Run {
   /** The 7th glyph is in place: lock onto the destination or refuse. */
   private checkLock(g: Draft): void {
     const planet = this.planetOf(g)!;
-    const destination = g.peer === null ? undefined : this.planets.get(g.peer);
+    const address = glyphLetters(g.dialed.slice(0, ADDRESS_LENGTH));
     const pooOk = g.dialed[ADDRESS_LENGTH] === planet.poo;
-    const addressOk = destination !== undefined && glyphLetters(g.dialed.slice(0, ADDRESS_LENGTH)) === destination.address;
+    let destination = g.peer === null ? undefined : this.planets.get(g.peer);
+    if (!destination && pooOk && address !== planet.address) {
+      // A hidden world answers now, not before; busy, it is as if there were none.
+      destination = this.findHidden?.(address, g.planetId);
+      if (destination) g.peer = destination.id;
+    }
+    const addressOk = destination !== undefined && address === destination.address;
     const busy = destination !== undefined && LINKED.has(this.read(destination.id)!.phase);
 
     g.auto = false;

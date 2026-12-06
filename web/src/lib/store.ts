@@ -18,6 +18,7 @@ import {
   type Panel,
   type Ui,
   type World,
+  withFound,
 } from './state.ts';
 
 export type Store = {
@@ -35,6 +36,8 @@ export type Store = {
   setMe(me: Me | null): void;
   setAsPlayer(asPlayer: boolean): void;
   setPlanets(planets: Planet[]): void;
+  /** Another account, or none: the hidden worlds of the last one are no longer known here. */
+  forgetFound(): void;
   setConnection(connection: World['connection']): void;
   snapshot(snapshot: Snapshot): void;
   gateState(message: { planetId: number; gate: GateState; serverTime: number }): void;
@@ -69,10 +72,13 @@ export const useStore = create<Store>()((set, get) => ({
   // Another account (or none) starts by seeing the game as itself.
   setMe: (me) => set((s) => ({ me, asPlayer: me && s.me && me.id === s.me.id ? s.asPlayer : false })),
   setAsPlayer: (asPlayer) => set({ asPlayer }),
-  setPlanets: (planets) => set({ planets }),
+  setPlanets: (planets) => set((s) => ({ planets: withFound(planets, s.planets) })),
+  forgetFound: () => set((s) => ({ planets: s.planets.filter((p) => !p.hidden) })),
   setConnection: (connection) => set((s) => ({ world: { ...s.world, connection } })),
   snapshot: (snapshot) =>
     set((s) => ({
+      // (On a hidden world: the list may not have it.)
+      planets: snapshot.planet ? [...s.planets.filter((p) => p.id !== snapshot.planetId), snapshot.planet] : s.planets,
       world: applySnapshot(s.world, snapshot, Date.now()),
       ui: { ...s.ui, selected: '', unread: { ...s.ui.unread, planet: 0 } },
     })),

@@ -43,10 +43,10 @@ export type Ui = {
   chatChannel: ChatChannel;
   unread: Record<ChatChannel, number>;
   /**
-   * What the address book also shows: one-way and unreachable addresses, players' planets, the canon worlds; or only
-   * the bookmarked ones.
+   * What the address book also shows: one-way and unreachable addresses, players' planets, the canon worlds, the hidden
+   * worlds one has been to; or only the bookmarked ones.
    */
-  addressFilters: { oneWay: boolean; unreachable: boolean; players: boolean; canon: boolean; favourites?: boolean };
+  addressFilters: { oneWay: boolean; unreachable: boolean; players: boolean; canon: boolean; found: boolean; favourites?: boolean };
 };
 
 export const initialWorld: World = {
@@ -70,12 +70,22 @@ export function initialUi(layout: Layout): Ui {
     selected: '',
     chatChannel: 'global',
     unread: { global: 0, planet: 0 },
-    addressFilters: { oneWay: true, unreachable: false, players: true, canon: true },
+    addressFilters: { oneWay: true, unreachable: false, players: true, canon: true, found: true },
   };
 }
 
 /** A canon world of the franchise (shared loreWorlds.ts), Earth among them (the game's built-in home). */
 export const isCanon = (planet: Pick<Planet, 'id' | 'lore'>) => planet.lore !== null || planet.id === 1;
+
+/**
+ * The planet list as the server sends it again, with the hidden worlds this page has been to and the list doesn't have: a
+ * guest's finds are kept nowhere else, and go with the page.
+ */
+export function withFound(planets: Planet[], had: readonly Planet[]): Planet[] {
+  const ids = new Set(planets.map((p) => p.id));
+  const found = had.filter((p) => p.hidden && !ids.has(p.id));
+  return found.length > 0 ? [...planets, ...found] : planets;
+}
 
 // ----------------------------------------------------------------------------- server messages
 
@@ -156,7 +166,7 @@ export function planetInfo(planet: Planet): PlanetInfo {
 
 /**
  * The address book: the bookmarked addresses first, then the others, each alphabetical; one-way and unreachable
- * addresses, players' planets and the canon worlds shown or hidden by the filters, or only the bookmarked ones.
+ * addresses, players' planets, the canon worlds and the worlds found shown or not by the filters, or only the bookmarked ones.
  */
 export function addressBook(planets: readonly Planet[], current: Planet, filters: Ui['addressFilters'], bookmarks: readonly number[] = []): AddressEntry[] {
   const from = planetInfo(current);
@@ -165,7 +175,7 @@ export function addressBook(planets: readonly Planet[], current: Planet, filters
   return planets
     .map((planet) => ({ planet, kind: routeKind(from, planetInfo(planet)), sequence: planet.address + poo, favourite: marked.has(planet.id) }))
     .filter((e) => (e.kind !== 'unreachable' || filters.unreachable) && (e.kind !== 'oneWay' || filters.oneWay))
-    .filter((e) => e.kind === 'self' || (isCanon(e.planet) ? filters.canon : filters.players))
+    .filter((e) => e.kind === 'self' || (isCanon(e.planet) ? filters.canon : e.planet.hidden ? filters.found : filters.players))
     .filter((e) => e.kind === 'self' || !filters.favourites || e.favourite)
     // The bookmarked ones first, then the others; each by name.
     .sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.planet.name.toLowerCase().localeCompare(b.planet.name.toLowerCase()));
@@ -271,7 +281,7 @@ export function topInfo(
   if (gate?.direction === 'inbound' && gate.phase === 'open') return { text: 'OFFWORLD WORMHOLE', kind: 'offworld' };
   if (gate?.direction === 'inbound' && gate.phase !== 'idle' && gate.phase !== 'closing') return { text: 'OFFWORLD INCOMING', kind: 'offworld' };
   if (gate?.direction === 'outbound' && gate.phase === 'open' && gate.peer !== null) {
-    const to = planets.find((p) => p.id === gate.peer)?.name ?? 'another planet';
+    const to = planets.find((p) => p.id === gate.peer)?.name ?? 'an unknown planet';
     return { text: `Wormhole open to ${to}`, kind: 'planet' };
   }
   return { text: `Current planet: ${planet?.name ?? ''}`, kind: 'planet' };

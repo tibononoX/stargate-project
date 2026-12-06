@@ -39,6 +39,7 @@ import {
   showChannel,
   sgcDisplay,
   topInfo,
+  withFound,
   togglePanel,
   untilNextPlanetMinute,
   type World,
@@ -52,6 +53,7 @@ const planet = (id: number, name: string, address: string, pooLetter: string, di
   environment: deriveEnvironment(id, { front: 'red', mid: 'green', sky: 'blue' }),
   environmentChosen: false,
   lore: null,
+  hidden: false,
   gone: false,
   about: null,
   goneWhy: null,
@@ -87,6 +89,7 @@ const snapshot = (planetId: number, gate: GateState, chat: ChatMessage[] = []): 
   serverTime: 10_000,
   you: { id: 'p1', name: 'Guest1234', role: 'guest', planetId, userId: null },
   planetId,
+  planet: null,
   gate,
   players: [],
   chat,
@@ -304,21 +307,21 @@ describe('panels', () => {
 describe('address book', () => {
   it('sorts by name, ignoring case, and filters one-way and unreachable addresses', () => {
     const tollan = planet(3, 'Tollan', 'FgakKR', 'B');
-    const fromTollan = (filters = { oneWay: true, unreachable: false, players: true, canon: true }) =>
+    const fromTollan = (filters = { oneWay: true, unreachable: false, players: true, canon: true, found: true }) =>
       addressBook([...PLANETS, tollan], tollan, filters).map((e) => `${e.planet.name}:${e.kind}`);
     // From Tollan (point of origin B), "Bad" (BCDHIJ) is unreachable.
     expect(fromTollan()).toEqual(['Abydos:twoWay', 'chulak:twoWay', 'Earth:twoWay', 'Oneway:twoWay', 'Tollan:self']);
-    expect(fromTollan({ oneWay: true, unreachable: true, players: true, canon: true })).toContain('Bad:unreachable');
-    const fromEarth = addressBook(PLANETS, EARTH, { oneWay: false, unreachable: false, players: true, canon: true }).map((e) => e.planet.name);
+    expect(fromTollan({ oneWay: true, unreachable: true, players: true, canon: true, found: true })).toContain('Bad:unreachable');
+    const fromEarth = addressBook(PLANETS, EARTH, { oneWay: false, unreachable: false, players: true, canon: true, found: true }).map((e) => e.planet.name);
     expect(fromEarth).not.toContain('Oneway');
-    expect(addressBook(PLANETS, EARTH, { oneWay: true, unreachable: false, players: true, canon: true }).find((e) => e.planet.name === 'Oneway')?.kind).toBe('oneWay');
+    expect(addressBook(PLANETS, EARTH, { oneWay: true, unreachable: false, players: true, canon: true, found: true }).find((e) => e.planet.name === 'Oneway')?.kind).toBe('oneWay');
   });
 
   it("shows players' planets and the canon worlds, each by its own toggle; Earth is canon, a gone gate still listed", () => {
     const chulak = { ...planet(9, 'Chulak', 'IBWOkT', 'G'), lore: 'Chulak' };
     const vorash = { ...planet(10, 'Vorash', 'cEjFWH', 'd'), lore: 'Vorash', gone: true };
     const all = [...PLANETS, chulak, vorash];
-    const names = (players: boolean, canon: boolean) => addressBook(all, EARTH, { oneWay: true, unreachable: true, players, canon }).map((e) => e.planet.name);
+    const names = (players: boolean, canon: boolean) => addressBook(all, EARTH, { oneWay: true, unreachable: true, players, canon, found: true }).map((e) => e.planet.name);
     expect(names(true, true)).toEqual(expect.arrayContaining(['Chulak', 'Vorash', 'Abydos']));
     expect(names(true, false)).not.toContain('Chulak');
     expect(names(true, false)).not.toContain('Vorash');
@@ -327,8 +330,19 @@ describe('address book', () => {
     expect(isCanon(EARTH)).toBe(true);
   });
 
+  it('shows the hidden worlds one has been to by a toggle of their own; a guest keeps them while the page is open', () => {
+    const found = { ...planet(11, 'P3X-421', 'cEjFWH', 'd'), hidden: true };
+    const names = (on: boolean) => addressBook([...PLANETS, found], EARTH, { oneWay: true, unreachable: true, players: false, canon: false, found: on }).map((e) => e.planet.name);
+    expect(names(true)).toContain('P3X-421');
+    expect(names(false)).not.toContain('P3X-421');
+    // The list fetched again doesn't have it for a guest; an account's does.
+    expect(withFound(PLANETS, [...PLANETS, found]).map((p) => p.name)).toContain('P3X-421');
+    expect(withFound([...PLANETS, found], [...PLANETS, found])).toHaveLength(PLANETS.length + 1);
+    expect(withFound(PLANETS, PLANETS)).toBe(PLANETS);
+  });
+
   it('lists the bookmarked addresses first, or alone', () => {
-    const filters = { oneWay: true, unreachable: true, players: true, canon: true };
+    const filters = { oneWay: true, unreachable: true, players: true, canon: true, found: true };
     const book = (bookmarks: number[], favourites = false) => addressBook(PLANETS, EARTH, { ...filters, favourites }, bookmarks).filter((e) => e.kind !== 'self');
     const all = book([]);
     const last = all.at(-1)!.planet;
@@ -342,7 +356,7 @@ describe('address book', () => {
 
   it('searches names without case or accents, and addresses glyph for glyph', () => {
     const eden = planet(8, 'Éden Prime', 'abcdeF', 'B');
-    const entries = addressBook([...PLANETS, eden], EARTH, { oneWay: true, unreachable: true, players: true, canon: true });
+    const entries = addressBook([...PLANETS, eden], EARTH, { oneWay: true, unreachable: true, players: true, canon: true, found: true });
     const names = (q: string) => searchAddresses(entries, q).map((e) => e.planet.name);
     expect(names('')).toHaveLength(entries.length);
     expect(names('   ')).toHaveLength(entries.length);
@@ -356,7 +370,7 @@ describe('address book', () => {
   });
 
   it('shows the current planet apart, the others in order, and how many there are (all of them, or found of all)', () => {
-    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true, players: true, canon: true });
+    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true, players: true, canon: true, found: true });
     const view = addressBookView(entries, '');
     expect(view.here?.planet.id).toBe(EARTH.id);
     expect(view.others.map((e) => e.kind)).not.toContain('self');
@@ -369,7 +383,7 @@ describe('address book', () => {
   });
 
   it('selects a sequence ending with our point of origin; clicking again or on ourselves clears it', () => {
-    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true, players: true, canon: true });
+    const entries = addressBook(PLANETS, EARTH, { oneWay: true, unreachable: true, players: true, canon: true, found: true });
     const abydos = entries.find((e) => e.planet.id === 2)!;
     const self = entries.find((e) => e.kind === 'self')!;
     const ui = selectAddress(initialUi(CLOSED), abydos);

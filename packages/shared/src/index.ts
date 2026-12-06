@@ -1,7 +1,7 @@
 // Everything the server and the web app must agree on. Pure TypeScript: no Node, no DOM, no IO.
 
 // Bumped when the socket protocol changes in a way old pages can't follow (they reload).
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export * from './glyphs.js';
 export * from './address.js';

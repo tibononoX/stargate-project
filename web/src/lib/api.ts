@@ -1,5 +1,5 @@
 // The REST API (server/src/api/router.ts). Same origin, so the session cookie goes along by itself.
-import type { Environment, GlyphId } from '@stargate/shared';
+import type { Environment, PlanetView } from '@stargate/shared';
 
 export type Role = 'admin' | 'user';
 
@@ -18,33 +18,10 @@ export type Me = {
 /** An account as the super admin's Accounts tab lists it (no email). */
 export type AccountEntry = { id: number; username: string; role: Role; planet: { id: number; name: string } | null; superAdmin: boolean };
 
-export type Planet = {
-  id: number;
-  name: string;
-  seed: number;
-  colors: { front: string; mid: string; sky: string };
-  address: string;
-  poo: GlyphId;
-  dialMode: 'earth' | 'dhd';
-  hasIris: boolean;
-  alarm: boolean;
-  /** Stored, or derived from the seed and colours (old planets). */
-  environment: Environment;
-  environmentChosen: boolean;
-  /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
-  privateIris: boolean;
-  /** A canon world of the franchise (shared loreWorlds.ts): its name there; null for a player's planet. */
-  lore: string | null;
-  /** Its gate is gone: dialling it fails. */
-  gone: boolean;
-  /** A canon world's description (shared lore.ts, in our own words), or null. */
-  about: string | null;
-  /** Why its gate is gone, or null. */
-  goneWhy: string | null;
-};
+export type Planet = PlanetView;
 
 /** A new planet: no address, its seed's (the server draws it). */
-export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris' | 'address' | 'poo' | 'lore' | 'gone' | 'about' | 'goneWhy'> & { environment?: Environment };
+export type PlanetInput = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'environmentChosen' | 'privateIris' | 'address' | 'poo' | 'lore' | 'gone' | 'hidden' | 'about' | 'goneWhy'> & { environment?: Environment };
 /**
  * What the planet editor saves; the name and iris for admins (their own planet) and the super admin. The seed is the
  * planet's own for good: only the super admin's save may change it.

@@ -1,6 +1,7 @@
 // The socket.io protocol between the web app and the server. Clients only send intents; the server
 // checks them (these zod schemas), runs the gates, and sends states, cues, presence and chat.
 import { z } from 'zod';
+import type { Environment } from './environment.js';
 import type { CueName, GateState } from './gate.js';
 
 export const CHAT_MAX = 300;
@@ -54,12 +55,44 @@ export type ChatMessage = {
   text: string;
 };
 
+/** A planet as the API and a snapshot send it. */
+export type PlanetView = {
+  id: number;
+  name: string;
+  seed: number;
+  colors: { front: string; mid: string; sky: string };
+  address: string;
+  /** Its point of origin, a glyph id. */
+  poo: number;
+  dialMode: 'earth' | 'dhd';
+  hasIris: boolean;
+  alarm: boolean;
+  /** The stored environment, or the one derived from the seed and colours (the planet's day runs on it either way). */
+  environment: Environment;
+  /** Whether the owner has chosen it (false: derived). */
+  environmentChosen: boolean;
+  /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
+  privateIris: boolean;
+  /** A canon world of the franchise (loreWorlds.ts): its name there; null for any other planet. */
+  lore: string | null;
+  /** Its gate is gone: dialling it fails. */
+  gone: boolean;
+  /** A hidden world: sent only to the players who have been there. */
+  hidden: boolean;
+  /** A canon world's description (lore.ts notes, in our own words), or null. */
+  about: string | null;
+  /** Why its gate is gone (loreWorlds.ts LORE_GONE), or null. */
+  goneWhy: string | null;
+};
+
 export type Snapshot = {
   protocol: number;
   /** Server clock, to place timed animations (`since`, `ring.startedAt`...) on the client's clock. */
   serverTime: number;
   you: PlayerView & { userId: number | null };
   planetId: number;
+  /** The planet itself when it is a hidden world (the planet list may not have it); null: it is in the list. */
+  planet: PlanetView | null;
   gate: GateState;
   players: PlayerView[];
   chat: ChatMessage[];

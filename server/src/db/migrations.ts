@@ -180,4 +180,26 @@ UPDATE planets SET lore = 'Abydos' WHERE id = 2 AND owner_id IS NULL AND name = 
 UPDATE planets SET lore = 'Tollan (planet)' WHERE id = 3 AND owner_id IS NULL AND name = 'Tollan';
 `,
   },
+  {
+    version: 7,
+    name: 'hidden worlds',
+    // Worlds nobody owns whose gate answers whoever has their address (the owner's request, 2026-12-06; db/hidden.ts, which
+    // draws them at startup). `hidden_gates`: those nobody has dialled yet; dialled, one becomes a planet (`hidden`), listed
+    // only for the accounts that have been there (`discoveries`, once each).
+    sql: `
+ALTER TABLE planets ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1));
+CREATE TABLE hidden_gates (
+  address TEXT PRIMARY KEY CHECK (length(address) = 6),
+  seed INTEGER NOT NULL UNIQUE,
+  poo_glyph_id INTEGER NOT NULL REFERENCES glyphs (id)
+) STRICT, WITHOUT ROWID;
+CREATE TABLE discoveries (
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  planet_id INTEGER NOT NULL REFERENCES planets (id) ON DELETE CASCADE,
+  found_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, planet_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX discoveries_planet ON discoveries (planet_id);
+`,
+  },
 ];

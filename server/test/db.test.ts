@@ -50,7 +50,7 @@ describe('migrations', () => {
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
        VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
     ).run();
-    expect(migrate(db)).toEqual([2, 3, 4, 5, 6]);
+    expect(migrate(db)).toEqual([2, 3, 4, 5, 6, 7]);
     const abydos = createRepositories(db).planets.findById(2)!;
     // A built-in planet keeps its canon address (migration 5).
     expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null, gateAddress: 'aGOfLd', pooGlyphId: 40 });
@@ -66,7 +66,7 @@ describe('migrations', () => {
     insert.run(2, 'Abydos', 12487, 'aGOfLd');
     insert.run(7, 'Copy', 12487, 'BCDEFG');
     insert.run(9, 'Other', 5, 'HIJKLM');
-    expect(migrate(db)).toEqual([4, 5, 6]);
+    expect(migrate(db)).toEqual([4, 5, 6, 7]);
     const repos = createRepositories(db);
     expect(repos.planets.findById(2)!.seed).toBe(12487);
     expect(repos.planets.findById(9)!.seed).toBe(5);
@@ -89,7 +89,7 @@ describe('migrations', () => {
     insert.run(5, 'Chulak', 77, 'BCDEFG', 26);
     // One already holding the address another's seed draws: it moves first, and the other draws again.
     insert.run(6, 'Squatter', 78, seededAddress(77).address, 26);
-    expect(migrate(db)).toEqual([5, 6]);
+    expect(migrate(db)).toEqual([5, 6, 7]);
     const repos = createRepositories(db);
     expect(repos.planets.findById(1)).toMatchObject({ gateAddress: 'bZEjKc', pooGlyphId: 1 });
     expect(repos.planets.findById(2)).toMatchObject({ gateAddress: 'aGOfLd', pooGlyphId: 40 });

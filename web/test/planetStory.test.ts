@@ -13,6 +13,7 @@ const planet = (seed: number, env: Partial<Environment> = {}, over: Partial<Plan
   environment: { ...seededPlanet(seed), ...env },
   environmentChosen: false,
   lore: null,
+  hidden: false,
   gone: false,
   about: null,
   goneWhy: null,

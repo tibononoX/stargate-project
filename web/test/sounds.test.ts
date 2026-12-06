@@ -20,6 +20,7 @@ const EARTH: Planet = {
   environment: deriveEnvironment(1, { front: 'red', mid: 'green', sky: 'blue' }),
   environmentChosen: false,
   lore: null,
+  hidden: false,
   gone: false,
   about: null,
   goneWhy: null,

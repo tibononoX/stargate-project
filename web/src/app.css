@@ -951,6 +951,10 @@ input[type='checkbox']:disabled {
   --kind: rgb(231, 89, 26);
 }
 
+.addressBook .abChip.found {
+  --kind: rgb(176, 136, 226);
+}
+
 /* Favourites only: a star for its dot, nothing else. */
 .addressBook .abChip.favourites {
   --kind: rgb(255, 190, 60);

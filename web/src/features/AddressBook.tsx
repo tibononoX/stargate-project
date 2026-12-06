@@ -1,7 +1,8 @@
 // The address book (the live app's features, redrawn at the owner's request): every planet alphabetically, the
 // current one pinned at the top with its point of origin; a search (names without case or accents, addresses
 // glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles, players' planets and the
-// canon worlds (shared loreWorlds.ts) by two more, a canon world whose gate is gone marked so; the count. A star on
+// canon worlds (shared loreWorlds.ts) by two more, the hidden worlds one has been to by a fifth once there are some; a
+// canon world whose gate is gone marked so; the count. A star on
 // each address bookmarks it (kept in this browser: lib/settings.ts): the bookmarked ones come first, or alone. Clicking an
 // address lights its sequence on the DHD (and, on an EARTH-mode planet, queues it for the auto-dial); clicking it
 // again clears it. Each kind keeps its colour (green, orange, red) and says what it is in words too.
@@ -80,6 +81,11 @@ export function AddressBook() {
           <button type="button" className="abChip canon" aria-pressed={ui.addressFilters.canon} title="The canon worlds of the series" onClick={() => toggle('canon')}>
             Canon
           </button>
+          {planets.some((p) => p.hidden) && (
+            <button type="button" className="abChip found" aria-pressed={ui.addressFilters.found} title="The hidden worlds you have been to" onClick={() => toggle('found')}>
+              Found
+            </button>
+          )}
           <button type="button" className="abChip favourites" aria-pressed={!!ui.addressFilters.favourites} aria-label="Favourites only" title="Only the addresses you bookmarked (with their star)" onClick={() => toggle('favourites')} />
         </div>
       </div>

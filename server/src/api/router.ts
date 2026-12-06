@@ -75,15 +75,13 @@ export function apiRouter(deps: ApiDeps) {
     res.json({ glyphs: repos.glyphs.list() });
   });
 
-  api.get('/planets', (_req, res) => {
-    res.json({ planets: repos.planets.list().map((p) => planetView(p)) });
+  // Every planet, but the hidden worlds (db/hidden.ts) this account hasn't been to.
+  api.get('/planets', (req, res) => {
+    res.json({ planets: repos.planets.listKnown(sessionUser(repos, req, now())?.id ?? null).map((p) => planetView(p)) });
   });
 
   api.get('/planets/:id', (req, res) => {
-    const id = Number(req.params.id);
-    const planet = Number.isSafeInteger(id) ? repos.planets.findById(id) : undefined;
-    if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
-    res.json({ planet: planetView(planet) });
+    res.json({ planet: planetView(knownPlanet(req.params.id, sessionUser(repos, req, now()) ?? null)) });
   });
 
   api.get('/me', (req, res) => {
@@ -221,9 +219,7 @@ export function apiRouter(deps: ApiDeps) {
   // their own planet, and the super admin anywhere, also set the whole world by hand and the iris (access.ts).
   api.put('/planets/:id', limiter(60_000, deps.limits.edit), (req, res) => {
     const user = requireUser(req);
-    const id = Number(req.params.id);
-    const planet = Number.isSafeInteger(id) ? repos.planets.findById(id) : undefined;
-    if (!planet) throw new HttpError(404, 'not_found', 'No such planet');
+    const planet = knownPlanet(req.params.id, user);
     const rights = editorRights(deps.superAdmin, user, planet.ownerId);
     if (!rights.edit) throw new HttpError(403, 'not_yours', 'This planet is not yours');
     const input = parseBody(planetLookInput, req.body);
@@ -299,6 +295,14 @@ export function apiRouter(deps: ApiDeps) {
 
   api.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'Not found')));
   return api;
+
+  /** The planet with this id, unless it is a hidden world the account hasn't been to: the same answer as none. */
+  function knownPlanet(param: string | string[] | undefined, user: User | null) {
+    const id = Number(param);
+    const planet = Number.isSafeInteger(id) ? repos.planets.findById(id) : undefined;
+    if (!planet || (planet.hidden && !(user && repos.discoveries.has(user.id, id)))) throw new HttpError(404, 'not_found', 'No such planet');
+    return planet;
+  }
 
   function requireSuperAdmin(req: Request): User {
     const user = requireUser(req);

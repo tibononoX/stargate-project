@@ -10,6 +10,7 @@ import {
   type GateState,
   type GateWorld,
   type PlanetInfo,
+  type StepContext,
   type StepResult,
   type Timings,
 } from '@stargate/shared';
@@ -40,7 +41,7 @@ export class GateRuntime<A = unknown> {
   constructor(
     planets: ReadonlyMap<number, PlanetInfo>,
     private readonly onStep: StepListener<A>,
-    private readonly options: { clock?: Clock; timings?: Timings } = {},
+    private readonly options: { clock?: Clock; timings?: Timings; findHidden?: StepContext['findHidden'] } = {},
   ) {
     this.planets = planets;
   }
@@ -56,9 +57,8 @@ export class GateRuntime<A = unknown> {
   apply(event: GateEvent, actor?: A): StepResult {
     const before = this.world;
     const now = this.clock.now();
-    const ctx = this.options.timings
-      ? { now, planets: this.planets, timings: this.options.timings }
-      : { now, planets: this.planets };
+    const { timings, findHidden } = this.options;
+    const ctx: StepContext = { now, planets: this.planets, ...(timings ? { timings } : {}), ...(findHidden ? { findHidden } : {}) };
     const result = step(before, event, ctx);
     this.world = result.world;
     this.schedule();

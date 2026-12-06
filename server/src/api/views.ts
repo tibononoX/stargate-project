@@ -1,6 +1,6 @@
 // What the API sends back. Password hashes never leave the server; other players' emails and planet
 // owners aren't listed.
-import { LORE_GONE, biomeColors, loreAbout, planetEnvironment, type Environment } from '@stargate/shared';
+import { LORE_GONE, biomeColors, loreAbout, planetEnvironment, type PlanetView } from '@stargate/shared';
 import { isSuperAdmin } from '../access.js';
 import type { Planet, Repositories, User } from '../db/repositories.js';
 
@@ -15,32 +15,6 @@ export type MeView = {
   planetId: number | null;
   /** The super admin (SUPER_ADMIN): whatever is possible, on every planet (access.ts). */
   superAdmin: boolean;
-};
-
-export type PlanetView = {
-  id: number;
-  name: string;
-  seed: number;
-  colors: { front: string; mid: string; sky: string };
-  address: string;
-  poo: number;
-  dialMode: Planet['dialMode'];
-  hasIris: boolean;
-  alarm: boolean;
-  /** The stored environment, or the one derived from the seed and colours (the planet's day runs on it either way). */
-  environment: Environment;
-  /** Whether the owner has chosen it (false: derived). */
-  environmentChosen: boolean;
-  /** The iris of a player's planet: only its owner and the super admin work it (Earth's: anyone logged in). */
-  privateIris: boolean;
-  /** A canon world of the franchise (shared loreWorlds.ts): its name there; null for a player's planet. */
-  lore: string | null;
-  /** Its gate is gone: dialling it fails. */
-  gone: boolean;
-  /** A canon world's description (shared lore.ts notes, in our own words), or null. */
-  about: string | null;
-  /** Why its gate is gone (shared loreWorlds.ts LORE_GONE), or null. */
-  goneWhy: string | null;
 };
 
 export function meView(repos: Repositories, user: User, superAdmin: number | null = null): MeView {
@@ -79,6 +53,7 @@ export function planetView(planet: Planet): PlanetView {
     environmentChosen: planet.environment !== null,
     lore: planet.lore,
     gone: planet.gone,
+    hidden: planet.hidden,
     about: loreAbout(planet.lore),
     goneWhy: planet.gone && planet.lore !== null ? (LORE_GONE[planet.lore] ?? null) : null,
   };

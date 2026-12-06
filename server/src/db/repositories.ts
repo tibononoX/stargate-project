@@ -36,16 +36,22 @@ export type Planet = {
   lore: string | null;
   /** Its gate is gone: dialling it fails. */
   gone: boolean;
+  /** A hidden world (db/hidden.ts): listed only for the accounts that have been there. */
+  hidden: boolean;
 };
 
-export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'lore' | 'gone'> & {
+export type NewPlanet = Omit<Planet, 'id' | 'hasIris' | 'alarm' | 'environment' | 'lore' | 'gone' | 'hidden'> & {
   id?: number;
   hasIris?: boolean;
   alarm?: boolean;
   environment?: Environment | null;
   lore?: string | null;
   gone?: boolean;
+  hidden?: boolean;
 };
+
+/** A hidden world nobody has dialled yet. */
+export type HiddenGate = { address: string; seed: number; poo: number };
 
 /** What a planet's owner may change: not its name or address (they're in other players' address books). */
 export type PlanetLook = Pick<Planet, 'seed' | 'frontColor' | 'midColor' | 'skyColor'> & { environment: Environment };
@@ -82,6 +88,7 @@ type PlanetRow = {
   environment: string | null;
   lore: string | null;
   gone: number;
+  hidden: number;
 };
 
 const toUser = (r: UserRow): User => ({
@@ -110,6 +117,7 @@ const toPlanet = (r: PlanetRow): Planet => ({
   environment: readEnvironment(r.environment),
   lore: r.lore,
   gone: r.gone === 1,
+  hidden: r.hidden === 1,
 });
 
 /** A stored environment that no longer fits the schema is treated as none (the derived one shows). */
@@ -131,6 +139,7 @@ export function toPlanetInfo(planet: Planet): PlanetInfo {
     poo: planet.pooGlyphId,
     dialMode: planet.dialMode,
     hasIris: planet.hasIris,
+    ...(planet.hidden ? { hidden: true } : {}),
   };
 }
 
@@ -157,24 +166,26 @@ export function createRepositories(db: Db) {
 
   const planet = {
     all: db.prepare<[], PlanetRow>('SELECT * FROM planets ORDER BY id'),
+    known: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE hidden = 0 OR id IN (SELECT planet_id FROM discoveries WHERE user_id = ?) ORDER BY id'),
     byId: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE id = ?'),
     byOwner: db.prepare<[number], PlanetRow>('SELECT * FROM planets WHERE owner_id = ?'),
     nameTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE name = ?'),
-    addressTaken: db.prepare<[string], { id: number }>('SELECT id FROM planets WHERE gate_address = ?'),
+    // (A hidden gate nobody has dialled yet has its address and its seed too: no planet, so no id.)
+    addressTaken: db.prepare<[string, string], { id: number }>('SELECT id FROM planets WHERE gate_address = ? UNION ALL SELECT -2 FROM hidden_gates WHERE address = ?'),
     byAddress: db.prepare<[string], PlanetRow>('SELECT * FROM planets WHERE gate_address = ?'),
     byName: db.prepare<[string], PlanetRow>('SELECT * FROM planets WHERE name = ?'),
     insert: db.prepare<
-      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number, string | null, string | null, number],
+      [number | null, string, number, string, string, string, string, number, DialMode, number | null, number, number, string | null, string | null, number, number],
       PlanetRow
     >(
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode,
-                            owner_id, has_iris, alarm, environment, lore, gone)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+                            owner_id, has_iris, alarm, environment, lore, gone, hidden)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     ),
     rename: db.prepare<[string, number]>('UPDATE planets SET name = ? WHERE id = ?'),
     setIris: db.prepare<[number, number]>('UPDATE planets SET has_iris = ? WHERE id = ?'),
     setAddress: db.prepare<[string, number, number]>('UPDATE planets SET gate_address = ?, poo_glyph_id = ? WHERE id = ?'),
-    seedTaken: db.prepare<[number, number], { id: number }>('SELECT id FROM planets WHERE seed = ? AND id != ?'),
+    seedTaken: db.prepare<[number, number, number], { id: number }>('SELECT id FROM planets WHERE seed = ? AND id != ? UNION ALL SELECT -2 FROM hidden_gates WHERE seed = ?'),
     updateLook: db.prepare<[number, string, string, string, string, number], PlanetRow>(
       `UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, sky_color = ?, environment = ? WHERE id = ? RETURNING *`,
     ),
@@ -182,6 +193,18 @@ export function createRepositories(db: Db) {
     setGone: db.prepare<[number, number]>('UPDATE planets SET gone = ? WHERE id = ?'),
     setLore: db.prepare<[string, number]>('UPDATE planets SET lore = ? WHERE id = ?'),
     reseed: db.prepare<[number, string, string, number]>('UPDATE planets SET seed = ?, front_color = ?, mid_color = ?, environment = NULL WHERE id = ?'),
+  };
+
+  const hidden = {
+    insert: db.prepare<[string, number, number]>('INSERT INTO hidden_gates (address, seed, poo_glyph_id) VALUES (?, ?, ?)'),
+    take: db.prepare<[string], { address: string; seed: number; poo_glyph_id: number }>('DELETE FROM hidden_gates WHERE address = ? RETURNING *'),
+    count: db.prepare<[], { n: number }>('SELECT count(*) AS n FROM hidden_gates'),
+    dropTaken: db.prepare<[]>('DELETE FROM hidden_gates WHERE address IN (SELECT gate_address FROM planets) OR seed IN (SELECT seed FROM planets)'),
+  };
+
+  const discovery = {
+    insert: db.prepare<[number, number, string]>('INSERT OR IGNORE INTO discoveries (user_id, planet_id, found_at) VALUES (?, ?, ?)'),
+    has: db.prepare<[number, number], { planet_id: number }>('SELECT planet_id FROM discoveries WHERE user_id = ? AND planet_id = ?'),
   };
 
   const glyph = {
@@ -255,6 +278,8 @@ export function createRepositories(db: Db) {
 
     planets: {
       list: (): Planet[] => planet.all.all().map(toPlanet),
+      /** The planets an account knows (null: a guest): every one but the hidden worlds it hasn't been to. */
+      listKnown: (userId: number | null): Planet[] => planet.known.all(userId ?? -1).map(toPlanet),
       findById: (id: number): Planet | undefined => mapOpt(planet.byId.get(id), toPlanet),
       findByOwner: (userId: number): Planet | undefined => mapOpt(planet.byOwner.get(userId), toPlanet),
       /** Case-insensitive. */
@@ -265,7 +290,7 @@ export function createRepositories(db: Db) {
       findByAddress: (address: string): Planet | undefined => mapOpt(planet.byAddress.get(address), toPlanet),
       /** Case-sensitive: "a" and "A" are different glyphs. */
       isAddressTaken: (address: string, exceptId: number | null = null): boolean => {
-        const row = planet.addressTaken.get(address);
+        const row = planet.addressTaken.get(address, address);
         return row !== undefined && row.id !== exceptId;
       },
       create: (p: NewPlanet): Planet =>
@@ -286,6 +311,7 @@ export function createRepositories(db: Db) {
             p.environment ? JSON.stringify(p.environment) : null,
             p.lore ?? null,
             p.gone ? 1 : 0,
+            p.hidden ? 1 : 0,
           )!,
         ),
       /** Changes a planet's look; undefined if there is no such planet. */
@@ -303,7 +329,7 @@ export function createRepositories(db: Db) {
         planet.setIris.run(hasIris ? 1 : 0, id);
       },
       /** Whether a planet other than `exceptId` (null: any) has this seed: seeds are unique. */
-      isSeedTaken: (seed: number, exceptId: number | null = null): boolean => planet.seedTaken.get(seed, exceptId ?? -1) !== undefined,
+      isSeedTaken: (seed: number, exceptId: number | null = null): boolean => planet.seedTaken.get(seed, exceptId ?? -1, seed) !== undefined,
       count: (): number => planet.count.get()!.n,
       /** Makes a planet the canon world `lore` (db/lore.ts: the built-in Abydos and Tollan). */
       setLore: (id: number, lore: string): void => {
@@ -317,6 +343,23 @@ export function createRepositories(db: Db) {
       reseed: (id: number, seed: number, colors: { front: string; mid: string }): void => {
         planet.reseed.run(seed, colors.front, colors.mid, id);
       },
+    },
+
+    hiddenGates: {
+      add: (gate: HiddenGate): void => {
+        hidden.insert.run(gate.address, gate.seed, gate.poo);
+      },
+      /** Takes the gate at this address off the list (it becomes a planet), if there is one. */
+      take: (address: string): HiddenGate | undefined => mapOpt(hidden.take.get(address), (r) => ({ address: r.address, seed: r.seed, poo: r.poo_glyph_id })),
+      count: (): number => hidden.count.get()!.n,
+      /** Drops those whose address or seed a planet has; how many. */
+      dropTaken: (): number => hidden.dropTaken.run().changes,
+    },
+
+    discoveries: {
+      /** This account has been to this hidden world (kept once: false if it was already). */
+      add: (userId: number, planetId: number, at: string): boolean => discovery.insert.run(userId, planetId, at).changes > 0,
+      has: (userId: number, planetId: number): boolean => discovery.has.get(userId, planetId) !== undefined,
     },
 
     glyphs: {

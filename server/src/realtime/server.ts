@@ -28,6 +28,8 @@ import {
 } from '@stargate/shared';
 import { Server, type Socket } from 'socket.io';
 import { sessionUser } from '../auth/sessions.js';
+import { planetView } from '../api/views.js';
+import { hiddenWorldAt } from '../db/hidden.js';
 import { toPlanetInfo, type Planet, type Repositories } from '../db/repositories.js';
 import { isSuperAdmin, mayWorkIris } from '../access.js';
 import { ChatLog } from './chat.js';
@@ -41,7 +43,19 @@ export type RealtimeDeps = {
   timings?: Timings;
   /** The super admin's account id (SUPER_ADMIN): works every iris, shown as an admin. */
   superAdmin?: number | null;
+  /** Behind CapRover's nginx: the players' addresses are the ones it says (for the limit on wrong addresses). */
+  trustProxy?: boolean;
+  /** The limit on wrong addresses (tests; `GUESSES`). */
+  guesses?: { burst: number; perSecond: number };
 };
+
+/**
+ * Wrong addresses dialled from one connection's address: 60 at once, then one each 6 s (faster than one can dial by hand).
+ * Over that the hidden worlds don't answer it, so no script finds them by trying address after address.
+ */
+const GUESSES = { burst: 60, perSecond: 1 / 6 };
+/** How long that is kept after the last connection, ms. */
+const GUESSES_KEPT = 3_600_000;
 
 export type Realtime = {
   io: Server<ClientToServer, ServerToClient>;
@@ -63,6 +77,8 @@ type Player = PlayerView & {
   arrivedFrom: number | null;
   gateBucket: TokenBucket;
   chatBucket: TokenBucket;
+  /** Its wrong addresses (`GUESSES`), shared by every player of the same IP address. */
+  guesses: TokenBucket;
 };
 
 const room = (planetId: number) => `planet:${planetId}`;
@@ -96,7 +112,34 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   /** Who started each running auto-dial: the gate opens by itself, but the notice names them. */
   const autoDialers = new Map<number, string>();
   const chat = new ChatLog(() => clock.now());
-  const runtimeOptions = deps.timings ? { clock, timings: deps.timings } : { clock };
+  /** Who dials from each gate, for the hidden worlds. */
+  const dialers = new Map<number, TokenBucket>();
+  const limit = deps.guesses ?? GUESSES;
+  const guessers = new Map<string, { bucket: TokenBucket; at: number }>();
+  const guessesOf = (ip: string): TokenBucket => {
+    const at = clock.now();
+    for (const [key, g] of guessers) if (at - g.at > GUESSES_KEPT) guessers.delete(key);
+    const g = guessers.get(ip) ?? { bucket: new TokenBucket(limit.burst, limit.perSecond, () => clock.now()), at };
+    g.at = at;
+    guessers.set(ip, g);
+    return g.bucket;
+  };
+  /** A gate has its whole address and no listed planet has it: a hidden world's (db/hidden.ts)? */
+  const findHidden = (address: string, from: number): PlanetInfo | undefined => {
+    const guesses = dialers.get(from);
+    if (guesses && !guesses.ready) return undefined;
+    const planet = hiddenWorldAt(deps.repos, address);
+    if (!planet) {
+      guesses?.take();
+      return undefined;
+    }
+    if (!infos.has(planet.id)) {
+      planets.set(planet.id, planet);
+      infos.set(planet.id, toPlanetInfo(planet));
+    }
+    return infos.get(planet.id);
+  };
+  const runtimeOptions = { clock, findHidden, ...(deps.timings ? { timings: deps.timings } : {}) };
   const runtime = new GateRuntime<Player>(loadPlanets(), onStep, runtimeOptions);
 
   const planetName = (id: number) => planets.get(id)?.name ?? `planet ${id}`;
@@ -111,11 +154,13 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   }
 
   function snapshotFor(player: Player) {
+    const here = planets.get(player.planetId);
     player.socket.emit('world:snapshot', {
       protocol: PROTOCOL_VERSION,
       serverTime: clock.now(),
       you: { id: player.id, name: player.name, role: player.role, planetId: player.planetId, userId: player.userId },
       planetId: player.planetId,
+      planet: here?.hidden ? planetView(here) : null,
       gate: runtime.gate(player.planetId)!,
       players: playerList(),
       chat: chat.recent(['global', player.planetId], CHAT_SNAPSHOT),
@@ -188,6 +233,7 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       // Gate intents: bursts of 20, 10 a second. Chat: bursts of 5, one every 2 seconds.
       gateBucket: new TokenBucket(20, 10, () => clock.now()),
       chatBucket: new TokenBucket(5, 0.5, () => clock.now()),
+      guesses: guessesOf(addressOf(socket, deps.trustProxy ?? false)),
     };
     players.set(socket.id, player);
     socket.join(room(player.planetId));
@@ -204,13 +250,15 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       return { ok: true, outcome: outcome.kind };
     };
 
-    on(socket, 'gate:press', player.gateBucket, ({ glyph }) =>
-      gateIntent({ type: 'pressGlyph', planetId: player.planetId, glyph }),
-    );
+    on(socket, 'gate:press', player.gateBucket, ({ glyph }) => {
+      dialers.set(player.planetId, player.guesses);
+      return gateIntent({ type: 'pressGlyph', planetId: player.planetId, glyph });
+    });
     on(socket, 'gate:queue', player.gateBucket, ({ glyphs }) =>
       gateIntent({ type: 'queueGlyphs', planetId: player.planetId, glyphs }),
     );
     on(socket, 'gate:activate', player.gateBucket, () => {
+      dialers.set(player.planetId, player.guesses);
       const gate = runtime.gate(player.planetId);
       const canCloseInbound =
         player.arrivedFrom !== null && gate?.direction === 'inbound' && gate.peer === player.arrivedFrom;
@@ -249,9 +297,15 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     player.arrivedFrom = from;
     player.socket.join(room(to));
     if (player.userId !== null) deps.repos.users.setCurrentPlanet(player.userId, to);
+    // A hidden world is in the address book of whoever has been there, whoever dialled it (a guest's, until they leave).
+    const found = !!planets.get(to)?.hidden && player.userId !== null && deps.repos.discoveries.add(player.userId, to, new Date(clock.now()).toISOString());
     snapshotFor(player);
     broadcastPresence();
     say(to, 'info', `${player.name} joined ${planetName(to)}`);
+    if (found) {
+      say(to, 'alert', `${player.name} discovered ${planetName(to)}: its address is now in their address book`);
+      for (const other of players.values()) if (other !== player && other.userId === player.userId) other.socket.emit('planets:changed');
+    }
   }
 
   return {
@@ -307,6 +361,12 @@ function on<E extends ClientEventName>(
     }
   };
   (socket as unknown as { on(e: string, l: (...args: unknown[]) => void): void }).on(event, listener);
+}
+
+/** A player's IP address: behind CapRover's nginx, the one it adds last to X-Forwarded-For. */
+function addressOf(socket: Socket, trustProxy: boolean): string {
+  const said = trustProxy ? String(socket.handshake.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() : '';
+  return said || socket.handshake.address;
 }
 
 /** Browsers send Origin on the handshake: it must be this site (no cross-site sockets). */
