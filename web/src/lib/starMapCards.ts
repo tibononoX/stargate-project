@@ -166,8 +166,7 @@ function people(w: World): string {
 /** How far a body is from the gate's world now, and how long its light takes to come. */
 function away(map: SystemBodies, body: SystemBody, now: number): CardRow[] {
   const places = map.places(now);
-  // (A far companion some seeds put nearer than their planets is as far as its system says.)
-  const au = body.star && body.orbit && !Number.isFinite(body.orbit.hours) ? body.orbit.distance : length3(sub3(places.get(body.id)!, places.get(map.gate.id)!));
+  const au = length3(sub3(places.get(body.id)!, places.get(map.gate.id)!));
   return [{ label: 'From the gate', value: `${distanceWords(au)} now: light takes ${lightTime(au)}` }];
 }
 
@@ -229,30 +228,28 @@ export function bodyCard(map: SystemBodies, id: string, now: number, gateName?: 
   }
   const w = body.world!;
   const orbit = body.orbit!;
-  const real = map.gate.name !== undefined;
+  const earth = map.gate.name !== undefined;
   const parent = body.parent ? map.byId.get(body.parent)! : null;
   if (body.gate) {
-    if (!real) {
-      const clock = skyClock(map.env, map.seed, now);
-      const season = seasonNow(map.env, map.seed, now);
-      row('At the gate', `${planetClock(clock.hour)}${season ? `, ${SEASON_LABELS[season].toLowerCase().replace(/^the /, '')}` : ''}`);
-    } else row('The gate', 'Deep under Cheyenne Mountain');
+    if (earth) row('The gate', 'Deep under Cheyenne Mountain');
+    const clock = skyClock(map.env, map.seed, now);
+    const season = seasonNow(map.env, map.seed, now);
+    row(earth ? 'Above it' : 'At the gate', `${planetClock(clock.hour)}${season ? `, ${SEASON_LABELS[season].toLowerCase().replace(/^the /, '')}` : ''}`);
   }
   if (parent) {
     row(`From ${bodyName(map, parent, parent.gate ? gateName : undefined)}`, `${figures(orbit.distance * AU_KM, 3)} km`);
-    row('Goes round in', `${roundWords(orbit.days)}${real || !Number.isFinite(orbit.hours) ? '' : ` (${span(orbit.hours * 3_600_000)} in the game)`}`);
+    row('Goes round in', `${roundWords(orbit.days)}${Number.isFinite(orbit.hours) ? ` (${span(orbit.hours * 3_600_000)} in the game)` : ''}`);
   } else {
     const pair = map.system.layout === 'close pair' || map.system.layout === 'triple';
     row(pair ? 'From its stars' : 'From its star', distanceWords(orbit.distance));
-    row('Its year', `${roundWords(orbit.days)}${real ? '' : ` (${body.gate ? yearLength(yearOf(map.env, map.seed).hours) : span(orbit.hours * 3_600_000)} in the game)`}`);
+    row('Its year', `${roundWords(orbit.days)} (${body.gate ? yearLength(yearOf(map.env, map.seed).hours) : span(orbit.hours * 3_600_000)} in the game)`);
   }
-  if (body.gate && !real) row('Its day', map.env.day.locked !== undefined ? lockedDay(skyClock(map.env, map.seed, now).sun.altitude) : `${duration(map.env.day.minutes)} in the game`);
-  else if (body.gate) row('Its day', '24 h');
+  if (body.gate) row('Its day', map.env.day.locked !== undefined ? lockedDay(skyClock(map.env, map.seed, now).sun.altitude) : earth ? `24 h (${duration(map.env.day.minutes)} in the game)` : `${duration(map.env.day.minutes)} in the game`);
   else if (w.day !== null) row('Turns in', w.day > 72 ? roundWords(w.day / 24) : `${figures(w.day, 3)} h`);
   else if (body.role === 'planet') row('Turns', 'One face always to its star');
   const km = `${w.radiusKm > 900 ? w.radiusKm.toLocaleString('en') : figures(w.radiusKm, 3)} km in radius`;
-  row('Size', w.radiusKm > 900 && !(real && body.gate) ? `${figures(w.radiusKm / 6371, 2)} × Earth (${km})` : km);
-  if (real && body.gate) row('Mass', '5.97 × 10²⁴ kg');
+  row('Size', w.radiusKm > 900 && !(earth && body.gate) ? `${figures(w.radiusKm / 6371, 2)} × Earth (${km})` : km);
+  if (earth && body.gate) row('Mass', '5.97 × 10²⁴ kg');
   else if (w.mass > 0.0005) row('Mass', `${figures(w.mass, 3)} × Earth`);
   row('Gravity', w.gravity < 0.005 ? 'Next to none' : `${figures(w.gravity, 2)} g`);
   row(w.people === null ? 'At its cloud tops' : 'Warmth', `${w.temperature.toLocaleString('en')} °C`);

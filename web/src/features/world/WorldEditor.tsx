@@ -30,6 +30,7 @@ export function WorldEditor({
   errors = {},
   full = false,
   seedFixed = false,
+  earth = false,
   stage = true,
 }: {
   look: PlanetLook;
@@ -39,6 +40,8 @@ export function WorldEditor({
   full?: boolean;
   /** The planet's seed, its own for good: shown, not changed. */
   seedFixed?: boolean;
+  /** Earth: its world is the real one, not a seed's. */
+  earth?: boolean;
   /** Its render on top (stacked); false: the panel alone, the page drawing the render (sign-up's split layout). */
   stage?: boolean;
 }) {
@@ -67,17 +70,21 @@ export function WorldEditor({
         // Anything set by hand makes the world the admin's, kept as set.
         onEnv={(next) => onChange({ ...look, environment: { ...next, world: 'chosen' } })}
         top={
-          <>
-            <SeedRow seed={look.seed} fixed={seedFixed} onSeed={(seed) => onChange({ ...look, seed })} />
-            <p className="vw-note">
-              {seedFixed
-                ? "The planet's seed, its own for good: it made its stars, its world, its land and its gate address."
-                : full && chosen
-                  ? 'Its stars, its world and its land are set by hand: a new seed changes only what is left to it (its stones, its plants), and its gate address.'
-                  : 'The seed makes its stars, its world and its land, down to the stones, and its gate address. Roll until you like it: once the planet is made, they are final.'}
-            </p>
-            {errors['planet.seed'] && <p className="form-error">{errors['planet.seed']}</p>}
-          </>
+          earth ? (
+            <p className="vw-note">Our own world, as it is: the Sun, the Moon and the planets on their real orbits, sixty times as fast (a day lasts 24 minutes), over the forest above Stargate Command.</p>
+          ) : (
+            <>
+              <SeedRow seed={look.seed} fixed={seedFixed} onSeed={(seed) => onChange({ ...look, seed })} />
+              <p className="vw-note">
+                {seedFixed
+                  ? "The planet's seed, its own for good: it made its stars, its world, its land and its gate address."
+                  : full && chosen
+                    ? 'Its stars, its world and its land are set by hand: a new seed changes only what is left to it (its stones, its plants), and its gate address.'
+                    : 'The seed makes its stars, its world and its land, down to the stones, and its gate address. Roll until you like it: once the planet is made, they are final.'}
+              </p>
+              {errors['planet.seed'] && <p className="form-error">{errors['planet.seed']}</p>}
+            </>
+          )
         }
         paintedSky={
           <GradientPicker

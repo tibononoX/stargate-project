@@ -1,7 +1,7 @@
 // The scene viewer's pure parts (web/viewer.html, a development page): the moment its sliders pick, and the
 // gas giant it forces. Tested.
 import {
-  BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STAR_LAYOUT_NAMES, STELLAR_KIND_NAMES, STILL, WEATHERS, environmentSchema, giantChoiceSchema, planetGiant,
+  BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STAR_LAYOUT_NAMES, STELLAR_KIND_NAMES, STILL, WEATHERS, EARTH_ENVIRONMENT, environmentSchema, giantChoiceSchema, planetGiant,
   type Environment, type GasGiant, type GiantKind, type RingMaterial,
 } from '@stargate/shared';
 import { TWEAKS, tweakFields, tweakPath, tweaksOfFields, type WeatherTweaks } from '../lib/weatherTweaks.ts';
@@ -50,7 +50,22 @@ function chosenGiant(choice: GiantChoice): Environment['giant'] | undefined {
  */
 export function withGiant(env: Environment, choice: GiantChoice): Environment {
   const parts = chosenGiant(choice);
-  return parts === undefined ? env : { ...env, world: 'chosen', giant: parts };
+  // (Earth has none: asked for none, it is still Earth.)
+  if (parts === undefined || (parts === 'none' && env.world === 'earth')) return env;
+  return { ...env, world: 'chosen', giant: parts };
+}
+
+/**
+ * A world changed here from Earth's: still Earth, its sky the real one, while its Sun, its size, its Moon, its day and its
+ * year are its own (its land, its air and its gate's latitude may be changed); otherwise one set by hand. Also what a link
+ * gives back, its figures rounded: Earth's own again.
+ */
+export function earthOrNot(env: Environment): Environment {
+  const { star, day, year, moons } = EARTH_ENVIRONMENT;
+  const same = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) < 1e-4 * Math.max(1, b);
+  const its = !env.stars && !env.body && env.star.temperature === star.temperature && env.star.insolation === star.insolation && env.moons === moons && env.day.locked === undefined && env.day.minutes === day.minutes && same(env.day.offset, day.offset) && same(env.year?.hours, year!.hours) && same(env.year?.offset, year!.offset) && Math.abs(env.year!.tilt - year!.tilt) < 0.05;
+  if (its) return { ...env, day: { ...day, latitude: env.day.latitude }, year: year!, giant: 'none', world: 'earth' };
+  return { ...env, world: 'chosen' };
 }
 
 export function giantFor(choice: GiantChoice, seed = 1, env?: Environment): GasGiant | null | undefined {
@@ -330,7 +345,8 @@ export function decodeShort(text: string, frames: readonly string[]): ShortView 
       ...(stars ? { stars } : {}),
     });
     if (!parsed.success) return null;
-    env = parsed.data;
+    const world = earthOrNot(parsed.data);
+    env = world.world === 'earth' ? world : parsed.data;
   } else if (f[i] !== undefined) return null;
   const planetId = int36(f[1]);
   const seed = int36(f[2]);

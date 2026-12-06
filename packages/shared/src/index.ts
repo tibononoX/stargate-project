@@ -27,4 +27,6 @@ export * from './sky.js';
 export * from './solar.js';
 export * from './moons.js';
 export * from './bodies.js';
-export { EARTH_GATE_LONGITUDE, moonAt, solarBodies } from './solarBodies.js';
+export * from './vec3.js';
+export { EARTH_GATE_LONGITUDE, EARTH_PACE, solarTime } from './ephemeris.js';
+export { solarBodies } from './solarBodies.js';

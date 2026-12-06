@@ -1,8 +1,14 @@
 // Earth and the Solar System as they are (the owner's request, 2026-12-05: the planet info and the star system shown for
-// the current planet; Earth's world is not a seed's). Earth is the game's home, its gate at Stargate Command: its
-// landscape is never drawn (the alarm), so it never had a world of its own, and the one its seed would give (a heath
-// round a white dwarf) is not Earth. Its figures here are the real ones, rounded: NASA's planetary fact sheets. Pure.
-import { ATMOSPHERE_PRESETS, type Environment } from './environment.js';
+// the current planet; Earth's world is not a seed's; 2026-12-06: "make earth system realistic", in the scene viewer too).
+// Earth is the game's home, its gate at Stargate Command: its landscape is never drawn in the game (the alarm), so it
+// never had a world of its own, and the one its seed would give (a heath round a white dwarf) is not Earth. Its figures
+// here are the real ones, rounded: NASA's planetary fact sheets. `world: 'earth'` makes its sky the real one: its sun,
+// its Moon and its planets on their own orbits (ephemeris.ts), the hour and the season Cheyenne Mountain's, all of it
+// run at the game's pace (`EARTH_PACE`). Pure; nothing of the game's other files is needed to make it, so any may read it.
+import type { Rgb } from './color.js';
+import type { Environment } from './environment.js';
+import { EARTH_PACE } from './ephemeris.js';
+import type { BodyAir } from './sky.js';
 import type { Star } from './stars.js';
 import type { PlanetBody, StarSystem, SystemPlanet } from './system.js';
 
@@ -10,19 +16,23 @@ import type { PlanetBody, StarSystem, SystemPlanet } from './system.js';
 export const EARTH_ENVIRONMENT: Environment = {
   biome: 'forest',
   rock: 'granite',
-  variant: 'mixed',
   detail: 0.6,
   sky: 'atmosphere',
-  atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere,
+  // (environment.ts's Earth-like air.)
+  atmosphere: { pressure: 1, gases: { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0.0000018, h2o: 0.01, so2: 0 }, dust: 0.03, haze: 0, clouds: 0.4 },
   star: { temperature: 5772, insolation: 1 },
-  day: { minutes: 1440, offset: 0, latitude: 38.7 },
+  // Its day and its year at the game's pace: its local time 104.85 degrees west, its year from the spring equinox (20 March
+  // 2026, 14:46 UTC), as ephemeris.ts `solarTime` has them.
+  day: { minutes: 1440 / EARTH_PACE, offset: 0.70875, latitude: 38.7 },
+  year: { hours: 8766 / EARTH_PACE, tilt: 23.44, offset: 0.82515 },
   moons: 1,
+  giant: 'none',
   mount: 'buried',
-  world: 'chosen',
+  world: 'earth',
 };
 
-/** Earth's year, hours, and its axis's tilt, degrees: the real ones (a game year is 8 hours to 5 weeks). */
-export const EARTH_YEAR = { hours: 8766, tilt: 23.4 };
+/** Earth's year in the game, real hours, and its axis's tilt, degrees. */
+export const EARTH_YEAR = { hours: 8766 / EARTH_PACE, tilt: 23.4 };
 
 export const SUN: Star = {
   id: 'sun',
@@ -56,6 +66,24 @@ export const EARTH_BODY: PlanetBody = {
   habitability: 1,
   life: 'complex',
   oval: { equatorward: 64, poleward: 74 },
+};
+
+const look = (air: BodyAir, hex: string, albedo: number): { air: BodyAir; color: Rgb; albedo: number } => {
+  const n = parseInt(hex, 16);
+  return { air, color: { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }, albedo };
+};
+/** What each looks like from afar: its air, its colour, how much of the sunlight it sends back. */
+export const SOLAR_LOOKS: Record<string, { air: BodyAir; color: Rgb; albedo: number }> = {
+  mercury: look('none', '9b8f86', 0.14),
+  venus: look('thick', 'ead9b0', 0.69),
+  earth: look('earthlike', '4f78a8', 0.43),
+  moon: look('none', '9c9890', 0.12),
+  mars: look('thin', 'c1703f', 0.17),
+  jupiter: look('giant', 'd8b88e', 0.54),
+  saturn: look('giant', 'e3cf9a', 0.5),
+  uranus: look('ice giant', 'b4dde2', 0.49),
+  neptune: look('ice giant', '5f8fd8', 0.44),
+  pluto: look('none', 'cdb49a', 0.52),
 };
 
 /** The eight planets and Pluto: distance (AU), radius (Earth's), moons; the light each gets is the Sun's at that distance. */

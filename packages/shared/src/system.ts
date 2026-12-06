@@ -8,7 +8,8 @@
 import { tidalHeat, yearOf } from './calendar.js';
 import { meanMolarMass, normalizedGases, seededRandom, surfaceTemperature, variantOf, ALIEN_BIOMES, type Environment } from './environment.js';
 import { planetGiant, type GasGiant } from './giant.js';
-import { chosenStars, mainStar, seededStars, type Star, type StarLayout } from './stars.js';
+import { SOLAR_SYSTEM } from './solar.js';
+import { chosenStars, detached, mainStar, seededStars, type Star, type StarLayout, type Stars } from './stars.js';
 
 export type Orbit = {
   /** From the star, AU (a gas giant's moon: its giant's); its physical period, days (for the map). */
@@ -99,6 +100,48 @@ export const densityOf = (iron: number, radius: number) => (3.3 + 4 * iron) * (1
 export const rocheLimit = (suns: number, density: number) => (2.44 * Math.cbrt((3 * suns * 1.989e33) / (4 * Math.PI * density))) / 1.496e13;
 /** No world circles its star nearer than this many times its Roche limit; a gas giant's density (Jupiter's) for a moon's. */
 export const ROCHE_MARGIN = 1.25;
+
+/**
+ * Where a planet's orbit holds with two suns about (Holman & Wiegert, 1999; their orbits round), beyond which their
+ * pull throws it out sooner or later. Round both of a close pair: this many of their separations from their middle, at
+ * least. Round one of them: this share of its companion's distance, at most. `share`: the other star's share of their mass.
+ */
+export const aroundBoth = (share: number) => {
+  const light = Math.min(share, 1 - share);
+  return 1.6 + 4.12 * light - 5.09 * light * light;
+};
+export const aroundOne = (share: number) => 0.464 - 0.38 * share;
+/** How far within those limits every world keeps. */
+export const STABLE_MARGIN = 1.15;
+/** The widest close pair and the nearest far companion a seed draws, AU (stars.ts). */
+const WIDEST_PAIR = 0.5;
+const NEAREST_FAR = 30;
+
+/**
+ * How far apart a system's suns are (AU) with a planet at `distance` from what it circles (the owner's request, 2026-12-06:
+ * 3 % of seeds had a planet nearer its two suns than they were to each other): as drawn while its orbit holds; else a
+ * close pair brought together, a far companion moved out, each as far past the limit as its seed's draw was over it, so
+ * no two are alike. Set by hand (`byHand`): to the limit itself.
+ */
+function apartFor(sky: Stars, distance: number, byHand: boolean): number {
+  const [a, b] = sky.stars;
+  if (!b || sky.layout === 'single') return sky.separation;
+  const share = b.mass / (a!.mass + b.mass);
+  if (sky.layout === 'wide pair') return farApart(sky.separation, (distance * STABLE_MARGIN) / aroundOne(share), byHand);
+  const most = distance / (STABLE_MARGIN * aroundBoth(share));
+  if (sky.separation <= most) return sky.separation;
+  const least = detached(a!, b);
+  if (byHand) return Number(Math.max(least, most).toPrecision(3));
+  const over = Math.min(1, Math.log(sky.separation / most) / Math.log(Math.max(WIDEST_PAIR, sky.separation) / most));
+  return Number((most * Math.pow(Math.max(least / most, 1 / 6), over)).toPrecision(3));
+}
+
+/** A far companion's distance (AU): as drawn, or past `least`, the nearest that leaves its system's planets their orbits. */
+export function farApart(drawn: number, least: number, byHand = false): number {
+  if (drawn >= least) return drawn;
+  const under = byHand ? 0 : Math.min(1, Math.log(least / drawn) / Math.log(least / Math.min(NEAREST_FAR, drawn)));
+  return Number((least * Math.pow(6, under)).toPrecision(4));
+}
 const GIANT_DENSITY = 1.33;
 const ROCKY_DENSITY = 5.5;
 
@@ -299,8 +342,11 @@ function litBy(env: Environment, seed: number) {
   // would put it a hair over the dwarf's face (the owner's call, 2026-12-06: such worlds keep their land and warmth,
   // set back past the Roche limit, the dwarf's tides warming them the rest of the way).
   const density = planetGiant(seed, env) ? GIANT_DENSITY : bodySize(env, seed, false).density;
-  const distance = Math.max(Math.sqrt(light / Math.max(1e-4, env.star.insolation)), ROCHE_MARGIN * rocheLimit(mass, density));
-  return { sky, own, stars, lit, light, shine, mass, distance };
+  // (And never nearer two suns than a planet can be with them almost touching.)
+  const clear = lit > 1 ? STABLE_MARGIN * aroundBoth(stars[1]!.mass / mass) * detached(stars[0]!, stars[1]!) : 0;
+  const distance = Math.max(Math.sqrt(light / Math.max(1e-4, env.star.insolation)), ROCHE_MARGIN * rocheLimit(mass, density), clear);
+  const separation = own ? apartFor(sky, distance, !!env.stars) : 0;
+  return { sky, own, stars, lit, light, shine, mass, distance, separation };
 }
 
 /**
@@ -321,7 +367,8 @@ export function tidalLock(env: Environment, seed: number): { locked: boolean; ye
 }
 
 export function starSystem(env: Environment, seed: number): StarSystem {
-  const { sky, own, stars, lit, light, shine, mass, distance } = litBy(env, seed);
+  if (env.world === 'earth') return SOLAR_SYSTEM;
+  const { sky, own, stars, lit, light, shine, mass, distance, separation } = litBy(env, seed);
   const star = stars.slice(0, lit).reduce((a, b) => (b.luminosity > a.luminosity ? b : a));
   // The starlight it gets (Earth's = 1) from what lights it: its distance (AU), its physical year; set back past the
   // Roche limit (or round a dwarf dimmer than the millionth of the Sun's light that placed it), less than its warmth
@@ -338,13 +385,13 @@ export function starSystem(env: Environment, seed: number): StarSystem {
     locked: env.day.locked !== undefined,
   };
   const layout = own ? sky.layout : 'single';
-  const separation = own ? sky.separation : 0;
   // Its oval pushed in by every star's wind together.
   const windSum = starWinds({ stars, layout, separation, star, orbit: { distance } }).reduce((sum, w) => sum + w.wind, 0);
   const planet = bodyOf(env, seed, star, distance, giant, windSum);
   // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).
-  const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), layout === 'close pair' || layout === 'triple' ? 2.5 * separation : 0);
-  const outer = layout === 'wide pair' || (layout === 'triple' && separation > 0) ? Math.max(distance * 1.2, (layout === 'wide pair' ? separation : 200) / 3) : 80 * Math.sqrt(Math.max(1, light));
+  const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), lit > 1 ? STABLE_MARGIN * aroundBoth(stars[1]!.mass / mass) * separation : 0);
+  // (A triple's far one: wherever it leaves them room, sky.ts `systemMotion`.)
+  const outer = layout === 'wide pair' ? (separation * aroundOne(stars[1]!.mass / (stars[0]!.mass + stars[1]!.mass))) / STABLE_MARGIN : layout === 'triple' ? Math.max(distance * 1.2, 200 / 3) : 80 * Math.sqrt(Math.max(1, light));
   // (None of its planets within the stars' tearing tides either.)
   const planets = planetsOf(seed, { distance, radius: planet.radius, giant, moons: env.moons }, light, Math.max(rocheLimit(mass, ROCKY_DENSITY), Math.min(inner, distance / 1.3)), outer);
   return { id: `system-${seed}`, stars, layout, separation, star, orbit, giant, planets, planet };

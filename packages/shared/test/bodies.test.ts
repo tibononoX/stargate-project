@@ -5,6 +5,7 @@ import {
   AU_KM,
   EARTH_ENVIRONMENT,
   EARTH_GATE_LONGITUDE,
+  EARTH_PACE,
   EARTH_SUNS,
   HILL_SHARE,
   MOONS_SHOWN,
@@ -17,7 +18,6 @@ import {
   hillRadius,
   inShadow,
   length3,
-  moonAt,
   nextEclipse,
   nextFull,
   nextHorizon,
@@ -26,6 +26,7 @@ import {
   seededPlanet,
   skyClock,
   skyOf,
+  solarTime,
   starSystem,
   sub3,
   sunDeclination,
@@ -36,6 +37,7 @@ import {
   type SystemBodies,
   type Vec3,
 } from '../src/index.js';
+import { moonAt } from '../src/ephemeris.js';
 
 const RAD = Math.PI / 180;
 const NOW = 1_796_500_000_000;
@@ -86,16 +88,16 @@ describe("the map against the gate's sky", () => {
           const base = o.role === 'sun' ? sub3(places.get(map.system.star.id)!, from) : sub3([0, 0, 0], from);
           const east = wrap(longitude(sub3(places.get(o.id)!, from)) - longitude(base));
           // (The sky has a pair's swing as seen from far off, and a far companion fixed among the stars: on the map, each is
-          // where it would really look, as near as they are far. Some seeds' pairs are wider than their planet is far.)
+          // where it would really look, as near as they are far.)
           const wide = o.role === 'sun' ? map.system.separation / map.system.orbit.distance : o.role === 'companion' ? map.system.orbit.distance / map.byId.get(o.id)!.orbit!.distance : 0;
-          if (wide > 0.12) continue;
+          expect(wide).toBeLessThan(0.5);
           expect(Math.abs(wrap(east - (hour - its))) / RAD, `${map.seed} ${o.id}`).toBeLessThan(1e-4 + (o.role === 'sun' ? 1.1 * wide * wide : 2 * wide) / RAD);
           seen[o.role as keyof typeof seen]++;
         }
       }
     }
     expect(seen.planet).toBeGreaterThan(4000);
-    expect(seen.sun).toBeGreaterThan(30);
+    expect(seen.sun).toBeGreaterThan(200);
     expect(seen.companion).toBeGreaterThan(100);
   });
 
@@ -197,9 +199,11 @@ describe('the moons', () => {
 
 describe('the Solar System', () => {
   const sol = systemBodies(SOLAR_SYSTEM, EARTH_ENVIRONMENT, 1);
+  /** When the game's Solar System, sixty times as fast as life, is at a real date. */
+  const when = (date: number) => (date - solarTime(0)) / EARTH_PACE;
 
-  it('has its planets where they are (JPL Horizons, 6 December 2026)', () => {
-    const at = sol.places(Date.UTC(2026, 11, 6) - 69_184);
+  it('has its planets where they are on a date (JPL Horizons, 6 December 2026)', () => {
+    const at = sol.places(when(Date.UTC(2026, 11, 6) - 69_184));
     const jpl: Record<string, [Vec3, number]> = {
       mercury: [[-0.3860119042, -0.1678109391, 0.02168929057], 0.02],
       venus: [[-0.1159987041, 0.709596779, 0.01644495917], 0.02],
@@ -218,8 +222,11 @@ describe('the Solar System', () => {
       const earth = at.get('earth')!;
       return angle(sub3(at.get('moon')!, earth), sub3([0, 0, 0], earth));
     };
-    expect(fromSun(Date.UTC(2026, 7, 12, 17, 46))).toBeLessThan(1);
-    expect(fromSun(Date.UTC(2026, 7, 28, 4, 13))).toBeGreaterThan(179);
+    expect(fromSun(when(Date.UTC(2026, 7, 12, 17, 46)))).toBeLessThan(1);
+    expect(fromSun(when(Date.UTC(2026, 7, 28, 4, 13)))).toBeGreaterThan(179);
+    // As its card says it, from any moment of the month before: within half an hour of there.
+    for (let day = 0; day < 29; day += 2) expect(Math.abs(solarTime(nextFull(sol, 'moon', when(Date.UTC(2026, 6, 30 + day)))!) - Date.UTC(2026, 7, 28, 4, 18)) / 60_000, String(day)).toBeLessThan(30);
+    expect(nextFull(sol, 'titan', NOW)).toBeNull();
     for (let day = 0; day < 60; day++) {
       const { km } = moonAt(Date.UTC(2026, 7, day));
       expect(km).toBeGreaterThan(356_000);
@@ -228,7 +235,7 @@ describe('the Solar System', () => {
   });
 
   it("has Jupiter's moons where they were at the year 2000 (Meeus, Astronomical Algorithms)", () => {
-    const at = sol.places(Date.UTC(2000, 0, 1, 12) - 64_184);
+    const at = sol.places(when(Date.UTC(2000, 0, 1, 12) - 64_184));
     for (const [id, degrees] of Object.entries({ io: 18.2, europa: 212.8, ganymede: 220.1, callisto: 79.2 })) {
       expect(Math.abs(wrap(longitude(sub3(at.get(id)!, at.get('jupiter')!)) - degrees * RAD)) / RAD, id).toBeLessThan(1.5);
     }
@@ -237,30 +244,30 @@ describe('the Solar System', () => {
   it('turns Earth under the Sun as the day does: Greenwich faces it at noon', () => {
     for (const month of [0, 3, 6, 9]) {
       const t = Date.UTC(2026, month, 15, 12);
-      const sun = sub3([0, 0, 0], sol.places(t).get('earth')!);
+      const sun = sub3([0, 0, 0], sol.places(when(t)).get('earth')!);
       // (The equation of time: up to 4 degrees.)
-      const greenwich = (at: number) => wrap(hourOf(sol, sun, at) - EARTH_GATE_LONGITUDE * RAD) / RAD;
+      const greenwich = (at: number) => wrap(hourOf(sol, sun, when(at)) - EARTH_GATE_LONGITUDE * RAD) / RAD;
       expect(Math.abs(greenwich(t))).toBeLessThan(4.5);
       expect(Math.abs(greenwich(t + 6 * 3_600_000) - 90)).toBeLessThan(5);
     }
   });
 
   it('says what comes next: Mars nearest in February 2027, Saturn in October', () => {
-    const now = Date.UTC(2026, 11, 6);
+    const now = when(Date.UTC(2026, 11, 6));
     const mars = nextNearest(sol, 'mars', now)!;
-    expect(Math.abs(mars.at - Date.UTC(2027, 1, 20)) / 86_400_000).toBeLessThan(4);
+    expect(Math.abs(solarTime(mars.at) - Date.UTC(2027, 1, 20)) / 86_400_000).toBeLessThan(4);
     expect(mars.distance).toBeCloseTo(0.68, 2);
-    expect(Math.abs(nextNearest(sol, 'saturn', now)!.at - Date.UTC(2027, 9, 18)) / 86_400_000).toBeLessThan(6);
+    expect(Math.abs(solarTime(nextNearest(sol, 'saturn', now)!.at) - Date.UTC(2027, 9, 18)) / 86_400_000).toBeLessThan(6);
     expect(nextNearest(sol, 'earth', now)).toBeNull();
   });
 
   it('has the sky over Cheyenne Mountain: the sun low at dawn, up at noon', () => {
     // Mountain standard time is 7 hours behind.
-    expect(skyOf(sol, 'sun', Date.UTC(2026, 11, 6, 14, 5))!.altitude).toBeLessThan(2);
-    const noon = skyOf(sol, 'sun', Date.UTC(2026, 11, 6, 18, 50))!;
+    expect(skyOf(sol, 'sun', when(Date.UTC(2026, 11, 6, 14, 5)))!.altitude).toBeLessThan(2);
+    const noon = skyOf(sol, 'sun', when(Date.UTC(2026, 11, 6, 18, 50)))!;
     expect(noon.altitude).toBeCloseTo(28.8, 0);
     expect(noon.azimuth).toBeCloseTo(180, -1);
-    expect(skyOf(sol, 'moon', Date.UTC(2026, 11, 6, 12))!.fromSun).toBeCloseTo(29, -1);
+    expect(skyOf(sol, 'moon', when(Date.UTC(2026, 11, 6, 12)))!.fromSun).toBeCloseTo(29, -1);
     expect(skyOf(sol, 'io', NOW)).toBeNull();
   });
 });
@@ -302,11 +309,14 @@ describe('what comes next', () => {
 
   it('a moon straight behind its planet is in its shadow, one before it is not', () => {
     const sol = systemBodies(SOLAR_SYSTEM, EARTH_ENVIRONMENT, 1);
-    // Io goes behind Jupiter every round, 42.5 hours: in shadow for about two of them.
-    const hours = Array.from({ length: 170 }, (_, i) => inShadow(sol, 'io', NOW + i * 900_000)).filter(Boolean).length / 4;
+    // Io goes behind Jupiter every round, 42.5 hours (as many minutes in the game): in shadow for about two of them.
+    const hours = Array.from({ length: 170 }, (_, i) => inShadow(sol, 'io', NOW + (i * 900_000) / EARTH_PACE)).filter(Boolean).length / 4;
     expect(hours).toBeGreaterThan(1.5);
     expect(hours).toBeLessThan(3);
     expect(inShadow(sol, 'jupiter', NOW)).toBe(false);
+    // The gate's world's own moons stay lit, as its sky has them, even full.
+    expect(inShadow(sol, 'moon', nextFull(sol, 'moon', NOW)!)).toBe(false);
+    for (const map of MAPS) for (const b of map.bodies) if (b.skyMoon !== undefined) expect(inShadow(map, b.id, nextFull(map, b.id, NOW)!), b.id).toBe(false);
   });
 });
 

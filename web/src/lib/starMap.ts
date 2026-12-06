@@ -163,8 +163,7 @@ export function layoutOf(map: SystemBodies): MapLayout {
     }
     return last.r + tangent[tangent.length - 1]! * Math.log(au / last.au);
   };
-  // True scale: the outermost orbit drawn as far out as in the readable one. A pair wider than its planets' orbits, or a
-  // far companion nearer than them (some seeds' own figures: shared stars.ts), is drawn where it leaves them room.
+  // True scale: the outermost orbit drawn as far out as in the readable one.
   const reach = Math.max(1e-6, ...planets.map((p) => p.body.orbit!.distance));
   const scale = extent / reach;
   for (const s of far) s.ring = extent * 1.3 + 0.8 + s.size;
@@ -187,14 +186,6 @@ export function drawnDistance(it: MapItem, layout: MapLayout, au: number, truth:
   const orbit = it.body.orbit;
   if (!orbit || au <= 0) return 0;
   if (it.body.role === 'planet') return between(layout.radial(au), au * layout.scale, truth);
-  if (it.body.star) {
-    const still = !Number.isFinite(orbit.hours);
-    const reach = layout.extent / layout.scale;
-    // (A far companion never nearer than the outermost planet; a pair never wider than the innermost orbit holds.)
-    const first = Math.min(...layout.items.filter((p) => p.body.role === 'planet').map((p) => p.body.orbit!.distance));
-    const real = still ? Math.max(au, 1.6 * reach) : Math.min(au, 0.3 * first);
-    return between(it.ring, real * layout.scale, truth);
-  }
   return between(it.ring * (au / orbit.distance), au * layout.scale, truth);
 }
 

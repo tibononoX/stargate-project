@@ -1,7 +1,7 @@
 // The star system map (lib/starMap.ts, starMapScene.ts, starMapLooks.ts, starMapCards.ts, glMap.ts's lines, earthMap.ts):
 // how a system is laid out, its camera, what is clicked, its names, its clock, what each body looks like and says.
 // (Where its bodies are: packages/shared/test/bodies.test.ts. The drawing itself is the graphics card's: looked at by eye.)
-import { EARTH_ENVIRONMENT, length3, seededPlanet, SOLAR_SYSTEM, starSystem, sub3, systemBodies, type SystemBodies, type Vec3 } from '@stargate/shared';
+import { EARTH_ENVIRONMENT, EARTH_PACE, length3, seededPlanet, SOLAR_SYSTEM, solarTime, starSystem, sub3, systemBodies, type SystemBodies, type Vec3 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { earthAt, earthPicture } from '../src/lib/earthMap.ts';
 import { mapLines, nearOf, orbitLine, overOf, Ribbons, VERTEX, type LinePoint } from '../src/lib/glMap.ts';
@@ -365,14 +365,17 @@ describe('what it says of each body', () => {
     }
   });
 
-  it('of the real ones, as they are', () => {
-    const rows = (id: string) => Object.fromEntries(bodyCard(SOL, id, NOW).rows.map((r) => [r.label, r.value]));
-    expect(rows('mars')['Its year']).toBe('687 days');
-    expect(rows('titan')).toMatchObject({ 'From Saturn': '1,220,000 km', 'Goes round in': '15.9 days', Air: 'Nitrogen and methane, 1.5 bar' });
-    expect(rows('earth').People).toBe('Could live here unprotected');
+  it("of the real ones, as they are, at the game's pace", () => {
+    // Noon over Cheyenne Mountain, a week from the full Moon (15 January 2027).
+    const noon = (Date.UTC(2027, 0, 15, 19) - solarTime(0)) / EARTH_PACE;
+    const rows = (id: string) => Object.fromEntries(bodyCard(SOL, id, noon).rows.map((r) => [r.label, r.value]));
+    expect(rows('mars')['Its year']).toBe('687 days (11 days in the game)');
+    expect(rows('titan')).toMatchObject({ 'From Saturn': '1,220,000 km', 'Goes round in': '15.9 days (6 h 23 min in the game)', Air: 'Nitrogen and methane, 1.5 bar' });
+    expect(rows('earth')).toMatchObject({ 'The gate': 'Deep under Cheyenne Mountain', 'Above it': '12:00, winter', 'Its year': '365 days (6.1 days in the game)', 'Its day': '24 h (24 min in the game)', People: 'Could live here unprotected' });
     expect(rows('jupiter').People).toBe('Nothing to stand on');
     expect(rows('sun').Light).toBe("1 × the Sun's");
-    expect(rows('moon')['Over Cheyenne Mountain']).toContain('a crescent');
+    expect(rows('moon')['Goes round in']).toBe('27.3 days (10 h 56 min in the game)');
+    expect(rows('moon')['Next full']).toMatch(/^in \d h/);
   });
 
   it("names them: the gate's world by its name, the others by number and letter", () => {

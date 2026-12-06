@@ -482,7 +482,7 @@ export function starName(star: Star): string {
 
 /** How a system's stars are laid out, for people (`separation` in AU). */
 export function layoutName(layout: StarLayout, separation: number): string {
-  const au = separation < 1 ? separation.toFixed(2) : String(Math.round(separation));
+  const au = separation < 0.1 ? separation.toFixed(3) : separation < 1 ? separation.toFixed(2) : String(Math.round(separation));
   switch (layout) {
     case 'single':
       return 'alone';
