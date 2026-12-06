@@ -30,20 +30,16 @@ import {
   type RingMaterial,
   type WeatherKind,
 } from '@stargate/shared';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { GateArt } from '../features/gate/GateArt.tsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
 import { StarMap } from '../features/StarMap.tsx';
-import { PlanetScene } from '../features/PlanetScene.tsx';
 import { AmbienceMixer } from '../features/AmbienceMixer.tsx';
 import { useViewerAmbience } from '../features/useAmbience.ts';
-import { CompositorContext, webgl2Available } from '../features/useGlCanvas.ts';
-import type { Compositor } from '../lib/glCompositor.ts';
+import { webgl2Available } from '../features/useGlCanvas.ts';
 import { useStore } from '../lib/store.ts';
 import { VolumeControl, useMasterVolume } from '../features/VolumeControl.tsx';
 import { api, type Planet } from '../lib/api.ts';
-import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
 import { worldOf } from '../lib/planetDetails.ts';
 import { planetClock } from '../lib/state.ts';
@@ -52,6 +48,9 @@ import { decksOf } from '../lib/skyDecks.ts';
 import { tweakAmong, tweakDecks, tweakGround, tweakWeather, validTweaks, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { AllOpen } from '../features/Section.tsx';
 import { useFind } from './find.ts';
+import { paceOf, playTime, type Play } from './play.ts';
+import { Stage } from './Stage.tsx';
+import { TimeBar } from './TimeBar.tsx';
 import { WeatherEditor } from './WeatherEditor.tsx';
 import {
   GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, earthOrNot, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt,
@@ -192,12 +191,11 @@ export function SceneViewer() {
   const card = s.gl ?? playerCard;
   const cardHere = useMemo(() => webgl2Available(), []);
   const [planets, setPlanets] = useState<Planet[]>([]);
-  const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
-  const [veil, setVeil] = useState<Veil | null>(null);
-  // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
-  const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
-  // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
-  const [compositor, setCompositor] = useState<Compositor | null>(null);
+  // Its time played on from a moment picked (play.ts); live, or held: none.
+  const [played, setPlayed] = useState<Play | null>(null);
+  const play = s.live ? null : played;
+  // The seeds left behind by the quick roll, the last one first to go back to.
+  const [trail, setTrail] = useState<{ planetId: number | null; seed: number }[]>([]);
   const [, tick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -230,12 +228,16 @@ export function SceneViewer() {
   useEffect(() => {
     api.planets().then(setPlanets, () => setPlanets([]));
   }, []);
+  // Live again, however: nothing left playing to come back to.
+  useEffect(() => {
+    if (s.live) setPlayed(null);
+  }, [s.live]);
   // Live time: the scene follows the clock (a render a second is enough for the controls' readouts).
   useEffect(() => {
-    if (!s.live) return;
+    if (!s.live && !played) return;
     const t = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(t);
-  }, [s.live]);
+  }, [s.live, played]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -273,8 +275,10 @@ export function SceneViewer() {
   // the sky's, the gate's world a moon of the giant drawn.
   const systemEnv = useMemo(() => withGiant(env, s.giant), [env, s.giant]);
   // A shared moment, exactly; else the hour and day picked (the sliders show the shared one).
-  const picked = s.at !== null ? hourAndDay(env, s.at) : { hour: s.hour, days: s.days };
-  const time = s.live ? undefined : (s.at ?? timeAt(env, s.hour, s.days));
+  const dayMs = env.day.minutes * 60_000;
+  const held = play ? playTime(play) : s.at;
+  const picked = held !== null ? hourAndDay(env, held) : { hour: s.hour, days: s.days };
+  const time = s.live ? undefined : (held ?? timeAt(env, s.hour, s.days));
   // Its soundscape, under the same conditions as the picture (its weather set by hand too).
   useViewerAmbience({ on: heard > 0, env, seed, ...(s.weather ? { weather: s.weather } : {}), ...(time === undefined ? {} : { time }), ...(s.tweaks ? { tweaks: s.tweaks } : {}) });
   const savedPicked = saved.at !== null ? hourAndDay(savedEnv, saved.at) : { hour: saved.hour, days: saved.days };
@@ -294,6 +298,7 @@ export function SceneViewer() {
     const p = presets.find((q) => q.name === n);
     if (!p) return;
     setS({ ...p.settings, preset: p.name });
+    setPlayed(null);
     setPresetText(p.name);
   };
   const deletePreset = () => {
@@ -334,9 +339,42 @@ export function SceneViewer() {
   // The hour, set from the panel or the time bar under the render: a tidally locked world's never moves (moving it
   // moves the gate across the world, as the panel's Star system › Planet › Day's "Where the gate stands" does).
   const locked = env.day.locked !== undefined;
+  /** A moment picked: held there, or played on from there. */
+  const pickTime = (hour: number, days: number) => {
+    set({ hour, days, at: null, live: false });
+    setPlayed(play && { ...play, from: timeAt(env, hour, days), start: Date.now() });
+  };
+  const momentNow = () => (s.live ? Date.now() : play ? playTime(play) : now);
+  const hold = () => {
+    set({ at: momentNow(), live: false });
+    setPlayed(null);
+  };
+  const playFrom = (speed: number) => {
+    const from = momentNow();
+    set({ at: from, live: false });
+    setPlayed({ from, start: Date.now(), asked: speed, speed: paceOf(speed, dayMs) });
+  };
+  /** Another planet or seed, at the hour it was here: held, playing or live as it was. */
+  const goTo = (to: { planetId: number | null; seed: number }) => {
+    set({ ...to, env: null, ...(s.live ? {} : { ...picked, at: null }) });
+    if (!play) return;
+    const there = planets.find((p) => p.id === to.planetId);
+    const world = there ? worldOf(there).env : planetEnvironment({ seed: to.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } });
+    setPlayed({ from: timeAt(world, picked.hour, picked.days), start: Date.now(), asked: play.asked, speed: paceOf(play.asked, world.day.minutes * 60_000) });
+  };
+  const roll = () => {
+    setTrail((t) => [...t.slice(-49), { planetId: s.planetId, seed: s.seed }]);
+    goTo({ planetId: null, seed: 1 + Math.floor(Math.random() * 1_000_000) });
+  };
+  const back = () => {
+    const last = trail[trail.length - 1];
+    if (!last) return;
+    setTrail((t) => t.slice(0, -1));
+    goTo(last);
+  };
   const setHour = (hour: number) =>
-    locked ? set({ env: { ...env, day: { ...env.day, locked: Math.round(((((hour - 12) * 15 + 540) % 360) - 180) * 10) / 10 } } }) : set({ ...picked, hour, at: null, live: false });
-  const setDays = (days: number) => set({ ...picked, days, at: null, live: false });
+    locked ? set({ env: { ...env, day: { ...env.day, locked: Math.round(((((hour - 12) * 15 + 540) % 360) - 180) * 10) / 10 } } }) : pickTime(hour, picked.days);
+  const setDays = (days: number) => pickTime(picked.hour, days);
   // The share link: this exact view (planet, conditions, moment), in the link itself.
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
   const share = () => {
@@ -364,32 +402,23 @@ export function SceneViewer() {
           <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />
         ) : (
           <div style={{ position: 'absolute', left: (fit.w - W * scale) / 2, top: (fit.h - H * scale) / 2, width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', overflow: 'hidden' }}>
-            <PlanetScene
-              // Never keyed by the seed or the screen: a new scene in the same component keeps its graphics card's contexts
-              // (a remount made them all again, every shader compiled anew: slow, and very slow in Firefox).
+            <Stage
+              play={play}
+              dayMs={dayMs}
+              time={time}
               planet={{ seed, colors, alarm: false }}
               environment={env}
               frame={{ width: W, height: H, viewportWidth: W, viewportHeight: H }}
               gate={gate}
-              onLight={(l, v) => {
-                setLight(l);
-                setVeil(v);
-              }}
-              lights={lights}
               giant={giant}
               gl={card}
-              {...(time === undefined ? {} : { time })}
               {...(s.weather ? { weather: s.weather } : {})}
               {...(s.water.on ? { water: hand } : {})}
               {...(s.aurora ? { aurora: s.aurora } : {})}
               {...(tweaked ? { tweaks: s.tweaks } : {})}
-              onCompositor={setCompositor}
+              open={s.open}
+              chevrons={s.chevrons}
             />
-            <div className="designer-gate" style={{ position: 'absolute', left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
-              <CompositorContext.Provider value={compositor}>
-                <GateArt size={gate.size} still light={light} veil={veil} show={{ chevrons: s.open ? 7 : s.chevrons, lock: s.open || s.chevrons >= 7, open: s.open }} onLights={setLights} />
-              </CompositorContext.Provider>
-            </div>
           </div>
         )}
         {s.view !== 'system' && (
@@ -397,44 +426,31 @@ export function SceneViewer() {
           <VolumeControl className="vw-volume" style={{ top: (fit.h - H * scale) / 2 + 8 }} />
         )}
         {s.view !== 'system' && (
-          // The time at hand, over the render's foot (the owner's request): the panel's Hour and Day, the same settings.
-          <div className="vw-timebar" style={{ left: (fit.w - W * scale) / 2 + 12, width: Math.max(220, W * scale - 24), bottom: (fit.h - H * scale) / 2 + 10 }}>
-            <button type="button" className={s.live ? 'vw-timebar-live vw-timebar-on' : 'vw-timebar-live'} onClick={() => set({ live: !s.live })} title={s.live ? 'Live: the scene follows the clock. Stop it here.' : 'Let the scene follow the clock'}>
-              {s.live ? 'Live' : 'Play'}
-            </button>
-            {!locked && (
-              <button type="button" className="vw-timebar-day" onClick={() => setDays(Math.max(-30, picked.days - 1))} disabled={picked.days <= -30} title="The day before">
-                ‹
-              </button>
-            )}
-            <output className="vw-timebar-when">
-              {planetClock(clock.hour)}
-              {locked ? ', for good' : picked.days !== 0 || !s.live ? ` · day ${picked.days >= 0 ? '+' : ''}${picked.days}` : ''}
-            </output>
-            {!locked && (
-              <button type="button" className="vw-timebar-day" onClick={() => setDays(Math.min(30, picked.days + 1))} disabled={picked.days >= 30} title="The day after">
-                ›
-              </button>
-            )}
-            <span className="vw-slider vw-timebar-hour">
-              <input
-                type="range"
-                aria-label="Hour"
-                min={0}
-                max={24}
-                step={0.05}
-                value={clock.hour}
-                style={{ '--fill': `${(clock.hour / 24) * 100}%` } as CSSProperties}
-                onChange={(e) => setHour(e.target.valueAsNumber)}
-              />
-            </span>
-          </div>
+          <TimeBar
+            env={env}
+            seed={seed}
+            live={s.live}
+            play={play}
+            time={now}
+            style={{ left: (fit.w - W * scale) / 2 + 12, width: Math.max(220, W * scale - 24), bottom: (fit.h - H * scale) / 2 + 10 }}
+            onLive={() => set({ live: true })}
+            onHold={hold}
+            onPlay={playFrom}
+            onHour={setHour}
+            onDays={setDays}
+          />
         )}
       </div>
 
       <aside ref={panel} className={found === null ? 'vw-panel world-panel' : 'vw-panel world-panel vw-finding'}>
         <header className="vw-head">
-          <h1>Scene viewer</h1>
+          <h1 className="vw-unseen">Scene viewer</h1>
+          <button type="button" className="vw-reset vw-roll" onClick={roll} title="Another star system, from a new seed">
+            New seed
+          </button>
+          <button type="button" className="vw-reset" onClick={back} disabled={trail.length === 0} title="Back to the one before" aria-label="Back to the seed before">
+            ‹
+          </button>
           <input type="search" value={query} placeholder="Find a setting" aria-label="Find a setting" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
         </header>
         {found === 0 && <p className="vw-none">No setting has that name.</p>}
@@ -502,9 +518,9 @@ export function SceneViewer() {
                 value={String(s.planetId ?? '')}
                 // (Earth first, then by name.)
                 options={[['', 'Any seed'], ...[...planets].sort((a, b) => Number(b.alarm) - Number(a.alarm) || a.name.localeCompare(b.name)).map((p) => [String(p.id), p.name] as const)]}
-                onChange={(id) => set({ planetId: id ? Number(id) : null, env: null })}
+                onChange={(id) => goTo({ planetId: id ? Number(id) : null, seed: s.seed })}
               />
-              {!planet && <SeedRow seed={s.seed} changed={ch('seed')} onSeed={(seed) => set({ seed, env: null })} />}
+              {!planet && <SeedRow seed={s.seed} changed={ch('seed')} onSeed={(seed) => goTo({ planetId: null, seed })} />}
             </>
           }
           giant={
@@ -555,7 +571,7 @@ export function SceneViewer() {
         <Group closed id="viewer:time" title="Time" changed={ch('live', 'hour', 'days')}>
           <label className={changedClass('live')}>
             <span>Live</span>
-            <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
+            <input type="checkbox" checked={s.live} onChange={(e) => (e.target.checked ? set({ live: true }) : hold())} />
             <output>{planetClock(clock.hour)}</output>
           </label>
           {env.day.locked !== undefined ? (
