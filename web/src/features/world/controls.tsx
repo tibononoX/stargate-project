@@ -6,10 +6,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Section } from '../Section.tsx';
 import './world.css';
 
-/** A section of the panel, open or closed as it was last left in this browser; they nest. */
-export function Group({ id, title, changed, children }: { id: string; title: string; changed?: boolean; children: ReactNode }) {
+/** A section of the panel, open or closed as it was last left in this browser (`closed`: closed the first time); they nest. */
+export function Group({ id, title, changed, closed = false, children }: { id: string; title: string; changed?: boolean; closed?: boolean; children: ReactNode }) {
   return (
-    <Section id={id} title={title} className={changed ? 'vw-group vw-group-changed' : 'vw-group'}>
+    <Section id={id} title={title} closed={closed} className={changed ? 'vw-group vw-group-changed' : 'vw-group'}>
       {children}
     </Section>
   );

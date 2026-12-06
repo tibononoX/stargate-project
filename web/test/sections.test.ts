@@ -21,10 +21,10 @@ describe('the settings sections kept open or closed', () => {
     expect([...store.kept.keys()]).toEqual([SECTIONS_KEY]);
   });
 
-  it('starts with the sections open, those inside them closed', () => {
-    const section = (id: string, ...children: React.ReactNode[]) => h(Section, { key: id, id, title: id, className: id, children });
-    const html = renderToStaticMarkup(h('div', null, section('one', section('two', section('three', 'x'))), section('four', 'y')));
-    expect([...html.matchAll(/<details class="(\w+)"( open="")?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['one', true], ['two', false], ['three', false], ['four', true]]);
+  it('starts with the main sections open but those marked closed, and those inside them closed', () => {
+    const section = (id: string, ...children: React.ReactNode[]) => h(Section, { key: id, id, title: id, className: id, closed: id === 'five', children });
+    const html = renderToStaticMarkup(h('div', null, section('one', section('two', section('three', 'x'))), section('four', 'y'), section('five', 'z')));
+    expect([...html.matchAll(/<details class="(\w+)"( open="")?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['one', true], ['two', false], ['three', false], ['four', true], ['five', false]]);
   });
 
   it('ignores what it did not write (a broken or foreign value)', () => {

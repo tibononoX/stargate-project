@@ -553,7 +553,7 @@ export function SceneViewer() {
           reset={{ label: "Back to the planet's own", onClick: () => set({ env: null }), disabled: !s.env }}
         />
 
-        <Group id="viewer:time" title="Time" changed={ch('live', 'hour', 'days')}>
+        <Group closed id="viewer:time" title="Time" changed={ch('live', 'hour', 'days')}>
           <label className={changedClass('live')}>
             <span>Live</span>
             <input type="checkbox" checked={s.live} onChange={(e) => set({ live: e.target.checked })} />
@@ -624,7 +624,7 @@ export function SceneViewer() {
           </Group>
         </Group>
 
-        <Group id="viewer:gate" title="Gate" changed={ch('open', 'chevrons')}>
+        <Group closed id="viewer:gate" title="Gate" changed={ch('open', 'chevrons')}>
           <label className={changedClass('open')}>
             <span>Open</span>
             <input type="checkbox" checked={s.open} onChange={(e) => set({ open: e.target.checked })} />
@@ -645,7 +645,7 @@ export function SceneViewer() {
           {s.sound === true && <AmbienceMixer />}
         </Group>
 
-        <Group id="viewer:drawing" title="Drawing" changed={ch('gl', 'frame')}>
+        <Group closed id="viewer:drawing" title="Drawing" changed={ch('gl', 'frame')}>
           <Pick
             label="Drawn by" changed={ch('gl')}
             value={s.gl === null ? '' : s.gl ? 'card' : 'browser'}

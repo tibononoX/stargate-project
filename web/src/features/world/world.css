@@ -28,6 +28,29 @@
   padding-bottom: 2px;
 }
 
+/* A main section's "Open all" / "Collapse all", at the end of its title. */
+.vw-group > summary .section-all {
+  float: right;
+}
+.vw-group > summary .section-all button {
+  width: auto;
+  margin: 0 0 0 10px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgb(200, 190, 180);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vw-group > summary .section-all button:hover {
+  color: white;
+  text-decoration: underline;
+}
+
 /* Sections in sections: set in, under a thin line. */
 .vw-group .vw-group {
   margin-left: 2px;
