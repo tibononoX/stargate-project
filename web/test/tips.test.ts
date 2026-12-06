@@ -21,7 +21,7 @@ const WEATHER: Record<string, string> = {
 
 /** The settings window's and the panels' options, in their files' order, as their "?" were last read. */
 const OPTIONS: Record<string, string[]> = {
-  'features/SettingsPanel.tsx': ['Frame rate limit', 'Let the browser run the animations', 'Draw the landscape with the graphics card', 'Show the frame rate counter', 'Master volume', 'Chat notification sound', "The planets' ambient sound", 'Ambient sound volume', 'A character to walk about in front of the gate'],
+  'features/SettingsPanel.tsx': ['Frame rate limit', 'Let the browser run the animations', 'Draw the landscape with the graphics card', 'Show the frame rate counter', 'Master volume', 'Chat notification sound', "The planets' ambient sound", 'Ambient sound volume', 'A character to walk about in front of the gate', 'Your character'],
   'features/SessionLogPanel.tsx': ['Record a performance log', 'Show a performance overlay'],
 };
 

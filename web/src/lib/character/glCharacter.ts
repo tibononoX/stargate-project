@@ -5,7 +5,8 @@
 // and for the soft shade he makes under him, which lies on whatever is there: the ground, a tread, the landing.
 // A layer of the scene's canvas (lib/glCompositor.ts), no bigger than he is, drawn again only when he moves or his
 // light changes; antialiased by multisampling.
-import { BONES, CHEST, HEAD, JOINTS, PELVIS, armBones, carried, legBones } from './body.ts';
+import type { Figure } from '@stargate/shared';
+import { BONES, CHEST, HEAD, JOINTS, PELVIS, TAIL, armBones, carried, legBones } from './body.ts';
 import { scaleAt, seen, type Cover, type Eye, type Place } from './ground.ts';
 import { CORNER, figure } from './figure.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
@@ -112,6 +113,7 @@ void main() {
 /** Points of him, and how far round each he goes, m: what his layer must hold. */
 const PARTS: [number, V3, number][] = [
   [HEAD, [0, 1.7, 0.02], 0.18],
+  [TAIL, [0, 1.6, -0.13], 0.12],
   [CHEST, [0, 1.3, -0.05], 0.27],
   [PELVIS, [0, 0.95, 0], 0.22],
   ...([0, 1] as const).flatMap((side): [number, V3, number][] => {
@@ -128,6 +130,15 @@ const PARTS: [number, V3, number][] = [
     ];
   }),
 ];
+/** Those of one planet lie over the land in front of the gate (`data-gl-z` 3), the nearest last. */
+const orderOf = (z: number) => 3.1 + (Math.round(z * 20) / 20 + 1) * 0.005;
+/** His mesh, and hers: one of each for all of a canvas. */
+const bodies = new WeakMap<WebGL2RenderingContext, Partial<Record<Figure, Buffers>>>();
+function bodyOn(gl: WebGL2RenderingContext, who: Figure): Buffers {
+  const here = bodies.get(gl) ?? {};
+  bodies.set(gl, here);
+  return (here[who] ??= uploadMesh(gl, figure(who), [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9]], CORNER));
+}
 /** The layer's sizes go in steps, px, and it only shrinks when it is this many too big: made again only now and then. */
 const SIZES = 128;
 const SLACK = 3;
@@ -181,7 +192,6 @@ export class CharacterRenderer {
   private ref: ProgramRef;
   private shade: ProgramRef;
   private ground: { vao: WebGLVertexArrayObject; vertices: WebGLBuffer } | null = null;
-  private body: Buffers | null = null;
   private around: Buffers | null = null;
   private cover: Cover | null = null;
   private samples: Samples;
@@ -204,12 +214,12 @@ export class CharacterRenderer {
   }
 
   /** Draws him, and his shade on the ground (at `ground`, under him), `filled` the gate hiding what of him is past it; false while his programs are still compiling. */
-  draw(frame: { bones: Float32Array; ground: Place; eye: Eye; view: { width: number; height: number }; dpr: number; cover: Cover | null; light: CharacterLight; filled: boolean }): boolean {
+  draw(frame: { figure: Figure; bones: Float32Array; ground: Place; eye: Eye; view: { width: number; height: number }; dpr: number; cover: Cover | null; light: CharacterLight; filled: boolean }): boolean {
     const gl = this.gl;
     const program = this.ref.get();
     const shade = this.shade.get();
     if (!program || !shade || gl.isContextLost()) return false;
-    this.body ??= uploadMesh(gl, figure(), [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9]], CORNER);
+    const body = bodyOn(gl, frame.figure);
     if (this.cover !== frame.cover) {
       freeMesh(gl, this.around);
       this.around = frame.cover && uploadMesh(gl, frame.cover, [[0, 4, 0]], 4);
@@ -220,6 +230,7 @@ export class CharacterRenderer {
     const w = Math.max(1, Math.round(box.w * frame.dpr));
     const h = Math.max(1, Math.round(box.h * frame.dpr));
     this.surface.place(w, h, box);
+    this.surface.order?.(orderOf(frame.ground.z));
     this.samples.begin(w, h);
     // (The air in front of it veils it, as it does him.)
     this.drawShade(frame.bones, frame.ground, shade, eye, box, SHADE * (1 - (light.veil?.amount ?? 0)), frame.filled);
@@ -233,8 +244,8 @@ export class CharacterRenderer {
     gl.uniform3fv(u.u_from!, light.from as unknown as number[]);
     const veil = light.veil;
     gl.uniform4f(u.u_veil!, veil?.color[0] ?? 0, veil?.color[1] ?? 0, veil?.color[2] ?? 0, veil?.amount ?? 0);
-    gl.bindVertexArray(this.body.vao);
-    gl.drawElements(gl.TRIANGLES, this.body.count, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(body.vao);
+    gl.drawElements(gl.TRIANGLES, body.count, gl.UNSIGNED_SHORT, 0);
     this.samples.end(this.surface);
     return true;
   }
@@ -290,7 +301,6 @@ export class CharacterRenderer {
   }
 
   dispose() {
-    freeMesh(this.gl, this.body);
     if (this.ground) {
       this.gl.deleteVertexArray(this.ground.vao);
       this.gl.deleteBuffer(this.ground.vertices);

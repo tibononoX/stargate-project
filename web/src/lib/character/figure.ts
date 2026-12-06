@@ -1,8 +1,11 @@
 // What the experimental character looks like (docs/CHARACTER_PLAN.md): an SG team member in olive fatigues, a dark vest
 // and boots, a small pack and a cap, the code that closes the iris on his left forearm. Made by this code alone: tubes
 // round his bones (lib/character/body.ts), in flat colours the renderer (lib/character/glCharacter.ts) gives a lit tone
-// and a shaded one. In metres, standing straight, arms down, facing the viewer: x to his left, y up, z ahead. Pure.
-import { CHEST, HEAD, JOINTS, NECK, PELVIS, WAIST, armBones, legBones } from './body.ts';
+// and a shaded one. In metres, standing straight, arms down, facing the viewer: x to his left, y up, z ahead. A man, or a
+// woman (the owner's request, 2026-12-07) in the same uniform cut to her (`HER`), her hair tied behind her cap; her lengths
+// in shares of her size, as her bones' are (body.ts `BUILDS`). Pure.
+import type { Figure } from '@stargate/shared';
+import { BUILDS, CHEST, HEAD, JOINTS, NECK, PELVIS, TAIL, WAIST, armBones, legBones } from './body.ts';
 
 type V3 = readonly [number, number, number];
 /** Which bone carries a ring, or two and the second's share. */
@@ -37,6 +40,9 @@ export const COLORS = {
   skin: hex('#c8997a'),
   lips: hex('#a86f5c'),
   hair: hex('#3c2d24'),
+  herHair: hex('#6d4630'),
+  herBrow: hex('#4d3223'),
+  herLips: hex('#ad5f54'),
   white: hex('#ddd5ca'),
   iris: hex('#2c211b'),
   device: hex('#33363a'),
@@ -45,10 +51,44 @@ export const COLORS = {
   gold: hex('#b79a55'),
 } as const;
 
+/** Where a part goes about its middle at each height: how far to the sides, ahead and behind, in the man's. */
+type Cut = readonly (readonly [y: number, side: number, ahead: number, behind: number])[];
+/** Her uniform and what is in it: narrower shoulders and waist, hips as wide as his and a little over, finer limbs, hands, boots and jaw. */
+const HER = {
+  trunk: [[0.84, 1.02, 0.95, 1.02], [0.905, 1.05, 0.95, 1.06], [0.955, 1.05, 0.95, 1.08], [1.005, 1, 0.94, 1.03], [1.05, 0.925, 0.92, 0.95], [1.1, 0.87, 0.89, 0.9], [1.15, 0.855, 0.885, 0.88], [1.21, 0.865, 0.92, 0.87], [1.275, 0.875, 1.01, 0.87], [1.315, 0.88, 1.045, 0.87], [1.355, 0.88, 1.01, 0.87], [1.405, 0.88, 0.92, 0.87], [1.45, 0.88, 0.88, 0.87], [1.5, 0.85, 0.85, 0.85]],
+  neck: [[1.47, 0.84, 0.86, 0.86], [1.61, 0.85, 0.88, 0.88]],
+  head: [[1.56, 0.8, 0.92, 0.9], [1.584, 0.835, 0.945, 0.93], [1.604, 0.87, 0.962, 0.95], [1.63, 0.915, 0.972, 0.96], [1.66, 0.95, 0.978, 0.97], [1.7, 0.965, 0.98, 0.97]],
+  arm: [[0.75, 0.86, 0.84, 0.84], [0.87, 0.85, 0.85, 0.85], [1.1, 0.85, 0.85, 0.85], [1.42, 0.87, 0.87, 0.87]],
+  leg: [[0.1, 0.89, 0.97, 0.97], [0.13, 0.9, 0.92, 0.92], [0.4, 0.92, 0.92, 0.93], [0.54, 0.93, 0.93, 0.93], [0.7, 0.97, 0.96, 0.97], [0.85, 1.02, 0.97, 1.03], [1, 1.02, 0.95, 1.04]],
+} satisfies Record<string, Cut>;
+
 class Builder {
   private corners: number[] = [];
   private triangles: number[] = [];
   private count = 0;
+  /** Cuts what is made next to her measures (`cut`). */
+  private fit: (p: V3) => V3 = (p) => p;
+
+  /** What is made from now on is cut this way, about an upright line; as it is given: null. `short`: what is under this height is nearer it, by a share. */
+  cut(how: Cut | null, x = 0, z = 0, short: { under: number; by: number } | null = null) {
+    if (!how) {
+      this.fit = (p) => p;
+      return;
+    }
+    this.fit = ([px, y, pz]) => {
+      let i = 1;
+      while (i < how.length - 1 && how[i]![0] < y) i++;
+      const [a, b] = [how[i - 1]!, how[i]!];
+      const t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0])));
+      const s = t * t * (3 - 2 * t);
+      const share = (k: 1 | 2 | 3) => a[k] + (b[k] - a[k]) * s;
+      return [x + (px - x) * share(1), short && y < short.under ? y + (short.under - y) * short.by : y, z + (pz - z) * share(pz > z ? 2 : 3)];
+    };
+  }
+
+  fitted(p: V3): V3 {
+    return this.fit(p);
+  }
 
   corner(p: V3, out: V3, c: Rgb, bone: Carried, dark: number): number {
     const [a, b, w] = typeof bone === 'number' ? [bone, bone, 0] : bone;
@@ -69,8 +109,9 @@ class Builder {
       const c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e;
       const s = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e;
       const depth = s * (s > 0 ? r.ahead : (r.behind ?? r.ahead));
-      return along === 'y' ? [r.at[0] + c * r.side, r.at[1], r.at[2] + depth] : [r.at[0] + c * r.side, r.at[1] + depth, r.at[2]];
+      return this.fit(along === 'y' ? [r.at[0] + c * r.side, r.at[1], r.at[2] + depth] : [r.at[0] + c * r.side, r.at[1] + depth, r.at[2]]);
     };
+    const middles = rings.map((r) => this.fit(r.at));
     const grid = rings.map((r) => Array.from({ length: sides }, (_, j) => point(r, j)));
     const ids = grid.map((ring, i) =>
       ring.map((p, j) => {
@@ -78,7 +119,7 @@ class Builder {
         const after = grid[Math.min(grid.length - 1, i + 1)]![j]!;
         const round = minus(ring[(j + 1) % sides]!, ring[(j + sides - 1) % sides]!);
         let out = unit(cross(round, minus(after, before)));
-        if (dot(out, minus(p, rings[i]!.at)) < 0) out = [-out[0], -out[1], -out[2]];
+        if (dot(out, minus(p, middles[i]!)) < 0) out = [-out[0], -out[1], -out[2]];
         return this.corner(p, out, color, rings[i]!.bone, rings[i]!.dark ?? 0);
       }),
     );
@@ -90,9 +131,8 @@ class Builder {
       }
     for (const end of [0, rings.length - 1]) {
       const r = rings[end]!;
-      const next = rings[end ? end - 1 : 1]!;
-      const out = unit(minus(r.at, next.at));
-      const middle = this.corner(r.at, out, color, r.bone, r.dark ?? 0);
+      const out = unit(minus(middles[end]!, middles[end ? end - 1 : 1]!));
+      const middle = this.corner(middles[end]!, out, color, r.bone, r.dark ?? 0);
       const rim = grid[end]!.map((p) => this.corner(p, out, color, r.bone, r.dark ?? 0));
       for (let j = 0; j < sides; j++) this.triangle(middle, rim[j]!, rim[(j + 1) % sides]!);
     }
@@ -108,13 +148,13 @@ class Builder {
   /** A flat patch facing `out`: an oval, or a band when `n` is high. */
   patch(at: V3, across: V3, up: V3, color: Rgb, bone: Carried, dark = 0, n = 2, sides = 12) {
     const out = unit(cross(across, up));
-    const middle = this.corner(at, out, color, bone, dark);
+    const middle = this.corner(this.fit(at), out, color, bone, dark);
     const rim = Array.from({ length: sides }, (_, j) => {
       const a = (j / sides) * Math.PI * 2;
       const e = 2 / n;
       const c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e;
       const s = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e;
-      return this.corner([at[0] + across[0] * c + up[0] * s, at[1] + across[1] * c + up[1] * s, at[2] + across[2] * c + up[2] * s], out, color, bone, dark);
+      return this.corner(this.fit([at[0] + across[0] * c + up[0] * s, at[1] + across[1] * c + up[1] * s, at[2] + across[2] * c + up[2] * s]), out, color, bone, dark);
     });
     for (let j = 0; j < sides; j++) this.triangle(middle, rim[j]!, rim[(j + 1) % sides]!);
   }
@@ -166,8 +206,9 @@ function smoothed(rings: Ring[], fine: number): Ring[] {
   return out;
 }
 
-function head(b: Builder) {
+function head(b: Builder, her: boolean) {
   // The neck, then the head: the jaw and the chin, the cheeks, the brow, the skull.
+  b.cut(her ? HER.neck : null, 0, -0.015);
   b.tube(
     [
       { at: [0, 1.47, -0.03], side: 0.06, ahead: 0.054, behind: 0.058, bone: CHEST },
@@ -177,6 +218,7 @@ function head(b: Builder) {
     ],
     COLORS.skin,
   );
+  b.cut(her ? HER.head : null, 0, 0, { under: 1.66, by: 0.09 });
   b.tube(
     [
       { at: [0, 1.563, 0.05], side: 0.018, ahead: 0.026, behind: 0.022, bone: HEAD, dark: 0.3 },
@@ -194,17 +236,36 @@ function head(b: Builder) {
     COLORS.skin,
     36,
   );
-  // His hair under the cap: round the back and down to the nape, short over the ears.
+  // The hair under the cap: round the back and down to the nape, short over his ears, hers further forward over them.
   b.tube(
     [
       { at: [0, 1.618, -0.038], side: 0.05, ahead: 0.03, behind: 0.05, bone: HEAD, dark: 0.2 },
       { at: [0, 1.64, -0.032], side: 0.064, ahead: 0.034, behind: 0.0655, bone: HEAD },
-      { at: [0, 1.675, -0.024], side: 0.0745, ahead: 0.045, behind: 0.079, bone: HEAD },
-      { at: [0, 1.72, -0.018], side: 0.0775, ahead: 0.065, behind: 0.086, bone: HEAD },
+      { at: [0, 1.675, -0.024], side: 0.0745, ahead: her ? 0.055 : 0.045, behind: 0.079, bone: HEAD },
+      ...(her ? [{ at: [0, 1.694, -0.02] as const, side: 0.0775, ahead: 0.083, behind: 0.084, n: 2.5, bone: HEAD }] : []),
+      { at: [0, her ? 1.704 : 1.72, -0.018], side: 0.0775, ahead: her ? 0.086 : 0.065, behind: 0.086, n: her ? 2.5 : 2, bone: HEAD },
     ],
-    COLORS.hair,
+    her ? COLORS.herHair : COLORS.hair,
     36,
   );
+  if (her) {
+    // Hers is drawn back under the cap's edge and tied there; a lock of it loose before each ear.
+    const round = (z: number, r: number): Ring => ({ at: [0, 1.684, z], side: r, ahead: r, bone: HEAD });
+    b.tube([round(-0.085, 0.034), round(-0.098, 0.025), round(-0.112, 0.0155), round(-0.118, 0.0145)], COLORS.herHair, 20, 'z');
+    b.tube([round(-0.111, 0.0165), round(-0.113, 0.0185), round(-0.121, 0.0185), round(-0.123, 0.0165)], COLORS.strap, 20, 'z', 1);
+    for (const s of [1, -1])
+      b.tube(
+        [
+          { at: [s * 0.0635, 1.71, 0.036], side: 0.0055, ahead: 0.016, bone: HEAD },
+          { at: [s * 0.0665, 1.688, 0.032], side: 0.006, ahead: 0.015, bone: HEAD },
+          { at: [s * 0.0662, 1.664, 0.03], side: 0.0052, ahead: 0.0115, bone: HEAD },
+          { at: [s * 0.0622, 1.64, 0.031], side: 0.0042, ahead: 0.0075, bone: HEAD },
+          { at: [s * 0.0572, 1.618, 0.033], side: 0.0018, ahead: 0.0028, bone: HEAD },
+        ],
+        COLORS.herHair,
+        14,
+      );
+  }
   for (const s of [1, -1]) {
     b.tube(
       [
@@ -219,24 +280,30 @@ function head(b: Builder) {
     );
     // An eye: its white, its iris, the brow over it.
     const look = (x: number, z: number): V3 => [s * x, 1.6845, z];
-    b.patch(look(0.0305, 0.0845), [0.0135, 0, -0.0048 * s], [0, 0.0056, 0.0008], COLORS.white, HEAD, 0.1, 1.7);
-    b.patch(look(0.0298, 0.0865), [0.0054, 0, -0.0018 * s], [0, 0.0056, 0.0008], COLORS.iris, HEAD, 0.1);
-    b.patch([s * 0.031, 1.6975, 0.0885], [0.0165, 0.0012 * s, -0.0062 * s], [0, 0.0029, 0], COLORS.hair, HEAD, 0, 3);
+    const big = her ? 1.16 : 1;
+    b.patch(look(0.0305, 0.0845), [0.0135 * big, 0, -0.0048 * s * big], [0, 0.0056 * big, 0.0008], COLORS.white, HEAD, 0.1, 1.7);
+    b.patch(look(0.0298, 0.0865), [0.0054 * big, 0, -0.0018 * s * big], [0, 0.0056 * big, 0.0008], COLORS.iris, HEAD, 0.1);
+    // (Her lashes; her brows finer and higher.)
+    if (her) b.patch([s * 0.0318, 1.6903, 0.0878], [0.0165, 0.0011 * s, -0.0062 * s], [0, 0.0017, 0], COLORS.iris, HEAD, 0, 2.4);
+    b.patch([s * 0.031, her ? 1.6995 : 1.6975, 0.0885], [her ? 0.0152 : 0.0165, 0.0012 * s, -0.0062 * s], [0, her ? 0.0019 : 0.0029, 0], her ? COLORS.herBrow : COLORS.hair, HEAD, 0, 3);
   }
   // The nose, the mouth.
+  const fine = her ? 0.8 : 1;
   b.tube(
     [
-      { at: [0, 1.6385, 0.0915], side: 0.0115, ahead: 0.0105, behind: 0.01, bone: HEAD, dark: 0.35 },
-      { at: [0, 1.6445, 0.094], side: 0.0145, ahead: 0.0175, behind: 0.012, n: 2.4, bone: HEAD },
-      { at: [0, 1.656, 0.092], side: 0.0105, ahead: 0.0155, behind: 0.012, bone: HEAD },
-      { at: [0, 1.674, 0.0885], side: 0.0075, ahead: 0.0085, behind: 0.01, bone: HEAD },
-      { at: [0, 1.694, 0.088], side: 0.007, ahead: 0.0045, behind: 0.01, bone: HEAD },
+      { at: [0, 1.6385, 0.0915], side: 0.0115 * fine, ahead: 0.0105 * fine, behind: 0.01, bone: HEAD, dark: 0.35 },
+      { at: [0, 1.6445, 0.094], side: 0.0145 * fine, ahead: 0.0175 * fine, behind: 0.012, n: 2.4, bone: HEAD },
+      { at: [0, 1.656, 0.092], side: 0.0105 * fine, ahead: 0.0155 * fine, behind: 0.012, bone: HEAD },
+      { at: [0, 1.674, 0.0885], side: 0.0075 * fine, ahead: 0.0085 * fine, behind: 0.01, bone: HEAD },
+      { at: [0, 1.694, 0.088], side: 0.007 * fine, ahead: 0.0045 * fine, behind: 0.01, bone: HEAD },
     ],
     COLORS.skin,
     12,
   );
-  b.patch([0, 1.6135, 0.0865], [0.0215, 0, 0], [0, 0.0024, 0.0006], COLORS.lips, HEAD, 0.25, 2.2);
-  b.patch([0, 1.6085, 0.0858], [0.0155, 0, 0], [0, 0.0032, 0.0008], COLORS.lips, HEAD, -0.1, 2);
+  const lips = her ? COLORS.herLips : COLORS.lips;
+  // (The upper lip, then the lower, each standing out of the face by a hair, as round as it is there.)
+  for (const [y, wide, high, dark] of [[1.6135, 0.0215, her ? 0.0034 : 0.0024, 0.3], [her ? 1.6075 : 1.609, 0.0165, her ? 0.0042 : 0.003, -0.1]] as const)
+    b.tube([-1, -0.5, 0, 0.5, 1].map((t): Ring => ({ at: [0, y + t * high, 0.0825], side: wide * Math.sqrt(1.04 - t * t), ahead: 0.0085 + 0.0016 * (1 - t * t), behind: 0.004, bone: HEAD, dark })), lips, 20, 'y', 1);
   // The cap: its crown, its band, its brim.
   b.tube(
     [
@@ -262,7 +329,7 @@ function head(b: Builder) {
     }
     const up: V3 = top ? [0, 0.97, 0.24] : [0, -1, 0];
     const lift = top ? 0.0022 : -0.0022;
-    const ids = points.map((pair) => pair.map((p) => b.corner([p[0], p[1] + lift, p[2]], up, top ? COLORS.cap : COLORS.brim, HEAD, top ? 0 : 0.6)));
+    const ids = points.map((pair) => pair.map((p) => b.corner(b.fitted([p[0], p[1] + lift, p[2]]), up, top ? COLORS.cap : COLORS.brim, HEAD, top ? 0 : 0.6)));
     for (let i = 1; i < ids.length; i++) {
       b.triangle(ids[i - 1]![0]!, ids[i - 1]![1]!, ids[i]![1]!);
       b.triangle(ids[i - 1]![0]!, ids[i]![1]!, ids[i]![0]!);
@@ -273,7 +340,15 @@ function head(b: Builder) {
   brim(false);
 }
 
-function trunk(b: Builder) {
+/** Her hair from where it is tied: over it and down, to a point. */
+function tail(b: Builder) {
+  b.cut(null);
+  const at = (y: number, z: number, side: number, deep: number): Ring => ({ at: [0, y, z], side, ahead: deep, bone: TAIL });
+  b.tube([at(1.7085, -0.131, 0.004, 0.005), at(1.706, -0.132, 0.0105, 0.0115), at(1.699, -0.134, 0.0165, 0.0165), at(1.684, -0.138, 0.0205, 0.0195), at(1.655, -0.1425, 0.0235, 0.021), at(1.62, -0.144, 0.0245, 0.0205), at(1.585, -0.1415, 0.0225, 0.0185), at(1.552, -0.1365, 0.0175, 0.0145), at(1.524, -0.1305, 0.011, 0.0095), at(1.503, -0.1255, 0.0045, 0.004), at(1.496, -0.124, 0.001, 0.001)], COLORS.herHair, 24);
+}
+
+function trunk(b: Builder, her: boolean) {
+  b.cut(her ? HER.trunk : null, 0, -0.01);
   // The trousers' seat and waist, the belt.
   b.tube(
     [
@@ -373,11 +448,12 @@ function trunk(b: Builder) {
   for (const x of [-0.07, 0.07]) b.box([x, 1.335, -0.2125], [0.0085, 0.095, 0.0035], COLORS.strap, CHEST);
 }
 
-function arm(b: Builder, side: 0 | 1) {
+function arm(b: Builder, side: 0 | 1, who: Figure) {
   const s = side ? -1 : 1;
   const bones = armBones(side);
-  const x = s * JOINTS.shoulder[0];
+  const x = s * BUILDS[who].joints.shoulder[0];
   const z = JOINTS.shoulder[2];
+  b.cut(who === 'woman' ? HER.arm : null, x, z);
   const r = (y: number, wide: number, ahead: number, bone: Carried, more: Partial<Ring> = {}, dx = 0): Ring => ({ at: [x + s * dx, y, z], side: wide, ahead, bone, ...more });
   b.tube(
     [
@@ -438,10 +514,11 @@ function arm(b: Builder, side: 0 | 1) {
   }
 }
 
-function leg(b: Builder, side: 0 | 1) {
+function leg(b: Builder, side: 0 | 1, her: boolean) {
   const s = side ? -1 : 1;
   const bones = legBones(side);
   const x = s * JOINTS.hip[0];
+  b.cut(her ? HER.leg : null, x);
   const r = (y: number, wide: number, ahead: number, behind: number, bone: Carried, more: Partial<Ring> = {}, dx = 0, dz = 0): Ring => ({ at: [x + s * dx, y, dz], side: wide, ahead, behind, bone, ...more });
   b.tube(
     [
@@ -538,16 +615,19 @@ function leg(b: Builder, side: 0 | 1) {
   );
 }
 
-let made: Mesh | null = null;
-/** His mesh (made once). */
-export function figure(): Mesh {
-  if (made) return made;
+const made: Partial<Record<Figure, Mesh>> = {};
+/** The man's mesh, or the woman's (each made once). */
+export function figure(who: Figure = 'man'): Mesh {
+  const had = made[who];
+  if (had) return had;
+  const her = who === 'woman';
   const b = new Builder();
-  trunk(b);
-  head(b);
+  trunk(b, her);
+  head(b, her);
+  if (her) tail(b);
   for (const side of [0, 1] as const) {
-    arm(b, side);
-    leg(b, side);
+    arm(b, side, who);
+    leg(b, side, her);
   }
-  return (made = b.done());
+  return (made[who] = b.done());
 }

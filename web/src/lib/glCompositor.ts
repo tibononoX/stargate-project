@@ -53,6 +53,7 @@ class TextureSurface implements Surface {
   draws = 0;
   /** What lies behind it, once its renderer asks for it. */
   behind: (Mirror & { fbo: WebGLFramebuffer | null; seen: string }) | null = null;
+  order?: (z: number) => void;
   private touched: () => void;
   private format: number;
 
@@ -318,6 +319,12 @@ export class Compositor {
     const z = Number(holder.closest('[data-gl-z]')?.getAttribute('data-gl-z') ?? 0) || 0;
     const layer: Layer = { holder, surface: new TextureSurface(this.gl, () => this.touch()), draw: null, z, anchored: !!options.anchored, at: { x: 0, y: 0 }, emits: options.emits ?? 0 };
     if (layer.anchored) layer.at = this.placeOf(holder);
+    layer.surface.order = (order) => {
+      if (order === layer.z) return;
+      layer.z = order;
+      this.sorted = false;
+      this.touch();
+    };
     this.layers.push(layer);
     this.sorted = false;
     this.touch();

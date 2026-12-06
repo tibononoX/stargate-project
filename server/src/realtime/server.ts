@@ -12,6 +12,7 @@ import {
   gateOf,
   glyphLetters,
   type Ack,
+  type CharacterState,
   type ChatMessage,
   type ClientEventName,
   type ClientPayload,
@@ -77,11 +78,16 @@ type Player = PlayerView & {
   arrivedFrom: number | null;
   gateBucket: TokenBucket;
   chatBucket: TokenBucket;
+  /** Their character (experimental), as their page last had him; null: off, or not yet on this planet. */
+  character: CharacterState | null;
+  characterBucket: TokenBucket;
   /** Its wrong addresses (`GUESSES`), shared by every player of the same IP address. */
   guesses: TokenBucket;
 };
 
 const room = (planetId: number) => `planet:${planetId}`;
+/** The characters that moved are sent together, this often at most, ms: as many messages however many move. */
+const CHARACTERS_EVERY = 66;
 const LINKED = new Set(['sealing', 'locked', 'opening', 'open', 'closing']);
 
 export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
@@ -151,6 +157,36 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     const message = chat.add({ kind, channel, text, author: author ? { name: author.name, role: author.role } : null });
     if (channel === 'global') io.emit('chat:message', message);
     else io.to(room(channel)).emit('chat:message', message);
+  }
+
+  // ------------------------------------------------------------------------ the characters (experimental)
+
+  /** Whose changed since the last message, by planet. */
+  const moved = new Map<number, Set<string>>();
+  let sending: NodeJS.Timeout | null = null;
+  function characterMoved(player: Player) {
+    const ids = moved.get(player.planetId) ?? new Set();
+    moved.set(player.planetId, ids.add(player.id));
+    sending ??= setTimeout(sendCharacters, CHARACTERS_EVERY);
+  }
+  function sendCharacters() {
+    sending = null;
+    // To the players there who have theirs on, each the others'.
+    for (const [planetId, ids] of moved) {
+      const here = [...players.values()].filter((p) => p.planetId === planetId && p.character);
+      const changed = [...ids].map((id) => ({ id, state: here.find((p) => p.id === id)?.character ?? null }));
+      for (const p of here) {
+        const characters = changed.filter((c) => c.id !== p.id);
+        if (characters.length > 0) p.socket.emit('characters', { planetId, all: false, characters });
+      }
+    }
+    moved.clear();
+  }
+  /** Their character leaves this planet: turned off, through the gate, or gone with them. */
+  function characterGone(player: Player) {
+    if (!player.character) return;
+    player.character = null;
+    characterMoved(player);
   }
 
   function snapshotFor(player: Player) {
@@ -233,6 +269,9 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       // Gate intents: bursts of 20, 10 a second. Chat: bursts of 5, one every 2 seconds.
       gateBucket: new TokenBucket(20, 10, () => clock.now()),
       chatBucket: new TokenBucket(5, 0.5, () => clock.now()),
+      // His moves: bursts of 40, 25 a second (the page sends 15 at most).
+      character: null,
+      characterBucket: new TokenBucket(40, 25, () => clock.now()),
       guesses: guessesOf(addressOf(socket, deps.trustProxy ?? false)),
     };
     players.set(socket.id, player);
@@ -275,12 +314,28 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       return gateIntent({ type: 'toggleIris', planetId: player.planetId });
     });
     on(socket, 'gate:enter', player.gateBucket, () => gateIntent({ type: 'enterWormhole', planetId: player.planetId }));
+    on(socket, 'character:move', player.characterBucket, ({ planetId, state }) => {
+      // (Sent before their page knew they had travelled.)
+      if (planetId !== player.planetId) return { ok: false, error: 'ignored', reason: 'elsewhere' };
+      if (!state) characterGone(player);
+      else {
+        const came = !player.character;
+        player.character = state;
+        if (came) {
+          const others = [...players.values()].filter((p) => p !== player && p.planetId === planetId && p.character);
+          socket.emit('characters', { planetId, all: true, characters: others.map((p) => ({ id: p.id, state: p.character })) });
+        }
+        characterMoved(player);
+      }
+      return { ok: true };
+    });
     on(socket, 'chat:send', player.chatBucket, ({ channel, text }) => {
       say(channel === 'global' ? 'global' : player.planetId, 'message', text, player);
       return { ok: true };
     });
 
     socket.on('disconnect', () => {
+      characterGone(player);
       players.delete(socket.id);
       broadcastPresence();
       say(player.planetId, 'info', `${player.name} left ${planetName(player.planetId)}`);
@@ -291,6 +346,7 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
   /** Moves a player through the wormhole: new room, saved location, fresh snapshot. */
   function travel(player: Player, to: number) {
     const from = player.planetId;
+    characterGone(player);
     player.socket.leave(room(from));
     say(from, 'info', `${player.name} left ${planetName(from)}`);
     player.planetId = to;
@@ -330,6 +386,7 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       if (seen) broadcastPresence();
     },
     close() {
+      if (sending) clearTimeout(sending);
       runtime.stop();
       return new Promise((resolve) => {
         io.close(() => resolve());

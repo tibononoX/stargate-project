@@ -32,6 +32,8 @@ export type Ground = {
   eye: Eye;
   footing: Footing;
   view: { width: number; height: number };
+  /** Without the screen's limits: another player's, whose screen shows more. */
+  free: boolean;
   /** What he can stand on; with what he can only bump into (rails): `blocks`. */
   solids: readonly Solid[];
   blocks: readonly Solid[];
@@ -198,7 +200,7 @@ export function groundOf(input: { gate: GateBox; footing: Footing; view: { width
     const z = eye.distance - ((eye.eye - along(x)) * eye.focal) / Math.max(1, top - eye.horizon);
     return Math.max(RING_FRONT, Math.min(line, z));
   };
-  return { eye, footing, view, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back };
+  return { eye, footing, view, free: false, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back };
 }
 
 export const topOf = (s: Solid, z: number) => s.top0 + ((s.top1 - s.top0) * Math.min(1, Math.max(0, (z - s.z0) / (s.z1 - s.z0))));
@@ -242,8 +244,27 @@ export function stairLine({ stairs: s }: Ground, x: number, z: number): number |
 /** Whether he is on the steps or about to be, going `way` along z: he shortens his step before them. */
 export const atSteps = (g: Ground, x: number, z: number, way: number) => onSteps(g, x, z) || onSteps(g, x, z + 0.45 * Math.sign(way));
 
+/** The same ground, as far as any screen shows it. */
+export const boundless = (g: Ground): Ground => ({ ...g, free: true });
+
+const sized = new WeakMap<Ground, { size: number; ground: Ground }>();
+/** What is underfoot as someone `size` times as tall as the average man meets it, lengths in shares of their own size: to them it is that much bigger. */
+export function groundFor(g: Ground, size: number): Ground {
+  if (size === 1) return g;
+  const had = sized.get(g);
+  if (had?.size === size) return had.ground;
+  const k = 1 / size;
+  const solid = (s: Solid): Solid => ({ x0: s.x0 * k, x1: s.x1 * k, z0: s.z0 * k, z1: s.z1 * k, top0: s.top0 * k, top1: s.top1 * k });
+  const s = g.stairs;
+  const stairs = s && { half: s.half * k, top: s.top * k, from: s.from * k, rise: s.rise * k, tread: s.tread * k, treads: s.treads, lead: s.lead * k };
+  const ground: Ground = { ...g, solids: g.solids.map(solid), blocks: g.blocks.map(solid), stairs, earth: (x, z) => g.earth(x * size, z * size) * k, back: (x) => g.back(x * size) * k };
+  sized.set(g, { size, ground });
+  return ground;
+}
+
 /** How far to each side he may go at `z`: to the screen's sides. */
 export function sidesAt(g: Ground, z: number): [number, number] {
+  if (g.free) return [-60, 60];
   const k = scaleAt(g.eye, z);
   const left = -g.eye.cx / k + SIDE;
   const right = (g.view.width - g.eye.cx) / k - SIDE;
@@ -251,7 +272,7 @@ export function sidesAt(g: Ground, z: number): [number, number] {
 }
 
 /** Whether feet at a place are above the bottom of the screen. */
-export const onScreen = (g: Ground, p: Place) => g.eye.distance - p.z >= NEAREST && seen(g.eye, p).y <= g.view.height - BOTTOM;
+export const onScreen = (g: Ground, p: Place) => g.eye.distance - p.z >= NEAREST && (g.free || seen(g.eye, p).y <= g.view.height - BOTTOM);
 
 /**
  * The nearest place to (x, z) where he can stand, on whatever is highest there: inside the screen's sides, in front of

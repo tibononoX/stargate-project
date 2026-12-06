@@ -2,7 +2,7 @@
 // into the open event horizon, which hides what of him is past it, and is taken through as a click on it does (the
 // server's own rules: an incoming wormhole or a closed iris at the other end is the end of him); on the world he comes
 // to, he walks out of its gate. Pure.
-import type { Ack, GateState } from '@stargate/shared';
+import type { Ack, CharacterState, GateState } from '@stargate/shared';
 import { wormholeVisible } from '../gateGeometry.ts';
 import { HORIZON } from '../eventHorizon.ts';
 import { GROUND_LINE, RING_METRES } from '../mount.ts';
@@ -15,8 +15,12 @@ export function crossedOf(ack: Ack): Crossed {
   return ack.outcome === 'travel' ? 'travel' : ack.outcome === 'wrongWay' || ack.outcome === 'irisHit' ? 'lost' : 'back';
 }
 
-/** The gate as he meets it: `filled`, its event horizon or its iris hides what is past it; `open`, he can step through; `enter`, when he has. */
-export type CharacterGate = { filled: boolean; open: boolean; enter: () => Promise<Crossed> };
+/**
+ * The gate as he meets it: `filled`, its event horizon or its iris hides what is past it; `open`, he can step through;
+ * `enter`, when he has. `shared`, in the game: the other players here are told of him (`say`, null: gone), as this
+ * player on this planet (`as`: another connection or planet, and they are told again).
+ */
+export type CharacterGate = { filled: boolean; open: boolean; enter: () => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void } };
 
 /** The game's gate: an iris stops him as it starts closing, as it does a click. */
 export function characterGate(gate: GateState | null, enter: () => Promise<Crossed>): CharacterGate {

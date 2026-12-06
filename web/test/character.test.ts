@@ -4,8 +4,8 @@ import { planetEnvironment, type Environment, type GateState } from '@stargate/s
 import { describe, expect, it } from 'vitest';
 import { characterGate, crossedOf, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
 import { OPENING, THROUGH, footingAt, groundOf, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
-import { fromKeys, fromPad, isHis, strongest, takesLetters, type Pad } from '../src/lib/character/controls.ts';
+import { CROUCH, RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
+import { fromKeys, fromPad, isGamepad, isHis, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
 import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
 import { groundEdge } from '../src/lib/terrain.ts';
@@ -32,7 +32,7 @@ const floor = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'floor
 const earth = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'sgc' });
 /** Every ground of a screen that shows some (a whole ring's foot is past the bottom of a low window). */
 const grounds = (screen: Screen) => [world(screen, 'ramp').ground, world(screen, 'buried').ground, earth(screen), ...(screen === 'laptop' ? [] : [floor(screen)])];
-const go = (x: number, z: number, run = false): Input => ({ x, z, run });
+const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, run });
 /** Him after `seconds` of the same order, a beat of 60 at a time. */
 function after(m: Mover, input: Input, g: Ground, seconds: number, gravity = 1) {
   for (let t = 0; t < seconds - 1e-9; t += 1 / 60) m = moved(m, input, g, 1 / 60, gravity);
@@ -260,6 +260,103 @@ describe('his moves', () => {
     expect(fall(2)).toBeLessThan(fall(1) * 0.8);
   });
 
+  /** A jump held for `held` s: how high he goes, how long he is off the ground, where he comes down. */
+  const jump = (g: Ground, from: Mover, input: Input, held: number, gravity = 1) => {
+    let m = from;
+    let top = 0;
+    let air = 0;
+    for (let t = 0; t < 6; t += 1 / 60) {
+      m = moved(m, { ...input, jump: t < held }, g, 1 / 60, gravity);
+      top = Math.max(top, m.y - from.y);
+      if (m.grounded && t > 0.1) break;
+      air += 1 / 60;
+    }
+    return { top, air, m };
+  };
+
+  it('jumps 1.1 m on Earth, higher where he weighs less, less high if let go at once', () => {
+    const start = standing(standAt(plain, 0, 4));
+    const full = jump(plain, start, STILL, 2);
+    expect(full.top).toBeGreaterThan(1.05);
+    expect(full.top).toBeLessThan(1.15);
+    expect(full.air).toBeCloseTo(0.95, 1);
+    expect(jump(plain, start, STILL, 3, 0.4).top).toBeCloseTo(2.75, 1);
+    expect(jump(plain, start, STILL, 2, 2).top).toBeLessThan(0.6);
+    const tap = jump(plain, start, STILL, 0.03);
+    expect(tap.top).toBeGreaterThan(0.35);
+    expect(tap.top).toBeLessThan(0.6);
+    expect(full.m.y).toBeCloseTo(surfaceAt(plain, full.m.x, full.m.z), 6);
+    // Held, he doesn't jump again by himself.
+    let m = full.m;
+    for (let t = 0; t < 1; t += 1 / 60) m = moved(m, { ...STILL, jump: true }, plain, 1 / 60);
+    expect(m.grounded).toBe(true);
+  });
+
+  it('jumps as high whatever the frame rate', () => {
+    const top = (fps: number) => {
+      let m = standing(standAt(plain, 0, 4));
+      let y = 0;
+      for (let i = 0; i < fps; i++) {
+        m = moved(m, { ...STILL, jump: true }, plain, 1 / fps);
+        y = Math.max(y, m.y);
+      }
+      return y;
+    };
+    for (const fps of [30, 45, 144]) expect(Math.abs(top(fps) - top(60))).toBeLessThan(0.03);
+  });
+
+  it('takes a jump asked for just before he lands, or just after an edge', () => {
+    const tall = jump(plain, standing(standAt(plain, 0, 4)), STILL, 0.2);
+    // Pressed again 5 hundredths of a second before he comes down.
+    let m = standing(standAt(plain, 0, 4));
+    let jumps = 0;
+    let was = true;
+    for (let t = 0; t < 1.5; t += 1 / 60) {
+      m = moved(m, { ...STILL, jump: t < 0.2 || (t > tall.air - 0.06 && t < tall.air + 0.1) }, plain, 1 / 60);
+      if (was && !m.grounded) jumps++;
+      was = m.grounded;
+    }
+    expect(jumps).toBe(2);
+    // Off the landing's edge at a walk, then Space.
+    m = after(standing(standAt(ramp, 3, 1)), go(0, 1), ramp, 0.2);
+    while (m.grounded) m = moved(m, go(0, 1), ramp, 1 / 60);
+    const left = m.y;
+    m = moved(moved(m, go(0, 1), ramp, 1 / 60), { ...go(0, 1), jump: true }, ramp, 1 / 60);
+    expect(m.vy).toBeGreaterThan(4);
+    for (let t = 0; t < 0.3; t += 1 / 60) m = moved(m, { ...go(0, 1), jump: true }, ramp, 1 / 60);
+    expect(m.y).toBeGreaterThan(left + 0.5);
+  });
+
+  it('jumps onto the platform from the ground, not through its side', () => {
+    // Beside the steps, up its face: he needs a full jump.
+    const foot = after(standing(standAt(ramp, 3, 3)), go(0, -1), ramp, 2);
+    expect(foot.y).toBeLessThan(0.1);
+    const up = jump(ramp, foot, go(0, -1), 2);
+    expect(up.m.y).toBeCloseTo(PLATFORM.height, 6);
+    expect(up.m.z).toBeLessThan(PLATFORM.landing);
+    const short = jump(ramp, foot, go(0, -1, true), 0.02);
+    expect(short.m.y).toBeLessThan(0.1);
+    expect(short.m.z).toBeGreaterThan(PLATFORM.landing + 0.15);
+  });
+
+  it('vaults the SGC\'s handrail, and lands on the floor beside the ramp', () => {
+    const deck = after(standing(standAt(sgc, 0.9, 4)), go(1, 0), sgc, 0.6);
+    expect(deck.x).toBeCloseTo(RAMP.clear - 0.2, 2);
+    let m = deck;
+    for (let t = 0; t < 2; t += 1 / 60) m = moved(m, { ...go(1, 0, true), jump: t < 1 }, sgc, 1 / 60);
+    expect(m.x).toBeGreaterThan(RAMP.half + 0.15);
+    expect(m.y).toBe(0);
+  });
+
+  it('crouches while asked, and goes slowly then', () => {
+    const start = standing(standAt(plain, 0, 4));
+    const m = after(start, { ...go(1, 0, true), crouch: true }, plain, 1);
+    expect(m.crouched).toBe(true);
+    expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(CROUCH, 2);
+    expect(after(m, go(1, 0), plain, 0.5).crouched).toBe(false);
+    expect(moved(start, { ...STILL, jump: true, crouch: true }, plain, 1 / 60).crouched).toBe(false);
+  });
+
   it('finds a place to stand when the screen changes', () => {
     const m = standing(standAt(world('1440p', 'ramp').ground, 8, 8));
     for (const screen of Object.keys(SCREENS) as Screen[])
@@ -345,33 +442,51 @@ describe('the gate he walks through', () => {
 });
 
 describe('what the player asks', () => {
-  const pad = (axes: number[], held: Record<number, number> = {}): Pad => ({ connected: true, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: (held[i] ?? 0) > 0.5, value: held[i] ?? 0 })) });
+  const pad = (axes: number[], held: Record<number, number> = {}): Pad => ({ connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: (held[i] ?? 0) > 0.5, value: held[i] ?? 0 })) });
 
   it('takes WASD by the keys\' places, 1 long whichever way, and Shift to run', () => {
-    expect(fromKeys(new Set(['KeyW']))).toEqual({ x: 0, z: -1, run: false });
-    expect(fromKeys(new Set(['KeyS', 'ShiftLeft']))).toEqual({ x: 0, z: 1, run: true });
+    expect(fromKeys(new Set(['KeyW']))).toEqual(go(0, -1));
+    expect(fromKeys(new Set(['KeyS', 'ShiftLeft']))).toEqual(go(0, 1, true));
     const diagonal = fromKeys(new Set(['KeyD', 'KeyS']));
     expect(Math.hypot(diagonal.x, diagonal.z)).toBeCloseTo(1, 9);
-    expect(fromKeys(new Set(['KeyA', 'KeyD']))).toEqual({ x: 0, z: 0, run: false });
-    expect(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].every(isHis)).toBe(true);
+    expect(fromKeys(new Set(['KeyA', 'KeyD']))).toEqual(STILL);
+    expect(fromKeys(new Set(['Space', 'KeyC']))).toEqual({ ...STILL, jump: true, crouch: true });
+    expect(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyC'].every(isHis)).toBe(true);
     expect(['KeyE', 'ControlLeft', 'ArrowUp', 'toString'].some(isHis)).toBe(false);
   });
 
   it('takes a stick by its tilt, none near its middle, and the cross and the right trigger', () => {
-    expect(fromPad(pad([0.1, -0.1]))).toEqual({ x: 0, z: 0, run: false });
+    expect(fromPad(pad([0.1, -0.1]))).toEqual(STILL);
     const half = fromPad(pad([0.56, 0]));
     expect(half.x).toBeGreaterThan(0.4);
     expect(half.x).toBeLessThan(0.6);
     const full = fromPad(pad([0.75, 0.75], { 7: 1 }));
     expect(Math.hypot(full.x, full.z)).toBeCloseTo(1, 6);
     expect(full.run).toBe(true);
-    expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual({ x: 0, z: -1, run: false });
-    expect(fromPad({ connected: true, axes: [], buttons: [] })).toEqual({ x: 0, z: 0, run: false });
+    expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual(go(0, -1));
+    expect(fromPad(pad([0, 0], { 0: 1 }))).toEqual({ ...STILL, jump: true });
+    expect(fromPad(pad([0, 0], { 1: 1 }))).toEqual({ ...STILL, crouch: true });
+    expect(fromPad({ connected: true, mapping: 'standard', axes: [], buttons: [] })).toEqual(STILL);
   });
 
   it('follows whichever asks the most', () => {
-    expect(strongest([{ x: 0, z: 0, run: true }, { x: 0.5, z: 0, run: false }, { x: 0, z: -1, run: false }])).toEqual({ x: 0, z: -1, run: true });
+    expect(strongest([{ ...STILL, run: true }, { ...STILL, x: 0.5, jump: true }, go(0, -1)])).toEqual({ ...go(0, -1, true), jump: true });
     expect(strongest([])).toEqual(STILL);
+  });
+
+  it('listens to gamepads alone, not to flight sticks and throttles', () => {
+    expect(isGamepad(pad([0, 0]))).toBe(true);
+    expect(isGamepad({ ...pad([0, 0], { 0: 1 }), mapping: '' })).toBe(false);
+    expect(isGamepad({ ...pad([0, 0]), connected: false })).toBe(false);
+    expect(isGamepad(null)).toBe(false);
+  });
+
+  it('leaves Space to a button that has the keyboard', () => {
+    expect(takesSpace({ tagName: 'BUTTON' })).toBe(true);
+    expect(takesSpace({ tagName: 'INPUT', type: 'checkbox' })).toBe(true);
+    expect(takesSpace({ tagName: 'INPUT', type: 'range' })).toBe(false);
+    expect(takesSpace({ tagName: 'BODY' })).toBe(false);
+    expect(takesSpace(null)).toBe(false);
   });
 
   it('leaves the keys to what is typed', () => {

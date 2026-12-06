@@ -3,8 +3,8 @@
 The owner's request: a character the player walks about in front of the gate, with the basics of a platformer (walk,
 run, jump, crouch), an experimental feature players turn on or off in the settings. He walks on all the foreground, from
 the gate's foot to the bottom of the screen and to its sides, in perspective: the gate is the ruler (6.7 m across), he
-is an average man of 1.80 m. Keyboard, or a controller if one is connected. No server sync for now; the plants and
-stones are to be redone, so he ignores them for now (he passes in front of all of them).
+is an average man of 1.80 m. Keyboard, or a controller if one is connected. No server sync at first (asked for with
+phase 2); the plants and stones are to be redone, so he ignores them for now (he passes in front of all of them).
 
 One phase at a time, each tried by the owner before the next one starts (the working rules). No new dependency: his
 figure, his gait and his drawing are our own code.
@@ -19,8 +19,8 @@ figure, his gait and his drawing are our own code.
 - **WebGL only** (the owner's rule): without the graphics card he does not show, and the settings say so.
 - **Keys by their place on the keyboard** (WASD, ZQSD on a French one). Crouching is to be C, not Ctrl: Ctrl+W closes
   the tab.
-- **Off by default**, kept in this browser (`character`, said on /legal). Only the player sees him; other players see
-  what they saw before, that the player travelled.
+- **Off by default**, kept in this browser (`character`, `characterFigure`, said on /legal). The players on the same planet
+  who have theirs on see him, with the player's name; the others see what they saw before, that the player travelled.
 
 ## Phase 1: walk and run (done 2026-12-06, for the owner to try)
 
@@ -52,11 +52,31 @@ figure, his gait and his drawing are our own code.
   key he went in with does nothing until it is let go, so it can't turn him back in. In the scene viewer, which has one
   world, he comes back out of the same gate.
 
-## Phase 2: jump and crouch (waits on the owner's OK)
+## Phase 2: jump and crouch (done 2026-12-07, for the owner to try)
 
-Space or A/Cross jumps, higher if held; C or B/Circle crouches while held, and he walks crouched. The planet's gravity
-sets the jump: about 1.1 m on Earth, just enough to get onto a platform, 2.75 m at 0.4 g. Space also presses the button
-that has the keyboard: the buttons let go of it after a mouse click while he is on.
+- Space or A/Cross jumps, higher if held; C or B/Circle crouches while held, and he walks crouched. The planet's gravity
+  sets the jump: about 1.1 m on Earth, just enough to get onto a platform, 2.75 m at 0.4 g. He steers a little in the
+  air, can ask for a jump just before he lands or just after an edge, and can vault the ramp's handrail.
+- Space also presses the button that has the keyboard: the buttons let go of it after a mouse click while he is on.
+- Only real gamepads are listened to (the browser's `standard` mapping): a flight stick or a throttle can rest with a
+  button held down, which kept him from jumping on the owner's machine.
+- By an edge his foot stays on what he stands on (it used to reach for the floor below, and he sank to one knee).
+- Standing still he is drawn about 11 times a second, for his breath (until then it was at every beat, by mistake).
+
+### Added by the owner with it (2026-12-06 and 2026-12-07)
+
+- **The other players' characters** ("basic multiplayer sync"; `lib/character/others.ts`, `features/OtherCharacters.tsx`,
+  shared `characterState`, server `character:move` and `characters`). Each page moves its own and tells the server where he
+  is and what he is asked to do, only when that changes (every 0.4 s while he goes on the same way, 15 times a second at
+  most). The server checks it, sends what changed together every 66 ms to those on the planet who have theirs on, and
+  keeps only the present state, in memory. The other pages go on from there by the same rules, easing out what differs;
+  without news for a second he stops. Each has his player's name over his head, in the chat's colours; 24 are drawn at
+  most. They pass through one another. On a screen that shows less of the ground in front, one who stands lower is shown at
+  its bottom edge.
+- **A woman** to pick instead of the man (Settings > Experimental, "Your character"; the others see the one picked): 1.68 m
+  tall, in the same uniform cut to her, her hair tied behind her cap and swinging. She moves by his rules, worked out in
+  shares of her size (`body.ts` BUILDS, `ground.ts` groundFor), her steps a little shorter and quicker; as fast as he is,
+  and she jumps as high.
 
 ## Phase 3: part of the scene (waits on the owner's OK)
 
@@ -66,9 +86,10 @@ speeds and his jump.
 
 ## Left out for now
 
-Touch controls; other players seeing him; suits for airless worlds and under the sea; bumping into plants and stones
+Touch controls; bumping into one another; suits for airless worlds and under the sea; bumping into plants and stones
 (once they are redone).
 
 ## Not verified yet
 
-A real controller (its readings are tested, no pad was plugged in) and a real phone.
+A real controller's presses (its readings are tested), a real phone, and many players on one planet at once (two were
+tried, in Edge).

@@ -27,6 +27,8 @@ export interface Surface {
    * size over the same box; `lit` says whether it holds any. None on a canvas of its own (no bloom there).
    */
   lights?(): Lights;
+  /** In the scene's one canvas: its order among the layers (as `data-gl-z`), for what moves in depth (the characters). */
+  order?(z: number): void;
   /**
    * In the scene's one canvas: what lies behind this layer, for its water to mirror (lib/glCover.ts), drawn while
    * `used` says so. None on a canvas of its own.

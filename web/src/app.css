@@ -1295,6 +1295,19 @@ input[type='checkbox']:disabled {
   color: rgb(145, 143, 143);
 }
 
+/* Another player's name over their character's head (features/OtherCharacters.tsx). */
+.characterName {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 3px black, 0 0 2px black, 0 1px 2px black;
+  pointer-events: none;
+}
+
 .colorAdmin { color: rgb(223, 0, 0); }
 .colorUser { color: rgb(169, 206, 255); }
 .colorGuest { color: rgb(201, 201, 201); }
@@ -1355,7 +1368,8 @@ input[type='checkbox']:disabled {
   top: 6vh;
   left: 50%;
   transform: translateX(-50%);
-  width: min(94vw, 440px);
+  /* (As wide as its five tabs in a row.) */
+  width: min(94vw, 560px);
   max-height: 88vh;
   overflow-y: auto;
   color: white;
@@ -1391,6 +1405,7 @@ input[type='checkbox']:disabled {
   border-radius: 6px 6px 0 0;
   background-color: rgb(83, 81, 81);
   color: rgb(200, 195, 190);
+  white-space: nowrap;
   cursor: pointer;
   transition: 100ms;
 }
@@ -1625,7 +1640,20 @@ input[type='checkbox']:disabled {
     width: 100vw;
     max-height: 100vh;
     height: 100vh;
+    align-content: start;
     border-radius: 0;
+  }
+
+  /* The tabs closer together, on two rows if they must. */
+  .settingsWindow .settingsTabs {
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 0;
+  }
+
+  .auth-card.settingsWindow .settingsTabs button.settingsTab {
+    padding: 5px 6px 4px;
+    font-size: 0.85rem;
   }
 }
 

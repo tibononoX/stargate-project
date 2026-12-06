@@ -10,6 +10,33 @@ export const CHAT_HISTORY = 1500;
 /** Messages per channel sent when a player arrives. */
 export const CHAT_SNAPSHOT = 100;
 
+const within = (least: number, most: number) => z.number().min(least).max(most);
+/** Who the experimental character can be (Settings > Experimental). */
+export const FIGURES = ['man', 'woman'] as const;
+export type Figure = (typeof FIGURES)[number];
+/**
+ * The experimental character as his player's page has him (docs/CHARACTER_PLAN.md): where he is in front of the gate, in
+ * metres (`x` to the right of its middle, `z` towards the viewer, `over` what is under him), his speed, the way he faces,
+ * what he is asked to do (`goX`, `goZ` the way to go, 1 long at most; what is held down) and who he is. The other pages go on from
+ * there by the same rules, so it is sent when that changes, not at every step. The server passes it on and keeps nothing.
+ */
+export const characterState = z.strictObject({
+  x: within(-60, 60),
+  z: within(-1, 12),
+  over: within(0, 60),
+  vx: within(-12, 12),
+  vy: within(-60, 60),
+  vz: within(-12, 12),
+  facing: within(-4, 4),
+  goX: within(-1, 1),
+  goZ: within(-1, 1),
+  run: z.boolean(),
+  jump: z.boolean(),
+  crouch: z.boolean(),
+  figure: z.enum(FIGURES),
+});
+export type CharacterState = z.infer<typeof characterState>;
+
 // ------------------------------------------------------------------------------------------ client -> server
 
 export const clientEvents = {
@@ -19,6 +46,8 @@ export const clientEvents = {
   'gate:activate': z.strictObject({}),
   'gate:iris': z.strictObject({}),
   'gate:enter': z.strictObject({}),
+  /** The player's character on this planet (their own, or it is late), seen by the players there who have theirs on; null: turned off. */
+  'character:move': z.strictObject({ planetId: z.number().int(), state: characterState.nullable() }),
   'chat:send': z.strictObject({
     channel: z.enum(['global', 'planet']),
     text: z
@@ -100,12 +129,16 @@ export type Snapshot = {
 
 export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs: number };
 
+/** The characters on a planet: those that changed since the last time (null: gone), or `all` the others there, to one who has just come. */
+export type CharactersMessage = { planetId: number; all: boolean; characters: { id: string; state: CharacterState | null }[] };
+
 export interface ServerToClient {
   'world:snapshot': (snapshot: Snapshot) => void;
   'gate:state': (message: { planetId: number; gate: GateState; serverTime: number }) => void;
   'gate:cue': (cue: CueMessage) => void;
   presence: (message: { players: PlayerView[] }) => void;
   'chat:message': (message: ChatMessage) => void;
+  characters: (message: CharactersMessage) => void;
   /** A planet was created: refetch /api/planets. */
   'planets:changed': () => void;
 }
