@@ -192,8 +192,8 @@ class Chain {
   private readonly enclosure: number = 0;
   private landSet = false;
   /** Through the planet's air (the highs it lets through, its loudness): the mix, and the loud tracks on their way to the limiter. */
-  private readonly mix: { air: BiquadFilterNode; level: GainNode };
-  private readonly loud: { air: BiquadFilterNode; level: GainNode };
+  private readonly mix: { air: BiquadFilterNode; level: GainNode; water: BiquadFilterNode | null };
+  private readonly loud: { air: BiquadFilterNode; level: GainNode; water: BiquadFilterNode | null };
   readonly volume: GainNode;
   /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
   private readonly duck: GainNode;
@@ -214,8 +214,15 @@ class Chain {
       byBlock(air.frequency);
       const level = ctx.createGain();
       level.gain.value = world.air.level * gain;
-      air.connect(level);
-      return { air, level };
+      // Under the sea, twice over: water muffles far more steeply than any air.
+      const water = world.kind === 'undersea' ? ctx.createBiquadFilter() : null;
+      if (water) {
+        water.type = 'lowpass';
+        water.frequency.value = air.frequency.value;
+        air.connect(water);
+        water.connect(level);
+      } else air.connect(level);
+      return { air, level, water };
     };
     this.mix = throughAir(LIMITER_GAIN);
     this.loud = throughAir(1);
@@ -266,7 +273,7 @@ class Chain {
         this.landTaps.push({ echo, cutoff: Math.min(16000, airCutoff(2 * echo.distance * world.air.absorb)), n, playing: [], live: null });
       });
     }
-    this.nodes = [this.bedBus, ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix.air, this.mix.level, this.loud.air, this.loud.level, limiter, this.duck, this.volume, this.echo, this.echoIn, ...(this.rollOut ? [this.rollOut] : [])];
+    this.nodes = [this.bedBus, ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix.air, this.mix.level, this.loud.air, this.loud.level, limiter, this.duck, this.volume, this.echo, this.echoIn, ...(this.rollOut ? [this.rollOut] : []), ...[this.mix.water, this.loud.water].filter((n) => n !== null)];
   }
 
   /**
@@ -410,7 +417,7 @@ class Chain {
       const played = playThunder(this.kit, { dry, echo, ...(this.rollOut ? { roll: this.rollOut } : {}) }, at, th, through, made, buffer);
       Object.assign(playing, played);
       // Only a near thunder dips the beds (its nearest part within DIP_NEAR): a distant one never, however strong.
-      if ((th.delay * th.speed) / 1000 <= DIP_NEAR) this.duckUnder(at, played.envelope!);
+      if ((th.water ? th.distance : (th.delay * th.speed) / 1000) <= DIP_NEAR) this.duckUnder(at, played.envelope!);
       if (this.roll) this.answer(at, played, figuresOf(th).echo);
     });
   }

@@ -40,13 +40,14 @@ function notes(x: Float32Array, rate: number): number {
 describe("the creatures' voices", () => {
   it('are sound: finite, as loud as each other, never too long', () => {
     for (const kind of KINDS) {
-      for (const seed of seeds.slice(0, 6)) {
+      for (const seed of seeds.slice(0, kind === 'moan' ? 1 : 6)) {
         for (const version of [0, 1]) {
           const which = spec(kind, seed, { version, take: seed % TAKES });
           const { samples, rate } = renderSong(which);
           expect(samples.every(Number.isFinite), kind).toBe(true);
           expect(samples.length / rate, kind).toBeCloseTo(phraseOf(which).length, 3);
-          expect(samples.length / rate, kind).toBeLessThan(8);
+          // (The deep's creature: undersea.test.ts.)
+          expect(samples.length / rate, kind).toBeLessThan(kind === 'moan' ? 22 : 8);
           // Where it sounds, about -14 dB (a click, mostly silence, its peaks higher).
           let peak = 0;
           let e = 0;
@@ -63,8 +64,8 @@ describe("the creatures' voices", () => {
         }
       }
     }
-    // (Many songs made: 1.5 s alone, past 5 under the whole check's load.)
-  }, 20_000);
+    // (Many songs made: 1.5 s alone, far more under the whole check's load.)
+  }, 30_000);
 
   it('sing at their pitch: a whistle nearly one note, a hoot low, a roar deep', () => {
     for (const [kind, f] of [['whistle', 2850], ['hoot', 400], ['coo', 540], ['howl', 600]] as const) {

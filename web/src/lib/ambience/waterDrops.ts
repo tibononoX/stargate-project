@@ -124,54 +124,53 @@ export function plunge(field: Field, at: number, gain: number, pan: number, size
   for (let k = Math.floor(3.5 * random() ** 1.5); k > 0; k--) field.bubble(closes + between(random, 0.001, 0.03), gain * between(random, 0.1, 0.5), pan, scaled(random, 0.0003, 0.001), 0.1 * random());
 }
 
-/** One leaf drop landing: on a leaf, the litter and the soil, or water. Its place's own leaf (`pitch`, 0 to 1) and size. */
-function land(field: Field, on: 'leaf' | 'ground' | 'water', at: number, gain: number, pan: number, distance: number, pitch: number) {
+/**
+ * One leaf drop landing: on a leaf, the litter and the soil, or water. Soft (the owner, 2026-12-06: "drip still sounds a bit
+ * weird, or maybe is it too loud?"): what it lands on gives under it, so a dull pat with hardly a click or a note, never
+ * twice the same; no hiss trailing it.
+ */
+function land(field: Field, on: 'leaf' | 'ground' | 'water', at: number, gain: number, pan: number, distance: number) {
   const { random } = field;
-  // Dulled by the leaves between, the farther the more; and the wood round it answers, a short soft smear.
-  const high = 11000 / (1 + distance / 8);
-  field.burst(at + 0.012, gain * 0.05 * Math.sqrt(distance), pan * 0.5, 0.07, 250, 2200, 0.01);
+  // Dulled by the leaves between, the farther the more.
+  const high = 5500 / (1 + distance / 14);
+  // And the trunks round it, a few faint dull returns, scattered: it lands in a wood, not in a box.
+  for (let k = 3 + Math.floor(5 * random()), t = at + 0.008; k > 0; k--) {
+    t += between(random, 0.004, 0.018);
+    field.burst(t, gain * between(random, 0.04, 0.16) * Math.exp(-(t - at) / 0.04), Math.max(-1, Math.min(1, pan + 1.4 * (random() - 0.5))), 0.004, 250, 1300, 0.002);
+  }
   if (on === 'leaf') {
-    // The slap of the drop, the leaf giving under it, its spatter; often a lower leaf hit by what is left of it.
-    const f = scaled(() => pitch, 260, 900) * between(random, 0.94, 1.06);
-    field.burst(at, gain * between(random, 1.2, 2.2), pan, scaled(random, 0.0005, 0.0014), 900, high);
-    field.knock(at, gain * 0.5, pan, [[f, between(random, 0.8, 1.4), 1], [f * 2.3, 0.9, 0.45], [f * 3.9, 0.8, 0.25]]);
-    field.burst(at + 0.001, gain * 0.4, pan, scaled(random, 0.003, 0.009), 1500, high, 0.001);
-    for (let k = Math.floor(5 * random()); k > 0; k--) field.burst(at + between(random, 0.012, 0.09), gain * between(random, 0.03, 0.16), Math.max(-1, Math.min(1, pan + 0.15 * (random() - 0.5))), between(random, 0.0003, 0.0009), 1800, high);
-    if (random() < 0.35) {
-      const lower = at + between(random, 0.05, 0.16);
-      const f2 = f * between(random, 0.6, 1.5);
-      field.burst(lower, gain * 0.6, pan, 0.0008, 900, high);
-      field.knock(lower, gain * between(random, 0.12, 0.3), pan, [[f2, 1, 1], [f2 * 2.4, 0.8, 0.4]]);
-    }
+    // The drop flattening on the leaf, the leaf dipping under it; now and then what is left of it on a lower one.
+    const f = scaled(random, 240, 620);
+    field.burst(at, gain * between(random, 1.2, 2), pan, scaled(random, 0.0014, 0.0035), 350, high * between(random, 0.6, 1), 0.0006);
+    field.knock(at, gain * 0.22, pan, [[f, 0.7, 1], [f * between(random, 1.7, 2.6), 0.6, 0.5]]);
+    if (random() < 0.25) field.burst(at + between(random, 0.06, 0.2), gain * between(random, 0.15, 0.45), pan, scaled(random, 0.001, 0.0025), 450, 0.8 * high, 0.0005);
   } else if (on === 'ground') {
-    // A dull thud, wet: the soil takes it; the litter's crackle over it.
-    const f = scaled(() => pitch, 95, 230) * between(random, 0.94, 1.06);
-    field.knock(at, gain, pan, [[f, between(random, 0.5, 0.9), 1], [f * 2.1, 0.6, 0.5]]);
-    field.burst(at, gain * 1.3, pan, scaled(random, 0.002, 0.006), 200, scaled(random, 900, 2600));
-    for (let k = 1 + Math.floor(4 * random()); k > 0; k--) field.burst(at + between(random, 0, 0.014), gain * between(random, 0.3, 1.1), pan, between(random, 0.0003, 0.001), 1600, high);
+    // Wet litter: a dull pat, the soil taking it, a dead leaf's tick now and then.
+    field.burst(at, gain * between(random, 1.4, 2.4), pan, scaled(random, 0.002, 0.005), 160, scaled(random, 700, 1900), 0.0008);
+    field.knock(at, gain * 0.35, pan, [[scaled(random, 110, 260), 0.5, 1]]);
+    if (random() < 0.35) field.burst(at + between(random, 0, 0.006), gain * between(random, 0.2, 0.6), pan, between(random, 0.0005, 0.0012), 900, high, 0.0003);
   } else {
-    // A big drop falling far: a splash, a deep cavity closing late on a big bubble, its spray raining back.
-    plunge(field, at, gain, pan, { radius: [0.0011, 0.004], often: 0.8, splash: 0.5, after: [0.016, 0.042] });
-    spray(field, at, 0.35 * gain, pan, Math.floor(7 * random()), 0.24);
+    // A puddle under the trees: a small plop, a bubble most times.
+    plunge(field, at, 0.7 * gain, pan, { radius: [0.0014, 0.004], often: 0.65, splash: 0.35, after: [0.016, 0.042] });
+    spray(field, at, 0.15 * gain, pan, Math.floor(4 * random()), 0.2);
   }
 }
 
 /**
- * The leaves' drops over `seconds`: from drip points, each a leaf's tip letting go every half second to four seconds, a
- * little early or late, always the same leaf landing on the same thing; and strays between them.
+ * The leaves' drops over `seconds`: from drip points all round, each letting go every few seconds, early or late (a leaf
+ * fills as the ones above it drip), and strays between them: a scatter, no beat in it. The nearest a few metres off.
  */
 function drips(field: Field, on: 'leaf' | 'ground' | 'water', seconds: number, points: number, strays: number) {
   const { random } = field;
   for (let p = 0; p < points; p++) {
-    const { pan, distance, gain } = place(random, 2.5, 18);
-    const pitch = random();
-    const count = Math.max(1, Math.round(seconds / scaled(random, 1.1, 6)));
+    const { pan, distance, gain } = place(random, 5, 22);
+    const count = Math.max(1, Math.round(seconds / scaled(random, 2, 8)));
     const phase = random() * seconds;
-    for (let k = 0; k < count; k++) land(field, on, phase + ((k + 0.3 * (random() - 0.5)) * seconds) / count, gain * between(random, 0.6, 1), pan, distance, pitch);
+    for (let k = 0; k < count; k++) land(field, on, phase + ((k + 0.9 * (random() - 0.5)) * seconds) / count, gain * between(random, 0.35, 1), pan, distance);
   }
   for (let k = Math.round(strays * seconds); k > 0; k--) {
-    const { pan, distance, gain } = place(random, 2.5, 18);
-    land(field, on, random() * seconds, gain * between(random, 0.3, 1), pan, distance, random());
+    const { pan, distance, gain } = place(random, 5, 22);
+    land(field, on, random() * seconds, gain * between(random, 0.25, 1), pan, distance);
   }
 }
 
@@ -179,7 +178,7 @@ function drips(field: Field, on: 'leaf' | 'ground' | 'water', seconds: number, p
 export const DROP_SECONDS: Record<DropField, number> = { waterFine: 7, waterBig: 11, puddle: 9, dripLeaves: 13, dripGround: 14, dripWater: 16, dripShower: 7 };
 /** The loops' loudness (RMS), and how far their peaks may stand over it (dB): a sparse one's drops are its peaks. */
 const LOUD = 0.08;
-const CREST: Record<DropField, number> = { waterFine: 16, waterBig: 19, puddle: 17, dripLeaves: 28, dripGround: 28, dripWater: 28, dripShower: 19 };
+const CREST: Record<DropField, number> = { waterFine: 16, waterBig: 19, puddle: 17, dripLeaves: 22, dripGround: 22, dripWater: 24, dripShower: 17 };
 
 /** A field of drops: a stereo loop. */
 export function dropField(kind: DropField, rate: number, random: Random, seconds = DROP_SECONDS[kind]): [Float32Array, Float32Array] {
@@ -209,19 +208,37 @@ export function dropField(kind: DropField, rate: number, random: Random, seconds
       spray(field, at, 0.4 * gain, pan, Math.floor(4 * random()), 0.09);
     });
   } else if (kind === 'dripShower') {
-    each(38, (at) => {
-      const { pan, distance, gain } = place(random, 2.5, 14);
-      land(field, random() < 0.75 ? 'leaf' : 'ground', at, gain * between(random, 0.3, 1), pan, distance, random());
+    each(60, (at) => {
+      const { pan, distance, gain } = place(random, 5, 20);
+      land(field, random() < 0.75 ? 'leaf' : 'ground', at, gain * between(random, 0.3, 1), pan, distance);
     });
-  } else if (kind === 'dripLeaves') drips(field, 'leaf', seconds, 4, 0.4);
-  else if (kind === 'dripGround') drips(field, 'ground', seconds, 3, 0.3);
-  else drips(field, 'water', seconds, 2, 0.15);
+  } else if (kind === 'dripLeaves') drips(field, 'leaf', seconds, 7, 1.2);
+  else if (kind === 'dripGround') drips(field, 'ground', seconds, 5, 0.8);
+  else drips(field, 'water', seconds, 3, 0.3);
+  // What gives way under a drop rounds it off: next to nothing of it in the highs.
+  if (kind === 'dripLeaves' || kind === 'dripShower') soften(field, 2600);
+  if (kind === 'dripGround') soften(field, 1500);
 
   return even(field, CREST[kind]);
 }
 
+/** A loop's highs taken off above `cutoff` (Hz), steeply (24 dB an octave), run in once round so it still joins. */
+export function soften({ left, right, rate }: Field, cutoff: number) {
+  const k = 1 - Math.exp((-2 * Math.PI * 1.6 * cutoff) / rate);
+  for (const x of [left, right]) {
+    let [a, b, c, d] = [0, 0, 0, 0];
+    for (let i = -Math.min(x.length, 2000); i < x.length; i++) {
+      a += k * (x.at(i)! - a);
+      b += k * (a - b);
+      c += k * (b - c);
+      d += k * (c - d);
+      if (i >= 0) x[i] = d;
+    }
+  }
+}
+
 /** A loop as loud as every other (its RMS), its rarest peaks, over `crest` dB above it, rounded off smoothly. */
-export function even({ left, right }: Field, crest: number): [Float32Array, Float32Array] {
+export function even({ left, right }: Pick<Field, 'left' | 'right'>, crest: number): [Float32Array, Float32Array] {
   let e = 0;
   for (let i = 0; i < left.length; i++) e += (left[i]! ** 2 + right[i]! ** 2) / 2;
   const scale = LOUD / (Math.sqrt(e / left.length) || 1);

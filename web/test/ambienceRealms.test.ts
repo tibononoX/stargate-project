@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { auroraActivity } from '../src/lib/aurora.ts';
 import { activity, dayPart } from '../src/lib/ambience/life.ts';
 import { eventsPerMinute, textureOf, type Feature, type GroundMoment } from '../src/lib/ambience/ground.ts';
-import { auroraAt, bedsOf, groundHits, lifeBeds, lifeHits, lifeMoment, type Conditions } from '../src/lib/ambience/score.ts';
+import { caveWater } from '../src/lib/ambience/caves.ts';
+import { auroraAt, bedsOf, groundHits, hitsBetween, inWater, lifeBeds, lifeHits, lifeMoment, thunderOf, type Conditions } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 const world = (biome: Biome, variant?: string, seed = 4242, patch: Partial<Environment> = {}) => {
@@ -22,23 +23,49 @@ const when = (sun: number, weather: Partial<Weather> = {}, rest: Partial<Conditi
   return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun, rising: true, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, wet: 0, aurora: 0, ...m });
+/** A cave of this look with this water (its gate somewhere warm enough for any). */
+const cave = (variant: string, water: string) => {
+  for (let seed = 1; seed < 400; seed++) {
+    const made = world('cavern', variant, seed);
+    if (caveWater(made.env, seed, made.world.variant) === water) return made.world;
+  }
+  throw new Error(`no ${water} ${variant} cave`);
+};
 const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.id === id);
 const count = (hits: ReturnType<typeof groundHits>, prefix: string) => hits.filter((h) => h.id.startsWith(prefix)).length;
 
 describe('under the sea', () => {
-  it("carries its sound through the water: as loud, dull, hardly losing the highs over distance", () => {
-    expect(world('undersea', 'coral').world.air).toEqual({ level: 1, cutoff: 5000, absorb: 0.02 });
+  it('carries its sound through the water: as loud, steeply muffled, the deeper the more, hardly losing more over distance', () => {
+    expect(world('undersea', 'coral').world.air).toEqual({ level: 1, cutoff: 950, absorb: 0.02 });
+    expect(world('undersea', 'kelp').world.air.cutoff).toBeLessThan(800);
+    expect(world('undersea', 'abyss').world.air.cutoff).toBeLessThan(500);
+  });
+
+  it('travels at water\'s speed (the owner): a strike on the sea heard 4.3 times sooner, echoes back sooner, no telling from where', () => {
+    const reef = world('undersea', 'coral').world;
+    const strike = thunderOf(4242, 1, 3, 343);
+    expect(strike.delay).toBeCloseTo(8.75, 1);
+    expect(inWater(reef, strike)).toMatchObject({ water: true, distance: 3 });
+    expect(inWater(reef, strike).delay).toBeCloseTo(3000 / 1480, 2);
+    // From the surface a mile up, a second more; a flash in the cloud comes through the air; in the open, nothing changes.
+    expect(inWater(world('undersea', 'abyss').world, thunderOf(4242, 1, 0.2, 343)).delay).toBeCloseTo(1.02, 1);
+    const cloud = thunderOf(4242, 1, 3, 343, 0, 'cloud');
+    expect(inWater(reef, cloud)).toBe(cloud);
+    expect(inWater(world('beach', 'tropical').world, strike)).toBe(strike);
+    expect(reef.space.predelay).toBeCloseTo(0.011, 3);
+    const { env, world: w } = world('undersea', 'coral');
+    for (const h of hitsBetween(env, w, when(30), 0, 600_000)) expect(Math.abs(h.pan)).toBeLessThan(0.3);
   });
 
   it("plays the water's drone and swell, the rain on the surface a hiss in the shallows, none of it in the deep", () => {
     const reef = bedsOf(world('undersea', 'coral').world, when(30, { rain: 0.8 }));
     expect(bed(reef, 'sea')!.params.rain).toBeCloseTo(0.8, 9);
     expect(bed(reef, 'seaBubbles')).toBeDefined();
-    expect(bed(reef, 'shrimp')).toBeDefined();
+    expect(bed(reef, 'snaps')).toBeDefined();
     expect(bed(bedsOf(world('undersea', 'kelp').world, when(30, { rain: 0.8 })), 'sea')!.params.rain).toBeCloseTo(0.4, 9);
     const deep = bedsOf(world('undersea', 'abyss').world, when(30, { rain: 0.8 }));
     expect(bed(deep, 'sea')!.params.rain).toBe(0);
-    expect(bed(deep, 'shrimp')).toBeUndefined();
+    for (const id of ['snaps', 'seaBubbles']) expect(bed(deep, id)).toBeUndefined();
   });
 
   it("gives a reef its fish grunting and knocking, the deep something large's far moan, whatever the hour", () => {
@@ -64,14 +91,61 @@ describe('under the sea', () => {
 describe('underground', () => {
   it('drips, mostly its echo, more in a wet spell', () => {
     // (How they sound: liquids.test.ts.)
-    const cave = world('cavern', 'dark').world;
-    const dry = bed(bedsOf(cave, when(30)), 'drips')!;
+    const wet = cave('dark', 'wet');
+    const dry = bed(bedsOf(wet, when(30)), 'drips')!;
     expect(dry.params.wet).toBe(1);
-    expect(bed(bedsOf(cave, when(30, { rain: 0.6 })), 'drips')!.level).toBeGreaterThan(dry.level);
+    expect(bed(bedsOf(wet, when(30, { rain: 0.6 })), 'drips')!.level).toBeGreaterThan(dry.level);
+  });
+
+  it('gives each cave its own water: many never drip (the owner: "not all caves should have it")', () => {
+    const waters = Array.from({ length: 300 }, (_, i) => {
+      const { env, world: w } = world('cavern', 'dark', i + 1, { day: { ...deriveEnvironment(i + 1).day, latitude: 10 } });
+      return caveWater(env, i + 1, w.variant);
+    });
+    const share = (water: string) => waters.filter((w) => w === water).length / waters.length;
+    for (const [water, about] of [['dry', 0.3], ['damp', 0.2], ['wet', 0.32], ['stream', 0.18]] as const) expect(Math.abs(share(water) - about), water).toBeLessThan(0.09);
+    // Dry: no water at all, the air moving in its passages instead. Damp: a lone drop every few seconds or more.
+    const dry = cave('dark', 'dry');
+    expect(bedsOf(dry, when(30)).map((b) => b.id)).toEqual(['draught']);
+    expect(count(groundHits(dry, when(30), 0, 3_600_000), 'drop:')).toBe(0);
+    const damp = cave('dark', 'damp');
+    expect(bed(bedsOf(damp, when(30)), 'drips')).toBeUndefined();
+    const points = (damp.features.find((f) => f.kind === 'drops') as Extract<Feature, { kind: 'drops' }>).points;
+    expect(count(groundHits(damp, when(30), 0, 3_600_000), 'drop:')).toBeCloseTo(points.reduce((n, p) => n + 3600 / p.period, 0), -1);
+    for (const p of points) expect(p.period).toBeGreaterThanOrEqual(4);
+    expect(bed(bedsOf(cave('dark', 'stream'), when(30)), 'stream')).toBeDefined();
+    // Fungi always have some; a world without water none; a dry shaft only the rain that falls in.
+    for (let seed = 1; seed < 60; seed++) expect(caveWater(world('cavern', 'fungi', seed).env, seed, 'fungi')).not.toBe('dry');
+    for (let seed = 1; seed < 60; seed++) expect(caveWater(world('cavern', 'dark', seed, { atmosphere: ATMOSPHERE_PRESETS.mars.atmosphere }).env, seed, 'dark')).toBe('dry');
+    const shaft = cave('shaft', 'dry');
+    expect(bed(bedsOf(shaft, when(30)), 'drips')).toBeUndefined();
+    expect(bed(bedsOf(shaft, when(30, { rain: 0.6 })), 'drips')).toBeDefined();
+  });
+
+  it("drops a pebble now and then, cracks a magma cave's hot rock, freezes an ice cave's water in the cold, its frost tinkling down", () => {
+    const stones = count(groundHits(cave('dark', 'dry'), when(30), 0, 3_600_000), 'stone:');
+    expect(stones).toBeGreaterThan(12);
+    expect(stones).toBeLessThan(50);
+    expect(count(groundHits(cave('magma', 'dry'), when(30), 0, 3_600_000), 'spall:')).toBeGreaterThan(40);
+    expect(count(groundHits(cave('magma', 'dry'), when(30), 0, 3_600_000), 'sizzle:')).toBe(0);
+    expect(count(groundHits(cave('magma', 'damp'), when(30), 0, 3_600_000), 'sizzle:')).toBeGreaterThan(70);
+    const fed = new Set<boolean>();
+    for (let seed = 1; seed < 30; seed++) {
+      const moulin = world('icecave', 'moulin', seed).world;
+      const { fed: own } = moulin.features.find((f) => f.kind === 'falls') as Extract<Feature, { kind: 'falls' }>;
+      fed.add(own);
+      expect(bed(bedsOf(moulin, when(30, { temperature: 1 })), 'falls')!.level).toBeGreaterThan(0.06);
+      const cold = bedsOf(moulin, when(30, { temperature: -30 }));
+      for (const id of ['falls', 'trickle']) expect((bed(cold, id)?.level ?? 0) > 0, id).toBe(own);
+    }
+    expect(fed.size).toBe(2);
+    const blue = world('icecave', 'blue').world;
+    expect(count(groundHits(blue, when(30, { temperature: -30 }), 0, 3_600_000), 'frost:')).toBeGreaterThan(35);
+    expect(count(groundHits(blue, when(30, { temperature: 0 }), 0, 3_600_000), 'frost:')).toBe(0);
   });
 
   it("rings a crystal cave's crystals as its drips fall, about twice a minute", () => {
-    const chimes = count(groundHits(world('cavern', 'crystals').world, when(30), 0, 3_600_000), 'chime:');
+    const chimes = count(groundHits(cave('crystals', 'wet'), when(30), 0, 3_600_000), 'chime:');
     expect(chimes).toBeGreaterThan(90);
     expect(chimes).toBeLessThan(150);
   });
@@ -87,7 +161,7 @@ describe('underground', () => {
 
   it("gives each look its own: a magma cave its lava and steam, a fungal one its crickets night and day, an ice cave its ice", () => {
     const magma = bedsOf(world('cavern', 'magma').world, when(30)).map((b) => b.id);
-    expect(magma).toEqual(expect.arrayContaining(['drips', 'lava', 'steam']));
+    expect(magma).toEqual(['lava', 'steam']);
     const fungi = world('cavern', 'fungi').world;
     const crickets = (sun: number) => lifeBeds(fungi, when(sun)).find((b) => b.id === 'caveCrickets')!.level;
     expect(crickets(-40)).toBeGreaterThan(0);

@@ -39,7 +39,7 @@ describe('the waters', () => {
       expect(loop(id), id).toEqual(x);
       expect(loop(id, 6), id).not.toEqual(x);
     }
-  });
+  }, 30_000);
 
   it('come as they do: springs and meltwater without a pause, drips, marsh gas and small waves with silence between', () => {
     const spread = (id: LiquidId) => {

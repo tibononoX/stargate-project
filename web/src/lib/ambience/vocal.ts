@@ -464,6 +464,20 @@ export function phraseOf(spec: SongSpec): Phrase {
       });
       return done();
     }
+    case 'bat': {
+      // Leathery wings, a dozen beats a second, louder as it passes; its chatter (the calls it steers by are past hearing).
+      const beat = between(s, 10, 14);
+      const passes = between(r, 1.1, 1.9);
+      put(passes, (v, at, l) => {
+        for (let t = 0; t < l - 0.08; t += (1 / beat) * between(v.random, 0.85, 1.2)) {
+          const near = Math.sin((Math.PI * t) / l) ** 2;
+          v.air(at + t, 0.055, [[0, 520], [0.4, 1100], [1, 420]], 0.8, [[0, 0], [0.35, 0.9 * near], [1, 0]]);
+        }
+      }, -0.75 * passes);
+      for (let k = 2 + Math.floor(3 * r()); k > 0; k--)
+        for (let i = 3 + Math.floor(5 * r()), f = pitch * between(r, 0.85, 1.15); i > 0; i--) put(between(r, 0.012, 0.03), (v, at, l) => v.tone(at, l, [[0, f * 1.3], [1, f * 0.8]], [[0, 0], [0.2, 0.32], [1, 0]], { h: [0.2] }), i === 1 ? between(r, 0.1, 0.3) : between(r, 0.02, 0.05));
+      return done();
+    }
     case 'sigh': {
       // A floater letting gas go: a valve that opens, flutters and shuts, a hollow note in its breath.
       put(between(r, 1, 2.4), (v, at, l) => {
@@ -496,32 +510,106 @@ export function phraseOf(spec: SongSpec): Phrase {
       return done();
     }
     case 'moan': {
-      // Something large in the deep: long units bending slowly, one of them breaking into slow pulses.
-      for (let i = 0, n = 2 + Math.floor(2 * r()); i < n; i++) {
-        const top = pitch * between(r, 1.2, 2.4);
-        const pulsed = r() < 0.3;
-        put(between(r, 1.2, 2.1), (v, at, l) => {
-          if (pulsed) v.pulses(at, l, [[0, 9], [1, between(r, 14, 26)]], [[0, 0.4], [0.5, 1], [1, 0.2]], [[pitch * 1.5, 2.5, 1], [pitch * 3.2, 3, 0.5]], { jitter: 0.04 });
-          else v.tone(at, l, [[0, pitch * between(r, 0.9, 1.2)], [0.35, top], [0.7, top * 0.94], [1, pitch * between(r, 0.7, 1.1)]], [[0, 0], [0.2, 0.8], [0.6, 1], [1, 0]], { h: [0.45, 0.28, 0.16, 0.09, 0.05], breath: 0.04, wobble: 0.004 });
-        }, between(r, 0.15, 0.5));
+      // Something large in the deep (the owner, 2026-12-06: "redo the 'something large in the deep'"): a body so big
+      // that every part of its call takes seconds, its cavities ringing far under any whale's; its beats felt one by one, what
+      // is heard of it the rumble over them. One of three kinds, its theme its own for good: one that sings (a moan climbing,
+      // then a long fall), one that groans (slow knocks running together into a note, and apart again), one that sounds a
+      // horn (two notes held against each other, throbbing, then a far wail). Where it calls: inTheDeep.
+      const size = between(s, 0.8, 1.35);
+      const kindOf = s();
+      const f = pitch;
+      const cavity = [[78 / size, 34, 1], [172 / size, 60, 0.9], [330 / size, 110, 0.5], [610 / size, 190, 0.2], [1050 / size, 320, 0.06]] as const;
+      const reach = between(s, 1.45, 2.3);
+      const body = (length: number, course: Course, loud: Course, o: { open?: Course; sub?: number; wild?: Course; breath?: number } = {}, after = 0) =>
+        put(length, (v, at, l) => {
+          // Two sides of one throat, never quite together: a slow beating.
+          for (const [side, level] of [[1, 1], [1.011, 0.7]] as const) v.throat(at, l, course.map(([x, q]) => [x, f * q * side] as const), loud.map(([x, a]) => [x, a * level] as const), { mouth: cavity, open: o.open ?? [[0, 0.8], [0.5, 1.15], [1, 0.75]], rough: 0.012, sub: o.sub ?? 0.2, ...(o.wild ? { wild: o.wild } : {}), breath: o.breath ?? 0.05 });
+          // The water it moves.
+          v.air(at, l, [[0, 90], [0.5, 200], [1, 80]], 1.1, loud.map(([x, a]) => [x, 0.18 * a] as const));
+        }, after);
+      const some = (lo: number, hi: number) => between(k, lo, hi);
+      if (kindOf < 0.4) {
+        body(some(3.6, 5), [[0, 0.8], [0.3, 1], [0.85, reach], [1, reach * 0.9]], [[0, 0], [0.35, 0.6], [0.8, 1], [1, 0]], { open: [[0, 0.65], [0.8, 1.35], [1, 0.9]] }, some(0.5, 1.3));
+        body(some(5, 7), [[0, reach * 0.95], [0.12, reach * 1.04], [0.6, 1], [1, 0.62]], [[0, 0], [0.1, 0.95], [0.5, 0.8], [1, 0]], { open: [[0, 1.3], [0.5, 0.95], [1, 0.6]], sub: between(s, 0.2, 0.5) });
+      } else if (kindOf < 0.7) {
+        const slow = between(s, 2.2, 4);
+        const fused = between(s, 24, 40);
+        const modes = [[70 / size, 1.6, 1], [165 / size, 2.6, 0.9], [340 / size, 3.5, 0.5], [720 / size, 4, 0.18]] as const;
+        put(some(7.5, 10.5), (v, at, l) => {
+          v.pulses(at, l, [[0, slow], [0.35, slow * 2.2], [0.62, fused], [0.75, fused * 0.9], [1, slow * 1.4]], [[0, 0.5], [0.3, 0.8], [0.62, 0.5], [0.8, 0.55], [1, 0.15]], modes, { jitter: 0.05, slide: 0.12 });
+          v.air(at, l, [[0, 80], [0.6, 260], [1, 90]], 1, [[0, 0], [0.6, 0.2], [1, 0]]);
+        }, some(0.2, 0.7));
+        if (r() < 0.6) body(some(2.6, 4), [[0, 1.05], [0.3, 1.2], [1, 0.6]], [[0, 0], [0.2, 0.7], [1, 0]], { sub: 0.5, wild: [[0, 0.05], [1, 0.3]] });
+      } else {
+        const apart = pick(s, [1.335, 1.5, 1.19]);
+        const hold = some(4.5, 6.5);
+        const held = t;
+        body(hold, [[0, 0.97], [0.15, 1], [0.85, 1], [1, 0.9]], [[0, 0], [0.22, 0.9], [0.75, 1], [1, 0]], { sub: 0.35 });
+        // The second note joins the first partway.
+        t = held + 0.3 * hold;
+        body(0.75 * hold, [[0, apart * 0.96], [0.2, apart], [1, apart * 0.97]], [[0, 0], [0.3, 0.7], [0.75, 0.7], [1, 0]], {}, some(0.3, 0.9));
+        put(some(3.5, 5), (v, at, l) => v.tone(at, l, [[0, f * 2.6], [0.45, f * 4.4 * reach * 0.6], [0.75, f * 4.1 * reach * 0.6], [1, f * 2.8]], [[0, 0], [0.4, 0.2], [0.7, 0.24], [1, 0]], { h: [0.35, 0.16, 0.06], breath: 0.12, wobble: 0.01, am: [between(s, 4, 7), 0.25] }));
       }
-      return done();
+      return done(DEEP_TAIL);
     }
   }
 }
 
+/** How long the deep goes on answering a call (s). */
+const DEEP_TAIL = 5.5;
+
+/**
+ * A call as the deep carries it: straight, then off the surface a mile up (a second behind it, at water's
+ * 1480 m/s) and off the floor, each time fainter and duller, and
+ * all of it smeared by the water into a long dark roll, each ear its own. In place of `samples`; returns both sides.
+ */
+function inTheDeep(samples: Float32Array, rate: number): [Float32Array, Float32Array] {
+  return [0, 1].map((ear) => {
+    const out = new Float32Array(samples.length);
+    const dulled = new Float32Array(samples.length);
+    let low = 0;
+    for (let i = 0; i < samples.length; i++) dulled[i] = low += 0.28 * (samples[i]! - low);
+    // (Its bounces: s, share.)
+    const arrivals = [[0, 1], [1.07 + 0.013 * ear, 0.42], [2.02 - 0.021 * ear, 0.3], [3.16 + 0.017 * ear, 0.18]].map(([t, a]) => [Math.round(t! * rate), a!] as const);
+    // The roll: delays feeding each other back, the highs lost on each turn.
+    const loops = [0.0971, 0.1313, 0.1637, 0.2011, 0.2389, 0.2903].map((t, k) => {
+      const size = Math.round((t + 0.0017 * ear * (k % 2 ? 1 : -1)) * rate);
+      return { line: new Float32Array(size), at: 0, keep: 10 ** ((-3 * size) / rate / 5), low: 0 };
+    });
+    for (let i = 0; i < out.length; i++) {
+      let x = 0;
+      for (const [late, share] of arrivals) if (i >= late) x += share * (late === 0 ? samples[i]! : dulled[i - late]!);
+      let roll = 0;
+      for (const loop of loops) roll += loop.line[loop.at]!;
+      // (Householder: each fed by all, losing nothing but what `keep` and the dulling take.)
+      for (const loop of loops) {
+        const back = loop.line[loop.at]! - roll / 3;
+        loop.low += 0.45 * (back - loop.low);
+        loop.line[loop.at] = 0.3 * x + loop.keep * loop.low;
+        if (++loop.at === loop.line.length) loop.at = 0;
+      }
+      out[i] = 0.75 * x + 0.5 * roll;
+    }
+    // Gone by the end.
+    const fade = Math.round(1.5 * rate);
+    for (let i = 0; i < fade; i++) out[out.length - 1 - i]! *= i / fade;
+    return out;
+  }) as [Float32Array, Float32Array];
+}
+
 /** A phrase's rate (Hz): a far animal's highs never reach here. */
 const FAR: readonly SongKind[] = ['howl', 'roar', 'whoop', 'bugle', 'bellow', 'moan'];
-export const songRate = (kind: SongKind) => (FAR.includes(kind) ? 16000 : 32000);
+// (The deep's creature: nothing of it over a kilohertz or two, and its calls are long.)
+export const songRate = (kind: SongKind) => (kind === 'moan' ? 8000 : FAR.includes(kind) ? 16000 : 32000);
 
 /**
  * A phrase rendered: as loud while it sounds as every voice at level 1 (its loudest twentieths of a second 0.25 RMS, a
  * far animal's 0.32: so deep, the ear takes less of it).
  */
-export function renderSong(spec: SongSpec): { samples: Float32Array; rate: number } {
+export function renderSong(spec: SongSpec): { samples: Float32Array; rate: number; right?: Float32Array } {
   const rate = songRate(spec.kind);
   const phrase = phraseOf(spec);
-  const samples = new Float32Array(Math.ceil(phrase.length * rate));
+  let samples = new Float32Array(Math.ceil(phrase.length * rate));
   phrase.sing(new Voice(samples, rate, seededRandom(spec.seed ^ Math.imul(spec.take + 3, 0x165667b1), 67 + spec.version)));
   // No lows a throat's beats would leave under the voice.
   let low = 0;
@@ -529,6 +617,8 @@ export function renderSong(spec: SongSpec): { samples: Float32Array; rate: numbe
     low += 0.004 * (samples[i]! - low);
     samples[i]! -= low;
   }
+  let right: Float32Array | undefined;
+  if (spec.kind === 'moan') [samples, right] = inTheDeep(samples, rate) as [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
   const size = Math.round(rate / 20);
   const pieces: number[] = [];
   for (let from = 0; from < samples.length; from += size) {
@@ -539,8 +629,8 @@ export function renderSong(spec: SongSpec): { samples: Float32Array; rate: numbe
   pieces.sort((a, b) => b - a);
   const loud = pieces[Math.floor(pieces.length * 0.08)] ?? 0;
   const k = loud > 0 ? (FAR.includes(spec.kind) ? 0.32 : 0.25) / loud : 0;
-  for (let i = 0; i < samples.length; i++) samples[i]! *= k;
-  return { samples, rate };
+  for (const side of right ? [samples, right] : [samples]) for (let i = 0; i < side.length; i++) side[i]! *= k;
+  return { samples, rate, ...(right ? { right } : {}) };
 }
 
 /** A bird or a few taking off (s). */

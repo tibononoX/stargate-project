@@ -3,7 +3,7 @@
 import { seededRandom, type Environment } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
 import { audio } from '../../lib/audio.ts';
-import { stormBase, thunderAir, thunderOf, type Conditions } from '../../lib/ambience/score.ts';
+import { stormBase, inWater, thunderAir, thunderOf, type Conditions } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import { cellBreaking } from './cell.ts';
 import { FAMILIES, dipShown, gateDipShown, type Mix } from './mix.ts';
@@ -31,7 +31,7 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
         for (const { hit } of struck) audio.ambiencePlay({ ...hit, at: hit.at - early });
         return;
       }
-      const thunder = thunderOf(seed, id, km, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+      const thunder = inWater(world, thunderOf(seed, id, km, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c)));
       audio.ambiencePlay({ id: `mix:${Date.now()}`, at: Date.now() + 500, voice: 'thunder', pan, thunder });
     });
   // Each strike as the page is by then (its faders, its planet).

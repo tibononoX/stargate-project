@@ -63,7 +63,7 @@ describe('the fields of drops', () => {
     for (const x of [fine, big]) expect(octave(x, 4000) - octave(x, 125)).toBeGreaterThan(15);
   });
 
-  it("land from the leaves as taps: a leaf's crisp, the soil's a dull thud, only the water's with a note", () => {
+  it("land from the leaves as soft pats: a leaf's a little brighter than the soil's, only the water's with a note", () => {
     const [leaf] = field('dripLeaves', 12);
     const [soil] = field('dripGround', 12);
     const [pool] = field('dripWater', 12);
@@ -72,5 +72,12 @@ describe('the fields of drops', () => {
     // Sparse: most of the time near silence between them.
     const tenths = Array.from({ length: 120 }, (_, i) => power(leaf.subarray(i * 2400, (i + 1) * 2400))).sort((a, b) => a - b);
     expect(10 * Math.log10(tenths[110]! / tenths[30]!)).toBeGreaterThan(12);
+    // No click in them, and nothing trailing: over in a few hundredths of a second, most of the loop silent.
+    for (const x of [leaf, soil]) {
+      expect(octave(x, 1000) - octave(x, 8000)).toBeGreaterThan(8);
+      const loud = Array.from({ length: 600 }, (_, i) => power(x.subarray(i * 480, (i + 1) * 480)));
+      const most = Math.max(...loud);
+      expect(loud.filter((e) => e > most / 1000).length).toBeLessThan(200);
+    }
   });
 });

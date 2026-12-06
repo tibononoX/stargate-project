@@ -83,6 +83,15 @@ export type Shelter =
 /** How deep the gate stands under the sea (m), by the sea's look: a reef's shallows, a kelp forest, the abyss's floor. */
 export const SEA_DEPTH: Record<'coral' | 'kelp' | 'abyss', number> = { coral: 8, kelp: 20, abyss: 1500 };
 
+/** The speed of sound in a sea (m/s): water's, near enough whatever else is in it, over four times the air's. */
+export const WATER_SPEED = 1480;
+
+/**
+ * What the water lets through to a submerged ear (Hz), steeply (the mixer takes it twice over): everything heard under the
+ * sea is as through a wall of it, the more so the deeper.
+ */
+export const MURK = (depth: number) => (depth > 100 ? 480 : depth > 12 ? 720 : 950);
+
 export function shelterOf(kind: SoundKind, env: Environment, variant: Variant, seed: number): Shelter {
   if (kind === 'gateRoom') return { by: 'mountain' };
   if (kind === 'undersea') return { by: 'water', depth: SEA_DEPTH[variant as keyof typeof SEA_DEPTH] ?? SEA_DEPTH.coral };
@@ -376,8 +385,9 @@ export const CAVE_SPACES: Record<string, { decay: number; brightness: number }> 
 function spaceOf(kind: SoundKind, biome: Biome, variant: Variant, shelter: Shelter): Space {
   if (kind === 'gateRoom') return { decay: 1.6, send: 0.35, brightness: 0.55 };
   // Under the sea: the surface and the floor sending a sound back and forth, dull (the water and the sand take the
-  // highs), shorter in the shallows among the reef and the kelp, long over the abyss's floor.
-  if (shelter.by === 'water') return { decay: shelter.depth > 100 ? 2.2 : 1.1, send: 0.25, brightness: 0.25 };
+  // highs), shorter in the shallows among the reef and the kelp, long over the abyss's floor. At water's speed: back from
+  // the surface 11 ms on from 8 m, where in air it would take 47.
+  if (shelter.by === 'water') return { decay: shelter.depth > 100 ? 2 : 0.8, send: 0.4, brightness: 0.15, predelay: Math.min(0.05, (2 * shelter.depth) / WATER_SPEED) };
   // A cave: its walls by its look (CAVE_SPACES), its size by how close it is (realms.ts caveCloseness). A wide hall
   // rings longest, its far walls' first reflections a tenth of a second on; a chamber shorter as it closes in (three
   // quarters of a hall's to under a third), its walls near (30 ms to 8), more of what is heard its echo.
@@ -420,9 +430,9 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
       relief: { rough, hollow, keen, notes: [Math.round(low), Math.round(low * (1.3 + 0.5 * random()))] },
     },
     space: spaceOf(kind, env.biome, variant, shelter),
-    // The gate room's air is the mountain's (Earth's); under the sea, water carries it (as loud, dull as heard through
-    // it, hardly taking the highs over distance: a fiftieth of air's); the planet's own elsewhere.
-    air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : kind === 'undersea' ? { level: 1, cutoff: 5000, absorb: 0.02 } : airOf(env.atmosphere),
+    // The gate room's air is the mountain's (Earth's); under the sea, water carries it (as loud, muffled as heard through
+    // it: MURK, hardly taking the highs over distance: a fiftieth of air's); the planet's own elsewhere.
+    air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : shelter.by === 'water' ? { level: 1, cutoff: MURK(shelter.depth), absorb: 0.02 } : airOf(env.atmosphere),
     grains: icy ? 'snow' : 'sand',
     cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
     land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },

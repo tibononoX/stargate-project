@@ -407,6 +407,8 @@ describe('the rain', () => {
     expect(puddled.params.water).toBe(dry.params.water);
     for (const { params: p } of [dry, puddled]) expect(p.leaves! + p.hard! + p.water! + p.puddle! + p.soft!).toBeCloseTo(1, 6);
     expect(bed(bedsOf(FOREST.world, at({ rain: 0.6 })), 'drip')!.level).toBeGreaterThan(AUDIBLE);
+    // Well under the rain that made them.
+    for (const rain of [0.2, 0.6, 1]) expect(bed(bedsOf(FOREST.world, at({ rain })), 'drip')!.level).toBeLessThan(0.75 * bed(bedsOf(FOREST.world, at({ rain })), 'rain')!.level);
     // The rain has stopped, the leaves still drip while they are wet; a dry wood doesn't.
     expect(bed(bedsOf(FOREST.world, at({}, { wet: 0.8 })), 'drip')!.level).toBeGreaterThan(AUDIBLE);
     expect(bed(bedsOf(FOREST.world, at({})), 'drip')).toBeUndefined();

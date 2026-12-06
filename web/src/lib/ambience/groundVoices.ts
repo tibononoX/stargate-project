@@ -57,8 +57,9 @@ export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): 
 }
 
 /**
- * Under the sea: the water's low drone (deeper and darker the deeper the gate), the swell's surge passing over
- * (`period` s; little in the deep), and the rain on the surface above a hiss (`rain`, none in the deep).
+ * Under the sea: its murk (undersea.ts seaLoop: hollow, the swell pressing in and drawing back, quicker or slower by its
+ * `period`, s; the reef's shallows, the kelp's, the deep's by `depth`), and the rain on the surface above, a far dull drumming (`rain`, none in the
+ * deep).
  */
 export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
@@ -66,36 +67,34 @@ export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const wet = g.gain(0.4);
   out.connect(wet);
   wet.connect(outs.echo);
-  const deep = g.filter('lowpass', 300);
-  deep.connect(out);
-  for (const [pan, rate] of [[-0.8, 1], [0.8, 0.95]] as const) chain(g.loop('brown', at, rate), g.panner(pan), deep);
-  const surge = g.gain(0.5);
-  const lfo = g.oscillator('sine', 1 / 10, at);
-  // (Two swells crossing: never the same surge twice running.)
-  const cross = g.oscillator('sine', 1 / 13.7, at);
-  for (const [swell, deep] of [[lfo, 0.27], [cross, 0.18]] as const) {
-    const depth = g.gain(deep);
-    chain(swell, depth);
-    depth.connect(surge.gain);
-  }
-  chain(g.loop('pink', at, 0.9), g.filter('lowpass', 500), surge, out);
+  const waters = (['seaReef', 'seaKelp', 'seaDeep'] as const).map((name) =>
+    g.part((p, t) => {
+      const source = p.loop(name, t);
+      const gain = p.gain();
+      chain(source, gain, out);
+      return { source, gain };
+    }),
+  );
   const rain = g.part((p, t) => {
     // (The rain's own drops on the surface above, waterDrops.ts: their bubbles are what carries down.)
     const gain = p.gain();
-    for (const field of ['waterFine', 'waterBig'] as const) chain(p.loop(field, t), gain);
-    chain(gain, p.filter('lowpass', 9000), out);
+    chain(p.loop('waterBig', t), p.filter('lowpass', 900), gain, out);
+    chain(p.loop('air', t), p.filter('bandpass', 260, 0.6), gain);
     return gain;
   });
   return {
     set(level, p, t) {
-      const abyss = (p.depth ?? 8) > 100;
-      to(out.gain, level * 0.9, t);
-      to(deep.frequency, abyss ? 120 : (p.depth ?? 8) > 12 ? 220 : 320, t);
-      to(lfo.frequency, 1 / Math.max(4, p.period ?? 10), t, 2);
-      to(cross.frequency, 0.73 / Math.max(4, p.period ?? 10), t, 2);
-      to(surge.gain, abyss ? 0.15 : 0.5, t);
-      const hiss = rain.on((p.rain ?? 0) > 0, t);
-      if (hiss) to(hiss.gain, 1.1 * Math.min(1, p.rain ?? 0), t);
+      const depth = p.depth ?? 8;
+      const here = depth > 100 ? 2 : depth > 12 ? 1 : 0;
+      to(out.gain, level * 2.5, t);
+      waters.forEach((part, i) => {
+        const water = part.on(i === here, t);
+        if (!water) return;
+        to(water.gain.gain, i === here ? 1 : 0, t);
+        to(water.source.playbackRate, Math.min(1.15, Math.max(0.85, 10 / (p.period ?? 10))), t, 2);
+      });
+      const drumming = rain.on((p.rain ?? 0) > 0, t);
+      if (drumming) to(drumming.gain, 1.6 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };

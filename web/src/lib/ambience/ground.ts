@@ -10,6 +10,7 @@
 // band, gliding: a crash, a roar, a hiss), each with its own start, attack, hold and decay.
 import { planetBody, planetGiant, seededRandom, tidalHeat, type Environment, type Variant } from '@stargate/shared';
 import { LIQUID_SECONDS, waterSeconds, type WaterEvent } from './liquids.ts';
+import { CAVE_SECONDS, caveWater, type CaveEvent } from './caves.ts';
 import { WOOD_SECONDS, type WoodEvent } from './plants.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -27,7 +28,7 @@ const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo)
  * click: a crust cracking). Its life (s) and loudness each between their two figures.
  */
 export type Grain = { kind: 'bubble' | 'burst' | 'slap' | 'click' | 'tick'; rate: number; f: [number, number]; rise: number; decay: [number, number]; level: [number, number]; q: number; regular?: boolean };
-export type TextureId = 'lapping' | 'bubbles' | 'springs' | 'lava' | 'shrimp' | 'crust' | 'seaBubbles' | 'drips' | 'trickle';
+export type TextureId = 'lapping' | 'bubbles' | 'springs' | 'lava' | 'shrimp' | 'crust' | 'seaBubbles' | 'drips' | 'trickle' | 'stream' | 'snaps';
 export type Texture = { id: TextureId; seed: number; grains: Grain[]; seconds: number };
 
 const grain = (kind: Grain['kind'], rate: number, f: [number, number], decay: [number, number], level: [number, number], rise = 1, q = 1): Grain => ({ kind, rate, f, rise, decay, level, q });
@@ -45,6 +46,7 @@ export function textureOf(id: TextureId, seed: number): Texture {
     case 'seaBubbles':
     case 'drips':
     case 'trickle':
+    case 'stream':
       return { id, seed, seconds: LIQUID_SECONDS[id], grains: [] };
     case 'lava':
       // Molten rock bubbling (big slow bubbles in a thick melt: tens of hertz, a tenth of a second), gas bursting
@@ -64,6 +66,9 @@ export function textureOf(id: TextureId, seed: number): Texture {
     case 'shrimp':
       // Snapping shrimp among the mangroves' roots: a dense crackle of sharp clicks.
       return { id, seed, seconds: 6, grains: [grain('click', 25, f(2500, 7000), [0, 0], [0.1, 1], 1, 3)] };
+    case 'snaps':
+      // The same heard under water, on the reef: each a soft dull pop, a far crackle of them.
+      return { id, seed, seconds: 7, grains: [grain('slap', 16, f(380, 950), [0.002, 0.005], [0.08, 0.6], 1, 1.4), grain('bubble', 4, f(260, 600), [0.005, 0.012], [0.1, 0.5], 1.1)] };
     case 'crust':
       // A salt crust crackling as it heats or cools.
       return { id, seed, seconds: 8, grains: [grain('tick', 6, [0, 0], [0.0005, 0.001], [0.05, 0.4]), grain('click', 2, f(3000, 8000), [0, 0], [0.1, 0.4], 1, 4)] };
@@ -76,9 +81,9 @@ export function textureOf(id: TextureId, seed: number): Texture {
 export type Partial = { at: number; from: number; to: number; level: number; attack: number; hold: number; decay: number; wobble?: number };
 /** A burst of noise in a band (its middle gliding `band` to `to`, `band / q` wide), with the same envelope. */
 export type Burst = { at: number; band: number; to: number; q: number; level: number; attack: number; hold: number; decay: number };
-export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust' | WoodEvent['of'];
-/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts), wood and dead leaves (plants.ts). */
-export type MadeEvent = WaterEvent | WoodEvent | { of: 'wings'; seed: number };
+export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust' | WoodEvent['of'] | CaveEvent['of'];
+/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts), wood and dead leaves (plants.ts), a cave's (caves.ts). */
+export type MadeEvent = WaterEvent | WoodEvent | CaveEvent | { of: 'wings'; seed: number };
 
 /**
  * One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). Water's
@@ -91,7 +96,7 @@ export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; l
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
  * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0, drop: 0, stone: 0, spall: 0, sizzle: 0, frost: 0 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
@@ -191,6 +196,12 @@ export function woodStrike(kind: WoodEvent['of'], planet: number, way: -1 | 1, r
   return { kind, partials: [], bursts: [], length: WOOD_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: event, pace };
 }
 
+/** A cave's event (caves.ts): one of a few takes, or a drip point's own drop (`point`), a shade higher or lower each time. */
+export function caveStrike(kind: CaveEvent['of'], random: () => number, point = 1 + Math.floor(12 * random())): Strike {
+  const pace = kind === 'drop' ? between(random, 0.97, 1.03) : between(random, 0.9, 1.1);
+  return { kind, partials: [], bursts: [], length: CAVE_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: { of: kind, seed: point }, pace };
+}
+
 /** Snow sliding off a branch: its soft thump on the snow below and the powder's hiss. */
 export function snowStrike(random: () => number): Strike {
   return strike('snow', [], [burst(0, 150, 100, 0.6, 1, 0.01, 0.05, 0.25), burst(0.02, between(random, 2500, 3500), 2500, 0.5, 0.3, 0.05, 0.3, 0.8)]);
@@ -203,19 +214,26 @@ export function snowStrike(random: () => number): Strike {
  * fullest, `wet` their share of the place's echo: a cave's drips mostly echo) and the events' figures by seed. A moon
  * its giant's tides knead (shared tidalHeat) erupts oftener (its geysers and volcanoes up to three times as often)
  * and shudders now and then (`tremors`). Under the sea: the water's drone and swell (`sea`), its bubbles, a reef's
- * shrimp, the kelp's creak. Underground: the drips, a crystal cave's drips ringing its crystals, a magma cave's lava
+ * shrimp, the kelp's creak. Underground: each cave's own water (none, a lone drop, drips, a far stream), pebbles and
+ * grit falling, a draught in its passages, a crystal cave's drips ringing its crystals, a magma cave's lava
  * and steam, a shaft's or a moulin's breath (the air moaning in its mouth, the rain outside muffled through it), an
  * ice cave's creaks and groans and meltwater, a moulin's falling water, a fumarole's steam. Under a strong aurora
  * (`aurora`: where the planet has one, in the open air), its crackles and claps.
  */
 export type Feature =
-  | { kind: 'texture'; texture: Texture; level: number; wet?: number }
+  | { kind: 'texture'; texture: Texture; level: number; wet?: number; /** Only as it rains outside (a dry cave's shaft). */ rain?: true; /** Frozen in the cold, as any surface water (an ice cave's meltwater not fed from below). */ melts?: true }
+  /** Lone drip points: each a drop every `period` s, from its place, always about the same. */
+  | { kind: 'drops'; points: { seed: number; period: number; pan: number }[] }
+  /** What falls or cracks in a cave now and then (caves.ts). */
+  | { kind: 'cave'; events: readonly Exclude<CaveEvent['of'], 'drop'>[] }
+  /** The air moving in a closed cave's passages, hardly heard. */
+  | { kind: 'draught'; pitches: number[] }
   | { kind: 'sea'; depth: number; period: number }
   | { kind: 'kelp'; seed: number }
   | { kind: 'steam'; level: number }
-  | { kind: 'falls' }
+  | { kind: 'falls'; /** Fed from under the ice, running all year; else frozen in the cold. */ fed: boolean }
   | { kind: 'breath'; pitches: number[] }
-  | { kind: 'crystalDrips'; seed: number }
+  | { kind: 'crystalDrips'; seed: number; perMinute: number }
   | { kind: 'tremors'; seed: number; perHour: number }
   | { kind: 'aurora'; seed: number }
   | { kind: 'surf'; seed: number; period: number; cliffs: boolean }
@@ -239,6 +257,10 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
     const low = between(random, 40, 70);
     return { kind: 'breath', pitches: [Math.round(low), Math.round(low * between(random, 1.3, 1.6))] };
   };
+  const draught = (r: () => number): Feature => {
+    const low = between(r, 85, 170);
+    return { kind: 'draught', pitches: [Math.round(low), Math.round(low * between(r, 1.35, 1.9))] };
+  };
   const out: Feature[] = [];
   // Every world its giant's tides knead hard enough shudders now and then (two to twelve times an hour).
   const tremors: Feature | null = heat >= 0.3 ? { kind: 'tremors', seed: own(), perHour: Math.round(2 + 10 * heat) } : null;
@@ -246,23 +268,44 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
     case 'undersea': {
       const depth = variant === 'abyss' ? 1500 : variant === 'kelp' ? 20 : 8;
       out.push({ kind: 'sea', depth, period: Math.round(between(random, 8, 14) * 10) / 10 });
-      out.push(texture('seaBubbles', variant === 'abyss' ? 0.015 : variant === 'kelp' ? 0.03 : 0.04));
-      if (variant === 'coral') out.push(texture('shrimp', 0.1));
-      if (variant === 'kelp') out.push(texture('shrimp', 0.03), { kind: 'kelp', seed: own() });
+      // (None in the deep: nothing there lets any go.)
+      const bubbles = texture('seaBubbles', variant === 'kelp' ? 0.055 : 0.07);
+      if (variant !== 'abyss') out.push(bubbles);
+      if (variant === 'coral') out.push(texture('snaps', 0.05));
+      if (variant === 'kelp') out.push(texture('snaps', 0.02), { kind: 'kelp', seed: own() });
       break;
     }
-    case 'cavern':
-      out.push(texture('drips', variant === 'dark' ? 0.055 : 0.095, 1));
-      if (variant === 'crystals') out.push({ kind: 'crystalDrips', seed: own() });
+    case 'cavern': {
+      // Each its own water (caves.ts caveWater): not every cave drips.
+      const water = caveWater(env, seed, variant);
+      const r = seededRandom(seed, 609);
+      const drips = texture('drips', variant === 'dark' ? 0.055 : 0.095, 1);
+      if (water === 'wet' || (water === 'stream' && r() < 0.5)) out.push(drips);
+      else if (water === 'damp' && variant !== 'magma') out.push({ kind: 'drops', points: Array.from({ length: 1 + Math.floor(2.4 * r()) }, () => ({ seed: 100 + Math.floor(r() * 2 ** 20), period: Math.round(between(r, 4, 17) * 10) / 10, pan: Math.round(between(r, -0.8, 0.8) * 100) / 100 })) });
+      else if (water === 'dry' && variant === 'shaft') out.push({ ...drips, rain: true } as Feature);
+      if (water === 'stream') out.push({ kind: 'texture', texture: textureOf('stream', Math.floor(r() * 2 ** 31)), level: between(r, 0.016, 0.045), wet: 1 });
+      // (A dry one's crystals ring only as one settles or a splinter falls.)
+      if (variant === 'crystals') out.push({ kind: 'crystalDrips', seed: own(), perMinute: water === 'dry' ? 0.3 : water === 'damp' ? 1 : 2 });
       if (variant === 'magma') out.push(texture('lava', 0.06, 0.6), { kind: 'steam', level: 0.04 });
       if (variant === 'shaft') out.push(breath());
+      else if (variant !== 'magma' && (water === 'dry' || r() < 0.3)) out.push(draught(r));
+      out.push({ kind: 'cave', events: variant === 'magma' ? (water === 'damp' ? ['spall', 'sizzle', 'stone'] : ['spall', 'stone']) : ['stone'] });
       break;
-    case 'icecave':
-      if (variant !== 'gloom') out.push(texture('trickle', variant === 'fumarole' ? 0.033 : 0.02, 0.8));
+    }
+    case 'icecave': {
+      // A fumarole's heat keeps its meltwater running, as does the ground's under some others; the rest freeze in the cold.
+      const r = seededRandom(seed, 609);
+      const fed = variant === 'fumarole' || r() < 0.45;
+      const trickle = texture('trickle', variant === 'fumarole' ? 0.033 : 0.02, 0.8);
+      if (variant !== 'gloom') out.push(fed ? trickle : ({ ...trickle, melts: true } as Feature));
       out.push({ kind: 'ice', seed: own(), sea: false, rate: variant === 'gloom' ? 0.15 : 0.35 });
-      if (variant === 'moulin') out.push({ kind: 'falls' }, breath());
+      if (variant === 'moulin') out.push({ kind: 'falls', fed }, breath());
+      // (Where its water freezes, the air moving is what is left.)
+      else if (variant !== 'fumarole' && (!fed || variant === 'gloom' || r() < 0.3)) out.push(draught(r));
       if (variant === 'fumarole') out.push({ kind: 'steam', level: 0.06 });
+      else out.push({ kind: 'cave', events: ['frost'] });
       break;
+    }
     case 'beach':
       out.push({ kind: 'surf', seed: own(), period: Math.round(between(random, 7, 14) * 10) / 10, cliffs: variant === 'cliffs' });
       break;
@@ -384,7 +427,7 @@ export function textureLevel(id: TextureId, m: GroundMoment): number {
  * in the wind and as it thaws; trunks creak and branches knock from a fresh wind up; dry leaves scuttle in any breeze,
  * not when the rain or the snow holds them down.
  */
-export function eventsPerMinute(kind: WoodEvent['of'] | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'crackle' | 'clap', m: GroundMoment): number {
+export function eventsPerMinute(kind: WoodEvent['of'] | Exclude<CaveEvent['of'], 'drop'> | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'crackle' | 'clap', m: GroundMoment): number {
   const day = ramp(m.sun, -6, 10);
   const warming = ramp(m.temperature, -25, 0) * (0.4 + 0.6 * day);
   switch (kind) {
@@ -405,6 +448,15 @@ export function eventsPerMinute(kind: WoodEvent['of'] | 'crack' | 'groan' | 'ice
       return 30 * Math.max(bell(m.sun, 0, 8), 0);
     case 'snow':
       return 3 * clamp01(m.snowCover) * (0.3 + ramp(m.wind, 3, 12) + 0.5 * ramp(m.temperature, -3, 2));
+    case 'stone':
+      return 0.5;
+    case 'spall':
+      return 1.2;
+    case 'sizzle':
+      return 2;
+    case 'frost':
+      // Only where it stays dry and cold enough to grow.
+      return 1.1 * ramp(-m.temperature, 3, 10);
     case 'timber':
       return 9 * ramp(m.wind, 5, 20);
     case 'branch':

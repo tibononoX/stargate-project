@@ -7,7 +7,7 @@ import type { Hit } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 
 const TEXTURES: Record<TextureId, string> = {
-  lapping: 'Lapping water', bubbles: 'Marsh gas bubbling', springs: 'Hot spring', lava: 'Lava lake', shrimp: 'Snapping shrimp', crust: 'Salt crust crackling', seaBubbles: 'Bubbles rising', drips: 'Cave drips', trickle: 'Meltwater trickling',
+  lapping: 'Lapping water', bubbles: 'Marsh gas bubbling', springs: 'Hot spring', lava: 'Lava lake', shrimp: 'Snapping shrimp', crust: 'Salt crust crackling', seaBubbles: 'Bubbles rising', drips: 'Cave drips', trickle: 'Meltwater trickling', stream: 'Stream in the passages', snaps: 'Reef crackling',
 };
 export const PLANT_NAMES: Record<PlantKind, string> = {
   broadleaf: 'A summer wood', youngLeaves: 'Young spring leaves', dryLeaves: 'Dry autumn leaves', hardLeaves: 'Hard evergreen leaves', palms: 'Palms', needles: 'Pines and spruces', softNeedles: 'Larches, cypresses', bareBranches: 'Bare branches',
@@ -19,7 +19,7 @@ const LAYERS: Record<string, string> = {
   wind: 'Wind', rain: 'Rain', drip: 'Drops from the leaves', hail: 'Hail', drift: 'Blown sand or snow', ash: 'Falling ash', roomTone: 'Air handling', hum: "Mains' hum",
   crickets: 'Crickets', katydids: 'Katydids', cicadas: 'Cicadas', grasshoppers: 'Grasshoppers', frogs: 'Frogs', frogs2: 'Frogs, another kind', caveCrickets: 'Cave crickets', clicks: 'Clicking chorus', ticks: 'Waves of ticks', glass: 'Glassy chorus',
   bees: 'Bees', bladders: 'Gas bladders humming', pipes: 'Wind in hollow towers', pillars: 'Wind in stone pillars',
-  wash: 'Far surf', sea: 'The water', steam: 'Steam', falls: 'Falling meltwater', breath: "Cave mouth moaning",
+  wash: 'Far surf', sea: 'The water', steam: 'Steam', falls: 'Falling meltwater', breath: "Cave mouth moaning", draught: 'Draught in the passages',
   thunder: 'Thunder', base: "The base's far sounds", life: 'Calls and songs', ground: 'Water and ground events', gate: "The gate's own sounds", alarm: "Birds' alarm calls", clank: 'A far clank', door: 'A far door',
 };
 
@@ -28,10 +28,12 @@ export const SONG_NAMES: Record<SongKind, string> = {
   howl: 'Far howl', roar: 'Far roar', whoop: 'Far whoop', bugle: 'Far bugling', bellow: 'Far bellow',
   creak: "Floater's tether creaking", rattle: 'Lichen rattle', clicks: 'Spire builder, clicks', puff: 'Spore puff', sigh: 'Floater venting', scrape: 'Spire builder, scrape',
   grunt: 'Reef fish, grunts', knock: 'Reef fish, knocks', moan: 'Something large in the deep',
+  bat: 'Bat-like, fluttering past',
 };
 export const STRIKE_NAMES: Record<StrikeKind, string> = {
   wave: 'Wave breaking', geyser: 'Geyser erupting', boom: 'Far volcano', crack: 'Ice cracking', groan: 'Ice groaning', iceBoom: 'Frozen sea, boom', ping: 'Frozen sea, singing', creak: 'Creak', chime: 'Crystal ringing', tick: 'Glass plain ticking',
   snow: 'Snow off a branch', tremor: 'Tidal tremor', crackle: 'Aurora, crackle', clap: 'Aurora, clap', wings: 'Birds taking off', gust: "The kawoosh's gust", timber: 'Trunk creaking', branch: 'Branches knocking', deadFrond: 'Dead frond slapping', litter: 'Dry leaves scuttling',
+  drop: 'A lone drop', stone: 'Pebbles, grit, the rock settling', spall: 'Hot rock cracking', sizzle: 'A drop on hot rock', frost: 'Frost tinkling down',
 };
 
 /** An id as words, when it has no name of its own: "leafLitter" -> "Leaf litter". */

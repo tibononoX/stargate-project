@@ -17,6 +17,7 @@ import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
 import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
 import type { Texture } from './ground.ts';
 import { plantBed } from './plantVoices.ts';
+import { WATER_SPEED } from './world.ts';
 import type { Plant } from './plants.ts';
 
 /** The air's loop brought to -14 dB (RMS 0.2) at level 1 through the rush's band. */
@@ -262,7 +263,7 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
         });
       });
       // Under a heavy rain the drops are past telling apart: one thick field of them, as a gust's.
-      const shaken = Math.max(3 * clamp01(p.shake ?? 0) * clamp01(rate * 2), 1.2 * clamp01((rate - 0.45) / 0.5));
+      const shaken = Math.max(1.6 * clamp01(p.shake ?? 0) * clamp01(rate * 2), 1.2 * clamp01((rate - 0.45) / 0.5));
       const loose = shower.on(shaken > 0.02, t);
       if (loose) {
         to(loose.source.playbackRate, pitch, t);
@@ -498,7 +499,7 @@ export function makeThunder(kit: Kit, th: Thunder, through: Through | null, roll
   const close = through ? 0 : Math.min(1, Math.max(0, (1.2 - nearest) / 0.9));
   // (The tuner may ask for the same flash with some figures changed, or at another rate.) Through water or rock it
   // comes from nowhere in particular, or from the cave's opening: its spread narrowed.
-  kit.once({ kind: 'thunder', bolt: th.bolt, speed: th.speed, rate: th.rate ?? THUNDER_RATE, figures: figuresOf(th), crest: THUNDER_CREST + 6 * close, width: through?.width ?? 1, ...(roll ? { roll } : {}) }, use);
+  kit.once({ kind: 'thunder', bolt: th.bolt, speed: th.water ? WATER_SPEED : th.speed, rate: th.rate ?? THUNDER_RATE, figures: figuresOf(th), crest: THUNDER_CREST + 6 * close, width: through?.width ?? 1, ...(roll ? { roll } : {}) }, use);
 }
 
 /** Plays a thunder made by makeThunder at `at` (from where it would be by now, if that has passed). */
