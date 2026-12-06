@@ -43,7 +43,7 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
     <>
       <h2>The mix</h2>
       <p className="note">Set it until it sounds right, then press Copy my notes (under the mixer) and paste them to Claude: they hold every figure you moved.</p>
-      <div className="st-figures">
+      <div className="st-figures st-families">
         <div className="st-faders">
           <h3>Louder or quieter</h3>
           {FAMILIES.map((f) => (

@@ -224,6 +224,9 @@
   padding: 10px 0 4px;
 }
 
+.st-families {
+  columns: 2 440px;
+}
 .st-faders {
   break-inside: avoid;
 }
