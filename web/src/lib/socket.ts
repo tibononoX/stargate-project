@@ -4,12 +4,14 @@
 import {
   PROTOCOL_VERSION,
   type Ack,
+  type CharacterState,
   type ClientToServer,
   type CueMessage,
   type ServerToClient,
 } from '@stargate/shared';
 import { io, type Socket } from 'socket.io-client';
 import { api } from './api.ts';
+import { forgetOthers, takeCharacters } from './character/others.ts';
 import { useStore } from './store.ts';
 
 let socket: Socket<ServerToClient, ClientToServer> | null = null;
@@ -50,10 +52,13 @@ export function connect(): void {
   s.on('connect_error', () => store.setConnection('offline'));
   s.on('world:snapshot', (snapshot) => {
     if (snapshot.protocol !== PROTOCOL_VERSION) return reloadForNewVersion();
+    // (Another planet or another connection: its characters are told again once ours is there.)
+    forgetOthers();
     useStore.getState().snapshot(snapshot);
   });
   s.on('gate:state', (message) => useStore.getState().gateState(message));
   s.on('presence', ({ players }) => useStore.getState().presence(players));
+  s.on('characters', (message) => takeCharacters(message, useStore.getState().world.planetId));
   s.on('chat:message', (message) => useStore.getState().chat(message));
   s.on('gate:cue', (cue) => {
     for (const listener of cueListeners) listener(cue);
@@ -72,6 +77,13 @@ export function send<E extends keyof ClientToServer>(event: E, payload: Paramete
       resolve(err ? { ok: false, error: 'ignored', reason: 'timeout' } : ack),
     );
   });
+}
+
+/** Tells the server our character moved (null: turned off), on the planet we are on: no answer waited for, nothing kept for later. */
+export function tellCharacter(state: CharacterState | null): void {
+  const { planetId } = useStore.getState().world;
+  if (planetId !== null && socket?.connected) socket.emit('character:move', { planetId, state });
+  if (!state) forgetOthers();
 }
 
 /** A new server version speaks a new protocol: reload once to get the new page. */

@@ -179,6 +179,7 @@ function SoundSettings() {
 /** What is still being tried, each off unless turned on. */
 function ExperimentalSettings() {
   const character = useStore((s) => s.settings.character);
+  const figure = useStore((s) => s.settings.figure);
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
   const setSettings = useStore((s) => s.setSettings);
   return (
@@ -188,14 +189,23 @@ function ExperimentalSettings() {
         <span>A character to walk about in front of the gate</span>
         <input type="checkbox" checked={character} onChange={(e) => setSettings({ character: e.target.checked })} />
       </label>
-      {character && !graphicsCard && <p className="settingsNote">He only shows while the graphics card draws the landscape: turn that on under Display.</p>}
+      <label className="settingsRow">
+        <span>Your character</span>
+        <select value={figure} disabled={!character} onChange={(e) => setSettings({ figure: e.target.value === 'woman' ? 'woman' : 'man' })}>
+          <option value="man">Man</option>
+          <option value="woman">Woman</option>
+        </select>
+      </label>
+      {character && !graphicsCard && <p className="settingsNote">Your character only shows while the graphics card draws the landscape: turn that on under Display.</p>}
       <p className="settingsNote">
-        Keyboard: W, A, S, D to walk (by the keys&apos; place: Z, Q, S, D on a French keyboard), Shift to run.
+        Keyboard: W, A, S, D to walk (by the keys&apos; place: Z, Q, S, D on a French keyboard), Shift to run, Space to
+        jump (higher if you hold it, and on lighter worlds), C to crouch.
         <br />
-        Controller: the left stick to walk, the right trigger to run. Press one of its buttons first, so that your
-        browser sees it.
+        Controller: the left stick to walk, the right trigger to run, A or Cross to jump, B or Circle to crouch. Press one
+        of its buttons first, so that your browser sees it.
         <br />
-        Walk him into an open event horizon to travel, as a click on it does. Only you see him.
+        Walk into an open event horizon to travel, as a click on it does. The players on the same planet who have turned
+        this on see your character, with your name, and you see theirs.
       </p>
     </div>
   );

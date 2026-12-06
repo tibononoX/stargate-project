@@ -5,6 +5,8 @@ import {
   glyphById,
   glyphByLetter,
   type Ack,
+  type CharacterState,
+  type CharactersMessage,
   type ChatMessage,
   type ClientToServer,
   type CueMessage,
@@ -474,5 +476,89 @@ describe('new planets', () => {
     await waitFor(() => (changed > 0 ? true : undefined));
     await s.autoDial(p, 'MNOPQRA'); // Earth's point of origin is A
     await p.waitGate(EARTH, (g) => g.peer === res.body.user.planetId, 5000);
+  });
+});
+
+describe('the characters (experimental)', () => {
+  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, run: false, jump: false, crouch: false, figure: 'man' };
+  type Player = Awaited<ReturnType<Awaited<ReturnType<typeof start>>['join']>>;
+  /** What a page was told of the others' characters, and where it has them. */
+  function watch(player: Player) {
+    const messages: CharactersMessage[] = [];
+    const others = new Map<string, CharacterState>();
+    player.socket.on('characters', (m) => {
+      messages.push(m);
+      if (m.all) others.clear();
+      for (const c of m.characters) if (c.state) others.set(c.id, c.state);
+      else others.delete(c.id);
+    });
+    return { messages, others };
+  }
+  const move = (player: Player, state: CharacterState | null, planetId = EARTH) => player.send('character:move', { planetId, state });
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it('are seen by the players of the planet who have theirs on, as they come, move, and are turned off', async () => {
+    const s = await start();
+    const [a, b, without, elsewhere] = [await s.join(), await s.join(), await s.join(), await s.join(s.account('Daniel', ABYDOS).cookie)];
+    const [seenByA, seenByB, seenWithout, seenElsewhere] = [watch(a), watch(b), watch(without), watch(elsewhere)];
+    const idA = a.snapshot.you.id;
+    expect(await move(a, standing)).toEqual({ ok: true });
+    await move(elsewhere, standing, ABYDOS);
+    await pause(90);
+    // One who comes is told of those already there, at once; they, of him.
+    await move(b, { ...standing, x: 3 });
+    await waitFor(() => (seenByB.others.size === 1 ? true : undefined));
+    expect(seenByB.messages[0]).toEqual({ planetId: EARTH, all: true, characters: [{ id: idA, state: standing }] });
+    await waitFor(() => (seenByA.others.size === 1 ? true : undefined));
+    expect(seenByA.others.get(b.snapshot.you.id)!.x).toBe(3);
+    const walking: CharacterState = { ...standing, x: 1, vx: 1.7, goX: 1, facing: 1.57, figure: 'woman' };
+    await move(a, walking);
+    await waitFor(() => (seenByB.others.get(idA)?.x === 1 ? true : undefined));
+    expect(seenByB.others.get(idA)).toEqual(walking);
+    await move(a, null);
+    await waitFor(() => (seenByB.others.size === 0 ? true : undefined));
+    // Nobody is sent their own; without a character, or elsewhere, nothing of them.
+    expect(seenByA.messages.flatMap((m) => m.characters).some((c) => c.id === idA)).toBe(false);
+    expect(seenWithout.messages).toEqual([]);
+    expect(seenElsewhere.messages.flatMap((m) => m.characters)).toEqual([]);
+  });
+
+  it('leave the planet with their player: through the gate, or gone', async () => {
+    const s = await start();
+    const a = await s.join(s.account('Hammond').cookie);
+    const b = await s.join();
+    const there = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const [seenByB, seenThere] = [watch(b), watch(there)];
+    const idA = a.snapshot.you.id;
+    await move(there, standing, ABYDOS);
+    await move(b, standing);
+    await move(a, { ...standing, z: -0.4, goZ: -1 });
+    await waitFor(() => (seenByB.others.has(idA) ? true : undefined));
+    const planet = (id: number) => toPlanetInfo(s.repos.planets.findById(id)!);
+    await s.autoDial(a, dialSequence(planet(EARTH), planet(ABYDOS))!);
+    await a.waitGate(EARTH, (g) => g.phase === 'open', 5000);
+    expect(await a.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
+    await waitFor(() => (seenByB.others.has(idA) ? undefined : true));
+    // A move sent before the page knew is not taken for one on the new planet.
+    expect(await move(a, standing, EARTH)).toEqual({ ok: false, error: 'ignored', reason: 'elsewhere' });
+    expect(seenThere.others.has(idA)).toBe(false);
+    await move(a, { ...standing, z: -0.5, goZ: 1 }, ABYDOS);
+    await waitFor(() => (seenThere.others.has(idA) ? true : undefined));
+    a.socket.disconnect();
+    await waitFor(() => (seenThere.others.has(idA) ? undefined : true));
+  });
+
+  it('are passed on together, however fast they come, and what makes no sense is refused', async () => {
+    const s = await start();
+    const [a, b] = [await s.join(), await s.join()];
+    const seen = watch(b);
+    await move(b, standing);
+    for (let i = 0; i < 20; i++) void move(a, { ...standing, x: i / 10 });
+    await waitFor(() => (seen.others.get(a.snapshot.you.id)?.x === 1.9 ? true : undefined));
+    expect(seen.messages.length).toBeLessThan(8);
+    const wrong = [{ ...standing, x: 1000 }, { ...standing, vx: 99 }, { ...standing, goX: 2 }, { ...standing, name: 'Teal\'c' }, { ...standing, figure: 'unas' }, { x: 1 }, 'here'];
+    for (const state of wrong) expect(await move(a, state as unknown as CharacterState)).toEqual({ ok: false, error: 'invalid' });
+    const answers = await Promise.all(Array.from({ length: 60 }, () => move(a, standing)));
+    expect(answers.some((r) => !r.ok && r.error === 'rate_limited')).toBe(true);
   });
 });

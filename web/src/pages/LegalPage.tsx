@@ -155,11 +155,17 @@ export function LegalPage() {
               when the server restarts.
             </li>
             <li>
+              <strong>Your character</strong>, if you turn it on (Settings &gt; Experimental): which one you picked (the man
+              or the woman), where it is in front of the gate and what it does are passed on, as it happens and
+              with your name, to the players on the same planet who have turned theirs on. The server keeps only this as it
+              is now, in its memory, until you turn it off, travel or leave.
+            </li>
+            <li>
               <strong>Your IP address</strong>, in the server&apos;s memory only, for an hour at most, to limit how often
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
+              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s and the scene viewer&apos;s), the scene
               viewer&apos;s last view and the presets saved in it, under the names you give them, the addresses you
               bookmark in the address book): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.

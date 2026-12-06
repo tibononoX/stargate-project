@@ -1,0 +1,78 @@
+// The other players' characters on this planet (lib/character/others.ts), each a layer of the scene's canvas as one's own is
+// (features/CharacterLayer.tsx), in order of depth among them, his player's name over his head. For those who have
+// theirs on; the server says who and what they do.
+import { useRef, useSyncExternalStore, type RefObject } from 'react';
+import { HEAD, carried } from '../lib/character/body.ts';
+import { CharacterRenderer } from '../lib/character/glCharacter.ts';
+import type { CharacterGate } from '../lib/character/crossing.ts';
+import { boundless, seen, type Ground } from '../lib/character/ground.ts';
+import { onOthers, otherAt, otherIds, otherMoved, otherNews, otherTold, type Other } from '../lib/character/others.ts';
+import type { Veil } from '../lib/gateLight.ts';
+import { useStore } from '../lib/store.ts';
+import { ROLE_CLASS } from './Chat.tsx';
+import { characterLight, type CharacterSun } from './CharacterLayer.tsx';
+import { useGlCanvas } from './useGlCanvas.ts';
+
+/** The planet as one's own character has it now. */
+export type Surroundings = { ground: Ground; through: CharacterGate; gravity: number; light: { r: number; g: number; b: number } | null; veil: Veil | null; sun: CharacterSun | null };
+
+/** Longer than this between two beats (the page was hidden): he is put where he is by then, s. */
+const LONGEST = 0.25;
+const BREATH = 90;
+/** His name, this far over his head, m. */
+const NAME_UP = 0.16;
+
+export function OtherCharacters({ here, onLost }: { here: RefObject<Surroundings>; onLost?: () => void }) {
+  const ids = useSyncExternalStore(onOthers, otherIds);
+  return ids.map((id) => <OtherCharacter key={id} id={id} here={here} {...(onLost ? { onLost } : {})} />);
+}
+
+function OtherCharacter({ id, here, onLost }: { id: string; here: RefObject<Surroundings>; onLost?: () => void }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
+  const player = useStore((s) => s.world.players.find((p) => p.id === id));
+  const him = useRef<{ o: Other; news: number; from: Ground; free: Ground; last: number; by: CharacterRenderer; drawn: number; key: string } | null>(null);
+  useGlCanvas(
+    holder,
+    CharacterRenderer.create,
+    (r, now) => {
+      const l = here.current;
+      const news = otherNews(id);
+      if (!news) return;
+      const g = l.ground;
+      let h = him.current;
+      const free = h?.from === g ? h.free : boundless(g);
+      const dt = h ? Math.max(0, (now - h.last) / 1000) : 0;
+      if (!h || dt > LONGEST) h = { o: otherAt(news.state, free), news: news.news, from: g, free, last: now, by: r, drawn: -Infinity, key: '' };
+      else if (h.news !== news.news) h = { ...h, o: otherTold(h.o, news.state, free), news: news.news };
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const o = otherMoved(h.o, free, g, dt > LONGEST ? 0 : dt, l.gravity, l.through.open, still);
+      const m = o.shown;
+      const lit = characterLight(l.light, l.veil, l.sun, g.eye.distance - m.z);
+      const key = [l.through.filled ? 1 : 0, m.x, m.y, m.z, m.facing, ...lit.light, ...lit.from, lit.veil?.amount ?? 0, ...(lit.veil?.color ?? [])].map((v) => v.toFixed(3)).join();
+      let drawn = h.by === r && h.from === g ? h.drawn : -Infinity;
+      if (!o.w.atRest || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
+        const done = r.draw({ figure: o.w.figure, bones: o.w.bones, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
+        drawn = done ? now : -Infinity;
+        if (tag.current) {
+          const [x, y, z] = carried(o.w.bones, HEAD, [0, 1.8 + NAME_UP, 0]);
+          const at = seen(g.eye, { x, y, z });
+          // (None once he is through the gate.)
+          tag.current.style.visibility = done && !(l.through.filled && m.z < 0) ? 'visible' : 'hidden';
+          tag.current.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
+        }
+      }
+      him.current = { o, news: h.news, from: g, free, last: now, by: r, drawn, key };
+    },
+    'other characters',
+    onLost,
+  );
+  return (
+    <>
+      <div ref={holder} className="scene-layer scene-character" aria-hidden="true" />
+      <span ref={tag} className={`characterName ${player ? ROLE_CLASS[player.role] : ''}`} style={{ visibility: 'hidden' }}>
+        {player?.name}
+      </span>
+    </>
+  );
+}

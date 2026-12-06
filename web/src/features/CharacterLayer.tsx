@@ -1,9 +1,9 @@
 // The experimental character in the scene (Settings > Experimental, docs/CHARACTER_PLAN.md): a layer of the scene's one
 // canvas (WebGL2 only), over what stands in front of the gate. On each beat of the game clock (lib/frameClock.ts) it
 // reads the player's keys or controller, moves him, and draws him if he moved. He walks into an open gate, and out of
-// the one he comes to (lib/character/crossing.ts). Nothing of him leaves this page: other players don't see him (only
-// that the player travelled, as when they click the event horizon), and he is kept nowhere.
-import type { Biome } from '@stargate/shared';
+// the one he comes to (lib/character/crossing.ts). In the game the players on the planet who have theirs on see him, and
+// he them (lib/character/others.ts, features/OtherCharacters.tsx); he is kept nowhere.
+import type { Biome, CharacterState } from '@stargate/shared';
 import { useEffect, useMemo, useRef } from 'react';
 import { walkerAt, walked, type Walker } from '../lib/character/body.ts';
 import { Controls } from '../lib/character/controls.ts';
@@ -11,15 +11,19 @@ import { onDisc, stillHeld, type CharacterGate, type Crossed } from '../lib/char
 import { CharacterRenderer, type CharacterLight } from '../lib/character/glCharacter.ts';
 import { RING_FRONT, THROUGH, groundOf, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
 import { STILL, WALK, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
+import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
+import { useStore } from '../lib/store.ts';
 import { gateShade, type Veil } from '../lib/gateLight.ts';
 import type { GateBox } from '../lib/mount.ts';
 import { SEA_REACH } from '../lib/sea.ts';
 import { groundEdge } from '../lib/terrain.ts';
+import { OtherCharacters } from './OtherCharacters.tsx';
 import { useGlCanvas } from './useGlCanvas.ts';
 
-/** Longer than this between two beats (the page was hidden), and he has stood still meanwhile, s. */
+/** A beat counts for no more than this, s (on a slow page he goes slower); after longer than `AWAY` (the page was hidden), he has stood still meanwhile. */
 const LONGEST = 0.1;
+const AWAY = 1;
 /** As he stands, he is drawn again this often, for his breath, ms. */
 const BREATH = 90;
 /** Where he stands to begin with: by the foot of the steps, aside from the gate, turned a little towards it; on Earth clear of what holds it. */
@@ -108,16 +112,33 @@ export function CharacterLayer({
     const behind = seed === undefined ? undefined : groundEdge(seed, view.width, biome, height).map((p): [number, number] => [(p.x / 100) * width, (p.y / 100) * height + wet]);
     return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}) });
   }, [gate, footing, view, edge, seed, width, height, biome]);
-  const latest = useRef({ ground, through, gravity, light, veil, sun, world });
-  latest.current = { ground, through, gravity, light, veil, sun, world };
+  // Who the player picked.
+  const figure = useStore((s) => s.settings.figure);
+  const latest = useRef({ ground, through, gravity, light, veil, sun, world, figure });
+  latest.current = { ground, through, gravity, light, veil, sun, world, figure };
   const controls = useRef<Controls | null>(null);
+  // What the others were last told of him, when, and as whom.
+  const said = useRef<{ state: CharacterState; at: number; as: string } | null>(null);
   const him = useRef<{ m: Mover; w: Walker; ground: Ground; world: number; trip: Trip | null; held: Input | null; last: number; by: CharacterRenderer; drawn: number; key: string } | null>(null);
   useEffect(() => {
     const c = new Controls();
     controls.current = c;
+    // The page is hidden, so nothing moves him on: the others are told he stands where he is.
+    const hidden = () => {
+      const h = him.current;
+      const { shared } = latest.current.through;
+      if (!document.hidden || !h || !shared || !said.current || h.trip?.kind === 'gone') return;
+      const state = stateOf({ ...h.m, vx: 0, vz: 0 }, STILL, h.ground, h.w.figure);
+      shared.say(state);
+      said.current = { state, at: performance.now(), as: shared.as };
+    };
+    document.addEventListener('visibilitychange', hidden);
     return () => {
+      document.removeEventListener('visibilitychange', hidden);
       controls.current = null;
       c.dispose();
+      if (said.current) latest.current.through.shared?.say(null);
+      said.current = null;
     };
   }, []);
 
@@ -132,7 +153,7 @@ export function CharacterLayer({
       const begin = (out: boolean) => {
         const start = g.footing === 'sgc' ? SGC_START : START;
         const m = out ? { ...standing({ x: 0, y: surfaceAt(g, 0, THROUGH), z: THROUGH }), vz: WALK } : standing(standAt(g, start.x, start.z), start.facing);
-        return { m, w: walkerAt(m, g), ground: g, world: l.world, trip: out ? ({ kind: 'out' } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
+        return { m, w: walkerAt(m, g, l.figure), ground: g, world: l.world, trip: out ? ({ kind: 'out' } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
       };
       let h = him.current;
       if (!h || h.world !== l.world) {
@@ -146,8 +167,9 @@ export function CharacterLayer({
       } else if (h.ground !== g) {
         // The screen or the ground changed: he stays if he still can.
         const m = settled(h.m, g);
-        h = { ...h, m, w: m === h.m ? h.w : walkerAt(m, g), ground: g, drawn: -Infinity };
+        h = { ...h, m, w: m === h.m ? h.w : walkerAt(m, g, l.figure), ground: g, drawn: -Infinity };
       }
+      if (h.w.figure !== l.figure) h = { ...h, w: walkerAt(h.m, g, l.figure), drawn: -Infinity };
       let { trip, held } = h;
       if (trip?.kind === 'gone') {
         if (h.by !== r) r.hide();
@@ -158,11 +180,11 @@ export function CharacterLayer({
       const mine = held ? STILL : asked;
       if (trip && (h.m.z >= OUT || !l.through.open || (h.m.z > RING_FRONT && (mine.x !== 0 || mine.z !== 0)))) trip = null;
       // Out of the gate by himself; into it too, once he is halfway.
-      const input = trip ? { x: 0, z: 1, run: false } : l.through.open && h.m.z < -0.05 ? { x: 0, z: -1, run: mine.run } : mine;
+      const input = trip ? { ...STILL, z: 1 } : l.through.open && h.m.z < -0.05 ? { ...mine, x: 0, z: -1 } : mine;
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const gone = Math.max(0, (now - h.last) / 1000);
       // (Nor does he go on before he can be drawn: the scene's programs are still compiling.)
-      const dt = gone > LONGEST || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : gone;
+      const dt = gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST);
       const was = h.m;
       const m = dt > 0 ? moved(h.m, input, g, dt, l.gravity, l.through.open) : h.m;
       const w = dt > 0 ? walked(h.w, m, g, dt, still) : h.w;
@@ -177,6 +199,15 @@ export function CharacterLayer({
         him.current = { ...h, m, w, trip: left, held, last: now, by: r };
         return;
       }
+      if (l.through.shared) {
+        const { as, say } = l.through.shared;
+        const last = said.current?.as === as ? said.current : null;
+        const state = stateOf(m, input, g, l.figure);
+        if (worthSaying(last?.state ?? null, state, last ? now - last.at : 0)) {
+          say(state);
+          said.current = { state, at: now, as };
+        }
+      }
       // Drawn as he moves; as he stands, now and then, for his breath; when his light changes.
       const busy = m.x !== was.x || m.y !== was.y || m.z !== was.z || m.facing !== was.facing || !w.atRest;
       const lit = characterLight(l.light, l.veil, l.sun, g.eye.distance - m.z);
@@ -184,7 +215,7 @@ export function CharacterLayer({
       // (A new canvas, its context lost and made again: drawn on it at once.)
       let drawn = h.by === r ? h.drawn : -Infinity;
       if (busy || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
-        const done = r.draw({ bones: w.bones, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
+        const done = r.draw({ figure: w.figure, bones: w.bones, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
         drawn = done ? now : -Infinity;
       }
       him.current = { m, w, ground: g, world: l.world, trip, held, last: now, by: r, drawn, key };
@@ -192,5 +223,10 @@ export function CharacterLayer({
     'character',
     onLost,
   );
-  return <div ref={holder} className="scene-layer scene-character" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={holder} className="scene-layer scene-character" aria-hidden="true" />
+      {through.shared && <OtherCharacters here={latest} {...(onLost ? { onLost } : {})} />}
+    </>
+  );
 }

@@ -1,11 +1,12 @@
 // How the experimental character moves (docs/CHARACTER_PLAN.md): walking and running over the ground in front of the
-// gate (lib/character/ground.ts), up and down the platform's or the ramp's steps, off their edges, into the open gate. Screen directions: right is right, up
+// gate (lib/character/ground.ts), up and down the platform's or the ramp's steps, off their edges, into the open gate;
+// jumping (higher the longer it is held, and the lighter the planet) and crouching. Screen directions: right is right, up
 // is away from the viewer. Pure: what the player asks and the time gone by make the next state.
 import { OPENING, RADIUS, RING_FRONT, STEP, THROUGH, atSteps, backAt, onScreen, sidesAt, standAt, surfaceAt, topOf, type Ground, type Place } from './ground.ts';
 
-/** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower). */
-export type Input = { x: number; z: number; run: boolean };
-export const STILL: Input = { x: 0, z: 0, run: false };
+/** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); what is held down. */
+export type Input = { x: number; z: number; run: boolean; jump: boolean; crouch: boolean };
+export const STILL: Input = { x: 0, z: 0, run: false, jump: false, crouch: false };
 
 export type Mover = Place & {
   vx: number;
@@ -16,16 +17,30 @@ export type Mover = Place & {
   grounded: boolean;
   /** How hard he last came down, m/s (his knees take it). */
   landed: number;
+  crouched: boolean;
+  /** Going up from a jump still held; the jump held last time; how long a press still counts, and how long he has been off the ground, s. */
+  leap: boolean;
+  held: boolean;
+  wish: number;
+  off: number;
 };
 
-/** His speeds, m/s: a brisk walk, a run. */
+/** His speeds, m/s: a brisk walk, a run; crouched. */
 export const WALK = 1.7;
 export const RUN = 5;
-/** How fast he gets there, stops, and turns back, m/s²; in the air he hardly steers. */
+export const CROUCH = 0.95;
+/** He leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a platform; 2.75 m where he weighs 0.4 of it. */
+export const JUMP = 4.65;
+/** A jump let go on the way up is cut short: gravity pulls this many times as hard. */
+const CUT = 2.4;
+/** A jump pressed this long before he lands, or this long after he left an edge, still counts, s. */
+const EARLY = 0.12;
+const LATE = 0.09;
+/** How fast he gets there, stops, and turns back, m/s²; in the air he steers less. */
 const START = 11;
 const STOP = 17;
 const BACK = 28;
-const AIR = 3;
+const AIR = 6.5;
 /** How much slower he takes steps, going up or down them, walking and running. */
 const ON_STEPS = { walk: 0.58, run: 0.42 };
 /** How fast he turns, radians a second, and how soon he gets to it, a second. */
@@ -42,7 +57,7 @@ export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - fro
 
 /** Him standing at a place, facing the way said. */
 export function standing(at: Place, facing = 0): Mover {
-  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0 };
+  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0, crouched: false, leap: false, held: false, wish: 0, off: 0 };
 }
 
 /** Him where he can stand once the ground has changed (another screen size, another world): he stays if he can, and goes on if he is in the gate. */
@@ -52,8 +67,8 @@ export function settled(m: Mover, g: Ground): Mover {
   return Math.abs(at.x - m.x) < 1e-6 && Math.abs(at.z - m.z) < 1e-6 && Math.abs(at.y - m.y) < 1e-6 ? m : { ...m, ...at, vx: 0, vy: 0, vz: 0, grounded: true };
 }
 
-/** Kept out of what is too high to step on: pushed back the shortest way, `most` m at most. */
-function clearOf(g: Ground, x: number, z: number, y: number, most: number): { x: number; z: number } {
+/** Kept out of what is too high to step on: pushed back the shortest way; in the air (`from`: where he was), never further into it, and out of it gently, `most` m at a time. */
+function clearOf(g: Ground, x: number, z: number, y: number, from: Place | null, most: number): { x: number; z: number } {
   for (const s of g.blocks) {
     const nx = Math.min(s.x1, Math.max(s.x0, x));
     const nz = Math.min(s.z1, Math.max(s.z0, z));
@@ -61,11 +76,13 @@ function clearOf(g: Ground, x: number, z: number, y: number, most: number): { x:
     const dx = x - nx;
     const dz = z - nz;
     const off = Math.hypot(dx, dz);
-    if (off >= RADIUS) continue;
+    // (Off its edge, he starts inside its reach.)
+    const was = from ? Math.hypot(from.x - Math.min(s.x1, Math.max(s.x0, from.x)), from.z - Math.min(s.z1, Math.max(s.z0, from.z))) : RADIUS;
+    const clear = Math.min(RADIUS, was + most);
+    if (off >= clear) continue;
     if (off > 1e-6) {
-      const push = Math.min(most, RADIUS - off);
-      x += (dx / off) * push;
-      z += (dz / off) * push;
+      x += (dx / off) * (clear - off);
+      z += (dz / off) * (clear - off);
       continue;
     }
     // Inside it: out by the nearest side (never behind the gate).
@@ -74,7 +91,7 @@ function clearOf(g: Ground, x: number, z: number, y: number, most: number): { x:
       { d: s.x1 - x + RADIUS, x: 1, z: 0 },
       { d: s.z1 - z + RADIUS, x: 0, z: 1 },
     ].sort((a, b) => a.d - b.d)[0]!;
-    const push = Math.min(most, ways.d);
+    const push = Math.min(from ? most : Infinity, ways.d);
     x += ways.x * push;
     z += ways.z * push;
   }
@@ -84,7 +101,8 @@ function clearOf(g: Ground, x: number, z: number, y: number, most: number): { x:
 function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, open: boolean): Mover {
   const asked = Math.min(1, Math.hypot(input.x, input.z));
   const steep = asked > 0 && atSteps(g, m.x, m.z, input.z) ? Math.abs(input.z) / Math.hypot(input.x, input.z) : 0;
-  const top = (input.run ? RUN : WALK) * (1 - (1 - (input.run ? ON_STEPS.run : ON_STEPS.walk)) * steep);
+  const crouched = input.crouch && m.grounded;
+  const top = crouched ? CROUCH * (1 - 0.3 * steep) : (input.run ? RUN : WALK) * (1 - (1 - (input.run ? ON_STEPS.run : ON_STEPS.walk)) * steep);
   const way = asked > 0 ? { x: input.x / Math.hypot(input.x, input.z), z: input.z / Math.hypot(input.x, input.z) } : { x: 0, z: 0 };
   const want = { x: way.x * asked * top, z: way.z * asked * top };
   // Towards what is asked, as fast as his legs can.
@@ -99,8 +117,8 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, op
   let vz = m.vz + az * k;
 
   const free = { x: m.x + vx * dt, z: m.z + vz * dt };
-  // A wall stops him at once as he walks; one he drops beside pushes him clear of it as he falls.
-  let at = clearOf(g, free.x, free.z, m.y, m.grounded ? Infinity : PUSH * dt);
+  // A wall stops him at once; one he drops beside pushes him clear of it as he falls.
+  let at = clearOf(g, free.x, free.z, m.y, m.grounded ? null : m, PUSH * dt);
   if (open && (m.z < RING_FRONT - 0.01 || Math.abs(at.x) <= OPENING)) {
     // Into the event horizon, between the ring's sides.
     at.z = Math.max(at.z, THROUGH);
@@ -109,8 +127,19 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, op
   const [left, right] = sidesAt(g, at.z);
   at.x = Math.min(right, Math.max(left, at.x));
 
-  let { y, vy, grounded, landed } = m;
+  let { y, vy, grounded, landed, leap } = m;
   landed = Math.max(0, landed - 12 * dt);
+  let wish = input.jump && !m.held ? EARLY : Math.max(0, m.wish - dt);
+  let off = grounded ? 0 : m.off + dt;
+  if (wish > 0 && off < LATE) {
+    // Up: off the ground, or just after an edge.
+    vy = JUMP;
+    grounded = false;
+    leap = true;
+    wish = 0;
+    off = LATE;
+  }
+  if (!input.jump) leap = false;
   let under = surfaceAt(g, at.x, at.z, y + STEP);
   // He doesn't step off an edge down to where the screen no longer shows (a low window): he could not get back up.
   if (grounded && under < y - STEP && !onScreen(g, { ...at, y: under })) {
@@ -122,14 +151,16 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, op
     else grounded = false;
   }
   if (!grounded) {
-    vy -= gravity * G * dt;
+    vy -= gravity * G * dt * (vy > 0 && !leap ? CUT : 1);
     y += vy * dt;
-    const floor = surfaceAt(g, at.x, at.z, m.y + 0.02);
-    if (y <= floor) {
+    // (At the top of a jump he steps up onto what his feet nearly reach, as he does from the ground.)
+    const floor = surfaceAt(g, at.x, at.z, Math.max(m.y, y) + (vy < 1 ? STEP : 0.02));
+    if (y <= floor && vy <= 1) {
       y = floor;
-      landed = -vy;
+      landed = Math.max(0, -vy);
       vy = 0;
       grounded = true;
+      leap = false;
     }
   }
   // The bottom of the screen stops him, as a wall would (in the air he is held where he was).
@@ -153,7 +184,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, op
     facing += Math.sign(turn) * Math.min(Math.abs(turn) * (1 - Math.exp(-TURN_EASE * dt)), (grounded ? TURN : TURN / 2) * dt);
     facing = turnTo(0, facing);
   }
-  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed };
+  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: input.crouch && grounded, leap, held: input.jump, wish, off };
 }
 
 /** Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's; `open`: the gate lets him through. */

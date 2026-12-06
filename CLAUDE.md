@@ -552,12 +552,17 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       new seed at once; viewer/find.ts + lib/find.ts its panel's search; features/SearchSelect.tsx for lists over 12
                       choices; `Group` and `Pick` `tip` a "?"; test/tips.test.ts)
                       lib/character/ + features/CharacterLayer.tsx (the experimental character, docs/CHARACTER_PLAN.md, the owner's
-                      request, 2026-12-06; Settings > Experimental, off by default, only the player sees him): ground.ts (the
+                      request, 2026-12-06; Settings > Experimental, off by default; a man or a woman, settings `figure`): ground.ts (the
                       ground in front of the gate in metres, the ring the ruler, seen as lib/mount.ts VIEW sees it: `eyeOf`,
-                      `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`), moves.ts (pure),
-                      controls.ts (keys by their place, controllers, never while typing), body.ts (bones, gait, feet that stay
-                      put), figure.ts (his mesh), glCharacter.ts (his layer of the scene's canvas), crossing.ts (into the open
-                      event horizon and out of the next gate, by the server's `gate:enter` rules: one-way, else he is lost)
+                      `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
+                      another size), moves.ts (pure: walk, run, jump, crouch), controls.ts (keys by their place, `standard` gamepads
+                      only, never while typing), body.ts (bones, gait, feet that stay put; `BUILDS` his and her measures, her lengths
+                      in shares of her size; her hair, `swung`), figure.ts (their meshes, hers his cut by `HER`), glCharacter.ts (a
+                      layer of the scene's canvas each, in order of depth: Surface `order`), crossing.ts (into the open
+                      event horizon and out of the next gate, by the server's `gate:enter` rules: one-way, else he is lost),
+                      others.ts + features/OtherCharacters.tsx (the other players' on the planet, for those who have theirs on,
+                      names over their heads: each page tells the server `character:move` when what its own does changes, the
+                      others go on from there by the same rules; server realtime/server.ts `characters`, kept in memory only)
                       lib/sgcRamp.ts + sgcMesh.ts + glRamp.ts, features/SgcRamp.tsx (the SGC's ramp and the gate's clamps on
                       Earth, for everyone when the graphics card draws: its perspective is the owner's picture's; drawn once a
                       window size); gl3d.ts (what the two share: the eye, four samples a pixel)

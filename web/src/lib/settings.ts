@@ -1,4 +1,5 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
+import { FIGURES, type Figure } from '@stargate/shared';
 /**
  * `volume`: the master volume, the gain every sound of the game plays under (0 to 1, as the live app kept it); its
  * sliders show it on an audio taper (lib/volume.ts).
@@ -15,7 +16,8 @@
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
  * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
- * turns it on.
+ * turns it on; the players on the planet who have theirs on see him. `figure`: who it is, a man unless the player picks the
+ * woman (the owner's request, 2026-12-07).
  */
 export type Settings = {
   volume: number;
@@ -31,6 +33,7 @@ export type Settings = {
   ambience: boolean;
   ambienceVolume: number;
   character: boolean;
+  figure: Figure;
 };
 
 const VOLUME_KEY = 'volume';
@@ -45,6 +48,7 @@ const GRAPHICS_CARD_KEY = 'graphicsCard';
 const AMBIENCE_KEY = 'ambience';
 const AMBIENCE_VOLUME_KEY = 'ambienceVolume';
 const CHARACTER_KEY = 'character';
+const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
 const BOOKMARKS_KEY = 'bookmarks';
@@ -86,6 +90,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     ambience: storage.getItem(AMBIENCE_KEY) !== 'false',
     ambienceVolume: Number.isFinite(rawAmbience) ? Math.min(1, Math.max(0, rawAmbience)) : DEFAULT_AMBIENCE_VOLUME,
     character: storage.getItem(CHARACTER_KEY) === 'true',
+    figure: FIGURES.find((f) => f === storage.getItem(FIGURE_KEY)) ?? 'man',
   };
 }
 
@@ -102,6 +107,7 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(AMBIENCE_KEY, String(settings.ambience));
   storage.setItem(AMBIENCE_VOLUME_KEY, String(settings.ambienceVolume));
   storage.setItem(CHARACTER_KEY, String(settings.character));
+  storage.setItem(FIGURE_KEY, settings.figure);
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */
