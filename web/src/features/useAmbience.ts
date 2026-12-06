@@ -44,8 +44,9 @@ export function useAmbience() {
 
 /**
  * The scene viewer's soundscape (its Sound group): any world under the viewer's conditions (its weather, its frozen
- * moment), at the player's volumes. The same place while the world is the same, so moving the hour or the weather
- * keeps the voices playing.
+ * moment), at the player's volumes. The same place while the world and the weather picked are the same, so
+ * moving the hour keeps the voices playing; another weather starts afresh (a storm's thunder would roll on under a clear
+ * sky for most of a minute).
  */
 export function useViewerAmbience(options: { on: boolean; env: Environment; seed: number; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks }) {
   const { on, env, seed, weather, time, tweaks } = options;
@@ -55,7 +56,7 @@ export function useViewerAmbience(options: { on: boolean; env: Environment; seed
   // (Its weather set by hand changes what is heard, not the place: the same key, its beds carried on.)
   const tweaksKey = JSON.stringify(tweaks ?? {});
   const place = useMemo(
-    () => (on ? planetPlace({ key: `viewer:${seed}:${envKey}`, now: serverNow, env, seed, ...(weather ? { weather } : {}), ...(time === undefined ? {} : { time }), ...(tweaks ? { tweaks } : {}) }) : null),
+    () => (on ? planetPlace({ key: `viewer:${seed}:${weather ?? ''}:${envKey}`, prompt: true, now: serverNow, env, seed, ...(weather ? { weather } : {}), ...(time === undefined ? {} : { time }), ...(tweaks ? { tweaks } : {}) }) : null),
     [on, seed, envKey, weather, time, tweaksKey],
   );
   useEffect(() => audio.setAmbience(place), [place]);

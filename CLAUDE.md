@@ -235,7 +235,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
                       second), all taken down on leaving; the gate's (setGate): its hush, the startle and the kawoosh
                       played, the soundscape dipped under the alarms and the kawoosh (Chain setDuck, dip), a new world
-                      faded in after the wormhole's whoosh; planetPlace), gate.ts (phase 5, pure: the gate in its
+                      faded in after the wormhole's whoosh (at once when a page switches: Place `prompt`, the viewer, the
+                      tester); another key takes the last place down whole, its thunders with it; audio.ts `replace`: a
+                      hot reload's new manager closes the old, which played on under it; planetPlace), gate.ts (phase 5, pure: the gate in its
                       place: gatePlaceOf (its sounds' echo, air, level), IRIS_MUFFLE, stirring, hushOf (the wildlife
                       silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
                       and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);

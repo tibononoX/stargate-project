@@ -23,6 +23,8 @@ export type Place = {
   now(): number;
   /** The world and the conditions at `now` (server time, ms). */
   at(now: number): { world: SoundWorld; env: Environment; conditions: Conditions };
+  /** A page's switch, not a journey (the viewer's, the sound tester's): heard at once, not after the wormhole's whoosh. */
+  prompt?: boolean;
   /** The sound tester's: only these layers, and no sound of the place's own but those played by hand (`play`, the gate's). */
   beds?(): Bed[];
 };
@@ -60,7 +62,7 @@ export function farStormAt(env: Environment, seed: number, moment: number, weath
  * viewer's weather editor), heard as the scene shows it: the rain, the wind, the lightning and its thunder, the far
  * storms (the ground stays the weather's own, as the scene's does).
  */
-export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks }): Place {
+export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks; prompt?: boolean }): Place {
   const { env: yearRound, seed, earth = false, weather, time } = options;
   const tweaks = options.tweaks && Object.keys(options.tweaks).length > 0 ? options.tweaks : undefined;
   let look: { variant: string | undefined; env: Environment; world: SoundWorld } | null = null;
@@ -68,6 +70,7 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
   return {
     key: options.key,
     now: options.now,
+    ...(options.prompt ? { prompt: true } : {}),
     at(now) {
       const moment = time ?? now;
       const variant = isSeasonal(yearRound.biome) ? seasonVariant(yearRound.biome, seasonNow(yearRound, seed, moment)) : yearRound.variant;
@@ -99,6 +102,7 @@ const THUNDERS_READY = 6;
 const LINGER = 4000;
 /** The fade in (a time constant, s: about three to full), and out on leaving a planet (s). */
 const FADE_IN = 1;
+const PROMPT_FADE = 0.25;
 const FADE_OUT = 0.6;
 /** Arriving through the gate: the new world comes in after the wormhole's whoosh (s), over a few seconds (a time constant). */
 const ARRIVAL_DELAY = 0.8;
@@ -592,6 +596,11 @@ export class AmbienceEngine {
     this.after = options.after ?? ((fn, ms) => void setTimeout(fn, ms));
   }
 
+  /** The place it plays (its key), or none. */
+  get playing(): string | null {
+    return this.place?.key ?? null;
+  }
+
   /** The planet to listen to, or none: a new key takes the old one down and builds the new. */
   setPlace(place: Place | null) {
     if (place?.key === this.place?.key) {
@@ -601,7 +610,7 @@ export class AmbienceEngine {
       if (now) this.tick();
       return;
     }
-    this.arriving = this.chain !== null && place !== null;
+    this.arriving = this.chain !== null && place !== null && !place.prompt;
     this.chain?.close(this.ctx.currentTime, this.after);
     this.chain = null;
     this.lastWorld = null;
@@ -680,7 +689,7 @@ export class AmbienceEngine {
       this.chain = new Chain(this.ctx, this.kit, this.out, world);
       // Arriving through the gate: the new world fades in after the wormhole's whoosh, over a few seconds.
       if (this.arriving) this.chain.volume.gain.setTargetAtTime(this.volume, at + ARRIVAL_DELAY, ARRIVAL_FADE);
-      else this.chain.volume.gain.setTargetAtTime(this.volume, at, FADE_IN);
+      else this.chain.volume.gain.setTargetAtTime(this.volume, at, place.prompt ? PROMPT_FADE : FADE_IN);
       this.arriving = false;
       this.chain.hitsUntil = now;
       this.applyMutes();
