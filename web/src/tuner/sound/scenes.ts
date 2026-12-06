@@ -75,7 +75,7 @@ export const SCENES: SceneGroup[] = [
   {
     name: 'Under the sea, underground',
     scenes: [
-      scene('Coral reef', 'Snapping shrimp, fish grunting', ['sea', 'shrimp', 'song'], { biome: 'undersea', variant: 'coral' }),
+      scene('Coral reef', 'Everything muffled: the swell, the reef crackling, fish', ['sea', 'snaps', 'seaBubbles', 'song'], { biome: 'undersea', variant: 'coral' }),
       scene('Kelp forest', 'The swell, the kelp creaking', ['sea', 'creak'], { biome: 'undersea', variant: 'kelp' }),
       scene('The abyss', 'The deep, something large far off', ['sea', 'song'], { biome: 'undersea', variant: 'abyss' }),
       scene('Storm over the reef', 'Rain on the surface, thunder through the water', ['sea', 'thunder'], { biome: 'undersea', variant: 'coral' }, { ...DOWNPOUR, lightning: 1 }),

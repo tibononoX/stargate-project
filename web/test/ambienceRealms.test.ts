@@ -6,7 +6,7 @@ import { auroraActivity } from '../src/lib/aurora.ts';
 import { activity, dayPart } from '../src/lib/ambience/life.ts';
 import { eventsPerMinute, textureOf, type Feature, type GroundMoment } from '../src/lib/ambience/ground.ts';
 import { caveWater } from '../src/lib/ambience/caves.ts';
-import { auroraAt, bedsOf, groundHits, lifeBeds, lifeHits, lifeMoment, type Conditions } from '../src/lib/ambience/score.ts';
+import { auroraAt, bedsOf, groundHits, hitsBetween, inWater, lifeBeds, lifeHits, lifeMoment, thunderOf, type Conditions } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 const world = (biome: Biome, variant?: string, seed = 4242, patch: Partial<Environment> = {}) => {
@@ -35,19 +35,37 @@ const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.
 const count = (hits: ReturnType<typeof groundHits>, prefix: string) => hits.filter((h) => h.id.startsWith(prefix)).length;
 
 describe('under the sea', () => {
-  it("carries its sound through the water: as loud, dull, hardly losing the highs over distance", () => {
-    expect(world('undersea', 'coral').world.air).toEqual({ level: 1, cutoff: 5000, absorb: 0.02 });
+  it('carries its sound through the water: as loud, steeply muffled, the deeper the more, hardly losing more over distance', () => {
+    expect(world('undersea', 'coral').world.air).toEqual({ level: 1, cutoff: 950, absorb: 0.02 });
+    expect(world('undersea', 'kelp').world.air.cutoff).toBeLessThan(800);
+    expect(world('undersea', 'abyss').world.air.cutoff).toBeLessThan(500);
+  });
+
+  it('travels at water\'s speed (the owner): a strike on the sea heard 4.3 times sooner, echoes back sooner, no telling from where', () => {
+    const reef = world('undersea', 'coral').world;
+    const strike = thunderOf(4242, 1, 3, 343);
+    expect(strike.delay).toBeCloseTo(8.75, 1);
+    expect(inWater(reef, strike)).toMatchObject({ water: true, distance: 3 });
+    expect(inWater(reef, strike).delay).toBeCloseTo(3000 / 1480, 2);
+    // From the surface a mile up, a second more; a flash in the cloud comes through the air; in the open, nothing changes.
+    expect(inWater(world('undersea', 'abyss').world, thunderOf(4242, 1, 0.2, 343)).delay).toBeCloseTo(1.02, 1);
+    const cloud = thunderOf(4242, 1, 3, 343, 0, 'cloud');
+    expect(inWater(reef, cloud)).toBe(cloud);
+    expect(inWater(world('beach', 'tropical').world, strike)).toBe(strike);
+    expect(reef.space.predelay).toBeCloseTo(0.011, 3);
+    const { env, world: w } = world('undersea', 'coral');
+    for (const h of hitsBetween(env, w, when(30), 0, 600_000)) expect(Math.abs(h.pan)).toBeLessThan(0.3);
   });
 
   it("plays the water's drone and swell, the rain on the surface a hiss in the shallows, none of it in the deep", () => {
     const reef = bedsOf(world('undersea', 'coral').world, when(30, { rain: 0.8 }));
     expect(bed(reef, 'sea')!.params.rain).toBeCloseTo(0.8, 9);
     expect(bed(reef, 'seaBubbles')).toBeDefined();
-    expect(bed(reef, 'shrimp')).toBeDefined();
+    expect(bed(reef, 'snaps')).toBeDefined();
     expect(bed(bedsOf(world('undersea', 'kelp').world, when(30, { rain: 0.8 })), 'sea')!.params.rain).toBeCloseTo(0.4, 9);
     const deep = bedsOf(world('undersea', 'abyss').world, when(30, { rain: 0.8 }));
     expect(bed(deep, 'sea')!.params.rain).toBe(0);
-    expect(bed(deep, 'shrimp')).toBeUndefined();
+    for (const id of ['snaps', 'seaBubbles']) expect(bed(deep, id)).toBeUndefined();
   });
 
   it("gives a reef its fish grunting and knocking, the deep something large's far moan, whatever the hour", () => {

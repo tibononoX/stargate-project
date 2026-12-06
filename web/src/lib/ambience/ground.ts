@@ -28,7 +28,7 @@ const between = (random: () => number, lo: number, hi: number) => lo + (hi - lo)
  * click: a crust cracking). Its life (s) and loudness each between their two figures.
  */
 export type Grain = { kind: 'bubble' | 'burst' | 'slap' | 'click' | 'tick'; rate: number; f: [number, number]; rise: number; decay: [number, number]; level: [number, number]; q: number; regular?: boolean };
-export type TextureId = 'lapping' | 'bubbles' | 'springs' | 'lava' | 'shrimp' | 'crust' | 'seaBubbles' | 'drips' | 'trickle' | 'stream';
+export type TextureId = 'lapping' | 'bubbles' | 'springs' | 'lava' | 'shrimp' | 'crust' | 'seaBubbles' | 'drips' | 'trickle' | 'stream' | 'snaps';
 export type Texture = { id: TextureId; seed: number; grains: Grain[]; seconds: number };
 
 const grain = (kind: Grain['kind'], rate: number, f: [number, number], decay: [number, number], level: [number, number], rise = 1, q = 1): Grain => ({ kind, rate, f, rise, decay, level, q });
@@ -66,6 +66,9 @@ export function textureOf(id: TextureId, seed: number): Texture {
     case 'shrimp':
       // Snapping shrimp among the mangroves' roots: a dense crackle of sharp clicks.
       return { id, seed, seconds: 6, grains: [grain('click', 25, f(2500, 7000), [0, 0], [0.1, 1], 1, 3)] };
+    case 'snaps':
+      // The same heard under water, on the reef: each a soft dull pop, a far crackle of them.
+      return { id, seed, seconds: 7, grains: [grain('slap', 16, f(380, 950), [0.002, 0.005], [0.08, 0.6], 1, 1.4), grain('bubble', 4, f(260, 600), [0.005, 0.012], [0.1, 0.5], 1.1)] };
     case 'crust':
       // A salt crust crackling as it heats or cools.
       return { id, seed, seconds: 8, grains: [grain('tick', 6, [0, 0], [0.0005, 0.001], [0.05, 0.4]), grain('click', 2, f(3000, 8000), [0, 0], [0.1, 0.4], 1, 4)] };
@@ -265,9 +268,11 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
     case 'undersea': {
       const depth = variant === 'abyss' ? 1500 : variant === 'kelp' ? 20 : 8;
       out.push({ kind: 'sea', depth, period: Math.round(between(random, 8, 14) * 10) / 10 });
-      out.push(texture('seaBubbles', variant === 'abyss' ? 0.015 : variant === 'kelp' ? 0.03 : 0.04));
-      if (variant === 'coral') out.push(texture('shrimp', 0.1));
-      if (variant === 'kelp') out.push(texture('shrimp', 0.03), { kind: 'kelp', seed: own() });
+      // (None in the deep: nothing there lets any go.)
+      const bubbles = texture('seaBubbles', variant === 'kelp' ? 0.055 : 0.07);
+      if (variant !== 'abyss') out.push(bubbles);
+      if (variant === 'coral') out.push(texture('snaps', 0.05));
+      if (variant === 'kelp') out.push(texture('snaps', 0.02), { kind: 'kelp', seed: own() });
       break;
     }
     case 'cavern': {

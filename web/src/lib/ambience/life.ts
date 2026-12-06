@@ -71,10 +71,11 @@ export const SONGS: Record<SongKind, { pitch: [number, number]; level: number; r
   sigh: { pitch: [350, 700], level: 0.07, rate: [1, 2.5] },
   scrape: { pitch: [1800, 4200], level: 0.05, rate: [1, 3] },
   // Under the sea (heard through the water: farther than in air): a reef fish's grunts (pulses of its swim bladder,
-  // tens a second, ringing low), knocks, and from the deep, something large's long low moan.
+  // tens a second, ringing low), knocks, and from the deep, something large's call (a dozen seconds of it: its
+  // level high for how far off it is, heard over the deep's hush).
   grunt: { pitch: [20, 60], level: 0.09, rate: [2, 5] },
   knock: { pitch: [6, 14], level: 0.07, rate: [2, 5] },
-  moan: { pitch: [35, 110], level: 0.9, rate: [0.2, 0.6], far: true },
+  moan: { pitch: [30, 52], level: 4.8, rate: [0.4, 0.8], far: true },
   // In a cave: a bat-like thing fluttering past, what of its chatter can be heard.
   bat: { pitch: [6000, 9500], level: 0.035, rate: [0.7, 1.8] },
 };

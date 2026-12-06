@@ -3,7 +3,7 @@
 import { seededRandom, stormFlashes, type Environment } from '@stargate/shared';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { audio } from '../../lib/audio.ts';
-import { stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions, type Thunder } from '../../lib/ambience/score.ts';
+import { stormBase, inWater, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions, type Thunder } from '../../lib/ambience/score.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../../lib/ambience/thunder.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import { onBeat } from '../../lib/frameClock.ts';
@@ -108,7 +108,7 @@ export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: En
         setLast(`A cell breaking out ${km.toFixed(1)} km off: ${struck.length} flashes in ${Math.round(struck.at(-1)!.after / 1000)} s, the first heard after ${struck[0]!.hit.thunder.delay.toFixed(1)} s.`);
         return;
       }
-      const thunder = thunderOf(seed, time & 0x7fffffff, km, c.speed, pan, kind, thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+      const thunder = inWater(world, thunderOf(seed, time & 0x7fffffff, km, c.speed, pan, kind, thunderAir(env.atmosphere, c.speed), stormBase(world, c)));
       audio.ambiencePlay({ id: `strike:${time}`, at: time + thunder.delay * 1000, voice: 'thunder', pan, thunder });
       add({ id: time, at: time, pan, km: thunder.distance, ground: kind === 'ground', delay: thunder.delay });
       say(thunder, `${kind === 'ground' ? 'A strike' : 'A flash in the cloud'} ${thunder.distance.toFixed(1)} km off, heard after ${thunder.delay.toFixed(1)} s`);
@@ -129,7 +129,7 @@ export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: En
   const another = (km = compared.km) => setCompared({ km, id: Date.now() & 0x7fffffff, pan: 1.1 * (seededRandom(Date.now() & 0x7fffffff, 3)() - 0.5) });
   const hear = (way: (typeof WAYS)[number]) =>
     whenHeard(() => {
-      const thunder = thunderOf(seed, compared.id, compared.km, c.speed, compared.pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+      const thunder = inWater(world, thunderOf(seed, compared.id, compared.km, c.speed, compared.pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c)));
       audio.ambiencePlay({ id: `compare:${Date.now()}`, at: Date.now() + 400, voice: 'thunder', pan: compared.pan, thunder: { ...thunder, tuning: { ...way.tuning, echo, cloud: roll }, ...(way.rate ? { rate: way.rate } : {}) } });
       say(thunder, `${way.label} (${way.note})`);
     });

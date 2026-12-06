@@ -9,7 +9,7 @@ import { auroraActivity, auroraOval } from '../aurora.ts';
 import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
 import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
-import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
+import { SEA_DEPTH, WATER_SPEED, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
 
 /** The moment, as the soundscape hears it. */
 export type Conditions = {
@@ -381,6 +381,8 @@ export type Thunder = {
   /** 0 (beyond 2 km, or a flash in the cloud) to 1 (overhead). */
   crack: number;
   bolt: Bolt;
+  /** Heard through the sea, from where it struck it (inWater). */
+  water?: true;
   /** The sound tuner's only: the same flash rendered with some figures changed, and at another rate (Hz). */
   tuning?: Partial<ThunderTuning>;
   rate?: number;
@@ -394,8 +396,18 @@ export type Hit =
   /** The water's or the ground's event (ground.ts): a wave, a geyser, a far boom, the ice, a shard, a tick, snow falling. */
   | { id: string; at: number; voice: 'strike'; pan: number; level: number; strike: Strike; cutoff: number; echo: number };
 
-/** The speed of sound in a sea (m/s): water's, near enough whatever else is in it. */
-export const WATER_SPEED = 1480;
+export { WATER_SPEED };
+
+/**
+ * A thunder as a gate under the sea hears a strike on it: through the water, at water's speed (the owner, 2026-12-06: "don't
+ * forget sound travels faster underwater"). So 4.3 times sooner after its flash than through the air, and its whole
+ * channel heard within that much less time: a short heavy thud, not a long roll. A flash in the cloud still comes
+ * down through the air.
+ */
+export function inWater(world: SoundWorld, thunder: Thunder): Thunder {
+  if (world.shelter.by !== 'water' || thunder.bolt.kind !== 'ground') return thunder;
+  return { ...thunder, water: true, delay: (1000 * Math.hypot(thunder.distance, world.shelter.depth / 1000)) / WATER_SPEED };
+}
 
 /**
  * A thunder as it reaches a gate under cover (world.shelter; the owner, 2026-12-05: under the sea "you hear the
@@ -539,7 +551,7 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
   for (const flash of stormFlashes(world.seed, from - THUNDER_LOOKBACK, to, c.lightning)) {
     if (flash.distance > THUNDER_RANGE) continue;
     const pan = sidePan((flash.x - 0.5) * 1.6);
-    const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
+    const thunder = inWater(world, thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), stormBase(world, c)));
     const at = flash.at + thunder.delay * 1000;
     if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder: inOutbreak(thunder, flash) });
   }
@@ -559,7 +571,7 @@ function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: n
   const strength = Math.max(c.farStorm, 0.6 * c.lightning);
   return flashesOf({ seed: world.seed, salt: 500, strength, direction: c.wind.direction, middle: 15.5, spread: 5.5, rate: 0.055 }, from, to).map((flash) => {
     const pan = sidePan((flash.x - 0.5) * 1.7);
-    const thunder = thunderOf(world.seed, -flash.id, Math.min(THUNDER_RANGE, Math.max(9, flash.distance)), c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase);
+    const thunder = inWater(world, thunderOf(world.seed, -flash.id, Math.min(THUNDER_RANGE, Math.max(9, flash.distance)), c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase));
     return { id: `far:${flash.id}`, at: flash.at, voice: 'thunder', pan, thunder: inOutbreak(thunder, flash) };
   });
 }
@@ -590,6 +602,8 @@ export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, 
   if (world.air.level <= 0 || to <= from) return [];
   // Thunder wherever the sky's storms reach (under the sea and in a cave through what covers the gate: thunderThrough).
   const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thundersBetween(env, world, c, from, to), ...lifeHits(world, c, from, to), ...groundHits(world, c, from, to)];
+  // Under water a sound reaches both ears all but at once: it comes from nowhere in particular.
+  if (world.kind === 'undersea') for (const hit of hits) if (hit.voice !== 'thunder') hit.pan *= 0.3;
   return hits.sort((a, b) => a.at - b.at);
 }
 
@@ -614,8 +628,9 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
       const level = f.level * textureLevel(f.texture.id, m) * (f.rain ? clamp01(2 * m.rain) : 1) * (f.melts ? clamp01((m.temperature + 6) / 7) : 1);
       if (level > 0) beds.push({ id: f.texture.id, voice: 'texture', level, params: { rain: c.weather.rain, wet: f.wet ?? 0.2 }, texture: f.texture });
     } else if (f.kind === 'sea') {
-      // The water's drone and swell, the rain on the surface above a hiss in the shallows (none in the deep).
-      beds.push({ id: 'sea', voice: 'sea', level: f.depth > 100 ? 0.05 : 0.07, params: { depth: f.depth, period: f.period, rain: f.depth > 100 ? 0 : c.weather.rain * (f.depth > 12 ? 0.5 : 1) } });
+      // The water's drone and swell, the rain on the surface above a dull drumming in the shallows (none in the deep: hushed, its
+      // creature heard over it).
+      beds.push({ id: 'sea', voice: 'sea', level: f.depth > 100 ? 0.032 : 0.07, params: { depth: f.depth, period: f.period, rain: f.depth > 100 ? 0 : c.weather.rain * (f.depth > 12 ? 0.5 : 1) } });
     } else if (f.kind === 'steam') {
       beds.push({ id: 'steam', voice: 'steam', level: f.level, params: {} });
     } else if (f.kind === 'falls') {

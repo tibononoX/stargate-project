@@ -169,7 +169,7 @@ export const LIBRARY: Group[] = [
     name: 'Water, lava, steam',
     note: 'The steady ones.',
     items: [
-      ...(['lapping', 'bubbles', 'springs', 'lava', 'shrimp', 'crust', 'seaBubbles', 'drips', 'trickle', 'stream'] as const).map(texture),
+      ...(['lapping', 'bubbles', 'springs', 'lava', 'shrimp', 'crust', 'seaBubbles', 'drips', 'trickle', 'stream', 'snaps'] as const).map(texture),
       steady('wash', 0.06, 'wash', { period: 10 }),
       steady('sea', 0.07, 'sea', { depth: 8, period: 10, rain: 0 }),
       steady('steam', 0.06, 'steam'),

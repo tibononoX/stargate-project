@@ -38,9 +38,9 @@ describe('what the water and the ground do', () => {
     expect(kinds(world('rocky', 'pillars').world.features)).toEqual(['tones']);
     expect(kinds(world('rocky', 'barren').world.features)).toEqual([]);
     expect(world('ice', 'pack').world.features[0]).toMatchObject({ kind: 'ice', sea: true });
-    expect(kinds(world('undersea', 'coral').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp']);
-    expect(kinds(world('undersea', 'kelp').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp', 'kelp']);
-    expect(kinds(world('undersea', 'abyss').world.features)).toEqual(['sea', 'seaBubbles']);
+    expect(kinds(world('undersea', 'coral').world.features)).toEqual(['sea', 'seaBubbles', 'snaps']);
+    expect(kinds(world('undersea', 'kelp').world.features)).toEqual(['sea', 'seaBubbles', 'snaps', 'kelp']);
+    expect(kinds(world('undersea', 'abyss').world.features)).toEqual(['sea']);
     // (A rock cave's water: ambienceRealms.test.ts.)
     expect(kinds(world('cavern', 'magma').world.features)).toEqual(['lava', 'steam', 'cave']);
     expect(kinds(world('icecave', 'moulin').world.features)).toEqual(['trickle', 'ice', 'falls', 'breath', 'cave']);

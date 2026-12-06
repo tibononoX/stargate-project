@@ -14,12 +14,13 @@ import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bol
 import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
 import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
 import { caveEvent, isCaveEvent } from './caves.ts';
+import { SEA_RATE, seaLoop, type Water } from './undersea.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | 'air' | DropField;
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | 'air' | Water | DropField;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
@@ -65,8 +66,8 @@ export function runJob(job: Job): Rendered {
     case 'echo':
       return { channels: impulseResponse(job.rate, job.decay, job.brightness, seededRandom(job.seed, job.salt), job.predelay), rate: job.rate };
     case 'song': {
-      const { samples, rate } = renderSong(job.song);
-      return { channels: [samples], rate };
+      const { samples, rate, right } = renderSong(job.song);
+      return { channels: right ? [samples, right] : [samples], rate };
     }
     case 'drone':
       return { channels: renderDrone(job.drone, job.drone.kind === 'bees' ? job.drone.pitch : job.drone.pitches[0]), rate: DRONE_LOOPS[job.drone.kind].rate };
@@ -113,6 +114,10 @@ function shared(name: BufferName, rate: number): Rendered {
   if (surface) return { channels: hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random), rate: HAIL_RATE };
   if (name === 'white' || name === 'pink' || name === 'brown') return { channels: [noise(name, Math.round(rate * 4), random)], rate };
   if (name === 'air') return { channels: airLoop(rate, random), rate };
+  if (name === 'seaReef' || name === 'seaKelp' || name === 'seaDeep') {
+    const [left, right] = seaLoop(name, random);
+    return { channels: even({ left, right }, 14), rate: SEA_RATE };
+  }
   if (name === 'torrent') {
     const field = new Field(rate, 6, random);
     torrent(field, 6);

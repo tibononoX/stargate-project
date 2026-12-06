@@ -55,7 +55,7 @@ export function byHand(mix: Mix): MixByHand {
   return {
     bed: (bed) => family(bedFamily(bed.voice)) + (mix.trims[bed.id] ?? 0),
     hit: (hit) => {
-      const far = hit.voice === 'thunder' ? mix.far * Math.log10(Math.max(1, (hit.thunder.delay * hit.thunder.speed) / 1000)) : 0;
+      const far = hit.voice === 'thunder' ? mix.far * Math.log10(Math.max(1, hit.thunder.distance)) : 0;
       return family(hitFamily(hit)) + (mix.trims[trimKey(hit)] ?? 0) + far;
     },
     dip: mix.dip,

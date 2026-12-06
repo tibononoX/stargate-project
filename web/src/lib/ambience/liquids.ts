@@ -7,12 +7,13 @@
 // in groups: a brook babbles because one hollow pinches off a run of bubbles of about one size, then another; marsh gas
 // comes up in trains from one spot; a small wave gurgles out from under the bank it slapped.
 import { seededRandom } from '@stargate/shared/random';
-import { Field, between, place, plunge, scaled, spray } from './waterDrops.ts';
+import { blub } from './undersea.ts';
+import { Field, between, place, plunge, scaled, spray, soften } from './waterDrops.ts';
 
 /** The textures that are water (ground.ts TextureId). */
 export type LiquidId = 'lapping' | 'bubbles' | 'springs' | 'seaBubbles' | 'drips' | 'trickle' | 'stream';
 /** Each one's loop (s). */
-export const LIQUID_SECONDS: Record<LiquidId, number> = { lapping: 15, bubbles: 18, springs: 8, seaBubbles: 14, drips: 19, trickle: 9, stream: 11 };
+export const LIQUID_SECONDS: Record<LiquidId, number> = { lapping: 15, bubbles: 18, springs: 8, seaBubbles: 21, drips: 19, trickle: 9, stream: 11 };
 export const isLiquid = (id: string): id is LiquidId => id in LIQUID_SECONDS;
 
 const side = (pan: number) => Math.max(-1, Math.min(1, pan));
@@ -93,13 +94,22 @@ export function liquidField(id: LiquidId, rate: number, seconds: number, seed: n
     });
     surging(26, (at, pan, gain) => field.burst(at, gain * between(random, 0.15, 0.7), pan, scaled(random, 0.004, 0.02), 450, scaled(random, 1800, 6000), 0.002));
   } else if (id === 'seaBubbles') {
-    // Under the sea: a fine stream rising from one spot, each bubble as the last; now and then a big one, wobbling up.
-    each(0.4, (at) => run(field, at, between(random, 0.15, 0.6), random() * 2 - 1, 8 + Math.floor(34 * random()), tune * scaled(random, 0.0008, 0.0032), scaled(random, 0.025, 0.08), 0.05));
-    each(0.16, (at) => {
-      const pan = random() * 2 - 1;
-      run(field, at, between(random, 0.6, 1), pan, 2 + Math.floor(5 * random()), tune * scaled(random, 0.005, 0.011), between(random, 0.07, 0.2), 0.08);
-      run(field, at + 0.05, 0.3, pan, 6 + Math.floor(12 * random()), 0.0018, 0.04, 0.05);
-    });
+    // Under the sea: a column of air let go from the bottom now and then, rumbling up past and away: great dull bubbles
+    // tumbling over each other (undersea.ts blub), the small ones only a seethe among them.
+    const columns = Math.max(1, Math.round(seconds / 10));
+    for (let c = 0; c < columns; c++) {
+      const at = ((c + 0.7 * (random() - 0.5)) * seconds) / columns;
+      const pan = between(random, -0.25, 0.25);
+      const length = between(random, 1.1, 3.4);
+      const size = tune * scaled(random, 0.007, 0.015);
+      const loud = between(random, 0.45, 1);
+      for (let t = 0; t < length; t += between(random, 0.035, 0.13)) {
+        const near = Math.sin(Math.PI * Math.min(1, t / length) ** 0.6) ** 1.5;
+        blub(field, at + t, loud * near * between(random, 0.35, 1), side(pan + 0.2 * (random() - 0.5)), size * scaled(random, 0.6, 1.7));
+        field.burst(at + t, 0.25 * loud * near, side(pan + 0.4 * (random() - 0.5)), between(random, 0.03, 0.08), 110, 420, 0.02);
+      }
+    }
+    soften(field, 420);
   } else if (id === 'drips') {
     // A cave's drip points, each as steady as a drip is: into a pool (always about the same bubble), on wet rock, into a
     // shallow film. Short and dry: the ringing is the cave's.
@@ -275,7 +285,7 @@ function rush(field: Field) {
   for (const pan of [-0.6, 0.6]) field.burst(0, 0.8, pan, 0.5, 120, 1400, 0.12);
   for (let k = 0; k < 1500; k++) {
     const late = -0.65 * Math.log(1 - 0.985 * random());
-    const r = scaled(random, 0.0007, Math.max(0.0015, 0.02 / (1 + 3 * late)));
+    const r = scaled(random, 0.002, Math.max(0.004, 0.03 / (1 + 2 * late)));
     field.bubble(0.05 + late, between(random, 0.06, 0.5, 1.6), random() * 2 - 1, r, 0.08 * random(), torn(r));
   }
 }

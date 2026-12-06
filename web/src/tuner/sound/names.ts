@@ -7,7 +7,7 @@ import type { Hit } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 
 const TEXTURES: Record<TextureId, string> = {
-  lapping: 'Lapping water', bubbles: 'Marsh gas bubbling', springs: 'Hot spring', lava: 'Lava lake', shrimp: 'Snapping shrimp', crust: 'Salt crust crackling', seaBubbles: 'Bubbles rising', drips: 'Cave drips', trickle: 'Meltwater trickling', stream: 'Stream in the passages',
+  lapping: 'Lapping water', bubbles: 'Marsh gas bubbling', springs: 'Hot spring', lava: 'Lava lake', shrimp: 'Snapping shrimp', crust: 'Salt crust crackling', seaBubbles: 'Bubbles rising', drips: 'Cave drips', trickle: 'Meltwater trickling', stream: 'Stream in the passages', snaps: 'Reef crackling',
 };
 export const PLANT_NAMES: Record<PlantKind, string> = {
   broadleaf: 'A summer wood', youngLeaves: 'Young spring leaves', dryLeaves: 'Dry autumn leaves', hardLeaves: 'Hard evergreen leaves', palms: 'Palms', needles: 'Pines and spruces', softNeedles: 'Larches, cypresses', bareBranches: 'Bare branches',

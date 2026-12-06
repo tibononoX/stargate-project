@@ -223,7 +223,7 @@ export function dropField(kind: DropField, rate: number, random: Random, seconds
 }
 
 /** A loop's highs taken off above `cutoff` (Hz), steeply (24 dB an octave), run in once round so it still joins. */
-function soften({ left, right, rate }: Field, cutoff: number) {
+export function soften({ left, right, rate }: Field, cutoff: number) {
   const k = 1 - Math.exp((-2 * Math.PI * 1.6 * cutoff) / rate);
   for (const x of [left, right]) {
     let [a, b, c, d] = [0, 0, 0, 0];
@@ -238,7 +238,7 @@ function soften({ left, right, rate }: Field, cutoff: number) {
 }
 
 /** A loop as loud as every other (its RMS), its rarest peaks, over `crest` dB above it, rounded off smoothly. */
-export function even({ left, right }: Field, crest: number): [Float32Array, Float32Array] {
+export function even({ left, right }: Pick<Field, 'left' | 'right'>, crest: number): [Float32Array, Float32Array] {
   let e = 0;
   for (let i = 0; i < left.length; i++) e += (left[i]! ** 2 + right[i]! ** 2) / 2;
   const scale = LOUD / (Math.sqrt(e / left.length) || 1);
