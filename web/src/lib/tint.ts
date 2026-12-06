@@ -38,6 +38,25 @@ function tintable(css: string): boolean {
   return words.every((w) => KEYWORDS.has(w));
 }
 
+/**
+ * A fill on its way to another (`t` 0 to 1: a season turning): made alike (the same gradient, other colours), each
+ * colour on its way; else the one, then the other past halfway.
+ */
+export function blendFill(a: string, b: string, t: number): string {
+  if (t <= 0 || a === b) return a;
+  if (t >= 1) return b;
+  const to = (b.match(COLOR) ?? []).map(parse);
+  if (a.replace(COLOR, '') !== b.replace(COLOR, '') || to.some((c) => !c)) return t < 0.5 ? a : b;
+  let i = 0;
+  return a.replace(COLOR, (token) => {
+    const from = parse(token);
+    const next = to[i++];
+    if (!from || !next) return token;
+    const ch = (k: 0 | 1 | 2) => Math.round(from[k] + (next[k] - from[k]) * t);
+    return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${+(from[3] + (next[3] - from[3]) * t).toFixed(3)})`;
+  });
+}
+
 /** The fill with every colour tinted, or null when it holds a colour we can't read. */
 export function tintFill(css: string, { k, o }: Tint): string | null {
   if (!tintable(css)) return null;

@@ -2,7 +2,7 @@
 // the hits (one-off sounds at exact moments of server time). Pure: the mixer (engine.ts) plays what these return.
 // The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
-import { lightningAt, nextLightning, seasonNow, seededRandom, skyClock, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import { lightningAt, nextLightning, rainRate, seasonNow, seededRandom, skyClock, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
 import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
@@ -130,6 +130,8 @@ export const GALE = 22;
 // (The owner, 2026-12-05: the rain and the wind were too loud, and the wind should be under the rain: a gale about
 // 2 dB under the heaviest rain, and masked by it, openBeds.)
 export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01(speed / GALE) ** 1.5 + 0.03 * clamp01((speed - GALE) / 10));
+/** A violent world's downpours (shared `rainRate`, past an ordinary storm's 70 mm an hour) a little louder still: 4 dB at the very worst. */
+export const downpour = (w: Pick<Weather, 'rain' | 'snow' | 'lightning' | 'power'>) => 1 + 0.58 * clamp01((rainRate(w) - 75) / 195);
 /** How much of the wind is still heard under the rain (0 to 1, its strength): a heavy rain masks most of it. */
 export const windUnderRain = (rain: number) => 1 - 0.55 * clamp01(rain);
 
@@ -190,7 +192,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
       id: 'rain',
       voice: 'rain',
       // Heavy rain about 65 dB SPL: about -34 dB of full scale in the game (gameLevel), well under thunder.
-      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1),
+      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1) * downpour(w),
       params: {
         rain,
         gust: c.wind.gust,

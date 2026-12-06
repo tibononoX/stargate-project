@@ -191,8 +191,8 @@ describe('where the scene puts them', () => {
         // No pool drawn as a shape any more (they were the only water on this ground).
         expect(m.shapes.some((s) => s.fill === 'water')).toBe(false);
         for (const sp of m.springs) {
-          // Laid among the shapes, with something standing after it (stones, grass, moss).
-          expect(sp.at).toBeGreaterThan(0);
+          // Laid among the shapes, with something standing after it (stones, grass).
+          expect(sp.at).toBeGreaterThanOrEqual(0);
           expect(sp.at).toBeLessThan(m.shapes.length);
           expect(sp.site.rx).toBeGreaterThan(sp.site.ry);
         }

@@ -7,10 +7,11 @@
 // layer is drawn as the page renders (before it paints). Instead of a canvas each: the browser keeps about sixteen
 // contexts on a page, and only what one canvas holds can add its light exactly to what lies under it. Its lights bloom
 // (lib/glBloom.ts): a layer gives off its own pixels as light (`emits`), or draws its lights into a second texture of
-// its own (Surface.lights).
+// its own (Surface.lights). A layer with water in it (the near ground's puddles) mirrors what lies behind it: the layers
+// before it laid small into a texture of its own as the canvas is laid (Surface.mirror), so a frame late.
 import { Bloom, bloomStrength } from './glBloom.ts';
 import { onBeat } from './frameClock.ts';
-import { GL_ATTRIBUTES, type Lights, type Rect, type Surface } from './glSurface.ts';
+import { GL_ATTRIBUTES, type Lights, type Mirror, type Rect, type Surface } from './glSurface.ts';
 import { compiling } from './glProgram.ts';
 
 const layersOff = new Set<string>();
@@ -46,6 +47,10 @@ class TextureSurface implements Surface {
   /** Whether its renderer drew any light into it (a lights' texture), and how much brighter than drawn it is. */
   lit = false;
   weight = 1;
+  /** How many times it was drawn (what mirrors it asks). */
+  draws = 0;
+  /** What lies behind it, once its renderer asks for it. */
+  behind: (Mirror & { fbo: WebGLFramebuffer | null; seen: string }) | null = null;
   private touched: () => void;
   private format: number;
 
@@ -64,6 +69,10 @@ class TextureSurface implements Surface {
       if (this.width) this.light.place(this.width / 2, this.height / 2, this.box);
     }
     return this.light;
+  }
+
+  mirror(): Mirror {
+    return (this.behind ??= { tex: null, fbo: null, width: 0, height: 0, scale: 0, version: 0, used: false, seen: '' });
   }
 
   place(width: number, height: number, box: Rect) {
@@ -97,6 +106,7 @@ class TextureSurface implements Surface {
 
   bind() {
     const gl = this.gl;
+    this.draws++;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, this.width, this.height);
     // The state every renderer starts from (others draw in this context too).
@@ -108,9 +118,19 @@ class TextureSurface implements Surface {
     this.touched();
   }
 
+  /** Frees what it mirrors (drawn again if its renderer still uses it). */
+  freeBehind() {
+    const m = this.behind;
+    if (!m?.tex) return;
+    this.gl.deleteFramebuffer(m.fbo);
+    this.gl.deleteTexture(m.tex);
+    Object.assign(m, { tex: null, fbo: null });
+  }
+
   free() {
     const gl = this.gl;
     this.light?.free();
+    this.freeBehind();
     if (this.fbo) gl.deleteFramebuffer(this.fbo);
     if (this.tex) gl.deleteTexture(this.tex);
     this.fbo = null;
@@ -119,6 +139,10 @@ class TextureSurface implements Surface {
     this.height = 0;
   }
 }
+
+/** A mirror's texels a px of the scene: half, at most MIRROR_WIDTH across. */
+const MIRROR_SCALE = 0.5;
+const MIRROR_WIDTH = 1280;
 
 type Layer = {
   holder: HTMLElement;
@@ -415,16 +439,60 @@ export class Compositor {
     gl.bindVertexArray(this.quad);
     gl.enable(gl.BLEND);
     const shown = this.layers.filter((l) => this.shown(l));
-    for (const l of shown) {
-      // Screen: what is there, plus the light times what it leaves (CSS mix-blend-mode: screen).
-      if (l.holder.style.mixBlendMode === 'screen') gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      this.place(l, this.u);
-      gl.bindTexture(gl.TEXTURE_2D, l.surface.tex);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
+    shown.forEach((l, i) => {
+      if (l.surface.behind?.used) this.mirrorOf(l.surface, shown.slice(0, i));
+      this.lay(l);
+    });
     if (this.bloom && !bloomOff && shown.some((l) => l.emits > 0 || (l.surface.light?.lit && l.surface.light.tex))) this.bloomOf(shown, this.bloom);
     gl.bindVertexArray(null);
+  }
+
+  /** Lays a layer's texture where it is, over what is there (the canvas's program and quad set). */
+  private lay(l: Layer) {
+    const gl = this.gl;
+    // Screen: what is there, plus the light times what it leaves (CSS mix-blend-mode: screen).
+    if (l.holder.style.mixBlendMode === 'screen') gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.place(l, this.u);
+    gl.bindTexture(gl.TEXTURE_2D, l.surface.tex);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /** The layers behind a layer laid small into its mirror, if any was drawn or moved since. */
+  private mirrorOf(surface: TextureSurface, behind: Layer[]) {
+    const gl = this.gl;
+    const m = surface.behind!;
+    const { width, height } = this.scene;
+    const seen = behind.map((l) => `${l.surface.draws},${l.at.x},${l.at.y},${l.holder.style.transform}`).join('|') + `|${width}x${height}`;
+    if (seen === m.seen) return;
+    m.seen = seen;
+    const scale = Math.min(MIRROR_SCALE, MIRROR_WIDTH / width);
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    if (!m.tex || m.width !== width || m.height !== height) {
+      surface.freeBehind();
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      Object.assign(m, { tex, fbo, width, height, scale: w / width });
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const l of behind) this.lay(l);
+    gl.bindTexture(gl.TEXTURE_2D, m.tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    m.version++;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
   /**
@@ -469,6 +537,8 @@ export class Compositor {
     for (const l of this.layers) {
       bytes += l.surface.width * l.surface.height * 4;
       if (l.surface.light) bytes += l.surface.light.width * l.surface.light.height * 8;
+      const m = l.surface.behind;
+      if (m?.tex) bytes += (m.width * m.scale * m.height * m.scale * 4 * 4) / 3;
     }
     return bytes;
   }

@@ -10,7 +10,7 @@ import type { SpringSite } from './springs.ts';
 
 export { plantColor };
 import { ridgeAt, type HillPoint } from './landscape.ts';
-import { buildTerrain, groundEdge, type PlumeSource, type RangeSlot } from './terrain.ts';
+import { buildTerrain, groundEdge, type PlumeSource, type Range, type RangeSlot } from './terrain.ts';
 import { groundLava, lavaShapes, onLava } from './lava.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
 import { starPole } from './skyProjection.ts';
@@ -18,8 +18,9 @@ import { glowSteps, mergeLooks } from './glowSteps.ts';
 import { barrel, brackets, fan, fiddlehead, frond, lanternStalk, mergeParts, mushroom, mushroomCluster, mycelium, pitcher, prototaxites, puffball, tubes, type Parts } from './alien.ts';
 import { hasCacti, stonePalette } from './mount.ts';
 import { caveCloseness, realmOf } from './realms.ts';
+import { rooted } from './sway.ts';
 import {
-  acacia, baobab, bigLeaves, brainCoral, branchCoral, broadleaf, cactus, caveBackWall, caveColumn, caveVault, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
+  acacia, baobab, bigLeaves, brainCoral, branchCoral, blot, broadleaf, cactus, caveBackWall, caveColumn, caveVault, circle, conifer, crystal, cypress, deadTree, ellipse, f, fern, hangingMoss, mound, olive, palm,
   kelp, pebbles as pebbleCluster, poly, reeds, rock, shrub, spire, stalagmite, stone, tableCoral, termiteMound, tuft, umbrellaPine,
 } from './shapes.ts';
 
@@ -30,8 +31,8 @@ export const GLOW_SLOTS = ['lava', 'crystal', 'ember', 'firefly', 'spore', 'foxf
 export type GlowSlot = (typeof GLOW_SLOTS)[number];
 
 /** A slot's colour, or the air's (`haze`: the horizon's colour in the light, for mist; `sky`: the sky at the
- * horizon, as still water reflects it). */
-export type Paint = LitSlot | GlowSlot | 'haze' | 'sky';
+ * horizon, as still water reflects it), or the piled snow's (`cap`, `capShade` its own shade: lib/snowCaps.ts). */
+export type Paint = LitSlot | GlowSlot | 'haze' | 'sky' | 'cap' | 'capShade';
 
 export type Shape = {
   d: string;
@@ -51,11 +52,10 @@ export type Shape = {
   night?: boolean;
   /** Filled with a tile repeated (a canopy, bushes, cracks, ripples: lib/terrain.ts), drawn once by the browser. */
   texture?: { d: string; w: number; h: number; fill: Paint };
-  /**
-   * Blades that sway in the wind, each subpath from its foot (its lowest point), this pliant (grass 1, a fern's
-   * fronds less): drawn by the graphics card only (lib/glLand.ts, the wind's gusts: shared weather.ts `windAt`).
-   */
-  sway?: number;
+  /** Something solid snow piles up on, this many px at the most (lib/snowCaps.ts): drawn by the graphics card only. */
+  cap?: number;
+  /** It lies flat on the near ground (pebbles, flowers, cracks): under its water and its snow (lib/mount.ts). */
+  flat?: boolean;
 };
 
 export type Particle = {
@@ -90,8 +90,12 @@ export type SceneGeometry = {
   horizon: number;
   /** The near ground's outline, a CSS clip path (polygon, % of the box). */
   ground: string;
-  /** Each range's air (0 to 1: how much its distance veils it) and how steep its faces are (degrees), by slot number. */
-  ranges: { air: number; steep: number }[];
+  /**
+   * Each range, by slot number, far to near: its air (0 to 1: how much its distance veils it), how steep its faces are
+   * (degrees), where it stands, how far and how high (km), its skyline (px); `end`: how many of the far land's shapes are
+   * drawn once it is (null: the near hills).
+   */
+  ranges: (Pick<Range, 'air' | 'steep' | 'place' | 'distance' | 'elevation' | 'skyline'> & { end: number | null })[];
   /** A beach's sea: flat from the horizon (y, px) down, drawn as the middle layer in place of the hills. */
   sea: { y: number } | null;
   /**
@@ -137,6 +141,9 @@ const shade = (a: Rgb, k: number): Rgb => ({ r: Math.min(255, a.r * k), g: Math.
 // ------------------------------------------------------------------------------------------ biomes
 
 type Place = { x: number; y: number };
+
+/** A flower or seed head of radius `r`, `up` px over the ground, on a stalk too fine to draw: it sways as grass `h` px high does. */
+const headAt = (x: number, y: number, up: number, r: number, h: number) => rooted('grass', x, y, Math.max(h, up + r), circle(x, y - up, r));
 
 /** Positions along a ridge, `count` of them, roughly evenly spread with jitter. */
 function along(points: HillPoint[], box: { width: number; height: number; visible: number }, count: number, random: () => number, below = 0): Place[] {
@@ -262,7 +269,7 @@ function treePalette(leaf: Rgb, bark: Rgb): Partial<Record<LitSlot, Rgb>> {
 
 export function buildScene(input: SceneInput): SceneGeometry {
   const { seed, environment: env } = input;
-  const random = seededRandom(seed, 10);
+  let random = seededRandom(seed, 10);
   const scale = input.viewportWidth > 650 ? 1 : input.viewportWidth / 638;
   const visible = Math.min(input.width, input.viewportWidth);
   const box = { width: input.width, height: input.height, visible };
@@ -337,11 +344,13 @@ export function buildScene(input: SceneInput): SceneGeometry {
   // Smoke and steam over the land: each drawn after its range's shapes (the far land's, or the near hills' own, before
   // what stands on them), so that the nearer ranges hide it.
   const nearRange = terrain.ranges.length > 0 && terrain.ranges[terrain.ranges.length - 1]!.place === 'near' ? terrain.ranges.length - 1 : -1;
+  // How many of the far land's shapes are drawn once that range is.
+  const endOf = (range: number) => terrain.ranges.slice(0, range + 1).reduce((n, r, i) => (i === nearRange ? n : n + r.shapes.length), 0);
   const springs: SceneGeometry['springs'] = [];
   const plumes: SceneGeometry['plumes'] = terrain.plumes.map((source) =>
     source.range === nearRange
       ? { source, layer: 'hills', at: terrain.near.length }
-      : { source, layer: 'far', at: terrain.ranges.slice(0, source.range + 1).reduce((n, r, i) => (i === nearRange ? n : n + r.shapes.length), 0) },
+      : { source, layer: 'far', at: endOf(source.range) },
   );
 
   // Along the far hills' ridge (and the ridge's height at any x, for shapes wider than a trunk).
@@ -394,7 +403,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const trees = midPlaces(60).map((p) => (random() < 0.55 ? broadleaf(p.x, p.y, (34 + random() * 30) * k, random) : conifer(p.x, p.y, (38 + random() * 42) * k)));
       hills.push({ d: trees.filter((_, i) => i % 2 === 0).join(''), fill: 'm0' }, { d: trees.filter((_, i) => i % 2 === 1).join(''), fill: 'm1' });
       details.push({ d: frontPlaces(30, 14).map((p) => broadleaf(p.x, p.y, 30 * k * depth(p), random)).join(''), fill: 'f2' });
-      details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f0', sway: 1 });
+      details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f0' });
       break;
     }
     case 'jungle': {
@@ -404,14 +413,14 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // Emergents: the few giants standing well above the canopy.
       hills.push({ d: midPlaces(5).map((p) => broadleaf(p.x, p.y, (110 + random() * 50) * k, random)).join(''), fill: 'm0' });
       details.push({ d: frontPlaces(14, 14).map((p) => bigLeaves(p.x, p.y, 28 * k * depth(p), random)).join(''), fill: 'f1' });
-      details.push({ d: frontPlaces(40, 8).map((p) => fern(p.x, p.y, 22 * k * depth(p))).join(''), fill: 'f0', sway: 0.5 });
+      details.push({ d: frontPlaces(40, 8).map((p) => fern(p.x, p.y, 22 * k * depth(p))).join(''), fill: 'f0' });
       details.push({ d: frontPlaces(30, 12).map((p) => palm(p.x, p.y, 45 * k * depth(p), random() - 0.5)).join(''), fill: 'f1' });
       break;
     }
     case 'plains': {
       hills.push({ d: midPlaces(12).map((p) => broadleaf(p.x, p.y, (26 + random() * 24) * k, random)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(110).map((p) => tuft(p.x, p.y, 10 * k * depth(p), random)).join(''), fill: 'f0', sway: 1 });
-      details.push({ d: frontPlaces(40).map((p) => circle(p.x, p.y - 3 * k, 2.2 * k * depth(p))).join(''), fill: 'f1' });
+      details.push({ d: frontPlaces(110).map((p) => tuft(p.x, p.y, 10 * k * depth(p), random)).join(''), fill: 'f0' });
+      details.push({ d: frontPlaces(40).map((p) => headAt(p.x, p.y, 3 * k, 2.2 * k * depth(p), 8 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
     case 'swamp': {
@@ -419,7 +428,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
         // Mangroves on their stilt roots, standing in the water; young ones near the gate.
         const trees = midPlaces(34).map((p) => mangrove(p.x, p.y, (26 + random() * 26) * k, random));
         hills.push({ d: trees.map((t) => t.roots).join(''), stroke: 'm2', width: 1.6 * k }, { d: trees.map((t) => t.crown).join(''), fill: 'm0' });
-        details.push({ d: frontPlaces(14).map((p) => ellipse(p.x, p.y, (40 + random() * 60) * k * depth(p), 5 * k * depth(p))).join(''), fill: 'water', opacity: 0.55 });
+        details.push({ d: frontPlaces(14).map((p) => blot(p.x, p.y, (40 + random() * 60) * k * depth(p), 5 * k * depth(p))).join(''), fill: 'water', opacity: 0.55 });
         const young = frontPlaces(12, 20).map((p) => mangrove(p.x, p.y, 26 * k * depth(p), random));
         details.push({ d: young.map((t) => t.roots).join(''), stroke: 'f2', width: 1.4 * k }, { d: young.map((t) => t.crown).join(''), fill: 'tree0' });
         break;
@@ -427,9 +436,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // Bald cypress and dead snags hung with moss.
       const snags = midPlaces(18).map((p) => ({ p, h: (34 + random() * 40) * k }));
       hills.push({ d: snags.map(({ p, h }) => deadTree(p.x, p.y, h, random)).join(''), stroke: 'm0', width: 3 * k });
-      hills.push({ d: snags.filter(() => random() < 0.6).map(({ p, h }) => hangingMoss(p.x + (random() - 0.5) * h * 0.3, p.y - h * (0.55 + random() * 0.3), h * 0.25, h * 0.3, random)).join(''), fill: 'm2', opacity: 0.85 });
+      hills.push({ d: snags.filter(() => random() < 0.6).map(({ p, h }) => rooted('bare', p.x, p.y, h, hangingMoss(p.x + (random() - 0.5) * h * 0.3, p.y - h * (0.55 + random() * 0.3), h * 0.25, h * 0.3, random))).join(''), fill: 'm2', opacity: 0.85 });
       hills.push({ d: midPlaces(20).map((p) => broadleaf(p.x, p.y, (24 + random() * 16) * k, random)).join(''), fill: 'm2' });
-      details.push({ d: frontPlaces(14).map((p) => ellipse(p.x, p.y, (40 + random() * 60) * k * depth(p), 5 * k * depth(p))).join(''), fill: 'water', opacity: 0.55 });
+      details.push({ d: frontPlaces(14).map((p) => blot(p.x, p.y, (40 + random() * 60) * k * depth(p), 5 * k * depth(p))).join(''), fill: 'water', opacity: 0.55 });
       details.push({ d: frontPlaces(40).map((p) => reeds(p.x, p.y, 22 * k * depth(p), random)).join(''), stroke: 'f0', width: 1.6 * k });
       break;
     }
@@ -437,20 +446,20 @@ export function buildScene(input: SceneInput): SceneGeometry {
       if (hasCacti(seed)) hills.push({ d: midPlaces(10).map((p) => cactus(p.x, p.y, (20 + random() * 18) * k, random)).join(''), fill: 'plant' });
       details.push({ d: frontPlaces(26).map((p) => `M${f(p.x - 60 * k)},${f(p.y)}q${f(30 * k)},${f(-5 * k)} ${f(60 * k)},0t${f(60 * k)},0`).join(''), stroke: 'f1', width: 2 * k, opacity: 0.6 });
       details.push({ d: frontPlaces(16, 9).map((p) => rock(p.x, p.y, 14 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'f0' });
-      details.push({ d: frontPlaces(10).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f2', sway: 1 });
+      details.push({ d: frontPlaces(10).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f2' });
       break;
     }
     case 'ice': {
       if (variant === 'pack') {
         // A frozen sea: pressure ridges of ice blocks across the floes, the floes' edges.
         hills.push({ d: midPlaces(18).map((p) => iceRidge(p.x, p.y + 2 * k, (40 + random() * 70) * k, random)).join(''), fill: 'm0' });
-        details.push({ d: frontPlaces(16).map((p) => ellipse(p.x, p.y, 60 * k * depth(p), 4 * k * depth(p))).join(''), fill: 'f0', opacity: 0.8 });
+        details.push({ d: frontPlaces(16).map((p) => blot(p.x, p.y, 60 * k * depth(p), 4 * k * depth(p))).join(''), fill: 'f0', opacity: 0.8 });
         details.push({ d: frontPlaces(9, 26).map((p) => iceRidge(p.x, p.y, 50 * k * depth(p), random)).join(''), fill: 'f1' });
         break;
       }
       hills.push({ d: midPlaces(20).map((p) => spire(p.x, p.y, (30 + random() * 50) * k, random)).join(''), fill: 'm0' });
       hills.push({ d: midPlaces(14).map((p) => mound(p.x, (100 + random() * 140) * k, 12 * k, midGround)).join(''), fill: 'm2' });
-      details.push({ d: frontPlaces(18).map((p) => ellipse(p.x, p.y, 50 * k * depth(p), 5 * k * depth(p))).join(''), fill: 'f0', opacity: 0.85 });
+      details.push({ d: frontPlaces(18).map((p) => blot(p.x, p.y, 50 * k * depth(p), 5 * k * depth(p))).join(''), fill: 'f0', opacity: 0.85 });
       details.push({ d: frontPlaces(16, 6).map((p) => crystal(p.x, p.y, 12 * k * depth(p), (random() - 0.5) * 0.4)).join(''), fill: 'f1' });
       break;
     }
@@ -483,7 +492,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       details.push({ d: `M${line((x) => -out - 2 * k * Math.sin(x / 33 + p1)).join('L')}`, stroke: 'water', width: 1.4 * k, opacity: 0.5, className: 'scene-shimmer' });
       if (variant === 'cliffs') details.push({ d: frontPlaces(16, 12).map((p) => stone(bedrock, p.x, p.y, 16 * k * depth(p), 9 * k * depth(p), random)).join(''), fill: 'stone' });
       else if (random() < 0.5) details.push({ d: along(front, box, perScreen(10), random).map((p) => palm(p.x, p.y + 2 * k, (30 + random() * 30) * k, random() - 0.5)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(20).map((p) => tuft(p.x, p.y, 8 * k * depth(p), random)).join(''), fill: 'f2', sway: 1 });
+      details.push({ d: frontPlaces(20).map((p) => tuft(p.x, p.y, 8 * k * depth(p), random)).join(''), fill: 'f2' });
       details.push({ d: frontPlaces(16).map((p) => ellipse(p.x, p.y, 2 * k * depth(p), 1.2 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
@@ -521,7 +530,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // Scattered flat-topped acacias, the odd baobab, termite mounds in the golden grass.
       hills.push({ d: midPlaces(14).map((p) => (random() < 0.88 ? acacia(p.x, p.y, (30 + random() * 22) * k, random) : baobab(p.x, p.y, (34 + random() * 16) * k, random))).join(''), fill: 'm0' });
       details.push({ d: frontPlaces(8, 10).map((p) => termiteMound(p.x, p.y, 16 * k * depth(p), random)).join(''), fill: 'f2' });
-      details.push({ d: frontPlaces(120).map((p) => tuft(p.x, p.y, 13 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 });
+      details.push({ d: frontPlaces(120).map((p) => tuft(p.x, p.y, 13 * k * depth(p), random)).join(''), fill: 'f1' });
       details.push({ d: frontPlaces(5, 16).map((p) => acacia(p.x, p.y, 40 * k * depth(p), random)).join(''), fill: 'plant' });
       for (let i = 0; i < perScreen(14); i++) {
         particles.push({ kind: 'dust', x: random() * visible, y: horizon + random() * groundDepth, size: (1.5 + random() * 1.5) * k, duration: 10 + random() * 8, delay: -random() * 18, drift: 100 + random() * 120 });
@@ -534,15 +543,15 @@ export function buildScene(input: SceneInput): SceneGeometry {
       hills.push({ d: trees.filter((_, i) => i % 2 === 0).join(''), fill: 'm0' }, { d: trees.filter((_, i) => i % 2 === 1).join(''), fill: 'm1' });
       details.push({ d: frontPlaces(20, 10).map((p) => conifer(p.x, p.y, 34 * k * depth(p), 0.6)).join(''), fill: 'm0' });
       details.push({ d: frontPlaces(14, 12).map((p) => stone(bedrock, p.x, p.y, 16 * k * depth(p), 9 * k * depth(p), random)).join(''), fill: 'stone' });
-      details.push({ d: frontPlaces(40).map((p) => ellipse(p.x, p.y, 22 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f1', opacity: 0.6 });
+      details.push({ d: frontPlaces(40).map((p) => blot(p.x, p.y, 22 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f1', opacity: 0.6 });
       break;
     }
     case 'tundra': {
       // Treeless: snow left in the hollows of the hills, erratic boulders, lichen and sedge.
       hills.push({ d: midPlaces(8).map((p) => stone(bedrock, p.x, p.y, (14 + random() * 10) * k, (9 + random() * 6) * k, random)).join(''), fill: 'm1' });
-      details.push({ d: frontPlaces(30).map((p) => ellipse(p.x, p.y, 26 * k * depth(p), 3.5 * k * depth(p))).join(''), fill: 'f2', opacity: 0.6 });
+      details.push({ d: frontPlaces(30).map((p) => blot(p.x, p.y, 26 * k * depth(p), 3.5 * k * depth(p))).join(''), fill: 'f2', opacity: 0.6 });
       details.push({ d: frontPlaces(12, 12).map((p) => stone(bedrock, p.x, p.y, 18 * k * depth(p), 11 * k * depth(p), random)).join(''), fill: 'stone' });
-      details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f0', sway: 1 });
+      details.push({ d: frontPlaces(70).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f0' });
       break;
     }
     case 'mediterranean': {
@@ -554,7 +563,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       });
       details.push({ d: frontPlaces(26, 14).map((p) => broadleaf(p.x, p.y, 12 * k * depth(p), random)).join(''), fill: 'f0' });
       details.push({ d: frontPlaces(16, 12).map((p) => stone(bedrock, p.x, p.y, 14 * k * depth(p), 8 * k * depth(p), random)).join(''), fill: 'f2' });
-      details.push({ d: frontPlaces(40).map((p) => circle(p.x, p.y - 4 * k, 1.5 * k * depth(p))).join(''), fill: 'f1' });
+      details.push({ d: frontPlaces(40).map((p) => headAt(p.x, p.y, 4 * k, 1.5 * k * depth(p), 8 * k * depth(p))).join(''), fill: 'f1' });
       break;
     }
     case 'fungal': {
@@ -574,7 +583,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       alienDraw(frontPlaces(6, 8).map((p) => mushroom(p.x, p.y, 14 * k * depth(p), random, 'dome')), 'f', { glow: 'foxfire' });
       alienDraw(frontPlaces(18, 10).map((p) => mushroomCluster(p.x, p.y, 16 * k * depth(p), random)), 'f', { glow: 'foxfire' });
       alienDraw(frontPlaces(14, 6).map((p) => puffball(p.x, p.y, 4.5 * k * depth(p), random)), 'f', { body: 'f1' });
-      details.push({ d: frontPlaces(26).map((p) => ellipse(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
+      details.push({ d: frontPlaces(26).map((p) => blot(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
       lum.push(...glowSteps(frontPlaces(12).map((p) => mycelium(p.x, p.y, 26 * k * depth(p), random)), { stroke: 'foxfire', width: 0.9 * k, opacity: 0.4 }, lumRandom));
       // Spores drift up, glowing faintly.
       const spore = lumOf(env.biome, seed).foxfire;
@@ -612,7 +621,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       lumHills.push(...glowSteps(stalks.map((p) => p.glow), { fill: 'lantern' }, lumRandom));
       alienDraw(midPlaces(8).map((p) => pitcher(p.x, p.y, (18 + random() * 16) * k, random)), 'm', { body: 'm2', glow: 'abyssal' });
       const pools = frontPlaces(14).map((p) => ({ x: p.x, y: p.y, rx: (40 + random() * 60) * k * depth(p), ry: 5 * k * depth(p) }));
-      details.push({ d: pools.map((p) => ellipse(p.x, p.y, p.rx, p.ry)).join(''), fill: 'water', opacity: 0.5 });
+      details.push({ d: pools.map((p) => blot(p.x, p.y, p.rx, p.ry)).join(''), fill: 'water', opacity: 0.5 });
       // The near edge of each pool glows, broken where the water is still.
       lum.push(
         ...glowSteps(
@@ -634,9 +643,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
       // Moorland: granite tors on the skyline, heather and tough grass, peat; a bog's pools.
       hills.push({ d: midPlaces(5).map((p) => stone('granite', p.x, p.y + 3 * k, (34 + random() * 40) * k, (18 + random() * 20) * k, random)).join(''), fill: 'm2' });
       hills.push({ d: midPlaces(50).map((p) => shrub(p.x, p.y + 2 * k, (6 + random() * 6) * k, random, 'cushion')).join(''), fill: 'm0' });
-      if (variant === 'bog') details.push({ d: frontPlaces(12).map((p) => ellipse(p.x, p.y, (30 + random() * 50) * k * depth(p), 4 * k * depth(p))).join(''), fill: 'water', opacity: 0.6 });
+      if (variant === 'bog') details.push({ d: frontPlaces(12).map((p) => blot(p.x, p.y, (30 + random() * 50) * k * depth(p), 4 * k * depth(p))).join(''), fill: 'water', opacity: 0.6 });
       details.push({ d: frontPlaces(60, 10).map((p) => shrub(p.x, p.y, 12 * k * depth(p), random, 'cushion')).join(''), fill: 'f0' });
-      details.push({ d: frontPlaces(40).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 });
+      details.push({ d: frontPlaces(40).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f1' });
       details.push({ d: frontPlaces(8, 12).map((p) => stone('granite', p.x, p.y, 16 * k * depth(p), 9 * k * depth(p), random)).join(''), fill: 'stone' });
       break;
     }
@@ -653,7 +662,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
         }
       }
       details.push({ d: cells.join(''), stroke: 'f2', width: 1.2 * k, opacity: variant === 'mirror' ? 0.35 : 0.6 });
-      if (variant === 'mirror') details.push({ d: frontPlaces(10).map((p) => ellipse(p.x, p.y, (80 + random() * 120) * k * depth(p), 3 * k * depth(p))).join(''), fill: 'water', opacity: 0.35 });
+      if (variant === 'mirror') details.push({ d: frontPlaces(10).map((p) => blot(p.x, p.y, (80 + random() * 120) * k * depth(p), 3 * k * depth(p))).join(''), fill: 'water', opacity: 0.35 });
       details.push({ d: frontPlaces(6, 9).map((p) => rock(p.x, p.y, 8 * k * depth(p), 5 * k * depth(p), random)).join(''), fill: 'stoneDark' });
       break;
     }
@@ -665,7 +674,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const pools = frontPlaces(variant === 'geysers' ? 6 : 10).map((p) => ({ x: p.x, y: p.y, rx: (30 + random() * 50) * k * depth(p), ry: 4 * k * depth(p), seed: Math.floor(random() * 1e6) }));
       const living = planetBody(env, seed).habitability > 0.1;
       for (const site of pools) springs.push({ site, life: living, at: details.length });
-      details.push({ d: frontPlaces(30).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f2', sway: 1 });
+      details.push({ d: frontPlaces(30).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f2' });
       // Steam over the hottest pools, and the geysers' columns (plumes of their own, lib/plumes.ts): as high as their
       // place on the ground makes them.
       const steamFrom = (x: number, y: number, w: number, high: number, power: number) =>
@@ -693,8 +702,8 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const young = frontPlaces(8).map((p) => floater(p.x, p.y - 30 * k * depth(p), 5 * k * depth(p), random, 30 * k * depth(p)));
       details.push({ d: young.map((i) => i.lines).join(''), stroke: 'f2', width: 1 * k }, { d: young.map((i) => i.body).join(''), fill: 'tree1' });
       lum.push(...glowSteps(young.map((i) => i.glow), { fill: 'abyssal', opacity: 0.6 }, lumRandom));
-      details.push({ d: frontPlaces(50).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 });
-      details.push({ d: frontPlaces(26).map((p) => ellipse(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
+      details.push({ d: frontPlaces(50).map((p) => tuft(p.x, p.y, 9 * k * depth(p), random)).join(''), fill: 'f1' });
+      details.push({ d: frontPlaces(26).map((p) => blot(p.x, p.y, 24 * k * depth(p), 3 * k * depth(p))).join(''), fill: 'f0', opacity: 0.6 });
       break;
     }
     case 'spires': {
@@ -829,18 +838,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
 
   // What a variant adds to its biome.
   switch (variant) {
-    case 'spring':
-      // Blossom on the trees, flowers on the woodland floor.
-      hills.push({ d: midPlaces(70).map((p) => flowers(p.x, p.y - (14 + random() * 26) * k, 2.2 * k, random)).join(''), fill: 'bloom0', opacity: 0.9 });
-      details.push({ d: frontPlaces(60).map((p) => flowers(p.x, p.y, 1.8 * k * depth(p), random)).join(''), fill: 'bloom1' });
-      break;
-    case 'fall':
-      details.push({ d: frontPlaces(60, 10).map((p) => shrub(p.x, p.y, 9 * k * depth(p), random, 'cushion')).join(''), fill: 'f0' });
-      break;
-    case 'autumn':
-      // Fallen leaves on the ground.
-      details.push({ d: frontPlaces(90).map((p) => ellipse(p.x, p.y, 2.4 * k * depth(p), 1.1 * k * depth(p))).join(''), fill: 'f1' });
-      break;
     case 'cloud':
       // Tree ferns standing out of the canopy.
       hills.push({ d: midPlaces(16).map((p) => palm(p.x, p.y, (34 + random() * 30) * k, (random() - 0.5) * 0.4)).join(''), fill: 'm1' });
@@ -849,10 +846,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
       hills.push({ d: midPlaces(70).map((p) => flowers(p.x, p.y, 1.4 * k, random)).join(''), fill: 'bloom0' });
       details.push({ d: frontPlaces(90).map((p) => flowers(p.x, p.y, 2.2 * k * depth(p), random)).join(''), fill: 'bloom0' });
       details.push({ d: frontPlaces(70).map((p) => flowers(p.x, p.y, 2 * k * depth(p), random)).join(''), fill: 'bloom1' });
-      break;
-    case 'green':
-      hills.push({ d: midPlaces(12).map((p) => acacia(p.x, p.y, (28 + random() * 20) * k, random)).join(''), fill: 'm0' });
-      details.push({ d: frontPlaces(30).map((p) => flowers(p.x, p.y, 1.8 * k * depth(p), random)).join(''), fill: 'bloom0' });
       break;
     case 'canyon':
       details.push({ d: frontPlaces(6, 10).map((p) => hoodoo(p.x, p.y, 30 * k * depth(p), random)).join(''), fill: 'f0' });
@@ -863,9 +856,6 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'glass':
       // Light running along the glass.
       details.push({ d: frontPlaces(24).map((p) => `M${f(p.x - 40 * k * depth(p))},${f(p.y)}l${f(80 * k * depth(p))},${f(-2 * k)}`).join(''), stroke: 'water', width: 1.4 * k, opacity: 0.45 });
-      break;
-    case 'lakes':
-      details.push({ d: frontPlaces(9).map((p) => ellipse(p.x, p.y, (50 + random() * 80) * k * depth(p), 4 * k * depth(p))).join(''), fill: 'water', opacity: 0.7 });
       break;
     case 'pines':
       hills.push({ d: midPlaces(22).map((p) => umbrellaPine(p.x, p.y, (40 + random() * 26) * k, random)).join(''), fill: 'm0' });
@@ -897,13 +887,13 @@ export function buildScene(input: SceneInput): SceneGeometry {
       layer([
         { d: slopePlaces(36).map((p) => conifer(p.x, p.y, (20 + random() * 22) * k * (0.6 + p.r))).join(''), fill: 'm1' },
         { d: near(24).map((p) => rock(p.x, p.y, 10 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' },
-        { d: near(40).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 },
+        { d: near(40).map((p) => tuft(p.x, p.y, 7 * k * depth(p), random)).join(''), fill: 'f1' },
       ]);
       break;
     case 'jungle':
       layer([
         { d: slopePlaces(26).map((p) => broadleaf(p.x, p.y, (26 + random() * 24) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
-        { d: near(30).map((p) => fern(p.x, p.y, 14 * k * depth(p))).join(''), fill: 'f2', sway: 0.5 },
+        { d: near(30).map((p) => fern(p.x, p.y, 14 * k * depth(p))).join(''), fill: 'f2' },
         { d: near(14).map((p) => rock(p.x, p.y, 10 * k * depth(p), 6 * k * depth(p), random)).join(''), fill: 'f2' },
       ]);
       break;
@@ -912,7 +902,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
         { d: slopePlaces(50).map((p) => tuft(p.x, p.y, 6 * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
         { d: slopePlaces(6).map((p) => broadleaf(p.x, p.y, (18 + random() * 12) * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
         { d: near(18).map((p) => rock(p.x, p.y, 9 * k * depth(p), 5 * k * depth(p), random)).join(''), fill: 'f2' },
-        { d: near(50).map((p) => circle(p.x, p.y - 2 * k, 1.6 * k * depth(p))).join(''), fill: 'f1' },
+        { d: near(50).map((p) => headAt(p.x, p.y, 2 * k, 1.6 * k * depth(p), 7 * k * depth(p))).join(''), fill: 'f1' },
       ]);
       break;
     case 'swamp':
@@ -950,7 +940,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
       layer([
         { d: slopePlaces(26).map((p) => stone(bedrock, p.x, p.y, (14 + random() * 20) * k * (0.6 + p.r), (8 + random() * 10) * k * (0.6 + p.r), random)).join(''), fill: 'm2' },
         { d: pebbles(near(44), k), fill: 'f0' },
-        { d: near(10).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 },
+        { d: near(10).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1' },
       ]);
       break;
     case 'savanna':
@@ -963,14 +953,14 @@ export function buildScene(input: SceneInput): SceneGeometry {
     case 'taiga':
       layer([
         { d: slopePlaces(44).map((p) => conifer(p.x, p.y, (22 + random() * 22) * k * (0.6 + p.r), 0.6)).join(''), fill: 'm1' },
-        { d: near(16).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1', sway: 1 },
+        { d: near(16).map((p) => tuft(p.x, p.y, 6 * k * depth(p), random)).join(''), fill: 'f1' },
       ]);
       break;
     case 'tundra':
       layer([
         { d: slopePlaces(12).map((p) => stone(bedrock, p.x, p.y, (10 + random() * 10) * k * (0.6 + p.r), (6 + random() * 6) * k * (0.6 + p.r), random)).join(''), fill: 'm1' },
         { d: slopePlaces(30).map((p) => tuft(p.x, p.y, 5 * k * (0.6 + p.r), random)).join(''), fill: 'm0' },
-        { d: near(30).map((p) => circle(p.x, p.y - 6 * k, 1.4 * k * depth(p))).join(''), fill: 'snow' },
+        { d: near(30).map((p) => headAt(p.x, p.y, 6 * k, 1.4 * k * depth(p), 8 * k * depth(p))).join(''), fill: 'snow' },
       ]);
       break;
     case 'mediterranean':
@@ -1059,8 +1049,38 @@ export function buildScene(input: SceneInput): SceneGeometry {
     // Oxygen glows green (557.7 nm), nitrogen blue-violet, carbon dioxide's weak red-orange.
     const o = x.o2 / Math.max(1e-6, x.o2 + x.n2 * 0.25 + x.co2 * 0.5);
     const color = o > 0.4 ? 'rgba(90, 255, 160, 0.55)' : x.co2 > 0.5 ? 'rgba(255, 140, 90, 0.4)' : 'rgba(150, 120, 255, 0.5)';
-    aurora = { color, look: auroraColors(env), giant: moonOfGiant };
+    aurora = { color, look: auroraColors(env, moonOfGiant), giant: moonOfGiant };
   }
+
+  // What a season adds (blossom, fallen leaves, the rains' flowers, thaw pools), over what stands there all year: from
+  // a stream of its own, so the same trees and stones stand where they did as the seasons turn (PlanetScene fades one
+  // season's land into the next's).
+  const allYear = random;
+  random = seededRandom(seed, 38);
+  switch (variant) {
+    case 'spring':
+      // Blossom on the trees, flowers on the woodland floor.
+      hills.push({ d: midPlaces(70).map((p) => rooted('tree', p.x, p.y, 45 * k, flowers(p.x, p.y - (14 + random() * 26) * k, 2.2 * k, random))).join(''), fill: 'bloom0', opacity: 0.9 });
+      details.push({ d: frontPlaces(60).map((p) => flowers(p.x, p.y, 1.8 * k * depth(p), random)).join(''), fill: 'bloom1' });
+      break;
+    case 'fall':
+      details.push({ d: frontPlaces(60, 10).map((p) => shrub(p.x, p.y, 9 * k * depth(p), random, 'cushion')).join(''), fill: 'f0' });
+      break;
+    case 'autumn':
+      // Fallen leaves on the ground.
+      details.push({ d: frontPlaces(90).map((p) => ellipse(p.x, p.y, 2.4 * k * depth(p), 1.1 * k * depth(p))).join(''), fill: 'f1' });
+      break;
+    case 'green':
+      // Flowers in the grass the rains bring (the acacias stand there all year).
+      details.push({ d: frontPlaces(45).map((p) => flowers(p.x, p.y, 1.8 * k * depth(p), random)).join(''), fill: 'bloom0' });
+      break;
+    case 'lakes':
+      details.push({ d: frontPlaces(9).map((p) => blot(p.x, p.y, (50 + random() * 80) * k * depth(p), 4 * k * depth(p))).join(''), fill: 'water', opacity: 0.7 });
+      break;
+    default:
+      break;
+  }
+  random = allYear;
 
   details.push(...mergeLooks(lum));
   hills.push(...mergeLooks(lumHills));
@@ -1076,7 +1096,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     palette,
     horizon,
     ground: groundClip,
-    ranges: terrain.ranges.map((r) => ({ air: r.air, steep: r.steep })),
+    ranges: terrain.ranges.map((r, i) => ({ air: r.air, steep: r.steep, place: r.place, distance: r.distance, elevation: r.elevation, skyline: r.skyline, end: i === nearRange ? null : endOf(i) })),
     sea: env.biome === 'beach' ? { y: horizon } : null,
     opening,
     lum: lumOf(env.biome, seed),

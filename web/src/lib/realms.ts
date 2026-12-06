@@ -121,7 +121,7 @@ export function realmLook(look: SkyLook, env: Environment, seed: number): SkyLoo
 export function realmWeather(layers: WeatherLayers, look: SkyLook, env: Environment): WeatherLayers {
   const realm = realmOf(env);
   if (!realm) return layers;
-  return { fog: { color: look.veil ?? look.horizon, far: 0, mid: 0, near: realm === 'undersea' ? 0.12 : 0 }, far: [], near: [] };
+  return { fog: { color: look.veil ?? look.horizon, far: 0, mid: 0, near: realm === 'undersea' ? 0.12 : 0, blown: 0 }, far: [], near: [] };
 }
 
 /** How strongly the daylight's rays fall through the water where the gate stands (0: none; the deep has none). */

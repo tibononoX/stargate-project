@@ -30,7 +30,7 @@ describe('the bloom', () => {
   it('takes its light from the lights alone: the gate, the sun, the land, a cave', () => {
     expect(src('features/gate/EventHorizon.tsx')).toMatch(/emits: HORIZON_BLOOM/);
     expect(src('lib/glGate.ts')).toMatch(/weight: CHEVRON_BLOOM/);
-    expect(src('lib/glSky.ts')).toMatch(/disc\.opacity \* SUN_BLOOM/);
+    expect(src('lib/glSky.ts')).toMatch(/disc\.opacity \* sun\.light/);
     expect(src('lib/glLand.ts')).toMatch(/lights\.weight = LAND_BLOOM/);
     expect(src('features/GlBeam.tsx')).toMatch(/emits: BEAM_BLOOM/);
     expect(src('features/PlanetScene.tsx')).toMatch(/emits=\{realm === 'cavern' \? CAVE_SKY_BLOOM : 0\}/);

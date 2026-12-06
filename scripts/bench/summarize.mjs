@@ -1,5 +1,7 @@
 // The day/night bench's summary: for each planet, the frames a second and the graphics card's load by day, at
 // dusk and dawn, and by night (the sun's height), and the worst stretch of its day.
+// The year's bench (?year): each planet's frames a second and the card's load over its whole year, in its seasons, its
+// slowest second and when, and the slowest frame as the clock jumped (a season's land made).
 // Usage: node summarize.mjs <results.jsonl> <gpu.tsv>
 import { readFileSync } from 'node:fs';
 
@@ -22,8 +24,22 @@ const cpuAt = (t) => mean(gpu.filter(([at]) => at > t - 1500 && at <= t + 500).m
 for (const line of readFileSync(resultsFile, 'utf8').split(/\r?\n/).filter(Boolean)) {
   const r = JSON.parse(line);
   console.log(`${r.ua}\n${r.size}, a day in ${r.seconds} s, weather ${r.weather}, limit ${r.fps || 'none'} fps`);
-  if (r.runs.some((run) => !run.parts && !run.cells)) console.log('planet         |  day: fps  p95  gpu% | dusk/dawn: fps  gpu% | night: fps  p95  gpu% | worst 5 s: fps  gpu% at');
+  if (r.runs.some((run) => run.year)) console.log('planet               year h  storms |  year: fps  p95  gpu%  cpu% | slowest second: fps  gpu%  when                                      | slowest jump ms | by season: fps/gpu%');
+  if (r.runs.some((run) => !run.parts && !run.cells && !run.year)) console.log('planet         |  day: fps  p95  gpu% | dusk/dawn: fps  gpu% | night: fps  p95  gpu% | worst 5 s: fps  gpu% at');
   for (const run of r.runs) {
+    if (run.year) {
+      const s = run.year.map((x) => ({ ...x, gpu: loadAt(x.t), cpu: cpuAt(x.t) }));
+      const worst = s.reduce((a, b) => (b.beats < a.beats ? b : a), s[0] ?? {});
+      const seasons = [...new Set(s.map((x) => (x.season.includes(' to ') ? 'turning' : x.season)))].map((name) => {
+        const own = s.filter((x) => (x.season.includes(' to ') ? 'turning' : x.season) === name);
+        return `${name} ${fmt(mean(own.map((x) => x.beats)), 0)}/${fmt(mean(own.map((x) => x.gpu)), 0)}`;
+      });
+      const when = `${worst.season}, ${worst.weather}, ${worst.wind} m/s, ${worst.hour}h`;
+      console.log(
+        `${run.label.padEnd(20)} ${fmt(run.yearHours, 6)} ${run.power.toFixed(1).padStart(7)} | ${fmt(mean(s.map((x) => x.beats)), 10)}${fmt(mean(s.map((x) => x.p95)))}${fmt(mean(s.map((x) => x.gpu)), 6)}${fmt(mean(s.map((x) => x.cpu)), 6)} | ${fmt(worst.beats, 19)}${fmt(worst.gpu, 6)}  ${when.padEnd(42)} | ${fmt(Math.max(...s.map((x) => x.jump)), 15)} | ${seasons.join(', ')}`,
+      );
+      continue;
+    }
     if (run.cells) {
       // The matrix: each weather and variant (rows) at each moment of the day (columns): frames a second, card load.
       const times = [...new Set(run.cells.map((c) => c.time))];

@@ -1,5 +1,7 @@
 // The shapes the landscape draws (trees, rocks, grass, crystals, dunes, clouds) as SVG path data, in px.
-// Shared by the biome scene (scene.ts) and the ground the gate stands on (mount.ts).
+// Shared by the biome scene (scene.ts) and the ground the gate stands on (mount.ts). The plants that the wind sways are
+// marked with their foot and their height (lib/sway.ts `rooted`).
+import { rooted, rootedAll } from './sway.ts';
 
 export const f = (n: number) => Math.round(n * 10) / 10;
 // Shapes are drawn clockwise: many are merged into one path, and with the nonzero fill rule two shapes
@@ -44,7 +46,7 @@ export function shrub(x: number, y: number, size: number, random: () => number, 
       const mx = x - w / 2 + w * (t0 + t1) / 2;
       d += `Q${f(mx)},${f(top((t0 + t1) / 2) - h * (0.15 + random() * 0.25))} ${f(x - w / 2 + w * t1)},${f(top(t1))}`;
     }
-    return `${d}Z`;
+    return rooted('shrub', x, y, h, `${d}Z`);
   }
   if (kind === 'twiggy') {
     const stems = 5 + Math.floor(random() * 6);
@@ -59,7 +61,7 @@ export function shrub(x: number, y: number, size: number, random: () => number, 
       // A few small leaves or buds near the tip.
       if (random() < 0.7) d += ellipse(ex, ey, s * (0.06 + random() * 0.08), s * (0.04 + random() * 0.05));
     }
-    return d;
+    return rooted('shrub', x, y, s, d);
   }
   // Round and sprawling: overlapping lobes resting on the ground, the biggest and highest near the middle
   // (or towards one side, sprawling).
@@ -76,17 +78,18 @@ export function shrub(x: number, y: number, size: number, random: () => number, 
     const ly = y - r * (sprawl ? 0.5 : 0.62) - (1 - off) * R * (sprawl ? 0.25 : 0.55) * (0.7 + random() * 0.6);
     d += random() < 0.5 ? circle(lx, ly, r) : ellipse(lx, ly, r * (1 + random() * 0.3), r * (0.82 + random() * 0.18));
   }
-  return d;
+  return rooted('shrub', x, y, s, d);
 }
 
 /** A conifer silhouette; `narrow` below 1 for the slender spires of boreal spruce. */
 export function conifer(x: number, y: number, h: number, narrow = 1): string {
   const w = h * 0.42 * narrow;
-  return poly([
+  const d = poly([
     [x, y - h], [x + w * 0.42, y - h * 0.52], [x + w * 0.24, y - h * 0.54], [x + w * 0.62, y - h * 0.18],
     [x + w * 0.07, y - h * 0.18], [x + w * 0.07, y + 2], [x - w * 0.07, y + 2], [x - w * 0.07, y - h * 0.18],
     [x - w * 0.62, y - h * 0.18], [x - w * 0.24, y - h * 0.54], [x - w * 0.42, y - h * 0.52],
   ]);
+  return rooted('conifer', x, y, h, d);
 }
 
 export function broadleaf(x: number, y: number, h: number, random: () => number): string {
@@ -97,7 +100,7 @@ export function broadleaf(x: number, y: number, h: number, random: () => number)
     circle(x - r * (0.6 + random() * 0.3), y - h + r * 1.6, r * (0.7 + random() * 0.2)),
     circle(x + r * (0.6 + random() * 0.3), y - h + r * 1.5, r * (0.7 + random() * 0.2)),
   ];
-  return trunk + crown.join('');
+  return rooted('tree', x, y, h, trunk + crown.join(''));
 }
 
 export function palm(x: number, y: number, h: number, lean: number): string {
@@ -112,7 +115,7 @@ export function palm(x: number, y: number, h: number, lean: number): string {
     const cy = ty - len * 0.32;
     return `M${f(tx)},${f(ty)}Q${f(cx)},${f(cy - 4)} ${f(ex)},${f(ey)}Q${f(cx)},${f(cy + 3)} ${f(tx)},${f(ty)}Z`;
   });
-  return trunk + fronds.join('');
+  return rooted('palm', x, y, h, trunk + fronds.join(''));
 }
 
 /**
@@ -218,7 +221,7 @@ export function deadTree(x: number, y: number, h: number, random: () => number):
     const side = i % 2 ? 1 : -1;
     d += `M${f(x)},${f(by)}l${f(side * h * (0.2 + random() * 0.15))},${f(-h * (0.15 + random() * 0.15))}`;
   }
-  return d;
+  return rooted('bare', x, y, h, d);
 }
 
 export function tuft(x: number, y: number, h: number, random: () => number, lean = 0): string {
@@ -235,7 +238,7 @@ export function tuft(x: number, y: number, h: number, random: () => number, lean
     const w = 1 + random() * 0.9;
     d += `M${f(bx - w)},${f(y + 1)}Q${f(bx + lean * 0.3)},${f(y - bh * 0.55)} ${f(bx + lean)},${f(y - bh)}Q${f(bx + lean * 0.3 + w)},${f(y - bh * 0.5)} ${f(bx + w)},${f(y + 1)}Z`;
   }
-  return d;
+  return rooted('grass', x, y + 1, height, d);
 }
 
 export function reeds(x: number, y: number, h: number, random: () => number): string {
@@ -246,17 +249,18 @@ export function reeds(x: number, y: number, h: number, random: () => number): st
     d += `M${f(bx)},${f(y + 1)}Q${f(bx + 2)},${f((y + top) / 2)} ${f(bx + (random() - 0.5) * 8)},${f(top)}`;
     if (random() < 0.5) d += ellipse(bx + 1, top + 6, 1.8, 5);
   }
-  return d;
+  return rooted('reed', x, y, h, d);
 }
 
 export function fern(x: number, y: number, h: number): string {
-  return [-1.2, -0.6, 0, 0.6, 1.2]
+  const fronds = [-1.2, -0.6, 0, 0.6, 1.2]
     .map((a) => {
       const ex = x + Math.sin(a) * h;
       const ey = y - Math.cos(a) * h * 0.8;
       return `M${f(x)},${f(y + 1)}Q${f(x + Math.sin(a) * h * 0.3 - 4)},${f(y - h * 0.6)} ${f(ex)},${f(ey)}Q${f(x + Math.sin(a) * h * 0.3 + 4)},${f(y - h * 0.5)} ${f(x)},${f(y + 1)}Z`;
     })
     .join('');
+  return rooted('fern', x, y + 1, 0.8 * h, fronds);
 }
 
 export function cloudPath(random: () => number): string {
@@ -286,7 +290,7 @@ export function acacia(x: number, y: number, h: number, random: () => number): s
     pts.push([x - w / 2 + w * t, top + h * 0.04 * (1 - Math.sin(t * Math.PI)) + (random() - 0.5) * h * 0.03]);
   }
   pts.push([x + w / 2, under], [x + w * 0.3, under + h * 0.04], [x - w * 0.3, under + h * 0.04]);
-  return d + poly(pts);
+  return rooted('tree', x, y, h, d + poly(pts));
 }
 
 /** A baobab: a huge bottle trunk and a small flat crown of stubby branches. */
@@ -307,14 +311,14 @@ export function baobab(x: number, y: number, h: number, random: () => number): s
 /** An Italian cypress: a dark, narrow flame. */
 export function cypress(x: number, y: number, h: number, random: () => number): string {
   const w = h * (0.09 + random() * 0.04);
-  return poly([[x, y - h], [x + w * 0.55, y - h * 0.75], [x + w, y - h * 0.4], [x + w * 0.8, y - h * 0.08], [x + w * 0.2, y + 2], [x - w * 0.2, y + 2], [x - w * 0.85, y - h * 0.1], [x - w, y - h * 0.42], [x - w * 0.5, y - h * 0.78]]);
+  return rooted('conifer', x, y, h, poly([[x, y - h], [x + w * 0.55, y - h * 0.75], [x + w, y - h * 0.4], [x + w * 0.8, y - h * 0.08], [x + w * 0.2, y + 2], [x - w * 0.2, y + 2], [x - w * 0.85, y - h * 0.1], [x - w, y - h * 0.42], [x - w * 0.5, y - h * 0.78]]));
 }
 
 /** A stone pine: a tall bare trunk and a wide, domed crown. */
 export function umbrellaPine(x: number, y: number, h: number, random: () => number): string {
   const w = h * (0.5 + random() * 0.15);
   const crown = y - h + h * 0.12;
-  return poly([[x - h * 0.02, y + 2], [x - h * 0.01, crown], [x + h * 0.01, crown], [x + h * 0.02, y + 2]]) + ellipse(x, crown, w / 2, h * 0.12) + ellipse(x - w * 0.18, crown - h * 0.05, w * 0.28, h * 0.08);
+  return rooted('tree', x, y, h, poly([[x - h * 0.02, y + 2], [x - h * 0.01, crown], [x + h * 0.01, crown], [x + h * 0.02, y + 2]]) + ellipse(x, crown, w / 2, h * 0.12) + ellipse(x - w * 0.18, crown - h * 0.05, w * 0.28, h * 0.08));
 }
 
 /** An olive tree: a short, twisted trunk and a wide, ragged, silvery crown. */
@@ -322,7 +326,7 @@ export function olive(x: number, y: number, h: number, random: () => number): st
   const lean = (random() - 0.5) * h * 0.2;
   let d = poly([[x - h * 0.07, y + 2], [x + lean - h * 0.03, y - h * 0.45], [x + lean + h * 0.04, y - h * 0.45], [x + h * 0.06, y + 2]]);
   for (let i = 0; i < 6; i++) d += circle(x + lean + (random() - 0.5) * h * 0.7, y - h * (0.62 + random() * 0.25), h * (0.14 + random() * 0.1));
-  return d;
+  return rooted('tree', x, y, h, d);
 }
 
 /** A saguaro-like column cactus with up to three arms. */
@@ -366,14 +370,14 @@ export function bigLeaves(x: number, y: number, h: number, random: () => number)
     const ey = y + Math.sin(a) * len * 0.75;
     d += `M${f(x)},${f(y + 1)}L${f(ex)},${f(ey)}` + leaf(ex, ey, len * 0.6, a + (random() - 0.5) * 0.4, 0.42);
   }
-  return d;
+  return rooted('leaves', x, y + 1, h, d);
 }
 
 /** A cattail: a thin stem and its brown head. */
 export function cattail(x: number, y: number, h: number, random: () => number): string {
   const lean = (random() - 0.5) * h * 0.15;
   const w = Math.max(0.7, h * 0.012);
-  return poly([[x - w, y + 1], [x + lean - w * 0.6, y - h], [x + lean + w * 0.6, y - h], [x + w, y + 1]]) + ellipse(x + lean * 0.85, y - h * 0.78, w * 3, h * 0.1);
+  return rooted('reed', x, y + 1, h, poly([[x - w, y + 1], [x + lean - w * 0.6, y - h], [x + lean + w * 0.6, y - h], [x + w, y + 1]]) + ellipse(x + lean * 0.85, y - h * 0.78, w * 3, h * 0.1));
 }
 
 /** A water-lily pad with its notch. */
@@ -399,10 +403,64 @@ export function hangingMoss(x: number, y: number, w: number, h: number, random: 
 }
 
 /** A fallen log lying on the ground, its cut end showing. */
-export function log(x: number, y: number, w: number, r: number, tilt: number): string {
-  const x0 = x - w / 2;
-  const x1 = x + w / 2;
-  return poly([[x0, y - r * 2 + tilt], [x1, y - r * 2 - tilt], [x1, y - tilt], [x0, y + tilt]]) + ellipse(x1, y - r - tilt, r * 0.45, r);
+/**
+ * A patch on the ground seen low (moss, silt, a pool), about 2 rx by 2 ry: an uneven outline of its own, drawn out at its
+ * ends, never an ellipse (the owner's request). Its shape comes from its place: nothing taken from a random stream.
+ */
+export function blot(x: number, y: number, rx: number, ry: number): string {
+  const own = (k: number) => {
+    const v = Math.sin(x * 7.13 + y * 41.37 + k * 19.19) * 24634.6345;
+    return v - Math.floor(v);
+  };
+  const n = 11;
+  const points = Array.from({ length: n }, (_, i): [number, number] => {
+    const a = ((i + 0.5 * (own(i) - 0.5)) / n) * Math.PI * 2;
+    const r = 0.62 + 0.55 * own(i + 20) + 0.16 * Math.sin(2 * a + 6.3 * own(50));
+    return [x + Math.cos(a) * rx * r * (1 + 0.25 * Math.abs(Math.cos(a))), y + Math.sin(a) * ry * r];
+  });
+  const mid = (a: [number, number], b: [number, number]) => `${f((a[0] + b[0]) / 2)},${f((a[1] + b[1]) / 2)}`;
+  let d = `M${mid(points[n - 1]!, points[0]!)}`;
+  points.forEach((p, i) => (d += `Q${f(p[0])},${f(p[1])} ${mid(p, points[(i + 1) % n]!)}`));
+  return `${d}Z`;
+}
+
+/**
+ * A fallen trunk lying on y: thicker at its sawn end (its pale face a shape of its own), broken at the other, a stub or
+ * two of its branches, furrows along it; its shape its own (by its place: nothing taken from a random stream). Sunk a
+ * little in the ground, no ruled edges.
+ */
+export function log(x: number, y: number, w: number, r: number, tilt: number): { body: string; furrows: string; face: string } {
+  const own = (k: number) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const way = own(1) < 0.5 ? -1 : 1;
+  const thick = (t: number) => r * (0.62 + 0.38 * t);
+  // Along it, from its broken end (0) to its sawn one (1).
+  const at = (t: number, side: number, k: number): [number, number] => [x + way * w * (t - 0.5), y - thick(t) * (1 - side) - way * tilt * (2 * t - 1) + (own(k) - 0.5) * r * 0.22];
+  const steps = 6;
+  const top = Array.from({ length: steps + 1 }, (_, i) => at(i / steps, 1 - 2, i + 2));
+  const under = Array.from({ length: steps + 1 }, (_, i) => at(i / steps, 1.1, i + 12));
+  const [tx, ty] = top[0]!;
+  const [ux, uy] = under[0]!;
+  const broken: [number, number][] = [[ux - way * r * (0.5 + own(21)), uy - r * 0.35], [tx + way * r * 0.4, (ty + uy) / 2], [tx - way * r * (0.4 + 1.2 * own(22)), ty + r * 0.5]];
+  let body = poly([...top, ...under.reverse(), ...broken]);
+  for (const k of [23, 24]) {
+    if (own(k) < 0.45) continue;
+    const t = 0.15 + 0.6 * own(k + 4);
+    const [sx, sy] = at(t, -1, 40);
+    const len = r * (1.2 + 1.6 * own(k + 6));
+    body += poly([[sx - r * 0.35, sy + r * 0.4], [sx - way * len * 0.5, sy - len * 0.8], [sx - way * len * 0.5 + r * 0.22, sy - len * 0.72], [sx + r * 0.4, sy + r * 0.4]]);
+  }
+  let furrows = '';
+  for (const [k, side] of [[30, -0.45], [31, 0.1], [32, 0.55]] as const) {
+    const from = 0.08 + 0.3 * own(k);
+    const [ax, ay] = at(from, side, 50 + k);
+    const [bx, by] = at(from + 0.3 + 0.3 * own(k + 5), side, 60 + k);
+    furrows += `M${f(ax)},${f(ay)}L${f(bx)},${f(by)}`;
+  }
+  const end = at(1, 0, 70);
+  return { body, furrows, face: ellipse(end[0], end[1], r * 0.42, r * 0.98) };
 }
 
 // ------------------------------------------------------------------------------------------ stones by rock
@@ -636,7 +694,7 @@ export function nearConifer(x: number, y: number, tall: number, random: () => nu
     const lit = edge.filter(([ex]) => ex <= cx - w * (0.1 + random() * 0.15));
     if (lit.length > 1 && random() > 0.15) light += poly([[cx, top + h * 0.01], [cx - w * 0.1, bottom - droop * 0.3], ...[...lit].reverse()]);
   }
-  return { bark, barkDark, deep, shade, dark, light };
+  return rootedAll('conifer', x, y, h, { bark, barkDark, deep, shade, dark, light });
 }
 
 export type BroadleafKind = 'oak' | 'poplar' | 'birch' | 'bush' | 'acacia' | 'umbrella' | 'olive' | 'cypress' | 'baobab';
@@ -753,7 +811,9 @@ export function nearBroadleaf(x: number, y: number, h: number, random: () => num
   }
   // A cypress ends in a point.
   if (type === 'cypress') shade += poly([[x + lean - rx * 0.6, crownY - ry * 0.7], [x + lean + rx * 0.1, y - tall - ry * 0.12], [x + lean + rx * 0.6, crownY - ry * 0.7]]);
-  return { bark, barkDark, deep, shade, dark: '', light, pale: type === 'birch', tint: type === 'olive' ? 'c' : undefined };
+  // (A baobab's great trunk doesn't stir; a bush bends as one.)
+  const tree: NearTree = { bark, barkDark, deep, shade, dark: '', light, pale: type === 'birch', tint: type === 'olive' ? 'c' : undefined };
+  return type === 'baobab' ? tree : rootedAll(type === 'bush' ? 'shrub' : type === 'cypress' ? 'conifer' : 'tree', x, y, tall, tree);
 }
 
 const ellipseShape = (x: number, y: number, rx: number, ry: number) => `M${f(x - rx)},${f(y)}a${f(rx)},${f(ry)} 0 1,1 ${f(2 * rx)},0a${f(rx)},${f(ry)} 0 1,1 ${f(-2 * rx)},0Z`;
@@ -805,7 +865,7 @@ export function nearPalm(x: number, y: number, h: number, random: () => number):
     const a = Math.PI / 2 + (random() - 0.5) * 1.4;
     dark += leaf(tx, ty + h * 0.02, h * (0.14 + random() * 0.08), a, 0.12);
   }
-  return { bark, barkDark, deep: '', shade, dark, light };
+  return rootedAll('palm', x, y, h, { bark, barkDark, deep: '', shade, dark, light });
 }
 
 export function nearDeadTree(x: number, y: number, h: number, random: () => number): NearTree {
@@ -819,7 +879,7 @@ export function nearDeadTree(x: number, y: number, h: number, random: () => numb
     branch(ex, ey, a + 0.3 + random() * 0.4, len * 0.6, w * 0.6, depth - 1);
   };
   for (let i = 0; i < 3; i++) branch(x, y - h * (0.45 + i * 0.12), -Math.PI / 2 + (i - 1) * 0.7 + (random() - 0.5) * 0.3, h * 0.28, h * 0.012, 3);
-  return { bark, barkDark: '', deep: '', shade: '', dark: '', light: '' };
+  return rootedAll('bare', x, y, h, { bark, barkDark: '', deep: '', shade: '', dark: '', light: '' });
 }
 
 // ------------------------------------------------------------------------------------------ under the sea, underground
@@ -850,7 +910,7 @@ export function kelp(x: number, y: number, h: number, random: () => number): { s
     py = ny;
   }
   blades += circle(px, py - h * 0.02, h * 0.025);
-  return { stipe, blades };
+  return rootedAll('kelp', x, y, h, { stipe, blades });
 }
 
 /**

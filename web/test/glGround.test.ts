@@ -2,7 +2,7 @@
 // numbers as the CSS and SVG twins: the light pools, the clips, the gradients, the tiles' motion, the rain rings.
 import { describe, expect, it, vi } from 'vitest';
 import { gateEmitters, horizonBloom } from '../src/lib/gateLight.ts';
-import { clipPolygons, easeOut, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, rippleAt, segmentsOf, slantIn, snowFills, unionOf, type PassFrame } from '../src/lib/glGround.ts';
+import { clipPolygons, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, segmentsOf, slantIn, unionOf, type PassFrame } from '../src/lib/glGround.ts';
 import { springLook } from '../src/lib/springs.ts';
 import { FOG } from '../src/lib/weather.ts';
 
@@ -40,14 +40,6 @@ describe('the ground and the weather on the graphics card', () => {
     expect(radial.stops.map((s) => s.color[3])).toEqual([0, +(0.06 + 0.2 * 0.5).toFixed(3), 0]);
   });
 
-  it('lays snow in patches first, then whole', () => {
-    expect(snowFills('polygon(0% 0%, 100% 0%, 100% 100%)', 'rgb(240, 244, 250)', 0.01, 0, 'url("x")')).toEqual([]);
-    const light = snowFills('polygon(0% 0%, 100% 0%, 100% 100%)', 'rgb(240, 244, 250)', 0.2, 0, 'url("x")');
-    expect(light).toHaveLength(1);
-    expect(light[0]!.tile).toEqual({ url: 'url("x")', size: [600, 300] });
-    expect(snowFills('polygon(0% 0%, 100% 0%, 100% 100%)', 'rgb(240, 244, 250)', 0.8, 0, 'url("x")')).toHaveLength(2);
-  });
-
   it('keeps each pass in the box it covers', () => {
     const clip = 'polygon(100px 500px, 300px 500px, 300px 700px)';
     expect(passBox({ kind: 'fill', paint: { color: '#fff' }, opacity: 1, clip }, 1920, 1080)).toEqual({ x: 99, y: 499, w: 202, h: 202 });
@@ -57,7 +49,7 @@ describe('the ground and the weather on the graphics card', () => {
     expect(unionOf([{ x: 0, y: 0, w: 10, h: 10 }, null, { x: 5, y: 5, w: 10, h: 10 }])).toEqual({ x: 0, y: 0, w: 15, h: 15 });
   });
 
-  it('moves the tiles and rings as app.css does: by half pixels, eased out', () => {
+  it('moves the tiles as app.css does: by half pixels', () => {
     const layer = { color: '#fff', opacity: 1, tile: FOG, size: [180, 360] as [number, number], duration: 0.5, move: [0, 360] as [number, number], angle: 0 };
     expect(fallShift(layer, 0)).toEqual([0, 0]);
     expect(fallShift(layer, 0.25)).toEqual([0, 180]);
@@ -65,12 +57,6 @@ describe('the ground and the weather on the graphics card', () => {
     expect(fallShift(layer, 0.5)).toEqual([0, 0]);
     const [, y] = fallShift(layer, 0.1234);
     expect((y * 2) % 1).toBe(0);
-    expect(easeOut(0)).toBeCloseTo(0, 5);
-    expect(easeOut(1)).toBeCloseTo(1, 5);
-    expect(rippleAt(0, 0.5).scale).toBeCloseTo(0.15, 6);
-    expect(rippleAt(0, 0.5).opacity).toBeCloseTo(0.5, 6);
-    expect(rippleAt(0.98, 0.5).opacity).toBeCloseTo(0.6, 2);
-    expect(rippleAt(1.3999, 0.5).scale).toBeCloseTo(1, 2);
   });
 });
 

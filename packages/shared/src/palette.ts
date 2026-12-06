@@ -4,7 +4,7 @@
 // swamps, coloured by the light they grow under. The seed varies them a little, so two deserts differ.
 // The colours are the two-stop gradients the landscape layers have always used.
 import type { Rgb } from './color.js';
-import { rockOf, seededRandom, variantOf, type Biome, type Environment, type Rock, type Variant } from './environment.js';
+import { rockOf, seededRandom, surfaceTemperature, variantOf, type Biome, type Environment, type Rock, type Variant } from './environment.js';
 
 const hex = (value: string): Rgb => {
   const n = parseInt(value.slice(1), 16);
@@ -266,11 +266,11 @@ function pairs(environment: Environment, seed: number): Pair & { k: number } {
   const plants = plantColor(environment.star.temperature, environment.star.insolation);
   const pair = basePalette(environment.biome, plants, random, rockOf(environment, seed), alienPigment(environment.biome, seed));
   // A little variation from the seed: brightness ±6 %, so neighbouring planets of a biome differ.
-  return { ...varied(pair, variantOf(environment, seed), plants, seededRandom(seed, 36)), k: 0.94 + random() * 0.12 };
+  return { ...varied(pair, variantOf(environment, seed), plants, seededRandom(seed, 36), surfaceTemperature(environment) < 14), k: 0.94 + random() * 0.12 };
 }
 
-/** What a biome's variant changes in its ground and hills (its classic look unchanged). */
-function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number): Pair {
+/** What a biome's variant changes in its ground and hills (its classic look unchanged). `snows`: its winters freeze on the plain. */
+function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number, snows: boolean): Pair {
   const both = (c: Rgb, low = 0.88, high = 1.08): [Rgb, Rgb] => [shade(c, low), shade(c, high)];
   const avg = (p: [Rgb, Rgb]) => mix(p[0], p[1], 0.5);
   switch (variant) {
@@ -285,8 +285,8 @@ function varied(pair: Pair, variant: Variant, plants: Rgb, random: () => number)
       return { ground: both(mix(avg(pair.ground), leaves, 0.45), 0.9, 1.1), hills: both(leaves, 0.88, 1.1) };
     }
     case 'winter':
-      // Bare grey-brown woods among dark conifers, snow on the ground.
-      return { ground: [hex('#d8e0e8'), hex('#eef2f6')], hills: both(mix(hex('#6a5e54'), shade(plants, 0.6), 0.3), 0.9, 1.1) };
+      // Bare grey-brown woods among dark conifers, snow on the ground (dead leaves and grass where it never freezes).
+      return { ground: snows ? [hex('#d8e0e8'), hex('#eef2f6')] : both(mix(avg(pair.ground), hex('#7a6a50'), 0.55)), hills: both(mix(hex('#6a5e54'), shade(plants, 0.6), 0.3), 0.9, 1.1) };
     case 'thaw':
       // The snow going: wet earth and the first green, spruce dark.
       return { ground: both(mix(avg(pair.ground), hex('#7a6e58'), 0.4)), hills: pair.hills };

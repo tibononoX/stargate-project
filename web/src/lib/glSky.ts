@@ -70,12 +70,15 @@ export type SkySun = {
   /** The wide glare's and the close glare's colours, their alpha times their opacity. */
   bloom: Rgba;
   corona: Rgba;
+  /** How far the wide and the close glare reach (its radii), and how bright it is as a light for the bloom (`sunGlare`). */
+  reach: [number, number];
+  light: number;
   /** A pulsar's flicker: its period (s). */
   pulse: number | null;
   /** What else hides it: a close pair's second sun passing in front of it. */
   cover?: Disc[];
-  /** Its disc (lib/sunShimmer.ts): radius, height ratio, shimmer, grain, seed, the horizon (px), its colour, where its rim fades, the air's smear (px), opacity. */
-  disc: { r: number; ratio: number; shimmer: number; grain: number; seed: number; horizon: number; core: Rgba; rim: number; smear: [number, number]; opacity: number } | null;
+  /** Its disc (lib/sunShimmer.ts): radius, height ratio, shimmer, grain, seed, the horizon (px), its colour, its limb's (its alpha how far it goes that way), where its rim fades, the air's smear (px), opacity. */
+  disc: { r: number; ratio: number; shimmer: number; grain: number; seed: number; horizon: number; core: Rgba; limb: Rgba; rim: number; smear: [number, number]; opacity: number } | null;
   /** A black hole instead (lib/blackHole.ts): its radius as drawn, its disc's light (0-255), tilt (degrees), opacity, seed, view, the air's smear and sway. */
   hole: { r: number; color: Rgb; tilt: number; opacity: number; seed: number; view: HoleView; smear: [number, number]; seeing: Seeing } | null;
 };
@@ -291,6 +294,29 @@ export type SkyPass = 'sky' | 'stars' | 'lights' | 'sun' | 'giant' | 'moons';
  * glare the sky draws round it (the air's: its aureole, spread along the horizon when low, coloured by the air).
  */
 export const SUN_BLOOM = 12;
+
+/**
+ * The glare of a sun `size` times as wide in the sky as ours (the owner's request, 2026-12-06: a red dwarf's, seen near
+ * and big, drowned the picture in white: it should fit in it): how far its wide and its close glare reach (its radii),
+ * how bright it is for the bloom, how much it takes the colour of the sky it stands in (`sunIn`), 0 to 1. A wide sun
+ * gives its planet no more light than ours does, spread over its whole face: it dazzles less.
+ */
+export function sunGlare(size: number): { reach: [number, number]; light: number; blend: number } {
+  const big = Math.max(1, size);
+  return { reach: [1 + 3 / Math.sqrt(big), 1 + 1.4 / Math.sqrt(big)], light: SUN_BLOOM / big ** 3.8, blend: Math.min(1, 1.2 * Math.log2(big)) };
+}
+
+/** A sun's face, limb and glare in the hue of the sky it stands in (`sky`), as much as `blend`: nearly white in its middle, more of that hue towards its limb and round it. */
+export function sunIn(sky: Rgb, blend: number, own: { core: Rgba; corona: Rgba; bloom: Rgba }): { core: Rgba; limb: Rgba; corona: Rgba; bloom: Rgba } {
+  const top = Math.max(1, sky.r, sky.g, sky.b);
+  const lifted = (up: number) => [sky.r, sky.g, sky.b].map((c) => c / top + (1 - c / top) * up);
+  const towards = (c: Rgba, up: number): Rgba => {
+    const to = lifted(up);
+    return [c[0] + (to[0]! - c[0]) * blend, c[1] + (to[1]! - c[1]) * blend, c[2] + (to[2]! - c[2]) * blend, c[3]];
+  };
+  const limb = lifted(0.42);
+  return { core: towards(own.core, 0.82), limb: [limb[0]!, limb[1]!, limb[2]!, blend], corona: towards(own.corona, 0.4), bloom: towards(own.bloom, 0.1) };
+}
 const passesOff = new Set<SkyPass>();
 let passesChanged = 0;
 export function setSkyPassOff(pass: SkyPass, off: boolean) {
@@ -526,6 +552,8 @@ uniform vec4 u_pinch;
 uniform float u_pinchWidth;
 uniform vec2 u_smear;
 uniform vec4 u_core;
+uniform vec4 u_limbColor;
+uniform vec2 u_reach;
 uniform float u_rim;
 const float FADE_T[11] = float[11](${FADE_T.map(f).join(', ')});
 const float FADE_A[11] = float[11](${FADE_A.map(f).join(', ')});
@@ -580,9 +608,9 @@ void main() {
   vec4 c;
   if (u_kind == 0) {
     float R = u_sun.z;
-    c = pm(vec4(u_bloom.rgb, 1.0)) * u_bloom.a * fadeAt(length(q / vec2(4.0 * R * u_sun.w, 4.0 * R)));
-    float tc = length(q / vec2(2.4 * R, 2.4 * R * u_ratio));
-    float from = 1.0 / 2.4;
+    c = pm(vec4(u_bloom.rgb, 1.0)) * u_bloom.a * fadeAt(length(q / vec2(u_reach.x * R * u_sun.w, u_reach.x * R)));
+    float tc = length(q / vec2(u_reach.y * R, u_reach.y * R * u_ratio));
+    float from = 1.0 / u_reach.y;
     c = over(vec4(u_corona.rgb, 1.0) * u_corona.a * fadeAt(tc <= from ? 0.0 : (tc - from) / (1.0 - from)), c);
   } else {
     float a = 0.0;
@@ -591,7 +619,9 @@ void main() {
       for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) a += GH_W[i] * GH_W[j] * discAt(q + vec2(GH_X[i] * u_smear.x, GH_X[j] * u_smear.y));
     }
-    c = vec4(u_core.rgb, 1.0) * a * u_disc.w;
+    // Its limb's colour, most at its edge.
+    float rim = length(vec2(q.x, q.y / u_disc.y)) / u_disc.x;
+    c = vec4(mix(u_core.rgb, u_limbColor.rgb, u_limbColor.a * clamp(rim * rim * rim, 0.0, 1.0)), 1.0) * a * u_disc.w;
   }
   o = c * u_pulse * unhidden(v_pos);
 }`;
@@ -1118,7 +1148,9 @@ export class SkyRenderer {
       gl.uniform4fv(u.u_bloom!, sun.bloom);
       gl.uniform4fv(u.u_corona!, sun.corona);
       gl.uniform1i(u.u_kind!, 0);
-      gl.uniform4f(u.u_quad!, sun.x - 4 * sun.radius * sun.spread - 2, sun.y - 4 * sun.radius - 2, 8 * sun.radius * sun.spread + 4, 8 * sun.radius + 4);
+      gl.uniform2f(u.u_reach!, ...sun.reach);
+      const wide = sun.reach[0] * sun.radius;
+      gl.uniform4f(u.u_quad!, sun.x - wide * sun.spread - 2, sun.y - wide - 2, 2 * wide * sun.spread + 4, 2 * wide + 4);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const disc = sun.disc;
       if (disc) {
@@ -1139,9 +1171,13 @@ export class SkyRenderer {
         gl.uniform1f(u.u_pinchWidth!, p.pinchWidth);
         gl.uniform2f(u.u_smear!, disc.smear[0], disc.smear[1]);
         gl.uniform4fv(u.u_core!, disc.core);
+        gl.uniform4fv(u.u_limbColor!, disc.limb);
         gl.uniform1f(u.u_rim!, disc.rim);
         const reach = disc.r * 1.35 + 3 * Math.max(disc.smear[0], disc.smear[1]) + 2;
+        // (A wide sun's face in its own colour, over the sky: added to it, a bright sky washed it out to white.)
+        if (disc.limb[3] > 0.15) normal();
         quadAt(u, sun.x, sun.y, reach);
+        screen();
         // In the scene's one canvas the disc is a light (the bloom, lib/glBloom.ts): drawn again into the sky's lights'
         // texture, far brighter than white, as the sun is.
         const lights = this.surface.lights?.();
@@ -1149,7 +1185,7 @@ export class SkyRenderer {
           lights.bind();
           gl.clearColor(0, 0, 0, 0);
           gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.uniform4f(u.u_disc!, disc.r, disc.ratio, still ? 0 : disc.shimmer, disc.opacity * SUN_BLOOM);
+          gl.uniform4f(u.u_disc!, disc.r, disc.ratio, still ? 0 : disc.shimmer, disc.opacity * sun.light);
           quadAt(u, sun.x, sun.y, reach);
           lights.lit = sunLit = true;
           this.surface.bind();

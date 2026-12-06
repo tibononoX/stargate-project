@@ -19,6 +19,8 @@ export type PuddleGround = {
   view: { width: number; height: number };
   /** The gate's size, px. */
   s: number;
+  /** The share of it always under water, where its biome has none of its own (an ice cave's meltwater). */
+  standing?: number;
 };
 
 export type PuddleField = {
@@ -174,7 +176,7 @@ export function puddleField(g: PuddleGround): PuddleField {
   // A fixed random order of the grid's points (at most a few thousand), for the rain's rings.
   const pick = seededRandom(g.seed, 93);
   const order = Uint32Array.from({ length: Math.min(4000, cols * rows) }, () => Math.floor(pick() * cols * rows));
-  return { cols, rows, x0, y0, dx, dy, height, sorted, capacity, standing, order, scaleAt, flatAt };
+  return { cols, rows, x0, y0, dx, dy, height, sorted, capacity, standing: Math.max(standing, g.standing ?? 0), order, scaleAt, flatAt };
 }
 
 /**

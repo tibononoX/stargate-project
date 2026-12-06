@@ -3,7 +3,7 @@
 // the air's turbulence undone exactly, the black hole's texture holding its whole shape (lib/blackHole.ts).
 import { describe, expect, it } from 'vitest';
 import { BLACK_HOLE, domeAt, edgeStreaks, faceArms } from '../src/lib/blackHole.ts';
-import { airNow, aureoleStops, backThroughAir, FADE_A, holeExtent, linearGradientOf, pulseAt, skyBands, starPoints, throughAir, twinkleAt } from '../src/lib/glSky.ts';
+import { airNow, aureoleStops, backThroughAir, FADE_A, holeExtent, linearGradientOf, pulseAt, skyBands, starPoints, SUN_BLOOM, sunGlare, sunIn, throughAir, twinkleAt } from '../src/lib/glSky.ts';
 
 /** A gradient's t at a point. */
 const tAt = (g: NonNullable<ReturnType<typeof linearGradientOf>>, x: number, y: number) => (x - g.x) * g.dx + (y - g.y) * g.dy;
@@ -176,5 +176,33 @@ describe("a near giant neighbour's bands", () => {
   it('shows none on a disc too small to show them, fading in as it grows', () => {
     expect(skyBands('giant', 3, 7)).toBeNull();
     expect(skyBands('giant', 8, 7)!.strength).toBeLessThan(skyBands('giant', 20, 7)!.strength);
+  });
+});
+
+describe('a sun as wide as it is in the sky', () => {
+  it('dazzles less the wider it is: its glare closer round it, its bloom no whiteout (the owner’s request); ours as it was', () => {
+    expect(sunGlare(1)).toEqual({ reach: [4, 2.4], light: SUN_BLOOM, blend: 0 });
+    expect(sunGlare(0.3)).toEqual(sunGlare(1));
+    for (const size of [1.2, 1.6, 2.4, 3.5, 5.6]) {
+      const [less, more] = [sunGlare(size / 1.1), sunGlare(size)];
+      expect(more.light * size ** 2).toBeLessThan(less.light * (size / 1.1) ** 2);
+      expect(more.reach[0]).toBeLessThan(less.reach[0]);
+      expect(more.reach[1]).toBeGreaterThan(1.3);
+      expect(more.blend).toBeGreaterThanOrEqual(less.blend);
+    }
+    // A red dwarf's, three times as wide as ours: hardly any of it added to its own face.
+    expect(sunGlare(3.4).light).toBeLessThan(0.15);
+  });
+
+  it('takes the hue of the sky it stands in: nearly white in its middle, golden at its limb in a golden sky', () => {
+    const own = { core: [1, 0.9, 0.85, 1], corona: [1, 0.8, 0.75, 0.9], bloom: [1, 0.7, 0.6, 0.35] } as { core: [number, number, number, number]; corona: [number, number, number, number]; bloom: [number, number, number, number] };
+    const gold = { r: 205, g: 175, b: 110 };
+    const face = sunIn(gold, 1, own);
+    expect(Math.min(...face.core.slice(0, 3))).toBeGreaterThan(0.88);
+    expect(face.limb[2]).toBeLessThan(face.core[2] - 0.1);
+    expect(face.limb[0]).toBe(1);
+    expect(face.bloom[2]).toBeLessThan(0.65);
+    expect([face.corona[3], face.bloom[3]]).toEqual([0.9, 0.35]);
+    expect(sunIn(gold, 0, own)).toMatchObject(own);
   });
 });

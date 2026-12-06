@@ -7,7 +7,8 @@
 // deck's height, building in the afternoon into towering congestus and in a storm into cumulonimbus flattened against
 // the tropopause into anvils; smooth lenticular lenses standing still over the mountains; on a Titan, its amber haze in
 // bands. Pure.
-import { normalizedGases, seededRandom, type Biome, type Environment, type PlanetBody, type Weather } from '@stargate/shared';
+import { galeFactor, normalizedGases, seededRandom, type Biome, type Environment, type PlanetBody, type Weather } from '@stargate/shared';
+import { humidityAt } from './among.ts';
 import { optics } from './atmosphere.ts';
 import { ACROSS, UP } from './skyProjection.ts';
 
@@ -31,6 +32,8 @@ export type Deck = {
   opacity: number;
   /** A ragged base (scud under rain), 0 to 1. */
   ragged: number;
+  /** Its underside hanging in pouches (mammatus, under a storm's anvil), 0 to 1. */
+  pouches: number;
 };
 
 /** The clouds that rise from the low deck's base: cumulus, congestus, cumulonimbus. */
@@ -48,6 +51,10 @@ export type Convection = {
   anvil: number;
   /** How dark their shaded sides and bases are (a storm's), 0 to 1. */
   dark: number;
+  /** The rain (or snow, `snow` of it) falling from the deepest, 0 to 1; how much of it is gone before it lands, in dry air (virga). */
+  rain: number;
+  snow: number;
+  virga: number;
   /** Their wind (the low deck's), km/s on its plane; where this planet's field starts (km), by its seed. */
   wind: [number, number];
   origin: [number, number];
@@ -187,8 +194,8 @@ function winds(seed: number): [number, number, number] {
   return [low, low + (random() - 0.3) * 1.2, low + (random() - 0.2) * 1.6];
 }
 
-const none = (height: number): Deck => ({ height, cover: 0, cell: 1, stretch: 1, lumps: 1, soft: 0.1, wind: [0, 0], dark: 0, opacity: 0, ragged: 0 });
-const still = (base: number): Convection => ({ base, cell: 1.5, share: 0, top: 1, cap: 10, anvil: 0, dark: 0, wind: [0, 0], origin: [0, 0] });
+const none = (height: number): Deck => ({ height, cover: 0, cell: 1, stretch: 1, lumps: 1, soft: 0.1, wind: [0, 0], dark: 0, opacity: 0, ragged: 0, pouches: 0 });
+const still = (base: number): Convection => ({ base, cell: 1.5, share: 0, top: 1, cap: 10, anvil: 0, dark: 0, rain: 0, snow: 0, virga: 0, wind: [0, 0], origin: [0, 0] });
 const noLenses = (height: number): Lenses => ({ height, cell: 14, share: 0, thick: 0.3, origin: [0, 0], iris: false });
 
 /**
@@ -213,7 +220,7 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
   // A Titan: its smog in amber bands high up, combed along a slow wind; a little cumulus of methane under it.
   if (x.ch4 > 0.01 && air.haze > 0.3) {
     const slow: [number, number] = [Math.cos(aHigh) * 0.006, Math.sin(aHigh) * 0.006];
-    const band: Deck = { height: 9 * tall, cover: 0.7, cell: 12 * wide, stretch: 14, lumps: 0.15, soft: 0.25, wind: slow, dark: 0, opacity: 0.5, ragged: 0 };
+    const band: Deck = { height: 9 * tall, cover: 0.7, cell: 12 * wide, stretch: 14, lumps: 0.15, soft: 0.25, wind: slow, dark: 0, opacity: 0.5, ragged: 0, pouches: 0 };
     const cumulus = 0.25 * risingShares(w).cumulus;
     return {
       low: none(1.2 * tall),
@@ -227,18 +234,21 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
     };
   }
   const thin = air.pressure < 0.05;
-  // The wind of the moment (0 to 1) as km/s at each height: a breeze low, a jet stream high.
-  const speed = 0.004 + 0.02 * w.wind;
+  // The wind of the moment (0 to 1) as km/s at each height: a breeze low, a jet stream high; a violent world's gales
+  // blow it faster (shared weather.ts galeFactor).
+  const speed = (0.004 + 0.02 * w.wind) * galeFactor(w.wind, w.power);
   const along = (angle: number, k: number): [number, number] => [Math.cos(angle) * speed * k, Math.sin(angle) * speed * k];
   const wet = clamp01((w.rain + w.snow) * 1.3);
   const { high, mid, low } = w.layers;
+  const lean = CONVECTIVE[env.biome];
   // An overcast is a full low deck, whatever made it.
   const lowCover = thin ? 0 : clamp01(Math.max(low, smooth(0.62, 0.95, w.cover), wet));
-  const midCover = thin ? 0 : clamp01(mid);
+  // A storm moving off leaves its anvil overhead: a smooth sheet, its underside hanging in pouches.
+  const anvil = thin ? 0 : w.anvil * lean.cumulonimbus;
+  const midCover = thin ? 0 : clamp01(Math.max(mid, 0.9 * anvil));
   const highCover = clamp01(thin ? 0.25 * high : high);
   const veil = smooth(0.45, 0.9, highCover);
   // What rises: the weather's shares by the biome's leaning, more on a cloudier world (its air's clouds).
-  const lean = CONVECTIVE[env.biome];
   const rising = risingShares(w);
   const amount = 0.4 + Math.min(1.2, air.clouds * 1.4);
   const cu = thin ? 0 : rising.cumulus * lean.cumulus;
@@ -257,6 +267,9 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
     cap: 10 * tall,
     anvil: cb,
     dark: clamp01(0.15 + 0.3 * cg + 0.6 * cb + 0.5 * w.dark),
+    rain: clamp01(cg + 1.5 * cb),
+    snow: smooth(2, -2, w.temperature),
+    virga: smooth(0.6, 0.3, humidityAt(env, w.temperature, w.temperature)),
     wind: along(aLow, 1),
     origin: origin(0),
   };
@@ -278,6 +291,7 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
       dark: clamp01(0.25 + 0.45 * lowCover + 0.5 * w.dark),
       opacity: 1,
       ragged: wet,
+      pouches: 0,
     },
     mid: {
       height: 4 * tall,
@@ -285,12 +299,13 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
       // Small puffs of a mackerel sky, smoothing into an even grey sheet as it closes.
       cell: 0.7 * wide,
       stretch: 1.2,
-      lumps: 1 - 0.8 * smooth(0.6, 1, midCover),
+      lumps: (1 - 0.8 * smooth(0.6, 1, midCover)) * (1 - anvil),
       soft: 0.05 + 0.08 * smooth(0.6, 1, midCover),
       wind: along(aMid, 2.2),
       dark: clamp01(0.15 + 0.35 * midCover),
       opacity: 0.95,
       ragged: 0,
+      pouches: anvil,
     },
     high: {
       height: 9 * tall,
@@ -304,6 +319,7 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
       dark: 0,
       opacity: thin ? 0.35 : 0.55 + 0.15 * veil,
       ragged: 0,
+      pouches: 0,
     },
     // A halo needs a thin veil the sun shines through: none under a low or mid deck.
     halo: thin ? 0 : veil * (1 - smooth(0.3, 0.7, lowCover)) * (1 - smooth(0.3, 0.7, midCover)),

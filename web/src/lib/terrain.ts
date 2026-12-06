@@ -4,7 +4,7 @@
 // bedrock), zoned by height from the climate (forest, meadow, rock, snow), split into faces the sun lights from
 // where it is, veiled by the air by its distance. All from the seed, on streams of its own. Shapes name palette
 // slots (`r<range><cover><face>`); the scene lights them (PlanetScene.tsx `slotColors`). Pure, tested.
-import { landCover, rockOf, seasonOf, seededRandom, variantOf, type Biome, type Cover, type Environment, type LandCover, type Rgb, type Rock, type Season, type Variant } from '@stargate/shared';
+import { isSeasonal, landCover, rockOf, seasonOf, seededRandom, variantOf, type Biome, type Cover, type Environment, type LandCover, type Rgb, type Rock, type Season, type Variant } from '@stargate/shared';
 import type { HillPoint } from './landscape.ts';
 import type { LitSlot, Shape } from './scene.ts';
 import { circle, ellipse, f } from './shapes.ts';
@@ -464,8 +464,6 @@ function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, ra
     case 'glass':
       // A plain of volcanic glass, crystals far off.
       return [...far(chance(0.6) ? 'shards' : 'mesa'), mid('flats'), near('flats')];
-    case 'lakes':
-      return [...far(chance(0.6) ? 'worn' : 'plateau'), mid('downs', { pools: true }), near('flats', { pools: true })];
     case 'pines':
       // Stone pine woods on the hills, limestone crags far off.
       return [...far(rock === 'limestone' ? 'crags' : chance(0.5) ? 'worn' : peaks), mid('hills', { cover: 'forest' }), near('hills', { cover: 'forest' })];
@@ -491,8 +489,11 @@ function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, ra
     }
     case 'ice':
       return [...far(peaks), ...back('icecap'), mid('icecap'), near('icecap')];
-    case 'tundra':
-      return [...far(chance(0.75) ? (chance(0.6) ? 'worn' : peaks) : 'plateau'), mid('downs'), near('downs')];
+    case 'tundra': {
+      // (The same land all year: its spring only lays thaw lakes on it.)
+      const pools = variant === 'lakes';
+      return [...far(chance(0.75) ? (chance(0.6) ? 'worn' : peaks) : 'plateau'), mid('downs', { pools }), near('downs', { pools })];
+    }
     case 'swamp':
       return [...far(chance(0.45) ? 'hills' : null), mid('flats'), near('flats')];
     case 'volcanic':
@@ -558,8 +559,6 @@ function treesOf(biome: Biome, variant: Variant): { crowns: Crowns; density: num
       return { crowns: 'fans', density: 0.45 };
     case 'abyss':
       return null;
-    case 'green':
-      return { crowns: 'flat', density: 0.22 };
     case 'cloud':
       return { crowns: 'tall', density: 1 };
     default:
@@ -1019,6 +1018,9 @@ export function buildTerrain(input: TerrainInput): Terrain {
     const slot = index;
     const r = seededRandom(seed, 50 + index);
     const shapeRandom = seededRandom(seed, 60 + index);
+    // A seasonal land's textures from a stream of their own: its snow comes and goes with the seasons, and what else
+    // its shapes draw (the trees on its skyline) stays where it is.
+    const textureRandom = isSeasonal(env.biome) ? seededRandom(seed, 180 + index) : shapeRandom;
     const topPx = top * H * k;
     // Its distance: the nearer places have theirs; the far land is as far as its height says, beyond the rest.
     const distance = plan.place === 'far' ? Math.max(farther * 1.8 + 4, Math.min(120, (km * focal) / Math.max(1, topPx))) : km;
@@ -1057,7 +1059,7 @@ export function buildTerrain(input: TerrainInput): Terrain {
     const grain = (5 / (distance * 1000)) * focal;
     const textured = (zone: Cover, area: string, clip?: string) => {
       if (grain < 1.1) return;
-      const tile = textureTile(zone, trees?.crowns ?? null, Math.max(1.2, grain), shapeRandom);
+      const tile = textureTile(zone, trees?.crowns ?? null, Math.max(1.2, grain), textureRandom);
       if (tile) shapes.push({ d: area, texture: { d: tile.d, w: tile.w, h: tile.h, fill: `r${slot}k` as LitSlot }, opacity: tile.opacity, ...(clip ? { clip } : {}) });
     };
     zones.forEach((zone, z) => {

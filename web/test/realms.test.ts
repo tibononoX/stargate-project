@@ -60,7 +60,7 @@ describe('the look under the sea', () => {
   });
 
   it('lets no weather fall and no fog lie, but the water keeps its own haze', () => {
-    const layers = realmWeather({ fog: { color: { r: 1, g: 2, b: 3 }, far: 0.5, mid: 0.5, near: 0.5 }, far: [], near: [] }, realmLook(noon, world('undersea', 'kelp'), 7), world('undersea', 'kelp'));
+    const layers = realmWeather({ fog: { color: { r: 1, g: 2, b: 3 }, far: 0.5, mid: 0.5, near: 0.5, blown: 0.3 }, far: [], near: [] }, realmLook(noon, world('undersea', 'kelp'), 7), world('undersea', 'kelp'));
     expect(layers.fog.far).toBe(0);
     expect(layers.fog.near).toBeGreaterThan(0);
     expect(layers.near).toHaveLength(0);

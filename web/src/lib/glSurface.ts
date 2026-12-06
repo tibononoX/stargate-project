@@ -27,7 +27,15 @@ export interface Surface {
    * size over the same box; `lit` says whether it holds any. None on a canvas of its own (no bloom there).
    */
   lights?(): Lights;
+  /**
+   * In the scene's one canvas: what lies behind this layer, for its water to mirror (lib/glCover.ts), drawn while
+   * `used` says so. None on a canvas of its own.
+   */
+  mirror?(): Mirror;
 }
+
+/** What lies behind a layer, drawn small (`scale` texels a px of the scene, `width` × `height` px), with smaller copies for a blur; `version` goes up as it changes. */
+export type Mirror = { tex: WebGLTexture | null; width: number; height: number; scale: number; version: number; used: boolean };
 
 /** A layer's lights' texture: whether it holds any, and how much brighter than its colours they are (default 1). */
 export type Lights = Surface & { lit: boolean; weight: number };

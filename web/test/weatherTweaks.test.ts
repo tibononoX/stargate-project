@@ -1,8 +1,9 @@
 // The weather set by hand (lib/weatherTweaks.ts, the scene viewer's weather editor), and its place in a share link.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, weatherAt, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
+import { amongOf } from '../src/lib/among.ts';
 import { decksOf } from '../src/lib/skyDecks.ts';
-import { TWEAKS, groupSet, tweakDecks, tweakFields, tweakPath, tweaksOfFields, tweakValueIn, tweakWeather, validTweaks, withTweak, withoutGroup } from '../src/lib/weatherTweaks.ts';
+import { TWEAKS, groupSet, tweakAmong, tweakDecks, tweakFields, tweakGround, tweakPath, tweaksOfFields, tweakValueIn, tweakWeather, validTweaks, withTweak, withoutGroup } from '../src/lib/weatherTweaks.ts';
 import { controlValues, decodeShort, encodeShort } from '../src/viewer/conditions.ts';
 
 const env: Environment = { ...deriveEnvironment(5, { front: 'green', mid: 'green', sky: 'blue' }), biome: 'plains', atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.5 } };
@@ -38,13 +39,26 @@ describe('the weather set by hand', () => {
 
   it('reads back what each number is now, set or the weather’s own', () => {
     const decks = decksOf(w, env, 1);
-    expect(tweakValueIn(def('weather.cover'), w, decks)).toBe(w.cover);
-    expect(tweakValueIn(def('layers.convective'), w, decks)).toBe(w.layers.convective);
-    expect(tweakValueIn(def('high.cell'), w, decks)).toBe(decks.high.cell);
-    expect(tweakValueIn(def('heaps.top'), w, decks)).toBe(decks.convection.top);
-    expect(tweakValueIn(def('lenses.iris'), w, decks)).toBe(0);
+    const among = amongOf(w, env, decks, 0.6, { hour: 12, altitude: 50 });
+    const now = (path: string) => tweakValueIn(def(path), w, decks, among, { snow: 0.3, hail: 0.1 });
+    expect(now('weather.cover')).toBe(w.cover);
+    expect(now('layers.convective')).toBe(w.layers.convective);
+    expect(now('high.cell')).toBe(decks.high.cell);
+    expect(now('heaps.top')).toBe(decks.convection.top);
+    expect(now('lenses.iris')).toBe(0);
+    expect(now('among.bank')).toBe(among.bank);
+    // What hangs among the mountains, set: that number alone.
+    expect(tweakAmong(among, { 'among.valley': 0.7 })).toEqual({ ...among, valley: 0.7 });
+    expect(tweakAmong(among, { 'weather.rain': 0.7 })).toBe(among);
+    // The snow lying, set.
+    expect(now('ground.snow')).toBe(0.3);
+    expect(now('ground.hail')).toBe(0.1);
+    const soil = { wet: 0.2, snow: 0, hail: 0.1 };
+    expect(tweakGround(soil, { 'ground.snow': 0.6 })).toEqual({ ...soil, snow: 0.6 });
+    expect(tweakGround(soil, { 'weather.rain': 0.6 })).toBe(soil);
+    expect(tweakWeather(w, { 'weather.temperature': -12 }).temperature).toBe(-12);
     // Every number has a reading (none undefined or broken).
-    for (const d of TWEAKS) expect(Number.isFinite(tweakValueIn(d, w, decks)), tweakPath(d)).toBe(true);
+    for (const d of TWEAKS) expect(Number.isFinite(tweakValueIn(d, w, decks, among, { snow: 0.3, hail: 0.1 })), tweakPath(d)).toBe(true);
   });
 
   it('keeps each number in its range; gives a number or a whole section back to the weather', () => {

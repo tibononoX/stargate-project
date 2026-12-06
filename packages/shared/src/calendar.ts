@@ -147,6 +147,36 @@ export function seasonAt(env: Environment, seed: number, phase: number): Season 
 /** The season at `now`. */
 export const seasonNow = (env: Environment, seed: number, now: number) => seasonAt(env, seed, yearPhase(env, seed, now));
 
+/** How long one season takes to turn into the next, ms: three of the planet's days, a fifth of the season at most. */
+export function turnMs(env: Environment, seed: number): number {
+  const season = (yearOf(env, seed).hours * 3_600_000) / (env.biome === 'savanna' ? 2 : 4);
+  return Math.min(3 * env.day.minutes * 60_000, season / 5);
+}
+
+export type SeasonTurn = { from: Season | null; to: Season | null; share: number };
+
+/**
+ * The season at `now`, or the two of them while one turns into the next, round the moment it changes (`share`: how
+ * much of it has turned, 0 to 1): the land's look, its lying snow and the weather's odds go from one to the other with
+ * it. Outside a turn `from` and `to` are the same, `share` 0.
+ */
+export function seasonTurn(env: Environment, seed: number, now: number): SeasonTurn {
+  const half = turnMs(env, seed) / 2;
+  const from = seasonNow(env, seed, now - half);
+  const to = seasonNow(env, seed, now + half);
+  if (from === to) return { from, to, share: 0 };
+  // The moment it changes, between the two.
+  let before = now - half;
+  let after = now + half;
+  for (let i = 0; i < 24; i++) {
+    const m = (before + after) / 2;
+    if (seasonNow(env, seed, m) === from) before = m;
+    else after = m;
+  }
+  const x = Math.min(1, Math.max(0, (now - after) / (2 * half) + 0.5));
+  return { from, to, share: x * x * (3 - 2 * x) };
+}
+
 /** The look of a seasonal biome in a season (its classic one with none). */
 export function seasonVariant(biome: Biome, season: Season | null): Variant {
   const list: readonly Variant[] = VARIANTS[biome];

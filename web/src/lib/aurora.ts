@@ -9,8 +9,25 @@ import { parseColor } from './glPath.ts';
 /** The aurora's colours (CSS): its lower edge, its body, its top. */
 export type AuroraLook = { low: string; main: string; top: string };
 
-/** The colours of an air's aurora. */
-export function auroraColors(env: Environment): AuroraLook {
+/**
+ * The colours of an air's aurora. On a gas giant's moon the hydrogen its giant's magnetosphere rains on it glows too,
+ * pink (its red and blue lines): the air's own colours, pinker.
+ */
+export function auroraColors(env: Environment, giantsMoon = false): AuroraLook {
+  const own = airColors(env);
+  if (!giantsMoon) return own;
+  const pinker = (css: string, t: number) => {
+    const [r, g, b] = parseColor(css);
+    const ch = (v: number, to: number) => Math.round(255 * v + (to - 255 * v) * t);
+    return `rgb(${ch(r, HYDROGEN.r)}, ${ch(g, HYDROGEN.g)}, ${ch(b, HYDROGEN.b)})`;
+  };
+  return { low: pinker(own.low, 0.5), main: pinker(own.main, 0.28), top: pinker(own.top, 0.6) };
+}
+
+/** Hydrogen's glow: a gas giant's own aurorae (lib/glGiant.ts). */
+export const HYDROGEN: Rgb = { r: 255, g: 92, b: 158 };
+
+function airColors(env: Environment): AuroraLook {
   const x = normalizedGases(env.atmosphere);
   const o = x.o2 / Math.max(1e-6, x.o2 + x.n2 * 0.25 + x.co2 * 0.5);
   // As photographed: vivid green, the tops violet-magenta (oxygen's red with nitrogen's blue), a pink fringe.

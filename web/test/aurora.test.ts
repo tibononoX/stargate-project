@@ -16,6 +16,9 @@ describe('the aurora', () => {
     expect(g).toBeGreaterThan(r);
     const [tr, tg] = parseColor(earth.top);
     expect(tr).toBeGreaterThan(tg);
+    // On a gas giant's moon, pinker: the hydrogen its giant rains on it glows too.
+    const red = (css: string) => Number(/\d+/.exec(css)![0]);
+    expect(red(auroraColors(base, true).main)).toBeGreaterThan(red(earth.main) + 30);
     const nitrogen = auroraColors({ ...base, atmosphere: { ...base.atmosphere, gases: { ...base.atmosphere.gases, n2: 0.98, o2: 0.001 } } });
     const [, ng, nb] = parseColor(nitrogen.main);
     expect(nb).toBeGreaterThan(ng);

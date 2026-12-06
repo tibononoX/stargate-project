@@ -5,16 +5,17 @@
 // in one buffer that never changes; each fill and stroke a "paint" in a table the shaders read (its colour slot,
 // its fade, glow or texture, its clip, its opacity and what that follows); clips drawn into masks, the glowing
 // plants' halos blurred into textures. A change of light is one small upload (the palette: each slot's colour);
-// the pulse, the shimmer, the grass swaying in the wind and the night's glow are a few numbers a frame; the particles
-// move in the vertex shader.
+// the pulse, the shimmer and the night's glow are a few numbers a frame; the plants swaying in the wind a few each
+// (lib/sway.ts), as often as they visibly move; the particles move in the vertex shader.
 // A frame is two draws: what is opaque from front to back (the depth test skips what lies behind), then the rest
 // from back to front, each paint covering a pixel once (its own depth: SVG's nonzero rule over its subpaths).
 import { GLOW_SLOTS, type Particle, type Shape } from './scene.ts';
 import { boundsOf, fans, flatten, lumOpacity, parseColor, strokes } from './glPath.ts';
 import { ringArea, triangulate } from './triangulate.ts';
+import { snowCaps } from './snowCaps.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
-import { PassDrawer, passBox, type Pass, type PassFrame, type Pool } from './glGround.ts';
-import { gustFactor } from '@stargate/shared';
+import { amongPace, PassDrawer, passBox, WATER_EVERY, type Pass, type PassFrame, type Pool, type Water } from './glGround.ts';
+import { plantsIn, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { maxSamples } from './glLimits.ts';
@@ -25,9 +26,9 @@ export type Rect = { x: number; y: number; w: number; h: number };
 type Motion = 'pulse' | 'shimmer' | null;
 /**
  * What a paint's opacity (and offset) follows: its run's animation, the night, a glowing plant's step, the glow layer,
- * the wind (`sway`: blades bending, lib/scene.ts Shape `sway`).
+ * how deep the snow is (`cap`: piled on what stands).
  */
-export type Group = { motion: Motion; night: boolean; lum: string | null; glow: boolean; sway?: boolean };
+export type Group = { motion: Motion; night: boolean; lum: string | null; glow: boolean; cap?: boolean };
 export type PaletteColor = { slot: string } | { css: string };
 export const MODE = { solid: 0, fade: 1, radial: 2, tile: 3, halo: 4 } as const;
 
@@ -53,7 +54,10 @@ export type Plan = {
   paints: Paint[];
   colors: PaletteColor[];
   groups: Group[];
-  /** x, y, paint, sway (how far it bends: its height over its blade's foot times how pliant it is, px): the opaque paints, front first; then the rest, back first. */
+  /**
+   * x, y, paint, sway (the plant it belongs to, from 1; 0: none, it stands still. Under 0, piled snow: `capCode`): the
+   * opaque paints, front first; then the rest, back first.
+   */
   opaque: Float32Array;
   translucent: Float32Array;
   /** The masks' (clips', and shapes' own) windings: fans to count in the stencil, a quad to cover them; x, y. */
@@ -67,6 +71,8 @@ export type Plan = {
   haloVertices: Float32Array;
   halos: { first: number; count: number; sigma: number; whole: boolean; occlude: boolean }[];
   tiles: { d: string; w: number; h: number }[];
+  /** The plants the wind sways (lib/sway.ts), each once. */
+  plants: Plant[];
   /** What the shapes cover, in whole device pixels inside the scene. */
   box: Rect | null;
 };
@@ -107,55 +113,18 @@ export function snap(r: Rect | null, dpr: number, width: number, height: number)
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
-/**
- * How far each vertex of a swaying shape bends (px per unit of bend): its height over its blade's foot (the lowest
- * point of the subpath it belongs to: a blade of grass, a fern's frond), times how pliant the shape is. A vertex not on
- * a subpath (a mask's band along the outline) takes the subpath round it.
- */
-export function swayWeights(polys: { points: number[] }[], tris: number[], pliant: number): number[] {
-  const rings = polys.map((p) => {
-    let x0 = Infinity, x1 = -Infinity, top = Infinity, foot = -Infinity;
-    for (let i = 0; i < p.points.length; i += 2) {
-      const x = p.points[i]!, y = p.points[i + 1]!;
-      x0 = Math.min(x0, x), x1 = Math.max(x1, x), top = Math.min(top, y), foot = Math.max(foot, y);
-    }
-    return { x0, x1, top, foot };
+/** A vertex of piled snow: its plant (0: none) and how far it rises at its deepest (px), as one number under 0. */
+const CAP_STEP = 256;
+export const capCode = (plant: number, rise: number) => -(plant * CAP_STEP + Math.min(CAP_STEP - 1, Math.abs(rise)));
+
+/** Rings all turned the same way: together they cover what any of them does, none cutting a hole in another. */
+const turned = (rings: number[][]) =>
+  rings.map((r) => {
+    if (ringArea(r) >= 0) return r;
+    const back: number[] = [];
+    for (let i = r.length - 2; i >= 0; i -= 2) back.push(r[i]!, r[i + 1]!);
+    return back;
   });
-  const feet = new Map<string, number>();
-  polys.forEach((p, r) => {
-    for (let i = 0; i < p.points.length; i += 2) feet.set(`${p.points[i]},${p.points[i + 1]}`, rings[r]!.foot);
-  });
-  const out: number[] = [];
-  for (let v = 0; v < tris.length; v += 2) {
-    const x = tris[v]!, y = tris[v + 1]!;
-    const foot = feet.get(`${x},${y}`) ?? rings.find((b) => x >= b.x0 - 3 && x <= b.x1 + 3 && y >= b.top - 3 && y <= b.foot + 3)?.foot ?? y;
-    out.push(Math.max(0, foot - y) * pliant);
-  }
-  return out;
-}
-
-/** The wind on the swaying blades (PlanetScene, from shared weather.ts `windAt`): its seed, mean (m/s), gusts' intensity, its share across the view (-1 left to 1 right). */
-export type SwayWind = { seed: number; mean: number; intensity: number; across: number };
-
-/** A wave of the wind through the grass passes in this long (s). */
-const SWAY_WAVE = 3;
-
-/**
- * How far the blades bend now (px per px of height, rightwards) and where the wave through them is (radians): by the
- * wind at the gate with its gusts (shared `gustFactor`: the same gusts the sound blows), the drag growing as its
- * square, a gale laying them nearly half over; a light air leaves them still. Stepped finely enough that no step
- * shows (a hundredth of a px on a blade 25 px high, a sixtieth of the wave), so the land is drawn again only as often
- * as they visibly move. `ms`: server time.
- */
-export function swayNow(wind: SwayWind | null, ms: number, gust?: number): { bend: number; phase: number } | null {
-  if (!wind || wind.mean <= 0) return null;
-  const speed = wind.mean * (gust ?? gustFactor(wind.seed, ms, wind.intensity));
-  const side = wind.across < 0 ? -1 : 1;
-  const bend = side * Math.max(0.35, Math.abs(wind.across)) * 0.45 * (1 - Math.exp(-((speed / 12) ** 2)));
-  if (Math.abs(bend) < 0.005) return null;
-  const turn = (((ms / 1000 / SWAY_WAVE) % 1) + 1) % 1;
-  return { bend: Math.round(bend / 0.002) * 0.002, phase: side * Math.round(turn * 60) * ((2 * Math.PI) / 60) };
-}
 
 const motionOf = (className: string | undefined): Motion => (className?.includes('scene-pulse') ? 'pulse' : className?.includes('scene-shimmer') ? 'shimmer' : null);
 
@@ -180,7 +149,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
   const groups: Group[] = [{ motion: null, night: false, lum: null, glow: false }];
   const groupKeys = new Map<string, number>([['null|false|null|false|false', 0]]);
   const group = (g: Group) => {
-    const key = `${g.motion}|${g.night}|${g.lum}|${g.glow}|${!!g.sway}`;
+    const key = `${g.motion}|${g.night}|${g.lum}|${g.glow}|${!!g.cap}`;
     let i = groupKeys.get(key);
     if (i === undefined) {
       i = groups.length;
@@ -218,6 +187,20 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
     }
     return i;
   };
+  // The plants, each once; what hardly moves in the strongest wind (a far tree a few px high) stands still.
+  const plants: Plant[] = [];
+  const plantKeys = new Map<string, number>();
+  const plantOf = (p: Plant | null) => {
+    if (!p || swayReach(p) * dpr < 0.8) return 0;
+    const key = `${p.kind}|${p.x}|${p.y}|${p.h}`;
+    let i = plantKeys.get(key);
+    if (i === undefined) {
+      plants.push(p);
+      i = plants.length;
+      plantKeys.set(key, i);
+    }
+    return i;
+  };
   const opaqueParts: { paint: number; tris: number[]; sway: number[] | null }[] = [];
   const translucent: number[] = [];
   const haloVertices: number[] = [];
@@ -241,22 +224,37 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
       const local: { paint: Paint; tris: number[]; opaque: boolean; sway?: number[] | null }[] = [];
       let runBox: Rect | null = null;
       for (const s of run) {
-        const polys = flatten(s.d);
-        const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow, sway: !!s.sway });
+        // A shape of plants: each one's part of it apart, its vertices its own.
+        const parts = plantsIn(s.d);
+        const swaying = parts.some((q) => q.plant);
+        const cut = swaying ? parts.map((q) => ({ plant: plantOf(q.plant), polys: flatten(q.d) })) : [];
+        const polys = swaying ? cut.flatMap((q) => q.polys) : flatten(s.d);
+        const reach = swaying ? Math.max(0, ...parts.map((q) => (q.plant ? swayReach(q.plant) : 0))) : 0;
+        const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow });
         const clip = s.clip ? clipOf(s.clip) : -1;
         const opacity = s.opacity ?? 1;
         const plain = (slot: string) => g === 0 && clip === -1 && opacity === 1 && !GLOWING.has(slot);
         if (s.fill !== undefined || s.texture !== undefined) {
           const rings = polys.map((p) => p.points);
           // Subpaths turning both ways: each filled on its own, the shape's exact coverage from its mask.
-          const ways = new Set(rings.map((r) => Math.sign(ringArea(r))).filter((w) => w !== 0));
+          const ways = new Set(swaying ? [] : rings.map((r) => Math.sign(ringArea(r))).filter((w) => w !== 0));
           const mask = ways.size > 1 ? clipOf(s.d) : -1;
           // Masked, its triangles also cover its outline's pixels whole (a band along it): the mask alone gives its
           // edges their antialiasing, not the mask times the triangles' own (which thinned them).
-          const tris = mask === -1 ? triangulate(rings) : [...rings.flatMap((r) => triangulate([r])), ...strokes(polys.map((p) => ({ ...p, closed: true })), 2.5)];
+          // (Plants cover each other, none cutting a hole in another.)
+          const sway: number[] = [];
+          const tris = swaying
+            ? cut.flatMap((q) => {
+                const own = turned(q.polys.map((p) => p.points)).flatMap((r) => triangulate([r]));
+                for (let v = 0; v < own.length; v += 2) sway.push(q.plant);
+                return own;
+              })
+            : mask === -1
+              ? triangulate(rings)
+              : [...rings.flatMap((r) => triangulate([r])), ...strokes(polys.map((p) => ({ ...p, closed: true })), 2.5)];
           const fb = boundsOf(polys.flatMap((p) => p.points));
           if (tris.length && fb) {
-            runBox = union(runBox, rectOf(fb));
+            runBox = union(runBox, rectOf(fb, reach));
             let paint: Paint;
             if ((s.fade || s.halo) && s.fill) {
               const params: Paint['params'] = s.fade ? [s.fade[0], s.fade[1], 0, 0] : [(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2, (fb[2] - fb[0]) / 2, (fb[3] - fb[1]) / 2];
@@ -267,16 +265,32 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
               local.push({ paint, tris, opaque: false });
             } else if (s.fill) {
               paint = { color: color({ slot: s.fill }), mode: MODE.solid, opacity, group: g, clip, mask, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.fill) };
-              local.push({ paint, tris, opaque: mask === -1 && plain(s.fill), sway: s.sway ? swayWeights(polys, tris, s.sway) : null });
+              local.push({ paint, tris, opaque: mask === -1 && plain(s.fill), sway: swaying ? sway : null });
+              // The snow piled on it: two strips the card raises as it deepens.
+              if (s.cap && s.cap * dpr >= 1) {
+                const caps = (swaying ? cut : [{ plant: 0, polys }]).map((q) => ({ plant: q.plant, ...snowCaps(q.polys.map((p) => p.points), s.cap!) }));
+                const deep = group({ motion: null, night: false, lum: null, glow: false, cap: true });
+                for (const [slot, key] of [['capShade', 'shade'], ['cap', 'lit']] as const) {
+                  const strip = caps.flatMap((c) => c[key].tris);
+                  if (strip.length) local.push({ paint: { color: color({ slot }), mode: MODE.solid, opacity: 1, group: deep, clip, mask: -1, tile: -1, params: [0, 0, 0, 0] }, tris: strip, opaque: false, sway: caps.flatMap((c) => c[key].rise.map((r) => capCode(c.plant, r))) });
+                }
+              }
             }
           }
         }
         if (s.stroke) {
-          const tris = strokes(polys, s.width ?? 1);
+          const sway: number[] = [];
+          const tris = swaying
+            ? cut.flatMap((q) => {
+                const own = strokes(q.polys, s.width ?? 1);
+                for (let v = 0; v < own.length; v += 2) sway.push(q.plant);
+                return own;
+              })
+            : strokes(polys, s.width ?? 1);
           const sb = boundsOf(tris);
           if (tris.length && sb) {
-            runBox = union(runBox, rectOf(sb));
-            local.push({ paint: { color: color({ slot: s.stroke }), mode: MODE.solid, opacity, group: g, clip, mask: -1, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.stroke) }, tris, opaque: plain(s.stroke) });
+            runBox = union(runBox, rectOf(sb, reach));
+            local.push({ paint: { color: color({ slot: s.stroke }), mode: MODE.solid, opacity, group: g, clip, mask: -1, tile: -1, params: [0, 0, 0, 0], emits: emitsOf(s.stroke) }, tris, opaque: plain(s.stroke), sway: swaying ? sway : null });
           }
         }
       }
@@ -330,6 +344,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
     haloVertices: new Float32Array(haloVertices),
     halos,
     tiles,
+    plants,
     box,
   };
 }
@@ -390,6 +405,11 @@ export function groupAt(g: Group, t: number, night: number, lum: number, still: 
 // --- The WebGL2 part ---------------------------------------------------------------------------------------------
 
 const MAX_GROUPS = 64;
+/** Plants a row of their texture. */
+const PLANT_COLS = 256;
+/** How far the plants of a layer move before it is drawn again, px; how long it waits at most to look at the wind again, ms. */
+const SWAY_PX = 0.5;
+const SWAY_WAIT = 400;
 
 const VS_LAND = `#version 300 es
 layout(location = 0) in vec2 a_pos;
@@ -401,11 +421,33 @@ uniform int u_solo;
 uniform highp sampler2D u_table;
 uniform highp sampler2D u_palette;
 uniform vec4 u_groups[${MAX_GROUPS}];
+// The plants in the wind (lib/sway.ts Swaying.write), two texels each, ${PLANT_COLS} a row; 0: all still.
+uniform highp sampler2D u_plants;
+uniform int u_windy;
 out vec2 v_pos;
 flat out vec4 v_color;
 flat out vec4 v_param;
 flat out vec4 v_misc;
 flat out float v_emit;
+// Where a plant's point is moved to (lib/sway.ts swayedPoint is the same, and tested): its stem an arc as long as it was,
+// what it bears turned with it, its crown swept downwind; its boughs stirring, its leaves fluttering.
+vec2 swayed(vec2 p, int k) {
+  ivec2 at = ivec2((k % ${PLANT_COLS}) * 2, k / ${PLANT_COLS});
+  vec4 s = texelFetch(u_plants, at, 0);
+  vec4 m = texelFetch(u_plants, at + ivec2(1, 0), 0);
+  vec2 r = vec2(p.x - s.x, s.y - p.y);
+  float up = clamp(r.y / s.z, 0.0, 1.4);
+  float a = m.x * up;
+  vec2 stem = abs(m.x) < 0.001 ? vec2(0.5 * m.x * up * up, up) : vec2(1.0 - cos(a), sin(a)) / m.x;
+  float side = r.x + s.w * abs(r.x) * up;
+  float own = 9.0 * r.x / s.z + 7.0 * r.y / s.z + 0.7 * s.x;
+  float wide = m.y * up * (0.3 + min(1.0, abs(r.x) / (0.3 * s.z)));
+  float leaf = 0.37 * p.x + 0.29 * p.y;
+  float light = m.z * min(1.0, 2.0 * up);
+  return vec2(
+    s.x + s.z * stem.x + side * cos(a) + wide * sin(m.w + own) + light * sin(3.0 * m.w + leaf),
+    s.y - (s.z * stem.y + r.y - s.z * up - side * sin(a) + 0.6 * wide * cos(m.w + 1.7 * own) + 0.6 * light * cos(3.0 * m.w + 1.3 * leaf)));
+}
 void main() {
   int i = int(a_paint + 0.5);
   vec4 t0 = texelFetch(u_table, ivec2(0, i), 0);
@@ -417,9 +459,11 @@ void main() {
   v_color = vec4(c.rgb, c.a * (u_solo == 2 ? 1.0 : t0.z) * g.x);
   v_misc = vec4(t0.y, t1.x, t1.y, t1.z);
   v_pos = a_pos;
-  // A swaying blade: bent by the wind (g.z) as far as it stands over its foot, a wave of it passing along (g.w).
-  float bend = a_sway * g.z * (1.0 + 0.35 * sin(a_pos.x * 0.012 - g.w));
-  vec2 p = (a_pos + vec2(g.y + bend, 0.0) - u_box.xy) / u_box.zw * 2.0 - 1.0;
+  // Its plant, in the wind; piled snow (a_sway under 0) risen as high as it is deep (g.z).
+  int plant = a_sway < 0.0 ? int(-a_sway / ${CAP_STEP}.0) : int(a_sway + 0.5);
+  vec2 to = a_pos + vec2(g.y, a_sway < 0.0 ? (a_sway + float(plant) * ${CAP_STEP}.0) * g.z : 0.0);
+  if (u_windy > 0 && plant > 0) to = swayed(to, plant - 1);
+  vec2 p = (to - u_box.xy) / u_box.zw * 2.0 - 1.0;
   float z = 1.0 - 2.0 * (float(i) + 1.0) / (u_count + 2.0);
   gl_Position = vec4(p.x, -p.y, z, 1.0);
 }`;
@@ -676,7 +720,8 @@ const SHAPES = { disc: 0, drop: 1, puff: 2 } as const;
  * laid masked by light pools, as light (`screen`), flickering with the event horizon.
  */
 export type SceneItem = (
-  | { kind: 'land'; layers: GlLayer[]; vars?: Record<string, string> | null }
+  /** `weight`: its share of a `cast` group of two lands fading one into the other (their shares sum to 1). */
+  | { kind: 'land'; layers: GlLayer[]; vars?: Record<string, string> | null; weight?: number }
   | { kind: 'particles'; particles: Particle[]; fall: number }
   | { kind: 'pass'; pass: Pass }
 ) & {
@@ -689,13 +734,16 @@ export type SceneItem = (
   cast?: Cast;
 };
 
-/** A group of items laid as one (`SceneItem.cast`). */
-export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean };
+/** A group of items laid as one (`SceneItem.cast`); `fade`: one season's land fading into the next's, no light of the gate's. */
+export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean; fade?: boolean };
 
-/** The parts of a canvas the day/night bench can switch off (bench/DayNight.tsx), as `SceneItem.part` names them. */
-/** A part of what the land's renderer draws, for the bench's switches; `cast`: the gate's lights laid on the land. */
-export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather' | 'cast' | 'plumes';
+/**
+ * The parts of what the land's renderer draws that the day/night bench can switch off (bench/DayNight.tsx), as
+ * `SceneItem.part` names them; `cast`: the gate's lights laid on the land; `sway`: the plants' motion in the wind.
+ */
+export type GroundPart = 'far' | 'hills' | 'near' | 'particles' | 'ground' | 'weather' | 'cast' | 'plumes' | 'among' | 'water' | 'lying' | 'drops' | 'sway';
 const partsOff = new Set<GroundPart>();
+const shownItem = (i: SceneItem) => !i.part || !partsOff.has(i.part);
 let partsChanged = 0;
 export function setGroundPartOff(part: GroundPart, off: boolean) {
   if (off) partsOff.add(part);
@@ -710,7 +758,6 @@ type LandBuilt = {
   /** The shapes' box, drawn multisampled, then resolved into `resolved`, laid on the canvas each frame. */
   shapes: Rect | null;
   shapesPx: [number, number];
-  msaa: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null;
   resolved: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null;
   /** Whether it has paints that give off light (lava, glowing life); their light drawn into `lights` (the bloom). */
   emits: boolean;
@@ -729,6 +776,8 @@ type LandBuilt = {
   values: Float32Array;
   last: Float32Array;
   drawn: boolean;
+  /** Its plants in the wind (lib/sway.ts): as they move, as the shader reads them; when they are next to be looked at (ms). */
+  plants: { swayed: Swayed[]; texels: Float32Array; tex: WebGLTexture; next: number } | null;
   /** Graphics memory held, bytes (estimated). */
   bytes: number;
 };
@@ -775,15 +824,24 @@ export class LandRenderer {
   private partsSeen = -1;
   /** The event horizon's flicker now (0 to 1), read each frame by what flickers with it. */
   flicker: { current: number } | null = null;
-  /** The wind on the swaying blades now (`swayNow`), set before each frame; null: still. */
-  sway: { bend: number; phase: number } | null = null;
+  /** The wind on the plants and the server's time (ms), set before each frame; null: still air. */
+  wind: SwayWind | null = null;
+  clock = 0;
+  private swaying = new Swaying();
   /** The gusts now (shared `gustFactor`: 1 the mean wind), set before each frame: the rain's and the snow's slant. */
   gust = 1;
+  /** How deep the snow piled on what stands on the ground is, 0 to 1 (lib/groundCover.ts `snowDepth`), set before each frame. */
+  snow = 0;
   /** No motion (the player asked for less; a dev comparison at rest). */
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lums = new Map<string, { from: number; to: number; at: number }>();
   /** Where a group is drawn before it is laid on the canvas: a texture as big as the canvas, made when first needed. */
   private groupTarget: { fbo: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number } | null = null;
+  private msaa: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number; bytes: number } | null = null;
+  /** When the frame was last drawn (ms): what hangs among the ranges drifts too slowly to be drawn at every beat. */
+  private drawnAt = -Infinity;
+  /** What its water mirrored when last drawn (the mirror's version). */
+  private mirrored = -1;
 
   /** A renderer on the canvas, or null without WebGL2 (or with too many contexts open: the browser keeps about 16). */
   static create(target: HTMLCanvasElement | Surface): LandRenderer | null {
@@ -808,6 +866,7 @@ export class LandRenderer {
     e.preventDefault();
     this.lost = true;
     this.groupTarget = null;
+    this.msaa = null;
     this.lands = [];
     this.particlesBuilt = null;
     this.passes.forget();
@@ -838,6 +897,7 @@ export class LandRenderer {
         gl.uniform1i(p.u.u_palette!, 1);
         gl.uniform1i(p.u.u_masks!, 2);
         gl.uniform1i(p.u.u_tiles!, 3);
+        gl.uniform1i(p.u.u_plants!, 6);
       }),
       white: requestProgram(gl, VS_WHITE, FS_WHITE),
       blur: requestProgram(gl, VS_FULL, FS_BLUR, (p) => {
@@ -920,6 +980,7 @@ export class LandRenderer {
       return b;
     });
     for (const b of old) this.freeLand(b);
+    if (built) this.swaying.keep(new Set(this.lands.flatMap((b) => b?.plants?.swayed ?? [])));
     // The particles: kept if the same.
     const p = items.find((i): i is Extract<SceneItem, { kind: 'particles' }> => i.kind === 'particles') ?? null;
     if (!p || !sized || this.particlesBuilt?.particles !== p.particles || this.particlesBuilt.fall !== p.fall) {
@@ -993,6 +1054,15 @@ export class LandRenderer {
     gl.activeTexture(gl.TEXTURE1);
     const palette = floatTexture(Math.max(1, plan.colors.length), 1, null);
 
+    // Its plants.
+    let plants: LandBuilt['plants'] = null;
+    if (plan.plants.length > 0) {
+      const rows = Math.ceil(plan.plants.length / PLANT_COLS);
+      gl.activeTexture(gl.TEXTURE6);
+      plants = { swayed: plan.plants.map((q) => this.swaying.add(q)), texels: new Float32Array(rows * PLANT_COLS * SWAY_TEXELS), tex: floatTexture(PLANT_COLS * 2, rows, null), next: 0 };
+      bytes += plants.texels.byteLength;
+    }
+
     // Clips and halos: one channel each of a texture array over the shapes' box.
     gl.activeTexture(gl.TEXTURE2);
     const layerCount = Math.ceil((plan.clips.length + plan.halos.length) / 4);
@@ -1035,23 +1105,9 @@ export class LandRenderer {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     } else gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, 1, 1, 1);
 
-    // Where the shapes are drawn: multisampled, with depth, as big as they are; resolved into a texture of that box.
-    let msaa: LandBuilt['msaa'] = null;
+    // The shapes are drawn multisampled (msaaFor), then resolved into a texture of their box.
     let resolved: LandBuilt['resolved'] = null;
     if (shapes) {
-      const samples = Math.min(LandRenderer.samples, maxSamples(gl));
-      const color = gl.createRenderbuffer()!;
-      gl.bindRenderbuffer(gl.RENDERBUFFER, color);
-      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, shapesPx[0], shapesPx[1]);
-      const depth = gl.createRenderbuffer()!;
-      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, shapesPx[0], shapesPx[1]);
-      const fbo = gl.createFramebuffer()!;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-      msaa = { fbo, color, depth };
-      bytes += shapesPx[0] * shapesPx[1] * samples * 8;
       const tex = gl.createTexture()!;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1074,7 +1130,6 @@ export class LandRenderer {
       plan,
       shapes,
       shapesPx,
-      msaa,
       resolved,
       emits: plan.paints.some((q) => (q.emits ?? 0) > 0 && q.mode !== MODE.radial && q.mode !== MODE.halo),
       lights: null,
@@ -1091,6 +1146,7 @@ export class LandRenderer {
       values: new Float32Array(MAX_GROUPS * 4),
       last: new Float32Array(MAX_GROUPS * 4).fill(-1),
       drawn: false,
+      plants,
       bytes,
     };
     this.drawMasks(b, dpr);
@@ -1230,6 +1286,7 @@ export class LandRenderer {
         gl.uniform4f(this.land.u.u_maskBox!, shapes.x, shapes.y, shapes.w, shapes.h);
         gl.uniform1f(this.land.u.u_count!, plan.paints.length);
         gl.uniform1i(this.land.u.u_solo!, halo.whole ? 2 : 1);
+        gl.uniform1i(this.land.u.u_windy!, 0);
         gl.uniform1i(this.land.u.u_pass!, 0);
         this.bindLandTextures(b);
         gl.bindVertexArray(haloVao);
@@ -1285,6 +1342,8 @@ export class LandRenderer {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, b.masks);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, b.tiles);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D, b.plants?.tex ?? null);
   }
 
   /** The scene's colours (its CSS variables: --<slot>, --night): the palettes are uploaded again at the next frame. */
@@ -1325,8 +1384,7 @@ export class LandRenderer {
     return current;
   }
 
-  /** Draws one layer of land into its texture: the opaque shapes front first, then the rest back first. */
-  /** Its lights' texture, as big as its own (made the first time its lights are drawn). */
+  /** A layer's lights' texture, as big as its own (made the first time its lights are drawn). */
   private lightsOf(b: LandBuilt): { fbo: WebGLFramebuffer; tex: WebGLTexture } {
     if (b.lights) return b.lights;
     const gl = this.gl;
@@ -1344,12 +1402,50 @@ export class LandRenderer {
     return b.lights;
   }
 
-  /** Draws a layer of land into its texture (`pass`: as the FS_LAND's u_pass), or its lights into theirs. */
+  /**
+   * Where a layer of land is drawn before it is resolved into its own texture: multisampled, with depth; one for all
+   * of them (each drawn and resolved in turn), as big as the biggest (its corner is enough for a smaller one).
+   */
+  private msaaFor(w: number, h: number): WebGLFramebuffer {
+    const gl = this.gl;
+    const had = this.msaa;
+    if (had && had.w >= w && had.h >= h) return had.fbo;
+    if (had) this.freeMsaa();
+    const size = { w: Math.max(w, had?.w ?? 0), h: Math.max(h, had?.h ?? 0) };
+    const samples = Math.min(LandRenderer.samples, maxSamples(gl));
+    const color = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, size.w, size.h);
+    const depth = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, size.w, size.h);
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    this.msaa = { fbo, color, depth, ...size, bytes: size.w * size.h * samples * 8 };
+    return fbo;
+  }
+
+  private freeMsaa() {
+    const m = this.msaa;
+    this.msaa = null;
+    if (!m) return;
+    this.gl.deleteFramebuffer(m.fbo);
+    this.gl.deleteRenderbuffer(m.color);
+    this.gl.deleteRenderbuffer(m.depth);
+  }
+
+  /**
+   * Draws a layer of land into its texture (`pass`: FS_LAND's u_pass), or its lights into theirs: the opaque shapes
+   * front first, then the rest back first.
+   */
   private renderLand(b: LandBuilt, pass = 0) {
     const gl = this.gl;
-    if (!b.msaa || !b.shapes || !b.resolved) return;
+    if (!b.shapes || !b.resolved) return;
     const target = pass === 2 ? this.lightsOf(b) : b.resolved;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, b.msaa.fbo);
+    const msaa = this.msaaFor(b.shapesPx[0], b.shapesPx[1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, msaa);
     gl.viewport(0, 0, b.shapesPx[0], b.shapesPx[1]);
     gl.colorMask(true, true, true, true);
     gl.depthMask(true);
@@ -1363,6 +1459,7 @@ export class LandRenderer {
     gl.uniform4f(this.land.u.u_maskBox!, b.shapes.x, b.shapes.y, b.shapes.w, b.shapes.h);
     gl.uniform1f(this.land.u.u_count!, b.plan.paints.length);
     gl.uniform1i(this.land.u.u_solo!, 0);
+    gl.uniform1i(this.land.u.u_windy!, b.plants && !this.still ? 1 : 0);
     gl.uniform1i(this.land.u.u_pass!, pass);
     gl.uniform4fv(this.land.u.u_groups!, b.values.subarray(0, Math.max(4, b.plan.groups.length * 4)));
     this.bindLandTextures(b);
@@ -1373,7 +1470,7 @@ export class LandRenderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (b.translucentCount) gl.drawArrays(gl.TRIANGLES, b.opaqueCount, b.translucentCount);
     gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b.msaa.fbo);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaa);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo);
     gl.blitFramebuffer(0, 0, b.shapesPx[0], b.shapesPx[1], 0, 0, b.shapesPx[0], b.shapesPx[1], gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1406,6 +1503,9 @@ export class LandRenderer {
       this.passes.ready = false;
       dirty = true;
     }
+    // The plants in the wind (lib/sway.ts), moved when those of a layer are due.
+    const sways = !this.still && !partsOff.has('sway');
+    if (sways && this.lands.some((b) => b?.plants && now >= b.plants.next)) this.swaying.step(now, this.clock, this.wind);
     // Each layer of land drawn again into its texture when its light or a motion in it changed.
     for (const b of this.lands) {
       if (!b) continue;
@@ -1421,13 +1521,23 @@ export class LandRenderer {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.max(1, plan.colors.length), 1, gl.RGBA, gl.FLOAT, data);
         changed = true;
       }
-      const sway = this.still ? null : this.sway;
+      // Its plants: drawn again once they have visibly moved.
+      const grown = b.plants;
+      if (grown && sways && now >= grown.next) {
+        const pace = this.swaying.pace(grown.swayed);
+        grown.next = now + Math.min(SWAY_WAIT, (1000 * SWAY_PX) / Math.max(0.001, pace * this.scene.dpr));
+        this.swaying.write(grown.swayed, grown.texels);
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, grown.tex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PLANT_COLS * 2, grown.texels.length / (PLANT_COLS * SWAY_TEXELS), gl.RGBA, gl.FLOAT, grown.texels);
+        // (In still air, once they have come to rest, they stay as they were drawn.)
+        if (pace * this.scene.dpr > 0.4) changed = true;
+      }
       plan.groups.forEach((g, i) => {
         const [o, dx] = groupAt(g, t, night, g.lum ? this.lumNow(g.lum, now) : 1, this.still);
-        b.values[i * 4] = o;
+        b.values[i * 4] = g.cap ? Math.min(1, 12 * this.snow) : o;
         b.values[i * 4 + 1] = dx;
-        b.values[i * 4 + 2] = g.sway && sway ? sway.bend : 0;
-        b.values[i * 4 + 3] = g.sway && sway ? sway.phase : 0;
+        b.values[i * 4 + 2] = g.cap ? this.snow : 0;
       });
       const n = plan.groups.length * 4;
       for (let i = 0; i < n; i++) {
@@ -1454,15 +1564,27 @@ export class LandRenderer {
     if (p && p.colors === '') this.particleColorsFor(p);
     // Fireflies alone, by day: nothing to draw (they shine by the night).
     const particlesMove = !!p && p.particles.length > 0 && !this.still && (night >= 0.02 || p.particles.some((q) => q.kind !== 'firefly'));
-    const passes = this.items.filter((i): i is Extract<SceneItem, { kind: 'pass' }> => i.kind === 'pass').map((i) => i.pass);
+    const passes = this.items.filter((i): i is Extract<SceneItem, { kind: 'pass' }> => i.kind === 'pass' && shownItem(i)).map((i) => i.pass);
     const moving = particlesMove || this.passes.moving(passes, this.still);
-    if (!dirty && !moving && !this.drewMoving) return;
+    // What hangs among the ranges drifts slowly: drawn again once it has visibly moved.
+    const drifted = !this.still && now - this.drawnAt >= amongPace(passes);
+    // The near ground's water mirrors what lies behind this layer (lib/glCompositor.ts): drawn again as that changes or
+    // as the wind ruffles it.
+    const water = passes.find((q): q is Water => q.kind === 'water');
+    const mirror = water || this.mirrored >= 0 ? (this.surface.mirror?.() ?? null) : null;
+    if (mirror) mirror.used = !!water;
+    if (!water) this.mirrored = -1;
+    const ripples = !!water && now - this.drawnAt >= WATER_EVERY && ((mirror && mirror.version !== this.mirrored) || (water.wind > 0.05 && water.ice < 1 && !this.still));
+    if (!dirty && !moving && !this.drewMoving && !drifted && !ripples) return;
+    if (water) this.mirrored = mirror?.version ?? 0;
     this.drewMoving = moving;
+    this.drawnAt = now;
+    this.passes.carry(passes, t, this.still);
 
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust };
+    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, mirror };
     // A group: drawn into its target, laid on the canvas when the next item isn't of it.
     let open: Cast | null = null;
     const close = () => {
@@ -1473,8 +1595,8 @@ export class LandRenderer {
       open = null;
     };
     this.items.forEach((item, i) => {
-      if (item.part && partsOff.has(item.part)) return;
-      if (item.cast && partsOff.has('cast')) return;
+      if (!shownItem(item)) return;
+      if (item.cast && !item.cast.fade && partsOff.has('cast')) return;
       if (open && item.cast?.id !== open.id) close();
       if (item.cast && !open) {
         open = item.cast;
@@ -1485,7 +1607,8 @@ export class LandRenderer {
       if (item.kind === 'land') {
         const b = this.lands[i];
         if (!b?.resolved || !b.shapes) return;
-        this.passes.drawTexture(b.resolved.tex, b.shapes, frame);
+        this.passes.drawTexture(b.resolved.tex, b.shapes, frame, item.weight === undefined ? {} : { opacity: item.weight, add: true });
+        frame.land = { tex: b.resolved.tex, box: b.shapes };
       } else if (item.kind === 'particles') {
         if (!p || !particlesMove) return;
         gl.enable(gl.BLEND);
@@ -1508,7 +1631,9 @@ export class LandRenderer {
       gl.clear(gl.COLOR_BUFFER_BIT);
       let lit = false;
       this.items.forEach((item, i) => {
-        if (item.kind !== 'land' || (item.part && partsOff.has(item.part)) || item.cast) return;
+        // (What hangs in front of a light hides it here too.)
+        if (lit && item.kind === 'pass' && item.pass.kind === 'among' && shownItem(item)) this.passes.draw(item.pass, { ...frame, hides: true });
+        if (item.kind !== 'land' || !shownItem(item) || item.cast) return;
         const b = this.lands[i];
         if (!b?.emits || !b.lights || !b.shapes) return;
         this.passes.drawTexture(b.lights.tex, b.shapes, frame);
@@ -1578,19 +1703,14 @@ export class LandRenderer {
 
   /** What the graphics card holds for this scene, bytes (estimated: the canvas, buffers, textures). */
   memory(): number {
-    let bytes = this.surface.width * this.surface.height * 8 + this.passes.memory();
+    let bytes = this.surface.width * this.surface.height * 8 + this.passes.memory() + (this.msaa?.bytes ?? 0);
     for (const b of this.lands) if (b) bytes += b.bytes;
     return bytes;
   }
 
   private freeLand(b: LandBuilt) {
     const gl = this.gl;
-    for (const t of [b.table, b.palette, b.masks, b.tiles]) gl.deleteTexture(t);
-    if (b.msaa) {
-      gl.deleteFramebuffer(b.msaa.fbo);
-      gl.deleteRenderbuffer(b.msaa.color);
-      gl.deleteRenderbuffer(b.msaa.depth);
-    }
+    for (const t of [b.table, b.palette, b.masks, b.tiles, ...(b.plants ? [b.plants.tex] : [])]) gl.deleteTexture(t);
     for (const t of [b.resolved, b.lights]) {
       if (!t) continue;
       gl.deleteFramebuffer(t.fbo);
@@ -1611,6 +1731,7 @@ export class LandRenderer {
   dispose() {
     if (!this.lost) {
       for (const b of this.lands) if (b) this.freeLand(b);
+      this.freeMsaa();
       this.freeParticles();
       this.passes.dispose();
       if (this.groupTarget) {

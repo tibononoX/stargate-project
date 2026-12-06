@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMount } from '../src/lib/mount.ts';
 import { GLOW_SLOTS, buildScene } from '../src/lib/scene.ts';
 import { nearBroadleaf, stone } from '../src/lib/shapes.ts';
+import { plantsIn } from '../src/lib/sway.ts';
 import { seededRandom } from '@stargate/shared';
 
 const base: Environment = { ...deriveEnvironment(4242, { front: 'green', mid: 'green', sky: 'blue' }), sky: 'atmosphere' };
@@ -66,7 +67,8 @@ describe('the bedrock', () => {
 });
 
 describe('trees of the new biomes', () => {
-  const crown = (kind: Parameters<typeof nearBroadleaf>[4]) => bounds(nearBroadleaf(0, 1000, 600, seededRandom(3, 3), kind).shade);
+  // (Its plant's mark aside, lib/sway.ts.)
+  const crown = (kind: Parameters<typeof nearBroadleaf>[4]) => bounds(plantsIn(nearBroadleaf(0, 1000, 600, seededRandom(3, 3), kind).shade).map((p) => p.d).join(''));
   it('spreads an acacia flat and wide, stands a cypress narrow and tall', () => {
     const acacia = crown('acacia');
     expect(acacia.w).toBeGreaterThan(2.5 * acacia.h);

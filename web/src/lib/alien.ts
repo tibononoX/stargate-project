@@ -7,6 +7,7 @@
 // pens grown tall on land, glowing along their midribs and polyps; pitcher plants whose lips glow, as some
 // do under ultraviolet light; stalks hung with glowing fruit.
 import { circle, ellipse, f, footBack, poly } from './shapes.ts';
+import { rooted, rootedAll } from './sway.ts';
 
 /** A plant's parts: `body` lit by the day, `shade` its darker side, `glow` its own light. */
 export type Parts = { body: string; shade: string; glow: string };
@@ -254,7 +255,7 @@ export function frond(x: number, y: number, h: number, random: () => number, lea
   // The midrib along the blade, with the branches. It doesn't glow: a sea pen's light is in its polyps.
   let midrib = `M${axis(from).map(f).join(',')}`;
   for (let i = 1; i <= 8; i++) midrib += `L${axis(from + ((1 - from) * i) / 8).map(f).join(',')}`;
-  return { body, ribs: ribs + midrib, polyps };
+  return rootedAll('stalk', x, y, h, { body, ribs: ribs + midrib, polyps });
 }
 
 /** A sea fan grown on land: a flat fan of forking branches, to be stroked. */
@@ -271,7 +272,7 @@ export function fan(x: number, y: number, h: number, random: () => number): stri
     }
   };
   grow(x, y + 2, (random() - 0.5) * 0.2, h * 0.3, 4);
-  return d;
+  return rooted('stalk', x, y + 2, h, d);
 }
 
 /**
@@ -341,7 +342,7 @@ export function lanternStalk(x: number, y: number, h: number, random: () => numb
     const dir = i % 2 ? -1 : 1;
     crook(x + lean * h * t * 0.5, y - h * t, h * (0.3 + random() * 0.2), dir, 0.8);
   }
-  return { body: stems, shade: fruit, glow };
+  return rootedAll('stalk', x, y + 2, h, { body: stems, shade: fruit, glow });
 }
 
 /**
@@ -387,7 +388,7 @@ export function fiddlehead(x: number, y: number, h: number, random: () => number
     d += `L${f(px)},${f(py)}`;
     cx = cx * 0.9 + px * 0.1;
   }
-  return d;
+  return rooted('stalk', x, y + 2, h, d);
 }
 
 /** Waves of glow along a shore line: short arcs, to be stroked (where the water moves, plankton lights). */

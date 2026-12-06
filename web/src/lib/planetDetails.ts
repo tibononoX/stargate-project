@@ -43,7 +43,7 @@ import {
   type StarSystem,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
-import { describePlanet, duration } from './planetStory.ts';
+import { describePlanet, duration, stormsOf } from './planetStory.ts';
 import { caveCloseness, realmOf } from './realms.ts';
 import { planetClock } from './state.ts';
 
@@ -237,6 +237,8 @@ function overview(planet: Planet, env: Environment, now: number, system: StarSys
     { label: realm ? 'Weather above' : 'Weather now', value: WEATHER_LABELS[weatherAt(env, planet.seed, now).kind] },
     { label: 'Local time', value: planetClock(clock.hour) },
   );
+  const storms = stormsOf(env, planet.seed);
+  if (storms) overview.push({ label: 'Its storms', value: `${storms.word}: winds of up to ${storms.wind} km/h${storms.rain ? `, downpours of up to ${storms.rain} mm an hour` : ''}` });
   const year = yearOf(env, planet.seed);
   overview.push(
     { label: 'Length of a day', value: env.day.locked !== undefined ? lockedDay(clock.sun.altitude) : `${duration(env.day.minutes)} (real time)` },

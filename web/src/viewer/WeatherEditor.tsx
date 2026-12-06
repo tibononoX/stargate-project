@@ -5,6 +5,7 @@
 // weather's own on its own.
 import type { Weather } from '@stargate/shared';
 import { Check, Group, Slider } from '../features/world/controls.tsx';
+import type { Among } from '../lib/among.ts';
 import type { Decks } from '../lib/skyDecks.ts';
 import { TWEAKS, groupSet, tweakPath, tweakShown, tweakValueIn, withTweak, withoutGroup, type TweakDef, type TweakGroup, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 
@@ -16,6 +17,8 @@ const SECTIONS: { groups: TweakGroup[]; title: string; note: string }[] = [
   { groups: ['mid'], title: 'Middle deck', note: 'Altocumulus puffs, merging into altostratus.' },
   { groups: ['high', 'sky'], title: 'High deck', note: 'Cirrus streaks, thickening into a cirrostratus veil (a halo round the sun when thin).' },
   { groups: ['lenses'], title: 'Lenses', note: 'Lenticular clouds standing still in the lee of mountains.' },
+  { groups: ['among'], title: 'Among the mountains', note: 'Each at its distance, between the ranges: low cloud along the slopes and caps on the summits where the air is damp, an overcast swallowing the peaks, fog in the valleys at dawn, showers under a closed sky, the clouds’ shadows while the sun shines.' },
+  { groups: ['ground'], title: 'On the ground', note: 'The snow that has settled: between the clods and in the hollows first, then all over, piling up on rocks, steps and branches. The hailstones lying. (Puddles have their own tool.) With the weather set by hand, the ground goes on changing as you watch, about seven times as fast as in the game: hail gathers, then melts into puddles, which dry, or freeze when it is cold.' },
 ];
 
 export function WeatherEditor({
@@ -23,6 +26,8 @@ export function WeatherEditor({
   onTweaks,
   weather,
   decks,
+  among,
+  ground,
   ch,
 }: {
   tweaks: WeatherTweaks | undefined;
@@ -30,11 +35,13 @@ export function WeatherEditor({
   /** The weather and the clouds as drawn now (set numbers in them). */
   weather: Weather;
   decks: Decks;
+  among: Among;
+  ground: { snow: number; hail: number };
   ch: (...keys: string[]) => boolean;
 }) {
   const key = (d: TweakDef) => `tw:${tweakPath(d)}`;
   const control = (d: TweakDef) => {
-    const value = tweakValueIn(d, weather, decks);
+    const value = tweakValueIn(d, weather, decks, among, ground);
     const set = tweaks?.[tweakPath(d)] !== undefined;
     if (d.key === 'iris')
       return <Check key={key(d)} label={d.label} checked={value >= 0.5} changed={ch(key(d))} shown={set ? '' : 'the planet’s'} onChange={(on) => onTweaks(withTweak(tweaks, d, on ? 1 : 0))} />;

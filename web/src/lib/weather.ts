@@ -1,11 +1,19 @@
 // How the weather looks: the sky it makes (more cloud, storm clouds darker, the light dimmer), the fog
 // thicker with distance, rain, snow, blown dust and ash as tiled layers moved by CSS (no element per
 // drop), and the tiles themselves. Pure, so it is tested; PlanetScene draws it.
-import { type Environment, type Rgb, type Weather } from '@stargate/shared';
+import { galeFactor, rainRate, type Environment, type Rgb, type Weather } from '@stargate/shared';
 import type { SkyLook } from './atmosphere.ts';
+import { drivenSnow } from './drops.ts';
 import { LAND_FOCAL } from './terrain.ts';
 
+/** Air full of snow, lit white. */
+const SNOW_AIR: Rgb = { r: 232, g: 236, b: 242 };
+
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const smooth = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 const scale = (c: Rgb, k: number): Rgb => ({ r: c.r * k, g: c.g * k, b: c.b * k });
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 const css = (c: Rgb, a = 1) => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${a.toFixed(3)})`;
@@ -24,15 +32,19 @@ export function weatherAir(env: Environment, w: Weather): Environment {
   return { ...env, atmosphere: { ...air, clouds, dust: clamp(air.dust + w.dust * 0.45) } };
 }
 
-/** The sky's look under the weather: storm clouds dark, the light dimmed under them. */
+/**
+ * The sky's look under the weather: storm clouds dark, the light dimmed under them; under a violent downpour's
+ * (shared weather.ts `rainRate`: a cloud as deep as the sky, full of water) nearly night at noon.
+ */
 export function weatherLook(look: SkyLook, w: Weather): SkyLook {
   if (w.dark <= 0.001) return look;
-  const cloud = scale(look.cloud, 1 - 0.6 * w.dark);
+  const deep = smooth(50, 220, rainRate(w)) * Math.min(1, 1.5 * w.dark);
+  const cloud = scale(look.cloud, (1 - 0.6 * w.dark) * (1 - 0.5 * deep));
   return {
     ...look,
-    light: scale(look.light, 1 - 0.4 * w.dark),
+    light: scale(look.light, (1 - 0.4 * w.dark) * (1 - 0.35 * deep)),
     cloud,
-    horizon: scale(look.horizon, 1 - 0.35 * w.dark),
+    horizon: scale(look.horizon, (1 - 0.35 * w.dark) * (1 - 0.45 * deep)),
     overcast: { color: css(cloud), opacity: Math.max(look.overcast.opacity, 0.6 * w.dark) },
   };
 }
@@ -53,10 +65,6 @@ export type FlashLook = {
 };
 
 export function flashLook(flash: { brightness: number; x: number; distance: number; ground: boolean }, view: { width: number; horizon: number; k: number }, base: number, rain: number): FlashLook {
-  const smooth = (a: number, b: number, v: number) => {
-    const t = clamp((v - a) / (b - a));
-    return t * t * (3 - 2 * t);
-  };
   const d = Math.max(0.15, flash.distance);
   // Its light on the clouds, seen from here: fading slowly with distance (they spread it), a far one's low over it.
   const near = 1 / Math.sqrt(1 + (d / 6) ** 2);
@@ -77,12 +85,15 @@ export function flashLook(flash: { brightness: number; x: number; distance: numb
   return { sky: shine * (1 - 0.7 * far), glow, bolt };
 }
 
-/** A tiled layer: its tile (white, see `tinted`) and size, how far the tile moves per cycle (whole tiles, so it loops), the turn. */
-export type FallLayer = { color: string; opacity: number; tile: string; size: [number, number]; duration: number; move: [number, number]; angle: number };
+/**
+ * A tiled layer: its tile (white, see `tinted`) and size, how far the tile moves per cycle (whole tiles, so it loops),
+ * the turn. `drops`: rain or snow, which the graphics card draws drop by drop instead (lib/drops.ts).
+ */
+export type FallLayer = { color: string; opacity: number; tile: string; size: [number, number]; duration: number; move: [number, number]; angle: number; drops?: boolean };
 
 export type WeatherLayers = {
-  /** Fog's colour (the sky near the horizon, lit), and how thick it is far, at middle distance, near. */
-  fog: { color: Rgb; far: number; mid: number; near: number };
+  /** Fog's colour (the sky near the horizon, lit), and how thick it is far, at middle distance, near; `blown`: snow or dust a gale fills all the air with, 0 to 1. */
+  fog: { color: Rgb; far: number; mid: number; near: number; blown: number };
   /** Falling or blowing things: far (fine, faint, behind the near ground) and near (over everything). */
   far: FallLayer[];
   near: FallLayer[];
@@ -105,20 +116,22 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb, gravity = 
   if (w.rain > 0.02) {
     const drop = w.liquid === 'methane' ? { r: 225, g: 170, b: 105 } : { r: 205, g: 215, b: 230 };
     const color = css(mix(times(drop, light), drop, 0.15));
-    far.push({ color, opacity: clamp(w.rain * 0.55), tile: RAIN_FAR, size: [180, 360], duration: 0.55 / fall, move: [0, 360], angle });
-    near.push({ color, opacity: clamp(w.rain * 0.75), tile: RAIN_NEAR, size: [320, 640], duration: 0.42 / fall, move: [0, 640], angle });
+    far.push({ color, opacity: clamp(w.rain * 0.55), tile: RAIN_FAR, size: [180, 360], duration: 0.55 / fall, move: [0, 360], angle, drops: true });
+    near.push({ color, opacity: clamp(w.rain * 0.75), tile: RAIN_NEAR, size: [320, 640], duration: 0.42 / fall, move: [0, 640], angle, drops: true });
   }
   if (w.snow > 0.02) {
     const color = css(mix(times({ r: 250, g: 252, b: 255 }, light), { r: 250, g: 252, b: 255 }, 0.12));
     // Driven slantwise by the wind, nearly flat in a blizzard (the layer turned, so it stays one tile to move).
     const slant = w.wind * 55;
-    far.push({ color, opacity: clamp(w.snow * 0.7), tile: SNOW_FAR, size: [240, 240], duration: (6 - w.wind * 3) / fall, move: [0, 240], angle: slant });
-    near.push({ color, opacity: clamp(w.snow * 0.9), tile: SNOW_NEAR, size: [420, 420], duration: (4.5 - w.wind * 2.5) / fall, move: [0, 420], angle: slant });
+    far.push({ color, opacity: clamp(w.snow * 0.7), tile: SNOW_FAR, size: [240, 240], duration: (6 - w.wind * 3) / fall, move: [0, 240], angle: slant, drops: true });
+    near.push({ color, opacity: clamp(w.snow * 0.9), tile: SNOW_NEAR, size: [420, 420], duration: (4.5 - w.wind * 2.5) / fall, move: [0, 420], angle: slant, drops: true });
   }
+  // A violent world's gales (shared weather.ts galeFactor) drive it faster and thicker.
+  const gale = galeFactor(w.wind, w.power);
   if (w.dust > 0.02) {
     const sand = times(mix(ground, { r: 196, g: 160, b: 112 }, 0.5), light);
-    far.push({ color: css(sand), opacity: clamp(w.dust * 0.6), tile: DUST, size: [520, 260], duration: 1.6 - w.wind * 0.7, move: [520, 0], angle: 0 });
-    near.push({ color: css(sand), opacity: clamp(w.dust * 0.5), tile: DUST, size: [900, 450], duration: 1.1 - w.wind * 0.4, move: [900, 0], angle: 0 });
+    far.push({ color: css(sand), opacity: clamp(w.dust * 0.6 * gale), tile: DUST, size: [520, 260], duration: (1.6 - w.wind * 0.7) / gale, move: [520, 0], angle: 0 });
+    near.push({ color: css(sand), opacity: clamp(w.dust * 0.5 * gale), tile: DUST, size: [900, 450], duration: (1.1 - w.wind * 0.4) / gale, move: [900, 0], angle: 0 });
   }
   if (w.ash > 0.02) {
     const ash = css(times({ r: 110, g: 104, b: 98 }, light));
@@ -128,9 +141,14 @@ export function weatherLayers(w: Weather, look: SkyLook, ground: Rgb, gravity = 
   // A dust storm is also a fog, sand-coloured; ash fall a grey haze.
   const dustFog = w.dust * 0.95;
   const color = dustFog > w.fog ? mix(fogColor, times(mix(ground, { r: 196, g: 160, b: 112 }, 0.5), light), clamp(dustFog * 1.2)) : fogColor;
-  const thick = clamp(Math.max(w.fog, dustFog) + w.ash * 0.25);
+  // The snow a gale drives along is one too, white: the strongest hide the gate itself (lib/drops.ts drivenSnow); so does
+  // the dust of the strongest.
+  const driven = drivenSnow(w);
+  const blast = driven + w.dust * smooth(1.05, 2.2, gale);
+  const thick = clamp(Math.max(w.fog, dustFog) + w.ash * 0.25 + 0.3 * driven);
+  const shown = driven > 0.01 ? mix(color, times(SNOW_AIR, light), 0.6 * driven) : color;
   return {
-    fog: { color, far: clamp(thick * 1.1), mid: clamp(thick * 0.7), near: clamp(thick * 0.4) },
+    fog: { color: shown, far: clamp(thick * 1.1), mid: clamp(thick * 0.7 + 0.2 * blast), near: clamp(thick * 0.4 + 0.22 * blast), blown: clamp(blast) },
     far,
     near,
   };

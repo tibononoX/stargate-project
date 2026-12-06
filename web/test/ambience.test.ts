@@ -21,7 +21,7 @@ const FOREST = world({ biome: 'forest', variant: 'mixed' });
 
 const CALM: Weather = {
   kind: 'clear', cover: 0, rain: 0, snow: 0, fog: 0, dust: 0, ash: 0, wind: 0.1, dark: 0, lightning: 0, liquid: 'water', sleet: 0, hail: 0,
-  temperature: 15, eclipse: 0, front: null, layers: { high: 0, mid: 0, low: 0, convective: 0 },
+  temperature: 15, eclipse: 0, front: null, layers: { high: 0, mid: 0, low: 0, convective: 0 }, anvil: 0, power: 1,
 };
 /** Conditions by hand: the weather given, its wind as the weather engine's mean (no gust), dry ground, no swing. */
 const at = (weather: Partial<Weather>, rest: Partial<Conditions> = {}): Conditions => {

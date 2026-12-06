@@ -18,8 +18,11 @@ import {
   OLD_DEFAULT,
   planetEnvironment,
   planetGiant,
+  SETTLING,
+  seasonalTemperature,
   skyClock,
   starSystem,
+  tearsWater,
   weatherAt,
   withinLimits,
   type Environment,
@@ -44,8 +47,9 @@ import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
 import { planetClock } from '../lib/state.ts';
+import { amongOf, humidityAt } from '../lib/among.ts';
 import { decksOf } from '../lib/skyDecks.ts';
-import { tweakDecks, tweakWeather, validTweaks, type WeatherTweaks } from '../lib/weatherTweaks.ts';
+import { tweakAmong, tweakDecks, tweakGround, tweakWeather, validTweaks, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { WeatherEditor } from './WeatherEditor.tsx';
 import {
   GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt,
@@ -309,6 +313,7 @@ export function SceneViewer() {
   const decksNow = tweakDecks(decksOf(skyNow, env, seed, system.planet), s.tweaks);
   const tweaked = s.tweaks !== undefined && Object.keys(s.tweaks).length > 0;
   const clock = skyClock(env, seed, now);
+  const amongNow = tweakAmong(amongOf(skyNow, env, decksNow, humidityAt(env, skyNow.temperature, seasonalTemperature(env, seed, now)), { hour: clock.hour, altitude: clock.sun.altitude }), s.tweaks);
   const giantKind = s.giant.mode === 'kind' ? s.giant : null;
   const setGiant = (patch: Partial<Extract<GiantChoice, { mode: 'kind' }>>) =>
     set({ giant: { mode: 'kind', kind: ownGiant?.kind ?? 'jovian', size: 300, altitude: 25, across: -0.3, tilt: 12, ...giantKind, ...patch } });
@@ -580,7 +585,7 @@ export function SceneViewer() {
 
         <Group id="viewer:weather" title="Weather" changed={ch('weather', 'aurora', 'waterOn', 'puddles', 'flood', 'rain') || [...changes].some((k) => k.startsWith('tw:'))}>
           <Pick label="Weather" changed={ch('weather')} value={s.weather} options={[['', `The planet's own (${WEATHER_LABELS[weatherNow.kind]})`], ...WEATHERS.map((w) => [w, WEATHER_LABELS[w]] as const)] as const} onChange={(weather) => set({ weather })} />
-          <WeatherEditor tweaks={s.tweaks} onTweaks={(tweaks) => set({ tweaks })} weather={skyNow} decks={decksNow} ch={ch} />
+          <WeatherEditor tweaks={s.tweaks} onTweaks={(tweaks) => set({ tweaks })} weather={skyNow} decks={decksNow} among={amongNow} ground={tweakGround(own, s.tweaks)} ch={ch} />
           <Pick
             label="Aurora"
             changed={ch('aurora')}
@@ -609,6 +614,7 @@ export function SceneViewer() {
               {standing > 0 ? `; a marsh, ${pct(standing)} even when dry` : ''}. Moving a slider sets them by hand. Under snow (over 30 %) there
               are none.
             </p>
+            {tearsWater(skyNow) && <p className="vw-note">This wind blows them away; they fill again once it has calmed down (its mean under {SETTLING} m/s).</p>}
             <button type="button" className="vw-reset" onClick={() => setWater({ on: false })} disabled={!s.water.on}>
               Back to the weather&apos;s own
             </button>

@@ -181,7 +181,8 @@ describe('wet ground', () => {
     expect(at(0.5).wet).toBeLessThan(at(0).wet);
     expect(at(0.5).wet).toBeGreaterThan(0.2);
     expect(at(2.5).wet).toBeLessThan(at(0.5).wet);
-    expect(at(0.5).puddles / at(0).puddles).toBeGreaterThan(at(0.5).wet / at(0).wet);
+    // (Once the hail that fell with it has melted: it keeps the ground soaked.)
+    expect(at(3).puddles / at(0).puddles).toBeGreaterThan(at(3).wet / at(0).wet);
   });
 
   it('changes smoothly, and drains faster on sand', () => {
@@ -196,15 +197,16 @@ describe('wet ground', () => {
   });
 
   it('is dry on a dry world and in the preview of a clear day, soaked in the preview of rain', () => {
-    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual({ wet: 0, puddles: 0, snow: 0, flood: 0 });
-    expect(groundWetness(env, 1, NOW, 'clear')).toEqual({ wet: 0, puddles: 0, snow: 0, flood: 0 });
+    const bare = { wet: 0, puddles: 0, snow: 0, hail: 0, flood: 0, filled: 0, blown: false };
+    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual(bare);
+    expect(groundWetness(env, 1, NOW, 'clear')).toEqual(bare);
     expect(groundWetness(env, 1, NOW, 'storm').wet).toBe(1);
   });
 });
 
 describe('floods', () => {
   const sample = (biome: Parameters<typeof earth>[0]) => {
-    const out: { flood: number; puddles: number }[] = [];
+    const out: { flood: number; filled: number }[] = [];
     for (let seed = 1; seed <= 24; seed++) {
       const env = earth(biome);
       const step = spellMs(env) / 2;
@@ -219,7 +221,7 @@ describe('floods', () => {
     expect(flooded).toBeGreaterThan(0);
     expect(flooded).toBeLessThan(0.02);
     expect(Math.max(...jungle.map((s) => s.flood))).toBeGreaterThan(0.3);
-    for (const s of jungle) if (s.flood > 0.1) expect(s.puddles).toBeGreaterThan(0.5);
+    for (const s of jungle) if (s.flood > 0.1) expect(s.filled).toBeGreaterThan(0.5);
     expect(Math.max(...sample('desert').map((s) => s.flood))).toBe(0);
     // A long sample of the weather's history: 2.5 s alone, past 5 s under the whole check's load.
   }, 20_000);

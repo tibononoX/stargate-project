@@ -8,6 +8,7 @@
 // processor at every sky tick (up to 20 a second on a short day; 90 % of a processor on the Floorp bench of
 // 2026-12-05): here a tick is one draw, made on the game clock's beat. Pure helpers are tested; the shader mirrors them.
 import { GIANT_COLORS, RING_COLORS, type GasGiant } from '@stargate/shared';
+import { HYDROGEN } from './aurora.ts';
 import { parseColor } from './glPath.ts';
 import { extinctionOf, GLOW_IN, GLOW_OUT, type LimbGlow } from './limbAir.ts';
 import type { Disc } from './occlusion.ts';
@@ -68,6 +69,8 @@ export type GiantLight = {
   holes: Disc[];
   /** Its own air's glow round its limb (lib/limbAir.ts), or none. */
   glow: LimbGlow | null;
+  /** Its own aurorae, ovals round its poles in hydrogen's pink, seen on its night side (0 to 1; none by day). */
+  aurora?: number;
   /** Its lit disc's edge seen through its air (lib/limbAir.ts limbVeil: colour, how much of the edge's shading is that lit haze); none: darkened. */
   veil?: [number, number, number, number] | null;
 };
@@ -171,6 +174,7 @@ uniform float u_rimOnly;  // 1: only its air's glow, as a light for the bloom (l
 uniform vec4 u_veil;      // the lit edge's haze: colour, how much of its shading it is
 uniform vec4 u_layer;     // a floating haze layer: strength, height, thickness (scale heights); none: 0
 uniform vec3 u_layerTint; // its colour times the glow's
+uniform vec4 u_polar;     // its aurorae: their colour times how strong they are, how much its axis leans towards us (a sine)
 out vec4 o;
 
 vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
@@ -295,6 +299,12 @@ void main() {
     body = over(vec4(u_veil.rgb * u_veil.a * limb, limb), body);
     float lit = texture(u_mask, (u + 1.3) / 2.6).r;
     g = over(body * (lit * u_body.x * disc), g);
+    // Its aurorae: an oval round each pole, some 15 degrees out, a fainter glow within, lost in its daylight.
+    if (u_polar.r > 0.0) {
+      float s = abs(-f.y * sqrt(1.0 - u_polar.w * u_polar.w) + sqrt(max(0.0, 1.0 - len * len)) * u_polar.w);
+      float oval = exp(-pow((s - 0.962) / 0.011, 2.0)) + 0.16 * smoothstep(0.955, 0.985, s);
+      g.rgb += u_polar.rgb * oval * disc * (1.0 - 0.9 * lit);
+    }
   }
   // Its own air's glow round the limb, over the disc's edge and above it (limbAir.ts), and a haze layer floating
   // above it (limbAir.ts layerProfile).
@@ -546,6 +556,9 @@ export class GiantRenderer {
     const layer = glow?.layer;
     gl.uniform4f(u('u_layer'), layer?.strength ?? 0, layer?.at ?? 0, Math.max(0.05, layer?.width ?? 1), 0);
     gl.uniform3f(u('u_layerTint'), layer?.tint[0] ?? 1, layer?.tint[1] ?? 1, layer?.tint[2] ?? 1);
+    // (Seen as its rings are: tilted as open as they are; without any, a little.)
+    const polar = l.aurora ?? 0;
+    gl.uniform4f(u('u_polar'), (polar * HYDROGEN.r) / 255, (polar * HYDROGEN.g) / 255, (polar * HYDROGEN.b) / 255, Math.min(0.6, rings?.open ?? 0.14));
     gl.uniform1f(u('u_rimOnly'), 0);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

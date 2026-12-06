@@ -11,7 +11,7 @@
 // second program, drawn far to near between two passes of the decks: behind them the mid and high decks, the lenses
 // (cut from smooth discs, lib/cloudCells.ts), the halo and a scattered low deck; in front of them the low deck as it
 // closes (it lies at their bases) and the overcast's veil.
-import { GRID, LENS_SIZE, lensCells } from './cloudCells.ts';
+import { GRID, LENS_PAST, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
 import { requestProgram, ZERO_GLSL, type ProgramRef } from './glProgram.ts';
 import { parseColor } from './glPath.ts';
@@ -95,7 +95,7 @@ ${ZERO_GLSL}
 // The view (its width, the horizon's height), the projection's ACROSS and UP.
 uniform vec4 u_view;
 // Per deck (low, mid, high): a = height, cover, cell, stretch; b = lumps, soft, dark, opacity;
-// c = the wind's offset now (km, along its plane), its direction (cos, sin); d = ragged, -, evolution, -.
+// c = the wind's offset now (km, along its plane), its direction (cos, sin); d = ragged, -, evolution, pouches.
 uniform vec4 u_a[3];
 uniform vec4 u_b[3];
 uniform vec4 u_c[3];
@@ -168,6 +168,28 @@ vec2 field(vec3 q, float fw) {
   return vec2(0.5 + 1.1 * sum, sqrt(kept / total));
 }
 
+// The pouches hanging under a storm's anvil (mammatus) at p (in pouches): how low they hang there (0 between them, 1 the
+// bottom of one) and which way their side faces. Round, each its own size and place, melting into each other (no
+// straight creases: cells cut at their edges looked like cobblestones), a little longer along the wind.
+vec3 pouch(vec2 p) {
+  p.x *= 0.8;
+  p += 0.45 * vec2(gnoise(vec3(p * 0.8, 1.7)), gnoise(vec3(p * 0.8, 8.3)));
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  float sum = 0.0;
+  vec2 away = vec2(0.0);
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 c = vec2(float(x), float(y));
+      vec3 h = hash3(vec3(i + c, 5.0)) * 0.5 + 0.5;
+      vec2 r = (f - c - 0.12 - 0.76 * h.xy) / (0.5 + 0.75 * h.z);
+      float near = exp(-5.5 * dot(r, r));
+      sum += near;
+      away += near * r;
+    }
+  return vec3(smoothstep(0.06, 0.85, sum), away / max(sum, 0.02));
+}
+
 // Where the field is cut for a cover (it spreads about 0.5 +- 0.2): none at 0, all of it at 1.
 float threshold(float cover) {
   return mix(0.82, 0.18, cover) - smoothstep(0.9, 1.0, cover) * 0.6;
@@ -203,6 +225,9 @@ float lensPen(vec3 dir, float t, float pixA, float tile, float share, float h0, 
   vec2 xz = (p.xz + u_lnb.xy) * vec2(1.0, 2.6);
   float lod = log2(max(1.0, t * pixA * LENS / tile));
   c = textureLod(u_lenses, xz / tile, lod);
+  // Its thickness there, from how far from its middle it is (lib/cloudCells.ts lensThickness).
+  float off = c.r * ${LENS_PAST.toFixed(3)};
+  c.r = pow(max(0.0, 1.0 - off * off), 0.6);
   float lensTop = lensHalf(c, share, th);
   return lensTop > 1e-4 ? lensTop - abs(p.y - h0) : -1e3;
 }
@@ -281,7 +306,9 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
   float y = dir.y * bt - h0;
   vec2 sl = sunOn(h0, dot(dir.xz * bt, sunFlat()));
   float tr = through(bt, h0);
-  vec3 col = tones(y > 0.0 ? 0.5 : -0.3, smoothstep(0.0, -0.6 * th, y), 0.0, u_sun.w * sl.x, sl.y, tr, toSun);
+  // (Seen from below, its thin rim is lit through, its thick middle in its own shade.)
+  float deep = smoothstep(0.1, 0.7, bc.r);
+  vec3 col = tones(y > 0.0 ? 0.5 : mix(0.4, -0.3, deep), smoothstep(0.0, -0.6 * th, y) * deep, 0.0, u_sun.w * sl.x, sl.y, tr, toSun);
   // A crystal world's: its thin edges near the sun in pale colours, in bands round the sun (IRIS, iridescence).
   if (u_lnb.z > 0.5) {
     float deg = degrees(acos(clamp(toSun, -1.0, 1.0)));
@@ -292,7 +319,7 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
     vec3 iris = 0.5 + 0.5 * cos(6.2832 * (phase + vec3(0.0, 0.33, 0.67)));
     col = mix(col, col * (0.75 + 0.5 * iris), amount);
   }
-  alpha *= mix(0.75, 1.0, tr);
+  alpha *= mix(0.75, 1.0, tr) * mix(0.62, 1.0, smoothstep(0.0, 0.6, bc.r));
   return vec4(col * alpha, alpha);
 }
 
@@ -303,6 +330,11 @@ void main() {
   float Y = (horizon - v_pos.y) / (horizon * u_view.w);
   float r2 = X * X + Y * Y;
   vec3 dir = vec3(2.0 * X, 2.0 * Y, 1.0 - r2) / (1.0 + r2);
+  // How far a pixel spans on a plane a kilometre up (km, across and down the screen): taken here, as in the decks'
+  // loop, which leaves some out (continue), Windows takes every derivative as 0 (the far clouds broke into specks).
+  vec2 ground = dir.xz / max(dir.y, 1e-4);
+  vec2 spanX = dFdx(ground);
+  vec2 spanY = dFdy(ground);
   // A pixel's width, as an angle (before anything is left out: derivatives need every pixel). In the test below too,
   // though never that wide: the lenses alone use it, and Windows' compiler took its derivative inside their branch,
   // beside pixels that don't run it (lenses drawn near the horizon where there were none).
@@ -317,7 +349,7 @@ void main() {
     float lensAt;
     lens = lensed(dir, pixA, toSun, lensAt);
   }
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 3 + u_zero; i++) {
     // Drawn in two passes, the clouds that rise between them: the mid and high decks behind them; the low deck, at
     // their bases, behind them while it is a few scattered bits (in front, they read as smudges on the heaps), in
     // front as it closes into an overcast (which hides them).
@@ -340,8 +372,12 @@ void main() {
     // Into the wind's frame, longer along it (rolls, streaks), in cells.
     vec2 w = vec2(dot(p, c.zw), dot(p, vec2(-c.w, c.z)));
     vec3 q = vec3(w.x / (a.w * a.z), w.y / a.z, d.z);
-    // (0 on Windows, as in any loop with a continue: the far detail never fades there. docs/BACKLOG.md.)
-    float fw = max(length(fwidth(q.xy)), 1e-4);
+    // A pixel's size in the field: its span on this deck's plane, in the wind's frame and the cells.
+    vec2 cells = vec2(1.0 / (a.w * a.z), 1.0 / a.z);
+    vec2 sx = a.x * spanX;
+    vec2 sy = a.x * spanY;
+    vec2 size = abs(vec2(dot(sx, c.zw), dot(sx, vec2(-c.w, c.z))) * cells) + abs(vec2(dot(sy, c.zw), dot(sy, vec2(-c.w, c.z))) * cells);
+    float fw = max(length(size), 1e-4);
     vec2 f = field(q, fw);
     float thr = threshold(cover);
     float soft = b.y;
@@ -363,6 +399,8 @@ void main() {
     body = mix(0.85, body, shows);
     thick = mix(0.35 + 0.25 * whole, thick, shows);
     core = mix(0.15 * whole, core, shows);
+    // (A storm's anvil is thick all over: no sun through it.)
+    thick = mix(thick, 0.9, d.w);
     vec3 col = mix(mix(mix(u_body, u_lit, sl.x), u_body, 0.4 * whole), u_body, body);
     col = mix(col, u_shade, thick * b.z);
     col = mix(col, u_shade * 0.78, core * b.z * 0.8);
@@ -372,6 +410,19 @@ void main() {
       float scud = smoothstep(0.55, 0.75, 0.5 + 0.9 * gnoise(vec3(q.xy * 3.1, d.z * 2.0 + 4.0)));
       col = mix(col, u_shade * 0.8, scud * d.x * 0.45);
     }
+    // A storm's anvil moving off: its underside in pouches, the sky's light on their bottoms, the creases between them
+    // dark, a low sun on their sides; here in rows, there smooth; too far off to tell apart, its own tone.
+    float lumpy = 1.0;
+    if (d.w > 0.01) {
+      float size = a.x * 0.2;
+      vec3 m = pouch(w / size);
+      float seen = d.w * (1.0 - smoothstep(0.12, 0.45, length(abs(sx) + abs(sy)) / size)) * smoothstep(-0.28, 0.12, gnoise(vec3(w / (size * 4.5), 3.0)));
+      vec2 sunFlat2 = vec2(dot(u_sun.xz, c.zw), dot(u_sun.xz, vec2(-c.w, c.z)));
+      float side = clamp(dot(m.yz, sunFlat2) * 2.6, -1.0, 1.0) * smoothstep(0.05, 0.4, m.x);
+      lumpy = 1.0 + seen * (mix(-0.26, 0.02, m.x) + mix(0.1, 0.26, sl.y) * side * sl.x);
+      // (Its own grey: a thick anvil's underside.)
+      col = mix(col, u_shade, 0.75 * d.w) * lumpy;
+    }
     // The sun's side: its thin edges shining (a silver lining), the body a little brighter.
     float sunward = pow(max(0.0, toSun), 10.0) * u_sun.w * sl.x;
     col += u_lit * sunward * (1.0 - thick) * 0.55;
@@ -379,7 +430,7 @@ void main() {
     vec2 flat2 = normalize(dir.xz + 1e-5);
     vec2 sun2 = normalize(u_sun.xz + 1e-5);
     float side = 0.45 + 0.55 * max(0.0, dot(flat2, sun2));
-    col = mix(col, u_sunset * (0.75 + 0.35 * (1.0 - thick)), sl.y * side * 0.8);
+    col = mix(col, u_sunset * (0.75 + 0.35 * (1.0 - thick)) * lumpy, sl.y * side * 0.8);
     // A Titan's haze: the high deck's bands in amber.
     if (i == 2) col = mix(col, col * vec3(1.0, 0.72, 0.38) + vec3(0.1, 0.05, 0.0), u_amber);
     // The far air between: a far deck in its colour, a little of the sky behind it through it.
@@ -415,7 +466,7 @@ layout(location = 0) in vec2 a_unit;
 layout(location = 1) in vec4 a_box;
 layout(location = 2) in vec4 a_look;
 layout(location = 3) in vec4 a_more;
-// Its width (km).
+// Its width (km), what falls from it (0 to 1), how far below its base the ground is (in its frame).
 layout(location = 4) in vec4 a_km;
 // The sky's box (scene px); the sun's direction (right, up, ahead); the clouds' base (km).
 uniform vec4 u_box;
@@ -425,14 +476,14 @@ out vec2 v_q;
 flat out vec4 v_a;
 flat out vec4 v_b;
 flat out vec3 v_sun;
-// Its width (km), how far its foot lies towards the sun along the ground (km).
-flat out vec2 v_c;
+// Its width (km), how far its foot lies towards the sun along the ground (km); what falls from it, how far down.
+flat out vec4 v_c;
 void main() {
   // Its quad holds all of it: a crown's heads rise a fifth over its top, its bulges and the noise past its outline,
   // its crown leans over (with the wind), a storm's anvil spreads.
   float top = 2.0 * a_look.y;
   float side = 1.6 + 0.25 * top + 1.6 * a_more.w;
-  vec2 q = vec2(mix(-side, side, a_unit.x), mix(top * 1.25 + 0.6, -0.15, a_unit.y));
+  vec2 q = vec2(mix(-side, side, a_unit.x), mix(top * 1.25 + 0.6, -max(0.15, a_km.y > 0.01 ? a_km.z : 0.0), a_unit.y));
   float up = a_box.w / max(top, 1e-3);
   vec2 px = vec2(a_box.x + q.x * a_box.z, a_box.y - q.y * up);
   gl_Position = vec4((px.x - u_box.x) / u_box.z * 2.0 - 1.0, 1.0 - (px.y - u_box.y) / u_box.w * 2.0, 0.0, 1.0);
@@ -447,7 +498,7 @@ void main() {
   float l = length(u_sun.xz);
   vec2 sf = l > 1e-3 ? u_sun.xz / l : vec2(0.0, 1.0);
   float ground = sqrt(max(0.0, a_look.z * a_look.z - u_base * u_base));
-  v_c = vec2(a_km.x, ground * (sin(phi) * sf.x + cos(phi) * sf.y));
+  v_c = vec4(a_km.x, ground * (sin(phi) * sf.x + cos(phi) * sf.y), a_km.yz);
 }`;
 
 const FS_HEAP = `#version 300 es
@@ -457,7 +508,7 @@ in vec2 v_q;
 flat in vec4 v_a;
 flat in vec4 v_b;
 flat in vec3 v_sun;
-flat in vec2 v_c;
+flat in vec4 v_c;
 ${ZERO_GLSL}
 uniform vec3 u_lit;
 uniform vec3 u_body;
@@ -468,6 +519,8 @@ uniform vec4 u_sun;
 uniform float u_base;
 // How much the sun shows (the overcast and an eclipse hide it), how dark the weather makes them.
 uniform vec2 u_tone;
+// What falls from the deep ones: how much of it is snow, how much is gone before it lands (virga).
+uniform vec2 u_fall;
 out vec4 o;
 ${AIR_GLSL}
 
@@ -553,7 +606,13 @@ float shape(vec2 q) {
   if (g_anvil > 0.01) {
     vec2 ac = vec2(g_skew * g_top * 0.22 + sign(g_lean + 1e-3) * 0.5 * g_anvil, g_top - 0.12);
     vec2 ar = vec2(1.0 + 0.9 * g_anvil, 0.17);
-    d = smin(d, (length((q - ac) / ar) - 1.0) * ar.y, 0.1);
+    // (Pouches hanging from its underside: each its own depth, a crease between two.)
+    float px = q.x * 6.5 + 3.0 * g_phase;
+    float pf = 2.0 * fract(px) - 1.0;
+    float hang = 0.1 * g_anvil * sqrt(max(0.0, 1.0 - pf * pf)) * (0.25 + 0.75 * hash(g_seed + floor(px)));
+    vec2 aq = q - ac;
+    aq.y = aq.y < 0.0 ? min(0.0, aq.y + hang) : aq.y;
+    d = smin(d, (length(aq / ar) - 1.0) * ar.y, 0.1);
   }
   return d;
 }
@@ -593,7 +652,18 @@ void main() {
   // Its flat base, a little curled up at its ends.
   sdf = max(sdf, -q.y + 0.03 * q.x * q.x);
   float alpha = smoothstep(fw * 1.3, -fw * 1.3, sdf);
-  if (alpha < 0.003) discard;
+  // What falls from it, down to the ground: a veil in fine streaks, trailing as the wind drops towards the ground, gone
+  // partway in dry air.
+  float rain = 0.0;
+  if (v_c.z > 0.01 && q.y < 0.05) {
+    float down = clamp(-q.y / max(v_c.w, 0.05), 0.0, 1.0);
+    float x = q.x - v_b.y * 0.3 * down;
+    float wide = vnoise(vec2(x * 2.6, down * 1.4) + at);
+    float streaks = vnoise(vec2(x * 24.0, down * 2.2) + at);
+    rain = v_c.z * smoothstep(0.85, 0.3, abs(x) + 0.5 * (wide - 0.5)) * mix(1.0, 0.55 + 0.9 * streaks, fine * (1.0 - 0.7 * u_fall.x));
+    rain *= 0.62 * (1.0 - u_fall.y * smoothstep(0.2, 0.85, down + 0.4 * (wide - 0.5)));
+  }
+  if (max(alpha, rain) < 0.003) discard;
   vec3 sun = normalize(v_sun + 1e-5);
   // Its facing: the whole heap's mass (its core's), rounding off towards its outline (a soft bulge, not a ball a
   // puff), roughened by the noise.
@@ -633,7 +703,9 @@ void main() {
   // The far air between: its colour over it, and past a point the cloud lost in it.
   col = mix(u_haze, col, tr);
   alpha *= smoothstep(0.0, 0.3, tr) * mix(0.8, 1.0, max(smoothstep(-0.02, -0.14, sdf), inner));
-  o = vec4(col * alpha, alpha);
+  rain *= smoothstep(0.0, 0.3, tr);
+  vec3 veil = mix(u_haze * mix(0.8, 0.95, u_fall.x), mix(u_shade * 0.78, u_body, 0.55 * u_fall.x), tr * 0.85);
+  o = vec4(col * alpha + veil * rain * (1.0 - alpha), alpha + rain * (1.0 - alpha));
 }`;
 
 /** What a frame draws with: the decks, the light's colours (CSS colours), the sun's direction and how much it shows. */
@@ -808,7 +880,7 @@ export class DeckRenderer {
       b.push(d.lumps, d.soft, d.dark, d.opacity);
       c.push(this.offsets[i]![0], this.offsets[i]![1], Math.cos(angle), Math.sin(angle));
       // The field changes slowly: a cell grows or goes in a few minutes.
-      dd.push(d.ragged, 0, t / (240 + 60 * i) + i * 7.3, 0);
+      dd.push(d.ragged, 0, t / (240 + 60 * i) + i * 7.3, d.pouches);
     });
     gl.uniform4fv(this.u.u_a!, a);
     gl.uniform4fv(this.u.u_b!, b);
@@ -851,6 +923,7 @@ export class DeckRenderer {
       gl.uniform4f(this.hu.u_sun!, ...frame.sun);
       for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.hu[`u_${k}`]!, v);
       gl.uniform2f(this.hu.u_tone!, frame.sun[3], cv.dark);
+      gl.uniform2f(this.hu.u_fall!, cv.snow, cv.virga);
       gl.uniform1f(this.hu.u_base!, cv.base);
       gl.uniform4f(this.hu.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
       gl.uniform4f(this.hu.u_airB!, air.weather, air.weatherScale, frame.planet, 0);

@@ -3,6 +3,7 @@
 // the floaters' gas bladders, the spire builders' banded towers, geyser jets, flowers. Each is an SVG path
 // standing at (x, y), drawn clockwise like the rest (shapes.ts), from the scene's random stream. Pure.
 import { circle, ellipse, f, footBack } from './shapes.ts';
+import { rootedAll } from './sway.ts';
 
 /** A mangrove: a rounded crown on a short trunk, arching stilt roots down into the water. */
 export function mangrove(x: number, y: number, h: number, random: () => number): { crown: string; roots: string } {
@@ -16,7 +17,7 @@ export function mangrove(x: number, y: number, h: number, random: () => number):
     roots += `M${f(x + (t - 0.5) * w * 0.25)},${f(trunkTop + h * 0.08)}Q${f(x + (t - 0.5) * w * 0.9)},${f(trunkTop - h * 0.05)} ${f(fx)},${f(y)}`;
   }
   const crown = `M${f(x - w)},${f(trunkTop)}A${f(w)},${f(h * 0.42)} 0 0,1 ${f(x + w)},${f(trunkTop)}Q${f(x)},${f(trunkTop + h * 0.12)} ${f(x - w)},${f(trunkTop)}Z`;
-  return { crown, roots };
+  return rootedAll('tree', x, y, h, { crown, roots });
 }
 
 /** A hoodoo: a pillar of soft rock left by the wind under a harder cap stone, a little waisted. */
@@ -56,7 +57,8 @@ export function floater(x: number, y: number, r: number, random: () => number, t
     lines += `M${f(tx)},${f(y + ry * 0.9)}q${f((random() - 0.5) * r * 0.6)},${f(r * 0.8)} ${f((random() - 0.5) * r * 0.4)},${f(r * (1.3 + random()))}`;
   }
   if (tether) lines += `M${f(x)},${f(y + ry)}Q${f(x + (random() - 0.5) * r * 2)},${f(y + ry + tether * 0.5)} ${f(x + (random() - 0.5) * r)},${f(y + ry + tether)}`;
-  return { body, light, lines, glow: circle(x, y + ry * 0.15, r * 0.35) };
+  const parts = { body, light, lines, glow: circle(x, y + ry * 0.15, r * 0.35) };
+  return tether ? rootedAll('float', x, y + ry + tether, tether + 2 * ry, parts) : parts;
 }
 
 /** A spire builders' tower: a tall cone, a little bent, with bands where each season's shell was laid down; its tip lights up at night. */

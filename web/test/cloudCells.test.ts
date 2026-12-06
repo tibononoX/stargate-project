@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { GRID, LENS_SIZE, lensCells } from '../src/lib/cloudCells.ts';
+import { GRID, LENS_SIZE, lensCells, lensThickness } from '../src/lib/cloudCells.ts';
 import { cellHash, HEAP_FLOATS, heapSprites, type HeapView } from '../src/lib/heaps.ts';
 import { decksOf } from '../src/lib/skyDecks.ts';
 import { ACROSS, UP } from '../src/lib/skyProjection.ts';
@@ -84,6 +84,9 @@ describe("the lenses' field", () => {
     expect(cells).toHaveLength(LENS_SIZE * LENS_SIZE * 4);
   });
 
+  /** How thick the lens is at a texel. */
+  const thick = (x: number, y: number) => lensThickness(cells[(y * LENS_SIZE + x) * 4]! / 255);
+
   it('holds a smooth disc a cell, thickest at its middle, with its own number', () => {
     const per = LENS_SIZE / GRID;
     const numbers = new Set<number>();
@@ -92,14 +95,12 @@ describe("the lenses' field", () => {
         let best = 0;
         let id = 0;
         for (let y = gy * per; y < (gy + 1) * per; y++)
-          for (let x = gx * per; x < (gx + 1) * per; x++) {
-            const i = (y * LENS_SIZE + x) * 4;
-            if (cells[i]! > best) {
-              best = cells[i]!;
-              id = cells[i + 1]!;
+          for (let x = gx * per; x < (gx + 1) * per; x++)
+            if (thick(x, y) > best) {
+              best = thick(x, y);
+              id = cells[(y * LENS_SIZE + x) * 4 + 1]!;
             }
-          }
-        expect(best).toBeGreaterThan(250);
+        expect(best).toBeGreaterThan(0.98);
         numbers.add(id);
       }
     expect(numbers.size).toBeGreaterThan(GRID * GRID * 0.8);
@@ -112,8 +113,23 @@ describe("the lenses' field", () => {
         // The texels either side of each cell's edge, across and down: never a lens on both.
         const before = (b * per - 1 + LENS_SIZE) % LENS_SIZE;
         const after = b * per;
-        expect(Math.min(cells[(a * LENS_SIZE + before) * 4]!, cells[(a * LENS_SIZE + after) * 4]!)).toBeLessThan(3);
-        expect(Math.min(cells[(before * LENS_SIZE + a) * 4]!, cells[(after * LENS_SIZE + a) * 4]!)).toBeLessThan(3);
+        expect(Math.min(thick(before, a), thick(after, a))).toBe(0);
+        expect(Math.min(thick(a, before), thick(a, after))).toBe(0);
+      }
+  });
+
+  it("goes on past a lens's rim, its number with it, so the rim falls between the texels as a smooth line (not in steps)", () => {
+    // Round each texel that holds some of a lens, its neighbours still have its number, and are as far from its middle
+    // as they are (what the card reads between them is then that distance, not a step from some to none).
+    for (let y = 0; y < LENS_SIZE; y++)
+      for (let x = 0; x < LENS_SIZE; x++) {
+        if (thick(x, y) === 0) continue;
+        const i = (y * LENS_SIZE + x) * 4;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const j = (((y + dy + LENS_SIZE) % LENS_SIZE) * LENS_SIZE + ((x + dx + LENS_SIZE) % LENS_SIZE)) * 4;
+          expect(cells[j + 1]).toBe(cells[i + 1]);
+          expect(Math.abs(cells[j]! - cells[i]!)).toBeLessThan(22);
+        }
       }
   });
 });

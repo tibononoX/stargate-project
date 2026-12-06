@@ -4,12 +4,13 @@
 // and the clouds that rise are made (lib/skyDecks.ts decksOf); then any of those set too. One list says each
 // number's name, its range and step (the viewer's sliders), and is what a preset or a link is checked against. Pure.
 import type { Weather } from '@stargate/shared';
+import type { Among } from './among.ts';
 import type { Deck, Decks } from './skyDecks.ts';
 
-export type TweakGroup = 'weather' | 'layers' | 'low' | 'mid' | 'high' | 'heaps' | 'lenses' | 'sky';
+export type TweakGroup = 'weather' | 'layers' | 'low' | 'mid' | 'high' | 'heaps' | 'lenses' | 'sky' | 'among' | 'ground';
 
 /** A number that can be set: where it is (`group.key`), its name, its range and step, how it is shown. */
-export type TweakDef = { group: TweakGroup; key: string; label: string; min: number; max: number; step: number; unit: '%' | 'km' | '×' | 'km/s' | '' };
+export type TweakDef = { group: TweakGroup; key: string; label: string; min: number; max: number; step: number; unit: '%' | 'km' | '×' | 'km/s' | '°C' | '' };
 
 const part = (group: TweakGroup, key: string, label: string, unit: TweakDef['unit'] = '%', min = 0, max = 1, step = 0.01): TweakDef => ({ group, key, label, min, max, step, unit });
 
@@ -60,6 +61,22 @@ export const TWEAKS: readonly TweakDef[] = [
   part('lenses', 'cell', 'Spacing', 'km', 1, 40, 0.1),
   part('lenses', 'thick', 'Thickness', 'km', 0.05, 2, 0.01),
   part('lenses', 'iris', 'Iridescent', '', 0, 1, 1),
+  // Newer numbers last, whatever their group: a link names each by its place in this list.
+  part('mid', 'pouches', 'Pouches (mammatus, under a storm’s anvil)'),
+  part('heaps', 'rain', 'Rain from the deepest'),
+  part('heaps', 'virga', 'Gone before it lands (virga)'),
+  part('among', 'bank', 'Cloud along the mountains'),
+  part('among', 'cap', 'Caps on the summits'),
+  part('among', 'ceiling', 'The overcast over the summits'),
+  part('among', 'valley', 'Fog in the valleys'),
+  part('among', 'shower', 'Showers far off'),
+  part('among', 'snow', 'Of them, snow'),
+  part('among', 'shadow', 'Cloud shadows'),
+  part('among', 'shaded', 'Of the land, in shadow'),
+  part('weather', 'power', 'How strong its weather is', '×', 0.4, 5, 0.1),
+  part('ground', 'snow', 'Snow lying'),
+  part('ground', 'hail', 'Hail lying'),
+  part('weather', 'temperature', 'Temperature', '°C', -80, 60, 1),
 ];
 
 /** The numbers set by hand, by `group.key` (absent: the weather's own). */
@@ -125,9 +142,23 @@ export function tweakDecks(d: Decks, t: WeatherTweaks | undefined): Decks {
   };
 }
 
-/** What a number is now, set or the weather's own: from the weather (its parts and layers) or the decks. */
-export function tweakValueIn(d: TweakDef, w: Weather, decks: Decks): number {
+/** What hangs among the mountains (lib/among.ts) with what is set of it. */
+export function tweakAmong(a: Among, t: WeatherTweaks | undefined): Among {
+  return t && groupSet(t, 'among') ? { ...a, ...pick(t, 'among') } : a;
+}
+
+/** What lies on the ground (shared weather.ts groundWetness) with what is set of it. */
+export function tweakGround<S extends { snow: number; hail: number }>(soil: S, t: WeatherTweaks | undefined): S {
+  return t && groupSet(t, 'ground') ? { ...soil, ...pick(t, 'ground') } : soil;
+}
+
+/** What a number is now, set or the weather's own: from the weather (its parts and layers), the decks, what hangs among the mountains or what lies on the ground. */
+export function tweakValueIn(d: TweakDef, w: Weather, decks: Decks, among: Among, ground: { snow: number; hail: number }): number {
   switch (d.group) {
+    case 'ground':
+      return ground[d.key as keyof typeof ground];
+    case 'among':
+      return among[d.key as keyof Among];
     case 'weather':
       return w[d.key as keyof Weather] as number;
     case 'layers':
@@ -150,6 +181,7 @@ export function tweakShown(d: TweakDef, v: number): string {
   if (d.unit === '%') return `${Math.round(v * 100)} %`;
   if (d.unit === 'km') return `${v < 1 ? +v.toFixed(2) : +v.toFixed(1)} km`;
   if (d.unit === '×') return `× ${+v.toFixed(1)}`;
+  if (d.unit === '°C') return `${Math.round(v)} °C`;
   return d.key === 'iris' ? (v >= 0.5 ? 'yes' : 'no') : String(+v.toFixed(3));
 }
 

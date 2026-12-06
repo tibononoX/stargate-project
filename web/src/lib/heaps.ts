@@ -15,7 +15,8 @@ export type HeapView = { vw: number; horizon: number; width: number; across: num
  * A sprite's numbers, as the shader takes them: its base's middle on the screen (px), its half width and height (px);
  * its look's seed, its height over its width, its distance (km), its bearing (radians, 0 ahead, right positive); how
  * thick it is (0 a thin wisp, white through; 1 a kilometre and a half or more, its base grey), how much it is seen
- * from below, its lean downwind (-1 to 1 across the screen), its anvil; its width (km), three unused.
+ * from below, its lean downwind (-1 to 1 across the screen), its anvil; its width (km), what falls from it (0 to 1),
+ * how far down the ground is below its base (in its half widths, as drawn), one unused.
  */
 export const HEAP_FLOATS = 16;
 
@@ -80,9 +81,17 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
       const lean = wx * Math.cos(bearing) - wz * Math.sin(bearing);
       const anvil = cv.anvil * Math.min(1, Math.max(0, (cv.top * (0.5 + 0.5 * rank * rank)) / (cv.cap - cv.base) - 0.85) / 0.15);
       const thick = Math.min(1, whole / 1.5);
+      // The deep ones rain, three in five of them; seen from the side only (overhead it rains on the gate).
+      const deep = Math.min(1, Math.max(0, (whole - 2.2) / 2.5));
+      const falls = cellHash(i, j, 5) < 0.6 ? cv.rain * deep * Math.max(0, 1 - 3 * below) : 0;
+      // A far one's base drawn higher than the sky's drawing, which squeezes its height, would put it: else its rain is
+      // a line on the horizon.
+      const raised = 1 + 1.8 * falls * Math.min(1, Math.max(0, (0.3 - elevation) / 0.18));
+      const base = view.horizon - (view.horizon - py) * raised;
+      const ground = falls > 0 ? ((view.horizon - base) * 2 * tall) / Math.max(1, height) : 0;
       // (Drawn fading out below a third of its light through: lost in the air below a hundredth.)
       if (air && airThrough(air, dist, cv.base + whole) < 0.01) continue;
-      list.push({ d: dist, v: [px, py, half, height, Math.floor(cellHash(i, j, 4) * 997), tall, dist, bearing, thick, below, lean, anvil, width, 0, 0, 0] });
+      list.push({ d: dist, v: [px, base, half, height, Math.floor(cellHash(i, j, 4) * 997), tall, dist, bearing, thick, below, lean, anvil, width, falls, ground, 0] });
     }
   list.sort((a, b) => a.d - b.d);
   const kept = list.slice(0, max).reverse();

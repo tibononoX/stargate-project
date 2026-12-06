@@ -12,6 +12,10 @@
 // ?fps=60                      the frame rate limit (0: none)
 // ?env=<base64url JSON>&seed=  a planet as it is (its environment and seed), run after the biomes, as `label`
 // ?label=froid-3
+// ?seeds=141,328099            the worlds of these seeds, as they are, after the biomes
+// ?year                        instead of the day: each planet's whole year in ?seconds=, seen every ?step= seconds (2 by
+//                              default) at a further moment of it and at another hour of its day, the clock at its real
+//                              pace in between: its seasons and its own weather (?weather= to hold one)
 // ?ablate=0                    instead of the day: hold each planet at this hour (the clock at its real pace) and
 //                              switch each kind of layer off in turn (?hold= seconds each, 12 by default)
 // ?planets=/planets.json       a planet list (GET /api/planets's answer), for ?planet= and the game page's address book
@@ -36,6 +40,11 @@ import {
   WEATHERS,
   climate,
   restingGate,
+  seasonTurn,
+  seededPlanet,
+  weatherAt,
+  windSpeed,
+  yearOf,
   type ChatMessage,
   type PlayerView,
 } from '@stargate/shared';
@@ -59,7 +68,9 @@ import { useStore } from '../lib/store.ts';
 
 const q = new URLSearchParams(location.search);
 const SECONDS = Number(q.get('seconds') ?? 60);
-const WEATHER = q.get('weather') ?? 'clear';
+const YEAR = q.has('year');
+const STEP = Math.max(1.6, Number(q.get('step') ?? 2));
+const WEATHER = q.get('weather') ?? (YEAR ? '' : 'clear');
 const FPS = Number(q.get('fps') ?? 60);
 const COLLECT = q.get('collect') ?? 'http://127.0.0.1:8765/';
 const SEED = 4242;
@@ -119,7 +130,19 @@ const PARTS: Part[] = [
   ['no sky (its gradient and aureoles)', '', (off) => setSkyPassOff('sky', off)],
   ['no aurora', '', (off) => setLayerOff('scene-aurora-gl', off)],
   ['no clouds', '', (off) => setLayerOff('scene-decks-gl', off)],
-  ['no weather', '.scene-weather{display:none!important}', (off) => setGroundPartOff('weather', off)],
+  ['no clouds among the mountains', '', (off) => setGroundPartOff('among', off)],
+  [
+    'no weather',
+    '.scene-weather{display:none!important}',
+    (off) => {
+      setGroundPartOff('weather', off);
+      setGroundPartOff('drops', off);
+    },
+  ],
+  ['nothing falling (rain, snow, hail)', '', (off) => setGroundPartOff('drops', off)],
+  ['no water on the ground', '', (off) => setGroundPartOff('water', off)],
+  ['no snow or hail lying', '', (off) => setGroundPartOff('lying', off)],
+  ['plants still in the wind', '', (off) => setGroundPartOff('sway', off)],
   ['no particles', '.scene-particles{display:none!important}', (off) => setGroundPartOff('particles', off)],
   ['no smoke and steam', '', (off) => setGroundPartOff('plumes', off)],
   ['no blend modes', '.planet-scene *{mix-blend-mode:normal!important}'],
@@ -226,6 +249,10 @@ function runs(list: Planet[]): Run[] {
     const env = environmentSchema.parse(JSON.parse(atob(given.replace(/-/g, '+').replace(/_/g, '/'))));
     out.push({ label: q.get('label') ?? 'planet', seed: Number(q.get('seed') ?? SEED), env, page: 'scene' });
   }
+  for (const seed of (q.get('seeds') ?? '').split(',').filter(Boolean).map(Number)) {
+    const env = seededPlanet(seed);
+    out.push({ label: `${env.biome} ${seed}`, seed, env, page: 'scene' });
+  }
   const id = q.get('planet');
   const listed = id === null ? undefined : list.find((p) => p.id === Number(id));
   if (listed) out.push({ label: listed.name, seed: listed.seed, env: listed.environment, page: 'scene', planet: listed });
@@ -241,6 +268,38 @@ function hourOf(run: Run, time: string, now: number): number {
   const evening = time === 'dusk';
   for (let h = evening ? 12 : 0; evening ? h < 24 : h < 12; h += 0.05) if (evening ? at(h) <= -2 : at(h) >= -2) return h;
   return evening ? 18 : 6;
+}
+
+/**
+ * A moment of a planet's year, for the year's bench: the `n`th of `steps` from `first`, moved on within its day to
+ * another hour each time (their fractions of a day spread evenly), where its year is long enough for that.
+ */
+function yearMoment(run: Run, first: number, n: number, steps: number): number {
+  const step = (yearOf(run.env, run.seed).hours * 3_600_000) / steps;
+  const day = run.env.day.minutes * 60_000;
+  const at = first + n * step;
+  if (day > step) return at;
+  const ahead = (n * 0.618034 - skyClock(run.env, run.seed, at).hour / 24) % 1;
+  return at + (ahead < 0 ? ahead + 1 : ahead) * day;
+}
+
+/** The slowest frame (ms) of the next `ms`: what a jump of the clock costs (the land made again as a season turns). */
+function slowest(ms: number): Promise<number> {
+  return new Promise((done) => {
+    const start = performance.now();
+    let last = start;
+    let worst = 0;
+    const step = () => {
+      const t = performance.now();
+      worst = Math.max(worst, t - last);
+      last = t;
+      // Not an animation: the slowest frame's timer.
+      if (t - start < ms) requestAnimationFrame(step);
+      else done(Math.round(worst));
+    };
+    // Not an animation: the slowest frame's timer.
+    requestAnimationFrame(step);
+  });
 }
 
 type Sample = { t: number; hour: number; sun: number; fps: number; beats: number; p95: number; worst: number; main: number; counter: string; clock?: Record<string, number> };
@@ -382,6 +441,26 @@ function Bench() {
           }
           style.textContent = '';
           (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, cells });
+          document.title = `${i + 1}/${all.length} ${run.label}`;
+          continue;
+        }
+        if (YEAR) {
+          const steps = Math.max(4, Math.round(SECONDS / STEP));
+          const samples: unknown[] = [];
+          setClock(start, 1);
+          setStatus(`${run.label}: warming up`);
+          await new Promise((r) => setTimeout(r, 4000));
+          for (let n = 0; n < steps; n++) {
+            const at = yearMoment(run, start, n, steps);
+            setClock(at, 1);
+            const turn = seasonTurn(run.env, run.seed, at);
+            const w = weatherAt(run.env, run.seed, at, WEATHER ? (WEATHER as WeatherKind) : undefined);
+            const now = { part: Math.round((1000 * n) / steps) / 1000, season: turn.share > 0 ? `${turn.from} to ${turn.to}` : (turn.from ?? 'none'), weather: w.kind, wind: Math.round(windSpeed(w.wind, w.power)) };
+            setStatus(`${run.label}: ${now.season}, ${now.weather}, ${now.wind} m/s`);
+            const jump = await slowest(500);
+            samples.push(...(await sample(run, (STEP - 0.5) * 1000)).map((s) => ({ ...s, ...now, jump })));
+          }
+          (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, yearHours: yearOf(run.env, run.seed).hours, power: weatherAt(run.env, run.seed, start).power, year: samples });
           document.title = `${i + 1}/${all.length} ${run.label}`;
           continue;
         }
