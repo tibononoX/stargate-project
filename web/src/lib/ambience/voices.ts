@@ -16,64 +16,66 @@ import type { Chorus, Drone } from './life.ts';
 import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
 import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
 import type { Texture } from './ground.ts';
+import { plantBed } from './plantVoices.ts';
+import type { Plant } from './plants.ts';
+
+/** The air's loop brought to -14 dB (RMS 0.2) at level 1 through the rush's band. */
+const AIR = 7.7;
 
 
 /**
- * The wind, from its speed (m/s, shared windAt: the weather's wind with its gusts):
- * - the air's own rush, its band rising and widening with the speed, wandering;
- * - what it blows through: the leaves' rustle (growing faster than the wind, fluttering), the needles' sough, the
- *   grass's swish;
- * - the trees upwind, a little farther and duller, hearing each gust 1.5 s before the near ones (`ahead`): a gust is
- *   heard coming from its side and sweeping past;
- * - over about 9 m/s, the whistle of edges and twigs: aeolian tones at 0.2 times the speed over their thickness
- *   (Strouhal), so they rise and fall with the gusts.
+ * The wind itself, from its speed (m/s, shared windAt: the weather's wind with its gusts); what grows in it is its own
+ * (plantVoices.ts). All of it from one loop of turbulent air (plants.ts airLoop), by what the land does to it (world.ts
+ * Relief):
+ * - the air's rush, its band rising and widening with the speed, lower over smooth ground (a salt flat, ice, sand), less
+ *   where trees and grass shelter the gate;
+ * - over rough ground (rocks, cinders), a hoarse hiss over it;
+ * - from about 5 m/s, hollows (a canyon's walls, sea cliffs, crevasses) moaning at their own notes, a little sharper as it
+ *   blows; into the place's echo too;
+ * - over about 9 m/s, the whistle of edges: aeolian tones at 0.2 times the speed over their thickness (Strouhal), so they
+ *   rise and fall with the gusts; and a gale's buffets, low and heavy.
  */
 function wind(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
+  const air = g.loop('air', at);
   const rush = g.filter('bandpass', 300, 0.8);
   const rushGain = g.gain();
-  chain(g.loop('brown', at), rush, rushGain, out);
-  g.wander(rush.frequency, 0.004, 120, at);
-  // The whole rush breathes a little too.
-  g.wander(rushGain.gain, 0.003, 0.9, at);
-  // What it blows through, each from one of two noises (shared: built while any of theirs is heard).
-  const a = g.part((p, t) => p.loop('pink', t));
-  const b = g.part((p, t) => p.loop('pink', t, 0.97));
-  /** A part fed by one of the noises, `noise` there by then. */
-  const from = <T>(noise: Part<AudioBufferSourceNode>, build: (p: Graph, t: number, source: AudioNode) => T) => g.part((p, t) => build(p, t, noise.on(true, t)!));
-  // The near leaves, fluttering.
-  const near = from(a, (p, t, source) => {
-    const rustle = p.filter('bandpass', 4000, 0.6);
+  // (Its highs fall off faster than a pink noise's: far off, the air takes them.)
+  chain(air, rush, g.filter('lowpass', 3500, 0.5), rushGain, out);
+  const hiss = g.part((p) => {
+    const band = p.filter('bandpass', 1200, 0.5);
     const gain = p.gain();
-    chain(source, p.filter('highpass', 1800), rustle, gain, p.panner(-0.15), out);
-    return { rustle, gain, flutter: p.wander(gain.gain, 0.05, 0, t) };
+    p.feed(air, band);
+    chain(band, gain, out);
+    return { band, gain };
   });
-  // The trees upwind, the gust there first.
-  const far = from(b, (p, _t, source) => {
-    const leaves = p.filter('bandpass', 3200, 0.6);
-    const pan = p.panner(0);
-    byBlock(pan.pan);
+  const buffets = g.part((p) => {
+    const low = p.filter('lowpass', 70);
     const gain = p.gain();
-    chain(source, p.filter('highpass', 1400), leaves, p.filter('lowpass', 3200), gain, pan, out);
-    return { leaves, pan, gain };
-  });
-  const sough = from(b, (p, _t, source) => {
-    const gain = p.gain();
-    chain(source, p.filter('bandpass', 900, 1.1), gain, p.panner(0.3), out);
+    p.feed(air, low);
+    chain(low, gain, out);
     return gain;
   });
-  const swish = from(a, (p, t, source) => {
-    const gain = p.gain();
-    chain(source, p.filter('bandpass', 2600, 0.8), gain, out);
-    return { gain, flutter: p.wander(gain.gain, 0.03, 0, t) };
-  });
+  const hollows = [-0.5, 0.5].map((side) =>
+    g.part((p) => {
+      const tone = p.filter('bandpass', 120, 9);
+      const gain = p.gain();
+      const pan = p.panner(side);
+      p.feed(air, tone);
+      chain(tone, gain, pan, out);
+      const wet = p.gain();
+      chain(pan, wet, outs.echo);
+      return { tone, gain, wet };
+    }),
+  );
   // Two whistles, two edges' thickness.
-  const whistles = [0, 1].map((i) =>
-    from(i === 0 ? b : a, (p, t, source) => {
+  const whistles = [0.4, -0.4].map((side, i) =>
+    g.part((p, t) => {
       const tone = i === 0 ? p.filter('bandpass', 400, 35) : p.filter('bandpass', 250, 25);
       const gain = p.gain();
-      chain(source, tone, gain, p.panner(i === 0 ? 0.4 : -0.4), out);
+      p.feed(air, tone);
+      chain(tone, gain, p.panner(side), out);
       return { tone, gain, wander: p.wander(tone.frequency, 0.01, 0, t) };
     }),
   );
@@ -81,38 +83,31 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
     set(level, p, t) {
       const v = p.speed ?? 0;
       const s = clamp01(v / GALE);
-      const ahead = clamp01((p.ahead ?? v) / GALE);
-      const leaves = p.leaves ?? 0, needles = p.needles ?? 0, grass = p.grass ?? 0, open = p.open ?? 0;
-      to(out.gain, level * 1.3, t);
-      to(rush.frequency, 160 + 26 * v, t);
+      const rough = p.rough ?? 0.3, hollow = p.hollow ?? 0, keen = p.keen ?? 0, open = p.open ?? 1;
+      to(out.gain, level * AIR, t);
+      to(rush.frequency, (160 + 26 * v) * (0.7 + 0.6 * rough), t);
       to(rush.Q, 0.9 - 0.4 * s, t);
-      to(rushGain.gain, 2.2 * (0.6 + 0.4 * open), t);
-      const whistling = (open + 0.4 * leaves + 0.3 * needles) * 9 * clamp01((v - 9) / 12) ** 1.5;
-      const hasA = a.on(leaves > 0 || grass > 0 || whistling > 0, t) !== null;
-      const hasB = b.on(leaves + needles > 0 || whistling > 0, t) !== null;
-      const n = near.on(hasA && leaves > 0, t);
-      if (n) {
-        to(n.rustle.frequency, p.tone ?? 4000, t);
-        const rustling = leaves * (0.15 + 1.6 * s ** 1.5);
-        to(n.gain.gain, rustling, t);
-        to(n.flutter.gain, 1.6 * rustling, t);
+      to(rushGain.gain, (0.35 + 0.65 * open) * (1 - 0.35 * s), t);
+      const h = hiss.on(rough > 0.35, t);
+      if (h) {
+        to(h.band.frequency, 900 + 90 * v, t);
+        to(h.gain.gain, (rough - 0.35) * (0.3 + 0.6 * s), t);
       }
-      const f = far.on(hasB && leaves + needles > 0, t);
-      if (f) {
-        to(f.leaves.frequency, 0.8 * (p.tone ?? 4000), t);
-        to(f.gain.gain, (leaves + needles) * 0.8 * (0.15 + 1.6 * ahead ** 1.5), t);
-        to(f.pan.pan, 0.8 * Math.max(-1, Math.min(1, p.upwind ?? 0)), t);
-      }
-      const so = sough.on(hasB && needles > 0, t);
-      if (so) to(so.gain, needles * 1.6 * (0.2 + 1.4 * s ** 1.3), t);
-      const sw = swish.on(hasA && grass > 0, t);
-      if (sw) {
-        const swishing = grass * 1.2 * (0.2 + 1.3 * s ** 1.4);
-        to(sw.gain.gain, swishing, t);
-        to(sw.flutter.gain, 1.2 * swishing, t);
-      }
+      const heavy = 0.5 * (0.4 + 0.6 * open) * clamp01((v - 10) / 12) ** 1.5;
+      const b = buffets.on(heavy > 0, t);
+      if (b) to(b.gain, heavy, t);
+      const moaning = 2.4 * hollow * clamp01((v - 4) / 12) ** 1.2;
+      [p.note1 ?? 90, p.note2 ?? 130].forEach((note, i) => {
+        const m = hollows[i]!.on(moaning > 0, t);
+        if (!m) return;
+        to(m.tone.frequency, note * (0.9 + 0.35 * s), t);
+        to(m.gain.gain, moaning * (i === 0 ? 1 : 0.7), t);
+        // (The echo takes it as the bed plays it.)
+        to(m.wet.gain, 0.5 * level * AIR, t);
+      });
+      const whistling = keen * 5 * clamp01((v - 9) / 12) ** 1.5;
       [p.edge1 ?? 6, p.edge2 ?? 15].forEach((edge, i) => {
-        const w = whistles[i]!.on((i === 0 ? hasB : hasA) && whistling > 0, t);
+        const w = whistles[i]!.on(whistling > 0, t);
         if (!w) return;
         const pitch = Math.min(2500, Math.max(120, (0.2 * v) / (edge / 1000)));
         to(w.tone.frequency, pitch, t);
@@ -420,9 +415,9 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'plants' | 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
 
-type Own = { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number } };
+type Own = { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number }; plant?: Plant };
 
 /** A bed's voice, started silent at `at`, heard once its buffers are there; life's (lifeVoices.ts) with its species' own chorus or drone (`own`). */
 export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own: Own = {}): BedPlayer {
@@ -434,6 +429,10 @@ function voiceOf(g: Graph, voice: BedVoice, outs: Outs, at: number, own: Own): B
   if (voice === 'texture') {
     if (!own.texture) throw new Error('a texture bed needs its texture');
     return textureBed(g, outs, at, own.texture);
+  }
+  if (voice === 'plants') {
+    if (!own.plant) throw new Error('a plants bed needs its plant');
+    return plantBed(g, outs, at, own.plant);
   }
   if (voice === 'wash') return washBed(g, outs, at);
   if (voice === 'sea') return seaBed(g, outs, at);
@@ -451,7 +450,7 @@ function voiceOf(g: Graph, voice: BedVoice, outs: Outs, at: number, own: Own): B
     if (!own.chorus) throw new Error('a chorus bed needs its chorus');
     return chorusBed(g, outs, at, own.chorus);
   }
-  if (voice === 'bees' || voice === 'bladders' || voice === 'pipes' || voice === 'fronds') {
+  if (voice === 'bees' || voice === 'bladders' || voice === 'pipes') {
     if (own.drone?.kind !== voice) throw new Error(`a ${voice} bed needs its drone`);
     return droneBed(g, outs, at, own.drone);
   }

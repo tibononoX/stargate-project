@@ -22,7 +22,7 @@ const CALM: Weather = {
 const when = (sun: number, rising: boolean | null = true, weather: Partial<Weather> = {}, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun, rising, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const moment = (m: Partial<LifeMoment>): LifeMoment => ({ sun: 30, rising: true, season: 'spring', temperature: 20, rain: 0, snow: 0, fog: 0, wind: 1, wet: 0, ...m });
 

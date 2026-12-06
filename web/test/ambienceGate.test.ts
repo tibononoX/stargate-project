@@ -20,7 +20,7 @@ const CALM: Weather = {
 };
 const when = (sun: number, rest: Partial<Conditions> = {}): Conditions => {
   const speed = windSpeed(CALM.wind);
-  return { weather: CALM, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising: true, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: CALM, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun, rising: true, season: 'spring', aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 
 describe('the place on the gate', () => {

@@ -13,11 +13,12 @@ import { drops, hailstones, impulseResponse, noise, outdoorImpulse, type HailSur
 import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
 import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
 import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
+import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | DropField;
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | 'air' | DropField;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
@@ -39,7 +40,9 @@ export type Job =
   | { kind: 'song'; song: SongSpec }
   /** Bees over a meadow, a floater grove's bladders (creatures.ts). */
   | { kind: 'drone'; drone: Extract<Drone, { kind: 'bees' | 'bladders' }> }
-  /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off. */
+  /** A plant's leaves in the wind (plants.ts): one of its two loops. */
+  | { kind: 'plant'; plant: PlantKind; seed: number; layer: PlantLayer; rate: number }
+  /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off, wood (a trunk creaking: plants.ts). */
   | { kind: 'event'; event: MadeEvent; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
@@ -66,8 +69,10 @@ export function runJob(job: Job): Rendered {
     }
     case 'drone':
       return { channels: renderDrone(job.drone, job.drone.kind === 'bees' ? job.drone.pitch : job.drone.pitches[0]), rate: DRONE_LOOPS[job.drone.kind].rate };
+    case 'plant':
+      return { channels: plantLoop(job.plant, job.seed, job.layer, job.rate), rate: job.rate };
     case 'event':
-      return { channels: job.event.of === 'wings' ? evented(...wings(job.event.seed, job.rate), job.rate) : waterEvent(job.event, job.rate), rate: job.rate };
+      return { channels: eventOf(job.event, job.rate), rate: job.rate };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       limitThunder(channels, job.rate, job.crest);
@@ -75,6 +80,11 @@ export function runJob(job: Job): Rendered {
       return { channels, rate: job.rate, loudness: thunderLoudness(channels, job.rate), envelope: thunderEnvelope(channels, job.rate), ...(job.roll ? { roll: convolve(channels, rollOf(job.roll, job.rate)) } : {}) };
     }
   }
+}
+
+function eventOf(event: MadeEvent, rate: number): [Float32Array, Float32Array] {
+  if (event.of === 'wave' || event.of === 'geyser' || event.of === 'rush') return waterEvent(event, rate);
+  return evented(...(event.of === 'wings' ? wings(event.seed, rate) : woodEvent(event, rate)), rate);
 }
 
 /** The last place's roll, ready to convolve (every thunder there has it). */
@@ -100,6 +110,7 @@ function shared(name: BufferName, rate: number): Rendered {
   const surface = (Object.keys(HAIL) as HailSurface[]).find((k) => HAIL[k].buffer === name);
   if (surface) return { channels: hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random), rate: HAIL_RATE };
   if (name === 'white' || name === 'pink' || name === 'brown') return { channels: [noise(name, Math.round(rate * 4), random)], rate };
+  if (name === 'air') return { channels: airLoop(rate, random), rate };
   if (name === 'torrent') {
     const field = new Field(rate, 6, random);
     torrent(field, 6);

@@ -17,7 +17,6 @@ export const SCENES: SceneGroup[] = [
       scene('Jungle at night', 'Insects and frogs on all sides', ['crickets', 'frogs'], { biome: 'jungle', variant: 'lowland', hour: 23 }, { temperature: 25, wind: 0.1, wet: 0.5 }),
       scene('Savanna at dusk', 'Insects, far animals', ['wind', 'crickets'], { biome: 'savanna', hour: 20 }, { temperature: 24 }),
       scene('Swamp at night', 'Frogs, lapping water, marsh gas', ['frogs', 'lapping', 'bubbles'], { biome: 'swamp', variant: 'cypress', hour: 22 }, { temperature: 22, wind: 0.15 }),
-      scene('Pines in the wind', 'The sough of conifers', ['wind'], { biome: 'taiga', hour: 13, season: 'summer' }, { wind: 0.5, temperature: 12 }),
     ],
   },
   {
@@ -29,9 +28,25 @@ export const SCENES: SceneGroup[] = [
       scene('Thunderstorm', 'A downpour, lightning near and far', ['rain', 'thunder'], { biome: 'jungle', variant: 'lowland', hour: 17 }, { ...DOWNPOUR, lightning: 1, farStorm: 1, temperature: 24 }),
       scene('Storm far off', 'A dry evening, thunder beyond the horizon', ['thunder'], { biome: 'plains', variant: 'grass', hour: 20 }, { farStorm: 1, temperature: 22 }),
       scene('Hailstorm', 'Hail on rock and soil, thunder over it', ['hail', 'thunder'], { biome: 'rocky', variant: 'barren' }, { hail: 0.9, rain: 0.2, wind: 0.6, lightning: 0.6, temperature: 8 }),
-      scene('Gale on bare rock', 'The wind whistling past edges', ['wind'], { biome: 'rocky', variant: 'barren' }, { wind: 1, temperature: 5 }),
       scene('Blizzard', 'Driven snow, everything hushed', ['wind', 'drift'], { biome: 'ice', variant: 'glacier' }, { snow: 1, snowCover: 1, wind: 0.95, temperature: -20 }),
       scene('Dust storm', 'Sand hissing over the ground', ['wind', 'drift'], { biome: 'desert', variant: 'erg', hour: 14 }, { dust: 1, wind: 0.9, temperature: 35 }),
+    ],
+  },
+  {
+    name: 'Wind',
+    scenes: [
+      scene('A breath in the leaves', 'One branch trembling, then another', ['broadleaf'], { biome: 'forest', season: 'summer', hour: 14 }, { wind: 0.2, temperature: 22 }),
+      scene('Summer wood, windy', 'Gusts coming through the trees and going by', ['wind', 'broadleaf', 'needles', 'timber'], { biome: 'forest', season: 'summer', hour: 14 }, { wind: 0.6, temperature: 18 }),
+      scene('Summer wood in a gale', 'The whole wood roaring, trunks creaking', ['broadleaf', 'timber', 'branch'], { biome: 'forest', season: 'summer', hour: 14 }, { wind: 1, temperature: 16 }),
+      scene('Autumn wood', 'Dry leaves, some of them scuttling by', ['dryLeaves', 'litter'], { biome: 'forest', season: 'autumn', hour: 15 }, { wind: 0.5, temperature: 10 }),
+      scene('Winter wood', 'The wind in bare branches', ['bareBranches', 'branch'], { biome: 'forest', season: 'winter', hour: 15 }, { wind: 0.7, temperature: 2 }),
+      scene('Pines in the wind', 'The sough of conifers, climbing with each gust', ['needles', 'timber'], { biome: 'taiga', hour: 13, season: 'summer' }, { wind: 0.6, temperature: 12 }),
+      scene('Palms in the trade wind', 'Fronds clattering over the surf', ['palms', 'deadFrond'], { biome: 'beach', variant: 'tropical', hour: 16 }, { wind: 0.6, temperature: 28 }),
+      scene('Dry savanna, windy', 'Dry grass hissing', ['dryGrass', 'litter'], { biome: 'savanna', season: 'dry', hour: 14 }, { wind: 0.55, temperature: 32 }),
+      scene('Reeds and cypresses', 'A swamp in the wind', ['reeds', 'softNeedles'], { biome: 'swamp', variant: 'cypress', hour: 14 }, { wind: 0.5, temperature: 22 }),
+      scene('Heather moor', 'Wiry heather, tors whistling', ['heather', 'wind'], { biome: 'heath', variant: 'moor', hour: 14 }, { wind: 0.8, temperature: 9 }),
+      scene('Canyon', 'The walls moaning', ['wind'], { biome: 'desert', variant: 'canyon', hour: 17 }, { wind: 0.75, temperature: 28 }),
+      scene('Gale on bare rock', 'A hoarse wind whistling past edges', ['wind'], { biome: 'rocky', variant: 'barren' }, { wind: 1, temperature: 5 }),
     ],
   },
   {
@@ -51,7 +66,7 @@ export const SCENES: SceneGroup[] = [
     name: 'Alien life',
     scenes: [
       scene('Fungal forest', 'Clicking, the wind in hollow columns', ['clicks', 'pipes'], { biome: 'fungal', variant: 'columns', hour: 23 }, { wind: 0.5, temperature: 18 }),
-      scene('Frond forest', 'Sweeping fronds, waves of ticks', ['fronds', 'ticks'], { biome: 'frond', variant: 'fronds', hour: 12 }, { wind: 0.4, temperature: 20 }),
+      scene('Frond forest', 'Sweeping fronds, waves of ticks', ['fans', 'ticks'], { biome: 'frond', variant: 'fronds', hour: 12 }, { wind: 0.4, temperature: 20 }),
       scene('Lantern marsh', 'Glassy trills over the water', ['glass', 'lapping'], { biome: 'lantern', variant: 'marsh', hour: 23 }, { temperature: 20, wind: 0.2 }),
       scene('Floater grove', 'Gas bladders humming', ['bladders'], { biome: 'floaters', variant: 'tethered', hour: 21 }, { wind: 0.35, temperature: 18 }),
       scene('Spire reef', 'Towers sounding their notes in the wind', ['pipes'], { biome: 'spires', variant: 'reef' }, { wind: 0.7, temperature: 20 }),

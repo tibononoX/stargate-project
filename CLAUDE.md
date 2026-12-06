@@ -209,7 +209,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       pulses ringing a body, breath; a species' own syllables and motifs, three takes of each song, alarm calls;
                       birds taking off), creatures.ts (a chorus rendered into two loops, near and far, in bouts, at the warmth's
                       pace but hardly higher: `warmedCall`; the bees' and the bladders' loops; loudestTenths), lifeVoices.ts
-                      (the chorus bed, the drones, songHit), ground.ts (phase 3,
+                      (the chorus bed, the drones, songHit), plants.ts (what the wind blows through, plant by plant, the
+                      owner's request, 2026-12-06: `PLANTS` each kind's nature; two loops of leaves touching, `stir` a
+                      light air and `rush` a wind; the sough off needles and twigs, its pitch by Strouhal; the air's own
+                      loop `airLoop`; wood: trunks creaking, branches, dead fronds, dry leaves scuttling, `woodEvent`;
+                      world.ts `plantsOf` what grows round the gate by biome and season, `Relief` what the land does to
+                      the wind; score.ts `plantLevel`: a wood is louder than the wind itself from a fresh breeze up),
+                      plantVoices.ts (a plant live: the gust upwind first, here, then gone by), ground.ts (phase 3,
                       pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
                       salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
                       branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,

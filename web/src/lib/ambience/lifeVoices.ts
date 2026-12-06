@@ -100,25 +100,6 @@ export function windHoles(g: Graph, outs: Outs, at: number, pitches: number[], q
   };
 }
 
-/** A frond forest in the wind: slow sweeping swishes, a band of noise wandering up and down, on both sides. */
-function fronds(g: Graph, outs: Outs, at: number, band: number): BedPlayer {
-  const out = g.gain();
-  out.connect(outs.dry);
-  for (const [pan, rate] of [[-0.6, 0.97], [0.6, 1.02]] as const) {
-    const sweep = g.filter('bandpass', band, 1.2);
-    g.wander(sweep.frequency, 0.003, band * 0.45, at);
-    const swish = g.gain(0.5);
-    g.wander(swish.gain, 0.004, 0.5, at);
-    chain(g.loop('pink', at, rate), g.filter('highpass', 200), sweep, swish, g.panner(pan), out);
-  }
-  return {
-    set(level, _p, t) {
-      to(out.gain, level * 4.7, t);
-    },
-    stop: (t) => g.stop(t),
-  };
-}
-
 /** A drone's voice, by its kind. */
 export function droneBed(g: Graph, outs: Outs, at: number, drone: Drone): BedPlayer {
   switch (drone.kind) {
@@ -128,8 +109,6 @@ export function droneBed(g: Graph, outs: Outs, at: number, drone: Drone): BedPla
       return looped(g, outs, at, drone, 0.4, 1);
     case 'pipes':
       return windHoles(g, outs, at, drone.pitches, drone.q);
-    case 'fronds':
-      return fronds(g, outs, at, drone.band);
   }
 }
 

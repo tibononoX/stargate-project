@@ -4,8 +4,9 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { flashesOf, seasonNow, seededRandom, skyClock, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
-import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
+import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
+import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
 import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
 import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
@@ -30,6 +31,8 @@ export type Conditions = {
   wind: Wind;
   /** The wind's speed 1.5 s on (m/s): the gust the trees upwind already hear. */
   windAhead: number;
+  /** And 1.5 s ago: the gust the trees downwind still hear. */
+  windPast: number;
   /** The sun's height at the gate (°, shared skyClock), whether it is rising (morning; null on a locked world: its sun stands still). */
   sun: number;
   rising: boolean | null;
@@ -81,6 +84,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     speed: speedOfSound(env.atmosphere, weather.temperature),
     wind: windAt(env, world.seed, now, weather),
     windAhead: windAt(env, world.seed, now + 1500, weather).speed,
+    windPast: windAt(env, world.seed, now - 1500, weather).speed,
     sun: clock.sun.altitude,
     rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
     season: seasonNow(env, world.seed, moment),
@@ -109,22 +113,21 @@ export function auroraAt(world: SoundWorld, env: Environment, moment: number, su
 
 // ------------------------------------------------------------------------------------------ beds
 
-export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum' | 'chorus' | 'bees' | 'bladders' | 'pipes' | 'fronds' | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath';
+export type BedVoice = 'wind' | 'plants' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum' | 'chorus' | 'bees' | 'bladders' | 'pipes' | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath';
 
 /** A continuous layer: its voice, its level (0 to about 1, before the air's say and the ambience's volume), its figures. */
 /**
  * A bed: its voice, level and figures of the moment; a life's chorus or drone its species' own (life.ts), a ground's
- * texture or its pillars' tones its own (ground.ts), the same while it plays.
+ * texture or its pillars' tones its own (ground.ts), a plant in the wind its own (plants.ts), the same while it plays.
  */
-export type Bed = { id: string; voice: BedVoice; level: number; params: Record<string, number>; chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number } };
+export type Bed = { id: string; voice: BedVoice; level: number; params: Record<string, number>; chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number }; plant?: Plant };
 
 /** Under this a bed is not heard (about -50 dB): its voice is not built, or is taken down. */
 export const AUDIBLE = 0.003;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** A gale's mean wind (m/s): the wind's sound is measured against it. */
-export const GALE = 22;
+export { GALE };
 
 /** The wind's loudness from its speed (m/s): a light air faint, a gale loud (the noise of air past things grows steeply with its speed). */
 // (The owner, 2026-12-05: the rain and the wind were too loud, and the wind should be under the rain: a gale about
@@ -132,6 +135,14 @@ export const GALE = 22;
 export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01(speed / GALE) ** 1.5 + 0.03 * clamp01((speed - GALE) / 10));
 /** How much of the wind is still heard under the rain (0 to 1, its strength): a heavy rain masks most of it. */
 export const windUnderRain = (rain: number) => 1 - 0.55 * clamp01(rain);
+/**
+ * How loud a plant is in this wind (m/s; plants.ts inWind), as much as there is of it (a few trees are more than their
+ * share: the nearest are heard most). A wood from a fresh breeze up is louder than the wind itself (the owner, 2026-12-06:
+ * "trees can make a lot of noise under the wind, sometimes louder than the wind itself").
+ */
+export const plantLevel = ({ kind, amount }: Plant, speed: number) => PLANTS[kind].loud * clamp01(amount) ** 0.7 * inWind(kind, speed);
+/** The rain on those same leaves hides much of their rustle: a gale's wood stays under the heaviest rain (the owner's rule for the wind). */
+export const plantsUnderRain = (rain: number) => 1 - 0.4 * clamp01(rain);
 
 /**
  * A thunder's long roll off the land and the cloud base, by how much the land closes round the gate (world.ts landOf,
@@ -153,10 +164,10 @@ export function landInWind(speed: number) {
   return { level: 1 - 0.6 * windy, roll: 1 - 0.4 * windy, dull: 1 - 0.5 * windy, flutter: 0.6 * windy };
 }
 
-/** The open air's beds: the wind, what falls, what drips, what the wind lifts. */
+/** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const w = c.weather;
-  const { speed, mean, direction } = c.wind;
+  const { speed, direction } = c.wind;
   const { ground, cover } = world;
   const beds: Bed[] = [
     {
@@ -166,20 +177,31 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
       level: windLevel(speed) * windUnderRain(w.rain * c.rainSwing),
       params: {
         speed,
-        ahead: c.windAhead,
-        mean,
-        // The side the gusts come from (the upwind side, -1 left to 1 right): the trees there hear them first.
-        upwind: -Math.cos(direction),
-        leaves: cover.leaves,
-        needles: cover.needles,
-        grass: cover.grass,
+        // How much the trees and the grass shelter the gate from it.
         open: cover.open,
-        tone: cover.tone,
+        rough: cover.relief.rough,
+        hollow: cover.relief.hollow,
+        keen: cover.relief.keen,
+        note1: cover.relief.notes[0],
+        note2: cover.relief.notes[1],
         edge1: cover.edges[0],
         edge2: cover.edges[1],
       },
     },
   ];
+  for (const plant of cover.plants) {
+    // As loud as the gust makes it wherever it is now: upwind, here, or gone by. Low plants under the snow: silent.
+    const level = plantLevel(plant, Math.max(speed, c.windAhead, c.windPast)) * plantsUnderRain(w.rain * c.rainSwing) * (1 - (PLANTS[plant.kind].low ? 0.95 : 0.35) * clamp01(c.snowCover));
+    if (level <= 0) continue;
+    beds.push({
+      id: plant.kind,
+      voice: 'plants',
+      level,
+      // The side the gusts come from (the upwind side, -1 left to 1 right): the trees there hear them first.
+      params: { speed, ahead: c.windAhead, past: c.windPast, upwind: -Math.cos(direction), wet: Math.max(c.wet, clamp01(2 * w.rain)) },
+      plant,
+    });
+  }
   const rain = clamp01(w.rain * c.rainSwing);
   if (rain > 0.005) {
     const methane = w.liquid === 'methane' ? 1 : 0;
@@ -569,7 +591,7 @@ export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, 
 
 /** The moment as the ground takes it (ground.ts). */
 export function groundMoment(c: Conditions): GroundMoment {
-  return { sun: c.sun, rising: c.rising, temperature: c.weather.temperature, wind: c.wind.speed, snowCover: c.snowCover, rain: c.weather.rain, aurora: c.aurora };
+  return { sun: c.sun, rising: c.rising, temperature: c.weather.temperature, wind: c.wind.speed, snowCover: c.snowCover, rain: c.weather.rain, wet: c.wet, aurora: c.aurora };
 }
 
 /**
@@ -667,8 +689,10 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
       case 'shards':
       case 'glass':
       case 'snowfall':
-      case 'aurora': {
+      case 'aurora':
+      case 'wood': {
         const kinds =
+          f.kind === 'wood' ? f.events :
           f.kind === 'ice' ? (f.sea ? (['iceBoom', 'creak', 'ping'] as const) : (['crack', 'groan'] as const))
           : f.kind === 'shards' || f.kind === 'crystalDrips' ? (['chime'] as const)
           : f.kind === 'glass' ? (['tick'] as const)
@@ -684,8 +708,8 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
           slots(5000, salt + j + 1, (slot, r) => {
             const count = Math.floor(expected) + (r() < expected - Math.floor(expected) ? 1 : 0);
             for (let n = 0; n < count; n++) {
-              const strike = kind === 'chime' ? chimeStrike(r) : kind === 'tick' ? tickStrike(r) : kind === 'snow' ? snowStrike(r) : kind === 'crackle' || kind === 'clap' ? auroraStrike(kind, r) : iceStrike(kind, r);
-              const near = kind === 'tick' || kind === 'snow' || kind === 'chime' || kind === 'crackle' || kind === 'clap';
+              const strike = kind === 'chime' ? chimeStrike(r) : kind === 'tick' ? tickStrike(r) : kind === 'snow' ? snowStrike(r) : kind === 'crackle' || kind === 'clap' ? auroraStrike(kind, r) : kind === 'timber' || kind === 'branch' || kind === 'deadFrond' || kind === 'litter' ? woodStrike(kind, world.seed, Math.cos(c.wind.direction) < 0 ? -1 : 1, r) : iceStrike(kind, r);
+              const near = f.kind === 'wood' || kind === 'tick' || kind === 'snow' || kind === 'chime' || kind === 'crackle' || kind === 'clap';
               const metres = near ? 8 + 60 * r() : 30 + 370 * r();
               const level = STRIKE_LEVEL[kind] * Math.min(1, (near ? 10 : 40) / metres);
               push(`${kind}:${slot}:${n}`, (slot + r() * 0.9) * 5000, strike, level, -0.9 + 1.8 * r(), metres, 0.25 + 0.3 * clamp01(metres / 300));
@@ -702,4 +726,4 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
 }
 
 /** How loud each kind of the ground's events is near (the game's scale, at its nearest). */
-const STRIKE_LEVEL = { crack: 0.12, groan: 0.06, iceBoom: 0.1, creak: 0.04, ping: 0.06, chime: 0.025, tick: 0.02, snow: 0.05, crackle: 0.03, clap: 0.025 } as const;
+const STRIKE_LEVEL = { crack: 0.12, groan: 0.06, iceBoom: 0.1, creak: 0.04, ping: 0.06, chime: 0.025, tick: 0.02, snow: 0.05, crackle: 0.03, clap: 0.025, timber: 0.07, branch: 0.07, deadFrond: 0.06, litter: 0.05 } as const;

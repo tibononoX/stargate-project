@@ -69,7 +69,11 @@ class FakeNode {
     this.outputs.add(node);
     return node;
   }
-  disconnect() {
+  disconnect(from?: FakeNode) {
+    if (from) {
+      this.outputs.delete(from);
+      return;
+    }
     this.outputs.clear();
     this.disconnected = true;
   }
@@ -147,6 +151,8 @@ class FakeContext {
 }
 
 const SEED = 4242;
+/** Nothing grows there: the wind itself, alone. */
+const BARE: Environment = { ...deriveEnvironment(SEED), biome: 'saltflat', variant: 'mirror', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
 const ENV: Environment = { ...deriveEnvironment(SEED), biome: 'forest', variant: 'mixed', atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere };
 
 /** Thunders that are a moment of silence (a storm's, where only when they start matters: each real one takes a while to make). */
@@ -184,16 +190,15 @@ const only = (n: FakeNode) => [...n.outputs][0] as FakeNode;
 describe('the ambience mixer', () => {
   it('builds a bed only while it is heard, and takes it down after a few silent seconds', () => {
     const { ctx, engine, second, place } = setup();
-    engine.setPlace(place('clear'));
-    // The wind alone: its noises and the slow noises that make it wander.
-    expect(engine.report().beds.map((b) => b.id)).toEqual(['wind']);
+    engine.setPlace(place('clear', BARE));
+    expect(engine.report().beds.map((b) => b.id)).toContain('wind');
     const wind = live(ctx).length;
-    expect(wind).toBeGreaterThan(2);
-    engine.setPlace(place('rain'));
+    expect(wind).toBeGreaterThan(0);
+    engine.setPlace(place('rain', BARE));
     second();
     const raining = live(ctx).length;
     expect(raining).toBeGreaterThan(wind);
-    engine.setPlace(place('clear'));
+    engine.setPlace(place('clear', BARE));
     second();
     // Silent, still there for a while...
     expect(live(ctx).length).toBe(raining);
@@ -279,8 +284,8 @@ describe('the ambience mixer', () => {
     for (const n of ctx.nodes.slice(2, before)) expect(n.disconnected, n.kind).toBe(true);
     expect(engine.report().on).toBe(false);
     engine.setPlace(place('clear', ENV, 'another'));
-    expect(live(ctx).length).toBeGreaterThan(2);
-    expect(engine.report().beds.map((b) => b.id)).toEqual(['wind']);
+    expect(live(ctx).length).toBeGreaterThan(0);
+    expect(engine.report().beds.map((b) => b.id)).toContain('wind');
   });
 
   it('keeps its chain when the same place is given again (the viewer moving its hour)', () => {
@@ -745,7 +750,7 @@ describe('the ambience mixer', () => {
     expect(level.gain.events).toEqual([]);
     expect(ctx.sources.every((s) => s.startedAt === null)).toBe(true);
     while (waiting.length > 0) waiting.shift()!();
-    expect(level.gain.events).toEqual([{ kind: 'target', value: 0.2 * 1.3, at: 101 }]);
+    expect(level.gain.events).toEqual([{ kind: 'target', value: expect.closeTo(0.2 * 7.7, 9), at: 101 }]);
     expect(ctx.sources.every((s) => s.startedAt === 101)).toBe(true);
     // One stopped before they come starts nothing, and is gone.
     const nodes = ctx.nodes.length;
@@ -759,28 +764,51 @@ describe('the ambience mixer', () => {
     }
   });
 
-  it("builds a voice's part only while it is heard: a gale's whistles, what the wind blows through", () => {
+  it("builds a voice's part only while it is heard: a gale's whistles, a wood's leaves", () => {
     const ctx = new FakeContext();
     const out = ctx.createGain();
-    const player = startBed(new Kit(ctx as unknown as BaseAudioContext), 'wind', { dry: out, echo: out } as unknown as Outs, 100);
+    const kit = new Kit(ctx as unknown as BaseAudioContext);
+    const player = startBed(kit, 'wind', { dry: out, echo: out } as unknown as Outs, 100);
     const sounding = () => ctx.sources.filter((s) => s.stoppedAt === null).length;
     const set = (params: Record<string, number>) => {
       ctx.advance(1);
-      player.set(0.1, { open: 1, ...params }, ctx.currentTime);
+      player.set(0.1, { open: 1, keen: 0.5, ...params }, ctx.currentTime);
     };
-    // Over bare ground: the rush, and the two slow noises it wanders by.
+    // The wind: all of it from one loop of air.
     set({ speed: 5 });
-    expect(sounding()).toBe(3);
-    // A gale: two whistles, each from its noise, each wandering.
+    expect(sounding()).toBe(1);
+    const air = ctx.sources[0]!;
+    const fed = air.outputs.size;
+    // A gale: two whistles wandering, its buffets.
     set({ speed: 18 });
-    expect(sounding()).toBe(7);
-    set({ speed: 5 });
-    expect(sounding()).toBe(7);
-    for (let i = 0; i < 5; i++) set({ speed: 5 });
     expect(sounding()).toBe(3);
-    // Leaves: the near ones fluttering, the far ones.
-    set({ speed: 5, leaves: 0.8 });
-    expect(sounding()).toBe(6);
+    expect(air.outputs.size).toBe(fed + 3);
+    set({ speed: 5 });
+    expect(sounding()).toBe(3);
+    for (let i = 0; i < 6; i++) set({ speed: 5 });
+    expect(sounding()).toBe(1);
+    // (And the air let go of what they were.)
+    expect(air.outputs.size).toBe(fed);
+    // A wood: a branch here and there in a light air; then the whole crown, upwind too, and the sough of its branches.
+    const plant = { kind: 'broadleaf', amount: 1, seed: 3 } as const;
+    const wood = startBed(kit, 'plants', { dry: out, echo: out } as unknown as Outs, ctx.currentTime, { plant });
+    const blow = (speed: number) => {
+      ctx.advance(1);
+      wood.set(0.1, { speed, upwind: -1 }, ctx.currentTime);
+    };
+    blow(1.3);
+    expect(sounding()).toBe(1 + 1 + 2);
+    blow(5);
+    expect(sounding()).toBe(1 + 3 + 2);
+    for (let i = 0; i < 7; i++) blow(14);
+    expect(sounding()).toBe(1 + 2 + 2);
+    // Stopped a while ahead (a planet fading out), the buffets and the whistles fed from its air last until then.
+    set({ speed: 18 });
+    player.stop(ctx.currentTime + 2);
+    expect(air.outputs.size).toBe(fed + 3);
+    ctx.advance(3);
+    expect(air.outputs.size).toBe(0);
+    expect(() => startBed(kit, 'plants', { dry: out, echo: out } as unknown as Outs, 0)).toThrow();
   });
 
   it("sends a parameter nowhere it already is (a filter told its own pitch is worked out at every sample for nothing)", () => {

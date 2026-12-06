@@ -10,6 +10,7 @@
 // band, gliding: a crash, a roar, a hiss), each with its own start, attack, hold and decay.
 import { planetBody, planetGiant, seededRandom, tidalHeat, type Environment, type Variant } from '@stargate/shared';
 import { LIQUID_SECONDS, waterSeconds, type WaterEvent } from './liquids.ts';
+import { WOOD_SECONDS, type WoodEvent } from './plants.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (v: number, lo: number, hi: number) => clamp01((v - lo) / (hi - lo));
@@ -75,9 +76,9 @@ export function textureOf(id: TextureId, seed: number): Texture {
 export type Partial = { at: number; from: number; to: number; level: number; attack: number; hold: number; decay: number; wobble?: number };
 /** A burst of noise in a band (its middle gliding `band` to `to`, `band / q` wide), with the same envelope. */
 export type Burst = { at: number; band: number; to: number; q: number; level: number; attack: number; hold: number; decay: number };
-export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust';
-/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts). */
-export type MadeEvent = WaterEvent | { of: 'wings'; seed: number };
+export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust' | WoodEvent['of'];
+/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts), wood and dead leaves (plants.ts). */
+export type MadeEvent = WaterEvent | WoodEvent | { of: 'wings'; seed: number };
 
 /**
  * One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). Water's
@@ -90,7 +91,7 @@ export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; l
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
  * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
@@ -176,6 +177,20 @@ export function auroraStrike(kind: 'crackle' | 'clap', random: () => number): St
   return strike('crackle', [], Array.from({ length: 6 + Math.floor(random() * 15) }, () => burst(span * random(), between(random, 3000, 6000), 3000, 1, between(random, 0.4, 1), 0.001, 0, between(random, 0.01, 0.03))));
 }
 
+/** How many takes of each the kit keeps making: enough that none is known again. */
+const WOOD_TAKES = 9;
+
+/**
+ * Wood moving in the wind, or dry leaves (plants.ts): one of the few trees of `planet` that creak, each in its own voice;
+ * leaves the way the wind blows (`way`).
+ */
+export function woodStrike(kind: WoodEvent['of'], planet: number, way: -1 | 1, random: () => number): Strike {
+  const seed = 1 + Math.floor(WOOD_TAKES * random());
+  const event: WoodEvent = kind === 'litter' ? { of: kind, seed, way } : { of: kind, seed, tree: (planet % 100_000) * 4 + (seed % 4) };
+  const pace = between(random, 0.92, 1.08);
+  return { kind, partials: [], bursts: [], length: WOOD_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: event, pace };
+}
+
 /** Snow sliding off a branch: its soft thump on the snow below and the powder's hiss. */
 export function snowStrike(random: () => number): Strike {
   return strike('snow', [], [burst(0, 150, 100, 0.6, 1, 0.01, 0.05, 0.25), burst(0.02, between(random, 2500, 3500), 2500, 0.5, 0.3, 0.05, 0.3, 0.8)]);
@@ -210,7 +225,9 @@ export type Feature =
   | { kind: 'shards'; seed: number }
   | { kind: 'glass'; seed: number }
   | { kind: 'tones'; pitches: number[]; q: number }
-  | { kind: 'snowfall'; seed: number };
+  | { kind: 'snowfall'; seed: number }
+  /** What its trees do in the wind now and then: trunks creaking, branches knocking, dead fronds, dry leaves on the ground. */
+  | { kind: 'wood'; events: readonly WoodEvent['of'][] };
 
 export function featuresOf(env: Environment, seed: number, variant: Variant): Feature[] {
   const random = seededRandom(seed, 603);
@@ -296,6 +313,8 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
       break;
   }
   if (tremors) out.push(tremors);
+  const wood = woodOf(env.biome, variant);
+  if (wood.length > 0) out.push({ kind: 'wood', events: wood });
   // The aurora where the planet has one (a field of its own, or its giant's), in the open air with air enough to
   // carry a sound (the scene's own rule: lib/scene.ts).
   const realm = env.biome === 'undersea' || env.biome === 'cavern' || env.biome === 'icecave';
@@ -303,13 +322,35 @@ export function featuresOf(env: Environment, seed: number, variant: Variant): Fe
   return out;
 }
 
+/** What a planet's trees and dead leaves do in the wind (woodStrike): trunks and branches where there are tall trees, litter where leaves fall dry. */
+function woodOf(biome: Environment['biome'], variant: Variant): readonly WoodEvent['of'][] {
+  switch (biome) {
+    case 'forest':
+      return variant === 'autumn' || variant === 'winter' ? ['timber', 'branch', 'litter'] : ['timber', 'branch'];
+    case 'taiga':
+      return ['timber', 'branch'];
+    case 'swamp':
+      return variant === 'mangrove' ? ['branch'] : ['timber', 'branch'];
+    case 'jungle':
+      return ['timber', 'branch', 'deadFrond'];
+    case 'beach':
+      return variant === 'tropical' ? ['deadFrond'] : [];
+    case 'mediterranean':
+      return ['timber', 'litter'];
+    case 'savanna':
+      return variant === 'dry' ? ['branch', 'litter'] : ['branch'];
+    default:
+      return [];
+  }
+}
+
 // ------------------------------------------------------------------------------------------ when
 
 /**
- * The moment to the ground: the sun's height and way, the warmth, the wind (m/s), the snow lying, the rain, the
+ * The moment to the ground: the sun's height and way, the warmth, the wind (m/s), the snow lying, the rain, how wet the ground is, the
  * aurora over the gate (0 to 1: its strength, how near overhead, at night, under a clear sky: score.ts auroraAt).
  */
-export type GroundMoment = { sun: number; rising: boolean | null; temperature: number; wind: number; snowCover: number; rain: number; aurora: number };
+export type GroundMoment = { sun: number; rising: boolean | null; temperature: number; wind: number; snowCover: number; rain: number; wet: number; aurora: number };
 
 /**
  * How loud a texture is now against its fullest: water laps more in the wind and not at all frozen; marsh gas rises
@@ -340,9 +381,10 @@ export function textureLevel(id: TextureId, m: GroundMoment): number {
  * How many of a kind of event a minute now: the ice cracks and groans more as it warms (in the day's warmth, near
  * thawing), a frozen sea booms and creaks, and sings on cold still nights; crystal shards ring only in a strong wind;
  * the glass plain ticks as it cools at dusk and warms at dawn; snow slides off the branches as it lies on them, more
- * in the wind and as it thaws.
+ * in the wind and as it thaws; trunks creak and branches knock from a fresh wind up; dry leaves scuttle in any breeze,
+ * not when the rain or the snow holds them down.
  */
-export function eventsPerMinute(kind: 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'crackle' | 'clap', m: GroundMoment): number {
+export function eventsPerMinute(kind: WoodEvent['of'] | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'crackle' | 'clap', m: GroundMoment): number {
   const day = ramp(m.sun, -6, 10);
   const warming = ramp(m.temperature, -25, 0) * (0.4 + 0.6 * day);
   switch (kind) {
@@ -363,6 +405,14 @@ export function eventsPerMinute(kind: 'crack' | 'groan' | 'iceBoom' | 'ping' | '
       return 30 * Math.max(bell(m.sun, 0, 8), 0);
     case 'snow':
       return 3 * clamp01(m.snowCover) * (0.3 + ramp(m.wind, 3, 12) + 0.5 * ramp(m.temperature, -3, 2));
+    case 'timber':
+      return 9 * ramp(m.wind, 5, 20);
+    case 'branch':
+      return 10 * ramp(m.wind, 6, 22);
+    case 'deadFrond':
+      return 10 * ramp(m.wind, 4, 16);
+    case 'litter':
+      return 14 * ramp(m.wind, 2.5, 10) * (1 - clamp01(2 * Math.max(m.wet, m.rain))) * (1 - clamp01(2 * m.snowCover));
     case 'crackle':
       // Rare and faint, only under a strong aurora: never in a quiet night.
       return 1.2 * ramp(m.aurora, 0.35, 0.9);

@@ -2,11 +2,11 @@
 // moment, and the raw material made by code. The mixer itself is tested in ambienceEngine.test.ts.
 import {
   ATMOSPHERE_PRESETS, BIOMES, VARIANTS, deriveEnvironment, lightningAt, nextLightning, seasonNow, seededRandom, starSystem, systemMs, weatherAt, windAt, windSpeed,
-  type Environment, type Weather,
+  type Biome, type Environment, type Weather,
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, plantLevel, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, echoDecayAt, hailstones, impulseResponse, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 import { caveCloseness } from '../src/lib/realms.ts';
@@ -27,7 +27,7 @@ const CALM: Weather = {
 const at = (weather: Partial<Weather>, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun: 30, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun: 30, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.id === id);
 
@@ -304,7 +304,6 @@ describe('the wind', () => {
     const calm = bed(bedsOf(FOREST.world, at({ wind: 0.1 })), 'wind')!;
     const gale = bed(bedsOf(FOREST.world, at({ wind: 1 })), 'wind')!;
     expect(gale.level).toBeGreaterThan(calm.level * 8);
-    expect(gale.params.leaves).toBeGreaterThan(0.5);
     // Under the rain: a gale quieter than the heaviest rain, and a heavy rain masking most of it.
     const pouring = bedsOf(FOREST.world, at({ wind: 1, rain: 1 }));
     expect(bed(pouring, 'wind')!.level).toBeLessThan(0.5 * bed(pouring, 'rain')!.level);
@@ -314,10 +313,47 @@ describe('the wind', () => {
 
   it('brings each gust from its side: the trees upwind hear it first', () => {
     const gusting = at({ wind: 0.6 }, { windAhead: 20, wind: { mean: 12, speed: 12, gust: 1, direction: Math.PI } });
-    const w = bed(bedsOf(FOREST.world, gusting), 'wind')!;
-    expect(w.params.ahead).toBe(20);
+    const trees = bed(bedsOf(FOREST.world, gusting), 'broadleaf')!;
+    expect(trees.params).toMatchObject({ ahead: 20, speed: 12 });
+    // As loud as the gust makes them there already.
+    expect(trees.level).toBe(plantLevel(trees.plant!, 20));
     // Blowing to the left: it comes from the right.
-    expect(w.params.upwind).toBeCloseTo(1, 6);
+    expect(trees.params.upwind).toBeCloseTo(1, 6);
+    // And gone by, those downwind hear it still.
+    const gone = at({ wind: 0.6 }, { windPast: 20 });
+    expect(bed(bedsOf(FOREST.world, gone), 'broadleaf')!.level).toBe(plantLevel(trees.plant!, 20));
+  });
+
+  it('blows through what grows there, in its season, and over the land as it is', () => {
+    const grown = (biome: Biome, variant: string, rest: Partial<Environment> = {}) => world({ biome, variant, ...rest }).world.cover.plants;
+    const main = (biome: Biome, variant: string) => [...grown(biome, variant)].sort((a, b) => b.amount - a.amount)[0]?.kind;
+    expect(['mixed', 'spring', 'autumn', 'winter'].map((v) => main('forest', v))).toEqual(['broadleaf', 'youngLeaves', 'dryLeaves', 'bareBranches']);
+    expect([main('taiga', 'spruce'), main('taiga', 'larch'), main('beach', 'tropical'), main('jungle', 'lowland'), main('swamp', 'cypress'), main('savanna', 'dry'), main('plains', 'grass'), main('heath', 'moor'), main('frond', 'fronds'), main('floaters', 'tethered')]).toEqual(
+      ['needles', 'softNeedles', 'palms', 'hardLeaves', 'reeds', 'dryGrass', 'grass', 'heather', 'fans', 'streamers'],
+    );
+    // Bare worlds have none, nor what the open air never reaches; bare hills (the editor's detail) no trees.
+    for (const [biome, variant] of [['desert', 'erg'], ['ice', 'glacier'], ['rocky', 'barren'], ['saltflat', 'crust'], ['volcanic', 'lava'], ['undersea', 'kelp'], ['cavern', 'fungi']] as const) expect(grown(biome, variant), biome).toEqual([]);
+    expect(grown('forest', 'mixed', { detail: 0 }).every((p) => p.amount === 0)).toBe(true);
+    // Each planet's trees its own.
+    expect(world({ biome: 'forest', variant: 'mixed' }, 5).world.cover.plants[0]!.seed).not.toBe(world({ biome: 'forest', variant: 'mixed' }, 6).world.cover.plants[0]!.seed);
+    const relief = (biome: Biome, variant: string) => world({ biome, variant }).world.cover.relief;
+    expect(relief('desert', 'canyon').hollow).toBe(1);
+    expect(relief('saltflat', 'crust')).toMatchObject({ rough: 0, hollow: 0 });
+    expect(relief('volcanic', 'ash').rough).toBeGreaterThan(0.8);
+  });
+
+  it('is drowned by the trees from a fresh breeze up (the owner: "sometimes louder than the wind itself"), still under the heaviest rain', () => {
+    const trees = (wind: number, rest = {}) => bed(bedsOf(FOREST.world, at({ wind, ...rest })), 'broadleaf')!;
+    const air = (wind: number) => bed(bedsOf(FOREST.world, at({ wind })), 'wind')!;
+    expect(trees(0.1).level).toBeLessThan(air(0.1).level);
+    for (const wind of [0.5, 0.7, 1]) expect(trees(wind).level, `${wind}`).toBeGreaterThan(1.2 * air(wind).level);
+    const pouring = bedsOf(FOREST.world, at({ wind: 1, rain: 1 }));
+    expect(bed(pouring, 'broadleaf')!.level).toBeLessThan(0.7 * bed(pouring, 'rain')!.level);
+    expect(bed(pouring, 'broadleaf')!.params.wet).toBe(1);
+    // Snow lying: grass under it is silent, a wood quieter.
+    const plains = world({ biome: 'plains', variant: 'grass' }).world;
+    expect(bed(bedsOf(plains, at({ wind: 0.7 }, { snowCover: 1 })), 'grass')!.level).toBeLessThan(0.1 * bed(bedsOf(plains, at({ wind: 0.7 })), 'grass')!.level);
+    expect(bed(bedsOf(FOREST.world, at({ wind: 0.7 }, { snowCover: 1 })), 'broadleaf')!.level).toBeLessThan(0.8 * trees(0.7).level);
   });
 });
 
@@ -407,7 +443,7 @@ describe('the other beds', () => {
     expect(bed(bedsOf(FOREST.world, storm), 'rain')!.level).toBeGreaterThan(0.08);
     const clear = conditionsAt(FOREST.world, FOREST.env, 0, 0, { weather: 'clear' });
     expect(clear.lightning).toBe(0);
-    expect(bedsOf(FOREST.world, clear).map((b) => b.id)).toEqual(['wind']);
+    expect(bedsOf(FOREST.world, clear).map((b) => b.id)).toEqual(['wind', 'broadleaf', 'needles']);
   });
 
   it('hushes under snow: duller and quieter', () => {

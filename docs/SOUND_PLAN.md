@@ -868,6 +868,26 @@ air) and the sea (its water) as they were.
   few dB). Cheaper: a calm plain 2.0 % of a core in Edge and 1.3 in Firefox (2.8 and 2.4 before), a forest at dawn 2.2 and
   1.3 (2.7 and 2.1). Not checked: by ear.
 
+**The wind, plant by plant** (the owner, 2026-12-06: "more variety, more details depending on biomes and if there's trees
+etc, trees can make a lot of noise under the wind, sometimes louder than the wind itself"): **done 2026-12-06**
+(`plants.ts`, `plantVoices.ts`). Leaves, needles and grass were filtered noise inside the wind's own voice, as loud as it.
+- **Fifteen plants**, each a bed of its own, by what the scene draws there and its season (`world.ts` plantsOf): a summer wood,
+  its young spring leaves, dry autumn ones, bare winter branches; hard evergreen leaves; palms; conifers; larches and
+  cypresses; green and dry grass, reeds, heather; alien fans (the old `fronds` drone's place), film-thin leaves, streamers.
+  Each planet's a little its own.
+- **Two ways of sounding**: leaves touching, one by one, in bunches as a branch trembles and eddies sweep the crown (a branch
+  here and there in a light air, all of them in a wind); and the sough off needles and twigs, 0.2 times the wind's speed
+  over their thickness, so it climbs with each gust.
+- **Gusts go by**: the trees upwind first, those here, then those downwind.
+- **Wood**: trunks creak (a few trees, each its own voice), branches knock or snap, dead fronds slap, dry leaves scuttle the
+  way the wind blows (not when wet or under snow). Soaked leaves are duller; grass under snow is silent.
+- **The land**: smooth (a salt flat) a low rush, rough (cinders, boulders) hoarse, hollow (a canyon, sea cliffs, crevasses)
+  moaning at its own notes, edges whistling; a gale buffets. All from one loop of turbulent air, wide.
+- **How loud** (measured, A-weighted): bare land as before; a summer wood over the wind itself by 10 dB at 5 m/s, 12 at 9, 7
+  in a gale, where it is about as loud as the heaviest rain; under that rain, 4 dB less.
+- Cost, on a busy machine: a calm plain 1.9 % of a core in Edge and 1.1 in Firefox, a forest at dawn 2.7 and 1.8, a forest in a
+  gale 2.9 and 2.0. Loops made in the worker in up to about 0.3 s each, the last eight kept. Not checked: by ear.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

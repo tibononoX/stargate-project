@@ -43,12 +43,15 @@ export class Field {
     const late = Math.round(Math.abs(pan) * 0.0006 * this.rate);
     const [gl, gr] = [gain * Math.cos(((pan + 1) * Math.PI) / 4), gain * Math.sin(((pan + 1) * Math.PI) / 4)];
     const [dl, dr] = pan > 0 ? [late, 0] : [0, late];
+    const { left, right } = this;
+    let l = (((start + dl) % size) + size) % size;
+    let r = (((start + dr) % size) + size) % size;
     for (let i = 0; i < n; i++) {
       const v = wave(i);
-      const l = (((start + i + dl) % size) + size) % size;
-      const r = (((start + i + dr) % size) + size) % size;
-      this.left[l] = this.left[l]! + v * gl;
-      this.right[r] = this.right[r]! + v * gr;
+      left[l]! += v * gl;
+      right[r]! += v * gr;
+      if (++l === size) l = 0;
+      if (++r === size) r = 0;
     }
   }
 
@@ -71,11 +74,16 @@ export class Field {
     const c = 1 - Math.exp((-2 * Math.PI * low) / this.rate);
     let s = 0;
     let slow = 0;
+    const { random } = this;
+    const rise = 1 / (attack * this.rate);
+    const dying = Math.exp(-1 / (tau * this.rate));
+    let a = 1;
     this.put(at, Math.ceil(6 * tau * this.rate), gain, pan, (i) => {
-      const t = i / this.rate;
-      s += k * (this.random() * 2 - 1 - s);
+      s += k * (random() * 2 - 1 - s);
       slow += c * (s - slow);
-      return (s - slow) * Math.min(1, t / attack) * Math.exp(-t / tau);
+      const v = (s - slow) * a * (i * rise < 1 ? i * rise : 1);
+      a *= dying;
+      return v;
     });
   }
 

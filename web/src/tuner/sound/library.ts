@@ -3,11 +3,12 @@
 import { seededRandom } from '@stargate/shared';
 import { SOUND_KEYS } from '../../lib/audio.ts';
 import { kawooshHits, startleHits } from '../../lib/ambience/gate.ts';
-import { auroraStrike, boomStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
+import { auroraStrike, boomStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
 import { SONGS, callOf, songOf, type Chorus, type ChorusKind, type Drone, type SongKind } from '../../lib/ambience/life.ts';
-import { thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
+import { PLANTS, type PlantKind } from '../../lib/ambience/plants.ts';
+import { plantLevel, thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
-import { SONG_NAMES, STRIKE_NAMES, nameOf, recordedName } from './names.ts';
+import { PLANT_NAMES, SONG_NAMES, STRIKE_NAMES, nameOf, recordedName } from './names.ts';
 
 export type Item = { id: string; name: string } & (
   /** Heard once, made for the scene now chosen. */
@@ -46,6 +47,7 @@ const STRIKES: { kind: StrikeKind; level: number; make(random: () => number): St
   { kind: 'tremor', level: 0.2, make: tremorStrike },
   { kind: 'crackle', level: 0.03, make: (r) => auroraStrike('crackle', r) },
   { kind: 'clap', level: 0.025, make: (r) => auroraStrike('clap', r) },
+  ...(['timber', 'branch', 'deadFrond', 'litter'] as const).map((kind) => ({ kind, level: 0.07, make: (r: () => number) => woodStrike(kind, fresh(), r() < 0.5 ? -1 : 1, r) })),
 ];
 const strikes = STRIKES.map(({ kind, level, make }): Item => ({
   id: `strike:${kind}`,
@@ -59,7 +61,12 @@ const strikes = STRIKES.map(({ kind, level, make }): Item => ({
 
 const on = (id: string, name: string, make: () => Omit<Bed, 'id'>): Item => ({ id: `bed:${id}`, name, plays: 'on', bed: () => ({ id: `library:${id}`, ...make() }) });
 const wind = (id: string, name: string, speed: number, through: Record<string, number>) =>
-  on(id, name, () => ({ voice: 'wind', level: windLevel(speed), params: { speed, ahead: speed, mean: speed, upwind: -0.5, leaves: 0, needles: 0, grass: 0, open: 0, tone: 4000, edge1: 6, edge2: 15, ...through } }));
+  on(id, name, () => ({ voice: 'wind', level: windLevel(speed), params: { speed, open: 1, rough: 0.2, hollow: 0, keen: 0.2, note1: 95, note2: 140, edge1: 6, edge2: 15, ...through } }));
+const plant = (id: string, name: string, kind: PlantKind, speed: number) =>
+  on(id, name, () => {
+    const made = { kind, amount: 1, seed: fresh() };
+    return { voice: 'plants', level: plantLevel(made, speed), params: { speed, ahead: speed, past: speed, upwind: -0.7, wet: 0 }, plant: made };
+  });
 const rain = (id: string, name: string, strength: number, ground: Record<string, number>) =>
   on(id, name, () => ({ voice: 'rain', level: 0.16 * strength ** 0.75, params: { rain: strength, gust: 1, leaves: 0, hard: 0, water: 0, soft: 0, snow: 0, methane: 0, sleet: 0, ...ground } }));
 const drip = (id: string, name: string, rate: number, lands: Record<string, number>) =>
@@ -101,19 +108,29 @@ export const LIBRARY: Group[] = [
       drone({ id: 'bees', kind: 'bees', class: 'insect', pitch: 220 }),
       drone({ id: 'bladders', kind: 'bladders', class: 'alien', pitches: [58, 83, 121, 170] }),
       drone({ id: 'pipes', kind: 'pipes', class: 'alien', pitches: [110, 163, 227, 310], q: 25 }),
-      drone({ id: 'fronds', kind: 'fronds', class: 'alien', band: 900 }),
       steady('pillars', 0.06, 'tones', {}, { pitches: [90, 130, 205], q: 18 }),
     ],
   },
   {
-    name: 'Wind',
-    note: 'The same wind through different things.',
+    name: 'Trees and grass in the wind',
+    note: "A fresh wind (9 m/s) through each, without the wind's own sound; another planet's at each click.",
     items: [
-      wind('windLeaves', 'In the leaves', 8, { leaves: 0.9, open: 0.1 }),
-      wind('windNeedles', 'In the pines', 8, { needles: 0.9, open: 0.1 }),
-      wind('windGrass', 'In the grass', 8, { grass: 0.9, open: 0.1 }),
-      wind('windOpen', 'Over bare ground', 8, { open: 1 }),
-      wind('windGale', 'A gale whistling', 22, { open: 1 }),
+      ...(Object.keys(PLANTS) as PlantKind[]).map((kind) => plant(`plant:${kind}`, PLANT_NAMES[kind], kind, 9)),
+      plant('plantBreath', 'A summer wood, hardly a breath', 'broadleaf', 2.5),
+      plant('plantGale', 'A summer wood in a gale', 'broadleaf', 22),
+      plant('plantPineGale', 'Pines in a gale', 'needles', 22),
+      plant('plantBareGale', 'Bare branches in a gale', 'bareBranches', 22),
+    ],
+  },
+  {
+    name: 'Wind',
+    note: 'The air itself, over different land.',
+    items: [
+      wind('windOpen', 'Over a plain', 8, {}),
+      wind('windSmooth', 'Over a salt flat', 14, { rough: 0, keen: 0 }),
+      wind('windRough', 'Over cinders and boulders', 14, { rough: 0.9, keen: 0.3 }),
+      wind('windHollow', 'Moaning in a canyon', 14, { rough: 0.5, hollow: 1, keen: 0.4 }),
+      wind('windGale', 'A gale whistling', 22, { rough: 0.4, keen: 0.9 }),
       on('driftSand', 'Sand blowing', () => ({ voice: 'drift', level: 0.12, params: { snow: 0, speed: 0.7 } })),
       on('driftSnow', 'Snow blowing', () => ({ voice: 'drift', level: 0.12, params: { snow: 1, speed: 0.7 } })),
     ],

@@ -2,9 +2,10 @@
 // how much the rest gives way to thunder and to the gate. What the owner settles on is copied out of it (mixLines).
 import { DIP_MOST, type MixByHand } from '../../lib/ambience/engine.ts';
 import { DUCK } from '../../lib/ambience/gate.ts';
+import type { StrikeKind } from '../../lib/ambience/ground.ts';
 import type { BedVoice, Hit } from '../../lib/ambience/score.ts';
 
-export type Family = 'thunder' | 'rain' | 'wind' | 'life' | 'ground' | 'base' | 'gate';
+export type Family = 'thunder' | 'rain' | 'wind' | 'plants' | 'life' | 'ground' | 'base' | 'gate';
 export type Mix = {
   /** Each family's fader (dB over what the game plays). */
   families: Readonly<Partial<Record<Family, number>>>;
@@ -21,7 +22,8 @@ export const GAME_MIX: Mix = { families: {}, far: 0, dip: 1, gateDip: 1, trims: 
 export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
   { id: 'thunder', name: 'Thunder', note: 'near and far' },
   { id: 'rain', name: 'Rain', note: 'rain, hail, drops from the leaves' },
-  { id: 'wind', name: 'Wind', note: 'and what it blows through: sand, hollow towers' },
+  { id: 'wind', name: 'Wind', note: 'the air itself, rock moaning, blown sand, hollow towers' },
+  { id: 'plants', name: 'Trees and grass', note: 'leaves, needles, reeds, trunks creaking' },
   { id: 'life', name: 'Wildlife', note: 'insects, frogs, birds, far animals' },
   { id: 'ground', name: 'Water and ground', note: 'surf, springs, lava, ice, drips' },
   { id: 'base', name: "The SGC's base", note: 'air handling, far doors' },
@@ -30,14 +32,16 @@ export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
 
 const BEDS: Record<BedVoice, Family> = {
   rain: 'rain', drip: 'rain', hail: 'rain',
-  wind: 'wind', drift: 'wind', ash: 'wind', pipes: 'wind', fronds: 'wind', tones: 'wind', breath: 'wind',
+  plants: 'plants',
+  wind: 'wind', drift: 'wind', ash: 'wind', pipes: 'wind', tones: 'wind', breath: 'wind',
   chorus: 'life', bees: 'life', bladders: 'life',
   texture: 'ground', wash: 'ground', sea: 'ground', steam: 'ground', falls: 'ground',
   roomTone: 'base', hum: 'base',
 };
+const WOOD: ReadonlySet<string> = new Set<StrikeKind>(['timber', 'branch', 'deadFrond', 'litter']);
 export const bedFamily = (voice: BedVoice): Family => BEDS[voice];
 export const hitFamily = (hit: Hit): Family =>
-  hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice !== 'strike' ? 'base' : hit.strike.kind === 'wings' ? 'life' : hit.strike.kind === 'gust' ? 'wind' : 'ground';
+  hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice !== 'strike' ? 'base' : hit.strike.kind === 'wings' ? 'life' : hit.strike.kind === 'gust' ? 'wind' : WOOD.has(hit.strike.kind) ? 'plants' : 'ground';
 
 /**
  * A one-off sound's own fader: a thunder `thunder`, the ground's events their kind (`wave`, `wings`, `gust`...), a

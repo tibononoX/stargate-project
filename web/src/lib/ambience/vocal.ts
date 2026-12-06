@@ -41,7 +41,7 @@ function follow(course: Course, x: number, ratio: boolean): number {
 const STEP = 24;
 
 /** A phrase being sung: what its parts are written into. */
-class Voice {
+export class Voice {
   constructor(readonly out: Float32Array, readonly rate: number, readonly random: Random) {}
 
   private noise() {

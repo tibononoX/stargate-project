@@ -160,8 +160,7 @@ export type Chorus = {
 export type Drone =
   | { id: 'bees'; kind: 'bees'; class: Class; pitch: number }
   | { id: 'bladders'; kind: 'bladders'; class: Class; pitches: number[] }
-  | { id: 'pipes'; kind: 'pipes'; class: Class; pitches: number[]; q: number }
-  | { id: 'fronds'; kind: 'fronds'; class: Class; band: number };
+  | { id: 'pipes'; kind: 'pipes'; class: Class; pitches: number[]; q: number };
 
 /** A planet's life to the ear: its singers, its choruses, its drones, and how rich it is (0 to 1). */
 export type Life = { singers: Singer[]; choruses: Chorus[]; drones: Drone[]; richness: number };
@@ -309,7 +308,8 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
         else drones.push({ id: 'pipes', kind: 'pipes', class: 'alien', pitches: chordOf(random, between(random, 90, 220), 2 + Math.floor(random() * 3)), q: 25 });
         break;
       case 'frond':
-        drones.push({ id: 'fronds', kind: 'fronds', class: 'alien', band: Math.round(between(random, 500, 1100)) });
+        // (Its fronds in the wind: plants.ts `fans`. The draw was theirs: kept, so the rest stays as it was.)
+        random();
         choruses.push(chorus('ticks', 'ticks'));
         break;
       case 'lantern':
