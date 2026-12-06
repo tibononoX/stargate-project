@@ -5,20 +5,20 @@
 // (environment.ts `skyTraits`), the gas giant it goes round by where it hangs or crosses its sky (giant.ts `giantPlace`),
 // the gate's own place on its turning world by its hour, its axis by its seasons (calendar.ts). What the sky doesn't
 // show (the neighbours' moons, their spins) goes at the gate's days' pace: a day of theirs lasts as long as the gate's.
-// Earth's Solar System is the real one, today (solar.ts). Places in AU from the system's middle: x and y in the plane
-// the planets go round in, counter-clockwise seen from its north, z north. Pure: the same for every player.
+// Earth's Solar System is the real one, run at the game's pace (solarBodies.ts). Places in AU from the system's middle: x
+// and y in the plane the planets go round in, counter-clockwise seen from its north, z north. Pure: the same for every
+// player.
 import { yearOf, yearPhase } from './calendar.js';
 import { seededRandom, skyClock, surfaceTemperature, westIsRight, type Body, type Environment } from './environment.js';
 import { giantAngularRadius, giantAtmosphere, giantColor, giantEclipse, giantNow, giantPlace, giantPhase, type GasGiant } from './giant.js';
 import { survival } from './limits.js';
 import { AU_KM, EARTH_KM, EARTH_SUNS, gateMoons, HILL_SHARE, hillRadius, neighbourMoons, neighbourWorld, roundDays, siblingMoons, type Moon, type Moons, type MoonSurface, type World } from './moons.js';
 import { SOLAR_SYSTEM } from './solar.js';
-import { solarBodies, solarSky } from './solarBodies.js';
+import { nextFullMoon, solarBodies, solarSky } from './solarBodies.js';
 import { SUN_RADIUS_AU, systemAngles, systemMotion, systemSky, type BodyAir } from './sky.js';
 import type { Star } from './stars.js';
 import type { StarSystem, SystemPlanet } from './system.js';
-
-export type Vec3 = [number, number, number];
+import { add3, cross3, dot3, length3, orbitAt, scale3, sub3, unit3, type Vec3 } from './vec3.js';
 
 export type BodyOrbit = {
   /** Half its length (a circle's radius), AU; how oval (0 a circle). */
@@ -78,13 +78,6 @@ export type SystemBodies = {
 
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
-export const add3 = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-export const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const cross3 = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const scale3 = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
-export const length3 = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
-export const unit3 = (a: Vec3): Vec3 => scale3(a, 1 / (length3(a) || 1));
 const wrap = (a: number) => a - TURN * Math.floor(a / TURN);
 
 /** The axis of a world whose pole leans `tilt` degrees towards `angle` (radians) in the planets' plane. */
@@ -95,14 +88,6 @@ export function equator(axis: Vec3): { p: Vec3; q: Vec3 } {
   const flat = Math.hypot(axis[0], axis[1]);
   const p: Vec3 = flat < 1e-6 ? [1, 0, 0] : [-axis[1] / flat, axis[0] / flat, 0];
   return { p, q: cross3(axis, p) };
-}
-
-/** Where a body is round what it goes round, `angle` from its orbit's nearest point (AU). */
-export function orbitAt(orbit: Pick<BodyOrbit, 'distance' | 'e' | 'p' | 'q'>, angle: number): Vec3 {
-  const r = (orbit.distance * (1 - orbit.e ** 2)) / (1 + orbit.e * Math.cos(angle));
-  const c = r * Math.cos(angle);
-  const s = r * Math.sin(angle);
-  return [orbit.p[0] * c + orbit.q[0] * s, orbit.p[1] * c + orbit.q[1] * s, orbit.p[2] * c + orbit.q[2] * s];
 }
 
 const FLAT = { p: [1, 0, 0] as Vec3, q: [0, 1, 0] as Vec3 };
@@ -390,7 +375,7 @@ export function skyOf(map: SystemBodies, id: string, now: number): SkyPlace | nu
   const { system, env, seed } = map;
   const body = map.byId.get(id);
   if (!body || body.gate) return null;
-  if (system.id === SOLAR_SYSTEM.id) return body.role === 'moon' && body.parent !== map.gate.id ? null : solarSky(map, body, now);
+  if (system.id === SOLAR_SYSTEM.id) return body.role === 'moon' && body.parent !== map.gate.id ? null : solarSky(body, now);
   const latitude = env.day.latitude;
   const clock = skyClock(env, seed, now);
   const place = (b: Body, rest: Pick<SkyPlace, 'magnitude' | 'lit' | 'across'>): SkyPlace => ({ altitude: b.altitude, azimuth: azimuthOf(b, latitude), fromSun: between(b, clock.sun), ...rest });
@@ -449,10 +434,13 @@ export function nextNearest(map: SystemBodies, id: string, now: number): { at: n
   return null;
 }
 
-/** Whether a moon is in its planet's shadow: its sun hidden from it (the gate's world's giant: as its sky has it). */
+/**
+ * Whether a moon is in its planet's shadow: its sun hidden from it. The gate's world in its giant's: as its sky has it; its
+ * own moons never: its sky shows them lit (they are drawn flat in the planets' plane, as if they were every month).
+ */
 export function inShadow(map: SystemBodies, id: string, now: number): boolean {
   const body = map.byId.get(id);
-  if (!body?.parent || !body.world) return false;
+  if (!body?.parent || !body.world || body.parent === map.gate.id) return false;
   if (body.gate) return giantEclipse(map.env, map.seed, now) > 0.5;
   const places = map.places(now);
   const here = places.get(id)!;
@@ -464,7 +452,7 @@ export function inShadow(map: SystemBodies, id: string, now: number): boolean {
 
 /** When a body next rises over the gate's horizon or sets, within a day and a half there; null: it does neither (a giant that hangs still, a locked world's sun). */
 export function nextHorizon(map: SystemBodies, id: string, now: number): { at: number; rises: boolean } | null {
-  const dayMs = map.gate.name ? 86_400_000 : map.env.day.minutes * 60_000;
+  const dayMs = map.env.day.minutes * 60_000;
   const up = (t: number) => (skyOf(map, id, t)?.altitude ?? NaN) >= 0;
   if (skyOf(map, id, now) === null) return null;
   const was = up(now);
@@ -504,6 +492,7 @@ export function nextEclipse(map: SystemBodies, now: number, days = 6): { at: num
 /** When one of the gate's world's moons is next full (half a round from new). */
 export function nextFull(map: SystemBodies, id: string, now: number): number | null {
   const body = map.byId.get(id);
+  if (map.system.id === SOLAR_SYSTEM.id) return id === 'moon' ? nextFullMoon(now) : null;
   if (body?.skyMoon === undefined || !body.orbit) return null;
   const { env, seed } = map;
   const lit = skyClock(env, seed, now).moons[body.skyMoon];

@@ -1,7 +1,7 @@
-import { deriveEnvironment, skyClock } from '@stargate/shared';
+import { EARTH_ENVIRONMENT, deriveEnvironment, skyClock, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { planetGiant } from '@stargate/shared';
-import { changedControls, controlValues, decodeShort, decodeView, encodeShort, encodeView, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt } from '../src/viewer/conditions.ts';
+import { changedControls, controlValues, decodeShort, decodeView, earthOrNot, encodeShort, encodeView, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt, withGiant } from '../src/viewer/conditions.ts';
 
 // Seed 42's world is tidally locked (shared system.ts): the viewer's clock is tried on it turning, and locked below.
 const seeded = deriveEnvironment(42, { front: 'red', mid: 'green', sky: 'blue' });
@@ -197,5 +197,30 @@ describe("the viewer's giant in the star system", () => {
     const none = starSystem(withGiant(env, { mode: 'none' }), 3);
     expect(none.giant).toBeNull();
     expect(none.planets.find((p) => p.gate)?.kind).toBe('rocky');
+  });
+});
+
+describe('Earth in the viewer', () => {
+  const FRAMES = ['Desktop 1920 × 1080'];
+  const view = { planetId: 1, seed: 1, at: 1_796_500_000_000, weather: '', giant: { mode: 'seed' as const }, open: false, chevrons: 0, frame: FRAMES[0]! };
+
+  it('is the real one, in a link too, while its Sun, its Moon, its day and its year are its own', () => {
+    expect(decodeShort(encodeShort({ ...view, env: EARTH_ENVIRONMENT }, FRAMES), FRAMES)!.env).toEqual(EARTH_ENVIRONMENT);
+    // Its land, its air and where its gate stands may be changed.
+    const elsewhere = { ...EARTH_ENVIRONMENT, biome: 'desert' as const, day: { ...EARTH_ENVIRONMENT.day, latitude: -33.9 } };
+    expect(earthOrNot(elsewhere)).toEqual(elsewhere);
+    expect(decodeShort(encodeShort({ ...view, env: elsewhere }, FRAMES), FRAMES)!.env).toEqual(elsewhere);
+    expect(withGiant(EARTH_ENVIRONMENT, { mode: 'none' })).toBe(EARTH_ENVIRONMENT);
+  });
+
+  it('is a world set by hand once any of those changes', () => {
+    const { day, star, year } = EARTH_ENVIRONMENT;
+    const changes: Partial<Environment>[] = [{ moons: 2 }, { day: { ...day, minutes: 30 } }, { day: { ...day, offset: 0.5 } }, { day: { ...day, locked: 40 } }, { star: { ...star, temperature: 4000 } }, { star: { ...star, insolation: 1.4 } }, { year: { ...year!, tilt: 60 } }, { body: { radius: 1.5 } }];
+    for (const change of changes) {
+      const env = { ...EARTH_ENVIRONMENT, ...change };
+      expect(earthOrNot(env).world, JSON.stringify(change)).toBe('chosen');
+      expect(decodeShort(encodeShort({ ...view, env: earthOrNot(env) }, FRAMES), FRAMES)!.env!.world).not.toBe('earth');
+    }
+    expect(withGiant(EARTH_ENVIRONMENT, { mode: 'kind', kind: 'jovian', size: 200, altitude: 30, across: 0, tilt: 0 }).world).toBe('chosen');
   });
 });

@@ -172,6 +172,9 @@ describe('planet details: the panel', () => {
     expect(row(earth, 'Star')).toBe('The Sun, a G yellow star');
     expect(row(earth, 'Planets')).toBe('Eight, and the dwarf Pluto');
     expect(row(earth, 'Gravity')).toBe('1.00 g');
+    // Its day and its year at the game's pace (the owner's request, 2026-12-06), as any other planet's.
+    expect(row(earth, 'Length of a day')).toBe('24 min (real time)');
+    expect(row(earth, 'A year')).toBe('6.1 days (real time), its axis tilted 23°');
     expect(row(earth, 'People')).toBe('Can live here unprotected');
     expect(row(earth, 'Biome')).toBeUndefined();
   });

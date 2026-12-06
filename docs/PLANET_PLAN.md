@@ -241,9 +241,17 @@ planet changes its air, star or look, and every number below is consistent with 
    - **The neighbours and their moons**: shared `moons.ts`, on seed streams of their own (800 and up), so no world
      changed: past the Roche limit, within 0.42 of the Hill sphere, one face to their planet, sized by it; five shown at
      most, the rest counted. The gate's world's moons are its sky's.
-   - **The Solar System** is the real one, today: `solarBodies.ts` (JPL's approximate elements, the Moon by Meeus's main
-     terms; Mercury, Venus, Saturn and Pluto checked against JPL Horizons, Jupiter's moons against Meeus; the other
-     moons are good to a few degrees). Earth has its real land (`web/src/lib/earthMap.ts`), the right side lit.
+   - **The Solar System** is the real one: shared `ephemeris.ts` (JPL's approximate elements, the Moon by Meeus's main
+     terms; Mercury, Venus, Saturn and Pluto checked against JPL Horizons) and `solarBodies.ts` (the planets' big moons:
+     Jupiter's checked against Meeus, the others good to a few degrees). Earth has its real land
+     (`web/src/lib/earthMap.ts`), the right side lit.
+   - **Earth everywhere** (2026-12-06, the owner: "make earth system realistic", then "for earth's skyclock, make it inline
+     with the 'gamified' duration of the other generated planets"): `EARTH_ENVIRONMENT`'s `world: 'earth'` makes the sky over
+     its gate the real one in the scene viewer and the editor's preview too (they showed its seed's heath round a white
+     dwarf): the Sun, the Moon and the planets on their real paths over Cheyenne Mountain, the forest above it in its
+     season. All of it runs sixty times as fast (`EARTH_PACE`, `solarTime`): a day 24 minutes, the Moon's month half a day,
+     a year six days; it is at the real date on 1 January 2027. In the viewer Earth stays Earth while its Sun, size, Moon,
+     day and year are its own (`earthOrNot`); in the editor there is nothing of it to set. The server stores no such world.
    - **How it is drawn**: WebGL2 (`lib/glMap.ts`, six small programs), flat tones, every ball, ring and shadow per pixel,
      lit from where its star really is; looks in `lib/starMapLooks.ts`, from what each body is and its seed. Two scales,
      one turning into the other: readable (each orbit a step out, its moons in a space of their own) and true.
@@ -253,5 +261,9 @@ planet changes its air, star or look, and every number below is consistent with 
      arrows from body to body; its clock runs faster or backwards and comes back to now; "Enlarge" opens it over the
      window. Nothing of it is kept in the browser.
    - The viewer's gas giant chosen by hand is the system's too (`withGiant`): the gate's world its moon on the map.
-   - Seen while doing it, not changed (it would change worlds): 3 % of seeds circle two suns from nearer than the suns
-     are apart, 0.3 % orbit beyond their "far" companion. The map draws those so that they leave room.
+   - **Orbits that hold** (2026-12-06, the owner: "disregard current worlds, fix the 3%"): 3 % of seeds circled two suns from
+     nearer than the suns were apart, 7 % too near them to last, 0.3 % beyond their "far" companion. Now every planet keeps
+     to Holman and Wiegert's limits (system.ts `aroundBoth`, `aroundOne`, 15 % to spare): a pair too wide is brought together,
+     a companion too near moved out, the neighbour planets kept within both; a pair set by hand too. Of 40,000 seeds 3,969
+     changed: how far apart their suns are, their neighbour planets, in 180 how far their aurorae reach; no gate's world's
+     land, air, stars, day, weather or distance. The canon worlds' seeds still fit them. Tested (test/orbits.test.ts).

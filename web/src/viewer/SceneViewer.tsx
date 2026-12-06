@@ -46,13 +46,14 @@ import { rangeFill } from '../features/rangeFill.ts';
 import { api, type Planet } from '../lib/api.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { FLOOD_COVER, puddleCapacity, puddleStanding } from '../lib/puddles.ts';
+import { worldOf } from '../lib/planetDetails.ts';
 import { planetClock } from '../lib/state.ts';
 import { amongOf, humidityAt } from '../lib/among.ts';
 import { decksOf } from '../lib/skyDecks.ts';
 import { tweakAmong, tweakDecks, tweakGround, tweakWeather, validTweaks, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { WeatherEditor } from './WeatherEditor.tsx';
 import {
-  GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt,
+  GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, earthOrNot, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset, timeAt,
   type GiantChoice, type Preset, type RingsChoice, type ShortView, type Water,
 } from './conditions.ts';
 import './viewer.css';
@@ -247,7 +248,8 @@ export function SceneViewer() {
   const planet = planets.find((p) => p.id === s.planetId) ?? null;
   const seed = planet ? planet.seed : s.seed;
   const base = useMemo(
-    () => (planet ? planetEnvironment({ seed: planet.seed, colors: planet.colors, environment: planet.environment ?? null }) : planetEnvironment({ seed: s.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
+    // (Earth's is the real one.)
+    () => (planet ? worldOf(planet).env : planetEnvironment({ seed: s.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
     [planet, s.seed],
   );
   const env = s.env ?? base;
@@ -257,12 +259,12 @@ export function SceneViewer() {
   const savedEnv = useMemo(
     () =>
       saved.env ??
-      (savedPlanet ? planetEnvironment({ seed: savedPlanet.seed, colors: savedPlanet.colors, environment: savedPlanet.environment ?? null }) : planetEnvironment({ seed: saved.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
+      (savedPlanet ? worldOf(savedPlanet).env : planetEnvironment({ seed: saved.seed, colors: { ...OLD_DEFAULT, sky: '#87ceeb' } })),
     [saved.env, saved.seed, savedPlanet],
   );
   // The same object while nothing it comes from changes: the scene is built again whenever its colours change (with
   // Live on, a new object each second rebuilt the whole scene each second).
-  const colors = useMemo(() => (planet ? planet.colors : { ...biomeColors(env, seed), sky: '#87ceeb' }), [planet, env, seed]);
+  const colors = useMemo(() => (planet && !planet.alarm ? planet.colors : { ...biomeColors(env, seed), sky: planet?.colors.sky ?? '#87ceeb' }), [planet, env, seed]);
   // Kept to what such a world can be (shared limits.ts), unless unticked: what is changed brings the rest within
   // (the world panel's, features/world/WorldPanel.tsx).
   const possible = s.possible ?? true;
@@ -485,7 +487,7 @@ export function SceneViewer() {
           full
           possible={possible}
           onPossible={(v) => set({ possible: v, ...(v && s.env ? { env: withinLimits(s.env, seed) } : {}) })}
-          onEnv={(next) => set({ env: next })}
+          onEnv={(next) => set({ env: next.world === 'earth' ? earthOrNot(next) : next })}
           ch={ch}
           systemEnv={systemEnv}
           skyGiant={giant}

@@ -224,6 +224,7 @@ function tinted(band: string, to: string): string {
 
 /** The giant a planet's sky shows: the one its world sets by hand (or none), otherwise the seed's. */
 export function planetGiant(seed: number, environment: Environment | null | undefined): GasGiant | null {
+  if (environment?.world === 'earth') return null;
   const chosen = environment?.world === 'chosen' ? environment.giant : undefined;
   if (chosen === undefined) return gasGiant(seed);
   return chosen === 'none' ? null : rollGiant(seed, chosen);

@@ -281,7 +281,9 @@ function StarsEditor({ env, seed, system, onEnv, ch }: { env: Environment; seed:
           value={separation}
           lo={wide ? 1 : -2}
           hi={wide ? Math.log10(5000) : Math.log10(2)}
-          shown={`${separation < 1 ? separation.toFixed(2) : Math.round(separation)} AU`}
+          shown={`${separation < 1 ? separation.toFixed(separation < 0.1 ? 3 : 2) : Math.round(separation)} AU`}
+          // Held to where its planets' orbits last (shared system.ts).
+          note={wide ? ((choice.separation ?? separation) < separation * 0.98 ? 'any nearer, it would pull its planets away' : undefined) : (choice.separation ?? separation) > separation * 1.02 ? 'any wider, its planets could not circle both' : undefined}
           onChange={(v) => setChoice({ ...choice, separation: Math.min(5000, Math.max(0.01, v)) })}
         />
       )}
@@ -314,7 +316,7 @@ function BodyEditor({ env, system, least, ch, onEnv, setEnv }: { env: Environmen
         min={min}
         max={RADIUS_MAX}
         step={0.01}
-        shown={`× ${body.radius.toFixed(2)} Earth${env.body ? '' : " (its seed's)"}`}
+        shown={`× ${body.radius.toFixed(2)} Earth${env.body || env.world === 'earth' ? '' : " (its seed's)"}`}
         note={min > 0.1 ? `at least × ${min.toFixed(2)} to hold its air` : undefined}
         onChange={(radius) => setEnv({ body: { radius } })}
       />

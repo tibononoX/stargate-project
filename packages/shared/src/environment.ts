@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { seededRandom } from './random.js';
 import { sunDeclination, yearPhase } from './calendar.js';
 import { averageColor, toHsl } from './color.js';
+import { gateTime, overEarth, solarTime } from './ephemeris.js';
 import { seededStars, type StarLayout, type StellarKind } from './stars.js';
 import { tidalLock } from './system.js';
 
@@ -251,9 +252,11 @@ export const environmentSchema = z.strictObject({
   mount: z.enum(MOUNTS).default('ramp'),
   /**
    * 'chosen': the air, sky, star, day and moons were set by hand, in the full planet editor (only for the accounts
-   * the server allows: FULL_EDITOR_ACCOUNTS), and are kept as they are. Absent or 'seed': rolled by the seed.
+   * the server allows: FULL_EDITOR_ACCOUNTS), and are kept as they are. 'earth': Earth itself (solar.ts), its star system
+   * and its sky the real ones (the planet info, the scene viewer; the server stores no such world). Absent or 'seed':
+   * rolled by the seed.
    */
-  world: z.enum(['seed', 'chosen']).optional(),
+  world: z.enum(['seed', 'chosen', 'earth']).optional(),
   /** With a world set by hand: the gas giant it orbits, chosen (`giantChoiceSchema`), or 'none'. Absent: the seed's. */
   giant: z.union([z.literal('none'), giantChoiceSchema]).optional(),
   /**
@@ -756,7 +759,7 @@ export function lockedPlace(seed: number, biome: Biome, latitude: number): numbe
 export function resolveEnvironment(environment: Environment, seed: number): Environment {
   // A seasonal biome's look is its season's (calendar.ts): never kept as a pick.
   const own = seasonalLook(environment.biome) && environment.variant !== undefined ? (({ variant: _variant, ...rest }) => rest)(environment) : environment;
-  if (own.world === 'chosen') return own;
+  if (own.world === 'chosen' || own.world === 'earth') return own;
   return seededPlanet(seed);
 }
 
@@ -922,6 +925,7 @@ export function offsetForHour(minutes: number, hour: number, now: number): numbe
 }
 
 export function skyClock(environment: Environment, seed: number, now: number): SkyClock {
+  if (environment.world === 'earth') return earthClock(environment.day, now);
   const dayMs = environment.day.minutes * 60_000;
   const days = now / dayMs + environment.day.offset;
   const locked = environment.day.locked;
@@ -946,6 +950,26 @@ export function skyClock(environment: Environment, seed: number, now: number): S
   // stars turn once a year (its day is its year), its sun on its equator for good.
   if (locked !== undefined) return { phase, hour: phase * 24, sun: bodyAt(sunHour, 0, latitude), moons, starRotation: yearPhase(environment, seed, now) * 360 * westIsRight(latitude) };
   return { phase, hour: phase * 24, sun: bodyAt(sunHour, sunDeclination(environment, seed, now), latitude), moons, starRotation: phase * 360 * westIsRight(latitude) };
+}
+
+/**
+ * Earth's sky over its gate: the Sun and the Moon on their real paths (ephemeris.ts). Its hour is a clock's, as on every
+ * planet; the Sun runs up to a quarter of an hour ahead of it or behind through the year, as it really does.
+ */
+function earthClock({ minutes, offset, latitude }: Environment['day'], now: number): SkyClock {
+  const date = solarTime(now);
+  const sun = overEarth('sun', date);
+  const moon = overEarth('moon', date);
+  const days = now / (minutes * 60_000) + offset;
+  const phase = days - Math.floor(days);
+  return {
+    phase,
+    hour: phase * 24,
+    sun: bodyAt(sun.hour, sun.declination, latitude),
+    // (Its apparent size, the Sun's = 1; a pale grey.)
+    moons: [{ ...bodyAt(moon.hour, moon.declination, latitude), illumination: moon.lit, waxing: moon.east > 0, size: 1737.4 / (moon.distance * 149_597_870.7) / 0.00465, tint: 0.05 }],
+    starRotation: (((gateTime(date) % 360) + 360) % 360) * westIsRight(latitude),
+  };
 }
 
 // ------------------------------------------------------------------------------------------ climate

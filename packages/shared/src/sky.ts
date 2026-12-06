@@ -9,8 +9,10 @@
 import { sunDeclination, yearOf } from './calendar.js';
 import { bodyAt, seededRandom, skyClock, type Body, type Environment } from './environment.js';
 import type { Rgb } from './color.js';
+import { overEarth, solarTime, type EarthSky } from './ephemeris.js';
+import { SOLAR_LOOKS, SOLAR_SYSTEM } from './solar.js';
 import type { Star } from './stars.js';
-import type { StarSystem, SystemPlanet } from './system.js';
+import { aroundOne, farApart, STABLE_MARGIN, type StarSystem, type SystemPlanet } from './system.js';
 
 export type SkyObject = Body & {
   id: string;
@@ -118,7 +120,9 @@ export function systemMotion(system: StarSystem, env: Environment, seed: number)
   const star = system.layout === 'wide pair' ? system.stars[1] : system.layout === 'triple' ? system.stars[2] : undefined;
   let far: SystemMotion['far'] = null;
   if (star) {
-    const distance = system.layout === 'wide pair' ? system.separation : 50 * Math.exp(random() * Math.log(10));
+    // A triple's third star, past where its pull would take the outermost planet.
+    const needed = (Math.max(...system.planets.map((p) => p.distance)) * STABLE_MARGIN) / aroundOne(star.mass / system.stars.reduce((sum, s) => sum + s.mass, 0));
+    const distance = system.layout === 'wide pair' ? system.separation : farApart(50 * Math.exp(random() * Math.log(10)), needed);
     const ra = random() * 2 * Math.PI;
     far = { star, distance, ra, dec: (random() - 0.5) * 70 };
   }
@@ -155,8 +159,26 @@ export function systemAngles(motion: SystemMotion, now: number): SystemAngles {
   };
 }
 
+/** How much light a body of the Solar System sends Earth (its sunlight = 1): by its size (its radius, AU), how far and how lit it is. */
+export const solarFlux = (id: string, radius: number, its: EarthSky) =>
+  ((SOLAR_LOOKS[id]?.albedo ?? 0.3) / its.fromSun ** 2) * (radius / its.distance) ** 2 * Math.max(1e-5, its.lit ** (id === 'moon' ? 2.6 : 1.4));
+
+/** Earth's: the real planets, where they are over Cheyenne Mountain at its date. */
+function solarSystemSky(env: Environment, now: number): SystemSky {
+  const date = solarTime(now);
+  const others = SOLAR_SYSTEM.planets.filter((p) => !p.gate).map((p): SkyObject => {
+    const its = overEarth(p.id, date);
+    const radius = p.radius * EARTH_RADIUS_AU;
+    const flux = solarFlux(p.id, radius, its);
+    const { air, color } = SOLAR_LOOKS[p.id]!;
+    return { ...bodyAt(its.hour, its.declination, env.day.latitude), id: p.id, role: 'planet', kind: p.kind, temperature: 0, size: radius / its.distance / SUN_RADIUS_AU, flux, magnitude: magnitudeOf(flux), lit: Number(its.lit.toFixed(4)), air, color };
+  });
+  return { sunSize: 1 / overEarth('sun', date).distance, sun: SOLAR_SYSTEM.star, others };
+}
+
 /** The sky of the gate's world at `now` (server time, ms): what of its system shows where, how big, how bright. */
 export function systemSky(system: StarSystem, env: Environment, seed: number, now: number): SystemSky {
+  if (system.id === SOLAR_SYSTEM.id) return solarSystemSky(env, now);
   const clock = skyClock(env, seed, now);
   const latitude = env.day.latitude;
   const sunHour = (clock.phase - 0.5) * 2 * Math.PI;

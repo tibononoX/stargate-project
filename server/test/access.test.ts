@@ -3,7 +3,7 @@
 import argon2 from 'argon2';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { environmentSchema, resolveEnvironment, seededAddress, seededPlanet } from '@stargate/shared';
+import { EARTH_ENVIRONMENT, environmentSchema, resolveEnvironment, seededAddress, seededPlanet } from '@stargate/shared';
 import { editorRights, isAdmin, mayWorkIris } from '../src/access.js';
 import { loadConfig } from '../src/config.js';
 import type { Role } from '../src/db/repositories.js';
@@ -124,6 +124,15 @@ describe('the planet editor', () => {
     const res = await save(player.agent, player.planet.id, { environment: { ...EARTHLIKE, biome: 'tundra', variant: 'polar' } });
     expect(res.body.planet.environment.year).toEqual(year);
     expect(res.body.planet.environment.variant).toBeUndefined();
+  });
+
+  it("never keeps Earth's own world (shared solar.ts), whoever sends it: the planet stays its seed's", async () => {
+    const { save, player, admin, boss } = await setup();
+    for (const { agent, planet } of [player, admin, boss]) {
+      const saved = await save(agent, planet.id, { environment: EARTH_ENVIRONMENT });
+      expect(saved.status).toBe(200);
+      expect(saved.body.planet.environment).toEqual(seededPlanet(planet.seed));
+    }
   });
 
   it('renames: a player or an admin their own planet, the super admin any; names stay unique, ignoring case', async () => {

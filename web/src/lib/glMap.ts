@@ -1073,9 +1073,10 @@ export class MapRenderer {
       gl.uniform3fv(p.u.u_ringColor!, rings.color);
     }
     gl.uniform3fv(p.u.u_pole!, pole);
-    // Its planet's shadow, in true proportions (the gate's world's eclipses are its sky's: `eclipse`).
+    // Its planet's shadow, in true proportions (the gate's world's eclipses are its sky's: `eclipse`; none on its own moons,
+    // which its sky shows lit: shared bodies.ts `inShadow`).
     const it = frame.layout.items[i]!;
-    if (it.parent >= 0 && i !== frame.gate) {
+    if (it.parent >= 0 && i !== frame.gate && it.parent !== frame.gate) {
       const c = inView(sub3(frame.real[it.parent]!, at));
       gl.uniform4f(p.u.u_shadow!, c[0] / it.real, c[1] / it.real, c[2] / it.real, frame.layout.items[it.parent]!.real / it.real);
     } else gl.uniform4f(p.u.u_shadow!, 0, 0, 0, 0);

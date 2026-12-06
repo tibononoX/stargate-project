@@ -189,13 +189,13 @@ export function worldOf(planet: Planet): { env: Environment; system: StarSystem 
   return { env, system: starSystem(env, planet.seed) };
 }
 
-/** Earth's overview: the real one. */
+/** Earth's overview: the real one, its day and its year at the game's pace. */
 function earthOverview(): DetailRow[] {
   return [
     { label: 'Where the gate stands', value: 'Deep under Cheyenne Mountain (Colorado), at Stargate Command' },
     { label: 'Mean temperature', value: '15 °C' },
-    { label: 'Length of a day', value: '24 h' },
-    { label: 'A year', value: `365.25 days, its axis tilted ${Math.round(EARTH_YEAR.tilt)}°` },
+    { label: 'Length of a day', value: `${duration(EARTH_ENVIRONMENT.day.minutes)} (real time)` },
+    { label: 'A year', value: `${yearLength(EARTH_YEAR.hours)} (real time), its axis tilted ${Math.round(EARTH_YEAR.tilt)}°` },
     { label: 'Latitude of the gate', value: latitude(EARTH_ENVIRONMENT.day.latitude) },
     { label: 'Moons', value: '1' },
   ];

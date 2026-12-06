@@ -7,7 +7,7 @@
 // access.ts, which checks it all again). `split` (/planet): laid out as the scene viewer and sign-up, the render
 // filling the left of the screen, the editor a panel on the right (the owner's request, 2026-12-05).
 import { useEffect, useState } from 'react';
-import { PLANET_NAME_MAX } from '@stargate/shared';
+import { EARTH_ENVIRONMENT, PLANET_NAME_MAX } from '@stargate/shared';
 import { WorldEditor, resolvedLook, type PlanetLook } from './world/WorldEditor.tsx';
 import { PreviewControls, WorldRender, usePreview } from './world/WorldStage.tsx';
 import { LegalLink } from '../pages/AuthPages.tsx';
@@ -116,7 +116,9 @@ export function PlanetEditor({ id, extra, split = false, frame = (body) => body 
   const fieldErrors: Record<string, string> = {};
   for (const [key, value] of Object.entries(state.errors)) fieldErrors[`planet.${key}`] = value;
 
-  const seen = resolvedLook(current.look);
+  // Earth's world is the real one, whatever its seed: shown, nothing in it to set.
+  const look = planet.alarm ? { ...current.look, environment: EARTH_ENVIRONMENT } : current.look;
+  const seen = resolvedLook(look);
   const body = (
     <div className="form signup">
       {picker}
@@ -137,10 +139,11 @@ export function PlanetEditor({ id, extra, split = false, frame = (body) => body 
         </div>
       )}
       <WorldEditor
-        look={current.look}
-        onChange={(look) => change({ look })}
+        look={look}
+        onChange={(next) => change({ look: planet.alarm ? { ...next, environment: current.look.environment } : next })}
         errors={fieldErrors}
-        full={rights.fullEditor}
+        full={rights.fullEditor && !planet.alarm}
+        earth={planet.alarm}
         seedFixed={!rights.seed}
         stage={!split}
       />
