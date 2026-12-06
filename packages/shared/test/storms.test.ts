@@ -1,6 +1,6 @@
 // How violent a world's weather gets (weather.ts stormPower), and the seasons turning into one another (calendar.ts).
 import { describe, expect, it } from 'vitest';
-import { STORM_POWER, galeFactor, groundAfter, groundWetness, letsWaterStand, lightningAt, nextLightning, rainRate, seasonNow, seasonTurn, seededPlanet, stormPower, tearsWater, turnMs, weatherAt, windAt, windSpeed, yearOf, type Environment, type Ground } from '../src/index.js';
+import { BIOMES, STORM_POWER, galeFactor, lightningAt, nextLightning, rainRate, seasonNow, seasonTurn, seededPlanet, stormPower, systemMs, turnMs, weatherAt, windAt, windSpeed, yearOf, type Environment, type Weather } from '../src/index.js';
 
 const worlds = Array.from({ length: 3000 }, (_, i) => ({ seed: i + 1, env: seededPlanet(i + 1) })).filter((w) => w.env.atmosphere.pressure > 0.05);
 
@@ -89,63 +89,48 @@ describe('the seasons turning', () => {
   });
 });
 
-describe('the hail on the ground', () => {
-  const env: Environment = { ...worlds.find((w) => w.env.biome === 'forest')!.env };
-  const bare: Ground = { wet: 0, puddles: 0, snow: 0, hail: 0, flood: 0, filled: 0, blown: false };
-  const weather = { rain: 0, snow: 0, fog: 0, wind: 0.2, hail: 0, temperature: 15, power: 1 };
-  const after = (g: Ground, w: Partial<typeof weather>, spells: number) => {
-    for (let t = 0; t < spells; t += 0.02) g = groundAfter(g, env, 1, { ...weather, ...w }, 0.02);
-    return g;
-  };
+describe('the weather from one moment to the next', () => {
+  const parts = (w: Weather) => ({ cover: w.cover, rain: w.rain, snow: w.snow, fog: w.fog, dust: w.dust, ash: w.ash, wind: w.wind, dark: w.dark, lightning: w.lightning, hail: w.hail, anvil: w.anvil, ...w.layers });
+  // Two worlds of every biome.
+  const some = BIOMES.flatMap((biome) => worlds.filter((w) => w.env.biome === biome).slice(0, 2));
 
-  it('gathers while it hails, melts into puddles in the warmth, and they dry up in their turn', () => {
-    const hailed = after(bare, { hail: 0.8 }, 0.3);
-    expect(hailed.hail).toBeGreaterThan(0.9);
-    const melting = after(hailed, {}, 1.5);
-    expect(melting.hail).toBeLessThan(0.3);
-    expect(melting.puddles).toBeGreaterThan(0.2);
-    expect(melting.wet).toBeGreaterThan(0.4);
-    const dry = after(melting, {}, 12);
-    expect(dry.hail).toBeLessThan(0.01);
-    expect(dry.puddles).toBeLessThan(0.02);
-    expect(dry.wet).toBeLessThan(0.02);
-    // Faster the warmer, and in the rain.
-    expect(after(hailed, { temperature: 28 }, 0.5).hail).toBeLessThan(after(hailed, { temperature: 8 }, 0.5).hail);
-    expect(after(hailed, { rain: 0.6 }, 0.5).hail).toBeLessThan(after(hailed, {}, 0.5).hail);
+  it('changes over a minute or two, never at once, in every biome', () => {
+    for (const { env, seed } of some) {
+      let last = weatherAt(env, seed, 1.8e12);
+      for (let t = 5000; t < Math.min(3_600_000, systemMs(env)); t += 5000) {
+        const w = weatherAt(env, seed, 1.8e12 + t);
+        const was = parts(last);
+        for (const [k, v] of Object.entries(parts(w))) expect(Math.abs(v - was[k as keyof typeof was]), `${env.biome} ${seed} ${k}`).toBeLessThan(0.14);
+        expect(Math.abs(w.temperature - last.temperature), `${env.biome} ${seed}`).toBeLessThan(1);
+        last = w;
+      }
+    }
+  }, 60_000);
+
+  it('holds together: rain only from a closed sky, lightning in the rain, dust in a dry wind, snow in the cold', () => {
+    for (const { env, seed } of some) {
+      for (let t = 0; t < 2 * systemMs(env); t += 180_000) {
+        const w = weatherAt(env, seed, 1.8e12 + t);
+        const at = `${env.biome} ${seed} ${t}`;
+        if (w.rain + w.snow > 0.1) {
+          expect(w.cover, at).toBeGreaterThan(0.75);
+          expect(w.layers.low, at).toBeGreaterThan(0.55);
+          expect(w.dust, at).toBeLessThan(0.3);
+        }
+        if (w.lightning > 0.1) expect(w.rain + w.snow, at).toBeGreaterThan(0.15);
+        if (w.hail > 0.1) expect(w.temperature, at).toBeLessThan(38);
+        if (w.snow > 0.1) expect(w.temperature, at).toBeLessThan(3);
+        if (w.rain > 0.1 && w.liquid === 'water') expect(w.temperature, at).toBeGreaterThan(-3);
+        if (w.fog > 0.5) expect(windSpeed(w.wind, w.power), at).toBeLessThan(10);
+      }
+    }
+  }, 60_000);
+
+  it('is cooler under the rain than before it, most in a storm', () => {
+    const { env, seed } = worlds.find((w) => w.env.biome === 'jungle')!;
+    const all = Array.from({ length: 2000 }, (_, i) => weatherAt(env, seed, 1.8e12 + i * 60_000));
+    const mean = (list: Weather[]) => list.reduce((sum, w) => sum + w.temperature, 0) / list.length;
+    const dry = mean(all.filter((w) => w.rain < 0.02));
+    expect(mean(all.filter((w) => w.rain > 0.5))).toBeLessThan(dry - 1);
   });
-
-  it('stays in a frost, and so do the puddles, frozen; a thaw lets them go', () => {
-    const melting = after(after(bare, { hail: 0.8 }, 0.3), {}, 0.8);
-    const frozen = after(melting, { temperature: -10 }, 6);
-    expect(frozen.hail).toBeGreaterThan(0.6 * melting.hail);
-    expect(frozen.puddles).toBeGreaterThan(0.75 * melting.puddles);
-    expect(after(frozen, {}, 10).puddles).toBeLessThan(0.05);
-    // Ice isn't blown away, water is.
-    expect(after(melting, { wind: 1, power: 5, temperature: -10 }, 0.1)).toMatchObject({ blown: false });
-    expect(after(melting, { wind: 1, power: 5 }, 0.1)).toMatchObject({ blown: true, puddles: 0 });
-  });
-
-  it('leaves the puddles a hurricane blew away empty until the wind has calmed and it rains again', () => {
-    const rained = after(bare, { rain: 0.8 }, 2);
-    expect(rained.puddles).toBeGreaterThan(0.8);
-    const storm = { rain: 1, wind: 1, power: 4 };
-    expect(tearsWater(storm)).toBe(true);
-    const blown = after(rained, storm, 0.5);
-    expect([blown.puddles, blown.blown]).toEqual([0, true]);
-    expect(blown.filled).toBeGreaterThan(0.8);
-    // The gale after it: too strong still for water to stand.
-    const gale = { rain: 1, wind: 0.65, power: 1 };
-    expect([tearsWater(gale), letsWaterStand(gale)]).toEqual([false, false]);
-    expect(after(blown, gale, 1).puddles).toBe(0);
-    expect(after(blown, {}, 1)).toMatchObject({ blown: false, puddles: 0 });
-    expect(after(blown, { rain: 0.8 }, 1).puddles).toBeGreaterThan(0.5);
-    // A flood is too deep to go.
-    expect(after(rained, { ...storm }, 4).flood).toBeGreaterThan(0.2);
-  });
-
-  it('lies after a hailstorm on a world that has them, gone in fair weather', () => {
-    const seen = worlds.slice(0, 60).map((w) => Math.max(...Array.from({ length: 60 }, (_, i) => groundWetness(w.env, w.seed, 1.8e12 + i * 600_000).hail)));
-    expect(seen.some((h) => h > 0.5)).toBe(true);
-    expect(seen.some((h) => h === 0)).toBe(true);
-  }, 20_000);
 });

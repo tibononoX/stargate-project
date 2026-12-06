@@ -15,7 +15,7 @@ const view = { width: 1920, height: 1080 };
 const edge: [number, number][] = [[0, 545], [1920, 545]];
 const field = puddleField({ seed: 95, biome: 'forest', edge, keepOut: null, view, s: 650 });
 const grey = { r: 120, g: 120, b: 120 };
-const water = (cover: number, patch: object = {}) => waterLook(field, levelFor(field, cover), { clip: 'polygon(0 0)', plane: planeOf(edge, view), line: 545, ground: grey, sky: grey, snow: grey, mist: grey, rain: 0, wind: 0.6, across: 1, temperature: 12, seed: 95, flood: 0, tears: false, settles: true, blown: false, ...patch });
+const water = (cover: number, patch: object = {}) => waterLook(field, levelFor(field, cover), { clip: 'polygon(0 0)', plane: planeOf(edge, view), line: 545, ground: grey, sky: grey, snow: grey, mist: grey, rain: 0, wind: 0.6, across: 1, ice: 0, seed: 95, flood: 0, tears: false, settles: true, blown: false, ...patch });
 
 describe('the water on the near ground', () => {
   it('stands where the relief lies under its level, in a box of its own', () => {
@@ -41,10 +41,10 @@ describe('the water on the near ground', () => {
     const flood = water(puddleCover(field, 1, 0.6), { tears: true, flood: 0.6 })!;
     expect([flood.takes, flood.keeps]).toEqual([0, true]);
     const marsh = { ...field, standing: 0.05 };
-    const still = waterLook(marsh, levelFor(marsh, 0.12), { clip: '', plane: planeOf(edge, view), line: 545, ground: grey, sky: grey, snow: grey, mist: grey, rain: 0, wind: 30, across: 1, temperature: 12, seed: 1, flood: 0, tears: true, settles: false, blown: false })!;
+    const still = waterLook(marsh, levelFor(marsh, 0.12), { clip: '', plane: planeOf(edge, view), line: 545, ground: grey, sky: grey, snow: grey, mist: grey, rain: 0, wind: 30, across: 1, ice: 0, seed: 1, flood: 0, tears: true, settles: false, blown: false })!;
     expect(still.level - still.takes).toBeCloseTo(levelFor(marsh, 0.05), 6);
     expect(still.keeps).toBe(true);
-    expect(water(0.05, { tears: true, blown: true, temperature: -9 })).toMatchObject({ tears: false, blown: false });
+    expect(water(0.05, { tears: true, blown: true, ice: 0.9 })).toMatchObject({ tears: false, blown: false });
   });
 
   it('goes with the next gust once the wind is strong enough, as a mist; the ground then stays bare until the wind has calmed', () => {
@@ -103,7 +103,7 @@ describe('the water on the near ground', () => {
   it('freezes over below freezing, no rain ringing it then; the sea colder, never a mirror', () => {
     expect(water(0.05, { rain: 10 })!.rings).toBeGreaterThan(0);
     expect(water(0.05, { rain: 40 })!.rings).toBeGreaterThan(water(0.05, { rain: 2 })!.rings);
-    const ice = water(0.05, { rain: 10, temperature: -8 })!;
+    const ice = water(0.05, { rain: 10, ice: 1 })!;
     expect([ice.ice, ice.rings]).toEqual([1, 0]);
     const sea = (temperature: number) => seaLook({ clip: '', top: 480, view, sea: grey, sky: grey, snow: grey, rain: 0, wind: 0, across: 1, temperature });
     expect(sea(-5).ice).toBe(0);

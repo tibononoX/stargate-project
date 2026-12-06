@@ -40,7 +40,7 @@ describe('the weather set by hand', () => {
   it('reads back what each number is now, set or the weather’s own', () => {
     const decks = decksOf(w, env, 1);
     const among = amongOf(w, env, decks, 0.6, { hour: 12, altitude: 50 });
-    const now = (path: string) => tweakValueIn(def(path), w, decks, among, { snow: 0.3, hail: 0.1 });
+    const now = (path: string) => tweakValueIn(def(path), w, decks, among, { snow: 0.3, hail: 0.1, ice: 0.2 });
     expect(now('weather.cover')).toBe(w.cover);
     expect(now('layers.convective')).toBe(w.layers.convective);
     expect(now('high.cell')).toBe(decks.high.cell);
@@ -53,12 +53,13 @@ describe('the weather set by hand', () => {
     // The snow lying, set.
     expect(now('ground.snow')).toBe(0.3);
     expect(now('ground.hail')).toBe(0.1);
-    const soil = { wet: 0.2, snow: 0, hail: 0.1 };
+    expect(now('ground.ice')).toBe(0.2);
+    const soil = { wet: 0.2, snow: 0, hail: 0.1, ice: 0 };
     expect(tweakGround(soil, { 'ground.snow': 0.6 })).toEqual({ ...soil, snow: 0.6 });
     expect(tweakGround(soil, { 'weather.rain': 0.6 })).toBe(soil);
     expect(tweakWeather(w, { 'weather.temperature': -12 }).temperature).toBe(-12);
     // Every number has a reading (none undefined or broken).
-    for (const d of TWEAKS) expect(Number.isFinite(tweakValueIn(d, w, decks, among, { snow: 0.3, hail: 0.1 })), tweakPath(d)).toBe(true);
+    for (const d of TWEAKS) expect(Number.isFinite(tweakValueIn(d, w, decks, among, { snow: 0.3, hail: 0.1, ice: 0.2 })), tweakPath(d)).toBe(true);
   });
 
   it('keeps each number in its range; gives a number or a whole section back to the weather', () => {

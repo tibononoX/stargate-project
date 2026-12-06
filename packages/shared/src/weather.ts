@@ -243,7 +243,7 @@ export function spellMs(env: Environment): number {
 }
 
 /** The parts of a weather at full strength `i` (0..1, how strong this spell is). */
-function partsOf(kind: WeatherKind, i: number): Parts {
+export function partsOf(kind: WeatherKind, i: number): Parts {
   const none: Parts = { cover: 0, rain: 0, snow: 0, fog: 0, dust: 0, ash: 0, wind: 0.1, dark: 0, lightning: 0 };
   switch (kind) {
     case 'clear':
@@ -460,20 +460,23 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
   const E = severity(t);
   const [e1, e2, e3, e4, e5] = c.edges;
   // Its course: rising as a low comes, falling behind its front (in units a slowest period).
-  const dE = full ? (severity(t + 0.004) - severity(t - 0.004)) / 0.008 : 0;
+  const dE = full ? (severity(t + 0.012) - severity(t - 0.012)) / 0.024 : 0;
   const rising = clamp01(dE / 2.5);
   const falling = clamp01(-dE / 2.5);
-  const nonwet = 1 - smooth01((E - e4 + 0.03) / 0.06);
+  // Where what falls comes on, as the sky closes, even where every rain is a storm's; the overlays are gone by then.
+  const onset = Math.min(e4, e5 - 0.05);
+  const nonwet = 1 - smooth01((E - onset + 0.07) / 0.07);
   // The sky's own parts, continuous across the bins.
-  let cover = through([[0, 0], [e1, 0.1], [e2, 0.33], [e3, 0.62], [e4, 0.88], [e5, 1], [1, 1]], E);
-  const falls = E < e4 ? 0 : E < e5 ? 0.78 * smooth01((E - e4) / Math.max(1e-6, e5 - e4)) : 0.78 + 0.22 * smooth01((E - e5) / Math.max(1e-6, 0.5 * (1 - e5)));
+  let cover = Math.max(through([[0, 0], [e1, 0.1], [e2, 0.33], [e3, 0.62], [e4, 0.88], [e5, 1], [1, 1]], E), 0.97 * smooth01((E - onset + 0.06) / 0.07));
+  const falls = E < onset ? 0 : E < e5 ? 0.78 * smooth01((E - onset) / (e5 - onset)) : 0.78 + 0.22 * smooth01((E - e5) / Math.max(1e-6, 0.5 * (1 - e5)));
   let lightning = E < e5 ? 0 : smooth01((E - e5) / Math.max(0.01, 0.4 * (1 - e5)));
   let dark = E < e3 ? 0 : E < e4 ? 0.25 * ((E - e3) / Math.max(1e-6, e4 - e3)) : 0.25 + 0.65 * ((E - e4) / Math.max(1e-6, 1 - e4));
   let wind = 0.12 + 0.25 * Math.max(rising, falling) + 0.3 * falls + 0.35 * lightning;
   // A moon in its giant's shadow: the light and the warmth go for a while.
   const eclipse = giantEclipse(env, seed, now);
   const chill = full ? eclipseChill(env, seed, now) : 0;
-  const temperature = localTemperature(env, seed, now, c.mean) - 7 * chill * (clock.sun.altitude > 0 ? 1 : 0.3);
+  // Clouds shade the day and keep the night warm; a shadow cools the day most.
+  const open = c.mean + (localTemperature(env, seed, now, c.mean) - c.mean) * (1 - 0.45 * cover * cover) - 7 * chill * (0.3 + 0.7 * smooth01((clock.sun.altitude + 4) / 8));
   // The overlays, by priority, each over the fair time at its own hours.
   const hours = { ash: 1, dust: day.dust(hour), fog: day.fog(hour) * (1 + 4 * chill), mist: day.mist(hour) };
   const amount: Record<'ash' | 'dust' | 'fog' | 'mist', number> = { ash: 0, dust: 0, fog: 0, mist: 0 };
@@ -485,6 +488,8 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
   cover = Math.max(cover, 0.55 * amount.ash, 0.35 * amount.fog, 0.2 * amount.mist);
   dark = Math.max(dark, 0.35 * amount.ash);
   wind = Math.max(wind * (1 - 0.6 * (amount.fog + amount.mist)), (0.6 + 0.4 * amount.dust) * amount.dust);
+  // Rain cools warm air as it falls through it, a storm's downdraughts most.
+  const temperature = open - falls * (0.1 + 0.16 * lightning) * Math.max(0, open - 6);
   // What falls: rain, snow, both near freezing (sleet); methane rain on a Titan; nothing the air can't make.
   const snowShare = c.methane ? 0 : smooth01((1.5 - temperature) / 3);
   const liquid: Liquid = c.methane ? 'methane' : 'water';
@@ -498,10 +503,8 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
     if (top) kind = allowed(top, env, temperature, tidalHeat(env, seed)) === top ? top : kind;
   }
   const power = stormPower(env, seed);
-  // Rain and snow come and go in gusts, every minute or so.
-  const gust = 0.9 + 0.1 * Math.sin(now / 37_000 + seed) * Math.sin(now / 13_000 + seed * 0.5);
-  const rain = precip * (1 - snowShare) * gust;
-  const snow = precip * snowShare * gust;
+  const rain = precip * (1 - snowShare);
+  const snow = precip * snowShare;
   const parts = {
     cover: clamp01(cover),
     rain: clamp01(rain),
@@ -518,8 +521,8 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
         // Cirrus ahead of a low, thickening to a veil; mid cloud as it nears; the low deck and its rain; the day's cumulus.
         high: clamp01(0.08 * smooth01((E - e1 * 0.5) / 0.05) + 0.85 * rising * Math.exp(-((E - e3) ** 2) / 0.06) + 0.35 * smooth01((E - e2) / Math.max(0.01, e4 - e2)) * (1 - smooth01((E - e4) / 0.1))),
         mid: clamp01(0.85 * smooth01((E - e2) / Math.max(0.01, e4 - e2)) + 0.1 * rising),
-        low: clamp01(smooth01((E - e3) / Math.max(0.01, e4 - e3)) + 0.4 * amount.fog),
-        convective: clamp01(c.instability * day.afternoon(hour) * (E > e1 ? 1 : 0.3) * (1 - smooth01((E - e4) / 0.05)) + lightning + 0.5 * falling * (E > e3 ? 1 : 0)),
+        low: clamp01(Math.max(smooth01((E - e3) / Math.max(0.01, e4 - e3)), smooth01((E - onset + 0.06) / 0.07)) + 0.4 * amount.fog),
+        convective: clamp01(c.instability * day.afternoon(hour) * (0.3 + 0.7 * smooth01((E - e1 + 0.1) / 0.2)) * (1 - smooth01((E - e4) / 0.05)) + lightning + 0.5 * falling * smooth01((E - e3 + 0.06) / 0.12) * smooth01((temperature + 4) / 12)),
       }
     : { high: 0, mid: 0, low: 0, convective: 0 };
   // Behind a storm, as the rain stops and the low cloud breaks, its anvil is still overhead: as often as storms come
@@ -532,8 +535,8 @@ function skyAt(env: Environment, seed: number, now: number, c: Context, full = t
     liquid,
     ...parts,
     sleet: clamp01(precip * (1 - Math.abs(2 * snowShare - 1)) * (snowShare > 0.05 && snowShare < 0.95 ? 1 : 0)),
-    // (A violent world's storms hail sooner.)
-    hail: clamp01((parts.lightning * power ** 0.3 - 0.6) * 2.5) * smooth01((temperature - 8) / 3) * (1 - snowShare),
+    // (A violent world's storms hail sooner; in great heat the stones melt on their way down.)
+    hail: clamp01((parts.lightning * power ** 0.3 - 0.6) * 2.5) * smooth01((open - 8) / 3) * (1 - smooth01((open - 28) / 12)) * (1 - snowShare),
     temperature,
     eclipse,
     front,
@@ -568,6 +571,9 @@ function layersOf(p: Parts): Weather['layers'] {
  * The weather on a planet at a moment (server time, ms): the passing systems, the day's own heating, fog at dawn,
  * the air's say; smooth from one moment to the next. `forced`: the editor's preview of one weather, at a medium
  * strength.
+ * Worked out every half minute and drawn between those moments (a cubic B-spline over four of them), so that whatever
+ * changes takes a minute or two, never a moment (the owner, 2026-12-06: the transitions coherent, the clouds changing
+ * "smoothly and gently"); its names and fronts are the nearest one's.
  */
 export function weatherAt(env: Environment, seed: number, now: number, forced?: WeatherKind): Weather {
   if (forced) {
@@ -576,7 +582,71 @@ export function weatherAt(env: Environment, seed: number, now: number, forced?: 
     const parts = partsOf(forced, 0.6);
     return { kind: forced, liquid: x.ch4 > 0.01 && temperature < -150 ? 'methane' : 'water', ...parts, sleet: 0, hail: 0, temperature, eclipse: 0, front: null, layers: layersOf(parts), anvil: 0, power: stormPower(env, seed) };
   }
-  return skyAt(env, seed, now, context(env, seed, now));
+  const k = Math.floor(now / EVERY);
+  const u = now / EVERY - k;
+  const weights = [(1 - u) ** 3 / 6, (3 * u ** 3 - 6 * u ** 2 + 4) / 6, (-3 * u ** 3 + 3 * u ** 2 + 3 * u + 1) / 6, u ** 3 / 6];
+  const round = weights.map((_, i) => workedOut(env, seed, k - 1 + i));
+  const mixed = (of: (w: Weather) => number) => round.reduce((sum, w, i) => sum + weights[i]! * of(w), 0);
+  const nearest = round[u < 0.5 ? 1 : 2]!;
+  // Rain and snow come and go in gusts, every minute or so.
+  const gust = 0.9 + 0.1 * Math.sin(now / 37_000 + seed) * Math.sin(now / 13_000 + seed * 0.5);
+  const rain = mixed((w) => w.rain) * gust;
+  const snow = mixed((w) => w.snow) * gust;
+  return {
+    ...nearest,
+    kind: named(nearest.kind, rain, snow),
+    cover: mixed((w) => w.cover),
+    rain,
+    snow,
+    fog: mixed((w) => w.fog),
+    dust: mixed((w) => w.dust),
+    ash: mixed((w) => w.ash),
+    wind: mixed((w) => w.wind),
+    dark: mixed((w) => w.dark),
+    lightning: mixed((w) => w.lightning),
+    sleet: mixed((w) => w.sleet),
+    hail: mixed((w) => w.hail),
+    temperature: mixed((w) => w.temperature),
+    eclipse: giantEclipse(env, seed, now),
+    layers: { high: mixed((w) => w.layers.high), mid: mixed((w) => w.layers.mid), low: mixed((w) => w.layers.low), convective: mixed((w) => w.layers.convective) },
+    anvil: mixed((w) => w.anvil),
+  };
+}
+
+/** How often the weather is worked out, ms. */
+const EVERY = 30_000;
+const WORKED_OUT = new WeakMap<Environment, Map<string, Weather>>();
+
+/** The weather worked out at the `k`th half minute (the last few kept). */
+function workedOut(env: Environment, seed: number, k: number): Weather {
+  const kept = WORKED_OUT.get(env) ?? new Map<string, Weather>();
+  WORKED_OUT.set(env, kept);
+  const key = `${seed}|${k}`;
+  const had = kept.get(key);
+  if (had) return had;
+  const made = skyAt(env, seed, k * EVERY, context(env, seed, k * EVERY));
+  if (kept.size > 24) kept.delete(kept.keys().next().value!);
+  kept.set(key, made);
+  return made;
+}
+
+/** A weather's name by what falls: no rain in name only, none unnamed. */
+function named(kind: WeatherKind, rain: number, snow: number): WeatherKind {
+  const wet = kind === 'rain' || kind === 'snow' || kind === 'storm' || kind === 'blizzard';
+  if (rain + snow < 0.03) return wet ? 'cloudy' : kind;
+  return wet ? kind : rain + snow > 0.08 ? (snow > rain ? 'snow' : 'rain') : kind;
+}
+
+/**
+ * The weather at any moment within a few days of `now`, its season's climate worked out once: for what follows its
+ * course (ground.ts). Without its cloud layers and its fronts, its showers' gusts as their mean.
+ */
+export function weatherRound(env: Environment, seed: number, now: number): (t: number) => Weather {
+  const c = context(env, seed, now);
+  return (t) => {
+    const w = skyAt(env, seed, t, c, false);
+    return { ...w, rain: 0.9 * w.rain, snow: 0.9 * w.snow };
+  };
 }
 
 // ------------------------------------------------------------------------------------------ wind
@@ -651,9 +721,7 @@ export function windAt(env: Environment, seed: number, now: number, weather: Pic
   return { mean, speed: mean * gust, gust, direction };
 }
 
-// ------------------------------------------------------------------------------------------ wet ground
-
-const step = (value: number, target: number, dt: number, tau: number) => target + (value - target) * Math.exp(-dt / tau);
+// ------------------------------------------------------------------------------------------ the warmth
 
 /**
  * The temperature at the gate at a moment (°C): the planet's mean, warmer by day and colder by night, by
@@ -665,101 +733,4 @@ export function localTemperature(env: Environment, seed: number, now: number, me
   const swing = Math.min(25, 4 + 10 * Math.max(0, 1 - air.pressure) + (x.h2o < 0.005 ? 4 : 0));
   const altitude = skyClock(env, seed, now).sun.altitude;
   return mean + swing * Math.max(-1, Math.min(1, altitude / 35));
-}
-
-/**
- * What lies on the ground, each 0 to 1:
- * - `wet` (0 dry, 1 soaked: darker, glossy) darkens within a minute or so of rain;
- * - `puddles` fill under steady rain, and from what melts; they dry slowly once it stops, faster in heat, wind and on
- *   sand that drains, slower in the cold and in a swamp; below freezing they freeze, and stay;
- * - `snow` settles while it snows, `hail` (the owner's request, 2026-12-06) within minutes of hailing; both melt when
- *   the day is above 0 °C (faster the warmer, and in the rain), into puddles; below freezing they last, slowly wasting
- *   away;
- * - `flood` (rare, the owner's request): once the rain has filled the puddles, rain as heavy as a storm's goes on to
- *   flood the ground, slowly, over spells of it in a row (a short storm does not); it soaks away within a spell or so
- *   once the downpour eases; sand hardly floods, a swamp most easily;
- * - `blown`: a hurricane's gusts have blown the puddles away (the owner's rule, 2026-12-06), and none can fill until the
- *   wind has calmed down; then only as it rains again. (A flood is too deep to go, ice is fast.) `filled`: the puddles
- *   there would be without that wind.
- */
-export type Ground = { wet: number; puddles: number; snow: number; hail: number; flood: number; filled: number; blown: boolean };
-
-const BARE: Ground = { wet: 0, puddles: 0, snow: 0, hail: 0, flood: 0, filled: 0, blown: false };
-
-type Falls = Pick<Weather, 'rain' | 'snow' | 'fog' | 'wind'>;
-
-/** What a weather that lasts makes of a place's ground (its hail and its wind aside). */
-function groundUnder(env: Environment, seed: number, w: Falls) {
-  const sandy = env.biome === 'desert' || env.biome === 'beach' || env.biome === 'savanna';
-  const drain = sandy ? 0.35 : env.biome === 'swamp' ? 1.3 : 1;
-  const floods = (sandy ? 0.3 : env.biome === 'swamp' ? 1.3 : 1) * Math.min(2, Math.max(0.7, stormPower(env, seed) ** 0.5));
-  return {
-    // How slowly it dries, how much of what melts it keeps in puddles.
-    dry: 0.9 * (sandy ? 0.6 : env.biome === 'swamp' ? 1.6 : 1),
-    keeps: Math.min(1, drain),
-    wet: clamp01(w.rain * 1.4 + w.fog * 0.25),
-    puddles: clamp01(((w.rain - 0.3) / 0.5) * drain),
-    snow: clamp01(w.snow * 1.2),
-    flood: clamp01(((w.rain - 0.8) / 0.2) * floods),
-  };
-}
-
-/** The ground `dt` later (in spells: `spellMs`) in a weather: wetting is quick, drying slow. */
-export function groundAfter(g: Ground, env: Environment, seed: number, w: Falls & Pick<Weather, 'hail' | 'temperature' | 'power'>, dt: number): Ground {
-  const goal = groundUnder(env, seed, w);
-  const t = w.temperature;
-  const warmth = Math.min(1.6, Math.max(0.6, 1.6 - 0.05 * (t - 5)));
-  // Frozen, hardly anything dries.
-  const frozen = smooth01(-t / 3);
-  const tau = goal.dry * warmth * (1 - w.wind * 0.3) * (1 + 12 * frozen);
-  const blown = (tearsWater(w) && frozen < 0.5) || (g.blown && !letsWaterStand(w));
-  const melts = (lying: number, spells: number) => (t > 0 ? step(lying, 0, dt, spells) : step(lying, 0, dt, 15));
-  const snow = goal.snow > g.snow ? step(g.snow, goal.snow, dt, 0.3) : melts(g.snow, 0.4 / Math.min(3, Math.max(0.2, t / 5)));
-  const fallen = Math.min(1, g.hail + 6 * w.hail * dt);
-  const hail = w.hail > 0.5 ? fallen : melts(fallen, 0.8 / Math.min(2.5, Math.max(0.25, t / 15)) / (1 + w.rain));
-  const thawed = t > 0 ? Math.max(0, g.snow - snow) : 0;
-  const melted = t > 0 ? Math.max(0, fallen - hail) : 0;
-  // (Soaked while much melts; the last of it wets little.)
-  const wetGoal = Math.max(goal.wet, Math.min(0.9, 0.4 + snow + hail) * clamp01((thawed + melted) / Math.max(1e-6, dt) / 0.15));
-  const water = goal.keeps * (0.35 * thawed + 0.6 * melted);
-  const fills = (puddles: number) => Math.min(1, step(puddles, goal.puddles, dt, goal.puddles > puddles ? 0.25 : tau * 2) + water);
-  const filled = fills(g.filled);
-  // Only once the rain has filled the puddles, and slowly; it drains faster than the puddles do.
-  const floodGoal = goal.flood * clamp01((filled - 0.8) / 0.15);
-  return {
-    wet: step(g.wet, wetGoal, dt, wetGoal > g.wet ? 0.06 : tau),
-    puddles: blown ? 0 : fills(g.puddles),
-    snow,
-    hail,
-    flood: step(g.flood, floodGoal, dt, floodGoal > g.flood ? 2.5 : tau * 0.8),
-    filled,
-    blown,
-  };
-}
-
-/**
- * The ground now, from the weather of the last few spells (every player computes the same). `forced`: the editor's
- * preview of a weather (soaked under rain, white under snow), as it begins: its wind has blown nothing away yet, no
- * flood (that takes spells of downpour).
- */
-export function groundWetness(env: Environment, seed: number, now: number, forced?: WeatherKind): Ground {
-  if (forced) {
-    const { wet, puddles, snow } = groundUnder(env, seed, partsOf(forced, 0.6));
-    return { ...BARE, wet, puddles, snow, filled: puddles };
-  }
-  const c = context(env, seed, now);
-  const length = spellMs(env);
-  // The weather of the last six spells replayed, three steps a spell, each step's weather the model's own at its middle.
-  const SPANS = 6;
-  const STEPS = 3;
-  let g = BARE;
-  for (let m = 0; m < SPANS * STEPS; m++) g = groundAfter(g, env, seed, skyAt(env, seed, now - (SPANS - (m + 0.5) / STEPS) * length, c, false), 1 / STEPS);
-  // A cold winter lies white under whatever falls (only where it freezes: a jungle's winter is only cooler); a
-  // spring thaw leaves its last patches where the winters are long.
-  const turn = seasonTurn(env, seed, now);
-  const lies = (season: Season | null) => (season === 'winter' ? 0.65 * clamp01((2 - c.mean) / 6) : season === 'spring' && (env.biome === 'taiga' || env.biome === 'tundra') && c.mean < 10 ? 0.22 : 0);
-  const lying = (1 - turn.share) * lies(turn.from) + turn.share * lies(turn.to);
-  const here = skyAt(env, seed, now, c, false);
-  const open = (v: number) => clamp01(v * (1 - lying));
-  return { wet: clamp01(g.wet), puddles: open(g.puddles), snow: clamp01(Math.max(g.snow, lying)), hail: clamp01(g.hail), flood: open(g.flood), filled: open(g.filled), blown: tearsWater(here) || (g.blown && !letsWaterStand(here)) };
 }

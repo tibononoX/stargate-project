@@ -5,7 +5,9 @@
 // (a far deck a translucent band at its cover); the far air's colour veils it. Drawn in the art's few flat tones with
 // soft edges: the thin edges lit, the body, the shaded base, the dark core of a thick deck; the sun's side brighter;
 // the undersides in the sunset's colour. The low deck is nearest, then the mid, then the high one. Drawn at half the
-// screen's resolution (the clouds are soft) on the game clock's beat, no oftener than they visibly move.
+// screen's resolution (the clouds are soft), a picture each time they have moved a pixel, as they will be when the next
+// is due; on the game clock's beat each fades into the next, so they move and change smoothly (the owner's request,
+// 2026-12-06: they went in steps), with numbers that follow the weather's gently (lib/glide.ts).
 // The clouds that rise (cumulus, congestus, cumulonimbus with its anvil) are sprites (lib/heaps.ts places them; the
 // owner's request, 2026-12-05: varied heaped shapes with a cloudy feel), each one's shape made from its seed in a
 // second program, drawn far to near between two passes of the decks: behind them the mid and high decks, the lenses
@@ -13,9 +15,10 @@
 // closes (it lies at their bases) and the overcast's veil.
 import { GRID, LENS_PAST, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
+import { Glide } from './glide.ts';
 import { requestProgram, ZERO_GLSL, type ProgramRef } from './glProgram.ts';
 import { parseColor } from './glPath.ts';
-import { FAR_AIR, type Deck, type Decks } from './skyDecks.ts';
+import { FAR_AIR, deckSpeed, fadeMs, pictureMs, type Deck, type Decks } from './skyDecks.ts';
 import { ACROSS, UP } from './skyProjection.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 
@@ -456,7 +459,8 @@ void main() {
 // frame (x across, -1 to 1 its base's ends; y up from its flat base, 2 · its height over its width at its top): puffs
 // of many sizes round its outline from one end of its base over its top to the other, rounder on a mound, a squarer
 // column on a tower, its crown in a few heads pushed downwind, melted into a core and into each other in a frame
-// warped by noise (the owner's: no repeated balls), a storm's anvil; its edge ragged. Lit as one mass rounding off
+// warped by noise (the owner's: no repeated balls), a storm's anvil; its edge ragged. A tower near enough to see is a
+// pile of them (lib/heaps.ts towerLobes). Lit as one mass rounding off
 // towards its outline, roughened by noise, in the art's few flat tones; darker towards its flat base; its thin edges
 // brighter, a silver lining when the sun is behind it.
 const VS_HEAP = `#version 300 es
@@ -466,7 +470,7 @@ layout(location = 0) in vec2 a_unit;
 layout(location = 1) in vec4 a_box;
 layout(location = 2) in vec4 a_look;
 layout(location = 3) in vec4 a_more;
-// Its width (km), what falls from it (0 to 1), how far below its base the ground is (in its frame).
+// Its width (km), what falls from it (0 to 1), how far below its base the ground is (in its frame), how much of it there is.
 layout(location = 4) in vec4 a_km;
 // The sky's box (scene px); the sun's direction (right, up, ahead); the clouds' base (km).
 uniform vec4 u_box;
@@ -480,16 +484,18 @@ flat out vec3 v_sun;
 flat out vec4 v_c;
 void main() {
   // Its quad holds all of it: a crown's heads rise a fifth over its top, its bulges and the noise past its outline,
-  // its crown leans over (with the wind), a storm's anvil spreads.
+  // its crown leans over (with the wind), a storm's anvil spreads. (A part of a tower hardly leans: less of the sky to
+  // go through for each.)
   float top = 2.0 * a_look.y;
-  float side = 1.6 + 0.25 * top + 1.6 * a_more.w;
-  vec2 q = vec2(mix(-side, side, a_unit.x), mix(top * 1.25 + 0.6, -max(0.15, a_km.y > 0.01 ? a_km.z : 0.0), a_unit.y));
+  bool part = a_look.y < 1.3 && (a_km.z != 0.0 || fract(a_look.x) != 0.5);
+  float side = part ? 1.38 + 0.14 * top : 1.6 + 0.25 * top + 2.0 * a_more.w;
+  vec2 q = vec2(mix(-side, side, a_unit.x), mix(part ? top * 1.2 + 0.25 : top * 1.25 + 0.6, -max(0.22, a_km.y > 0.01 ? a_km.z : 0.0), a_unit.y));
   float up = a_box.w / max(top, 1e-3);
   vec2 px = vec2(a_box.x + q.x * a_box.z, a_box.y - q.y * up);
   gl_Position = vec4((px.x - u_box.x) / u_box.z * 2.0 - 1.0, 1.0 - (px.y - u_box.y) / u_box.w * 2.0, 0.0, 1.0);
   v_q = q;
   v_a = vec4(a_look.x, a_look.y, a_look.z, a_more.y);
-  v_b = vec4(a_more.x, a_more.z, a_more.w, 0.0);
+  v_b = vec4(a_more.x, a_more.z, a_more.w, a_km.w);
   // The sun in the cloud's own frame: across it, up, towards the eye.
   float phi = a_look.w;
   vec3 right = vec3(cos(phi), 0.0, -sin(phi));
@@ -504,7 +510,7 @@ void main() {
 const FS_HEAP = `#version 300 es
 precision highp float;
 in vec2 v_q;
-// Seed, height over width, distance (km), seen from below; thickness, lean downwind, anvil.
+// Seed, height over width, distance (km), seen from below; thickness, lean downwind, anvil, how much of it there is.
 flat in vec4 v_a;
 flat in vec4 v_b;
 flat in vec3 v_sun;
@@ -564,7 +570,7 @@ float g_wide;
 float g_skew;
 float g_heads;
 float g_phase;
-int g_around;
+float g_around;
 float g_grow;
 float g_anvil;
 float g_lean;
@@ -574,7 +580,7 @@ float core(vec2 q, out vec2 cq) {
   // (Nearly to its outline: no gap left between it and the puffs, which the shading would take for an edge.)
   vec2 ax = vec2(g_wide * 0.95, g_top * 0.96);
   cq = vec2(q.x - g_skew * q.y * 0.22, q.y) / ax;
-  float pw = mix(2.0, 4.0, g_tower);
+  float pw = mix(2.0, 3.0, g_tower);
   float ce = pow(pow(abs(cq.x), pw) + pow(abs(cq.y), pw), 1.0 / pw);
   return (ce - 1.0) * min(ax.x, ax.y);
 }
@@ -584,28 +590,32 @@ float core(vec2 q, out vec2 cq) {
 float shape(vec2 q) {
   vec2 cq;
   float d = core(q, cq);
-  // (As many as it has, 8 to 26: main's g_around.)
-  for (int i = 0; i < g_around; i++) {
+  // (As many as it has, 8 to 26: main's g_around; as it grows they move apart round it and the last swells out of its
+  // base, else its whole outline jumped with each one more.)
+  int around = int(ceil(g_around));
+  for (int i = 0; i < around; i++) {
     float fi = float(i);
     float a = hash(g_seed + fi * 1.37);
     float b = hash(g_seed + fi * 2.71 + 3.0);
     // Along the outline, from its base's left end (0) over its top to its right end (1).
-    float s = (fi + 0.2 + 0.6 * a) / float(g_around);
+    float s = min(1.0, (fi + 0.2 + 0.6 * a) / g_around);
     float th = 3.14159 * (1.0 - s);
     float cx = cos(th);
     float sy = sin(th);
-    float ex = sign(cx) * pow(abs(cx), mix(1.0, 0.55, g_tower));
-    float ey = pow(sy, mix(1.0, 0.45, g_tower)) * (1.0 + 0.2 * sin(th * g_heads + g_phase) * sy);
+    float ex = sign(cx) * pow(abs(cx), mix(1.0, 0.7, g_tower));
+    float ey = pow(sy, mix(1.0, 0.6, g_tower)) * (1.0 + 0.2 * sin(th * g_heads + g_phase) * sy);
     // Many sizes: a few big bulges up on its crown, smaller ones down its sides, small at its base's ends.
-    float r = mix(0.1, 0.36, b * b * b) * mix(0.55, 1.0, sy) * mix(1.0, 0.75, g_tower) * g_grow;
+    float r = mix(0.1, 0.36, b * b * b) * mix(0.55, 1.0, sy) * mix(1.0, 0.75, g_tower) * g_grow * min(1.0, g_around - fi);
     vec2 edge = vec2(ex * g_wide + g_skew * ey * g_top * 0.22, ey * g_top);
     vec2 m = edge + normalize(vec2(-cx, -sy * 1.4) + 1e-4) * r * 0.75;
     m.y = max(m.y, r * 0.45);
     d = smin(d, length(q - m) - r, 0.16);
   }
   if (g_anvil > 0.01) {
-    vec2 ac = vec2(g_skew * g_top * 0.22 + sign(g_lean + 1e-3) * 0.5 * g_anvil, g_top - 0.12);
-    vec2 ar = vec2(1.0 + 0.9 * g_anvil, 0.17);
+    // (Its own reach and depth; spread both ways, or all downwind.)
+    float far = hash(g_seed + 8.5);
+    vec2 ac = vec2(g_skew * g_top * 0.22 + sign(g_lean + 1e-3) * (0.25 + 0.7 * far) * g_anvil, g_top - 0.12);
+    vec2 ar = vec2(1.0 + (0.5 + 0.9 * far) * g_anvil, 0.13 + 0.1 * hash(g_seed + 9.5));
     // (Pouches hanging from its underside: each its own depth, a crease between two.)
     float px = q.x * 6.5 + 3.0 * g_phase;
     float pf = 2.0 * fract(px) - 1.0;
@@ -618,7 +628,9 @@ float shape(vec2 q) {
 }
 
 void main() {
-  g_seed = v_a.x;
+  g_seed = floor(v_a.x);
+  // Which side of a tower this part of it is on (-1 to 1; 0 a cloud of its own): the whole of it is lit as one.
+  float across = clamp((v_a.x - g_seed - 0.5) / 0.49, -1.0, 1.0);
   // Where its noise is read: a place of its own, near the origin (the noise keeps its precision there).
   vec2 at = vec2(mod(g_seed, 31.0), mod(g_seed * 7.0, 37.0)) * 1.7;
   float tall = v_a.y;
@@ -628,7 +640,8 @@ void main() {
   g_skew = (hash(g_seed + 1.5) - 0.5) * 0.5 + v_b.y * 0.4;
   g_heads = 2.0 + floor(hash(g_seed + 2.5) * 3.0);
   g_phase = hash(g_seed + 3.5) * 6.2832;
-  g_around = int(clamp(8.0 + 8.0 * tall, 8.0, 26.0));
+  // (A part of a tower has fewer: there are many of it.)
+  g_around = clamp(8.0 + 8.0 * tall, 8.0, 26.0) * (across != 0.0 || v_c.w != 0.0 ? 0.62 : 1.0);
   g_grow = min(1.0, 0.45 + 0.7 * tall);
   g_anvil = v_b.z;
   g_lean = v_b.y;
@@ -649,9 +662,19 @@ void main() {
   // Its edge ragged, cauliflower and wisps (at its edge only: no holes inside it).
   float ragged = (fbm(q * 3.1 + at) - 0.5) * 0.1 + (fbm(q * 8.3 + at * 1.3) - 0.5) * 0.04 * fine;
   sdf += ragged * smoothstep(-0.3, -0.08, sdf) * (1.0 - inner);
-  // Its flat base, a little curled up at its ends.
-  sdf = max(sdf, -q.y + 0.03 * q.x * q.x);
-  float alpha = smoothstep(fw * 1.3, -fw * 1.3, sdf);
+  // Its flat base, a little curled up at its ends; a tower's upper part has none: its foot fades into what stands in
+  // front of it.
+  bool upper = v_c.z <= 0.01 && v_c.w > 0.001;
+  float foot = upper ? smoothstep(0.0, 0.5, q.y / max(g_top, 0.45) + 0.16 * (fbm(q * 2.6 + at + 9.0) - 0.47)) : 1.0;
+  // (No straight cut, the owner's: it sags here and is worn there, curls up towards its ends, and frays into the air
+  // below; a small one's nearly flat.)
+  float wide = smoothstep(0.3, 2.2, v_c.x) * min(1.0, g_top);
+  float under = (0.03 + 0.14 * wide) * q.x * q.x + wide * (0.42 * (fbm(vec2(q.x * 1.7, 3.0) + at) - 0.47) + 0.2 * (fbm(vec2(q.x * 6.0, 9.0) + at) - 0.47));
+  if (!upper) {
+    sdf = max(sdf, under - q.y);
+    foot = smoothstep(-0.01, 0.01 + 0.26 * wide, q.y - under);
+  }
+  float alpha = smoothstep(fw * 1.3, -fw * 1.3, sdf) * foot;
   // What falls from it, down to the ground: a veil in fine streaks, trailing as the wind drops towards the ground, gone
   // partway in dry air.
   float rain = 0.0;
@@ -675,9 +698,10 @@ void main() {
   float n0 = fbm(q * 2.2 + at + 3.1);
   vec2 bump = vec2(fbm(q * 2.2 + at + vec2(3.16, 0.0)) - n0, fbm(q * 2.2 + at + vec2(3.1, 0.06)) - n0) / 0.06;
   vec3 nrm = normalize(whole * 0.55 + pillow * 0.75 - vec3(clamp(bump * 0.05, -0.25, 0.25) * fine, 0.0));
+  if (upper || across != 0.0) nrm = normalize(nrm + vec3(1.15 * across, 0.15, 0.35));
   float lam = dot(nrm, sun);
   // How high this part of it is (km): the planet's shadow takes its base first at dusk; the air between.
-  float hkm = u_base + max(q.y, 0.0) * v_c.x * 0.5;
+  float hkm = u_base + max(q.y, 0.0) * v_c.x * 0.5 + (v_c.z > 0.01 ? 0.0 : abs(v_c.w));
   vec2 sl = sunOn(hkm, v_c.y);
   float tr = through(v_a.z, hkm);
   float shows = u_tone.x * sl.x;
@@ -692,9 +716,17 @@ void main() {
   // Darker towards its flat base (more of it seen from below), darker in a storm.
   float base = smoothstep(0.45 + 0.3 * v_a.w, 0.0, q.y / max(g_top, 0.45));
   base *= base;
-  col = mix(col, u_shade * mix(1.0, 0.78, dark), base * 0.85 * deep);
+  // (A tower's upper part: only in the shade of what it stands behind. A deep cloud's own shade fills its lowest
+  // kilometre, whatever part of it that is.)
+  col = mix(col, u_shade * mix(1.0, 0.78, dark), base * (upper ? 0.45 : 0.85) * deep);
+  float low = 0.0;
+  if (across != 0.0 || upper) {
+    low = (1.0 - smoothstep(0.0, 1.3, hkm - u_base + 0.25 * (n0 - 0.47))) * thick;
+    col = mix(col, u_shade * mix(0.88, 0.72, dark), 0.85 * low * low);
+  }
   // Its thin edges brighter (the light through them); a silver lining with the sun behind it.
-  float rim = smoothstep(-0.08, 0.0, sdf) * (1.0 - inner);
+  // (None inside its own shade: each part would stand out as a pebble.)
+  float rim = smoothstep(-0.08, 0.0, sdf) * (1.0 - inner) * (upper ? 0.4 : 1.0) * (1.0 - min(1.0, 1.6 * low));
   float behind = smoothstep(0.0, -0.6, sun.z) * shows;
   col = mix(col, u_lit * 1.08, rim * (0.2 * mix(0.3, 1.0, sl.x) + 0.6 * behind) * (1.0 - base));
   // The sunset's colour on its sunlit side and its underside (the low sun under it), its shaded side cooler.
@@ -702,11 +734,28 @@ void main() {
   col = mix(col, u_sunset, sl.y * u_tone.x * mix(0.25, 0.85, warm));
   // The far air between: its colour over it, and past a point the cloud lost in it.
   col = mix(u_haze, col, tr);
-  alpha *= smoothstep(0.0, 0.3, tr) * mix(0.8, 1.0, max(smoothstep(-0.02, -0.14, sdf), inner));
-  rain *= smoothstep(0.0, 0.3, tr);
+  alpha *= smoothstep(0.0, 0.3, tr) * mix(0.8, 1.0, max(smoothstep(-0.02, -0.14, sdf), inner)) * v_b.w;
+  rain *= smoothstep(0.0, 0.3, tr) * v_b.w;
   vec3 veil = mix(u_haze * mix(0.8, 0.95, u_fall.x), mix(u_shade * 0.78, u_body, 0.55 * u_fall.x), tr * 0.85);
   o = vec4(col * alpha + veil * rain * (1.0 - alpha), alpha + rain * (1.0 - alpha));
 }`;
+
+// One picture of the clouds fading into the next.
+const VS_FADE = `#version 300 es
+layout(location = 0) in vec2 a_unit;
+out vec2 v_uv;
+void main() {
+  v_uv = a_unit;
+  gl_Position = vec4(a_unit * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const FS_FADE = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_from;
+uniform sampler2D u_to;
+uniform float u_share;
+out vec4 o;
+void main() { o = mix(texture(u_from, v_uv), texture(u_to, v_uv), u_share); }`;
 
 /** What a frame draws with: the decks, the light's colours (CSS colours), the sun's direction and how much it shows. */
 export type DeckFrame = {
@@ -733,6 +782,12 @@ export function sunsetOn(height: number, altitude: number, planet = 6371): numbe
   return rise * fall;
 }
 
+/** Whether there is anything of the clouds to draw. */
+const cloudy = (decks: Decks, veil: DeckFrame['veil']) =>
+  [decks.low, decks.mid, decks.high].some((d) => d.cover > 0.005) || decks.halo > 0.01 || (veil?.opacity ?? 0) > 0.003 || decks.convection.share > 0.0005 || decks.lenses.share > 0.001;
+
+type Picture = { tex: WebGLTexture; fbo: WebGLFramebuffer };
+
 /** The decks on their canvas: `place` when the scene's size changes, `draw` on each beat. */
 export class DeckRenderer {
   private gl: WebGL2RenderingContext;
@@ -743,6 +798,7 @@ export class DeckRenderer {
   // compiles them). Drawn once ready, nothing before.
   private decksRef: ProgramRef | null = null;
   private heapsRef: ProgramRef | null = null;
+  private fadeRef: ProgramRef | null = null;
   private program: WebGLProgram | null = null;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private vao: WebGLVertexArrayObject;
@@ -753,14 +809,23 @@ export class DeckRenderer {
   private heapBuffer: WebGLBuffer;
   private box = { w: 1, h: 1, vw: 1, horizon: 1 };
   private start = performance.now();
-  private last = -Infinity;
+  /** The last picture and the one it fades into, from `from` to `until` (ms), drawn as the clouds will be at `moment`. */
+  private pictures: [Picture, Picture] | null = null;
+  private from = 0;
+  private until = -Infinity;
+  private moment = -Infinity;
+  /** The fade as last laid, and when; the light the last picture was drawn in. */
+  private laid = { share: -1, at: -Infinity };
+  private light: number[] = [];
+  /** The clouds' numbers, following the weather's (lib/glide.ts), and what was picked by hand when they last jumped to them. */
+  private glide: Glide<Decks> | null = null;
+  private picked = -1;
   private offsets: [number, number][] = [
     [0, 0],
     [0, 0],
     [0, 0],
     [0, 0],
   ];
-  private lastTime = 0;
   private shown = false;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -819,7 +884,7 @@ export class DeckRenderer {
 
   /** One of its programs will never be ready (lib/glProgram.ts said why): the scene goes back to the browser's drawing. */
   get failed(): boolean {
-    return !!this.decksRef?.failed || !!this.heapsRef?.failed;
+    return !!this.decksRef?.failed || !!this.heapsRef?.failed || !!this.fadeRef?.failed;
   }
 
   /** The sky's box: the scene `width` wide, down to the horizon; the view `vw` wide (the projection's). */
@@ -828,43 +893,122 @@ export class DeckRenderer {
     // Half the screen's resolution: the clouds are soft, and every pixel is a few octaves of noise for three decks.
     const scale = Math.max(0.5, dpr * 0.5);
     this.surface.place(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(this.box.h * scale)), { x: 0, y: 0, w: width, h: this.box.h });
-    this.last = -Infinity;
+    this.freePictures();
   }
 
-  /** Draws the decks at `now` (ms), at most `rate` times a second. */
-  draw(now: number, frame: DeckFrame, rate: number) {
+  private freePictures() {
+    for (const p of this.pictures ?? []) {
+      this.gl.deleteFramebuffer(p.fbo);
+      this.gl.deleteTexture(p.tex);
+    }
+    this.pictures = null;
+    this.until = -Infinity;
+    this.shown = false;
+  }
+
+  private newPicture(): Picture {
+    const gl = this.gl;
+    const tex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, this.surface.width, this.surface.height);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { tex, fbo };
+  }
+
+  /**
+   * Draws the clouds at `now` (ms). `picked`: goes up as something is picked by hand (another world, another weather,
+   * another moment), shown at once; else they follow the weather's numbers gently.
+   */
+  draw(now: number, frame: DeckFrame, picked = 0) {
     const gl = this.gl;
     if (gl.isContextLost()) return;
-    const list: Deck[] = [frame.decks.low, frame.decks.mid, frame.decks.high];
-    const veil = frame.veil && frame.veil.opacity > 0.003 ? frame.veil : null;
-    const { convection, lenses } = frame.decks;
-    const visible = list.some((d) => d.cover > 0.005) || frame.decks.halo > 0.01 || veil !== null || convection.share > 0.003 || lenses.share > 0.001;
-    if (!visible) {
-      if (this.shown) {
+    this.glide ??= new Glide(frame.decks);
+    if (picked !== this.picked) {
+      this.picked = picked;
+      this.glide.jump(frame.decks);
+      this.until = -Infinity;
+      this.shown = false;
+    }
+    if (!cloudy(frame.decks, frame.veil) && !cloudy(this.glide.now, frame.veil)) {
+      this.glide.jump(frame.decks);
+      if (this.pictures) {
         this.surface.bind();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        this.shown = false;
+        this.freePictures();
       }
       return;
     }
-    if (this.shown && now - this.last < 1000 / rate) return;
     this.decksRef ??= requestProgram(gl, VS, FS);
+    this.fadeRef ??= requestProgram(gl, VS_FADE, FS_FADE);
     const decks = this.decksRef.get();
-    if (!decks) return;
+    const fade = this.fadeRef.get();
+    if (!decks || !fade) return;
     this.program = decks.program;
     this.u = decks.u;
-    this.last = now;
-    this.shown = true;
-    // Each deck carried by its wind since the last frame (its wind may change from moment to moment).
-    const t = this.still ? 0 : (now - this.start) / 1000;
-    const dt = Math.max(0, Math.min(5, t - this.lastTime));
-    this.lastTime = t;
+    this.pictures ??= [this.newPicture(), this.newPicture()];
+    const speed = deckSpeed(this.glide.now, (this.box.horizon * UP) / 2);
+    if (now >= this.until) {
+      // The last picture shows whole: the next one, for when it will. (The first of all for now, shown at once; sooner
+      // while the light changes fast.)
+      const light = (['lit', 'body', 'haze'] as const).flatMap((k) => parseColor(frame.colors[k]).slice(0, 3));
+      const turned = this.shown ? Math.max(0, ...light.map((v, i) => Math.abs(v - (this.light[i] ?? v)))) : 0;
+      const next = turned > 0.02 ? Math.max(66, (this.until - this.from) * (0.02 / turned)) : Infinity;
+      const ahead = this.shown ? Math.min(next, pictureMs(speed)) : 0;
+      this.light = light;
+      this.pictures = [this.pictures[1], this.pictures[0]];
+      this.picture(this.pictures[1], now + ahead, frame);
+      this.from = now;
+      this.until = now + ahead;
+      this.laid.share = -1;
+      this.shown = true;
+    }
+    const share = this.until > this.from ? Math.min(1, (now - this.from) / (this.until - this.from)) : 1;
+    if (share === this.laid.share || (this.laid.share >= 0 && share < 1 && now - this.laid.at < fadeMs(speed))) return;
+    this.laid = { share, at: now };
+    this.surface.bind();
+    gl.disable(gl.BLEND);
+    gl.useProgram(fade.program);
+    this.pictures.forEach((p, i) => {
+      gl.activeTexture(i === 0 ? gl.TEXTURE0 : gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, p.tex);
+    });
+    gl.uniform1i(fade.u.u_from!, 0);
+    gl.uniform1i(fade.u.u_to!, 1);
+    gl.uniform1f(fade.u.u_share!, share);
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /** Draws the clouds as they will be at `moment` (ms) into a picture. */
+  private picture(into: Picture, moment: number, frame: DeckFrame) {
+    const gl = this.gl;
+    const since = Number.isFinite(this.moment) ? Math.max(0, (moment - this.moment) / 1000) : 0;
+    this.moment = moment;
+    const shown = this.glide!.step(frame.decks, since);
+    const list: Deck[] = [shown.low, shown.mid, shown.high];
+    const veil = frame.veil && frame.veil.opacity > 0.003 ? frame.veil : null;
+    const { convection, lenses } = shown;
+    // Each deck carried by its wind since the last picture (its wind may change from moment to moment).
+    const t = this.still ? 0 : (moment - this.start) / 1000;
+    const dt = this.still ? 0 : Math.min(5, since);
     [...list, convection].forEach((d, i) => {
       this.offsets[i]![0] += d.wind[0] * dt;
       this.offsets[i]![1] += d.wind[1] * dt;
     });
-    this.surface.bind();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into.fbo);
+    gl.viewport(0, 0, this.surface.width, this.surface.height);
+    // (The state a draw starts from: the scene's other renderers draw in this context too.)
+    for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.SCISSOR_TEST, gl.CULL_FACE]) gl.disable(test);
+    gl.colorMask(true, true, true, true);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.program);
@@ -889,17 +1033,17 @@ export class DeckRenderer {
     const colors = Object.fromEntries((['lit', 'body', 'shade', 'haze', 'sunset'] as const).map((k) => [k, parseColor(frame.colors[k]).slice(0, 3)]));
     for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.u[`u_${k}`]!, v);
     gl.uniform4f(this.u.u_sun!, ...frame.sun);
-    const air = frame.decks.air;
+    const air = shown.air;
     gl.uniform4f(this.u.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
     gl.uniform4f(this.u.u_airB!, air.weather, air.weatherScale, frame.planet, 0);
-    gl.uniform1f(this.u.u_halo!, frame.decks.halo);
+    gl.uniform1f(this.u.u_halo!, shown.halo);
     const [vr, vg, vb, va] = veil ? parseColor(veil.color) : [0, 0, 0, 0];
     const v = va * (veil?.opacity ?? 0);
     gl.uniform4f(this.u.u_veil!, vr * v, vg * v, vb * v, v);
     // The lenses where they stand.
     gl.uniform4f(this.u.u_lna!, lenses.height, lenses.cell, lenses.share, lenses.thick);
     gl.uniform4f(this.u.u_lnb!, lenses.origin[0], lenses.origin[1], lenses.iris ? 1 : 0, 0);
-    gl.uniform1f(this.u.u_amber!, frame.decks.amber);
+    gl.uniform1f(this.u.u_amber!, shown.amber);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.lenses);
     gl.uniform1i(this.u.u_lenses!, 0);
@@ -912,7 +1056,8 @@ export class DeckRenderer {
     // ... the clouds, far to near, carried by the low wind from where this planet's field starts ...
     const cv = convection;
     const off = this.offsets[3]!;
-    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air);
+    // (None under a whole overcast, which hides them.)
+    const sprites = shown.low.cover > 0.992 && shown.low.opacity >= 1 ? new Float32Array(0) : heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air);
     if (sprites.length > 0) this.heapsRef ??= requestProgram(gl, VS_HEAP, FS_HEAP);
     const heaps = sprites.length > 0 ? this.heapsRef!.get() : null;
     if (heaps) {
@@ -942,6 +1087,7 @@ export class DeckRenderer {
 
   dispose() {
     if (!this.gl.isContextLost()) {
+      this.freePictures();
       this.gl.deleteTexture(this.lenses);
       this.gl.deleteVertexArray(this.vao);
       this.gl.deleteVertexArray(this.heapVao);

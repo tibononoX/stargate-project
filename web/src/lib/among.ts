@@ -272,7 +272,7 @@ export function amongLooks(among: Among, gaps: readonly Gap[], scene: AmongScene
     seed: (scene.seed * 31 + salt * 977) % 9973,
     ...part,
   });
-  // How high the air clouds over the plain, km: its lifting level, never above the low deck's own height by much.
+  // How high the air clouds over the plain now, km: its lifting level, never above the low deck's own height by much.
   const level = clamp(liftingLevel(scene.humidity, scene.temperature), 0.4, Math.max(0.6, decks.low.height * 2));
   return gaps.map((gap, i) => {
     const out: AmongLook[] = [];
@@ -282,7 +282,8 @@ export function amongLooks(among: Among, gaps: readonly Gap[], scene: AmongScene
     // The clouds' shadows on it, as wide as its distance makes them (a low sun's lost in the light of the sky).
     const shadow = among.shadow * scene.sunShows * smooth(0.07, 0.37, scene.sun[1]);
     if (shadow > 0.02) {
-      const cell = clamp(decks.convection.cell * 2, 2.6, 8);
+      // (Of one size whatever the weather, as are the banks' distances below: stretched by it they slid over the land.)
+      const cell = clamp(decks.low.cell * 2, 2.6, 8);
       out.push(
         look('shade', gap.distance, { box: { x: span.x, y: gap.top - 12, w: span.w, h: horizon * 1.35 - gap.top + 12 }, base: horizon, thick: 1, cell, cover: among.shaded, soft: 0.22, opacity: 0.45 * shadow * (1 - 0.75 * veil) }, 1),
       );
@@ -318,7 +319,7 @@ export function amongLooks(among: Among, gaps: readonly Gap[], scene: AmongScene
         for (const [n, share, depth, part] of [[0, 0.6, 0.2, 0.8], [1, 0.3, 0.3, 1]] as const) {
           const base = at(share);
           // As far as a cloud that high would look there, between the range and the next one.
-          const distance = clamp(((level + 0.5 + 0.4 * (1 - n)) * focal) / Math.max(1, horizon - base), Math.max(gap.next * 1.4, gap.distance * 0.25), gap.distance * 0.95);
+          const distance = clamp(((1.5 + 0.4 * (1 - n)) * focal) / Math.max(1, horizon - base), Math.max(gap.next * 1.4, gap.distance * 0.25), gap.distance * 0.95);
           const perKm = focal / distance;
           const thick = clamp((depth * shown) / perKm, 0.12, 0.6);
           out.push(

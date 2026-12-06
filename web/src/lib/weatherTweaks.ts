@@ -77,6 +77,7 @@ export const TWEAKS: readonly TweakDef[] = [
   part('ground', 'snow', 'Snow lying'),
   part('ground', 'hail', 'Hail lying'),
   part('weather', 'temperature', 'Temperature', '°C', -80, 60, 1),
+  part('ground', 'ice', 'Ice on the puddles'),
 ];
 
 /** The numbers set by hand, by `group.key` (absent: the weather's own). */
@@ -147,13 +148,13 @@ export function tweakAmong(a: Among, t: WeatherTweaks | undefined): Among {
   return t && groupSet(t, 'among') ? { ...a, ...pick(t, 'among') } : a;
 }
 
-/** What lies on the ground (shared weather.ts groundWetness) with what is set of it. */
-export function tweakGround<S extends { snow: number; hail: number }>(soil: S, t: WeatherTweaks | undefined): S {
+/** What lies on the ground (shared ground.ts) with what is set of it. */
+export function tweakGround<S extends { snow: number; hail: number; ice: number }>(soil: S, t: WeatherTweaks | undefined): S {
   return t && groupSet(t, 'ground') ? { ...soil, ...pick(t, 'ground') } : soil;
 }
 
 /** What a number is now, set or the weather's own: from the weather (its parts and layers), the decks, what hangs among the mountains or what lies on the ground. */
-export function tweakValueIn(d: TweakDef, w: Weather, decks: Decks, among: Among, ground: { snow: number; hail: number }): number {
+export function tweakValueIn(d: TweakDef, w: Weather, decks: Decks, among: Among, ground: { snow: number; hail: number; ice: number }): number {
   switch (d.group) {
     case 'ground':
       return ground[d.key as keyof typeof ground];

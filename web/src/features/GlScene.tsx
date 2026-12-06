@@ -19,6 +19,7 @@ export const GlScene = memo(function GlScene({
   flicker,
   wind = null,
   snow = 0,
+  picked = 0,
   screen = false,
   className = 'scene-layer',
   onLost,
@@ -33,14 +34,16 @@ export const GlScene = memo(function GlScene({
   wind?: SwayWind | null;
   /** How deep the snow piled on what stands on the ground is, 0 to 1. */
   snow?: number;
+  /** Goes up as something is picked by hand (another world, weather or moment): what hangs among the mountains is then drawn so at once, else it changes gently. */
+  picked?: number;
   screen?: boolean;
   className?: string;
   /** The graphics card can't draw it (useGlCanvas.ts). */
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const latest = useRef({ items, vars, width, height, flicker, wind, snow });
-  latest.current = { items, vars, width, height, flicker, wind, snow };
+  const latest = useRef({ items, vars, width, height, flicker, wind, snow, picked });
+  latest.current = { items, vars, width, height, flicker, wind, snow, picked };
   const setup = (r: LandRenderer) => {
     const l = latest.current;
     r.flicker = l.flicker ?? null;
@@ -54,6 +57,7 @@ export const GlScene = memo(function GlScene({
     r.wind = w;
     r.clock = ms;
     r.snow = latest.current.snow;
+    r.picked = latest.current.picked;
     r.draw(now);
   };
   const renderer = useGlCanvas(holder, madeWith(LandRenderer.create, setup), draw, 'gl scene', onLost);

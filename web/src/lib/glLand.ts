@@ -832,6 +832,8 @@ export class LandRenderer {
   gust = 1;
   /** How deep the snow piled on what stands on the ground is, 0 to 1 (lib/groundCover.ts `snowDepth`), set before each frame. */
   snow = 0;
+  /** Goes up as something is picked by hand (GlScene): what hangs among the mountains jumps to it. */
+  picked = 0;
   /** No motion (the player asked for less; a dev comparison at rest). */
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private lums = new Map<string, { from: number; to: number; at: number }>();
@@ -1579,7 +1581,7 @@ export class LandRenderer {
     if (water) this.mirrored = mirror?.version ?? 0;
     this.drewMoving = moving;
     this.drawnAt = now;
-    this.passes.carry(passes, t, this.still);
+    this.passes.carry(passes, t, this.still, this.picked);
 
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);

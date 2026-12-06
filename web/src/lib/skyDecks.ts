@@ -261,7 +261,8 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
     base: 1.2 * tall,
     // Fair cumulus a kilometre or two across; towers wider, a storm's several kilometres.
     cell: (1.4 + 2.2 * cg + 4.5 * cb) * wide,
-    share: clamp01((0.45 * cu * under + 0.2 * cg + 0.2 * cb) * amount),
+    // (As they grow into towers the small ones are drawn into them: fewer, bigger.)
+    share: clamp01((0.45 * cu * under * (1 - 0.7 * Math.max(cg, cb)) + 0.15 * cg + 0.06 * cb) * amount),
     // Fair cumulus a kilometre or so deep; congestus up to five or six; a cumulonimbus to the tropopause.
     top: (0.8 + 0.6 * cu + 4.5 * cg + 9 * cb) * tall,
     cap: 10 * tall,
@@ -311,8 +312,9 @@ export function decksOf(w: Weather, env: Environment, seed: number, body?: Pick<
       height: 9 * tall,
       cover: highCover,
       // Long streaks of ice, combed along the high wind; thickening into a milky veil.
+      // (Its streaks always as long: stretched by the weather they slid along the sky.)
       cell: 3 * wide,
-      stretch: 5 - 3 * veil,
+      stretch: 4.4,
       lumps: 1 - 0.7 * veil,
       soft: 0.12 + 0.1 * veil,
       wind: along(aHigh, 4),
@@ -346,11 +348,8 @@ export function deckPoint(dir: [number, number, number], height: number): { x: n
   return { x: dir[0] * t, z: dir[2] * t, distance: t };
 }
 
-/**
- * How often the decks need drawing (per second) to move smoothly: as often as their fastest overhead drift moves
- * half a pixel (`pxPerRadian`: the sky's scale overhead), between 4 and 30.
- */
-export function deckRate(decks: Decks, pxPerRadian: number): number {
+/** How fast the clouds cross the sky, px/s: the fastest of them, overhead (`pxPerRadian`: the sky's scale there). */
+export function deckSpeed(decks: Decks, pxPerRadian: number): number {
   let fastest = 0;
   for (const d of [decks.low, decks.mid, decks.high]) {
     if (d.cover <= 0.01) continue;
@@ -358,5 +357,15 @@ export function deckRate(decks: Decks, pxPerRadian: number): number {
   }
   const c = decks.convection;
   if (c.share > 0.005) fastest = Math.max(fastest, (Math.hypot(c.wind[0], c.wind[1]) / c.base) * pxPerRadian);
-  return Math.min(30, Math.max(4, fastest * 2));
+  return fastest;
 }
+
+/**
+ * How long (ms) the clouds' picture can stand for, at that speed (px/s): until they have moved a pixel, between 33 ms
+ * and a second. Drawn for the moment it ends, the last one fading into it meanwhile (lib/glDecks.ts): shifted by no
+ * more than a pixel, the one fading into the other moves as smoothly as if it were drawn at every frame.
+ */
+export const pictureMs = (speed: number) => Math.min(1000, Math.max(33, 1000 / Math.max(0.01, speed)));
+
+/** And how often the fade moves on (ms): a tenth of a pixel at a time, twelve times a second at least. */
+export const fadeMs = (speed: number) => Math.min(80, 100 / Math.max(0.01, speed));

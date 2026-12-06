@@ -1,6 +1,6 @@
 import { ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, weatherAt, type Biome, type Environment, type Weather, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CONVECTIVE, FAR_AIR, airOf, airThrough, deckPoint, deckRate, decksOf, risingShares, skyDirection } from '../src/lib/skyDecks.ts';
+import { CONVECTIVE, FAR_AIR, airOf, airThrough, deckPoint, deckSpeed, decksOf, fadeMs, pictureMs, risingShares, skyDirection } from '../src/lib/skyDecks.ts';
 import { HEAP_FLOATS, heapSprites } from '../src/lib/heaps.ts';
 import { IRIS, iridescence } from '../src/lib/glDecks.ts';
 import { ACROSS as ACROSS_, UP as UP_ } from '../src/lib/skyProjection.ts';
@@ -85,12 +85,23 @@ describe('the cloud decks', () => {
     expect(deckPoint([0, -0.1, 0.99], 2)).toBeNull();
   });
 
-  it('is drawn as often as it visibly moves, within limits', () => {
-    const calm = at({ layers: { high: 0, mid: 0, low: 0.8, convective: 0 }, wind: 0 });
-    const gale = at({ layers: { high: 0.8, mid: 0, low: 0.8, convective: 0 }, wind: 1 });
-    expect(deckRate(calm, 250)).toBeGreaterThanOrEqual(4);
-    expect(deckRate(gale, 250)).toBeGreaterThan(deckRate(calm, 250));
-    expect(deckRate(gale, 250)).toBeLessThanOrEqual(30);
+  it('is drawn as often as it has moved a pixel, each picture fading into the next a tenth of one at a time', () => {
+    const calm = deckSpeed(at({ layers: { high: 0, mid: 0, low: 0.8, convective: 0 }, wind: 0 }), 250);
+    const gale = deckSpeed(at({ layers: { high: 0.8, mid: 0, low: 0.8, convective: 0 }, wind: 1, power: 5 }), 250);
+    expect(gale).toBeGreaterThan(3 * calm);
+    for (const speed of [0, calm, gale, 200]) {
+      expect(pictureMs(speed)).toBeGreaterThanOrEqual(33);
+      expect(pictureMs(speed)).toBeLessThanOrEqual(1000);
+      if (pictureMs(speed) > 33) expect((speed * pictureMs(speed)) / 1000).toBeLessThanOrEqual(1 + 1e-9);
+      expect((speed * fadeMs(speed)) / 1000).toBeLessThanOrEqual(0.1 + 1e-9);
+      expect(fadeMs(speed)).toBeLessThanOrEqual(80);
+    }
+  });
+
+  it('keep their patterns where they are as the weather changes: only the wind moves them', () => {
+    // (A cell or a stretch that followed the weather slid its whole deck along the sky.)
+    const sizes = (kind: WeatherKind) => (['low', 'mid', 'high'] as const).map((k) => [preview(kind)[k].cell, preview(kind)[k].stretch, preview(kind)[k].height]);
+    for (const kind of ['few', 'cloudy', 'rain', 'storm'] as const) expect(sizes(kind), kind).toEqual(sizes('clear'));
   });
 });
 

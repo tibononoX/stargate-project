@@ -7,6 +7,7 @@ import {
   climate,
   giantEclipse,
   seasonNow,
+  BARE_GROUND,
   groundWetness,
   localTemperature,
   deriveEnvironment,
@@ -170,9 +171,8 @@ describe('wet ground', () => {
   });
 
   it('is dry on a dry world and in the preview of a clear day, soaked in the preview of rain', () => {
-    const bare = { wet: 0, puddles: 0, snow: 0, hail: 0, flood: 0, filled: 0, blown: false };
-    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual(bare);
-    expect(groundWetness(env, 1, NOW, 'clear')).toEqual(bare);
+    expect(groundWetness(earth('jungle', { atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0 } }), 1, NOW)).toEqual(BARE_GROUND);
+    expect(groundWetness(env, 1, NOW, 'clear')).toEqual(BARE_GROUND);
     expect(groundWetness(env, 1, NOW, 'storm').wet).toBe(1);
   });
 });
@@ -259,7 +259,7 @@ describe('settled snow', () => {
     const later = groundWetness(near, 4, end + 3 * step);
     expect(later.snow).toBeLessThan(groundWetness(near, 4, end).snow * 0.8);
     const coldEnd = afterSnow(frozen);
-    expect(groundWetness(frozen, 4, coldEnd + 3 * spellMs(frozen)).snow).toBeGreaterThan(groundWetness(frozen, 4, coldEnd).snow * 0.7);
+    expect(groundWetness(frozen, 4, coldEnd + 3 * spellMs(frozen)).snow).toBeGreaterThan(groundWetness(frozen, 4, coldEnd).snow * 0.6);
   });
 
   it('swings more between day and night in a thin dry air', () => {

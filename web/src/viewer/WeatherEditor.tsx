@@ -36,7 +36,7 @@ export function WeatherEditor({
   weather: Weather;
   decks: Decks;
   among: Among;
-  ground: { snow: number; hail: number };
+  ground: { snow: number; hail: number; ice: number };
   ch: (...keys: string[]) => boolean;
 }) {
   const key = (d: TweakDef) => `tw:${tweakPath(d)}`;

@@ -169,8 +169,14 @@ void main() {
     c = mix(c, mix(bed, plain, shine) * (s > 0.0 ? 1.22 : 0.78), 0.75 * abs(s));
   }
   if (u_water.z > 0.001) c = mix(c, plain * 1.2 + 0.06, 0.6 * max(rings(g.xy / 30.0), rings(g.xy / 21.0 + 17.3)));
-  // Ice: white and dull, whitest along the shore, where it froze first.
-  if (u_time.w > 0.0) c = mix(c, u_frost, u_time.w * mix(0.82, 0.5, smoothstep(0.05, 0.05 + 2.0 * edge, deep + 0.04 * (vnoise(g.xy / 24.0) - 0.5))));
+  // Ice: white and dull, from the shores in (the shallows freeze first and thaw last), its edge uneven; whitest along
+  // the shore.
+  if (u_time.w > 0.0) {
+    float inwards = deep / (deep + 0.08) + 0.16 * (vnoise(g.xy / 26.0) - 0.5) + 0.06 * (vnoise(g.xy / 9.0 + 4.0) - 0.5);
+    float line = 1.25 * u_time.w - 0.12;
+    float soft = max(1.5 * fwidth(inwards), 0.02);
+    c = mix(c, u_frost, smoothstep(line + soft, line - soft, inwards) * mix(0.84, 0.56, smoothstep(0.3, 0.6, inwards)));
+  }
   // The soil soaked dark along the shore.
   float soaked = 0.42 * u_shore * smoothstep(-${SOAKED.toFixed(2)}, -${(SOAKED * 0.8).toFixed(3)}, deep);
   float inside = clamp(deep / edge + 0.5, 0.0, 1.0);
@@ -310,11 +316,12 @@ void main() {
     float x = (v_pos.x - u_plane.z) / wide + 9.0 * hash2(vec2(row, 5.0 * float(i) + u_plane.w));
     vec2 id = vec2(floor(x), row + 61.0 * float(i));
     // (Far off more of them stand in each px of ground.)
-    float grown = smoothstep(0.0, 0.1, here * (1.15 - 0.35 * n) - 0.04 - 0.2 * float(i) - 0.9 * hash2(id));
+    float grown = smoothstep(0.0, 0.14, here * (1.15 - 0.35 * n) - 0.03 - 0.2 * float(i) - 0.9 * hash2(id));
     if (grown <= 0.0) continue;
-    float r = tall * u_hail.y * (0.16 + 0.13 * hash2(id + 7.1)) * (0.45 + 0.55 * grown);
+    // (Each comes as it lands and shrinks as it melts.)
+    float r = tall * u_hail.y * (0.16 + 0.13 * hash2(id + 7.1)) * (0.25 + 0.75 * grown);
     vec2 e = vec2((x - id.x - 0.5 - 0.68 * (hash2(id + 3.3) - 0.5)) * wide, (rows - row - 0.5 - 0.34 * (hash2(id + 9.4) - 0.5)) * tall);
-    float a = clamp((r - length(e)) * u_hail.z + 0.5, 0.0, 1.0) * min(1.0, 2.2 * r * u_hail.z);
+    float a = clamp((r - length(e)) * u_hail.z + 0.5, 0.0, 1.0) * min(1.0, 2.2 * r * u_hail.z) * min(1.0, 3.0 * grown);
     float under = smoothstep(-0.1 * r, 0.6 * r, e.y + 0.35 * e.x) * min(1.0, 0.45 * r * u_hail.z);
     c = vec4(mix(u_lit, u_shade, 0.8 * under), 1.0) * a + c * (1.0 - a);
   }

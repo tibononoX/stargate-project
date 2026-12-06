@@ -63,7 +63,8 @@ describe("the creatures' voices", () => {
         }
       }
     }
-  });
+    // (Many songs made: 1.5 s alone, past 5 under the whole check's load.)
+  }, 20_000);
 
   it('sing at their pitch: a whistle nearly one note, a hoot low, a roar deep', () => {
     for (const [kind, f] of [['whistle', 2850], ['hoot', 400], ['coo', 540], ['howl', 600]] as const) {

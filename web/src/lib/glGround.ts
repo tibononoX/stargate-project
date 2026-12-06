@@ -16,6 +16,7 @@
 import { fans, flatten } from './glPath.ts';
 import { linearGradientOf, rgbaOf, type Rgba } from './glSky.ts';
 import { amongSpeed, type AmongForm, type AmongLook } from './among.ts';
+import { Glide } from './glide.ts';
 import type { DropsLook } from './drops.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
 import { holdNext, mistField, ruffled, type GroundPlane, type HailLook, type Hold, type MistField, type SnowLook, type SoilLook, type WaterLook } from './groundCover.ts';
@@ -106,11 +107,14 @@ export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Dro
 /** How often the water is drawn again when only the wind or what it mirrors moves it, ms. */
 export const WATER_EVERY = 50;
 
-/** How long (ms) what hangs among the ranges can stay as it was drawn: until it has moved half a pixel, a second and a half at most. */
+/** Which thing among the ranges it is, from one moment to the next. */
+const hungKey = (q: AmongPass) => `${q.form}|${q.seed}|${Math.round(q.perKm * 100)}`;
+
+/** How long (ms) what hangs among the ranges can stay as it was drawn: until it has moved a tenth of a pixel, a fifth of a second at most (it changes too). */
 export function amongPace(passes: readonly Pass[]): number {
   const airs = passes.filter((q): q is AmongPass => q.kind === 'among');
   if (airs.length === 0) return Infinity;
-  return Math.min(1500, Math.max(50, 500 / Math.max(0.01, amongSpeed(airs))));
+  return Math.min(200, 100 / Math.max(0.01, amongSpeed(airs)));
 }
 
 /**
@@ -1014,6 +1018,9 @@ export class PassDrawer {
   private awaiting = false;
   /** How far the low wind has carried what hangs among the ranges (km: right, ahead), and when that was (s). */
   private carried = { x: 0, z: 0, t: -1 };
+  /** Each of those things as it has followed the weather so far (carry), and what was picked by hand when it last jumped. */
+  private hung = new Map<string, Glide<AmongPass>>();
+  private picked = 0;
   /** How far the near ground's ripples have gone with the wind (right, away), how far its mist has, and when that was (s). */
   private waved = { x: 0, z: 0, run: 0, t: -1 };
   /** Its water's hold on it (lib/groundCover.ts), that world's; where the mist it streams off as is. */
@@ -1173,9 +1180,10 @@ export class PassDrawer {
 
   /**
    * Carries what hangs among the ranges with the wind since the last frame drawn (its wind changes from moment to
-   * moment: the way it has come is summed, not the time times the wind).
+   * moment: the way it has come is summed, not the time times the wind), and has each thing there follow the weather
+   * gently (lib/glide.ts), or go straight to what was picked by hand (`picked` gone up).
    */
-  carry(passes: readonly Pass[], t: number, still: boolean) {
+  carry(passes: readonly Pass[], t: number, still: boolean, picked = 0) {
     const air = passes.find((q): q is AmongPass => q.kind === 'among');
     const c = this.carried;
     const dt = c.t < 0 || still ? 0 : Math.min(5, Math.max(0, t - c.t));
@@ -1183,6 +1191,18 @@ export class PassDrawer {
       c.x += air.wind[0] * dt;
       c.z += air.wind[1] * dt;
     }
+    if (picked !== this.picked) this.hung.clear();
+    this.picked = picked;
+    const gone = new Set(this.hung.keys());
+    for (const q of passes) {
+      if (q.kind !== 'among') continue;
+      const key = hungKey(q);
+      const had = this.hung.get(key);
+      if (had) had.step(q, c.t < 0 ? 0 : t - c.t);
+      else this.hung.set(key, new Glide(q));
+      gone.delete(key);
+    }
+    for (const key of gone) this.hung.delete(key);
     c.t = t;
   }
 
@@ -1606,8 +1626,10 @@ export class PassDrawer {
   }
 
   /** Draws one pass on the canvas (bound, its viewport set): `frame.box` is the canvas's box in the scene. */
-  draw(pass: Pass, frame: PassFrame) {
+  draw(given: Pass, frame: PassFrame) {
     const gl = this.gl;
+    // (What hangs among the ranges, as far as it has followed the weather.)
+    const pass = given.kind === 'among' ? (this.hung.get(hungKey(given))?.now ?? given) : given;
     const box = passBox(pass, this.size.width, this.size.height);
     if (!box) return;
     switch (pass.kind) {

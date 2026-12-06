@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, systemSky, tearsWater, turnMs, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -634,9 +634,15 @@ function Fall({ layer, view }: { layer: FallLayer; view: { width: number; height
 }
 
 /**
- * The storm's lightning at this moment, re-rendering for each flash (its times come from the server's
- * clock and the seed, so every player sees the same flash). Null outside storms.
+ * Goes up each time something the scene is drawn from is picked by hand (another world, weather or moment): its clouds
+ * are then drawn so at once; as the weather goes on by itself they follow it gently (lib/glide.ts).
  */
+function usePicked(...what: unknown[]): number {
+  const last = useRef({ what, n: 0 });
+  if (what.some((v, i) => v !== last.current.what[i])) last.current = { what, n: last.current.n + 1 };
+  return last.current.n;
+}
+
 /** With the weather set by hand (the viewer), a spell of it passes over the ground in this long, s: seven times as fast as in the game or so. */
 const GROUND_SPELL = 100;
 
@@ -645,7 +651,7 @@ const GROUND_SPELL = 100;
  * drawn), it goes on from what that weather begins with as one watches: hail gathers and melts, puddles fill, dry or
  * freeze. (The puddles a hurricane blows away stay in it: one sees them go, lib/groundCover.ts.)
  */
-function useGround(env: Environment, seed: number, now: number, picked: boolean, weather: WeatherKind | undefined, tweaks: WeatherTweaks | undefined, sky: Weather): Ground {
+function useGround(env: Environment, seed: number, now: number, picked: boolean, weather: WeatherKind | undefined, tweaks: WeatherTweaks | undefined, sky: Weather, altitude: number): Ground {
   const own = groundWetness(env, seed, now, weather);
   const byHand = weather !== undefined || Object.keys(tweaks ?? {}).length > 0;
   const live = useRef<{ env: Environment; seed: number; weather: WeatherKind | undefined; now: number; at: number; ground: Ground } | null>(null);
@@ -656,7 +662,7 @@ function useGround(env: Environment, seed: number, now: number, picked: boolean,
   // (Another world, another weather picked, another moment: from what it begins with.)
   else if (!l || l.env !== env || l.seed !== seed || l.weather !== weather || Math.abs(now - l.now) > 60_000) live.current = l = { env, seed, weather, now, at, ground: { ...own, blown: false, puddles: own.filled } };
   else if (at - l.at >= 250) {
-    const next = groundAfter(tweakGround(l.ground, tweaks), env, seed, sky, Math.min(5, (at - l.at) / 1000) / GROUND_SPELL);
+    const next = groundAfter(tweakGround(l.ground, tweaks), env, seed, { ...sky, sunlight: sunlightOn(env, sky, altitude) }, Math.min(5, (at - l.at) / 1000) / GROUND_SPELL);
     live.current = l = { ...l, now, at, ground: { ...next, blown: false, puddles: next.filled } };
   }
   useEffect(() => {
@@ -667,6 +673,10 @@ function useGround(env: Environment, seed: number, now: number, picked: boolean,
   return tweakGround(l ? l.ground : picked ? { ...own, blown: false, puddles: own.filled } : own, tweaks);
 }
 
+/**
+ * The storm's lightning at this moment, re-rendering for each flash (its times come from the server's
+ * clock and the seed, so every player sees the same flash). Null outside storms.
+ */
 function useLightning(env: Environment, seed: number, strength: number, power: number) {
   const [, redraw] = useState(0);
   const key = Math.round(strength * 10);
@@ -1041,10 +1051,11 @@ export function PlanetScene({
   const openLook = weatherLook(skyLook(weatherAir(env, sky), clock, shine, eclipsed, auroraShine, heavens.sunSize, nightLights, secondSun), sky);
   const look = realmLook(openLook, env, planet.seed);
   const lightning = useLightning(env, planet.seed, realm ? 0 : sky.lightning, sky.power);
-  const wetness = useGround(env, planet.seed, now, time !== undefined, weather, tweaks, sky);
+  const wetness = useGround(env, planet.seed, now, time !== undefined, weather, tweaks, sky, clock.sun.altitude);
   // The clouds (lib/skyDecks.ts), drawn by the graphics card: the three decks, the heaped clouds rising from the low
   // one (cumulus to cumulonimbus), the lenses over the hills, a hazy moon's bands.
   const decks = tweakDecks(decksOf(sky, env, planet.seed, system.planet), tweaks);
+  const picked = usePicked(planet.seed, yearRound, weather, tweaks, time);
   // The wind at the gate (shared weather.ts windAt, the sound's own): the plants sway (lib/sway.ts) and the rain slants
   // with its gusts, worked out at each beat (features/GlScene.tsx); none in a cave. Under the sea its swell rocks what
   // grows there, more under a stormy sky.
@@ -1479,7 +1490,7 @@ export function PlanetScene({
             wind: breezeMean,
             across: breezeAcross,
             // (An ice cave's meltwater is kept warm.)
-            temperature: realm ? 5 : sky.temperature,
+            ice: realm ? 0 : soil.ice,
             // A hurricane's gusts blow the puddles away, as a mist; they stand again once it has calmed.
             flood: soil.flood,
             mist: sprayIn(look.light),
@@ -1525,7 +1536,7 @@ export function PlanetScene({
           ...passes([
             soil.wet > 0.02 && { kind: 'fill', paint: { css: `linear-gradient(to bottom, ${rgb(skyShine)} ${horizon}px, transparent 85%)` }, opacity: 0.22 * soil.wet, clip },
             // (Open water takes the snow and the hail that fall in it; on ice they lie.)
-            ...(sky.temperature < -2
+            ...(soil.ice > 0.5
               ? [pond && { kind: 'water' as const, ...pond }, hailOn(clip, relief), snowNowOn(clip, relief)]
               : [hailOn(clip, relief), snowNowOn(clip, relief), pond && { kind: 'water' as const, ...pond }]),
           ]),
@@ -2016,6 +2027,7 @@ export function PlanetScene({
             planet: system.planet.radiusKm,
             veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
           }}
+          picked={picked}
           width={width}
           horizon={horizon}
           viewportWidth={vw}
@@ -2029,7 +2041,7 @@ export function PlanetScene({
         />
       )}
       {/* With the graphics card, the land, the ground and the weather up to the particles in one canvas (above). */}
-      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-ground" onLost={onGlLost} />}
+      {glGround && <GlScene items={glGround.back} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} picked={picked} className="scene-layer scene-ground" onLost={onGlLost} />}
       {!card && (
       <>
       {flash && flashSeen && (

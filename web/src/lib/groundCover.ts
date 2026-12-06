@@ -219,15 +219,18 @@ export function lowBox(field: PuddleField, level: number): Box | null {
   return i1 < 0 ? null : { x: x0 + (i0 - 1) * dx, y: y0 + (j0 - 1) * dy, w: (i1 - i0 + 2) * dx, h: (j1 - j0 + 2) * dy };
 }
 
-/** What the water on the near ground is in. `rain`: what falls, mm an hour; `wind`: at the gate, m/s, `across` its share across the view; `mist`: the colour of spray in the light; `flood`: how much of it is a flood's (shared groundWetness), 0 to 1. */
-export type WaterScene = { clip: string; plane: GroundPlane; line: number; ground: Rgb; sky: Rgb; snow: Rgb; mist: Rgb; rain: number; wind: number; across: number; temperature: number; seed: number; flood: number } & Pick<WaterLook, 'tears' | 'settles' | 'blown'>;
+/**
+ * What the water on the near ground is in. `rain`: what falls, mm an hour; `wind`: at the gate, m/s, `across` its share
+ * across the view; `mist`: the colour of spray in the light; `ice`: how much of it is frozen, `flood`: how much of it is
+ * a flood's (shared ground.ts), 0 to 1.
+ */
+export type WaterScene = { clip: string; plane: GroundPlane; line: number; ground: Rgb; sky: Rgb; snow: Rgb; mist: Rgb; rain: number; wind: number; across: number; ice: number; seed: number; flood: number } & Pick<WaterLook, 'tears' | 'settles' | 'blown'>;
 
 /** The water on the near ground at a level, or null: none. */
 export function waterLook(field: PuddleField, level: number, scene: WaterScene): WaterLook | null {
   const box = Number.isFinite(level) ? lowBox(field, level + SOAKED) : null;
   if (!box || !lowBox(field, level)) return null;
-  // A pond freezes over a few degrees below freezing.
-  const ice = smooth(0, -4, scene.temperature);
+  const ice = Math.round(clamp(scene.ice) * 500) / 500;
   // What a hurricane leaves: a marsh's still water; nothing of puddles, their soaked shores neither; a flood whole.
   const still = levelFor(field, field.standing);
   const bare = field.sorted[0]! - SOAKED - 0.03;
@@ -357,7 +360,7 @@ export function hailLook(amount: number, scene: { field: PuddleField | null; cli
     field: scene.field,
     clip: scene.clip,
     plane: scene.plane,
-    amount: Math.round(amount * 200) / 200,
+    amount: Math.round(amount * 1000) / 1000,
     size: Math.round((0.85 + 0.4 * smooth(1, 4, scene.power)) * 20) / 20,
     lit: round(to01(scene.snow)),
     shade: round(to01(scene.snow, 0.72)),
