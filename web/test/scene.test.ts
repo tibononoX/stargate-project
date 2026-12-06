@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, BIOMES, VARIANTS, climate, deriveEnvironment, isSeasonal, planetBody, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, BIOMES, VARIANTS, climate, deriveEnvironment, isSeasonal, planetBody, surfaceTemperature, weatherAt, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, litBySky, nextWait, nightGlow, skyLook, skyOver, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
@@ -8,6 +8,7 @@ import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount, surroundOf } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
 import { plantsIn } from '../src/lib/sway.ts';
+import { weatherLook } from '../src/lib/weather.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
 const base: Environment = { ...deriveEnvironment(4242, COLORS), sky: 'atmosphere', moons: 0 };
@@ -192,6 +193,18 @@ describe('the atmosphere', () => {
     // The whole sky together: its own colour when it is all one, the clouds' by their share.
     skyOver(() => [0.2, 0.4, 0.6], { color: [1, 0, 0], cover: 0 }).forEach((v, i) => expect(v).toBeCloseTo([0.2, 0.4, 0.6][i]!, 6));
     expect(skyOver(() => [0.2, 0.4, 0.6], { color: [1, 0.5, 0.1], cover: 0.5 })[0]).toBeGreaterThan(0.6);
+  });
+
+  it('lays the sky’s own colour over the land at the golden hours: none by day, at night, without air or under a black storm', () => {
+    const cloudy = { ...world('earth'), atmosphere: { ...ATMOSPHERE_PRESETS.earth.atmosphere, clouds: 0.4 } };
+    const wash = skyLook(cloudy, at(0)).wash!;
+    expect(wash.amount).toBeGreaterThan(0.1);
+    expect(wash.amount).toBeLessThan(0.2);
+    expect(wash.color.r).toBeGreaterThan(1.5 * wash.color.b);
+    for (const altitude of [-20, 20, 60]) expect(skyLook(cloudy, at(altitude)).wash, String(altitude)).toBeNull();
+    expect(skyLook(world('airless'), at(0)).wash).toBeNull();
+    const storm = weatherLook(skyLook(cloudy, at(0)), weatherAt(base, 1, 0, 'storm'));
+    expect(storm.wash!.amount).toBeLessThan(0.6 * wash.amount);
   });
 
   it('never dims the land as the sun climbs, whatever the air', () => {

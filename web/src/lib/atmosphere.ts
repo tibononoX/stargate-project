@@ -269,6 +269,12 @@ export type SkyLook = {
   };
   /** Multiplied onto the land: white at an Earth noon. */
   light: Rgb;
+  /**
+   * The sky shining off the land at a low sun (the owner, 2026-12-06: a vivid sky should colour the ground more): its own
+   * colour laid over everything that stands there, as much as `amount`. Dark ground, whose own colour takes no tint,
+   * reflects the sky at the low angle one sees it from. Null by day and by night.
+   */
+  wash: { color: Rgb; amount: number } | null;
   /** Colour of the far air, and how much of it veils the far hills. */
   horizon: Rgb;
   aerial: number;
@@ -497,11 +503,15 @@ export function skyLook(
   // The sky's own light on the land while the sun is low, as the eye sees that sky (the owner, 2026-12-06: at the golden
   // hours "the sky should light up and color the scene properly"; the eye had adapted to the sky alone, over black land):
   // a white stone under a sky is as bright as it is, all of it together, with the clouds the low sun lights.
-  const under = skyOver(
+  // (Nothing of it by day and by night: not worked out then.)
+  const low = hEye > -10 && hEye < 24 && airy > 0;
+  const under: V3 = !low ? [0, 0, 0] : skyOver(
     (elevation, azimuth) => tone(at(elevation, Math.sin(elevation * RAD) * sinH + Math.cos(elevation * RAD) * cosH * Math.cos(azimuth * RAD))),
-    { color: map3((c) => cloud[c] + (0.85 * disc[c] - cloud[c]) * 0.75 * reach * smoothstep(-3.5, -0.5, hEye) * (1 - smoothstep(3, 12, hEye)) * (1 - overcastOpacity)), cover: env.atmosphere.clouds },
+    { color: map3((c) => cloud[c] + (0.9 * disc[c] - cloud[c]) * 0.85 * reach * smoothstep(-3.5, -0.5, hEye) * (1 - smoothstep(3, 12, hEye)) * (1 - 0.3 * overcastOpacity)), cover: env.atmosphere.clouds },
   );
   const light = litBySky(direct, under, hEye, airy, dim);
+  const glare = vivid(under);
+  const washed = low ? 0.17 * airy * smoothstep(-7, -1.5, hEye) * (1 - smoothstep(3, 14, hEye)) * clamp(lum(under) / 0.35) : 0;
 
   return {
     stops,
@@ -523,6 +533,7 @@ export function skyLook(
       reach,
     },
     light: { r: light[0] * 255, g: light[1] * 255, b: light[2] * 255 },
+    wash: washed > 0.004 ? { color: { r: glare[0] * 255, g: glare[1] * 255, b: glare[2] * 255 }, amount: washed } : null,
     ...(lit2 ? { pair: { first: map3((c) => lit[c] * sunLeft), second: map3((c) => lit2[c] * secondLeft) } } : {}),
     horizon: { r: horizon[0] * 255, g: horizon[1] * 255, b: horizon[2] * 255 },
     aerial: aerial * (0.4 + 0.6 * dayness),
@@ -556,18 +567,24 @@ export function skyOver(at: (elevation: number, azimuth: number) => V3, clouds: 
  * brighter of the two, in the colour of both, the sun's first. `dim`: how bright the world's own noon is (1: Earth's).
  */
 export function litBySky(direct: V3, sky: V3, altitude: number, air: number, dim = 1): V3 {
-  const gain = air * smoothstep(-10, -4, altitude) * (1.35 - 0.45 * smoothstep(-6, 3, altitude) - 0.9 * smoothstep(8, 24, altitude));
+  const gain = air * smoothstep(-10, -4, altitude) * (1.6 - 0.65 * smoothstep(-6, 3.5, altitude) - 0.95 * smoothstep(8, 24, altitude));
   const a = lum(direct);
   // (Never brighter than the land is a little later: the eye's own adapting would light it up at sunrise, then dim it.)
-  const most = Math.min(1.05, dim) * (0.37 + 0.21 * smoothstep(-4, 4, altitude) + 0.1 * smoothstep(3, 14, altitude));
+  const most = Math.min(1.05, dim) * (0.42 + 0.17 * smoothstep(-4, 4, altitude) + 0.1 * smoothstep(3, 14, altitude));
   const full = gain * lum(sky);
   const b = (full * most) / (full ** 4 + most ** 4) ** 0.25;
   if (b < 1e-4) return direct;
   const bright = (a ** 4 + b ** 4) ** 0.25;
-  const first = 1.3 + 2.7 * smoothstep(-0.5, 5, altitude);
+  const first = 1 + 2 * smoothstep(0.5, 6, altitude);
   const own = (first * a ** 3) / (first * a ** 3 + b ** 3);
-  return map3((c) => clamp((own * (direct[c] / Math.max(1e-6, a)) + (1 - own) * (sky[c] / Math.max(1e-6, lum(sky)))) * bright));
+  // (Its colour a little stronger than it is, the owner's choice: a vivid sky colours the ground under it.)
+  const hue = vivid(sky);
+  return map3((c) => clamp((own * (direct[c] / Math.max(1e-6, a)) + (1 - own) * (hue[c] / Math.max(1e-6, lum(hue)))) * bright));
 }
+
+/** The sky's colour as it falls on the land at low sun: stronger than it is, as bright. */
+const VIVID = 1.45;
+const vivid = (sky: V3): V3 => map3((c) => clamp(lum(sky) + VIVID * (sky[c] - lum(sky))));
 
 /** What the eye would see change: the light, the sky's colours, the glow, where the sun and moons are. */
 export function skySignature(look: SkyLook, bodies: { x: number; y: number }[]): number[] {

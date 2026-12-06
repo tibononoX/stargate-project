@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chevronBloom, gateEmitters, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom } from '../src/lib/gateLight.ts';
+import { chevronBloom, gateEmitters, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom, overVeil } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 import { GROUND_LINE } from '../src/lib/mount.ts';
 
@@ -37,6 +37,15 @@ describe('gateLightAt (the gate light that a puddle reflects)', () => {
 });
 
 describe('the air in front of the gate (gateVeil, gateMatrix)', () => {
+  it('lays one veil over another as one: the fog over the low sun’s sky', () => {
+    const fog = { color: { r: 200, g: 200, b: 200 }, amount: 0.5 };
+    const sky = { color: { r: 255, g: 100, b: 0 }, amount: 0.1 };
+    expect(overVeil(null, sky)).toEqual(sky);
+    const both = overVeil(fog, sky);
+    expect(both.amount).toBeCloseTo(0.55, 9);
+    expect(both.color.r).toBeCloseTo((200 * 0.5 + 255 * 0.05) / 0.55, 6);
+  });
+
   const fog = { color: { r: 200, g: 205, b: 210 }, mid: 0.7, near: 0.4 };
 
   it('veils the gate as much as the air between: none in clear air, more in thick fog, never all of it', () => {

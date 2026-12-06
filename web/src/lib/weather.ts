@@ -43,6 +43,7 @@ export function weatherLook(look: SkyLook, w: Weather): SkyLook {
   return {
     ...look,
     light: scale(look.light, (1 - 0.4 * w.dark) * (1 - 0.35 * deep)),
+    wash: look.wash && { ...look.wash, amount: look.wash.amount * (1 - 0.8 * w.dark) },
     cloud,
     horizon: scale(look.horizon, (1 - 0.35 * w.dark) * (1 - 0.45 * deep)),
     overcast: { color: css(cloud), opacity: Math.max(look.overcast.opacity, 0.6 * w.dark) },

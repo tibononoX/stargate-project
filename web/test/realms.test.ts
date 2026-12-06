@@ -12,6 +12,7 @@ const noon: SkyLook = {
   glow2: null,
   sun: { color: 'rgb(255, 250, 240)', core: 'white', corona: 'white', opacity: 1, radius: 20, bloom: 'white', reach: 1 },
   light: { r: 255, g: 255, b: 255 },
+  wash: null,
   horizon: { r: 190, g: 215, b: 240 },
   aerial: 0.2,
   stars: 0,

@@ -273,7 +273,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       whether a change of its code changes it: src/tuner/soundBench.ts (web/soundbench.html, not built; run
                       in a throwaway browser by scripts/bench/sound.mjs)),
                       atmosphere.ts (sky colours by scattering; the land's light: the sun's, the night's, and at low sun the whole
-                      sky's as drawn, `skyOver`, `litBySky`), scene.ts (biome geometry from the seed), terrain.ts (the
+                      sky's as drawn, `skyOver`, `litBySky`, and its `wash` over the ground, the stone and the gate), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place (a close pair's two, each by its share and colour: `pairFaceLight`), textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
                       lava.ts (a lava world's channels and lakes, laid out on the ground in metres and seen in

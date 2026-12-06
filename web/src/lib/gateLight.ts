@@ -27,6 +27,14 @@ export function gateVeil(fog: { color: { r: number; g: number; b: number }; mid:
   return amount > 0.01 ? { color: fog.color, amount } : null;
 }
 
+/** One veil over another, as one. */
+export function overVeil(over: Veil | null, under: Veil): Veil {
+  if (!over) return under;
+  const amount = over.amount + under.amount * (1 - over.amount);
+  const mix = (k: 'r' | 'g' | 'b') => (over.color[k] * over.amount + under.color[k] * under.amount * (1 - over.amount)) / Math.max(1e-6, amount);
+  return { color: { r: mix('r'), g: mix('g'), b: mix('b') }, amount };
+}
+
 /** The share of the veil that hides the gate's own lights (the event horizon, lit chevrons): they shine through. */
 export const LIGHTS_THROUGH_VEIL = 0.55;
 

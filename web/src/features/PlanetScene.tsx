@@ -7,7 +7,7 @@ import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosph
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
-import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, type Veil } from '../lib/gateLight.ts';
+import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
@@ -207,6 +207,9 @@ type SunOnLand = { body: { altitude: number; across: number; ahead: number }; hi
 function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: SunOnLand & { planet?: number; second?: SunOnLand | null }): CSSProperties {
   const vars: Record<string, string> = {};
   const haze = look.veil ?? times(look.horizon, look.light);
+  // (The low sun's sky over it all: lib/atmosphere.ts `wash`.)
+  // (The stone and the far land as the ground; the plants less: they stand dark against that sky.)
+  const washed = (c: Rgb, share = 1): Rgb => (look.wash ? mixRgb(c, look.wash.color, share * look.wash.amount) : c);
   const second = sun?.second && look.pair ? { ...sun.second, light: look.pair } : null;
   const faces = geometry.ranges.map((r) => (sun ? pairFaceLight(sun, second, r.steep) : { a: [1, 1, 1] as const, b: [1, 1, 1] as const }));
   for (const [slot, color] of Object.entries(geometry.palette) as [string, Rgb][]) {
@@ -224,7 +227,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
       const faced = { r: Math.min(255, lit.r * kr + sky.r * shaded), g: Math.min(255, lit.g * kg + sky.g * shaded), b: Math.min(255, lit.b * kb + sky.b * shaded) };
       // The air between: little before the near hills, most of the light lost on the way from the far land.
       const veil = rangeVeil(look.aerial, air);
-      vars[`--${slot}`] = rgb(mixRgb(faced, haze, veil));
+      vars[`--${slot}`] = rgb(washed(mixRgb(faced, haze, veil)));
       continue;
     }
     const lit = times(color, look.light);
@@ -235,7 +238,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
     // the far hills' details, the lit tops of trees.
     const white = snow * snowyness(slot);
     const ground = mixRgb({ r: lit.r * soaked, g: lit.g * soaked, b: lit.b * soaked }, snowIn(look.light), white);
-    vars[`--${slot}`] = rgb(mixRgb(ground, haze, veil));
+    vars[`--${slot}`] = rgb(washed(mixRgb(ground, haze, veil), slot.startsWith('stone') ? 1 : 0.45));
   }
   for (const [slot, color] of Object.entries({ ...GLOW_COLORS, ...geometry.lum })) vars[`--${slot}`] = color;
   // Piled snow (lib/snowCaps.ts), and its own shade, lit by the sky.
@@ -1077,9 +1080,11 @@ export function PlanetScene({
   // The bloom grows in thick air (lib/glBloom.ts): the fog, the mist, the dust in front of the gate.
   const thickAir = veil ? veil.amount / 0.85 : 0;
   useEffect(() => compositor?.setAir(thickAir), [compositor, thickAir]);
-  const veilKey = veil ? `${Math.round(veil.color.r)},${Math.round(veil.color.g)},${Math.round(veil.color.b)},${veil.amount.toFixed(2)}` : '';
+  // (The low sun's sky shines off its stone too, a little: lib/atmosphere.ts `wash`.)
+  const gateAir = planet.alarm || !look.wash ? veil : overVeil(veil, { color: look.wash.color, amount: 0.6 * look.wash.amount });
+  const veilKey = gateAir ? `${Math.round(gateAir.color.r)},${Math.round(gateAir.color.g)},${Math.round(gateAir.color.b)},${gateAir.amount.toFixed(2)}` : '';
   useEffect(() => {
-    onLight?.(lightKey ? look.light : null, veil);
+    onLight?.(lightKey ? look.light : null, gateAir);
   }, [lightKey, veilKey]);
   useEffect(() => () => onLight?.(null, null), []);
   // The flash, for the event horizon to catch (it reads it every frame). Hooks: before the early return below.
@@ -1333,12 +1338,17 @@ export function PlanetScene({
   // The same light, as a tint of each layer's own colours (lib/tint.ts): the filter stays only for a fill
   // whose colours can't be read. The matrices below are the filters' (lightMatrix, emitMatrix).
   const wetLight = { r: look.light.r * (1 - 0.3 * soil.wet), g: look.light.g * (1 - 0.3 * soil.wet), b: look.light.b * (1 - 0.3 * soil.wet) };
-  const landTint: Tint = { k: [wetLight.r / 255, wetLight.g / 255, wetLight.b / 255], o: [0, 0, 0] };
+  // (With the low sun's sky shining off it: lib/atmosphere.ts `wash`.)
+  const washedTint = (t: Tint): Tint => {
+    const w = look.wash;
+    return w ? { k: [t.k[0] * (1 - w.amount), t.k[1] * (1 - w.amount), t.k[2] * (1 - w.amount)], o: [t.o[0] * (1 - w.amount) + (w.color.r / 255) * w.amount, t.o[1] * (1 - w.amount) + (w.color.g / 255) * w.amount, t.o[2] * (1 - w.amount) + (w.color.b / 255) * w.amount] } : t;
+  };
+  const landTint = washedTint({ k: [wetLight.r / 255, wetLight.g / 255, wetLight.b / 255], o: [0, 0, 0] });
   const farVeil = veiled ? look.aerial : 0;
-  const farTint: Tint = {
+  const farTint = washedTint({
     k: [(look.light.r / 255) * (1 - farVeil), (look.light.g / 255) * (1 - farVeil), (look.light.b / 255) * (1 - farVeil)],
     o: [(haze.r / 255) * farVeil, (haze.g / 255) * farVeil, (haze.b / 255) * farVeil],
-  };
+  });
   const lit = (fill: string, tint: Tint, filter: string | undefined): CSSProperties => {
     if (!filter) return { background: fill };
     const tinted = tintFill(fill, tint);

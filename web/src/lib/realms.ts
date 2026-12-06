@@ -55,6 +55,7 @@ const skyless = (look: SkyLook): SkyLook => ({
   glow2: null,
   sun: { ...look.sun, opacity: 0 },
   stars: 0,
+  wash: null,
   overcast: { color: look.overcast.color, opacity: 0 },
 });
 

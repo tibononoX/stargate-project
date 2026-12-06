@@ -73,6 +73,13 @@ and the springs' at first need: Chulak's whole scene drawn at 3.1 s in Floorp, f
   The gate art (26 % of the chunk) is the SVGO item above.
 Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
 
+### The ocean, fixed and improved (the owner, 2026-12-06)
+A beach's sea (`web/src/lib/groundCover.ts` `seaLook`, drawn by `glCover.ts`'s water shader, as the puddles are): flat
+horizontal streaks over the mirrored sky, no real waves, swell or surf, and at a vivid dawn it stays greyer than the sky and
+the land round it. To settle with the owner when it starts: what is wrong to their eye, and how far to go (waves by the
+wind, swell, breakers and foam on the shore, its colour by depth and sky, the low sun's path on it). Flat, crisp art, a
+mirror only in a dead calm (the owner's rules). Waits on: its turn.
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines

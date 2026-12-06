@@ -417,7 +417,9 @@ on the server, every player sees the same sky. What changes is what that functio
      as drawn, with the clouds the low sun lights, and `litBySky`, the land as bright as that and in its colours from dusk
      to some 20° up; by day the sun outshines it, at night nothing changes, a dim world stays dim, no dawn dims the
      land as the sun climbs (885 dawns). Clouds take the sunset only as far as its light gets through the air
-     (`sun.reach`).
+     (`sun.reach`). Then, "a sky like this should color the ground a bit more", twice: the sky's colour falls on the land
+     stronger than it is (`VIVID`), and shines off it (`wash`: its own colour laid over the ground, the stone and the gate,
+     less over the plants, which stand dark against it): black sand takes no tint, but reflects the sky.
 4. **Clouds among the ranges**: **done 2026-12-06** (`web/src/lib/among.ts`, drawn by `glGround.ts`'s `among` pass
    between the land's layers; tests in `test/among.test.ts`). Each thing at its distance, after the range it lies in
    front of and before the nearer one: a low cloud passes in front of the far mountains and behind the near hills.
