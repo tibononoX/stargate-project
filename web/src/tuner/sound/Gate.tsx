@@ -71,6 +71,11 @@ export function useGate(earth: boolean) {
     audio.play(dialled ? 'stargate/gateClose' : 'dhd/dhd_usual_fail');
     to('idle', 0);
   };
+  /** Idle again, without a sound (Stop, another scene). */
+  const still = () => {
+    stop();
+    setGate((g) => (g.phase === 'idle' ? g : { ...g, planet: g.planet + 1, phase: 'idle', since: 0, chevrons: 0 }));
+  };
   const setIris = (shut: boolean) => {
     audio.play(shut ? 'stargate/iris_close' : 'stargate/iris_open');
     setIrisShut(shut);
@@ -82,7 +87,7 @@ export function useGate(earth: boolean) {
     setGate({ planet: gate.planet + 1, phase: 'open', since: Date.now(), chevrons: 7 });
   };
   const loops = [...(gate.phase === 'open' || gate.phase === 'opening' ? [LOOPS.wormhole] : []), ...(earth && gate.phase !== 'idle' ? [LOOPS.sgcAlarm] : [])];
-  return { gate, state, iris, setIris, dial, openNow, close, through, loops };
+  return { gate, state, iris, setIris, dial, openNow, close, through, still, loops };
 }
 
 const PHASES: Partial<Record<GatePhase, string>> = { idle: 'idle', encoding: 'dialling', dialing: 'dialling', locked: 'locked', opening: 'opening', open: 'open' };

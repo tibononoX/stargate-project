@@ -250,6 +250,8 @@ export class Graph {
   /** Stops every source at `at`; takes every node down once the last has ended (with them the parts they feed: not before, or they would be cut off as the voice fades). */
   stop(at: number): void {
     this.stopped = true;
+    // (A part's buffer come as it fades must not set it again: what that built would never be taken down.)
+    this.onReady = null;
     const fed = this.parts.filter((part) => !part.stop(at, true));
     let left = this.sources.length;
     const down = () => {

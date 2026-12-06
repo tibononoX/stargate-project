@@ -2,9 +2,9 @@
 // only while it is heard and taken down when it has been silent a while, the hits start at their moment on the audio
 // clock, and leaving a planet takes every node down.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type GatePhase, type GateState, type WeatherKind } from '@stargate/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
-import { Graph, Kit, to, type Outs } from '../src/lib/ambience/kit.ts';
+import { Graph, Kit, held, to, type Outs } from '../src/lib/ambience/kit.ts';
 import { runJob } from '../src/lib/ambience/render.ts';
 import type { Renderer } from '../src/lib/ambience/renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, startBed } from '../src/lib/ambience/voices.ts';
@@ -14,7 +14,7 @@ import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough, thundersBetween } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
-import { GatePath } from '../src/lib/audio.ts';
+import { AudioManager, GatePath } from '../src/lib/audio.ts';
 import { lifeBeds } from '../src/lib/ambience/score.ts';
 
 class FakeParam {
@@ -286,6 +286,55 @@ describe('the ambience mixer', () => {
     engine.setPlace(place('clear', ENV, 'another'));
     expect(live(ctx).length).toBeGreaterThan(0);
     expect(engine.report().beds.map((b) => b.id)).toContain('wind');
+  });
+
+  it("leaves nothing behind however fast one moves from planet to planet, in a storm, its thunders still rolling", () => {
+    const { ctx, engine, second, place } = setup(quietThunders);
+    for (let i = 0; i < 12; i++) {
+      engine.setPlace(place(i % 2 ? 'storm' : 'rain', i % 3 ? ENV : BARE, `planet ${i}`));
+      second(i % 4);
+    }
+    engine.setPlace(null);
+    const made = ctx.nodes.length;
+    second(2);
+    for (const s of ctx.sources) if (s.startedAt !== null) expect(s.stoppedAt).not.toBeNull();
+    for (const n of ctx.nodes.slice(2)) expect(n.disconnected, n.kind).toBe(true);
+    expect(ctx.nodes.length).toBe(made);
+  });
+
+  it('comes in after the whoosh on a journey, at once when a page switches', () => {
+    const starts = (prompt: boolean) => {
+      const { ctx, engine, second, place, out } = setup();
+      engine.setPlace(place('clear'));
+      second(2);
+      engine.setPlace({ ...place('clear', ENV, 'next'), prompt });
+      const volumes = ctx.nodes.filter((n) => n.outputs.has(out)) as unknown as { gain: FakeParam }[];
+      return volumes.at(-1)!.gain.events[0]!.at - ctx.currentTime;
+    };
+    expect(starts(false)).toBeGreaterThan(0.5);
+    expect(starts(true)).toBe(0);
+  });
+
+  it('builds nothing more of a voice taken down, though a buffer it waited for comes as it fades', () => {
+    const ctx = new FakeContext();
+    const waiting: (() => void)[] = [];
+    const late: Renderer = { run: (job, done) => void (job.kind === 'shared' && job.name === 'brown' ? waiting.push(() => done(runJob(job))) : done(runJob(job))) };
+    const graph = new Graph(ctx as unknown as BaseAudioContext, new Kit(ctx as unknown as BaseAudioContext, late));
+    graph.oscillator('sine', 100, 0);
+    // One part waits for its buffer; the other is built as soon as the voice is set.
+    const [slow, quick] = [graph.part((g, at) => g.loop('brown', at)), graph.part((g, at) => g.oscillator('sine', 200, at))];
+    const voice = held(graph, {
+      set(level, _, at) {
+        slow.on(level > 0, at);
+        quick.on(level > 0, at);
+      },
+      stop: (at) => graph.stop(at),
+    });
+    voice.set(1, {}, 100);
+    voice.stop(100.7);
+    for (const come of waiting) come();
+    ctx.advance(2);
+    for (const s of ctx.sources) if (s.startedAt !== null) expect(s.stoppedAt).not.toBeNull();
   });
 
   it('keeps its chain when the same place is given again (the viewer moving its hour)', () => {
@@ -1045,5 +1094,75 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     gate.iris(false, 5);
     expect(last((gate.wormhole as unknown as { frequency: FakeParam }).frequency)).toBe(20000);
     expect(last(iris.gain)).toBe(1);
+  });
+});
+
+describe('the audio manager', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A manager on a page: its context (one the browser can pause), the page's clicks. */
+  function page() {
+    const contexts: (FakeContext & { changed: () => void })[] = [];
+    const clicks = new Set<() => void>();
+    vi.stubGlobal('window', { addEventListener: (_: string, fn: () => void) => clicks.add(fn), removeEventListener: (_: string, fn: () => void) => clicks.delete(fn) });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('no files here')));
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeContext {
+        changed = () => {};
+        constructor() {
+          super();
+          contexts.push(this);
+        }
+        addEventListener(_: string, fn: () => void) {
+          this.changed = fn;
+        }
+        close() {
+          this.state = 'closed';
+          return Promise.resolve();
+        }
+      },
+    );
+    return { contexts, clicks, click: () => [...clicks].forEach((fn) => fn()) };
+  }
+  const there = (key: string) => planetPlace({ key, now: () => 1_000_000, env: BARE, seed: SEED, weather: 'rain' });
+
+  it('is closed by the one a hot reload puts in its place, which sounds at once', () => {
+    const { contexts, clicks, click } = page();
+    const old = new AudioManager();
+    old.setAmbience(there('a'));
+    click();
+    expect(old.ambienceReport()?.on).toBe(true);
+    const next = new AudioManager();
+    next.replace(old);
+    next.setAmbience(there('b'));
+    expect(contexts.map((c) => c.state)).toEqual(['closed', 'running']);
+    expect(old.ambienceReport()?.on).toBe(false);
+    expect(next.ambienceReport()?.place).toBe('b');
+    // No click wakes the old one.
+    expect(clicks.size).toBe(1);
+    click();
+    expect(contexts).toHaveLength(2);
+    next.close();
+  });
+
+  it('lets go of a planet left while nothing is heard: the volume at 0, the sound paused by the browser', () => {
+    const { contexts, click } = page();
+    const manager = new AudioManager();
+    manager.setAmbience(there('a'));
+    click();
+    manager.setVolume(0);
+    manager.setAmbience(there('b'));
+    expect(manager.ambienceReport()?.place).toBeNull();
+    manager.setVolume(0.5);
+    expect(manager.ambienceReport()?.place).toBe('b');
+    contexts[0]!.state = 'suspended';
+    manager.setAmbience(there('c'));
+    expect(manager.ambienceReport()?.place).toBeNull();
+    // Started again by the browser itself, without a click.
+    contexts[0]!.state = 'running';
+    contexts[0]!.changed();
+    expect(manager.ambienceReport()?.place).toBe('c');
+    manager.close();
   });
 });

@@ -32,6 +32,8 @@ export const GATE_LEVEL = 0.2;
 export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'ui' : 'gate');
 
 type Playing = { source: AudioBufferSourceNode };
+/** What lets the page sound: the browser waits for one of them. */
+const GESTURES = ['pointerdown', 'click', 'keydown'] as const;
 
 /**
  * The gate's sounds through the place (docs/SOUND_PLAN.md, phase 5; ambience/gate.ts gatePlaceOf), from its bus (`from`)
@@ -114,7 +116,7 @@ export class GatePath {
   }
 }
 
-class AudioManager {
+export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   /** The gate's sounds (the gate, the DHD, the alarms: GATE_LEVEL), and the page's own (the chat's bell). */
@@ -135,6 +137,9 @@ class AudioManager {
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly wanted = new Set<string>();
   private readonly loops = new Map<string, Playing | 'loading'>();
+  /** The sounds played once that still sound, and how many times they were all stopped (one still loading then never starts). */
+  private readonly once = new Set<AudioBufferSourceNode>();
+  private stops = 0;
   private roll: { id: string; playing: Playing | null; cancelled: boolean } | null = null;
   /** The place the gate's sounds are heard in, and the gate's state (its hush, its events, its iris). */
   private gatePath: GatePath | null = null;
@@ -144,12 +149,32 @@ class AudioManager {
   constructor() {
     if (typeof window === 'undefined') return;
     // Kept for the page's life: a browser may suspend the context again (Safari after an interruption).
-    for (const type of ['pointerdown', 'click', 'keydown']) window.addEventListener(type, () => this.unlock(), { capture: true });
+    for (const type of GESTURES) window.addEventListener(type, this.unlock, { capture: true });
   }
 
-  private unlock() {
+  /** Takes over from the manager a hot reload leaves behind (development only): that one closed, this one sounding at once if it was. */
+  replace(before: AudioManager) {
+    const sounding = before.running;
+    before.close();
+    if (sounding) this.unlock();
+  }
+
+  /** Silent for good: nothing starts it again. */
+  close() {
+    if (typeof window !== 'undefined') for (const type of GESTURES) window.removeEventListener(type, this.unlock, { capture: true });
+    if (this.silence !== null) clearTimeout(this.silence);
+    this.setLoops([]);
+    this.stopRoll();
+    this.stopOnce();
+    this.setAmbience(null);
+    if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
+  }
+
+  private readonly unlock = () => {
     if (!this.ctx) {
       this.ctx = new AudioContext();
+      // (One the browser paused and starts again by itself: what is wanted may have changed meanwhile.)
+      this.ctx.addEventListener('statechange', () => this.running && this.synced());
       this.master = this.ctx.createGain();
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
@@ -167,7 +192,7 @@ class AudioManager {
     // A context made during a click starts running; one made earlier, or suspended since, needs resume().
     if (this.ctx.state === 'running') this.synced();
     else void this.ctx.resume().then(() => this.synced());
-  }
+  };
 
   /** The place the gate's sounds are heard in (the current planet's sound world), or none (the open air, as recorded). */
   setGatePlace(world: SoundWorld | null) {
@@ -284,9 +309,9 @@ class AudioManager {
   }
 
   private syncAmbience() {
-    if (!this.running || !this.ctx || !this.ambienceBus) return;
-    if (!this.place || this.volume * this.ambienceVolume === 0) {
-      if (!this.place) this.ambience?.setPlace(null);
+    if (!this.running || !this.ctx || !this.ambienceBus || !this.place || this.volume * this.ambienceVolume === 0) {
+      // Not heard now: a place left is taken down all the same, never to come back with the sound.
+      if (this.ambience && this.ambience.playing !== (this.place?.key ?? null)) this.ambience.setPlace(null);
       return;
     }
     if (!this.ambience) {
@@ -351,12 +376,23 @@ class AudioManager {
   play(key: string, delayMs = 0) {
     if (!this.running) return;
     const due = performance.now() + delayMs;
+    const stops = this.stops;
     void this.load(key).then((buffer) => {
-      if (!buffer || !this.ctx) return;
+      if (!buffer || !this.ctx || stops !== this.stops) return;
       const wait = due - performance.now();
       if (wait < -MAX_LATE_MS) return;
-      this.start(key, buffer, this.ctx.currentTime + Math.max(0, wait) / 1000);
+      const source = this.start(key, buffer, this.ctx.currentTime + Math.max(0, wait) / 1000)?.source;
+      if (!source) return;
+      this.once.add(source);
+      source.onended = () => this.once.delete(source);
     });
+  }
+
+  /** Stops every sound played once (the sound tester's Stop: the ring's whole roll lasts many seconds). */
+  stopOnce() {
+    this.stops++;
+    for (const source of this.once) source.stop();
+    this.once.clear();
   }
 
   /** The ring roll: plays for `durationMs` then stops, as the live Ring did. A new roll replaces it. */
@@ -415,3 +451,11 @@ class AudioManager {
 }
 
 export const audio = new AudioManager();
+
+// In development, a file of the sound saved while the page is open runs this one again: the manager it replaces would
+// play its last scene on, out of reach, under the new one.
+if (import.meta.hot) {
+  const before = import.meta.hot.data.audio as AudioManager | undefined;
+  import.meta.hot.data.audio = audio;
+  if (before) audio.replace(before);
+}

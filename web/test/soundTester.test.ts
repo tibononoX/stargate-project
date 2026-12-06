@@ -32,6 +32,13 @@ describe("the tester's scenes", () => {
     if (scene.hears.length === 0) expect(heard.size).toBe(0);
   });
 
+  it('starts another weather picked afresh, and keeps its voices as a slider moves', () => {
+    const picked = { ...DEFAULTS, mode: 'kind', kind: 'storm' } as const;
+    expect(placeOf({ ...picked, kind: 'clear' }).key).not.toBe(placeOf(picked).key);
+    const hand = { ...DEFAULTS, mode: 'hand' } as const;
+    expect(placeOf({ ...hand, hour: 3, hand: { ...hand.hand, rain: 1 } }).key).toBe(placeOf(hand).key);
+  });
+
   it("has the game's canon worlds by name", () => {
     expect(CANON.length).toBeGreaterThan(100);
     const abydos = CANON.find((w) => w.name === 'Abydos')!;

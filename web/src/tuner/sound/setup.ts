@@ -79,10 +79,10 @@ function handWeather(env: Environment, seed: number, now: number, h: Hand): Weat
   };
 }
 
-/** The setup as the mixer plays it: the same key while the planet is the same (a slider moved keeps its voices). */
+/** The setup as the mixer plays it: the same key while the planet and the weather picked are the same (a slider moved keeps its voices; another weather starts afresh, no thunder left rolling from the last). */
 export function placeOf(s: Setup, now: () => number = Date.now): Place {
   const env = envOf(s);
-  const key = `tester:${s.source}:${s.seed}:${s.source === 'hand' ? `${s.biome}:${s.variant}:${s.air}:${s.season}` : ''}:${s.earth}`;
+  const key = `tester:${s.source}:${s.seed}:${s.source === 'hand' ? `${s.biome}:${s.variant}:${s.air}:${s.season}` : ''}:${s.earth}:${s.mode === 'kind' ? s.kind : s.mode}`;
   const held = s.clock === 'own' && s.season === 'own' ? undefined : momentFor(env, s.seed, now(), s.clock === 'hand' ? s.hour : null, s.season);
   if (s.mode !== 'hand') return planetPlace({ key, now, env, seed: s.seed, earth: s.earth, ...(s.mode === 'kind' ? { weather: s.kind } : {}), ...(held === undefined ? {} : { time: held }) });
   // A seasonal biome in its season's look, as the game shows it.

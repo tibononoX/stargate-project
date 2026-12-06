@@ -845,6 +845,17 @@ surf, falls and geysers plain filtered noise.
 - Levels within about 3 dB of what they were (the cave drips' average lower: shorter). The cost the same or less (cliffs
   in a storm 4.0 % in Edge, 2.9 in Firefox; a reef in the rain 2.8 and 2.1). Not checked: by ear.
 
+**Sounds left from the last planet** (the owner, 2026-12-06: "sometimes I switch planets and I still hear the sound of the
+previous one, like a bug"): **fixed 2026-12-06.** Measured in the browser:
+- In development, a file of the sound saved while the page was open left the old sound manager playing its last scene
+  under the new one, out of Stop's reach: the new one now closes it and plays on (`AudioManager.replace`).
+- In the tester, two scenes of one world (17 of the 56) shared a chain, and Stop only stopped the steady sounds: the
+  thunder rolled on, as loud as the storm for over 10 s. Each scene picked is now a place of its own, and Stop silences
+  all of it (the gate, the recordings, the library's loops). In the viewer another weather picked starts afresh too.
+- In the game: a planet left with the volume at 0, or while the browser had paused the sound, stayed loaded and came back
+  for a moment with the sound; and a voice whose buffer came as it faded built sources never taken down (silent, but
+  work). A planet left while the sound ran was already cut within a second.
+
 **The gate's sound by the air** (the owner, 2026-12-06: decision 2, changed): **done 2026-12-06.** `gatePlaceOf` takes the
 planet's air as the soundscape does (world.ts airOf): no air, no sound at all (the chevrons, the DHD, the kawoosh, the
 hum, going through); a Mars 22 dB down, nothing above 720 Hz; a Titan 2 dB up. Three canon worlds are airless and six

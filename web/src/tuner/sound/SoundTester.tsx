@@ -88,11 +88,15 @@ export function SoundTester() {
   const aloneOn = Object.keys(alone).length > 0;
 
   const place = useMemo(() => placeOf(s), [s]);
+  // Each scene picked is a place of its own, even two of the same world, and so is none: what the last one left sounding
+  // (a thunder rolls on for most of a minute) goes with it. `arrive`: come to through the gate, as in the game.
+  const [take, setTake] = useState({ n: 0, arrive: false });
   // Always there once the sound runs (thunder, the gate and the library play into it); silent of itself when stopped.
   const heard = useMemo<Place>(() => {
-    if (aloneOn) return { ...place, beds: () => Object.values(alone) };
-    return playing ? place : { ...place, beds: SILENCE };
-  }, [place, playing, alone, aloneOn]);
+    const as = (what: string, rest: Partial<Place> = {}): Place => ({ ...place, key: `${place.key}:${what}`, prompt: true, ...rest });
+    if (aloneOn) return as('alone', { beds: () => Object.values(alone) });
+    return playing ? as(`scene ${take.n}`, { prompt: !take.arrive }) : as('stopped', { beds: SILENCE });
+  }, [place, playing, alone, aloneOn, take]);
   useEffect(() => audio.setAmbience(heard), [heard]);
   useEffect(() => () => audio.setAmbience(null), []);
   useEffect(() => audio.setVolume(k.volume), [k.volume]);
@@ -117,13 +121,24 @@ export function SoundTester() {
   const loops = [...new Set([...gate.loops, ...looped])].join();
   useEffect(() => audio.setLoops(loops ? loops.split(',') : []), [loops]);
 
-  const listen = (scene: string, setup: Setup) => {
+  /** Nothing of what played before: the gate's sounds, the recordings, the library's. */
+  const silence = () => {
+    gate.still();
+    audio.stopOnce();
+    setLooped([]);
+    setAlone({});
+  };
+  const listen = (scene: string, setup: Setup, arrive = false) => {
+    if (!arrive) silence();
     keep({ scene, setup, changed: false });
     setAlone({});
+    setTake((t) => ({ n: t.n + 1, arrive }));
     setPlaying(true);
   };
   const toggle = () => {
-    if (aloneOn) setAlone({});
+    if (!aloneOn && playing) silence();
+    setAlone({});
+    setTake((t) => ({ ...t, arrive: false }));
     setPlaying(aloneOn || !playing);
   };
   // The space bar plays and stops, but where it already does something.
@@ -152,14 +167,15 @@ export function SoundTester() {
   const makeRain = (rain: number) => {
     const at = s.earth || world.kind !== 'open' ? DEFAULTS : s;
     const steady = { ...CALM, rain, wet: rain > 0 ? 1 : 0, puddles: rain > 0.5 ? 0.6 : 0, showery: 0, temperature: Math.max(8, Math.round(c.weather.temperature)) };
-    keep({ setup: { ...at, mode: 'hand', hand: steady }, scene: 'Steady rain', changed: false });
-    setAlone({});
-    setPlaying(true);
+    const setup: Setup = { ...at, mode: 'hand', hand: steady };
+    // (More or less of it: the same rain, its strike rolling on.)
+    if (k.scene === 'Steady rain' && !k.changed && playing && !aloneOn) keep({ setup });
+    else listen('Steady rain', setup);
   };
   const travel = () => {
     const others = ALL_SCENES.filter((x) => x.name !== k.scene && !x.setup.earth);
     const next = others[Math.floor(Math.random() * others.length)]!;
-    listen(next.name, next.setup);
+    listen(next.name, next.setup, true);
   };
 
   const name = k.changed ? `${k.scene}, changed` : k.scene;
