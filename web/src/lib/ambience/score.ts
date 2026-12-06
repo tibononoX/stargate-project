@@ -164,6 +164,12 @@ export function landInWind(speed: number) {
   return { level: 1 - 0.6 * windy, roll: 1 - 0.4 * windy, dull: 1 - 0.5 * windy, flutter: 0.6 * windy };
 }
 
+/**
+ * The leaves' drops, by how many fall (0 to 1): soft pats well under the rain that made them, a little over a quiet wood's
+ * hush after it (the owner, 2026-12-06: "maybe is it too loud?").
+ */
+export const dripLevel = (rate: number) => 0.045 * rate ** 0.4;
+
 /** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const w = c.weather;
@@ -237,7 +243,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     const pool = Math.min(0.6, ground.water + 0.35 * c.puddles);
     const under = (1 - pool) * (0.35 + 0.35 * ground.leaves);
     const shake = clamp01((c.wind.gust - 1.05) * 2.5) * clamp01((speed - 2) / 8);
-    beds.push({ id: 'drip', voice: 'drip', level: 0.1 * dripping ** 0.4, params: { rate: dripping, shake, leaves: under, ground: 1 - pool - under, water: pool, fine: cover.needles / (ground.leaves + cover.needles || 1) } });
+    beds.push({ id: 'drip', voice: 'drip', level: dripLevel(dripping), params: { rate: dripping, shake, leaves: under, ground: 1 - pool - under, water: pool, fine: cover.needles / (ground.leaves + cover.needles || 1) } });
   }
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {

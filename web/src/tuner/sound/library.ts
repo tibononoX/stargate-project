@@ -6,7 +6,7 @@ import { kawooshHits, startleHits } from '../../lib/ambience/gate.ts';
 import { auroraStrike, boomStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
 import { SONGS, callOf, songOf, type Chorus, type ChorusKind, type Drone, type SongKind } from '../../lib/ambience/life.ts';
 import { PLANTS, type PlantKind } from '../../lib/ambience/plants.ts';
-import { plantLevel, thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
+import { dripLevel, plantLevel, thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import { PLANT_NAMES, SONG_NAMES, STRIKE_NAMES, nameOf, recordedName } from './names.ts';
 
@@ -70,7 +70,7 @@ const plant = (id: string, name: string, kind: PlantKind, speed: number) =>
 const rain = (id: string, name: string, strength: number, ground: Record<string, number>) =>
   on(id, name, () => ({ voice: 'rain', level: 0.16 * strength ** 0.75, params: { rain: strength, gust: 1, leaves: 0, hard: 0, water: 0, soft: 0, snow: 0, methane: 0, sleet: 0, ...ground } }));
 const drip = (id: string, name: string, rate: number, lands: Record<string, number>) =>
-  on(id, name, () => ({ voice: 'drip', level: 0.1 * rate ** 0.4, params: { rate, leaves: 0, ground: 0, water: 0, shake: 0, fine: 0, ...lands } }));
+  on(id, name, () => ({ voice: 'drip', level: dripLevel(rate), params: { rate, leaves: 0, ground: 0, water: 0, shake: 0, fine: 0, ...lands } }));
 const hail = (id: string, name: string, ground: Record<string, number>) => on(id, name, () => ({ voice: 'hail', level: 0.18, params: { hail: 0.8, leaves: 0, hard: 0, water: 0, soft: 0, snow: 0, ...ground } }));
 const chorus = (kind: ChorusKind) =>
   on(kind, nameOf(kind), () => {

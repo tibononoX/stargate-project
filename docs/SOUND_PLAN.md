@@ -820,6 +820,10 @@ drops from the leaves sound drastically"): **done 2026-12-06** (`waterDrops.ts`)
   are finer.
 - Loops of 7 to 16 s, stereo. A storm costs what it did (4.6 % in Edge, 3.3 in Firefox, a calm plain 4.6 and 3.7 beside
   it, the machine busy). The tester: "Rain on open water", "After the rain", and each by itself in Every sound.
+- **The leaves' drops softer** (the owner, 2026-12-06: "drip still sounds a bit weird, or maybe is it too loud?"): both. After
+  the rain each stood 20 dB over the quiet wood, from a few points a couple of metres off, always at the same note, a tenth
+  of a second of hiss behind each. Now dull pats (no click, hardly a note, never twice the same), a few faint returns off the
+  trunks, scattered all round from 5 m off; about 9 dB quieter, a gust's shower too.
 - Not checked: by ear.
 
 **Every water remade** (the owner, 2026-12-06, after the rain's: "Great, please do a pass on all liquid sounds to make them

@@ -262,7 +262,7 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
         });
       });
       // Under a heavy rain the drops are past telling apart: one thick field of them, as a gust's.
-      const shaken = Math.max(3 * clamp01(p.shake ?? 0) * clamp01(rate * 2), 1.2 * clamp01((rate - 0.45) / 0.5));
+      const shaken = Math.max(1.6 * clamp01(p.shake ?? 0) * clamp01(rate * 2), 1.2 * clamp01((rate - 0.45) / 0.5));
       const loose = shower.on(shaken > 0.02, t);
       if (loose) {
         to(loose.source.playbackRate, pitch, t);
