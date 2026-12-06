@@ -12,12 +12,10 @@ import {
   SURVIVAL_MESSAGES,
   skyClock,
   isSeasonal,
-  layoutName,
   normalizedGases,
   planetGiant,
   rockOf,
   seasonNow,
-  starName,
   survival,
   variantOf,
   VARIANT_LABELS,
@@ -25,9 +23,12 @@ import {
   yearOf,
   type Environment,
   type StarSystem,
-  type SystemPlanet,
 } from '@stargate/shared';
-import { age, orbitTime, ovalWords, times } from '../../lib/planetDetails.ts';
+import { Fragment } from 'react';
+import { ovalWords, times } from '../../lib/planetDetails.ts';
+import { listedDistance, planetLabel, systemRows } from '../../lib/starMapCards.ts';
+import { markColor } from '../../lib/starMapLooks.ts';
+import { useSystemBodies, type MapWorld } from '../StarMap.tsx';
 
 /** Fewer digits for small numbers (two figures below the digits shown: "0.0012", never "1.2e-3"). */
 export const short = (v: number, digits: number) => (v < 10 ** -digits ? times(v) : v.toFixed(digits));
@@ -51,39 +52,41 @@ export function duration(minutes: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** The kinds of the system's planets, for people, with their article. */
-const PLANET_KIND: Record<SystemPlanet['kind'], string> = { rocky: 'a rocky world', dwarf: 'a dwarf', 'gas giant': 'a gas giant', 'ice giant': 'an ice giant' };
-
-/** The star system: its stars and how they are laid out, the planet's star, its planets from the star out. */
+/** The star system in a few short lines: its stars, how old, how strong, the gate's world's round (lib/starMapCards.ts `systemRows`). */
 export function SystemFacts({ system }: { system: StarSystem }) {
-  const { star, orbit } = system;
   return (
     <dl className="vw-facts">
-      <dt>{system.stars.length > 1 ? 'Stars' : 'Star'}</dt>
-      <dd>
-        {system.stars.map(starName).join(', ')}
-        {system.stars.length > 1 ? `: ${layoutName(system.layout, system.separation)}` : ''}
-      </dd>
-      <dt>{system.stars.length > 1 ? 'Its sun' : 'Its light'}</dt>
-      <dd>
-        {system.stars.length > 1 ? `${capital(starName(star))}: ` : ''}
-        {star.mass.toFixed(2)} Suns, {times(star.luminosity)} × the Sun&apos;s light, {age(star.age)} years old; its storms × {star.activity.toFixed(1)} the Sun&apos;s
-      </dd>
-      <dt>Planets</dt>
-      <dd>
-        {system.planets.map((p, i) => (
-          <span key={p.id} className={p.gate ? 'vw-gate-world' : undefined}>
-            {i > 0 ? ', ' : ''}
-            {p.name ? `${p.name}${p.gate ? ", the gate's world" : ''}` : p.gate ? (system.giant ? `the gate's world, a moon of ${PLANET_KIND[p.kind]}` : "the gate's world") : PLANET_KIND[p.kind]} ({au(p.distance)} AU)
-          </span>
-        ))}
-      </dd>
-      <dt>Orbit</dt>
-      <dd>
-        {au(orbit.distance)} AU from {system.layout === 'close pair' || system.layout === 'triple' ? 'its pair of stars' : 'its star'}, {orbitTime(orbit.periodDays)} round
-        {orbit.tides > 0 ? `; ${times(orbit.starlight)} × Earth's light, its star's tides giving ${percent(orbit.tides)} of its warmth` : ''}
-      </dd>
+      {systemRows(system).map((r) => (
+        <Fragment key={r.label}>
+          <dt>{r.label}</dt>
+          <dd>{r.value}</dd>
+        </Fragment>
+      ))}
     </dl>
+  );
+}
+
+/** Its planets from the star out, in two columns: each in its colour on the map, how far it is; the gate's world in orange. */
+export function SystemPlanets(world: MapWorld) {
+  const map = useSystemBodies(world);
+  return (
+    <div className="vw-planets">
+      <p>
+        Planets <small>AU from the star{map.system.layout === 'close pair' || map.system.layout === 'triple' ? 's' : ''}</small>
+      </p>
+      <ol>
+        {map.system.planets.map((p) => {
+          const { r, g, b } = markColor(map, map.byId.get(p.id)!);
+          return (
+            <li key={p.id} className={p.gate ? 'vw-gate-world' : undefined}>
+              <i style={{ background: `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})` }} />
+              <span>{planetLabel(p, map.system)}</span>
+              <output>{listedDistance(p.distance)}</output>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 

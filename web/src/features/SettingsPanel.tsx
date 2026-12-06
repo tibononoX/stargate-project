@@ -13,6 +13,7 @@ import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 import { rangeFill } from './rangeFill.ts';
+import { useMasterVolume, VolumeSlider } from './VolumeControl.tsx';
 import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
@@ -102,10 +103,9 @@ function DisplaySettings() {
         <span>
           Draw the landscape with the graphics card
           <HelpTip label="Draw the landscape with the graphics card">
-            The sky (its stars, sun, moons and lights), the land, the sea, the clouds, the aurora, the gas giant and the
-            falling rain, snow and embers are drawn by your graphics card (WebGL2), with far less work for the browser.
-            Off, the browser draws a plainer landscape itself: no clouds, aurora, smoke or puddles, no waves on the
-            sea. If your browser can&apos;t use the graphics card, you get that one anyway.
+            Your graphics card (WebGL2) draws the whole scene, the gate with it: far less work for the browser. Off, or if
+            your browser can&apos;t, the browser draws it itself, a simpler picture: no clouds, only a grey sky when it is
+            overcast, no aurora, smoke or puddles, no waves on the sea.
           </HelpTip>
         </span>
         <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />
@@ -124,7 +124,7 @@ function DisplaySettings() {
  * bell, the soundscapes and their share of the master. Each slider on an audio taper (lib/volume.ts).
  */
 function SoundSettings() {
-  const volume = useStore((s) => s.settings.volume);
+  const { heard } = useMasterVolume();
   const chatSound = useStore((s) => s.settings.chatSound);
   const ambience = useStore((s) => s.settings.ambience);
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
@@ -137,11 +137,12 @@ function SoundSettings() {
           <HelpTip label="Master volume">
             Every sound of the game follows it: the gate&apos;s, the chat&apos;s bell and the planets&apos; ambient
             sound. It moves in steps of loudness, as the ear hears them: halfway is a tenth of the full sound, which
-            sounds about a quarter as loud; at the bottom, silence.
+            sounds about a quarter as loud; at the bottom, silence. Muted (the speaker over the gate), it shows 0: move
+            it to hear the game again.
           </HelpTip>
         </span>
-        <input type="range" className="ui-range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
-        <output>{volumeShown(volume)} %</output>
+        <VolumeSlider />
+        <output>{volumeShown(heard)} %</output>
       </label>
       <label className="settingsRow">
         <span>Chat notification sound</span>
@@ -152,9 +153,9 @@ function SoundSettings() {
           The planets&apos; ambient sound
           <HelpTip label="The planets' ambient sound">
             Each planet sounds like the place it is: its wind in what grows there, its rain, its thunder after the
-            lightning, the hush of its snow; quieter and duller under a thin air, none without air. Made by the game
+            lightning, the hush of its snow, its waters, its animals; quieter and duller under a thin air, none without air. Made by the game
             in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. Off,
-            only the gate&apos;s own sounds play.
+            only the gate&apos;s own sounds and the chat&apos;s bell play.
           </HelpTip>
         </span>
         <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />

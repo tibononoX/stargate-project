@@ -55,6 +55,11 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
   browser and every file that uses browser storage: a new one fails there until the privacy section says it.
+- **The "?" descriptions stay true** (the owner's rule, 2026-12-06): any change to what a setting does, to what a section
+  holds or to how the game behaves updates the "?" texts about it in the same change (`<HelpTip>` in the settings window;
+  `tip` on `Group` and `Pick`, and the `note`s of `viewer/WeatherEditor.tsx`, in the viewer and the planet editor). Figures
+  in them come from the code, not typed in. `web/test/tips.test.ts` lists the settings they are about: one added, renamed or
+  taken away fails there until its text is read again; a change of behaviour alone it can't see, so search the texts for it.
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
   private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
   (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up
@@ -306,7 +311,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       is at the server's time, on the gate's sky's own clocks (shared bodies.ts), each clickable, its card in plain
                       words (lib/starMapCards.ts); a clock, readable or true scale, the whole window; in the game's star system
                       panel (features/StarSystemPanel.tsx: the left column's third button, layout key `starSystemOpen`), over the
-                      viewer's stage, in the editor's and sign-up's preview; features/StarMapStill.tsx at a glance in the world panel),
+                      viewer's stage, in the editor's and sign-up's preview; features/StarMapStill.tsx at a glance in the world panel, a flat diagram),
+                      lib/mapRenderers.ts (the maps' renderers, kept for the visit; one made ready in the background, `prepareMap`),
+                      features/SceneStage.tsx (the scene and its gate in the viewer, the editor and sign-up, kept loaded, hidden and
+                      asleep behind the map: `away`, glCompositor.ts `sleep`),
                       lib/starMap.ts (layout, camera, names), starMapLooks.ts (each body's look), starMapScene.ts, glMap.ts (drawn
                       on the beat, only when something moved), earthMap.ts (Earth's coasts); nothing of it kept in the browser; planetDetails.ts + features/PlanetDetails.tsx (the planet info
                       panel: About first (a canon world's description, then planetStory.ts: the planet in plain words,
@@ -532,7 +540,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       giant (kind, size, place, tilt, colour, storm, rings: the full editor's parts, via planetGiant),
                       gate, screen size, drawn by the graphics card or the browser (default: the player's setting); a time bar over
                       the render's foot: live or not, the day, the hour, the panel's own settings; the game's master volume
-                      over its top, centred, as on the gate page)
+                      over its top, centred, as on the gate page: features/VolumeControl.tsx, with a mute, settings `muted`, `heardVolume`;
+                      viewer/Stage.tsx its picture; viewer/play.ts + TimeBar.tsx: its time live, held, or played on at 1, 10, 60 or
+                      300 times the real pace, lightning and sound keeping the real time, a day never under 4 s; `roll` and `back`, a
+                      new seed at once; viewer/find.ts + lib/find.ts its panel's search; features/SearchSelect.tsx for lists over 12
+                      choices; `Group` and `Pick` `tip` a "?"; test/tips.test.ts)
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

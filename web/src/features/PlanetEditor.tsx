@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { EARTH_ENVIRONMENT, PLANET_NAME_MAX } from '@stargate/shared';
 import { WorldEditor, resolvedLook, type PlanetLook } from './world/WorldEditor.tsx';
+import { SearchSelect } from './SearchSelect.tsx';
 import { PreviewControls, WorldRender, usePreview } from './world/WorldStage.tsx';
 import { LegalLink } from '../pages/AuthPages.tsx';
 import { api, ApiError, type Planet } from '../lib/api.ts';
@@ -49,20 +50,15 @@ export function PlanetEditor({ id, extra, split = false, frame = (body) => body 
   const rights = editorRights(me, planet ?? null);
 
   const picker = me?.superAdmin ? (
-    <label className="field">
+    <div className="field">
       <span>Planet (super admin: any)</span>
-      <select value={shownId ?? ''} onChange={(e) => setPicked(Number(e.target.value))}>
-        {shownId === null && <option value="">Pick a planet</option>}
-        {[...planets]
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.id === me.planetId ? ' (yours)' : ''}
-            </option>
-          ))}
-      </select>
-    </label>
+      <SearchSelect
+        label="Planet"
+        value={String(shownId ?? '')}
+        options={[...(shownId === null ? [['', 'Pick a planet'] as const] : []), ...[...planets].sort((a, b) => a.name.localeCompare(b.name)).map((p) => [String(p.id), p.id === me.planetId ? `${p.name} (yours)` : p.name] as const)]}
+        onChange={(v) => v && setPicked(Number(v))}
+      />
+    </div>
   ) : null;
 
   if (!me) {

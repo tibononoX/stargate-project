@@ -232,7 +232,9 @@ planet changes its air, star or look, and every number below is consistent with 
 6. **The star system map** (reworked 2026-12-06, the owner's request: "better visuals, live visualisation of bodies
    positions, ability to click on a planet (including moons) to visualise their specific informations, and other QoL").
    One map, `web/src/features/StarMap.tsx`, in the game's star system panel, over the scene viewer's stage and in the
-   planet editor's and sign-up's preview; a still of it (features/StarMapStill.tsx) in the world panel opens it.
+   planet editor's and sign-up's preview; a still of it (features/StarMapStill.tsx) in the world panel opens it: a plain,
+   flat diagram (the owner, 2026-12-06: "flatter, better to understand ... always keep the main star centered"; lib/
+   starMapScene.ts `stillFrame`), its star in the middle, a far companion left out, every world's colour showing.
    - **Where everything is**: shared `bodies.ts` (`systemBodies`): every star, planet and moon at the server's time, the
      same for everyone, on the gate's sky's own clocks (sky.ts `systemMotion`, giant.ts `giantPlace`, the calendar), so the
      map and the sky agree: tested. `skyOf` says where a body is in the gate's sky; `nextHorizon`, `nextNearest`,

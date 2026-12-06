@@ -20,6 +20,7 @@ import {
   RING_MATERIALS,
   ROCKS,
   ROCK_LABELS,
+  SEASONAL_BIOMES,
   SEASON_LABELS,
   VARIANTS,
   VARIANT_LABELS,
@@ -66,7 +67,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StarMap } from '../StarMap.tsx';
 import { StarMapStill } from '../StarMapStill.tsx';
 import { Check, Group, LogSlider, Pick, Slider } from './controls.tsx';
-import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, duration, percent } from './facts.tsx';
+import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, SystemPlanets, duration, percent } from './facts.tsx';
 
 // The viewer's control keys (viewer/conditions.ts controlValues), for the sections' marks: a section shows changed
 // when any control in it is.
@@ -156,6 +157,7 @@ export function WorldPanel(props: WorldPanelProps) {
       <StarMapStill {...world} onOpen={props.onMap ?? (() => setMap(true))} />
       {map && <StarMap {...world} place="stage" onClose={() => setMap(false)} />}
       <SystemFacts system={system} />
+      <SystemPlanets {...world} />
       {full && (
         <Group id={id('star')} title="Stars" changed={ch(...STAR_KEYS)}>
           <StarsEditor env={env} seed={seed} system={system} onEnv={apply} ch={ch} />
@@ -166,7 +168,7 @@ export function WorldPanel(props: WorldPanelProps) {
           {props.giant ?? <GiantEditor env={env} seed={seed} onEnv={apply} />}
         </Group>
       )}
-      <Group id={id('planet')} title="Planet (the gate's world)" changed={ch(...PLANET_KEYS)}>
+      <Group id={id('planet')} title="Planet (the gate's world)" changed={ch(...PLANET_KEYS)} tip="The weather, the puddles and the snow follow this world's air, warmth and biome, through their own cycles.">
         {full && (
           <Check
             label="Possible"
@@ -199,7 +201,6 @@ export function WorldPanel(props: WorldPanelProps) {
         <Group id={id('landscape')} title="Landscape" changed={ch(...LAND_KEYS)}>
           {full ? <LandEditor env={env} seed={seed} now={now} ch={ch} setEnv={setEnv} /> : <LandFacts env={env} seed={seed} now={now} />}
         </Group>
-        <p className="vw-note">The weather, the puddles and the snow follow this world&apos;s air, warmth and biome, through their own cycles.</p>
         {props.reset && (
           <button type="button" className="vw-reset" onClick={props.reset.onClick} disabled={props.reset.disabled}>
             {props.reset.label}
@@ -271,7 +272,7 @@ function StarsEditor({ env, seed, system, onEnv, ch }: { env: Environment; seed:
               }}
             />
           )}
-          {system.stars[i] && <p className="vw-note">{capital(starName(system.stars[i]!))}.</p>}
+          {system.stars[i] && s.kind !== 'main' && <p className="vw-note">{capital(starName(system.stars[i]!))}.</p>}
         </div>
       ))}
       {choice.layout !== 'single' && (
@@ -427,7 +428,7 @@ function DayEditor({ env, seed, now, ids, ch, localTime, setEnv }: { env: Enviro
       )}
       <Slider label="Latitude of the gate" changed={ch('latitude')} value={env.day.latitude} min={-80} max={80} step={1} shown={`${Math.round(env.day.latitude * 10) / 10}°`} onChange={(latitude) => setEnv({ day: { ...env.day, latitude } })} />
       <Slider label="Moons" changed={ch('moons')} value={env.moons} min={0} max={3} step={1} onChange={(moons) => setEnv({ moons })} />
-      <Group id={`${ids}:year`} title="Year and seasons" changed={ch(...YEAR_KEYS)}>
+      <Group id={`${ids}:year`} title="Year and seasons" changed={ch(...YEAR_KEYS)} tip={`Some lands take their season's look: ${SEASONAL_BIOMES.map((b) => BIOME_LABELS[b].replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}.`}>
         <LogSlider
           label="Length of a year"
           changed={ch('yearHours')}
@@ -453,8 +454,7 @@ function DayEditor({ env, seed, now, ids, ch, localTime, setEnv }: { env: Enviro
           onChange={(p) => setYear({ offset: offsetForYearPhase(year.hours, p, now) })}
         />
         <p className="vw-note">
-          The sun at noon: {Math.round(90 - Math.abs(env.day.latitude - sunDeclination(env, seed, now)))}° up; {Math.round(seasonalTemperature(env, seed, now))} °C now through the year
-          {planetGiant(seed, env) ? ": a gas giant's moon, on its giant's year and tilt" : ''}. The forest, the taiga, the tundra and the savanna take their season&apos;s look.
+          Sun {Math.round(90 - Math.abs(env.day.latitude - sunDeclination(env, seed, now)))}° up at noon, {Math.round(seasonalTemperature(env, seed, now))} °C now{planetGiant(seed, env) ? " (on its gas giant's year and tilt)" : ''}.
         </p>
       </Group>
     </>

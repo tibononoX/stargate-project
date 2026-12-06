@@ -256,20 +256,56 @@ input[type='checkbox']:disabled {
   opacity: 0.45;
 }
 
+/* The master volume (features/VolumeControl.tsx): its slider centred, the mute left of it, how loud under its middle while
+   it is used. */
 .volumeControl {
+  position: relative;
   display: flex;
+  height: 17px;
   z-index: 50;
+  color: white;
 }
 
-.volumeControl .volumeRange {
-  display: flex;
-  width: 200px;
-  justify-content: space-between;
-  z-index: 50;
-}
-
-.volumeControl .volumeRange input {
+.volumeControl input {
   width: 150px;
+}
+
+.volumeControl .volumeMute {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  margin-right: 6px;
+  padding: 3px;
+  border: none;
+  background: none;
+  color: white;
+  cursor: pointer;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+.volumeControl .volumeMute:hover,
+.volumeControl .volumeMute[aria-pressed='true'] {
+  color: rgb(238, 127, 79);
+}
+
+.volumeControl output {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: rgba(30, 28, 28, 0.85);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.volumeControl input:active ~ output,
+.volumeControl input:focus-visible ~ output {
+  visibility: visible;
 }
 
 .page {
@@ -1406,7 +1442,7 @@ input[type='checkbox']:disabled {
 
 /* A setting's description behind a "?" next to its title (features/HelpTip.tsx): shown under its row, as wide as
    it, on hover, keyboard focus or a tap. */
-.auth-card.settingsWindow .helpTip button.helpTipButton {
+:is(.auth-card.settingsWindow, .world-panel) .helpTip button.helpTipButton {
   width: 18px;
   height: 18px;
   margin-left: 7px;
@@ -1422,14 +1458,14 @@ input[type='checkbox']:disabled {
   cursor: help;
 }
 
-.auth-card.settingsWindow .helpTip button.helpTipButton:hover,
-.auth-card.settingsWindow .helpTip button.helpTipButton:focus-visible,
-.auth-card.settingsWindow .helpTip.open button.helpTipButton {
+:is(.auth-card.settingsWindow, .world-panel) .helpTip button.helpTipButton:hover,
+:is(.auth-card.settingsWindow, .world-panel) .helpTip button.helpTipButton:focus-visible,
+:is(.auth-card.settingsWindow, .world-panel) .helpTip.open button.helpTipButton {
   border-color: rgb(231, 89, 26);
   color: rgb(238, 127, 79);
 }
 
-.settingsWindow .helpTipText {
+:is(.settingsWindow, .world-panel) .helpTipText {
   display: none;
   position: absolute;
   z-index: 5;
@@ -1449,10 +1485,98 @@ input[type='checkbox']:disabled {
   pointer-events: none;
 }
 
-.settingsWindow .helpTip.auto:hover .helpTipText,
-.settingsWindow .helpTip.auto:focus-within .helpTipText,
-.settingsWindow .helpTip.open .helpTipText {
+:is(.settingsWindow, .world-panel) .helpTip.auto:hover .helpTipText,
+:is(.settingsWindow, .world-panel) .helpTip.auto:focus-within .helpTipText,
+:is(.settingsWindow, .world-panel) .helpTip.open .helpTipText {
   display: block;
+}
+
+/* A long list's dropdown (features/SearchSelect.tsx): as the others closed; open, its search box over its list. */
+.searchSelect {
+  min-width: 0;
+}
+
+.field:has(> .searchSelect) {
+  position: relative;
+}
+
+.searchSelect button.searchSelectValue {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 1px 26px 1px 8px;
+  overflow: hidden;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 4px;
+  background: linear-gradient(45deg, transparent 50%, rgb(238, 127, 79) 50%) calc(100% - 14px) 55% / 5px 5px no-repeat, linear-gradient(135deg, rgb(238, 127, 79) 50%, transparent 50%) calc(100% - 9px) 55% / 5px 5px no-repeat, rgb(83, 81, 81);
+  color: white;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.searchSelect button.searchSelectValue:focus-visible,
+.searchSelect button.searchSelectValue[aria-expanded='true'] {
+  outline: none;
+  border-color: rgb(231, 89, 26);
+}
+
+.searchSelectList {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border: solid 1px rgb(231, 89, 26);
+  border-radius: 6px;
+  background: rgb(45, 43, 43);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.searchSelectList input[type='text'] {
+  width: 100%;
+  padding: 2px 8px;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 4px;
+  background: rgb(83, 81, 81);
+  color: white;
+  font: inherit;
+}
+
+.searchSelectList input[type='text']:focus-visible {
+  outline: none;
+  border-color: rgb(231, 89, 26);
+}
+
+.searchSelectList ul {
+  max-height: 240px;
+  margin: 5px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.searchSelectList li {
+  padding: 2px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.searchSelectList li[aria-selected='true'] {
+  color: rgb(238, 127, 79);
+}
+
+.searchSelectList li.at {
+  background: rgb(83, 81, 81);
+}
+
+.searchSelectList p {
+  margin: 2px 8px;
+  color: rgb(170, 165, 160);
 }
 
 /* The session log's readout: what the last second cost, a label and its figures a line. */
@@ -1640,11 +1764,7 @@ input[type='checkbox']:disabled {
 /* ------------------------------------------------------------------ below 650px (phones) */
 
 @media screen and (max-width: 649px) {
-  .volumeControl .volumeRange {
-    width: 120px;
-  }
-
-  .volumeControl .volumeRange input {
+  .volumeControl input {
     width: 80px;
   }
 
@@ -2231,6 +2351,15 @@ svg.scene-layer {
   position: absolute;
   z-index: 2;
   pointer-events: none;
+}
+
+/* Kept loaded behind the star system map (features/SceneStage.tsx): not drawn, nothing of it moving. */
+.scene-away {
+  visibility: hidden;
+}
+
+.scene-away * {
+  animation: none !important;
 }
 
 /* The gate's lights on the land: added like light (screen), never darkening. */

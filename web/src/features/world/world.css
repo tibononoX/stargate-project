@@ -28,6 +28,51 @@
   padding-bottom: 2px;
 }
 
+/* A main section's "Open all" / "Collapse all", at the end of its title. */
+.vw-group > summary .section-all {
+  float: right;
+}
+.vw-group > summary .section-all button {
+  width: auto;
+  margin: 0 0 0 10px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgb(200, 190, 180);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vw-group > summary .section-all button:hover {
+  color: white;
+  text-decoration: underline;
+}
+
+/* What a section or a choice is about, behind a "?" (features/HelpTip.tsx): under its line, as wide as it. */
+.vw-group > summary {
+  position: relative;
+}
+.world-panel .helpTip.helpTip.helpTip button.helpTipButton {
+  width: 15px;
+  height: 15px;
+  font-size: 10px;
+  line-height: 13px;
+}
+.vw-group > summary:has(.helpTip:hover, .helpTip:focus-within, .helpTip.open) {
+  z-index: 6;
+}
+
+/* A way back, only while there is something to go back on. */
+.vw-group .vw-reset:disabled {
+  display: none;
+}
+.vw-group .vw-buttons .vw-reset:disabled {
+  display: initial;
+}
+
 /* Sections in sections: set in, under a thin line. */
 .vw-group .vw-group {
   margin-left: 2px;
@@ -44,6 +89,7 @@
 /* A choice on one line: its name, then the control (a dropdown, a box to tick, a number). */
 .vw-row {
   display: grid;
+  position: relative;
   grid-template-columns: 100px 1fr auto;
   align-items: center;
   gap: 6px;
@@ -108,6 +154,26 @@
   color: rgb(238, 127, 79);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* The world's own value, not set by hand; set, the way back to it before the value. */
+.vw-own .vw-slider-head output {
+  color: rgb(165, 160, 155);
+}
+.vw-slider-head .vw-undo {
+  width: auto;
+  margin: 0 -2px 0 auto;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  line-height: 1;
+  color: rgb(200, 190, 180);
+  text-decoration: none;
+  cursor: pointer;
+}
+.vw-slider-head .vw-undo:hover {
+  color: white;
 }
 
 /* The track and its thumb: app.css's sliders (`.vw-slider input`, `.ui-range`), the game's one look. */
@@ -282,6 +348,45 @@
   display: block;
   color: rgb(230, 200, 120);
   font-size: 0.85em;
+}
+
+/* The system's planets, from the star out: down one column, then the other. */
+.vw-planets {
+  margin: 6px 0;
+}
+.vw-planets p {
+  margin: 0 0 2px;
+  opacity: 0.7;
+}
+.vw-planets small {
+  font-size: 0.85em;
+}
+.vw-planets ol {
+  columns: 2;
+  column-gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vw-planets li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  break-inside: avoid;
+}
+.vw-planets i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.vw-planets span {
+  flex: 1;
+  white-space: nowrap;
+}
+.vw-planets output {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
 
 /* The gate's world among its system's planets. */

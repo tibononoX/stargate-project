@@ -1,7 +1,7 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { Rgb } from '@stargate/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
@@ -17,8 +17,8 @@ import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 import { CompositorContext } from './useGlCanvas.ts';
-import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
-import { rangeFill } from './rangeFill.ts';
+import { prepareMap } from '../lib/mapRenderers.ts';
+import { VolumeControl } from './VolumeControl.tsx';
 
 
 export function GatePage() {
@@ -28,10 +28,8 @@ export function GatePage() {
   const connection = useStore((s) => s.world.connection);
   const me = useStore((s) => s.me);
   const dhdOpen = useStore((s) => s.ui.dhdOpen);
-  const volume = useStore((s) => s.settings.volume);
   // The land, sky parts and particles drawn by the graphics card (the player's setting, on by default).
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
-  const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
   useSounds();
   useAmbience();
@@ -43,6 +41,8 @@ export function GatePage() {
   // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   const head = topInfo(gate, planet, planets);
+  // The star system map ready before it is opened.
+  useEffect(prepareMap, []);
 
   return (
     <div className="page">
@@ -60,12 +60,7 @@ export function GatePage() {
         />
       )}
       {width >= MOBILE_MAX && (
-        <div className="volumeControl">
-          <label className="volumeRange">
-            {volumeShown(volume)}%
-            <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
-          </label>
-        </div>
+        <VolumeControl />
       )}
       {(connection !== 'online' || (me && me.planetId === null)) && (
         <p className="notice">

@@ -5,14 +5,12 @@
 // what scrolls while the panel under it scrolls, so its parent must hold the whole panel) and split (sign-up, as the
 // viewer: `WorldRender` filling the left of the screen, `PreviewControls` in the panel on the right; the owner's
 // requests, 2026-12-05).
-import { WEATHERS, WEATHER_LABELS, biomeColors, climate, weatherAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
+import { WEATHERS, WEATHER_LABELS, biomeColors, climate, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Veil } from '../../lib/gateLight.ts';
+import { prepareMap } from '../../lib/mapRenderers.ts';
 import { serverNow, useStore } from '../../lib/store.ts';
-import type { Compositor } from '../../lib/glCompositor.ts';
-import { CompositorContext, webgl2Available } from '../useGlCanvas.ts';
-import { GateArt } from '../gate/GateArt.tsx';
-import { PlanetScene } from '../PlanetScene.tsx';
+import { webgl2Available } from '../useGlCanvas.ts';
+import { SceneStage } from '../SceneStage.tsx';
 import { StarMap } from '../StarMap.tsx';
 import { Group, Pick, Slider } from './controls.tsx';
 
@@ -58,10 +56,6 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
   const setting = useStore((s) => s.settings.graphicsCard);
   const card = useMemo(() => setting && webgl2Available(), [setting]);
   const [fit, setFit] = useState({ scale: 0.25, width: 1920 });
-  const [light, setLight] = useState<Rgb | null>(null);
-  const [veil, setVeil] = useState<Veil | null>(null);
-  // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
-  const [compositor, setCompositor] = useState<Compositor | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -79,6 +73,8 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
   const W = fit.width;
   const gate = useMemo(() => ({ cx: W / 2, top: Math.round(HEIGHT * 0.05), size: Math.min(650, W) }), [W]);
   const time = timeOf(env, preview.hour);
+  // The map ready before it is opened.
+  useEffect(prepareMap, []);
   return (
     <div className={className} ref={box}>
       <div className="vw-mode" role="radiogroup" aria-label="What the stage shows">
@@ -89,31 +85,19 @@ export function WorldRender({ env, seed, sky, preview, className }: { env: Envir
           Star system
         </button>
       </div>
-      {preview.mode === 'system' ? (
-        <StarMap env={env} seed={seed} at={time} place="stage" />
-      ) : (
-        <div style={{ transform: `scale(${fit.scale})`, transformOrigin: '0 0', width: W, height: HEIGHT, position: 'absolute', left: 0, top: 0 }}>
-          <PlanetScene
-            planet={{ seed, colors: { ...biomeColors(env, seed), sky }, alarm: false }}
-            environment={env}
-            {...(time === undefined ? {} : { time })}
-            frame={{ width: W, height: HEIGHT, viewportWidth: W, viewportHeight: HEIGHT }}
-            gate={gate}
-            gl={card}
-            onLight={(l, v) => {
-              setLight(l);
-              setVeil(v);
-            }}
-            {...(preview.weather ? { weather: preview.weather } : {})}
-            onCompositor={setCompositor}
-          />
-          <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top }}>
-            <CompositorContext.Provider value={compositor}>
-              <GateArt size={gate.size} still light={light} veil={veil} />
-            </CompositorContext.Provider>
-          </div>
-        </div>
-      )}
+      <div style={{ transform: `scale(${fit.scale})`, transformOrigin: '0 0', width: W, height: HEIGHT, position: 'absolute', left: 0, top: 0 }}>
+        <SceneStage
+          away={preview.mode === 'system'}
+          planet={{ seed, colors: { ...biomeColors(env, seed), sky }, alarm: false }}
+          environment={env}
+          time={time}
+          frame={{ width: W, height: HEIGHT, viewportWidth: W, viewportHeight: HEIGHT }}
+          gate={gate}
+          gl={card}
+          {...(preview.weather ? { weather: preview.weather } : {})}
+        />
+      </div>
+      {preview.mode === 'system' && <StarMap env={env} seed={seed} at={time} place="stage" />}
     </div>
   );
 }

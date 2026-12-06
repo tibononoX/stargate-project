@@ -93,9 +93,11 @@ class FakeGl {
   }
 }
 
+const fakes: FakeGl[] = [];
 /** The fake, and it as the context the helper takes. */
 const fake = (parallel: boolean): [FakeGl, WebGL2RenderingContext] => {
   const f = new FakeGl(parallel);
+  fakes.push(f);
   return [f, f as unknown as WebGL2RenderingContext];
 };
 /** This task and its frame done: a wave asked for goes. */
@@ -107,6 +109,8 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
 });
 afterEach(() => {
+  // (A wave one test leaves on its way would hold the next one's canvas.)
+  for (const f of fakes.splice(0)) f.lost = true;
   vi.restoreAllMocks();
 });
 
@@ -206,6 +210,21 @@ describe('the scene’s shader programs, compiled aside', () => {
     await endOfTask();
     expect(f.programs).toHaveLength(4);
     expect(f.programs[3]!.shaders[1]).toHaveLength(WAVE_CHARS * 2);
+  });
+
+  it('holds every canvas of the page while one compiles (in Firefox they share the graphics process), till its context is lost', async () => {
+    const [, scene] = fake(false);
+    const [map, mapGl] = fake(false);
+    requestProgram(mapGl, 'vs', 'fs');
+    await endOfTask();
+    expect(compiling(scene)).toBe(true);
+    map.syncs[0]!.signaled = true;
+    expect(compiling(scene)).toBe(false);
+    requestProgram(mapGl, 'vs', 'another');
+    await endOfTask();
+    expect(compiling(scene)).toBe(true);
+    map.lost = true;
+    expect(compiling(scene)).toBe(false);
   });
 
   it('never holds the canvas where the browser compiles aside', () => {
