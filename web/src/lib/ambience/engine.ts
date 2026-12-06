@@ -23,6 +23,18 @@ export type Place = {
   now(): number;
   /** The world and the conditions at `now` (server time, ms). */
   at(now: number): { world: SoundWorld; env: Environment; conditions: Conditions };
+  /** The sound tester's: only these layers, and no sound of the place's own but those played by hand (`play`, the gate's). */
+  beds?(): Bed[];
+};
+
+/** The sound tester's: the mix by hand, over the game's own (which never sets it). */
+export type MixByHand = {
+  /** How many dB over what the game plays: a layer, a one-off sound. */
+  bed(bed: Bed): number;
+  hit(hit: Hit): number;
+  /** How much of the game's dips (1: as they are, 0: none): the beds' under a close thunder, the soundscape's under the gate's alarms and kawoosh. */
+  dip: number;
+  gateDip: number;
 };
 
 /**
@@ -119,7 +131,7 @@ const DIP_RELEASE = 0.7;
  * dip them at all). It
  * falls at once and comes back over DIP_RELEASE, on past the thunder's end until it is back to 1. Pure.
  */
-export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
+export function dipCurve(envelope: Float32Array, step = 0.1, most = DIP_MOST): Float32Array {
   const back = Math.exp(-step / DIP_RELEASE);
   const tail = Math.ceil((5 * DIP_RELEASE) / step);
   const curve = new Float32Array(envelope.length + tail + 1);
@@ -128,7 +140,7 @@ export function dipCurve(envelope: Float32Array, step = 0.1): Float32Array {
     held = Math.max(envelope[k] ?? 0, held * back);
     const db = 20 * Math.log10(Math.max(1e-9, held / THUNDER_LOUDNESS));
     const share = Math.min(1, Math.max(0, (db - DIP_FLOOR) / -DIP_FLOOR));
-    curve[k] = 10 ** ((-DIP_MOST * share ** 1.2) / 20);
+    curve[k] = 10 ** ((-most * share ** 1.2) / 20);
   }
   curve[curve.length - 1] = 1;
   return curve;
@@ -339,7 +351,7 @@ class Chain {
     const now = this.ctx.currentTime;
     const gone = Math.max(0, Math.ceil((now - at) / step - 1e-6));
     if (gone >= envelope.length) return;
-    const dip = { start: at + gone * step, step, values: dipCurve(envelope.subarray(gone), step) };
+    const dip = { start: at + gone * step, step, values: dipCurve(envelope.subarray(gone), step, DIP_MOST * this.dipShare) };
     const before = this.dipped;
     if (before && dip.start < before.start) {
       // One that comes before those already written: they are laid over it, each falling at its own moment.
@@ -446,6 +458,8 @@ class Chain {
     this.duckedTo = back;
   }
 
+  /** How much of the beds' dip under a thunder (MixByHand). */
+  dipShare = 1;
   private dipUntil = 0;
   private duckedTo = 1;
 
@@ -493,7 +507,7 @@ export type AmbienceReport = {
   hits: number;
   /** How many of them sound now. */
   sounding: number;
-  lastHits: { id: string; voice: string; at: number }[];
+  lastHits: { id: string; voice: string; at: number; hit: Hit }[];
 };
 
 export type EngineOptions = {
@@ -520,6 +534,7 @@ export class AmbienceEngine {
   private arriving = false;
   private hitCount = 0;
   private muted = new Set<string>();
+  private byHand: MixByHand | null = null;
   private readonly every: (fn: () => void, ms: number) => () => void;
   private readonly after: (fn: () => void, ms: number) => void;
 
@@ -541,7 +556,10 @@ export class AmbienceEngine {
   /** The planet to listen to, or none: a new key takes the old one down and builds the new. */
   setPlace(place: Place | null) {
     if (place?.key === this.place?.key) {
+      // (The sound tester's layers by hand: heard at once, not at the next tick.)
+      const now = place?.beds !== this.place?.beds;
       if (place) this.place = place;
+      if (now) this.tick();
       return;
     }
     this.arriving = this.chain !== null && place !== null;
@@ -570,6 +588,24 @@ export class AmbienceEngine {
   setMuted(ids: Iterable<string>) {
     this.muted = new Set(ids);
     this.applyMutes();
+  }
+
+  /** The sound tester's mix by hand, or the game's own again (null): heard at once, a thunder's dip from the next one. */
+  setByHand(mix: MixByHand | null) {
+    this.byHand = mix;
+    if (this.chain && this.place) this.tick();
+  }
+
+  /** The soundscape's level under the gate's sounds (gate.ts DUCK), as much of it as the mix by hand wants. */
+  private under(level: number): number {
+    return level ** (this.byHand?.gateDip ?? 1);
+  }
+
+  /** A hit as the mix by hand has it. */
+  private mixed(hit: Hit): Hit {
+    const k = 10 ** ((this.byHand?.hit(hit) ?? 0) / 20);
+    if (k === 1) return hit;
+    return hit.voice === 'thunder' ? { ...hit, thunder: { ...hit.thunder, level: hit.thunder.level * k } } : { ...hit, level: hit.level * k };
   }
 
   private applyMutes() {
@@ -611,22 +647,25 @@ export class AmbienceEngine {
       this.applyMutes();
     }
     const chain = this.chain;
-    chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? DUCK.alarm : 1, at);
+    chain.dipShare = this.byHand?.dip ?? 1;
+    chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1, at);
     const mix = mixOf(world, conditions);
     chain.setMix(mix.level, mix.cutoff, at);
     chain.setLand(conditions, at);
-    this.playBeds(chain, bedsOf(world, conditions), now, at, world.air.level);
+    const byHand = this.byHand;
+    const beds = place.beds?.() ?? bedsOf(world, conditions);
+    this.playBeds(chain, byHand ? beds.map((bed) => ({ ...bed, level: bed.level * 10 ** (byHand.bed(bed) / 20) })) : beds, now, at, world.air.level);
     // A timer come late (a busy page) skips past the hits it missed rather than play them all at once.
     const from = Math.max(chain.hitsUntil, now);
     const to = now + LOOKAHEAD;
-    const hits = hitsBetween(env, world, conditions, from, to);
+    const hits = place.beds ? [] : hitsBetween(env, world, conditions, from, to);
     chain.hitsUntil = to;
     chain.playReplies(at);
     chain.hitsPlaying = chain.hitsPlaying.filter((hit) => hit.end > at);
     for (const hit of hits) {
       if (chain.hitsPlaying.length >= MAX_HITS) break;
       const when = at + (hit.at - now) / 1000;
-      chain.playHit(hit, when);
+      chain.playHit(this.mixed(hit), when);
       this.hitCount++;
       this.lastHits = [...this.lastHits.slice(-9), hit];
     }
@@ -678,7 +717,7 @@ export class AmbienceEngine {
     for (const event of events) {
       const hits = event === 'startle' ? startleHits(world, now) : kawooshHits(world, now);
       for (const hit of hits) this.play(hit);
-      if (event === 'kawoosh') chain.dip(DUCK.kawoosh, DUCK.kawooshSeconds, this.ctx.currentTime, alarmSounds(gate, world.kind === 'gateRoom') ? DUCK.alarm : 1);
+      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
     }
   }
 
@@ -688,7 +727,7 @@ export class AmbienceEngine {
     const place = this.place;
     if (!chain || !place || this.ctx.state !== 'running') return;
     const at = this.ctx.currentTime + Math.max(0, (hit.at - place.now()) / 1000);
-    chain.playHit(hit, at);
+    chain.playHit(this.mixed(hit), at);
     this.hitCount++;
     this.lastHits = [...this.lastHits.slice(-9), hit];
   }
@@ -712,7 +751,7 @@ export class AmbienceEngine {
       })),
       hits: this.hitCount,
       sounding: this.chain?.hitsPlaying.length ?? 0,
-      lastHits: this.lastHits.map((h) => ({ id: h.id, voice: h.voice, at: h.at })),
+      lastHits: this.lastHits.map((h) => ({ id: h.id, voice: h.voice, at: h.at, hit: h })),
     };
   }
 }

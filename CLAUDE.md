@@ -218,8 +218,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
                       and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
-                      levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
-                      weather by hand, the hour and the season, the planet's life, water and ground now, thunder on demand, the gate's sounds over it and the gate's moments (its first chevron, the kawoosh, idle again, the iris); src/tuner/thunderCompare.ts measures
+                      levels, mutes); the sound tester web/sound.html (src/tuner/sound/, not built; the owner's tool, its choices kept in
+                      the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or
+                      by seed as a Place, MixTab.tsx + mix.ts the mix by hand (a fader a family of sounds, far thunder, how far the rest
+                      dips under thunder and the gate, one strike over a steady rain, that mix and the game's in turns), copied
+                      out as notes to act on (mixLines), Thunder.tsx a map to strike, Gate.tsx the gate dialled over it, library.ts
+                      every sound one by one, Mixer.tsx; the engine's hooks for it, never set by the game: `Place.beds`, `setByHand`
+                      (MixByHand); test/soundTester.test.ts: a new sound needs its name, its family and its place in the library);
+                      src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
                       sound's (rain, hail) steadyTexture, its bursts bursty, a ground texture's groundTextureCheck, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);

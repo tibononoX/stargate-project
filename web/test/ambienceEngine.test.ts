@@ -11,7 +11,7 @@ import { THUNDER_LOUDNESS, figuresOf, startBed } from '../src/lib/ambience/voice
 import { lifeOf, songOf } from '../src/lib/ambience/life.ts';
 import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
-import { conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
+import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
 import { GatePath } from '../src/lib/audio.ts';
@@ -295,6 +295,50 @@ describe('the ambience mixer', () => {
     // Distant (their nearest part beyond DIP_NEAR): no dip at all, however strong.
     expect(mid).toBe(0);
     expect(far).toBe(0);
+  });
+
+  it("plays the sound tester's mix by hand: each layer and one-off sound at its own level, as much of the dips as it wants, then the game's again", () => {
+    const { ctx, engine, second, place, now } = setup();
+    engine.setPlace(place('rain'));
+    second();
+    const levels = () => Object.fromEntries(engine.report().beds.map((b) => [b.id, b.level]));
+    const game = levels();
+    const half = 20 * Math.log10(0.5);
+    const mix = { bed: (bed: { id: string }) => (bed.id === 'rain' ? half : 0), hit: () => half, dip: 0, gateDip: 1 };
+    engine.setByHand(mix);
+    expect(levels().rain).toBeCloseTo(game.rain! / 2, 6);
+    expect(levels().wind).toBeCloseTo(game.wind!, 6);
+    const th = thunderOf(SEED, 1, 0.3, 343);
+    const strike = (id: string) => engine.play({ id, at: now(), voice: 'thunder', pan: 0, thunder: th });
+    // No dip under a close strike: the beds' gain stays at 1.
+    strike('flat');
+    const flat = dipOf(ctx);
+    expect(flat ? deepest(flat, ctx.currentTime) : 1).toBe(1);
+    // (What it reports is the sound as the game has it, to play again.)
+    expect(engine.report().lastHits.at(-1)!.hit).toMatchObject({ thunder: { level: th.level } });
+    engine.setByHand(null);
+    expect(levels().rain).toBeCloseTo(game.rain!, 6);
+    second(60);
+    strike('game');
+    expect(deepest(dipOf(ctx)!, ctx.currentTime)).toBeLessThan(0.9);
+  });
+
+  it("plays only the layers the sound tester asks for, at once, and nothing of the place's own", () => {
+    const { engine, second, place, now } = setup(quietThunders);
+    const storm = place('storm');
+    engine.setPlace(storm);
+    second(120);
+    const hits = engine.report().hits;
+    expect(hits).toBeGreaterThan(0);
+    const { world, conditions } = storm.at(now());
+    const rain = bedsOf(world, conditions).find((b) => b.id === 'rain')!;
+    engine.setPlace({ ...storm, beds: () => [rain] });
+    expect(engine.report().beds.filter((b) => b.level > 0).map((b) => b.id)).toEqual(['rain']);
+    second(120);
+    expect(engine.report().hits).toBe(hits);
+    // The place again: its wind back at once.
+    engine.setPlace(storm);
+    expect(engine.report().beds.filter((b) => b.level > 0).map((b) => b.id)).toContain('wind');
   });
 
   it('dips the beds under thunders that overlap as the deepest of them does, not by their sum', () => {
@@ -809,6 +853,17 @@ describe('the gate in its place (phase 5)', () => {
     expect(targets().length).toBe(during);
     second(3);
     expect(targets().at(-1)!.value).toBe(1);
+  });
+
+  it("dips nothing under the gate when the sound tester's mix wants none of it", () => {
+    const { ctx, engine, second, out, now } = setup();
+    engine.setPlace(planetPlace({ key: 'earth', now, env: ENV, seed: 1, earth: true }));
+    engine.setByHand({ bed: () => 0, hit: () => 0, dip: 1, gateDip: 0 });
+    const { duck } = chainEnd(ctx, out);
+    engine.setGate(gateAt('dialing', now(), { direction: 'inbound', chevrons: 2 }));
+    second();
+    engine.setGate(gateAt('opening', now()));
+    for (const e of duck.gain.events) expect(e.value).toBe(1);
   });
 
   it("dips the SGC's soundscape under its alarm while it sounds, back once it stops", () => {

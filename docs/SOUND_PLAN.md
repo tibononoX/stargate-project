@@ -327,7 +327,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      it); Firefox and Safari; the audio thread's load (phase 6). The levels are first guesses: each bed's in
      `score.ts`, each voice's balance in `voices.ts`.
    - **Before phase 2** (the owner's requests, 2026-12-05): **done 2026-12-05.**
-     - **The sound tuner**, `web/sound.html` (`src/tuner/SoundTuner.tsx`, a dev page like `sun.html`, not built): any
+     - **The sound tuner**, `web/sound.html` (a dev page like `sun.html`, not built; since 2026-12-06 the sound
+       tester, "After phase 6" below): any
        seed, biome and look, air, Earth's gate room; the weather the planet's own, one of the weathers, or every
        figure by hand (the wind, rain, showers, sleet, hail, snow falling and lying, the ground's wetness, puddles,
        fog, dust, ash, lightning, a storm far off, the temperature, methane rain); thunder struck on demand at 0.3 to
@@ -755,8 +756,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      | Scene | Firefox | Edge |
      |---|---|---|
      | a calm plain | 3.8 -> 2.3 | 5.4 -> 2.7 |
-     | a forest at dawn | 4.2 -> 1.6 | 4.4 -> 1.6 |
-     | a jungle at night | 2.6 -> 0.7 | 4.1 -> 1.0 |
+     | a forest at dawn (its birds) | 2.7 -> 2.1 | 5.7 -> 2.7 |
+     | a jungle at night (its choruses) | 3.2 -> 2.6 | 5.4 -> 2.7 |
      | a jungle in a storm | 7.7 -> 2.3 | 9.5 -> 3.1 |
      | a hailstorm | 5.3 -> 3.9 | 9.3 (the desktop app's) -> 4.2 |
      | cliffs in a storm | 4.2 -> 2.8 | 9.3 -> 4.4 |
@@ -765,6 +766,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      | a reef, a cave (their echo is most of it) | 2.0 to 2.4, the same | 2.8 to 4.2, the same |
      | the gate room | 0.65 -> 0.27 | 0.83 -> 0.55 |
 
+     (The dawn and the night measured again on 2026-12-06, on a world that has them: the first figures, 1.6 and 0.7 to
+     1.0 %, came from a tidally locked one, its sun still, its choruses silent. Their loudness is what it was.)
      In the heaviest storm (far more lightning than most) the thunders take another 1.2 to 2 % in the worker.
    - **The sound**: every voice by itself is what it was to -70 dB or less (rounding), but the wind's rush and the
      fronds at -43 to -45 dB under themselves (their filters by block); every scene within 0.04 dB in all, 0.23 dB in
@@ -776,6 +779,18 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
    - **The performance log**: each snapshot says what plays, the mixer's work on the page's thread, the buffers made
      and their time (audio.ts `describe`).
    - **Not checked**: by ear; a phone (its worker has 2.5 s to make each thunder: 0.3 s here); Safari.
+
+**After phase 6: the sound tester** (the owner's requests, 2026-12-06: "make it more complete and user friendly", then "a
+way to finetune the mix so I can give you what sounds best"): **done 2026-12-06.** `web/sound.html` remade
+(`src/tuner/sound/`):
+- Ready-made scenes, one click each, and one's own saved; any planet (by hand, a canon world, any seed) and weather;
+  thunder struck by clicking a map; the gate dialled, opened and stepped through; all 139 sounds of the game one by one.
+- A mixer always in view (only this, mute, a level each), the one-off sounds just heard (again, or flagged).
+- **The mix by hand**: a fader for each family of sounds, far thunder's, how far the rest drops under a close thunder and
+  under the gate (down to off), one strike over a steady rain every 12 s, that mix and the game's in turns. "Copy my
+  notes" gives every figure moved: what to set in the game. The game's own mix is unchanged until then.
+- Open: the owner finds the rain too loud against the thunder, and thinks of dropping the dips altogether: the figures
+  to come.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.

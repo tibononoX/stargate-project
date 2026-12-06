@@ -59,7 +59,7 @@ export type SongKind =
   | 'grunt' | 'knock' | 'moan';
 
 /** The pitch each kind of song sits at (Hz: a species' own somewhere in it), and how loud it is at 15 m (the game's scale). */
-const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [number, number]; far?: boolean }> = {
+export const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [number, number]; far?: boolean }> = {
   whistle: { pitch: [1700, 4000], level: 0.12, rate: [4, 8] },
   trill: { pitch: [3000, 6500], level: 0.1, rate: [4, 8] },
   warble: { pitch: [2400, 4800], level: 0.09, rate: [3, 6] },

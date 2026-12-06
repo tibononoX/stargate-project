@@ -4,7 +4,7 @@
 // play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
 // sounds are dropped, and loops and the soundscape are remembered, then started.
 import type { GateState } from '@stargate/shared';
-import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';
+import { AmbienceEngine, type AmbienceReport, type MixByHand, type Place } from './ambience/engine.ts';
 import { IRIS_MUFFLE, OPEN_GATE, gatePlaceOf, type GatePlace } from './ambience/gate.ts';
 import type { Hit } from './ambience/score.ts';
 import { bufferOf } from './ambience/kit.ts';
@@ -17,6 +17,8 @@ const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 
 /** A one-off sound more than this late (still loading) is skipped rather than played out of step. */
 const MAX_LATE_MS = 400;
+/** Every recorded sound's key (the sound tester's library). */
+export const SOUND_KEYS: readonly string[] = Object.keys(FILES).map((path) => path.slice('../assets/sounds/'.length, -'.mp3'.length));
 /** How long at volume 0 before the soundscape is taken down (ms): a slider dragged through it changes nothing. */
 const SILENT_MS = 5000;
 
@@ -124,6 +126,8 @@ class AudioManager {
   private place: Place | null = null;
   private ambienceVolume = 0.7;
   private meter: AnalyserNode | null = null;
+  private output: AnalyserNode | null = null;
+  private byHand: MixByHand | null = null;
   /** Who makes the soundscape's buffers and the places' echoes: a worker, off the page's thread. */
   private readonly renderer = pageRenderer();
   private silence: ReturnType<typeof setTimeout> | null = null;
@@ -242,6 +246,24 @@ class AudioManager {
     this.ambience?.play(hit);
   }
 
+  /** The sound tester's mix by hand: the soundscape's (engine.ts MixByHand), and the gate's own sounds so many dB over what they are. */
+  setByHand(mix: MixByHand | null, gate = 0) {
+    this.byHand = mix;
+    this.ambience?.setByHand(mix);
+    if (this.gateBus && this.ctx) this.gateBus.gain.setTargetAtTime(GATE_LEVEL * 10 ** (gate / 20), this.ctx.currentTime, 0.02);
+  }
+
+  /** What comes out, for the sound tester's meter and spectrum: made the first time it is asked for. */
+  listen(): AnalyserNode | null {
+    if (!this.output && this.ctx && this.master) {
+      this.output = this.ctx.createAnalyser();
+      this.output.fftSize = 4096;
+      this.output.smoothingTimeConstant = 0.7;
+      this.master.connect(this.output);
+    }
+    return this.output;
+  }
+
   setAmbienceMuted(ids: Iterable<string>) {
     this.ambience?.setMuted(ids);
   }
@@ -271,6 +293,7 @@ class AudioManager {
       this.ambience = new AmbienceEngine(this.ctx, this.ambienceBus, { renderer: this.renderer });
       // The gate as it is when the soundscape starts: no startle nor kawoosh for what was already under way.
       this.ambience.setGate(this.gate, false);
+      this.ambience.setByHand(this.byHand);
     }
     this.ambience.setVolume(this.ambienceVolume);
     this.ambience.setPlace(this.place);
