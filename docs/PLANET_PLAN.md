@@ -171,7 +171,8 @@ planet changes its air, star or look, and every number below is consistent with 
    or face on (a vortex, after the series), by the star (`view`, set by hand in the star editor), softened by the
    air; the air's turbulence over every body (web `features/AirShimmer.tsx`: flattening by refraction, as big as
    it is, and a sway of a pixel and a half at most near the horizon, by density, wind and heat). Still to come:
-   their shadows apart, one sun eclipsing the other, a near neighbour's bands, the aurora by the strongest wind.
+   their shadows apart, one sun eclipsing the other, a near neighbour's bands, the aurora by the strongest wind
+   (in docs/BACKLOG.md).
 4. **Who edits what** (done, 2026-12-05): players roll their planet's seed at sign-up (previewed, then confirmed: it
    is final, its address with it) and name it; only the super admin moves a seed, the address following (`access.ts`
    `seed`, the router); admins (on their own planet) and the super admin (on any) set the star
@@ -205,4 +206,5 @@ planet changes its air, star or look, and every number below is consistent with 
    planet clicked to follow it with its card, "Back to the star", pause): the viewer's stage ("Planet" / "Star
    system", the panel's little map opening it) and the editor's (the same buttons, WorldStage).
    The viewer's gas giant chosen by hand is the system's too (`withGiant`): the gate's world its moon on the map.
-   Still to come: the game page's own map mode (to decide where its button goes).
+   The game page's own: the star system panel (`features/StarSystemPanel.tsx`, the left column's third button: the
+   3D map and the facts).

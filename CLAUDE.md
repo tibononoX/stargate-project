@@ -22,7 +22,8 @@ drawn by lib/glBeam.ts).
 ## Working rules (the owner's, same as Questline)
 
 - One phase of `docs/REBUILD_PLAN.md` at a time; don't start the next one without an OK. Mark a phase done in the plan when it is.
-  Work the owner puts off for later goes in `docs/BACKLOG.md` (what it is, why it waits, what it would change).
+  Work planned but not started, or put off by the owner, is in `docs/BACKLOG.md` (what it is, where it was planned,
+  why it waits); an item leaves it when its work starts.
 - Ask before adding any dependency outside the plan's stack (TypeScript, Express 5, zod, helmet, express-rate-limit, argon2,
   better-sqlite3, socket.io, React 19, Vite 8, zustand, Vitest, supertest, tsx).
 - `npm run check` must pass before saying work is done. Every rule and route comes with tests.
