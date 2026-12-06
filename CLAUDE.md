@@ -68,10 +68,13 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       weather (systems by biome climate, season and server time: a severity of seeded waves through
                       the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
                       mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
-                      minutes, a hot moon's ash; lightning, each flash's distance by the storm's strength (`flashDistance`),
-                      whether it strikes the ground (`flashGrounds`: a third of a weak storm's flashes, a tenth of the
-                      strongest's; the rest stay in their cloud), the flash rate by the planet's own hour and the warmth
-                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing);
+                      minutes, a hot moon's ash; the flash rate by the planet's own hour and the warmth
+                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing); lightning.ts (the
+                      flashes themselves, the owner's request, 2026-12-06: one alone, or a whole cell breaking out, 3 to 14
+                      seconds apart within a km or two, then a lull; three cells at a time drifting with the wind, a weak
+                      storm's far off upwind; `stormFlashes`, `flashesOf`, `outbreak`; a third of a weak storm's flashes
+                      strike the ground, a tenth of the strongest's; never two within 900 ms, `FLASHES_APART`: safe for
+                      photosensitive players, keep it);
                       the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`,
                       `gustIntensity`; the scene's grass and rain take the same gusts); the
                       wet ground from its history; plan: docs/WEATHER_PLAN.md);

@@ -521,50 +521,6 @@ export function weatherAt(env: Environment, seed: number, now: number, forced?: 
   return skyAt(env, seed, now, context(env, seed, now));
 }
 
-/**
- * Lightning: in a storm, a flash now and then, on average every 8 s at full strength, at moments every
- * player computes alike. Returns the flash's brightness at `now` (0 between flashes: a bright stroke, a
- * flicker after it) and where in the sky it strikes (0 left to 1 right).
- */
-export function lightningAt(env: Environment, seed: number, now: number, strength: number): { brightness: number; x: number; id: number; distance: number; ground: boolean } {
-  if (strength <= 0) return { brightness: 0, x: 0, id: 0, distance: 0, ground: false };
-  for (const second of [Math.floor(now / 1000), Math.floor(now / 1000) - 1]) {
-    const random = seededRandom(Math.imul(seed, 31) ^ Math.imul(second, 0x9e3779b1), 62);
-    if (random() > 0.13 * strength) continue;
-    const start = second * 1000 + random() * 700;
-    const x = 0.1 + random() * 0.8;
-    const dt = now - start;
-    const brightness = dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0;
-    if (brightness > 0) return { brightness, x, id: second, distance: flashDistance(seed, second, strength), ground: flashGrounds(seed, second, strength) };
-  }
-  return { brightness: 0, x: 0, id: 0, distance: 0, ground: false };
-}
-
-/**
- * Whether a flash strikes the ground: most never leave their cloud (worldwide about 10 to 33 % of flashes reach the
- * ground, the violent storms flashing most within themselves): a third of a weak storm's, a tenth of the strongest's.
- * By its seed, so the scene, the sound and every player agree. A ground strike near the gate is the violent one
- * (its crack, web lib/ambience); a flash in the cloud is heard from kilometres up, a rumble.
- */
-export function flashGrounds(seed: number, id: number, strength: number): boolean {
-  const random = seededRandom(Math.imul(seed, 104729) ^ Math.imul(id, 0x27d4eb2d), 79);
-  return random() < 0.33 - 0.23 * Math.min(1, Math.max(0, strength));
-}
-
-/**
- * How far from the gate a flash strikes (km), by its seed and the storm's strength: a storm at full strength stands
- * over the gate, a weaker one farther off (at half strength its middle is 9 km away), its flashes spread evenly over
- * a cell 5 km round its middle. So a strong storm strikes close as often as not, a weak one only far. The thunder
- * follows the flash by this distance (web lib/ambience); the scene may dim a far one.
- */
-export function flashDistance(seed: number, id: number, strength: number): number {
-  const random = seededRandom(Math.imul(seed, 7919) ^ Math.imul(id, 0x85ebca6b), 73);
-  const middle = Math.max(0, 1 - strength) * 18;
-  const rho = 5 * Math.sqrt(random());
-  const theta = 2 * Math.PI * random();
-  return Math.max(0.15, Math.hypot(middle + rho * Math.cos(theta), rho * Math.sin(theta)));
-}
-
 // ------------------------------------------------------------------------------------------ wind
 
 /**
@@ -621,18 +577,6 @@ export function windAt(env: Environment, seed: number, now: number, weather: Pic
   const mean = windSpeed(weather.wind) * swell;
   const gust = gustFactor(seed, now, gustIntensity(weather.wind));
   return { mean, speed: mean * gust, gust, direction };
-}
-
-/** When the next flash starts after `now` (ms), within the next 30 s; null if none. */
-export function nextLightning(env: Environment, seed: number, now: number, strength: number): number | null {
-  if (strength <= 0) return null;
-  for (let second = Math.floor(now / 1000); second < Math.floor(now / 1000) + 30; second++) {
-    const random = seededRandom(Math.imul(seed, 31) ^ Math.imul(second, 0x9e3779b1), 62);
-    if (random() > 0.13 * strength) continue;
-    const start = second * 1000 + random() * 700;
-    if (start > now) return start;
-  }
-  return null;
 }
 
 // ------------------------------------------------------------------------------------------ wet ground

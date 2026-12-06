@@ -1,8 +1,8 @@
 // What plays on a planet at a moment (docs/SOUND_PLAN.md): the beds (the continuous layers and their levels) and
 // the hits (one-off sounds at exact moments of server time). Pure: the mixer (engine.ts) plays what these return.
-// The hits are drawn per slot of time from the seed, as lightningAt draws its flashes, so every player on a planet
+// The hits are drawn per slot of time from the seed, as shared lightning.ts draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
-import { lightningAt, nextLightning, seasonNow, seededRandom, skyClock, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import { flashesOf, seasonNow, seededRandom, skyClock, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
 import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
@@ -494,53 +494,44 @@ export function stormBase(world: SoundWorld, c: Conditions): number {
   return world.cloudBase * (1.8 - 1.35 * wet);
 }
 
-/** Thunder: each flash the scene shows (shared nextLightning, at the scene's strength), heard after its distance's delay. */
+/**
+ * Thunder: each flash the scene shows (shared stormFlashes, at the scene's strength), heard after its distance's delay.
+ * Those in the middle of a cell's outbreak are compact (Bolt.compact): their rumbles run into one.
+ */
 function thunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
-  if (c.lightning <= 0) return [];
   const hits: Hit[] = [];
-  let t = from - THUNDER_LOOKBACK;
-  while (t < to) {
-    const start = nextLightning(env, world.seed, t, c.lightning);
-    if (start === null) {
-      // None in the next 30 s.
-      t += 29_000;
-      continue;
-    }
-    if (start >= to) break;
-    t = start;
-    const flash = lightningAt(env, world.seed, start + 1, c.lightning);
+  for (const flash of stormFlashes(world.seed, from - THUNDER_LOOKBACK, to, c.lightning)) {
     if (flash.distance > THUNDER_RANGE) continue;
     const pan = sidePan((flash.x - 0.5) * 1.6);
-    // A ground strike or, most often, a flash that stays in its cloud (shared flashGrounds).
     const thunder = thunderOf(world.seed, flash.id, flash.distance, c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
-    const at = start + thunder.delay * 1000;
-    if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder });
+    const at = flash.at + thunder.delay * 1000;
+    if (at >= from && at < to) hits.push({ id: `thunder:${flash.id}`, at, voice: 'thunder', pan, thunder: inOutbreak(thunder, flash) });
   }
   return hits;
 }
 
+/** A flash's thunder as its cell's outbreak has it: only its first and its last may spread far through the cloud. */
+export const inOutbreak = (thunder: Thunder, { nth, of }: { nth: number; of: number }): Thunder => (nth > 0 && nth < of - 1 ? { ...thunder, bolt: { ...thunder.bolt, compact: true } } : thunder);
+
 /**
  * Far thunder, from flashes the gate doesn't see: a storm coming or going beyond the horizon, towering clouds
- * elsewhere, a storm's flashes hidden in its cloud. A rumble now and then (a slot of 6 s, up to one in three), 9 to
- * 22 km off, from the side the storm is (upwind, where the weather comes from).
+ * elsewhere, a storm's flashes hidden in its cloud. A rumble now and then, or a far cell breaking out (as shared
+ * flashesOf has them: about three flashes a minute at full), 9 to 22 km off, from the side the storm is (upwind, where
+ * the weather comes from).
  */
 function farThunders(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
-  const storm = Math.max(c.farStorm, 0.6 * c.lightning);
-  if (storm <= 0) return [];
-  const SLOT = 6000;
-  const hits: Hit[] = [];
-  const side = -Math.cos(c.wind.direction);
-  for (let slot = Math.floor(from / SLOT); slot * SLOT < to; slot++) {
-    const random = seededRandom(Math.imul(world.seed, 3301) ^ Math.imul(slot, 0x2c1b3c6d), 83);
-    if (random() > 0.33 * storm) continue;
-    const at = (slot + random()) * SLOT;
-    if (at < from || at >= to) continue;
-    const distance = 9 + 13 * random();
-    const pan = sidePan(0.7 * side + 0.5 * (random() - 0.5));
-    // Most flashes stay within their cloud (a ground strike about one in four, as shared flashGrounds has it).
-    hits.push({ id: `far:${slot}`, at, voice: 'thunder', pan, thunder: thunderOf(world.seed, -slot, distance, c.speed, pan, random() < 0.25 ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase) });
-  }
-  return hits;
+  const strength = Math.max(c.farStorm, 0.6 * c.lightning);
+  return flashesOf({ seed: world.seed, salt: 500, strength, direction: c.wind.direction, middle: 15.5, spread: 5.5, rate: 0.055 }, from, to).map((flash) => {
+    const pan = sidePan((flash.x - 0.5) * 1.7);
+    const thunder = thunderOf(world.seed, -flash.id, Math.min(THUNDER_RANGE, Math.max(9, flash.distance)), c.speed, pan, flash.ground ? 'ground' : 'cloud', thunderAir(env.atmosphere, c.speed), world.cloudBase);
+    return { id: `far:${flash.id}`, at: flash.at, voice: 'thunder', pan, thunder: inOutbreak(thunder, flash) };
+  });
+}
+
+/** The thunders due in [from, to): hitsBetween's, for the mixer to make ahead of their moment. */
+export function thundersBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Extract<Hit, { voice: 'thunder' }>[] {
+  if (world.air.level <= 0 || world.kind === 'gateRoom') return [];
+  return [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to)].filter((h) => h.voice === 'thunder').sort((a, b) => a.at - b.at);
 }
 
 /** The base beyond the gate room, rare and far: a heavy door closing, a clank of metal (a slot of 12 s, 1 chance in 9). */
@@ -562,7 +553,7 @@ function baseSounds(world: SoundWorld, from: number, to: number): Hit[] {
 export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   if (world.air.level <= 0 || to <= from) return [];
   // Thunder wherever the sky's storms reach (under the sea and in a cave through what covers the gate: thunderThrough).
-  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thunders(env, world, c, from, to), ...farThunders(env, world, c, from, to), ...lifeHits(world, c, from, to), ...groundHits(world, c, from, to)];
+  const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thundersBetween(env, world, c, from, to), ...lifeHits(world, c, from, to), ...groundHits(world, c, from, to)];
   return hits.sort((a, b) => a.at - b.at);
 }
 

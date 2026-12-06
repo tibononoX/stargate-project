@@ -11,7 +11,7 @@ import { THUNDER_LOUDNESS, figuresOf, startBed } from '../src/lib/ambience/voice
 import { lifeOf, songOf } from '../src/lib/ambience/life.ts';
 import { textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
-import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough } from '../src/lib/ambience/score.ts';
+import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough, thundersBetween } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
 import { GatePath } from '../src/lib/audio.ts';
@@ -235,6 +235,36 @@ describe('the ambience mixer', () => {
     const once = ctx.sources.filter((s) => s.kind === 'buffer' && !s.loop && s.startedAt !== null).map((s) => s.startedAt!);
     for (const at of expected) expect(once.some((s) => Math.abs(s - at) < 1e-6), `${at}`).toBe(true);
     expect(engine.report().hits).toBeGreaterThanOrEqual(expected.length);
+  });
+
+  it("makes each thunder once, seconds ahead, and loses none when a whole cell breaks out", () => {
+    // Each job finishes when told: what is asked for, and when.
+    const asked: { at: number; done: () => void }[] = [];
+    const slow: Renderer = { run: (job, done) => (job.kind === 'thunder' ? void asked.push({ at: ctx.currentTime, done: () => quietThunders.run(job, done) }) : quietThunders.run(job, done)) };
+    const { ctx, engine, second, place, now } = setup(slow);
+    // A forced storm at full strength over the gate.
+    const storm = place('storm');
+    const full: typeof storm = { ...storm, at: (t) => ({ ...storm.at(t), conditions: { ...storm.at(t).conditions, lightning: 1 } }) };
+    engine.setPlace(full);
+    const { world, env, conditions } = full.at(now());
+    const from = now() + 15_000;
+    const due = thundersBetween(env, world, conditions, from, from + 300_000);
+    expect(due.length).toBeGreaterThan(30);
+    // A cell's: several due within ten seconds.
+    expect(Math.max(...due.map((h) => due.filter((o) => o.at >= h.at && o.at < h.at + 10_000).length))).toBeGreaterThan(4);
+    for (let s = 0; s < 330; s++) {
+      second();
+      for (const job of asked) if (job.at <= ctx.currentTime - 2) job.done();
+      asked.splice(0, asked.length, ...asked.filter((job) => job.at > ctx.currentTime - 2));
+    }
+    const started = ctx.sources.filter((s) => s.kind === 'buffer' && !s.loop && s.startedAt !== null);
+    const begins = due.map((h) => 100 + (h.at - 1_000_000) / 1000);
+    for (const at of begins) {
+      const mine = started.filter((s) => Math.abs(s.startedAt! - at) < 0.02);
+      expect(mine.length, `${at}`).toBeGreaterThan(0);
+      // Made two seconds after it was asked for, and still from its start: its crack is there.
+      for (const s of mine) expect(s.offset).toBe(0);
+    }
   });
 
   it('fades out and takes everything down on leaving a planet, then builds the next', () => {

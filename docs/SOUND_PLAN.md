@@ -792,6 +792,21 @@ way to finetune the mix so I can give you what sounds best"): **done 2026-12-06.
 - Open: the owner finds the rain too loud against the thunder, and thinks of dropping the dips altogether: the figures
   to come.
 
+**Storm cells** (the owner, 2026-12-06: "sometimes a lightning can be isolated, but sometimes a whole cell will break out
+very close in time and space and will give longer, better rumbles"): **done 2026-12-06.** Each second used to draw its
+own flash, anywhere in the storm. Now (shared `lightning.ts`, so the sky shows what is heard):
+- A storm has three cells at a time, each in its place for six minutes, drifting with the wind. Its flashes come as one
+  alone (a cell's, or anywhere) or, as often in a full storm, a cell breaking out: 3 to 14 flashes about two seconds
+  apart, quickening then slowing, within a kilometre or two, striking the ground more towards the end; then a lull (20 s
+  now and then, rarely a minute). About ten flashes a minute at full strength (eight before). Far storms the same.
+- Never two flashes within 900 ms (each flickers twice: over three flickers a second can harm a photosensitive viewer).
+- In an outbreak only the first and the last may be spider flashes (those belong to a storm's wider, quieter part): the
+  rumbles run into one without a dozen buffers of 50 s. The thunders are made up to 10 s ahead (six ready at most), so
+  several coming at once keep their cracks; 32 one-off sounds at a time (16 before).
+- The tester: "A whole cell breaking out", where one clicks on the Thunder map, and over a steady rain in the Mix tab.
+- Measured in the mixer: a cell of 13 flashes in 28 s, one unbroken rumble swelling and falling. A storm costs what it
+  did. Not checked: by ear, in the scene by eye.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

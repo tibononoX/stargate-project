@@ -5,22 +5,32 @@ import { useEffect, useRef, useState } from 'react';
 import { audio } from '../../lib/audio.ts';
 import { stormBase, thunderAir, thunderOf, type Conditions } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
+import { cellBreaking } from './cell.ts';
 import { FAMILIES, dipShown, gateDipShown, type Mix } from './mix.ts';
 import { Choices, Slider, dB, whenHeard } from './parts.tsx';
 
-/** How long between two strikes (s): the last one's roll mostly gone. */
-const EVERY = 12;
+/** How long between two strikes, or two outbreaks of a cell (s): the last one's roll mostly gone. */
+const EVERY = { strike: 12, cell: 50 };
 const RAINS = [['0', 'No rain'], ['0.3', 'Light rain'], ['0.6', 'Rain'], ['1', 'Downpour']] as const;
 
 export type Which = 'mine' | 'game';
 
 export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeRain }: { mix: Mix; set: (patch: Partial<Mix>) => void; which: Which; hear: (which: Which) => void; world: SoundWorld; env: Environment; seed: number; c: Conditions; /** The steady rain heard now, if it is one. */ rain: number | null; makeRain: (rain: number) => void }) {
-  const [strike, setStrike] = useState({ km: 1, id: 1 });
+  const [strike, setStrike] = useState({ km: 1, id: 1, cell: false });
   const [repeat, setRepeat] = useState(false);
   const [turns, setTurns] = useState(false);
-  const play = (km: number, id: number) =>
+  const every = strike.cell ? EVERY.cell : EVERY.strike;
+  const play = ({ km, id, cell }: typeof strike) =>
     whenHeard(() => {
       const pan = 0.8 * (seededRandom(id, 5)() - 0.5);
+      if (cell) {
+        // (The first flash's delay left out.)
+        const now = Date.now();
+        const struck = cellBreaking(world, env, seed, c, km, pan, id, now);
+        const early = Math.min(...struck.map((s) => s.hit.at)) - now - 1500;
+        for (const { hit } of struck) audio.ambiencePlay({ ...hit, at: hit.at - early });
+        return;
+      }
       const thunder = thunderOf(seed, id, km, c.speed, pan, 'ground', thunderAir(env.atmosphere, c.speed), stormBase(world, c));
       audio.ambiencePlay({ id: `mix:${Date.now()}`, at: Date.now() + 500, voice: 'thunder', pan, thunder });
     });
@@ -28,16 +38,17 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
   const again = useRef(() => {});
   again.current = () => {
     if (turns) hear(which === 'mine' ? 'game' : 'mine');
-    play(strike.km, strike.id);
+    play(strike);
   };
   useEffect(() => {
     if (!repeat) return;
-    const timer = setInterval(() => again.current(), EVERY * 1000);
+    const timer = setInterval(() => again.current(), every * 1000);
     return () => clearInterval(timer);
-  }, [repeat]);
-  const pick = (km: number, id = strike.id) => {
-    setStrike({ km, id });
-    play(km, id);
+  }, [repeat, every]);
+  const pick = (change: Partial<typeof strike>) => {
+    const next = { ...strike, ...change };
+    setStrike(next);
+    play(next);
   };
   return (
     <>
@@ -64,9 +75,12 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
       <h3>Try it: one strike over a steady rain</h3>
       <Choices label="Rain" options={RAINS} value={rain === null ? null : (String(rain) as (typeof RAINS)[number][0])} pick={(v) => makeRain(Number(v))} />
       <div className="st-row">
-        <Choices label="The strike" options={['0.3', '1', '3', '8', '15'].map((km) => [km, `Strike at ${km} km`] as const)} value={String(strike.km)} pick={(km) => pick(Number(km))} />
-        <button type="button" title="Another flash at the same distance: some are far stronger than others" onClick={() => pick(strike.km, Date.now() & 0x7fffffff)}>
-          Another strike
+        <Choices label="The strike" options={['0.3', '1', '3', '8', '15'].map((km) => [km, `Strike at ${km} km`] as const)} value={strike.cell ? null : String(strike.km)} pick={(km) => pick({ km: Number(km), cell: false })} />
+        <button type="button" className={strike.cell ? 'on' : ''} aria-pressed={strike.cell} title="8 to 14 flashes one after the other, 2 km off" onClick={() => pick({ km: 2, cell: true })}>
+          A cell breaking out
+        </button>
+        <button type="button" title="Another one at the same distance: some are far stronger than others" onClick={() => pick({ id: Date.now() & 0x7fffffff })}>
+          Another one
         </button>
       </div>
       <label className="st-check">
@@ -75,10 +89,10 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
           checked={repeat}
           onChange={(e) => {
             setRepeat(e.target.checked);
-            if (e.target.checked) play(strike.km, strike.id);
+            if (e.target.checked) play(strike);
           }}
         />
-        Strike again every {EVERY} seconds, the same strike
+        Strike again every {every} seconds, the same one
       </label>
       <br />
       <label className="st-check">

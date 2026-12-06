@@ -1,12 +1,13 @@
 // The sound tester's thunder: the land round the gate seen from above, a click striking there; each flash's thunder on
 // its way to the gate (a dot, at the speed of sound), the storm's own flashes with them; and one strike heard several ways.
-import { lightningAt, nextLightning, seededRandom, type Environment } from '@stargate/shared';
+import { seededRandom, stormFlashes, type Environment } from '@stargate/shared';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { audio } from '../../lib/audio.ts';
 import { stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, type Conditions, type Thunder } from '../../lib/ambience/score.ts';
 import { THUNDER_TUNING, type ThunderTuning } from '../../lib/ambience/thunder.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import { onBeat } from '../../lib/frameClock.ts';
+import { cellBreaking } from './cell.ts';
 import { Choices, Slider, whenHeard } from './parts.tsx';
 
 const NEAREST = 0.15;
@@ -17,7 +18,7 @@ const distanceAt = (r: number) => Math.min(FARTHEST, NEAREST * (FARTHEST / NEARE
 /** A pan (-1 to 1: up to 60° either side) and a distance as a point. */
 const point = (km: number, pan: number): [number, number] => [100 + radius(km) * Math.sin((pan * Math.PI) / 3), 100 - radius(km) * Math.cos((pan * Math.PI) / 3)];
 
-/** A flash's brightness over its 260 ms (as shared lightningAt draws it). */
+/** A flash's brightness over its 260 ms (as shared lightning.ts lightningAt has it). */
 const flashAt = (dt: number) => (dt >= 0 && dt < 110 ? 1 - dt / 160 : dt >= 170 && dt < 260 ? 0.55 * (1 - (dt - 170) / 90) : 0);
 
 /**
@@ -36,14 +37,14 @@ const WAYS: { label: string; note: string; tuning?: Partial<ThunderTuning>; rate
 type Flash = { id: number; at: number; pan: number; km: number; ground: boolean; delay: number };
 
 export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: Environment; seed: number; c: Conditions }) {
-  const [kind, setKind] = useState<'ground' | 'cloud'>('ground');
+  const [kind, setKind] = useState<'ground' | 'cloud' | 'cell'>('ground');
   const [flashes, setFlashes] = useState<Flash[]>([]);
   const [last, setLast] = useState('');
   const sky = useRef<HTMLDivElement>(null);
   const dots = useRef(new Map<number, SVGCircleElement>());
   const now = useRef(flashes);
   now.current = flashes;
-  const add = (flash: Flash) => setFlashes((old) => [...old.filter((f) => Date.now() < f.at + f.delay * 1000 + 3000 && f.id !== flash.id), flash].slice(-12));
+  const add = (flash: Flash) => setFlashes((old) => [...old.filter((f) => Date.now() < f.at + f.delay * 1000 + 3000 && f.id !== flash.id), flash].slice(-24));
 
   // The flashes' light, and each thunder nearing the gate, on the beat.
   useEffect(
@@ -73,17 +74,17 @@ export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: En
     if (c.lightning <= 0) return;
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
-      const at = nextLightning(env, seed, Date.now(), c.lightning);
-      if (at === null) return void (timer = setTimeout(next, 10_000));
+      const now = Date.now();
+      const f = stormFlashes(seed, now + 1, now + 60_000, c.lightning)[0];
+      if (!f) return void (timer = setTimeout(next, 30_000));
       timer = setTimeout(() => {
-        const f = lightningAt(env, seed, at + 1, c.lightning);
-        if (f.distance <= FARTHEST) add({ id: f.id, at, pan: Math.max(-0.85, Math.min(0.85, (f.x - 0.5) * 1.6)), km: f.distance, ground: f.ground, delay: (f.distance * 1000) / speed });
+        if (f.distance <= FARTHEST) add({ id: f.id, at: f.at, pan: Math.max(-0.85, Math.min(0.85, (f.x - 0.5) * 1.6)), km: f.distance, ground: f.ground, delay: (f.distance * 1000) / speed });
         next();
-      }, Math.max(0, at - Date.now()));
+      }, Math.max(0, f.at - now));
     };
     next();
     return () => clearTimeout(timer);
-  }, [c.lightning, env, seed, speed]);
+  }, [c.lightning, seed, speed]);
 
   const say = (th: Thunder, how: string) => {
     const nearest = th.bolt.kind === 'ground' ? th.distance : Math.hypot(th.distance, th.bolt.cloud);
@@ -98,6 +99,15 @@ export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: En
   const strike = (km: number, pan: number) =>
     whenHeard(() => {
       const time = Date.now();
+      if (kind === 'cell') {
+        const struck = cellBreaking(world, env, seed, c, km, pan, time & 0x7fffffff, time);
+        struck.forEach(({ after, pan: side, ground, hit }, i) => {
+          audio.ambiencePlay(hit);
+          setTimeout(() => add({ id: time + i, at: time + after, pan: side, km: hit.thunder.distance, ground, delay: hit.thunder.delay }), after);
+        });
+        setLast(`A cell breaking out ${km.toFixed(1)} km off: ${struck.length} flashes in ${Math.round(struck.at(-1)!.after / 1000)} s, the first heard after ${struck[0]!.hit.thunder.delay.toFixed(1)} s.`);
+        return;
+      }
       const thunder = thunderOf(seed, time & 0x7fffffff, km, c.speed, pan, kind, thunderAir(env.atmosphere, c.speed), stormBase(world, c));
       audio.ambiencePlay({ id: `strike:${time}`, at: time + thunder.delay * 1000, voice: 'thunder', pan, thunder });
       add({ id: time, at: time, pan, km: thunder.distance, ground: kind === 'ground', delay: thunder.delay });
@@ -128,7 +138,7 @@ export function ThunderTab({ world, env, seed, c }: { world: SoundWorld; env: En
     <>
       <h2>Thunder</h2>
       <p className="note">Click where the lightning strikes. The gate is at the bottom; the dot is the sound on its way to you.</p>
-      <Choices label="Kind of flash" options={[['ground', 'A strike to the ground'], ['cloud', 'A flash in the cloud']]} value={kind} pick={setKind} />
+      <Choices label="Kind of flash" options={[['ground', 'A strike to the ground'], ['cloud', 'A flash in the cloud'], ['cell', 'A whole cell breaking out']]} value={kind} pick={setKind} />
       <button type="button" className="st-strike" onClick={strikeAt} aria-label="The land round the gate: click to strike there">
         <svg viewBox="0 0 200 100" aria-hidden="true">
           {[0.3, 1, 3, 10].map((km) => (

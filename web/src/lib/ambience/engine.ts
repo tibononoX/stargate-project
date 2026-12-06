@@ -5,10 +5,10 @@
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, GateState, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
-import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, type Bed, type BedVoice, type Conditions, type Hit } from './score.ts';
+import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, thundersBetween, type Bed, type BedVoice, type Conditions, type Hit, type Through } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
 import { Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
-import type { Roll } from './render.ts';
+import type { Rendered, Roll } from './render.ts';
 import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
@@ -86,9 +86,15 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
 
 /** At most this many beds play, and this many hits at once: the quietest go first. */
 export const MAX_BEDS = 10;
-export const MAX_HITS = 16;
+export const MAX_HITS = 32;
 /** How far ahead the hits are scheduled (ms): a timer a little late still finds them in time. */
 const LOOKAHEAD = 2500;
+/**
+ * How far ahead the thunders are made (ms), and how many wait ready at most: when a cell breaks out several come within
+ * a second or two, and one made late would lose its crack.
+ */
+const THUNDER_AHEAD = 10_000;
+const THUNDERS_READY = 6;
 /** How long a bed stays silent before its voice is taken down (ms). */
 const LINGER = 4000;
 /** The fade in (a time constant, s: about three to full), and out on leaving a planet (s). */
@@ -399,7 +405,7 @@ class Chain {
     if (through && through.level <= 0) return;
     const playing: { end: number; stop?: (at: number) => void } = { end: at + 10 };
     this.hitsPlaying.push(playing);
-    makeThunder(this.kit, th, through, this.roll, (made, buffer) => {
+    this.made(hit, through, (made, buffer) => {
       if (this.closed) return;
       const played = playThunder(this.kit, { dry, echo, ...(this.rollOut ? { roll: this.rollOut } : {}) }, at, th, through, made, buffer);
       Object.assign(playing, played);
@@ -407,6 +413,29 @@ class Chain {
       if ((th.delay * th.speed) / 1000 <= DIP_NEAR) this.duckUnder(at, played.envelope!);
       if (this.roll) this.answer(at, played, figuresOf(th).echo);
     });
+  }
+
+  /** The thunders made ahead, by their flash and where it struck: made, or whoever waits for it. */
+  private readonly ready = new Map<string, { until: number; out?: [Rendered, AudioBuffer]; use?: (out: Rendered, buffer: AudioBuffer) => void }>();
+
+  /** Makes a thunder ahead of its moment `at` (audio time). */
+  prepare(hit: ThunderHit, at: number) {
+    for (const [key, kept] of this.ready) if (kept.until < this.ctx.currentTime) this.ready.delete(key);
+    const key = flashKey(hit);
+    const through = thunderThrough(this.world, hit.thunder);
+    if (this.ready.has(key) || this.ready.size >= THUNDERS_READY || (through && through.level <= 0)) return;
+    const kept: { until: number; out?: [Rendered, AudioBuffer]; use?: (out: Rendered, buffer: AudioBuffer) => void } = { until: at + 1 };
+    this.ready.set(key, kept);
+    makeThunder(this.kit, hit.thunder, through, this.roll, (out, buffer) => (kept.use ? kept.use(out, buffer) : (kept.out = [out, buffer])));
+  }
+
+  /** A thunder for `use`: the one made ahead, or made now. */
+  private made(hit: ThunderHit, through: Through | null, use: (out: Rendered, buffer: AudioBuffer) => void) {
+    const kept = this.ready.get(flashKey(hit));
+    if (!kept) return makeThunder(this.kit, hit.thunder, through, this.roll, use);
+    this.ready.delete(flashKey(hit));
+    if (kept.out) use(...kept.out);
+    else kept.use = use;
   }
 
   /** A track heard or muted (the viewer's and the tuner's mixer). */
@@ -494,6 +523,9 @@ function dippedAt(dip: Dip | null, t: number): number {
 
 /** The one-off sounds' tracks in the mixer. */
 export type HitTrack = 'thunder' | 'base' | 'life' | 'ground';
+type ThunderHit = Extract<Hit, { voice: 'thunder' }>;
+/** A thunder made ahead: its flash and, to the kilometre, where it struck (the air and the cloud drift a little from one second to the next: no reason to make it again). */
+const flashKey = ({ id, thunder }: ThunderHit) => `${id}:${Math.round(thunder.distance)}`;
 const trackOf = (hit: Hit): HitTrack => (hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice === 'strike' ? 'ground' : 'base');
 
 /** What the mixer reports (the performance log, the viewer's mixer). */
@@ -669,6 +701,7 @@ export class AmbienceEngine {
       this.hitCount++;
       this.lastHits = [...this.lastHits.slice(-9), hit];
     }
+    if (!place.beds) for (const hit of thundersBetween(env, world, conditions, to, now + THUNDER_AHEAD)) chain.prepare(hit, at + (hit.at - now) / 1000);
   }
 
   private playBeds(chain: Chain, beds: Bed[], now: number, at: number, air: number) {

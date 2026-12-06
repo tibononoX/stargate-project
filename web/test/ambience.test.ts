@@ -6,7 +6,7 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, echoDecayAt, hailstones, impulseResponse, leafDrops, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 import { caveCloseness } from '../src/lib/realms.ts';
@@ -478,6 +478,18 @@ describe('the thunder', () => {
       expect(th.bolt.kind).toBe(shown.ground ? 'ground' : 'cloud');
       expect(Math.abs(hit.pan)).toBeLessThanOrEqual(0.85);
     }
+  });
+
+  it("runs a breaking cell's thunders into one rumble: each begun while the last still sounds, only its first and last spreading far", () => {
+    const hits = seen(hitsBetween(FOREST.env, FOREST.world, { ...storm, lightning: 1 }, 1_000_000, 4_600_000));
+    const compact = hits.filter((h) => h.voice === 'thunder' && h.thunder.bolt.compact);
+    expect(compact.length).toBeGreaterThan(50);
+    // Most of them within five seconds of the next.
+    const soon = compact.filter((h) => hits.some((o) => o !== h && Math.abs(o.at - h.at) < 5000)).length;
+    expect(soon / compact.length).toBeGreaterThan(0.95);
+    const one = thunderOf(SEED, 1, 2, 343);
+    expect(inOutbreak(one, { nth: 0, of: 1 }).bolt.compact).toBeUndefined();
+    expect([0, 1, 2].map((nth) => inOutbreak(one, { nth, of: 3 }).bolt.compact ?? false)).toEqual([false, true, false]);
   });
 
   it('is close and strong under a full storm, only far at its edge', () => {

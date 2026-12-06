@@ -150,6 +150,8 @@ export type Bolt = {
    * crackles; and its weight in the deep lows.
    */
   energy?: number;
+  /** One of many in its cell's outbreak: never a spider flash (those spread through a storm's quieter, wider part). */
+  compact?: boolean;
   /** A positive ground flash: one long stroke, no others after it. */
   positive?: boolean;
   /**
@@ -231,7 +233,7 @@ export function channel(bolt: Bolt, tuning: ThunderTuning = THUNDER_TUNING): Seg
   // The runs inside the cloud: sideways, a little up and down, each flash its own: three to six, 3 to 12 km, some
   // stronger than others. Often a flash spreads far through its cloud (a "spider" flash: more runs, 2.5 to 4.5 times
   // as long, tens of km): its rumble rolls on for half a minute and more.
-  const spider = random() < (bolt.kind === 'cloud' ? tuning.spiderCloud : tuning.spiderGround);
+  const spider = random() < (bolt.kind === 'cloud' ? tuning.spiderCloud : tuning.spiderGround) && !bolt.compact;
   const far = spider ? 2.5 + 2 * random() : 1;
   const runs = 3 + Math.floor(random() * 4) + (spider ? 2 : 0);
   for (let i = 0; i < runs; i++) {
