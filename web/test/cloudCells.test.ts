@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, weatherAt, type Environment, type WeatherKind } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { GRID, LENS_SIZE, lensCells, lensThickness } from '../src/lib/cloudCells.ts';
-import { buildOf, cellHash, grownOf, HEAP_CELLS, HEAP_FLOATS, heapFields, heapSprites, towerLobes, type HeapView } from '../src/lib/heaps.ts';
+import { buildOf, cellHash, gathered, grownOf, HEAP_CELLS, HEAP_FLOATS, heapFields, heapSprites, towerLobes, towerOf, TOWERS, type HeapView, type Tower } from '../src/lib/heaps.ts';
 import { decksOf, type Convection } from '../src/lib/skyDecks.ts';
 import { ACROSS, UP } from '../src/lib/skyProjection.ts';
 
@@ -13,8 +13,8 @@ const view: HeapView = { vw: 1920, horizon: 560, width: 1920, across: ACROSS, up
 const rising = (kind: WeatherKind, env = plains) => decksOf(weatherAt(env, 1, 0, kind), env, 1).convection;
 const read = (raw: Float32Array) =>
   Array.from({ length: raw.length / HEAP_FLOATS }, (_, n) => {
-    const [x, y, half, height, seed, tall, dist, bearing, thick, below, lean, anvil, , , , shows] = raw.slice(n * HEAP_FLOATS, (n + 1) * HEAP_FLOATS);
-    return { x: x!, y: y!, half: half!, height: height!, seed: seed!, tall: tall!, dist: dist!, bearing: bearing!, thick: thick!, below: below!, lean: lean!, anvil: anvil!, shows: shows! };
+    const [x, y, half, height, seed, tall, dist, bearing, thick, below, lean, anvil, , falls, ground, shows] = raw.slice(n * HEAP_FLOATS, (n + 1) * HEAP_FLOATS);
+    return { x: x!, y: y!, half: half!, height: height!, seed: seed!, tall: tall!, dist: dist!, bearing: bearing!, thick: thick!, below: below!, lean: lean!, anvil: anvil!, falls: falls!, ground: ground!, shows: shows! };
   });
 const sprites = (kind: WeatherKind, env = plains, offset: [number, number] = [1234, 567]) => read(heapSprites(rising(kind, env), offset, view));
 
@@ -65,6 +65,19 @@ describe('the clouds that rise, as sprites', () => {
     expect(tallest(storm)).toBeGreaterThan(2 * tallest(fair));
     expect(storm.some((s) => s.anvil > 0.5)).toBe(true);
     expect(fair.every((s) => s.anvil === 0)).toBe(true);
+  });
+
+  it('rain from the deep ones, some of them, down to the ground; none overhead, none from a fair day’s', () => {
+    const storm = sprites('storm', { ...plains, biome: 'jungle' });
+    const raining = storm.filter((s) => s.falls > 0);
+    expect(raining.length).toBeGreaterThan(10);
+    expect(raining.length).toBeLessThan(storm.length);
+    for (const s of raining) {
+      expect(s.falls).toBeLessThanOrEqual(1);
+      expect(s.ground).toBeGreaterThan(0);
+      expect(s.below).toBeLessThan(1 / 3);
+    }
+    expect(sprites('scattered').every((s) => s.falls === 0)).toBe(true);
   });
 
   it('are seen from below high overhead, and drift with the wind', () => {
@@ -128,6 +141,15 @@ describe('the clouds that rise, as the weather changes', () => {
     expect(heapFields({ cell: 1.4, share: 0 })).toEqual([]);
   });
 
+  it('gather in groups, as many of them in all', () => {
+    const all = Array.from({ length: 60 * 60 }, (_, c) => gathered(c % 60, Math.floor(c / 60), 3));
+    expect(all.reduce((a, b) => a + b, 0) / all.length).toBeCloseTo(1, 1);
+    expect(all.filter((v) => v < 0.75).length / all.length).toBeGreaterThan(0.1);
+    expect(all.filter((v) => v > 1.25).length / all.length).toBeGreaterThan(0.1);
+    // A cell much as the next one.
+    for (let i = 0; i < 59; i++) expect(Math.abs(all[i + 1]! - all[i]!)).toBeLessThan(0.7);
+  });
+
   it('grow from nothing as their turn to form comes, the last ones still growing', () => {
     expect(grownOf(0.3, 0.3)).toBe(0);
     expect(grownOf(0.1, 0.3)).toBe(1);
@@ -136,9 +158,10 @@ describe('the clouds that rise, as the weather changes', () => {
   });
 });
 
-describe('a tower, as a pile of heaps', () => {
+describe('a tower, as piles of heaps', () => {
   const numbers = (seed: number) => (k: number) => cellHash(seed, 7, k);
-  const tower = (seed: number, ratio = 1.2, anvil = 0) => towerLobes(numbers(seed), ratio, 0.6, anvil);
+  const tower = (seed: number, ratio = 1.2, anvil = 0, detail: 0 | 1 | 2 = 2) => towerLobes(numbers(seed), ratio, 0.6, anvil, detail);
+  const kindOf = (seed: number) => towerOf(numbers(seed)(0));
   const outline = (seed: number) => {
     const lobes = tower(seed);
     return [0.1, 0.4, 0.65, 0.85].map((y) => {
@@ -147,32 +170,66 @@ describe('a tower, as a pile of heaps', () => {
     });
   };
 
-  it('stands on a broad flat foot, as high as it is, every foot above that hidden behind the row in front', () => {
-    for (let seed = 1; seed <= 60; seed++) {
+  it('stands on a broad foot, as high as it is, every foot above that hidden behind the row in front', () => {
+    for (let seed = 1; seed <= 120; seed++) {
       const lobes = tower(seed);
       const foot = lobes.filter((l) => l.y < 0.045);
-      expect(foot.length, String(seed)).toBeGreaterThan(2);
-      expect(Math.max(...foot.map((l) => l.x + l.w / 2)) - Math.min(...foot.map((l) => l.x - l.w / 2))).toBeGreaterThan(0.75);
+      expect(foot.length, String(seed)).toBeGreaterThan(1);
+      expect(Math.max(...foot.map((l) => l.x + l.w / 2)) - Math.min(...foot.map((l) => l.x - l.w / 2)), String(seed)).toBeGreaterThan(0.75);
       const top = Math.max(...lobes.map((l) => l.y + l.h));
-      expect(top).toBeGreaterThan(0.85 * 1.2);
-      expect(top).toBeLessThan(1.3 * 1.2);
+      expect(top, String(seed)).toBeGreaterThan(0.8 * 1.2);
+      expect(top, String(seed)).toBeLessThan(1.3 * 1.2);
       lobes.forEach((l, i) => {
         if (l.y > 0.3 && l.w > 0.25) expect(lobes.slice(i + 1).some((o) => o.y < l.y && o.y + o.h > l.y && Math.abs(o.x - l.x) < (o.w + l.w) / 2), `${seed} ${i}`).toBe(true);
       });
     }
   });
 
-  it('has a build of its own: a waist under a head, a column, a broad heap; slim or massive', () => {
-    const all = Array.from({ length: 80 }, (_, i) => outline(i + 1));
-    expect(all.filter(([, waist, head]) => head! > 1.15 * waist!).length).toBeGreaterThan(8);
-    expect(all.filter(([low, , , high]) => high! > 0.6 * low!).length).toBeGreaterThan(2);
-    expect(all.filter(([low, , , high]) => high! < 0.45 * low!).length).toBeGreaterThan(2);
+  it('is built one way or another (the owner: "a bit too samey"), slim or massive, of great heaps or small ones', () => {
+    const seeds = Array.from({ length: 400 }, (_, i) => i + 1);
+    const kinds = Object.keys(TOWERS) as Tower[];
+    expect(Object.values(TOWERS).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    for (const kind of kinds) expect(seeds.filter((s) => kindOf(s) === kind).length / seeds.length, kind).toBeCloseTo(TOWERS[kind], 1);
+    expect([towerOf(0), towerOf(0.9999999)]).toEqual([kinds[0], kinds.at(-1)]);
+    // How wide each is two thirds up, against its foot: a dome nearly as wide, a bank's turrets far from it.
+    const above = (kind: Tower) => {
+      const all = seeds.filter((s) => kindOf(s) === kind).map(outline);
+      return all.reduce((sum, [low, , high]) => sum + high! / low!, 0) / all.length;
+    };
+    expect(above('dome')).toBeGreaterThan(above('steps') + 0.1);
+    expect(above('swept')).toBeLessThan(above('heap') - 0.1);
+    expect(seeds.filter((s) => { const [, waist, head] = outline(s); return head! > 1.15 * waist!; }).length).toBeGreaterThan(30);
+    // Two heads of their own heights, apart; a swept one's thrown over, the others' hardly.
+    const twin = tower(seeds.find((s) => kindOf(s) === 'twin')!);
+    expect(Math.max(...twin.map((l) => l.x)) - Math.min(...twin.map((l) => l.x))).toBeGreaterThan(0.4);
+    const thrown = (kind: Tower) => {
+      const all = seeds.filter((s) => kindOf(s) === kind).map((s) => tower(s).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a)).x);
+      return all.reduce((a, b) => a + b, 0) / all.length;
+    };
+    expect(thrown('swept')).toBeGreaterThan(thrown('head') + 0.15);
+    const sizes = seeds.map((s) => tower(s).length);
+    expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(2);
     const widths = Array.from({ length: 50 }, (_, i) => buildOf(i / 49, 2));
     expect(Math.max(...widths) / Math.min(...widths)).toBeGreaterThan(3);
   });
 
+  it('has fewer parts the farther it is, as wide and as high with them', () => {
+    const size = (lobes: ReturnType<typeof tower>) => [Math.max(...lobes.map((l) => l.x + l.w / 2)) - Math.min(...lobes.map((l) => l.x - l.w / 2)), Math.max(...lobes.map((l) => l.y + l.h))];
+    for (let seed = 1; seed <= 60; seed++) {
+      const [far, middle, near] = ([0, 1, 2] as const).map((detail) => tower(seed, 1.2, 0, detail));
+      expect(far!.length, String(seed)).toBeLessThan(middle!.length + 1);
+      expect(middle!.length, String(seed)).toBeLessThan(near!.length);
+      for (const other of [far!, middle!]) size(other).forEach((v, i) => expect(v / size(near!)[i]!, String(seed)).toBeGreaterThan(0.6));
+      for (const other of [far!, middle!]) size(other).forEach((v, i) => expect(v / size(near!)[i]!, String(seed)).toBeLessThan(1.6));
+    }
+    const mean = (detail: 0 | 1 | 2) => Array.from({ length: 200 }, (_, i) => tower(i + 1, 1.2, 0, detail).length).reduce((a, b) => a + b, 0) / 200;
+    expect(mean(0)).toBeLessThan(7);
+    expect(mean(1)).toBeLessThan(13);
+    expect(mean(2)).toBeLessThan(32);
+  });
+
   it('keeps its parts as it grows, each changing a little; a storm’s spreads into a flat anvil', () => {
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const [a, b] = [tower(seed, 1), tower(seed, 1.01)];
       expect(b.length).toBe(a.length);
       a.forEach((l, i) => expect(Math.abs(l.x - b[i]!.x) + Math.abs(l.y - b[i]!.y) + Math.abs(l.w - b[i]!.w) + Math.abs(l.h - b[i]!.h)).toBeLessThan(0.05));

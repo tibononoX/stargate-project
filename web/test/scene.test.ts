@@ -1,4 +1,4 @@
-import { ATMOSPHERE_PRESETS, BIOMES, climate, deriveEnvironment, planetBody, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, BIOMES, VARIANTS, climate, deriveEnvironment, isSeasonal, planetBody, surfaceTemperature, type Environment, type SkyClock } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { LOOKAHEAD, airMass, nextWait, nightGlow, skyLook, skySignature, starColor, sunAbove } from '../src/lib/atmosphere.ts';
 import { skyClock } from '@stargate/shared';
@@ -7,6 +7,7 @@ import { buildTerrain } from '../src/lib/terrain.ts';
 import { CHEVRON_CENTERS, gateEmitters, gateLights, gateShade } from '../src/lib/gateLight.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, VIEW, buildMount, surroundOf } from '../src/lib/mount.ts';
 import { buildScene, plantColor } from '../src/lib/scene.ts';
+import { plantsIn } from '../src/lib/sway.ts';
 
 const COLORS = { front: 'rgb(60, 120, 50)', mid: 'rgb(80, 140, 70)', sky: '#87ceeb' };
 const base: Environment = { ...deriveEnvironment(4242, COLORS), sky: 'atmosphere', moons: 0 };
@@ -229,6 +230,21 @@ describe('the biome scene', () => {
       const s = scene(biome);
       expect(s.details.length + s.far.length + s.hills.length, biome).toBeGreaterThan(0);
       for (const shape of [...s.details, ...s.far, ...s.hills, ...s.glow]) expect(shape.d, biome).not.toMatch(/NaN|undefined/);
+    }
+  });
+
+  it('is the same land all year in a seasonal biome: its ranges, its ground, its stars, every tree in its place', () => {
+    // (So that one season's look can fade into the next one's: PlanetScene.)
+    for (const biome of BIOMES.filter(isSeasonal)) {
+      const looks = VARIANTS[biome]!.map((variant) => scene(biome, { environment: { ...base, biome, variant } }));
+      const trees = (s: (typeof looks)[number]) => new Set([...s.hills, ...s.details].flatMap((shape) => plantsIn(shape.d)).flatMap(({ plant }) => (plant && ['tree', 'conifer', 'palm', 'bare'].includes(plant.kind) ? [`${plant.x} ${plant.y}`] : [])));
+      const [first, ...others] = looks;
+      for (const look of others) {
+        expect(look.ranges.map((r) => r.skyline), biome).toEqual(first!.ranges.map((r) => r.skyline));
+        expect([look.ground, look.stars, look.horizon], biome).toEqual([first!.ground, first!.stars, first!.horizon]);
+        for (const tree of trees(first!)) expect(trees(look).has(tree), `${biome} ${tree}`).toBe(true);
+      }
+      if (biome !== 'tundra') expect(trees(first!).size, biome).toBeGreaterThan(0);
     }
   });
 

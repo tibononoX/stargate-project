@@ -1,8 +1,8 @@
 // The planet in plain words (lib/planetStory.ts): the planet info panel's description, before its figures.
-import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, glyphByLetter, seededPlanet, starSystem, type Biome, type Environment } from '@stargate/shared';
+import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, glyphByLetter, seededPlanet, starSystem, weatherAt, windSpeed, yearOf, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
-import { describePlanet, lockedWords, plantWords, starWords, warmthWord } from '../src/lib/planetStory.ts';
+import { describePlanet, lockedWords, plantWords, starWords, stormsOf, warmthWord } from '../src/lib/planetStory.ts';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
 const planet = (seed: number, env: Partial<Environment> = {}, over: Partial<Planet> = {}): Planet => ({
@@ -61,6 +61,36 @@ describe('the planet in plain words', () => {
     const earthlike = text(chosen(7, { biome: 'plains', variant: 'grass', atmosphere: { pressure: 1, gases: { n2: 0.78, o2: 0.21, ar: 0.01, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0, haze: 0, clouds: 0.3 }, star: { temperature: 5778, insolation: 1 } }));
     expect(earthlike).toMatch(/good to breathe/);
   });
+
+  it('says how strong a world’s storms are: the more violent, the stronger its winds and the heavier its downpours; none without air', () => {
+    const worlds = Array.from({ length: 400 }, (_, i) => i + 1);
+    const storms = worlds.flatMap((seed) => stormsOf(seededPlanet(seed), seed) ?? []).sort((a, b) => a.power - b.power);
+    const words = ['Gentle', 'Ordinary', 'Strong', 'Violent', 'Among the most violent'];
+    expect(new Set(storms.map((s) => s.word)).size).toBeGreaterThanOrEqual(4);
+    storms.slice(1).forEach((s, i) => {
+      expect(words.indexOf(s.word)).toBeGreaterThanOrEqual(words.indexOf(storms[i]!.word));
+      expect(s.wind).toBeGreaterThanOrEqual(storms[i]!.wind);
+    });
+    const wet = storms.filter((s) => s.rain !== null);
+    expect(wet.length).toBeGreaterThan(20);
+    expect(wet.length).toBeLessThan(storms.length);
+    wet.slice(1).forEach((s, i) => expect(s.rain!).toBeGreaterThanOrEqual(wet[i]!.rain!));
+    expect(stormsOf({ ...seededPlanet(1), atmosphere: { ...seededPlanet(1).atmosphere, pressure: 0 } }, 1)).toBeNull();
+    // None where its year never has one (a crystal world's calm sky), whatever its air could do.
+    for (const seed of worlds.filter((s) => seededPlanet(s).biome === 'crystal')) expect(stormsOf(seededPlanet(seed), seed), String(seed)).toBeNull();
+    // Told as they come: no wind of its weather past what is said.
+    for (const seed of worlds.slice(0, 24)) {
+      const env = seededPlanet(seed);
+      const told = stormsOf(env, seed);
+      const year = yearOf(env, seed).hours * 3_600_000;
+      const strongest = Math.max(...Array.from({ length: 120 }, (_, i) => weatherAt(env, seed, 1.8e12 + (i * year) / 120)).map((w) => 3.6 * windSpeed(w.wind, w.power)));
+      expect(strongest, String(seed)).toBeLessThan(told ? told.wind + 6 : 70);
+    }
+    // In words for the worst only.
+    const told = (power: (p: number) => boolean) => worlds.find((seed) => !['undersea', 'cavern', 'icecave'].includes(seededPlanet(seed).biome) && power(stormsOf(seededPlanet(seed), seed)?.power ?? -1))!;
+    expect(text(planet(told((p) => p >= 2.5)))).toMatch(/Its storms are (violent|among the most violent anywhere): winds of up to \d+ km\/h/);
+    expect(text(planet(told((p) => p > 0 && p < 2)))).not.toMatch(/Its storms are/);
+  }, 20_000);
 
   it('describes a tidally locked world by where its still sun stands', () => {
     expect(lockedWords(60)).toMatch(/on its day side, under a sun that never moves/);

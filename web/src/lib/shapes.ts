@@ -402,7 +402,6 @@ export function hangingMoss(x: number, y: number, w: number, h: number, random: 
   return d;
 }
 
-/** A fallen log lying on the ground, its cut end showing. */
 /**
  * A patch on the ground seen low (moss, silt, a pool), about 2 rx by 2 ry: an uneven outline of its own, drawn out at its
  * ends, never an ellipse (the owner's request). Its shape comes from its place: nothing taken from a random stream.

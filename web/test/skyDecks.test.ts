@@ -130,6 +130,16 @@ describe("the clouds that rise (instead of the first weather's puff sprites)", (
     expect(storm.cap).toBeGreaterThan(storm.base);
   });
 
+  it('leave an anvil overhead as a storm moves off: a smooth sheet hanging in pouches (mammatus), only where storms tower', () => {
+    const behind = (biome: Biome, anvil: number) => decksOf({ ...weatherAt({ ...base, biome }, 1, 0, 'few'), anvil }, { ...base, biome }, 1).mid;
+    const [without, under] = [behind('jungle', 0), behind('jungle', 1)];
+    expect(without.pouches).toBe(0);
+    expect(under.pouches).toBeGreaterThan(0.5);
+    expect(under.cover).toBeGreaterThan(without.cover + 0.4);
+    expect(under.lumps).toBeLessThan(0.5 * without.lumps);
+    for (const biome of BIOMES) expect(behind(biome, 1).pouches, biome).toBeCloseTo(CONVECTIVE[biome].cumulonimbus, 6);
+  });
+
   it("follow each biome's sky: a beach heaps, a desert barely, a jungle storms, an ice field stands lenses", () => {
     const at = (biome: Biome, kind: WeatherKind) => decksOf(weatherAt({ ...base, biome }, 1, 0, kind), { ...base, biome }, 1);
     expect(at('desert', 'scattered').convection.share).toBeLessThan(at('beach', 'scattered').convection.share / 2);

@@ -238,7 +238,7 @@ function overview(planet: Planet, env: Environment, now: number, system: StarSys
     { label: 'Local time', value: planetClock(clock.hour) },
   );
   const storms = stormsOf(env, planet.seed);
-  if (storms) overview.push({ label: 'Its storms', value: `${storms.word}: winds of up to ${storms.wind} km/h${storms.rain ? `, downpours of up to ${storms.rain} mm an hour` : ''}` });
+  if (env.atmosphere.pressure >= 0.003) overview.push({ label: 'Its storms', value: storms ? `${storms.word}: winds of up to ${storms.wind} km/h${storms.rain ? `, downpours of up to ${storms.rain} mm an hour` : ''}` : 'None' });
   const year = yearOf(env, planet.seed);
   overview.push(
     { label: 'Length of a day', value: env.day.locked !== undefined ? lockedDay(clock.sun.altitude) : `${duration(env.day.minutes)} (real time)` },

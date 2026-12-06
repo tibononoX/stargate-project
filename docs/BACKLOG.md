@@ -73,19 +73,6 @@ and the springs' at first need: Chulak's whole scene drawn at 3.1 s in Floorp, f
   The gate art (26 % of the chunk) is the SVGO item above.
 Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
 
-### The far clouds' specks and the lens clouds' steps (found 2026-12-06, comparing the cheaper shaders' pictures)
-Both older than that work:
-- On Windows the decks' far detail never fades (`lib/glDecks.ts`). A pixel's size in the field (`fwidth(q.xy)`) is
-  taken inside the decks' loop, which has `continue`s, and there the browsers (ANGLE) make every derivative 0. So near
-  the horizon the clouds break into specks a pixel wide, crawling as they drift, where they should thin into a band of
-  their cover (`field`'s `keep`, `near`). Taken before the loop it works (`dir.xz / dir.y` and its derivatives, put
-  through each deck's frame), but the band then starts with a visible edge: its fade needs softening.
-- A lens high in the sky has an outline in steps: `/viewer#1_0_h1_mxaub540_3_0_0_n` (seed 613, 16:00), left of the
-  gate's top. In the lenses' field (`lib/cloudCells.ts`) a lens's number stops at the last texel of its disc, where it
-  is still up to two fifths of its thickness: it is cut there, along texels 490 m wide (not the march's samples: four
-  times as many draw the same steps). Its number carried past its rim would let it thin out.
-Waits on: the owner's OK (it changes the far sky's look).
-
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines
@@ -97,32 +84,22 @@ the gate, seen and heard.
 
 ## The weather (WEATHER_PLAN)
 
-### Clouds among the ranges (phase 4)
-Each cloud and fog bank at its distance, so a low cloud passes in front of the far mountains and behind the near
-hills; cap clouds on summits, valley fog and fog banks between the ranges (thicker and lower in the morning), a
-stratus deck hiding the slopes below a summit; rain shafts and virga under distant clouds, a passing shower's
-curtain, snow showers as grey veils; cloud shadows crossing the land on sunny broken days. None of it is there (the
-lenses over the mountains are). Waits on: the owner's OK for the phase.
-
-### What falls, and the ground (phase 5)
-Hail as it falls (it is heard, not drawn); the seasonal looks crossfading as the season turns (today the look
-switches at once). Already there: rain, snow, sleet slanted by the wind, the snow cover and wet ground from the
-weather's history, autumn's fallen leaves. Waits on: phase 4.
-
-### Phase 3's leftovers
-Mammatus under storm anvils as sprites (the rain deck's ragged base stands for the scud already); a hydrogen air's
-pink sky; the aurora's light reflected in water and puddles (its light on the land is there).
-
-### The bench and the figures (phase 6)
-Every biome's year in a minute on the day/night bench (a `?year` mode); the frame rate held at the limit in Floorp
-and Edge, measured; CLAUDE.md and the plan's figures.
+### Its cost, measured (phase 6; put off by the owner, 2026-12-06: "we'll do it later")
+Phases 4 and 5 (clouds among the mountains, rain drop by drop, the ground's water, snow and hail, plants in the wind, the
+towers) have not been measured on the day/night bench. It is ready; both runs open a browser window of their own, which
+should stay in front, the computer otherwise idle:
+- part by part, in a storm, about 3 minutes a browser: `scripts/bench/daynight.ps1 -Maximize -Tag W-ff-parts -TimeoutMinutes 8
+  -Query 'gl&biomes=none&seeds=328099,95&ablate=15&weather=storm&hold=5&only=among,weather,falling,water,lying,plants,clouds,again'`;
+- every biome's year, about 10 minutes a browser: `-Tag W-ff-year -TimeoutMinutes 20 -Query
+  'gl&year&biomes=all&seconds=20&step=1.7'`.
+Floorp by default, Edge with `-Browser`. Then the figures go in WEATHER_PLAN's phase 6, and a part that costs too much is
+trimmed (the plants: `SWAY_PX` in `web/src/lib/glLand.ts`). Waits on: the owner's word.
 
 ## The sound (SOUND_PLAN)
 
-### The cost and the docs (phase 6)
-The worst cases measured in Chrome and Firefox, the performance log's figures, CLAUDE.md and the plan. And the
-owner's listening pass: phases 2 to 5 were tuned by measurement, nobody has heard phase 5 yet (the levels of the
-wings, the calls and the kawoosh's gust against the gate's own sounds are first guesses).
+### The owner's listening pass
+Phases 2 to 6 and the rework since (animals, plants, waters, the deep sea) were tuned by measurement; the levels of the
+wings, the calls and the kawoosh's gust against the gate's own sounds are first guesses. Its cost is measured (phase 6).
 
 ## The worlds
 

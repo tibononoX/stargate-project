@@ -8,6 +8,7 @@ import {
   RING_LABELS,
   SEASON_LABELS,
   SURVIVAL_MESSAGES,
+  climate,
   gateTemperature,
   isSeasonal,
   planetEnvironment,
@@ -21,7 +22,6 @@ import {
   tidalHeat,
   usableLight,
   variantOf,
-  weatherAt,
   windSpeed,
   yearLength,
   yearOf,
@@ -30,6 +30,7 @@ import {
   type Star,
   type StarSystem,
   type Variant,
+  type WeatherKind,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
 import { auroraOval } from './aurora.ts';
@@ -46,15 +47,21 @@ export function duration(minutes: number): string {
 
 /**
  * How strong a world's storms are (shared weather.ts `stormPower`): in a word, its strongest winds at the gate (km/h)
- * and its heaviest downpours (mm of rain an hour; null: it has none, only wind, dust or snow). Null without air.
+ * and its heaviest downpours (mm of rain an hour; null: it has none, only dust or snow in a gale). Null where no season
+ * of its year has a storm, a blizzard or a dust storm, and without air.
  */
 export function stormsOf(env: Environment, seed: number): { power: number; word: string; wind: number; rain: number | null } | null {
   if (env.atmosphere.pressure < 0.003) return null;
+  // (What its air and its warmth let happen, all through its year.)
+  const year = yearOf(env, seed).hours * 3_600_000;
+  const climates = Array.from({ length: 8 }, (_, i) => climate(env, seed, (i * year) / 8));
+  const has = (kind: WeatherKind) => climates.some((c) => (c[kind] ?? 0) > 0);
+  const pours = has('storm');
+  if (!pours && !has('blizzard') && !has('dust')) return null;
   const power = stormPower(env, seed);
-  const storm = weatherAt(env, seed, 0, 'storm');
   const word = power < 0.7 ? 'Gentle' : power < 1.5 ? 'Ordinary' : power < 2.5 ? 'Strong' : power < 4 ? 'Violent' : 'Among the most violent';
   const ten = (v: number) => Math.round(v / 10) * 10;
-  return { power, word, wind: ten(3.6 * windSpeed(1, power)), rain: storm.kind === 'storm' && storm.rain > 0 ? ten(rainRate({ rain: 1, snow: 0, lightning: 1, power })) : null };
+  return { power, word, wind: ten(3.6 * windSpeed(1, power)), rain: pours ? ten(rainRate({ rain: 1, snow: 0, lightning: 1, power })) : null };
 }
 
 /** What the gate stands in, on a world's surface. */

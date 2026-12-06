@@ -62,6 +62,17 @@ const GROWING = 0.05;
 export const grownOf = (id: number, share: number) => clamp01((share - id) / GROWING);
 const formed = (share: number) => share + 0.5 * Math.min(share, GROWING);
 
+/** Where clouds gather and where they leave gaps, over the cells of a field: how many more or fewer of them form there (about 1). */
+export function gathered(i: number, j: number, n: number): number {
+  const [u, v] = [i / 3, j / 3];
+  const [a, b] = [Math.floor(u), Math.floor(v)];
+  const at = (x: number, y: number) => cellHash(a + x, b + y, 7000 + n);
+  const [s, t] = [ease(u - a), ease(v - b)];
+  const noise = (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
+  return 0.35 + (GATHERED - 0.35) * noise;
+}
+const GATHERED = 1.65;
+
 /** A cloud's own build: how wide it is against its field's, from a slim turret to a massive one. */
 export const buildOf = (own: number, field: number) => (field >= 2 ? 1.15 * Math.exp((own + own * own - 0.83) * 0.62) : Math.exp((own + own * own - 0.83) * 0.28));
 
@@ -81,46 +92,115 @@ const between = (points: readonly (readonly [number, number])[], y: number) => {
 };
 
 /**
- * A tower as a pile of heaps, back to front (the owner, 2026-12-06: the towers "often just look the same"; one shape
- * drawn out to a tower looked like a tooth of rock), after the photographs the owner chose: a broad low skirt, a waist
- * and a swelling head; a column in steps; a wide heap; in a storm its top flaring out, under a flat anvil drawn out
- * downwind. Rows of heaps fill that outline from the crown down, each row in front of the one above and hiding its
- * foot, the middle of each in front of its ends, small knobs on them. `ratio`: its height over its width; `lean`: the
- * wind across the view; `anvil`: 0 to 1; `rows`: six, or three for one farther off. The same parts however it grows,
- * each moving and swelling with it.
+ * The ways a tower is built, each as often as `TOWERS` says: a broad skirt, a waist and a swelling head; a column in
+ * steps; a wide heap; two heads of their own heights on one skirt; a long low bank with a few turrets standing out of
+ * it; a thin neck, its head thrown over downwind; one great dome of a few big heaps.
  */
-export function towerLobes(own: (k: number) => number, ratio: number, lean: number, anvil = 0, rows = 6): Lobe[] {
-  const kind = own(0);
+export const TOWERS = { head: 0.2, steps: 0.16, heap: 0.12, twin: 0.17, bank: 0.17, swept: 0.1, dome: 0.08 } as const;
+export type Tower = keyof typeof TOWERS;
+
+/** Which one `own` (0 to 1) makes. */
+export function towerOf(own: number): Tower {
+  let left = own;
+  for (const kind of KINDS) if ((left -= TOWERS[kind]) < 0) return kind;
+  return 'dome';
+}
+const KINDS = Object.keys(TOWERS) as Tower[];
+
+/** How much wider each is for its height: a bank is long, two heads need room. */
+const SPREAD: Record<Tower, number> = { head: 1, steps: 0.9, heap: 1.15, twin: 1.25, bank: 1.7, swept: 0.95, dome: 1 };
+
+/** Its outline: how wide it is (its widths) from its foot (0) to its top (1). */
+function outlineOf(kind: Tower | 'wall', m0: number, m1: number, m2: number): readonly (readonly [number, number])[] {
+  switch (kind) {
+    case 'steps':
+      return [[0, 1], [0.2, 0.9 - 0.12 * m0], [0.36, 0.64], [0.6, 0.58 - 0.1 * m1], [0.74, 0.42], [0.92, 0.36 + 0.12 * m2], [1, 0.2]];
+    case 'heap':
+      return [[0, 1], [0.35, 0.94], [0.7, 0.66 + 0.12 * m0], [0.9, 0.4], [1, 0.2]];
+    case 'swept':
+      return [[0, 1], [0.14, 0.8], [0.36, 0.44 + 0.1 * m0], [0.62, 0.36 + 0.1 * m1], [0.84, 0.44 + 0.14 * m2], [1, 0.22]];
+    case 'dome':
+      return [[0, 0.92], [0.16, 0.8 - 0.1 * m0], [0.45, 0.8 + 0.08 * m1], [0.74, 0.74 + 0.1 * m1], [0.92, 0.5], [1, 0.3]];
+    case 'wall':
+      return [[0, 1], [0.5, 0.96], [1, 0.72 + 0.16 * m0]];
+    default:
+      return [[0, 1], [0.12, 0.86], [0.4, 0.3 + 0.16 * m0], [0.74, 0.42 + 0.26 * m1], [0.9, 0.34 + 0.22 * m1], [1, 0.16 + 0.1 * m2]];
+  }
+}
+
+/**
+ * A tower as piles of heaps, back to front (the owner, 2026-12-06: the towers "often just look the same"; one shape
+ * drawn out to a tower looked like a tooth of rock; then, of one pile each, "still a bit too samey"), after the
+ * photographs the owner chose: one pile, or a few of their own widths and heights on one base (`TOWERS`); in a storm its
+ * top flaring out, under a flat anvil drawn out downwind. `ratio`: its height over its width; `lean`: the wind across the
+ * view; `anvil`: 0 to 1; `detail`: 2 near, its main pile in six rows; 1 farther off, in three; 0 far off, three of a heap
+ * or two. The same parts however it grows, each moving and swelling with it.
+ */
+export function towerLobes(own: (k: number) => number, ratio: number, lean: number, anvil = 0, detail: 0 | 1 | 2 = 2): Lobe[] {
+  const kind = towerOf(own(0));
   const [m0, m1, m2] = [own(1), own(2), own(3)];
-  const outline: readonly (readonly [number, number])[] =
-    kind < 0.42
-      ? [[0, 1], [0.12, 0.86], [0.4, 0.3 + 0.16 * m0], [0.74, 0.42 + 0.26 * m1], [0.9, 0.34 + 0.22 * m1], [1, 0.16 + 0.1 * m2]]
-      : kind < 0.74
-        ? [[0, 1], [0.2, 0.9 - 0.12 * m0], [0.36, 0.64], [0.6, 0.58 - 0.1 * m1], [0.74, 0.42], [0.92, 0.36 + 0.12 * m2], [1, 0.2]]
-        : [[0, 1], [0.35, 0.94], [0.7, 0.66 + 0.12 * m0], [0.9, 0.4], [1, 0.2]];
+  const rows = detail === 2 ? 6 : 3;
+  const lower = detail === 2 ? 4 : 2;
+  const way = own(4) < 0.5 ? -1 : 1;
+  // (Behind first: where each pile stands across the tower, how wide and how high it is, its outline, its rows.)
+  const piles: [x: number, w: number, h: number, outline: Tower | 'wall', rows: number][] =
+    kind === 'twin'
+      ? [
+          [-0.19 * way, 0.68, 1, m2 < 0.6 ? 'head' : 'steps', rows],
+          [(0.2 + 0.06 * m0) * way, 0.56 + 0.12 * m1, 0.45 + 0.38 * m2, m0 < 0.5 ? 'heap' : 'head', lower],
+        ]
+      : kind === 'bank'
+        ? [
+            [(0.02 + 0.14 * m0) * way, 0.36 + 0.14 * m1, 1, m1 < 0.5 ? 'head' : 'steps', detail === 2 ? 5 : 3],
+            [(-0.3 + 0.08 * m1) * way, 0.3 + 0.12 * m2, 0.55 + 0.34 * m0, 'head', lower],
+            ...(m2 < 0.55 ? [[0.36 * way, 0.26 + 0.1 * m0, 0.5 + 0.3 * m1, 'heap', lower] as [number, number, number, Tower, number]] : []),
+            [0, 1, 0.3 + 0.14 * m0, 'wall', detail === 0 ? 1 : 2],
+          ]
+        : [[0, 1, 1, kind, rows]];
+  return piles.flatMap(([x, narrow, h, outline, n], p) => {
+    // (None so slim that it would be a string of beads.)
+    const w = Math.max(narrow, (ratio * h) / 2.2);
+    const tall = (ratio * h) / w;
+    const pile = pileOf((k) => own(k + 97 * p), outline, tall, lean, p === 0 ? anvil : 0, n, detail, w);
+    // (Lit as one tower, each of its piles turning its own sides a little too.)
+    return pile.map((l) => ({ x: x + w * l.x, y: w * l.y, w: w * l.w, h: w * l.h, side: Math.min(0.9, Math.max(-0.9, piles.length > 1 ? 0.55 * l.side + 1.5 * x : l.side)), flat: l.flat }));
+  });
+}
+
+/**
+ * A pile of heaps (in its own widths): rows of them fill its outline from the crown down, each row in front of the one
+ * above and hiding its foot, the middle of each in front of its ends, small knobs on them. `share`: its width, of the
+ * tower's (an anvil spreads as far over a slim turret).
+ */
+function pileOf(own: (k: number) => number, kind: Tower | 'wall', ratio: number, lean: number, anvil: number, rows: number, detail: 0 | 1 | 2, share: number): Lobe[] {
+  const outline = outlineOf(kind, own(1), own(2), own(3));
   // (A storm's head spreads as it meets the tropopause.)
   const across = (y: number) => between(outline, y) + 0.35 * anvil * ease((y - 0.55) / 0.4);
-  const bend = (0.28 * lean + 0.22 * (own(4) - 0.5)) * Math.min(1.4, ratio);
+  const swept = kind === 'swept' ? 0.4 * (Math.abs(lean) > 0.2 ? lean : own(4) < 0.5 ? -0.6 : 0.6) : 0;
+  const bend = (0.28 * lean + 0.22 * (own(4) - 0.5) + swept) * Math.min(1.4, ratio) * (kind === 'wall' ? 0.2 : 1);
   const middle = (y: number) => bend * y * Math.sqrt(y);
+  // How big its heaps are: a few great ones, or many small.
+  const grain = kind === 'dome' ? 0.62 : 0.78 + 0.5 * own(7);
   const step = ratio / rows;
   const lobes: Lobe[] = [];
   if (anvil > 0.02) {
     const head = across(0.95);
     const far = own(5);
-    const wide = head + (0.7 + 1.5 * far) * anvil;
+    const wide = head + ((0.7 + 1.5 * far) * anvil) / share;
     lobes.push({ x: middle(1) + Math.sign(lean || 1) * 0.28 * (wide - head), y: 0.9 * ratio, w: wide, h: (0.1 + 0.05 * own(6)) * ratio * (0.4 + 0.6 * anvil) + 0.03, side: 0, flat: true });
   }
   let k = 8;
   for (let r = rows - 1; r >= 0; r--) {
     const y = (r + 0.35) / rows;
     const wide = across(y);
-    const count = Math.min(6, Math.max(1, Math.round(between(outline, y) * (rows > 3 ? 2.9 + 1.3 * own(k++) : 2.3))));
+    const count = Math.min(7, Math.max(1, Math.round(between(outline, y) * grain * (kind === 'wall' ? (detail === 0 ? 2.8 : 5 + 1.5 * own(k++)) : detail === 2 ? 2.9 + 1.3 * own(k++) : detail === 1 ? 2.3 : 1.5))));
     // From its ends to its middle.
-    const order = Array.from({ length: count }, (_, c) => c).sort((c, d) => Math.abs(d - (count - 1) / 2) - Math.abs(c - (count - 1) / 2));
-    for (const c of order) {
+    for (let nth = 0; nth < count; nth++) {
+      const c = nth % 2 ? count - 1 - (nth - 1) / 2 : nth / 2;
       const side = count === 1 ? 0.5 * (own(k) - 0.5) : (2 * c) / (count - 1) - 1;
       // (Those of the lowest row broader, run into one base.)
-      const w = Math.max(0.15, (((r === 0 ? 2.1 : 1.5) * wide) / Math.max(1.4, count)) * (0.72 + 0.6 * own(k + 1)));
+      // (Never so small that the rows would come apart, nor wider than the pile.)
+      const w = Math.max(0.15, (r === 0 ? 1 : 1.25) * step, Math.min(1.1 * wide, (((r === 0 ? 2.1 : 1.5) * wide) / Math.max(1.4, count)) * (0.72 + 0.6 * own(k + 1))));
       // (The lowest row's, uneven: some hang a little lower, some fade a little higher.)
       const foot = r === 0 ? 0.02 - 0.06 * own(k + 2) : Math.max(0.05, (r - 0.95 - 0.35 * own(k + 2)) * step);
       // (Rounded at its shoulders, some knobs higher than others.)
@@ -129,7 +209,7 @@ export function towerLobes(own: (k: number) => number, ratio: number, lean: numb
       k += 5;
     }
     // A knob on the front of the row, now and then.
-    for (let c = 0; c < (rows > 3 ? 1 : 0); c++) {
+    if (detail === 2) {
       const side = 1.5 * (own(k) - 0.5);
       const w = (0.11 + 0.1 * own(k + 1)) * (0.6 + 0.6 * wide);
       if (own(k + 2) < 0.7) lobes.push({ x: middle(y) + 0.5 * side * Math.max(0, wide - w), y: Math.max(r === 0 ? 0.25 * step : 0, (r + 0.1 + 0.5 * own(k + 3)) * step - 0.4 * w), w, h: 0.85 * w, side: 0.9 * side, flat: false });
@@ -143,19 +223,30 @@ export function towerLobes(own: (k: number) => number, ratio: number, lean: numb
  * The sprites of the clouds that rise, far to near (`HEAP_FLOATS` numbers each), at most `max` (the nearest); none
  * that `air` hides whole (lib/skyDecks.ts airThrough: hardly any of its top's light comes through).
  */
-export function heapSprites(cv: Convection, offset: readonly [number, number], view: HeapView, air?: Air, max = 2400): Float32Array {
+export function heapSprites(cv: Convection, offset: readonly [number, number], view: HeapView, air?: Air, max = 3200): Float32Array {
   if (cv.share < 0.0005) return new Float32Array(0);
   const scale = view.vw * view.across;
   const [ox, oz] = offset;
   const wind = Math.hypot(cv.wind[0], cv.wind[1]);
   const wx = wind > 0 ? cv.wind[0] / wind : 0;
   const wz = wind > 0 ? cv.wind[1] / wind : 0;
-  const list: { d: number; v: number[] }[] = [];
+  // (Each cloud's sprites one after the other, back to front: the clouds are put in order, not every part of them.)
+  const clouds: { dist: number; from: number; to: number }[] = [];
+  let count = 0;
+  const put = (...numbers: number[]) => {
+    if ((count + 1) * HEAP_FLOATS > gathering.length) {
+      const more = new Float32Array(2 * gathering.length);
+      more.set(gathering);
+      gathering = more;
+    }
+    const at = count++ * HEAP_FLOATS;
+    for (let k = 0; k < HEAP_FLOATS; k++) gathering[at + k] = numbers[k]!;
+  };
   /** One cloud: where it stands (km from the gate), how wide and how deep it is (km), its own numbers. */
   const add = (c: { x: number; z: number; width: number; whole: number; reach: number; own: (k: number) => number; shows: number; anvil: number; rains: boolean; piles: boolean }) => {
     const { x, z } = c;
     // (Never slimmer than this: a tower stands on a foot as broad as half its height or more.)
-    const width = Math.max(c.width, c.whole / (c.piles ? 1.75 : 2));
+    const width = Math.max(c.width, c.whole / (c.piles ? 1.75 : 2)) * (c.piles ? SPREAD[towerOf(c.own(2))] : 1);
     const dist = Math.hypot(x, cv.base, z);
     if (dist > c.reach) return;
     const dx = x / dist;
@@ -195,34 +286,41 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     // None comes or goes at once: thin as it forms, thin where the farthest are left out, or too small to see.
     const shows = c.shows * ease((c.reach - dist) / (0.15 * c.reach)) * clamp01((half - 0.7) / 0.7);
     if (shows < 0.004) return;
-    // A deep one near enough to see its parts is a pile of heaps, a farther one of fewer, a far one a shape of its own:
-    // each comes over the last, which goes once it is hidden (both half there, the sky would show through them).
-    const piled = c.piles ? clamp01((half - 20) / 8) : 0;
+    // A deep one near enough to see its parts is made of heaps, a farther one of fewer, a speck a shape of its own: each
+    // comes over the last, which goes once it is hidden (both half there, the sky would show through them).
+    const from = count;
+    const piled = c.piles ? clamp01((half - 10) / 4) : 0;
+    const nearer = clamp01((half - 22) / 8);
     const closer = clamp01((half - 60) / 16);
     const comes = (v: number) => Math.min(1, 2 * v);
-    if (piled < 1) list.push({ d: dist * (piled > 0 ? 1.02 : 1), v: [px, base, half, height, Math.floor(c.own(0) * 997) + 0.5, tall, dist, bearing, thick, below, lean, c.anvil, width, falls, ground, shows * comes(1 - piled)] });
-    for (const [rows, part] of [[3, comes(piled) * comes(1 - closer)], [6, comes(piled) * comes(closer)]] as const) {
+    if (piled < 1) put(px, base, half, height, Math.floor(c.own(0) * 997) + 0.5, tall, dist, bearing, thick, below, lean, c.anvil, width, falls, ground, shows * comes(1 - piled));
+    for (const [detail, part] of [[0, comes(piled) * comes(1 - nearer)], [1, comes(piled) * comes(nearer) * comes(1 - closer)], [2, comes(piled) * comes(closer)]] as const) {
       if (part <= 0) continue;
-      const lobes = towerLobes((k) => c.own(k + 2), tall, lean, c.anvil, rows);
+      const lobes = towerLobes((k) => c.own(k + 2), tall, lean, c.anvil, detail);
       lobes.forEach((l, i) => {
         const h = half * l.w;
         const under = l.y <= 0;
         const t = l.h / l.w;
-        list.push({
-          // (Each in front of the last.)
-          d: dist * (1 + 0.0003 * (lobes.length - i) + (rows === 3 ? 0.01 : 0)),
-          v: [px + 2 * half * l.x, base - 2 * half * l.y * (1 - 0.5 * below), h, 2 * t * h * (1 - 0.5 * below), Math.floor(c.own(i + 300) * 997) + 0.5 + 0.49 * l.side, t, dist, bearing, under || l.flat ? thick : 0.8 * thick, below, lean, 0, width * l.w, under ? falls : 0, under ? (falls > 0 ? (ground * half) / h : 0) : (l.flat ? -1 : 1) * l.y * width, shows * part],
-        });
+        put(
+          px + 2 * half * l.x, base - 2 * half * l.y * (1 - 0.5 * below), h, 2 * t * h * (1 - 0.5 * below),
+          Math.floor(c.own(i + 300) * 997) + 0.5 + 0.49 * l.side, t, dist, bearing,
+          under || l.flat ? thick : 0.8 * thick, below, lean, 0,
+          width * l.w, under ? falls : 0, under ? (falls > 0 ? (ground * half) / h : 0) : (l.flat ? -1 : 1) * l.y * width, shows * part,
+        );
       });
     }
+    clouds.push({ dist, from, to: count });
   };
-  for (const { n, cell, share } of heapFields(cv)) {
+  for (const { n, cell, share: all } of heapFields(cv)) {
     // As far as a cloud still shows as a few pixels (and no farther than the far air lets anything through).
     const reach = Math.min(110, 20 + 22 * cell);
     for (let j = Math.floor((oz - 0.35 * reach) / cell); j <= Math.ceil((oz + reach) / cell); j++)
       for (let i = Math.floor((ox - reach) / cell); i <= Math.ceil((ox + reach) / cell); i++) {
         const own = (k: number) => cellHash(i, j, k + 4096 * (n - 1));
         const id = own(0);
+        // (The deep ones in groups, with gaps between.)
+        if (id >= (n >= 2 ? GATHERED * all : all)) continue;
+        const share = n >= 2 ? Math.min(1, all * gathered(i, j, n)) : all;
         if (id >= share) continue;
         const x = (i + 0.15 + 0.7 * own(1)) * cell - ox;
         const z = (j + 0.15 + 0.7 * own(2)) * cell - oz;
@@ -232,7 +330,8 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
         const rank = 1 - id / share;
         const width = (0.45 + 0.4 * size) * cell * 0.85 * buildOf(own(6), n);
         // The first to form the tallest; a small one low too (a cloud grows as deep as it is wide, about).
-        const whole = Math.min(cv.top * (0.5 + 0.5 * rank * rank), cv.cap - cv.base) * (0.55 + 0.45 * size);
+        // (Towers of every height: a few stand far over the rest.)
+        const whole = Math.min(cv.top * (0.5 + 0.5 * rank * rank), cv.cap - cv.base) * (n >= 2 ? 0.36 + 0.64 * size ** 1.4 : 0.55 + 0.45 * size);
         const anvil = cv.anvil * Math.min(1, Math.max(0, (cv.top * (0.5 + 0.5 * rank * rank)) / (cv.cap - cv.base) - 0.85) / 0.15);
         const full = 0.3 + 0.7 * ease(grown);
         add({ x, z, width: width * full, whole: whole * full, reach, own: (k) => (k === 0 ? own(4) : own(k + 40)), shows: ease(grown / 0.5), anvil: anvil * ease(grown), rains: own(5) < 0.6, piles: n >= 2 });
@@ -266,9 +365,19 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
         }
       }
   }
-  list.sort((a, b) => a.d - b.d);
-  const kept = list.slice(0, max).reverse();
-  const out = new Float32Array(kept.length * HEAP_FLOATS);
-  kept.forEach((s, n) => out.set(s.v, n * HEAP_FLOATS));
+  clouds.sort((a, b) => b.dist - a.dist);
+  // (Past `max`, the farthest are left out.)
+  let skip = 0;
+  let left = count;
+  while (left > max) left -= clouds[skip]!.to - clouds[skip++]!.from;
+  const out = new Float32Array(left * HEAP_FLOATS);
+  let at = 0;
+  for (const { from, to } of clouds.slice(skip)) {
+    out.set(gathering.subarray(from * HEAP_FLOATS, to * HEAP_FLOATS), at);
+    at += (to - from) * HEAP_FLOATS;
+  }
   return out;
 }
+
+/** Where the sprites are gathered before they are put in order (kept from one time to the next). */
+let gathering = new Float32Array(1024 * HEAP_FLOATS);

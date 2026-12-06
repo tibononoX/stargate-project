@@ -1,4 +1,4 @@
-# The weather engine, rebuilt (proposed 2026-12-05, waiting for the owner's OK)
+# The weather engine, rebuilt (OK'd by the owner, 2026-12-05; phases 0 to 5 done, phase 6's measures put off)
 
 The owner's request of 2026-12-05: weather that is realistic and coherent with the current art style, more varied
 and detailed than now; tied to the seasonal biomes, with each planet's year turning through its seasons and the
@@ -176,8 +176,8 @@ on the server, every player sees the same sky. What changes is what that functio
      the sun's declination now moving through the year, they come and go with the seasons.
    - **The sliders**: the full editor's "Year and seasons" (length, tilt, time of year); the player's editor shows
      the year in the world's facts; the viewer's "Year" section (in its presets and share links).
-   - **Left for later phases**: the eclipse's cooling and the tidal heat's steam and ash (phase 2, the weather);
-     a crossfade between season looks (the look switches when the season turns; phase 5, the ground).
+   - **Left for later phases**, done since: the eclipse's cooling and the tidal heat's steam and ash (phase 2, the
+     weather); a crossfade between season looks (phase 5, the ground).
 2. **The weather systems**: **done 2026-12-05** (`packages/shared/src/weather.ts`, tests in `test/weather.test.ts`;
    the clouds' kinds in `web/src/lib/clouds.ts`, since replaced by the decks' clouds that rise, phase 3 below).
    - **Pressure systems**: a severity signal per planet, four seeded waves (periods 1, 0.618, 0.37, 0.23 of the
@@ -370,16 +370,79 @@ on the server, every player sees the same sky. What changes is what that functio
    - **The gas giant's shimmer in Floorp** (the owner's report): its canvas was sized again at every sky tick
      (which wipes it) and drawn on the next beat, after the page had painted its CSS dark side; now it is sized
      only when its size changes and drawn before the paint (`GlGiant.tsx`, a layout effect).
-   - **Left from this phase**: the pixel comparison (the decks have no SVG twin to compare with: the fallback
-     keeps the sprites); the bench in Floorp and Edge (`scripts/bench/daynight.ps1`) not run; the aurora's glow
-     on the ground and the water, and a hydrogen air's pink; new sprite kinds (scud fragments, mammatus) not
-     drawn as sprites (the rain deck's ragged base stands for the scud).
-4. **Clouds among the ranges**: the interleaving with the land, caps, valley fog, rain shafts, cloud shadows; the
-   bench.
-5. **What falls and the ground**: slanted rain, showers, sleet and hail; seasonal snow and leaves; fog in depth.
-6. **The bench and the docs**: every biome's year in a minute on the day/night bench (a `?year` mode); the frame
-   rate held at the limit in Floorp and Edge; CLAUDE.md, this plan's figures; the legal page untouched unless
-   something new is kept or shown (nothing planned).
+   - **Left from this phase, done 2026-12-06** (the owner's "Do those"):
+     - **Mammatus**: as a storm moves off, its anvil stays overhead a while (shared `Weather.anvil`: as often as storms
+       come in that season, where the day is warm enough to build them), a smooth sheet on the mid deck, its
+       underside hanging in pouches (`skyDecks.ts` `pouches`), the sky's light on their bottoms.
+     - **The aurora in the water**: puddles, a marsh and the sea mirror what is behind them (phase 5, the water).
+     - **Hydrogen's pink**: no world of the game has a hydrogen air, so no sky is pink. It is the aurorae of the gas
+       giants, whose air is hydrogen: pink ovals round their poles, and pinker aurorae on their moons.
+     - Not done, and not needed: the pixel comparison (the decks have no SVG twin); scud as sprites (the rain deck's
+       ragged base is the scud).
+   - **Clouds that change gently** (the owner, 2026-12-06: "it seems to update in steps right now, can you make them
+     change smoothly and gently", "sometimes I see tower clouds zooming fast in the sky, it's a bug"):
+     - **The racing towers**: a cloud's place was its cell's number times a cell size that grew as a storm built, so
+       every cloud slid across the sky, at 15,000 km/h and more on the owner's world. Now the fields are of fixed sizes
+       (`heaps.ts` `HEAP_CELLS`, the two nearest the weather's own: `heapFields`); a cloud grows from a wisp or
+       dwindles to one where it is, and only the wind moves it. The high streaks' length, which followed the
+       weather too, is fixed for the same reason.
+     - **The steps**: the decks were drawn again every now and then with the weather's latest numbers. Now their
+       numbers follow the weather's in two stages (`glide.ts`), a picture is drawn each time the clouds have moved a
+       pixel (`deckSpeed`, `pictureMs`: 1 to 30 a second), as they will be when the next is due, and each fades
+       into the next on the beat. A world, a weather or a moment picked by hand is shown at once (`picked`).
+   - **Towers remade** (the owner, 2026-12-06: "more variety to the tower clouds, so they're able to be wider etc";
+     "That looks off" to the first try, then five photographs; then "some bases still look a bit too flat or straight",
+     then "still a bit too samey, otherwise great"): a deep cloud is made of heaps lit as one tower (`heaps.ts`
+     `towerLobes`, in three levels of detail by how big it looks; a speck is one shape). It is built one of seven ways
+     (`TOWERS`): a broad skirt, a waist and a swelling head; a column in steps; a wide heap; two heads on one skirt; a long
+     low bank with a few turrets; a thin neck, its head thrown over downwind; one great dome. Each is of its own width
+     and height, of a few great heaps or many small ones; a storm's head is flattened and flared into an anvil. One side
+     white, the whole other side blue-grey. They stand in groups with gaps between (`gathered`), younger ones beside the
+     deep ones, in a line. Bases uneven and soft, one shade over the lowest kilometre, never a straight cut.
+4. **Clouds among the ranges**: **done 2026-12-06** (`web/src/lib/among.ts`, drawn by `glGround.ts`'s `among` pass
+   between the land's layers; tests in `test/among.test.ts`). Each thing at its distance, after the range it lies in
+   front of and before the nearer one: a low cloud passes in front of the far mountains and behind the near hills.
+   - **What there is**: cloud lying along the mountains' slopes with the summit above it, smooth caps on summits, an
+     overcast's base swallowing the tops, fog in the valleys, far showers of rain or snow as curtains, the clouds'
+     shadows crossing the land on a sunny broken day.
+   - **How much of each** from the weather and the air's own damp: its water against what it can hold at the warmth of
+     the moment (`humidityAt`), so how high rising air must go before it clouds (`liftingLevel`). Damp air over
+     mountains clouds low on their slopes, a desert's not at all; the valleys' fog comes on a still damp night and
+     burns off in the morning (`dawnFog`).
+   - Drifting with the low wind, changing gently, as the decks do.
+5. **What falls and the ground**: **done 2026-12-06**, and reworked with the owner the same day (the rules below).
+   - **Storms by world** (the owner: "much stronger weather on some planets"): each world's weather has a strength of
+     its own (shared `stormPower`, 0.4 to 5 times an ordinary one's, from its air's depth, warmth and water, and its
+     seed): its rain (`rainRate`, up to 270 mm an hour), its gales (`galeFactor`), its lightning, hail and floods.
+     Told in the planet info ("Its storms"), where its year has any.
+   - **Rain, snow, sleet and hail drop by drop** (`drops.ts`, the `drops` pass): as many as fall, as big and as fast
+     as real ones for that rain, slanted by the wind, in sheets in the gusts, splashing, their spray; the far land lost
+     behind a downpour (`rainVeil`).
+   - **The seasons blend**: one look fades into the next over three of the planet's days (a fifth of the season at
+     most; shared `seasonTurn`, `turnMs`): the colours mixed, the shapes crossfaded by the graphics card, the weather's
+     odds going over with them. The land, the trees and the stars are the same all year, so only the season changes.
+   - **The ground's water, snow and hail, redrawn** (`groundCover.ts`, `glCover.ts`) on the near ground's own relief
+     (`puddles.ts`): puddles in its hollows, their banks soaked; snow dusting, gathering in the hollows, joining into a
+     cover, and piled on what stands there (`snowCaps.ts`); hailstones lying; patches of moss, silt or bare earth with
+     ragged outlines instead of the old flat ovals.
+   - **What becomes of it** (shared `ground.ts`; the owner: "hail should accumulate and then melt gradually depending
+     on surrounding factors (sun visible, energy received, pressure...), same for water getting frozen or liquid or
+     evaporated"): the heat the ground trades with the sky and the air (`groundHeat`: the sunlight through the air and
+     the clouds, a clear night's cold, the wind's warmth, the rain's) melts or freezes it, the air's dryness, wind and
+     pressure take its water, the soil drinks the rest. Followed all along, a planet's hour an hour, the same for
+     every player. Before, it was rebuilt from 18 moments of the past weather, and the hail blinked. On 700 worlds the
+     new ground matches the old one's averages by biome, but for the hail, which lies far less of the time.
+   - **Plants in the wind** (`sway.ts`): gusts come as fronts that strike at once and die away slowly, crossing the
+     view; each plant takes them at its own pace, and its boughs toss and its leaves flutter.
+   - **Weather that holds together** (the owner: "make sure the weather transitions are coherent between themselves and
+     the biomes"): worked out every half minute and drawn between (`weatherAt`: a cubic B-spline), so no part of it
+     changes faster than over a minute or two (the largest change of any part in 5 s: from all of it to 0.12). Rain
+     only from a closed sky and its low deck, lightning only in it, dust only in the dry; clouds cool the day and keep
+     the night warm, rain cools warm air; no hail in great heat.
+6. **The bench and the docs**: the docs done 2026-12-06. The bench's `?year` mode is built (each planet's whole year in
+   `?seconds=`, seen every `?step=` seconds at another hour of its day; `?seeds=` worlds as they are; a switch for each
+   of the new parts in `?ablate`). **Its measures are put off by the owner** (2026-12-06, docs/BACKLOG.md): nothing
+   yet says what phases 4 and 5 cost in Floorp and Edge. The legal page is unchanged: nothing new is kept or shown.
 
 Constraints throughout:
 - Every animation on the frame clock (`onBeat`), held to the player's limit.
@@ -403,3 +466,13 @@ Constraints throughout:
 6. **The low sun's shimmer** (the owner's request, 2026-12-05): the sun near the horizon flattened by refraction,
    its edges rippling and slicing in the turbulent air (as photographed at sea).
 7. **Aurorae** (the owner's request, 2026-12-05): made more realistic and better looking, in phase 3 (the sky).
+8. **The look of it** (2026-12-06, seeing phases 4 and 5):
+   - Flat, crisp, one coherent art style: nothing photographic ("don't make it too realistic"), no flat ovals on the
+     ground.
+   - Water is a mirror only in a dead calm; the least wind ruffles it. A hurricane blows the puddles away, as a faint
+     low mist, and none fills again until the wind has calmed down.
+   - The wind on plants has attack: sudden fronts, a slow release, not springy.
+   - A wide sun's glow fits the sky's colours.
+   - Clouds move only with the wind and change gently. Towers as in the owner's photographs: a broad heaped skirt, a
+     waist, a swelling leaning head, one side white and the other blue-grey, flat tops flaring into anvils. Bases
+     uneven and soft, never straight cuts.

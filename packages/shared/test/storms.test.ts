@@ -126,6 +126,19 @@ describe('the weather from one moment to the next', () => {
     }
   }, 60_000);
 
+  it('leaves a storm’s anvil overhead for a while as it moves off, not before it nor on a fair day', () => {
+    const { env, seed } = worlds.find((w) => w.env.biome === 'jungle' && w.env.day.locked === undefined)!;
+    const all = Array.from({ length: 6000 }, (_, i) => weatherAt(env, seed, 1.8e12 + i * 60_000));
+    const under = all.flatMap((w, i) => (w.anvil > 0.5 ? [i] : []));
+    expect(under.length).toBeGreaterThan(10);
+    expect(under.length).toBeLessThan(0.25 * all.length);
+    // The sky was closed within the hours before, and is opening.
+    const spell = Math.round(systemMs(env) / 60_000 / 4);
+    const wetter = under.filter((i) => i >= spell && Math.max(...all.slice(i - spell, i).map((w) => w.rain)) > all[i]!.rain);
+    expect(wetter.length).toBeGreaterThan(0.8 * under.filter((i) => i >= spell).length);
+    for (const w of all) if (w.cover < 0.1) expect(w.anvil).toBeLessThan(0.1);
+  });
+
   it('is cooler under the rain than before it, most in a storm', () => {
     const { env, seed } = worlds.find((w) => w.env.biome === 'jungle')!;
     const all = Array.from({ length: 2000 }, (_, i) => weatherAt(env, seed, 1.8e12 + i * 60_000));

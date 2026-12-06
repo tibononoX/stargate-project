@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { tintFill } from '../src/lib/tint.ts';
+import { blendFill, tintFill } from '../src/lib/tint.ts';
 
 const half = { k: [0.5, 0.25, 1] as [number, number, number], o: [0, 0.1, 0] as [number, number, number] };
+
+describe('blendFill (a season turning: the land on its way from one look to the next)', () => {
+  const a = 'linear-gradient(0deg, rgb(200, 100, 50) 0%, #000 40%)';
+  const b = 'linear-gradient(0deg, rgb(100, 200, 50) 0%, rgba(40, 80, 120, 0.5) 40%)';
+
+  it('takes each colour on its way, from the one fill to the other', () => {
+    expect(blendFill(a, b, 0)).toBe(a);
+    expect(blendFill(a, b, 0.25)).toBe('linear-gradient(0deg, rgba(175, 125, 50, 1) 0%, rgba(10, 20, 30, 0.875) 40%)');
+    expect(blendFill(a, b, 1)).toBe(b);
+    expect(blendFill(a, a, 0.5)).toBe(a);
+  });
+
+  it('shows the one, then the other past halfway, when they are not made alike', () => {
+    const other = 'linear-gradient(90deg, rgb(1, 2, 3) 0%, rgb(4, 5, 6) 100%)';
+    expect(blendFill(a, other, 0.49)).toBe(a);
+    expect(blendFill(a, other, 0.5)).toBe(other);
+  });
+});
 
 describe('tintFill (the land lit by its colours, not by a filter)', () => {
   it('tints every colour of a gradient, as the filter would its pixels', () => {

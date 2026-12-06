@@ -6,7 +6,7 @@ import {
 } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { farStormAt, planetPlace } from '../src/lib/ambience/engine.ts';
-import { AUDIBLE, GALE, bedsOf, conditionsAt, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, plantLevel, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
+import { AUDIBLE, GALE, bedsOf, conditionsAt, downpour, gameLevel, hitsBetween, inOutbreak, landInWind, landRoll, mixOf, plantLevel, rainSwingAt, stormBase, thunderAir, thunderOf, thunderSpl, thunderThrough, WATER_SPEED, windLevel, windUnderRain, type Conditions } from '../src/lib/ambience/score.ts';
 import { drops, echoDecayAt, hailstones, impulseResponse, noise, outdoorImpulse, rms } from '../src/lib/ambience/textures.ts';
 import { AIRLESS, CAVE_SPACES, SEA_DEPTH, absorbOf, airOf, landOf, soundWorld, speedOfSound } from '../src/lib/ambience/world.ts';
 import { caveCloseness } from '../src/lib/realms.ts';
@@ -309,6 +309,15 @@ describe('the wind', () => {
     expect(bed(pouring, 'wind')!.level).toBeLessThan(0.5 * bed(pouring, 'rain')!.level);
     expect(bed(pouring, 'wind')!.level).toBeLessThan(0.5 * gale.level);
     expect(windLevel(GALE)).toBeLessThan(bed(pouring, 'rain')!.level);
+  });
+
+  it('rains louder still in a violent world’s downpours, by 4 dB at the very worst; as ever in any other rain', () => {
+    const louder = (rain: number, lightning: number, power: number) => 20 * Math.log10(downpour({ rain, snow: 0, lightning, power }));
+    expect(louder(1, 1, 1)).toBeCloseTo(0, 6);
+    expect(louder(1, 0, 5)).toBe(0);
+    expect(louder(1, 1, 3)).toBeGreaterThan(1);
+    expect(louder(1, 1, 5)).toBeGreaterThan(louder(1, 1, 3) + 1);
+    expect(louder(1, 1, 5)).toBeLessThan(4.1);
   });
 
   it('brings each gust from its side: the trees upwind hear it first', () => {

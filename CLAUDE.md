@@ -18,6 +18,12 @@ never stand on one another (mount.ts and scene.ts keep solid things clear of eac
 daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth,
 and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
 drawn by lib/glBeam.ts).
+Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
+ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
+fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only
+with the wind and change gently, never in steps; towers as in photographs (a broad heaped skirt, a waist, a swelling
+leaning head, one side white and the other blue-grey, flat tops flaring into anvils), their bases uneven and soft, never
+a straight cut. What lies on the ground (hail, snow, ice, puddles) gathers and goes gradually, by the heat it gets.
 
 ## Working rules (the owner's, same as Questline)
 
@@ -76,12 +82,18 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       strike the ground, a tenth of the strongest's; never two within 900 ms, `FLASHES_APART`: safe for
                       photosensitive players, keep it);
                       the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`,
-                      `gustIntensity`; the scene's grass and rain take the same gusts); the
-                      wet ground from its history; plan: docs/WEATHER_PLAN.md);
+                      `gustIntensity`; the scene's plants and rain take the same gusts); each world's own strength, `stormPower`,
+                      0.4 to 5 times an ordinary one's: `rainRate` in mm an hour, `galeFactor`, lightning, hail, floods; a storm
+                      moving off leaves its `anvil`; worked out every 30 s and drawn between (a cubic B-spline), so nothing in it
+                      jumps, and only what goes together comes together: rain from a closed sky, dust in the dry; plan:
+                      docs/WEATHER_PLAN.md);
+                      ground (what lies on the ground and what becomes of it: wet, puddles and their ice, snow, hail, floods, from
+                      the heat it trades with the sky and the air: `sunlightOn`, `groundHeat`, `groundAfter`; `groundWetness` follows
+                      it from ten spells back, kept per world, the same for every player);
                       calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
                       by hand; the sun's declination through the year, so its height at the gate's latitude; the
                       warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
-                      pick; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
+                      pick, one turning into the next over three of its days: `seasonTurn`, the land, trees and stars the same all year; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
                       giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
                       planetGiant: the one a world set by hand chooses, part by part, the rest from the seed; its air,
                       `giantAtmosphere`: mass, gravity, warmth, clouds, scale height, methane, a haze by its sun's
@@ -294,7 +306,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       glBeam.ts + features/GlBeam.tsx (a cave's shaft of daylight: one shader, the opening's ellipse
                       swept to the sunlit patch on the floor, streaks, dust; its SVG fallback PlanetScene's CaveBeam),
                       puddles.ts (the near ground's relief,
-                      filled from its lowest hollows: puddle shapes, floods, rain rings),
+                      filled from its lowest hollows: puddle shapes, floods, rain rings), groundCover.ts + glCover.ts (what lies on
+                      that relief, on the graphics card: ragged patches of soil, water that mirrors what is behind it
+                      (glCompositor.ts's mirror), ruffled by the wind, blown away by a hurricane (`holdNext`), frozen from its shores
+                      in, snow, hailstones), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
+                      (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`),
+                      among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the
+                      slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
+                      `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),
                       gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker),
                       sunShimmer.ts (the low sun flattened by refraction, its edges rippling and pinched by the air
@@ -325,10 +344,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       by the player's setting, SVG in the previews; the bench's ?gl, land.html's &gl or &compare): the
                       same shapes as triangles in a buffer that never changes, a paint table and a palette (a change
                       of light is one upload), two draws a frame (opaque front first, the rest back first), masks and
-                      halos made once; particles in the vertex shader; the near ground's grass and ferns swaying with
-                      the wind's gusts (Shape `sway`, `swayWeights`, `swayNow`: a group's bend, each vertex its height
-                      over its blade's foot; reeds and cattails still, their heads apart), the rain and the snow slanted
-                      by them (glGround.ts `slantIn`) and the way the wind blows; GlScene's `wind` (PlanetScene from
+                      halos made once; particles in the vertex shader; the plants in the wind (lib/sway.ts, every kind by its own
+                      build, `BUILDS`: a plant's foot and top marked in its path, `rooted`; `Swaying` moves them, sudden fronts
+                      crossing the view, `sweepsAt`; the vertex shader bends them, as often as they visibly move, `SWAY_PX`), the rain
+                      and the snow slanted by the gusts and the way the wind blows; GlScene's `wind` (PlanetScene from
                       shared `windAt`), its gusts worked out at each beat;
                       skyDecks.ts (every cloud of the sky, from the weather's layers: three decks, low, mid, high
                       (heights by the air's scale height), their cover, cells, winds, the halo; the clouds that rise
@@ -346,18 +365,22 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       overlapped cut each other off; their surface found between the march's steps, every line of sight going in
                       through the underside, the rim alone fading; a crystal world's iridescent by the angle from the
                       sun on their thin edges, `IRIS`, `iridescence`), the halo; in front, the low
-                      deck at their bases and the overcast's veil; at half resolution, as often as they move; each
+                      deck at their bases and the overcast's veil; a storm's anvil moving off hangs in `pouches` (mammatus); at half
+                      resolution, a picture each time they have moved a pixel (`deckSpeed`, `pictureMs`), each fading into the next
+                      on the beat, their numbers gliding after the weather's, at once only when something is `picked` by hand; each
                       pixel of a cloud, deck or heap, lit by the sun only above the planet's shadow where it is (a
                       cloud's top keeps the sun after its base, one towards the sunset after one away from it: `sunOn`,
                       the planet's radius in DeckFrame), and faded into the sky's horizon colour by `through`) +
-                      heaps.ts (the clouds that rise as sprites, the owner's choice: an endless hashed field of cells
-                      on the low deck's plane, the weather's share of them formed, each placed by the sky's projection,
-                      as wide as its distance makes it, upright, in its own proportions, seen from below overhead, far
-                      to near; glDecks.ts's second program draws each one's shape from its seed: puffs round its
-                      outline melted into a core and each other in a noise-warped frame (no repeated balls, the
-                      owner's), a few heads, a tower's squarer column, a storm's anvil, ragged edges; lit as one mass
-                      rounding off at its outline, roughened by noise, darker towards the flat base, a silver lining
-                      against the sun); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
+                      heaps.ts (the clouds that rise as sprites, the owner's choice: endless hashed fields of cells
+                      on the low deck's plane, of fixed sizes (`HEAP_CELLS`: a cloud's place never depends on the weather, or it
+                      races across the sky), the weather's share of them formed, each growing from a wisp where it is, placed by the
+                      sky's projection, as wide as its distance makes it, upright, seen from below overhead, far to near; a deep one
+                      is made of heaps (`towerLobes`: three levels of detail by its size on the screen, a speck one shape), one of
+                      seven builds (`TOWERS`), its own width and height (`buildOf`), in groups (`gathered`), younger towers beside it,
+                      rain under some; glDecks.ts's second program draws each shape from its seed: puffs
+                      round its outline melted into a core and each other in a noise-warped frame (no repeated balls, the owner's),
+                      ragged edges; lit as one mass, a tower's parts as one tower, a silver lining against the sun, the base uneven,
+                      soft and grey); aurora.ts (its colours by the air, its storms by the star's space weather, where it hangs: as far off as the
                       gate is from the planet's own auroral oval, a degree of latitude by the planet's size; none
                       without a field; a giant's moon anywhere; its light on the land, auroraGlow, as moonlight is) +
                       glAurora.ts (light in a volume: each line of sight stepped through the aurora's layer over a curved
@@ -469,7 +492,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
-                      minute, the game page with ?ui, a weather x time matrix with ?matrix, layers off one by one with
+                      minute, the game page with ?ui, a weather x time matrix with ?matrix, a planet's whole year with ?year
+                      (&seconds=20&step=1.7), worlds by seed with ?seeds, layers off one by one with
                       ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile (-Uncapped: no vsync, no limit; ?fps=0), reads the graphics card's
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene

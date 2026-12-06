@@ -111,6 +111,7 @@ describe('planet details: the panel', () => {
     expect(row(p, 'Stands')).toBe('In the ground');
     expect(row(p, 'Local time')).toMatch(/^\d\d:\d\d$/);
     expect(row(p, 'Weather now')).toBeTruthy();
+    expect(row(p, 'Its storms')).toMatch(/^(Gentle|Ordinary|Strong|Violent|Among the most violent): winds of up to \d+ km\/h(, downpours of up to \d+ mm an hour)?$/);
     expect(row(p, 'Mean temperature')).toMatch(/^-?\d+ °C$/);
     expect(row(p, 'Warmth at the gate')).toMatch(/^-?\d+ °C \(its latitude\)$/);
     expect(row(p, 'A year')).toMatch(/\(real time\), its axis tilted \d+°$/);
@@ -132,6 +133,12 @@ describe('planet details: the panel', () => {
     expect(canon.text![0]).toBe("A Tok'ra world.");
     expect(canon.text!.length).toBeGreaterThan(1);
     expect(canon.rows).toEqual([{ label: 'Its gate', value: 'Gone. Its star went supernova.' }]);
+  });
+
+  it("says nothing of storms without air, and 'None' where its year never has one", () => {
+    const air = ATMOSPHERE_PRESETS.earth.atmosphere;
+    expect(row(planet({}, { biome: 'crystal', world: 'chosen', atmosphere: air }), 'Its storms')).toBe('None');
+    expect(row(planet({}, { biome: 'rocky', world: 'chosen', atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }), 'Its storms')).toBeUndefined();
   });
 
   it('says where a gate under the sea or underground stands, and a locked day', () => {
