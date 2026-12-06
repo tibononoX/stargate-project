@@ -4,7 +4,7 @@ import { apart, areaWidth, type Vec3 } from './system.ts';
 
 /** Places sorted into boxes of that size, so that only those nearby are looked at. */
 export class Boxes {
-  private boxes = new Map<string, number[]>();
+  private boxes = new Map<number, number[]>();
   constructor(
     readonly places: readonly Vec3[],
     readonly size: number,
@@ -17,7 +17,8 @@ export class Boxes {
     });
   }
   private key(p: Vec3, dx: number, dy: number, dz: number) {
-    return `${Math.floor(p[0] / this.size) + dx},${Math.floor(p[1] / this.size) + dy},${Math.floor(p[2] / this.size) + dz}`;
+    // (One number for the three: a string for each was most of the work.)
+    return ((Math.floor(p[0] / this.size) + dx + 65_536) * 131_072 + Math.floor(p[1] / this.size) + dy + 65_536) * 131_072 + Math.floor(p[2] / this.size) + dz + 65_536;
   }
   /** Those within `size` of a place; `take`: each once only, then gone from the boxes. */
   within(p: Vec3, take = false): number[] {

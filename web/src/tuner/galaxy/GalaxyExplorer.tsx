@@ -4,7 +4,7 @@
 // and the ideas checked: how far one gets by short hops, what stellar drift leaves, which gates share an address.
 // None of the game's gates: those are each server's own, secret. Nothing kept but which sections are open; the link holds the rest.
 import { LORE_SEEDS, LORE_WORLDS, loreAddress, seededRandom } from '@stargate/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import '../../app.css';
 import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../../features/world/controls.tsx';
 import './galaxy.css';
@@ -85,17 +85,20 @@ export function GalaxyExplorer() {
   };
   const look = (to: Partial<Show>) => setShow((s) => ({ ...s, ...to }));
 
-  const galaxy = useMemo(() => makeGalaxy(net, CANON), [net]);
+  // (The galaxy follows the sliders, which don't wait for it.)
+  const laid = useDeferredValue(net);
+  const reach = useDeferredValue(show.reach);
+  const galaxy = useMemo(() => makeGalaxy(laid, CANON), [laid]);
   const places = useMemo(() => galaxy.gates.map((g) => g.at), [galaxy]);
   const next = useMemo(() => nextGates(places), [places]);
   const shared = useMemo(() => sharedAreas(places), [places]);
-  const hop = useMemo(() => hops(places, show.reach), [places, show.reach]);
+  const hop = useMemo(() => hops(places, reach), [places, reach]);
   const farthest = hop.reduce((a, b) => Math.max(a, b), 0);
   const reached = hop.filter((h) => h >= 0).length / places.length;
   const lasts = useMemo(() => {
-    const random = seededRandom(net.seed, 212);
+    const random = seededRandom(laid.seed, 212);
     return places.map((p, i) => (i === 0 ? Infinity : lastsFor(p, random)));
-  }, [places, net.seed]);
+  }, [places, laid.seed]);
   const staying = lasts.filter((y) => y > show.years).length / lasts.length;
 
   const sheets = useMemo(() => sheetsOf(system, dialled), [dialled]);
@@ -103,7 +106,7 @@ export function GalaxyExplorer() {
   const lines = useMemo(() => sheets.map((s) => sheetLines(system, s, target?.[2] ?? 0)), [sheets, target]);
   /** The gates on every sheet dialled so far. */
   const along = useMemo(() => (sheets.length === 0 || target ? null : new Set(places.flatMap((p, i) => (sheets.every((s) => offSheet(system, s, p) < ON_SHEET) ? [i] : [])))), [sheets, places, target]);
-  const pick = picked === null ? null : galaxy.gates[picked];
+  const pick = picked === null ? undefined : galaxy.gates[picked];
   const beside = useMemo(() => (picked === null ? [] : nearest(places, places[picked]!, 5, picked)), [picked, places]);
 
   const choose = (i: number, go = false) => {
