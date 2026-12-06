@@ -156,7 +156,9 @@ uniform vec3 u_airY;      // top, bottom, has air
 uniform int u_holes;
 uniform vec3 u_hole[${MAX_HOLES}];
 uniform vec4 u_glow;      // has a glow, its scale height (radii), the tangent column, the Chapman factor
-uniform vec4 u_glowStop[9]; // along the limb, from the far side to the sun's: colour, strength
+uniform vec4 u_glowStop[9]; // along the limb, from the far side to the sun's: colour, strength where its air is sunlit
+uniform vec4 u_shade;     // where its air is in its shadow (limbAir.ts LimbShadow): rise, base, spin, turn
+uniform float u_shadeSpread; // and its spread
 uniform vec4 u_veil;      // the lit edge's haze: colour, how much of its shading it is
 uniform vec4 u_layer;     // a floating haze layer: strength, height, thickness (scale heights); none: 0
 uniform vec3 u_layerTint; // its colour times the glow's
@@ -216,6 +218,24 @@ vec4 glowAt(float t) {
   return mix(u_glowStop[i], u_glowStop[i + 1], x - float(i));
 }
 
+// The complementary error function (limbAir.ts erfc, the same numbers).
+float erfc(float x) {
+  float z = abs(x);
+  float t = 1.0 / (1.0 + 0.3275911 * z);
+  float y = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * exp(-z * z);
+  return x >= 0.0 ? y : 2.0 - y;
+}
+
+// How much of the air a line of sight grazing the limb k scale heights up crosses is sunlit, c along the limb from the
+// far side (-1) to the sun's (1) (limbAir.ts shadowShare, the same numbers).
+float shadowShare(float c, float k) {
+  float sinE = u_shade.x * c + u_shade.y;
+  if (sinE >= 0.0) return 1.0;
+  float w = max(0.05, 1.0 + u_shade.z * c + u_shade.w);
+  float lo = max(1e-4, -sinE / (w * u_shadeSpread));
+  return 0.5 * erfc(lo - k / (2.0 * lo * w));
+}
+
 void main() {
   vec2 u = (v_pos - u_giant.xy) / u_giant.z;
   float len = length(u);
@@ -267,10 +287,13 @@ void main() {
     }
     if (p > 0.0 || q > 0.0) {
       vec2 n = len > 1e-4 ? u / len : vec2(0.0);
-      vec4 c = glowAt((dot(n, vec2(cos(u_body2.x), sin(u_body2.x))) + 1.0) * 0.5);
-      float a = c.a * p;
+      float along = dot(n, vec2(cos(u_body2.x), sin(u_body2.x)));
+      vec4 c = glowAt((along + 1.0) * 0.5);
+      // As much of it as is sunlit, by how high this line of sight grazes (over the disc, the limb's foot).
+      float sunlit = shadowShare(along, max(z, 0.0));
+      float a = c.a * p * sunlit;
       g = over(vec4(c.rgb * a, a), g);
-      float b = c.a * q;
+      float b = c.a * q * sunlit;
       g = over(vec4(min(c.rgb * u_layerTint, vec3(1.0)) * b, b), g);
     }
   }
@@ -477,7 +500,12 @@ export class GiantRenderer {
     const glow = l.glow;
     gl.uniform4f(u('u_glow'), glow ? 1 : 0, glow?.height ?? 0.01, glow?.tangent ?? 0, glow?.chapman ?? 1);
     gl.uniform2f(u('u_body2'), l.toward, 0);
-    if (glow) gl.uniform4fv(u('u_glowStop'), glow.stops.flat());
+    if (glow) {
+      gl.uniform4fv(u('u_glowStop'), glow.sunlit.flat());
+      const sh = glow.shadow;
+      gl.uniform4f(u('u_shade'), sh.rise, sh.base, sh.spin, sh.turn);
+      gl.uniform1f(u('u_shadeSpread'), sh.spread);
+    }
     const veil = l.veil;
     gl.uniform4f(u('u_veil'), veil?.[0] ?? 0, veil?.[1] ?? 0, veil?.[2] ?? 0, veil?.[3] ?? 0);
     const layer = glow?.layer;

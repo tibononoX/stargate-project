@@ -195,7 +195,14 @@ planet changes its air, star or look, and every number below is consistent with 
    glow as thick as that height (squeezed, to stay drawable), the haze's colour over its white cloud tops, the gas's
    blue, its methane swallowing the red (an ice giant's ring cyan); the graphics card's alone: its lit edge veiled in
    its haze's colour (`limbVeil`), the floating layer a thin ring above the glow (`layerProfile`). The planet details
-   say it ("The giant's air").
+   say it ("The giant's air"). Seen from its moon (2026-12-06, the owner's question: shouldn't the rim be invisible
+   from close by?): the limb we see is on our side of the giant, tilted towards us by its angular radius (shared
+   giant.ts `giantAngularRadius`, 6 to 80 degrees in the game), so with the sun behind it the air there is on its
+   night side too, and a line of sight grazing it only meets sunlit air beyond, high up where there is little
+   (limbAir.ts `shadowShare`, by the giant's real scale height; per pixel on the graphics card): no ring round a giant
+   that looks big, only an arc by the sun as it goes behind and comes out, shorter and dimmer as it goes deeper, gone
+   a few degrees in; a full ring only round the smallest, lightest giants, faint. The glow goes by where the sun
+   really is behind the giant, not by the eclipse's darkening of its disc.
 4. **Who edits what** (done, 2026-12-05): players roll their planet's seed at sign-up (previewed, then confirmed: it
    is final, its address with it) and name it; only the super admin moves a seed, the address following (`access.ts`
    `seed`, the router); admins (on their own planet) and the super admin (on any) set the star

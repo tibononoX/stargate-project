@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, giantAtmosphere, giantColor, giantNow, giantPhase, groundWetness, gustIntensity, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, windAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundWetness, gustIntensity, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, seasonNow, seasonTemperature, seasonVariant, skyClock, starSystem, systemSky, weatherAt, windAt, type Environment, type GasGiant, type Rgb, type SkyClock, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -924,7 +924,8 @@ export function PlanetScene({
   // How the giant is lit. With the sun behind it, we are in its shadow: none of its face towards us is in
   // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it. Its lit
   // side faces the sun along the sky, as drawn, by the same rule as the moons' (lib/skyProjection.ts).
-  const giantLight = giant ? { lit: giantPhase(giant, env, planet.seed, now).lit * (1 - behindGiant), toward: litToward(giant, clock.sun, vw, geometry.horizon) } : null;
+  const giantSun = giant ? giantPhase(giant, env, planet.seed, now) : null;
+  const giantLight = giant && giantSun ? { lit: giantSun.lit * (1 - behindGiant), toward: litToward(giant, clock.sun, vw, geometry.horizon) } : null;
   // A gas giant lights the night (planetshine), in the sky's light like a moon.
   const shine = giant && giantLight ? { ...giantLight, radius: giant.size, altitude: giant.altitude, color: giantColor(giant) } : null;
   // The aurora's strength now: quiet nights, storms of a few hours (lib/aurora.ts), the same for every player.
@@ -1166,7 +1167,9 @@ export function PlanetScene({
     const m = (look.sun.core.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
     return { r: m[0] ?? 255, g: m[1] ?? 255, b: m[2] ?? 255 };
   })();
-  const giantGlow = giant && giantLight && giantLimb ? limbGlow(giantLimb, giantLight.lit, sunRgbNow, 1 - look.overcast.opacity) : null;
+  // Its air's glow by where the sun really is, behind the giant or not, seen from its moon as big as it looks there
+  // (lib/limbAir.ts: from near, no ring with the sun behind it, only an arc by the sun as it goes behind and comes out).
+  const giantGlow = giant && giantSun && giantLimb ? limbGlow(giantLimb, giantSun.lit, sunRgbNow, 1 - look.overcast.opacity, giantAngularRadius(giant)) : null;
   // A near neighbour's disc (shared sky.ts: its phase, its air, its colour): its lit side towards its sun as drawn,
   // its air's glow round it when it is big enough to show one.
   const neighbourDisc = (l: (typeof extraLights)[number], i: number) => {

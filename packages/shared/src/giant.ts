@@ -490,6 +490,11 @@ export function giantPhase(giant: GasGiant, env: Environment, seed: number, now:
 /** The sky's scale at the middle of a full-size screen, px a radian (web skyProjection.ts: 0.23 of 1920 px). */
 const SKY_PX_PER_RADIAN = 0.23 * 1920;
 
+/** How big the giant looks from its moon: its angular radius (radians), from its radius on a full-size screen. */
+export function giantAngularRadius(giant: Pick<GasGiant, 'size'>): number {
+  return giant.size / SKY_PX_PER_RADIAN;
+}
+
 /** The share of a disc of radius `r` covered by one of radius `R` whose centre is `d` away. */
 function discCovered(r: number, R: number, d: number): number {
   if (d >= r + R) return 0;
@@ -513,5 +518,5 @@ export function giantEclipse(env: Environment, seed: number, now: number): numbe
   const g = giant.motion.kind === 'free' ? direction(freeHour(giant.motion, env, now), giant.motion.declination, env.day.latitude) : giantVector(giant);
   const angle = Math.acos(Math.max(-1, Math.min(1, s[0] * g[0] + s[1] * g[1] + s[2] * g[2])));
   const sunPx = Math.min(90, Math.max(5, 16 * Math.sqrt(env.star.insolation) * Math.pow(5778 / env.star.temperature, 2)));
-  return discCovered(sunPx / SKY_PX_PER_RADIAN, giant.size / SKY_PX_PER_RADIAN, angle);
+  return discCovered(sunPx / SKY_PX_PER_RADIAN, giantAngularRadius(giant), angle);
 }
