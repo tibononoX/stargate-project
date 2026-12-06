@@ -3,8 +3,13 @@
 // (the chat's bell) and the planets' soundscapes (lib/ambience/, their share of the master). Browsers only let a page
 // play sound after the player interacts with it, so the context starts on the first click or key; until then one-off
 // sounds are dropped, and loops and the soundscape are remembered, then started.
+import { seededRandom, type GateState } from '@stargate/shared';
 import { AmbienceEngine, type AmbienceReport, type Place } from './ambience/engine.ts';
+import { IRIS_MUFFLE, OPEN_GATE, gatePlaceOf, type GatePlace } from './ambience/gate.ts';
 import type { Hit } from './ambience/score.ts';
+import { impulseResponse } from './ambience/textures.ts';
+import type { SoundWorld } from './ambience/world.ts';
+import { LOOPS } from './sounds.ts';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -23,6 +28,83 @@ export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'u
 
 type Playing = { source: AudioBufferSourceNode };
 
+/**
+ * The gate's sounds through the place (docs/SOUND_PLAN.md, phase 5; ambience/gate.ts gatePlaceOf), from its bus (`from`)
+ * to the master (`to`): straight out at the place's level and through its air (the highs it keeps), and a share into
+ * the place's own echo, through two echoes crossfaded when the place changes (a new one is never swapped in under a
+ * sound still ringing); and the wormhole's hum through the iris on its way in (`wormhole`), dull and faint while it is
+ * shut (IRIS_MUFFLE).
+ */
+export class GatePath {
+  /** Where the wormhole's hum goes in: through the iris, then the place. */
+  readonly wormhole: BiquadFilterNode;
+  private readonly irisGain: GainNode;
+  private readonly level: GainNode;
+  private readonly air: BiquadFilterNode[];
+  private readonly echoes: { send: GainNode; echo: ConvolverNode }[];
+  private live = 0;
+
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    from: AudioNode,
+    to: AudioNode,
+  ) {
+    this.level = ctx.createGain();
+    this.air = [ctx.createBiquadFilter(), ctx.createBiquadFilter()];
+    for (const filter of this.air) {
+      filter.type = 'lowpass';
+      filter.frequency.value = this.highest(20000);
+    }
+    from.connect(this.air[0]!);
+    this.air[0]!.connect(this.air[1]!);
+    this.air[1]!.connect(this.level);
+    this.level.connect(to);
+    this.echoes = [0, 1].map(() => {
+      const send = ctx.createGain();
+      send.gain.value = 0;
+      const echo = ctx.createConvolver();
+      from.connect(send);
+      send.connect(echo);
+      echo.connect(this.air[0]!);
+      return { send, echo };
+    });
+    this.wormhole = ctx.createBiquadFilter();
+    this.wormhole.type = 'lowpass';
+    this.wormhole.frequency.value = this.highest(20000);
+    this.irisGain = ctx.createGain();
+    this.wormhole.connect(this.irisGain);
+    this.irisGain.connect(from);
+  }
+
+  /** A filter's frequency the context can play (under its Nyquist). */
+  private highest(hz: number) {
+    return Math.min(hz, this.ctx.sampleRate / 2 - 100);
+  }
+
+  /** The place the gate stands in (its sound world), or none (the open air, as recorded), from `at` (audio time). */
+  place(world: SoundWorld | null, at: number) {
+    const place: GatePlace = world ? gatePlaceOf(world) : OPEN_GATE;
+    this.level.gain.setTargetAtTime(place.level, at, 0.2);
+    for (const filter of this.air) filter.frequency.setTargetAtTime(this.highest(place.cutoff), at, 0.2);
+    // The new echo into the idle one, crossfaded in over half a second.
+    const next = 1 - this.live;
+    const [l, r] = impulseResponse(this.ctx.sampleRate, place.decay, place.brightness, seededRandom(world?.seed ?? 1, 229), place.predelay);
+    const buffer = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
+    buffer.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
+    buffer.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
+    this.echoes[next]!.echo.buffer = buffer;
+    this.echoes[this.live]!.send.gain.setTargetAtTime(0, at, 0.15);
+    this.echoes[next]!.send.gain.setTargetAtTime(place.send, at, 0.15);
+    this.live = next;
+  }
+
+  /** The iris shut or open, from `at` (audio time), over about its own closing or opening, a couple of seconds. */
+  iris(closed: boolean, at: number) {
+    this.wormhole.frequency.setTargetAtTime(this.highest(closed ? IRIS_MUFFLE.cutoff : 20000), at, 0.5);
+    this.irisGain.gain.setTargetAtTime(closed ? IRIS_MUFFLE.level : 1, at, 0.5);
+  }
+}
+
 class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -40,6 +122,10 @@ class AudioManager {
   private readonly wanted = new Set<string>();
   private readonly loops = new Map<string, Playing | 'loading'>();
   private roll: { id: string; playing: Playing | null; cancelled: boolean } | null = null;
+  /** The place the gate's sounds are heard in, and the gate's state (its hush, its events, its iris). */
+  private gatePath: GatePath | null = null;
+  private gateWorld: SoundWorld | null = null;
+  private gate: GateState | null = null;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -55,7 +141,9 @@ class AudioManager {
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
       this.gateBus.gain.value = GATE_LEVEL;
-      this.gateBus.connect(this.master);
+      this.gatePath = new GatePath(this.ctx, this.gateBus, this.master);
+      this.gatePath.place(this.gateWorld, 0);
+      this.gatePath.iris(this.gate?.iris?.closed ?? false, 0);
       this.uiBus = this.ctx.createGain();
       this.uiBus.connect(this.master);
       this.ambienceBus = this.ctx.createGain();
@@ -65,6 +153,24 @@ class AudioManager {
     // A context made during a click starts running; one made earlier, or suspended since, needs resume().
     if (this.ctx.state === 'running') this.synced();
     else void this.ctx.resume().then(() => this.synced());
+  }
+
+  /** The place the gate's sounds are heard in (the current planet's sound world), or none (the open air, as recorded). */
+  setGatePlace(world: SoundWorld | null) {
+    if (world === this.gateWorld) return;
+    this.gateWorld = world;
+    if (this.ctx) this.gatePath?.place(world, this.ctx.currentTime);
+  }
+
+  /**
+   * The gate where the player stands, as the store has it: the soundscape hears its hush and its events (ambience/gate.ts),
+   * the wormhole's hum its iris.
+   */
+  setGate(gate: GateState | null) {
+    const changed = (gate?.iris?.closed ?? false) !== (this.gate?.iris?.closed ?? false);
+    this.gate = gate;
+    this.ambience?.setGate(gate);
+    if (changed && this.ctx) this.gatePath?.iris(gate?.iris?.closed ?? false, this.ctx.currentTime);
   }
 
   private synced() {
@@ -148,7 +254,11 @@ class AudioManager {
       this.ambience?.setPlace(null);
       return;
     }
-    this.ambience ??= new AmbienceEngine(this.ctx, this.ambienceBus);
+    if (!this.ambience) {
+      this.ambience = new AmbienceEngine(this.ctx, this.ambienceBus);
+      // The gate as it is when the soundscape starts: no startle nor kawoosh for what was already under way.
+      this.ambience.setGate(this.gate, false);
+    }
     this.ambience.setVolume(this.ambienceVolume);
     this.ambience.setPlace(this.place);
   }
@@ -181,7 +291,8 @@ class AudioManager {
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
-    source.connect(bus);
+    // The wormhole's hum through the iris.
+    source.connect(key === LOOPS.wormhole && this.gatePath ? this.gatePath.wormhole : bus);
     source.start(when);
     return { source };
   }

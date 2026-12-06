@@ -37,6 +37,8 @@ export type Conditions = {
   season: Season | null;
   /** The aurora over the gate, 0 to 1 (auroraAt): its strength, how near overhead, at night, under a clear sky. */
   aurora: number;
+  /** How hushed the wildlife is by the gate, 0 to 1 (gate.ts hushOf: the mixer sets it from the gate's state). */
+  hush: number;
   /** A storm the gate doesn't see, coming or going (shared weather before and after, or towering clouds), 0 to 1: far thunder. */
   farStorm: number;
   /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
@@ -83,6 +85,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
     season: seasonNow(env, world.seed, moment),
     aurora: auroraAt(world, env, moment, clock.sun.altitude, weather.cover),
+    hush: 0,
     farStorm: above ? clamp01(options.farStorm ?? 0) : 0,
     rainSwing: rainSwingAt(world.seed, now, showery),
   };
@@ -260,7 +263,8 @@ export function lifeBeds(world: SoundWorld, c: Conditions): Bed[] {
   if (life.choruses.length + life.drones.length === 0) return [];
   const m = lifeMoment(c);
   const beds: Bed[] = [];
-  const rich = 0.5 + 0.5 * life.richness;
+  // (Hushed by the gate: gate.ts hushOf.)
+  const rich = (0.5 + 0.5 * life.richness) * (1 - clamp01(c.hush));
   for (const chorus of life.choruses) {
     const level = chorus.level * activity(chorus, m) * rich;
     if (level > 0) beds.push({ id: chorus.id, voice: 'chorus', level, params: { pace: chorusPace(chorus.warmth, m.temperature) }, chorus });
@@ -296,7 +300,7 @@ export function lifeHits(world: SoundWorld, c: Conditions, from: number, to: num
   const m = lifeMoment(c);
   const hits: Hit[] = [];
   singers.forEach((singer, k) => {
-    const chance = (activity(singer, m) * singer.rate) / (60_000 / LIFE_SLOT);
+    const chance = (activity(singer, m) * singer.rate * (1 - clamp01(c.hush))) / (60_000 / LIFE_SLOT);
     if (chance <= 0) return;
     for (let slot = Math.floor(from / LIFE_SLOT); slot * LIFE_SLOT < to; slot++) {
       singer.individuals.forEach((who, i) => {

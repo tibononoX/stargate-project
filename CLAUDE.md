@@ -153,7 +153,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
                       the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.2, the owner's), the
                       page's own (the chat's bell) and the ambience's; the master the settings' `volume`, a gain as the
-                      live app kept it), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
+                      live app kept it; `GatePath`: the gate's bus through the place (its echo, its air) and the
+                      wormhole's hum through the iris; `setGatePlace`, `setGate`), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
                       place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
                       `gainOf`, `positionOf`: what is kept and played stays the gain), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
@@ -193,15 +194,20 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       overlapping thunders dip them as the deepest does),
                       thunder's, the base's, life's calls and the ground's events on their own tracks, each range's echo of a thunder (LAND_PARTS:
                       delayed by the speed of sound, dulled by the air, weakened and fluttering in the wind, setLand each
-                      second), all taken down on leaving; planetPlace);
+                      second), all taken down on leaving; the gate's (setGate): its hush, the startle and the kawoosh
+                      played, the soundscape dipped under the alarms and the kawoosh (Chain setDuck, dip), a new world
+                      faded in after the wormhole's whoosh; planetPlace), gate.ts (phase 5, pure: the gate in its
+                      place: gatePlaceOf (its sounds' echo, air, level), IRIS_MUFFLE, stirring, hushOf (the wildlife
+                      silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
+                      and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tuner web/sound.html (src/tuner/SoundTuner.tsx, not built: any planet and
-                      weather by hand, the hour and the season, the planet's life, water and ground now, thunder on demand, the gate's sounds over it; src/tuner/thunderCompare.ts measures
+                      weather by hand, the hour and the season, the planet's life, water and ground now, thunder on demand, the gate's sounds over it and the gate's moments (its first chevron, the kawoosh, idle again, the iris); src/tuner/thunderCompare.ts measures
                       the thunder against a recording, compare, texture (third octaves, clicks, width), fitTexture, a steady
                       sound's (rain, hail) steadyTexture, its bursts bursty, a ground texture's groundTextureCheck, a strike's rip ripOf, and in
                       the game's mix, mixCheck, from the console);
                       tests ambience*.test.ts (ambienceLife.test.ts: phase 2, ambienceGround.test.ts: phase 3,
-                      ambienceRealms.test.ts: phase 4), thunder.test.ts),
+                      ambienceRealms.test.ts: phase 4, ambienceGate.test.ts: phase 5), thunder.test.ts),
                       atmosphere.ts (sky colours by scattering), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place, textures, a lava world's rivers; its colours `landCover` in shared palette.ts),

@@ -24,6 +24,8 @@ export function useSounds() {
   );
 
   useEffect(() => audio.setLoops(loopsFor(gate, alarm)), [gate, alarm]);
+  // The gate's state to the soundscape (its hush, its startle and kawoosh) and to the wormhole's hum (its iris).
+  useEffect(() => audio.setGate(gate), [gate]);
 
   useEffect(() => {
     const roll = ringRoll(gate, serverNow());
@@ -45,6 +47,7 @@ export function useSounds() {
     () => () => {
       audio.setLoops([]);
       audio.stopRoll();
+      audio.setGate(null);
     },
     [],
   );
