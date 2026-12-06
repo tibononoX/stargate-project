@@ -27,7 +27,6 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
-  color: white;
 }
 
 /* The time at hand, over the foot of the render: playing or not, the day, the hour on a slider (the panel's own). */

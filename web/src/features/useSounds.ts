@@ -4,13 +4,14 @@
 import { useEffect } from 'react';
 import { audio } from '../lib/audio.ts';
 import { onCue } from '../lib/socket.ts';
+import { heardVolume } from '../lib/settings.ts';
 import { CHAT_NOTIFICATION, cueSound, loopsFor, ringRoll } from '../lib/sounds.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 
 export function useSounds() {
   const gate = useStore((s) => s.world.gate);
   const alarm = useStore((s) => currentPlanet(s)?.alarm ?? false);
-  const volume = useStore((s) => s.settings.volume);
+  const volume = useStore((s) => heardVolume(s.settings));
 
   useEffect(() => audio.setVolume(volume), [volume]);
 

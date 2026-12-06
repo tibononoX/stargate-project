@@ -17,8 +17,7 @@ import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 import { CompositorContext } from './useGlCanvas.ts';
-import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
-import { rangeFill } from './rangeFill.ts';
+import { VolumeControl } from './VolumeControl.tsx';
 
 
 export function GatePage() {
@@ -28,10 +27,8 @@ export function GatePage() {
   const connection = useStore((s) => s.world.connection);
   const me = useStore((s) => s.me);
   const dhdOpen = useStore((s) => s.ui.dhdOpen);
-  const volume = useStore((s) => s.settings.volume);
   // The land, sky parts and particles drawn by the graphics card (the player's setting, on by default).
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
-  const setSettings = useStore((s) => s.setSettings);
   const width = useViewportWidth();
   useSounds();
   useAmbience();
@@ -60,12 +57,7 @@ export function GatePage() {
         />
       )}
       {width >= MOBILE_MAX && (
-        <div className="volumeControl">
-          <label className="volumeRange">
-            {volumeShown(volume)}%
-            <input type="range" className="ui-range" title="Master volume" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
-          </label>
-        </div>
+        <VolumeControl />
       )}
       {(connection !== 'online' || (me && me.planetId === null)) && (
         <p className="notice">

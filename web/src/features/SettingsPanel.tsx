@@ -13,6 +13,7 @@ import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 import { rangeFill } from './rangeFill.ts';
+import { useMasterVolume, VolumeSlider } from './VolumeControl.tsx';
 import { SessionLogPanel } from './SessionLogPanel.tsx';
 
 const TABS = [
@@ -124,7 +125,7 @@ function DisplaySettings() {
  * bell, the soundscapes and their share of the master. Each slider on an audio taper (lib/volume.ts).
  */
 function SoundSettings() {
-  const volume = useStore((s) => s.settings.volume);
+  const { heard } = useMasterVolume();
   const chatSound = useStore((s) => s.settings.chatSound);
   const ambience = useStore((s) => s.settings.ambience);
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
@@ -140,8 +141,8 @@ function SoundSettings() {
             sounds about a quarter as loud; at the bottom, silence.
           </HelpTip>
         </span>
-        <input type="range" className="ui-range" min={0} max={1} step={VOLUME_STEP} value={sliderPosition(volume)} style={rangeFill(sliderPosition(volume))} onChange={(e) => setSettings({ volume: gainOf(e.target.valueAsNumber) })} />
-        <output>{volumeShown(volume)} %</output>
+        <VolumeSlider />
+        <output>{volumeShown(heard)} %</output>
       </label>
       <label className="settingsRow">
         <span>Chat notification sound</span>

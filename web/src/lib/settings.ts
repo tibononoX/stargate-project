@@ -17,6 +17,8 @@
  */
 export type Settings = {
   volume: number;
+  /** Every sound muted, the volume kept for when it is heard again. */
+  muted: boolean;
   chatSound: boolean;
   fpsLimit: number | null;
   fpsCounter: boolean;
@@ -29,6 +31,7 @@ export type Settings = {
 };
 
 const VOLUME_KEY = 'volume';
+const MUTED_KEY = 'muted';
 const CHAT_SOUND_KEY = 'chatAudio';
 const FPS_KEY = 'fpsLimit';
 const FPS_COUNTER_KEY = 'fpsCounter';
@@ -52,6 +55,11 @@ export const overlayShown = (s: Pick<Settings, 'sessionLog' | 'perfOverlay'>) =>
 /** The frame rate counter shows unless the player turned it off, or the overlay shows it instead. */
 export const counterShown = (s: Pick<Settings, 'fpsCounter' | 'sessionLog' | 'perfOverlay'>) => s.fpsCounter && !overlayShown(s);
 
+/** The master volume as it is heard: none while muted. */
+export const heardVolume = (s: Pick<Settings, 'volume' | 'muted'>) => (s.muted ? 0 : s.volume);
+/** What the mute button changes: heard, muted; silent, heard again (at half when its slider was left at 0). */
+export const muteToggled = (s: Pick<Settings, 'volume' | 'muted'>): Pick<Settings, 'volume' | 'muted'> => (heardVolume(s) > 0 ? { volume: s.volume, muted: true } : { volume: s.volume || 0.5, muted: false });
+
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function readSettings(storage: KeyValueStore, viewportWidth: number): Settings {
@@ -63,6 +71,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
   const fps = rawFps === 'none' ? null : Number(rawFps);
   return {
     volume,
+    muted: storage.getItem(MUTED_KEY) === 'true',
     chatSound: rawSound === null ? true : rawSound === 'true',
     fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT,
     fpsCounter: storage.getItem(FPS_COUNTER_KEY) !== 'false',
@@ -77,6 +86,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
 
 export function writeSettings(storage: KeyValueStore, settings: Settings): void {
   storage.setItem(VOLUME_KEY, String(settings.volume));
+  storage.setItem(MUTED_KEY, String(settings.muted));
   storage.setItem(CHAT_SOUND_KEY, String(settings.chatSound));
   storage.setItem(FPS_KEY, settings.fpsLimit === null ? 'none' : String(settings.fpsLimit));
   storage.setItem(FPS_COUNTER_KEY, String(settings.fpsCounter));

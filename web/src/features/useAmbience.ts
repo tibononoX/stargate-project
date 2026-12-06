@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { audio } from '../lib/audio.ts';
 import { planetPlace } from '../lib/ambience/engine.ts';
 import { soundWorld } from '../lib/ambience/world.ts';
+import { heardVolume } from '../lib/settings.ts';
 import type { WeatherTweaks } from '../lib/weatherTweaks.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 
@@ -49,7 +50,7 @@ export function useAmbience() {
  */
 export function useViewerAmbience(options: { on: boolean; env: Environment; seed: number; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks }) {
   const { on, env, seed, weather, time, tweaks } = options;
-  const volume = useStore((s) => s.settings.volume);
+  const volume = useStore((s) => heardVolume(s.settings));
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
   const envKey = useMemo(() => JSON.stringify(env), [env]);
   // (Its weather set by hand changes what is heard, not the place: the same key, its beds carried on.)

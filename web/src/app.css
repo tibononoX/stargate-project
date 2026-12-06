@@ -256,20 +256,56 @@ input[type='checkbox']:disabled {
   opacity: 0.45;
 }
 
+/* The master volume (features/VolumeControl.tsx): its slider centred, the mute left of it, how loud under its middle while
+   it is used. */
 .volumeControl {
+  position: relative;
   display: flex;
+  height: 17px;
   z-index: 50;
+  color: white;
 }
 
-.volumeControl .volumeRange {
-  display: flex;
-  width: 200px;
-  justify-content: space-between;
-  z-index: 50;
-}
-
-.volumeControl .volumeRange input {
+.volumeControl input {
   width: 150px;
+}
+
+.volumeControl .volumeMute {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  margin-right: 6px;
+  padding: 3px;
+  border: none;
+  background: none;
+  color: white;
+  cursor: pointer;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+.volumeControl .volumeMute:hover,
+.volumeControl .volumeMute[aria-pressed='true'] {
+  color: rgb(238, 127, 79);
+}
+
+.volumeControl output {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: rgba(30, 28, 28, 0.85);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.volumeControl input:active ~ output,
+.volumeControl input:focus-visible ~ output {
+  visibility: visible;
 }
 
 .page {
@@ -1640,11 +1676,7 @@ input[type='checkbox']:disabled {
 /* ------------------------------------------------------------------ below 650px (phones) */
 
 @media screen and (max-width: 649px) {
-  .volumeControl .volumeRange {
-    width: 120px;
-  }
-
-  .volumeControl .volumeRange input {
+  .volumeControl input {
     width: 80px;
   }
 
