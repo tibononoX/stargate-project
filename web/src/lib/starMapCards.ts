@@ -8,6 +8,7 @@ import {
   GIANT_LABELS,
   RING_LABELS,
   SEASON_LABELS,
+  SUN,
   SURVIVAL_MESSAGES,
   inShadow,
   length3,
@@ -25,11 +26,13 @@ import {
   yearOf,
   type SkyPlace,
   type Star,
+  type StarSystem,
   type SystemBodies,
   type SystemBody,
+  type SystemPlanet,
   type World,
 } from '@stargate/shared';
-import { age, duration, lockedDay, pressure, starClass, starTemperature, times } from './planetDetails.ts';
+import { age, duration, lockedDay, percent, pressure, starClass, starTemperature, times } from './planetDetails.ts';
 import { realmOf } from './realms.ts';
 import { span } from './starMap.ts';
 import { planetClock } from './state.ts';
@@ -82,6 +85,38 @@ export function shortStar(star: Star): string {
     .replace(/ \(.*\)$/, '')
     .replace(/ and its glowing disc$/, '');
 }
+
+const sameStar = (a: Star, b: Star) => shortStar(a) === shortStar(b);
+const starWords = (star: Star) => (star.kind === 'black hole' && star.disc ? 'black hole with a glowing disc' : shortStar(star));
+
+/** A star system in a few short lines (the world panel, the game's star system panel): its stars, how old, how strong, the gate's world's round. */
+export function systemRows(system: StarSystem): CardRow[] {
+  const { layout, stars, star, orbit } = system;
+  const rows: CardRow[] = [];
+  const row = (label: string, value: string) => rows.push({ label, value });
+  const sun = star.id === SUN.id;
+  const pair = layout === 'close pair' || layout === 'triple';
+  if (pair) row('Stars', `${sameStar(stars[0]!, stars[1]!) ? `Two ${shortStar(stars[0]!)}s` : `${capital(starWords(stars[0]!))} and ${starWords(stars[1]!)}`}, ${distanceWords(system.separation)} apart`);
+  else row('Star', sun ? 'The Sun' : capital(starWords(star)));
+  const far = stars[pair ? 2 : 1];
+  if (far) row('Companion', `${capital(starWords(far))}, ${layout === 'triple' ? 'far off' : `${distanceWords(system.separation)} away`}`);
+  row('Age', `${age(star.age)} years`);
+  // (The Sun against itself says nothing.)
+  if (!sun) row(pair ? 'Main star' : 'Strength', `${figures(star.mass, 2)} mass, ${star.luminosity > 0 ? times(star.luminosity) : 'no'} light, ${figures(star.activity, 2)} storms (Sun = 1)`);
+  row('Orbit', `${roundWords(orbit.periodDays)}${system.giant ? ', as a moon of its giant' : ''}`);
+  if (orbit.tides > 0) row('Tides', `Give ${percent(orbit.tides)} of its warmth, its light ${times(orbit.starlight)} × Earth's`);
+  return rows;
+}
+
+/** A planet in the world panel's list. */
+export function planetLabel(p: SystemPlanet, system: StarSystem): string {
+  if (p.name) return p.name;
+  if (p.gate) return system.giant ? `Gate's ${p.kind}` : "Gate's world";
+  return capital(PLANET[p.kind].replace(/^An? /, ''));
+}
+
+/** A distance in that list, AU: "0.086", "5.20", "39.5", "2,479". */
+export const listedDistance = (au: number) => (au < 0.1 ? au.toFixed(3) : au < 10 ? au.toFixed(2) : au < 100 ? au.toFixed(1) : Math.round(au).toLocaleString('en'));
 
 const PLANET = { rocky: 'A rocky world', dwarf: 'A dwarf planet', 'gas giant': 'A gas giant', 'ice giant': 'An ice giant' } as const;
 const MOON = { rock: 'A rocky moon', dark: 'A dark, rubbly moon', ice: 'An icy moon', sulphur: 'A volcanic moon, yellow with sulphur', haze: 'A moon under a thick haze' } as const;

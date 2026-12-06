@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { earthAt, earthPicture } from '../src/lib/earthMap.ts';
 import { mapLines, nearOf, orbitLine, overOf, Ribbons, VERTEX, type LinePoint } from '../src/lib/glMap.ts';
 import { bodyUnder, clearView, drawnCell, drawnDistance, drawnSize, flightAt, flightMs, isHidden, momentWords, placeLabels, siblings, sideFor, span, speedsOf, speedWords, STAR_REACH, type Flight, type Shown } from '../src/lib/starMap.ts';
-import { bodyCard, bodyName, distanceWords, lightTime, shortKind } from '../src/lib/starMapCards.ts';
+import { bodyCard, bodyName, distanceWords, lightTime, listedDistance, planetLabel, shortKind, systemRows } from '../src/lib/starMapCards.ts';
 import { iceFrom, starLook, worldLook, type StarLook } from '../src/lib/starMapLooks.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, stillFrame, stillModel } from '../src/lib/starMapScene.ts';
 
@@ -414,6 +414,27 @@ describe('what it says of each body', () => {
     expect(bodyName(map, moon)).toMatch(/^[IVX]+ [a-e]$/);
     expect(shortKind(SOL, SOL.byId.get('saturn')!)).toBe('gas giant, 146 moons');
     expect(shortKind(SOL, SOL.byId.get('io')!)).toBe('volcanic moon');
+  });
+
+  it('a whole system in a few short lines', () => {
+    const lines = (map: SystemBodies) => Object.fromEntries(systemRows(map.system).map((r) => [r.label, r.value]));
+    // (The Sun isn't measured against itself.)
+    expect(lines(SOL)).toEqual({ Star: 'The Sun', Age: '4.6 billion years', Orbit: '365 days' });
+    expect(lines(mapOf(1234))).toMatchObject({ Star: 'Orange star', Companion: 'Red dwarf, 74.5 AU away', Orbit: '180 days' });
+    expect(lines(mapOf(33)).Stars).toBe('Two red dwarfs, 0.014 AU apart');
+    expect(lines(mapOf(63)).Stars).toBe('Yellow star and red dwarf, 0.061 AU apart');
+    expect(lines(mapOf(204)).Companion).toBe('Red dwarf, far off');
+    expect(lines(mapOf(717)).Orbit).toMatch(/^[\d,]+ years, as a moon of its giant$/);
+    for (const map of ALL) {
+      for (const r of systemRows(map.system)) {
+        expect(r.value).not.toMatch(/NaN|undefined|Infinity|e-\d/);
+        expect(r.value.length, r.value).toBeLessThan(62);
+      }
+    }
+    expect(SOL.system.planets.map((p) => planetLabel(p, SOL.system))).toContain('Earth');
+    const giant = mapOf(717).system;
+    expect(giant.planets.filter((p) => p.gate).map((p) => planetLabel(p, giant))).toEqual(["Gate's ice giant"]);
+    expect([0.0862, 5.2, 39.48, 2479].map(listedDistance)).toEqual(['0.086', '5.20', '39.5', '2,479']);
   });
 
   it('distances and light’s time in words', () => {

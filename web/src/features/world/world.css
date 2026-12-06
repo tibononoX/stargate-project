@@ -284,6 +284,45 @@
   font-size: 0.85em;
 }
 
+/* The system's planets, from the star out: down one column, then the other. */
+.vw-planets {
+  margin: 6px 0;
+}
+.vw-planets p {
+  margin: 0 0 2px;
+  opacity: 0.7;
+}
+.vw-planets small {
+  font-size: 0.85em;
+}
+.vw-planets ol {
+  columns: 2;
+  column-gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vw-planets li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  break-inside: avoid;
+}
+.vw-planets i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.vw-planets span {
+  flex: 1;
+  white-space: nowrap;
+}
+.vw-planets output {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
 /* The gate's world among its system's planets. */
 .vw-gate-world {
   color: rgb(238, 127, 79);

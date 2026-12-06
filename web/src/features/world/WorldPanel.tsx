@@ -66,7 +66,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StarMap } from '../StarMap.tsx';
 import { StarMapStill } from '../StarMapStill.tsx';
 import { Check, Group, LogSlider, Pick, Slider } from './controls.tsx';
-import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, duration, percent } from './facts.tsx';
+import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, SystemPlanets, duration, percent } from './facts.tsx';
 
 // The viewer's control keys (viewer/conditions.ts controlValues), for the sections' marks: a section shows changed
 // when any control in it is.
@@ -156,6 +156,7 @@ export function WorldPanel(props: WorldPanelProps) {
       <StarMapStill {...world} onOpen={props.onMap ?? (() => setMap(true))} />
       {map && <StarMap {...world} place="stage" onClose={() => setMap(false)} />}
       <SystemFacts system={system} />
+      <SystemPlanets {...world} />
       {full && (
         <Group id={id('star')} title="Stars" changed={ch(...STAR_KEYS)}>
           <StarsEditor env={env} seed={seed} system={system} onEnv={apply} ch={ch} />
