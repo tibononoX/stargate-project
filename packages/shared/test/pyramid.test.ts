@@ -1,6 +1,24 @@
 // The pyramid (docs/PLANET_PLAN.md, phase 2): the seed's stars, its planets, the gate's world round them.
 import { describe, expect, it } from 'vitest';
-import { LORE_SEEDS, ATMOSPHERE_PRESETS, environmentSchema, mainSequence, planetBody, seededPlanet, seededStars, starSystem, survival, type Environment } from '../src/index.js';
+import {
+  EDDINGTON,
+  LORE_SEEDS,
+  ATMOSPHERE_PRESETS,
+  UNIVERSE_AGE,
+  chosenStars,
+  detached,
+  environmentSchema,
+  mainClass,
+  mainLifetime,
+  mainSequence,
+  planetBody,
+  seededPlanet,
+  seededStars,
+  starSystem,
+  survival,
+  whiteDwarfRadius,
+  type Environment,
+} from '../src/index.js';
 
 const SEEDS = Array.from({ length: 2500 }, (_, i) => i * 7919 + 13);
 const share = <T>(list: T[], test: (v: T) => boolean) => list.filter(test).length / list.length;
@@ -46,6 +64,58 @@ describe("the seed's stars", () => {
 
   it('are the same for the same seed', () => {
     expect(seededStars(4242)).toEqual(seededStars(4242));
+  });
+
+  it("follow their kind's physics: their light their surface's, under their Eddington limit, of an age their kind can be", () => {
+    // (The owner's request, 2026-12-06: no kind with a temperature, size, light or age real physics forbids.)
+    const stars = [...all, ...Array.from({ length: 4000 }, (_, i) => seededStars(i * 104729 + 7))].flatMap((s) => s.stars);
+    const seen = new Set<string>();
+    for (const s of stars) {
+      const tag = `${s.kind} ${s.id} ${s.spectral} ${s.temperature} K, ${s.mass} Suns, ${s.radius} R, ${s.luminosity} L, ${s.age} Gyr`;
+      seen.add(s.kind);
+      expect(s.age, tag).toBeLessThanOrEqual(UNIVERSE_AGE);
+      expect(s.luminosity, tag).toBeLessThanOrEqual(EDDINGTON * s.mass);
+      // Stefan-Boltzmann (a black hole's disc aside).
+      if (s.kind !== 'black hole') expect(Math.abs(Math.log(s.luminosity / (s.radius ** 2 * (s.temperature / 5778) ** 4))), tag).toBeLessThan(0.05);
+      if (s.kind === 'main') {
+        expect(s.age, tag).toBeLessThanOrEqual(mainLifetime(s.mass));
+        expect(s.spectral, tag).toBe(mainClass(s.temperature));
+      }
+      // A giant has lived out its main sequence (none under 0.9 Suns has, yet); a cool one is big and bright.
+      if (s.kind === 'giant') {
+        expect(s.mass, tag).toBeGreaterThanOrEqual(0.9);
+        expect(s.age, tag).toBeGreaterThanOrEqual(mainLifetime(s.mass) * 0.999);
+        expect(s.spectral, tag).toBe(s.temperature >= 3900 ? 'K' : 'M');
+        if (s.temperature < 3700) expect(s.radius, tag).toBeGreaterThan(40);
+      }
+      if (s.kind === 'supergiant') {
+        expect(s.age, tag).toBeGreaterThanOrEqual(mainLifetime(s.mass) * 0.999);
+        expect(s.age, tag).toBeLessThan(0.05);
+        expect(s.spectral, tag).toBe(s.temperature >= 10000 ? 'B' : s.temperature >= 3900 ? 'K' : 'M');
+      }
+      if (s.kind === 'wolf-rayet') expect(s.age, tag).toBeLessThan(0.008);
+      // Degenerate matter: the heavier, the smaller; none lighter than what single stars leave in the universe's age.
+      if (s.kind === 'white dwarf') {
+        expect(s.mass, tag).toBeGreaterThanOrEqual(0.555);
+        expect(Math.abs(Math.log(s.radius / whiteDwarfRadius(s.mass))), tag).toBeLessThan(0.01);
+      }
+      // A brown dwarf only cools: its temperature its mass's and age's (Burrows and Liebert).
+      if (s.kind === 'brown dwarf') {
+        expect(s.mass, tag).toBeLessThanOrEqual(0.075);
+        expect(Math.abs(Math.log(s.temperature / (1550 * (s.mass / 0.05) ** 0.83 * s.age ** -0.32))), tag).toBeLessThan(0.05);
+      }
+      // A magnetar is young and hot; a pulsar billions of years old turns in milliseconds.
+      if (s.kind === 'magnetar') {
+        expect(s.age, tag).toBeLessThanOrEqual(1e-4);
+        expect(s.temperature, tag).toBeGreaterThanOrEqual(1e6);
+      }
+      if (s.kind === 'pulsar') expect(s.spin!, tag).toBeLessThanOrEqual(0.03);
+    }
+    expect(seen.size).toBe(10);
+    // A close pair's stars never touch nor pour into each other, the seed's or set by hand.
+    for (const s of all.filter((x) => x.layout === 'close pair' || x.layout === 'triple')) expect(s.separation).toBeGreaterThanOrEqual(detached(s.stars[0]!, s.stars[1]!) * 0.999);
+    const hot = chosenStars({ layout: 'close pair', stars: [{ kind: 'main', temperature: 40000 }, { kind: 'main', temperature: 35000 }], separation: 0.01 }, 7);
+    expect(hot.separation).toBeGreaterThanOrEqual(detached(hot.stars[0]!, hot.stars[1]!) * 0.999);
   });
 
   it('take the main sequence: the Sun a G star of one solar mass and light', () => {

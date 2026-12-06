@@ -22,6 +22,7 @@ drawn by lib/glBeam.ts).
 ## Working rules (the owner's, same as Questline)
 
 - One phase of `docs/REBUILD_PLAN.md` at a time; don't start the next one without an OK. Mark a phase done in the plan when it is.
+  Work the owner puts off for later goes in `docs/BACKLOG.md` (what it is, why it waits, what it would change).
 - Ask before adding any dependency outside the plan's stack (TypeScript, Express 5, zod, helmet, express-rate-limit, argon2,
   better-sqlite3, socket.io, React 19, Vite 8, zustand, Vitest, supertest, tsx).
 - `npm run check` must pass before saying work is done. Every rule and route comes with tests.
@@ -79,7 +80,10 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       planetGiant: the one a world set by hand chooses, part by part, the rest from the seed);
                       stars (the seed's stars first: every kind, main sequence O to M, brown and white dwarfs, giants,
                       supergiants, Wolf-Rayet, neutron stars, pulsars, magnetars, black holes; alone, close or wide pair,
-                      triple; `seededStars`, `starName`); environment `seededPlanet`: the gate's world wholly from the
+                      triple; `seededStars`, `starName`; each kind by its physics: Stefan-Boltzmann, under `EDDINGTON`,
+                      ages its kind allows (`mainLifetime`, white dwarfs' cooling, young magnetars, millisecond old
+                      pulsars, brown dwarfs that only cool), `whiteDwarfRadius`, close pairs `detached`; every seed's
+                      draws kept in order); environment `seededPlanet`: the gate's world wholly from the
                       seed (hostile as often as its star makes it, a biome its light suits, `seededWorld` for it), what
                       `resolveEnvironment` gives every world not set by hand;
                       sky (`systemSky`: the sky's share of the system: the sun's real apparent size, a close pair's

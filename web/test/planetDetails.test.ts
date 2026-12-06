@@ -55,7 +55,7 @@ describe('planet details: numbers in words', () => {
 
   it('writes light, ages and orbits as people read them (no "2e-7", "0.0 billion" or "1 days")', () => {
     expect([times(570000), times(1.1), times(0.0063), times(2e-7)]).toEqual(['570,000', '1.1', '0.0063', '0.0000002']);
-    expect([age(4.6), age(0.9), age(0.027), age(0.01)]).toEqual(['4.6 billion', '900 million', '27 million', '10 million']);
+    expect([age(4.6), age(0.9), age(0.027), age(0.01), age(0.00002)]).toEqual(['4.6 billion', '900 million', '27 million', '10 million', '20,000']);
     expect([orbitTime(365.25), orbitTime(1.6), orbitTime(1), orbitTime(0.33)]).toEqual(['365 days', '2 days', '24 h', '7 h 55 min']);
     // The auroral oval's band, or one latitude where its star's wind presses it flat (it read "8° to 8°").
     expect(ovalWords({ equatorward: 64.2, poleward: 73.9 })).toBe('64° to 74° from its equator');

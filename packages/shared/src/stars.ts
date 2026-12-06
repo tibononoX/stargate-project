@@ -84,7 +84,8 @@ export function mainSequence(temperature: number): { mass: number; luminosity: n
   const t = temperature / 5778;
   // T ∝ M^0.505 on the main sequence; L ∝ M^4 above half a Sun, M^2.3 below (M^3.5 for the heaviest); R from L and T.
   const mass = Math.pow(t, 1 / 0.505);
-  const luminosity = mass > 20 ? 1.4 * Math.pow(mass, 3.5) : mass > 0.43 ? Math.pow(mass, 4) : 0.23 * Math.pow(mass, 2.3);
+  // (The heaviest held under half their Eddington limit: an O3 star of 60 Suns near 8·10⁵ Suns' light, not 2·10⁶.)
+  const luminosity = mass > 20 ? Math.min(1.4 * Math.pow(mass, 3.5), 0.45 * EDDINGTON * mass) : mass > 0.43 ? Math.pow(mass, 4) : 0.23 * Math.pow(mass, 2.3);
   const radius = Math.sqrt(luminosity) / (t * t);
   return { mass, luminosity, radius, spectral: mainClass(temperature) };
 }
@@ -94,6 +95,63 @@ const between = (random: () => number, lo: number, hi: number) => lo + random() 
 const fixed = (v: number, digits: number) => Number(v.toPrecision(digits));
 /** Stefan-Boltzmann: the luminosity (Suns) of a body of radius (Suns) and temperature (K). */
 const glow = (radius: number, temperature: number) => radius * radius * Math.pow(temperature / 5778, 4);
+/** The radius (Suns) a body of a luminosity (Suns) has at a temperature (K): Stefan-Boltzmann the other way. */
+const radiusFor = (luminosity: number, temperature: number) => Math.sqrt(luminosity) * (5778 / temperature) ** 2;
+
+/** The Eddington limit, Suns' light per Sun of mass: no star outshines it (its light would blow it apart). */
+export const EDDINGTON = 3.2e4;
+/** The universe's age, billions of years: no star is older. */
+export const UNIVERSE_AGE = 13.8;
+
+/**
+ * How long a star of a mass (Suns) lives on the main sequence, billions of years: ten for the Sun, as M^-2.5 for the
+ * lighter, flattening for the heaviest (a 30-Sun star lives some 7 million years, a 60-Sun one 3).
+ */
+export const mainLifetime = (mass: number) => (mass <= 10 ? 10 * Math.pow(mass, -2.5) : 0.0316 * Math.pow(mass / 10, -1.3));
+
+/** A white dwarf's radius (Suns) by its mass (Suns): Nauenberg's law for degenerate matter (0.0124 at 0.6, none at 1.44). */
+export const whiteDwarfRadius = (mass: number) => {
+  const x = Math.min(0.999, mass / 1.44);
+  return 0.0112 * Math.sqrt(Math.pow(x, -2 / 3) - Math.pow(x, 2 / 3));
+};
+
+/** The star a white dwarf of a mass (Suns) was (the initial-final mass relation, Cummings et al. 2018, turned round). */
+const forebear = (mass: number) => (mass < 0.717 ? (mass - 0.489) / 0.08 : mass < 0.857 ? (mass - 0.184) / 0.187 : (mass - 0.471) / 0.107);
+
+/** How long a white dwarf takes to cool to a luminosity (Suns), billions of years (Mestel's law, carbon and oxygen). */
+const coolingAge = (luminosity: number, mass: number) => 8.8e-3 * Math.pow(mass, 5 / 7) * Math.pow(luminosity, -5 / 7);
+
+/** A white dwarf's age at a mass and temperature: its forebear's main-sequence life, then its cooling since. */
+const whiteDwarfAge = (mass: number, temperature: number) => mainLifetime(forebear(mass)) + coolingAge(glow(whiteDwarfRadius(mass), temperature), mass);
+
+/**
+ * The masses (Suns) a white dwarf of a temperature can have within the universe's age: heavy enough that its
+ * forebear has died (0.56 Suns at least), light enough to have cooled that far (a heavier one is smaller, so dimmer,
+ * so slower to cool): the coolest only about 0.6 to 0.7 Suns. The likeliest few if none quite fits.
+ */
+function whiteDwarfMasses(temperature: number): [number, number] {
+  const fits: number[] = [];
+  let best = 0.6;
+  for (let m = 0.56; m <= 1.2; m += 0.005) {
+    const age = whiteDwarfAge(m, temperature);
+    if (age <= UNIVERSE_AGE - 0.3) fits.push(m);
+    if (age < whiteDwarfAge(best, temperature)) best = m;
+  }
+  return fits.length ? [fits[0]!, fits[fits.length - 1]!] : [best, best];
+}
+
+/**
+ * A brown dwarf's mass (Suns) and age (billions of years) for its temperature: it only cools as it ages (Burrows and
+ * Liebert: T ≈ 1550 K (M/0.05)^0.83 t^-0.32), so a cold one is old or light (a 300 K Y dwarf a dozen Jupiters), a
+ * warm L dwarf young or near the hydrogen-burning limit. `age` the one drawn; held between 13 Jupiters and 0.075 Suns.
+ */
+function brownDwarf(temperature: number, age: number): { mass: number; age: number } {
+  const mass = 0.05 * Math.pow((temperature / 1550) * Math.pow(age, 0.32), 1 / 0.83);
+  if (mass >= 0.0124 && mass <= 0.075) return { mass, age };
+  const held = Math.min(0.075, Math.max(0.0124, mass));
+  const aged = Math.pow((1550 * Math.pow(held / 0.05, 0.83)) / temperature, 1 / 0.32);
+  return { mass: held, age: Math.min(UNIVERSE_AGE - 0.3, Math.max(0.01, aged)) };
+}
 
 /** How a star of each kind storms (the Sun's = 1): red dwarfs and brown dwarfs flare, pulsars and magnetars rage. */
 const ACTIVITY: Record<StellarKind, number> = {
@@ -110,9 +168,13 @@ const ACTIVITY: Record<StellarKind, number> = {
 };
 const MAIN_ACTIVITY: Partial<Record<SpectralClass, number>> = { M: 3.5, K: 1.5, G: 1, F: 0.6, A: 0.35, B: 0.3, O: 0.5 };
 
-/** A star's age, activity and cycle, by seed (young stars storm more). */
-function life(random: () => number, kind: StellarKind, spectral: SpectralClass, lifetime: number) {
-  const age = Math.max(0.01, Math.min(0.9 * lifetime, between(random, 0.5, 10)));
+/**
+ * A star's age, activity and cycle, by seed (young stars storm more). Its age: within its main-sequence life (the
+ * heaviest a few million years), or what its kind's physics makes it (`ageOf`, from the same draw).
+ */
+function life(random: () => number, kind: StellarKind, spectral: SpectralClass, lifetime: number, ageOf?: (draw: number) => number) {
+  const draw = between(random, 0.5, 10);
+  const age = ageOf ? ageOf((draw - 0.5) / 9.5) : Math.min(0.9 * lifetime, draw);
   const byKind = kind === 'main' ? (MAIN_ACTIVITY[spectral] ?? 1) : ACTIVITY[kind];
   return {
     age: fixed(age, 3),
@@ -127,7 +189,7 @@ function life(random: () => number, kind: StellarKind, spectral: SpectralClass, 
 export function mainStar(id: string, temperature: number, random: () => number): Star {
   const ms = mainSequence(temperature);
   // How long it lives: ten billion years for the Sun, far less for the heavy ones.
-  const lifetime = 10 * Math.pow(ms.mass, -2.5);
+  const lifetime = mainLifetime(ms.mass);
   return { id, kind: 'main', temperature: Math.round(temperature), ...ms, ...life(random, 'main', ms.spectral, lifetime) };
 }
 
@@ -148,59 +210,105 @@ function starOfKind(id: string, kind: StellarKind, random: () => number): Star {
   let radius: number;
   let luminosity: number | null = null;
   let lifetime = 10;
+  let ageOf: ((u: number) => number) | undefined;
   const extra: Partial<Star> = {};
+  // Each kind as real physics has it (the owner's request, 2026-12-06): its light from its size and temperature
+  // (Stefan-Boltzmann), never over its Eddington limit, its age as its kind's life allows. Every draw kept, in its
+  // order (where one is no longer needed, it is still drawn), so the stars after it, and the worlds, stay the same.
   switch (kind) {
     case 'brown dwarf': {
       const r = random();
       spectral = r < 0.5 ? 'L' : r < 0.85 ? 'T' : 'Y';
       temperature = spectral === 'L' ? between(random, 1300, 2400) : spectral === 'T' ? between(random, 600, 1300) : between(random, 300, 600);
-      mass = between(random, 0.02, 0.075);
+      // Its mass and age go with its temperature (`brownDwarf`), its age drawn as before.
+      const dwarf = brownDwarf(temperature, 0.5 + 9.5 * random());
+      mass = dwarf.mass;
       radius = between(random, 0.08, 0.12);
       lifetime = 100;
+      ageOf = () => dwarf.age;
       break;
     }
-    case 'white dwarf':
+    case 'white dwarf': {
       spectral = 'D';
       temperature = logPick(random, 4000, 30000);
-      mass = between(random, 0.5, 1.1);
-      radius = 0.02 - 0.01 * (mass - 0.5);
+      // A mass it can have at that temperature within the universe's age, its radius by its mass (degenerate matter:
+      // the heavier, the smaller), its age its forebear's life and its cooling since.
+      const [lo, hi] = whiteDwarfMasses(temperature);
+      mass = lo + (hi - lo) * random();
+      radius = whiteDwarfRadius(mass);
       lifetime = 100;
+      const age = Math.min(UNIVERSE_AGE - 0.3, whiteDwarfAge(mass, temperature));
+      ageOf = () => age;
       break;
-    case 'giant':
+    }
+    case 'giant': {
       spectral = random() < 0.7 ? 'K' : 'M';
       temperature = spectral === 'K' ? between(random, 3900, 5000) : between(random, 3500, 3900);
-      mass = between(random, 0.9, 3);
-      radius = logPick(random, 10, 60);
-      lifetime = 12 * Math.pow(mass, -2.5);
+      // A star that has left the main sequence (at least 0.9 Suns: no lighter one has yet, in the universe's age), as
+      // big as the giant branch makes it at that temperature: the cooler, the bigger and brighter (8 to 20 Suns'
+      // radius at 5,000 K, 60 to 200 at 3,500); its age its main-sequence life and a little more.
+      mass = fixed(between(random, 0.9, 3), 3);
+      const along = (5000 - temperature) / 1500;
+      radius = 8 * Math.pow(7.5, along) * Math.pow((20 * Math.pow(10, along)) / (8 * Math.pow(7.5, along)), random());
+      lifetime = mainLifetime(mass);
+      ageOf = (u) => Math.min(UNIVERSE_AGE - 0.2, lifetime * (1.005 + 0.12 * u));
       break;
+    }
     case 'supergiant': {
       const blue = random() < 0.4;
       temperature = blue ? between(random, 12000, 30000) : between(random, 3500, 4500);
-      spectral = blue ? 'B' : 'M';
-      mass = between(random, 10, 30);
-      radius = blue ? between(random, 20, 60) : logPick(random, 200, 800);
-      lifetime = 0.03;
+      // Classed by its temperature (a red supergiant over 3,900 K is a K star), as bright as its mass makes it (well
+      // under its Eddington limit), as big as that light needs at that temperature; near the end of its short life.
+      spectral = blue ? 'B' : temperature < 3900 ? 'M' : 'K';
+      mass = fixed(between(random, 10, 30), 3);
+      random();
+      luminosity = 4e4 * Math.pow(mass / 10, 2.3);
+      radius = radiusFor(luminosity, temperature);
+      lifetime = mainLifetime(mass);
+      ageOf = (u) => lifetime * (1 + 0.1 * u);
       break;
     }
-    case 'wolf-rayet':
+    case 'wolf-rayet': {
       spectral = 'WR';
       temperature = between(random, 40000, 100000);
+      // The bared core of a star born above 25 Suns, a few million years old: as bright as its mass makes it (under its
+      // Eddington limit), its radius from that light at that temperature.
       mass = between(random, 10, 25);
-      radius = between(random, 1, 4);
-      lifetime = 0.006;
+      random();
+      luminosity = 1e5 * Math.pow(mass / 10, 2);
+      radius = radiusFor(luminosity, temperature);
+      lifetime = 0.007;
+      ageOf = (u) => 0.003 + 0.004 * u;
       break;
+    }
     case 'neutron star':
     case 'pulsar':
-    case 'magnetar':
+    case 'magnetar': {
       spectral = 'NS';
-      temperature = logPick(random, 3e5, 1.5e6);
+      const hot = random();
       mass = between(random, 1.2, 2.1);
       radius = 1.7e-5;
-      // Hardly any light to see by: a hot point, most of its glow X-rays.
-      luminosity = logPick(random, 0.0005, 0.005);
-      if (kind !== 'neutron star') extra.spin = fixed(kind === 'pulsar' ? logPick(random, 0.002, 2) : between(random, 2, 12), 3);
+      if (kind === 'magnetar') {
+        // A magnetar is young (its field decays within some 100,000 years), so hot, 1.2 to 3 million kelvin: its glow
+        // (X-rays) as bright as that makes it.
+        random();
+        temperature = 1.2e6 * Math.pow(2.5, hot);
+        luminosity = glow(radius, temperature);
+        ageOf = (u) => 1e-6 * Math.pow(100, u);
+      } else {
+        // An old one (billions of years), kept warm by its spin: its surface's temperature from the glow it gives
+        // (mostly X-rays); a pulsar that old turns in milliseconds, spun up by a companion (a slow one would have
+        // fallen silent long ago).
+        luminosity = logPick(random, 0.0005, 0.005);
+        temperature = 5778 * Math.pow(luminosity / (radius * radius), 0.25);
+      }
+      if (kind !== 'neutron star') {
+        const s = random();
+        extra.spin = fixed(kind === 'pulsar' ? 0.0016 * Math.pow(0.03 / 0.0016, s) : 2 + 10 * s, 3);
+      }
       lifetime = 100;
       break;
+    }
     case 'black hole': {
       spectral = 'BH';
       mass = between(random, 5, 30);
@@ -216,7 +324,7 @@ function starOfKind(id: string, kind: StellarKind, random: () => number): Star {
     }
   }
   const lum = luminosity ?? glow(radius, temperature);
-  return { id, kind, spectral, temperature: Math.round(temperature), mass: fixed(mass, 3), luminosity: fixed(lum, 4), radius: fixed(radius, 4), ...extra, ...life(random, kind, spectral, lifetime) };
+  return { id, kind, spectral, temperature: Math.round(temperature), mass: fixed(mass, 3), luminosity: fixed(lum, 4), radius: fixed(radius, 4), ...extra, ...life(random, kind, spectral, lifetime, ageOf) };
 }
 
 /** How often a gate's world round each kind of star is hostile. */
@@ -224,6 +332,12 @@ function hostileOdds(star: Star): number {
   if (star.kind === 'main') return { O: 0.5, B: 0.45, A: 0.15, F: 0.04, G: 0.04, K: 0.04, M: 0.08 }[star.spectral as 'O'] ?? 0.05;
   return { 'brown dwarf': 0.5, 'white dwarf': 0.4, giant: 0.3, supergiant: 0.6, 'wolf-rayet': 0.8, 'neutron star': 0.8, pulsar: 0.9, magnetar: 0.95, 'black hole': 0.7, main: 0.05 }[star.kind];
 }
+
+/**
+ * The least separation (AU) of a close pair whose stars each keep within their Roche lobe (about 0.38 of it for two
+ * alike): nearer, they would touch, or pour into each other (hot O and B stars, a few dozen Suns' radius, in 0.05 AU).
+ */
+export const detached = (a: Pick<Star, 'radius'>, b: Pick<Star, 'radius'>) => 2.65 * (a.radius + b.radius) * 0.00465;
 
 /** The odd and rare first: what the planet's star is (the rest are main-sequence stars). */
 const KINDS: [StellarKind, number][] = [
@@ -272,7 +386,7 @@ export function seededStars(seed: number): Stars {
   } else if (layoutRoll < 0.75) {
     layout = 'close pair';
     stars = [first, companion(`star-${seed}-b`, first.temperature)];
-    separation = logPick(random, 0.05, 0.5);
+    separation = Math.max(logPick(random, 0.05, 0.5), detached(stars[0]!, stars[1]!));
   } else if (layoutRoll < 0.93) {
     layout = 'wide pair';
     stars = [first, companion(`star-${seed}-b`, first.temperature)];
@@ -280,7 +394,7 @@ export function seededStars(seed: number): Stars {
   } else {
     layout = 'triple';
     stars = [first, companion(`star-${seed}-b`, first.temperature), companion(`star-${seed}-c`, first.temperature)];
-    separation = logPick(random, 0.05, 0.4);
+    separation = Math.max(logPick(random, 0.05, 0.4), detached(stars[0]!, stars[1]!));
   }
   // Round its own star, that star's odds; round a companion of a quiet dead star, a little worse (it was a supernova).
   const host = stars[0]!;
@@ -323,7 +437,9 @@ export function chosenStars(choice: StarChoice, seed: number): Stars {
     if (star.disc && c.view) star = { ...star, view: c.view };
     return star;
   });
-  const separation = choice.separation ?? (choice.layout === 'wide pair' ? 100 : choice.layout === 'single' ? 0 : 0.2);
+  const asked = choice.separation ?? (choice.layout === 'wide pair' ? 100 : choice.layout === 'single' ? 0 : 0.2);
+  // (A close pair's stars never nearer than they can be: `detached`.)
+  const separation = choice.layout === 'close pair' || choice.layout === 'triple' ? Math.max(asked, Number(detached(stars[0]!, stars[1]!).toPrecision(3))) : asked;
   return { layout: choice.layout, stars, ...lightOf(choice.layout, stars), separation, hostile: hostileOdds(stars[0]!) };
 }
 

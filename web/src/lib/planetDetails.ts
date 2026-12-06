@@ -114,7 +114,7 @@ export function starClass(star: Pick<Star, 'kind' | 'spectral'>): string {
     case 'giant':
       return star.spectral === 'K' ? 'K: orange giant' : 'M: red giant';
     case 'supergiant':
-      return star.spectral === 'B' ? 'B: blue supergiant' : 'M: red supergiant';
+      return star.spectral === 'B' || star.spectral === 'O' ? `${star.spectral}: blue supergiant` : `${star.spectral}: red supergiant`;
     case 'wolf-rayet':
       return 'W: Wolf-Rayet star';
     case 'neutron star':
@@ -136,9 +136,10 @@ export function starTemperature(star: Pick<Star, 'kind' | 'temperature' | 'disc'
 /** A number of times something, to two figures as people read them: "570,000", "1.1", "0.0063", "0.0000002". */
 export const times = (x: number) => x.toLocaleString('en', { maximumSignificantDigits: 2 });
 
-/** A star's age (billions of years) in words: "4.6 billion", "900 million", "27 million". */
+/** A star's age (billions of years) in words: "4.6 billion", "900 million", "27 million", a young magnetar's "20,000". */
 export function age(billions: number): string {
-  return billions >= 0.995 ? `${billions.toFixed(1)} billion` : `${times(billions * 1000)} million`;
+  if (billions >= 0.995) return `${billions.toFixed(1)} billion`;
+  return billions >= 0.000995 ? `${times(billions * 1000)} million` : times(billions * 1e9);
 }
 
 /** Where the auroral oval lies: its band of latitude ("64° to 74°"), or one latitude where its star's wind presses it flat. */

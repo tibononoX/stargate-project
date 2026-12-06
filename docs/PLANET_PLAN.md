@@ -115,7 +115,23 @@ planet changes its air, star or look, and every number below is consistent with 
    magnetars under 0.5 %), alone (62 %), in a close pair (13 %, the planet round both), a wide pair (18 %, the other
    a bright star in its sky) or a triple (6 %); a quiet black hole or neutron star far off, the planet round a
    companion; each with its mass, light, size, age, activity (pulsars and magnetars rage), the planet's light (its
-   colour as the scene can draw it, 2,000 to 15,000 K). `system.ts`: the system read from the planet (the seed's
+   colour as the scene can draw it, 2,000 to 15,000 K). Each kind as real physics has it (the owner's request,
+   2026-12-06; checked over 100,000 seeds, `pyramid.test.ts`): a star's light its surface's (Stefan-Boltzmann), under
+   its Eddington limit (`EDDINGTON`), no star older than the universe (`UNIVERSE_AGE`); the main sequence's
+   lifetimes flattening for the heaviest (`mainLifetime`), a star no older than its own; a giant past its main
+   sequence (0.9 Suns at least), as big as the giant branch makes it at its temperature; a supergiant's light by
+   its mass, its radius from that light, a K or M class by its temperature, near the end of its short life; a
+   Wolf-Rayet star a few million years old; a white dwarf as small as degenerate matter makes it
+   (`whiteDwarfRadius`, Nauenberg), a mass it can have at its temperature within the universe's age, its age its
+   forebear's life (Cummings et al.'s initial-final masses) and its cooling since (Mestel); a brown dwarf's mass and
+   age its temperature's (it only cools: Burrows and Liebert); a magnetar young (1,000 to 100,000 years) and hot;
+   an old neutron star's temperature from its glow, an old pulsar a millisecond one, spun up by a companion; a
+   close pair's stars apart enough to keep within their Roche lobes (`detached`). Every draw of the seed is kept, in
+   its order: the stars' colours and the worlds round them stay; some 600 worlds in 100,000 change, round
+   magnetars (no longer tidally locked: too young), white dwarfs (smaller, so nearer: locked) and a few brown
+   dwarfs. The main sequence's own law (T ∝ M^0.505, L ∝ M^4 or M^2.3) still makes its coolest red dwarfs (under
+   3,200 K) too big and bright: a 2,400 K one 0.38 Suns' radius, the real ones 0.1; their fix is in the backlog
+   (docs/BACKLOG.md: it would change some 17,000 worlds in 100,000). `system.ts`: the system read from the planet (the seed's
    stars when it lives by their light; a world set by hand with another light: one star of its colour), its planets
    (`planetsOf`: spaced by a seeded ratio round the gate's orbit, rocky worlds within the frost line, giants mostly
    beyond, kept outside a close pair's orbit and inside a wide companion's reach). `environment.ts` `seededPlanet`:
