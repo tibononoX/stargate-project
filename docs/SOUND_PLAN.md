@@ -649,7 +649,40 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      (each feature's in ground.ts and score.ts); the scene draws its geysers' jets steadily (a pulse), the sound
      erupts them now and then: matching them is the scene's (the WebGL work's) to do.
 4. **The special worlds**: under the sea (its three looks), caves and ice caves (the space by closeness, drips, the
-   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles.
+   breath, each look), a giant's moon (the eclipse, the tidal tremors), the aurora's crackles. **Done 2026-12-06**
+   (the owner: "Merge, then phase 4": origin/rebuild merged into this branch first, 7fbba3f).
+   - **Under the sea**: heard through the water (world.ts: as loud, dull above 5 kHz, a fiftieth of air's loss over
+     distance; its echo the sea's). ground.ts: the water's drone and swell (`sea`: deeper and darker the deeper the
+     gate, its surge with the swell's period, little in the deep), the rain on the surface above a hiss in the
+     shallows (half in the kelp, none in the deep), bubbles rising (`seaBubbles`), a reef's snapping shrimp, fewer in
+     the kelp, the kelp creaking with the swell. life.ts: a reef's fish grunting (a swim bladder drummed: pulse trains
+     ringing low) and knocking, one in the kelp, the deep's something large calling now and then from far off, a long
+     low moan; `still` (none of the day, the season or the weather reaches them).
+   - **Underground**: each cave its own drip points (`drips`: three to six, each its pitch and pace, as steady as a
+     drip is, from one place, mostly the cave's echo, more in a wet spell); a crystal cave's crystals ringing as the
+     drips fall (twice a minute); a magma cave's lava (its texture, quieter, half echo) and steam; a fungal cave's
+     crickets (the only cave with complex life), slow in its cool, night and day alike; a shaft's breath (the air
+     moaning in its mouth at two low notes as the wind blows outside, the rain outside muffled through it); a dark
+     cave its drips alone. An ice cave: meltwater trickling (more as it warms outside), the ice's creaks and groans at a
+     third of a glacier's (its gloom's at a seventh, no trickle), a moulin's falling water and breath, a fumarole's steam.
+   - **A giant's moon**: in its eclipse by day (Weather.eclipse) life does what it does in a total eclipse on Earth
+     (score.ts lifeMoment: the sun taken 45° lower in a full one): the birds go quiet and roost, the night's insects
+     start, all of it back with the light. Where its giant's tides knead it (shared tidalHeat 0.3 and over), tremors
+     (ground.ts tremorStrike: the ground's deep shudder over seconds, loose stones rattling), 2 to 12 an hour by the
+     heat, under the sea and underground too.
+   - **The aurora**: score.ts `auroraAt`, the aurora over the gate as the scene shows it (its space weather's
+     strength, its oval by the planet's field and size, a giant's moon's anywhere; near or overhead, at night, under
+     a clear sky; the scene's rule for which worlds have one: air, and a field or a giant; the scene drops 15 % of a
+     giant's moons' by a roll of its own the sound doesn't make); its crackles (a run of faint clicks) up to 1.2 a
+     minute and soft claps up to 0.4, only over about 0.35 and 0.45 of it: never in a quiet night.
+   - **Measured** (offline in the browser): the new events and calls trimmed as the others (ground.ts STRIKE_TRIM:
+     the tremor 11 dB down; the aurora's sounds, a fraction of a second each, only 10 dB up: faint; life.ts SONG_TRIM:
+     the grunt 5 dB down); the sea's bed -14.6 dB, the deep's -16.7, steam, falls and breath -14.6 to -16.4, the
+     drips, bubbles and trickle -16 to -17.
+   - **Tests**: `web/test/ambienceRealms.test.ts` (the sea's water, beds, life, kelp; the caves' drips, crystals,
+     breath, looks; the eclipse; the tremors; the aurora), and the earlier tests updated (the sea and the caves now
+     sound).
+   - **Not checked**: how it sounds (the owner's ear, in the tuner); the levels against each other are first guesses.
 5. **The gate in its place**: its sounds through the place's space, the hush and its return, the kawoosh's gust,
    the iris's muffle, travel's crossfade, the ducking.
 6. **The cost and the docs**: the worst cases measured in Chrome and Firefox, the performance log's figures,

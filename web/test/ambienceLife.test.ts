@@ -21,20 +21,20 @@ const CALM: Weather = {
 const when = (sun: number, rising: boolean | null = true, weather: Partial<Weather> = {}, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising, season: 'spring', farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising, season: 'spring', aurora: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const moment = (m: Partial<LifeMoment>): LifeMoment => ({ sun: 30, rising: true, season: 'spring', temperature: 20, rain: 0, snow: 0, fog: 0, wind: 1, wet: 0, ...m });
 
 const EARTH_SONGS: SongKind[] = ['whistle', 'trill', 'warble', 'chirps', 'coo', 'caw', 'hoot', 'churr', 'cry', 'pipe', 'howl', 'roar', 'whoop', 'bugle', 'bellow'];
 
 describe('who lives there', () => {
-  it('gives life only where it is complex, and none yet under the sea, in a cave or in the gate room', () => {
+  it('gives life only where it is complex (a fungal cavern the only cave), and none in the gate room', () => {
     for (const biome of BIOMES) {
       for (const seed of [1, 2, 3]) {
         const { env, world: w } = world(biome, seed);
         const complex = planetBody(env, seed).life === 'complex';
         const heard = w.life.singers.length + w.life.choruses.length + w.life.drones.length > 0;
-        if (!complex || biome === 'undersea' || biome === 'cavern' || biome === 'icecave') expect(w.life, `${biome} ${seed}`).toEqual(NO_LIFE);
+        if (!complex) expect(w.life, `${biome} ${seed}`).toEqual(NO_LIFE);
         else expect(heard, `${biome} ${seed}`).toBe(true);
       }
     }

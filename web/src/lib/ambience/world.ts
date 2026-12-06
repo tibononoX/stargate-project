@@ -1,7 +1,7 @@
 // What a planet is to the ear (docs/SOUND_PLAN.md): where its gate stands (the open air, under the sea, a cave, the
 // SGC's gate room), what the rain falls on and the wind blows through, the space that echoes, and what its air does to
 // sound. Pure: built once per planet and season look from its environment and seed, the same for every player.
-import { normalizedGases, meanMolarMass, planetBody, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type Variant } from '@stargate/shared';
+import { normalizedGases, meanMolarMass, planetBody, planetGiant, seededRandom, starSystem, surfaceTemperature, variantOf, type Atmosphere, type Biome, type Cover as LandCoverKind, type Environment, type Gas, type StarSystem, type Variant } from '@stargate/shared';
 import { caveCloseness, realmOf } from '../realms.ts';
 import { buildTerrain } from '../terrain.ts';
 import { NO_LIFE, lifeOf, type Life } from './life.ts';
@@ -54,8 +54,10 @@ export type SoundWorld = {
   shelter: Shelter;
   /** Its life to the ear (life.ts lifeOf): its singers, choruses and drones; none under the sea or in a cave yet. */
   life: Life;
-  /** What its water and ground do (ground.ts featuresOf): its textures and events; none under the sea or in a cave yet. */
+  /** What its water and ground do (ground.ts featuresOf): its textures and events, in the open, under the sea, underground. */
   features: Feature[];
+  /** Its aurora, where it has one in the open air (the scene's rule: air, and a field or a giant): its star system, a giant's moon or not. */
+  auroraOf: { system: StarSystem; giant: boolean } | null;
 };
 
 /**
@@ -304,6 +306,7 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
   const random = seededRandom(seed, 211);
   const icy = env.biome === 'ice' || env.biome === 'icecave' || variant === 'polar' || variant === 'snowbound';
   const shelter = shelterOf(kind, env, variant, seed);
+  const features = kind === 'gateRoom' ? [] : featuresOf(env, seed, variant);
   return {
     seed,
     kind,
@@ -312,13 +315,15 @@ export function soundWorld(env: Environment, seed: number, earth = false): Sound
     ground: groundOf(env.biome, variant),
     cover: { ...coverOf(env.biome, variant), edges: [Math.round((4 + 6 * random()) * 10) / 10, Math.round((10 + 15 * random()) * 10) / 10] },
     space: spaceOf(kind, env.biome, variant, shelter),
-    // The gate room's air is the mountain's (Earth's); the planet's own elsewhere.
-    air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : airOf(env.atmosphere),
+    // The gate room's air is the mountain's (Earth's); under the sea, water carries it (as loud, dull as heard through
+    // it, hardly taking the highs over distance: a fiftieth of air's); the planet's own elsewhere.
+    air: earth ? { level: 1, cutoff: 20000, absorb: 1 } : kind === 'undersea' ? { level: 1, cutoff: 5000, absorb: 0.02 } : airOf(env.atmosphere),
     grains: icy ? 'snow' : 'sand',
     cloudBase: 1.2 * Math.min(2.5, Math.max(0.5, (starSystem(env, seed).planet.scaleHeight || 8.5) / 8.5)),
     land: kind === 'open' ? landOf(env, seed) : { echoes: [], enclosure: 0 },
     shelter,
-    life: kind === 'open' ? lifeOf(env, seed, variant) : NO_LIFE,
-    features: kind === 'open' ? featuresOf(env, seed, variant) : [],
+    life: kind === 'gateRoom' ? NO_LIFE : lifeOf(env, seed, variant),
+    features,
+    auroraOf: kind === 'open' && features.some((f) => f.kind === 'aurora') ? { system: starSystem(env, seed), giant: planetGiant(seed, env) !== null } : null,
   };
 }

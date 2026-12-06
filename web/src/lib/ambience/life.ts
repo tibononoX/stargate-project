@@ -55,7 +55,8 @@ export type Song = {
 export type SongKind =
   | 'whistle' | 'trill' | 'warble' | 'chirps' | 'coo' | 'caw' | 'hoot' | 'churr' | 'cry' | 'pipe'
   | 'howl' | 'roar' | 'whoop' | 'bugle' | 'bellow'
-  | 'creak' | 'rattle' | 'clicks' | 'puff' | 'sigh' | 'scrape';
+  | 'creak' | 'rattle' | 'clicks' | 'puff' | 'sigh' | 'scrape'
+  | 'grunt' | 'knock' | 'moan';
 
 /** The pitch each kind of song sits at (Hz: a species' own somewhere in it), and how loud it is at 15 m (the game's scale). */
 const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [number, number]; far?: boolean }> = {
@@ -80,6 +81,11 @@ const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [n
   puff: { pitch: [500, 1100], level: 0.06, rate: [1, 3] },
   sigh: { pitch: [350, 700], level: 0.07, rate: [1, 2.5] },
   scrape: { pitch: [1800, 4200], level: 0.05, rate: [1, 3] },
+  // Under the sea (heard through the water: farther than in air): a reef fish's grunts (pulses of its swim bladder,
+  // tens a second, ringing low), knocks, and from the deep, something large's long low moan.
+  grunt: { pitch: [20, 60], level: 0.09, rate: [2, 5] },
+  knock: { pitch: [6, 14], level: 0.07, rate: [2, 5] },
+  moan: { pitch: [35, 110], level: 0.9, rate: [0.2, 0.6], far: true },
 };
 
 /**
@@ -90,6 +96,7 @@ const SONGS: Record<SongKind, { pitch: [number, number]; level: number; rate: [n
 export const SONG_TRIM: Record<SongKind, number> = {
   whistle: 2.8, trill: 4.1, warble: 4.4, chirps: 3.3, coo: 2.3, caw: 3.5, hoot: 1.6, churr: 5, cry: -1.4, pipe: 3.1,
   howl: 2, roar: 3.7, whoop: 1.5, bugle: 3.2, bellow: 1.8, creak: 8.8, rattle: 4.2, clicks: 6, puff: -4.3, sigh: 0, scrape: -6.1,
+  grunt: -5.4, knock: 2.6, moan: 0.9,
 };
 
 /**
@@ -231,6 +238,24 @@ function shapeOf(singer: Pick<Singer, 'kind' | 'seed' | 'pitch'>, version: numbe
       for (let i = 0; i < n; i++) note(between(r, 0.2, 0.6), pitch, pitch * between(r, 0.8, 1.2), 1, between(r, 0.1, 0.3));
       return { notes, length: t, wave: 'noise', q: 4 };
     }
+    case 'grunt': {
+      // Its swim bladder drummed: a few pulse trains (`pitch` pulses a second) ringing low.
+      const n = 1 + Math.floor(r() * 4);
+      for (let i = 0; i < n; i++) note(between(r, 0.15, 0.5), pitch, pitch * between(r, 0.85, 1.1), 1, between(r, 0.08, 0.25));
+      return { notes, length: t, wave: 'square', band: between(r, 150, 400), q: 3 };
+    }
+    case 'knock': {
+      const n = 2 + Math.floor(r() * 5);
+      for (let i = 0; i < n; i++) note(between(r, 0.1, 0.25), pitch, pitch, 1, between(r, 0.05, 0.2));
+      return { notes, length: t, wave: 'square', band: between(r, 600, 1200), q: 6 };
+    }
+    case 'moan': {
+      // A long low call rising and falling, wavering, from far off in the deep.
+      const top = pitch * between(r, 1.3, 2);
+      note(between(r, 1.5, 3), pitch, top, 0.8);
+      note(between(r, 1.5, 3.5), top, pitch * between(r, 0.8, 1.1), 1);
+      return { notes, length: t, wave: 'triangle', band: top * 3, q: 0.7, vibrato: { rate: between(r, 0.5, 1.5), depth: 0.02 } };
+    }
   }
   return { notes, length: t, wave: singer.kind === 'chirps' ? 'triangle' : 'sine' };
 }
@@ -243,8 +268,11 @@ function shapeOf(singer: Pick<Singer, 'kind' | 'seed' | 'pitch'>, version: numbe
  * (`dusk`), at night (`night`), whatever the hour (`always`), or as the wind blows (`wind`: a tether's creak).
  */
 export type Active = 'dawn' | 'day' | 'heat' | 'dusk' | 'night' | 'always' | 'wind';
-/** What a creature is, for the season's, the warmth's and the weather's say. */
-export type Class = 'bird' | 'insect' | 'frog' | 'beast' | 'alien';
+/**
+ * What a creature is, for the season's, the warmth's and the weather's say; `still` one where none reach (under the
+ * sea, underground: the same through the day and the year).
+ */
+export type Class = 'bird' | 'insect' | 'frog' | 'beast' | 'alien' | 'still';
 
 /** One of a singer's individuals: where it is (pan, -1 left to 1 right) and how far (m). */
 export type Individual = { pan: number; distance: number };
@@ -399,7 +427,6 @@ const CHORUSES: Record<ChorusKind, { class: Class; active: Active; level: number
  * more habitable it is (shared planetBody: a cold or thin world's life is sparser).
  */
 export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
-  if (env.biome === 'undersea' || env.biome === 'cavern' || env.biome === 'icecave') return NO_LIFE;
   const body = planetBody(env, seed);
   if (body.life !== 'complex') return NO_LIFE;
   const richness = clamp01(0.3 + (0.7 * body.habitability) / 0.8);
@@ -429,6 +456,23 @@ export function lifeOf(env: Environment, seed: number, variant: Variant): Life {
   const singers: Singer[] = [];
   const choruses: Chorus[] = [];
   const drones: Drone[] = [];
+  // Under the sea: a reef's fish grunting and knocking (fewer in the kelp), the deep's something large calling now and
+  // then, far off. Underground: a fungal cavern's crickets (the only cave with complex life), slow in its cool.
+  if (env.biome === 'undersea') {
+    if (variant !== 'abyss') {
+      const fish = variant === 'kelp' ? 1 : 2 + Math.floor(random() * 2);
+      for (let i = 0; i < fish; i++) singers.push(singer(`fish${i}`, random() < 0.6 ? 'grunt' : 'knock', 'still', 'always'));
+    } else singers.push(singer('deep', 'moan', 'still', 'always'));
+    return { singers, choruses, drones, richness };
+  }
+  if (env.biome === 'cavern' || env.biome === 'icecave') {
+    if (variant === 'fungi') {
+      const own = Math.floor(random() * 2 ** 31);
+      const call = callOf('crickets', seededRandom(own, 7));
+      choruses.push({ id: 'caveCrickets', kind: 'crickets', class: 'still', active: 'always', seed: own, call: { ...call, period: call.period * 1.6 }, individuals: 3 + Math.floor(random() * 4), level: 0.04, warmth: 'none' });
+    }
+    return { singers, choruses, drones, richness };
+  }
   if (ALIEN_BIOMES.includes(env.biome)) {
     switch (env.biome) {
       case 'fungal':
@@ -535,6 +579,7 @@ const SEASON: Record<Class, Record<Season | 'none', number>> = {
   frog: { spring: 1, summer: 0.7, autumn: 0.2, winter: 0, wet: 1, dry: 0.15, none: 0.7 },
   beast: { spring: 0.8, summer: 0.7, autumn: 1, winter: 0.6, wet: 0.9, dry: 0.8, none: 0.8 },
   alien: { spring: 1, summer: 1, autumn: 0.9, winter: 0.7, wet: 1, dry: 0.9, none: 1 },
+  still: { spring: 1, summer: 1, autumn: 1, winter: 1, wet: 1, dry: 1, none: 1 },
 };
 
 /**
@@ -545,6 +590,7 @@ const SEASON: Record<Class, Record<Season | 'none', number>> = {
  */
 export function activity(who: { class: Class; active: Active }, m: LifeMoment): number {
   if (who.active === 'wind') return clamp01(m.wind / 12) * SEASON.alien[m.season ?? 'none'];
+  if (who.class === 'still') return dayPart(who.active, m.sun, m.rising);
   const time = dayPart(who.active, m.sun, m.rising);
   const season = SEASON[who.class][m.season ?? 'none'];
   const t = m.temperature;

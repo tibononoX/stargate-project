@@ -6,6 +6,7 @@
 import type { Strike, Texture } from './ground.ts';
 import { TEXTURE_RATE, renderTexture, textureSeconds } from './groundTextures.ts';
 import { chain, to, type BedPlayer, type Graph, type Outs } from './kit.ts';
+import { windHoles } from './lifeVoices.ts';
 import type { Hit } from './score.ts';
 
 /**
@@ -15,6 +16,7 @@ import type { Hit } from './score.ts';
 export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
+  // Its share of the place's echo (`wet`: a cave's drips mostly echo).
   const wet = g.gain(0.2);
   out.connect(wet);
   wet.connect(outs.echo);
@@ -44,7 +46,98 @@ export function textureBed(g: Graph, outs: Outs, at: number, texture: Texture): 
   return {
     set(level, p, t) {
       to(out.gain, level, t);
+      to(wet.gain, p.wet ?? 0.2, t);
       if (hiss) to(hiss.gain, 0.6 * Math.min(1, p.rain ?? 0), t);
+    },
+    stop: (t) => g.stop(t),
+  };
+}
+
+/**
+ * Under the sea: the water's low drone (deeper and darker the deeper the gate), the swell's surge passing over
+ * (`period` s; little in the deep), and the rain on the surface above a hiss (`rain`, none in the deep).
+ */
+export function seaBed(g: Graph, outs: Outs, at: number): BedPlayer {
+  const out = g.gain();
+  out.connect(outs.dry);
+  const wet = g.gain(0.4);
+  out.connect(wet);
+  wet.connect(outs.echo);
+  const deep = g.filter('lowpass', 300);
+  deep.connect(out);
+  for (const [pan, rate] of [[-0.8, 1], [0.8, 0.95]] as const) chain(g.loop('brown', at, rate), g.panner(pan), deep);
+  const surge = g.gain(0.5);
+  const lfo = g.oscillator('sine', 1 / 10, at);
+  const depth = g.gain(0.45);
+  chain(lfo, depth);
+  depth.connect(surge.gain);
+  chain(g.loop('pink', at, 0.9), g.filter('lowpass', 500), surge, out);
+  const hiss = g.gain(0);
+  chain(g.loop('white', at), g.filter('highpass', 2500), g.filter('lowpass', 9000), hiss, out);
+  return {
+    set(level, p, t) {
+      const abyss = (p.depth ?? 8) > 100;
+      to(out.gain, level * 0.9, t);
+      to(deep.frequency, abyss ? 120 : (p.depth ?? 8) > 12 ? 220 : 320, t);
+      to(lfo.frequency, 1 / Math.max(4, p.period ?? 10), t, 2);
+      to(surge.gain, abyss ? 0.15 : 0.5, t);
+      to(hiss.gain, 0.5 * Math.min(1, p.rain ?? 0), t);
+    },
+    stop: (t) => g.stop(t),
+  };
+}
+
+/** Steam hissing from a vent (a magma cave's, a fumarole's), its strength wavering. */
+export function steamBed(g: Graph, outs: Outs, at: number): BedPlayer {
+  const out = g.gain();
+  out.connect(outs.dry);
+  const wet = g.gain(0.5);
+  out.connect(wet);
+  wet.connect(outs.echo);
+  const jet = g.gain(0.6);
+  g.wander(jet.gain, 0.006, 0.3, at);
+  chain(g.loop('white', at, 0.93), g.filter('highpass', 1500), g.filter('bandpass', 3000, 0.7), jet, out);
+  return {
+    set(level, _p, t) {
+      to(out.gain, level, t);
+    },
+    stop: (t) => g.stop(t),
+  };
+}
+
+/** A moulin's falling water: the roar of a torrent dropping into the ice, its spray, on both sides, its echo. */
+export function fallsBed(g: Graph, outs: Outs, at: number): BedPlayer {
+  const out = g.gain();
+  out.connect(outs.dry);
+  const wet = g.gain(0.7);
+  out.connect(wet);
+  wet.connect(outs.echo);
+  for (const [pan, rate] of [[-0.6, 1], [0.6, 0.96]] as const) {
+    const roar = g.gain(0.7);
+    g.wander(roar.gain, 0.004, 0.2, at);
+    chain(g.loop('pink', at, rate), g.filter('bandpass', 600, 0.4), roar, g.panner(pan), out);
+    chain(g.loop('white', at, rate), g.filter('bandpass', 3000, 0.5), g.gain(0.15), g.panner(-pan), out);
+  }
+  return {
+    set(level, _p, t) {
+      to(out.gain, level * 2.2, t);
+    },
+    stop: (t) => g.stop(t),
+  };
+}
+
+/**
+ * A cave's breath where it opens to the sky (a shaft, a moulin): the air moaning in its mouth as the wind blows
+ * outside (`wind` 0 to 1: lifeVoices.ts windHoles at its low notes, `pitches`), the rain outside muffled through it (`rain`).
+ */
+export function breathBed(g: Graph, outs: Outs, at: number, pitches: number[]): BedPlayer {
+  const moan = windHoles(g, outs, at, pitches, 4);
+  const rain = g.gain(0);
+  chain(g.loop('pink', at, 0.85), g.filter('lowpass', 1200), rain, outs.echo);
+  return {
+    set(level, p, t) {
+      moan.set(level * (p.wind ?? 0), p, t);
+      to(rain.gain, level * 4 * Math.min(1, p.rain ?? 0), t);
     },
     stop: (t) => g.stop(t),
   };

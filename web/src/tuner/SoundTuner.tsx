@@ -337,7 +337,7 @@ export function SoundTuner() {
             </select>
           </label>
           <p style={NOTE}>
-            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room (no thunder under the mountain)" : world.kind === 'undersea' ? `under the sea, ${world.shelter.by === 'water' ? world.shelter.depth : 0} m down (its own sounds silent until phase 4; thunder through the water, its echo ${world.space.decay.toFixed(1)} s)` : `a cave, ${world.shelter.by === 'rock' ? `${world.shelter.closeness > 0 ? `a chamber ${Math.round(100 * world.shelter.closeness)} % closed in` : 'a wide hall'}, ${world.shelter.opening ? 'open to the sky over the gate' : 'no opening over the gate'}` : ''} (its own sounds silent until phase 4; thunder through the ${world.shelter.by === 'rock' && world.shelter.opening ? 'opening' : 'rock'}, its echo ${world.space.decay.toFixed(1)} s, first reflections ${Math.round(1000 * (world.space.predelay ?? 0.012))} ms, walls ${Math.round(100 * world.space.brightness)} % bright)`}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
+            Heard as {world.kind === 'open' ? 'the open air' : world.kind === 'gateRoom' ? "the SGC's gate room (no thunder under the mountain)" : world.kind === 'undersea' ? `under the sea, ${world.shelter.by === 'water' ? world.shelter.depth : 0} m down (carried by the water; thunder through it, its echo ${world.space.decay.toFixed(1)} s)` : `a cave, ${world.shelter.by === 'rock' ? `${world.shelter.closeness > 0 ? `a chamber ${Math.round(100 * world.shelter.closeness)} % closed in` : 'a wide hall'}, ${world.shelter.opening ? 'open to the sky over the gate' : 'no opening over the gate'}` : ''} (thunder through the ${world.shelter.by === 'rock' && world.shelter.opening ? 'opening' : 'rock'}, its echo ${world.space.decay.toFixed(1)} s, first reflections ${Math.round(1000 * (world.space.predelay ?? 0.012))} ms, walls ${Math.round(100 * world.space.brightness)} % bright)`}; the air: {world.air.level === 0 ? 'none, no sound' : `${(20 * Math.log10(world.air.level)).toFixed(1)} dB, highs to ${Math.round(world.air.cutoff)} Hz`}.
             {world.kind === 'open' && (
               <>
                 {' '}The land closes round the gate {Math.round(100 * world.land.enclosure)} % (a thunder&apos;s roll {(20 * Math.log10(landRoll(world.land.enclosure).level)).toFixed(1)} dB, {landRoll(world.land.enclosure).length.toFixed(2)}× as long); echoes off{' '}
@@ -404,7 +404,7 @@ export function SoundTuner() {
             {world.life.singers.length + world.life.choruses.length + world.life.drones.length === 0
               ? world.kind === 'open'
                 ? 'No life to hear (its life is not complex).'
-                : 'Its life is for phase 4.'
+                : 'No life to hear here.'
               : `Its life ${pct(world.life.richness)} rich.`}
           </p>
           {world.life.singers.length + world.life.choruses.length > 0 && (
@@ -432,7 +432,7 @@ export function SoundTuner() {
             {world.features.length === 0
               ? world.kind === 'open'
                 ? 'Nothing of its own (its wind and weather only).'
-                : 'For phase 4.'
+                : 'Nothing of its own.'
               : world.features
                   .map((f) => {
                     const m = groundMoment(c);
@@ -444,6 +444,14 @@ export function SoundTuner() {
                     if (f.kind === 'shards') return `shards ringing ${eventsPerMinute('chime', m).toFixed(1)} a minute`;
                     if (f.kind === 'glass') return `the glass ticking ${eventsPerMinute('tick', m).toFixed(1)} a minute`;
                     if (f.kind === 'tones') return `pillars sounding ${f.pitches.join(', ')} Hz in the wind`;
+                    if (f.kind === 'sea') return `the water, ${f.depth} m down, its swell every ${f.period} s`;
+                    if (f.kind === 'kelp') return 'the kelp creaking with the swell';
+                    if (f.kind === 'steam') return 'steam hissing';
+                    if (f.kind === 'falls') return 'water falling into the ice';
+                    if (f.kind === 'breath') return `the cave's mouth moaning at ${f.pitches.join(', ')} Hz as the wind blows outside`;
+                    if (f.kind === 'crystalDrips') return 'drips ringing its crystals';
+                    if (f.kind === 'tremors') return `tidal tremors about ${f.perHour} an hour`;
+                    if (f.kind === 'aurora') return `the aurora's crackles (${pct(c.aurora)} overhead now: ${eventsPerMinute('crackle', m).toFixed(1)} a minute)`;
                     return `snow sliding off the branches ${eventsPerMinute('snow', m).toFixed(1)} a minute`;
                   })
                   .join('; ') + '.'}

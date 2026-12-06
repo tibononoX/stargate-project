@@ -4,7 +4,8 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { lightningAt, nextLightning, seasonNow, seededRandom, skyClock, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
-import { boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, waveStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
+import { auroraStrike, boomStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
+import { auroraActivity, auroraOval } from '../aurora.ts';
 import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
 import { SEA_DEPTH, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
@@ -34,6 +35,8 @@ export type Conditions = {
   rising: boolean | null;
   /** The season (shared seasonNow; null on a world without seasons). */
   season: Season | null;
+  /** The aurora over the gate, 0 to 1 (auroraAt): its strength, how near overhead, at night, under a clear sky. */
+  aurora: number;
   /** A storm the gate doesn't see, coming or going (shared weather before and after, or towering clouds), 0 to 1: far thunder. */
   farStorm: number;
   /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
@@ -79,14 +82,31 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     sun: clock.sun.altitude,
     rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
     season: seasonNow(env, world.seed, moment),
+    aurora: auroraAt(world, env, moment, clock.sun.altitude, weather.cover),
     farStorm: above ? clamp01(options.farStorm ?? 0) : 0,
     rainSwing: rainSwingAt(world.seed, now, showery),
   };
 }
 
+/**
+ * The aurora over the gate now (0 to 1), as the scene shows it (lib/aurora.ts, PlanetScene): the planet's space
+ * weather's strength, its oval where the planet's field and size put it (a giant's moon's anywhere), heard only where
+ * its curtains hang near or overhead (all of it under the oval, less the farther off: a quiet arc on the horizon
+ * nothing), at night, under a clear sky.
+ */
+export function auroraAt(world: SoundWorld, env: Environment, moment: number, sun: number, cover: number): number {
+  const of = world.auroraOf;
+  if (!of) return 0;
+  const activity = auroraActivity(of.system, world.seed, moment);
+  const oval = auroraOval(activity, env.day.latitude, of.giant, of.system.planet);
+  if (!oval || oval.near >= Math.sqrt(2 * oval.planet * oval.top)) return 0;
+  const overhead = oval.near <= 0 ? 1 : 1 / (1 + (oval.near / 300) ** 2);
+  return clamp01(activity * overhead * (1 - clamp01((sun + 12) / 6)) * (1 - clamp01(cover)));
+}
+
 // ------------------------------------------------------------------------------------------ beds
 
-export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum' | 'chorus' | 'bees' | 'bladders' | 'pipes' | 'fronds' | 'texture' | 'wash' | 'tones';
+export type BedVoice = 'wind' | 'rain' | 'drip' | 'hail' | 'drift' | 'ash' | 'roomTone' | 'hum' | 'chorus' | 'bees' | 'bladders' | 'pipes' | 'fronds' | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath';
 
 /** A continuous layer: its voice, its level (0 to about 1, before the air's say and the ambience's volume), its figures. */
 /**
@@ -212,15 +232,21 @@ export function bedsOf(world: SoundWorld, c: Conditions): Bed[] {
   if (world.air.level <= 0) return [];
   if (world.kind === 'gateRoom') return GATE_ROOM;
   if (world.kind === 'open') return [...openBeds(world, c), ...lifeBeds(world, c), ...groundBeds(world, c)];
-  return [];
+  // Under the sea and underground: no wind nor weather of their own (lib/realms.ts), their life, their water and ground.
+  return [...lifeBeds(world, c), ...groundBeds(world, c)];
 }
 
 // ------------------------------------------------------------------------------------------ life
 
-/** The moment as life takes it (life.ts activity). */
+/**
+ * The moment as life takes it (life.ts activity). In a giant's eclipse by day (Weather.eclipse) life does what it
+ * does in a total eclipse on Earth: as at nightfall (the sun taken 45° lower in a full one), the birds going quiet and
+ * roosting, the night's insects starting, all of it back with the light.
+ */
 export function lifeMoment(c: Conditions): LifeMoment {
   const w = c.weather;
-  return { sun: c.sun, rising: c.rising, season: c.season, temperature: w.temperature, rain: w.rain, snow: w.snow, fog: w.fog, wind: c.wind.speed, wet: c.wet };
+  const dark = clamp01(w.eclipse);
+  return { sun: c.sun - 45 * dark, rising: dark > 0.3 ? false : c.rising, season: c.season, temperature: w.temperature, rain: w.rain, snow: w.snow, fog: w.fog, wind: c.wind.speed, wet: c.wet };
 }
 
 /**
@@ -540,7 +566,7 @@ export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, 
 
 /** The moment as the ground takes it (ground.ts). */
 export function groundMoment(c: Conditions): GroundMoment {
-  return { sun: c.sun, rising: c.rising, temperature: c.weather.temperature, wind: c.wind.speed, snowCover: c.snowCover, rain: c.weather.rain };
+  return { sun: c.sun, rising: c.rising, temperature: c.weather.temperature, wind: c.wind.speed, snowCover: c.snowCover, rain: c.weather.rain, aurora: c.aurora };
 }
 
 /**
@@ -555,7 +581,18 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
   for (const f of world.features) {
     if (f.kind === 'texture') {
       const level = f.level * textureLevel(f.texture.id, m);
-      if (level > 0) beds.push({ id: f.texture.id, voice: 'texture', level, params: { rain: c.weather.rain }, texture: f.texture });
+      if (level > 0) beds.push({ id: f.texture.id, voice: 'texture', level, params: { rain: c.weather.rain, wet: f.wet ?? 0.2 }, texture: f.texture });
+    } else if (f.kind === 'sea') {
+      // The water's drone and swell, the rain on the surface above a hiss in the shallows (none in the deep).
+      beds.push({ id: 'sea', voice: 'sea', level: f.depth > 100 ? 0.05 : 0.07, params: { depth: f.depth, period: f.period, rain: f.depth > 100 ? 0 : c.weather.rain * (f.depth > 12 ? 0.5 : 1) } });
+    } else if (f.kind === 'steam') {
+      beds.push({ id: 'steam', voice: 'steam', level: f.level, params: {} });
+    } else if (f.kind === 'falls') {
+      beds.push({ id: 'falls', voice: 'falls', level: 0.08 * (0.5 + 0.5 * clamp01((m.temperature + 15) / 17)), params: {} });
+    } else if (f.kind === 'breath') {
+      // The air moaning in the cave's mouth as the wind blows outside, the rain outside muffled through it.
+      const level = 0.06 * Math.max(clamp01((m.wind - 2) / 12) ** 1.2, 0.3 * clamp01(c.weather.rain * 2));
+      if (level > 0) beds.push({ id: 'breath', voice: 'breath', level, params: { wind: clamp01((m.wind - 2) / 12), rain: c.weather.rain }, tones: { pitches: f.pitches, q: 4 } });
     } else if (f.kind === 'surf') {
       beds.push({ id: 'wash', voice: 'wash', level: 0.05 * (0.5 + 0.5 * clamp01((m.wind - 2) / 13)), params: { period: f.period } });
     } else if (f.kind === 'tones') {
@@ -613,20 +650,41 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
         });
         break;
       }
+      case 'tremors': {
+        const length = 60_000;
+        slots(length, salt, (slot, r) => {
+          if (r() > f.perHour / 60) return;
+          push(`tremor:${slot}`, (slot + 0.8 * r()) * length, tremorStrike(r), 0.2, -0.5 + r(), 300, 0.4);
+        });
+        break;
+      }
+      case 'kelp':
+      case 'crystalDrips':
       case 'ice':
       case 'shards':
       case 'glass':
-      case 'snowfall': {
-        const kinds = f.kind === 'ice' ? (f.sea ? (['iceBoom', 'creak', 'ping'] as const) : (['crack', 'groan'] as const)) : f.kind === 'shards' ? (['chime'] as const) : f.kind === 'glass' ? (['tick'] as const) : (['snow'] as const);
+      case 'snowfall':
+      case 'aurora': {
+        const kinds =
+          f.kind === 'ice' ? (f.sea ? (['iceBoom', 'creak', 'ping'] as const) : (['crack', 'groan'] as const))
+          : f.kind === 'shards' || f.kind === 'crystalDrips' ? (['chime'] as const)
+          : f.kind === 'glass' ? (['tick'] as const)
+          : f.kind === 'kelp' ? (['creak'] as const)
+          : f.kind === 'aurora' ? (['crackle', 'clap'] as const)
+          : (['snow'] as const);
+        // A cave's ice is quieter than a glacier's in the open (`rate`); a crystal cave's crystals ring as its drips
+        // fall on them (two a minute), the kelp creaks with the swell (one and a half), whatever the wind.
+        const rate = f.kind === 'ice' ? (f.rate ?? 1) : 1;
         kinds.forEach((kind, j) => {
-          const expected = eventsPerMinute(kind, m) / 12;
+          const expected = (f.kind === 'crystalDrips' ? 2 : f.kind === 'kelp' ? 1.5 : eventsPerMinute(kind, m) * rate) / 12;
           if (expected <= 0) return;
           slots(5000, salt + j + 1, (slot, r) => {
             const count = Math.floor(expected) + (r() < expected - Math.floor(expected) ? 1 : 0);
             for (let n = 0; n < count; n++) {
-              const strike = kind === 'chime' ? chimeStrike(r) : kind === 'tick' ? tickStrike(r) : kind === 'snow' ? snowStrike(r) : iceStrike(kind, r);
-              const metres = kind === 'tick' || kind === 'snow' || kind === 'chime' ? 8 + 60 * r() : 30 + 370 * r();
-              const level = STRIKE_LEVEL[kind] * Math.min(1, (kind === 'tick' || kind === 'snow' || kind === 'chime' ? 10 : 40) / metres);
+              const strike = kind === 'chime' ? chimeStrike(r) : kind === 'tick' ? tickStrike(r) : kind === 'snow' ? snowStrike(r) : kind === 'crackle' || kind === 'clap' ? auroraStrike(kind, r) : iceStrike(kind, r);
+              const near = kind === 'tick' || kind === 'snow' || kind === 'chime' || kind === 'crackle' || kind === 'clap';
+              const metres = near ? 8 + 60 * r() : 30 + 370 * r();
+              const level = STRIKE_LEVEL[kind] * Math.min(1, (near ? 10 : 40) / metres);
               push(`${kind}:${slot}:${n}`, (slot + r() * 0.9) * 5000, strike, level, -0.9 + 1.8 * r(), metres, 0.25 + 0.3 * clamp01(metres / 300));
             }
           });
@@ -641,4 +699,4 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
 }
 
 /** How loud each kind of the ground's events is near (the game's scale, at its nearest). */
-const STRIKE_LEVEL = { crack: 0.12, groan: 0.06, iceBoom: 0.1, creak: 0.04, ping: 0.06, chime: 0.025, tick: 0.02, snow: 0.05 } as const;
+const STRIKE_LEVEL = { crack: 0.12, groan: 0.06, iceBoom: 0.1, creak: 0.04, ping: 0.06, chime: 0.025, tick: 0.02, snow: 0.05, crackle: 0.03, clap: 0.025 } as const;

@@ -11,7 +11,7 @@ import { Graph, HAIL, chain, clamp01, to, type BedPlayer, type Kit, type Outs } 
 import type { HailSurface } from './textures.ts';
 import type { Chorus, Drone } from './life.ts';
 import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
-import { strikeHit, textureBed, washBed } from './groundVoices.ts';
+import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
 import type { Texture } from './ground.ts';
 export { Kit, type BedPlayer, type BufferName, type Outs } from './kit.ts';
 
@@ -316,7 +316,7 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
 
 /** A bed's voice, started silent at `at`; life's (lifeVoices.ts) with its species' own chorus or drone (`own`). */
 export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own: { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number } } = {}): BedPlayer {
@@ -326,6 +326,13 @@ export function startBed(kit: Kit, voice: BedVoice, outs: Outs, at: number, own:
     return textureBed(g, outs, at, own.texture);
   }
   if (voice === 'wash') return washBed(g, outs, at);
+  if (voice === 'sea') return seaBed(g, outs, at);
+  if (voice === 'steam') return steamBed(g, outs, at);
+  if (voice === 'falls') return fallsBed(g, outs, at);
+  if (voice === 'breath') {
+    if (!own.tones) throw new Error('a breath bed needs its notes');
+    return breathBed(g, outs, at, own.tones.pitches);
+  }
   if (voice === 'tones') {
     if (!own.tones) throw new Error('a tones bed needs its tones');
     return windHoles(g, outs, at, own.tones.pitches, own.tones.q);

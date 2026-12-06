@@ -19,13 +19,14 @@ const CALM: Weather = {
 const when = (sun: number, weather: Partial<Weather> = {}, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising: true, season: null, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, sun, rising: true, season: null, aurora: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
-const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, ...m });
-const kinds = (fs: Feature[]) => fs.map((f) => (f.kind === 'texture' ? f.texture.id : f.kind));
+const moment = (m: Partial<GroundMoment>): GroundMoment => ({ sun: 30, rising: true, temperature: 15, wind: 2, snowCover: 0, rain: 0, aurora: 0, ...m });
+/** A world's own features (its aurora and its tides' tremors aside: they come from its sky and its giant). */
+const kinds = (fs: Feature[]) => fs.filter((f) => f.kind !== 'aurora' && f.kind !== 'tremors').map((f) => (f.kind === 'texture' ? f.texture.id : f.kind));
 
 describe('what the water and the ground do', () => {
-  it("gives each biome its own, and none yet under the sea or in a cave", () => {
+  it('gives each biome its own, in the open, under the sea and underground', () => {
     expect(kinds(world('beach').world.features)).toEqual(['surf']);
     expect(kinds(world('swamp', 'mangrove').world.features)).toEqual(['lapping', 'bubbles', 'shrimp']);
     expect(kinds(world('swamp', 'cypress').world.features)).toEqual(['lapping', 'bubbles']);
@@ -37,7 +38,16 @@ describe('what the water and the ground do', () => {
     expect(kinds(world('rocky', 'pillars').world.features)).toEqual(['tones']);
     expect(kinds(world('rocky', 'barren').world.features)).toEqual([]);
     expect(world('ice', 'pack').world.features[0]).toMatchObject({ kind: 'ice', sea: true });
-    for (const biome of ['undersea', 'cavern', 'icecave'] as const) expect(world(biome).world.features).toEqual([]);
+    expect(kinds(world('undersea', 'coral').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp']);
+    expect(kinds(world('undersea', 'kelp').world.features)).toEqual(['sea', 'seaBubbles', 'shrimp', 'kelp']);
+    expect(kinds(world('undersea', 'abyss').world.features)).toEqual(['sea', 'seaBubbles']);
+    expect(kinds(world('cavern', 'crystals').world.features)).toEqual(['drips', 'crystalDrips']);
+    expect(kinds(world('cavern', 'magma').world.features)).toEqual(['drips', 'lava', 'steam']);
+    expect(kinds(world('cavern', 'shaft').world.features)).toEqual(['drips', 'breath']);
+    expect(kinds(world('cavern', 'dark').world.features)).toEqual(['drips']);
+    expect(kinds(world('icecave', 'moulin').world.features)).toEqual(['trickle', 'ice', 'falls', 'breath']);
+    expect(kinds(world('icecave', 'fumarole').world.features)).toEqual(['trickle', 'ice', 'steam']);
+    expect(kinds(world('icecave', 'gloom').world.features)).toEqual(['ice']);
     // The same every time, and each planet its own.
     expect(world('beach', undefined, 7).world.features).toEqual(world('beach', undefined, 7).world.features);
     const periods = new Set([1, 2, 3, 4, 5, 6].map((s) => (world('beach', undefined, s).world.features[0] as { period: number }).period));
@@ -74,7 +84,9 @@ describe('its textures', () => {
       // Either as loud as every voice while it sounds, or held by its peaks (a sparse crackle).
       expect(Math.abs(tenths - 0.2) < 1e-3 || Math.abs(peak - TEXTURE_PEAK) < 1e-3, id).toBe(true);
       expect(renderTexture(texture, TEXTURE_RATE, seconds, 0)[0]).toEqual(l);
-      expect(renderTexture(texture, TEXTURE_RATE, textureSeconds(texture, 1), 1)[0].slice(0, 2000)).not.toEqual(l.slice(0, 2000));
+      // The second loop its own: its loudness tenth by tenth unlike the first's.
+      const profile = (x: Float32Array) => Array.from({ length: 40 }, (_, k) => x.slice(k * 2400, (k + 1) * 2400).reduce((a, v) => a + v * v, 0));
+      expect(profile(renderTexture(texture, TEXTURE_RATE, textureSeconds(texture, 1), 1)[0]), id).not.toEqual(profile(l));
     }
   });
 

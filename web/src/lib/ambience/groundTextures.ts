@@ -24,14 +24,19 @@ export function renderTexture(texture: Texture, rate: number, seconds: number, l
   const right = new Float32Array(length);
   const random = seededRandom(texture.seed, 70 + layer);
   for (const g of texture.grains) {
-    const count = Math.round(g.rate * seconds);
+    // A regular one (a cave's drip point): one place, its drops evenly spaced through the loop (a whole number of
+    // them, so it joins), each a little early or late.
+    const count = g.regular ? Math.max(1, Math.round(g.rate * seconds)) : Math.round(g.rate * seconds);
+    const fixed = g.regular ? (random() < 0.5 ? -1 : 1) * (0.2 + 0.7 * random()) : 0;
+    const phase = random() * length;
     for (let k = 0; k < count; k++) {
       // Mostly to one side: each event its own place, the two sides as unlike as a wide field heard through two ears.
-      const pan = (random() < 0.5 ? -1 : 1) * (0.7 + 0.3 * random());
+      const pan = g.regular ? fixed : (random() < 0.5 ? -1 : 1) * (0.7 + 0.3 * random());
       const level = g.level[0] + (g.level[1] - g.level[0]) * random();
       // The far side hears it a fraction of a millisecond later, as the far ear does.
-      const late = Math.round(rate * (0.0002 + 0.0007 * random()));
-      event(left, right, rate, Math.floor(random() * length), g, level, [Math.sqrt((1 - pan) / 2), Math.sqrt((1 + pan) / 2)], random, pan > 0 ? [late, 0] : [0, late]);
+      const late = Math.round(rate * (0.0002 + 0.0007 * Math.abs(pan) * random()));
+      const at = g.regular ? Math.floor(phase + ((k + 0.1 * (random() - 0.5)) * length) / count) % length : Math.floor(random() * length);
+      event(left, right, rate, at, g, level, [Math.sqrt((1 - pan) / 2), Math.sqrt((1 + pan) / 2)], random, pan > 0 ? [late, 0] : [0, late]);
     }
   }
   let peak = 0;
