@@ -132,9 +132,7 @@ float strokes(float rows, float across, float tall, float share) {
 }
 
 void main() {
-  // (Open water, the sea: no relief, no shore.)
-  bool open = u_cells.x < 0.5;
-  float deep = open ? 1.0 : u_water.x - relief(v_pos);
+  float deep = u_water.x - relief(v_pos);
   float edge = max(fwidth(deep), 0.0001);
   float cut = clipAt(v_pos);
   if (cut <= 0.0 || deep < -${SOAKED.toFixed(2)}) discard;
@@ -158,8 +156,8 @@ void main() {
     seen = mix(mirrored(at, 0.0), plain, step(piece, smoothstep(0.12, 1.0, rough)));
   }
   // The lower one looks across it the more it mirrors; at one's feet its bed shows; a plain band along its shore.
-  float shine = open ? mix(0.9, 0.2, sqrt(clamp(2.2 * n, 0.0, 1.0))) : mix(0.93, 0.6, sqrt(clamp(n, 0.0, 1.0)));
-  vec3 bed = u_bed * (open ? 1.0 : 0.72);
+  float shine = mix(0.93, 0.6, sqrt(clamp(n, 0.0, 1.0)));
+  vec3 bed = u_bed * 0.72;
   vec3 c = mix(bed, seen, shine * (1.0 - 0.3 * smoothstep(0.034, 0.034 - 1.5 * edge, deep)));
   if (rough > 0.004) {
     float far = u_time.y * 0.5;

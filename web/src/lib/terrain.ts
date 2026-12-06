@@ -945,16 +945,36 @@ const STEEP: Record<Landform, number> = {
 
 // ------------------------------------------------------------------------------------------ the land
 
-/** The near ground's far edge, in % of the box: a gentle line, about where the old one was (52–53 %). */
-export function groundEdge(seed: number, viewportWidth: number): HillPoint[] {
+/**
+ * The near ground's far edge, in % of the box: a gentle line, about where the old one was (52–53 %). A beach's is where
+ * its sea comes to (the owner's request, 2026-12-06: the ocean improved): lower, so that more of it shows, its shore a
+ * shallow bay or a point, nearer on one side than on the other; `height`: the box's (`seaHeight`).
+ */
+export function groundEdge(seed: number, viewportWidth: number, biome?: Biome, height = 1080): HillPoint[] {
   const random = seededRandom(seed, 41);
   const n = gradientNoise(random);
   const phase = random() * 50;
   const scale = viewportWidth > 650 ? 1 : viewportWidth / 638;
   const out: HillPoint[] = [];
+  if (biome === 'beach') {
+    const leans = (random() < 0.5 ? -1 : 1) * between(random, [0.5, 1.5]);
+    const bows = between(random, [-0.9, 0.9]);
+    const tall = seaHeight(height) / height;
+    for (let x = 0; x <= 100; x += 2) {
+      const across = x / 50 - 1;
+      out.push({ x, y: (56.4 + leans * across + bows * (across * across - 0.4) + 0.55 * n(x / 13 + phase)) * scale * tall });
+    }
+    return out;
+  }
   for (let x = 0; x <= 100; x += 2) out.push({ x, y: (52.5 + 0.4 * n(x / 9 + phase)) * scale });
   return out;
 }
+
+/**
+ * The height a beach is laid out for, px: on a taller screen the gate stays as big, near the top, and the horizon and the
+ * shore with it (lower down, the sand in front of the gate hid all of the shore and most of the sea).
+ */
+export const seaHeight = (height: number) => Math.min(height, 1100);
 
 /** Pixels per radian of the land's view (before the narrow screens' scale). */
 export const LAND_FOCAL = 1000;
@@ -970,13 +990,13 @@ export function buildTerrain(input: TerrainInput): Terrain {
   const k = input.viewportWidth > 650 ? 1 : input.viewportWidth / 638;
   const visible = Math.min(input.width, input.viewportWidth);
   const random = seededRandom(seed, 40);
-  const horizon = (0.415 + 0.03 * random()) * H * k;
+  const horizon = (0.415 + 0.03 * random()) * (env.biome === 'beach' ? seaHeight(H) : H) * k;
   // Pixels per radian: what a kilometre at a given distance looks like.
   const focal = LAND_FOCAL * k;
   const cover = landCover(env, seed);
   const variant = variantOf(env, seed);
   const lines = heightLines(env, input.temperature, seasonOf(env, seed));
-  const ground = groundEdge(seed, input.viewportWidth);
+  const ground = groundEdge(seed, input.viewportWidth, env.biome, H);
   const base = (Math.max(...ground.map((p) => p.y)) / 100) * H + 24 * k;
   const airless = env.atmosphere.pressure < 0.01;
   const plans = recipe(env.biome, variant, rockOf(env, seed), airless, random).slice(-RANGES_MAX);

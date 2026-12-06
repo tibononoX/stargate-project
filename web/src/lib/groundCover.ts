@@ -71,8 +71,8 @@ export function soilLook(soils: readonly Soil[], scene: { clip: string; plane: G
 export const SOAKED = 0.1;
 
 export type WaterLook = {
-  /** The relief it stands on, or null: open water (the sea). */
-  field: PuddleField | null;
+  /** The relief it stands on. */
+  field: PuddleField;
   clip: string;
   plane: GroundPlane;
   /** Its level on the relief; how far a hurricane lowers it (`Hold`), and whether any is left then. */
@@ -85,7 +85,7 @@ export type WaterLook = {
   blown: boolean;
   /** What stands beyond it is mirrored about this line, px: the ground where the gate stands. */
   line: number;
-  /** Its bed (the sea's own colour), and the sky where there is no mirror (a canvas of its own); ice. */
+  /** Its bed, and the sky where there is no mirror (a canvas of its own); ice. */
   bed: Rgb01;
   sky: Rgb01;
   frost: Rgb01;
@@ -258,36 +258,6 @@ export function waterLook(field: PuddleField, level: number, scene: WaterScene):
     box,
     mist: round(to01(scene.mist)),
     seed: scene.seed,
-  };
-}
-
-/** The open sea from its horizon (`top`, px) down: as ruffled as a wind half as strong again makes a puddle, never a mirror (its swell comes from afar). */
-export function seaLook(scene: { clip: string; top: number; view: { width: number; height: number }; sea: Rgb; sky: Rgb; snow: Rgb; rain: number; wind: number; across: number; temperature: number }): WaterLook {
-  const { top, view } = scene;
-  // (Salt water freezes colder.)
-  const ice = smooth(-8, -16, scene.temperature);
-  return {
-    field: null,
-    clip: scene.clip,
-    plane: { top, depth: Math.max(1, view.height - top), middle: view.width / 2 },
-    level: 1,
-    takes: 0,
-    keeps: true,
-    tears: false,
-    settles: true,
-    blown: false,
-    line: top,
-    bed: round(to01(scene.sea)),
-    sky: round(to01(scene.sky)),
-    frost: round(to01(scene.snow, 0.9)),
-    rain: scene.rain,
-    rings: scene.rain > 0.05 ? clamp(0.06 + 0.5 * (scene.rain / 25) ** 0.6) * (1 - ice) : 0,
-    ice,
-    wind: Math.max(2, 1.5 * scene.wind),
-    across: scene.across,
-    box: { x: 0, y: top, w: view.width, h: view.height - top },
-    mist: round(to01(scene.snow)),
-    seed: 0,
   };
 }
 

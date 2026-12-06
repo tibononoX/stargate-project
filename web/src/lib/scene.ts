@@ -11,6 +11,7 @@ import type { SpringSite } from './springs.ts';
 export { plantColor };
 import { ridgeAt, type HillPoint } from './landscape.ts';
 import { buildTerrain, groundEdge, type PlumeSource, type Range, type RangeSlot } from './terrain.ts';
+import { SEA_REACH, type Coast } from './sea.ts';
 import { groundLava, lavaShapes, onLava } from './lava.ts';
 import { fireflies, lifeFor, type Firefly } from './fireflies.ts';
 import { starPole } from './skyProjection.ts';
@@ -96,8 +97,11 @@ export type SceneGeometry = {
    * drawn once it is (null: the near hills).
    */
   ranges: (Pick<Range, 'air' | 'steep' | 'place' | 'distance' | 'elevation' | 'skyline'> & { end: number | null })[];
-  /** A beach's sea: flat from the horizon (y, px) down, drawn as the middle layer in place of the hills. */
-  sea: { y: number } | null;
+  /**
+   * A beach's sea, from the horizon (y, px) to its sand: where the still water's edge runs (px under the horizon, across
+   * what shows: lib/sea.ts); how high the land on its horizon stands over it (px). `surf`: its glints and its foam as the browser draws them, where the graphics card doesn't.
+   */
+  sea: { y: number; coast: Coast; land: number; surf: Shape[] } | null;
   /**
    * A cavern's opening to the sky (its vault's hole, px), where the sky shows through: a shaft of daylight, which
    * falls (lib/realms.ts shaftBeam) as the sun stands, onto the floor about `floor` (y, px), `depth` its depth.
@@ -117,6 +121,9 @@ export type SceneGeometry = {
    */
   springs: { site: SpringSite; life: boolean; at: number }[];
 };
+
+/** In how many places a sea's edge is known across the view. */
+const COAST = 128;
 
 export type SceneInput = {
   seed: number;
@@ -276,7 +283,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const terrain = buildTerrain({ seed, environment: env, width: input.width, height: input.height, viewportWidth: input.viewportWidth, temperature: surfaceTemperature(env), gravity: planetBody(env, seed).gravity });
   // What stands on the near hills stands on their skyline (a beach's: the sea's horizon); the rest on the ground.
   const mid = terrain.nearRidge;
-  const ground = groundEdge(seed, input.viewportWidth);
+  const ground = groundEdge(seed, input.viewportWidth, env.biome, input.height);
   const front = ground;
   const horizon = terrain.horizon;
   const density = env.detail;
@@ -328,6 +335,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
   const far: Shape[] = [...terrain.far];
   const hills: Shape[] = [...terrain.near];
   const details: Shape[] = [];
+  const surf: Shape[] = [];
   const glow: Shape[] = [];
   const particles: Particle[] = [];
   const k = scale;
@@ -362,9 +370,11 @@ export function buildScene(input: SceneInput): SceneGeometry {
   // (the owner's rule, 2026-12-05: nothing put on top of another, nor half behind it). None: flat or slight things
   // (grass, patches, pools, reeds), which lie anywhere.
   const taken: { x: number; y: number; r: number }[] = [];
+  // (A beach's begins where its waves don't come.)
+  const dry = env.biome === 'beach' ? (SEA_REACH - 8) * k : 0;
   const frontPlaces = (n: number, reach?: number) =>
     along(front, box, perScreen(n), random)
-      .map((p) => ({ x: p.x, y: p.y + Math.pow(random(), 1.6) * groundDepth * 0.9 }))
+      .map((p) => ({ x: p.x, y: p.y + dry + Math.pow(random(), 1.6) * (groundDepth * 0.9 - dry) }))
       .filter((p) => {
         if (reach === undefined) return true;
         const r = reach * k * depth(p);
@@ -464,8 +474,9 @@ export function buildScene(input: SceneInput): SceneGeometry {
       break;
     }
     case 'beach': {
-      // The sea: glints on the water, more and finer towards the horizon; the shore along the sand's edge,
-      // wet sand darker below it and surf above, a second line of foam further out; palms on some beaches.
+      // The sea as the browser draws it (the graphics card has its own, lib/sea.ts): glints on the water, more and finer
+      // towards the horizon; the shore along the sand's edge, wet sand darker below it and surf above, a second line of
+      // foam further out. (Its palms stand round the gate: lib/mount.ts.)
       const shore = (x: number) => (ridgeAt(front, (x / input.width) * 100) / 100) * input.height;
       const glints: string[] = [];
       const reach = shore(visible / 2) - horizon;
@@ -477,7 +488,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
         const w = (4 + 22 * t) * k;
         glints.push(`M${f(x - w)},${f(y)}l${f(2 * w)},0`);
       }
-      details.push({ d: glints.join(''), stroke: 'water', width: 1.1 * k, opacity: 0.55, className: 'scene-shimmer' });
+      surf.push({ d: glints.join(''), stroke: 'water', width: 1.1 * k, opacity: 0.55, className: 'scene-shimmer' });
       const line = (dy: (x: number) => number) => {
         const pts: string[] = [];
         for (let x = 0; x <= input.width; x += 12) pts.push(`${f(x)},${f(shore(x) + dy(x))}`);
@@ -486,12 +497,11 @@ export function buildScene(input: SceneInput): SceneGeometry {
       const p1 = random() * 6;
       const p2 = random() * 6;
       const wet = [...line(() => 1), ...line((x) => (6 + 3 * Math.sin(x / 70 + p1)) * k).reverse()];
-      details.push({ d: `M${wet.join('L')}Z`, fill: 'f0', opacity: 0.55 });
-      details.push({ d: `M${line((x) => (-1.5 - 1.5 * Math.sin(x / 45 + p2)) * k).join('L')}`, stroke: 'water', width: 2.4 * k, opacity: 0.9, className: 'scene-shimmer' });
+      surf.push({ d: `M${wet.join('L')}Z`, fill: 'f0', opacity: 0.55 });
+      surf.push({ d: `M${line((x) => (-1.5 - 1.5 * Math.sin(x / 45 + p2)) * k).join('L')}`, stroke: 'water', width: 2.4 * k, opacity: 0.9, className: 'scene-shimmer' });
       const out = Math.min(reach * 0.4, 14 * k);
-      details.push({ d: `M${line((x) => -out - 2 * k * Math.sin(x / 33 + p1)).join('L')}`, stroke: 'water', width: 1.4 * k, opacity: 0.5, className: 'scene-shimmer' });
+      surf.push({ d: `M${line((x) => -out - 2 * k * Math.sin(x / 33 + p1)).join('L')}`, stroke: 'water', width: 1.4 * k, opacity: 0.5, className: 'scene-shimmer' });
       if (variant === 'cliffs') details.push({ d: frontPlaces(16, 12).map((p) => stone(bedrock, p.x, p.y, 16 * k * depth(p), 9 * k * depth(p), random)).join(''), fill: 'stone' });
-      else if (random() < 0.5) details.push({ d: along(front, box, perScreen(10), random).map((p) => palm(p.x, p.y + 2 * k, (30 + random() * 30) * k, random() - 0.5)).join(''), fill: 'm0' });
       details.push({ d: frontPlaces(20).map((p) => tuft(p.x, p.y, 8 * k * depth(p), random)).join(''), fill: 'f2' });
       details.push({ d: frontPlaces(16).map((p) => ellipse(p.x, p.y, 2 * k * depth(p), 1.2 * k * depth(p))).join(''), fill: 'f1' });
       break;
@@ -1097,7 +1107,7 @@ export function buildScene(input: SceneInput): SceneGeometry {
     horizon,
     ground: groundClip,
     ranges: terrain.ranges.map((r, i) => ({ air: r.air, steep: r.steep, place: r.place, distance: r.distance, elevation: r.elevation, skyline: r.skyline, end: i === nearRange ? null : endOf(i) })),
-    sea: env.biome === 'beach' ? { y: horizon } : null,
+    sea: env.biome === 'beach' ? { y: horizon, coast: Array.from({ length: COAST }, (_, i) => (ridgeAt(ground, (((i + 0.5) / COAST) * visible * 100) / input.width) / 100) * input.height - horizon), land: Math.ceil(Math.max(0, ...terrain.ranges.flatMap((r) => r.skyline.map(([, y]) => horizon - y)))), surf } : null,
     opening,
     lum: lumOf(env.biome, seed),
     plumes,

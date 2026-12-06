@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, variantOf, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -13,7 +13,8 @@ import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb0
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
 import { buildMount, PLATFORM, RING_METRES, type GateBox, type MountGeometry, type PuddleSite } from '../lib/mount.ts';
 import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots, type PuddleField } from '../lib/puddles.ts';
-import { hailLook, planeOf, seaLook, snowDepth, snowLook, soilLook, waterLook, type WaterLook } from '../lib/groundCover.ts';
+import { hailLook, planeOf, snowDepth, snowLook, soilLook, waterLook, type WaterLook } from '../lib/groundCover.ts';
+import { seaLook, seaOf, type SeaLamp } from '../lib/sea.ts';
 import { ACROSS, litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
 import { atRate, colorsDue, COLOR_EVERY, farthest, paced } from '../lib/pace.ts';
@@ -50,7 +51,7 @@ import type { Cast, GlLayer, GroundPart, SceneItem } from '../lib/glLand.ts';
 import { fogVeil, groundFill, poolsOf, segmentsOf, type Pass } from '../lib/glGround.ts';
 import { noteSceneRender, noteSkyTick } from '../lib/sessionLog.ts';
 import { buildScene, type GlowSlot, type Paint, type SceneGeometry, type Shape } from '../lib/scene.ts';
-import { LAND_FOCAL, pairFaceLight } from '../lib/terrain.ts';
+import { LAND_FOCAL, pairFaceLight, seaHeight } from '../lib/terrain.ts';
 import { counterShown } from '../lib/settings.ts';
 import { serverNow, useStore } from '../lib/store.ts';
 import { blendFill, tintFill, type Tint } from '../lib/tint.ts';
@@ -954,7 +955,9 @@ export function PlanetScene({
   // cut where smoke or steam rises (lib/plumes.ts), each plume after its range's shapes and before the nearer ones',
   // and where a hot spring lies on the ground (lib/springs.ts); the far land after each range, for what hangs among them
   // (lib/among.ts; none under the sea or in a cave): `range` the one whose last shapes a part holds.
-  const gaps = useMemo(() => (realmOf(yearRound) ? [] : gapsOf(geometryFrom.ranges, height * 0.525)), [geometryFrom, yearRound, height]);
+  // (`laidFor`: the height the land is laid out for.)
+  const laidFor = yearRound.biome === 'beach' ? seaHeight(height) : height;
+  const gaps = useMemo(() => (realmOf(yearRound) ? [] : gapsOf(geometryFrom.ranges, laidFor * 0.525)), [geometryFrom, yearRound, laidFor]);
   const glLayersFrom = useMemo(() => glLayersOf(geometryFrom, gaps.length > 0), [geometryFrom, gaps]);
   const glLayersTo = useMemo(() => glLayersOf(geometryTo, gaps.length > 0), [geometryTo, gaps]);
   const glLayers = turned < 0.5 ? glLayersFrom : glLayersTo;
@@ -987,6 +990,8 @@ export function PlanetScene({
   // The planet's star system (shared system.ts): its star, its orbit, its body (size, gravity, field, its air's
   // height...), for the details that depend on them.
   const system = useMemo(() => starSystem(env, planet.seed), [env, planet.seed]);
+  // A beach's sea (lib/sea.ts): its swell, how steep its sand is.
+  const ocean = useMemo(() => seaOf(yearRound, planet.seed, variantOf(yearRound, planet.seed), system.planet.gravity), [yearRound, planet.seed, system]);
   // Its gas giant's air (shared giant.ts giantAtmosphere: its warmth from this sun's light, its haze from its
   // ultraviolet), as its limb shows it (lib/limbAir.ts).
   const giantLimb = useMemo(
@@ -1360,7 +1365,7 @@ export function PlanetScene({
   const exposure = 0.2 + 0.8 * look.night;
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
   const fog = rgb(rain.fog.color);
-  const frontTop = (horizon + height * 0.53) / 2;
+  const frontTop = (horizon + laidFor * 0.53) / 2;
   // Fog thickest far away: over the far land, then the middle ground, then a veil before the gate.
   const fogLayer = (opacity: number, from: number, to: number) =>
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
@@ -1470,7 +1475,7 @@ export function PlanetScene({
     ? (() => {
         // (Each one's part: the day/night bench's switches.)
         const partOf = (q: Pass): GroundPart =>
-          q.kind === 'drops' ? 'drops' : q.kind === 'water' || q.kind === 'mist' ? 'water' : q.kind === 'snow' || q.kind === 'hail' ? 'lying' : q.kind === 'fall' || q.kind === 'bolt' || (q.kind === 'fill' && !q.clip && !q.pools) ? 'weather' : 'ground';
+          q.kind === 'drops' ? 'drops' : q.kind === 'water' || q.kind === 'sea' || q.kind === 'mist' ? 'water' : q.kind === 'snow' || q.kind === 'hail' ? 'lying' : q.kind === 'fall' || q.kind === 'bolt' || (q.kind === 'fill' && !q.clip && !q.pools) ? 'weather' : 'ground';
         const passes = (list: (Pass | null | false | undefined)[]): SceneItem[] => list.filter((q): q is Pass => !!q).map((pass) => ({ kind: 'pass', pass, part: partOf(pass) }));
         const fall = (layer: FallLayer): Pass => ({ kind: 'fall', layer, view });
         const bank = (opacity: number): Pass | null => (opacity > 0.01 ? fall({ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }) : null);
@@ -1511,11 +1516,29 @@ export function PlanetScene({
           const made = mount && soilLook(mount.soils, { clip, plane: behind ? { top: horizon, depth: height - horizon, middle: view.width / 2 } : planeOf(mount.puddles.edge, view), seed: planet.seed, colorOf: (slot) => rgbOf(shown[`--${slot}`]) });
           return made && { kind: 'soil', ...made };
         };
-        // A beach's sea, the same water: the sky low over it mirrored in it, the aurora, the sun and the moons with it.
+        // A beach's sea (lib/sea.ts): the sky as it is drawn mirrored in it, the suns' and the moons' paths on it.
         const seaNow = (): Pass | null => {
-          if (!geometry.sea) return null;
-          const made = seaLook({ clip: seaClip, top: geometry.sea.y, view: { width: view.width, height }, sea: times(averageColor(land.mid), look.light), sky: times(look.horizon, look.light), snow: snowNow, rain: rainRate(sky), wind: breezeMean, across: breezeAcross, temperature: sky.temperature });
-          return { kind: 'water', ...made };
+          if (!geometry.sea || !ocean) return null;
+          const top = look.stops[0] ? rgbOf(look.stops[0].color) : look.horizon;
+          const sunny = (1 - eclipsed) * (1 - look.overcast.opacity);
+          const second = extraLights.find((l) => l.o.role === 'sun');
+          // (The moons' only once the sun is down, or hidden by the giant.)
+          const dark = Math.max(eclipsed, Math.min(1, Math.max(0, -clock.sun.altitude / 6)));
+          const lamps: SeaLamp[] = [
+            { x: sun.x, altitude: clock.sun.altitude, strength: (look.sun.opacity * sunny) ** 2 * look.sun.reach, color: rgbOf(look.sun.color), radius: sunR },
+            ...(second ? [{ x: second.x, altitude: second.o.altitude, strength: second.opacity * (1 - pairHidden), color: second.color, radius: second.r }] : []),
+            ...moonDiscs.map((m) => ({ x: m.disc.x, altitude: m.moon.altitude, strength: dark * look.night ** 2 * m.o * Math.min(1, 0.2 + m.moon.illumination), color: { r: 176, g: 184, b: 198 }, radius: m.disc.r })),
+          ];
+          const ashore = (c: Rgb): Rgb => (landTintNow ? { r: c.r * landTintNow.k[0] + 255 * landTintNow.o[0], g: c.g * landTintNow.k[1] + 255 * landTintNow.o[1], b: c.b * landTintNow.k[2] + 255 * landTintNow.o[2] } : c);
+          const made = seaLook(
+            ocean,
+            { horizon: geometry.sea.y, middle: view.width / 2, width: view.width, focal: LAND_FOCAL * k, k, coast: geometry.sea.coast, land: geometry.sea.land },
+            { sea: averageColor(land.mid), sand: ashore(averageColor(land.front)) },
+            { light: look.light, top: mixRgb(top, rgbOf(look.overcast.color), look.overcast.opacity), low: times(look.horizon, look.light), white: snowNow, altitude: clock.sun.altitude },
+            { wind: breezeMean, across: breezeAcross, temperature: sky.temperature, rain: rainRate(sky), haze: veiled ? look.aerial : 0, fog: rain.fog.color, veil: 1 - (1 - rain.fog.far) * (1 - rainVeil(sky, 0.2, 12)), flash: flashSeen ? 0.45 * flashSeen.sky : 0 },
+            lamps,
+          );
+          return { kind: 'sea', ...made };
         };
         const snowNowOn = (clip: string, field: PuddleField | null): Pass | null => {
           const made = snowLook(soil.snow, {
@@ -1638,17 +1661,14 @@ export function PlanetScene({
           ]),
           ...landWithPlumes('far', 'far'),
           ...(gaps.length === 0 && !realm ? hanging([openCurtain(among, amongScene)]) : []),
-          ...(geometry.sea
-            ? passes([
-                { kind: 'fill', paint: { css: land.mid }, tint: farFilter ? farTint : null, opacity: 1, clip: seaClip },
-                { kind: 'fill', paint: { css: `linear-gradient(to bottom, ${rgb(look.horizon)} ${seaTop}%, transparent ${seaTop + 5}%)` }, opacity: 0.6, clip: seaClip },
-                seaNow(),
-              ])
-            : []),
+          // (What is under the sea until its shader is ready: a little below its horizon, or it would show along it.)
+          ...(geometry.sea ? passes([{ kind: 'fill', paint: { css: land.mid }, tint: farFilter ? farTint : null, opacity: 1, clip: `polygon(0% ${seaTop + 0.4}%, 100% ${seaTop + 0.4}%, 100% 100%, 0% 100%)` }]) : []),
           ...(gaps.length === 0 ? wetVeil(0.2, 12) : []),
           ...passes([fogVeil(fog, rain.fog.far, horizon * 0.35, horizon + 10, height), bank(rain.fog.far * 0.5)]),
-          ...landWithPlumes('hills', 'hills'),
+          ...(geometry.sea ? [] : landWithPlumes('hills', 'hills')),
           ...passes([groundFill(front, groundFill_, landTintNow), soilNow(front, true), hailOn(front, null), snowNowOn(front, null)]),
+          // (Its waves run up the sand; the rocks in its shallows over it.)
+          ...(geometry.sea ? [...passes([seaNow()]), ...landWithPlumes('hills', 'hills')] : []),
           ...landWithPlumes('details', 'near'),
           { kind: 'land', layers: glLayers.glow, part: 'near' },
           // The gate's lights on the near ground: the ground lit by each, added as light where its pools fall.
@@ -2091,6 +2111,7 @@ export function PlanetScene({
       <Shapes shapes={geometry.hills} width={width} height={height} className="scene-layer scene-hills" />
       <div className="scene-layer" style={{ clipPath: front, ...lit(land.front, landTint, landFilter) }} />
       {snowOn(front)}
+      {geometry.sea && <Shapes shapes={geometry.sea.surf} width={width} height={height} className="scene-layer scene-details" />}
       <Shapes shapes={geometry.details} width={width} height={height} className="scene-layer scene-details" />
       <div className="scene-layer scene-details" style={{ opacity: 0.2 + 0.8 * look.night }}>
         <Shapes shapes={geometry.glow} width={width} height={height} className="scene-layer scene-glow" />

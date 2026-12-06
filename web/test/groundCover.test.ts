@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { snowHides, snowThreshold } from '../src/lib/glCover.ts';
 import { reliefTexels } from '../src/lib/glGround.ts';
 import { planLand } from '../src/lib/glLand.ts';
-import { SOAKED, hailLook, heightAt, holdNext, lowBox, mistField, planeOf, ruffled, seaLook, snowDepth, snowLook, soilCut, soilLook, waterLook, type Hold } from '../src/lib/groundCover.ts';
+import { SOAKED, hailLook, heightAt, holdNext, lowBox, mistField, planeOf, ruffled, snowDepth, snowLook, soilCut, soilLook, waterLook, type Hold } from '../src/lib/groundCover.ts';
 import { buildMount } from '../src/lib/mount.ts';
 import { levelFor, puddleCover, puddleField } from '../src/lib/puddles.ts';
 import { blot, log } from '../src/lib/shapes.ts';
@@ -100,16 +100,11 @@ describe('the water on the near ground', () => {
     expect(moment(right)).toBeGreaterThan(moment(left) + 10);
   });
 
-  it('freezes over below freezing, no rain ringing it then; the sea colder, never a mirror', () => {
+  it('freezes over below freezing, no rain ringing it then', () => {
     expect(water(0.05, { rain: 10 })!.rings).toBeGreaterThan(0);
     expect(water(0.05, { rain: 40 })!.rings).toBeGreaterThan(water(0.05, { rain: 2 })!.rings);
     const ice = water(0.05, { rain: 10, ice: 1 })!;
     expect([ice.ice, ice.rings]).toEqual([1, 0]);
-    const sea = (temperature: number) => seaLook({ clip: '', top: 480, view, sea: grey, sky: grey, snow: grey, rain: 0, wind: 0, across: 1, temperature });
-    expect(sea(-5).ice).toBe(0);
-    expect(sea(-20).ice).toBe(1);
-    expect(ruffled(sea(10).wind)).toBeGreaterThan(0.2);
-    expect(sea(10).field).toBeNull();
   });
 });
 

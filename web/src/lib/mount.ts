@@ -4,6 +4,7 @@
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
 import { ridgeAt } from './landscape.ts';
+import { SEA_REACH } from './sea.ts';
 import { groundEdge as plainEdge, type PlumeSource } from './terrain.ts';
 import { plumeHeight } from './plumes.ts';
 import type { SpringSite } from './springs.ts';
@@ -814,7 +815,11 @@ function surroundings(
   const across = Math.min(1.3, Math.max(0.4, view.width / (3 * s)));
   const n = (count: number) => Math.round(count * amount * across * (0.5 + input.environment.detail));
   const ring = 0.52 * s; // keep the ring's width clear in front of it
-  const horizon = (ridgeAt(plainEdge(input.seed, input.viewportWidth ?? input.width), 50) / 100) * input.height;
+  const far = plainEdge(input.seed, input.viewportWidth ?? input.width, input.environment.biome, input.height);
+  const horizon = (ridgeAt(far, 50) / 100) * input.height;
+  // A beach's palms stand up its sand, where its waves don't come (lib/sea.ts).
+  const beach = input.environment.biome === 'beach';
+  const small = (input.viewportWidth ?? input.width) > 650 ? 1 : (input.viewportWidth ?? input.width) / 638;
   const cut = gate.top + ((398 + 0.58 * 378) / 800) * s;
 
   const bedrock = rockOf(input.environment, input.seed);
@@ -951,7 +956,7 @@ function surroundings(
   for (let i = 0; i < n(wall ? 48 : 18); i++) {
     const x = random() * view.width;
     const t = wall ? Math.sqrt(random()) : random();
-    const y = horizon + t * Math.max(0, cut - horizon - 4);
+    const y = beach ? (ridgeAt(far, (x / input.width) * 100) / 100) * input.height + small * (SEA_REACH - 14 + 34 * t) : horizon + t * Math.max(0, cut - horizon - 4);
     if (!wall && Math.abs(x - gate.cx) < ring + 0.15 * s && (t > 0.4 || random() < 0.6)) continue; // the view through stays open
     const h = sized(s * (wall ? 0.6 + 1.3 * t : 0.25 + 0.45 * t) * (0.8 + random() * 0.4));
     // Never standing in the lava (a lava world's, lib/lava.ts).
@@ -1114,8 +1119,10 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const bedrock = rockOf(input.environment, input.seed);
 
   if (input.environment.mount === 'buried') {
-    // Level ground across the whole ring, easing down a little away from it.
-    const edge = groundEdge(width, gate, cut + 0.06 * s, cut, 0.58 * s, 1.25 * s, random, input.seed);
+    // Level ground across the whole ring, easing down a little away from it; on a beach a rise in the sand, the sea
+    // beyond it on both sides.
+    const beach = input.environment.biome === 'beach';
+    const edge = beach ? groundEdge(width, gate, cut + 0.19 * s, cut, 0.54 * s, 0.95 * s, random, input.seed) : groundEdge(width, gate, cut + 0.06 * s, cut, 0.58 * s, 1.25 * s, random, input.seed);
     const ground = [...edge, [width, height], [0, height]] as [number, number][];
     // A darker rim of disturbed earth where the ring goes in, and grass or stones along it.
     const rim = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.5 * s);

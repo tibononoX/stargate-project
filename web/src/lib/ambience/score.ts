@@ -4,7 +4,7 @@
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
 import { flashPace, flashesOf, rainRate, seasonNow, seededRandom, skyClock, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
-import { auroraStrike, boomStrike, caveStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, snowStrike, textureLevel, tickStrike, tremorStrike, waveStrike, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
+import { auroraStrike, boomStrike, caveStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, seaIce, snowStrike, surfSalt, surfWave, textureLevel, tickStrike, tremorStrike, waveOf, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
 import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
 import { airCutoff } from './thunder.ts';
@@ -645,7 +645,8 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
       const level = 0.06 * Math.max(clamp01((m.wind - 2) / 12) ** 1.2, 0.3 * clamp01(c.weather.rain * 2));
       if (level > 0) beds.push({ id: 'breath', voice: 'breath', level, params: { wind: clamp01((m.wind - 2) / 12), rain: c.weather.rain }, tones: { pitches: f.pitches, q: 4 } });
     } else if (f.kind === 'surf') {
-      beds.push({ id: 'wash', voice: 'wash', level: 0.05 * (0.5 + 0.5 * clamp01((m.wind - 2) / 13)), params: { period: f.period } });
+      const level = 0.05 * (0.5 + 0.5 * clamp01((m.wind - 2) / 13)) * (1 - seaIce(m.temperature));
+      if (level > 0) beds.push({ id: 'wash', voice: 'wash', level, params: { period: f.period } });
     } else if (f.kind === 'tones') {
       const level = 0.07 * clamp01((m.wind - 4) / 12) ** 1.5;
       if (level > 0) beds.push({ id: 'pillars', voice: 'tones', level, params: {}, tones: { pitches: f.pitches, q: f.q } });
@@ -672,15 +673,18 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
     if (at >= from && at < to) hits.push({ id, at, voice: 'strike', pan, level, strike, cutoff: air(metres), echo });
   };
   world.features.forEach((f, k) => {
-    const salt = (k + 1) * 64;
+    const salt = surfSalt(k);
     switch (f.kind) {
       case 'surf': {
-        const size = 0.5 + 0.5 * clamp01((m.wind - 2) / 13);
-        slots(f.period * 1000, salt, (slot, r) => {
-          const s = size * (0.85 + 0.3 * r());
-          const at = (slot + 0.3 * r()) * f.period * 1000;
-          push(`wave:${slot}`, at, waveStrike(s, f.cliffs, r), 0.12 * s, -0.6 + 1.2 * r(), 40, f.cliffs ? 0.5 : 0.2);
-        });
+        // (None breaks once the sea has frozen over.)
+        const size = (0.5 + 0.5 * clamp01((m.wind - 2) / 13)) * (1 - seaIce(m.temperature));
+        if (size <= 0.02) break;
+        const length = f.period * 1000;
+        for (let slot = Math.floor(from / length); slot * length < to; slot++) {
+          const w = surfWave(world.seed, salt, f.period, slot);
+          const s = size * w.size;
+          push(`wave:${slot}`, w.at, waveOf(s, f.cliffs, w.take, w.pace), 0.12 * s, w.pan, 40, f.cliffs ? 0.5 : 0.2);
+        }
         break;
       }
       case 'geysers':

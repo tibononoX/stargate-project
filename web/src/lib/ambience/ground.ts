@@ -9,7 +9,7 @@
 // of partials (decaying tones, gliding: a boom, a bar's modes, the ice's dispersive "pew") and bursts (noise in a
 // band, gliding: a crash, a roar, a hiss), each with its own start, attack, hold and decay.
 import { planetBody, planetGiant, seededRandom, tidalHeat, type Environment, type Variant } from '@stargate/shared';
-import { LIQUID_SECONDS, waterSeconds, type WaterEvent } from './liquids.ts';
+import { LIQUID_SECONDS, WAVE_BREAKS, waterSeconds, type WaterEvent } from './liquids.ts';
 import { CAVE_SECONDS, caveWater, type CaveEvent } from './caves.ts';
 import { WOOD_SECONDS, type WoodEvent } from './plants.ts';
 
@@ -116,8 +116,37 @@ const WAVES = 5;
  * beach, its foam fizzing up the sand, the water draining back; against cliffs, a boom and its spray.
  */
 export function waveStrike(size: number, cliffs: boolean, random: () => number): Strike {
-  return made('wave', { of: 'wave', size: Math.round(clamp01(size) * 3) / 3, cliffs, seed: 1 + Math.floor(WAVES * random()) }, between(random, 0.88, 1.12));
+  return waveOf(size, cliffs, 1 + Math.floor(WAVES * random()), between(random, 0.88, 1.12));
 }
+/** The same, one of its shore's waves (`take`) at its pace. */
+export const waveOf = (size: number, cliffs: boolean, take: number, pace: number): Strike => made('wave', { of: 'wave', size: Math.round(clamp01(size) * 3) / 3, cliffs, seed: take }, pace);
+
+/**
+ * A wave of a beach's swell, one each `period` s (its `slot`), the same for every player: when it is first heard and when
+ * it breaks (server time, ms), how big it is against the others (0.85 to 1.15), where it breaks first (-0.6 left to 0.6
+ * right), its sound's take and pace. The scene's waves are these (lib/sea.ts): each breaks as it is heard to.
+ */
+export type SurfWave = { at: number; breaks: number; size: number; pan: number; take: number; pace: number };
+export function surfWave(planet: number, salt: number, period: number, slot: number): SurfWave {
+  const random = seededRandom(Math.imul(planet, 3371) ^ Math.imul(slot, 0x2c1b3c6d) ^ Math.imul(salt, 0x165667b1), 97);
+  const size = 0.85 + 0.3 * random();
+  const at = (slot + 0.3 * random()) * period * 1000;
+  const take = 1 + Math.floor(WAVES * random());
+  const pace = between(random, 0.88, 1.12);
+  return { at, breaks: at + (1000 * WAVE_BREAKS) / pace, size, pan: -0.6 + 1.2 * random(), take, pace };
+}
+
+/** A beach's swell (its feature below), and what its waves are drawn from (`surfWave`'s salt: its place among the features); null elsewhere. */
+export function surfOf(env: Environment, seed: number, variant: Variant): { period: number; cliffs: boolean; salt: number } | null {
+  const features = env.biome === 'beach' ? featuresOf(env, seed, variant) : [];
+  const k = features.findIndex((f) => f.kind === 'surf');
+  const surf = features[k];
+  return surf?.kind === 'surf' ? { period: surf.period, cliffs: surf.cliffs, salt: surfSalt(k) } : null;
+}
+/** How much of the sea is frozen, 0 to 1: salt water freezes colder than a pond, waves keep it open longer still. */
+export const seaIce = (temperature: number) => 1 - ramp(temperature, -16, -8);
+/** The stream of the events of a planet's `k`th feature (score.ts groundHits). */
+export const surfSalt = (k: number) => (k + 1) * 64;
 
 /** A geyser erupting (liquids.ts): its water heaving in its throat and slopping over, then its jet, held, its water raining back, its steam. */
 export function geyserStrike(random: () => number): Strike {

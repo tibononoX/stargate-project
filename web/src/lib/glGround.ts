@@ -19,6 +19,8 @@ import { amongSpeed, type AmongForm, type AmongLook } from './among.ts';
 import { Glide } from './glide.ts';
 import type { DropsLook } from './drops.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
+import { FS_SEA, SEA_STRIP, VS_SEA } from './glSea.ts';
+import { EYE, WAVES, leanOf, paceOf, runUp, seaBox, seaRough, surge, swashNow, swashTime, wavesAt, whitecaps, type SeaLook } from './sea.ts';
 import { holdNext, mistField, ruffled, type GroundPlane, type HailLook, type Hold, type MistField, type SnowLook, type SoilLook, type WaterLook } from './groundCover.ts';
 import type { Mirror } from './glSurface.ts';
 import type { PuddleField } from './puddles.ts';
@@ -93,6 +95,8 @@ export type Drops = { kind: 'drops'; view: { width: number; height: number } } &
 
 /** The water on the near ground (lib/groundCover.ts): drawn as it moves. */
 export type Water = { kind: 'water' } & WaterLook;
+/** A beach's sea, from its horizon to as far as its waves run up the sand (lib/sea.ts, lib/glSea.ts): drawn as it moves. */
+export type SeaPass = { kind: 'sea' } & SeaLook;
 /** The mist it streams off as when a hurricane blows it away, over what stands on the ground: nothing the rest of the time. */
 export type Mist = { kind: 'mist'; water: WaterLook };
 /** The snow on it: drawn once into a texture, again when the snow or its light changes. */
@@ -102,10 +106,12 @@ export type HailCover = { kind: 'hail' } & HailLook;
 /** The patches of moss, lichen, silt or earth on it: the same. */
 export type SoilCover = { kind: 'soil' } & SoilLook;
 
-export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | Water | Mist | SnowCover | HailCover | SoilCover;
+export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | Water | SeaPass | Mist | SnowCover | HailCover | SoilCover;
 
 /** How often the water is drawn again when only the wind or what it mirrors moves it, ms. */
 export const WATER_EVERY = 50;
+/** How often the sea is (its waves move less than a px between two): its picture is laid again in the frames between. */
+export const SEA_EVERY = 40;
 
 /** Which thing among the ranges it is, from one moment to the next. */
 const hungKey = (q: AmongPass) => `${q.form}|${q.seed}|${Math.round(q.perKm * 100)}`;
@@ -231,6 +237,8 @@ export function passBox(pass: Pass, width: number, height: number): Rect | null 
       return pass.opacity > 0.003 ? cut(pass.box) : null;
     case 'water':
       return cut(pass.box);
+    case 'sea':
+      return cut(seaBox(pass));
     case 'mist':
       // (The ground, and as high over its far edge as the mist stands: lib/groundCover.ts mistField.)
       return cut({ x: 0, y: pass.water.plane.top - 120, w: Infinity, h: Infinity });
@@ -964,7 +972,7 @@ const clipBoxes = new Map<string, Rect | null>();
  * `land`: the layer of land drawn last (the clouds' shadows fall on it); `hides`: what hangs among the ranges drawn as
  * what it hides (over the lights behind it: the bloom's). `mirror`: what the water mirrors (lib/glCompositor.ts).
  */
-export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null };
+export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null; /** The server's time, ms: the sea's waves. */ clock?: number; /** Where the frame is drawn. */ target?: { fbo: WebGLFramebuffer | null; width: number; height: number } };
 
 /**
  * A falling layer's slant (degrees) in a gust: what falls is blown sideways as fast as the wind blows, so the slant's
@@ -1003,10 +1011,10 @@ export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'
 /** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
 type PassPrograms = 'fill' | 'fall' | 'bolt' | 'tex' | 'white' | 'blur';
 /** Those asked for when a planet first shows some (most have neither plumes nor hot springs; a clear dry sky nothing among its ranges). */
-type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'water' | 'mist' | 'snow' | 'hail' | 'soil';
-const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, water: FS_WATER, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
+type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
+const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
 /** The units of the water's and the snow's textures: the ground's clip, its relief, what the water mirrors. */
-const COVER_UNITS = { u_clipTex: 1, u_field: 2, u_mirror: 0, u_from: 0 } as const;
+const COVER_UNITS = { u_clipTex: 1, u_field: 2, u_mirror: 0, u_from: 0, u_coast: 1, u_isles: 2 } as const;
 
 /** Draws passes in a WebGL2 context it shares (the land's): its programs, and what it made once for them. */
 export class PassDrawer {
@@ -1026,6 +1034,14 @@ export class PassDrawer {
   /** Its water's hold on it (lib/groundCover.ts), that world's; where the mist it streams off as is. */
   private hold: (Hold & { seed: number }) | null = null;
   private mists: { field: PuddleField; key: string; made: MistField; tex: WebGLTexture } | null = null;
+  /** The sea: its edge's texture; how far the wind has carried its ripples (m), how far up the sand it has wetted (px), when that was (s), its planet. */
+  private coast: { of: readonly number[]; tex: WebGLTexture } | null = null;
+  private tide = { gone: 0, wet: 0, t: -1, planet: NaN };
+  /** Its picture, what it is of and when it was drawn (s); its strips have no buffers. */
+  private seaPicture: { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number; of: SeaPass; at: number } | null = null;
+  private bare: WebGLVertexArrayObject | null = null;
+  /** The land on its horizon, as drawn in this frame. */
+  private isles: { tex: WebGLTexture; w: number; h: number } | null = null;
   /** How far each layer of drops has fallen (px) and their sheets have swept by (by `what`); when that was (s). */
   private fell = new Map<string, { by: number; t: number }>();
   private broken = false;
@@ -1108,8 +1124,8 @@ export class PassDrawer {
 
   /** A late program, asked for when one of its kind is first drawn; null until it is ready. */
   private lateProgram(name: LatePrograms): Program | null {
-    const ref = (this.late[name] ??= requestProgram(this.gl, VS_QUAD, LATE[name], (made) => {
-      if (name === 'water' || name === 'mist' || name === 'snow' || name === 'hail' || name === 'soil') for (const [u, unit] of Object.entries(COVER_UNITS)) if (made.u[u]) this.gl.uniform1i(made.u[u], unit);
+    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : VS_QUAD, LATE[name], (made) => {
+      if (name === 'water' || name === 'sea' || name === 'mist' || name === 'snow' || name === 'hail' || name === 'soil') for (const [u, unit] of Object.entries(COVER_UNITS)) if (made.u[u]) this.gl.uniform1i(made.u[u], unit);
     }));
     const p = ref.get();
     if (!p && !ref.failed) this.awaiting = true;
@@ -1132,6 +1148,10 @@ export class PassDrawer {
     this.fields.clear();
     this.covers.clear();
     this.mists = null;
+    this.coast = null;
+    this.seaPicture = null;
+    this.bare = null;
+    this.isles = null;
   }
 
   /** Makes what the passes need (masks, ramps, tiles, glows) and frees what they no longer do. */
@@ -1173,7 +1193,7 @@ export class PassDrawer {
   /** Whether the water moves at every frame: rained on, in a strong wind, being blown away or filling again; not once it is gone. */
   private waterMoves(p: Water): boolean {
     const h = this.hold;
-    if (!p.field || !h) return p.rings > 0 || p.wind > 10;
+    if (!h) return p.rings > 0 || p.wind > 10;
     const left = h.left > 0 || p.keeps;
     return h.trail > 0 || (left && (p.rings > 0 || p.wind > 10)) || (h.gone ? h.left > 0 : h.left < 1 || p.tears);
   }
@@ -1814,15 +1834,12 @@ export class PassDrawer {
         w.run += dt * (260 + 13 * wind);
         w.t = frame.t;
         // A hurricane's gusts blow it away (lib/groundCover.ts holdNext); held still, it is as the wind leaves it.
-        let left = 1;
-        if (pass.field) {
-          const had = this.hold?.seed === pass.seed ? this.hold : null;
-          const hold = frame.still ? holdNext(null, { ...pass, blown: pass.blown || pass.tears }, 1, wind, 0) : holdNext(had, pass, frame.gust ?? 1, wind, dt);
-          this.hold = { ...hold, seed: pass.seed };
-          if (hold.trail <= 0) w.run = 0;
-          left = hold.left;
-          if (left <= 0 && !pass.keeps) return;
-        }
+        const had = this.hold?.seed === pass.seed ? this.hold : null;
+        const hold = frame.still ? holdNext(null, { ...pass, blown: pass.blown || pass.tears }, 1, wind, 0) : holdNext(had, pass, frame.gust ?? 1, wind, dt);
+        this.hold = { ...hold, seed: pass.seed };
+        if (hold.trail <= 0) w.run = 0;
+        const left = hold.left;
+        if (left <= 0 && !pass.keeps) return;
         gl.uniform4f(p.u.u_water!, pass.level - (1 - left) * pass.takes, pass.line, pass.rings, ruffled(wind) * (1 - pass.ice));
         gl.uniform1f(p.u.u_shore!, pass.keeps ? 1 : Math.min(1, 1.6 * left));
         gl.uniform4f(p.u.u_time!, (t / 0.9) % 4096, w.x, w.z, pass.ice);
@@ -1834,10 +1851,85 @@ export class PassDrawer {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         return;
       }
+      case 'sea': {
+        const p = this.lateProgram('sea');
+        if (!p) return;
+        // Its picture, as it was drawn a moment ago.
+        const w = Math.max(1, Math.round(box.w * frame.dpr));
+        const h = Math.max(1, Math.round(box.h * frame.dpr));
+        let pic = this.seaPicture;
+        if (pic && (pic.w !== w || pic.h !== h)) (gl.deleteTexture(pic.tex), gl.deleteFramebuffer(pic.fbo), (pic = null));
+        if (pic && pic.of === pass && frame.t >= pic.at && (frame.t - pic.at) * 1000 < SEA_EVERY - 4) return this.drawTexture(pic.tex, box, frame);
+        if (!pic) {
+          const tex = this.target(w, h, gl.RGBA8);
+          const fbo = gl.createFramebuffer()!;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+          pic = { tex, fbo, w, h, of: pass, at: frame.t };
+        }
+        this.seaPicture = Object.assign(pic, { of: pass, at: frame.t });
+        const isles = this.islesOf(pass, frame);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pic.fbo);
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        const { sea, k } = pass;
+        const gust = frame.gust ?? 1;
+        const wind = pass.wind * gust;
+        const waves = wavesAt(sea, frame.clock ?? 0, pass.height);
+        const up = surge(pass.height);
+        // The ripples carried by the wind; the sand wetted as far as the water comes, drying over a minute.
+        const d = this.tide;
+        const first = d.planet !== sea.planet || d.t < 0;
+        const dt = frame.still || first ? 0 : Math.min(0.5, Math.max(0, frame.t - d.t));
+        d.gone = (d.gone + dt * pass.across * (0.4 + 0.22 * wind)) % 65536;
+        d.wet = Math.max(up + swashNow(sea, waves), first ? up + 0.8 * runUp(pass.height) : d.wet - 0.2 * dt);
+        d.t = frame.t;
+        d.planet = sea.planet;
+        gl.useProgram(p.program);
+        gl.uniform4f(p.u.u_box!, box.x, box.y, box.w, box.h);
+        gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);
+        const strips = Math.ceil(box.w / SEA_STRIP);
+        gl.uniform1f(p.u.u_strips!, strips);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, isles);
+        gl.uniform1f(p.u.u_land!, isles ? pass.land : 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.coastOf(pass.coast));
+        gl.activeTexture(gl.TEXTURE0);
+        const m = frame.mirror?.tex ? frame.mirror : null;
+        gl.bindTexture(gl.TEXTURE_2D, m?.tex ?? null);
+        gl.uniform4f(p.u.u_mirrorOf!, m?.width ?? 1, m?.height ?? 1, m?.scale ?? 0, frame.dpr);
+        gl.uniform4f(p.u.u_view!, pass.middle, pass.horizon, pass.focal, k);
+        gl.uniform4f(p.u.u_sea!, pass.width, sea.slope, paceOf(sea), EYE);
+        const table = new Float32Array(WAVES * 4);
+        waves.forEach((w, i) => table.set(w, i * 4));
+        gl.uniform4fv(p.u.u_wave!, table);
+        gl.uniform1i(p.u.u_count!, waves.length);
+        const open = 1 - pass.ice;
+        gl.uniform4f(p.u.u_state!, seaRough(pass.wind) * open, whitecaps(pass.wind) * open, swashTime(sea), frame.still ? 0 : frame.t % 4096);
+        gl.uniform4f(p.u.u_air!, d.gone, Math.max(0, seaRough(wind) - seaRough(pass.wind)) * open, up * k, d.wet * k);
+        for (const [name, c] of [['u_deep', pass.deep], ['u_shallow', pass.shallow], ['u_sky', pass.sky], ['u_foam', pass.foam], ['u_shade', pass.shade], ['u_sand', pass.sand], ['u_fog', pass.fog]] as const) gl.uniform3f(p.u[name]!, ...c);
+        gl.uniform4f(p.u.u_far!, pass.haze, pass.veil, pass.flash, pass.ice);
+        gl.uniform1i(p.u.u_lamps!, pass.lamps.length);
+        if (pass.lamps.length > 0) {
+          gl.uniform4fv(p.u.u_lamp!, pass.lamps.flatMap((l) => [l.x, (l.altitude * Math.PI) / 180, l.strength, l.radius]));
+          gl.uniform3fv(p.u.u_lampColor!, pass.lamps.flatMap((l) => l.color));
+        }
+        gl.uniform3f(p.u.u_lean!, leanOf(pass.wind), sea.slant, pass.day);
+        gl.uniform1f(p.u.u_rain!, pass.pocked * open);
+        gl.disable(gl.BLEND);
+        gl.bindVertexArray((this.bare ??= gl.createVertexArray()!));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 2 * (strips + 1));
+        const { fbo, width, height } = frame.target ?? { fbo: null, width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.viewport(0, 0, width, height);
+        return this.drawTexture(pic.tex, box, frame);
+      }
       case 'mist': {
         const h = this.hold;
         const { field, plane, level, across, seed, mist } = pass.water;
-        if (!field || !h || h.seed !== seed || h.trail <= 0) return;
+        if (!h || h.seed !== seed || h.trail <= 0) return;
         const p = this.lateProgram('mist');
         if (!p) return;
         const tex = this.mistOf(field, plane, level, across);
@@ -1927,6 +2019,38 @@ export class PassDrawer {
     }
   }
 
+  /** The land on the sea's horizon, with the smoke and the fog on it: copied off the frame, where it has just been drawn. */
+  private islesOf(pass: SeaPass, frame: PassFrame): WebGLTexture | null {
+    const { target, box, dpr } = frame;
+    if (pass.land < 1 || !target) return null;
+    const gl = this.gl;
+    const w = Math.min(target.width, Math.round(pass.width * dpr));
+    const h = Math.round(pass.land * dpr);
+    const y = target.height - Math.round((pass.horizon - box.y) * dpr);
+    if (w < 1 || h < 1 || y < 0 || y + h > target.height) return null;
+    if (this.isles && (this.isles.w !== w || this.isles.h !== h)) (gl.deleteTexture(this.isles.tex), (this.isles = null));
+    this.isles ??= { tex: this.target(w, h, gl.RGBA8), w, h };
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.isles.tex);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.max(0, Math.round(-box.x * dpr)), y, w, h);
+    return this.isles.tex;
+  }
+
+  /** The still water's edge across the view (lib/sea.ts Coast), made once. */
+  private coastOf(coast: readonly number[]): WebGLTexture {
+    if (this.coast?.of === coast) return this.coast.tex;
+    const gl = this.gl;
+    if (this.coast) gl.deleteTexture(this.coast.tex);
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR);
+    for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, coast.length, 1, 0, gl.RED, gl.FLOAT, Float32Array.from(coast));
+    this.coast = { of: coast, tex };
+    return tex;
+  }
+
   /** Where the water's mist is as it goes (lib/groundCover.ts mistField), made once as it begins. */
   private mistOf(field: PuddleField, plane: GroundPlane, level: number, across: number): WebGLTexture {
     const key = `${level.toFixed(2)}|${across.toFixed(1)}`;
@@ -1948,6 +2072,10 @@ export class PassDrawer {
   private freeAll() {
     const gl = this.gl;
     if (this.mists) gl.deleteTexture(this.mists.tex);
+    if (this.coast) gl.deleteTexture(this.coast.tex);
+    if (this.seaPicture) (gl.deleteTexture(this.seaPicture.tex), gl.deleteFramebuffer(this.seaPicture.fbo));
+    if (this.bare) gl.deleteVertexArray(this.bare);
+    if (this.isles) gl.deleteTexture(this.isles.tex);
     for (const v of this.ramps.values()) gl.deleteTexture(v.tex);
     for (const v of this.clips.values()) if (v.tex) gl.deleteTexture(v.tex);
     for (const v of this.tiles.values()) if (v.tex) gl.deleteTexture(v.tex);
@@ -1964,6 +2092,7 @@ export class PassDrawer {
     for (const v of this.clips.values()) bytes += Math.round(v.box.w * dpr) * Math.round(v.box.h * dpr);
     for (const v of [...this.blooms.values(), ...this.covers.values()]) bytes += Math.round(v.box.w * dpr) * Math.round(v.box.h * dpr) * 4;
     for (const f of this.fields.keys()) bytes += f.cols * f.rows * 2;
+    for (const t of [this.seaPicture, this.isles]) if (t) bytes += t.w * t.h * 4;
     return bytes;
   }
 

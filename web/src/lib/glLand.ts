@@ -14,7 +14,7 @@ import { boundsOf, fans, flatten, lumOpacity, parseColor, strokes } from './glPa
 import { ringArea, triangulate } from './triangulate.ts';
 import { snowCaps } from './snowCaps.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
-import { amongPace, PassDrawer, passBox, WATER_EVERY, type Pass, type PassFrame, type Pool, type Water } from './glGround.ts';
+import { amongPace, PassDrawer, passBox, SEA_EVERY, WATER_EVERY, type Pass, type PassFrame, type Pool, type SeaPass, type Water } from './glGround.ts';
 import { plantsIn, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
@@ -1572,11 +1572,11 @@ export class LandRenderer {
     const drifted = !this.still && now - this.drawnAt >= amongPace(passes);
     // The near ground's water mirrors what lies behind this layer (lib/glCompositor.ts): drawn again as that changes or
     // as the wind ruffles it.
-    const water = passes.find((q): q is Water => q.kind === 'water');
+    const water = passes.find((q): q is Water | SeaPass => q.kind === 'water' || q.kind === 'sea');
     const mirror = water || this.mirrored >= 0 ? (this.surface.mirror?.() ?? null) : null;
     if (mirror) mirror.used = !!water;
     if (!water) this.mirrored = -1;
-    const ripples = !!water && now - this.drawnAt >= WATER_EVERY && ((mirror && mirror.version !== this.mirrored) || (water.wind > 0.05 && water.ice < 1 && !this.still));
+    const ripples = !!water && now - this.drawnAt >= (water.kind === 'sea' ? SEA_EVERY : WATER_EVERY) && ((mirror && mirror.version !== this.mirrored) || ((water.kind === 'sea' || water.wind > 0.05) && water.ice < 1 && !this.still));
     if (!dirty && !moving && !this.drewMoving && !drifted && !ripples) return;
     if (water) this.mirrored = mirror?.version ?? 0;
     this.drewMoving = moving;
@@ -1586,7 +1586,7 @@ export class LandRenderer {
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, mirror };
+    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, mirror, clock: this.clock, target: { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height } };
     // A group: drawn into its target, laid on the canvas when the next item isn't of it.
     let open: Cast | null = null;
     const close = () => {

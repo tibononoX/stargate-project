@@ -985,6 +985,37 @@ seasons per planet, the seasonal biomes going through their looks, a gas giant's
 weather systems with fronts instead of independent spells, clouds in layers at real heights (an overcast greying the
 whole sky), clouds among the ranges, the boxed-cloud bug first).
 
+### The sea (the owner's request of 2026-12-06: "fix and improve the ocean water")
+
+**Done 2026-12-06.** A beach's sea was flat streaks over a mirrored sky: no waves, no surf, grey at a vivid dawn. Now:
+- **Its waves are the soundscape's** (`web/src/lib/ambience/ground.ts` `surfWave`): one each swell's period (7 to 14 s by
+  seed), the same for every player by the server's time, each breaking at the moment its sound does. Their height is the
+  world's own swell and what the wind raises, more under a low gravity (`lib/sea.ts` `waveHeight`, at most 5 m). Each runs
+  in as fast as the depth lets it, steepens, breaks where it is over 0.78 of the depth, first where it is highest, goes
+  on as a bore of foam, runs up the sand in lobes and drains back, the sand dark where it was.
+- **Seen from a low eye, in metres** (3 m up; the still water's edge some 20 m off): near waves stand up, far ones close
+  into lines. The shore is a shallow bay or a point by seed, lower than the land's edge elsewhere (`terrain.ts`
+  `groundEdge`), and on a tall window the horizon and the shore stay with the gate (`seaHeight`: lower down, the sand in
+  front of the gate hid them). Nothing stands where the waves come (`SEA_REACH`); a buried gate stands on a narrower rise, the
+  sea on both sides of it; the small palms that lined the water are gone (the big ones stand up the sand).
+- **Its colours are the sky's and its own.** It mirrors the sky as drawn, its clouds, aurora and giant; the islands and the
+  headlands on its horizon too, upside down under them (copied off the frame as drawn, with their smoke and fog): whole
+  in a light air, in dashes in a breeze, gone in a strong wind (the owner: "is the ocean reflecting the island btw?").
+  What comes back up from the water is lit from overhead, not by the low sun (a teal sea turned olive at dawn); a wave's
+  face takes more of the sky under a low sun (it stood out blue in a red evening). The sun, a second one and, once it is dark,
+  the moons lay paths of glints on it, as wide as the wind makes them (Cox and Munk). A mirror only in a dead calm.
+- **The weather on it**: ripples in strokes, in groups with calm lanes, closer in the wind; whitecaps from a fresh breeze up
+  (Monahan); the rain's pocks; fog and haze by distance; a storm's water piled up the sand; floes as it freezes (-8 to
+  -16 °C), and then no wave is drawn or heard.
+- **Drawn by one shader** (`lib/glSea.ts`; WebGL alone, the owner's rule: the browser's drawing keeps its old strokes), over
+  the band from the horizon to the waves' reach. Where each wave is in a column is worked out once a column, in the vertex
+  shader; noises and strokes four at a time. Into a picture of its own, drawn again every 40 ms (its waves move less than a px
+  between two) and laid in the frames between. On an RTX 4060 Ti at 1080p: 0.29 ms a draw, 18 to 20 a second (the old one:
+  0.15 ms, 20 a second in a calm, 60 in a storm); compiled in some 0.6 s, aside, a plain fill in its place until then.
+- Judged on real worlds at their own hours and weather: `web/seas.html` (`src/tuner/Seas.tsx`, not built).
+- Not done, ideas: tides from the moons, surf that glows at night on some worlds, foam round the rocks, a line of weed on
+  the sand.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

@@ -322,7 +322,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       filled from its lowest hollows: puddle shapes, floods, rain rings), groundCover.ts + glCover.ts (what lies on
                       that relief, on the graphics card: ragged patches of soil, water that mirrors what is behind it
                       (glCompositor.ts's mirror), ruffled by the wind, blown away by a hurricane (`holdNext`), frozen from its shores
-                      in, snow, hailstones), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
+                      in, snow, hailstones), sea.ts + glSea.ts (a beach's sea, the owner's request, 2026-12-06; REBUILD_PLAN "The sea":
+                      its waves are the soundscape's, ambience/ground.ts `surfWave`, each breaking as it is heard to; their height by
+                      the swell, the wind, the gravity; in metres from a low eye, `EYE`; its edge `coast`, terrain.ts `groundEdge` of a
+                      beach, laid out for at most `seaHeight`: on a tall window the horizon stays with the gate; nothing stands within
+                      `SEA_REACH` of it; the sky as drawn mirrored in it, and the land on its horizon, `islesOf`; lit from overhead,
+                      `underLight`; one shader into a picture kept `SEA_EVERY` 40 ms; no backticks in a shader's comments: they end
+                      its string), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
                       (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`),
                       among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
@@ -504,7 +510,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, not built); web/skies.html (src/tuner/skies.ts, not built): dozens of real skies at once, the clouds alone
-                      (?from, &count, &kinds, &hour, &towering, &crop); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
+                      (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, not built): real beaches
+                      at their own hours and weather (?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a

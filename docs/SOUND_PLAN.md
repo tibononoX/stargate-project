@@ -635,7 +635,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      side a fraction of a millisecond later). `groundVoices.ts` (the texture bed, with a lava lake's roar and the
      hiss where rain falls on it, a hot spring's steam; the surf's wash; `strikeHit`). The pillars reuse life's wind
      through holes (lifeVoices.ts windHoles). In the score `groundBeds`, `groundHits` (seeded slots: every player
-     hears the same wave), the mixer's fourth track (the water's and the ground's events), a cloud forest's drip
+     hears the same wave; since the sea was redone, 2026-12-06, `surfWave` gives them, the same as before, to the
+     scene too, which draws each breaking as it is heard to; frozen over, the sea is silent, its far wash too), the mixer's fourth track (the water's and the ground's events), a cloud forest's drip
      always (the plan's), the tuner's readout of the planet's water and ground.
    - **The lava against the owner's recordings** (measured in the browser, `thunderCompare.ts` `bursty` and
      `groundTextureCheck`, the recordings copied next to the page and deleted after): their bursts 1.3 to 1.6 a

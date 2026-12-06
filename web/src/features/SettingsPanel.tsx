@@ -90,7 +90,7 @@ function DisplaySettings() {
         <span>
           Let the browser run the animations
           <HelpTip label="Let the browser run the animations">
-            The stars, glows and the land&apos;s small motions (and the particles and clouds, if the graphics card
+            The stars, glows and the land&apos;s small motions (and the rain, snow and embers, if the graphics card
             doesn&apos;t draw them) are then moved by the browser itself, at your screen&apos;s own rate (they no
             longer keep to the limit above; the counter then shows the frames your browser draws). Much lighter for
             the processor in Firefox, a little more work for the graphics card. Worth trying if the game stutters.
@@ -102,10 +102,10 @@ function DisplaySettings() {
         <span>
           Draw the landscape with the graphics card
           <HelpTip label="Draw the landscape with the graphics card">
-            The sky (its stars, sun, moons and lights), the land, the clouds, the aurora, the gas giant and the falling
-            rain, snow and embers are drawn by your graphics card (WebGL2): the same picture, far less work for the
-            browser. Off, the browser draws them
-            itself, as before. If your browser can&apos;t, it draws them itself anyway.
+            The sky (its stars, sun, moons and lights), the land, the sea, the clouds, the aurora, the gas giant and the
+            falling rain, snow and embers are drawn by your graphics card (WebGL2), with far less work for the browser.
+            Off, the browser draws a plainer landscape itself: no clouds, aurora, smoke or puddles, no waves on the
+            sea. If your browser can&apos;t use the graphics card, you get that one anyway.
           </HelpTip>
         </span>
         <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />

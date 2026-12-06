@@ -169,6 +169,9 @@ describe('its events', () => {
     expect(waves.length).toBe(20);
     const level = (c: Conditions) => groundHits(beach, c, 0, period * 1000 * 20).reduce((a, h) => a + (h.voice === 'strike' ? h.level : 0), 0);
     expect(level(when(30, { wind: 0.8 }))).toBeGreaterThan(level(when(30, { wind: 0 })));
+    // Frozen over, the sea is silent: no wave, no far wash.
+    expect(groundHits(beach, when(30, { temperature: -20 }), 0, period * 1000 * 20)).toEqual([]);
+    expect(groundBeds(beach, when(30, { temperature: -20 }))).toEqual([]);
     const { world: basin } = world('geothermal', 'geysers', 6);
     const geysers = (basin.features.find((f) => f.kind === 'geysers') as Extract<Feature, { kind: 'geysers' }>).geysers;
     const span = Math.max(...geysers.map((g) => g.interval)) * 60_000 * 6;
