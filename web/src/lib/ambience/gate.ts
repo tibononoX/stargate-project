@@ -7,6 +7,7 @@ import type { GateState } from '@stargate/shared';
 import { seededRandom } from '@stargate/shared';
 import { STRIKE_TRIM, type Burst, type Strike } from './ground.ts';
 import { songOf } from './life.ts';
+import { WINGS_SECONDS } from './vocal.ts';
 import type { Hit } from './score.ts';
 import { LOOPS, loopsFor } from '../sounds.ts';
 import type { SoundWorld } from './world.ts';
@@ -85,17 +86,9 @@ export function gateEvents(prev: GateState | null, gate: GateState | null): Gate
   return out;
 }
 
-/** A bird taking off: its wingbeats, quick soft bursts of air, slowing and fading as it climbs away. */
+/** A bird or a few taking off: their wingbeats (vocal.ts wings), slowing and fading as they climb away. */
 function wingsStrike(random: () => number): Strike {
-  const beats = 12 + Math.floor(random() * 10);
-  const rate = between(random, 14, 24);
-  const bursts: Burst[] = [];
-  for (let i = 0; i < beats; i++) {
-    const at = i / (rate * (1 - (0.35 * i) / beats));
-    bursts.push({ at, band: between(random, 900, 2200), to: 800, q: 0.8, level: 1 - (0.7 * i) / beats, attack: 0.008, hold: 0.004, decay: 0.03 });
-  }
-  const end = Math.max(...bursts.map((b) => b.at + b.attack + b.hold + b.decay));
-  return { kind: 'wings', partials: [], bursts, length: end + 0.1, trim: STRIKE_TRIM.wings };
+  return { kind: 'wings', partials: [], bursts: [], length: WINGS_SECONDS + 0.1, trim: STRIKE_TRIM.wings, made: { of: 'wings', seed: 1 + Math.floor(8 * random()) } };
 }
 
 /**
@@ -116,8 +109,8 @@ export function startleHits(world: SoundWorld, at: number, random = seededRandom
   for (let k = 0; k < calls; k++) {
     const bird = birds[Math.floor(random() * birds.length)]!;
     const who = bird.individuals[Math.floor(random() * bird.individuals.length)]!;
-    // An alarm call: short sharp chirps, higher than its song.
-    const song = songOf({ kind: 'chirps', seed: bird.seed + 7, pitch: Math.min(7000, bird.pitch * 1.3) }, 0, random);
+    // Its alarm call: a hard quick scolding, or a thin high seep (vocal.ts).
+    const song = songOf({ ...bird, pitch: Math.min(5200, Math.max(2200, bird.pitch * 1.2)) }, 0, random, true);
     hits.push({ id: `startle:call:${at}:${k}`, at: at + between(random, 100, 1500), voice: 'song', pan: who.pan, level: bird.level * Math.min(1, 15 / who.distance), song, cutoff: 16000, echo: 0.2 });
   }
   return hits;

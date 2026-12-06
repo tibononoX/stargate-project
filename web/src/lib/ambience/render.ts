@@ -4,14 +4,15 @@
 // off the page's thread, so nothing on the screen waits for a sound.
 import { seededRandom } from '@stargate/shared/random';
 import { convolve, convolverScale, echoOf, halved, type Echo } from './convolve.ts';
-import { renderChorus } from './creatures.ts';
+import { DRONE_LOOPS, renderChorus, renderDrone } from './creatures.ts';
 import { renderTexture } from './groundTextures.ts';
-import type { Texture } from './ground.ts';
-import type { Chorus } from './life.ts';
+import type { MadeEvent, Texture } from './ground.ts';
+import type { Chorus, Drone } from './life.ts';
+import { renderSong, wings, type SongSpec } from './vocal.ts';
 import { drops, hailstones, impulseResponse, noise, outdoorImpulse, type HailSurface } from './textures.ts';
 import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
 import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
-import { farSurf, torrent, waterEvent, type WaterEvent } from './liquids.ts';
+import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
 export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | DropField;
@@ -34,8 +35,12 @@ export type Job =
   | { kind: 'texture'; texture: Texture; rate: number; seconds: number; layer: number }
   /** A place's echo (score: world.space): a stereo impulse made from its length and brightness; `salt`, whose (the soundscape's, the gate's). */
   | { kind: 'echo'; rate: number; decay: number; brightness: number; seed: number; salt: number; predelay?: number }
-  /** An event of water (liquids.ts): a wave, a geyser, the gate's rush of bubbles under the sea. */
-  | { kind: 'water'; event: WaterEvent; rate: number }
+  /** A creature's phrase (vocal.ts), at its own rate. */
+  | { kind: 'song'; song: SongSpec }
+  /** Bees over a meadow, a floater grove's bladders (creatures.ts). */
+  | { kind: 'drone'; drone: Extract<Drone, { kind: 'bees' | 'bladders' }> }
+  /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off. */
+  | { kind: 'event'; event: MadeEvent; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
@@ -55,8 +60,14 @@ export function runJob(job: Job): Rendered {
       return { channels: renderTexture(job.texture, job.rate, job.seconds, job.layer), rate: job.rate };
     case 'echo':
       return { channels: impulseResponse(job.rate, job.decay, job.brightness, seededRandom(job.seed, job.salt), job.predelay), rate: job.rate };
-    case 'water':
-      return { channels: waterEvent(job.event, job.rate), rate: job.rate };
+    case 'song': {
+      const { samples, rate } = renderSong(job.song);
+      return { channels: [samples], rate };
+    }
+    case 'drone':
+      return { channels: renderDrone(job.drone, job.drone.kind === 'bees' ? job.drone.pitch : job.drone.pitches[0]), rate: DRONE_LOOPS[job.drone.kind].rate };
+    case 'event':
+      return { channels: job.event.of === 'wings' ? evented(...wings(job.event.seed, job.rate), job.rate) : waterEvent(job.event, job.rate), rate: job.rate };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       limitThunder(channels, job.rate, job.crest);

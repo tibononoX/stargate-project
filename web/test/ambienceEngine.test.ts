@@ -600,20 +600,15 @@ describe('the ambience mixer', () => {
     engine.setPlace(place('clear'));
     second();
     const nodes = ctx.nodes.length;
-    const song = songOf({ kind: 'whistle', seed: 5, pitch: 3000 }, 0, () => 0.5);
-    engine.play({ id: 'bird', at: now(), voice: 'song', pan: 0.4, level: 0.1, song, cutoff: 12000, echo: 0.3 });
+    const song = songOf({ kind: 'whistle', seed: 5, pitch: 3000 }, 0, () => 0.7);
+    engine.play({ id: 'song', at: now() + 500, voice: 'song', pan: 0.3, level: 0.1, song, cutoff: 9000, echo: 0.3 });
     const added = ctx.nodes.slice(nodes);
-    const voice = added.find((n) => n.kind === 'oscillator') as FakeSource;
-    expect(voice.type).toBe('sine');
-    const at = voice.startedAt!;
-    // Each note's pitch set at its start and gliding to its end.
-    const glides = voice.frequency.events.filter((e) => e.kind === 'exp');
-    expect(glides.length).toBe(song.notes.length);
-    song.notes.forEach((n, i) => expect(glides[i]!.at).toBeCloseTo(at + n.at + n.length, 9));
-    // Its loudness rising and falling with each note.
-    const env = added.find((n) => n.kind === 'gain' && (n as unknown as { gain: FakeParam }).gain.events.some((e) => e.kind === 'ramp')) as unknown as { gain: FakeParam };
-    expect(env.gain.events.filter((e) => e.kind === 'ramp').length).toBe(2 * song.notes.length);
-    // Stopped once sung, and on the life track (a mute takes it).
+    // Its phrase made whole, played once at its moment and pace, its highs as far as it is, then gone.
+    const voice = added.find((n) => n instanceof FakeSource) as FakeSource;
+    const at = ctx.currentTime + 0.5;
+    expect(voice.startedAt).toBeCloseTo(at, 9);
+    expect(voice.playbackRate.value).toBe(song.pace);
+    expect(voice.buffer!.duration).toBeCloseTo(song.length * song.pace, 3);
     expect(voice.stoppedAt).toBeCloseTo(at + song.length + 0.2, 9);
     expect(engine.report().tracks.map((t) => t.id)).toContain('life');
   });
@@ -627,16 +622,27 @@ describe('the ambience mixer', () => {
     const outs = { dry: out, echo: out } as unknown as Outs;
     const buffers = () => ctx.nodes.filter((n) => n.kind === 'buffer' && (n as FakeSource).buffer?.duration && (n as FakeSource).buffer!.duration > 5);
     const player = startBed(kit, 'chorus', outs, 0, { chorus });
+    player.set(0.05, { pace: 1 }, 0);
     const loops = buffers() as FakeSource[];
     expect(loops.length).toBe(2);
     for (const l of loops) expect(l.loop).toBe(true);
     expect(loops[1]!.buffer!.duration / loops[0]!.buffer!.duration).toBeCloseTo(1.21, 3);
-    player.set(0.05, { pace: 1.3 }, 1);
-    for (const l of loops) expect(l.playbackRate.events.at(-1)).toMatchObject({ kind: 'target', value: 1.3 });
+    // A little warmer: the same loops, a shade quicker. Much warmer: new ones, made at that pace, the old faded out.
+    player.set(0.05, { pace: 1.06 }, 1);
+    expect(buffers().length).toBe(2);
+    for (const l of loops) expect(l.playbackRate.events.at(-1)!.value).toBeCloseTo(Math.sqrt(1.06), 9);
+    player.set(0.05, { pace: 1.3 }, 2);
+    const warm = (buffers() as FakeSource[]).slice(2);
+    expect(warm.length).toBe(2);
+    for (const l of warm) expect(l.playbackRate.events.at(-1)!.value).toBeCloseTo(Math.sqrt(1.3 / 1.25), 9);
+    expect((only(loops[0]!) as unknown as { gain: FakeParam }).gain.events.at(-1)!.value).toBe(0);
+    expect((only(warm[0]!) as unknown as { gain: FakeParam }).gain.events.at(-1)!.value).toBe(1);
+    player.set(0.05, { pace: 1.3 }, 20);
+    expect(loops[0]!.stoppedAt).not.toBeNull();
     // A second time, the same buffers (kept in the kit), not rendered again.
-    startBed(kit, 'chorus', outs, 0, { chorus });
+    startBed(kit, 'chorus', outs, 0, { chorus }).set(0.05, { pace: 1 }, 0);
     const again = buffers() as FakeSource[];
-    expect(again[2]!.buffer).toBe(loops[0]!.buffer);
+    expect(again[4]!.buffer).toBe(loops[0]!.buffer);
     expect(() => startBed(kit, 'chorus', outs, 0)).toThrow();
   });
 
@@ -665,7 +671,7 @@ describe('the ambience mixer', () => {
 
   it("plays a wave made in the worker at its moment and pace, then takes it down; none once the planet is left", () => {
     const water: { done: () => void }[] = [];
-    const late: Renderer = { run: (job, done) => (job.kind === 'water' ? void water.push({ done: () => done({ channels: [new Float32Array(24000), new Float32Array(24000)], rate: 24000 }) }) : quietThunders.run(job, done)) };
+    const late: Renderer = { run: (job, done) => (job.kind === 'event' ? void water.push({ done: () => done({ channels: [new Float32Array(24000), new Float32Array(24000)], rate: 24000 }) }) : quietThunders.run(job, done)) };
     const { ctx, engine, second, place, now } = setup(late);
     engine.setPlace(place('clear'));
     second();

@@ -3,7 +3,7 @@ import { seededRandom } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { geyserStrike, textureOf, waveStrike } from '../src/lib/ambience/ground.ts';
 import { TEXTURE_RATE, renderTexture } from '../src/lib/ambience/groundTextures.ts';
-import { LIQUID_SECONDS, WAVE_BREAKS, geyserCourse, waterEvent, waterSeconds, type LiquidId } from '../src/lib/ambience/liquids.ts';
+import { LIQUID_SECONDS, WAVE_BREAKS, geyserCourse, waterEvent, waterSeconds, type LiquidId, type WaterEvent } from '../src/lib/ambience/liquids.ts';
 import { runJob } from '../src/lib/ambience/render.ts';
 
 const RATE = TEXTURE_RATE;
@@ -89,7 +89,7 @@ describe('a wave', () => {
     const waves = Array.from({ length: 60 }, (_, i) => waveStrike(0.7, false, seededRandom(i, 1)));
     expect(new Set(waves.map((w) => JSON.stringify(w.made))).size).toBe(5);
     expect(new Set(waves.map((w) => w.pace)).size).toBe(60);
-    for (const w of waves) expect(w.length).toBeCloseTo(waterSeconds(w.made!) / w.pace! + 0.3, 6);
+    for (const w of waves) expect(w.length).toBeCloseTo(waterSeconds(w.made as WaterEvent) / w.pace! + 0.3, 6);
     expect(waveStrike(0.7, false, seededRandom(1, 1))).toEqual(waves[1]);
   });
 });
@@ -97,7 +97,7 @@ describe('a wave', () => {
 describe('the other events', () => {
   it('a geyser heaves and slops, then its jet holds, then it falls quiet', () => {
     const strike = geyserStrike(seededRandom(4, 1));
-    const event = strike.made!;
+    const event = strike.made as WaterEvent;
     const { lead, hold, length } = geyserCourse(event.seed);
     expect(strike.length).toBeCloseTo(length + 0.3, 6);
     const second = pieces(waterEvent(event, RATE)[0], 1);
@@ -114,7 +114,7 @@ describe('the other events', () => {
 
   it('each is as loud as every strike, its peaks held, made by the worker', () => {
     for (const event of [{ of: 'wave', size: 1, cliffs: true, seed: 2 }, { of: 'rush', seed: 2 }] as const) {
-      const { channels, rate } = runJob({ kind: 'water', event, rate: RATE });
+      const { channels, rate } = runJob({ kind: 'event', event, rate: RATE });
       expect(rate).toBe(RATE);
       const [l, r] = channels as [Float32Array, Float32Array];
       let loudest = 0;

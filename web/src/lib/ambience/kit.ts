@@ -9,6 +9,8 @@ export { HAIL, type BufferName };
 
 /** How many of the planets' own rendered buffers the kit keeps (the last planets' choruses): the oldest go first. */
 const RENDERED_KEPT = 24;
+/** And how many of the creatures' phrases (a second or three each). */
+const SONGS_KEPT = 64;
 
 type Use = (buffer: AudioBuffer) => void;
 
@@ -22,6 +24,7 @@ export function bufferOf(ctx: BaseAudioContext, { channels, rate }: Rendered): A
 export class Kit {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly own = new Map<string, AudioBuffer>();
+  private readonly songs = new Map<string, AudioBuffer>();
   /** Being rendered: who waits for each. */
   private readonly asked = new Map<string, Use[]>();
   constructor(readonly ctx: BaseAudioContext, readonly renderer: Renderer = inPlace) {}
@@ -47,15 +50,16 @@ export class Kit {
    * while it is among the last RENDERED_KEPT asked for; given to `use` (at once when it is there).
    */
   rendered(key: string, job: Job, use: Use): void {
-    const buffer = this.own.get(key);
+    const [kept, most] = job.kind === 'song' ? [this.songs, SONGS_KEPT] : [this.own, RENDERED_KEPT];
+    const buffer = kept.get(key);
     if (buffer) {
-      this.own.delete(key);
-      this.own.set(key, buffer);
+      kept.delete(key);
+      kept.set(key, buffer);
       return use(buffer);
     }
     this.ask(key, job, use, (made) => {
-      this.own.set(key, made);
-      if (this.own.size > RENDERED_KEPT) this.own.delete(this.own.keys().next().value!);
+      kept.set(key, made);
+      if (kept.size > most) kept.delete(kept.keys().next().value!);
     });
   }
 

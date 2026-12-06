@@ -76,18 +76,21 @@ export type Partial = { at: number; from: number; to: number; level: number; att
 /** A burst of noise in a band (its middle gliding `band` to `to`, `band / q` wide), with the same envelope. */
 export type Burst = { at: number; band: number; to: number; q: number; level: number; attack: number; hold: number; decay: number };
 export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust';
+/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts). */
+export type MadeEvent = WaterEvent | { of: 'wings'; seed: number };
+
 /**
  * One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). Water's
  * is `made` (liquids.ts, in the worker), played at its `pace`.
  */
-export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; length: number; trim: number; made?: WaterEvent; pace?: number };
+export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; length: number; trim: number; made?: MadeEvent; pace?: number };
 
 /**
  * Each kind's trim (dB): measured offline in the browser (2026-12-06), every kind at level 1 to about -16 dB RMS
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
  * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 6.4, gust: -4.3 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });

@@ -846,6 +846,28 @@ hum, going through); a Mars 22 dB down, nothing above 720 Hz; a Titan 2 dB up. T
 under 0.1 bar, about 1.5 and 3 % of the seeds' worlds. The page's own sounds (the chat's bell), the SGC's room (Earth's
 air) and the sea (its water) as they were.
 
+**Every animal remade** (the owner, 2026-12-06: "do a pass on all animals sounds so far, and improve them a lot"): **done
+2026-12-06** (`vocal.ts`, `creatures.ts`). Each call was one oscillator sliding in straight lines, its notes random.
+- **Phrases made whole in the worker** (2 to 18 ms each, 64 kept), as animals make sound: a syrinx's tone (curved glides,
+  breath, a little wobble, faint harmonics, two voices); a throat (vocal folds never quite even, breaking, wild in a
+  roar, through a mouth that opens); pulses ringing a body; breath. Built as song is: a species' own syllables, repeated
+  and strung in its own order, each time a little different (three takes).
+- **Birds**: a tit's couplet over and over, small tunes, slurs; one-syllable trills that swell; a thrush's fluty phrases
+  and thin twitter; sparrows; a dove's lilt, some purring; hoarse crows; a wood owl's long hoot, wait and quaver, or a
+  great owl's rhythm; a nightjar changing gear; a gull's long call; redshanks, curlews bubbling over. **Far animals**:
+  wolves joining on notes of their own, a lion's moans, roars and grunts, a hyena's whoop, an elk climbing by steps then
+  grunting, a great reptile's bellow. **Under the sea**: a fish's drumming, the deep's slow bending units. **Alien**:
+  tethers sticking and slipping, scales rattling, counted knocks on stone, caps popping, floaters' valves fluttering.
+- **Choruses**: a file struck tooth by tooth, a tymbal buckling in and out, a vocal sac ringing (bullfrogs now); some near,
+  twice as many beyond; in bouts, frogs answering each other. **The warmth** quickens them without raising their pitch (a
+  faster loop did: on a hot night crickets were half as high again, on a cold one a third of it).
+- **Bees** come, hover, land and leave, bending as they pass; the bladders breathe. **Startled birds** scold or seep, their
+  wings beat the air and clap. **The dawn chorus** fuller: each song bird 6 to 12 phrases a minute at its height (3 to
+  11 before), two to four of each kind within hearing.
+- Checked by their spectrograms against what such animals' look like, and their loudness against the old ones (within a
+  few dB). Cheaper: a calm plain 2.0 % of a core in Edge and 1.3 in Firefox (2.8 and 2.4 before), a forest at dawn 2.2 and
+  1.3 (2.7 and 2.1). Not checked: by ear.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

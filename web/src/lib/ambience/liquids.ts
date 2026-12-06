@@ -280,7 +280,11 @@ export function waterEvent(event: WaterEvent, rate: number): [Float32Array, Floa
   if (event.of === 'wave') wave(field, 0.6 + 0.4 * event.size, event.cliffs);
   else if (event.of === 'geyser') geyser(field, event.seed);
   else rush(field);
-  const { left, right } = field;
+  return evented(field.left, field.right, rate);
+}
+
+/** An event as loud as every strike (its loudest second at -16 dB), its peaks rounded off, its ends faded. */
+export function evented(left: Float32Array, right: Float32Array, rate: number): [Float32Array, Float32Array] {
   let loudest = 0;
   for (let from = 0; from + rate <= left.length; from += rate / 4) {
     let e = 0;

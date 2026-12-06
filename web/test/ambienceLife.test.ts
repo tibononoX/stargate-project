@@ -2,9 +2,10 @@
 // planet has, what they sing, when, and their choruses as rendered.
 import { ALIEN_BIOMES, ATMOSPHERE_PRESETS, BIOMES, deriveEnvironment, planetBody, windSpeed, type Biome, type Environment, type Weather } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHORUS_PEAK, CHORUS_RATE, callLength, chorusSeconds, loudestTenths, renderChorus } from '../src/lib/ambience/creatures.ts';
+import { CHORUS_PEAK, CHORUS_RATE, DRONE_LOOPS, callLength, chorusSeconds, loudestTenths, renderChorus, renderDrone, warmedCall } from '../src/lib/ambience/creatures.ts';
 import { NO_LIFE, activity, chorusPace, dayPart, lifeOf, songOf, type LifeMoment, type Singer, type SongKind } from '../src/lib/ambience/life.ts';
 import { bedsOf, hitsBetween, lifeBeds, lifeHits, type Conditions } from '../src/lib/ambience/score.ts';
+import { phraseOf, renderSong } from '../src/lib/ambience/vocal.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 const world = (biome: Biome, seed = 4242, variant?: string, earth = false) => {
@@ -93,35 +94,14 @@ describe('their songs', () => {
     const a = songOf(singer('whistle'), 0, steady);
     expect(songOf(singer('whistle'), 0, steady)).toEqual(a);
     const b = songOf(singer('whistle'), 0, () => 0.9);
-    expect(b.notes.length).toBe(a.notes.length);
-    expect(b.notes[0]!.from).not.toBe(a.notes[0]!.from);
-    expect(Math.abs(Math.log2(b.notes[0]!.from / a.notes[0]!.from))).toBeLessThan(0.05);
-    expect(songOf(singer('whistle'), 1, steady).notes).not.toEqual(a.notes);
-  });
-
-  it('makes each kind of song as it should be', () => {
-    for (const kind of [...EARTH_SONGS, 'creak', 'rattle', 'clicks', 'puff', 'sigh', 'scrape'] as SongKind[]) {
-      const song = songOf(singer(kind), 0, steady);
-      expect(song.notes.length, kind).toBeGreaterThan(0);
-      expect(song.length, kind).toBeGreaterThan(0);
-      expect(song.length, kind).toBeLessThan(8);
-      for (const n of song.notes) {
-        expect(n.at + n.length).toBeLessThanOrEqual(song.length + 1e-9);
-        expect(n.level).toBeGreaterThan(0);
-        expect(n.level).toBeLessThanOrEqual(1);
-      }
-    }
-    // A trill: one note repeated 10 to 22 times a second.
-    const trill = songOf(singer('trill', 5000), 0, steady).notes.slice(-6);
-    const step = (trill[5]!.at - trill[0]!.at) / 5;
-    expect(1 / step).toBeGreaterThan(9);
-    expect(1 / step).toBeLessThan(24);
-    // An owl's hoot is low and soft, a gull's cry harsh, a churr throbs.
-    expect(songOf(singer('hoot', 400), 0, steady).wave).toBe('triangle');
-    expect(songOf(singer('cry', 900), 0, steady).wave).toBe('sawtooth');
-    expect(songOf(singer('churr', 1000), 0, steady).tremolo!.rate).toBeGreaterThan(20);
-    // A puff of spores is noise.
-    expect(songOf(singer('puff', 800), 0, steady).wave).toBe('noise');
+    expect(b.spec.take).not.toBe(a.spec.take);
+    expect(b.pace).not.toBe(a.pace);
+    expect(Math.abs(Math.log2(b.pace))).toBeLessThan(0.05);
+    expect(renderSong(a.spec).samples).toEqual(renderSong(a.spec).samples);
+    expect(renderSong(b.spec).samples).not.toEqual(renderSong(a.spec).samples);
+    expect(renderSong(songOf(singer('whistle'), 1, steady).spec).samples).not.toEqual(renderSong(a.spec).samples);
+    // (How each kind sounds: vocal.test.ts.)
+    expect(a.length).toBeCloseTo(phraseOf(a.spec).length / a.pace, 9);
   });
 });
 
@@ -259,6 +239,29 @@ describe('the choruses as sound', () => {
     // Its two loops never line up, and each holds its whole calls.
     expect(chorusSeconds(crickets.call, 1) / seconds).toBeCloseTo(1.21, 6);
     expect(seconds).toBeGreaterThanOrEqual(callLength(crickets.call));
+  });
+
+  it('calls quicker in the warmth, hardly higher: never a tape sped up', () => {
+    const { call } = chorusOf('jungle', 'crickets');
+    const [hot, cold] = [warmedCall(call, 1.6), warmedCall(call, 0.4)];
+    expect(call.period / hot.period).toBeCloseTo(1.6, 6);
+    expect(hot.pulseRate / call.pulseRate).toBeGreaterThan(1.3);
+    expect(hot.pulse.f / call.pulse.f).toBeLessThan(1.1);
+    expect(cold.pulse.f / call.pulse.f).toBeGreaterThan(0.85);
+    expect(callLength(cold)).toBeLessThan(cold.period);
+  });
+
+  it('loops the bees and the bladders without a seam, as loud as every voice', () => {
+    for (const drone of [{ id: 'bees', kind: 'bees', class: 'insect', pitch: 220 }, { id: 'bladders', kind: 'bladders', class: 'alien', pitches: [58, 83, 121] }] as const) {
+      const [l, r] = renderDrone({ ...drone, ...(drone.kind === 'bladders' ? { pitches: [...drone.pitches] } : {}) } as Parameters<typeof renderDrone>[0]);
+      const { rate, seconds } = DRONE_LOOPS[drone.kind];
+      expect(l.length).toBe(rate * seconds);
+      expect(loudestTenths(l, r, rate)).toBeCloseTo(0.2, 2);
+      // No jump where it joins, against its own steps elsewhere.
+      let step = 0;
+      for (let i = 1; i < l.length; i++) step = Math.max(step, Math.abs(l[i]! - l[i - 1]!));
+      expect(Math.abs(l[0]! - l[l.length - 1]!), drone.kind).toBeLessThanOrEqual(step);
+    }
   });
 
   it("sings at its species' pitch: a cricket chorus's tone at its carrier", () => {

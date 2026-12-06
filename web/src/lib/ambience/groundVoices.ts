@@ -226,7 +226,7 @@ export function strikeHit(g: Graph, outs: Outs, at: number, hit: Extract<Hit, { 
   }
   const end = at + s.length + 0.1;
   // (Water's, made in the worker: taken down only once it has come.)
-  if (s.made) g.made(`water:${JSON.stringify(s.made)}`, { kind: 'water', event: s.made, rate: TEXTURE_RATE }, at, s.pace ?? 1, () => g.stop(end)).connect(out);
+  if (s.made) g.made(`event:${JSON.stringify(s.made)}`, { kind: 'event', event: s.made, rate: TEXTURE_RATE }, at, s.pace ?? 1, () => g.stop(end)).connect(out);
   else g.stop(end);
   return end;
 }

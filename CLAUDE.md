@@ -204,8 +204,12 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       planet's life, lifeOf: singers (birds, far animals, alien calls; under the sea a reef's fish and the
                       deep's far moan) and choruses (insects, frogs, alien; a fungal cave's crickets) by seed and biome,
                       only where life is complex; songOf, callOf; activity by the sun's height, the
-                      season, the warmth, the weather; chorusPace: Dolbear's law), creatures.ts (a chorus rendered into
-                      two loops, loudestTenths), lifeVoices.ts (the chorus bed, the drones, songHit), ground.ts (phase 3,
+                      season, the warmth, the weather; chorusPace: Dolbear's law), vocal.ts (every creature's
+                      phrase rendered whole in the worker, as animals make sound: a syrinx's tones, vocal folds through a mouth,
+                      pulses ringing a body, breath; a species' own syllables and motifs, three takes of each song, alarm calls;
+                      birds taking off), creatures.ts (a chorus rendered into two loops, near and far, in bouts, at the warmth's
+                      pace but hardly higher: `warmedCall`; the bees' and the bladders' loops; loudestTenths), lifeVoices.ts
+                      (the chorus bed, the drones, songHit), ground.ts (phase 3,
                       pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
                       salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
                       branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,
