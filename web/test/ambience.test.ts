@@ -382,7 +382,8 @@ describe('the rain', () => {
     expect(bed(bedsOf(FOREST.world, at({ hail: 0.6 })), 'hail')!.level).toBeGreaterThan(0.12);
     // Hail lands on what is there, the puddles too; snow lying muffles it.
     const hail = bed(bedsOf(FOREST.world, at({ hail: 0.6 }, { puddles: 1, snowCover: 0.5 })), 'hail')!;
-    expect(hail.params.water).toBeGreaterThan(FOREST.world.ground.water);
+    expect(hail.params.water).toBe(FOREST.world.ground.water);
+    expect(hail.params.puddle).toBeCloseTo(0.5 * (1 - FOREST.world.ground.water));
     expect(hail.params.leaves).toBeLessThan(FOREST.world.ground.leaves);
     expect(hail.params.snow).toBe(0.5);
   });
@@ -791,7 +792,7 @@ describe('the raw material', () => {
   it('makes hail as a dense patter, harder than rain, by what it lands on', () => {
     // At the game's own rate for hail (voices.ts HAIL_RATE); safe at any (see the last lines).
     const rate = 24000;
-    const textures = (['hard', 'soft', 'leaves', 'water'] as const).map((surface) => [surface, hailstones(surface, rate, 1, 150, random())] as const);
+    const textures = (['hard', 'soft', 'leaves'] as const).map((surface) => [surface, hailstones(surface, rate, 1, 150, random())] as const);
     for (const [surface, [l, r]] of textures) {
       expect(l.length, surface).toBe(24000);
       expect(r.length, surface).toBe(24000);

@@ -8,9 +8,11 @@ import { AmbienceEngine, type AmbienceReport, type MixByHand, type Place } from 
 import { IRIS_MUFFLE, OPEN_GATE, gatePlaceOf, type GatePlace } from './ambience/gate.ts';
 import type { Hit } from './ambience/score.ts';
 import { bufferOf } from './ambience/kit.ts';
+import type { Rendered } from './ambience/render.ts';
 import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
 import { onCue } from './character/cues.ts';
+import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
 import { LOOPS } from './sounds.ts';
 import { startsSooner } from './soundDelay.ts';
 
@@ -19,6 +21,8 @@ const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
 
 /** A one-off sound more than this late (still loading) is skipped rather than played out of step. */
 const MAX_LATE_MS = 400;
+/** A key's click more than this after the finger is left out. */
+const KEY_LATE_MS = 120;
 /** Every recorded sound's key (the sound tester's library). */
 export const SOUND_KEYS: readonly string[] = Object.keys(FILES).map((path) => path.slice('../assets/sounds/'.length, -'.mp3'.length));
 /** How long at volume 0 before the soundscape is taken down (ms): a slider dragged through it changes nothing. */
@@ -33,6 +37,9 @@ export const GATE_LEVEL = 0.2;
 /** Which bus a sound plays on: the page's own (ui/: the chat's bell) or the gate's (the gate, the DHD, the alarms). */
 export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'ui' : 'gate');
 
+/** How much less of the place's echo what is at hand has than the gate. */
+const NEAR_ECHO = 0.4;
+
 type Playing = { source: AudioBufferSourceNode };
 /** What lets the page sound: the browser waits for one of them. */
 const GESTURES = ['pointerdown', 'click', 'keydown'] as const;
@@ -42,11 +49,13 @@ const GESTURES = ['pointerdown', 'click', 'keydown'] as const;
  * to the master (`to`): straight out at the place's level and through its air (the highs it keeps), and a share into
  * the place's own echo, through two echoes crossfaded when the place changes (a new one is never swapped in under a
  * sound still ringing); and the wormhole's hum through the iris on its way in (`wormhole`), dull and faint while it is
- * shut (IRIS_MUFFLE).
+ * shut (IRIS_MUFFLE). What is at hand (`near`: the SGC's keyboard) goes the same way, with less of the echo.
  */
 export class GatePath {
   /** Where the wormhole's hum goes in: through the iris, then the place. */
   readonly wormhole: BiquadFilterNode;
+  /** Where what is at hand goes in. */
+  readonly near: GainNode;
   private readonly irisGain: GainNode;
   private readonly level: GainNode;
   private readonly air: BiquadFilterNode[];
@@ -79,6 +88,12 @@ export class GatePath {
       echo.connect(this.air[0]!);
       return { send, echo };
     });
+    this.near = ctx.createGain();
+    this.near.connect(this.air[0]!);
+    const faint = ctx.createGain();
+    faint.gain.value = NEAR_ECHO;
+    this.near.connect(faint);
+    for (const { send } of this.echoes) faint.connect(send);
     this.wormhole = ctx.createBiquadFilter();
     this.wormhole.type = 'lowpass';
     this.wormhole.frequency.value = this.highest(20000);
@@ -146,6 +161,9 @@ export class AudioManager {
   /** The place the gate's sounds are heard in, and the gate's state (its hush, its events, its iris). */
   private gatePath: GatePath | null = null;
   private gateWorld: SoundWorld | null = null;
+  /** The SGC's keyboard's clicks: made once, the first time a keyboard is there. */
+  private keys: Promise<Rendered> | null = null;
+  private keyBuffer: AudioBuffer | null = null;
   private gate: GateState | null = null;
   /** What the characters do is part of the place's sound (ambience/foley.ts): heard with the soundscape, at its volume. */
   private readonly deaf = onCue((cue) => this.ambience?.cue(cue));
@@ -186,6 +204,7 @@ export class AudioManager {
       this.gateBus = this.ctx.createGain();
       this.gateBus.gain.value = GATE_LEVEL;
       this.gatePath = new GatePath(this.ctx, this.gateBus, this.master, this.renderer);
+      this.gatePath.near.gain.value = GATE_LEVEL;
       this.gatePath.place(this.gateWorld, 0);
       this.gatePath.iris(this.gate?.iris?.closed ?? false, 0);
       this.uiBus = this.ctx.createGain();
@@ -280,7 +299,7 @@ export class AudioManager {
   setByHand(mix: MixByHand | null, gate = 0) {
     this.byHand = mix;
     this.ambience?.setByHand(mix);
-    if (this.gateBus && this.ctx) this.gateBus.gain.setTargetAtTime(GATE_LEVEL * 10 ** (gate / 20), this.ctx.currentTime, 0.02);
+    if (this.ctx) for (const bus of [this.gateBus, this.gatePath?.near]) bus?.gain.setTargetAtTime(GATE_LEVEL * 10 ** (gate / 20), this.ctx.currentTime, 0.02);
   }
 
   /** What comes out, for the sound tester's meter and spectrum: made the first time it is asked for. */
@@ -390,6 +409,35 @@ export class AudioManager {
       if (!source) return;
       this.once.add(source);
       source.onended = () => this.once.delete(source);
+    });
+  }
+
+  /** The SGC's keyboard's clicks made ready: a keyboard is there. */
+  readyKeys(): Promise<Rendered> {
+    return (this.keys ??= new Promise((done) => this.renderer.run({ kind: 'keys' }, done)));
+  }
+
+  /** A key of the SGC's keyboard going down or up (keyboard/clicks.ts), at once. (The page's first click may be a key: heard as the sound starts.) */
+  keyStroke(stroke: KeyStroke) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const due = performance.now() + (stroke.after ?? 0);
+    void Promise.all([this.readyKeys(), ctx.state === 'running' ? null : ctx.resume()]).then(([made]) => {
+      const wait = due - performance.now();
+      if (!this.running || !this.gatePath || wait < -KEY_LATE_MS) return;
+      this.keyBuffer ??= bufferOf(ctx, made);
+      const { at, pace, level, pan } = strokeOf(stroke, Math.random);
+      const source = ctx.createBufferSource();
+      source.buffer = this.keyBuffer;
+      source.playbackRate.value = pace;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      const side = ctx.createStereoPanner();
+      side.pan.value = pan;
+      source.connect(gain);
+      gain.connect(side);
+      side.connect(this.gatePath.near);
+      source.start(ctx.currentTime + Math.max(0, wait / 1000), at, KEY_SPAN);
     });
   }
 

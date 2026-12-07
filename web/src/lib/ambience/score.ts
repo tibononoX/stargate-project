@@ -249,9 +249,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   }
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {
-    const water = Math.min(1, ground.water + 0.5 * c.puddles * (1 - ground.water));
-    const scale = (1 - water) / (1 - ground.water || 1);
-    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water, soft: ground.soft * scale, snow: c.snowCover } });
+    const scale = 1 - 0.5 * c.puddles;
+    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7, params: { hail: w.hail, leaves: ground.leaves * scale, hard: ground.hard * scale, water: ground.water, puddle: (1 - scale) * (1 - ground.water), soft: ground.soft * scale, snow: c.snowCover } });
   }
   // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
   const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;

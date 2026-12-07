@@ -258,7 +258,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, drop by drop:
+                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, hail in water (`hailPlunge`), drop by drop:
                       a trapped bubble's pitch, damping and rise by its size; loops played at the context's own rate:
                       resampling a dozen doubled a storm's cost in Firefox), liquids.ts (every other water of those same
                       parts: lapping, marsh gas, springs, undersea bubbles, cave drips, meltwater; a torrent, the far surf; and
@@ -660,7 +660,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed
                       on the keys), view.ts (`boardPanel`: which one a window has, the address book, how big the SGC's display is over it),
-                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps); test/keyboard.test.ts
+                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps), clicks.ts (its keys heard, down and up, made by
+                      code; audio.ts `keyStroke`: with the gate's own sounds, through the place); test/keyboard.test.ts
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

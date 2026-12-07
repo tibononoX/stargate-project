@@ -95,9 +95,9 @@ export function LegalPage() {
             <External href={CC_BY_NC_SA_4}>CC BY-NC-SA 4.0</External>.
           </p>
           <p>
-            The planets&apos; ambient sounds (their wind, rain, thunder and the rest) and the characters&apos; (their steps,
-            gear and breath) are made by the website&apos;s own code in your browser as you listen, from each planet&apos;s
-            rules: nothing is recorded or downloaded for them.
+            The planets&apos; ambient sounds (their wind, rain, thunder and the rest), the characters&apos; (their steps,
+            gear and breath) and the clicks of the SGC&apos;s keyboard are made by the website&apos;s own code in your browser as
+            you listen: nothing is recorded or downloaded for them.
           </p>
           <h3>How the characters move</h3>
           <p>

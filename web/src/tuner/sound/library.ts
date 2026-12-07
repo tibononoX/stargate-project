@@ -16,6 +16,8 @@ export type Item = { id: string; name: string } & (
   | { plays: 'once'; make(now: number, world: SoundWorld): Hit[] }
   /** A steady sound, alone until stopped. */
   | { plays: 'on'; bed(): Bed }
+  /** A key of the SGC's keyboard, pressed and let go. */
+  | { plays: 'key'; big: boolean }
   /** A recorded one, once or until stopped. */
   | { plays: 'file' | 'loop'; key: string }
 );
@@ -162,6 +164,7 @@ export const LIBRARY: Group[] = [
       hail('hailSoil', 'Hail on soil', { soft: 1 }),
       hail('hailLeaves', 'Hail on leaves', { leaves: 1 }),
       hail('hailWater', 'Hail on water', { water: 1 }),
+      hail('hailPuddles', 'Hail in puddles', { puddle: 1 }),
       steady('ash', 0.16, 'ash', { ash: 1 }),
     ],
   },
@@ -193,6 +196,8 @@ export const LIBRARY: Group[] = [
     name: "The SGC's gate room",
     note: 'Under the mountain (its far sounds only in its own scene).',
     items: [
+      { id: 'key:symbol', name: "A key of the keyboard", plays: 'key', big: false },
+      { id: 'key:enter', name: "The keyboard's Enter", plays: 'key', big: true },
       steady('roomTone', 0.1, 'roomTone'),
       steady('hum', 0.035, 'hum', { mains: 60, buzz: 0.35 }),
       ...(['clank', 'door'] as const).map(

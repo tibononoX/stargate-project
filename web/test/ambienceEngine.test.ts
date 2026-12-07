@@ -1087,6 +1087,14 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     expect(last(level.gain)).toBe(0);
   });
 
+  it("plays what is at hand (the SGC's keyboard) the same way, with less of the echo", () => {
+    const { gate, sends, air } = path();
+    const [dry, faint] = [...(gate.near as unknown as FakeNode).outputs] as (FakeNode & { gain: FakeParam })[];
+    expect(dry).toBe(air);
+    expect([...faint!.outputs]).toEqual(sends);
+    expect(faint!.gain.value).toBeLessThan(0.5);
+  });
+
   it("muffles the wormhole's hum through the shut iris, and lets it out as it opens", () => {
     const { from, gate, last } = path();
     const iris = only(gate.wormhole as unknown as FakeNode) as FakeNode & { gain: FakeParam };
@@ -1250,6 +1258,22 @@ describe('the audio manager', () => {
     manager.close();
     sayCue(cue);
     expect(contexts[0]!.sources.length).toBe(before + 1);
+  });
+
+  it("clicks with the SGC's keyboard's keys, whether the planets' sound is on or not; not before the page may sound", async () => {
+    const { contexts, click } = page();
+    const manager = new AudioManager();
+    const key = { key: 3, big: false, pan: 0 } as const;
+    manager.keyStroke({ ...key, way: 'down' });
+    await manager.readyKeys();
+    expect(contexts).toHaveLength(0);
+    click();
+    const before = contexts[0]!.sources.length;
+    manager.keyStroke({ ...key, way: 'down' });
+    manager.keyStroke({ ...key, way: 'up', after: 75 });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(contexts[0]!.sources.length).toBe(before + 2);
+    manager.close();
   });
 
   it('lets go of a planet left while nothing is heard: the volume at 0, the sound paused by the browser', () => {

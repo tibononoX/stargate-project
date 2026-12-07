@@ -276,7 +276,7 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
 
 /**
  * Hail: as the rain is made, but harder and fuller (the owner: "like rain but a bit more solid"). Its stones' patter on
- * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps, the water's splashes),
+ * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps; waterDrops.ts hailPlunge: the water's),
  * each surface by its share of the ground (built when first heard); three layers as it thickens (one from the first
  * stones, a second from 0.3, a third from 0.6, each from its own point in the texture, a shade faster or slower);
  * over a hiss of the countless far ones, fuller than the rain's. Lying snow takes the rock under it and muffles all.
@@ -286,7 +286,7 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   out.connect(outs.dry);
   const muffle = g.filter('lowpass', 16000);
   muffle.connect(out);
-  const surfaces = new Map<HailSurface, { share: GainNode; layers: Part<GainNode>[] }>();
+  const surfaces = new Map<HailSurface | 'water' | 'puddle', { share: GainNode; layers: Part<GainNode>[] }>();
   const hissBand = g.filter('lowpass', 6000);
   const hiss = g.gain();
   chain(hissBand, hiss, muffle);
@@ -297,11 +297,11 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   return {
     set(level, p, t) {
       const snow = clamp01(p.snow ?? 0);
-      const shares: Record<HailSurface, number> = { hard: (p.hard ?? 0) * (1 - snow), soft: (p.soft ?? 0) + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0 };
+      const shares: Record<HailSurface | 'water' | 'puddle', number> = { hard: (p.hard ?? 0) * (1 - snow), soft: (p.soft ?? 0) + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0, puddle: p.puddle ?? 0 };
       const sum = Object.values(shares).reduce((a, b) => a + b, 0) || 1;
       const thick = clamp01(p.hail ?? 0);
       const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3)];
-      for (const surface of Object.keys(shares) as HailSurface[]) {
+      for (const surface of Object.keys(shares) as (keyof typeof shares)[]) {
         const share = shares[surface] / sum;
         let playing = surfaces.get(surface);
         if (!playing && share > 0.03) {
@@ -312,7 +312,7 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
             playing.layers.push(
               g.part((q, start) => {
                 const layer = q.gain();
-                chain(q.loop(HAIL[surface].buffer, start, rate), layer, into);
+                chain(q.loop(surface === 'water' ? 'hailWater' : surface === 'puddle' ? 'hailPuddle' : HAIL[surface].buffer, start, rate), layer, into);
                 return layer;
               }),
             );
@@ -328,7 +328,7 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
         });
       }
       to(out.gain, level * 1.6, t);
-      to(hissBand.frequency, (shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + shares.water * 5000) / sum, t);
+      to(hissBand.frequency, (shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + (shares.water + shares.puddle) * 5000) / sum, t);
       const hissLevel = 0.3 * (0.25 + 0.75 * thick);
       to(hiss.gain, hissLevel, t);
       to(hissWander.gain, 0.4 * hissLevel, t);

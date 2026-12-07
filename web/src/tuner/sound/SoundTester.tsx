@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import '../../app.css';
 import './sound.css';
 import { audio } from '../../lib/audio.ts';
+import { KEY_HELD } from '../../lib/keyboard/clicks.ts';
 import type { Place } from '../../lib/ambience/engine.ts';
 import type { Bed } from '../../lib/ambience/score.ts';
 import { onBeat } from '../../lib/frameClock.ts';
@@ -161,7 +162,11 @@ export function SoundTester() {
     else
       whenHeard(() => {
         if (item.plays === 'once') for (const hit of item.make(Date.now() + 30, world)) audio.ambiencePlay(hit);
-        else audio.play(item.key);
+        else if (item.plays === 'key') {
+          const key = { key: Math.floor(39 * Math.random()), big: item.big, pan: 1.6 * Math.random() - 0.8 };
+          audio.keyStroke({ ...key, way: 'down' });
+          audio.keyStroke({ ...key, way: 'up', after: KEY_HELD + 40 * Math.random() });
+        } else audio.play(item.key);
       });
   };
   /** A steady rain and nothing else, to strike thunder over: here, or over a forest where no rain is heard as it falls. */

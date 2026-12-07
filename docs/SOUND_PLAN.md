@@ -842,7 +842,7 @@ surf, falls and geysers plain filtered noise.
   splashes over a lower roar. **Geysers**: heaves and slops, a pulsing jet, its water raining back, steam, last gulps.
 - **Under the sea**: the rain heard from below is its own drops on the surface; two swells crossing; the kawoosh's air
   coming up in a rush, the biggest bubbles first.
-- Left: hail on water (its bubbles were right), the lava (matched to the owner's recordings).
+- Left: hail on water (redone 2026-12-07, below), the lava (matched to the owner's recordings).
 - Levels within about 3 dB of what they were (the cave drips' average lower: shorter). The cost the same or less (cliffs
   in a storm 4.0 % in Edge, 2.9 in Firefox; a reef in the rain 2.8 and 2.1). Not checked: by ear.
 
@@ -957,6 +957,21 @@ how hard; nothing of its files calls the sound.
   walked on (a first step may be missed); the last 48 strips kept.
 - The tester's Character tab: every ground walked, run, jumped on and climbed, in any scene, dry to soaked, a level each.
 - Not checked: by ear, and with the character itself (its cues are being made).
+
+**Hail falling in water** (the owner, 2026-12-07: "sound of hail dropping in water needs rework"): **done 2026-12-07.** It had
+long rising plops, up to 70 ms each. Now stone by stone (`waterDrops.ts` `hailPlunge`), 5 to 25 mm, most of them small: a hard
+slap, the crown's hiss, then the hollow closing 15 to 60 ms later on a torn bubble, a short dull "tock", the bigger the stone the
+later and the lower; the spray falling back. Puddles have their own: too shallow for a hollow, so the stone knocks on the ground
+under them. As loud as before. Two loops of 9 and 8 s, made in the worker in about 0.3 s each. The tester: "Hail on water", "Hail in
+puddles". Not checked: by ear.
+
+**The SGC's keyboard clicks** (the owner, 2026-12-07: "make the sgc keyboard key click"): **done 2026-12-07.**
+`lib/keyboard/clicks.ts`: an old PC's keys, the cap's clack as it goes down, a lighter one as it comes up (when the finger lets go); each key
+a pitch of its own, on its side of the board; Enter lower, its wire rattling. Another player's press clicks too, 6 dB fainter, as
+its key goes down on one's own board (not a whole address dialled by the computer). Played with the gate's own sounds
+(`audio.ts` `keyStroke`), so whether the planets' ambient sound is on or not, through the place as they are, with less of its echo:
+at hand (`GatePath.near`); none without air. About 15 dB under a DHD's press (measured), its highs still 9 dB or more over the SGC's
+alarm and the ring turning. Nothing recorded. The tester: "The SGC's gate room". Not checked: by ear.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.

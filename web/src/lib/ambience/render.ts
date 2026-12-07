@@ -16,12 +16,13 @@ import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
 import { caveEvent, isCaveEvent } from './caves.ts';
 import { SEA_RATE, seaLoop, type Water } from './undersea.ts';
 import { FOLEY_RATE, renderStrip, type FoleyStrip } from './foleySounds.ts';
+import { KEY_RATE, keyStrip } from '../keyboard/clicks.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'hailWater' | 'torrent' | 'surf' | 'air' | Water | DropField;
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'torrent' | 'surf' | 'air' | Water | DropField;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25, hailPuddle: 26 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
@@ -29,7 +30,6 @@ export const HAIL: Record<HailSurface, { buffer: BufferName; perSecond: number }
   hard: { buffer: 'hailHard', perSecond: 280 },
   soft: { buffer: 'hailSoft', perSecond: 240 },
   leaves: { buffer: 'hailLeaves', perSecond: 90 },
-  water: { buffer: 'hailWater', perSecond: 100 },
 };
 
 export type Job =
@@ -49,6 +49,8 @@ export type Job =
   | { kind: 'event'; event: MadeEvent; rate: number }
   /** A strip of takes of one of the characters' sounds (foleySounds.ts), at its own rate. */
   | { kind: 'foley'; strip: FoleyStrip }
+  /** The SGC's keyboard: every take of its keys (keyboard/clicks.ts). */
+  | { kind: 'keys' }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
@@ -80,6 +82,8 @@ export function runJob(job: Job): Rendered {
       return { channels: eventOf(job.event, job.rate), rate: job.rate };
     case 'foley':
       return { channels: renderStrip(job.strip), rate: FOLEY_RATE };
+    case 'keys':
+      return { channels: [keyStrip()], rate: KEY_RATE };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       limitThunder(channels, job.rate, job.crest);
