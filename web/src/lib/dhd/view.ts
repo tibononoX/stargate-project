@@ -2,7 +2,7 @@
 // behind it; on a phone from straight above, as wide as the screen. The same view places the drawing (glDhd.ts) and the
 // buttons over its keys. Pure.
 import { HEAD, KEY_HEIGHT, OVAL, around, domeOutline, keyOutline, onOval, type DhdKey } from './layout.ts';
-import { ARM_END, rimAt } from './mesh.ts';
+import { ARM_END, feetAt, rimAt } from './mesh.ts';
 import type { Rect } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
@@ -64,6 +64,7 @@ const BACK: readonly V3[] = Array.from({ length: 13 }, (_, i) => {
   const [x, z] = onOval(OVAL.dish, Math.PI - 0.6 + i / 10);
   return [x, 0, z * 1.03];
 });
+const FEET: readonly V3[] = Array.from({ length: 24 }, (_, i) => feetAt((i / 24) * 2 * Math.PI));
 /** The dial: what must all be on the screen. */
 const DIAL: readonly V3[] = [...circle(HEAD.outer.r1 + 0.014, 0), ...circle(HEAD.outer.r1, HEAD.outer.y1 + KEY_HEIGHT), ...circle(HEAD.inner.r0, HEAD.inner.y0 + 0.05)];
 
@@ -73,26 +74,38 @@ function bounds(points: readonly (readonly [number, number])[]) {
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
+/** On a computer, how wide the dial is kept before the legs are all shown, px; how much of them is always shown. */
+const KEYS_WIDE = 400;
+const LEGS_SHOWN = 0.32;
+
 /** The DHD laid out in a window of this size. */
 export function panelOf(width: number, height: number): DhdPanel {
   const phone = width < PHONE;
   const how = phone ? { raised: 1.5, distance: 2.4 } : { raised: 0.84, distance: 1.85 };
-  // A phone: the dial as wide as the screen, but never more than half its height. A computer: a little under half the
-  // window, more of a low one, so the keys stay big enough to click.
-  const room = phone ? Math.min(width - 4, Math.round(height * 0.5)) + TAB : Math.round(Math.min(560, Math.max(height * 0.46, Math.min(400, height * 0.55), Math.min(290, height * 0.72))));
+  // A phone: the dial as wide as the screen, but never more than half its height. A computer: half the window, more of
+  // a low one, so the keys stay big enough to click.
+  const room = phone ? Math.min(width - 4, Math.round(height * 0.5)) + TAB : Math.round(Math.min(760, Math.max(height * 0.5, Math.min(420, height * 0.56), Math.min(290, height * 0.72))));
   const unit: DhdView = { ...how, cx: 0, cy: 0, focal: 1 };
   const dial = bounds(DIAL.map((p) => project(unit, p)));
   const below = 4;
   // (On a computer the tab stands over the arms' ends: app.css.)
   const above = phone ? TAB : 16;
-  // (On a computer, the oval rim in front of it too.)
-  const front = phone ? dial.y1 : bounds(RIM.map((p) => project(unit, p))).y1;
-  const focal = Math.min((width - (phone ? 4 : 24)) / (dial.x1 - dial.x0), (room - above - below) / (front - dial.y0));
-  const view: DhdView = { ...how, focal, cx: width / 2, cy: room - below - front * focal };
-  const all = bounds([...RIM, ...BACK].map((p) => project(view, p)));
+  const wide = (width - (phone ? 4 : 24)) / (dial.x1 - dial.x0);
+  const tall = (foot: number) => (room - above - below) / (foot - dial.y0);
+  let focal = Math.min(wide, tall(dial.y1));
+  if (!phone) {
+    // On a computer, the oval rim in front of the dial and the legs: all of them where there is room, else their tops, the
+    // window's foot cutting them, rather than small keys.
+    const front = bounds(RIM.map((p) => project(unit, p))).y1;
+    const feet = bounds(FEET.map((p) => project(unit, p))).y1;
+    focal = Math.min(wide, Math.max(tall(feet), Math.min(KEYS_WIDE / (dial.x1 - dial.x0), tall(front + LEGS_SHOWN * (feet - front)))));
+  }
+  const view: DhdView = { ...how, focal, cx: width / 2, cy: above - dial.y0 * focal };
+  const all = bounds([...RIM, ...BACK, ...FEET].map((p) => project(view, p)));
+  // (The shade round its feet with them.)
   const x = Math.max(0, Math.floor(all.x0) - 2);
   const y = Math.floor(all.y0) - 2;
-  const box = { x, y, w: Math.min(width, Math.ceil(all.x1) + 2) - x, h: Math.min(room, Math.ceil(all.y1) + 2) - y };
+  const box = { x, y, w: Math.min(width, Math.ceil(all.x1) + 2) - x, h: Math.min(room, Math.ceil(all.y1 + (phone ? 2 : 0.2 * focal))) - y };
   return { width, height: room, over: Math.max(0, -y), view, box };
 }
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { GAP, HEAD, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
-import { ARM_END, DHD_CORNER, PART, headMesh, rimAt } from '../src/lib/dhd/mesh.ts';
+import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { solid } from '../src/lib/dhd/symbols.ts';
 import { domeSpot, eyeAt, keySpots, panelOf, project, viewMatrix } from '../src/lib/dhd/view.ts';
 import { dhdGlyphs } from '../src/lib/state.ts';
@@ -71,7 +71,7 @@ describe("the DHD's shape, as on the owner's photograph of the prop", () => {
   });
 
   it('can be drawn: whole triangles, corners in place, ways out of length one, a top for each key', () => {
-    const mesh = headMesh(ABYDOS);
+    const mesh = dhdMesh(ABYDOS);
     const corners = mesh.corners.length / DHD_CORNER;
     expect(corners).toBeLessThan(65_536);
     expect(mesh.triangles.length % 3).toBe(0);
@@ -80,13 +80,33 @@ describe("the DHD's shape, as on the owner's photograph of the prop", () => {
     for (let i = 0; i < corners; i++) {
       const c = mesh.corners.subarray(i * DHD_CORNER, (i + 1) * DHD_CORNER);
       if (!c.every(Number.isFinite)) throw new Error(`corner ${i}: ${[...c]}`);
-      expect(Math.hypot(c[3]!, c[4]!, c[5]!)).toBeCloseTo(1, 4);
+      // (The ground's say how far out its shade is.)
+      if (c[6] !== PART.floor) expect(Math.hypot(c[3]!, c[4]!, c[5]!)).toBeCloseTo(1, 4);
       if (c[6] === PART.key) {
         topped.add(c[7]!);
         expect(c[4]!).toBeGreaterThan(0.9);
       }
     }
     expect(topped.size).toBe(MAX_KEYS);
+  });
+
+  it('stands on six legs, their feet on the ground, nothing of its base through the dish', () => {
+    const { corners } = dhdMesh(CHULAK);
+    const legs = new Map<number, number>();
+    const up = upright([0, 1, 0]);
+    for (let i = 0; i < corners.length; i += DHD_CORNER) {
+      const [x, y, z] = [corners[i]!, corners[i + 1]!, corners[i + 2]!];
+      const part = corners[i + 6]!;
+      if (part !== PART.leg && part !== PART.core) continue;
+      expect(y).toBeLessThan(0);
+      const tall = x * up[0] + y * up[1] + z * up[2];
+      expect(tall).toBeGreaterThan(-STANDS - 1e-5);
+      if (part === PART.leg) legs.set(corners[i + 7]!, Math.min(legs.get(corners[i + 7]!) ?? 0, tall));
+    }
+    expect(legs.size).toBe(6);
+    for (const foot of legs.values()) expect(foot).toBeCloseTo(-STANDS, 5);
+    // Straight up, as the head leans towards whoever stands at it.
+    expect(Math.atan2(-up[2], up[1])).toBeCloseTo(LEAN, 9);
   });
 });
 
@@ -103,6 +123,20 @@ describe('the dialling panel', () => {
     // The drawing reaches down to the panel's foot at most, and over it by the arms.
     expect(panel.box.y + panel.box.h).toBeLessThanOrEqual(panel.height);
     expect(panel.over).toBeGreaterThanOrEqual(0);
+  });
+
+  it('shows the legs down to their feet where there is room, else their tops, the keys kept big', () => {
+    const foot = (w: number, h: number) => {
+      const { view, height } = panelOf(w, h);
+      return { under: project(view, feetAt(0))[1] - height, rim: height - project(view, [0, rimAt(0).y, rimAt(0).z + rimAt(0).across])[1] };
+    };
+    expect(foot(1920, 1400).under).toBeLessThan(0);
+    for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720]] as const) {
+      expect(foot(w, h).under).toBeGreaterThan(0);
+      expect(foot(w, h).rim).toBeGreaterThan(40);
+      const outer = keySpots(panelOf(w, h).view, CHULAK).slice(0, 19);
+      expect(Math.max(...outer.map((s) => s.width))).toBeGreaterThan(50);
+    }
   });
 
   it('has keys a finger finds on a phone', () => {

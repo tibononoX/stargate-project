@@ -11,6 +11,9 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   from the dial's circles, then the dish, its rim and the arms read off it (`lib/dhd/layout.ts` `HEAD`, `OVAL`; `mesh.ts` `RIM`). The dish
   is an oval, 1.7 dial radii to each side and 1.4 in front, which the dial nearly fills from front to back; the rim goes on
   behind as two arms, a third as thick at their ends, hardly higher than it, the dish's back edge lower than they are.
+- **Its legs** (asked for with the panel, from two more photographs): six thick, flared legs in pairs, two feet together then two tops,
+  round a dark ribbed core; the head leans 31 degrees towards whoever stands at it, its dish's middle 0.82 m up (`mesh.ts` `LEAN`,
+  `STANDS`, `LEGS`).
 - **Room for each planet's own point of origin** (docs/BACKLOG.md, "A point of origin of its own for each stargate"); until that
   work, the keys stay as they are.
 - The look is the game's: flat, crisp tones; the keys' blue, violet and ochre in straight-cut patches, never marbled.
@@ -26,7 +29,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **What lights** (`look.ts`): a dialled key's edge and symbol in orange, for everyone on the planet, the key going down as it is
   pressed, whoever presses it; the next symbol of a picked address in blue; the dome glows low once the address is locked (a blue
   collar if the address was picked) and is lit from its press until the gate has closed, on both worlds.
-- **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind; on a phone from above, as wide as
+- **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind, its legs down to the ground
+  in a tall window, their tops in an ordinary one (the keys stay big: `KEYS_WIDE`, `LEGS_SHOWN`); on a phone from above, as wide as
   the screen (half its height at most). The hour lights it as it does the gate's stone, never too dark to read; an open
   gate's blue falls on its rim.
 - **Buttons**: real ones over the keys, each cut to its key's shape, with the names they had; mouse, touch, Tab and Enter. Until the
@@ -45,8 +49,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 
 ## Phase 2: the DHD standing by the gate (waits on the owner's OK)
 
-In front of the gate and to one side, as in the owner's picture, on every world that dials with one: the same head, tilted
-towards whoever stands at it, on its base of fused columns, the small pattern under its rim. Lit by the hour and the weather, its
+In front of the gate and to one side, as in the owner's picture, on every world that dials with one: the same model,
+its base with it. Lit by the hour and the weather, its
 shadow under the sun, plants and stones kept clear of it. Its keys light for everyone there; a click opens the panel. The
 character bumps into it (`lib/character/ground.ts`), walks up and presses a key to use it.
 

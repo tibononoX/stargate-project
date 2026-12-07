@@ -73,8 +73,8 @@ owner's OK.
 
 ### The DHD standing by the gate (docs/DHD_PLAN.md phase 2)
 The dialling panel's DHD standing in front of the gate on every world that dials with one, its keys lit for everyone there,
-the character walking up to it. Its head is made (`web/src/lib/dhd/`); its base, its place and its shadow are to do. Waits
-on: the owner's OK, the panel tried.
+the character walking up to it. Its model is made (`web/src/lib/dhd/`), base and all; its place, its light and its shadow are
+to do. Waits on: the owner's OK, the panel tried.
 
 ## The scene
 

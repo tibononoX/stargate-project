@@ -1,14 +1,17 @@
-// The DHD's head as triangles (lib/dhd/layout.ts: its measures, its frame): an oval dish with a thick rounded rim, which goes
+// The DHD as triangles (lib/dhd/layout.ts: its measures, its frame): an oval dish with a thick rounded rim, which goes
 // on behind as two arms, thinner and thinner, clear of the dish and open between them; the dial's two steps, a raised key for each symbol, the
-// pleated collar, the dome. Its colours, the engraved arcs, the symbols and the lights are the shader's (glDhd.ts). Pure.
+// pleated collar, the dome. Under it, upright, its base: six thick legs round a ribbed core. Its colours, the engraved arcs, the symbols and the lights are the shader's (glDhd.ts). Pure.
 import { GAP, HEAD, MAX_KEYS, OVAL, around, dialHeight, keyOutline, onOval, type DhdKey } from './layout.ts';
 
 export type V3 = [number, number, number];
 
-/** What a triangle is part of: the dish, the rim and its arms, the dial under the keys, a key's top, its bevelled edge, the collar, the dome. */
-export const PART = { dish: 0, rim: 1, dial: 2, key: 3, bevel: 4, collar: 5, dome: 6 } as const;
+/**
+ * What a triangle is part of: the dish, the rim and its arms, the dial under the keys, a key's top, its bevelled edge, the collar,
+ * the dome, a leg, the core between the legs, the dish's underside, the ground (the base's shade on it alone).
+ */
+export const PART = { dish: 0, rim: 1, dial: 2, key: 3, bevel: 4, collar: 5, dome: 6, leg: 7, core: 8, under: 9, floor: 10 } as const;
 
-/** Numbers a corner: its place, its way out, its part, its key's number. */
+/** Numbers a corner: its place, its way out, its part, its key's number (a leg's, for a leg). */
 export const DHD_CORNER = 8;
 
 export type DhdMesh = { corners: Float32Array; triangles: Uint16Array };
@@ -22,6 +25,32 @@ const RIM = [
   { across: 0.019, up: 0.021, y: 0.1 },
 ] as const;
 const PLEATS = 28;
+
+/** How far the head leans towards whoever stands at it, radians; how far over the ground the dish's middle is, m. */
+export const LEAN = 0.54;
+export const STANDS = 0.82;
+/**
+ * The legs on one side, front to back: where each leaves the dish and where it stands, radians round from the front. In pairs, as on the
+ * prop: two feet together, then two tops.
+ */
+const LEGS = [
+  { top: 0.6, foot: 0.33 },
+  { top: 1.2, foot: 1.62 },
+  { top: 2.72, foot: 2.3 },
+] as const;
+/** The ovals their middles are on: under the dish, on the ground (half its width, half its depth, m). */
+const STANCE = { top: { across: 0.35, front: 0.23, back: 0.25 }, foot: { across: 0.39, front: 0.25, back: 0.26 } } as const;
+/** An upright place or way (y up, z level towards whoever stands at it), in the head's own frame. */
+export const upright = ([x, y, z]: readonly [number, number, number]): V3 => [x, y * Math.cos(LEAN) + z * Math.sin(LEAN), z * Math.cos(LEAN) - y * Math.sin(LEAN)];
+/** The line round its feet on the ground. */
+export const feetAt = (turn: number): V3 => {
+  const { across, front, back } = STANCE.foot;
+  const [x, z] = onOval({ across: across + 0.1, front: front + 0.1, back: back + 0.1 }, turn);
+  return upright([x, -STANDS, z]);
+};
+/** Down a leg (0 its top, 1 the ground): half its width, half its depth, m. */
+const LEG = [[0, 0.1, 0.09], [0.35, 0.1, 0.092], [0.7, 0.112, 0.1], [0.95, 0.128, 0.112], [0.985, 0.127, 0.111], [1, 0.12, 0.104]] as const;
+
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -53,8 +82,8 @@ class Shell {
   }
 
   /** A surface through rows of corners, each row as long as the next, smooth across them. */
-  sheet(rows: { at: V3; out: V3 }[][], part: number) {
-    const at = rows.map((row) => row.map((c) => this.corner(c.at, c.out, part)));
+  sheet(rows: { at: V3; out: V3 }[][], part: number, key = -1) {
+    const at = rows.map((row) => row.map((c) => this.corner(c.at, c.out, part, key)));
     for (let i = 1; i < at.length; i++)
       for (let j = 1; j < at[i]!.length; j++) {
         const [a, b, c, d] = [at[i - 1]![j - 1]!, at[i - 1]![j]!, at[i]![j - 1]!, at[i]![j]!];
@@ -179,8 +208,55 @@ function collar(shell: Shell) {
   }
 }
 
-/** The head of a DHD with these keys. */
-export function headMesh(keys: readonly DhdKey[]): DhdMesh {
+/** How far round the ground its shade reaches past its feet, m. */
+export const SHADE = 0.22;
+
+/** The base: what closes the dish underneath, the legs, the core they stand round, its shade on the ground. */
+function pedestal(shell: Shell) {
+  // Just inside the dish's underside, which leans.
+  const under = (z: number) => -z * Math.tan(LEAN) - 0.1;
+  const ring = <T>(n: number, of: (turn: number) => T) => Array.from({ length: n + 1 }, (_, i) => of((i / n) * 2 * Math.PI));
+  shell.sheet(
+    ring(64, (turn) => {
+      const [x, z] = onOval(OVAL.dish, turn);
+      const [ux, uz] = onOval({ across: 0.42, front: 0.34, back: 0.34 }, turn);
+      const out = unit([x, -0.5, z]);
+      return [{ at: [x, -0.045, z] as V3, out }, { at: [ux, -0.12, uz] as V3, out }, { at: [0, -0.13, 0] as V3, out: [0, -1, 0] as V3 }];
+    }),
+    PART.under,
+  );
+  LEGS.flatMap((l) => [{ ...l, side: 1 }, { ...l, side: -1 }]).forEach(({ top, foot, side }, number) => {
+    const [tx, tz] = onOval(STANCE.top, side * top);
+    const [fx, fz] = onOval(STANCE.foot, side * foot);
+    const ty = under(tz);
+    shell.sheet(
+      LEG.flatMap((row, i) => (i < LEG.length - 1 && LEG[i + 1]![0] - row[0] > 0.2 ? [0, 1, 2, 3].map((k) => row.map((v, j) => v + ((LEG[i + 1]![j]! - v) * k) / 4)) : [[...row]])).map(([t, wide, deep]) => {
+        const s = 0.35 * t! + 0.65 * smooth(t!);
+        const [x, y, z] = [tx + (fx - tx) * s, ty + (-STANDS - ty) * t!, tz + (fz - tz) * s];
+        const n = Math.hypot(x, z) || 1;
+        const [ox, oz] = [x / n, z / n];
+        return ring(28, (a) => {
+          const [c, w] = [Math.cos(a), Math.sin(a)];
+          return {
+            at: upright([x + ox * c * deep! - oz * w * wide!, y, z + oz * c * deep! + ox * w * wide!]),
+            out: upright(unit([(ox * c) / deep! - (oz * w) / wide!, t! > 0.97 ? -2 : 0.6, (oz * c) / deep! + (ox * w) / wide!])),
+          };
+        });
+      }),
+      PART.leg,
+      number,
+    );
+  });
+  shell.sheet([0, 1].map((foot) => ring(40, (turn) => {
+    const [x, z] = onOval({ across: 0.3, front: 0.18, back: 0.2 }, turn);
+    return { at: upright([x, foot ? -STANDS : under(z), z]), out: upright(unit([x, 0, z])) };
+  })), PART.core);
+  const [w, d] = [STANCE.foot.across + 0.11 + SHADE, STANCE.foot.front + 0.11 + SHADE];
+  shell.sheet([-1, 1].map((z) => [-1, 1].map((x) => ({ at: upright([x * w, -STANDS, z * d]), out: upright([x, 0, z]) }))), PART.floor);
+}
+
+/** The whole DHD with these keys: its head, then its base. */
+export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   if (keys.length > MAX_KEYS) throw new Error(`a DHD has ${MAX_KEYS} keys at most`);
   const shell = new Shell();
   const { outer, inner } = HEAD;
@@ -199,5 +275,6 @@ export function headMesh(keys: readonly DhdKey[]): DhdMesh {
   const base = inner.y0 + 0.034;
   shell.turned(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * (Math.PI / 2)) * HEAD.dome, base + Math.cos((i / 12) * (Math.PI / 2)) * rise] as const), PART.dome, true);
   rim(shell);
+  pedestal(shell);
   return { corners: new Float32Array(shell.corners), triangles: new Uint16Array(shell.triangles) };
 }

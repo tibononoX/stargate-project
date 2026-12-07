@@ -8,7 +8,7 @@ import { requestProgram, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Surface } from '../glSurface.ts';
 import { HEAD, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
 import type { DhdLook } from './look.ts';
-import { DHD_CORNER, PART, headMesh } from './mesh.ts';
+import { DHD_CORNER, LEAN, PART, STANDS, dhdMesh } from './mesh.ts';
 import { ATLAS, symbolAtlas, symbolOf } from './symbols.ts';
 import { eyeAt, viewMatrix, type DhdPanel } from './view.ts';
 
@@ -30,7 +30,7 @@ void main() {
   vec3 at = a_at;
   v_part = int(a_part.x + 0.5);
   v_key = int(a_part.y + (a_part.y < 0.0 ? -0.5 : 0.5));
-  if (v_key >= 0) at.y -= 0.0065 * u_keys[v_key].z;
+  if (v_key >= 0 && v_part != ${PART.leg}) at.y -= 0.0065 * u_keys[v_key].z;
   v_at = at;
   v_out = a_out;
   gl_Position = u_view * vec4(at, 1.0);
@@ -58,6 +58,8 @@ uniform vec4 u_dome;
 uniform float u_lights;
 out vec4 o;
 
+// Straight up, the head leaning as it does.
+const vec3 UP = vec3(0.0, ${Math.cos(LEAN).toFixed(5)}, ${(-Math.sin(LEAN)).toFixed(5)});
 const vec3 ORANGE = vec3(1.0, 0.44, 0.12);
 const vec3 BLUE = vec3(0.35, 0.74, 1.0);
 
@@ -69,6 +71,13 @@ float past(float v, float edge) { float f = max(fwidth(v), 1e-5); return smooths
 float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
 
 void main() {
+  if (v_part == ${PART.floor}) {
+    // The base's shade on the ground, none towards its edge (v_out: how far out, across and deep).
+    vec3 away = vec3(v_out.x, 0.0, dot(v_out, vec3(0.0, ${Math.sin(LEAN).toFixed(5)}, ${Math.cos(LEAN).toFixed(5)})));
+    float near = 1.0 - smoothstep(0.55, 1.0, length(away));
+    o = vec4(0.0, 0.0, 0.0, u_lights > 0.5 ? 0.0 : 0.5 * near);
+    return;
+  }
   vec3 n = normalize(v_out);
   vec3 eye = normalize(u_eye - v_at);
   float lit = dot(n, u_from);
@@ -155,6 +164,36 @@ void main() {
     // The light along its top: one crisp band, a narrower one in it.
     c = mix(c, vec3(0.42, 0.34, 0.262), past(shine, 0.94));
     c = mix(c, vec3(0.74, 0.63, 0.48), past(shine, 0.985));
+    // The small pattern round its foot: a band of close-set cuts, outside and below.
+    float outside = dot(normalize(p), n.xz);
+    float low = past(outside, 0.0) * (1.0 - past(n.y, 0.02)) * step(v_at.y, 0.05);
+    float round_ = atan(-oval.x, oval.y) * 22.0;
+    float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));
+    float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(round_));
+    c = mix(c, vec3(0.1, 0.084, 0.072), low * (0.35 + 0.5 * cut * fine));
+    c = mix(c, vec3(0.1, 0.084, 0.072), 0.8 * line(n.y - 0.02, 0.03) * past(outside, 0.0) * step(v_at.y, 0.05));
+  } else if (v_part == ${PART.leg}) {
+    c = vec3(0.215, 0.174, 0.144);
+    // Curves engraved round it: where leaning planes cut it, its own.
+    float id = float(v_key);
+    float tall = -dot(v_at, UP);
+    vec3 flat_ = v_at + UP * tall;
+    float way = hash(id + 0.2) * 6.2832;
+    float lean1 = dot(flat_.xz, vec2(cos(way), sin(way)));
+    float lean2 = dot(flat_.xz, vec2(sin(way * 1.7), cos(way * 1.7)));
+    float lines = max(line(tall - ${(STANDS * 0.72).toFixed(3)} + 1.5 * lean1 - 0.1 * hash(id), 0.0024), line(tall - ${(STANDS * 0.58).toFixed(3)} - 1.9 * lean2, 0.0024));
+    lines = max(lines, line(tall - ${(STANDS * 0.8).toFixed(3)} - 0.9 * lean2 + 0.06, 0.0024));
+    c = mix(c, vec3(0.3, 0.24, 0.185), past(lit, 0.55));
+    c = mix(c, vec3(0.7, 0.57, 0.38), 0.75 * lines);
+    // Under the dish's shadow, a crisp edge to it.
+    c *= 1.0 - 0.42 * (1.0 - past(tall + 0.12 * flat_.x, ${(STANDS * 0.5).toFixed(3)}));
+    c *= 1.0 - 0.45 * past(tall, ${(STANDS - 0.012).toFixed(3)});
+    tone = past(lit, 0.2);
+  } else if (v_part == ${PART.core}) {
+    float tall = -dot(v_at, UP);
+    c = mix(vec3(0.055, 0.047, 0.042), vec3(0.12, 0.1, 0.085), line(fract(tall * 26.0) - 0.5, 0.18));
+  } else if (v_part == ${PART.under}) {
+    c = vec3(0.06, 0.051, 0.045);
   } else if (v_part == ${PART.dial}) {
     // Its top nearly black between the keys, a lighter edge, dark walls.
     c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
@@ -271,7 +310,7 @@ export class DhdRenderer {
     this.keys = keys;
     this.drawn = '';
     freeMesh(this.gl, this.mesh);
-    this.mesh = uploadMesh(this.gl, headMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
+    this.mesh = uploadMesh(this.gl, dhdMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
     keys.forEach((k, i) => this.places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
     this.lights = new DhdLights();
     void symbolAtlas(keys.map((k) => symbolOf(k.glyph))).then((picture) => {
