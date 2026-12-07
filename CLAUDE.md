@@ -604,14 +604,20 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
-                      web/character.html, src/tuner/CharacterTuner.tsx, on the hub), controls.ts (keys by their place, `standard` gamepads
+                      web/character.html, src/tuner/CharacterTuner.tsx, on the hub, its first world the test planet: an obstacle
+                      course, src/tuner/character/, anything new he does gets something there, test/characterCourse.test.ts), controls.ts (keys by their place, `standard` gamepads
                       only, never while typing), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
                       breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
                       models.ts (assets/characters/man.glb, woman.glb: glTF files on a standard humanoid skeleton, made by our own code:
                       scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
                       any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
-                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put; holds.ts; gestures.ts; acts.ts the climbs' keys,
-                      `inReach`; springs.ts the pack and the hair; body.ts `walked`: all of it, each beat), effects.ts + glEffects.ts +
+                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put, each step made in the world, `putDown`; holds.ts; gestures.ts; acts.ts the climbs' keys,
+                      `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.bin, made by scripts/motion.ts from
+                      CMU's free recordings): the moment nearest his legs and his way picked live, `Ease` from one way of moving to another;
+                      footing.ts feet that never slide: down, the part of the sole on the ground still, or in the air (the owner's rule: his feet move
+                      him, `driven`); reader.ts the models and recordings read in a worker;
+                      springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
+                      nothing starting or stopping at once: `FOLLOWS`, `chase`), effects.ts + glEffects.ts +
                       features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas
                       each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open

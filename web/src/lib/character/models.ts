@@ -3,7 +3,10 @@
 // here, and its option in Settings > Experimental.
 import type { Figure } from '@stargate/shared';
 import man from '../../assets/characters/man.glb?url';
+import motion from '../../assets/characters/motion.bin?url';
 import woman from '../../assets/characters/woman.glb?url';
+import { setMotion } from './anim/motion.ts';
+import { reader } from './reader.ts';
 import { loadModel, type Model } from './rig/model.ts';
 
 const FILES: Record<Figure, string> = { man, woman };
@@ -12,14 +15,23 @@ const loading = new Map<Figure, number>();
 /** One that did not load is asked for again after this long, ms. */
 const AGAIN = 10_000;
 
+let moves: Promise<void> | null = null;
+/** How they walk and run (anim/motion.ts): until it has come, by the gait worked out. */
+async function loadMotion() {
+  const answer = await fetch(motion);
+  if (!answer.ok) throw new Error(`motion: ${answer.status}`);
+  setMotion(await reader.motion(await answer.arrayBuffer()));
+}
+
 /** A figure's model; null while it loads. */
 export function modelFor(figure: Figure): Model | null {
+  moves ??= loadMotion().catch((e: unknown) => console.warn(e));
   const here = loaded.get(figure);
   if (here) return here;
   const asked = loading.get(figure);
   if (asked === undefined || performance.now() - asked > AGAIN) {
     loading.set(figure, performance.now());
-    loadModel(FILES[figure]).then(
+    loadModel(FILES[figure], reader.model).then(
       (m) => loaded.set(figure, m),
       (e: unknown) => console.warn(e),
     );

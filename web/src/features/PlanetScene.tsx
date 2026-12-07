@@ -39,9 +39,11 @@ import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
 import type { CharacterGate } from '../lib/character/crossing.ts';
 import type { Traced } from '../lib/character/effects.ts';
+import type { CharacterLight } from '../lib/character/glPerson.ts';
+import { eyeOf, groundOf, type Eye, type Props } from '../lib/character/ground.ts';
+import { characterLight, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
 import { CharacterLayer } from './CharacterLayer.tsx';
 import { DhdStands } from './DhdStands.tsx';
-import { eyeOf, groundOf } from '../lib/character/ground.ts';
 import type { SceneDhd } from '../lib/dhd/link.ts';
 import { dhdClear, dhdPlace } from '../lib/dhd/place.ts';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
@@ -849,6 +851,7 @@ export function PlanetScene({
   onCard,
   character = null,
   dhd = null,
+  course = null,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -886,6 +889,8 @@ export function PlanetScene({
   character?: CharacterGate | null;
   /** The DHD that stands in front of the gate (docs/DHD_PLAN.md), where the page's gate is in the scene's canvas; null: none, as on Earth. */
   dhd?: SceneDhd | null;
+  /** What else stands in front of the gate for him, and the layer that draws it, under him (the test planet's obstacles: web/src/tuner/character). */
+  course?: { props: Props; layer: (at: { eye: Eye; view: { width: number; height: number }; light: CharacterLight }) => ReactNode } | null;
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -1439,8 +1444,8 @@ export function PlanetScene({
   // With characters or a DHD in front of the gate, the near weather is a layer of its own, over them.
   const peopled = (!!character || hasDhd) && !!gate && oneCanvas && !!mount?.inFront;
   // The air and the sun on those who stand there.
-  const nearAir = { veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null };
-  const nearSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
+  const nearAir: CharacterAir = { veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null };
+  const nearSun: CharacterSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
   const nearWeather = (
     <>
       {rain.fog.near > 0.01 && (
@@ -2259,6 +2264,7 @@ export function PlanetScene({
           <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {course && gate && course.layer({ eye: eyeOf(gate, env.mount), view, light: characterLight(look.light, nearAir, nearSun, 8) })}
             {gate && (
               <GateVortex
                 gate={gate}
@@ -2275,6 +2281,7 @@ export function PlanetScene({
                 {...(dhd && dhdAt ? { dhd: { place: dhdAt, keys: dhd.keys, ...(dhd.onNear ? { onNear: dhd.onNear } : {}), ...(dhd.onUse ? { onUse: dhd.onUse } : {}) } } : {})}
                 world={planet.seed}
                 gate={gate}
+                props={course?.props ?? null}
                 footing={env.mount}
                 view={view}
                 edge={mount.puddles.edge}

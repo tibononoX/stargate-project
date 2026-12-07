@@ -7,7 +7,7 @@
 // snow and fog are drawn over them (features/PlanetScene.tsx).
 import type { Biome, CharacterState, Figure, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
+import { driven, walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
 import { sayCue } from '../lib/character/cues.ts';
 import { bodyLeft, forgetBoots, leaveBoots } from '../lib/character/boots.ts';
 import { Controls } from '../lib/character/controls.ts';
@@ -16,8 +16,8 @@ import { PersonRenderer } from '../lib/character/glPerson.ts';
 import { modelFor } from '../lib/character/models.ts';
 import { gripKind, surfaceKind, type Under } from '../lib/character/surfaces.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
-import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
-import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
+import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground, type Props } from '../lib/character/ground.ts';
+import { CLOCK, STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import type { DhdKey } from '../lib/dhd/layout.ts';
 import type { NearDhd } from '../lib/dhd/link.ts';
@@ -99,6 +99,7 @@ export function CharacterLayer({
   view,
   edge,
   land,
+  props = null,
   through,
   vortex = null,
   undersea = false,
@@ -120,6 +121,8 @@ export function CharacterLayer({
   /** The near ground's far edge, px (lib/mount.ts PuddleSite); the scene whose land lies behind it, up to its horizon (px). None on Earth's floor. */
   edge?: readonly (readonly [number, number])[];
   land?: { seed: number; width: number; height: number; biome: Biome; horizon: number };
+  /** What else stands there. */
+  props?: Props | null;
   /** The gate, for him to walk through. */
   through: CharacterGate;
   /** The vortex of the gate's opening, which kills whom it catches; under the sea it comes less far. */
@@ -146,8 +149,8 @@ export function CharacterLayer({
     // (Behind the gate he walks on the land up to the horizon; but not on a sea, nor through a cave's walls.)
     const ends = biome === 'beach' || (biome && realmOf({ biome })) ? Infinity : horizon + SKYLINE;
     const behind = seed === undefined ? undefined : groundEdge(seed, view.width, biome, height).map((p): [number, number] => [(p.x / 100) * width, Math.min(ends, (p.y / 100) * height + wet)]);
-    return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}), ...(dhd ? { stands: { block: dhdBlock(dhd.place), cover: dhdCover(dhd.place, dhd.keys) } } : {}) });
-  }, [gate, footing, view, edge, seed, width, height, biome, horizon, dhd?.place, dhd?.keys]);
+    return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}), ...(dhd ? { stands: { block: dhdBlock(dhd.place), cover: dhdCover(dhd.place, dhd.keys) } } : {}), props });
+  }, [gate, footing, view, edge, seed, width, height, biome, horizon, dhd?.place, dhd?.keys, props]);
   // Who the player picked.
   const figure = useStore((s) => s.settings.figure);
   const burst = useRef(-Infinity);
@@ -245,9 +248,9 @@ export function CharacterLayer({
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const gone = Math.max(0, (now - h.last) / 1000);
       // (Nor does he go on before he can be drawn: the scene's programs are still compiling.)
-      const dt = gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST);
+      const dt = CLOCK.speed * (gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST));
       const was = h.m;
-      const m = dt > 0 ? moved(h.m, input, g, dt, l.gravity, wayOf(l.through)) : h.m;
+      const m = dt > 0 ? moved(driven(h.m, h.w), input, g, dt, l.gravity, wayOf(l.through)) : h.m;
       const w = dt > 0 ? walked(h.w, m, g, dt, still, { ...l.around, burst: (now - l.burst.current) / 1000, look: lookFor(l.through, m, casters.current, ME) }) : h.w;
       if (dt > 0) tellCues(w, m, g, l.around, '', l.figure);
       const there = !!l.dhd && !trip && atDhd(l.dhd.place, m);
