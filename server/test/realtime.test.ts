@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import {
+  PROTOCOL_VERSION,
   TIMINGS,
   dialSequence,
   glyphById,
@@ -145,7 +146,7 @@ describe('joining', () => {
   it('a guest gets a name, starts on Earth, and sees the gate, players and chat', async () => {
     const s = await start();
     const guest = await s.join();
-    expect(guest.snapshot).toMatchObject({ protocol: 2, planetId: EARTH, planet: null, you: { role: 'guest', userId: null, planetId: EARTH } });
+    expect(guest.snapshot).toMatchObject({ protocol: PROTOCOL_VERSION, planetId: EARTH, planet: null, you: { role: 'guest', userId: null, planetId: EARTH } });
     expect(guest.snapshot.you.name).toMatch(/^Guest\d{4}$/);
     expect(guest.snapshot.gate).toMatchObject({ planetId: EARTH, phase: 'idle', iris: { closed: false } });
     expect(guest.snapshot.players).toEqual([
