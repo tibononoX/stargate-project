@@ -2,6 +2,8 @@
 // for three quarters of a second in Floorp, each time: its shaders were compiled again). A map takes one and gives it back
 // when it closes; one is made ready ahead of time (`prepareMap`), its programs compiled one by one with a pause between, after
 // the scene's own: in Firefox the scene holds still while each compiles (lib/glProgram.ts), a fifth of a second at most.
+// The game's has the galaxy too (lib/glGalaxy.ts): its programs after the map's, then its stars and its glow.
+import { GALAXY_PROGRAMS } from './glGalaxy.ts';
 import { MapRenderer, MAP_PROGRAMS } from './glMap.ts';
 import { compiling, requestProgram } from './glProgram.ts';
 
@@ -11,6 +13,8 @@ let open = 0;
 /** One being made ready: its canvas, till its programs are done or a map takes it as it is. */
 let coming: HTMLCanvasElement | null = null;
 let preparing = false;
+/** Whether this page has the galaxy map. */
+let galaxy = false;
 
 function take(): MapRenderer | null {
   const r = free;
@@ -53,8 +57,9 @@ export function stillRenderer(): MapRenderer | null {
 const FIRST = 3000;
 const BETWEEN = 350;
 
-/** A renderer made ready in the background for the next map opened, unless one is, or a map is open (it gives its own back). */
-export function prepareMap(): void {
+/** A renderer made ready in the background for the next map opened, unless one is, or a map is open (it gives its own back); `withGalaxy`: the galaxy map's too. */
+export function prepareMap(withGalaxy = false): void {
+  galaxy ||= withGalaxy;
   if (preparing) return;
   preparing = true;
   const end = () => {
@@ -72,12 +77,15 @@ export function prepareMap(): void {
     }
     // The scene's own first; then each of the map's, once the one before is done.
     if (compiling(gl)) return void setTimeout(step, 100, next);
-    if (next === MAP_PROGRAMS.length) {
+    const programs = galaxy ? [...MAP_PROGRAMS, ...GALAXY_PROGRAMS] : MAP_PROGRAMS;
+    if (next === programs.length) {
       coming = null;
-      free = MapRenderer.create(canvas);
+      const made = (free = MapRenderer.create(canvas));
+      // (Its stars and its glow, a tenth of a second later.)
+      if (galaxy) setTimeout(() => made?.warmGalaxy(), 100);
       return end();
     }
-    const ref = requestProgram(gl, ...MAP_PROGRAMS[next]!);
+    const ref = requestProgram(gl, ...programs[next]!);
     const done = () => {
       if (coming !== canvas || gl.isContextLost()) {
         if (coming === canvas) coming = null;

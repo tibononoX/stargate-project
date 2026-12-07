@@ -13,7 +13,7 @@ API (its 310 planet pages, the races' and the Goa'uld's).
   the closest gate to Earth, the Icarus planet 21 light years away, P4X-650 640, M4C-862 42,000; P2C-257, Praxeon and P6G-452
   near Earth; P3X-474 and P4M-399 on the galaxy's outskirts; P3C-249 400 from P5S-117; Volia near the Aschen; Castiana, Sahal,
   Vagonbrei and Osric's planet "a perfect tetrahedron". Dakara deep in Ba'al's territory, Yu's interests far from Earth.
-- **Ours**: how strong each power was in each era (0 to 10), where its space is (`web/src/galaxy/atlas.ts` `HOMES`), how the eras are
+- **Ours**: how strong each power was in each era (0 to 10), where its space is (`web/src/lib/galaxy/atlas.ts` `HOMES`), how the eras are
   cut, and some dates of a world's change of hands that the pages leave vague.
 
 ## The eras

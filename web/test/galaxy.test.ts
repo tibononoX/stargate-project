@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { Boxes, hops, nearest, nextGates, sharedAreas } from '../src/galaxy/measure.ts';
 import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy as make, type NetParams } from '../src/galaxy/net.ts';
 import { HOME, moved, onScreen, zoomed } from '../src/galaxy/view.ts';
-import { chart, knownPlaces } from '../src/galaxy/atlas.ts';
+import { chart, knownPlaces } from '../src/lib/galaxy/atlas.ts';
 import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from '../src/galaxy/powers.ts';
-import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, subspaceOf, toLetters, type Sheet, type Vec3 } from '../src/galaxy/system.ts';
+import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, subspaceOf, toLetters, type Sheet, type Vec3 } from '../src/lib/galaxy/system.ts';
 
 const system = calibrate();
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;

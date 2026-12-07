@@ -112,24 +112,27 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
 }
 
 /** Which panels and whether the DHD were open, remembered between visits as the live app does. */
-export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean; planet: boolean; system: boolean }; dhdOpen: boolean };
+export type Layout = { panels: { addressBook: boolean; chat: boolean; users: boolean; planet: boolean; system: boolean; galaxy: boolean }; dhdOpen: boolean };
 
 /** The live app's keys (and the new panels'). Everything the live app had is open on a first visit, as there. */
-const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', planet: 'planetDetailsOpen', system: 'starSystemOpen', dhdOpen: 'dhdOpen' } as const;
-const PANELS = ['addressBook', 'chat', 'users', 'planet', 'system'] as const;
+const LAYOUT_KEYS = { addressBook: 'addressBookOpen', chat: 'chatOpen', users: 'userListOpen', planet: 'planetDetailsOpen', system: 'starSystemOpen', galaxy: 'galaxyMapOpen', dhdOpen: 'dhdOpen' } as const;
+const PANELS = ['addressBook', 'chat', 'users', 'planet', 'system', 'galaxy'] as const;
+/** The new ones in the address book's place, one open at a time: the first of them left open, the book closed. */
+const BESIDE_BOOK = ['planet', 'system', 'galaxy'] as const;
 
 export function readLayout(storage: KeyValueStore): Layout {
   const flag = (key: string) => storage.getItem(key) !== 'false';
+  const beside = storage.getItem(LAYOUT_KEYS.addressBook) === 'false' ? BESIDE_BOOK.find((p) => storage.getItem(LAYOUT_KEYS[p]) === 'true') : undefined;
   return {
-    // The planet details and the star system (new, in the address book's place) start closed, and close if the
-    // book is open (the star system if the details are, too: one panel in that place).
+    // The planet details, the star system and the galaxy map (new, in the address book's place) start closed, and close
+    // if the book is open.
     panels: {
       addressBook: flag(LAYOUT_KEYS.addressBook),
       chat: flag(LAYOUT_KEYS.chat),
       users: flag(LAYOUT_KEYS.users),
-      planet: storage.getItem(LAYOUT_KEYS.planet) === 'true' && storage.getItem(LAYOUT_KEYS.addressBook) === 'false',
-      system:
-        storage.getItem(LAYOUT_KEYS.system) === 'true' && storage.getItem(LAYOUT_KEYS.addressBook) === 'false' && storage.getItem(LAYOUT_KEYS.planet) !== 'true',
+      planet: beside === 'planet',
+      system: beside === 'system',
+      galaxy: beside === 'galaxy',
     },
     dhdOpen: flag(LAYOUT_KEYS.dhdOpen),
   };
@@ -141,8 +144,8 @@ export function readLayout(storage: KeyValueStore): Layout {
  */
 export function layoutFor(layout: Layout, mobile: boolean): Layout {
   if (!mobile) return layout;
-  const keep = (['chat', 'addressBook', 'users', 'planet', 'system'] as const).find((panel) => layout.panels[panel]);
-  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users', planet: keep === 'planet', system: keep === 'system' } };
+  const keep = (['chat', 'addressBook', 'users', 'planet', 'system', 'galaxy'] as const).find((panel) => layout.panels[panel]);
+  return { ...layout, panels: { addressBook: keep === 'addressBook', chat: keep === 'chat', users: keep === 'users', planet: keep === 'planet', system: keep === 'system', galaxy: keep === 'galaxy' } };
 }
 
 /** At most this many bookmarks are kept. */

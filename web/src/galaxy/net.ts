@@ -4,7 +4,7 @@
 // branches off them, along the spiral arms; later gates alone, wherever there was something to see; some gates then moved by
 // others into domains of their own; and twins, a gate brought beside another one: one address for both.
 import { seededRandom } from '@stargate/shared';
-import { GALAXY_RADIUS, SUN, apart, armAngle, heightAt, type Vec3 } from './system.ts';
+import { GALAXY_RADIUS, SUN, apart, armAngle, heightAt, type Vec3 } from '../lib/galaxy/system.ts';
 
 export type Kind = 'road' | 'branch' | 'alone' | 'moved' | 'twin' | 'canon';
 export type Gate = { at: Vec3; kind: Kind; /** A canon world's name, or whose domain a moved gate is in. */ name?: string; /** The gate a twin stands by. */ twin?: number };

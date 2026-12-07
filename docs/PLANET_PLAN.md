@@ -229,7 +229,7 @@ planet changes its air, star or look, and every number below is consistent with 
    editor's realism hints from the body (an air too heavy for its world to hold, a field too weak to shield life).
    Seen while doing phase 4: `system.ts`'s habitability counts no liquid water under a −5 °C mean, so a cold taiga
    or tundra world reads "Habitable at 0 %; plants and more": the two must agree here.
-6. **The star system map** (reworked 2026-12-06, the owner's request: "better visuals, live visualisation of bodies
+6. **The star system map** (since 2026-12-07 the galaxy map is over it in the game, one zoom from the other: docs/GATE_SYSTEM.md, section 3) (reworked 2026-12-06, the owner's request: "better visuals, live visualisation of bodies
    positions, ability to click on a planet (including moons) to visualise their specific informations, and other QoL").
    One map, `web/src/features/StarMap.tsx`, in the game's star system panel, over the scene viewer's stage and in the
    planet editor's and sign-up's preview; a still of it (features/StarMapStill.tsx) in the world panel opens it: a plain,

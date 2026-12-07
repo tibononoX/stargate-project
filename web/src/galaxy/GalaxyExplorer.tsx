@@ -6,11 +6,11 @@
 import { LORE_ERAS, LORE_FACTIONS, LORE_HELD, seededRandom, type LoreFactionId } from '@stargate/shared';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
-import { HOMES, chart } from './atlas.ts';
+import { HOMES, chart } from '../lib/galaxy/atlas.ts';
 import './galaxy.css';
 import { hops, nearest, nextGates, sharedAreas } from './measure.ts';
 import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy, type Gate, type Kind, type NetParams } from './net.ts';
-import { ADDRESSES, DIAL, GALAXY_RADIUS, STARS, SUN, addressFinder, apart, areaWidth, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, toLetters, type Vec3 } from './system.ts';
+import { ADDRESSES, DIAL, GALAXY_RADIUS, STARS, SUN, addressFinder, apart, areaWidth, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, toLetters, type Vec3 } from '../lib/galaxy/system.ts';
 import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from './powers.ts';
 import { HOME, moved, onScreen, pixels, zoomed, type View } from './view.ts';
 

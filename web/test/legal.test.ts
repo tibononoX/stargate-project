@@ -41,7 +41,7 @@ describe('the legal page', () => {
     const settings = source('lib/settings.ts');
     const keys = [...settings.matchAll(/_KEY = '([^']+)'/g)].map((m) => m[1]);
     const layout = [...(settings.match(/LAYOUT_KEYS = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'addressFilters', 'ambience', 'ambienceVolume', 'bookmarks', 'browserAnimations', 'character', 'characterFigure', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsCounter', 'fpsLimit', 'graphicsCard', 'muted', 'perfOverlay', 'planetDetailsOpen', 'sessionLog', 'starSystemOpen', 'userListOpen', 'volume']);
+    expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'addressFilters', 'ambience', 'ambienceVolume', 'bookmarks', 'browserAnimations', 'character', 'characterFigure', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsCounter', 'fpsLimit', 'galaxyMapOpen', 'graphicsCard', 'muted', 'perfOverlay', 'planetDetailsOpen', 'sessionLog', 'starSystemOpen', 'userListOpen', 'volume']);
     const users = (dir: string): string[] =>
       readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => {
         // The local benches (never in the repo or the build) are not the site.

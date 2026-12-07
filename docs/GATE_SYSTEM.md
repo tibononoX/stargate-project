@@ -1,6 +1,7 @@
 # How the gates find each other, and where they are (a draft)
 
-**Draft, nothing in the game** (the owner, 2026-12-07: "write it up yes but we'll think about it more together"). **The owner likes
+**Draft** (the owner, 2026-12-07: "write it up yes but we'll think about it more together"). **In the game: section 1 alone, for the
+galaxy map** (the owner's request, the same day): the systems of one's address book, each where its address says (section 3). **The owner likes
 the net of section 2** ("that looks amazing, note it", the same day): hubs, roads and branches along the arms, some gates alone,
 some moved. The rest is still open.
 What a galaxy map and the hidden worlds' clues (docs/BACKLOG.md) could build on. Each part says whether it is the show's,
@@ -33,7 +34,7 @@ Ours, keeping the film's drawing:
    void, and the sheets ripple where they cross the arms.
 6. **The seventh glyph is "here".** It ties the near end to the gate that dials; it doesn't move the destination.
 
-**Tried**: every world whose place is known sets its own three delays, the Ancients' calibration (`web/src/galaxy/atlas.ts`): Earth's
+**Tried**: every world whose place is known sets its own three delays, the Ancients' calibration (`web/src/lib/galaxy/atlas.ts`): Earth's
 address lands on Earth, Abydos's 300 light years away (a distance we chose), the dozen worlds the show places where it says, and
 those a power held in its space, **each with the address the game already gives it**. Two worlds with a pair of glyphs in common
 share a sheet: only Tartarus has to settle for somewhere near.
@@ -89,7 +90,9 @@ faster, or done once in the background, never at a start of the small server.
 
 ## 3. What it could give the game
 
-- **A galaxy map**, showing only the gates the player has found: a precise place gives its address away.
+- **A galaxy map**, showing only the gates the player has found: a precise place gives its address away. **Made** (2026-12-07;
+  `web/src/features/GalaxyMap.tsx`, `lib/galaxyMap.ts`, `glGalaxy.ts`, `galaxy/places.ts`): the address book's systems and no others; pick one,
+  set it as the destination, zoom into its star system. Should the calibration change, the systems move on it; their addresses don't.
 - **Clues by roads**: a world's ruins name the next gate on its road; hubs know many, lone gates none.
 - **Clues by sheets**: a signal, a star chart or a tablet gives one sheet, so two glyphs; three sheets, the whole address.
 - **Twin gates** (the owner's idea): two gates with one address, one of them asleep. A net has some ten pairs by chance (7 to 14
