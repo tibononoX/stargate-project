@@ -58,8 +58,8 @@ void main() {
   vec2 held = vec2(0.0, ${f(BLADES.pivot)});
   vec2 own = a_at.xy + (blade && v_part.y == 2 ? a_out.xy * u_star : vec2(0.0));
   vec3 at = vec3(turned(blade ? held + swung(own - held) : slid(own, moves)), a_at.z);
-  // (The shade round a sign falls away from the light.)
-  if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * 0.0014;
+  // (The shade round a sign falls away from the light; round a thin plate, 1, less far.)
+  if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * (v_part.y == 1 ? 0.0006 : 0.0014);
   // (A blade's shadow, on the next blade, as deep as it stands over it.)
   if (v_part.x == ${PART.cast}) at.xy -= u_from.xy / u_from.z * a_out.z * (v_part.y == 0 ? u_bulge : 1.0);
   v_at = at;
@@ -284,9 +284,9 @@ export type ModelPose = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom' | 'lit'
 
 /**
  * Seen from anywhere, for the model viewer (src/tuner/models/): the eye, the gate's place before it (a 4 by 3 matrix, by columns), px a radius, the layer's
- * box; `side` and `panel`, a ninth of its outer side and of what its back has in place of the ring. Its back is its front's pieces, mirrored, unlit.
+ * box; `side` and `back`, a ninth of its outer side and of its back (made as one sees it from behind: drawn turned to its place, unlit).
  */
-export type Round = { eye: Eye; place: readonly number[]; px: number; box: Rect; side: Mesh; panel: Mesh };
+export type Round = { eye: Eye; place: readonly number[]; px: number; box: Rect; side: Mesh; back: Mesh };
 
 /** Radii a unit of the art's. */
 const UNIT = RING_METRES / 756 / RADIUS;
@@ -351,7 +351,7 @@ export class GateModelRenderer {
   private sector: Piece;
   private ring: Piece;
   private blade: Piece;
-  private round: { side: Piece; panel: Piece } | null = null;
+  private round: { side: Piece; back: Piece } | null = null;
   private lamps = new Lamps();
   private drawn = '';
   /** It has been drawn. */
@@ -461,12 +461,11 @@ export class GateModelRenderer {
       for (let i = 0; i < CHEVRONS; i++) {
         turn(p, (i * 2 * Math.PI) / CHEVRONS);
         if (p === faces) gl.uniform1f(p.u.u_sector!, i + 20);
-        piece(this.sector);
-        piece(this.round.panel);
+        piece(this.round.back);
       }
     };
     if (round) {
-      this.round ??= { side: this.upload(round.side), panel: this.upload(round.panel) };
+      this.round ??= { side: this.upload(round.side), back: this.upload(round.back) };
       for (let i = 0; i < CHEVRONS; i++) {
         turn(faces, (i * 2 * Math.PI) / CHEVRONS);
         own(i);
@@ -475,10 +474,8 @@ export class GateModelRenderer {
       // (Its back is black and grey, the owner's pictures.)
       const back = lightOn(look.from, -1);
       gl.uniform3fv(faces.u.u_from!, back.from);
-      gl.uniform3fv(faces.u.u_light!, look.light.map((v, i) => v * back.much * [0.6, 0.575, 0.55][i]!));
+      gl.uniform3fv(faces.u.u_light!, look.light.map((v, i) => v * back.much * [0.74, 0.715, 0.69][i]!));
       gl.uniform1f(faces.u.u_lit!, 0);
-      // (The opening's inner side is drawn already.)
-      gl.uniform1f(faces.u.u_back!, 1);
       behind(faces, solid);
       start(faces);
       gl.uniform3fv(faces.u.u_from!, front.from);
@@ -533,7 +530,7 @@ export class GateModelRenderer {
   }
 
   dispose() {
-    for (const p of [this.sector, this.ring, this.blade, ...(this.round ? [this.round.side, this.round.panel] : [])]) {
+    for (const p of [this.sector, this.ring, this.blade, ...(this.round ? [this.round.side, this.round.back] : [])]) {
       freeMesh(this.gl, p.faces);
       this.gl.deleteVertexArray(p.lines.vao);
       this.gl.deleteBuffer(p.lines.buffer);

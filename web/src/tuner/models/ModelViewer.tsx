@@ -1,7 +1,7 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
 // round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters. One finger or the left
-// button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9. Nothing is
-// kept.
+// button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
+// &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). Nothing is kept.
 import { GLYPHS, type Figure } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import '../../app.css';
@@ -23,7 +23,7 @@ import { KeyboardRenderer } from '../../lib/keyboard/glKeyboard.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { useGlCanvas } from '../../features/useGlCanvas.ts';
-import { panelMesh, sideMesh } from './gateBack.ts';
+import { backMesh, sideMesh } from './gateBack.ts';
 import { before, eyeOf, focalOf, lightFrom, nearer, poseOf, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
 import './models.css';
 
@@ -58,11 +58,16 @@ const MODELS: Record<ModelName, { label: string; views: readonly { label: string
 const asked = new URLSearchParams(location.search);
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
 const dprNow = () => window.devicePixelRatio || 1;
+/** The view the address asks for, if it does. */
+const askedView = (): Orbit | null => {
+  const [round, lift, far, x, y, z] = (asked.get('eye') ?? '').split(',').map(Number);
+  return z !== undefined && [round, lift, far, x, y, z].every(Number.isFinite) ? view('', round!, lift!, far!, [x!, y!, z]).orbit : null;
+};
 const boxOn = ({ width, height }: Stage) => ({ x: 0, y: 0, w: width, h: height });
 
 function Gate({ orbit, stage, from, show }: Shown & { show: GateShow }) {
   const holder = useRef<HTMLDivElement>(null);
-  const around = useMemo(() => ({ side: sideMesh(), panel: panelMesh() }), []);
+  const around = useMemo(() => ({ side: sideMesh(), back: backMesh() }), []);
   useGlCanvas(
     holder,
     GateModelRenderer.create,
@@ -138,7 +143,7 @@ function Person({ figure, orbit, stage, from }: Shown & { figure: Figure }) {
 export function ModelViewer() {
   const [name, setName] = useState<ModelName>((asked.get('model') ?? '') in MODELS ? (asked.get('model') as ModelName) : 'gate');
   const model = MODELS[name];
-  const orbit = useRef<Orbit>(model.views[number('view', 0)]?.orbit ?? model.views[0]!.orbit);
+  const orbit = useRef<Orbit>(askedView() ?? model.views[number('view', 0)]?.orbit ?? model.views[0]!.orbit);
   const [gate, setGate] = useState<GateShow>({ lit: number('lit', 0), iris: number('iris', 0), ring: number('ring', 0), locked: asked.has('locked') });
   const [lit, setLit] = useState(asked.has('lit'));
   const [light, setLight] = useState({ round: number('from', -35), up: number('up', 48), along: !asked.has('from') });

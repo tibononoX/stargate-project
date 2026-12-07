@@ -27,8 +27,16 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   show doesn't: nothing is measured or traced from them. What was (a round never committed) was thrown away and done again from the show's
   stills and the replica's photographs.
 - **The true angles and depths** (their third round: "notice the angles, patterns"): four close-ups of the show, a full view of it and the replica seen from its side,
-  solved together. Found that way: its face is a shallow cone, five times as thick at its edge as at the opening; the scales lean about 50°; the V leans as the face
+  solved together. Found that way: its face is a shallow cone, five times as thick at its edge as at the opening; the V leans as the face
   does; the shoulders are flat plates whose tips stand out past the edge.
+- **What is carved in it, as on the replica** (their fourth round, 2026-12-08: "actual shapes, not just lines"; the ring's lines, which they traced in red: "rarely pure vertical", most
+  crossing the symbols). Traced by hand on the replica's photographs once their cameras were worked out (`lib/gate3d/carving.ts`): the maze beside each V is flat plates, one on another, of the
+  same stone as its floor, a crisp dark edge on the side away from the light; long straight cuts go through the signs and past the ridges, from the lip to the rim, and lie on the frame and
+  the shoulders too.
+- **The symbols hardly sunk in the frame** (their remark: "it's a bit more out"). Their depth had been a guess. On two close-ups of the replica taken low over it, solved together: the ring
+  lies 2.7 cm under the frame's lip and 3.3 cm under the rim's edge, 3.2 and 1.8 cm further out than it was; the lip is 2.5 cm further out; the scales lean about 34°, not 50;
+  the V's foot floats 1.3 cm over the signs; the maze is 1.3 to 3 cm deep, not 7.
+- **Its edge and its back are their own shapes** ("chevrons should be separated at the top", the back one dark; "the part replacing the back of the ring slanted, not just mirrored"): see phase 3.
 - **Never a dark ring, nor a dark space, between the rim and the water**, nor inside the idle gate (the owner, twice); the water and the iris come right up to the rim.
   The opening's inner side is a thin band (9 cm deep, the water in its middle), patterned as they asked: two lips, a channel between them, a rail in
   uneven bars, blocks across it, notches: our own design (`layout.ts` `INSIDE`). Open, what is behind the water goes (`look.ts` `filledAt`).
@@ -81,12 +89,11 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 ## Phases to come
 
 3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
-   it; its back and its side (the viewer has a first version of them, `src/tuner/models/gateBack.ts`: the lamps and the shoulders right across its edge, the maze
-   between them, the ribbed panel; the rest of its back is still its front's shapes, mirrored, its scales among them). From the owner's pictures: the shoulders are pairs of blocks, front and back, a maze in relief between
-   them all round its edge; the big lamp goes over the edge, its front half lit. The back is black-grey, with no symbols: the same comb, arches and
-   rim, then, where the symbols would be, panels of ribs (three thin ones between two broad, a small block at their ends) with a framed
-   triangle each side of the chevron, which is the same but unlit; the maze goes on under its V. (The pictures are kept outside the
-   repo, with the session's notes.)
+   it. Its back and its side are made already (2026-12-08, `src/tuner/models/gateBack.ts`, `backCarving.ts`), for the model viewer, the only thing that shows them: the game sees the gate from in front.
+   Measured on the owner's pictures of the replica (kept outside the repo, with the session's notes). Along the edge each chevron is two, one behind the other: the front one's red glass as far as
+   the middle, the back one's dark slab, each between its own rails; a pair of shoulder blocks beside them, the collar of plates between, right round. The back is black and grey, without symbols,
+   scales or lamps: the same comb, arches and rim, and between them a slanted panel that bends twice on its way down: five bars each side of a chevron, each with a plate at its head and at
+   its foot and two thin ridges before it, a framed triangle beside the maze, and halfway to the next chevron two framed plates, slanted rails and a broad piece whose round head is under a hood.
 4. **The switch**: for everyone; what is clicked on it (stepping through, a ripple where one presses, the shut iris stopping both); the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture
    for players without the graphics card).
 

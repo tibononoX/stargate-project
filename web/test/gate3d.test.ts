@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
+import { PLATES, RING_CUTS } from '../src/lib/gate3d/carving.ts';
 import { gateMeshes, lightOn, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
 import { ARM, BAND, BLADES, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
 import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
@@ -15,6 +16,22 @@ import { SHUTS, WHEN, type Passage } from '../src/lib/vortex.ts';
 
 /** Metres a unit of today's drawing. */
 const UNIT = RING_METRES / 756;
+
+/** An edge's area, by the way it turns; whether it crosses itself. */
+type P = readonly [number, number];
+const turn = (r: readonly P[]) => r.reduce((sum, [x, y], i) => sum + x * r[(i + 1) % r.length]![1] - y * r[(i + 1) % r.length]![0], 0);
+const side = (a: P, b: P, c: P) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+const crossed = (r: readonly P[]) =>
+  r.some((a, i) => {
+    const b = r[(i + 1) % r.length]!;
+    return r.some((c, j) => {
+      if (j < i + 2 || (i === 0 && j === r.length - 1)) return false;
+      const d = r[(j + 1) % r.length]!;
+      return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    });
+  });
+/** The frame's end beside a chevron, at a height. */
+const cutX = (y: number) => CUT[1][0] + ((CUT[0][0] - CUT[1][0]) * (y - CUT[1][1])) / (CUT[0][1] - CUT[1][1]);
 
 describe("the gate's signs", () => {
   const laid = LETTERS.split('').map((letter) => ({ letter, pieces: signOf(letter), box: signBox(letter) }));
@@ -40,18 +57,6 @@ describe("the gate's signs", () => {
   });
 
   it('are cut clean: no edge crosses itself or turns inside out, narrower or with its dark edge', () => {
-    type P = readonly [number, number];
-    const turn = (r: readonly P[]) => r.reduce((sum, [x, y], i) => sum + x * r[(i + 1) % r.length]![1] - y * r[(i + 1) % r.length]![0], 0);
-    const side = (a: P, b: P, c: P) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
-    const crossed = (r: readonly P[]) =>
-      r.some((a, i) => {
-        const b = r[(i + 1) % r.length]!;
-        return r.some((c, j) => {
-          if (j < i + 2 || (i === 0 && j === r.length - 1)) return false;
-          const d = r[(j + 1) % r.length]!;
-          return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
-        });
-      });
     for (const { letter, pieces } of laid)
       for (const e of pieces.flat())
         for (const by of [-SIGN.fine, 0, SIGN.bevel, SIGN.edge]) {
@@ -117,13 +122,49 @@ describe("the gate's shape", () => {
     expect(RISE.edge / rimAt(BAND.opening)).toBeGreaterThan(4.5);
     const heights = [RISE.wedge, RISE.edge, mazeAt(1), RISE.lip, rimAt(BAND.tiles[0]), ringAt(BAND.rim), rimAt(BAND.opening)];
     expect(heights).toEqual([...heights].sort((a, b) => b - a));
-    // (The scales lean about half a right angle.)
+    // (The scales lean about a third of a right angle.)
     const lean = Math.atan2(slopeAt(BAND.scales[1]) - slopeAt(BAND.scales[0]), BAND.scales[1] - BAND.scales[0]) / DEG;
-    expect(Math.abs(lean - 50)).toBeLessThan(3);
+    expect(Math.abs(lean - 34)).toBeLessThan(3);
     expect(ARM.outer[1][1]).toBeLessThan(BAND.lip);
     expect(ARM.outer[1][1]).toBeGreaterThan(BAND.rim);
     // (The frame is cut clear of the arm, all the way.)
     for (const r of [BAND.lip + 0.001, 0.94, 0.98]) expect(r * Math.sin(cutAngle(r))).toBeGreaterThan(ARM.outer[1][0] + (r - ARM.outer[1][1]) * 0.553 + 0.015);
+  });
+
+  it("has its symbols hardly sunk in the frame (the owner's remark): 2 to 3 cm under its lip, the rim and the V clear over them", () => {
+    const under = (high: number, r: number) => (high - ringAt(r)) * RADIUS;
+    expect(under(RISE.lip, BAND.lip)).toBeGreaterThan(0.02);
+    expect(under(RISE.lip, BAND.lip)).toBeLessThan(0.03);
+    expect(under(rimAt(BAND.tiles[0]), BAND.rim)).toBeGreaterThan(0.025);
+    expect(under(rimAt(BAND.tiles[0]), BAND.rim)).toBeLessThan(0.04);
+    const [, y, z] = ARM.outer[1];
+    expect(z - 0.003).toBeGreaterThan(ringAt(y) + RISE.symbol);
+    // (The maze lies under the frame's face and the V, not far.)
+    for (const r of [0.93, 0.96, 0.98]) expect(Math.abs(frameAt(r) - mazeAt(r) - 0.0085)).toBeLessThan(0.004);
+  });
+
+  it("is carved as the replica is: the ring's cuts never straight across it, the maze of plates cut clean", () => {
+    for (const [u0, v0, u1, v1] of RING_CUTS) {
+      for (const v of [v0, v1]) expect(v >= 0 && v <= 1).toBe(true);
+      // (How far it leans from straight across, as it crosses the ring.)
+      const across = Math.abs(u1 - u0) * ((2 * Math.PI) / SYMBOLS) * 0.869;
+      expect(Math.atan2(across, Math.abs(v1 - v0) * (BAND.lip - BAND.rim)) / DEG).toBeGreaterThan(20);
+    }
+    for (const list of [PLATES.left, PLATES.right])
+      for (const [level, ...xy] of list as readonly (readonly number[])[]) {
+        expect([1, 2]).toContain(level);
+        const edge = { hole: false, at: Array.from({ length: xy.length / 2 }, (_, i): [number, number] => [xy[2 * i]! / 10000, xy[2 * i + 1]! / 10000]) };
+        for (const by of [0, -0.0003, 0.0002]) {
+          const { at } = grown(edge, by);
+          expect(Math.sign(turn(at))).toBe(Math.sign(turn(edge.at)));
+          expect(crossed(at), `${xy}, ${by}`).toBe(false);
+        }
+        // (Between the V and the frame, or hidden under them.)
+        for (const [x, y] of edge.at) {
+          expect(Math.abs(x)).toBeLessThan(cutX(y) + 0.003);
+          expect(y).toBeGreaterThan(CUT[1][1] - 0.001);
+        }
+      }
   });
 
   it("has the prop's patterns, whole all the way round", () => {

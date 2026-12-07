@@ -1,8 +1,8 @@
 // The 3D model viewer's eye (src/tuner/models/orbit.ts), and what it adds to our own gate (gateBack.ts).
 import { describe, expect, it } from 'vitest';
 import { BAND, RISE } from '../src/lib/gate3d/layout.ts';
-import { CORNER, LINE } from '../src/lib/gate3d/mesh.ts';
-import { panelMesh, sideMesh } from '../src/tuner/models/gateBack.ts';
+import { CORNER, LINE, PART } from '../src/lib/gate3d/mesh.ts';
+import { backMesh, sideMesh } from '../src/tuner/models/gateBack.ts';
 import { before, eyeOf, focalOf, lightFrom, nearer, skinBefore, slid, turned, type Orbit } from '../src/tuner/models/orbit.ts';
 
 const stage = { width: 1200, height: 800 };
@@ -60,8 +60,10 @@ describe('the eye going round a model', () => {
 });
 
 describe("our own gate's side and back, for the viewer", () => {
+  const [side, back] = [sideMesh(), backMesh()];
+
   it('are whole, and keep to their places', () => {
-    for (const [mesh, least, most] of [[sideMesh(), BAND.outer - 0.01, 1.035], [panelMesh(), BAND.rim - 0.005, BAND.lip + 0.005]] as const) {
+    for (const [mesh, least, most] of [[side, BAND.outer, 1.035], [back, BAND.opening - 0.0005, 1.035]] as const) {
       const many = mesh.corners.length / CORNER;
       expect(many).toBeLessThan(65_536);
       expect(Math.max(...mesh.triangles)).toBeLessThan(many);
@@ -72,8 +74,15 @@ describe("our own gate's side and back, for the viewer", () => {
         expect(r).toBeGreaterThan(least);
         expect(r).toBeLessThan(most);
         expect(Math.abs(z!)).toBeLessThan(RISE.wedge);
-        expect(Math.hypot(...out)).toBeCloseTo(1, 3);
+        expect(Math.hypot(...out.slice(0, 3))).toBeCloseTo(1, 3);
       }
     }
+  });
+
+  it("have lamps on the front half of the edge alone: the back chevrons are dark (the owner's pictures)", () => {
+    const lamps = (mesh: typeof side) => Array.from({ length: mesh.corners.length / CORNER }, (_, i) => mesh.corners.subarray(i * CORNER, (i + 1) * CORNER)).filter((c) => [PART.lamp, PART.slat].includes((c[9]! % 10) as 5 | 6));
+    expect(lamps(back)).toHaveLength(0);
+    expect(lamps(side).length).toBeGreaterThan(0);
+    for (const c of lamps(side)) expect(c[2]).toBeGreaterThanOrEqual(0);
   });
 });

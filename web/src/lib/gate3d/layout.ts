@@ -1,7 +1,7 @@
 // Our own Milky Way gate's measures (docs/GATE_PLAN.md): the prop's, read off the owner's pictures of the show (four close-ups, one full view)
-// and of a full-size replica seen from its side, their cameras and every corner worked out together. (Not from anyone's 3D model: the
-// owner's rule.) In radii of the frame's outer edge: x across and y up as the top chevron has them, z towards the viewer from the middle of
-// its depth (where the event horizon is). Pure.
+// and of a full-size replica seen from its side, their cameras and every corner worked out together; how deep the ring and the maze sit, on two
+// close-ups of the replica taken low over it (2026-12-08). (Not from anyone's 3D model: the owner's rule.) In radii of the frame's outer edge:
+// x across and y up as the top chevron has them, z towards the viewer from the middle of its depth (where the event horizon is). Pure.
 
 /** Symbols on the ring, chevrons on the frame. */
 export const SYMBOLS = 39;
@@ -22,8 +22,8 @@ export const BAND = {
   scales: [0.9128, 0.9255],
   lip: 0.911,
   /** The inner rim: small scales on its outer slope, its slots, a row of bricks, the zigzag, its edge: the opening. */
-  rim: 0.8245,
-  tiles: [0.82, 0.824],
+  rim: 0.8266,
+  tiles: [0.82, 0.8257],
   slots: [0.7987, 0.8172],
   bricks: [0.796, 0.7983],
   zigzag: [0.7856, 0.7947],
@@ -31,10 +31,10 @@ export const BAND = {
 } as const;
 
 /** How far each thing stands towards the viewer; a sign and a ridge, over the ring they are on. */
-export const RISE = { inside: 0.014, lip: 0.038, edge: 0.0715, wedge: 0.0765, symbol: 0.004, ridge: 0.0036 } as const;
+export const RISE = { inside: 0.014, lip: 0.0455, edge: 0.0715, wedge: 0.0765, symbol: 0.004, ridge: 0.0036 } as const;
 
 /** A slope through places (how far out, how high). */
-const through =
+export const through =
   (...places: readonly (readonly [number, number])[]) =>
   (r: number): number => {
     let i = 1;
@@ -44,15 +44,19 @@ const through =
   };
 /**
  * The gate's face is a shallow cone: thin at the opening, five times as thick at its edge. How high it is, so far from the middle: the rim
- * and the slope behind it, the symbol ring, the slope of the scales, the frame's bands.
+ * and the slope behind it, the symbol ring, the slope of the scales, the frame's bands. The ring isn't deep in the frame (the owner's remark): 2.7 cm
+ * under its lip, 3.3 cm under the rim's edge.
  */
-export const rimAt = through([BAND.opening, RISE.inside], [BAND.tiles[0], 0.0325]);
-export const tileAt = through([BAND.tiles[0], 0.0325], [BAND.rim, 0.0185]);
-export const ringAt = through([BAND.rim, 0.0185], [BAND.lip, 0.0275]);
+export const rimAt = through([BAND.opening, RISE.inside], [BAND.tiles[0], 0.034]);
+export const tileAt = through([BAND.tiles[0], 0.034], [BAND.rim, 0.029]);
+export const ringAt = through([BAND.rim, 0.024], [BAND.lip, 0.0373]);
 export const slopeAt = through([BAND.lip, RISE.lip], [BAND.scales[1], 0.0552]);
 export const frameAt = through([0.9262, 0.0555], [BAND.outer, RISE.edge]);
 /** The maze beside each chevron, sunk under the frame's face, so far out. */
-export const mazeAt = through([0.908, 0.033], [1, 0.05]);
+export const mazeAt = through([0.908, 0.0415], [0.985, 0.0595]);
+
+/** The collar of plates right round the gate's edge: how far out its floor is, how far from the middle of the gate's depth it goes; only its ends show from in front. */
+export const COLLAR = { floor: 1.0085, wide: 0.047 } as const;
 
 /**
  * How many of each thing goes round a ninth of the gate, or how many degrees one takes, read off the owner's pictures (the show's top
@@ -86,9 +90,9 @@ export const INSIDE = { lip: 0.0108, channel: 0.0101, rail: 0.0029, block: 0.007
  * inner edge, each from its head to its foot; where its lamps end (y), how many.
  */
 export const ARM = {
-  outer: [[0.0934, 0.994, 0.069], [0.02, 0.8726, 0.0287]],
-  ridge: [[0.0543, 0.994, 0.0712], [0.0187, 0.8907, 0.0436]],
-  inner: [[0.046, 0.994, 0.0675], [0.0137, 0.8975, 0.0425]],
+  outer: [[0.0934, 0.994, 0.069], [0.02, 0.8726, 0.0395]],
+  ridge: [[0.0543, 0.994, 0.0712], [0.0187, 0.8907, 0.0475]],
+  inner: [[0.046, 0.994, 0.0675], [0.0137, 0.8975, 0.0465]],
   lamps: 0.9285,
   slats: 6,
 } as const;
@@ -110,25 +114,6 @@ export const SHOULDER = {
   top: [0.0719, 1.0169, 0.067],
   corner: [0.0645, 1.0179, 0.0635],
   end: [0.0555, 1.0016, 0.0606],
-} as const;
-
-/**
- * The maze beside the V, on its left and on its right: grooves cut straight, after the prop's in the owner's close-ups of the show. Each one's corners in
- * `MAZE.unit`ths of a radius, across from `at` and down from `top`; what goes past the frame's end or the V is under them.
- */
-export const MAZE = {
-  unit: 1400,
-  top: 0.994,
-  at: [-0.125, 0.045],
-  left: [
-    [18, 8, 21, 12, 24, 8], [21, 19, 38, 35], [24, 24, 37, 36], [33, 12, 37, 12], [43, 22, 46, 27], [50, 35, 53, 33], [42, 48, 50, 53, 57, 46], [42, 51, 56, 57, 61, 52, 64, 55, 68, 53], [51, 59, 59, 67, 63, 64], [53, 70, 68, 83],
-    [61, 70, 73, 83], [66, 62, 72, 68, 70, 73], [76, 86, 85, 89, 87, 83], [74, 91, 78, 97, 83, 91], [73, 100, 80, 107, 82, 103], [86, 102, 89, 100, 94, 103, 94, 110, 89, 112, 86, 109, 86, 102], [79, 113, 84, 116], [64, 90, 71, 98], [60, 80, 66, 90],
-  ],
-  right: [
-    [25, 79, 25, 93, 37, 106], [27, 90, 34, 99], [35, 88, 35, 101], [55, 76, 38, 89, 38, 112], [57, 79, 41, 91, 40, 106, 50, 98], [43, 94, 43, 101, 47, 99], [18, 101, 29, 114], [27, 100, 27, 104, 30, 108, 35, 109],
-    [33, 69, 36, 65, 40, 65, 43, 69, 39, 73, 35, 73, 33, 69], [41, 66, 44, 70, 53, 70, 56, 66, 53, 63], [45, 52, 60, 68], [48, 51, 53, 57], [58, 51, 57, 58, 60, 61], [60, 48, 69, 58], [65, 45, 65, 51, 67, 54], [72, 42, 76, 46, 75, 59],
-    [44, 46, 59, 36], [54, 49, 75, 35], [64, 16, 62, 37], [68, 24, 67, 38], [68, 17, 73, 24], [70, 12, 71, 16, 79, 16], [69, 7, 72, 10, 77, 6, 77, 10], [51, 28, 59, 29], [50, 34, 59, 35], [81, 32, 89, 24], [80, 12, 90, 3],
-  ],
 } as const;
 
 /**
