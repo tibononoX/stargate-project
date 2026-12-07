@@ -1,9 +1,8 @@
 // The DHD of the show (the owner's request, 2026-12-07; docs/DHD_PLAN.md): its measures and where each key is. Places in
 // metres from the middle of its dish, the dish's own way up (y out of it, x to the right, z towards who stands at it).
-// The keys follow the gate's order, clockwise from the front: the first nineteen on the outer ring, the others on the
-// inner one, as on the real one. A symbol no other gate has (shared glyphs.ts `exclusive`: the planet's own point of
-// origin) has a key of its own at the front of the outer ring, which makes room for it: Abydos's today, every planet's
-// once each has its own (docs/BACKLOG.md). Pure.
+// The keys are in the prop's own order, each symbol turned as it is there. A symbol no other gate has (shared glyphs.ts
+// `exclusive`: the planet's own point of origin) has the point of origin's place, the outer ring making room for it: Abydos's
+// today, every planet's once each has its own (docs/BACKLOG.md). Pure.
 import type { Glyph } from '@stargate/shared';
 
 type V3 = [number, number, number];
@@ -46,22 +45,40 @@ export const RING_KEYS = 19;
 /** The most keys a DHD has. */
 export const MAX_KEYS = 2 * RING_KEYS + 1;
 
-/** A key: the middle of it (`angle`, radians clockwise from the front as seen from above) and half of what it takes of its ring. */
-export type DhdKey = { glyph: Glyph; ring: 'outer' | 'inner'; angle: number; half: number; own: boolean };
+/**
+ * A key: the middle of it (`angle`, radians clockwise from the front as seen from above), half of what it takes of its ring, how far its
+ * symbol is turned from the way the font draws it, degrees clockwise.
+ */
+export type DhdKey = { glyph: Glyph; ring: 'outer' | 'inner'; angle: number; half: number; turn: number; own: boolean };
 
-/** Where the keys of these symbols are, in the symbols' order. */
+/**
+ * The prop's keys, clockwise from the front: each one's symbol, by its letter, and how it is turned there. Read off the production's own
+ * drawing of the dial, which the owner found (2026-12-07), and checked on the photograph of the prop. It has no Aquila (M), but a
+ * point of origin, which no constellation of ours is: Aquila has that place.
+ */
+const PROP: Record<'outer' | 'inner', readonly (readonly [string, number])[]> = {
+  outer: [
+    ['D', 270], ['T', 24], ['I', 348], ['E', 192], ['f', 264], ['M', 0], ['S', 324], ['V', 156], ['G', 121], ['l', 234],
+    ['F', 348], ['c', 180], ['X', 190], ['h', 260], ['L', 270], ['k', 180], ['K', 78], ['U', 318], ['C', 165],
+  ],
+  inner: [
+    ['Y', 342], ['j', 60], ['H', 264], ['a', 84], ['e', 252], ['O', 211], ['i', 61], ['d', 270], ['P', 4], ['b', 78],
+    ['J', 174], ['g', 242], ['m', 198], ['Z', 108], ['W', 33], ['R', 252], ['N', 258], ['Q', 264], ['B', 153],
+  ],
+};
+/** Whose place is the point of origin's on the prop: a planet's own symbol goes there, before it. */
+const ORIGIN = 'M';
+
+/** The keys of these symbols: the outer ring's, then the inner one's, clockwise from the front. */
 export function dhdKeys(glyphs: readonly Glyph[]): DhdKey[] {
-  const own = glyphs.find((g) => g.exclusive) ?? null;
-  const shared = glyphs.filter((g) => g !== own);
-  const outer = Math.min(RING_KEYS, shared.length);
-  return glyphs.map((glyph) => {
-    // Its own symbol in front, the ring goes on from it; else it closes there.
-    const step = (2 * Math.PI) / (outer + (own ? 1 : 0));
-    if (glyph === own) return { glyph, ring: 'outer', angle: 0, half: step / 2, own: true };
-    const i = shared.indexOf(glyph);
-    if (i < outer) return { glyph, ring: 'outer', angle: (i + (own ? 1 : 0.5)) * step, half: step / 2, own: false };
-    const inner = (2 * Math.PI) / (shared.length - outer);
-    return { glyph, ring: 'inner', angle: (i - outer + 0.5) * inner, half: inner / 2, own: false };
+  const own = glyphs.find((g) => g.exclusive);
+  return (['outer', 'inner'] as const).flatMap((ring) => {
+    const keys = PROP[ring].flatMap(([letter, turn]) => {
+      const here = glyphs.filter((g) => g.letter === letter).map((glyph) => ({ glyph, turn, own: false }));
+      return own && letter === ORIGIN ? [{ glyph: own, turn: 0, own: true }, ...here] : here;
+    });
+    const half = Math.PI / keys.length;
+    return keys.map((k, i) => ({ ...k, ring, angle: (2 * i + 1) * half, half }));
   });
 }
 

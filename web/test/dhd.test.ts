@@ -5,7 +5,7 @@ import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
-import { solid } from '../src/lib/dhd/symbols.ts';
+import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
 import { between, eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
 import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
 import { domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
@@ -19,30 +19,32 @@ const ABYDOS = dhdKeys(dhdGlyphs(GLYPHS, { poo: 40 }));
 const WINDOWS = [[1440, 900], [1366, 768], [1280, 720], [2560, 1440], [1024, 600], [844, 390], [650, 1000], [390, 844], [390, 664], [375, 553], [320, 568]] as const;
 
 describe("the DHD's keys", () => {
-  it('are two rings of nineteen, as on the real one, in the gate\'s order', () => {
+  it('are two rings of nineteen, where they are on the prop', () => {
     expect(CHULAK).toHaveLength(38);
+    expect(new Set(CHULAK.map((k) => k.glyph.id)).size).toBe(38);
     for (const ring of ['outer', 'inner'] as const) {
       const keys = CHULAK.filter((k) => k.ring === ring);
       expect(keys).toHaveLength(19);
       expect(keys.reduce((sum, k) => sum + 2 * k.half, 0)).toBeCloseTo(2 * Math.PI, 9);
-      keys.slice(1).forEach((k, i) => {
-        expect(k.glyph.ringSlot).toBe(keys[i]!.glyph.ringSlot + 1);
-        expect(k.angle - keys[i]!.angle).toBeCloseTo(2 * k.half, 9);
-      });
+      keys.slice(1).forEach((k, i) => expect(k.angle - keys[i]!.angle).toBeCloseTo(2 * k.half, 9));
     }
+    // Those the drawing names, by its numbers: the outer ring's go round from 5, at the front, down to 1, then from 19 to 6; the inner one's from 24.
+    const names = CHULAK.map((k) => k.glyph.label);
+    const numbered = (n: number) => names[n < 20 ? (5 - n + 19) % 19 : 19 + ((24 - n + 19) % 19)];
+    expect([14, 34, 7, 5, 23, 26, 2, 11].map(numbered)).toEqual(['Libra', 'Auriga', 'Pisces', 'Bootes', 'Cancer', 'Equuleus', 'Centaurus', 'Hydra']);
+    expect(numbered(19)).toBe('Aquila');
     expect(CHULAK.some((k) => k.own)).toBe(false);
   });
 
-  it("give a planet's own point of origin a key at the front of the outer ring", () => {
+  it("give a planet's own point of origin the place it has on the prop, the outer ring making room", () => {
     expect(ABYDOS).toHaveLength(MAX_KEYS);
-    const own = ABYDOS.filter((k) => k.own);
-    expect(own).toHaveLength(1);
-    expect(own[0]).toMatchObject({ ring: 'outer', angle: 0, glyph: { id: 40 } });
     const outer = ABYDOS.filter((k) => k.ring === 'outer');
     expect(outer).toHaveLength(20);
+    expect(outer.filter((k) => k.own)).toHaveLength(1);
+    expect(outer[5]).toMatchObject({ own: true, glyph: { id: 40 } });
     // The others keep their order round it; none overlaps another.
-    const angles = outer.map((k) => k.angle).sort((a, b) => a - b);
-    angles.slice(1).forEach((a, i) => expect(a - angles[i]!).toBeCloseTo((2 * Math.PI) / 20, 9));
+    expect(ABYDOS.filter((k) => !k.own).map((k) => k.glyph.id)).toEqual(CHULAK.map((k) => k.glyph.id));
+    outer.slice(1).forEach((k, i) => expect(k.angle - outer[i]!.angle).toBeCloseTo((2 * Math.PI) / 20, 9));
   });
 
   it('keep a gap between them', () => {
@@ -174,6 +176,13 @@ describe('the dialling panel', () => {
 describe("the DHD's symbols", () => {
   const of = (rows: string[]) => Uint8ClampedArray.from(rows.join(''), (c) => (c === '#' ? 255 : 0));
   const shown = (ink: Uint8ClampedArray, size: number) => Array.from({ length: size }, (_, y) => Array.from(ink.subarray(y * size, (y + 1) * size), (v) => (v > 127 ? '#' : '.')).join(''));
+
+  it('are measured by their ink, however they are turned', () => {
+    const data = new Uint8ClampedArray(4 * 8 * 8);
+    for (const [x, y] of [[2, 1], [5, 3]] as const) data[4 * (8 * y + x) + 3] = 255;
+    expect(inkBox(data, 8)).toEqual({ x: 4, y: 2.5, w: 4, h: 3 });
+    expect(inkBox(new Uint8ClampedArray(4 * 8 * 8), 8)).toEqual({ x: 4, y: 4, w: 0, h: 0 });
+  });
 
   it('are solid where the font draws an outline, their holes left open', () => {
     // A ring drawn by its two lines: filled between them, not inside the inner one.

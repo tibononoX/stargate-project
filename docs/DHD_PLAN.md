@@ -25,9 +25,9 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - `features/DhdFace.tsx` in the drawer of `features/Dhd.tsx`, on the planets that dial with a DHD. Drawn by `lib/dhd/glDhd.ts` as a
   layer of the scene's canvas (over the gate, `data-gl-z` 10), so its lights bloom with the rest and nothing needs a canvas of
   its own; drawn again only when something of it changes.
-- **The keys** (`lib/dhd/layout.ts` `dhdKeys`): 38 symbols, two rings of 19 as on the real one, in the gate's order clockwise from the
-  front (no chart of the prop's own order was found). Upright for whoever faces them from their side, as on the prop. The
-  font's outlined glyphs are made solid (`symbols.ts` `solid`).
+- **The keys** (`lib/dhd/layout.ts` `dhdKeys`): 38 symbols, two rings of 19, each where it is on the prop and turned as it is there (`PROP`),
+  read off the production's own drawing of the dial, which the owner found, and checked on the photograph. That drawing has no
+  Aquila, but a point of origin, which no constellation of ours is: Aquila has its place, on the left. The font's outlined glyphs are made solid (`symbols.ts` `solid`).
 - **What lights** (`look.ts`): a dialled key's edge and symbol in orange, for everyone on the planet, the key going down as it is
   pressed, whoever presses it, by little more than a millimetre (the owner's: nearly touch keys); the next symbol of a picked
   address in blue; the dome glows low once the address is locked (the band round it blue if the address was picked) and is lit from its press until the gate has closed, on both worlds.
@@ -43,8 +43,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 
 ### For a point of origin of its own, later
 
-- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own at the front of the outer ring, which then has
-  20: today only Abydos's, whose gate is gone, so no one sees it yet. The day every planet has its own, all its DHD needs is that
+- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own in the point of origin's place on the prop, the
+  outer ring then having 20: today only Abydos's, whose gate is gone, so no one sees it yet. The day every planet has its own, all its DHD needs is that
   symbol among the planet's glyphs.
 - What is drawn on a key is a `KeySymbol` (`lib/dhd/symbols.ts` `symbolOf`): a letter of the font, or an SVG path, what a generated
   symbol would be. Nothing else of the drawing knows which. The buttons' letters, shown while the card gets ready, would need

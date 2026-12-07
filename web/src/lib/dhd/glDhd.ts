@@ -342,7 +342,7 @@ export class DhdRenderer {
     this.mesh = uploadMesh(this.gl, dhdMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
     keys.forEach((k, i) => this.places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
     this.lights = new DhdLights();
-    void symbolPicture(keys.map((k) => symbolOf(k.glyph))).then((picture) => {
+    void symbolPicture(keys.map(symbolOf)).then((picture) => {
       if (this.gone || keys !== this.keys || this.gl.isContextLost()) return;
       const gl = this.gl;
       if (this.symbols) gl.deleteTexture(this.symbols);
