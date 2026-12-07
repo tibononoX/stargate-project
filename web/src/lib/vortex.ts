@@ -59,7 +59,7 @@ export const WHEN_DEFAULTS = {
   clear: SOUND + 5530,
   calm: SOUND + 6710,
 };
-export const SHUTS_DEFAULTS = { pale: 10, white: 1950, tear: 2160, torn: 2610, gone: TIMINGS.close };
+export const SHUTS_DEFAULTS = { pale: 10, white: 2140, tear: 2160, torn: 2610, gone: TIMINGS.close };
 export type Opens = typeof WHEN_DEFAULTS;
 export type Shuts = typeof SHUTS_DEFAULTS;
 export const WHEN: Readonly<Opens> = { ...WHEN_DEFAULTS };
@@ -76,21 +76,21 @@ export const VORTEX_DEFAULTS = {
   glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
   size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, water: 0.1, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, flow: 1,
-  behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 4.5,
-  agitation: 1.23, toRim: 0.22, fills: 1.3,
+  behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
+  agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
   afterglow: 0.76, settle: 0.45,
   flakes: 1.8, flakeEdge: 0.2, milk: 1.06, boil: 2.6,
   motion: 0, haze: 0,
-  shutWhite: 1, shutLight: 1, shutBloom: 1, shutGlints: 1, shutCrinkles: 1, shutSoft: 0.22, shutUneven: 1, shutBurst: 0.66, shutSpread: 0.7, shutRipples: 1,
+  shutWhite: 1, shutLight: 0.46, shutBloom: 1.1, shutGlints: 0.15, shutCrinkles: 0.05, shutSoft: 0.59, shutUneven: 0.75, shutHolds: 0.62, shutBurst: 0.3, shutSpread: 2.75, shutRipples: 1.2,
   shutTorn: 0.85, shutPieces: 1, shutEdge: 0.04, shutHalo: 1, shutBlue: 0.16, shutSides: 0.18, shutLead: 0.24, shutTear: 0.9, shutChurn: 3.4,
   shutFlecks: 1.05, shutFleckSize: 1.1, shutReach: 0.75, shutTwinkle: 2.5,
 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 /** What the disc's look at each moment is made of (discAt). */
-export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle' | 'shutWhite' | 'shutLight' | 'shutBurst' | 'shutTorn' | 'shutEdge' | 'shutLead' | 'shutTear' | 'shutReach'>;
+export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle' | 'shutWhite' | 'shutLight' | 'shutHolds' | 'shutTorn' | 'shutEdge' | 'shutLead' | 'shutTear' | 'shutReach'>;
 /** How it turns white as it closes (whitenAt). */
-type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
+type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
   opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
@@ -218,6 +218,7 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'shutUneven', label: 'Uneven', min: 0, max: 2.5, step: 0.05, hint: 'left: a perfect circle, right: it runs out further here than there' },
     ],
     behaves: [
+      { key: 'shutHolds', label: 'Blue lasts', min: 0.1, max: 0.95, step: 0.01, hint: 'how long the blue stays deep before it pales: right, until White' },
       { key: 'shutBurst', label: 'Bursts', min: 0.1, max: 0.95, step: 0.01, hint: 'when the white bursts out of the middle: left at Pales, right at White' },
       { key: 'shutSpread', label: 'Rush', min: 0.3, max: 3, step: 0.05, hint: 'how it runs to the ring: left fast at first, 1: evenly, right fast at the end' },
       { key: 'shutRipples', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'how much its glints follow rings round the middle' },
@@ -289,7 +290,7 @@ export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX
     const torn = along(ms, w.tear, w.torn) ** form.shutTear;
     const foam = { ragged: form.shutTorn, lag: form.shutLead };
     const white = spread >= 1;
-    const lit = 0.4 * smooth(clamp01(spread / form.shutBurst)) + 0.6 * smooth(clamp01((spread - 0.8 * form.shutBurst) / (1 - 0.8 * form.shutBurst)));
+    const lit = 0.4 * smooth(clamp01(spread / form.shutHolds)) + 0.6 * smooth(clamp01((spread - 0.8 * form.shutHolds) / (1 - 0.8 * form.shutHolds)));
     return {
       ...CALM,
       // (An edge softer than it was made for starts as whole.)
@@ -397,7 +398,7 @@ export function whitenAt(ms: number, p: Whitening): { gather: [glints: number, r
   return {
     gather: [p.shutGlints * smooth(clamp01(on / p.shutBurst)), p.shutRipples],
     edge: [run > 0 ? mix(-p.shutSoft, 1.06 + p.shutSoft + 0.06 * p.shutUneven, run ** p.shutSpread) : -WHOLE, p.shutSoft],
-    pale: 0.45 * smooth(clamp01(on / p.shutBurst)) ** 1.5 + 0.55 * smooth(along(on, 0.9 * p.shutBurst, mix(p.shutBurst, 1, 0.5))),
+    pale: 0.45 * smooth(clamp01(on / p.shutHolds)) ** 1.5 + 0.55 * smooth(along(on, 0.9 * p.shutHolds, mix(p.shutHolds, 1, 0.5))),
     crinkled: p.shutCrinkles * smooth(along(on, 0.85 * p.shutBurst, mix(p.shutBurst, 1, 0.45))),
     // (As it fills, the last of it catches up.)
     uneven: p.shutUneven * (1 - run ** 3),

@@ -246,7 +246,7 @@ describe('the vortex', () => {
     const phases: Phase[] = [...PHASES.opening, ...PHASES.closing];
     const all = phases.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
     expect(all.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    for (const phase of phases) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(10);
+    for (const phase of phases) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(11);
     for (const { key, min, max } of all) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 
