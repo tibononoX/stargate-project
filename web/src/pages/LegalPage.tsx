@@ -1,6 +1,6 @@
 // Legal notice, credits and privacy (/legal, linked from the login, sign-up and planet editor pages): what this
 // fan project is and is not, whose work it uses under which licence, what it keeps about players and why.
-import { CHAT_HISTORY, GAME_PATH } from '@stargate/shared';
+import { BOOTS_STAY, CHAT_HISTORY, GAME_PATH } from '@stargate/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
@@ -159,7 +159,8 @@ export function LegalPage() {
               <strong>Your character</strong>, if you turn it on (Settings &gt; Experimental): which one you picked (the man
               or the woman), where it is in front of the gate and what it does are passed on, as it happens and
               with your name, to the players on the same planet who have turned theirs on. The server keeps only this as it
-              is now, in its memory, until you turn it off, travel or leave.
+              is now, in its memory, until you turn it off, travel or leave. If a gate&apos;s vortex kills it, the boots it
+              leaves there are shown to them too, and kept in that memory for {BOOTS_STAY / 60_000} minutes.
             </li>
             <li>
               <strong>Going through a gate</strong>: the players on both planets hear it, and see the event horizon ripple where

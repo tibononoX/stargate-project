@@ -9,6 +9,7 @@ exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; pl
 its land redone from the far ranges to the near hills, the old seeded hills and colours gone (plan section "The land
 behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
+and how the wormhole opens and closes, as in the show (plan section "The wormhole opening and closing", 2026-12-07);
 and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06).
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
@@ -19,6 +20,10 @@ never stand on one another (mount.ts and scene.ts keep solid things clear of eac
 daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth,
 and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
 drawn by lib/glBeam.ts).
+The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
+pushed along; no splash, no turning; never bigger than 0.8 (vortex.ts `size`); no two openings alike, each the same for every
+player; one rise of light, never a flicker. It kills the character it catches, and only their smoking boots are left there;
+nobody steps through until it is back in (3.3 s). Its tool keeps a handful of sliders.
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only
@@ -544,6 +549,12 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx + lib/glHorizon.ts: the rippling event horizon
                       (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
+                      lib/vortex.ts (the wormhole opening and closing, pure: `WHEN`, `SHUTS` its moments, the show's, found in
+                      the owner's clips by the sounds; `discAt` the disc's foam, `ownOf(at)` each one's own look from the
+                      server's moment it began, `placePuffs` the bubbles, `caught`, `clearOf` an iris in its way) + lib/glVortex.ts,
+                      features/gate/GateVortex.tsx (the vortex, a layer in front of the gate, among the characters by depth; WebGL
+                      only; its programs asked for 3 s after the scene), FOAM_SHADER in lib/eventHorizon.ts (the disc's),
+                      features/gate/useWormhole.ts; with reduced motion none of it;
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
                       (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, on the hub): real beaches
@@ -595,6 +606,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
                       rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,
                       CueMessage `at`, `by`), the near weather drawn over them (PlanetScene `peopled`),
+                      boots.ts + features/BootsLeft.tsx (all the vortex leaves of one it catches: their boots, cut out of the model,
+                      smoking where they stood, 3 minutes, BOOTS_STAY; the server keeps them in memory and tells whoever is there),
                       others.ts + features/OtherCharacters.tsx (the other players' on the planet, for those who have theirs on,
                       names over their heads: each page tells the server `character:move` when what its own does changes, the
                       others go on from there by the same rules; server realtime/server.ts `characters`, kept in memory only)

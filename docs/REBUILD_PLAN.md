@@ -625,6 +625,36 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.
   Not measured: frame rate on a real phone (the emulated pane throttles), Safari.
 
+### The wormhole opening and closing (the owner's request of 2026-12-07)
+
+"Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures
+and clips (references only: nothing taken from them, none in the repo).
+- **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
+  sample in the owner's clips, so each thing happens when it does there. Opening: flecks inside the ring (0.48 s), a side
+  flares white, then the other (0.68), all white (1.1), the vortex bursts out (1.2), all out (1.65), drawn back (2.2), back in
+  (2.9), calm (3.25). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
+  sparks (2.6), gone (2.9). The server's `opening` lasts 3.3 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+- **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, never bigger than 0.8 of the show's, and a
+  flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
+  out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
+  fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows, tufted edges. Clear as water
+  where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
+  sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
+- **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
+  it began, so every player sees the same one.
+- **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only
+  while the gate opens, never through a shut iris); nobody steps through before it is back in. All that is left are the boots
+  (docs/CHARACTER_PLAN.md). An iris shut or moving lets nothing through (`clearOf`).
+- **Safe for photosensitive players**: one rise of light and one fall each, never more than a quarter of it in a frame or two
+  (tested). With reduced motion, neither the foam nor the vortex: the surface fades in and out.
+- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time, a timeline with its steps, eight sliders (the owner:
+  forty-five were confusing), copied out to become the defaults.
+- **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
+  for under two seconds; its programs 0.25 s to compile the first time, aside. A phone draws fewer pixels of it
+  (`MOST_ON_A_PHONE`).
+- **Tests**: `web/test/vortex.test.ts`, `web/test/boots.test.ts`, packages/shared `gate.test.ts`, server `realtime.test.ts`.
+- **Not verified**: a real phone, Firefox.
+
 ### Event horizon (the owner's request of 2026-12-03)
 
 The live app's wormhole is a flat radial gradient. The owner asked for the look of the show's "puddle", first from a

@@ -53,7 +53,7 @@ describe('the legal page', () => {
   });
 
   it('says who sees the experimental character, and that nothing of him is kept (server realtime/server.ts)', () => {
-    for (const text of ['Your character', 'if you turn it on (Settings &gt; Experimental): which one you picked', 'where it is in front of the gate and what it does are passed on', 'with your name, to the players on the same planet who', 'in its memory, until you turn it off, travel or leave', 'Going through a gate', 'you clicked it or stepped into it']) expect(page).toContain(text);
+    for (const text of ['Your character', 'if you turn it on (Settings &gt; Experimental): which one you picked', 'where it is in front of the gate and what it does are passed on', 'with your name, to the players on the same planet who', 'in its memory, until you turn it off, travel or leave', 'kept in that memory for {BOOTS_STAY / 60_000} minutes', 'Going through a gate', 'you clicked it or stepped into it']) expect(page).toContain(text);
   });
 
   it('says what the performance log keeps, and that it is never sent (lib/sessionLog.ts)', () => {

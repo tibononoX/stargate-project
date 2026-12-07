@@ -708,7 +708,8 @@ The score's rules, like `sounds.test.ts` (`web/test/ambience*.test.ts`):
      away) and two to four sharp alarm calls (chirps higher than the bird's song), within a second and a half, seeded
      by the moment; none under the sea, in a cave or from an alien world's life (it only falls silent). A player
      who comes to a gate already stirring (arriving, the page opened) hears only its hush.
-   - **The kawoosh** (`kawooshHits`, the gate going to `opening`): its gust 0.4 s on (`gust`: a rush of air, and what
+   - **The kawoosh** (`kawooshHits`, the gate going to `opening`): its gust as the vortex bursts out, 1.26 s on (lib/vortex.ts), none
+     through a shut iris (`gust`: a rush of air, and what
      it stirs round the gate: leaves in a canopy, snow, sand or grit on open ground); in a cave or the SGC's room the
      rush and its echo, faint in the room; under the sea a deep thump (38 to 28 Hz) and a rush of bubbles.
    - **The iris**: the wormhole's hum (the live loop) goes in through the iris, dulled to 350 Hz and to 0.45 of its

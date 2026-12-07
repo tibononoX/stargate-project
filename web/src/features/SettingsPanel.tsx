@@ -220,7 +220,7 @@ function ExperimentalSettings() {
         <br />
         Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other
         gate. You can go a few metres behind the gate, round it or through it while it is empty; walking into an open one from
-        behind kills. The players on the same planet who have turned this on see your character, with your name, and you see
+        behind kills. So does the vortex that bursts out as a gate opens: stand clear of it, or only your boots are left. The players on the same planet who have turned this on see your character, with your name, and you see
         theirs.
       </p>
     </div>

@@ -23,8 +23,9 @@ import { orderOf } from './character/glPerson.ts';
 const BODY = [32, 72] as const;
 const PUFF = [18, 40] as const;
 const BUBBLES = 900;
-/** At most this many pixels are drawn (a phone's three pixels a px would be four times as many samples). */
+/** At most this many pixels are drawn; fewer on a phone (its three pixels a px, on a card many times slower). */
 const MOST_PIXELS = 1_700_000;
+const MOST_ON_A_PHONE = 900_000;
 /** Its programs are asked for this long after the scene is made, ms (at once if the gate stirs before). */
 const PREPARED = 3000;
 /** An iris closing on it: it is gone in this long, ms. */
@@ -101,6 +102,7 @@ layout(location = 2) in vec4 a_way;
 uniform float u_centre;
 // How frayed.
 uniform float u_tufts;
+${ZERO_GLSL}
 ${EYE_GLSL}
 out vec3 v_at;
 out vec3 v_dome;
@@ -116,7 +118,14 @@ float swollen(vec3 q) {
 }
 float lumps(vec3 p) {
   vec3 q = p * vec3(1.1, 1.7, 1.5) + a_way.z * 60.0;
-  return 0.75 * swollen(q) + 0.25 * swollen(q * 2.3 + 4.7);
+  float sum = 0.0;
+  float a = 0.75;
+  for (int i = 0; i < 2 + u_zero; i++) {
+    sum += a * swollen(q);
+    q = q * 2.3 + 4.7;
+    a = 0.25;
+  }
+  return sum;
 }
 void main() {
   float turn = a_st.y * 6.2831853;
@@ -127,8 +136,15 @@ void main() {
   vec3 n = vec3(round * sin(a_way.y), cos(a_way.y));
   vec3 t = vec3(round * cos(a_way.y), -sin(a_way.y));
   mat3 frame = mat3(t, cross(n, t), n);
-  float h = lumps(l);
-  vec3 g = vec3(lumps(l + vec3(0.06, 0.0, 0.0)), lumps(l + vec3(0.0, 0.06, 0.0)), lumps(l + vec3(0.0, 0.0, 0.06))) - h;
+  // (Here, then a little along each way: how it slopes.)
+  float h = 0.0;
+  vec3 g = vec3(0.0);
+  for (int i = 0; i < 4 + u_zero; i++) {
+    vec3 way = vec3(i == 1, i == 2, i == 3);
+    float there = lumps(l + 0.06 * way);
+    if (i == 0) h = there;
+    else g += (there - h) * way;
+  }
   g *= 0.24 / 0.06;
   // Tufts round its edge, longer behind it.
   float edge = smoothstep(0.35, 0.95, sin(tilt));
@@ -177,7 +193,14 @@ void main() {
     q = q * 2.15 + 3.1;
     a *= 0.7;
   }
-  float clumps = 0.62 * (noise(v_clumps) - 0.5) + 0.4 * (noise(v_clumps * 2.4 + 5.0) - 0.5) + 0.26 * (noise(v_clumps * 5.5 + 2.0) - 0.5);
+  float clumps = 0.0;
+  a = 0.62;
+  q = v_clumps;
+  for (int i = 0; i < 3 + u_zero; i++) {
+    clumps += a * (noise(q) - 0.5);
+    q = q * 2.35 + 5.0;
+    a *= 0.65;
+  }
   fine = mix(clumps, fine, 0.9 * v_in.y);
   float turned = 1.0 - abs(dot(n, eye));
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
@@ -345,6 +368,7 @@ export class VortexRenderer {
   /** When the iris closed on this opening's, ms into it. */
   private cut: { at: number; ms: number } | null = null;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly phone = window.matchMedia('(pointer: coarse)').matches;
 
   static create(target: HTMLCanvasElement | Surface): VortexRenderer | null {
     const surface = surfaceFor(target);
@@ -412,7 +436,7 @@ export class VortexRenderer {
     const { shape: p, lean, seed } = own;
     if (this.puffs?.at !== vortex.at) this.puffs = { at: vortex.at, all: puffsOf(own) };
     const box = vortexBox(f.eye, f.centre, f.view, params);
-    const scale = Math.min(f.dpr, Math.sqrt(MOST_PIXELS / (box.w * box.h)));
+    const scale = Math.min(f.dpr, Math.sqrt((this.phone ? MOST_ON_A_PHONE : MOST_PIXELS) / (box.w * box.h)));
     const w = Math.max(1, Math.round(box.w * scale));
     const h = Math.max(1, Math.round(box.h * scale));
     this.surface.place(w, h, box);
