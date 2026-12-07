@@ -2,7 +2,7 @@
 // explorer's, /galaxyexplorer). A power's space is round its home and the worlds it holds, as far as it is strong; where two
 // meet, it goes to the one nearer for its strength. Beyond them all, nobody's. Pure.
 import { LORE_FACTIONS, LORE_HELD, seededRandom, type LoreFactionId } from '@stargate/shared';
-import { HOMES, type CanonWorld } from './atlas.ts';
+import { HOMES, type CanonWorld } from '../lib/galaxy/atlas.ts';
 
 export const POWERS = Object.keys(LORE_FACTIONS) as LoreFactionId[];
 

@@ -2,14 +2,14 @@
 // (lib/glCompositor.ts `sleep`), on renderers and a context that only count.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fake = vi.hoisted(() => ({ made: [] as { canvas: object; usable: boolean; gone: boolean }[], asked: [] as string[], compiling: false, ready: true }));
+const fake = vi.hoisted(() => ({ made: [] as { canvas: object; usable: boolean; gone: boolean; warm: number }[], asked: [] as string[], compiling: false, ready: true }));
 
 vi.mock('../src/lib/glMap.ts', () => ({
   MAP_PROGRAMS: [['v', 'space'], ['v', 'star'], ['v', 'world']],
   MapRenderer: {
     context: () => ({ isContextLost: () => false }),
     create: (canvas: object) => {
-      const r = { canvas, usable: true, gone: false, dispose: () => (r.gone = true) };
+      const r = { canvas, usable: true, gone: false, warm: 0, dispose: () => (r.gone = true), warmGalaxy: () => void r.warm++ };
       fake.made.push(r);
       return r;
     },
@@ -39,6 +39,22 @@ afterEach(() => {
 });
 
 describe('the star system map, ready before it is opened', () => {
+  it('has the galaxy map’s programs after its own where there is one, then draws it once unseen', () => {
+    maps.prepareMap();
+    vi.advanceTimersByTime(20_000);
+    expect(fake.asked).toHaveLength(3);
+    expect(fake.made[0]!.warm).toBe(0);
+    const r = maps.takeMapRenderer()!;
+    fake.made[0]!.usable = false;
+    maps.giveMapRenderer(r);
+    fake.asked = [];
+    maps.prepareMap(true);
+    vi.advanceTimersByTime(20_000);
+    expect(fake.asked.slice(0, 3)).toEqual(['space', 'star', 'world']);
+    expect(fake.asked).toHaveLength(7);
+    expect(fake.made[1]!.warm).toBe(1);
+  });
+
   it('is made after the scene’s own programs, its own one at a time', () => {
     fake.compiling = true;
     fake.ready = false;

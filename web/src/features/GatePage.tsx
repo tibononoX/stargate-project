@@ -19,6 +19,8 @@ import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
 import { CompositorContext } from './useGlCanvas.ts';
+import { prepareChart } from '../lib/galaxy/places.ts';
+import { prepareSystems } from '../lib/galaxyMap.ts';
 import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
 
@@ -48,8 +50,12 @@ export function GatePage() {
   // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   const head = topInfo(gate, planet, planets);
-  // The star system map ready before it is opened.
-  useEffect(prepareMap, []);
+  // The star system's and the galaxy's maps ready before they are opened.
+  useEffect(() => {
+    prepareMap(true);
+    prepareChart(6000);
+  }, []);
+  useEffect(() => prepareSystems(planets, 6500), [planets]);
 
   return (
     <div className="page">

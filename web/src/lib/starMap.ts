@@ -259,6 +259,18 @@ export function project(view: View, p: Vec3): Point {
 /** What is over the map (px from each side): the system is fitted in what is left. */
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
+/** A map's size, for what goes over it. */
+export type MapSize = 'wide' | 'medium' | 'small';
+export const sizeOf = (w: number, h: number): MapSize => (w >= 860 && h >= 420 ? 'wide' : w >= 520 && h >= 300 ? 'medium' : 'small');
+
+/** What is over a map: its list on the left, its card on the right, its buttons, its clock. */
+export function insetsOf(size: MapSize, place: 'panel' | 'stage', full: boolean, picked: boolean, tall: boolean): Insets {
+  if (place === 'panel' && !full) return { top: 14, right: 10, bottom: 34, left: 10 };
+  if (size === 'wide') return { top: 46, right: picked ? 326 : 24, bottom: 62, left: 214 };
+  if (size === 'medium') return { top: 42, right: picked ? 282 : 20, bottom: 54, left: 20 };
+  return tall ? { top: 48, right: 12, bottom: 60, left: 12 } : { top: 34, right: 10, bottom: 40, left: 10 };
+}
+
 /** How high over the planets' plane the whole system looks best in a box: low in a wide one, nearly from above in a tall one. */
 export const homePitch = (width: number, height: number) => clamp(0.42 + 0.95 * Math.max(0, 1.15 - width / Math.max(1, height)), 0.42, 1.25);
 

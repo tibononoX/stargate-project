@@ -1,5 +1,5 @@
-// How a gate address names a place (docs/GATE_SYSTEM.md, a draft to think over with the owner; the galaxy explorer's,
-// /galaxyexplorer, nothing of it in the game). Pure.
+// How a gate address names a place (docs/GATE_SYSTEM.md, a draft to think over with the owner): the galaxy explorer's,
+// /galaxyexplorer, and what puts the systems on the game's galaxy map (features/GalaxyMap.tsx). Pure.
 // A glyph is a direction: a quasar far behind its constellation, the same from every planet. Two glyphs are a sheet: where
 // the two signals arrive with a given delay between them. Three sheets meet at one point, in subspace, which measures mass:
 // equal steps hold equal shares of the galaxy's stars. Places are in light years from the galactic centre: the Sun on the
@@ -288,12 +288,24 @@ const delayOf = (pair: number, a: number, b: number) => (pair * N + a) * N + b;
  * the galaxy's mass. Then the worlds we know set theirs: each has three pairs of glyphs, so three delays of its own, which put its
  * sheets through its place. Two worlds with a pair in common share a sheet: the later one goes as near as that sheet lets it.
  */
-export function calibrate(known: readonly Known[] = [{ address: EARTH, at: SUN }, { address: ABYDOS, at: ABYDOS_PLACE }], seed = 42, addresses = 40_000): System {
+export const calibrate = (...how: Parameters<typeof calibrating>): System => finish(calibrating(...how));
+
+/** Work cut in steps (`yield`), done at once. */
+export function finish<T>(steps: Generator<undefined, T>): T {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** `calibrate` in steps of a few milliseconds, for a page that must not wait for it (lib/galaxy/places.ts). */
+export function* calibrating(known: readonly Known[] = [{ address: EARTH, at: SUN }, { address: ABYDOS, at: ABYDOS_PLACE }], seed = 42, addresses = 40_000): Generator<undefined, System> {
   const random = seededRandom(seed);
   const delays = Array.from({ length: 3 * N * N }, () => (random() < 0.5 ? -1 : 1) * (0.5 + random()));
   const system: System = { delays, far: [], round: [], high: [] };
   const [far, round, high]: [number[], number[], number[]] = [[], [], []];
   for (let i = 0; i < addresses; i++) {
+    if (i % 2000 === 1999) yield;
     const s = meet(sheetsOf(system, randomAddress(random)));
     const f = Math.hypot(s[0], s[1]);
     far.push(Math.log(f));
@@ -301,10 +313,13 @@ export function calibrate(known: readonly Known[] = [{ address: EARTH, at: SUN }
     high.push(Math.asinh(s[2] / f));
   }
   system.far = quantiles(far, 200);
+  yield;
   system.round = quantiles(round, 48);
+  yield;
   system.round[0] = -Math.PI;
   system.round[48] = Math.PI;
   system.high = quantiles(high, 200);
+  yield;
   const set = new Set<number>();
   for (const { address, at, within = 0 } of known) {
     const pairs = [0, 1, 2].map((k) => ({ key: delayOf(k, address[2 * k]!, address[2 * k + 1]!), ...sheetOf(system, k, address[2 * k]!, address[2 * k + 1]!) }));
@@ -313,6 +328,7 @@ export function calibrate(known: readonly Known[] = [{ address: EARTH, at: SUN }
     // On a sheet already set: the place round here that is nearest to it.
     const off = (p: Vec3) => shared.reduce((sum, { normal, delay }) => sum + Math.abs(dot(normal, p) - delay) / Math.hypot(...normal), 0) / Math.hypot(...p);
     for (let i = 0; i < 4000 && within > 0 && shared.length > 0; i++) {
+      if (i % 1000 === 999) yield;
       const [far, way] = [within * Math.sqrt(random()), random() * 2 * Math.PI];
       const p = subspaceOf(system, [at[0] + far * Math.cos(way), at[1] + far * Math.sin(way), heightAt(0.04 + 0.92 * random())]);
       if (off(p) < off(s)) s = p;

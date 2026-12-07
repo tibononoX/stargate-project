@@ -896,7 +896,7 @@ input[type='checkbox']:disabled {
   border-bottom: solid 1px rgb(116, 98, 83);
 }
 
-.addressBook .addressSearch {
+:is(#sm, .addressBook, .star-map) .addressSearch {
   width: 100%;
   padding: 5px 8px;
   background-color: rgb(49, 47, 47);
@@ -906,16 +906,16 @@ input[type='checkbox']:disabled {
   font: inherit;
 }
 
-.addressBook .addressSearch::placeholder {
+:is(#sm, .addressBook, .star-map) .addressSearch::placeholder {
   color: rgb(150, 145, 140);
 }
 
-.addressBook .addressSearch:focus {
+:is(#sm, .addressBook, .star-map) .addressSearch:focus {
   outline: none;
   border-color: rgb(231, 89, 26);
 }
 
-.addressBook .abFilters {
+:is(#sm, .addressBook, .star-map) .abFilters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -924,7 +924,7 @@ input[type='checkbox']:disabled {
 }
 
 /* A toggle: the buttons' grey, a dot in its kind's colour; on, edged and tinted in that colour. */
-.addressBook .abChip {
+:is(#sm, .addressBook, .star-map) .abChip {
   --kind: rgb(194, 123, 42);
   display: inline-flex;
   align-items: center;
@@ -939,29 +939,29 @@ input[type='checkbox']:disabled {
   transition: 100ms;
 }
 
-.addressBook .abChip.unreachable {
+:is(#sm, .addressBook, .star-map) .abChip.unreachable {
   --kind: rgb(214, 58, 58);
 }
 
-.addressBook .abChip.players {
+:is(#sm, .addressBook, .star-map) .abChip.players {
   --kind: rgb(120, 170, 230);
 }
 
-.addressBook .abChip.canon {
+:is(#sm, .addressBook, .star-map) .abChip.canon {
   --kind: rgb(231, 89, 26);
 }
 
-.addressBook .abChip.found {
+:is(#sm, .addressBook, .star-map) .abChip.found {
   --kind: rgb(176, 136, 226);
 }
 
 /* Favourites only: a star for its dot, nothing else. */
-.addressBook .abChip.favourites {
+:is(#sm, .addressBook, .star-map) .abChip.favourites {
   --kind: rgb(255, 190, 60);
   padding: 1px 7px;
 }
 
-.addressBook .abChip.favourites::before {
+:is(#sm, .addressBook, .star-map) .abChip.favourites::before {
   content: '\2605';
   width: auto;
   height: auto;
@@ -971,11 +971,11 @@ input[type='checkbox']:disabled {
   line-height: 1;
 }
 
-.addressBook .abChip.favourites[aria-pressed='true']::before {
+:is(#sm, .addressBook, .star-map) .abChip.favourites[aria-pressed='true']::before {
   background-color: transparent;
 }
 
-.addressBook .abChip::before {
+:is(#sm, .addressBook, .star-map) .abChip::before {
   content: '';
   width: 7px;
   height: 7px;
@@ -983,17 +983,17 @@ input[type='checkbox']:disabled {
   border: solid 2px var(--kind);
 }
 
-.addressBook .abChip:hover {
+:is(#sm, .addressBook, .star-map) .abChip:hover {
   color: white;
 }
 
-.addressBook .abChip[aria-pressed='true'] {
+:is(#sm, .addressBook, .star-map) .abChip[aria-pressed='true'] {
   border-color: var(--kind);
   color: white;
   background-color: color-mix(in srgb, var(--kind) 22%, rgb(83, 81, 81));
 }
 
-.addressBook .abChip[aria-pressed='true']::before {
+:is(#sm, .addressBook, .star-map) .abChip[aria-pressed='true']::before {
   background-color: var(--kind);
 }
 
@@ -1129,7 +1129,7 @@ input[type='checkbox']:disabled {
   border-top: solid 1px rgba(231, 89, 26, 0.55);
 }
 
-.addressBook .abStar {
+:is(#sm, .addressBook, .star-map) .abStar {
   position: absolute;
   top: 50%;
   right: 6px;
@@ -1144,13 +1144,13 @@ input[type='checkbox']:disabled {
   transition: color 120ms;
 }
 
-.addressBook .abStar:hover,
-.addressBook .abStar:focus-visible {
+:is(#sm, .addressBook, .star-map) .abStar:hover,
+:is(#sm, .addressBook, .star-map) .abStar:focus-visible {
   outline: none;
   color: rgb(255, 200, 90);
 }
 
-.addressBook .abStar.on {
+:is(#sm, .addressBook, .star-map) .abStar.on {
   color: rgb(255, 190, 60);
 }
 

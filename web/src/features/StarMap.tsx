@@ -5,13 +5,15 @@
 // and only when something moved. Drag or one finger turns it, the wheel or two fingers come nearer, a click picks a body:
 // the camera goes to it (a planet with its moons), its card says what it is. The clock runs faster, back, or returns to
 // now; Esc goes up a step, the arrows from body to body. It opens over the whole window (a <dialog>: the same canvas in
-// the page's top layer, so nothing is made again). Nothing of it is kept in the browser.
+// the page's top layer, so nothing is made again). In the game it is one of two levels, the galaxy's map over it
+// (features/MapPanel.tsx: `stage`): zoomed out past the whole system, it goes back up there. Nothing of it is kept in the browser.
 import { starSystem, systemBodies, type Environment, type GasGiant, type StarSystem, type SystemBodies, type Vec3 } from '@stargate/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
-import { sweeps } from '../lib/glMap.ts';
+import type { SystemShot } from '../lib/galaxyMap.ts';
+import { sweeps, type MapRenderer } from '../lib/glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from '../lib/mapRenderers.ts';
-import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, isHidden, momentWords, PITCH, placeLabels, siblings, speedsOf, speedWords, type Flight, type Insets, type Shown } from '../lib/starMap.ts';
+import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../lib/starMap.ts';
 import { bodyCard, bodyKind, bodyName, shortKind } from '../lib/starMapCards.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../lib/starMapScene.ts';
 import { serverNow } from '../lib/store.ts';
@@ -31,16 +33,17 @@ export function useSystemBodies({ env, seed, system, giant }: MapWorld): SystemB
   return useMemo(() => systemBodies(system ?? starSystem(env, seed), env, seed, giant), [system, env, seed, giant]);
 }
 
-type Size = 'wide' | 'medium' | 'small';
-const sizeOf = (w: number, h: number): Size => (w >= 860 && h >= 420 ? 'wide' : w >= 520 && h >= 300 ? 'medium' : 'small');
-
-/** What is over the map, px from each side, so the system is fitted in what is left. */
-function insetsOf(size: Size, place: 'panel' | 'stage', full: boolean, picked: boolean, tall: boolean): Insets {
-  if (place === 'panel' && !full) return { top: 14, right: 10, bottom: 34, left: 10 };
-  if (size === 'wide') return { top: 46, right: picked ? 326 : 24, bottom: 62, left: 214 };
-  if (size === 'medium') return { top: 42, right: picked ? 282 : 20, bottom: 54, left: 20 };
-  return tall ? { top: 48, right: 12, bottom: 60, left: 12 } : { top: 34, right: 10, bottom: 40, left: 10 };
-}
+/** What holds a map that is one of two levels (features/MapPanel.tsx): the window it opens over, the canvas both draw in. */
+export type MapStage = {
+  full: boolean;
+  open(): void;
+  close(): void;
+  renderer(): MapRenderer | null;
+  /** What the system's map shows now, for the way up from it. */
+  shot: { current: (() => SystemShot | null) | null };
+  /** A step back, as Esc does on the level shown. */
+  back: { current: (() => void) | null };
+};
 
 type Camera = { yaw: number; pitch: number; distance: number; want: number; cx: number; cy: number; offset: Vec3 };
 
@@ -53,6 +56,12 @@ export function StarMap({
   at,
   place,
   onClose,
+  stage,
+  away,
+  elsewhere,
+  onGalaxy,
+  tools,
+  lead,
   children,
 }: MapWorld & {
   /** The gate's world's name. */
@@ -63,6 +72,16 @@ export function StarMap({
   place: 'panel' | 'stage';
   /** Opened over the whole window at once, gone when it is closed. */
   onClose?: () => void;
+  stage?: MapStage;
+  /** Come to from the galaxy's map: Esc goes back up there. */
+  away?: boolean;
+  /** Not the system we are in. */
+  elsewhere?: boolean;
+  /** Back up to the galaxy's map. */
+  onGalaxy?: () => void;
+  /** More buttons over a big map; in the panel, what comes right under the map. */
+  tools?: ReactNode;
+  lead?: ReactNode;
   /** In the panel, under the list of bodies. */
   children?: ReactNode;
 }) {
@@ -74,8 +93,9 @@ export function StarMap({
   const holder = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [full, setFull] = useState(false);
-  const [size, setSize] = useState<Size>('small');
+  const [ownFull, setFull] = useState(false);
+  const full = stage ? stage.full : ownFull;
+  const [size, setSize] = useState<MapSize>('small');
   const [listOpen, setListOpen] = useState(false);
   const [truth, setTruth] = useState(false);
   const [zone, setZone] = useState(false);
@@ -111,14 +131,16 @@ export function StarMap({
     pointers: new Map<number, { x: number; y: number }>(),
     moved: 0,
     pinch: 0,
+    /** How much farther back than it goes it was asked to: enough, and it is up to the galaxy's map. */
+    out: 0,
     /** The names' boxes, measured once, and which side of its body each was last put. */
     widths: new Map<string, [number, number]>(),
     sides: new Map<string, number>(),
     /** Where the mouse is over the map: what moves under it is pointed at. */
     mouse: null as { x: number; y: number } | null,
   });
-  const now = useRef({ at, picked, speed, full, size, place, truth, zone });
-  now.current = { at, picked, speed, full, size, place, truth, zone };
+  const now = useRef({ at, picked, speed, full, size, place, truth, zone, onGalaxy });
+  now.current = { at, picked, speed, full, size, place, truth, zone, onGalaxy };
   live.current.model = model;
 
   /** The map's moment: now (or the one picked), and how far its clock has been run from there. */
@@ -238,7 +260,7 @@ export function StarMap({
 
   // The canvas, drawn on the beat.
   useEffect(() => {
-    const renderer = takeMapRenderer();
+    const renderer = stage ? stage.renderer() : takeMapRenderer();
     if (!renderer) {
       setFailed(true);
       return;
@@ -350,13 +372,33 @@ export function StarMap({
       }
     };
     const stop = onBeat(draw, 'star map');
+    // (Where the galaxy's map left the picture: no beat without one.)
+    if (stage) draw(performance.now());
     return () => {
       stop();
-      giveMapRenderer(renderer);
+      if (!stage) giveMapRenderer(renderer);
     };
   }, []);
 
   // ---------------------------------------------------------------------------------------- what the player does
+
+  /** Up to the galaxy's map. */
+  const galaxy = useCallback(() => {
+    live.current.out = 0;
+    now.current.onGalaxy?.();
+  }, []);
+  if (stage) {
+    stage.back.current = () => void (up() || (away ? galaxy() : stage.close()));
+    stage.shot.current = () => {
+      const l = live.current;
+      const cam = l.camera;
+      if (!cam) return null;
+      const t = moment();
+      const eased = l.truth * l.truth * (3 - 2 * l.truth);
+      const from = placesAt(l.model, l.model.map.places(t), eased)[l.focus] ?? [0, 0, 0];
+      return { camera: { target: [from[0] + cam.offset[0], from[1] + cam.offset[1], from[2] + cam.offset[2]], yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance }, center: { x: cam.cx, y: cam.cy }, truth: eased, now: t };
+    };
+  }
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -374,7 +416,11 @@ export function StarMap({
       const nearest = it ? drawnSize(it, lay, goal) * 5 : lay.items[0]!.cell * 4;
       // (Never much farther than where the whole system fits.)
       const farthest = 1.5 * homeShot(l.model, moment(), l.width, l.height, insets(), cam.yaw, goal).camera.distance;
-      cam.want = Math.min(farthest, Math.max(nearest, cam.want * factor));
+      const want = cam.want * factor;
+      // Past the whole system, and on: up to the galaxy.
+      l.out = now.current.onGalaxy && l.focus < 0 && want > farthest ? l.out + Math.log(want / farthest) : 0;
+      if (l.out > 0.45) return galaxy();
+      cam.want = Math.min(farthest, Math.max(nearest, want));
       l.home = false;
       // Drawn far back from a body: back to what it goes round.
       if (it && factor > 1 && cam.want > focusDistance(it, lay, goal, l.width, l.height, insets()) * 7) up();
@@ -458,6 +504,7 @@ export function StarMap({
     setSpeed(1);
   };
   const open = () => {
+    if (stage) return stage.open();
     const d = dialog.current;
     if (!d) return;
     d.close();
@@ -466,6 +513,7 @@ export function StarMap({
     holder.current?.focus();
   };
   const close = () => {
+    if (stage) return stage.close();
     if (onClose) return onClose();
     const d = dialog.current;
     if (!d) return;
@@ -496,7 +544,8 @@ export function StarMap({
       '-': () => zoomBy(1 / 0.7),
       ' ': button ? undefined : () => setSpeed(speed === 0 ? 1 : 0),
       n: backToNow,
-      Escape: full || i >= 0 ? () => void (up() || close()) : undefined,
+      // (A system come to from the galaxy: back up there.)
+      Escape: full || i >= 0 || away ? () => void (up() || (away ? galaxy() : close())) : undefined,
     };
     const act = e.ctrlKey || e.metaKey || e.altKey ? undefined : acts[e.key];
     if (!act) return;
@@ -515,27 +564,9 @@ export function StarMap({
   const nameOf = (i: number) => bodyName(map, layout.items[i]!.body, name);
   const here = picked >= 0 && layout.items[picked]!.body.gate;
 
-  return (
-    <dialog
-      ref={dialog}
-      open
-      className="star-map"
-      data-place={place}
-      data-full={full || undefined}
-      data-size={size}
-      data-picked={picked >= 0 || undefined}
-      role={full ? undefined : 'group'}
-      aria-label="The star system map"
-      onKeyDown={keys}
-      // A phone's back gesture (Esc is the map's own: `keys`); closed by the browser whatever it was told: back in its box.
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!up()) close();
-      }}
-      onClose={() => {
-        if (dialog.current && !dialog.current.open) close();
-      }}
-    >
+  const about = { className: 'star-map', 'data-place': place, 'data-full': full || undefined, 'data-size': size, 'data-picked': picked >= 0 || undefined, 'aria-label': 'The star system map', onKeyDown: keys };
+  const inside = (
+    <>
       <div className="sm-view" ref={view}>
         <div
           ref={holder}
@@ -564,6 +595,12 @@ export function StarMap({
           <button type="button" className="sm-listed" aria-pressed={listOpen} onClick={() => setListOpen((o) => !o)}>
             Bodies
           </button>
+          {tools}
+          {onGalaxy && (
+            <button type="button" className="sm-galaxy" onClick={galaxy} title="Up to the galaxy's map (or zoom out past the whole system)">
+              Galaxy
+            </button>
+          )}
           {picked >= 0 && (
             <button type="button" className="sm-whole" onClick={() => pick(-1)}>
               Whole system
@@ -598,15 +635,16 @@ export function StarMap({
           </button>
         </div>
       </div>
+      {place === 'panel' && !full && !card && lead}
       <div className="sm-list" data-open={listOpen || undefined}>
-        <BodyList model={model} name={name} picked={picked} onPick={pick} />
+        <BodyList model={model} name={name} picked={picked} here={elsewhere ? 'the gate' : 'here'} onPick={pick} />
       </div>
       {card && (
         <section className="sm-card">
           <header>
             <div>
               <h3 className={here ? 'sm-gate-title' : undefined}>{card.title}</h3>
-              <p>{here ? `You are here. ${card.kind}` : card.kind}</p>
+              <p>{here ? `${elsewhere ? 'The gate is here' : 'You are here'}. ${card.kind}` : card.kind}</p>
             </div>
             <button type="button" className="sm-close" onClick={() => pick(parent)} title={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'} aria-label={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'}>
               {parent >= 0 ? `‹ ${nameOf(parent)}` : '×'}
@@ -632,6 +670,30 @@ export function StarMap({
         </section>
       )}
       {place === 'panel' && !full && !card && children}
+    </>
+  );
+  if (stage)
+    return (
+      <div {...about} role="group">
+        {inside}
+      </div>
+    );
+  return (
+    <dialog
+      ref={dialog}
+      open
+      {...about}
+      role={full ? undefined : 'group'}
+      // A phone's back gesture (Esc is the map's own: `keys`); closed by the browser whatever it was told: back in its box.
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!up()) close();
+      }}
+      onClose={() => {
+        if (dialog.current && !dialog.current.open) close();
+      }}
+    >
+      {inside}
     </dialog>
   );
 }
@@ -652,7 +714,7 @@ function still(shown: readonly Shown[], facings: readonly Vec3[], drawn: { shown
 }
 
 /** Every body, to pick from: the stars, the planets from the star out, the moons of the one picked and of the gate's. */
-function BodyList({ model, name, picked, onPick }: { model: MapModel; name?: string | undefined; picked: number; onPick: (index: number) => void }) {
+function BodyList({ model, name, picked, here, onPick }: { model: MapModel; name?: string | undefined; picked: number; /** What it says of the gate's world. */ here: string; onPick: (index: number) => void }) {
   const { map, layout, colors } = model;
   const open = new Set<number>();
   for (let i = picked; i >= 0; i = layout.items[i]!.parent) open.add(i);
@@ -666,7 +728,7 @@ function BodyList({ model, name, picked, onPick }: { model: MapModel; name?: str
         <button type="button" className={i === picked ? 'sm-on' : undefined} data-gate={body.gate || undefined} style={{ paddingLeft: 8 + depth * 14 }} aria-current={i === picked || undefined} onClick={() => onPick(i)}>
           <i style={{ background: `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})` }} data-role={body.role} />
           <span>{bodyName(map, body, name)}</span>
-          <small>{body.gate ? 'here' : shortKind(map, body)}</small>
+          <small>{body.gate ? here : shortKind(map, body)}</small>
         </button>
         {kids.length > 0 && open.has(i) && <ul>{kids.map((k) => row(k, depth + 1))}</ul>}
       </li>

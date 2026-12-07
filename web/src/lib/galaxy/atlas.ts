@@ -1,9 +1,9 @@
-// Where the canon worlds and the powers are (the owner's request, 2026-12-07; docs/GATE_SYSTEM.md, docs/LORE_FACTIONS.md; the
-// galaxy explorer's, /galaxyexplorer). The show gives a dozen worlds' places; the powers' homes are ours, kept to what it says
+// Where the canon worlds and the powers are (the owner's request, 2026-12-07; docs/GATE_SYSTEM.md, docs/LORE_FACTIONS.md): the
+// galaxy explorer's, /galaxyexplorer, and the game's galaxy map's. The show gives a dozen worlds' places; the powers' homes are ours, kept to what it says
 // (Yu far from Earth, Nirrti by Cronus, Ba'al by Sokar). The gate system's delays are then solved so that each world's own address,
 // the game's, lands where it should (system.ts `calibrate`). Pure.
 import { LORE_HELD, LORE_SEEDS, LORE_WORLDS, loreAddress, seededRandom, type LoreFactionId } from '@stargate/shared';
-import { ABYDOS_PLACE, EARTH, SUN, calibrate, fromLetters, heightAt, placeOf, toLetters, type Known, type System, type Vec3 } from './system.ts';
+import { ABYDOS_PLACE, EARTH, SUN, calibrating, finish, fromLetters, heightAt, placeOf, toLetters, type Known, type System, type Vec3 } from './system.ts';
 
 /** Where each power's space is, light years from the galactic centre (Earth at -26,700, 0); the others have their worlds only. */
 export const HOMES: Partial<Record<LoreFactionId, readonly [number, number]>> = {
@@ -103,9 +103,14 @@ export function knownPlaces(): Map<string, { at: Vec3; within?: number }> {
 }
 
 /** The gate system calibrated on the canon worlds, and where each of them is. */
-export function chart(): { system: System; worlds: CanonWorld[] } {
+export const chart = (): Chart => finish(charting());
+export type Chart = { system: System; worlds: CanonWorld[] };
+
+/** `chart` in steps of a few milliseconds. */
+export function* charting(): Generator<undefined, Chart> {
   const list = addresses();
+  yield;
   const addressOf = new Map(list.map((w) => [w.name, fromLetters(w.address)]));
-  const system = calibrate([...knownPlaces()].flatMap(([name, place]): Known[] => (addressOf.has(name) ? [{ address: addressOf.get(name)!, ...place }] : [])));
+  const system = yield* calibrating([...knownPlaces()].flatMap(([name, place]): Known[] => (addressOf.has(name) ? [{ address: addressOf.get(name)!, ...place }] : [])));
   return { system, worlds: list.map((w) => ({ ...w, at: placeOf(system, fromLetters(w.address)) })) };
 }

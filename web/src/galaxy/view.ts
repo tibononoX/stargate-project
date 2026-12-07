@@ -1,6 +1,6 @@
 // How the galaxy explorer looks at the galaxy (/galaxyexplorer): from so far that nothing gets smaller with distance, Earth
 // at the top, tilted from above (0) to its side (90). Pure.
-import type { Vec3 } from './system.ts';
+import type { Vec3 } from '../lib/galaxy/system.ts';
 
 /**
  * What is in the middle, how many light years the window's smaller side shows, turned and tilted, in degrees; `stretch`: the

@@ -1,6 +1,6 @@
 // What the galaxy explorer measures of a galaxy's gates (/galaxyexplorer): their neighbours, how far one gets by hops of a
 // given reach, which share an address's area. Pure.
-import { apart, areaWidth, type Vec3 } from './system.ts';
+import { apart, areaWidth, type Vec3 } from '../lib/galaxy/system.ts';
 
 /** Places sorted into boxes of that size, so that only those nearby are looked at. */
 export class Boxes {

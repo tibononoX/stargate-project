@@ -8,8 +8,9 @@
 // compiled aside (lib/glProgram.ts). The lines are worked out here, pure (tested: test/starMap.test.ts).
 import { orbitAt, seededRandom, sub3, dot3, cross3, unit3, type Vec3 } from '@stargate/shared';
 import { earthPicture } from './earthMap.ts';
+import { GalaxyLayer, type GalaxyFrame } from './glGalaxy.ts';
 import { requestProgram, resolveAll, ZERO_GLSL, type Program, type ProgramRef } from './glProgram.ts';
-import { drawnDistance, drawnSize, project, type MapLayout, type Shown, type View } from './starMap.ts';
+import { drawnDistance, drawnSize, project, viewOf, type MapLayout, type Shown, type View } from './starMap.ts';
 import { heatColor, type C3, type StarLook, type WorldLook } from './starMapLooks.ts';
 
 /** What a frame is drawn from. */
@@ -46,6 +47,10 @@ export type MapFrame = {
   /** Seconds, for what turns on its own (a pulsar's beams). */
   seconds: number;
   seed: number;
+  /** How much of it shows as the galaxy's map opens into it (lib/galaxyMap.ts `diveAt`; 1 unless given): its planets and their orbits, its stars, the sky round it. */
+  appear?: number;
+  star?: number;
+  sky?: number;
   /** A plain diagram (the world panel's still picture): every world lit from its star's side of the screen, most of its face showing; no shadows, no moons' orbits. */
   plain?: boolean;
 };
@@ -108,13 +113,14 @@ uniform vec3 u_up;
 uniform vec3 u_back;
 uniform vec4 u_lens;
 uniform vec3 u_band;
+uniform float u_show;
 out vec4 o;
 void main() {
   vec2 px = vec2(v_unit.x * u_lens.z, (1.0 - v_unit.y) * u_lens.w) - u_lens.xy;
   vec2 q = px / (0.5 * u_lens.w / 0.30934);
   vec3 d = normalize(u_right * q.x - u_up * q.y - u_back);
   float g = dot(d, u_band);
-  float band = exp(-g * g * 14.0);
+  float band = exp(-g * g * 14.0) * u_show;
   float edge = length((v_unit - 0.5) * vec2(1.0, 0.8));
   vec3 c = mix(vec3(11.0, 13.0, 21.0), vec3(5.0, 6.0, 10.0), smoothstep(0.15, 0.75, edge)) + vec3(6.0, 7.0, 13.0) * band;
   o = vec4((c + grain(gl_FragCoord.xy)) / 255.0, 1.0);
@@ -128,13 +134,14 @@ uniform vec3 u_up;
 uniform vec3 u_back;
 uniform vec4 u_lens;
 uniform float u_dpr;
+uniform float u_show;
 out vec4 v_color;
 out float v_size;
 void main() {
   float z = -dot(a_star.xyz, u_back);
   float f = 0.5 * u_lens.w / 0.30934;
   vec2 px = u_lens.xy + vec2(dot(a_star.xyz, u_right), -dot(a_star.xyz, u_up)) * f / max(z, 1e-3);
-  v_color = a_color;
+  v_color = vec4(a_color.rgb, a_color.a * u_show);
   v_size = a_star.w * u_dpr + 1.0;
   gl_PointSize = v_size;
   gl_Position = z > 0.05 ? vec4(px / u_lens.zw * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.99999, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -475,11 +482,12 @@ const FS_LINE = `${HEAD}
 in vec4 v_color;
 in vec3 v_line;
 uniform float u_dpr;
+uniform float u_show;
 out vec4 o;
 void main() {
   float d = abs(v_line.x);
   bool soft = v_line.z > 0.5;
-  float a = v_color.a * (soft ? exp(-3.0 * d * d / (v_line.y * v_line.y)) : clamp((v_line.y - d) * u_dpr + 0.5, 0.0, 1.0));
+  float a = u_show * v_color.a * (soft ? exp(-3.0 * d * d / (v_line.y * v_line.y)) : clamp((v_line.y - d) * u_dpr + 0.5, 0.0, 1.0));
   o = vec4(v_color.rgb * a, soft ? 0.0 : a);
 }`;
 
@@ -579,7 +587,7 @@ export class Ribbons {
   }
 }
 
-const ORANGE: C3 = [231 / 255, 109 / 255, 46 / 255];
+export const ORANGE: C3 = [231 / 255, 109 / 255, 46 / 255];
 const ORBIT: C3 = [0.56, 0.63, 0.76];
 const DIM_ORANGE = ORANGE.map((v, i) => v + (ORBIT[i]! - v) * 0.25) as C3;
 const ZONE: C3 = [0.36, 0.78, 0.6];
@@ -635,6 +643,34 @@ export function orbitLine(frame: MapFrame, index: number, look: { color: C3; /**
 /** The nearest the camera sees, for a camera `distance` from what it looks at. */
 export const nearOf = (distance: number) => distance * 0.02;
 
+type Spot = { x: number; y: number; r: number };
+/** The mark of what is picked or pointed at. */
+export const PICKED: C3 = [0.92, 0.95, 1];
+
+/** A thin ring round a body, `gap` px off it; how big it is. */
+export function ringMark(marks: Ribbons, s: Spot, gap: number, color: C3, alpha: number, half: number): number {
+  const r = s.r + gap;
+  const n = Math.round(Math.min(96, 24 + r));
+  marks.line(Array.from({ length: n + 1 }, (_, k) => ({ x: s.x + r * Math.cos((k / n) * 2 * Math.PI), y: s.y + r * Math.sin((k / n) * 2 * Math.PI), z: -1, color, alpha, half, ok: true })));
+  return r;
+}
+
+/** The small gate round where we are: a ring and its nine chevrons, pointing in, as the gate's. */
+export function gateMark(marks: Ribbons, s: Spot, small: boolean, show = 1) {
+  const wide = (small ? 2.6 : 3.4) + 0.035 * s.r;
+  const r = ringMark(marks, s, (small ? 3.6 : 4.6) + 0.05 * s.r, ORANGE, 0.95 * show, small ? 0.65 : 0.8);
+  if (s.r > 26) ringMark(marks, s, r - s.r + wide, ORANGE, 0.5 * show * Math.min(1, (s.r - 26) / 20), 0.5);
+  for (let k = 0; k < 9; k++) {
+    const a = -Math.PI / 2 + (k * 2 * Math.PI) / 9;
+    const tip = r - 0.3 * wide;
+    const foot = r + wide;
+    const open = (0.72 * wide) / foot;
+    const at = (radius: number, angle: number): LinePoint => ({ x: s.x + radius * Math.cos(angle), y: s.y + radius * Math.sin(angle), z: -1, color: [1, 0.72, 0.5], alpha: 0.95 * show, half: 0.4 + 0.07 * wide, ok: true });
+    marks.line([at(foot, a - open), at(tip, a)]);
+    marks.line([at(tip, a), at(foot, a + open)]);
+  }
+}
+
 /** Every line of a frame: those hidden by what stands in front of them, then the marks over everything. */
 export function mapLines(frame: MapFrame, scene = new Ribbons(), marks = new Ribbons()): { scene: Ribbons; marks: Ribbons } {
   const { layout, shown, view, looks, colors } = frame;
@@ -676,37 +712,16 @@ export function mapLines(frame: MapFrame, scene = new Ribbons(), marks = new Rib
   layout.items.forEach((it, i) => {
     if (it.body.star) starLines(frame, i, looks[i] as StarLook, scene, near);
   });
-  // The marks: a thin ring round what is picked or pointed at; a small gate round the gate's world.
-  const ring = (i: number, gap: number, color: C3, alpha: number, half: number) => {
-    const s = shown[i]!;
-    const r = s.r + gap;
-    const n = Math.round(Math.min(96, 24 + r));
-    marks.line(Array.from({ length: n + 1 }, (_, k) => ({ x: s.x + r * Math.cos((k / n) * 2 * Math.PI), y: s.y + r * Math.sin((k / n) * 2 * Math.PI), z: -1, color, alpha, half, ok: true })));
-    return r;
-  };
+  // The marks: a small gate round the gate's world; a thin ring round what is picked or pointed at.
   const seen = shown[frame.gate]!.show > 0.5 ? frame.gate : home >= 0 ? home : frame.gate;
   if (shown[seen]!.depth > near && shown[seen]!.r < 0.3 * Math.min(view.width, view.height)) {
-    const small = frame.width < 520;
-    const s = shown[seen]!;
-    const wide = (small ? 2.6 : 3.4) + 0.035 * s.r;
-    const r = ring(seen, (small ? 3.6 : 4.6) + 0.05 * s.r, ORANGE, 0.95, small ? 0.65 : 0.8);
-    if (s.r > 26) ring(seen, r - s.r + wide, ORANGE, 0.5 * Math.min(1, (s.r - 26) / 20), 0.5);
-    // Its nine chevrons, pointing in, as the gate's.
-    for (let k = 0; k < 9; k++) {
-      const a = -Math.PI / 2 + (k * 2 * Math.PI) / 9;
-      const tip = r - 0.3 * wide;
-      const foot = r + wide;
-      const open = (0.72 * wide) / foot;
-      const at = (radius: number, angle: number): LinePoint => ({ x: s.x + radius * Math.cos(angle), y: s.y + radius * Math.sin(angle), z: -1, color: [1, 0.72, 0.5], alpha: 0.95, half: 0.4 + 0.07 * wide, ok: true });
-      marks.line([at(foot, a - open), at(tip, a)]);
-      marks.line([at(tip, a), at(foot, a + open)]);
-    }
+    gateMark(marks, shown[seen]!, frame.width < 520);
   }
   for (const i of [frame.hover, frame.selected]) {
     if (i < 0 || i === seen || shown[i]!.depth <= near) continue;
     // (Gone once it is big: there is no mistaking it.)
     const there = Math.min(1, Math.max(0, i === frame.selected ? (28 - shown[i]!.r) / 10 : (52 - shown[i]!.r) / 20));
-    if (there > 0) ring(i, 4.5, [0.92, 0.95, 1], there * (i === frame.selected ? 0.85 : 0.5), 0.6);
+    if (there > 0) ringMark(marks, shown[i]!, 4.5, PICKED, there * (i === frame.selected ? 0.85 : 0.5), 0.6);
   }
   return { scene, marks };
 }
@@ -826,6 +841,8 @@ export class MapRenderer {
   private marks = new Ribbons();
   /** Earth's land, made the first time it is drawn; nothing till then (a world's own patches need none). */
   private earth: { texture: WebGLTexture; made: boolean } | null = null;
+  /** The galaxy, made the first time it is drawn (or ahead: `prepareGalaxy`). */
+  private galaxy: GalaxyLayer | null = null;
   private lost = false;
 
   /** A renderer on the canvas, or null without WebGL2. */
@@ -857,6 +874,7 @@ export class MapRenderer {
     e.preventDefault();
     this.lost = true;
     this.programs = null;
+    this.galaxy = null;
   };
 
   private onRestored = () => {
@@ -910,7 +928,7 @@ export class MapRenderer {
 
   /** One of its programs will never be ready (lib/glProgram.ts said why). */
   get failed(): boolean {
-    return Object.values(this.refs).some((r) => r.failed);
+    return Object.values(this.refs).some((r) => r.failed) || !!this.galaxy?.failed;
   }
 
   /** Whether it can draw yet: its programs compiled, its context there. */
@@ -920,26 +938,47 @@ export class MapRenderer {
     return this.programs !== null;
   }
 
-  /** Draws a frame; false: nothing drawn (not ready yet). */
-  draw(frame: MapFrame): boolean {
+  /** The galaxy made ready; false: not yet. */
+  prepareGalaxy(): boolean {
     if (!this.ready) return false;
+    this.galaxy ??= new GalaxyLayer(this.gl);
+    return this.galaxy.prepare();
+  }
+
+  /** The galaxy drawn once, a few pixels nobody sees: the graphics card's own first time with it done before it is opened. */
+  warmGalaxy() {
+    const view = viewOf({ target: [0, 0, 0], yaw: 0, pitch: 1, distance: 2000 }, 8, 8);
+    const spot = { x: 4, y: 4, r: 1 };
+    this.drawGalaxy({ width: 8, height: 8, dpr: 1, view, target: [0, 0, 0], distance: 2000, show: 1, marks: [{ ...spot, halo: 2, color: PICKED, alpha: 1, hollow: false }] }, new Ribbons(), new Ribbons());
+  }
+
+  /** Draws the galaxy, with the ways between its systems; `system`: over the system it opens into. False: nothing drawn (not ready yet). */
+  drawGalaxy(frame: GalaxyFrame, ways: Ribbons, marks: Ribbons, system: MapFrame | null = null): boolean {
+    if (!this.prepareGalaxy()) return false;
+    if (system) this.draw(system);
+    else this.backdrop({ ...frame, seed: 0, sky: 0 });
+    this.galaxy!.draw(frame, () => this.ribbons(frame, ways, null, 1));
+    this.ribbons(frame, marks, null, 1);
+    return true;
+  }
+
+  /** The canvas at the picture's size, space over all of it, and its far stars. */
+  private backdrop({ view, width, height, dpr, seed, sky = 1 }: Pick<MapFrame, 'view' | 'width' | 'height' | 'dpr' | 'seed' | 'sky'>) {
     const gl = this.gl;
-    const { space, points, star, hole, world, line } = this.programs!;
-    const { view, width, height, dpr, layout, shown } = frame;
+    const { space, points } = this.programs!;
     const W = Math.max(1, Math.round(width * dpr));
     const H = Math.max(1, Math.round(height * dpr));
     if (this.canvas.width !== W) this.canvas.width = W;
     if (this.canvas.height !== H) this.canvas.height = H;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
-    const near = nearOf(frame.distance);
     const lens = (p: Program) => gl.uniform4f(p.u.u_lens!, view.cx, view.cy, width, height);
     const axes = (p: Program) => {
       gl.uniform3fv(p.u.u_right!, view.right);
       gl.uniform3fv(p.u.u_up!, view.up);
       gl.uniform3fv(p.u.u_back!, view.back);
     };
-    const band = bandOf(frame.seed);
+    const band = bandOf(seed);
 
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -951,22 +990,57 @@ export class MapRenderer {
     lens(space);
     axes(space);
     gl.uniform3fv(space.u.u_band!, band);
+    gl.uniform1f(space.u.u_show!, sky);
     gl.depthMask(false);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (sky <= 0) return;
     gl.useProgram(points.program);
     gl.bindVertexArray(this.far.vao);
-    if (this.far.seed !== frame.seed) {
+    if (this.far.seed !== seed) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.far.buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, farStars(frame.seed, band), gl.STATIC_DRAW);
-      this.far.seed = frame.seed;
+      gl.bufferData(gl.ARRAY_BUFFER, farStars(seed, band), gl.STATIC_DRAW);
+      this.far.seed = seed;
     }
     lens(points);
     axes(points);
     gl.uniform1f(points.u.u_dpr!, dpr);
+    gl.uniform1f(points.u.u_show!, sky);
     gl.drawArrays(gl.POINTS, 0, Math.round(STARS * Math.min(1, Math.max(0.2, (width * height) / 800_000))));
+  }
+
+  /** Lines drawn over the picture: those something may hide (`scene`), then those over everything. */
+  private ribbons({ view, width, height, dpr }: Pick<MapFrame, 'view' | 'width' | 'height' | 'dpr'>, scene: Ribbons, marks: Ribbons | null, show: number) {
+    const gl = this.gl;
+    const { line } = this.programs!;
+    gl.useProgram(line.program);
+    gl.bindVertexArray(this.lines.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lines.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, scene.data.byteLength + (marks?.data.byteLength ?? 0), gl.DYNAMIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, scene.data);
+    if (marks) gl.bufferSubData(gl.ARRAY_BUFFER, scene.data.byteLength, marks.data);
+    gl.uniform4f(line.u.u_lens!, view.cx, view.cy, width, height);
+    gl.uniform1f(line.u.u_dpr!, dpr);
+    gl.uniform1f(line.u.u_show!, show);
+    gl.depthMask(false);
+    gl.depthFunc(gl.LEQUAL);
+    gl.drawArrays(gl.TRIANGLES, 0, scene.count);
+    gl.disable(gl.DEPTH_TEST);
+    if (marks) gl.drawArrays(gl.TRIANGLES, scene.count, marks.count);
+    gl.bindVertexArray(null);
+  }
+
+  /** Draws a frame; false: nothing drawn (not ready yet). */
+  draw(frame: MapFrame): boolean {
+    if (!this.ready) return false;
+    const gl = this.gl;
+    const { star, hole, world } = this.programs!;
+    const { view, width, height, dpr, layout, shown, appear = 1 } = frame;
+    const near = nearOf(frame.distance);
+    const lens = (p: Program) => gl.uniform4f(p.u.u_lens!, view.cx, view.cy, width, height);
+    this.backdrop(frame);
 
     // The bodies, farthest first, each hiding what is behind it and keeping its depth for the lines.
     gl.enable(gl.DEPTH_TEST);
@@ -977,9 +1051,10 @@ export class MapRenderer {
     const inView = (v: Vec3): Vec3 => [dot3(v, view.right), dot3(v, view.up), dot3(v, view.back)];
     for (const i of order) {
       const s = shown[i]!;
-      if (s.depth <= near || s.show <= 0.01) continue;
       const look = frame.looks[i]!;
       const isStar = 'kind' in look;
+      const show = s.show * (isStar ? (frame.star ?? 1) : appear);
+      if (s.depth <= near || show <= 0.01) continue;
       const isHole = isStar && look.kind === 'black hole';
       const p = isHole ? hole : isStar ? star : world;
       const w = isStar ? null : (look as WorldLook);
@@ -991,7 +1066,7 @@ export class MapRenderer {
       gl.uniform4f(p.u.u_quad!, s.x, s.y, half, s.r);
       gl.uniform1f(p.u.u_depth!, depthOf(s.depth, near));
       gl.uniform1f(p.u.u_px!, 1 / (s.r * dpr));
-      gl.uniform1f(p.u.u_show!, s.show);
+      gl.uniform1f(p.u.u_show!, show);
       // Its axes as seen: its prime meridian, east, its north.
       const axis = frame.axes[i]!;
       const x = frame.facings[i]!;
@@ -1000,14 +1075,14 @@ export class MapRenderer {
       const Z = inView(axis);
       const detail = Math.min(1, Math.max(0, (s.r - 4) / 9));
       // (The light round a star, a black hole's faint edge, hide no line: what is solid keeps its depth, drawn again for that.)
-      gl.depthMask(!isStar && s.show > 0.5);
+      gl.depthMask(!isStar && show > 0.5);
       if (p.u.u_detail) gl.uniform1f(p.u.u_detail, detail);
       if (p.u.u_frame) gl.uniformMatrix3fv(p.u.u_frame, false, [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]]);
       if (isHole) this.hole(hole, look as StarLook, Z);
       else if (isStar) this.star(star, look as StarLook);
       else this.world(world, frame, i, w!, Z, inView);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (isStar && s.show > 0.5) {
+      if (isStar && show > 0.5) {
         gl.depthMask(true);
         gl.colorMask(false, false, false, false);
         if (isHole) gl.uniform1f(hole.u.u_solid!, 1);
@@ -1018,20 +1093,7 @@ export class MapRenderer {
     }
 
     const { scene, marks } = mapLines(frame, this.scene, this.marks);
-    gl.useProgram(line.program);
-    gl.bindVertexArray(this.lines.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.lines.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, scene.data.byteLength + marks.data.byteLength, gl.DYNAMIC_DRAW);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, scene.data);
-    gl.bufferSubData(gl.ARRAY_BUFFER, scene.data.byteLength, marks.data);
-    lens(line);
-    gl.uniform1f(line.u.u_dpr!, dpr);
-    gl.depthMask(false);
-    gl.depthFunc(gl.LEQUAL);
-    gl.drawArrays(gl.TRIANGLES, 0, scene.count);
-    gl.disable(gl.DEPTH_TEST);
-    gl.drawArrays(gl.TRIANGLES, scene.count, marks.count);
-    gl.bindVertexArray(null);
+    this.ribbons(frame, scene, marks, appear);
     return true;
   }
 
