@@ -15,7 +15,19 @@ import {
   seededPlanet,
   seededStars,
   starSystem,
+  EARTH_ENVIRONMENT,
+  SUN,
+  gateCover,
+  gateSurvival,
+  gateTemperature,
+  needsSuit,
+  starDangers,
   survival,
+  systemBodies,
+  type Gas,
+  type RadiationCover,
+  type Star,
+  type StarLayout,
   whiteDwarfRadius,
   type Environment,
 } from '../src/index.js';
@@ -139,12 +151,79 @@ describe("the gate's world", () => {
   });
 
   it('is mostly a world people can survive on, rarely a hostile one (most often round the odd stars)', () => {
-    const lives = worlds.map(({ seed, env }) => survival(env, planetBody(env, seed).gravity).length === 0);
+    const lives = worlds.map(({ seed, env }) => gateSurvival(env, starSystem(env, seed)).length === 0);
     expect(share(lives, (v) => v)).toBeGreaterThan(0.82);
     expect(share(lives, (v) => !v)).toBeGreaterThan(0.02);
     const odd = SEEDS.filter((seed) => seededStars(seed).stars[0]!.kind === 'pulsar' || seededStars(seed).stars[0]!.kind === 'magnetar');
     expect(odd.length).toBeGreaterThan(5);
-    expect(share(odd, (seed) => { const env = seededPlanet(seed); return survival(env, planetBody(env, seed).gravity).length > 0; })).toBeGreaterThan(0.6);
+    expect(share(odd, (seed) => { const env = seededPlanet(seed); return gateSurvival(env, starSystem(env, seed)).length > 0; })).toBeGreaterThan(0.6);
+  });
+
+  it('needs a suit under a magnetar, however good its air, and so does every world there (the owner, 2026-12-07)', () => {
+    // Good air and warmth on both: only their star kills.
+    for (const seed of [175, 2008]) {
+      const env = seededPlanet(seed);
+      const system = starSystem(env, seed);
+      expect(system.stars[0]!.kind).toBe('magnetar');
+      expect(survival(env, system.planet.gravity)).toEqual([]);
+      expect(gateSurvival(env, system)).toEqual(['magnetar']);
+      const worlds = systemBodies(system, env, seed).bodies.filter((b) => b.world?.people);
+      expect(worlds.length).toBeGreaterThan(1);
+      for (const b of worlds) expect(b.world!.people!.filter((p) => p === 'magnetar'), b.id).toHaveLength(1);
+    }
+  });
+
+  it('is shielded from its star, or not, by what stands in the way (the owner, 2026-12-07)', () => {
+    const open = { field: 0, air: 0, hidden: null };
+    const earth = { field: 1, air: 1, hidden: null };
+    const of = (kind: Star['kind'], cover: RadiationCover, layout: StarLayout = 'single', disc = true) =>
+      starDangers({ layout, stars: [{ ...SUN, kind, disc }] }, cover).map((d) => d.shield);
+    // A magnetar: nothing does. A pulsar: a field and air together, rock, the planet itself.
+    for (const cover of [open, earth, { ...open, hidden: 'rock' as const }, { ...open, hidden: 'planet' as const }]) expect(of('magnetar', cover)).toEqual([null]);
+    expect(of('pulsar', earth)).toEqual(['field and air']);
+    expect(of('pulsar', { ...earth, field: 0.2 })).toEqual([null]);
+    expect(of('pulsar', { ...earth, air: 0.4 })).toEqual([null]);
+    expect(of('pulsar', { ...open, hidden: 'rock' })).toEqual(['rock']);
+    expect(of('pulsar', { ...open, hidden: 'planet' })).toEqual(['planet']);
+    // X-rays and a fierce wind: any air one could breathe. A quiet black hole, an ordinary star: nothing to stop.
+    for (const kind of ['neutron star', 'black hole', 'wolf-rayet'] as const) expect([of(kind, open), of(kind, { ...open, air: 0.3 })], kind).toEqual([[null], ['air']]);
+    expect([of('black hole', open, 'single', false), of('main', open), of('white dwarf', open)]).toEqual([[], [], []]);
+    // Too far off to harm, but a magnetar.
+    const far = (kind: Star['kind']) => starDangers({ layout: 'wide pair', stars: [SUN, { ...SUN, kind }] }, open).length;
+    expect([far('pulsar'), far('neutron star'), far('magnetar')]).toEqual([0, 0, 1]);
+    // Real worlds: under a pulsar, one with a field and air, one on its night side, one with neither.
+    const real = (seed: number) => { const env = seededPlanet(seed); const system = starSystem(env, seed); return [starDangers(system, gateCover(env, system.planet))[0]!.shield, gateSurvival(env, system)]; };
+    expect([43, 134, 2111].map(real)).toEqual([['field and air', []], ['planet', []], [null, ['pulsar']]]);
+  });
+
+  it('counts what really kills: a damp heat before a dry one, the oxygen that reaches the lungs, never a suit against gravity', () => {
+    const base = { ...EARTH_ENVIRONMENT, biome: 'plains' as const };
+    const air = (pressure: number, gases: Partial<Record<Gas, number>>) => ({ ...base, atmosphere: { ...base.atmosphere, pressure, gases: { n2: 0, o2: 0, ar: 0, co2: 0, ch4: 0, h2o: 0, so2: 0, ...gases } } });
+    const [dry, damp] = [air(1, { n2: 0.785, o2: 0.21, h2o: 0.005 }), air(1, { n2: 0.725, o2: 0.21, h2o: 0.065 })];
+    expect([survival(dry, 1, 48), survival(dry, 1, 51), survival(damp, 1, 34), survival(damp, 1, 42), survival(damp, 1, 51)]).toEqual([[], ['too_hot'], [], ['damp_heat'], ['too_hot']]);
+    // A quarter of a bar of oxygen alone, as the Apollo suits held; the same thin air with Earth's share of it.
+    expect(survival(air(0.25, { o2: 1 }), 1, 15)).toEqual([]);
+    expect(survival(air(0.3, { n2: 0.79, o2: 0.21 }), 1, 15)).toEqual(['little_oxygen']);
+    expect(survival(air(0.05, { o2: 1 }), 1, 15)).toContain('thin_air');
+    expect([needsSuit([]), needsSuit(['gravity']), needsSuit(['gravity', 'too_hot'])]).toEqual([false, false, true]);
+    // An airless moon deep in its giant's belts.
+    const env = seededPlanet(126);
+    expect(gateSurvival(env, starSystem(env, 126))).toEqual(expect.arrayContaining(['belts', 'no_air']));
+    for (const { seed, env: e } of worlds) if (gateSurvival(e, starSystem(e, seed)).includes('belts')) expect(e.atmosphere.pressure, String(seed)).toBeLessThan(0.3);
+  });
+
+  it('needs a suit where the gate stands too hot or too cold, however mild the world (the owner, 2026-12-07)', () => {
+    // Its mean 36 °C and −56 °C, its gate at 74 and −72.
+    for (const { seed, env } of worlds) {
+      const [gate, problems] = [gateTemperature(env), gateSurvival(env, starSystem(env, seed))];
+      if (gate > 50) expect(problems, String(seed)).toContain('too_hot');
+      if (gate < -60) expect(problems, String(seed)).toContain('too_cold');
+    }
+    const [hot, cold] = [seededPlanet(326), seededPlanet(506)];
+    expect(survival(hot, 1)).toEqual([]);
+    expect(gateSurvival(hot, starSystem(hot, 326))).toEqual(['too_hot']);
+    expect(survival(cold, 1)).toEqual([]);
+    expect(gateSurvival(cold, starSystem(cold, 506))).toEqual(['too_cold']);
   });
 
   it('lives by its stars: the system read back from it is the seed’s, its planets round them with the gate among them', () => {

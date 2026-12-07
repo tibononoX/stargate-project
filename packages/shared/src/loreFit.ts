@@ -7,7 +7,7 @@
 // the others, one sun in the sky unless canon gives two. Pure.
 import { seededPlanet, skyClock } from './environment.js';
 import { planetGiant } from './giant.js';
-import { survival } from './limits.js';
+import { gateSurvival } from './limits.js';
 import type { LorePlanet } from './lore.js';
 import { LORE_SKIES } from './loreWorlds.js';
 import { seededStars } from './stars.js';
@@ -50,7 +50,7 @@ export function loreMisses(world: Pick<LorePlanet, 'name' | 'biome' | 'hostile' 
   if (sky.locked === 'night' && (env.day.locked === undefined || skyClock(env, seed, 0).sun.altitude >= 0)) misses.push('locked');
   // The air last: the costliest to work out. Under the sea, the air above the water (people come up to it).
   if (misses.length === 0) {
-    const problems = survival(env, starSystem(env, seed).planet.gravity).filter((p) => p !== 'underwater');
+    const problems = gateSurvival(env, starSystem(env, seed)).filter((p) => p !== 'underwater');
     if (world.hostile ? problems.length === 0 : problems.length > 0) misses.push('air');
   }
   return misses;

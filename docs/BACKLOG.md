@@ -33,6 +33,11 @@ Atlantis's and Destiny's gates (the old app has their fonts; the rebuild ships o
 `sg1-glyphs.ttf`). The engine and the glyph and planet data were meant to leave room for them without a rewrite.
 Waits on: the parity shipping. Goes with the other galaxies' canon worlds (below).
 
+### Dangerous stars, for space gameplay (the owner and a friend, 2026-12-07)
+Once there are ships: nobody flies up to a magnetar (shared `stars.ts`, kind `magnetar`) and survives, not even the Asgard; its magnetic
+field makes it the deadliest kind of star. The planet's description and the star map's card already say so. Waits on: space
+gameplay, which has no plan yet.
+
 ### A point of origin of its own for each stargate (the owner, 2026-12-06)
 A symbol generated for each planet, drawn from its seed, as in the show, where each gate has its own. Today a player's planet
 has one of the 38 glyphs every address is made of (shared `address.ts` `seededAddress`, `planets.poo_glyph_id`); only Earth

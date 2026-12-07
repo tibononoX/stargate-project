@@ -1,19 +1,22 @@
 // Finds once, for each canon world the game shows (lore.ts: the Milky Way's, Earth aside), seeds whose world fits its
 // lore (loreFit.ts), and writes them to src/loreSeeds.ts: four each, the first one used, the others in case a planet
 // already has it. From 1,700,000,000 up: far above the seeds players roll (1 to 1,000,000) and those migration 4 gave.
-// Run: npx tsx scripts/lore-seeds.ts (in packages/shared). The same lore gives the same file.
+// Run: npx tsx scripts/lore-seeds.ts (in packages/shared). The seeds already there that still fit are kept, so a rule that
+// changes moves only the worlds it must (2026-12-07: the gate's own warmth); run again, the same file.
 import { writeFileSync } from 'node:fs';
 import { seededPlanet } from '../src/environment.ts';
 import { LORE_PLANETS } from '../src/lore.ts';
 import { loreMisses } from '../src/loreFit.ts';
+import { LORE_SEEDS } from '../src/loreSeeds.ts';
 import { LORE_SHOWN } from '../src/loreWorlds.ts';
 
 export const FIRST_SEED = 1_700_000_000;
 const EACH = 4;
 
 const worlds = LORE_PLANETS.filter((w) => LORE_SHOWN(w));
-const found = new Map<string, number[]>(worlds.map((w) => [w.name, []]));
-let seed = FIRST_SEED;
+const found = new Map<string, number[]>(worlds.map((w) => [w.name, (LORE_SEEDS[w.name] ?? []).filter((s) => loreMisses(w, s).length === 0)]));
+// (From past every seed given out before.)
+let seed = Math.max(FIRST_SEED - 1, ...Object.values(LORE_SEEDS).flat()) + 1;
 while (worlds.some((w) => found.get(w.name)!.length < EACH)) {
   if (seed > FIRST_SEED + 50_000_000) throw new Error('no seed fits: ' + worlds.filter((w) => found.get(w.name)!.length < EACH).map((w) => w.name).join(', '));
   const biome = seededPlanet(seed).biome;

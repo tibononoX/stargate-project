@@ -1,7 +1,8 @@
 // The planet in plain words (lib/planetStory.ts): the planet info panel's description, before its figures.
-import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, glyphByLetter, seededPlanet, starSystem, weatherAt, windSpeed, yearOf, type Biome, type Environment } from '@stargate/shared';
+import { BIOMES, VARIANTS, deriveEnvironment, gasGiant, gateSurvival, needsSuit, glyphByLetter, seededPlanet, starSystem, weatherAt, windSpeed, yearOf, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
+import { peopleWords } from '../src/lib/survivalWords.ts';
 import { describePlanet, lockedWords, plantWords, starWords, stormsOf, warmthWord } from '../src/lib/planetStory.ts';
 
 const COLORS = { front: 'red', mid: 'green', sky: 'blue' };
@@ -48,7 +49,7 @@ describe('the planet in plain words', () => {
     expect(text(chosen(7, { biome: 'desert', variant: 'erg' }))).toMatch(/^Its gate stands in a dry desert.*dunes/);
     const sea = text(chosen(7, { biome: 'undersea', variant: 'abyss' }));
     expect(sea).toMatch(/floor of the deep sea/);
-    expect(sea).toMatch(/under water: they need diving gear/);
+    expect(sea).toMatch(/deep under water: only an armoured diving suit/);
     expect(sea).not.toMatch(/good to breathe/);
     expect(text(chosen(7, { biome: 'cavern', variant: 'shaft' }))).toMatch(/underground, .*shaft of daylight/);
     expect(text(chosen(7, { biome: 'icecave', variant: 'blue' }))).toMatch(/a cave of ice, glowing blue/);
@@ -111,6 +112,43 @@ describe('the planet in plain words', () => {
     const seed = Array.from({ length: 20000 }, (_, i) => i + 1).find((n) => starSystem(seededPlanet(n), n).orbit.tides >= 0.5)!;
     expect(text(planet(seed))).toMatch(/warmed from within, so close that the star's pull kneads it/);
     expect(text(planet(7))).not.toMatch(/kneads/);
+  });
+
+  it('says how deadly a magnetar is, wherever there is one', () => {
+    const deadly = /A magnetar is the deadliest kind of star there is/;
+    // A magnetar alone, and one with a far companion.
+    for (const seed of [486, 1242]) expect(text(planet(seed))).toMatch(/Its sun is a magnetar, .*A magnetar is the deadliest kind of star there is/);
+    for (let seed = 1; seed <= 400; seed++) {
+      const magnetar = starSystem(seededPlanet(seed), seed).stars.some((s) => s.kind === 'magnetar');
+      expect(deadly.test(text(planet(seed))), String(seed)).toBe(magnetar);
+    }
+    // Its air good or not, people need a suit there.
+    for (const seed of [175, 486, 2008]) expect(text(planet(seed))).toMatch(/People need a suit here: [^.]*the deadly radiation of its magnetar/);
+  });
+
+  it('says so on every world that needs a suit, and only there (the owner, 2026-12-07)', () => {
+    for (let seed = 1; seed <= 1500; seed++) {
+      const env = seededPlanet(seed);
+      const needed = needsSuit(gateSurvival(env, starSystem(env, seed)));
+      const words = text(planet(seed));
+      expect(/People need a suit here|they need diving gear|only an armoured diving suit/.test(words), String(seed)).toBe(needed);
+      expect(/without a suit/.test(words), String(seed)).toBe(!needed);
+      if (/deadly (cold|hot) there/.test(words)) expect(needed, String(seed)).toBe(true);
+    }
+  });
+
+  it('says what shields the gate from a deadly star, and what no suit helps against', () => {
+    expect(text(planet(43))).toMatch(/without a suit\. .*Its magnetic field and its air shield it from the deadly radiation of its pulsar\./);
+    expect(text(planet(134))).toMatch(/The planet itself shields the gate from its pulsar/);
+    expect(text(planet(2111))).toMatch(/People need a suit here: the deadly radiation of its pulsar\./);
+    expect(text(planet(271))).toMatch(/Its air stops the deadly radiation of its black hole\./);
+    expect(text(planet(20))).toMatch(/People need a suit here: a heat so damp that sweat cannot cool the body\./);
+    expect(text(chosen(7, { biome: 'undersea', variant: 'abyss' }))).toMatch(/only an armoured diving suit can bear its weight, \d+ times that of Earth's air/);
+    expect(text(chosen(7, { biome: 'undersea', variant: 'coral' }))).toMatch(/they need diving gear/);
+    expect(peopleWords([], 1)).toBe('Can live here unprotected');
+    expect(peopleWords(['gravity'], 3)).toBe('No suit needed, but not for long: a gravity a body cannot bear for long');
+    expect(peopleWords(['pulsar', 'no_air', 'gravity'], 0.1)).toBe('Need a suit: the deadly radiation of its pulsar, no air to breathe; no suit helps against too little gravity to stay healthy');
+    expect(peopleWords(['pulsar', 'no_air', 'gravity'], 0.1, { most: 1 })).toBe('Need a suit: the deadly radiation of its pulsar and 1 more');
   });
 
   it('names a gas giant overhead', () => {

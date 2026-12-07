@@ -18,7 +18,7 @@ import {
   seededStars,
   skyClock,
   starSystem,
-  survival,
+  gateSurvival,
 } from '../src/index.js';
 
 const byName = (name: string) => LORE_WORLDS.find((w) => w.name === name)!;
@@ -88,7 +88,7 @@ describe('their seeds', () => {
     const problems = (name: string) => {
       const seed = LORE_SEEDS[name]![0]!;
       const env = seededPlanet(seed);
-      return survival(env, starSystem(env, seed).planet.gravity);
+      return gateSurvival(env, starSystem(env, seed));
     };
     expect(problems('Abydos')).toEqual([]);
     expect(problems('Chulak')).toEqual([]);

@@ -12,7 +12,6 @@ import {
   GAS_LABELS,
   ROCK_LABELS,
   SEASON_LABELS,
-  SURVIVAL_MESSAGES,
   VARIANT_LABELS,
   WEATHER_LABELS,
   GIANT_LABELS,
@@ -31,7 +30,7 @@ import {
   starName,
   starSystem,
   surfaceTemperature,
-  survival,
+  gateSurvival,
   variantOf,
   weatherAt,
   yearLength,
@@ -44,6 +43,7 @@ import {
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
 import { describePlanet, duration, stormsOf } from './planetStory.ts';
+import { peopleWords } from './survivalWords.ts';
 import { caveCloseness, realmOf } from './realms.ts';
 import { planetClock } from './state.ts';
 
@@ -274,7 +274,7 @@ export function giantAirWords(air: GiantAtmosphere): string {
 function worldSections(env: Environment, system: StarSystem, planet: Planet): DetailSection[] {
   const sections: DetailSection[] = [];
   const body = system.planet;
-  const problems = survival(env, body.gravity);
+  const problems = gateSurvival(env, system);
   sections.push({
     title: 'The world',
     rows: [
@@ -287,7 +287,7 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
         value: system.giant ? "Its giant's, at any latitude" : body.oval ? ovalWords(body.oval) : 'None: no field to guide them',
       },
       { label: 'Life', value: `${body.life === 'complex' ? 'Plants and more' : body.life === 'microbial' ? 'Microbes only' : 'None'} (habitable at ${Math.round(body.habitability * 100)} %)` },
-      { label: 'People', value: problems.length === 0 ? 'Can live here unprotected' : `Need a suit: ${problems.map((p) => SURVIVAL_MESSAGES[p]).join(', ')}` },
+      { label: 'People', value: peopleWords(problems, body.gravity) },
     ],
   });
 

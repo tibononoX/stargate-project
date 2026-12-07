@@ -18,7 +18,9 @@ import {
   starName,
   starSystem,
   stormPower,
-  survival,
+  gateCover,
+  gateSurvival,
+  starDangers,
   tidalHeat,
   usableLight,
   variantOf,
@@ -27,11 +29,14 @@ import {
   yearOf,
   type Biome,
   type Environment,
+  type Shield,
   type Star,
+  type StarDanger,
   type StarSystem,
   type Variant,
   type WeatherKind,
 } from '@stargate/shared';
+import { SEA_DEPTH } from './ambience/world.ts';
 import type { Planet } from './api.ts';
 import { auroraOval } from './aurora.ts';
 import { caveCloseness, realmOf } from './realms.ts';
@@ -154,7 +159,7 @@ export function warmthWord(celsius: number): string {
   if (celsius < 16) return 'cool';
   if (celsius < 24) return 'mild';
   if (celsius < 32) return 'warm';
-  if (celsius < 50) return 'hot';
+  if (celsius <= 50) return 'hot';
   return 'deadly hot';
 }
 
@@ -199,8 +204,29 @@ export function starWords(star: Star): string {
   }
 }
 
+/** The deadliest kind of star (the owner and a friend, 2026-12-07), said wherever there is one, the sun or not. */
+const MAGNETAR = 'A magnetar is the deadliest kind of star there is: its magnetic field tears apart any ship that comes near, even an Asgard one.';
+
+/** A diver's gear holds to about 90 m down, 10 bar. */
+const DIVERS = 10;
+
+const DEADLY: Record<StarDanger, string> = { magnetar: 'magnetar', pulsar: 'pulsar', neutron_star: 'neutron star', black_hole: 'black hole', wolf_rayet: 'Wolf-Rayet star' };
+
+/** Why a deadly star harms no one at the gate (shared limits.ts starDangers). */
+export function shieldWords(danger: StarDanger, shield: Shield): string {
+  const star = DEADLY[danger];
+  if (shield === 'rock') return `What lies overhead shields the gate from the deadly radiation of its ${star}.`;
+  if (shield === 'planet') return `The planet itself shields the gate from its ${star}, whose radiation beats down on the other side.`;
+  return shield === 'air' ? `Its air stops the deadly radiation of its ${star}.` : `Its magnetic field and its air shield it from the deadly radiation of its ${star}.`;
+}
+
 /** The planet's sun or suns, and any star far off in its sky. */
 function sunSentence(system: StarSystem): string {
+  const stars = starsSentence(system);
+  return system.stars.some((s) => s.kind === 'magnetar') ? `${stars} ${MAGNETAR}` : stars;
+}
+
+function starsSentence(system: StarSystem): string {
   const [a, b, c] = system.stars;
   if ((system.layout === 'close pair' || system.layout === 'triple') && a && b) {
     const pair = `It circles two stars at once, ${starName(a)} and ${starName(b)}: two suns cross its sky together.`;
@@ -273,13 +299,17 @@ export function describePlanet(planet: Planet, now: number): string[] {
   }
   const warmth = Math.round(gateTemperature(env));
   if (env.biome !== 'undersea') place.push(`It is ${warmthWord(warmth)} there: about ${warmth} °C on average.`);
-  const problems = survival(env, body.gravity);
-  const above = problems.filter((p) => p !== 'underwater').map((p) => SURVIVAL_MESSAGES[p]);
+  const problems = gateSurvival(env, system);
+  const above = problems.filter((p) => p !== 'underwater' && p !== 'gravity').map((p) => SURVIVAL_MESSAGES[p]);
   if (env.biome === 'undersea') {
-    place.push('Travellers arrive under water: they need diving gear.');
+    // (What weighs on them: the air's bar and the water's, a bar each 10 m at Earth's gravity.)
+    const bars = Math.round(air.pressure + ((SEA_DEPTH[variant as keyof typeof SEA_DEPTH] ?? SEA_DEPTH.coral) / 10) * body.gravity);
+    place.push(bars > DIVERS ? `Travellers arrive deep under water: only an armoured diving suit can bear its weight, ${bars} times that of Earth's air.` : 'Travellers arrive under water: they need diving gear.');
     if (above.length) place.push(`Even above the waves, people would need a suit: ${list(above)}.`);
   } else if (above.length === 0) place.push('Its air is good to breathe: people can step through the gate without a suit.');
   else place.push(`People need a suit here: ${list(above)}.`);
+  if (problems.includes('gravity')) place.push(body.gravity < 1 ? 'Its gravity is too weak for a body to stay healthy for long.' : 'No suit helps against its gravity, which a body cannot bear for long.');
+  for (const { danger, shield } of starDangers(system, gateCover(env, body))) if (shield) place.push(shieldWords(danger, shield));
   if (airless) place.push('With no air, its sky is black even by day, and no sound carries.');
   else {
     if (air.pressure >= 3 && !problems.includes('crushing_air')) place.push('Its air is thick and heavy to move through.');

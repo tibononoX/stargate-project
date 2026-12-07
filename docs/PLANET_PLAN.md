@@ -139,7 +139,7 @@ planet changes its air, star or look, and every number below is consistent with 
    pulsar), its biome one its light suits (the biomes' star ranges a preference, ice only under white stars), its
    world for that biome (`seededWorld` with the star's light and the hostile choice; rocky, volcanic and crystal
    worlds have breathable forms), its look, bedrock and mount by seed. 89 % of gate worlds can be lived on
-   unprotected (`limits.ts` `survival`: an air to breathe, −60 to 50 °C, 0.15 to 2.5 g), shown in the facts as
+   unprotected (`limits.ts` `survival`: an air to breathe, −60 to 50 °C (less in a damp heat), 0.15 to 2.5 g; at a gate, `gateSurvival`, the owner's, 2026-12-07: the warmth where it stands, its giant's belts, its stars' radiation and what stops it, `starDangers`: nothing a magnetar's; a pulsar's, a field and air together, a cave's rock or the planet itself; the others', any air one could breathe), shown in the facts as
    "Can live here unprotected" or "Need a suit: ..." `resolveEnvironment` and `deriveEnvironment` give every world
    not set by hand wholly its seed's (players' biome picks no longer kept: the server ignores them). The editor
    and the viewer in the same order: Star system (the seed, the map, the stars, the star's controls, the gas giant)

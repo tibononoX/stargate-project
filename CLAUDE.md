@@ -150,7 +150,10 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       planet's warmth, its vapour by its warmest part and never chasing its own cooling (`dampest`), a seed's own
                       world always possible, no clouds without air, a radius that holds its air: `worldLimits`,
                       `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
-                      whether people can live there unprotected, and why not);
+                      whether people can live there unprotected, and why not; `gateSurvival`: a gate's world, its warmth where the gate
+                      stands, its stars' radiation and what shields it, `starDangers`, nothing from a magnetar; the owner's rules, 2026-12-07: a world
+                      that needs a suit says so everywhere it is described (web lib/survivalWords.ts, planetStory.ts), and each danger is judged by what
+                      really kills and what can stop it);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
                       moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
                       solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);

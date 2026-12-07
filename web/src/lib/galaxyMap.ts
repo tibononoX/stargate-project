@@ -4,7 +4,7 @@
 // down from it into a system's own map and back as one movement, what a system's card says. In light years from the galactic
 // centre, Earth at x -26,700. Pure, tested (test/galaxyMap.test.ts); lib/glGalaxy.ts draws it, features/GalaxyMap.tsx is
 // the page's part.
-import { BIOME_LABELS, SURVIVAL_MESSAGES, VARIANT_LABELS, WEATHER_LABELS, gateTemperature, isSeasonal, seasonNow, SEASON_LABELS, skyClock, survival, variantOf, weatherAt, type SystemBodies, type Vec3 } from '@stargate/shared';
+import { BIOME_LABELS, VARIANT_LABELS, WEATHER_LABELS, gateTemperature, isSeasonal, seasonNow, SEASON_LABELS, skyClock, gateSurvival, variantOf, weatherAt, type SystemBodies, type Vec3 } from '@stargate/shared';
 import type { Planet } from './api.ts';
 import { GALAXY_RADIUS, apart } from './galaxy/system.ts';
 import { addressPlace, chartReady } from './galaxy/places.ts';
@@ -14,6 +14,7 @@ import { focal, project, viewOf, type Insets, type MapCamera, type Shown } from 
 import { systemRows, type CardRow } from './starMapCards.ts';
 import { heatColor, type C3 } from './starMapLooks.ts';
 import { isCanon, planetClock, searchAddresses, type AddressEntry } from './state.ts';
+import { peopleWords } from './survivalWords.ts';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -118,8 +119,8 @@ export function systemCard(system: KnownSystem, map: SystemBodies, now: number):
     const weather = WEATHER_LABELS[weatherAt(env, planet.seed, now).kind].toLowerCase();
     row('There now', `${planetClock(clock.hour)}, ${realmOf(env) ? `${weather} above` : weather}`);
   }
-  const problems = planet.alarm ? [] : survival(env, map.system.planet.gravity);
-  row('People', problems.length === 0 ? 'Can live there unprotected' : `Need a suit: ${SURVIVAL_MESSAGES[problems[0]!]}${problems.length > 1 ? ` and ${problems.length - 1} more` : ''}`);
+  const problems = planet.alarm ? [] : gateSurvival(env, map.system);
+  row('People', peopleWords(problems, map.system.planet.gravity, { free: 'Can live there unprotected', most: 1 }));
   rows.push(...systemRows(map.system).filter((r) => r.label === 'Star' || r.label === 'Stars' || r.label === 'Companion'));
   const planets = map.bodies.filter((b) => b.role === 'planet').length;
   const moons = map.bodies.filter((b) => b.role === 'moon').length;

@@ -9,14 +9,13 @@ import {
   GIANT_ORBIT_LABELS,
   ROCK_LABELS,
   SEASON_LABELS,
-  SURVIVAL_MESSAGES,
   skyClock,
   isSeasonal,
   normalizedGases,
   planetGiant,
   rockOf,
   seasonNow,
-  survival,
+  gateSurvival,
   variantOf,
   VARIANT_LABELS,
   yearLength,
@@ -28,6 +27,7 @@ import { Fragment } from 'react';
 import { ovalWords, times } from '../../lib/planetDetails.ts';
 import { listedDistance, planetLabel, systemRows } from '../../lib/starMapCards.ts';
 import { markColor } from '../../lib/starMapLooks.ts';
+import { peopleWords } from '../../lib/survivalWords.ts';
 import { useSystemBodies, type MapWorld } from '../StarMap.tsx';
 
 /** Fewer digits for small numbers (two figures below the digits shown: "0.0012", never "1.2e-3"). */
@@ -93,7 +93,7 @@ export function SystemPlanets(world: MapWorld) {
 /** The gate's world itself: its size and what follows, how habitable, whether people can live there unprotected. */
 export function BodyFacts({ system, env }: { system: StarSystem; env: Environment }) {
   const body = system.planet;
-  const problems = survival(env, body.gravity);
+  const problems = gateSurvival(env, system);
   return (
     <dl className="vw-facts">
       <dt>Size</dt>
@@ -121,7 +121,7 @@ export function BodyFacts({ system, env }: { system: StarSystem; env: Environmen
       </dd>
       <dt>People</dt>
       <dd className={problems.length ? 'vw-hostile' : undefined}>
-        {problems.length === 0 ? 'Can live here unprotected' : `Need a suit: ${problems.map((p) => SURVIVAL_MESSAGES[p]).join(', ')}`}
+        {peopleWords(problems, body.gravity)}
       </dd>
     </dl>
   );

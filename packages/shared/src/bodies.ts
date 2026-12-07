@@ -11,7 +11,7 @@
 import { yearOf, yearPhase } from './calendar.js';
 import { seededRandom, skyClock, surfaceTemperature, westIsRight, type Body, type Environment } from './environment.js';
 import { giantAngularRadius, giantAtmosphere, giantColor, giantEclipse, giantNow, giantPlace, giantPhase, type GasGiant } from './giant.js';
-import { survival } from './limits.js';
+import { gateSurvival, starDangers } from './limits.js';
 import { AU_KM, EARTH_KM, EARTH_SUNS, gateMoons, HILL_SHARE, hillRadius, neighbourMoons, neighbourWorld, roundDays, siblingMoons, type Moon, type Moons, type MoonSurface, type World } from './moons.js';
 import { SOLAR_SYSTEM } from './solar.js';
 import { nextFullMoon, solarBodies, solarSky } from './solarBodies.js';
@@ -314,11 +314,18 @@ function gateWorld(system: StarSystem, env: Environment): World {
     tilt: 0,
     rings: null,
     color: { r: 120, g: 150, b: 110 },
-    people: survival(env, b.gravity),
+    people: gateSurvival(env, system),
   };
 }
 
-function assemble(system: StarSystem, env: Environment, seed: number, bodies: SystemBody[]): SystemBodies {
+function assemble(system: StarSystem, env: Environment, seed: number, made: SystemBody[]): SystemBodies {
+  // Their stars' radiation on the gate's world's neighbours and their moons too (the gate's has it: gateSurvival), with their air
+  // to stop it, no magnetic field that is known.
+  const bodies = made.map((b): SystemBody => {
+    if (b.gate || !b.world?.people) return b;
+    const deadly = starDangers(system, { field: 0, air: (b.world.atmosphere?.pressure ?? 0) / b.world.gravity, hidden: null }).flatMap((d) => (d.shield ? [] : [d.danger]));
+    return deadly.length ? { ...b, world: { ...b.world, people: [...deadly, ...b.world.people] } } : b;
+  });
   return {
     system,
     env,
