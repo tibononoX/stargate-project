@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, swellAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, fluxAt, glowOf, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -108,12 +108,30 @@ describe('the vortex', () => {
     expect(meltAt(WHEN.flat)).toBe(1);
   });
 
-  it('sends a swell over the surface as it sinks back in, out to the rim, gone once it is at rest', () => {
+  it('is stretched out of the disc: its fabric drawn to the middle as it comes, let go as it goes back, at rest after', () => {
+    const at = (ms: number) => pullAt(ms, own.shape);
+    expect([0, WHEN.burst, WHEN.clear, WHEN.calm, Infinity].map((ms) => Math.abs(at(ms)))).toEqual([0, 0, 0, 0, 0]);
+    const out = moments(WHEN.back - 10).map(at);
+    expect([...out].sort((a, b) => a - b)).toEqual(out);
+    expect(out.at(-1)).toBeGreaterThan(0.5);
+    const back = moments(WHEN.flat - 10).filter((ms) => ms >= WHEN.back).map(at);
+    expect([...back].sort((a, b) => b - a)).toEqual(back);
+    // Never a jump.
+    for (const ms of moments(WHEN.clear)) expect(Math.abs(at(ms + 10) - at(ms)), `${ms}`).toBeLessThan(0.04);
+  });
+
+  it('goes back in turbulent, its flux still going on: never the way out run backwards', () => {
+    const flux = moments(WHEN.flat).map((ms) => fluxAt(ms, own.shape));
+    expect([...flux].sort((a, b) => a - b)).toEqual(flux);
+    expect([WHEN.full, WHEN.back + 400].map((ms) => turbulentAt(ms))).toEqual([0, 1]);
+  });
+
+  it('sends a wave over the surface as it sinks back in, out to the rim and back from it, gone once it is at rest', () => {
     for (const ms of [0, WHEN.back, WHEN.calm, Infinity]) expect(swellAt(ms)).toEqual([0, 0]);
-    const crest = moments(WHEN.calm - 110).filter((ms) => ms > WHEN.flat - 250).map((ms) => swellAt(ms)[0]);
+    const crest = moments(WHEN.calm - 60).filter((ms) => ms > WHEN.flat - 250).map((ms) => swellAt(ms)[0]);
     expect([...crest].sort((a, b) => a - b)).toEqual(crest);
     expect(swellAt(WHEN.flat)[1]).toBeGreaterThan(0.8);
-    expect(crest.at(-1)).toBeGreaterThan(1);
+    expect(crest.at(-1)).toBeGreaterThan(2);
   });
 
   it('bursts out, stays out, and is back in before the wormhole opens', () => {
@@ -140,7 +158,7 @@ describe('the vortex', () => {
     const looks = Array.from({ length: 60 }, (_, i) => ownOf(1_796_651_000_000 + i * 7919));
     expect(ownOf(1_796_651_000_000)).toEqual(looks[0]);
     for (const key of ['side', 'long', 'seed', 'patch'] as const) expect(new Set(looks.map((l) => l[key])).size, key).toBeGreaterThan(50);
-    for (const key of ['length', 'head', 'neck', 'lumps', 'lumpSize', 'blue'] as const) expect(new Set(looks.map((l) => l.shape[key])).size, key).toBe(looks.length);
+    for (const key of ['length', 'head', 'neck', 'lumpSize', 'blue'] as const) expect(new Set(looks.map((l) => l.shape[key])).size, key).toBe(looks.length);
     expect(looks.some((l) => l.lean.x > 0.1) && looks.some((l) => l.lean.x < -0.1)).toBe(true);
     for (const l of looks) expect(l.lean.y).toBeGreaterThan(-0.2);
     // Even two a moment apart.

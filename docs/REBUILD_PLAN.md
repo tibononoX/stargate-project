@@ -632,9 +632,9 @@ and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
   sample in the owner's clips, so each thing happens when it does there. Opening: flecks inside the ring (0.48 s), a side
   flares white, then the other (0.68), all white (1.1), the vortex bursts out (1.2), all out (1.65), drawn back (2.2), back in
-  (2.9), the surface clear (3.6), at rest (4.4; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
+  (2.9), the surface clear (3.6), at rest (5; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
   sparks (2.6), gone (2.9). The server's `opening` lasts 3.3 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
-- **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, never bigger than 0.8 of the show's, and a
+- **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
   fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows, tufted edges. Clear as water
@@ -646,7 +646,11 @@ and clips (references only: nothing taken from them, none in the repo).
   the rim to the middle, and what is left of it there is what comes out: the vortex is the event horizon stretching out, never
   something that appears on it (the owner's voice note), as white as the disc at first, its edges lost in it, its own shades
   coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
-  broad swell runs from the middle to the rim as it sinks (`swellAt`), small ripples behind it. At rest its look is as it was.
+  few broad rings run from the middle to the rim as it sinks, and back from it, lit as water is (`swellAt`). At rest its look is
+  as it was. All along, the disc's fabric is drawn from the rim to the middle as the vortex grows, its flakes stretched on their
+  way, and slides back as it is sucked in (`pullAt`). The way back is no film run backwards (the owner's note): its flux goes on,
+  its puffs swing about and stand out, its skin boils (`turbulentAt`).
+- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, smooth, few streaks, a bluer tone.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
 - **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only

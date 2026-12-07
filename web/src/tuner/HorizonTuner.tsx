@@ -26,7 +26,7 @@ const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
   'Under the sea': { footing: 'buried', sea: true },
 };
 /** How long each is played, ms: until it is done, the closing's sound; the opening's bubbles under the sea. */
-const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'closing' ? 3600 : sea ? 6200 : 4800);
+const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'closing' ? 3600 : sea ? 6200 : 5400);
 /** The steps of each on the timeline, by when they begin, ms. */
 const STEPS: Record<Passage['kind'], (later: number) => [string, number][]> = {
   opening: (later) => [['Flecks', WHEN.flecks], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Clear', WHEN.clear + later], ['Calm', WHEN.calm + later]],

@@ -342,9 +342,14 @@ uniform float u_waveTurb;
 uniform vec4 u_waves[4];
 // As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number; how far out the middle's reaches before it thins.
 uniform vec4 u_froth;
-// The swell the vortex sends over it as it sinks back in: how far out it is, how high (0: none).
-uniform vec2 u_swell;
+// The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
+// surface is drawn to its middle, the vortex stretched out of it.
+uniform vec3 u_swell;
 ${NOISE}
+// The wave s behind its front: a few broad crests, each lower than the one before it.
+float rings(float s) {
+  return sin(s * 17.0) * exp(-2.6 * s) * smoothstep(0.0, 0.16, s);
+}
 void main() {
   vec2 p = v_p;
   float r = length(p);
@@ -388,17 +393,21 @@ void main() {
   // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
   vec4 ph = texture2D(u_phaseMap, p * 0.5 + 0.5);
   float phase = (ph.r * 255.0 + ph.g) / 255.0 * PHASE_SPAN - PHASE_LOW;
-  // One broad crest from the middle to the rim, a trough behind it, its front uneven.
+  vec2 outward = p / max(r, 0.04);
+  // Broad rings from the middle to the rim, and back from it, weaker; their fronts uneven. The slope: how they tilt, for their light.
   float lift = 0.0;
+  float slope = 0.0;
   if (u_swell.y > 0.0) {
-    float x = r - u_swell.x + 0.035 * (phase - 5.0);
-    float front = exp(-x * x / 0.018) * u_swell.y;
-    x += 0.24;
-    lift = front - 0.7 * exp(-x * x / 0.024) * u_swell.y;
+    float s = u_swell.x - r - 0.013 * (phase - 5.0);
+    float back = u_swell.x - 2.0 + r - 0.013 * (phase - 5.0);
+    lift = (rings(s) + 0.6 * rings(back)) * u_swell.y * 1.5;
+    slope = (rings(s + 0.03) - rings(s - 0.03) - 0.6 * (rings(back + 0.03) - rings(back - 0.03))) * u_swell.y * 1.5;
     crest += lift;
-    swell += 0.5 * front;
-    bend -= p / max(r, 0.05) * front * 0.03;
+    swell += 0.4 * abs(lift);
+    bend += outward * slope * 0.06;
   }
+  // Drawn to the middle: each place shows what was further out, stretched on its way.
+  bend += outward * u_swell.z * (1.2 - 0.5 * r);
   vec2 ps = p + bend;
 
   vec2 q = ps * u_scale;
@@ -426,8 +435,9 @@ void main() {
   // The ripples everywhere, faint: a shade lighter on the crests, darker in the troughs.
   // A click's ripple stirs them up as it passes: the same ripples, stronger where it is.
   col += vec3(0.035, 0.055, 0.1) * u_ripples * (1.0 + swell * 8.0) * (smoothstep(0.35, 0.8, hr) - 0.4);
-  // (The swell lights the blue it lifts.)
-  col += vec3(0.07, 0.13, 0.25) * lift;
+  // (The wave: lit on the side that faces up, dark on the other, the blue it lifts a little lighter.)
+  float tilt = slope * (0.5 + dot(outward, vec2(-0.4, 0.9)));
+  col += vec3(0.06, 0.11, 0.2) * max(lift, 0.35 * lift) + vec3(0.1, 0.17, 0.3) * max(tilt, 0.4 * tilt);
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
 
@@ -436,7 +446,8 @@ void main() {
   if (u_froth.x + u_froth.y > 0.0) {
     float k = mix(u_froth.x, u_froth.y, smoothstep(u_froth.w, max(1.0, u_froth.w + 0.45), r));
     k += 0.55 * min(k, 0.6) * (noise(vec3(p * 3.4 + u_froth.z * 40.0, t * 0.07)) - 0.5);
-    float big = noise(vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.16 + phase));
+    // (As it is drawn to the middle, whole: no shimmer of its own.)
+    float big = noise(vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.1));
     float f = mix(h, 0.7 * big + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));
     float cut = mix(0.93, 0.13, k);
     // (A wave through it shows in its milk too.)

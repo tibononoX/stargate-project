@@ -21,10 +21,12 @@ daylight fills its hole and follows the sun, fading (never stopping) as the sun 
 and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
 drawn by lib/glBeam.ts).
 The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
-pushed along; no splash, no turning; never bigger than 0.8 (vortex.ts `size`); no two openings alike, each the same for every
+pushed along; no splash, no turning; its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
 player; one rise of light, never a flicker. Its flecks appear in place, from the rim to the middle, never drifting; the white disc
 fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape
-that appears on it; it goes back into flakes that thin out into the calm surface's own glints, with a wave over it (the surface at rest never changes for it). It kills the character it catches, and only their smoking boots are left there;
+that appears on it, the disc's fabric drawn from the rim to the middle as it grows (`pullAt`), let go as it is sucked back; it goes
+back turbulent, never as a film run backwards, into flakes that thin out into the calm surface's own glints, with a wave over it,
+out to the rim and back (the surface at rest never changes for it). It kills the character it catches, and only their smoking boots are left there;
 nobody steps through until it is back in (3.3 s). Its tool keeps a handful of sliders.
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none

@@ -15,7 +15,7 @@ import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '.
 import { horizonPrograms } from './glHorizon.ts';
 import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
+import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, turbulentAt, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
@@ -100,8 +100,8 @@ layout(location = 0) in vec2 a_st;
 layout(location = 1) in vec4 a_ball;
 layout(location = 2) in vec4 a_way;
 uniform float u_centre;
-// How frayed.
-uniform float u_tufts;
+// How frayed; how far it has boiled, dragged back in.
+uniform vec2 u_tufts;
 ${ZERO_GLSL}
 ${EYE_GLSL}
 out vec3 v_at;
@@ -117,7 +117,7 @@ float swollen(vec3 q) {
   return min(1.0, 2.6 * sqrt(d * d + 0.004));
 }
 float lumps(vec3 p) {
-  vec3 q = p * vec3(1.1, 1.7, 1.5) + a_way.z * 60.0;
+  vec3 q = p * vec3(1.1, 1.7, 1.5) + a_way.z * 60.0 + u_tufts.y * vec3(0.5, -0.4, 1.0);
   float sum = 0.0;
   float a = 0.75;
   for (int i = 0; i < 2 + u_zero; i++) {
@@ -149,11 +149,11 @@ void main() {
   // Tufts round its edge, longer behind it.
   float edge = smoothstep(0.35, 0.95, sin(tilt));
   float tuft = noise(vec3(l.xy * 7.0, 2.0) + a_way.z * 23.0) - 0.5 + 0.7 * (noise(vec3(l.xy * 15.0, 7.0) + a_way.z * 41.0) - 0.5);
-  vec3 p = l * (1.0 + 0.24 * (h - 0.4) + u_tufts * tuft * edge) * vec3(1.15, 1.0, 1.0);
+  vec3 p = l * (1.0 + 0.24 * (h - 0.4) + u_tufts.x * tuft * edge) * vec3(1.15, 1.0, 1.0);
   v_dome = n;
   v_out = frame * normalize(l - (g - dot(g, l) * l));
-  v_streaks = vec3(p.x * 0.75, p.y * 4.2, p.z * 1.2) * a_ball.w + a_way.z * 31.0;
-  v_clumps = p * a_ball.w * 1.5 + a_way.z * 13.0;
+  v_streaks = vec3(p.x * 0.75, p.y * 4.2, p.z * 1.2) * a_ball.w + a_way.z * 31.0 + u_tufts.y * vec3(0.4, 0.3, 1.1);
+  v_clumps = p * a_ball.w * 1.5 + a_way.z * 13.0 + u_tufts.y * vec3(-0.6, 0.5, 0.9);
   v_in = vec2(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, 1.0);
   v_at = a_ball.xyz + frame * p * a_ball.w;
   v_at.z = max(v_at.z, 0.0);
@@ -466,9 +466,10 @@ export class VortexRenderer {
     this.samples.begin(w, h);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (reach > 0.02) {
+      const rough = turbulentAt(ms, p.later);
       const look = (u: Program['u']) => {
-        gl.uniform3f(u.u_look!, p.streaks, p.blue, p.frayed);
-        gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water, meltAt(ms, p.later), joinedAt(ms, p.later));
+        gl.uniform3f(u.u_look!, p.streaks + 0.45 * rough, p.blue, p.frayed);
+        gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.water, meltAt(ms, p.later), joinedAt(ms, p.later));
       };
       // (Its body a little inside its puffs.)
       const body = use(this.programs.body, 0.94 * wide);
@@ -481,7 +482,7 @@ export class VortexRenderer {
       const count = placePuffs(this.puffs.all, own, ms, reach, this.places);
       const u = use(this.programs.puffs);
       look(u);
-      gl.uniform1f(u.u_tufts!, TUFTS * p.frayed);
+      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed, (2.4 * Math.max(0, t - WHEN.back)) / 1000);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
       gl.bindVertexArray(this.puff.vao);
