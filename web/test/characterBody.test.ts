@@ -346,7 +346,11 @@ describe('what they climb', () => {
     expect(did.filter((d) => d === 'effort')).toHaveLength(1);
     expect(did).toContain('step');
     const walk = film(at(floor, -5, 4, Math.PI / 2), [[go(1, 0), 4]], floor).flatMap((f) => f.w.did);
-    const steps = walk.filter((d) => d.kind === 'step');
+    const steps = walk.filter((d) => d.kind === 'step' && d.part === 'heel');
+    // Each heel followed by its sole.
+    const soles = walk.filter((d) => d.kind === 'step' && d.part === 'ball');
+    expect(Math.abs(soles.length - steps.length)).toBeLessThanOrEqual(1);
+    expect(soles.slice(0, 5).every((d, i) => d.side === steps[i]!.side)).toBe(true);
     // Told of before his first step, once; a landing alone, its gear and clothes heard with it.
     expect(walk[0]).toMatchObject({ kind: 'cloth', force: 0.15 });
     expect(walk.filter((d) => d.kind === 'cloth' && d.force === 0.15)).toHaveLength(1);
@@ -356,6 +360,10 @@ describe('what they climb', () => {
     expect(steps.length).toBeGreaterThanOrEqual(6);
     expect(steps.every((d, i) => i === 0 || d.side !== steps[i - 1]!.side)).toBe(true);
     const run = film(at(floor, -7, 4, Math.PI / 2), [[go(1, 0, true), 2]], floor).flatMap((f) => f.w.did).filter((d) => d.kind === 'step');
+    // A run's strike (no heel before it) is never as soft as a walk's sole, even as he sets off.
+    const strikes = run.filter((d, i) => d.part === 'ball' && !(run[i - 1]?.part === 'heel' && run[i - 1]!.side === d.side));
+    expect(strikes.length).toBeGreaterThan(2);
+    expect(strikes.every((d) => d.force >= 0.45)).toBe(true);
     expect(run.at(-1)!.force).toBeGreaterThan(steps.at(-1)!.force + 0.2);
     expect([steps.at(-1)!.part, run.at(-1)!.part]).toEqual(['heel', 'ball']);
   });

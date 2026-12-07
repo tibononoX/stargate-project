@@ -138,7 +138,8 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
 - **What they leave** (`effects.ts`, `glEffects.ts`, `features/CharacterTraces.tsx`): boot prints in sand, snow, ash and mud
   that fade, dust, snow and splashes thrown up (in the puddles as drawn, lib/puddles.ts `underWater`), breath in the cold.
 - **What they do is told** (`cues.ts`: `sayCue`, `onCue`): a step, a landing, a hand on a rail, a breath, with what is under
-  it (`surfaces.ts`). The traces listen to it, and so does the soundscape (docs/SOUND_PLAN.md).
+  it (`surfaces.ts`). The traces listen to it, and so does the soundscape (docs/SOUND_PLAN.md, "The characters"; merged
+  2026-12-07): a walk's heel then its sole, a run's one strike, gear, clothes, breath, by the ground and through the place.
 - Cost in Edge (GTX 980, the development build): about 1.2 ms of the page's time a beat alone, 3.7 ms with 24 others walking
   in the rain.
 

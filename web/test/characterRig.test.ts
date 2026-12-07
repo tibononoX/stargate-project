@@ -150,6 +150,9 @@ describe('what is underfoot', () => {
     const t = new Traces();
     t.take(cue, w, 1.57, 1, flat);
     expect(t.prints).toHaveLength(1);
+    const made = t.prints.length;
+    t.take({ ...cue, part: 'ball', force: 0.3 }, w, 1.57, 1, flat);
+    expect(t.prints).toHaveLength(made);
     for (let i = 0; i < 4; i++) t.take({ ...cue, kind: 'land', force: 1 }, w, 1.57, 1, flat);
     expect(t.puffs.length).toBeGreaterThan(3);
     t.take({ ...cue, surface: 'rock' }, w, 1.57, 1, flat);

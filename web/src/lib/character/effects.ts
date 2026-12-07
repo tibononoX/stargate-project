@@ -53,6 +53,8 @@ export class Traces {
   take(c: CharacterCue, w: Traced, heading: number, size: number, ground: Ground) {
     if (c.kind === 'exhale') this.breathe(c, w, heading);
     if (!['step', 'push', 'land', 'skid', 'jump', 'scuff'].includes(c.kind)) return;
+    // (A walk's sole, coming down after its heel: the same step.)
+    if (c.kind === 'step' && c.part === 'ball' && c.force < 0.45) return;
     const answer = ANSWERS[c.surface];
     if (!answer) return;
     // (Wet sand and soil keep a print and throw nothing.)
@@ -63,7 +65,7 @@ export class Traces {
       this.printed++;
     }
     const hard = c.kind === 'land' ? 1.2 + c.force * 2.2 : c.kind === 'skid' ? 1.6 : c.kind === 'jump' ? 0.8 : c.kind === 'push' ? 0.9 : c.kind === 'scuff' ? 0.15 : 0.7;
-    const much = answer.throws * dry * hard * Math.max(0, c.force - (answer.what === 'drops' ? 0.12 : 0.28)) * 1.5;
+    const much = answer.throws * dry * hard * Math.max(0, (c.kind === 'push' ? 0.6 : 1) * c.force - (answer.what === 'drops' ? 0.12 : 0.28)) * 1.5;
     let count = Math.floor(much * (answer.what === 'drops' ? 13 : answer.what === 'chips' ? 6 : 8) + this.random());
     const color = answer.what === 'drops' ? (c.surface === 'mud' ? w.ground : w.water) : answer.what === 'powder' ? w.snow : answer.what === 'chips' ? w.ground : w.dust;
     const speed = Math.hypot(c.vx, c.vz);

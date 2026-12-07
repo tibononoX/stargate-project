@@ -18,7 +18,7 @@ export const SURFACES = [
 export type SurfaceKind = (typeof SURFACES)[number];
 
 export type CueKind =
-  /** A foot coming down (`part` its heel or, running, its ball), and leaving by the toes. */
+  /** A foot coming down (`part`: walking, its heel, then its ball as the sole comes down; running, its ball alone), and leaving by the toes. */
   | 'step' | 'push'
   /** A foot turning or sliding where it stands; a skid, as he stops from a sprint (`seconds` long). */
   | 'scuff' | 'skid'

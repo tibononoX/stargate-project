@@ -88,6 +88,10 @@ export type Walker = {
 
 /** Into an act and out of it, s. */
 const FADE = 0.17;
+/** A run's one strike is at least this hard (cues.ts): softer, it would be a walk's sole. */
+const STRIKE = 0.45;
+/** His sole is down under this slope, radians. */
+const FLAT = 2 * RAD;
 /** Landing this hard, m/s, his hands and back take some of it; this hard, all they can. */
 const HARD = 4.4;
 const HARDEST = 8;
@@ -284,11 +288,14 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     feet.forEach((f, i) => {
       const was = w.feet[i as 0 | 1];
       const side = i as 0 | 1;
-      const force = moving ? mix(mix(0.1, 0.3, between(0.4, WALK, pace)), mix(0.6, 0.88, between(RUN, 6, pace)), gait.run) * (m.crouched ? 0.35 : 1) : 0.12;
+      const force = moving ? Math.max(gait.run > 0.5 ? STRIKE : 0, mix(mix(0.1, 0.3, between(0.4, WALK, pace)), mix(0.6, 0.88, between(RUN, 6, pace)), gait.run) * (m.crouched ? 0.35 : 1)) : 0.12;
       if (f.planted && !was.planted) {
         did.push({ kind: moving ? 'step' : 'scuff', at: world({ x: f.px, y: f.py, z: f.pz }), force, side, part: gait.run > 0.5 ? 'ball' : 'heel' });
-        if (moving) did.push({ kind: 'gear', at: w.pose.at[BONE.upperChest]!, force: force * 0.8, side });
-      } else if (!f.planted && was.planted && moving) did.push({ kind: 'push', at: world({ x: f.px, y: f.py, z: f.pz }), force: force * 0.6, side, part: 'ball' }, { kind: 'cloth', at: w.pose.at[0]!, force: force * 0.6, side });
+        // (His gear shakes at every step of a run, every other one of a walk.)
+        if (moving && (gait.run > 0.5 || side === 0)) did.push({ kind: 'gear', at: w.pose.at[BONE.upperChest]!, force, side });
+      } else if (!f.planted && was.planted && moving) did.push({ kind: 'push', at: world({ x: f.px, y: f.py, z: f.pz }), force, side, part: 'ball' }, { kind: 'cloth', at: w.pose.at[0]!, force, side });
+      // Walking, the sole comes down after the heel.
+      else if (f.planted && moving && gait.run <= 0.5 && was.slope > FLAT && f.slope <= FLAT) did.push({ kind: 'step', at: world({ x: f.px, y: f.py, z: f.pz }), force, side, part: 'ball' });
     });
   // Stopping hard from a sprint, he skids.
   if (m.grounded && push < -9 && w.ahead > 3.6 && speed > 1.5 && Math.floor(time * 6) !== Math.floor(w.time * 6)) did.push({ kind: 'skid', at: [at.x, at.y, at.z], force: between(2, 5, speed), side: 0, seconds: 0.2 });
