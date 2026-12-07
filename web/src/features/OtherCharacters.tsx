@@ -3,6 +3,7 @@
 // theirs on; the server says who and what they do.
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { pointOf } from '../lib/character/anim/body.ts';
+import { bodyLeft } from '../lib/character/boots.ts';
 import { PersonRenderer } from '../lib/character/glPerson.ts';
 import { modelFor } from '../lib/character/models.ts';
 import { BONE } from '../lib/character/rig/skeleton.ts';
@@ -48,6 +49,16 @@ function OtherCharacter({ id, here, casters, onLost }: { id: string; here: RefOb
       if (!model) return;
       const g = l.ground;
       let h = him.current;
+      // The vortex has him.
+      if (h && news.caught !== undefined) {
+        const left = bodyLeft(now - news.caught);
+        r.fade(left);
+        if (tag.current) tag.current.style.visibility = 'hidden';
+        if (left === 0) uncast(casters.current, id);
+        him.current = { ...h, last: now };
+        return;
+      }
+      r.fade(1);
       const free = h?.from === g ? h.free : boundless(g);
       const dt = h ? Math.max(0, (now - h.last) / 1000) : 0;
       if (!h || dt > LONGEST) h = { o: otherAt(news.state, free, model, seedOf(id)), news: news.news, from: g, free, last: now, by: r, drawn: -Infinity, key: '' };

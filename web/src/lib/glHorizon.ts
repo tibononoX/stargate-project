@@ -3,12 +3,17 @@
 // phase 3), or a canvas of its own (the tuning page, the benches, the previews). It also measures the light the
 // surface gives off, for the ground and the air round the gate (lib/horizonGlow.ts).
 import type { Veil } from './gateLight.ts';
-import { FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams } from './eventHorizon.ts';
-import { requestProgram, resolveAll, type Program } from './glProgram.ts';
+import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams, type Wave } from './eventHorizon.ts';
+import { requestProgram, resolveAll, type Program, type Sources } from './glProgram.ts';
+import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { discAt, glowOf, ownOf, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, WHEN, discAt, discSmear, glowOf, hazeAt, ownOf, pullAt, sided, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
+/** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
+const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
+/** How far the plain softness reaches at its most, of the disc's width. */
+export const HAZE = 0.03;
 /** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
 const METER_PX = 48;
 
@@ -83,11 +88,16 @@ function lightMeter(gl: WebGL2RenderingContext) {
   };
 }
 
-/** Its programs, compiled aside (lib/glProgram.ts): asked for ahead by lib/glVortex.ts, so that they are there as the gate opens. */
-export const horizonPrograms = (gl: WebGL2RenderingContext) => ({
-  surface: requestProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER),
-  phase: requestProgram(gl, VERTEX_SHADER, PHASE_SHADER),
-  foam: requestProgram(gl, FOAM_VERTEX, FOAM_SHADER),
+/** Its programs: lib/glVortex.ts has them ready ahead, so that they are there as the gate opens. */
+export const HORIZON_SOURCES = {
+  surface: [FOAM_VERTEX, FRAGMENT_SHADER],
+  phase: [VERTEX_SHADER, PHASE_SHADER],
+  foam: [FOAM_VERTEX, FOAM_SHADER],
+} as const satisfies Record<string, Sources>;
+const horizonPrograms = (gl: WebGL2RenderingContext) => ({
+  surface: requestProgram(gl, ...HORIZON_SOURCES.surface),
+  phase: requestProgram(gl, ...HORIZON_SOURCES.phase),
+  foam: requestProgram(gl, ...HORIZON_SOURCES.foam),
 });
 
 /** What the surface shows this frame. */
@@ -96,7 +106,7 @@ export type HorizonState = {
   /** How it opens and closes (lib/vortex.ts). */
   vortex: VortexParams;
   /** The click ripples (disc coordinates, y up; `at`: performance.now() ms). */
-  waves: { x: number; y: number; at: number }[];
+  waves: Wave[];
   /** What the wormhole is doing (server time), and how long it has, ms. */
   passage: Passage;
   ms: number;
@@ -115,6 +125,7 @@ export class HorizonRenderer {
   private phaseMap: WebGLTexture | null = null;
   private px = 0;
   private meter: ReturnType<typeof lightMeter> | null;
+  private blur: Blur;
   private measured = false;
   private glow = new GlowMeter();
   private measuredAt = -Infinity;
@@ -143,6 +154,7 @@ export class HorizonRenderer {
     this.surface = surface;
     const gl = (this.gl = surface.gl);
     this.refs = horizonPrograms(gl);
+    this.blur = new Blur(gl);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -195,11 +207,10 @@ export class HorizonRenderer {
     this.place(state.px, state.size, this.programs.phase);
     const { kind } = state.passage;
     const { ms } = state;
-    const when = state.vortex;
-    const settled = kind === 'opening' && ms >= when.calmAt;
+    const settled = kind === 'opening' && ms >= WHEN.calm;
     this.shown ??= { at: now, open: settled };
     const own = ownOf(state.passage.at, state.vortex);
-    const look = this.still ? null : discAt(kind, ms, own.params);
+    const look = this.still ? null : discAt(kind, ms, state.vortex);
     // Its light: the surface's own, measured; while it opens or closes, the foam's too.
     const calm = this.glow.glow();
     this.meter?.collect((at, avg) => {
@@ -212,10 +223,15 @@ export class HorizonRenderer {
     const p = state.params;
     if (!this.still && this.drawnAt > -Infinity) this.clock += (Math.min(now - this.drawnAt, 100) / 1000) * p.speed;
     this.drawnAt = now;
-    if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - when.whiteAt : Infinity, kind === 'closing' ? when.goneAt - ms : null);
+    if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - WHEN.white : Infinity, kind === 'closing' ? SHUTS.gone - ms : null);
     // (Found open, a player arriving: it fades in.)
     else this.alpha = this.shown.open ? horizonAlpha(now - this.shown.at, null) : 1;
-    this.surface.bind();
+    // As it opens, blurred as it moves (lib/glBlur.ts).
+    const opens = kind === 'opening' && look !== null && ms < WHEN.clear;
+    const smear = opens ? { soft: HAZE * state.vortex.haze * hazeAt(ms) * this.px, disc: discSmear(ms, own.shape, state.vortex.motion) } : null;
+    const blurred = smear && (smear.soft > 0.3 || Math.abs(smear.disc[0]) > 0.004 || Math.abs(smear.disc[1]) > 0.004) ? this.blur.target(this.px, this.px) : null;
+    if (!opens) this.blur.free();
+    (blurred ?? this.surface).bind();
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -224,9 +240,13 @@ export class HorizonRenderer {
     const veil = [v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0] as const;
     // (Its own glow swells as it closes, and as it settles.)
     const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, state, now, veil);
-    if (look?.foam) this.drawFoam(this.programs.foam, look, state.ms, own, veil);
+    // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
+    const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
+    const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [...swellAt(ms), ...pullAt(ms, own.shape)] : [0, 0, 0, 1]);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
+    if (blurred) this.blur.lay(this.surface, smear!);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
     if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
     else if (look && !settled) {
@@ -236,7 +256,7 @@ export class HorizonRenderer {
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
 
-  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number]) {
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number, number, number]) {
     const gl = this.gl;
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
@@ -252,11 +272,14 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_alpha!, this.alpha);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
+    gl.uniform4f(u.u_froth!, ...froth);
+    gl.uniform4f(u.u_swell!, ...swell);
+    gl.uniform1f(u.u_white!, state.vortex.white);
     const lightning = currentFlash();
     gl.uniform2f(u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);
     gl.uniform4f(u.u_veil!, ...veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (this.meter && !this.still) {
+    if (this.meter && !this.still && froth[0] + froth[1] + swell[1] === 0) {
       // Its own light only: a flash it reflects, or the air in front, is not light it gives off.
       gl.uniform1f(u.u_alpha!, 1);
       gl.uniform2f(u.u_sheen!, 0, 0);
@@ -268,7 +291,7 @@ export class HorizonRenderer {
   }
 
   /** The foam over it, or alone. */
-  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, veil: readonly [number, number, number, number]) {
+  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, p: VortexParams, veil: readonly [number, number, number, number]) {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -276,18 +299,18 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_time!, (ms / 1000) * 1.1);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform1f(u.u_alpha!, this.alpha);
-    gl.uniform1f(u.u_patch!, own.params.patch);
+    // (The closing keeps its own look.)
+    const forms = look.azure === 0;
+    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow, p.softEdge, p.white] as const) : ([1, 0.02, 1] as const)));
+    gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : 1));
     gl.uniform1f(u.u_seed!, own.seed);
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
     gl.uniform2f(u.u_middle!, ...own.middle);
-    gl.uniform1f(u.u_long!, own.long);
-    gl.uniform1f(u.u_rim!, look.rim);
-    gl.uniform1f(u.u_soft!, look.soft);
+    gl.uniform1f(u.u_long!, forms ? sided(own.long, p.sides) : own.long);
     gl.uniform1f(u.u_azure!, look.azure);
-    gl.uniform2f(u.u_round!, own.params.fringe, own.params.flecks);
+    gl.uniform1f(u.u_flecks!, p.flecks);
     gl.uniform4f(u.u_mask!, ...look.mask);
-    gl.uniform3f(u.u_white!, ...look.white);
-    gl.uniform1f(u.u_base!, look.base);
+    gl.uniform2f(u.u_white!, ...look.white);
     gl.uniform4f(u.u_veil!, ...veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
@@ -299,6 +322,7 @@ export class HorizonRenderer {
     if (!gl.isContextLost()) {
       this.meter?.release();
       gl.deleteTexture(this.phaseMap);
+      this.blur.dispose();
       gl.deleteVertexArray(this.vao);
     }
     releaseSurface(this.surface);

@@ -44,16 +44,19 @@ export function onHorizonTouch(listen: (x: number, y: number) => void): () => vo
   return () => touched.delete(listen);
 }
 
+/** Something touched the surface: where (disc coordinates, y up), when (ms), how hard (a click, a step: 1). */
+export type Wave = { x: number; y: number; at: number; strong?: number };
+
 /**
  * The u_waves values for the ripples alive at `now` (ms): where each is (disc coordinates, y up), its age in
  * seconds, its strength; unused slots are zero. Pure, so it is tested.
  */
-export function waveUniforms(waves: { x: number; y: number; at: number }[], now: number): Float32Array {
+export function waveUniforms(waves: readonly Wave[], now: number): Float32Array {
   const out = new Float32Array(MAX_WAVES * 4);
   waves
     .filter((w) => now - w.at < WAVE_SECONDS * 1000 && now >= w.at)
     .slice(-MAX_WAVES)
-    .forEach((w, i) => out.set([w.x, w.y, (now - w.at) / 1000, 1], i * 4));
+    .forEach((w, i) => out.set([w.x, w.y, (now - w.at) / 1000, w.strong ?? 1], i * 4));
   return out;
 }
 
@@ -213,6 +216,9 @@ void main() {
   gl_FragColor = vec4(hi / 255.0, v - hi, 0.0, 1.0);
 }`;
 
+/** GLSL: the opening's white at its bluest (lib/vortex.ts VORTEX_DEFAULTS.white 0). */
+export const BLUEST = 'vec3(0.60, 0.79, 0.98)';
+
 export const FOAM_VERTEX = `#version 300 es
 layout(location = 0) in vec2 a_pos;
 out vec2 v_p;
@@ -239,15 +245,12 @@ uniform vec2 u_side;
 uniform vec2 u_middle;
 uniform float u_long;
 uniform vec4 u_mask;
-// How far it has drawn back from the rim.
-uniform float u_rim;
-uniform vec3 u_white;
-uniform float u_soft;
-uniform float u_base;
+uniform vec2 u_white;
 // The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
 uniform float u_azure;
-// How strong that light is, how many flecks.
-uniform vec2 u_round;
+uniform float u_flecks;
+// As it forms: the glow ahead of it, how soft its edge is, how white it is.
+uniform vec3 u_form;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -269,21 +272,22 @@ void main() {
   float edge = 1.0 - smoothstep(1.0 - u_px * 1.5, 1.0, r);
   if (edge <= 0.0) discard;
   vec2 q = p * u_patch + u_seed * 40.0;
-  vec3 fringe = mix(vec3(0.60, 0.82, 1.0), vec3(0.10, 0.42, 0.96), u_azure);
+  vec3 whitest = mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_form.z);
+  vec3 fringe = mix(mix(${BLUEST}, vec3(0.82, 0.92, 1.0), u_form.z), vec3(0.10, 0.42, 0.96), u_azure);
   float there = 1.0;
   float halo = 0.0;
   vec4 fleck = vec4(0.0);
-  if (u_mask.x < 3.0 || u_rim > 0.0) {
+  if (u_mask.x < 3.0) {
     float rag = torn(vec3(q, u_time * 0.5), 0.72);
     vec2 m = p - u_middle;
     vec2 sided = vec2(dot(m, u_side), u_long * dot(m, vec2(-u_side.y, u_side.x)));
     float d = u_mask.x + u_mask.y * length(sided) + u_mask.z * dot(p, u_side) + u_mask.w * 2.0 * rag;
-    if (u_rim > 0.0) d = min(d, (1.0 - u_rim - r) * 2.5 + 0.25 * rag);
-    there = smoothstep(-0.02, 0.02, d);
-    halo = smoothstep(-0.34, 0.0, d);
-    halo *= halo * 0.8 * u_round.x;
-    // The flecks: many near it, fewer further off, in clusters.
-    float near = u_round.y * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
+    there = smoothstep(-u_form.y, u_form.y, d);
+    // (As it forms, a soft white glow ahead of it, going over into it.)
+    halo = smoothstep(mix(-0.62 * max(0.05, u_form.x), -0.34, u_azure), 0.0, d) * min(1.0, u_form.x);
+    halo *= mix(0.35 + 0.65 * halo, 0.8 * halo, u_azure);
+    // The flecks: many near it, fewer further off, in clusters (the owner's choice, over ones that came in from the rim).
+    float near = u_flecks * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
     if (near > 0.0) {
       float f = noise(vec3(q * 7.0, u_time * 1.6)) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
       float cut = mix(0.95, 0.56, near);
@@ -292,27 +296,23 @@ void main() {
     }
     if (there + halo + fleck.a <= 0.0) discard;
   }
-  float n = torn(vec3(q * 0.8 + 11.0, u_time), 0.6);
-  float w = u_white.x + u_white.y * r + u_white.z * 2.0 * n;
-  float white = smoothstep(-u_soft, u_soft, w);
-  // Round the white, where the same foam thins out, a paler shade of it, broken by its own small pieces.
-  float thin = smoothstep(-0.03, 0.03, w + 0.16 + 0.5 * torn(vec3(q * 2.3 - 5.0, u_time), 0.6));
-  vec3 c = mix(vec3(0.50, 0.70, 0.92), vec3(0.77, 0.88, 0.98), thin);
-  float a = max(u_base, u_soft > 0.05 ? 0.0 : 0.7 * thin);
-  // (A glow's edge is the surface lit up, blue before it is white.)
-  if (u_soft > 0.05) c = vec3(0.36, 0.56, 0.96);
-  c = mix(c, vec3(0.97, 0.99, 1.0), u_soft > 0.05 ? smoothstep(0.35, 0.95, white) : white);
-  a = max(a, white) * there;
+  // (Where it glows over the surface, blue before it is white.)
+  float white = smoothstep(-0.6, 0.6, u_white.x + u_white.y * r);
+  vec3 c = mix(vec3(0.36, 0.56, 0.96), whitest, smoothstep(0.35, 0.95, white));
+  float a = white * there;
   // Over what light there is round it, its flecks.
   vec4 round = vec4(mix(fringe, fleck.rgb, fleck.a), max(halo, fleck.a));
   c = mix(round.rgb, c, there);
-  a = max(a, round.a * (1.0 - there));
+  a = mix(a + round.a * (1.0 - there), max(a, round.a * (1.0 - there)), u_azure);
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.2, 0.28, 0.4), u_veil.a);
   a *= edge * u_alpha;
   o = vec4(c * a, a);
 }`;
 
-export const FRAGMENT_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
+export const FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+${PHASE}in vec2 v_p;
+out vec4 o;
 uniform float u_time;
 uniform float u_alpha;
 uniform float u_px;
@@ -343,7 +343,19 @@ uniform float u_waveLength;
 uniform float u_waveTurb;
 // Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
 uniform vec4 u_waves[4];
+// As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number; how far out the middle's reaches before it thins.
+uniform vec4 u_froth;
+// How white its flakes are.
+uniform float u_white;
+// The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
+// surface is drawn to its middle, the vortex stretched out of it, and how fast that falls towards the ring.
+uniform vec4 u_swell;
+${ZERO_GLSL}
 ${NOISE}
+// The wave s behind its front: a few broad crests, each lower than the one before it.
+float rings(float s) {
+  return sin(s * 17.0) * exp(-2.6 * s) * smoothstep(0.0, 0.16, s);
+}
 void main() {
   vec2 p = v_p;
   float r = length(p);
@@ -363,7 +375,7 @@ void main() {
   vec2 bend = vec2(0.0);
   float crest = 0.0;
   float swell = 0.0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + u_zero; i++) {
     vec4 w = u_waves[i];
     if (w.w <= 0.0) continue;
     vec2 d = p - w.xy;
@@ -372,11 +384,17 @@ void main() {
     // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
     // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
     float seed = w.x * 13.1 + w.y * 7.7;
-    float wobble = noise(vec3(dir * 1.2 + seed, w.z * 0.8)) - 0.5 + (noise(vec3(dir * 2.6 + seed + 4.0, w.z * 1.2)) - 0.5) * 0.25;
-    float eddy = noise(vec3(p * 9.0 + seed, w.z * 1.5)) - 0.5;
+    // (One noise written out, not four: each takes the compiler 30 to 60 ms.)
+    vec4 turb = vec4(0.0);
+    for (int j = 0; j < 4 + u_zero; j++) {
+      vec3 at = j == 0 ? vec3(dir * 1.2 + seed, w.z * 0.8) : j == 1 ? vec3(dir * 2.6 + seed + 4.0, w.z * 1.2) : j == 2 ? vec3(p * 9.0 + seed, w.z * 1.5) : vec3(dir * 2.2 + seed + 9.0, w.z * 0.6);
+      turb += noise(at) * vec4(j == 0, j == 1, j == 2, j == 3);
+    }
+    float wobble = turb.x - 0.5 + (turb.y - 0.5) * 0.25;
+    float eddy = turb.z - 0.5;
     float x = dist - w.z * u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * u_waveTurb;
     float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
-    float arcs = mix(1.0, clamp(0.2 + 1.6 * noise(vec3(dir * 2.2 + seed + 9.0, w.z * 0.6)), 0.0, 1.6), min(u_waveTurb, 1.0));
+    float arcs = mix(1.0, clamp(0.2 + 1.6 * turb.w, 0.0, 1.6), min(u_waveTurb, 1.0));
     float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
     float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
     // Bent outward, and a little sideways where it wobbles.
@@ -384,18 +402,33 @@ void main() {
     crest += wave;
     swell += band * fade;
   }
+  // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
+  vec4 ph = textureLod(u_phaseMap, p * 0.5 + 0.5, 0.0);
+  float phase = (ph.r * 255.0 + ph.g) / 255.0 * PHASE_SPAN - PHASE_LOW;
+  vec2 outward = p / max(r, 0.04);
+  // Broad rings from the middle to the rim, and back from it, weaker; their fronts uneven. The slope: how they tilt, for their light.
+  float lift = 0.0;
+  float slope = 0.0;
+  if (u_swell.y > 0.0) {
+    float s = u_swell.x - r - 0.013 * (phase - 5.0);
+    float back = u_swell.x - 2.0 + r - 0.013 * (phase - 5.0);
+    lift = (rings(s) + 0.6 * rings(back)) * u_swell.y * 1.5;
+    slope = (rings(s + 0.03) - rings(s - 0.03) - 0.6 * (rings(back + 0.03) - rings(back - 0.03))) * u_swell.y * 1.5;
+    crest += lift;
+    swell += 0.4 * abs(lift);
+    bend += outward * slope * 0.06;
+  }
+  // Drawn to the middle as a cloth held by the ring: hardly at all at the rim, more and more towards the middle, stretched on its way.
+  bend += outward * u_swell.z * pow(max(0.0, 1.0 - r), max(1.0, u_swell.w));
   vec2 ps = p + bend;
 
   vec2 q = ps * u_scale;
   vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
   vec2 qb = mat2(0.622, -0.783, 0.783, 0.622) * q;
-  // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
-  vec4 ph = texture2D(u_phaseMap, p * 0.5 + 0.5);
-  float phase = (ph.r * 255.0 + ph.g) / 255.0 * PHASE_SPAN - PHASE_LOW;
   float n1 = noise(vec3(qa, t * 0.3 + phase + 1.0));
   // The finer layer half a step out of phase with the first, so their sharpest moments alternate.
   float n2 = noise(vec3(qb * 2.1 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));
-  float h = mix(n1, n2, u_detail) + crest * 0.18;
+  float h = mix(n1, n2, u_detail) + crest * 0.18 + lift * 0.2;
   // The ripples on the blue: the main wave layer, a little finer.
   float hr = noise(vec3(qa * 1.24, t * 0.3 + phase + 1.0)) + crest * 0.25;
 
@@ -414,8 +447,28 @@ void main() {
   // The ripples everywhere, faint: a shade lighter on the crests, darker in the troughs.
   // A click's ripple stirs them up as it passes: the same ripples, stronger where it is.
   col += vec3(0.035, 0.055, 0.1) * u_ripples * (1.0 + swell * 8.0) * (smoothstep(0.35, 0.8, hr) - 0.4);
+  // (The wave: lit on the side that faces up, dark on the other, the blue it lifts a little lighter.)
+  float tilt = slope * (0.5 + dot(outward, vec2(-0.4, 0.9)));
+  col += vec3(0.06, 0.11, 0.2) * max(lift, 0.35 * lift) + vec3(0.1, 0.17, 0.3) * max(tilt, 0.4 * tilt);
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
+
+  // Its froth: the same waves, so high that their crests fill it with white flakes, milky between them; as it thins out, the
+  // last flakes are its glints.
+  if (u_froth.x + u_froth.y > 0.0) {
+    float k = mix(u_froth.x, u_froth.y, smoothstep(u_froth.w, max(1.0, u_froth.w + 0.45), r));
+    // Its patches, and its own broad waves (as it is drawn to the middle, whole: no shimmer of its own).
+    vec2 wide = vec2(0.0);
+    for (int j = 0; j < 2 + u_zero; j++) wide += noise(j == 0 ? vec3(p * 3.4 + u_froth.z * 40.0, t * 0.07) : vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.1)) * vec2(j == 0, j == 1);
+    k += 0.55 * min(k, 0.6) * (wide.x - 0.5);
+    float f = mix(h, 0.7 * wide.y + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));
+    float cut = mix(0.93, 0.13, k);
+    // (A wave through it shows in its milk too.)
+    col += vec3(0.16, 0.2, 0.22) * clamp(crest, -1.0, 1.0) * min(k, 1.0);
+    col = mix(col, vec3(0.47, 0.64, 0.87), 0.9 * smoothstep(0.12, 0.75, k));
+    col = mix(col, vec3(0.72, 0.84, 0.97), 0.8 * smoothstep(cut - 0.13, cut - 0.07, f) * smoothstep(0.05, 0.3, k));
+    col = mix(col, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white), smoothstep(cut, cut + 0.05, f) * smoothstep(0.0, 0.1, k));
+  }
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)
   // and the bolt's side the most, with a faint sheen over the whole of it.
@@ -428,5 +481,5 @@ void main() {
   if (u_veil.a > 0.0) col = mix(col, u_veil.rgb + (u_body + u_core * u_glow * 0.5) * 0.8, u_veil.a);
 
   float a = u_alpha * edge;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);
+  o = vec4(clamp(col, 0.0, 1.0) * a, a);
 }`;

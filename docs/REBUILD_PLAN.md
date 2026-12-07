@@ -625,6 +625,64 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.
   Not measured: frame rate on a real phone (the emulated pane throttles), Safari.
 
+### The wormhole opening and closing (the owner's request of 2026-12-07)
+
+"Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures
+and clips (references only: nothing taken from them, none in the repo).
+- **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
+  sample in the owner's clips, so each thing happens when it does there. Opening, as the owner set it by hand along the sound
+  (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks just before it, gathering, then sparkling;
+  the white comes over them, a side, then the other (0.62), all white (0.94); the vortex comes out (1.05), all out (1.82), sucked back
+  (2.47), back in (3.14), the surface clear (3.85), at rest (6; people may step through from 3.54). All of it 0.15 s after the red
+  button, for every page to have the sound ready. Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
+  sparks (2.6), gone (2.9). The server's `opening` lasts 3.7 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+- **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
+  flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
+  out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
+  fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. Clear as water
+  where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
+  sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
+- **From one to the next** (the owner's third clip and notes): the flecks are clusters ahead of the white, as they were
+  first (coming in one by one from the rim was tried, and dropped); a soft white glow closes in over them. From the white on, the disc is
+  the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The white fades from
+  the rim to the middle, and what is left of it there is what comes out: the vortex is the event horizon stretching out, never
+  something that appears on it (the owner's voice note), as white as the disc at first, its edges lost in it, its own shades
+  coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
+  few broad rings run from the middle to the rim as it sinks, and back from it, lit as water is (`swellAt`). At rest its look is
+  as it was. All along, the disc is a cloth held by the ring, drawn to the middle as the vortex grows: hardly at the rim, more and
+  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`; how elastic, the tool's Fabric slider). The way back is no film run backwards (the owner's note):
+  its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky. It looks reversed (the owner's
+  request): its flux runs back, faster and faster, its puffs sucked to its middle, each at its own pace and by its own way.
+- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, patched, a whiter tone, more flecks, a supple fabric.
+- **Its blur** (`web/src/lib/glBlur.ts`, the owner's request): the vortex's outline softened, its inside as crisp as ever; a motion blur
+  and a plain softness can be turned on in the tool (0 by default). How the disc forms has sliders of its own there ("Flare and
+  white": how white, how torn, from which side, its glow...); the closing keeps its own look whatever they are.
+- **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
+  it began, so every player sees the same one.
+- **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only
+  while the gate opens, never through a shut iris); nobody steps through before it is back in. All that is left are the boots
+  (docs/CHARACTER_PLAN.md). An iris shut or moving lets nothing through (`clearOf`).
+- **Safe for photosensitive players**: one rise of light and one fall each, never more than a quarter of it in a frame or two
+  (tested). With reduced motion, neither the foam nor the vortex: the surface fades in and out.
+- **In step with its sound** (the owner's request): a sound still to come carries when it is due by the server's clock (`CueMessage.due`),
+  the picture's own, however late the page reads the message; and starts sooner by what the speakers add (`web/src/lib/soundDelay.ts`).
+- **Its tool**: /tools/horizon: Open, Close, play and pause (the space bar too; a pause puts the playbar back where it was last put),
+  a replay speed for the picture and the sound together (`tuner/gateSound.ts`: played from memory, drawn out at its own pitch), a
+  frame at a time; a timeline across its foot (the owner's request), the spectrum of
+  the sound and how loud it is, each moment of `WHEN` and `SHUTS` a key to drag along it (`tuner/SoundTimeline.tsx`, `timeline.ts`:
+  `moveMoments`, never the game's); a few sliders in three groups (the owner:
+  forty-five were confusing), copied out to become the defaults.
+- **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
+  for under two seconds; its programs 0.25 s to compile the first time, aside. In Firefox the scene holds still while programs
+  compile, 1.2 s for these together in Floorp as the page loaded: they are made ready one at a time, from 8 s after the scene is
+  made, 1.5 s or more between two, or at once as the gate stirs (lib/glProgram.ts `Ahead`); each noise written in a shader costs it
+  30 to 60 ms there (the surface's: one in a loop for six, 520 ms down to 320, the picture the same); the bubbles' only under the sea. Then drawn with once, unseen: on Windows a shader of
+  two colours is compiled again at its first draw, which froze the first vortex of a page for 0.3 s as it burst out (Edge, Floorp).
+  A phone draws fewer pixels of it
+  (`MOST_ON_A_PHONE`).
+- **Tests**: `web/test/vortex.test.ts`, `web/test/timeline.test.ts`, `web/test/boots.test.ts`, packages/shared `gate.test.ts`, server `realtime.test.ts`.
+- **Not verified**: a real phone, Firefox.
+
 ### Event horizon (the owner's request of 2026-12-03)
 
 The live app's wormhole is a flat radial gradient. The owner asked for the look of the show's "puddle", first from a
@@ -1064,20 +1122,6 @@ Done. The site's home page, `/`, is the hub: every tool made so far, and whateve
 - **The worlds that froze when edited** (shared `limits.ts` `dampest`): "Possible" held a world's vapour to its mean warmth, and each bit
   taken away cooled it further: one wet world in four cooled at the first slider moved. Vapour is now held by the world's warmest
   part, worked out once; a seed's own world is always possible; a sun dimmed then brightened gives the vapour back.
-
-### The wormhole opening and closing (the owner's request of 2026-12-07)
-
-After the owner's clips of the show, in time with the live app's own sounds, which are the show's.
-
-- **Opening** (`web/src/lib/vortex.ts`): flecks inside the ring with the sound's first boom, one side flaring white then the other,
-  the whole disc white with its second, the vortex out and drawn back in, the blue coming back from the rim. **Closing**: the glow
-  swells to white, azure at the rim, a tear down the middle, its last sparks. One rise of light and one fall, never a flicker.
-- No two are alike, and every player sees the same one. No splash is thrown off it and it doesn't turn (the owner's); under the
-  sea it comes less far, with bubbles. A shut iris, or one that moves meanwhile, holds it back.
-- **Two rules** (the owner's): the vortex kills a character standing in it (`gate:enter` `vortex`), and nobody steps through until
-  it is back in: the gate is `open` 3.3 s after the red button's opening (shared `timings.ts` `open` + `kawoosh`).
-- Every number of it has its slider on the event horizon's tool, /tools/horizon.
-- Left: the owner's own tuning made the default.
 
 ### Out of scope until parity ships
 

@@ -12,8 +12,9 @@ import {
 } from '@stargate/shared';
 import { io, type Socket } from 'socket.io-client';
 import { api } from './api.ts';
-import { forgetOthers, takeCharacters } from './character/others.ts';
-import { useStore } from './store.ts';
+import { forgetBoots, takeBoots } from './character/boots.ts';
+import { catchOthers, forgetOthers, takeCharacters } from './character/others.ts';
+import { serverNow, useStore } from './store.ts';
 
 let socket: Socket<ServerToClient, ClientToServer> | null = null;
 const cueListeners = new Set<(cue: CueMessage) => void>();
@@ -55,11 +56,18 @@ export function connect(): void {
     if (snapshot.protocol !== PROTOCOL_VERSION) return reloadForNewVersion();
     // (Another planet or another connection: its characters are told again once ours is there.)
     forgetOthers();
+    forgetBoots();
     useStore.getState().snapshot(snapshot);
   });
   s.on('gate:state', (message) => useStore.getState().gateState(message));
   s.on('presence', ({ players }) => useStore.getState().presence(players));
   s.on('characters', (message) => takeCharacters(message, useStore.getState().world.planetId));
+  s.on('boots', (message) => {
+    const { world } = useStore.getState();
+    takeBoots(message, world.planetId);
+    // (Not those caught before we came, who may be back by now.)
+    if (message.planetId === world.planetId) catchOthers(message.boots.filter((b) => serverNow() - b.since < 500).map((b) => b.by));
+  });
   s.on('chat:message', (message) => useStore.getState().chat(message));
   s.on('gate:cue', (cue) => {
     for (const listener of cueListeners) listener(cue);

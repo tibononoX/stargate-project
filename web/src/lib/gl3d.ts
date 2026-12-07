@@ -49,14 +49,20 @@ export function freeMesh(gl: WebGL2RenderingContext, b: Buffers | null) {
   gl.deleteBuffer(b.indices);
 }
 
-/** Where it is drawn, four samples a pixel (as many as the card allows), with a depth. */
+/**
+ * Where it is drawn, four samples a pixel (as many as the card allows), with a depth. `split`: a shader's first output only says
+ * how many of a pixel's samples it covers (its alpha, with SAMPLE_ALPHA_TO_COVERAGE), its second is what is drawn there: so
+ * frayed edges and something see-through can go together.
+ */
 export class Samples {
   private gl: WebGL2RenderingContext;
   private samples: number;
-  private made: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number } | null = null;
+  private split: boolean;
+  private made: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; cover: WebGLRenderbuffer | null; depth: WebGLRenderbuffer; w: number; h: number } | null = null;
 
-  constructor(gl: WebGL2RenderingContext) {
+  constructor(gl: WebGL2RenderingContext, split = false) {
     this.gl = gl;
+    this.split = split;
     this.samples = Math.min(4, maxSamples(gl));
   }
 
@@ -74,7 +80,9 @@ export class Samples {
       };
       const fbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      this.made = { fbo, color: store(gl.RGBA8, gl.COLOR_ATTACHMENT0), depth: store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), w, h };
+      const cover = this.split ? store(gl.RGBA4, gl.COLOR_ATTACHMENT0) : null;
+      this.made = { fbo, cover, color: store(gl.RGBA8, cover ? gl.COLOR_ATTACHMENT1 : gl.COLOR_ATTACHMENT0), depth: store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), w, h };
+      if (cover) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.made.fbo);
     gl.viewport(0, 0, w, h);
@@ -91,14 +99,16 @@ export class Samples {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  /** What was drawn, laid on a surface of the same size. */
-  end(surface: Surface) {
+  /** What was drawn, laid on a surface of the same size (null: nowhere). */
+  end(surface: Pick<Surface, 'fbo' | 'bind'> | null): void {
     const gl = this.gl;
-    const { fbo, w, h } = this.made!;
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
+    if (!surface || !this.made) return gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const { fbo, w, h } = this.made;
     surface.bind();
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
+    if (this.split) gl.readBuffer(gl.COLOR_ATTACHMENT1);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, surface.fbo);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -108,6 +118,7 @@ export class Samples {
     if (!this.made) return;
     this.gl.deleteFramebuffer(this.made.fbo);
     this.gl.deleteRenderbuffer(this.made.color);
+    this.gl.deleteRenderbuffer(this.made.cover);
     this.gl.deleteRenderbuffer(this.made.depth);
     this.made = null;
   }

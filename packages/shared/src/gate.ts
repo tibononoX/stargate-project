@@ -735,11 +735,11 @@ class Run {
     this.cue(destId, 'dhdLock', this.now + delay);
   }
 
-  /** The red button's dhdOpen sound, then both gates open. */
+  /** The red button's dhdOpen sound, then both gates open, their own sound a moment after their first flecks. */
   private openLink(g: Draft): void {
     this.cue(g.planetId, 'dhdOpen');
     this.forLink(g, (gate) => {
-      this.cue(gate.planetId, 'gateOpen');
+      this.cue(gate.planetId, 'gateOpen', this.now + this.t.openSound);
       this.setPhase(gate, 'opening', this.now + this.t.open + this.t.kawoosh);
       gate.timeoutAt = null;
     });

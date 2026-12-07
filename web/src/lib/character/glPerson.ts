@@ -284,7 +284,7 @@ export function solesOf(model: Model, skin: Float32Array): [V3, V3][] {
   });
 }
 
-export type Drawn = { model: Model; skin: Float32Array; without?: readonly string[]; ground: Place; eye: Eye; view: { width: number; height: number }; dpr: number; cover: Cover | null; light: CharacterLight; filled: boolean };
+export type Drawn = { model: Model; skin: Float32Array; without?: readonly string[]; /** Nobody in it (boots): only its soles shade the ground. */ bare?: boolean; ground: Place; eye: Eye; view: { width: number; height: number }; dpr: number; cover: Cover | null; light: CharacterLight; filled: boolean };
 
 export class PersonRenderer {
   private gl: WebGL2RenderingContext;
@@ -295,6 +295,7 @@ export class PersonRenderer {
   private around: Buffers | null = null;
   private cover: Cover | null = null;
   private samples: Samples;
+  private hidden = false;
 
   static create(target: HTMLCanvasElement | Surface): PersonRenderer | null {
     const surface = surfaceFor(target);
@@ -328,6 +329,7 @@ export class PersonRenderer {
     const box = boxOf(frame.model, frame.skin, frame.ground, eye, frame.view, frame.dpr, this.surface.box);
     const w = Math.max(1, Math.round(box.w * frame.dpr));
     const h = Math.max(1, Math.round(box.h * frame.dpr));
+    this.hidden = false;
     this.surface.place(w, h, box);
     this.surface.order?.(orderOf(frame.ground));
     // (Behind the gate it is the gate's own layer that hides him.)
@@ -354,7 +356,7 @@ export class PersonRenderer {
   }
 
   /** His shade on what is under him; the depth of what can hide him with it (the ground's is left out: nothing of him is under it). */
-  private drawShade({ model, skin, ground, eye }: Drawn, program: Program, box: Rect, strength: number, filled: boolean) {
+  private drawShade({ model, skin, bare, ground, eye }: Drawn, program: Program, box: Rect, strength: number, filled: boolean) {
     const gl = this.gl;
     const u = program.u;
     gl.useProgram(program.program);
@@ -365,7 +367,8 @@ export class PersonRenderer {
       const n = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
       return [(b[0] - a[0]) / n, (b[2] - a[2]) / n];
     }));
-    gl.uniform3fv(u.u_body!, middleOf(model, skin) as unknown as number[]);
+    const [x, y, z] = middleOf(model, skin);
+    gl.uniform3f(u.u_body!, x, bare ? 1000 : y, z);
     gl.uniform1f(u.u_strength!, strength);
     gl.uniform1f(u.u_filled!, filled ? 1 : 0);
     if (this.around) {
@@ -389,10 +392,16 @@ export class PersonRenderer {
     gl.depthMask(true);
   }
 
+  /** How much of it shows, 0 to 1 (in the scene's one canvas). */
+  fade(k: number) {
+    this.surface.gain?.(k);
+  }
+
   /** Nothing of him: he is through the gate. */
   hide() {
     // (Never drawn yet: nothing to clear, and no texture of its own to clear it in.)
-    if (!this.surface.width) return;
+    if (!this.surface.width || this.hidden) return;
+    this.hidden = true;
     const gl = this.gl;
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);

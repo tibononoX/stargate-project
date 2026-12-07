@@ -3,6 +3,7 @@
 import { seededRandom } from '@stargate/shared';
 import { SOUND_KEYS } from '../../lib/audio.ts';
 import { kawooshHits, startleHits } from '../../lib/ambience/gate.ts';
+import { WHEN } from '../../lib/vortex.ts';
 import { auroraStrike, boomStrike, caveStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
 import { SONGS, callOf, songOf, type Chorus, type ChorusKind, type Drone, type SongKind } from '../../lib/ambience/life.ts';
 import { PLANTS, type PlantKind } from '../../lib/ambience/plants.ts';
@@ -183,7 +184,7 @@ export const LIBRARY: Group[] = [
     note: 'By its first chevron and its opening, in the scene now chosen (wings only where there are birds).',
     items: [
       { id: 'gate:startle', name: 'Wings and alarm calls', plays: 'once', make: (now, world) => startleHits(world, now) },
-      { id: 'gate:gust', name: STRIKE_NAMES.gust, plays: 'once', make: (now, world) => kawooshHits(world, now - 400) },
+      { id: 'gate:gust', name: STRIKE_NAMES.gust, plays: 'once', make: (now, world) => kawooshHits(world, now - WHEN.burst) },
     ],
   },
   { name: 'The gate', note: 'Recorded; heard through the place now chosen.', items: recorded((k) => k.startsWith('stargate/')) },

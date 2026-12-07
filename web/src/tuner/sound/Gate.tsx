@@ -4,6 +4,7 @@ import type { GatePhase } from '@stargate/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { audio } from '../../lib/audio.ts';
 import { hushOf } from '../../lib/ambience/gate.ts';
+import { OPEN_AT, WHEN } from '../../lib/vortex.ts';
 import { LOOPS } from '../../lib/sounds.ts';
 import { pct, whenHeard } from './parts.tsx';
 import { gateOf } from './setup.ts';
@@ -30,10 +31,10 @@ export function useGate(earth: boolean) {
   const open = (after: number) => {
     const at = (ms: number, then: () => void) => timers.current.push(setTimeout(then, after + ms));
     at(0, () => {
-      audio.play('stargate/gateOpen');
+      audio.play('stargate/gateOpen', WHEN.sound);
       to('opening', 7);
     });
-    at(2500, () => to('open', 7));
+    at(OPEN_AT, () => to('open', 7));
   };
   const dial = () =>
     whenHeard(() => {

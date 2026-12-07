@@ -23,6 +23,16 @@ never stand on one another (mount.ts and scene.ts keep solid things clear of eac
 daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth,
 and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
 drawn by lib/glBeam.ts).
+The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
+pushed along; no splash, no turning; nothing on its front runs to its tip (streaks on its sides only); its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
+player; one rise of light, never a flicker. Its flecks are clusters just ahead of the white (not coming in from the rim, tried and dropped), starting with the gate's
+sound (TIMINGS.openSound) and sparkling for 0.6 s; when each thing happens is the owner's, set by hand along the sound (vortex.ts WHEN); the white disc
+fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape
+that appears on it, the disc's fabric, held by the ring, drawn to the middle as it grows (`pullAt`: hardly at the rim), let go as it is sucked back; it goes
+back looking reversed, sucked inward, but by other movements than those of its way out (each puff its own), its form kept, never spiky, into flakes that thin out into the calm surface's own glints, with a wave over it,
+out to the rim and back (the surface at rest never changes for it). Its outline is a little blurred, its inside crisp (lib/glBlur.ts).
+It kills the character it catches, and only their smoking boots are left there;
+nobody steps through until it is back in (3.7 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a handful of sliders, and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only
@@ -551,11 +561,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/eventHorizon.ts + features/gate/EventHorizon.tsx + lib/glHorizon.ts: the rippling event horizon
                       (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
+                      lib/vortex.ts (the wormhole opening and closing, pure: `WHEN`, `SHUTS` its moments, the show's, found in
+                      the owner's clips by the sounds; `discAt` the disc's foam, `ownOf(at)` each one's own look from the
+                      server's moment it began, `placePuffs` the bubbles, `caught`, `clearOf` an iris in its way) + lib/glVortex.ts,
+                      features/gate/GateVortex.tsx (the vortex, a layer in front of the gate, among the characters by depth; WebGL
+                      only; its programs, and the event horizon's, made ready one by one from 8 s after the scene, at once as the gate stirs (glProgram.ts `Ahead`), and drawn with once unseen, `warmUp`), FOAM_SHADER in lib/eventHorizon.ts (the disc's),
+                      features/gate/useWormhole.ts; with reduced motion none of it;
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
-                      (src/tuner, on the hub); lib/vortex.ts (how it opens and closes, pure, in time with the live app's sounds: `passageOf`
-                      what it is doing from the server's gate, VORTEX_DEFAULTS every moment and look, tuned on the same page, `ownOf` no
-                      two alike but the same for every player, `caught`, `clearOf` the iris), glVortex.ts + features/gate/GateVortex.tsx (the
-                      plume, in metres, a layer in front of the gate), features/gate/useWormhole.ts; web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
+                      (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
                       (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, on the hub): real beaches
                       at their own hours and weather, one filling the window, or a sheet of them (?sheet, ?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, on the hub):
                       the biome explorer (BiomeExplorer.tsx, /tools/biomes: every biome and look on real worlds, one or all at once),
@@ -605,6 +618,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
                       rules: one-way, else he is lost, as into an open one's back, `intoItsBack`, or caught in the vortex; everyone hears the same whoosh and sees the ripple: `gate:touch`,
                       CueMessage `at`, `by`), the near weather drawn over them (PlanetScene `peopled`),
+                      boots.ts + features/BootsLeft.tsx (all the vortex leaves of one it catches: their boots, cut out of the model,
+                      smoking where they stood, 3 minutes, BOOTS_STAY; the server keeps them in memory and tells whoever is there),
                       others.ts + features/OtherCharacters.tsx (the other players' on the planet, for those who have theirs on,
                       names over their heads: each page tells the server `character:move` when what its own does changes, the
                       others go on from there by the same rules; server realtime/server.ts `characters`, kept in memory only)

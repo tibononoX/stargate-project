@@ -143,6 +143,13 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
 - Cost in Edge (GTX 980, the development build): about 1.2 ms of the page's time a beat alone, 3.7 ms with 24 others walking
   in the rain.
 
+- **The kawoosh kills** (the owner's OK, 2026-12-07): whoever it catches as a gate opens (lib/vortex.ts `caught`; a forearm goes up
+  before the face at the flash, too late) dissolves in it as it rolls over them, and only their boots are left, smoking where
+  they stood (the owner's request: `boots.ts`, `features/BootsLeft.tsx`). Cut out of their own model, scorched, hollow. The
+  server tells everyone there who has a character, and whoever comes within 3 minutes; at most 12 pairs a planet, in memory
+  only. The smoke thins out over 75 s, leans with the wind; none without air, bubbles under the sea. Another stands at the
+  start after a moment, as after any death.
+
 ### To add to it
 
 - **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in

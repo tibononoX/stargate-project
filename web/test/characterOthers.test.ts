@@ -1,10 +1,10 @@
 // The other players' characters (lib/character/others.ts): what a page tells of its own, and how another's goes on from there.
 import { clientEvents, type CharacterState } from '@stargate/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { people } from './people.ts';
 import { boundless, groundOf, onScreen, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
 import { STILL, moved, standing, type Input, type Mover } from '../src/lib/character/moves.ts';
-import { forgetOthers, onOthers, otherAt, otherIds, otherMoved, otherNews, otherTold, stateOf, takeCharacters, worthSaying, type Other } from '../src/lib/character/others.ts';
+import { catchOthers, forgetOthers, onOthers, otherAt, otherIds, otherMoved, otherNews, otherTold, stateOf, takeCharacters, worthSaying, type Other } from '../src/lib/character/others.ts';
 
 const big = groundOf({ gate: { cx: 1259, top: 78, size: 650 }, footing: 'sgc', view: { width: 2518, height: 1298 } });
 const small = groundOf({ gate: { cx: 683, top: 39, size: 650 }, footing: 'sgc', view: { width: 1366, height: 800 } });
@@ -176,5 +176,22 @@ describe('who is here', () => {
     forgetOthers();
     expect(otherIds()).toEqual([]);
     stop();
+  });
+
+  it('keeps one the vortex has a moment more, standing still, whatever the server says meanwhile', () => {
+    vi.useFakeTimers();
+    const state = { ...stateOf(standing(standAt(big, 1, 5)), STILL, big), vx: 3, goX: 1 };
+    const tell = (it: typeof state | null) => takeCharacters({ planetId: 1, all: false, characters: [{ id: 'a', state: it }] }, 1);
+    tell(state);
+    catchOthers(['a', 'nobody'], 50);
+    tell(null);
+    expect(otherIds()).toEqual(['a']);
+    expect(otherNews('a')).toMatchObject({ caught: 50, state: { x: state.x, vx: 0, goX: 0 } });
+    vi.advanceTimersByTime(1000);
+    expect(otherIds()).toEqual([]);
+    tell(state);
+    expect(otherNews('a')!.caught).toBeUndefined();
+    forgetOthers();
+    vi.useRealTimers();
   });
 });

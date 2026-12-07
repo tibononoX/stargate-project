@@ -1,36 +1,39 @@
-// Development page (web/horizon.html via main.tsx, /tools/horizon on the hub): the gate with its rippling event horizon, and a
-// slider or a colour for each of its settings, changed live; how the wormhole opens and closes (lib/vortex.ts), played, slowed
-// down or held at any moment, its sliders too. The values are kept in this browser and can be copied out, to become the
-// defaults in lib/eventHorizon.ts and lib/vortex.ts.
-import { useEffect, useRef, useState } from 'react';
-import closeSound from '../assets/sounds/stargate/gateClose.mp3';
-import openSound from '../assets/sounds/stargate/gateOpen.mp3';
+// Development page (web/horizon.html via main.tsx, /tools/horizon on the hub): the gate, its wormhole opened and closed with
+// their sounds (gateSound.ts; lib/vortex.ts), paused (the space bar), replayed slower, stepped frame by frame, or moved along a timeline, the sound's spectrum on it and when
+// each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); a few sliders
+// for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
+// (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
+// out, to become the defaults.
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { GateVortex } from '../features/gate/GateVortex.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { TRY_KEYS, VORTEX_DEFAULTS, VORTEX_GROUPS, VORTEX_SLIDERS, VORTEX_TRIES, tried, type Medium, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { GateSound } from './gateSound.ts';
+import { SoundTimeline } from './SoundTimeline.tsx';
+import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
+
+/** (Its thousands of paths are not gone through again each time the page shows another moment.) */
+const StillGate = memo(({ size }: { size: number }) => <GateArt size={size} still />);
 
 const STORE = 'stargate-horizon-tuner';
-/** How the wormhole opens and closes: only what is changed from the defaults. */
-const VORTEX_STORE = 'stargate-vortex';
+/** How the wormhole opens and closes: only what is changed from the defaults; and its keys (`opening`, `closing`), when moved. */
+const VORTEX_STORE = 'stargate-wormhole-tuner';
 
-/** Where the gate stands, and in what: what its vortex meets. */
-const PLACES: Record<string, { footing: Footing; medium: Medium }> = {
-  'The SGC (over its ramp)': { footing: 'sgc', medium: { gravity: 1, air: 1, wind: 0, sea: false } },
-  'On a platform': { footing: 'ramp', medium: { gravity: 1, air: 1, wind: 2, sea: false } },
-  'In the ground': { footing: 'buried', medium: { gravity: 1, air: 1, wind: 2, sea: false } },
-  'A world without air': { footing: 'ramp', medium: { gravity: 0.3, air: 0, wind: 0, sea: false } },
-  'Under the sea': { footing: 'ramp', medium: { gravity: 1, air: 3, wind: 0, sea: true } },
+/** Where the gate stands: how its vortex is seen. */
+const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
+  'The SGC (over its ramp)': { footing: 'sgc', sea: false },
+  'On a platform': { footing: 'ramp', sea: false },
+  'In the ground': { footing: 'buried', sea: false },
+  'Under the sea': { footing: 'buried', sea: true },
 };
-/** How long each is played, ms: the opening's bubbles under the sea, the closing's sound. */
-const LASTS = { opening: 6200, closing: 3600 } as const;
-/** The timing sliders' groups, and what each is of. */
-const TIMES: Record<string, Passage['kind']> = { 'When it opens': 'opening', 'When it closes': 'closing' };
-/** How loud the gate's sound is played along. */
-const LOUD = 0.35;
+/** A frame of the game's, ms. */
+const FRAME = 1000 / 60;
+/** The slowest it is replayed, of its own pace. */
+const SLOWEST = 0.1;
 
 const BACKDROPS: Record<string, string> = {
   Studio: 'radial-gradient(ellipse at 50% 40%, #b8bcc4 0%, #8a8e96 60%, #5d6168 100%)',
@@ -154,10 +157,27 @@ function load<P extends object>(key: string, defaults: P): P {
   }
 }
 
-/** The values as code for lib/eventHorizon.ts and lib/vortex.ts, rounded. */
-function asCode(p: HorizonParams, v: VortexParams): string {
+const KINDS = ['opening', 'closing'] as const;
+/** A moment's keys by name, ms from the sound's start. */
+const keyed = (kind: Passage['kind'], m: Moments) => Object.fromEntries(keysOf(kind, m).map(({ key, ms }) => [key, ms]));
+/** The moments with the keys saved or pasted, where they can be. */
+const withSaved = (m: Moments, saved: Partial<Record<Passage['kind'], unknown>>): Moments =>
+  KINDS.reduce((all, kind) => {
+    const keys = readKeys(kind, saved[kind]);
+    return keys ? withKeys(kind, all, keys) : all;
+  }, m);
+function loadMoments(): Moments {
+  try {
+    return withSaved(DEFAULT_MOMENTS, (JSON.parse(localStorage.getItem(VORTEX_STORE) ?? 'null') ?? {}) as object);
+  } catch {
+    return DEFAULT_MOMENTS;
+  }
+}
+
+/** The values as code for lib/eventHorizon.ts and lib/vortex.ts, rounded; when each thing happens, in ms from the sound's start. */
+function asCode(p: HorizonParams, v: VortexParams, m: Moments): string {
   const lines = (o: object) => Object.entries(o).map(([k, v]: [string, number | Color]) => `  ${k}: ${Array.isArray(v) ? `[${v.map(round).join(', ')}]` : round(v)},`).join('\n');
-  return `export const HORIZON_DEFAULTS: HorizonParams = {\n${lines(p)}\n};\nexport const VORTEX_DEFAULTS: VortexParams = {\n${lines(v)}\n};`;
+  return `export const HORIZON_DEFAULTS: HorizonParams = {\n${lines(p)}\n};\nexport const VORTEX_DEFAULTS: VortexParams = {\n${lines(v)}\n};\n// ms from the start of the sound\n${KINDS.map((kind) => `const ${kind} = {\n${lines(keyed(kind, m))}\n};`).join('\n')}`;
 }
 
 /**
@@ -165,292 +185,388 @@ function asCode(p: HorizonParams, v: VortexParams): string {
  * the drawing at each beat; the page shows its moment ten times a second.
  */
 type Run = { passage: Passage; from: number; since: number; pace: number };
-const newAt = () => Math.floor(Math.random() * 1e9);
 const momentOf = (run: Run) => run.from + (performance.now() - run.since) * run.pace;
+
+/** A moment from the sound's start, in seconds. */
+const seconds = (ms: number) => `${ms < -4 ? '−' : ''}${Math.abs(ms / 1000).toFixed(2)} s`;
+
+const HEAD = { fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 } as const;
+
+/** A number and its slider. */
+function Slide(props: { label: string; value: number; min: number; max: number; step: number; hint: string; changed: boolean; onChange: (v: number) => void; onReset: () => void }) {
+  return (
+    <label style={{ display: 'block', margin: '0 0 10px' }}>
+      <span style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span>
+          {props.label} {props.changed && '•'}
+        </span>
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <output style={{ fontVariantNumeric: 'tabular-nums' }}>{round(props.value)}</output>
+          {props.changed && (
+            <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={(e) => (e.preventDefault(), props.onReset())}>
+              ↺
+            </button>
+          )}
+        </span>
+      </span>
+      <input type="range" min={props.min} max={props.max} step={props.step} value={props.value} onChange={(e) => props.onChange(e.target.valueAsNumber)} style={{ width: '100%' }} />
+      <span style={{ color: '#7d838d', fontSize: 11 }}>{props.hint}</span>
+    </label>
+  );
+}
 
 export function Tuner() {
   const [params, setParams] = useState<HorizonParams>(() => load(STORE, HORIZON_DEFAULTS));
   const [vortex, setVortex] = useState<VortexParams>(() => load(VORTEX_STORE, VORTEX_DEFAULTS));
-  const [sound, setSound] = useState(true);
-  const [again, setAgain] = useState(false);
-  // The same opening and closing each time, or another.
-  const [same, setSame] = useState(false);
-  const kept = useRef(newAt());
-  const heard = useRef<HTMLAudioElement | null>(null);
-  const hush = () => {
-    heard.current?.pause();
-    heard.current = null;
+  // When each thing happens: the drawing reads it in lib/vortex.ts, put there as it is moved.
+  const [moments, setMoments] = useState<Moments>(loadMoments);
+  const putMoments = (m: Moments) => {
+    moveMoments(m.opens, m.shuts);
+    setMoments(m);
   };
-  useEffect(() => hush, []);
+  // The saved ones from the start; another page of the site, opened from here without a reload, has the game's own. (One effect: apart,
+  // React's second mount in development put the game's back here, until a key was moved.)
+  useLayoutEffect(() => {
+    moveMoments(moments.opens, moments.shuts);
+    return () => moveMoments(DEFAULT_MOMENTS.opens, DEFAULT_MOMENTS.shuts);
+  }, [moments]);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Where the playbar was last put, ms from the sound's start (null: the start of it all): it plays from there, and a pause puts it back there (the owner's request).
+  const [mark, setMark] = useState<number | null>(null);
+  const [rest, setRest] = useState(false);
   const [place, setPlace] = useState(Object.keys(PLACES)[0]!);
+  // How fast it is replayed, picture and sound, of its own pace.
   const [pace, setPace] = useState(1);
+  const [sound, setSound] = useState(true);
   const [run, setRun] = useState<Run | null>(null);
   const [moment, setMoment] = useState(0);
+  // Which of the two the timeline is of.
+  const [kind, setKind] = useState<Passage['kind']>('opening');
+  // The sound's start, and the timeline's end, ms into it.
+  const starts = soundAt(kind, moments);
+  const end = starts + SPAN[kind][1];
+  const [size, setSize] = useState(620);
+  // The gate, no bigger than the room over the timeline.
+  const stage = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(Infinity);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setRoom(Math.max(200, Math.floor(Math.min(entry!.contentRect.width, entry!.contentRect.height) - 24))));
+    watch.observe(stage.current!);
+    return () => watch.disconnect();
+  }, []);
+  const shownSize = Math.min(size, room);
+  const [backdrop, setBackdrop] = useState('Studio');
+  const [resolution, setResolution] = useState(0);
+  const horizon = useRef<HorizonHandle>(null);
+  const [copied, setCopied] = useState('');
+  const [paste, setPaste] = useState('');
+  // The opening shown last: held or moved, it stays the same one.
+  const kept = useRef(1);
+  const [heard] = useState(() => new GateSound());
+  useEffect(() => () => heard.close(), [heard]);
   const shown = run?.passage ?? OPEN;
   const clock = () => (run ? run.passage.at + momentOf(run) : 0);
   useEffect(() => {
     if (!run) return;
     setMoment(momentOf(run));
     if (run.pace === 0) return;
-    const lasts = LASTS[run.passage.kind];
     const timer = setInterval(() => {
       const ms = momentOf(run);
-      setMoment(Math.min(lasts, ms));
-      // Played out: the other one, again and again; or open.
-      if (ms <= lasts) return;
-      if (again) play(run.passage.kind === 'opening' ? 'closing' : 'opening');
-      else setRun(null);
-    }, 100);
+      setMoment(Math.min(end, ms));
+      if (ms > end) setRun(null);
+    }, 50);
     return () => clearInterval(timer);
-  }, [run, again, pace, sound, same]);
-  /** Plays one from its start, its sound with it: another one than the last, unless the same is kept. */
-  const play = (kind: Passage['kind']) => {
-    if (!same) kept.current = newAt();
-    setRun({ passage: { kind, at: kept.current }, from: 0, since: performance.now(), pace });
-    hush();
-    if (!sound) return;
-    const audio = new Audio(kind === 'opening' ? openSound : closeSound);
-    Object.assign(audio, { volume: LOUD, playbackRate: pace });
-    heard.current = audio;
-    void audio.play().catch(() => undefined);
+  }, [run, end]);
+  /** Plays one on from a moment of it, its sound with it. */
+  const playFrom = (kind: Passage['kind'], ms: number, at = pace) => {
+    setKind(kind);
+    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace: at });
+    // (The opening's comes a little after its first flecks.)
+    if (sound) void heard.play(kind, ms - soundAt(kind, moments), at);
+    else heard.stop();
   };
-  /** Held at a moment of the one shown last. */
-  const hold = (kind: Passage['kind'], ms: number) => {
-    hush();
-    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace: 0 });
+  /** From its start, another one each time, as in the game. */
+  const play = (next: Passage['kind']) => {
+    if (next !== kind) setMark(null);
+    kept.current = Math.floor(Math.random() * 1e9);
+    playFrom(next, 0);
   };
+  const hold = (kind: Passage['kind'], ms: number, m = moments) => {
+    heard.stop();
+    setKind(kind);
+    setRun({ passage: { kind, at: kept.current }, from: Math.min(soundAt(kind, m) + SPAN[kind][1], Math.max(0, ms)), since: performance.now(), pace: 0 });
+  };
+  /** The playbar put somewhere, ms from the sound's start. */
+  const put = (ms: number, m = moments) => {
+    const at = Math.min(SPAN[kind][1], Math.max(-soundAt(kind, m), ms));
+    setMark(at);
+    hold(kind, soundAt(kind, m) + at, m);
+  };
+  /** A key picked or moved: the gate as it is then. */
+  const showKey = (key: string, m: Moments) => put(keysOf(kind, m).find((k) => k.key === key)!.ms, m);
+  const move = (key: string, ms: number) => {
+    const m = withKeys(kind, moments, moveKey(kind, keysOf(kind, moments), key, ms, rest));
+    putMoments(m);
+    setPicked(key);
+    showKey(key, m);
+  };
+  const keys = keysOf(kind, moments);
+  const defaults = keysOf(kind, DEFAULT_MOMENTS);
+  const movedKeys = keys.some((k, i) => k.ms !== defaults[i]!.ms);
+  const pickedKey = keys.findIndex((k) => k.key === picked);
+  const playing = !!run && run.pace > 0;
+  /** Where it is now; the page's own number lags a little as it plays. */
+  const now = () => (run ? momentOf(run) : moment);
+  /** Plays it from where the playbar was last put, or puts it back there. */
+  const marked = mark === null ? 0 : Math.max(0, starts + mark);
+  const toggle = () => (playing ? hold(kind, marked) : playFrom(kind, marked));
+  // The space bar does it, wherever the page was last pressed, but in what takes text or a choice of its own.
+  const latest = useRef(toggle);
+  latest.current = toggle;
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const on = e.target as HTMLElement | null;
+      if (e.code !== 'Space' || e.ctrlKey || e.altKey || e.metaKey || on?.closest?.('textarea, select, input[type=color]')) return;
+      // (Both ways: a button pressed last would be pressed again as the key comes up.)
+      e.preventDefault();
+      if (e.type === 'keydown' && !e.repeat) latest.current();
+    };
+    window.addEventListener('keydown', press);
+    window.addEventListener('keyup', press);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('keyup', press);
+    };
+  }, []);
+  /** Another speed: what plays goes on at it. */
+  const changePace = (to: number) => {
+    setPace(to);
+    if (playing) playFrom(kind, now(), to);
+  };
+
+  // Only what is changed is kept: a default changed later is not hidden by an old save.
+  useEffect(() => localStorage.setItem(STORE, JSON.stringify(params)), [params]);
   const vortexChanged = (key: keyof VortexParams) => round(vortex[key]) !== round(VORTEX_DEFAULTS[key]);
   useEffect(() => {
-    localStorage.setItem(VORTEX_STORE, JSON.stringify(Object.fromEntries(Object.entries(vortex).filter(([k, v]) => round(v) !== round(VORTEX_DEFAULTS[k as keyof VortexParams])))));
-  }, [vortex]);
-  // A slider moved while nothing plays shows the moment it is about.
-  const moveVortex = (key: keyof VortexParams, group: string, value: number) => {
+    const changed = Object.entries(vortex).filter(([k]) => vortexChanged(k as keyof VortexParams));
+    const movedOnes = KINDS.map((kind) => [kind, keyed(kind, moments)] as const).filter(([kind, at]) => JSON.stringify(at) !== JSON.stringify(keyed(kind, DEFAULT_MOMENTS)));
+    localStorage.setItem(VORTEX_STORE, JSON.stringify(Object.fromEntries([...changed, ...movedOnes])));
+  }, [vortex, moments]);
+  // A slider moved while nothing plays shows the vortex fully out, or its flecks.
+  const moveVortex = (key: keyof VortexParams, value: number) => {
     setVortex((v) => ({ ...v, [key]: value }));
     if (run && run.pace > 0) return;
-    const kind = TIMES[group];
-    if (kind) hold(kind, value);
-    else if (group === 'Forming and closing') {
-      if (!run || (run.passage.kind === 'opening' && run.from > vortex.whiteAt)) hold('opening', (vortex.flareAt + vortex.whiteAt) / 2);
-    } else if (!run || run.passage.kind !== 'opening' || run.from < vortex.burstAt || run.from > vortex.flatAt) hold('opening', vortex.fullAt);
+    const { group } = VORTEX_SLIDERS.find((s) => s.key === key)!;
+    // (The white left behind shows as the vortex comes out; the rest of that group, and the flecks, before it.)
+    if (key === 'whiteLeft') hold('opening', WHEN.burst + 200);
+    else if (key === 'motion') hold('opening', WHEN.flat - 300);
+    else if (key === 'flecks' || group === 'Flare and white') {
+      if (!run || run.passage.kind !== 'opening' || run.from < WHEN.flecks || run.from > WHEN.white + 60) hold('opening', (WHEN.flare + WHEN.white) / 2);
+    }
+    else if (!run || run.passage.kind !== 'opening' || run.from < WHEN.burst || run.from > WHEN.flat) hold('opening', WHEN.full + 150);
   };
-  const isTry = (look: Partial<VortexParams>) => TRY_KEYS.every((k) => round(vortex[k]) === round(look[k] ?? VORTEX_DEFAULTS[k]));
-  const [size, setSize] = useState(620);
-  const [backdrop, setBackdrop] = useState('Studio');
-  const [resolution, setResolution] = useState(0);
-  const horizon = useRef<HorizonHandle>(null);
-  const [copied, setCopied] = useState('');
-  const [paste, setPaste] = useState('');
-  useEffect(() => localStorage.setItem(STORE, JSON.stringify(params)), [params]);
   const set = <K extends keyof HorizonParams>(key: K, value: HorizonParams[K]) => setParams((p) => ({ ...p, [key]: value }));
   // Compared as "Copy settings" writes them (3 decimals), so a value copied into the defaults is not marked.
   const rounded = (v: HorizonParams[keyof HorizonParams]) => JSON.stringify(Array.isArray(v) ? v.map(round) : round(v));
   const changed = (key: keyof HorizonParams) => rounded(params[key]) !== rounded(HORIZON_DEFAULTS[key]);
 
   const copy = async () => {
-    const text = asCode(params, vortex);
+    const text = asCode(params, vortex, moments);
     try {
       await navigator.clipboard.writeText(text);
-      setCopied('Copied: paste it to Claude, or into lib/eventHorizon.ts and lib/vortex.ts.');
+      setCopied('Copied: paste it to Claude.');
     } catch {
-      setCopied('The browser refused the clipboard: copy the text from the box below.');
+      setCopied('The browser refused the clipboard: copy the text from the box under "More".');
       setPaste(text);
     }
   };
   const apply = () => {
-    // Accepts the copied code or plain JSON: the surface's settings, the opening's, or both.
-    const bodies = (paste.match(/\{[^{}]*\}/g) ?? []).map((b) => b.replace(/"?(\w+)"?:/g, '"$1":').replace(/,(\s*})/g, '$1'));
+    // Accepts the copied code or plain JSON: the surface's settings, the opening's, its keys, or all of them.
+    const bodies = [...paste.matchAll(/(?:(opening|closing)\W*)?(\{[^{}]*\})/g)].map(([, kind, b]) => [kind, b!.replace(/"?(\w+)"?:/g, '"$1":').replace(/,(\s*})/g, '$1')] as const);
     try {
-      const pasted = bodies.flatMap((b) => Object.entries(JSON.parse(b) as Record<string, unknown>));
-      const of = <P extends object>(defaults: P, set: (p: P) => void) => {
+      const read = bodies.map(([kind, b]) => [kind, JSON.parse(b) as Record<string, unknown>] as const);
+      const pasted = read.flatMap(([kind, values]) => (kind ? [] : Object.entries(values)));
+      const at = Object.fromEntries(read.filter(([kind]) => kind)) as Partial<Record<Passage['kind'], unknown>>;
+      const timed = KINDS.filter((kind) => readKeys(kind, at[kind])).length;
+      if (timed > 0) putMoments(withSaved(moments, at));
+      const of = <P extends object>(defaults: P, put: (p: P) => void) => {
         const known = pasted.filter(([k]) => k in defaults);
-        if (known.length > 0) set({ ...defaults, ...(Object.fromEntries(known) as Partial<P>) });
+        if (known.length > 0) put({ ...defaults, ...(Object.fromEntries(known) as Partial<P>) });
         return known.length;
       };
-      const found = of(HORIZON_DEFAULTS, setParams) + of(VORTEX_DEFAULTS, setVortex);
-      setCopied(found > 0 ? 'Applied.' : 'Could not read that.');
+      setCopied(of(VORTEX_DEFAULTS, setVortex) + of(HORIZON_DEFAULTS, setParams) + timed > 0 ? 'Applied.' : 'Could not read that.');
     } catch {
       setCopied('Could not read that.');
     }
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden', position: 'sticky', top: 0, height: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
+     <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+      <div ref={stage} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden' }}>
         {/* A press on the surface ripples it, as on the gate page. */}
-        <div style={{ position: 'relative', width: size, height: size, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
-          <EventHorizon ref={horizon} size={size} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
+        <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
+          <EventHorizon ref={horizon} size={shownSize} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
           <div style={{ position: 'absolute', left: 0, top: 0 }}>
-            <GateArt size={size} still />
+            <StillGate size={shownSize} />
           </div>
-          {/* (Room for it round the gate: it comes out further than the ring.) */}
-          <div style={{ position: 'absolute', left: -size * 0.5, top: -size * 0.5, width: size * 2, height: size * 2, pointerEvents: 'none' }}>
+          {/* (Room for it round the gate: it gets bigger than the ring.) */}
+          <div style={{ position: 'absolute', left: -shownSize * 0.5, top: -shownSize * 0.5, width: shownSize * 2, height: shownSize * 2, pointerEvents: 'none' }}>
             <GateVortex
-              gate={{ cx: size, top: size * 0.5, size }}
+              gate={{ cx: shownSize, top: shownSize * 0.5, size: shownSize }}
               footing={PLACES[place]!.footing}
-              view={{ width: size * 2, height: size * 2 }}
+              view={{ width: shownSize * 2, height: shownSize * 2 }}
               lights={gateLights(7, true, true, run?.passage.kind === 'opening' ? { at: run.passage.at, clear: true } : null)}
-              medium={PLACES[place]!.medium}
+              sea={PLACES[place]!.sea}
               params={vortex}
               clock={clock}
             />
           </div>
         </div>
       </div>
-      <div style={{ width: 360, padding: '14px 16px', overflowY: 'auto', height: '100vh', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>
-        <h1 style={{ fontSize: 16, margin: '0 0 4px' }}>Event horizon and vortex</h1>
-        <p style={{ margin: '0 0 12px', color: '#9aa0aa' }}>Changes show live and are kept in this browser. A setting changed from the default is marked •. Click the surface to ripple it.</p>
-
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-          <button type="button" onClick={() => void copy()}>Copy settings</button>
-          <button type="button" onClick={() => (setParams(HORIZON_DEFAULTS), setVortex(VORTEX_DEFAULTS))}>Reset all</button>
+      <div style={{ width: 360, padding: '14px 16px', overflowY: 'auto', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>
+        <h1 style={{ fontSize: 16, margin: '0 0 10px' }}>The wormhole</h1>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          <button type="button" style={{ flex: 1, padding: '8px 0' }} onClick={() => play('opening')}>
+            Open
+          </button>
+          <button type="button" style={{ flex: 1, padding: '8px 0' }} onClick={() => play('closing')}>
+            Close
+          </button>
+        </div>
+        <div style={{ display: 'flex', gap: 16, marginBottom: 14 }}>
+          <label style={{ display: 'flex', gap: 6 }}>
+            <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
+            Sound
+          </label>
+        </div>
+        {(['Flare and white', 'The vortex', 'Blur'] as const).map((group) => (
+          <section key={group}>
+            <h2 style={HEAD}>{group}</h2>
+            {VORTEX_SLIDERS.filter((s) => (s.group ?? 'The vortex') === group).map(({ key, group: _, ...slider }) => (
+              <Slide key={key} {...slider} value={vortex[key]} changed={vortexChanged(key)} onChange={(v) => moveVortex(key, v)} onReset={() => setVortex((v) => ({ ...v, [key]: VORTEX_DEFAULTS[key] }))} />
+            ))}
+          </section>
+        ))}
+        <div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>
+          <button type="button" onClick={() => void copy()}>
+            Copy settings
+          </button>
+          <button type="button" title="The sliders; the times have their own" onClick={() => setVortex(VORTEX_DEFAULTS)}>
+            Reset
+          </button>
         </div>
         {copied && <p style={{ margin: '0 0 10px', color: '#9fd39f' }}>{copied}</p>}
 
-        <h2 style={{ fontSize: 13, margin: '12px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Opening and closing</h2>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-          <button type="button" onClick={() => play('opening')}>Play the opening</button>
-          <button type="button" onClick={() => play('closing')}>Play the closing</button>
-          {run && <button type="button" onClick={() => (hush(), setRun(null))}>Stop</button>}
-          <select aria-label="How fast it is played" value={pace} onChange={(e) => setPace(Number(e.target.value))}>
-            <option value={1}>As in the game</option>
-            <option value={0.5}>Half as fast</option>
-            <option value={0.2}>A fifth as fast</option>
-          </select>
-        </div>
-        {(
-          [
-            ['With its sound', sound, setSound],
-            ['Again and again', again, setAgain],
-            ['The same one each time (to compare settings)', same, setSame],
-          ] as const
-        ).map(([label, on, change]) => (
-          <label key={label} style={{ display: 'flex', gap: 6, margin: '0 0 6px' }}>
-            <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />
-            {label}
-          </label>
-        ))}
-        <p style={{ margin: '10px 0 4px' }}>Start from one of the vortex&apos;s looks so far (its size and the timings stay):</p>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-          {VORTEX_TRIES.map(({ name, look }) => (
-            <button
-              key={name}
-              type="button"
-              style={isTry(look) ? { outline: '2px solid #f0863c' } : undefined}
-              onClick={() => {
-                setVortex((v) => tried(v, look));
-                if (!run || run.pace === 0) hold('opening', vortex.fullAt);
-              }}
-            >
-              {name}
-            </button>
+        <details>
+          <summary style={{ ...HEAD, cursor: 'pointer' }}>The calm surface</summary>
+          <button type="button" style={{ margin: '4px 0 10px' }} onClick={() => setParams(HORIZON_DEFAULTS)}>
+            Reset
+          </button>
+          {HORIZON_COLORS.map(({ key, label }) => (
+            <ColorControl key={key} label={label} value={params[key]} changed={changed(key)} onChange={(c) => set(key, c)} onReset={() => set(key, HORIZON_DEFAULTS[key])} />
           ))}
-        </div>
-        {(['opening', 'closing'] as const).map((kind) => (
-          <label key={kind} style={{ display: 'block', margin: '0 0 8px' }}>
+          {HORIZON_GROUPS.map((group) => (
+            <section key={group}>
+              <h2 style={HEAD}>{group}</h2>
+              {HORIZON_SLIDERS.filter((x) => x.group === group).map(({ key, label, min, max, step, hint }) => (
+                <Slide key={key} label={label} min={min} max={max} step={step} hint={hint} value={params[key]} changed={changed(key)} onChange={(v) => set(key, v)} onReset={() => set(key, HORIZON_DEFAULTS[key])} />
+              ))}
+            </section>
+          ))}
+        </details>
+
+        <details>
+          <summary style={{ ...HEAD, cursor: 'pointer' }}>More</summary>
+          {(
+            [
+              ['Where the gate stands', place, setPlace, Object.keys(PLACES)],
+              ['Background', backdrop, setBackdrop, Object.keys(BACKDROPS)],
+            ] as const
+          ).map(([label, value, put, all]) => (
+            <label key={label} style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
+              <span>{label}</span>
+              <select value={value} onChange={(e) => put(e.target.value)}>
+                {all.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label style={{ display: 'block', margin: '0 0 10px' }}>
             <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Hold the {kind} at</span>
-              <output style={{ fontVariantNumeric: 'tabular-nums' }}>{run?.passage.kind === kind ? `${(moment / 1000).toFixed(2)} s` : '-'}</output>
+              <span>Gate size</span>
+              <output>{size} px</output>
             </span>
-            <input id={`hold-${kind}`} type="range" min={0} max={LASTS[kind]} step={20} value={run?.passage.kind === kind ? moment : 0} onChange={(e) => hold(kind, e.target.valueAsNumber)} style={{ width: '100%' }} />
+            <input type="range" min={250} max={1000} step={10} value={size} onChange={(e) => setSize(e.target.valueAsNumber)} style={{ width: '100%' }} />
           </label>
-        ))}
-
-        <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
-          <span>Where the gate stands</span>
-          <select value={place} onChange={(e) => setPlace(e.target.value)}>
-            {Object.keys(PLACES).map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
-        {VORTEX_GROUPS.map((group) => (
-          <section key={group}>
-            <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>{group}</h2>
-            {VORTEX_SLIDERS.filter((x) => x.group === group).map(({ key, label, min, max, step, hint }) => (
-              <label key={key} style={{ display: 'block', margin: '0 0 10px' }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>
-                    {label} {vortexChanged(key) && '•'}
-                  </span>
-                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <output style={{ fontVariantNumeric: 'tabular-nums' }}>{round(vortex[key])}</output>
-                    {vortexChanged(key) && (
-                      <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={(e) => (e.preventDefault(), setVortex((v) => ({ ...v, [key]: VORTEX_DEFAULTS[key] })))}>
-                        ↺
-                      </button>
-                    )}
-                  </span>
-                </span>
-                <input type="range" min={min} max={max} step={step} value={vortex[key]} onChange={(e) => moveVortex(key, group, e.target.valueAsNumber)} style={{ width: '100%' }} />
-                <span style={{ color: '#7d838d', fontSize: 11 }}>{hint}</span>
-              </label>
-            ))}
-          </section>
-        ))}
-
-        <h2 style={{ fontSize: 13, margin: '12px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Colours</h2>
-        {HORIZON_COLORS.map(({ key, label }) => (
-          <ColorControl key={key} label={label} value={params[key]} changed={changed(key)} onChange={(c) => set(key, c)} onReset={() => set(key, HORIZON_DEFAULTS[key])} />
-        ))}
-
-        {HORIZON_GROUPS.map((group) => (
-          <section key={group}>
-            <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>{group}</h2>
-            {HORIZON_SLIDERS.filter((x) => x.group === group).map(({ key, label, min, max, step, hint }) => (
-              <label key={key} style={{ display: 'block', margin: '0 0 10px' }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>
-                    {label} {changed(key) && '•'}
-                  </span>
-                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <output style={{ fontVariantNumeric: 'tabular-nums' }}>{round(params[key])}</output>
-                    {changed(key) && (
-                      <button type="button" title="Back to the default" style={{ padding: '0 5px' }} onClick={(e) => (e.preventDefault(), set(key, HORIZON_DEFAULTS[key]))}>
-                        ↺
-                      </button>
-                    )}
-                  </span>
-                </span>
-                <input type="range" min={min} max={max} step={step} value={params[key]} onChange={(e) => set(key, e.target.valueAsNumber)} style={{ width: '100%' }} />
-                <span style={{ color: '#7d838d', fontSize: 11 }}>{hint}</span>
-              </label>
-            ))}
-          </section>
-        ))}
-
-        <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Preview</h2>
-        <label style={{ display: 'block', margin: '0 0 10px' }}>
-          <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Gate size</span>
-            <output>{size} px</output>
+          <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
+            <span>Resolution (pixels drawn per screen pixel)</span>
+            <select value={resolution} onChange={(e) => setResolution(Number(e.target.value))}>
+              <option value={0}>As in the game ({horizonResolution()}×)</option>
+              {[1, 1.5, 2, 3, 4].map((r) => (
+                <option key={r} value={r}>
+                  {r}×
+                </option>
+              ))}
+            </select>
+          </label>
+          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: 11 }} placeholder="Paste copied settings here" />
+          <button type="button" onClick={apply} disabled={!paste.trim()}>
+            Apply
+          </button>
+        </details>
+      </div>
+     </div>
+      <div style={{ borderTop: '1px solid #33373e', paddingTop: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', padding: '0 14px 8px' }}>
+          <button type="button" title="Or the space bar. Pausing puts the playbar back where you last put it" style={{ width: 64, padding: '4px 0' }} onClick={toggle}>
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <button type="button" title="The same one again" style={{ padding: '4px 9px' }} onClick={() => playFrom(kind, 0)}>
+            From the start
+          </button>
+          <button type="button" title="A frame back" style={{ padding: '4px 9px' }} onClick={() => put(now() - FRAME - starts)}>
+            ‹
+          </button>
+          <button type="button" title="A frame on" style={{ padding: '4px 9px' }} onClick={() => put(now() + FRAME - starts)}>
+            ›
+          </button>
+          <output title="From the start of the sound" style={{ width: 58, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            {seconds(moment - starts)}
+          </output>
+          {KINDS.map((k) => (
+            <label key={k} style={{ display: 'flex', gap: 4, marginLeft: k === 'opening' ? 10 : 0 }}>
+              <input type="radio" name="kind" checked={kind === k} onChange={() => (setPicked(null), setMark(null), hold(k, 0))} />
+              {k === 'opening' ? 'Opening' : 'Closing'}
+            </label>
+          ))}
+          <label style={{ display: 'flex', gap: 5, marginLeft: 10 }}>
+            <input type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} />
+            Move what follows too
+          </label>
+          <label title="How fast it is replayed here, picture and sound together; the game's own pace never changes" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 10 }}>
+            Replay speed
+            <input type="range" min={100 * SLOWEST} max={100} step={5} value={Math.round(100 * pace)} onChange={(e) => changePace(e.target.valueAsNumber / 100)} style={{ width: 110 }} />
+            <output style={{ width: 38, fontVariantNumeric: 'tabular-nums', color: pace < 1 ? '#7fc4ff' : undefined }}>{Math.round(100 * pace)} %</output>
+          </label>
+          <span style={{ color: '#9aa0aa', marginLeft: 10 }}>
+            {pickedKey < 0 ? (
+              'Drag a name to move it; press the spectrum to go there.'
+            ) : (
+              <>
+                <b style={{ color: '#f08a24' }}>{KEYS[kind][pickedKey]!.name}</b> {seconds(keys[pickedKey]!.ms)}
+                {keys[pickedKey]!.ms !== defaults[pickedKey]!.ms && ` (was ${seconds(defaults[pickedKey]!.ms)})`}: {KEYS[kind][pickedKey]!.about}
+              </>
+            )}
           </span>
-          <input type="range" min={250} max={1000} step={10} value={size} onChange={(e) => setSize(e.target.valueAsNumber)} style={{ width: '100%' }} />
-        </label>
-        <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
-          <span>Resolution (pixels drawn per screen pixel)</span>
-          <select value={resolution} onChange={(e) => setResolution(Number(e.target.value))}>
-            <option value={0}>As in the game ({horizonResolution()}×)</option>
-            {[1, 1.5, 2, 3, 4].map((r) => (
-              <option key={r} value={r}>
-                {r}×
-              </option>
-            ))}
-          </select>
-        </label>
-        <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 12px' }}>
-          <span>Background</span>
-          <select value={backdrop} onChange={(e) => setBackdrop(e.target.value)}>
-            {Object.keys(BACKDROPS).map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-        </label>
-
-        <h2 style={{ fontSize: 13, margin: '14px 0 6px', color: '#9aa0aa', textTransform: 'uppercase', letterSpacing: 0.5 }}>Paste settings</h2>
-        <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: 11 }} placeholder="Paste copied settings here" />
-        <button type="button" onClick={apply} disabled={!paste.trim()}>
-          Apply
-        </button>
+          {movedKeys && (
+            <button type="button" style={{ marginLeft: 'auto' }} onClick={() => (putMoments(withKeys(kind, moments, defaults)), setPicked(null), setMark(null), hold(kind, 0))}>
+              Reset times
+            </button>
+          )}
+        </div>
+        <SoundTimeline kind={kind} keys={keys} defaults={defaults} picked={picked} now={() => (run ? momentOf(run) - starts : null)} onPick={(key) => (setPicked(key), showKey(key, moments))} onMove={move} onSeek={put} mark={marked - starts} />
       </div>
     </div>
   );

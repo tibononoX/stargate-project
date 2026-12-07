@@ -2,7 +2,8 @@
 // own and tells the server where he is and what he is asked to do (`stateOf`, `worthSaying`), which passes it on; the
 // other pages go on from there by the same rules (lib/character/moves.ts), so he walks, runs, jumps and stops there as on
 // his player's, a moment later. What differs is eased out; too far off, he is put where he is. On a screen that shows less
-// of the ground in front, one who stands below its edge is shown at it: he would fill the view. Pure, but for who is here.
+// of the ground in front, one who stands below its edge is shown at it: he would fill the view. One the vortex has (boots.ts) is
+// there a moment more, dissolving in it. Pure, but for who is here.
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
 import { walkerAt, walked, type Scene, type Walker } from './anim/body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
@@ -112,10 +113,13 @@ export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, grav
 
 // ------------------------------------------------------------------------------------------ who is here
 
-const here = new Map<string, { state: CharacterState; news: number }>();
+/** `caught`: since when the vortex has him (the page's clock). */
+const here = new Map<string, { state: CharacterState; news: number; caught?: number }>();
 let ids: readonly string[] = [];
 let news = 0;
 const listeners = new Set<() => void>();
+/** Nothing is left of one the vortex has by then, ms (boots.ts `bodyLeft`). */
+const GONE_BY = 700;
 /** At most this many are drawn. */
 const MOST = 24;
 
@@ -130,10 +134,27 @@ function listed() {
 export function takeCharacters(message: CharactersMessage, planetId: number | null) {
   if (message.planetId !== planetId) return;
   if (message.all) here.clear();
-  for (const { id, state } of message.characters)
+  for (const { id, state } of message.characters) {
+    // (One the vortex has goes by himself; another may stand there later.)
+    if (here.get(id)?.caught !== undefined) continue;
     if (state) here.set(id, { state, news: ++news });
     else here.delete(id);
+  }
   listed();
+}
+
+/** Those the vortex has just caught: each stands still, and is gone once nothing is left of him. */
+export function catchOthers(ids: readonly string[], now = performance.now()) {
+  for (const id of ids) {
+    const him = here.get(id);
+    if (!him || him.caught !== undefined) continue;
+    const caught = { ...him, state: { ...him.state, vx: 0, vy: 0, vz: 0, goX: 0, goZ: 0, jump: false }, caught: now };
+    here.set(id, caught);
+    setTimeout(() => {
+      if (here.get(id) === caught) here.delete(id);
+      listed();
+    }, GONE_BY);
+  }
 }
 
 /** Another planet, or one's own turned off: nobody. */

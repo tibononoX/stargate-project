@@ -13,6 +13,7 @@ import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, speedOfSound, type LandEcho, type SoundWorld } from './world.ts';
 import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits } from './gate.ts';
+import { WHEN } from '../vortex.ts';
 import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type FoleyPiece } from './foley.ts';
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
@@ -896,7 +897,7 @@ export class AmbienceEngine {
     for (const event of events) {
       const hits = event === 'startle' ? startleHits(world, now) : gusts(gate) ? kawooshHits(world, now) : [];
       for (const hit of hits) this.play(hit);
-      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
+      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime + WHEN.sound / 1000, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
     }
   }
 

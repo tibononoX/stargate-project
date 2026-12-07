@@ -21,7 +21,7 @@ export function useSounds() {
       onCue((cue) => {
         const { planetId, you } = useStore.getState().world;
         if (cue.planetId !== planetId) return;
-        audio.play(cueSound(cue.name, cue.n), cue.delayMs);
+        audio.play(cueSound(cue.name, cue.n), cue.due === undefined ? cue.delayMs : Math.max(0, cue.due - serverNow()));
         // Another player stepping through: the event horizon ripples where they do.
         if (cue.at && cue.by !== you?.id) touchHorizon(cue.at.x, cue.at.y);
       }),

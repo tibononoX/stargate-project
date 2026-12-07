@@ -16,6 +16,7 @@ import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thu
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
 import { AudioManager, GatePath } from '../src/lib/audio.ts';
+import { WHEN } from '../src/lib/vortex.ts';
 import { lifeBeds } from '../src/lib/ambience/score.ts';
 
 class FakeParam {
@@ -981,7 +982,8 @@ describe('the gate in its place (phase 5)', () => {
     engine.setGate(gateAt('locked', now()));
     const hits = engine.report().hits;
     const { duck } = chainEnd(ctx, out);
-    const at = ctx.currentTime;
+    // (With the gate's own sound, a moment after its first flecks.)
+    const at = ctx.currentTime + WHEN.sound / 1000;
     engine.setGate(gateAt('opening', now()));
     expect(engine.report().hits).toBe(hits + 1);
     expect(engine.report().lastHits.at(-1)!.id).toMatch(/^kawoosh:/);

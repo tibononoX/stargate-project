@@ -10,7 +10,7 @@ import { songOf } from './life.ts';
 import { WINGS_SECONDS } from './vocal.ts';
 import type { Hit } from './score.ts';
 import { LOOPS, loopsFor } from '../sounds.ts';
-import { VORTEX_DEFAULTS, clearOf } from '../vortex.ts';
+import { WHEN, clearOf } from '../vortex.ts';
 import type { SoundWorld } from './world.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -121,7 +121,7 @@ export function startleHits(world: SoundWorld, at: number, random = seededRandom
 }
 
 /** The vortex bursts out this long after the gate starts opening, and its gust comes a moment later, ms. */
-const GUST = VORTEX_DEFAULTS.burstAt + 60;
+const GUST = WHEN.burst + 260;
 
 /**
  * The kawoosh's gust (`at`: the gate opening), a moment after the vortex lunges: a rush of air from the gate and what it

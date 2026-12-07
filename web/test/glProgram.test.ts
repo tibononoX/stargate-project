@@ -1,7 +1,7 @@
 // The scene's shader programs compiled without holding the page (lib/glProgram.ts), on a fake WebGL2 context that
 // says when each program and each fence is done and counts what the page would have waited on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
+import { Ahead, compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
 
 type FakeProgram = { id: number; shaders: string[]; done: boolean; ok: boolean };
 type FakeSync = { signaled: boolean; deleted: boolean };
@@ -112,6 +112,46 @@ afterEach(() => {
   // (A wave one test leaves on its way would hold the next one's canvas.)
   for (const f of fakes.splice(0)) f.lost = true;
   vi.restoreAllMocks();
+});
+
+describe('programs wanted later', () => {
+  const sources = [['vs', 'a'], ['vs', 'b'], ['vs', 'c']] as const;
+
+  it('are made ready one at a time once the scene has settled, each a while after the last was ready', async () => {
+    // (Firefox: in waves, the scene held still while one compiles.)
+    const [f, gl] = fake(false);
+    const ahead = new Ahead(gl, sources, 8000, 1500);
+    const at = async (ms: number) => {
+      ahead.step(ms, false);
+      await endOfTask();
+      return f.programs.length;
+    };
+    expect([await at(0), await at(7999), await at(8000), await at(8100)]).toEqual([0, 0, 1, 1]);
+    // (The scene holds still while it compiles: nothing asked meanwhile, however long, then ready at the next beat.)
+    f.syncs[0]!.signaled = true;
+    expect([await at(20_000), await at(21_499), await at(21_500)]).toEqual([1, 1, 2]);
+    // One that fails holds none back.
+    f.programs[1]!.ok = false;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    f.syncs[1]!.signaled = true;
+    expect([await at(40_000), await at(41_500), await at(60_000)]).toEqual([2, 3, 3]);
+    f.syncs[2]!.signaled = true;
+    expect([60_100, 61_500, 61_600, 61_700].map((ms) => ahead.step(ms, false))).toEqual([false, false, true, true]);
+  });
+
+  it('are all asked for at once when they are wanted before, none twice', async () => {
+    const [f, gl] = fake(true);
+    const ahead = new Ahead(gl, sources, 8000, 1500);
+    ahead.step(0, false);
+    ahead.step(8000, false);
+    expect(f.programs).toHaveLength(1);
+    ahead.step(8100, true);
+    ahead.step(8200, true);
+    expect(f.programs.map((p) => p.shaders[1])).toEqual(['a', 'b', 'c']);
+    expect(ahead.step(8300, true)).toBe(false);
+    for (const p of f.programs) p.done = true;
+    expect(ahead.step(8400, true)).toBe(true);
+  });
 });
 
 describe('the scene’s shader programs, compiled aside', () => {
