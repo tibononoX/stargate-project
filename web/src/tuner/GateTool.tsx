@@ -71,9 +71,10 @@ const SCREENS = [
 
 /** As the game places it, or nearer: so many times as big, what of it is in the middle (in gate sizes). */
 const NEAR = [
-  { label: 'As in the game', k: 1, y: 0 },
-  { label: 'The top half', k: 1.9, y: 0.3 },
-  { label: 'The top chevron', k: 4.5, y: 0.1 },
+  { label: 'As in the game', k: 1, x: 0.5, y: 0 },
+  { label: 'The top half', k: 1.9, x: 0.5, y: 0.3 },
+  { label: 'The top chevron', k: 4.5, x: 0.5, y: 0.1 },
+  { label: 'The left chevron, its inner side', k: 5.5, x: 0.1, y: 0.42 },
 ] as const;
 
 const asked = new URLSearchParams(location.search);
@@ -144,9 +145,9 @@ export function GateTool() {
   const planet = useMemo(() => ({ seed, alarm: !!earth, colors: { sky: '#87ceeb', ...biomeColors(env, seed) } }), [seed, env, earth]);
   const time = useMemo(() => momentOf(here, moment), [here, moment]);
   const gate = useMemo(() => {
-    const { k, y } = NEAR[near]!;
+    const { k, x, y } = NEAR[near]!;
     const size = Math.round(Math.min(650, w) * k);
-    return { cx: w / 2, top: Math.round(k === 1 ? h * 0.06 : h / 2 - y * size), size };
+    return { cx: w / 2 + Math.round((0.5 - x) * size), top: Math.round(k === 1 ? h * 0.06 : h / 2 - y * size), size };
   }, [near, w, h]);
   const frame = useMemo(() => ({ width: Math.max(1920, w), height: Math.max(1080, h), viewportWidth: w, viewportHeight: h }), [w, h]);
   const across = !turns && room.w * h > room.h * w * 0.9;

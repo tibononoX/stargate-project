@@ -1,0 +1,81 @@
+/* The 3D model viewer (ModelViewer.tsx): the stage and its panel, beside it or under it on a phone. */
+.models {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  background: #15161a;
+  color: rgb(214, 214, 214);
+}
+.models-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(circle at 50% 42%, #343843, #15161a 78%);
+}
+.models-stage:active {
+  cursor: grabbing;
+}
+.models-stage:focus-visible {
+  outline: 2px solid rgb(255, 122, 51);
+  outline-offset: -2px;
+}
+.models-stage[data-pale] {
+  background: radial-gradient(circle at 50% 42%, #e6e8ec, #a9aeb8 82%);
+}
+.models-panel {
+  padding: 14px;
+  overflow-y: auto;
+  background: rgb(28, 27, 27);
+  font-size: 14px;
+}
+.models-panel h1 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.models-panel label {
+  display: block;
+  margin: 0 0 10px;
+}
+.models-panel fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+.models-panel legend {
+  margin: 0 0 6px;
+  padding: 0;
+}
+.models-panel select,
+.models-panel .ui-range {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.models-panel p {
+  margin: 12px 0 0;
+  opacity: 0.7;
+}
+.models-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.models-views button {
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid rgb(255, 122, 51);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .models {
+    grid-template-columns: none;
+    grid-template-rows: minmax(0, 1fr) 42%;
+  }
+}

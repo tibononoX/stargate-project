@@ -6,7 +6,7 @@ import type { Footing } from '../../lib/character/ground.ts';
 import type { CharacterSun } from '../../lib/character/light.ts';
 import { LIGHTS_THROUGH_VEIL, gateLights, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { GateModelRenderer } from '../../lib/gate3d/glGate3d.ts';
-import { gateLook } from '../../lib/gate3d/look.ts';
+import { filledAt, gateLook } from '../../lib/gate3d/look.ts';
 import { serverNow } from '../../lib/store.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 import { EventHorizon } from './EventHorizon.tsx';
@@ -42,7 +42,7 @@ export function GateModel({ size, still = false, light = null, veil = null, sun 
     GateModelRenderer.create,
     (r, now) => {
       const { ring, lockTop, lockBottom, iris } = motionAt(motion, now);
-      r.draw(size, footing, window.devicePixelRatio || 1, { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, look: gateLook(light, veil, sun) }, now);
+      r.draw(size, footing, window.devicePixelRatio || 1, { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, filled: filledAt(wormhole?.passage ?? null, serverNow()), look: gateLook(light, veil, sun) }, now);
     },
     'gate model',
     undefined,

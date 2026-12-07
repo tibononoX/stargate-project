@@ -2,6 +2,7 @@
 // else from the open sky above; and which of its chevrons are lit. Pure.
 import type { CharacterSun } from '../character/light.ts';
 import { gateShade, type Veil } from '../gateLight.ts';
+import { SHUTS, WHEN, type Passage } from '../vortex.ts';
 
 type V3 = [number, number, number];
 
@@ -37,6 +38,16 @@ export function gateLook(light: { r: number; g: number; b: number } | null, veil
     shadow: sun ? 0.24 + 0.3 * front : 0.42,
     veil: veil ? [veil.color.r / 255, veil.color.g / 255, veil.color.b / 255, veil.amount] : [0, 0, 0, 0],
   };
+}
+
+/** How long the water takes to hide what is behind it of the opening's inner side, ms. */
+const FILLS = 400;
+
+/** How much of the opening the wormhole fills at a moment, 0 to 1: from its first flecks on, until it tears. */
+export function filledAt(passage: Passage | null, now: number): number {
+  if (!passage) return 0;
+  const ms = now - passage.at;
+  return passage.kind === 'opening' ? smooth(WHEN.flecks, WHEN.flecks + FILLS, ms) : 1 - smooth(SHUTS.tear, SHUTS.torn, ms);
 }
 
 /** Each chevron's ninth of the frame, clockwise from the top, in the order they lock (lib/gateLight.ts CHEVRON_CENTERS). */

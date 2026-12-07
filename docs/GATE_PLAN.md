@@ -23,12 +23,24 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   past it; between two chevrons 25 arches under their comb and 13 scales, each parted by a slanting crest (the "rope"), on the slope
   down to the symbols; the rim's 75 slots go in runs with screws between, its zigzag and triangles are not the same both ways; a
   maze in relief beside each V, and all round the gate's side, seen on end past its edge. Its signs a little smaller and finer than the SVG's.
-- **The rim is thin at the opening** (the owner, twice): no inner side shows there, neither between it and the water nor when the gate is idle; the
-  water and the iris come right up to it.
-- **The symbols are our own drawing** (`lib/gate3d/signs.ts`): the show's signs, as strokes, for the ring now; the DHD, the keyboard and the address book
-  could take them later in place of the font, which has no licence. How each lies on the ring (most are turned from how the
-  address book has them) was measured on today's drawing, which the owner finds accurate; Bootes, Eridanus, Hydra and Sextans, mirrored
-  there, are the way round the production's drawing and the DHD's keys have them.
+- **Nobody's 3D model is copied** (the owner, 2026-12-07: "don't steal from SGN"; it holds for good). The screenshots of SGN's gate they sent only show angles the
+  show doesn't: nothing is measured or traced from them. What was (a round never committed) was thrown away and done again from the show's
+  stills and the replica's photographs.
+- **The true angles and depths** (their third round: "notice the angles, patterns"): four close-ups of the show, a full view of it and the replica seen from its side,
+  solved together. Found that way: its face is a shallow cone, five times as thick at its edge as at the opening; the scales lean about 50°; the V leans as the face
+  does; the shoulders are flat plates whose tips stand out past the edge.
+- **Never a dark ring, nor a dark space, between the rim and the water**, nor inside the idle gate (the owner, twice); the water and the iris come right up to the rim.
+  The opening's inner side is a thin band (9 cm deep, the water in its middle), patterned as they asked: two lips, a channel between them, a rail in
+  uneven bars, blocks across it, notches: our own design (`layout.ts` `INSIDE`). Open, what is behind the water goes (`look.ts` `filledAt`).
+- **The symbols are the DHD's, redrawn as the gate has things** ("use the DHD ones to redraw the proper shapes, according to the rest of the gate, don't just slap them on
+  the ring"; "give them a coherent size"). `lib/gate3d/signs.ts`: along the middle of each of the DHD's shapes, slim bars, all as broad, their ends spread into small
+  feet, as on the show's ring; a few plates (Crater's cup, Libra's body) in the ring's own stone, only their edges worn. All as big as one another, but Norma and
+  Canis Minor, a little smaller as on the prop. How each lies on the ring (most are turned from how the address book has them) was measured on today's drawing,
+  which the owner finds accurate; Bootes, Eridanus, Hydra and Sextans, mirrored there, are the way round the production's drawing and the DHD's keys have them. The
+  DHD, the keyboard and the address book could take them later in place of the font, which has no licence.
+- **A 3D model viewer** ("add a 3d asset viewer to the tools so I can visualize your work in 3d"): /tools/models on the hub (`web/models.html`, `src/tuner/models/`): our gate all
+  round, the DHD, the SGC's keyboard, the man and the woman, each drawn by its own renderer, turned, slid and brought nearer by hand; views to start from; the light
+  where one wants it, or going along; the gate's chevrons, iris, ring and lock. Earth's ramp is not in it: it only has the faces the game shows.
 
 ## Phase 1: standing still (done 2026-12-07, for the owner to judge)
 
@@ -40,8 +52,8 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   a cave, Earth's ramp among them), by day with the sun on it or behind it, at dusk, at night, on a computer or a phone, whole or close
   up, chevrons lit, open, our ring turned by hand.
 - **It fits what stands round today's gate**: as big from in front within 1 %, its chevrons in the same places, the event horizon's edge behind its rim.
-- **What it costs** (RTX 4060 Ti, 2026-12-07): its shapes 15 to 19 ms to make, once; its first picture 0.2 s after it is asked for in Edge, 0.4 s in Floorp, from
-  cold, the programs compiled and the canvas made; then about 0.5 ms a picture (0.6 in Floorp), from 650 px to twice that. Drawn again
+- **What it costs** (RTX 4060 Ti, 2026-12-07): its shapes 15 to 27 ms to make, once; its first picture 0.2 s after it is asked for in Edge, 0.4 s in Floorp, from
+  cold, the programs compiled and the canvas made; then about 0.6 ms a picture, 0.75 at twice the size. Drawn again
   only when something of it changes. Download: about 13 KB compressed, against about 43 KB for the SVG's art.
 - Tests: `web/test/gate3d.test.ts`.
 
@@ -69,7 +81,8 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 ## Phases to come
 
 3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
-   it; its back and its side. From the owner's pictures: the shoulders are pairs of blocks, front and back, a maze in relief between
+   it; its back and its side (the viewer has a first version of them, `src/tuner/models/gateBack.ts`: the lamps and the shoulders right across its edge, the maze
+   between them, the ribbed panel; the rest of its back is still its front's shapes, mirrored, its scales among them). From the owner's pictures: the shoulders are pairs of blocks, front and back, a maze in relief between
    them all round its edge; the big lamp goes over the edge, its front half lit. The back is black-grey, with no symbols: the same comb, arches and
    rim, then, where the symbols would be, panels of ribs (three thin ones between two broad, a small block at their ends) with a framed
    triangle each side of the chevron, which is the same but unlit; the maze goes on under its V. (The pictures are kept outside the

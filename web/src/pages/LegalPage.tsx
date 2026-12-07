@@ -118,7 +118,8 @@ export function LegalPage() {
             The DHD, the SGC&apos;s keyboard and the address book show the gate&apos;s symbols in the &ldquo;Stargate Address Glyphs SG1&rdquo; font,
             edited by AlexALX, freely downloadable from{' '}
             <External href="http://www.thescifiworld.net/fonts.htm">The Sci-Fi World</External>. No licence is given with it;
-            it is credited to its authors here and will be replaced if they ask.
+            it is credited to its authors here and will be replaced if they ask. The symbols on the ring of the new gate being made for the game are redrawn by
+            hand after them.
           </p>
           <h3>The canon worlds</h3>
           <p>

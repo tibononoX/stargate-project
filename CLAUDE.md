@@ -652,11 +652,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       panels')
                       lib/gate3d/ + features/gate/GateModel.tsx (our own gate, the owner's request, 2026-12-07; docs/GATE_PLAN.md; not the game's yet: only the
                       tool web/gate.html shows it, src/tuner/GateTool.tsx, /tools/gate on the hub, beside the SVG's, through SceneStage's `model`):
-                      layout.ts (its measures, solved from the owner's pictures, in radii of its outer edge, and what repeats on it, counted on them; the rim thin
-                      at the opening: no inner side ever shows there, the owner's rule), signs.ts (the 40 signs, our own
-                      strokes; `TURN`: how each lies on the ring), mesh.ts (a ninth of the frame, drawn nine times; the ring), look.ts (its light),
+                      layout.ts (its measures, solved from the owner's pictures of the show and of a replica, never from anyone's 3D model, the owner's rule: SGN's
+                      screenshots only show angles; in radii of its outer edge; what repeats on it, counted on them; `INSIDE`: the opening's inner side, a thin patterned
+                      band; never a dark ring between the rim and the water, the owner's rule), signs.ts (the 40 signs: the DHD's, redrawn as slim bars with small feet, all as broad
+                      and as big as one another; `TURN`: how each lies on the ring), mesh.ts (a ninth of the frame, drawn nine times; the ring), look.ts (its light),
                       glGate3d.ts; PlanetScene's `onSun` tells it where the sun is; test/gate3d.test.ts; it moves by the same motions as the game's gate:
                       features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
+                      src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
+                      keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model), gateBack.ts (the gate's side and back, a first version)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed

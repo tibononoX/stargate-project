@@ -4,43 +4,63 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
-import { gateMeshes, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, BLADES, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, swingFor } from '../src/lib/gate3d/layout.ts';
-import { CHEVRON_SECTORS, Lamps, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
+import { gateMeshes, lightOn, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
+import { ARM, BAND, BLADES, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
+import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
-import { LETTERS, SIGNS, piecesOf, signBox } from '../src/lib/gate3d/signs.ts';
+import { LETTERS, SIGNS, SIZE, grown, signBox, signOf } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { RING_METRES, VIEW } from '../src/lib/mount.ts';
+import { SHUTS, WHEN, type Passage } from '../src/lib/vortex.ts';
 
 /** Metres a unit of today's drawing. */
 const UNIT = RING_METRES / 756;
 
 describe("the gate's signs", () => {
+  const laid = LETTERS.split('').map((letter) => ({ letter, pieces: signOf(letter), box: signBox(letter) }));
+
   it('are there for every glyph, on the ring in their slots', () => {
-    for (const g of GLYPHS) expect(piecesOf(g.letter).length, g.label).toBeGreaterThan(0);
+    for (const g of GLYPHS) expect(signOf(g.letter).length, g.label).toBeGreaterThan(0);
     expect(Object.keys(SIGNS)).toHaveLength(GLYPHS.length);
     expect(LETTERS).toHaveLength(SYMBOLS);
     for (const g of GLYPHS.filter((x) => x.label !== 'Abydos')) expect(LETTERS[g.ringSlot], g.label).toBe(g.letter);
   });
 
-  it('keep within their panels: clear of the ridges, the lip and the rim', () => {
-    for (const letter of LETTERS) {
-      const box = signBox(letter);
-      const k = Math.min(SIGN.most, SIGN.wide / box.w, SIGN.tall / box.h);
-      const more = 2 * SIGN.edge * k;
-      expect(box.h * k + more, letter).toBeLessThan(2 * Math.min(BAND.lip - SIGN.at, SIGN.at - BAND.rim));
-      expect(box.w * k + more, letter).toBeLessThan((2 * Math.PI * BAND.rim) / SYMBOLS - 0.016);
+  it("are as big as one another (the owner's request), within their panels: clear of the ridges, the lip and the rim", () => {
+    for (const { letter, box } of laid) {
+      const small = SIGNS[letter]!.small ?? 1;
+      const size = Math.hypot(box.w, box.h) / small;
+      expect(size, letter).toBeLessThan(SIZE.across + 0.5);
+      // (One that lies across the ring is held to its height.)
+      expect(size > SIZE.across - 0.5 || box.h > SIZE.tall - 0.5, `${letter} ${size.toFixed(1)}`).toBe(true);
+      const more = 2 * SIGN.edge * SIGN.unit;
+      expect(box.h * SIGN.unit + more, letter).toBeLessThan(2 * Math.min(BAND.lip - SIGN.at, SIGN.at - BAND.rim) - 0.006);
+      expect(box.w * SIGN.unit + more, letter).toBeLessThan((2 * Math.PI * BAND.rim) / SYMBOLS - 0.016);
     }
   });
 
-  it('grow evenly for their edge, none turned inside out', () => {
-    for (const letter of LETTERS) {
-      const [thin, broad] = [piecesOf(letter, -SIGN.fine), piecesOf(letter, SIGN.edge)];
-      thin.forEach((p, i) => {
-        expect(broad[i]!.left).toHaveLength(p.left.length);
-        for (const q of [...p.left, ...p.right, ...broad[i]!.left, ...broad[i]!.right]) expect(q.every(Number.isFinite), letter).toBe(true);
+  it('are cut clean: no edge crosses itself or turns inside out, narrower or with its dark edge', () => {
+    type P = readonly [number, number];
+    const turn = (r: readonly P[]) => r.reduce((sum, [x, y], i) => sum + x * r[(i + 1) % r.length]![1] - y * r[(i + 1) % r.length]![0], 0);
+    const side = (a: P, b: P, c: P) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    const crossed = (r: readonly P[]) =>
+      r.some((a, i) => {
+        const b = r[(i + 1) % r.length]!;
+        return r.some((c, j) => {
+          if (j < i + 2 || (i === 0 && j === r.length - 1)) return false;
+          const d = r[(j + 1) % r.length]!;
+          return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+        });
       });
-    }
+    for (const { letter, pieces } of laid)
+      for (const e of pieces.flat())
+        for (const by of [-SIGN.fine, 0, SIGN.bevel, SIGN.edge]) {
+          const { at } = grown(e, by);
+          expect(at).toHaveLength(e.at.length);
+          expect(at.flat().every(Number.isFinite), letter).toBe(true);
+          expect(Math.sign(turn(at)), letter).toBe(Math.sign(turn(e.at)));
+          expect(crossed(at), `${letter}, ${by}`).toBe(false);
+        }
   });
 });
 
@@ -85,16 +105,21 @@ describe("the gate's shape", () => {
   });
 
   it("has the pictures' proportions: shoulders outside the frame's edge, the wedge past them, the arms over the signs but not to the rim", () => {
-    expect(Math.hypot(...SHOULDER.top)).toBeGreaterThan(BAND.outer + 0.015);
+    const out = ([x, y]: readonly [number, number, number]) => Math.hypot(x, y);
+    expect(out(SHOULDER.top)).toBeGreaterThan(BAND.outer + 0.015);
     // (Its tip stands out past the frame's edge, its near end lies over it.)
-    expect(Math.hypot(...SHOULDER.tip)).toBeGreaterThan(BAND.outer + 0.005);
-    expect(Math.hypot(...SHOULDER.low)).toBeLessThan(BAND.outer - 0.005);
-    expect(WEDGE.top).toBeGreaterThan(SHOULDER.top[1]);
+    expect(out(SHOULDER.tip)).toBeGreaterThan(BAND.outer + 0.005);
+    expect(out(SHOULDER.low)).toBeLessThan(BAND.outer);
+    expect(WEDGE.outer[0][1]).toBeGreaterThan(SHOULDER.top[1]);
     // (Its rails are broad: a fifth of the wedge each, at its fold.)
     expect((WEDGE.outer[1][0] - WEDGE.lamp[1][0]) / WEDGE.outer[1][0]).toBeGreaterThan(0.2);
-    // (What stands highest: the wedge, the shoulders, the V, the frame, its lip, the rim, the ring.)
-    const heights = [RISE.wedge, RISE.fin, RISE.arm, RISE.edge, RISE.frame, RISE.lip, RISE.rim, RISE.ring];
+    // (A shallow cone, five times as thick at its edge as at the opening; what stands highest: the wedge, its edge, the maze, its lip, the rim, the ring.)
+    expect(RISE.edge / rimAt(BAND.opening)).toBeGreaterThan(4.5);
+    const heights = [RISE.wedge, RISE.edge, mazeAt(1), RISE.lip, rimAt(BAND.tiles[0]), ringAt(BAND.rim), rimAt(BAND.opening)];
     expect(heights).toEqual([...heights].sort((a, b) => b - a));
+    // (The scales lean about half a right angle.)
+    const lean = Math.atan2(slopeAt(BAND.scales[1]) - slopeAt(BAND.scales[0]), BAND.scales[1] - BAND.scales[0]) / DEG;
+    expect(Math.abs(lean - 50)).toBeLessThan(3);
     expect(ARM.outer[1][1]).toBeLessThan(BAND.lip);
     expect(ARM.outer[1][1]).toBeGreaterThan(BAND.rim);
     // (The frame is cut clear of the arm, all the way.)
@@ -128,22 +153,31 @@ describe("the gate's shape", () => {
         for (const [x, y, z] of [[m.lines[i]!, m.lines[i + 1]!, m.lines[i + 4]!], [m.lines[i + 2]!, m.lines[i + 3]!, m.lines[i + 8]!]] as const) {
           const r = Math.hypot(x, y);
           expect(r).toBeGreaterThan(BAND.opening - 0.001);
-          expect(r).toBeLessThan(WEDGE.top + 0.003);
-          expect(z).toBeGreaterThanOrEqual(RISE.ring - 1e-6);
+          expect(r).toBeLessThan(Math.hypot(WEDGE.outer[0][0], WEDGE.outer[0][1]) + 0.001);
+          expect(z).toBeGreaterThanOrEqual(RISE.inside - 1e-6);
           expect(z).toBeLessThan(RISE.wedge + 0.001);
-          // (Past the gate's edge only the wedge's and the shoulders', which lean back there.)
-          if (r > BAND.outer + 0.012) expect(z).toBeLessThan(RISE.fin);
         }
   });
 
-  it("has a lamp and slats in each chevron, and nothing behind the ring: no inner side between the rim and the water (the owner's rule)", () => {
+  it("has a lamp and slats in each chevron; its opening's inner side is a thin band, the water in its middle, all else in front of it (no dark ring there: the owner's rule)", () => {
     const parts = corners(sector).map((c) => c[9]! % 10);
     for (const part of [PART.lamp, PART.slat]) expect(parts).toContain(part);
+    expect(RISE.inside * RADIUS).toBeLessThan(0.05);
     for (const m of [sector, ring])
       for (const c of corners(m)) {
-        expect(c[2]).toBeGreaterThanOrEqual(RISE.ring - 1e-6);
-        if (Math.hypot(c[0]!, c[1]!) < BAND.opening + 0.005) expect(c[2]).toBeCloseTo(RISE.rim, 6);
+        const inside = c[9] === PART.wall && c[10] === 1;
+        if (inside) {
+          expect(Math.abs(c[2]!)).toBeLessThanOrEqual(RISE.inside + 1e-6);
+          expect(Math.hypot(c[0]!, c[1]!)).toBeLessThan(BAND.opening + 0.002);
+        } else expect(c[2]).toBeGreaterThanOrEqual(RISE.inside - 1e-6);
       }
+  });
+
+  it("fills with the wormhole as it opens, and empties as it closes: from then on what is behind the water is hidden", () => {
+    const at = (ms: number, kind: Passage['kind'] = 'opening') => filledAt({ kind, at: 0 } as Passage, ms);
+    expect(filledAt(null, 0)).toBe(0);
+    expect([at(WHEN.flecks), at(WHEN.white), at(WHEN.white + 60_000)]).toEqual([0, 1, 1]);
+    expect([at(SHUTS.tear, 'closing'), at(SHUTS.torn, 'closing')]).toEqual([1, 0]);
   });
 });
 
@@ -157,7 +191,7 @@ describe('the gate moving', () => {
     expect(arms * RADIUS).toBeCloseTo(-LOCK.bottom * UNIT, 6);
     expect(ARM.outer[1][1] + arms).toBeGreaterThan(BAND.rim);
     expect(wedge).toBeGreaterThan(0);
-    expect(WEDGE.top + wedge).toBeLessThan(1.04);
+    expect(Math.hypot(WEDGE.outer[0][0], WEDGE.outer[0][1] + wedge)).toBeLessThan(1.04);
     for (const moves of Object.values(MOVES)) expect(parts.some((p) => Math.floor(p / 10) === moves)).toBe(true);
     // (Its lamps go with what they are in.)
     for (const p of parts) {
@@ -207,10 +241,10 @@ describe('the gate moving', () => {
     for (let k = 1; k <= 100; k++) expect(swungOf((IRIS.closed * k) / 100)).toBeGreaterThan(swungOf((IRIS.closed * (k - 1)) / 100));
   });
 
-  it("keeps the iris between the event horizon and the ring's front", () => {
+  it("keeps the iris between the event horizon and the rim's front", () => {
     for (let i = 0; i < blade.corners.length; i += CORNER) {
-      expect(blade.corners[i + 2]!).toBeGreaterThan(0.005);
-      expect(blade.corners[i + 2]!).toBeLessThan(RISE.ring - 0.005);
+      expect(blade.corners[i + 2]!).toBeGreaterThan(0.001);
+      expect(blade.corners[i + 2]!).toBeLessThan(RISE.inside - 0.002);
     }
   });
 
@@ -251,6 +285,19 @@ describe("the gate's light", () => {
       expect(from[1]).toBeGreaterThan(0);
     }
     expect(gateLook(noon, null, sun(-0.6)).from[0]).toBeGreaterThan(0.3);
+  });
+
+  it('seen from anywhere (the model viewer), never falls level with the stone: the shadows on it would run off', () => {
+    for (let a = 0; a < 360; a += 5)
+      for (const way of [1, -1] as const) {
+        const { from, much } = lightOn([0.67 * Math.sin(a * DEG), 0.74, 0.67 * Math.cos(a * DEG)], way);
+        expect(Math.hypot(...from)).toBeCloseTo(1, 6);
+        expect(from[2]).toBeGreaterThan(0.4);
+        expect(much).toBeGreaterThanOrEqual(0.7);
+        expect(much).toBeLessThanOrEqual(1);
+      }
+    expect(lightOn([0, 0.6, 0.8], 1).much).toBe(1);
+    expect(lightOn([0, 0.6, 0.8], -1).much).toBeCloseTo(0.7, 6);
   });
 
   it("is as today's stone's, a little less with the sun behind it; its shadows sharpest in the sun", () => {

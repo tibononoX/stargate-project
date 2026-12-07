@@ -1,0 +1,278 @@
+// The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters. One finger or the left
+// button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9. Nothing is
+// kept.
+import { GLYPHS, type Figure } from '@stargate/shared';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import '../../app.css';
+import { walkerAt, walked, type Walker } from '../../lib/character/anim/body.ts';
+import { PersonRenderer } from '../../lib/character/glPerson.ts';
+import { groundOf } from '../../lib/character/ground.ts';
+import { characterLight } from '../../lib/character/light.ts';
+import { modelFor } from '../../lib/character/models.ts';
+import { standing } from '../../lib/character/moves.ts';
+import { DhdRenderer } from '../../lib/dhd/glDhd.ts';
+import { dhdKeys } from '../../lib/dhd/layout.ts';
+import { panelLight } from '../../lib/dhd/look.ts';
+import { upright } from '../../lib/dhd/mesh.ts';
+import { GateModelRenderer, type Round } from '../../lib/gate3d/glGate3d.ts';
+import { RADIUS } from '../../lib/gate3d/layout.ts';
+import { IRIS, LOCK } from '../../lib/gateMotion.ts';
+import { boardOf } from '../../lib/keyboard/layout.ts';
+import { KeyboardRenderer } from '../../lib/keyboard/glKeyboard.ts';
+import { onBeat } from '../../lib/frameClock.ts';
+import { rangeFill } from '../../features/rangeFill.ts';
+import { useGlCanvas } from '../../features/useGlCanvas.ts';
+import { panelMesh, sideMesh } from './gateBack.ts';
+import { before, eyeOf, focalOf, lightFrom, nearer, poseOf, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
+import './models.css';
+
+type V3 = [number, number, number];
+type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure;
+type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
+type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
+
+const DEG = Math.PI / 180;
+const view = (label: string, round: number, lift: number, far: number, at: V3 = [0, 0, 0]) => ({ label, orbit: { round: round * DEG, lift: lift * DEG, far, at } });
+/** Each model: its name, the views to start from (the first as it opens), how near and how far one can go, m, and how low (radians: not under the ground it is on). */
+const MODELS: Record<ModelName, { label: string; views: readonly { label: string; orbit: Orbit }[]; reach: readonly [number, number]; low?: number }> = {
+  gate: {
+    label: 'Our own gate',
+    views: [
+      view('Aslant', 32, 8, 11),
+      view('In front', 0, 0, 10.5),
+      view('Its side', 90, 0, 10.5),
+      view('Behind', 180, 0, 10.5),
+      view('The top chevron', 0, -14, 2, [0, 3.1, 0.2]),
+      view('A shoulder', 24, 12, 1.5, [0.5, 3.22, 0.2]),
+      view('The inner side', -90, 6, 1.5, [2.57, 0, 0]),
+      view('The ring', -8, 4, 1.7, [0, 2.75, 0.1]),
+    ],
+    reach: [0.4, 16],
+  },
+  dhd: { label: 'The DHD', views: [view('Aslant', 28, 24, 2.6, [0, -0.28, 0]), view('In front', 0, 10, 2.5, [0, -0.28, 0]), view('Behind', 180, 14, 2.6, [0, -0.28, 0]), view('Its keys', 0, 58, 1.1)], reach: [0.4, 6], low: 0 },
+  keyboard: { label: "The SGC's keyboard", views: [view('Aslant', 24, 34, 0.85), view('From above', 0, 80, 0.8), view('Along its keys', 62, 14, 0.55)], reach: [0.32, 3], low: 0.05 },
+  man: { label: 'The man', views: [view('Aslant', 24, 4, 3.4, [0, 0.95, 0]), view('Behind', 180, 4, 3.4, [0, 0.95, 0]), view('His face', 14, 0, 0.8, [0, 1.68, 0])], reach: [0.5, 8], low: -0.2 },
+  woman: { label: 'The woman', views: [view('Aslant', 24, 4, 3.4, [0, 0.9, 0]), view('Behind', 180, 4, 3.4, [0, 0.9, 0]), view('Her face', 14, 0, 0.8, [0, 1.57, 0])], reach: [0.5, 8], low: -0.2 },
+};
+const asked = new URLSearchParams(location.search);
+const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
+const dprNow = () => window.devicePixelRatio || 1;
+const boxOn = ({ width, height }: Stage) => ({ x: 0, y: 0, w: width, h: height });
+
+function Gate({ orbit, stage, from, show }: Shown & { show: GateShow }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const around = useMemo(() => ({ side: sideMesh(), panel: panelMesh() }), []);
+  useGlCanvas(
+    holder,
+    GateModelRenderer.create,
+    (r, now) => {
+      const o = orbit.current;
+      const round: Round = { ...before(o, stage), px: (RADIUS * focalOf(stage)) / o.far, box: boxOn(stage), ...around };
+      const look = { light: [1, 1, 1] as V3, from: from(o), relief: 0.85, shadow: 0.42, veil: [0, 0, 0, 0] as [number, number, number, number] };
+      r.draw(0, 'floor', dprNow(), { ring: show.ring, lockTop: show.locked ? LOCK.top : 0, lockBottom: show.locked ? LOCK.bottom : 0, iris: show.iris * IRIS.closed, lit: Math.min(8, show.lit), lockLit: show.lit > 8, filled: 0, look }, now, round);
+    },
+    'model viewer',
+  );
+  return <div ref={holder} />;
+}
+
+const KEYS = dhdKeys(GLYPHS.filter((g) => !g.exclusive));
+function Dhd({ orbit, stage, from, lit }: Shown & { lit: boolean }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useGlCanvas(
+    holder,
+    DhdRenderer.create,
+    (r, now) => {
+      const o = orbit.current;
+      const way = upright(from(o));
+      r.draw(KEYS, { pose: poseOf(o, stage, upright), box: boxOn(stage) }, dprNow(), { keys: KEYS.map((_, i) => (lit && i % 6 === 0 ? 'active' : 'idle')), dome: lit ? 'lit' : 'dark', domeNext: false, down: null, over: null, light: { ...panelLight(null, false), from: way, sun: way } }, now);
+    },
+    'model viewer',
+  );
+  return <div ref={holder} />;
+}
+
+const BOARD = boardOf('full', GLYPHS.filter((g) => !g.exclusive));
+function Keyboard({ orbit, stage, from, lit }: Shown & { lit: boolean }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useGlCanvas(
+    holder,
+    KeyboardRenderer.create,
+    (r, now) => {
+      const o = orbit.current;
+      r.draw(BOARD, -0.3, { pose: poseOf(o, stage), box: boxOn(stage) }, dprNow(), { keys: BOARD.keys.map((_, i) => (lit && i % 6 === 0 ? 'active' : 'idle')), down: null, over: null, iris: lit, shut: false, lamps: [lit, lit, false], light: { ...panelLight(null, false), from: from(o) } }, now);
+    },
+    'model viewer',
+  );
+  return <div ref={holder} />;
+}
+
+/** He stands where nothing is, 5 m before a gate that isn't there. */
+const FLOOR = groundOf({ gate: { cx: 960, top: 60, size: 650 }, footing: 'floor', view: { width: 1920, height: 1080 } });
+const SPOT = standing({ x: 0, y: 0, z: 5 });
+function Person({ figure, orbit, stage, from }: Shown & { figure: Figure }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const him = useRef<{ w: Walker; last: number } | null>(null);
+  useGlCanvas(
+    holder,
+    PersonRenderer.create,
+    (r, now) => {
+      const model = modelFor(figure);
+      if (!model) return;
+      const was = him.current?.w.model === model ? him.current : { w: walkerAt(SPOT, FLOOR, model, figure), last: now };
+      const w = walked(was.w, SPOT, FLOOR, Math.min(0.1, (now - was.last) / 1000));
+      him.current = { w, last: now };
+      const o = orbit.current;
+      const { eye, place } = before({ ...o, at: [o.at[0], o.at[1], o.at[2] + SPOT.z] }, stage);
+      const { right, up, back } = eyeOf(o);
+      const way = from(o);
+      const seen = [right, up, back].map((a) => a[0] * way[0] + a[1] * way[1] + a[2] * way[2]) as V3;
+      r.draw({ model, skin: skinBefore(w.skin, place), ground: { x: 0, y: -50, z: 0 }, eye, view: stage, dpr: dprNow(), cover: null, light: { ...characterLight(null, null, null, 0), from: seen, under: 0 }, filled: false });
+    },
+    'model viewer',
+  );
+  return <div ref={holder} />;
+}
+
+export function ModelViewer() {
+  const [name, setName] = useState<ModelName>((asked.get('model') ?? '') in MODELS ? (asked.get('model') as ModelName) : 'gate');
+  const model = MODELS[name];
+  const orbit = useRef<Orbit>(model.views[number('view', 0)]?.orbit ?? model.views[0]!.orbit);
+  const [gate, setGate] = useState<GateShow>({ lit: number('lit', 0), iris: number('iris', 0), ring: number('ring', 0), locked: asked.has('locked') });
+  const [lit, setLit] = useState(asked.has('lit'));
+  const [light, setLight] = useState({ round: number('from', -35), up: number('up', 48), along: !asked.has('from') });
+  const [spins, setSpins] = useState(asked.has('spins'));
+  const [pale, setPale] = useState(asked.has('pale'));
+  const box = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => setStage({ width: Math.max(1, el.clientWidth), height: Math.max(1, el.clientHeight) });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const choose = (next: ModelName) => {
+    orbit.current = MODELS[next].views[0]!.orbit;
+    setName(next);
+  };
+  // Turning by itself, on the game clock.
+  useEffect(() => {
+    if (!spins) return;
+    let last = 0;
+    return onBeat((now) => {
+      if (last) orbit.current = { ...orbit.current, round: orbit.current.round + (Math.min(100, now - last) / 1000) * 0.35 };
+      last = now;
+    }, 'model viewer');
+  }, [spins]);
+
+  // The hands: one turns, two slide and come nearer.
+  const hands = useRef(new Map<number, { x: number; y: number }>());
+  const { reach, low } = model;
+  const move = (e: React.PointerEvent) => {
+    const was = hands.current.get(e.pointerId);
+    if (!was || !stage) return;
+    const to = { x: e.clientX, y: e.clientY };
+    const [dx, dy] = [to.x - was.x, to.y - was.y];
+    const other = [...hands.current].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const apart = (p: { x: number; y: number }) => Math.max(20, Math.hypot(p.x - other.x, p.y - other.y));
+      orbit.current = slid(nearer(orbit.current, apart(was) / apart(to), reach), dx / 2, dy / 2, stage);
+    } else if (e.buttons & 6 || e.shiftKey) orbit.current = slid(orbit.current, dx, dy, stage);
+    else orbit.current = turned(orbit.current, dx, dy, low);
+    hands.current.set(e.pointerId, to);
+  };
+  const lift = (e: React.PointerEvent) => hands.current.delete(e.pointerId);
+  // (Not passive: the page doesn't zoom or scroll with it.)
+  useEffect(() => {
+    const el = box.current!;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      orbit.current = nearer(orbit.current, Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022), reach);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [reach]);
+  const keys = (e: React.KeyboardEvent) => {
+    const by: Record<string, () => Orbit> = {
+      ArrowLeft: () => turned(orbit.current, -18, 0, low),
+      ArrowRight: () => turned(orbit.current, 18, 0, low),
+      ArrowUp: () => turned(orbit.current, 0, -18, low),
+      ArrowDown: () => turned(orbit.current, 0, 18, low),
+      '+': () => nearer(orbit.current, 0.9, reach),
+      '=': () => nearer(orbit.current, 0.9, reach),
+      '-': () => nearer(orbit.current, 1.1, reach),
+    };
+    if (!by[e.key]) return;
+    e.preventDefault();
+    orbit.current = by[e.key]!();
+  };
+
+  const from = useCallback((o: Orbit): V3 => [...lightFrom(light.round, light.up, light.along ? o : null)] as V3, [light]);
+  const shown = stage && { orbit, stage, from };
+  const slider = (label: string, value: number, [min, max, step]: readonly [number, number, number], set: (v: number) => void) => (
+    <label>
+      {label}
+      <input type="range" className="ui-range" min={min} max={max} step={step} value={value} style={rangeFill(value, min, max)} onChange={(e) => set(Number(e.target.value))} />
+    </label>
+  );
+  const box_ = (label: ReactNode, value: boolean, set: (v: boolean) => void) => (
+    <label>
+      <input type="checkbox" checked={value} onChange={(e) => set(e.target.checked)} /> {label}
+    </label>
+  );
+  return (
+    <div className="models">
+      <div className="models-stage" ref={box} data-pale={pale || undefined} tabIndex={0} role="application" aria-label={`${model.label}, in 3D: the arrows turn it, + and - come nearer and go back`} onKeyDown={keys} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={(e) => e.preventDefault()}>
+        {shown && name === 'gate' && <Gate {...shown} show={gate} />}
+        {shown && name === 'dhd' && <Dhd {...shown} lit={lit} />}
+        {shown && name === 'keyboard' && <Keyboard {...shown} lit={lit} />}
+        {shown && (name === 'man' || name === 'woman') && <Person key={name} {...shown} figure={name} />}
+      </div>
+      <form className="models-panel" onSubmit={(e) => e.preventDefault()}>
+        <h1>3D models</h1>
+        <label>
+          Model
+          <select value={name} onChange={(e) => choose(e.target.value as ModelName)}>
+            {Object.entries(MODELS).map(([id, m]) => (
+              <option key={id} value={id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset>
+          <legend>Seen</legend>
+          <div className="models-views">
+            {model.views.map((v) => (
+              <button key={v.label} type="button" onClick={() => (orbit.current = v.orbit)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {box_('Turning by itself', spins, setSpins)}
+        {name === 'gate' && (
+          <fieldset>
+            <legend>The gate</legend>
+            {slider(`Chevrons lit: ${gate.lit}`, gate.lit, [0, 9, 1], (v) => setGate({ ...gate, lit: v }))}
+            {slider(`Iris shut: ${Math.round(gate.iris * 100)}%`, gate.iris, [0, 1, 0.01], (v) => setGate({ ...gate, iris: v }))}
+            {slider(`Ring turned by ${gate.ring}°`, gate.ring, [-180, 180, 1], (v) => setGate({ ...gate, ring: v }))}
+            {box_('The top chevron locked', gate.locked, (v) => setGate({ ...gate, locked: v }))}
+          </fieldset>
+        )}
+        {(name === 'dhd' || name === 'keyboard') && box_('Lit', lit, setLit)}
+        <fieldset>
+          <legend>The light</legend>
+          {slider(`From ${Math.abs(light.round)}° ${light.round < 0 ? 'left' : 'right'}`, light.round, [-180, 180, 1], (v) => setLight({ ...light, round: v }))}
+          {slider(`${light.up}° up`, light.up, [-20, 90, 1], (v) => setLight({ ...light, up: v }))}
+          {box_('It goes along with you', light.along, (v) => setLight({ ...light, along: v }))}
+        </fieldset>
+        {box_('On a pale background', pale, setPale)}
+        <p>Drag to turn it, right-drag (or two fingers) to slide it, the wheel (or a pinch) to come nearer.</p>
+      </form>
+    </div>
+  );
+}
