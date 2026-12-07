@@ -1,4 +1,4 @@
-// The characters' files (their models, how people move) read in a worker: on the page's thread each took some 60 ms, a
+// The characters' files (their models, how people move) unpacked and read in a worker: on the page's thread each took some 60 ms, a
 // frame or several lost as the game loads. Where there is no worker, in place. The worker ends once it has had nothing
 // to read for a while.
 import type { Motion } from './anim/motion.ts';
@@ -11,7 +11,7 @@ let ends = 0;
 let jobs = 0;
 const waiting = new Map<number, { ok: (out: Motion | Model) => void; no: (e: Error) => void }>();
 function ask(job: ReadJob): Promise<Motion | Model> {
-  if (typeof Worker === 'undefined') return Promise.resolve(readFile(job).out);
+  if (typeof Worker === 'undefined') return readFile(job).then((r) => r.out);
   if (!worker) {
     worker = new Worker(new URL('./readerWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<{ id: number; out?: Motion | Model; error?: string }>) => {
@@ -42,5 +42,5 @@ function end() {
 
 export const reader = {
   motion: (file: ArrayBuffer) => ask({ kind: 'motion', file }) as Promise<Motion>,
-  model: (file: ArrayBuffer, pictures: readonly (ImageData | null)[]) => ask({ kind: 'model', file, pictures }) as Promise<Model>,
+  model: (file: ArrayBuffer) => ask({ kind: 'model', file }) as Promise<Model>,
 };

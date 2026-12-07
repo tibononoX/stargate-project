@@ -118,7 +118,7 @@ figure, his gait and his drawing are our own code.
 The owner's request: better models and animations, mantling and climbing ("on the side of the ramp"), modular, ready for
 assets to come; then "keep the visual tone like the colors", more realistic, the proportions right.
 
-- **The models are files**: `web/src/assets/characters/man.glb` and `woman.glb` (glTF binary, about 1.1 MB each, fetched when
+- **The models are files**: `web/src/assets/characters/man.pack` and `woman.pack` (glTF binary, packed: "Light files" below; fetched when
   a character first shows). Their measures are a soldier's real ones (ANSUR II: heads, hands, boots, shoulders, hips). Made by
   our own code, nothing bought or downloaded: `src/tuner/people/` sculpts them (distance fields turned into a mesh,
   simplified, creases baked in), run from `web/` with `npx tsx scripts/people.ts [man|woman]`. Drawn in the same flat, crisp
@@ -175,7 +175,7 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
 
 - **The recordings:** 58 walks and runs of Carnegie Mellon's Motion Capture Database (http://mocap.cs.cmu.edu: free for all uses,
   sold products included; not to be resold as data; credited on /legal). `web/scripts/motion.ts` puts them on our skeleton
-  and writes `web/src/assets/characters/motion.bin` (550 KB, 3845 moments, 30 a second, and their mirror images); the
+  and writes `web/src/assets/characters/motion.pack` (3845 moments, 30 a second, and their mirror images); the
   downloaded files are not kept in the repository.
 - **Picked live** (`anim/motion.ts`, `anim/recorded.ts`): ten times a second, the moment nearest to how his legs are and to
   where the rules take him over the next second is played on. The rules (`moves.ts`) still say where he is; the recording
@@ -203,9 +203,23 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
 - **More recordings:** their `.asf` and `.amc` in the folder given to the script, their subject in its list.
 - **To come, if the owner wants it:** stumbling, catching himself, falling limp and getting up, as Euphoria does.
 
+### Light files (done 2026-12-07)
+
+The owner asked whether his weight was really needed, then to slim him down, his look the same. What a player with a character
+downloads went from 1,688 KB (man 1,125, recordings 564) to 430 (man 161, woman 155 for 1,091, recordings 269).
+
+- **Packed** (`pack.ts`, written by `web/scripts/pack.ts`): the numbers as differences, then gzip; undone to the byte in the
+  reader's worker, so the server and its build have nothing to do. A plain `.glb` is read too. (Not named `.gz`: Vite's
+  server would send it as already unpacked.)
+- **Places in 16 bits**, a tenth of a millimetre; the recordings' turns in steps of 0.03 of a degree.
+- **About 27,000 triangles for 45,600** (person.ts `LIGHT`): the face and the trousers' hems keep more than the rest. The mesh is cut
+  along the lines between two colours (sculpt.ts `cutAlong`), so they stay crisp on big triangles.
+- Put right on the way: broken dark marks on the rolled mat (straps too thin for its mesh), and a dark hole at the ankle of the boots the
+  kawoosh leaves (their inside came through).
+
 ### To add to it
 
-- **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
+- **A character:** its `.glb` (plain will do) in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
   Settings > Experimental; credited on /legal if it isn't ours. Parts are named meshes (cap, vest, pack...) and can be left
   out when it is drawn.
 - **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.

@@ -1,12 +1,13 @@
-// Writes the recorded motion the characters walk and run by (src/assets/characters/motion.bin, read by lib/character/anim/motion.ts),
+// Writes the recorded motion the characters walk and run by (src/assets/characters/motion.pack, read by lib/character/anim/motion.ts),
 // from Carnegie Mellon's Motion Capture Database (http://mocap.cs.cmu.edu: "free for all uses"; its files are not kept
 // here). From web/: npx tsx scripts/motion.ts <folder with 16.asf, 16_08.amc...>
 // Every recording put on our skeleton (rig/skeleton.ts: standing straight, arms down), 30 moments a second.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { RAD, arc, cross, dot, facing, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, scale as scaled, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
 import { BODY } from '../src/lib/character/anim/feet.ts';
-import { KEPT, WIDTH, jointAt, type MotionHead } from '../src/lib/character/anim/motion.ts';
+import { KEPT, TURN, WIDTH, jointAt, type MotionHead } from '../src/lib/character/anim/motion.ts';
 import { BONE, REFERENCE_JOINTS } from '../src/lib/character/rig/skeleton.ts';
+import { writePacked } from './pack.ts';
 
 const folder = process.argv[2]!;
 /** Their lengths, in inches at 0.45, in metres. */
@@ -206,7 +207,7 @@ for (const subject of ['16', '127', '09']) {
         if (/Hand/.test(ours)) q = normal(times(turns.at(-1)!, times(times(turnY(-s * 12 * RAD), turnZ(-s * 6 * RAD)), turnX(-0.06))));
         if (q[3] < 0) q = [-q[0], -q[1], -q[2], -q[3]];
         turns.push(q);
-        row.push(...q.slice(0, 3).map((v) => Math.round(v * 32767)));
+        row.push(...q.slice(0, 3).map((v) => Math.round(v * TURN)));
       }
       for (const side of [0, 1]) if (down[c]![side]![i]) high.push(jointAt(turns, [0, (hips[1] - floors[c]!) * scale, 0], side ? BONE.rightToes : BONE.leftToes)[1] - REFERENCE_JOINTS[BONE.leftToes]![1]);
       if (row.length !== WIDTH || row.some((v) => Math.abs(v) > 32767 || Number.isNaN(v))) throw new Error(`${name} ${i}: ${row.length} ${Math.max(...row.map(Math.abs))}`);
@@ -244,5 +245,5 @@ for (const subject of ['16', '127', '09']) {
 const text = new TextEncoder().encode(JSON.stringify(head));
 const pad = (4 - (text.length % 4)) % 4;
 const file = Buffer.concat([Buffer.from(new Uint32Array([text.length + pad]).buffer), Buffer.from(text), Buffer.alloc(pad, 32), Buffer.from(new Int16Array(out).buffer)]);
-writeFileSync('src/assets/characters/motion.bin', file);
-console.log(head.clips.length, 'clips,', out.length / WIDTH, 'moments,', Math.round(file.length / 1024), 'KB');
+const sent = writePacked('src/assets/characters/motion.pack', file, [{ at: 4 + text.length + pad, rows: out.length / WIDTH, width: WIDTH, bytes: 2, moves: true }]);
+console.log(head.clips.length, 'clips,', out.length / WIDTH, 'moments,', Math.round(sent / 1024), 'KB');

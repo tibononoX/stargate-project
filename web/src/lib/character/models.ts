@@ -1,10 +1,10 @@
-// Who can be played (docs/CHARACTER_PLAN.md): each a glTF binary file with a person's skeleton (rig/model.ts), read once, the
+// Who can be played (docs/CHARACTER_PLAN.md): each a glTF binary file with a person's skeleton (rig/model.ts), packed (pack.ts) or not, read once, the
 // first time someone is here as them. To add one: its file in src/assets/characters, its name in the shared FIGURES, its line
 // here, and its option in Settings > Experimental.
 import type { Figure } from '@stargate/shared';
-import man from '../../assets/characters/man.glb?url';
-import motion from '../../assets/characters/motion.bin?url';
-import woman from '../../assets/characters/woman.glb?url';
+import man from '../../assets/characters/man.pack?url';
+import motion from '../../assets/characters/motion.pack?url';
+import woman from '../../assets/characters/woman.pack?url';
 import { setMotion } from './anim/motion.ts';
 import { reader } from './reader.ts';
 import { loadModel, type Model } from './rig/model.ts';

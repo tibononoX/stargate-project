@@ -12,6 +12,8 @@ const SIDED = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg
 export const KEPT: readonly BoneName[] = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', ...SIDED.map((b) => `left${b}` as const), ...SIDED.map((b) => `right${b}` as const)];
 /** A moment's numbers: where he is and which way he faces, his hips' height and their place from there, which feet are down, each bone's turn. */
 export const WIDTH = 7 + KEPT.length * 3;
+/** A turn's numbers are kept in shares of this: steps of 0.03 of a degree. */
+export const TURN = 4096;
 export type MotionHead = { rate: number; clips: { name: string; from: number; count: number }[] };
 
 /** One moment: his place along the recording (m, radians), his hips from there, his feet down, his bones' turns. */
@@ -74,7 +76,7 @@ export function motionOf(file: ArrayBuffer): Motion {
         const o = (clip.from + i) * WIDTH;
         const n = (k: number) => data[o + k]! / 3000;
         const turns = KEPT.map((_, b): Quat => {
-          const [x, y, z] = [0, 1, 2].map((k) => data[o + 7 + b * 3 + k]! / 32767) as [number, number, number];
+          const [x, y, z] = [0, 1, 2].map((k) => data[o + 7 + b * 3 + k]! / TURN) as [number, number, number];
           return normal([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]);
         });
         const down = [(data[o + 6]! & 1) > 0, (data[o + 6]! & 2) > 0] as const;

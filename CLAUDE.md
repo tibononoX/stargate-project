@@ -608,14 +608,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       course, src/tuner/character/, anything new he does gets something there, test/characterCourse.test.ts), controls.ts (keys by their place, `standard` gamepads
                       only, never while typing), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
                       breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
-                      models.ts (assets/characters/man.glb, woman.glb: glTF files on a standard humanoid skeleton, made by our own code:
-                      scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
+                      models.ts (assets/characters/man.pack, woman.pack: glTF files on a standard humanoid skeleton, packed (pack.ts: differences,
+                      then gzip; a plain .glb is read too), made by our own code: scripts/people.ts, src/tuner/people/; never edited by hand; kept light, the owner's request), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
                       any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
                       hands and feet are on), anim/ (feet.ts the gait, feet that stay put, each step made in the world, `putDown`; holds.ts; gestures.ts; acts.ts the climbs' keys,
-                      `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.bin, made by scripts/motion.ts from
+                      `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.pack, made by scripts/motion.ts from
                       CMU's free recordings): the moment nearest his legs and his way picked live, `Ease` from one way of moving to another;
                       footing.ts feet that never slide: down, the part of the sole on the ground still, or in the air (the owner's rule: his feet move
-                      him, `driven`); reader.ts the models and recordings read in a worker;
+                      him, `driven`); reader.ts the models and recordings unpacked and read in a worker;
                       springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
                       nothing starting or stopping at once: `FOLLOWS`, `chase`), effects.ts + glEffects.ts +
                       features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas

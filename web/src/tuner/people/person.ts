@@ -5,7 +5,7 @@
 // one out by its name.
 import { RAD, add, clamp, ease, mix, mix3, scale, sub, times, turn, turnX, turnY, turnZ, unit, type V3 } from '../../lib/character/rig/math.ts';
 import { BONE, BONES, REFERENCE, jointsOf, sided, type BoneName, type Joints } from '../../lib/character/rig/skeleton.ts';
-import { along, badge, ball, block, both, box, calmed, chain, common, cone, egg, evened, flipped, fold, furthest, half, less, loft, melt, mesh, outward, pushed, put, simplified, sum, swell, type Field, type Section, type Shell } from './sculpt.ts';
+import { along, badge, ball, block, both, box, calmed, chain, common, cone, cutAlong, egg, evened, flipped, fold, furthest, half, less, loft, melt, mesh, outward, pushed, put, simplified, sum, swell, type Field, type Section, type Shell } from './sculpt.ts';
 import type { ExtraJoint, Part } from './write.ts';
 
 type Rgb = V3;
@@ -142,6 +142,8 @@ type Carry = [number, number][];
 /** What a corner is carried by, and how it is painted: one colour, or a second past a crisp edge (under 0). */
 type Dress = { bones: (p: V3) => Carry; paint: (p: V3, out: V3) => { a: Rgb; b?: Rgb; edge?: number }; gloss: number };
 
+/** How much of what a surface's mesh asks to keep is kept: half of what he had at first, which nobody can see in the game (docs/CHARACTER_PLAN.md, "Light files"). */
+const LIGHT = 0.36;
 const EXTRA = ['HalfShoulder', 'HalfElbow', 'ForearmTwist', 'HalfHip', 'HalfKnee'] as const;
 const extraNames = [...(['left', 'right'] as const).flatMap((s) => EXTRA.map((e) => `${s}${e}`)), 'pack', 'hair1', 'hair2'];
 const extraAt = (name: string) => BONES.length + extraNames.indexOf(name);
@@ -245,18 +247,19 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
   const solid: Field[] = [];
   const part = (name: string, shells: Shell[], dress: Dress) => {
     const p: Part = { name, vertices: [], triangles: [] };
-    for (const s of shells) {
+    for (const one of shells) {
       const first = p.vertices.length;
+      const { edges, ...s } = cutAlong(one, (at, out) => clamp(dress.paint(at, out).edge ?? 1, -1, 1));
       s.at.forEach((at, i) => {
-        const { a, b = a, edge = 1 } = dress.paint(at, s.out[i]!);
-        p.vertices.push({ at, out: s.out[i]!, a, b, edge: clamp(edge, -1, 1), dark: 0, gloss: dress.gloss, bones: dress.bones(at) });
+        const { a, b = a } = dress.paint(at, s.out[i]!);
+        p.vertices.push({ at, out: s.out[i]!, a, b, edge: edges[i]!, dark: 0, gloss: dress.gloss, bones: dress.bones(at) });
       });
       for (const t of s.triangles) p.triangles.push(t + first);
     }
     parts.push(p);
   };
   const shell = (field: Field, lo: V3, hi: V3, cell: number, kept = 0.28, keep?: (p: V3) => number): Shell => {
-    const s = simplified(mesh(field, lo, hi, cell / fine), kept * 0.72, keep);
+    const s = simplified(mesh(field, lo, hi, cell / fine), kept * LIGHT, keep);
     return evened({ ...s, out: s.at.map((p) => outward(field, p, Math.min(0.005, cell * 0.5))) }, cell > 0.0055 ? 4 : 2);
   };
   const plain = (a: Rgb) => () => ({ a });
@@ -352,7 +355,7 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
   const seat = loft(([[0.82, 0.13, 0.09, 0.1], [0.86, 0.168, 0.11, 0.128], [0.93, 0.172, 0.112, 0.126], [1.01, 0.162, 0.108, 0.112]] as const).map(([y, s, a, b]): Section => [y, s * hipsWide, a, b * hipsDeep, 2.2]), 0.02);
   const trousers = melt(0.03, seat, both(pushed(leg(trouserLeg), legFolds)));
   solid.push(trousers);
-  part('trousers', [shell(trousers, [-0.26, 0.17, -0.2], [0.26, 0.99, 0.18], 0.0115, 0.3)], { bones: trousered, gloss: CLOTH, paint: plain(C.trousers) });
+  part('trousers', [shell(trousers, [-0.26, 0.17, -0.2], [0.26, 0.99, 0.18], 0.0115, 0.33, (p) => (p[1] < 0.27 ? 8 : 1))], { bones: trousered, gloss: CLOTH, paint: plain(C.trousers) });
   // Cargo pockets, with their flaps, on the outside of each thigh.
   const pocketAt = legged([hip[0] + along(look.leg, 0.67, 1) + 0.004, 0.675, 0.004]);
   const pocketTilt = turnZ(LEG_OUT + 6 * RAD);
@@ -487,7 +490,7 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
       return y > 1.585 && z > -0.02 ? unit(mix3(outward(broad, s.at[i]!, 0.012), o, mix(0.3, 1, own2))) : o;
     }),
   });
-  part('head', [calmFace(shell(head, [-0.1, 1.47, -0.13], [0.1, 1.81, 0.13], 0.0046, 0.3, (p) => (p[2] > 0.045 && p[1] > 1.6 && p[1] < 1.715 ? 8 : 1)))], { bones: headed, gloss: SKIN, paint: (p) => ({ a: look.colors.skin, b: look.colors.lips, edge: (p[2] > 0.06 ? lipped(...p) : 1) / 0.008 }) });
+  part('head', [calmFace(shell(head, [-0.1, 1.47, -0.13], [0.1, 1.81, 0.13], 0.0046, 0.4, (p) => (p[2] > 0.045 && p[1] > 1.6 && p[1] < 1.715 ? 8 : 1)))], { bones: headed, gloss: SKIN, paint: (p) => ({ a: look.colors.skin, b: look.colors.lips, edge: (p[2] > 0.06 ? lipped(...p) : 1) / 0.008 }) });
   // The eyes: a ball, the iris painted on it; the lashes' line over it, the brows.
   const eye = shell(common(0.001, ball([ex, ey, 0.0605], 0.0142), half([0, 0, 0.066], [0, 0, -1])), [0, 1.66, 0.055], [0.06, 1.71, 0.08], 0.0026, 0.8);
   for (const side of [0, 1] as const)
@@ -609,10 +612,10 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
     bag(block([s * 0.143 * pw, 1.262, bz - 0.07], [0.0235, 0.025, 0.0465], 0.008), C.packFlap);
     bag(block([s * 0.062 * pw, 1.27, bz - 0.141], [0.008, 0.125, 0.004], 0.002, turnX(0.02)), C.strap);
   }
-  // A rolled mat, strapped under its lid.
+  // A rolled mat under its lid.
   const roll = put(loft([[-0.165 * pw, 0.048, 0.048, 0.048, 2], [0.165 * pw, 0.048, 0.048, 0.048, 2]], 0.012), turnZ(Math.PI / 2), [0, 0, 0], [0, 1.468, bz - 0.06]);
   solid.push(roll);
-  part('pack', [shell(roll, [-0.2, 1.41, bz - 0.13], [0.2, 1.53, bz + 0.01], 0.0095, 0.35)], { bones: packed, gloss: CLOTH, paint: (p) => ({ a: C.jacketSeam, b: C.strap, edge: (Math.abs(Math.abs(p[0]) - 0.088) - 0.0075) / 0.03 }) });
+  part('pack', [shell(roll, [-0.2, 1.41, bz - 0.13], [0.2, 1.53, bz + 0.01], 0.0095, 0.35)], { bones: packed, gloss: CLOTH, paint: plain(C.jacketSeam) });
   // Its straps over his shoulders.
   const straps = both(common(0.007, swell(melt(0.01, swell(jacketBody, 0.003), vest), 0.0075), box([0.098 * mix(1, pw, 0.8), 1.4, 0], [0.021, 0.2, 0.3], 0.007), half([0, 1.26, 0], [0, -1, 0]), melt(0.01, half([0, 1.4, 0], [0, -1, 1.4]), half([0, 1.5, 0.04], [0, 0, -1]))));
   part('pack', [shell(straps, [-0.14, 1.24, -0.2], [0.14, 1.55, 0.2], 0.0062, 0.25)], { bones: slung, gloss: CLOTH, paint: plain(C.strap) });

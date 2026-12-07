@@ -4,6 +4,7 @@
 // them, or swing. Its colours are its corners', or its texture's there: everything is drawn flat (glPerson.ts).
 // The game's own files add to each corner a second colour past a crisp edge (`_PAINT`), how dark its crease is and how it
 // shines (`_LOOK`); others do without. Pure, but for reading textures.
+import { unpacked } from '../pack.ts';
 import { numbers, readGlb, type Glb } from './glb.ts';
 import { NO_TURN, add, arc, blend, dot, length, scale, sub, times, turn, undo, unit, type Quat, type V3 } from './math.ts';
 import { BONE, BONES, PARENTS, REFERENCE_JOINTS, type BoneName, type Joints } from './skeleton.ts';
@@ -257,11 +258,9 @@ export function modelOf(file: ArrayBuffer, pictures: readonly (ImageData | null)
   return { name: String(json.asset?.extras?.name ?? skinned.name ?? ''), ...skeleton, tall, corners: buffer, triangles: corners.length > 65535 ? Uint32Array.from(triangles) : Uint16Array.from(triangles), parts, rounds };
 }
 
-/** A model's file with its textures read (in the page); `read`: who reads it (reader.ts's worker). */
-export async function loadModel(url: string, read: (file: ArrayBuffer, pictures: readonly (ImageData | null)[]) => Model | Promise<Model> = modelOf): Promise<Model> {
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(`A character's model did not load (${answer.status})`);
-  const file = await answer.arrayBuffer();
+/** A model's file read whole, packed (pack.ts) or not, its textures with it. */
+export async function readModel(sent: ArrayBuffer): Promise<Model> {
+  const file = await unpacked(sent);
   const { json, bytes } = readGlb(file);
   const pictures = await Promise.all(
     (json.images ?? []).map(async (image) => {
@@ -273,7 +272,14 @@ export async function loadModel(url: string, read: (file: ArrayBuffer, pictures:
       return ctx.getImageData(0, 0, picture.width, picture.height);
     }),
   );
-  return read(file, pictures);
+  return modelOf(file, pictures);
+}
+
+/** `read`: who reads it (reader.ts's worker). */
+export async function loadModel(url: string, read: (file: ArrayBuffer) => Promise<Model> = readModel): Promise<Model> {
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`A character's model did not load (${answer.status})`);
+  return read(await answer.arrayBuffer());
 }
 
 // ------------------------------------------------------------------------------------------ the model in a pose

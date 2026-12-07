@@ -14,8 +14,8 @@ export type BootsModel = { model: Model; mouths: { node: number; at: V3 }[] };
 
 /** How thick their leather is at the rim and how narrow they are at the bottom of the dark inside, of their width; how deep that is, m. */
 const RIM = 0.84;
-const INSIDE = 0.74;
-const DEEP = 0.1;
+const INSIDE = 0.72;
+const DEEP = 0.075;
 /** What lies this near their top, m, is their lid, which the trousers hid. */
 const LID = 0.016;
 /** How much of their colour the fire left, at the sole and at the top; the inside's. */
