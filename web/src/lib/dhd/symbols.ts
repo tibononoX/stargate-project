@@ -53,6 +53,18 @@ export function solid(ink: Uint8ClampedArray, size: number): void {
   }
 }
 
+const pictures = new Map<string, Promise<HTMLCanvasElement>>();
+/** The picture of these symbols, kept: the panel and the DHD in the scene have the same. */
+export function symbolPicture(symbols: readonly KeySymbol[]): Promise<HTMLCanvasElement> {
+  const key = JSON.stringify(symbols);
+  const had = pictures.get(key);
+  if (had) return had;
+  const picture = symbolAtlas(symbols);
+  pictures.clear();
+  pictures.set(key, picture);
+  return picture;
+}
+
 /** The picture of these symbols, once the font is there (worked out a few at a time, not to hold the page). */
 export async function symbolAtlas(symbols: readonly KeySymbol[]): Promise<HTMLCanvasElement> {
   const { across, down, cell } = ATLAS;

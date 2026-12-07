@@ -181,6 +181,17 @@ function coverOf(solids: readonly Solid[]): Cover {
   return { corners: new Float32Array(corners), triangles: new Uint16Array(triangles) };
 }
 
+/** Two covers as one. */
+function both(a: Cover, b: Cover): Cover {
+  const corners = new Float32Array(a.corners.length + b.corners.length);
+  corners.set(a.corners);
+  corners.set(b.corners, a.corners.length);
+  const triangles = new Uint16Array(a.triangles.length + b.triangles.length);
+  triangles.set(a.triangles);
+  triangles.set(b.triangles.map((i) => i + a.corners.length / 4), a.triangles.length);
+  return { corners, triangles };
+}
+
 /** A line of points (x, y px) at `x`, between its points, evened out a little. */
 function lineAt(line: readonly (readonly [number, number])[], x: number): number {
   const at = (px: number) => {
@@ -203,10 +214,11 @@ function lineAt(line: readonly (readonly [number, number])[], x: number): number
 /**
  * The ground in front of a gate. `edge`: the near ground's far edge as drawn (lib/mount.ts PuddleSite, px), which rolls
  * by the seed: he goes up and down with it. `land`: the far edge of the land's ground behind it, px: beside a platform
- * he may go on to the gate's plane over that. Neither on Earth, whose floor is level.
+ * he may go on to the gate's plane over that. Neither on Earth, whose floor is level. `stands`: what else stands there, to be bumped
+ * into and hidden by (the DHD: lib/dhd/place.ts).
  */
-export function groundOf(input: { gate: GateBox; footing: Footing; view: { width: number; height: number }; edge?: readonly (readonly [number, number])[]; land?: readonly (readonly [number, number])[] }): Ground {
-  const { gate, footing, view, edge, land } = input;
+export function groundOf(input: { gate: GateBox; footing: Footing; view: { width: number; height: number }; edge?: readonly (readonly [number, number])[]; land?: readonly (readonly [number, number])[]; stands?: { block: Solid; cover: Cover } | null }): Ground {
+  const { gate, footing, view, edge, land, stands } = input;
   const eye = eyeOf(gate, footing);
   const raised = footing === 'ramp';
   // Where the near ground's edge lies: at the foot of the platform's face, or along the buried ring.
@@ -241,6 +253,10 @@ export function groundOf(input: { gate: GateBox; footing: Footing; view: { width
     return z;
   };
   const g: Ground = { eye, footing, view, free: false, ...(raised ? platform() : footing === 'sgc' ? ramp() : NOTHING), earth, back, line, drawn, round: footing === 'buried' };
+  if (stands) {
+    g.blocks = [...g.blocks, stands.block];
+    g.cover = g.cover ? both(g.cover, stands.cover) : stands.cover;
+  }
   if (raised || footing === 'sgc') {
     const past = (raised ? PLATFORM.width / 2 : BASE.to) + RADIUS + 0.1;
     g.round = sidesAt(g, 0)[1] >= past && [-past, past].some((x) => drawn(x) < -2);

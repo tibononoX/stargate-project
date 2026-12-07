@@ -144,7 +144,7 @@ function Editing({ planet, picker, extra, page }: { planet: Planet; picker: Reac
   const failed = state.message !== null && !state.message.startsWith('Saved');
 
   const stage = (
-    <StageView className={page ? 'vw-stage' : 'world-frame'} env={env} seed={seen.seed} sky={seen.colors.sky} look={look} set={set} moment={moment} name={edit.name} sound={page && ambience} character={page} />
+    <StageView className={page ? 'vw-stage' : 'world-frame'} env={env} seed={seen.seed} sky={seen.colors.sky} look={look} set={set} moment={moment} name={edit.name} sound={page && ambience} character={page} dhd={planet.dialMode === 'dhd'} />
   );
   const head = (
     <header className="vw-head">

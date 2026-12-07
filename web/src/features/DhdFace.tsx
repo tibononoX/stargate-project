@@ -1,13 +1,17 @@
 // The show's DHD as the dialling panel (the owner's request, 2026-12-07; docs/DHD_PLAN.md): drawn by the graphics card in
 // the scene's canvas (lib/dhd/glDhd.ts), real buttons over its keys and its dome, each in its key's own shape
-// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's.
-import type { GateState, Glyph, Rgb } from '@stargate/shared';
+// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's. Opened, the DHD
+// standing by the gate comes up to the player and is the panel; put away, it goes back (lib/dhd/link.ts).
+import type { Glyph, Rgb } from '@stargate/shared';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { dhdKeys, type DhdKey } from '../lib/dhd/layout.ts';
+import { ease } from '../lib/character/rig/math.ts';
+import type { DhdKey } from '../lib/dhd/layout.ts';
 import { DhdRenderer } from '../lib/dhd/glDhd.ts';
-import { domeOf, panelLight, type DhdLook } from '../lib/dhd/look.ts';
-import { TAB, domeSpot, keySpots, panelOf, type DhdPanel, type Spot } from '../lib/dhd/view.ts';
-import { dhdButton, type DhdButton } from '../lib/state.ts';
+import type { DhdLink } from '../lib/dhd/link.ts';
+import { lightBetween, panelLight, type DhdLook } from '../lib/dhd/look.ts';
+import { between } from '../lib/dhd/pose.ts';
+import { TAB, domeSpot, keySpots, panelOf, panelPose, type DhdPanel, type Spot } from '../lib/dhd/view.ts';
+import type { DhdButton } from '../lib/state.ts';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
 
@@ -21,11 +25,12 @@ const KEY_CLASS: Record<DhdButton, string> = { next: 'faceKey next', active: 'fa
 const placed = (s: Spot) => ({ left: s.left, top: s.top, width: s.width, height: s.height, clipPath: s.shape });
 
 type Props = {
-  glyphs: readonly Glyph[];
-  gate: GateState | null;
-  selected: string;
-  /** The red button's classes (lib/state.ts redButtonClass). */
-  red: string;
+  keys: readonly DhdKey[];
+  /** What is lit on it (features/Dhd.tsx useDhdLook). */
+  shown: Pick<DhdLook, 'keys' | 'dome' | 'domeNext'>;
+  /** The event horizon shines on it. */
+  shining: boolean;
+  link: DhdLink;
   open: boolean;
   stone: Rgb | null;
   onPress: (glyph: Glyph) => void;
@@ -33,12 +38,11 @@ type Props = {
   onLost: () => void;
 };
 
-export function DhdFace({ glyphs, gate, selected, red, open, stone, onPress, onLost }: Props) {
+export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLost }: Props) {
   const compositor = useContext(CompositorContext);
   const width = useViewportWidth();
   const height = useViewportHeight();
   const panel = useMemo(() => panelOf(width, height), [width, height]);
-  const keys = useMemo(() => dhdKeys(glyphs), [glyphs]);
   const spots = useMemo(() => keySpots(panel.view, keys), [panel, keys]);
   const dome = useMemo(() => domeSpot(panel.view), [panel]);
   const [down, setDown] = useState<DhdLook['down']>(null);
@@ -53,9 +57,8 @@ export function DhdFace({ glyphs, gate, selected, red, open, stone, onPress, onL
     };
   }, [panel.height, height]);
 
-  const buttons = keys.map((k) => dhdButton(k.glyph, gate, selected));
-  const lit = domeOf(gate);
-  const look: DhdLook = { keys: buttons, dome: lit, domeNext: lit === 'armed' && red.includes('next'), down, over, light: panelLight(stone, gate?.phase === 'open') };
+  const buttons = shown.keys;
+  const look: DhdLook = { ...shown, down, over, light: panelLight(stone, shining) };
   /** What the pointer and the keyboard do to a part of it. */
   const touch = (part: number | 'dome') => ({
     onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && setOver(part),
@@ -71,9 +74,10 @@ export function DhdFace({ glyphs, gate, selected, red, open, stone, onPress, onL
   });
 
   return (
-    // (Put away, all of it goes under the screen's foot, the tab's height with it.)
+    <>
+    {compositor && <Drawing panel={panel} height={height} keys={keys} look={look} link={link} open={open} onShown={() => setDrawn(true)} onLost={onLost} />}
+    {/* (Put away, all of it goes under the screen's foot, the tab's height with it.) */}
     <div className={drawn && compositor ? 'dhdFace drawn' : 'dhdFace'} style={{ height: panel.height, transform: open ? 'none' : `translateY(${panel.over + TAB}px)` }} inert={!open}>
-      {compositor && <Drawing panel={panel} keys={keys} look={look} onShown={() => setDrawn(true)} onLost={onLost} />}
       <ul className="faceKeys">
         {keys.map((k, i) => (
           <li key={k.glyph.id}>
@@ -85,18 +89,46 @@ export function DhdFace({ glyphs, gate, selected, red, open, stone, onPress, onL
       </ul>
       <button type="submit" className="faceDome" style={placed(dome)} title={RED_BUTTON} aria-label={RED_BUTTON} {...touch('dome')} />
     </div>
+    </>
   );
 }
 
-/** Its layer of the scene's canvas, over the gate and what stands before it. */
-function Drawing({ panel, keys, look, onShown, onLost }: { panel: DhdPanel; keys: readonly DhdKey[]; look: DhdLook; onShown: () => void; onLost: () => void }) {
+/** How long it takes to come up, ms (as the drawer's buttons do: app.css). */
+const RISE = 500;
+
+/** Its layer of the scene's canvas, over the gate and what stands before it: the window's size, whatever the drawer does. */
+function Drawing({ panel, height, keys, look, link, open, onShown, onLost }: { panel: DhdPanel; height: number; keys: readonly DhdKey[]; look: DhdLook; link: DhdLink; open: boolean; onShown: () => void; onLost: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const told = useRef(false);
+  const last = useRef<number | null>(null);
+  // The panel's place in the window.
+  const up = useMemo(() => {
+    const pose = panelPose(panel.view);
+    const down = height - panel.height;
+    return { pose: { ...pose, at: [pose.at[0], pose.at[1] + down] as const }, box: { ...panel.box, y: panel.box.y + down } };
+  }, [panel, height]);
   useGlCanvas(
     holder,
     DhdRenderer.create,
     (r, now) => {
-      r.draw(keys, panel, window.devicePixelRatio || 1, look, now);
+      const to = open ? 1 : 0;
+      const gone = last.current === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : now - last.current;
+      last.current = now;
+      link.up = link.up < to ? Math.min(to, link.up + gone / RISE) : Math.max(to, link.up - gone / RISE);
+      if (link.up <= 0) {
+        r.prepare(keys);
+        r.hide();
+        return;
+      }
+      const dpr = window.devicePixelRatio || 1;
+      if (link.up >= 1) r.draw(keys, up, dpr, look, now);
+      else {
+        // On its way: from where it stands, or from under the screen's foot.
+        const t = ease(link.up);
+        const from = link.standing ?? { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + panel.height + panel.over + TAB] as const }, light: look.light };
+        const pose = between(from.pose, up.pose, t);
+        r.draw(keys, { pose, box: { x: 0, y: 0, w: panel.width, h: height } }, dpr, { ...look, light: lightBetween(from.light, look.light, t) }, now);
+      }
       if (r.shown && !told.current) {
         told.current = true;
         onShown();

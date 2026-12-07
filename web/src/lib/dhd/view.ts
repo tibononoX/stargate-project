@@ -1,8 +1,9 @@
 // How the DHD is seen as the dialling panel (features/DhdFace.tsx): on a computer by someone standing at it, the gate
-// behind it; on a phone from straight above, as wide as the screen. The same view places the drawing (glDhd.ts) and the
-// buttons over its keys. Pure.
+// behind it; on a phone from straight above, as wide as the screen. The same view places the drawing (pose.ts, glDhd.ts)
+// and the buttons over its keys. Pure.
 import { HEAD, KEY_HEIGHT, OVAL, around, domeOutline, keyOutline, onOval, type DhdKey } from './layout.ts';
 import { ARM_END, feetAt, rimAt } from './mesh.ts';
+import { poseFrom, type Pose } from './pose.ts';
 import type { Rect } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
@@ -21,7 +22,11 @@ function eyeFrame(v: Pick<DhdView, 'raised' | 'distance'>) {
   const [s, c] = [Math.sin(v.raised), Math.cos(v.raised)];
   return { eye: [0, AT + s * v.distance, c * v.distance] as V3, up: [0, c, -s] as V3, ahead: [0, -s, -c] as V3 };
 }
-export const eyeAt = (v: DhdView): V3 => eyeFrame(v).eye;
+/** The panel's DHD as a pose (px from the panel's top left). */
+export function panelPose(v: DhdView): Pose {
+  const { eye, up, ahead } = eyeFrame(v);
+  return poseFrom(eye, [1, 0, 0], up, ahead, v.cx, v.cy, v.focal);
+}
 
 /** Where a place of the DHD is on the panel, px. */
 export function project(v: DhdView, [x, y, z]: V3): [number, number] {
@@ -29,20 +34,6 @@ export function project(v: DhdView, [x, y, z]: V3): [number, number] {
   const [dy, dz] = [y - eye[1], z - eye[2]];
   const far = dy * ahead[1] + dz * ahead[2];
   return [v.cx + (v.focal * x) / far, v.cy - (v.focal * (dy * up[1] + dz * up[2])) / far];
-}
-
-/** The same as a matrix (by columns) into the clip space of a layer laid at `box`. */
-export function viewMatrix(v: DhdView, box: Rect): Float32Array {
-  const { eye, up, ahead } = eyeFrame(v);
-  const [near, far] = [0.3, 6];
-  const [kx, ky] = [(2 * v.focal) / box.w, (2 * v.focal) / box.h];
-  const mx = (2 * (v.cx - box.x)) / box.w - 1;
-  const my = 1 - (2 * (v.cy - box.y)) / box.h;
-  const kz = (far + near) / (far - near);
-  // Each row: what a place's y and z count for, and the eye's own place taken off (x only counts across).
-  const row = (x: number, y: number, z: number, w = 0) => [x, y, z, w - y * eye[1] - z * eye[2]];
-  const rows = [row(kx, mx * ahead[1], mx * ahead[2]), row(0, ky * up[1] + my * ahead[1], ky * up[2] + my * ahead[2]), row(0, kz * ahead[1], kz * ahead[2], (-2 * far * near) / (far - near)), row(0, ahead[1], ahead[2])];
-  return new Float32Array([0, 1, 2, 3].flatMap((c) => rows.map((r) => r[c]!)));
 }
 
 /** The page's narrow layout: a phone. */
@@ -64,6 +55,8 @@ const BACK: readonly V3[] = Array.from({ length: 13 }, (_, i) => {
   const [x, z] = onOval(OVAL.dish, Math.PI - 0.6 + i / 10);
   return [x, 0, z * 1.03];
 });
+/** The line round the head. */
+export const HEAD_OUTLINE: readonly V3[] = [...RIM, ...BACK, [0, HEAD.inner.y0 + 0.09, 0]];
 const FEET: readonly V3[] = Array.from({ length: 24 }, (_, i) => feetAt((i / 24) * 2 * Math.PI));
 /** The dial: what must all be on the screen. */
 const DIAL: readonly V3[] = [...circle(HEAD.outer.r1 + 0.014, 0), ...circle(HEAD.outer.r1, HEAD.outer.y1 + KEY_HEIGHT), ...circle(HEAD.inner.r0, HEAD.inner.y0 + 0.05)];

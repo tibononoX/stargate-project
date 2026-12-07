@@ -150,6 +150,8 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
   out when it is drawn.
 - **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.
 - **An act:** its name in shared `ACTS`, its rule in `acts.ts`, its moments in `anim/acts.ts`.
+- **Something that stands there:** `groundOf`'s `stands`, what he bumps into and is hidden by (the DHD, which he uses with E:
+  docs/DHD_PLAN.md phase 2).
 - **Something to climb:** a solid in `ground.ts`: whatever has an edge within reach is climbed.
 - **A ground:** its kind in `cues.ts` `SurfaceKind`, where it is found in `surfaces.ts`, its traces in `effects.ts`, its sound in
   the soundscape's foley.

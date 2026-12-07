@@ -1,12 +1,17 @@
 // The show's DHD (docs/DHD_PLAN.md): where its keys are, its shape, how it is seen, what is lit.
-import { GLYPHS, type GateState } from '@stargate/shared';
+import { GLYPHS, deriveEnvironment, type Biome, type GateState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { GAP, HEAD, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { solid } from '../src/lib/dhd/symbols.ts';
-import { domeSpot, eyeAt, keySpots, panelOf, project, viewMatrix } from '../src/lib/dhd/view.ts';
+import { between, eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
+import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
+import { domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
+import { eyeOf, groundOf, onScreen, seen } from '../src/lib/character/ground.ts';
+import { moved, standing, STILL } from '../src/lib/character/moves.ts';
+import { buildMount } from '../src/lib/mount.ts';
 import { dhdGlyphs } from '../src/lib/state.ts';
 
 const CHULAK = dhdKeys(dhdGlyphs(GLYPHS, { poo: 7 }));
@@ -145,14 +150,17 @@ describe('the dialling panel', () => {
 
   it('draws a place where its button is', () => {
     const { view, box } = panelOf(1440, 900);
-    const m = viewMatrix(view, box);
+    const pose = panelPose(view);
+    const m = poseMatrix(pose, box);
     for (const p of [[0, 0.1, 0], [0.3, 0.05, -0.2], [-0.6, 0.02, 0.3]] as const) {
       const clip = [0, 1, 2, 3].map((r) => m[r]! * p[0] + m[4 + r]! * p[1] + m[8 + r]! * p[2] + m[12 + r]!);
       const [x, y] = project(view, p);
+      expect(posed(pose, p)[0]).toBeCloseTo(x, 4);
+      expect(posed(pose, p)[1]).toBeCloseTo(y, 4);
       expect(box.x + ((clip[0]! / clip[3]! + 1) / 2) * box.w).toBeCloseTo(x, 2);
       expect(box.y + ((1 - clip[1]! / clip[3]!) / 2) * box.h).toBeCloseTo(y, 2);
       expect(Math.abs(clip[2]! / clip[3]!)).toBeLessThan(1);
-      const eye = eyeAt(view);
+      const eye = eyeOfPose(pose);
       expect(clip[3]!).toBeLessThanOrEqual(Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) + 1e-6);
     }
   });
@@ -213,5 +221,86 @@ describe('what the DHD lights', () => {
     l.step(pressed, 1000);
     expect([...l.keys.subarray(12, 16)]).toEqual([1, 0, 0, 0]);
     expect(l.step(pressed, 1016)).toBe(false);
+  });
+});
+
+describe('the DHD standing by the gate', () => {
+  const desktop = { gate: { cx: 720, top: 54, size: 650 }, view: { width: 1440, height: 900 } };
+  const phone = { gate: { cx: 195, top: 42, size: 390 }, view: { width: 390, height: 844 } };
+  const at = ({ gate, view }: typeof desktop, footing: 'ramp' | 'buried' = 'ramp') => {
+    const eye = eyeOf(gate, footing);
+    const place = dhdPlace(eye, () => 0);
+    return { eye, view, place, pose: standingPose(eye, place) };
+  };
+
+  it.each([['a computer', desktop], ['a phone', phone]] as const)('is all on the screen of %s, to the left of the way to the gate', (_, screen) => {
+    for (const footing of ['ramp', 'buried'] as const) {
+      const { eye, place } = at(screen, footing);
+      const { x0, x1, shape } = dhdClear(eye, place);
+      expect(x0).toBeGreaterThan(0);
+      expect(x1).toBeLessThan(screen.gate.cx - 20);
+      expect(shape.y + shape.h).toBeLessThan(screen.view.height);
+      expect(onScreen(groundOf({ ...screen, footing }), { x: place.x, y: 0, z: place.z + 1.2 })).toBe(true);
+    }
+  });
+
+  it('is seen where the ground it stands on is', () => {
+    const { eye, place, pose } = at(desktop);
+    for (const p of [[0, 0, 0], [0.6, 0.02, 0.1], feetAt(0), feetAt(2)] as const) {
+      const [x, y, z] = toWorld(place, p);
+      const there = seen(eye, { x, y, z });
+      expect(posed(pose, p)[0]).toBeCloseTo(there.x, 3);
+      expect(posed(pose, p)[1]).toBeCloseTo(there.y, 3);
+    }
+    expect(toWorld(place, feetAt(1))[1]).toBeCloseTo(0, 6);
+    // Ways go over and back.
+    const way = toHead(place, [0.3, 0.8, -0.2]);
+    const [a, b] = [toWorld(place, way), toWorld(place, [0, 0, 0])];
+    expect([a[0] - b[0], a[1] - b[1], a[2] - b[2]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.3, 0.8, -0.2]);
+  });
+
+  it('comes up to the player from there, growing all the way', () => {
+    const from = at(desktop).pose;
+    const to = panelPose(panelOf(1440, 900).view);
+    const width = (t: number) => posed(between(from, to, t), [0.6, 0, 0])[0] - posed(between(from, to, t), [-0.6, 0, 0])[0];
+    const steps = Array.from({ length: 11 }, (_, i) => width(i / 10));
+    steps.slice(1).forEach((w, i) => expect(w).toBeGreaterThan(steps[i]!));
+    expect(between(from, to, 0)).toBe(from);
+    expect(between(from, to, 1)).toBe(to);
+  });
+
+  // (From behind its feet to their front: what grows nearer is too low to rise before them.)
+  it('keeps the ground round it clear, and the rest of the land as it was', () => {
+    const base = deriveEnvironment(7, { front: '#7a5', mid: '#683', sky: '#8bd' });
+    for (const biome of ['forest', 'taiga', 'desert', 'rocky', 'jungle'] as Biome[])
+      for (const mount of ['ramp', 'buried'] as const)
+        for (const seed of [7, 1234, 99]) {
+          const input = { seed, environment: { ...base, biome, mount, detail: 1 }, gate: desktop.gate, width: 1920, height: 1080, viewportWidth: 1440, viewportHeight: 900 };
+          const { eye, place } = at(desktop, mount);
+          const clear = dhdClear(eye, place);
+          const feet = Array.from({ length: 24 }, (_, i) => posed(standingPose(eye, place), feetAt(i / 4))[0]);
+          const [bare, with_] = [buildMount(input), buildMount({ ...input, clear })];
+          expect(with_.ground).toBe(bare.ground);
+          expect(with_.behind).toEqual(bare.behind);
+          expect(with_.soils).toEqual(bare.soils);
+          for (const shape of with_.shapes)
+            for (const m of shape.d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)) {
+              const [x, y] = [Number(m[1]), Number(m[2])];
+              if (x > Math.min(...feet) && x < Math.max(...feet) && y > clear.foot + 12 && y < clear.shape.y + clear.shape.h) throw new Error(`${biome} ${mount} ${seed}: ${shape.fill ?? shape.stroke} ${shape.d.length} ${x},${y} in ${JSON.stringify(clear)}`);
+            }
+        }
+  });
+
+  it('is bumped into, hides who is behind it, and is used from close by', () => {
+    const { place } = at(desktop, 'buried');
+    const ground = groundOf({ ...desktop, footing: 'buried', stands: { block: dhdBlock(place), cover: dhdCover(place, CHULAK) } });
+    expect(ground.cover!.triangles.length).toBeGreaterThan(1000);
+    let m = standing({ x: place.x, y: 0, z: place.z + 2.2 }, Math.PI);
+    expect(atDhd(place, m)).toBe(false);
+    for (let i = 0; i < 120; i++) m = moved(m, { ...STILL, z: -1, pace: 'run' }, ground, 1 / 60, 1);
+    // (He stops at its edge: he doesn't go through it, nor get up on it.)
+    expect(m.z).toBeGreaterThan(place.z + 0.5);
+    expect(m.y).toBeLessThan(0.1);
+    expect(atDhd(place, m)).toBe(true);
   });
 });

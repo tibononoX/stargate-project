@@ -1,10 +1,14 @@
 // What the DHD shows, from the gate's state (the same for everyone on the planet) and what this player picked: each
 // key's light, the dome's, the light of the hour on it. Pure.
 import type { GateState } from '@stargate/shared';
+import type { CharacterLight } from '../character/glPerson.ts';
+import type { Sunlight } from '../character/glShadow.ts';
 import { gateShade } from '../gateLight.ts';
 import type { DhdButton } from '../state.ts';
+import { toHead, type DhdPlace } from './place.ts';
 
 type V3 = [number, number, number];
+type V4 = [number, number, number, number];
 
 /** The dome: dark; glowing low once the address is locked, to be pressed; lit from its press until the gate closes. */
 export type DomeLight = 'dark' | 'armed' | 'lit';
@@ -15,13 +19,20 @@ export function domeOf(gate: GateState | null): DomeLight {
   return gate.phase === 'opening' || gate.phase === 'open' || gate.phase === 'closing' ? 'lit' : 'dark';
 }
 
-/** The light on it: the hour's and its shaded side's, the way to it, the open gate's from behind. */
-export type DhdLight = { light: V3; shade: V3; from: V3; horizon: V3 };
+/**
+ * The light on it, ways in the head's frame: the hour's and its shaded side's, the way to it; the open gate's and the way to that;
+ * the air before it (its colour, how much); the sun's shadow of it on the ground (its way, colour and strength; 0: none); how dark the
+ * ground is under it.
+ */
+export type DhdLight = { light: V3; shade: V3; from: V3; horizon: V3; shine: V3; veil: V4; sun: V3; shadow: V4; under: number };
 
 /** The panel is read at night too: at least this much light on it. */
 const LEAST = 0.62;
 /** Over the player's left shoulder. */
 const FROM: V3 = [-0.46, 0.83, 0.31];
+
+/** The gate behind it, its light from a little above. */
+const BEHIND: V3 = [0, 0.2425, -0.9701];
 
 /** The panel's light, as the gate's stone has it (lib/gateLight.ts gateShade), never too dark to read; `open`: the event horizon shines on it. */
 export function panelLight(stone: { r: number; g: number; b: number } | null, open: boolean): DhdLight {
@@ -30,7 +41,34 @@ export function panelLight(stone: { r: number; g: number; b: number } | null, op
   // By night the gate's light shows more.
   const dark = 1 - (k[0] + k[1] + k[2]) / 3;
   const shine = open ? 0.5 + 0.5 * Math.min(1, Math.max(0, dark)) : 0;
-  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: FROM, horizon: [0.3 * shine, 0.6 * shine, 0.95 * shine] };
+  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: FROM, horizon: [0.3 * shine, 0.6 * shine, 0.95 * shine], shine: BEHIND, veil: [0, 0, 0, 0], sun: FROM, shadow: [0, 0, 0, 0], under: 0.5 };
+}
+
+const near = (v: number) => Math.round(v * 250) / 250;
+const part = (v: number) => Math.min(1, Math.max(0, v));
+/** The DHD standing by the gate, lit as the characters are (lib/character/light.ts) and casting its shadow as they do. */
+export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunlight | null): DhdLight {
+  const way = (v: readonly [number, number, number]) => toHead(place, v).map(near) as V3;
+  const glow = lit.glows[0];
+  return {
+    // (Dark bronze by daylight: lighter than in the hand, or it is only a shape.)
+    light: lit.light.map((c) => near(c * 1.3)) as V3,
+    shade: lit.shade.map((c) => near(c * 1.2)) as V3,
+    from: way(lit.from),
+    // (In steps the eye hardly sees: it flickers.)
+    horizon: glow.color.map((c) => Math.round(c * 60) / 60) as V3,
+    shine: way(glow.from),
+    veil: lit.veil ? ([...lit.veil.color, lit.veil.amount].map(near) as V4) : [0, 0, 0, 0],
+    sun: sun ? way(sun.from) : way(lit.from),
+    shadow: sun ? ([...sun.color, sun.strength].map(near) as V4) : [0, 0, 0, 0],
+    under: 0.34 * lit.under,
+  };
+}
+
+/** From one light to another, 0 to 1. */
+export function lightBetween(a: DhdLight, b: DhdLight, t: number): DhdLight {
+  const list = <T extends number[]>(x: T, y: T) => x.map((v, i) => v + (y[i]! - v) * part(t)) as T;
+  return { light: list(a.light, b.light), shade: list(a.shade, b.shade), from: list(a.from, b.from), horizon: list(a.horizon, b.horizon), shine: list(a.shine, b.shine), veil: list(a.veil, b.veil), sun: a.sun, shadow: [a.shadow[0], a.shadow[1], a.shadow[2], a.shadow[3] * (1 - part(t))], under: a.under + (b.under - a.under) * part(t) };
 }
 
 /** All it shows: each key in the layout's order, the key held down and the one pointed at (its place in it, or the dome). */

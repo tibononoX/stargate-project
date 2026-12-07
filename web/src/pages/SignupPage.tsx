@@ -101,7 +101,7 @@ export function SignupPage() {
 
   return (
     <div className="world-split">
-      <StageView className="world-split-stage" env={seen.environment} seed={seed} sky={seen.colors.sky} look={look} set={set} moment={moment} />
+      <StageView className="world-split-stage" env={seen.environment} seed={seed} sky={seen.colors.sky} look={look} set={set} moment={moment} dhd={dialMode === 'dhd'} />
       <section className="auth-card world-split-panel">
         <h1>{planetOnly ? 'Create your planet' : 'Sign up'}</h1>
         <form className="form signup" onSubmit={(e) => void submit(e)}>

@@ -609,7 +609,11 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gate's order, a planet's own symbol at the front), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
                       dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: seen standing at it, from above on a phone; the buttons' shapes), symbols.ts
                       (`KeySymbol`: a letter or a path; the font's outlines made solid), look.ts (what is lit, its light),
-                      glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts
+                      glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts;
+                      place.ts + features/DhdStands.tsx (the one standing in front of the gate, on every world that dials with one: its
+                      place `SPOT`, `dhdClear` what keeps clear of it, lib/mount.ts `Clear`: nothing else of the land changes; what the
+                      characters bump into; E uses it), pose.ts + link.ts (one DHD: opened, the one standing comes up to the player
+                      and is the panel)
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

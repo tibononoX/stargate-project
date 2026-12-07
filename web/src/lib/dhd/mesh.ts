@@ -14,7 +14,10 @@ export const PART = { dish: 0, rim: 1, dial: 2, key: 3, bevel: 4, collar: 5, dom
 /** Numbers a corner: its place, its way out, its part, its key's number (a leg's, for a leg). */
 export const DHD_CORNER = 8;
 
-export type DhdMesh = { corners: Float32Array; triangles: Uint16Array };
+/** `head`: how many of its triangles' corners are the head's (all its lights are there), `solid`: all but the ground's, which come last. */
+export type DhdMesh = { corners: Float32Array; triangles: Uint16Array; head: number; solid: number };
+
+const made = new WeakMap<readonly DhdKey[], DhdMesh>();
 
 /** Where the arms end, radians round from the back. */
 export const ARM_END = 0.5;
@@ -211,7 +214,7 @@ function collar(shell: Shell) {
 /** How far round the ground its shade reaches past its feet, m. */
 export const SHADE = 0.22;
 
-/** The base: what closes the dish underneath, the legs, the core they stand round, its shade on the ground. */
+/** The base: what closes the dish underneath, the legs, the core they stand round. */
 function pedestal(shell: Shell) {
   // Just inside the dish's underside, which leans.
   const under = (z: number) => -z * Math.tan(LEAN) - 0.1;
@@ -251,12 +254,18 @@ function pedestal(shell: Shell) {
     const [x, z] = onOval({ across: 0.3, front: 0.18, back: 0.2 }, turn);
     return { at: upright([x, foot ? -STANDS : under(z), z]), out: upright(unit([x, 0, z])) };
   })), PART.core);
+}
+
+/** The ground round its feet, for its shade. */
+function floor(shell: Shell) {
   const [w, d] = [STANCE.foot.across + 0.11 + SHADE, STANCE.foot.front + 0.11 + SHADE];
   shell.sheet([-1, 1].map((z) => [-1, 1].map((x) => ({ at: upright([x * w, -STANDS, z * d]), out: upright([x, 0, z]) }))), PART.floor);
 }
 
 /** The whole DHD with these keys: its head, then its base. */
 export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
+  const had = made.get(keys);
+  if (had) return had;
   if (keys.length > MAX_KEYS) throw new Error(`a DHD has ${MAX_KEYS} keys at most`);
   const shell = new Shell();
   const { outer, inner } = HEAD;
@@ -275,6 +284,11 @@ export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   const base = inner.y0 + 0.034;
   shell.turned(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * (Math.PI / 2)) * HEAD.dome, base + Math.cos((i / 12) * (Math.PI / 2)) * rise] as const), PART.dome, true);
   rim(shell);
+  const head = shell.triangles.length;
   pedestal(shell);
-  return { corners: new Float32Array(shell.corners), triangles: new Uint16Array(shell.triangles) };
+  const solid = shell.triangles.length;
+  floor(shell);
+  const mesh = { corners: new Float32Array(shell.corners), triangles: new Uint16Array(shell.triangles), head, solid };
+  made.set(keys, mesh);
+  return mesh;
 }

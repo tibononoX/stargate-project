@@ -36,7 +36,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **Buttons**: real ones over the keys, each cut to its key's shape, with the names they had; mouse, touch, Tab and Enter. Until the
   card has drawn it they show the symbols themselves. Put away, they are out of the keyboard's reach (`inert`).
 - The menus stand on it (`--dhd-rise`, app.css); in a low window, over its top rather than off the screen.
-- Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440.
+- Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
+  as many kinds.
 
 ### For a point of origin of its own, later
 
@@ -47,12 +48,21 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   symbol would be. Nothing else of the drawing knows which. The buttons' letters, shown while the card gets ready, would need
   that path too.
 
-## Phase 2: the DHD standing by the gate (waits on the owner's OK)
+## Phase 2: the DHD standing by the gate (done 2026-12-07, for the owner to try)
 
-In front of the gate and to one side, as in the owner's picture, on every world that dials with one: the same model,
-its base with it. Lit by the hour and the weather, its
-shadow under the sun, plants and stones kept clear of it. Its keys light for everyone there; a click opens the panel. The
-character bumps into it (`lib/character/ground.ts`), walks up and presses a key to use it.
+- **Its place** (`lib/dhd/place.ts` `SPOT`): 5 m in front of the gate and 2.8 m to its left, as in the owner's picture, past the wormhole's vortex,
+  turned a little towards the viewer. The same for everyone; on a narrow screen nearer the middle, so it shows whole. On every world that
+  dials with one, under the sea and in caves too; not where the browser draws the scene. The scene viewer, the planet editor and
+  sign-up show it (their `dhd`).
+- **One DHD** (`lib/dhd/link.ts`, `pose.ts`): a click on it, or "Show DHD", brings it up to the player, and it is the panel; put away, it goes
+  back to its place. With the experimental character on it also keeps its place while the panel is up: people stand about it.
+- **Drawn** by `features/DhdStands.tsx`, a layer over the ground and under the characters and the near weather, which is a layer of its own
+  wherever it stands now. Lit as the characters are: the hour, the sun's side, the air, the open gate; its shadow on the ground under the
+  sun, crisp, fading past 1.6 m (`glDhd.ts` `CAST`), as if the ground were level.
+- **The ground round it is clear** (`lib/mount.ts` `Clear`): what would lie there lies beside it, a tree or a rock nearer than it that would rise
+  before it isn't drawn, a lava world's lava keeps off; all the rest of each world stays as it was.
+- **The character** bumps into it, is hidden behind it, and within 1.35 m uses it with E (X or Square on a controller): it opens the
+  panel, or puts it away. He begins across from it, to the right of the steps.
 
 ## Later
 
