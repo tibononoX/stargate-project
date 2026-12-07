@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -198,10 +198,11 @@ describe('the vortex', () => {
     expect(ownOf(-Infinity).seed).toBeGreaterThanOrEqual(0);
   });
 
-  it('is tuned by a few sliders (the owner: more were confusing), the defaults inside their ranges', () => {
-    expect(VORTEX_SLIDERS.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    for (const group of new Set(VORTEX_SLIDERS.map((s) => s.group))) expect(VORTEX_SLIDERS.filter((s) => s.group === group).length, group).toBeLessThanOrEqual(9);
-    for (const { key, min, max } of VORTEX_SLIDERS) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
+  it('is tuned phase by phase, a few sliders each (the owner: too many at once were confusing), the defaults inside their ranges', () => {
+    const all = PHASES.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
+    expect(all.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
+    for (const phase of PHASES) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(7);
+    for (const { key, min, max } of all) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 
   it('is blurred the way it moves: growing as it comes, the other way as it goes, not as it stands, never at rest', () => {
@@ -226,6 +227,12 @@ describe('the vortex', () => {
       for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms, form)).toEqual(discAt('closing', ms));
     }
     expect(sided(0.4, 0.6)).toBeCloseTo(0.4);
+    // However agitated the surface is set to be, all white as it starts and at rest once clear.
+    for (const agitation of [0, 1.6]) for (const settle of [0.3, 5]) {
+      const form = { ...VORTEX_DEFAULTS, agitation, settle, toRim: 1.2, behind: 0, whole: 0.9, fills: 4 };
+      expect(discAt('opening', WHEN.white, form).froth).toEqual([1.3, expect.closeTo(1.04, 0), expect.any(Number)]);
+      expect(discAt('opening', WHEN.clear, form).froth).toEqual([0, 0, 0]);
+    }
     expect([sided(0.4, 0), sided(0.2, 0.9)].map((v) => +v.toFixed(2))).toEqual([1, 0.08]);
   });
 

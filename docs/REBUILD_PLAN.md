@@ -656,7 +656,8 @@ and clips (references only: nothing taken from them, none in the repo).
 - **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, patched, a whiter tone, more flecks, a supple fabric.
 - **Its blur** (`web/src/lib/glBlur.ts`, the owner's request): the vortex's outline softened, its inside as crisp as ever; a motion blur
   and a plain softness can be turned on in the tool (0 by default). How the disc forms has sliders of its own there ("Flare and
-  white": how white, how torn, from which side, its glow...); the closing keeps its own look whatever they are.
+  white": how white, how torn, from which side, its glow...), and the agitated surface behind the vortex ("Agitated surface": its flakes, its boil, its waves,
+  how it calms down); the closing keeps its own look whatever they are.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
 - **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only
@@ -670,7 +671,7 @@ and clips (references only: nothing taken from them, none in the repo).
   a replay speed for the picture and the sound together (`tuner/gateSound.ts`: played from memory, drawn out at its own pitch), a
   frame at a time; a timeline across its foot (the owner's request), the spectrum of
   the sound and how loud it is, each moment of `WHEN` and `SHUTS` a key to drag along it (`tuner/SoundTimeline.tsx`, `timeline.ts`:
-  `moveMoments`, never the game's); a few sliders in three groups (the owner:
+  `moveMoments`, never the game's); its sliders folded by phase, flecks to settling, each as it looks and as it behaves, each phase played alone in a loop (the owner:
   forty-five were confusing), copied out to become the defaults.
 - **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
   for under two seconds; its programs 0.25 s to compile the first time, aside. In Firefox the scene holds still while programs

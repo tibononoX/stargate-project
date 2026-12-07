@@ -13,7 +13,7 @@
 // each, never a flicker.
 // No two are alike (the owner's request, 2026-12-07): each opening and each closing has its own look, `ownOf`, drawn from the
 // moment it began, so every player sees the same one. Only its look: when things happen stays the sounds'.
-// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is eight numbers (the owner:
+// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is a few numbers a phase (the owner:
 // more were confusing) and when each thing happens, on the event horizon's page (src/tuner/HorizonTuner.tsx, /tools/horizon).
 import { TIMINGS, seededRandom, type GateState } from '@stargate/shared';
 import type { Rgb01 } from './horizonGlow.ts';
@@ -72,45 +72,106 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
   Object.assign(SHUTS, shuts);
 }
 
-/**
- * The owner's settings (2026-12-07). Its size (1: as big as in the show), how far its bubbles stand out, how streaked,
- * blue, clear as water and frayed it is, how far the disc stretches with it, the flecks.
- * As the disc forms (the owner's request; the closing keeps its own, `FOAM`): how white it is, how much of that is left behind the
- * vortex; how torn its edges, how fine its pieces, how far it comes from two sides rather than all round, how far ahead one of them
- * is, the glow before it, how soft its edge, and whether it rushes at first or at the end. Then its blur (lib/glBlur.ts): its outline's,
- * by how it moves, and all over.
- */
+/** The owner's settings (2026-12-07), by the opening's phases: what each is, VORTEX_SLIDERS says. The closing keeps its own look (`FOAM`), but for how many flecks. */
 export const VORTEX_DEFAULTS = {
-  size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, fabric: 0.59, flecks: 1.4,
-  white: 1, whiteLeft: 0.45, torn: 0.42, pieces: 1, sides: 0.6, lead: 0.17, glow: 1, softEdge: 0.02, rush: 0.9,
-  edge: 0.3, motion: 0, haze: 0,
+  flecks: 1.4, fleckSize: 1, fleckSpread: 1, twinkle: 1,
+  glow: 1, softEdge: 0.02, torn: 0.42, pieces: 1, sides: 0.6, lead: 0.17, rush: 0.9,
+  white: 1, whiteLeft: 0.45, whole: 0, breaks: 0.75,
+  size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, edge: 0.3,
+  behind: 0.2, fabric: 0.59,
+  agitation: 1, toRim: 0.5, fills: 1,
+  afterglow: 0.6, waves: 1, waveSpeed: 1, settle: 1.5,
+  flakes: 1, flakeEdge: 0.05, milk: 1, boil: 1,
+  motion: 0, haze: 0,
 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
-/** What the disc's look as it forms is made of. */
-export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'torn' | 'lead' | 'softEdge' | 'rush'>;
-export type SliderGroup = 'The vortex' | 'Flare and white' | 'Blur';
-export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string; group?: SliderGroup }[] = [
-  { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
-  { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
-  { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
-  { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
-  { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
-  { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
-  { key: 'fabric', label: 'Fabric', min: 0, max: 1, step: 0.01, hint: 'how much the disc stretches into it: left stiff, right elastic, up to the rim' },
-  { key: 'flecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks as it forms and closes' },
-  { key: 'white', label: 'Whiteness', min: 0, max: 1, step: 0.01, hint: 'left: pale blue, right: pure white', group: 'Flare and white' },
-  { key: 'whiteLeft', label: 'White left', min: 0, max: 1, step: 0.01, hint: 'how much white stays on the disc as the kawoosh comes out', group: 'Flare and white' },
-  { key: 'glow', label: 'Glow', min: 0, max: 2, step: 0.02, hint: 'the soft light ahead of the white', group: 'Flare and white' },
-  { key: 'softEdge', label: 'Soft edge', min: 0.01, max: 0.6, step: 0.01, hint: 'left: cut out, right: melting in', group: 'Flare and white' },
-  { key: 'torn', label: 'Torn', min: 0, max: 0.9, step: 0.01, hint: 'left: a smooth front, right: ragged', group: 'Flare and white' },
-  { key: 'pieces', label: 'Pieces', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: fine', group: 'Flare and white' },
-  { key: 'sides', label: 'From the sides', min: 0, max: 0.9, step: 0.01, hint: 'left: from all round the ring, right: from two sides', group: 'Flare and white' },
-  { key: 'lead', label: 'One side first', min: 0, max: 0.8, step: 0.01, hint: 'how far one side is ahead of the other', group: 'Flare and white' },
-  { key: 'rush', label: 'Rush', min: 0.3, max: 3, step: 0.05, hint: 'left: fast at first, right: fast at the end', group: 'Flare and white' },
-  { key: 'edge', label: 'Edge blur', min: 0, max: 1, step: 0.01, hint: "the kawoosh's outline only, its inside stays crisp", group: 'Blur' },
-  { key: 'motion', label: 'Motion blur', min: 0, max: 2, step: 0.02, hint: 'smeared the way it moves, only while it moves', group: 'Blur' },
-  { key: 'haze', label: 'Softness', min: 0, max: 1, step: 0.01, hint: 'all of the opening out of focus', group: 'Blur' },
-];
+/** What the disc's look at each moment is made of (discAt). */
+export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle'>;
+/** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
+export const PHASES = ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Settling', 'Flakes on the disc', 'Blur'] as const;
+export type Phase = (typeof PHASES)[number];
+export type VortexSlider = { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string };
+export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: VortexSlider[] }> = {
+  Flecks: {
+    looks: [
+      { key: 'flecks', label: 'How many', min: 0, max: 2, step: 0.05, hint: 'the small sparks (as it closes too)' },
+      { key: 'fleckSize', label: 'Size', min: 0.4, max: 2.5, step: 0.05, hint: 'left: big, right: small' },
+    ],
+    behaves: [
+      { key: 'fleckSpread', label: 'Spread', min: 0.4, max: 2.5, step: 0.05, hint: 'left: only near the ring, right: all over' },
+      { key: 'twinkle', label: 'Twinkle', min: 0, max: 4, step: 0.1, hint: 'how fast they come and go' },
+    ],
+  },
+  Flare: {
+    looks: [
+      { key: 'glow', label: 'Glow', min: 0, max: 2, step: 0.02, hint: 'the soft light ahead of the white' },
+      { key: 'softEdge', label: 'Soft edge', min: 0.01, max: 0.6, step: 0.01, hint: 'left: cut out, right: melting in' },
+      { key: 'torn', label: 'Torn', min: 0, max: 0.9, step: 0.01, hint: 'left: a smooth front, right: ragged' },
+      { key: 'pieces', label: 'Pieces', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: fine' },
+    ],
+    behaves: [
+      { key: 'sides', label: 'From the sides', min: 0, max: 0.9, step: 0.01, hint: 'left: from all round the ring, right: from two sides' },
+      { key: 'lead', label: 'One side first', min: 0, max: 0.8, step: 0.01, hint: 'how far one side is ahead of the other' },
+      { key: 'rush', label: 'Rush', min: 0.3, max: 3, step: 0.05, hint: 'left: fast at first, right: fast at the end' },
+    ],
+  },
+  'White disc': {
+    looks: [
+      { key: 'white', label: 'Whiteness', min: 0, max: 1, step: 0.01, hint: 'left: pale blue, right: pure white' },
+      { key: 'whiteLeft', label: 'White left', min: 0, max: 1, step: 0.01, hint: 'how much white stays near the ring as it breaks up' },
+    ],
+    behaves: [
+      { key: 'whole', label: 'Stays whole', min: 0, max: 0.9, step: 0.01, hint: 'left: breaks up at once, right: whole until the kawoosh' },
+      { key: 'breaks', label: 'Breaks up', min: 0.2, max: 3, step: 0.05, hint: 'left: suddenly, right: slowly, then fast' },
+    ],
+  },
+  Kawoosh: {
+    looks: [
+      { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
+      { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
+      { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
+      { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
+      { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
+      { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
+      { key: 'edge', label: 'Edge blur', min: 0, max: 1, step: 0.01, hint: 'its outline only, its inside stays crisp' },
+    ],
+    behaves: [],
+  },
+  'Behind the kawoosh': {
+    looks: [{ key: 'behind', label: 'How white', min: 0, max: 1, step: 0.01, hint: 'the flakes on the disc while the kawoosh is out' }],
+    behaves: [{ key: 'fabric', label: 'Fabric', min: 0, max: 1, step: 0.01, hint: 'how much the disc stretches into it: left stiff, right elastic, up to the ring' }],
+  },
+  'Sucked back in': {
+    looks: [
+      { key: 'agitation', label: 'How white', min: 0, max: 1.6, step: 0.01, hint: 'how much of the disc is white flakes as the kawoosh sinks in' },
+      { key: 'toRim', label: 'To the ring', min: 0, max: 1.2, step: 0.01, hint: 'left: only in the middle, right: up to the ring' },
+    ],
+    behaves: [{ key: 'fills', label: 'Fills', min: 0.3, max: 4, step: 0.05, hint: 'left: white as soon as it is sucked in, right: only at the end' }],
+  },
+  Settling: {
+    looks: [{ key: 'afterglow', label: 'Afterglow', min: 0, max: 1.5, step: 0.01, hint: 'the light left in the middle once the flakes are gone' }],
+    behaves: [
+      { key: 'settle', label: 'Calms down', min: 0.3, max: 5, step: 0.05, hint: 'left: at once, right: late (the Clear marker says by when)' },
+      { key: 'waves', label: 'Waves', min: 0, max: 3, step: 0.05, hint: 'how strong the rings that run over it are' },
+      { key: 'waveSpeed', label: 'Wave speed', min: 0.4, max: 2.5, step: 0.05, hint: 'how fast the broad ones run to the ring and back' },
+    ],
+  },
+  'Flakes on the disc': {
+    looks: [
+      { key: 'flakes', label: 'Size', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: small (from the white disc to the calm)' },
+      { key: 'flakeEdge', label: 'Edges', min: 0.01, max: 0.6, step: 0.01, hint: 'left: cut out, right: soft' },
+      { key: 'milk', label: 'Between them', min: 0, max: 1.2, step: 0.01, hint: 'left: the deep blue, right: milky' },
+    ],
+    behaves: [{ key: 'boil', label: 'Boil', min: 0, max: 8, step: 0.1, hint: 'how fast they change' }],
+  },
+  Blur: {
+    looks: [
+      { key: 'motion', label: 'Motion blur', min: 0, max: 2, step: 0.02, hint: 'smeared the way it moves, only while it moves' },
+      { key: 'haze', label: 'Softness', min: 0, max: 1, step: 0.01, hint: 'all of the opening out of focus' },
+    ],
+    behaves: [],
+  },
+};
 /** How it looks besides, not tuned: its length, its head's radius, its neck's, how far it may lean (m). */
 const SHAPE = { length: 5.4, head: 2.25, neck: 1.7, lean: 0.3 } as const;
 /** The disc's foam: how ragged, how fine, how far from the sides it closes in, how far ahead one side is. */
@@ -123,12 +184,12 @@ const FOAM = { ragged: 0.42, patch: 3.2, sides: 0.6, lag: 0.17 } as const;
  * where x + y·r + z·side + noise·w is over 0; `white`: which of it is white,
  * the same way (x + y·r + noise·z), its edge `soft`; `base`, what is not is a pale blue, 0 (none: the surface shows) to 1;
  * `azure`, the blue of the light round it. `surface`: whether the event horizon itself shows under it, its own glow swollen
- * by `swell`; `froth`, how deep it is in its own (FRAGMENT_SHADER), in the middle and at the rim, and how far out the middle's reaches. `light`: what the disc gives off, against the calm surface's 1; `pale`: how white that light is.
+ * by `swell`; `froth`, how deep it is in its own (FRAGMENT_SHADER), in the middle and at the rim, and how far out the middle's reaches; `loose`, 0 to 1, how far it is from the all white it starts as. `light`: what the disc gives off, against the calm surface's 1; `pale`: how white that light is.
  */
-export type DiscLook = { mask: [number, number, number, number]; white: [number, number]; azure: number; surface: boolean; swell: number; froth: readonly [middle: number, rim: number, reach: number]; foam: boolean; light: number; pale: number };
+export type DiscLook = { mask: [number, number, number, number]; white: [number, number]; azure: number; surface: boolean; swell: number; froth: readonly [middle: number, rim: number, reach: number]; loose: number; foam: boolean; light: number; pale: number };
 
 const WHOLE = 4;
-const CALM: DiscLook = { mask: [WHOLE, 0, 0, 0], white: [-WHOLE, 0], azure: 0, surface: true, swell: 0, froth: [0, 0, 0], foam: false, light: 1, pale: 0 };
+const CALM: DiscLook = { mask: [WHOLE, 0, 0, 0], white: [-WHOLE, 0], azure: 0, surface: true, swell: 0, froth: [0, 0, 0], loose: 0, foam: false, light: 1, pale: 0 };
 /** The light at its whitest, against the calm surface's (lib/horizonGlow.ts FLICKER_MAX). */
 const BRIGHTEST = 1.45;
 /** The light's colour changes in a few steps (each draws the scene's page again). */
@@ -184,24 +245,28 @@ export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX
   // to its blue, and the white left there is what comes out (the owner's rule: the vortex is the event horizon stretching out,
   // not something that appears on it). As the vortex sinks back into it, whiter again in the middle; then the flakes thin out
   // into the middle and are its glints; its own glow settles last.
-  const fades = along(ms, w.white - 20, burst + 220);
+  const fades = along(ms, mix(w.white - 20, burst + 220, form.whole), burst + 220);
   const out = along(ms, burst + 60, full + 50);
-  const sinks = smooth(along(ms, back, flat));
+  const sinks = smooth(along(ms, back, flat) ** form.fills);
   const settles = along(ms, flat - 80, clear);
   const gone = along(ms, flat, clear);
+  // (All white at first, whatever is set.)
+  const loose = smooth(out);
+  const white = mix(1, form.agitation, sinks);
   return {
     ...CALM,
-    froth: [mix(1.3, 1.02, sinks) * (1 - settles ** 1.5), mix(mix(mix(1.04, form.whiteLeft, fades ** 0.75), 0.45 * form.whiteLeft, smooth(out)), 0.5, sinks) * (1 - smooth(clamp01(settles * 1.5))), mix(0.75, 0.2, smooth(fades)) * (1 - out)],
-    swell: 0.6 * (1 - smooth(along(ms, flat + 250, end))),
+    loose,
+    froth: [white * mix(1.3, 1.02, sinks) * (1 - settles ** form.settle), white * mix(mix(mix(1.04, form.whiteLeft, fades ** form.breaks), form.behind, loose), form.toRim, sinks) * (1 - smooth(clamp01(1.5 * settles ** (form.settle / 1.5)))), mix(0.75, 0.2, smooth(fades)) * (1 - out)],
+    swell: form.afterglow * (1 - smooth(along(ms, flat + 250, end))),
     light: mix(mix(BRIGHTEST, 0.9 * BRIGHTEST, along(ms, full, flat)), 1, smooth(gone)),
     pale: whitish * (1 - stepped(gone)),
   };
 }
 
 /** The wave the vortex sends over the surface as it sinks back in (the owner's request): how far its front has run, in the disc's radius (past the rim, what comes back from it), and how high it is, 0 to 1. */
-export function swellAt(ms: number): [number, number] {
+export function swellAt(ms: number, speed = 1): [number, number] {
   const k = along(ms, WHEN.flat - 260, WHEN.calm - 50);
-  return k <= 0 || k >= 1 ? [0, 0] : [2.4 * k ** 0.9, smooth(clamp01(k / 0.06)) * (1 - k) ** 1.2];
+  return k <= 0 || k >= 1 ? [0, 0] : [2.4 * speed * k ** 0.9, smooth(clamp01(k / 0.06)) * (1 - k) ** 1.2];
 }
 
 /**
