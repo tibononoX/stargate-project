@@ -250,6 +250,36 @@ function read(gl: WebGL2RenderingContext, e: Entry) {
   e.setups = [];
 }
 
+/** A program's sources. */
+export type Sources = readonly [vs: string, fs: string];
+
+/**
+ * Programs that will be wanted, but not yet, made ready in the quiet once the scene shows: one at a time, the first `first` ms
+ * after it began, each next one `apart` ms after the last was ready (in Firefox the scene holds still while one compiles:
+ * several short moments, spread out, not a long one as the page loads). `hurry`: all that is left, at once.
+ */
+export class Ahead {
+  private asked: ProgramRef[] = [];
+  private next: number | null = null;
+
+  constructor(
+    private gl: WebGL2RenderingContext,
+    private sources: readonly Sources[],
+    private first: number,
+    private apart: number,
+  ) {}
+
+  step(now: number, hurry: boolean) {
+    const ask = () => this.asked.push(requestProgram(this.gl, ...this.sources[this.asked.length]!));
+    if (hurry) while (this.asked.length < this.sources.length) ask();
+    if (this.asked.length === this.sources.length) return;
+    this.next ??= now + this.first;
+    const last = this.asked.at(-1);
+    if (last && !last.get() && !last.failed) this.next = now + this.apart;
+    else if (now >= this.next) ask();
+  }
+}
+
 /**
  * Every program in `refs` resolved, or null while one is still on its way; `failed` if one will never be ready.
  */

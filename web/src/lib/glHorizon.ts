@@ -4,7 +4,7 @@
 // surface gives off, for the ground and the air round the gate (lib/horizonGlow.ts).
 import type { Veil } from './gateLight.ts';
 import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams, type Wave } from './eventHorizon.ts';
-import { requestProgram, resolveAll, type Program } from './glProgram.ts';
+import { requestProgram, resolveAll, type Program, type Sources } from './glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
 import { SHUTS, WHEN, discAt, glowOf, ownOf, pullAt, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
@@ -85,11 +85,16 @@ function lightMeter(gl: WebGL2RenderingContext) {
   };
 }
 
-/** Its programs, compiled aside (lib/glProgram.ts): asked for ahead by lib/glVortex.ts, so that they are there as the gate opens. */
-export const horizonPrograms = (gl: WebGL2RenderingContext) => ({
-  surface: requestProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER),
-  phase: requestProgram(gl, VERTEX_SHADER, PHASE_SHADER),
-  foam: requestProgram(gl, FOAM_VERTEX, FOAM_SHADER),
+/** Its programs: lib/glVortex.ts has them ready ahead, so that they are there as the gate opens. */
+export const HORIZON_SOURCES = {
+  surface: [VERTEX_SHADER, FRAGMENT_SHADER],
+  phase: [VERTEX_SHADER, PHASE_SHADER],
+  foam: [FOAM_VERTEX, FOAM_SHADER],
+} as const satisfies Record<string, Sources>;
+const horizonPrograms = (gl: WebGL2RenderingContext) => ({
+  surface: requestProgram(gl, ...HORIZON_SOURCES.surface),
+  phase: requestProgram(gl, ...HORIZON_SOURCES.phase),
+  foam: requestProgram(gl, ...HORIZON_SOURCES.foam),
 });
 
 /** What the surface shows this frame. */

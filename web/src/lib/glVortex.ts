@@ -6,14 +6,14 @@
 // (lib/vortex.ts `placePuffs`), over a plain body that fills the gaps; tufts at their edges; four flat tones, white above,
 // pale blue below, broken by fine streaks the way they go; the bluer and the thinner, the clearer: what is behind shows through,
 // and the light glints off its wet skin (the owner's request). No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
-// rest of the time the layer is one pixel. Its programs, and the event horizon's, are asked for a moment after the scene is
-// there, so that they are ready when the gate opens.
+// rest of the time the layer is one pixel. Its programs, and the event horizon's, are made ready one by one once
+// the scene has been there for a while, or at once as the gate stirs.
 import { NOISE } from './eventHorizon.ts';
 import type { Veil } from './gateLight.ts';
 import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
-import { horizonPrograms } from './glHorizon.ts';
-import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
+import { HORIZON_SOURCES } from './glHorizon.ts';
+import { Ahead, ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
 import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, turbulentAt, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
@@ -26,8 +26,9 @@ const BUBBLES = 900;
 /** At most this many pixels are drawn; fewer on a phone (its three pixels a px, on a card many times slower). */
 const MOST_PIXELS = 1_700_000;
 const MOST_ON_A_PHONE = 900_000;
-/** Its programs are asked for this long after the scene is made, ms (at once if the gate stirs before). */
-const PREPARED = 3000;
+/** Its programs are made ready from this long after the scene is made, ms, this far apart (all at once if the gate stirs before). */
+const PREPARED = 8000;
+const APART = 1500;
 /** An iris closing on it: it is gone in this long, ms. */
 const CUT = 250;
 /** How deep its puffs' tufts are, of their radius, at the most frayed; and how far their lumps and tufts stand out, m. */
@@ -358,8 +359,11 @@ export type VortexFrame = {
 export class VortexRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
-  private refs: Record<'body' | 'puffs' | 'bubbles', ProgramRef> | null = null;
-  private programs: Record<'body' | 'puffs' | 'bubbles', Program> | null = null;
+  private ahead: Ahead;
+  private refs: Record<'body' | 'puffs', ProgramRef> | null = null;
+  private programs: Record<'body' | 'puffs', Program> | null = null;
+  /** Under the sea only. */
+  private bubbles: ProgramRef | null = null;
   private body: Buffers | null = null;
   private puff: Buffers | null = null;
   private placed: WebGLBuffer | null = null;
@@ -368,7 +372,6 @@ export class VortexRenderer {
   private puffs: { at: number; all: Puff[] } | null = null;
   private empty: WebGLVertexArrayObject | null = null;
   private samples: Samples;
-  private made: number | null = null;
   private shown = false;
   /** When the iris closed on this opening's, ms into it. */
   private cut: { at: number; ms: number } | null = null;
@@ -384,6 +387,7 @@ export class VortexRenderer {
     this.surface = surface;
     this.gl = surface.gl;
     this.samples = new Samples(this.gl, true);
+    this.ahead = new Ahead(this.gl, [...Object.values(HORIZON_SOURCES), [VS, FS], [PUFF_VS, FS]], PREPARED, APART);
   }
 
   private hide() {
@@ -405,19 +409,17 @@ export class VortexRenderer {
   draw(now: number, f: VortexFrame) {
     const gl = this.gl;
     if (gl.isContextLost() || this.still) return;
-    this.made ??= now;
-    if (!this.refs) {
-      if (!f.soon && !f.vortex && now - this.made < PREPARED) return;
-      horizonPrograms(gl);
-      this.refs = { body: requestProgram(gl, VS, FS), puffs: requestProgram(gl, PUFF_VS, FS), bubbles: requestProgram(gl, BUBBLE_VS, BUBBLE_FS) };
-    }
     const { vortex, ms, sea, params } = f;
+    const stirs = f.soon || !!vortex;
+    this.ahead.step(now, stirs);
+    if (stirs && sea) this.bubbles ??= requestProgram(gl, BUBBLE_VS, BUBBLE_FS);
     // (From a little before: its layer is there as it bursts out.)
     if (!vortex || ms < WHEN.flare || ms > lastOf(sea)) return this.hide();
     if (this.cut && this.cut.at !== vortex.at) this.cut = null;
     if (!vortex.clear) this.cut ??= { at: vortex.at, ms };
     // (Shut before it came: nothing comes.)
     if (this.cut && this.cut.ms < WHEN.burst) return this.hide();
+    this.refs ??= { body: requestProgram(gl, VS, FS), puffs: requestProgram(gl, PUFF_VS, FS) };
     this.programs ??= resolveAll(this.refs).programs;
     if (!this.programs) return;
     this.body ??= uploadMesh(gl, skin(), [[0, 2, 0]], 2);
@@ -487,8 +489,9 @@ export class VortexRenderer {
       gl.bindVertexArray(this.puff.vao);
       gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
     }
-    if (sea) {
-      const u = use(this.programs.bubbles);
+    const bubbles = sea ? this.bubbles?.get() : null;
+    if (bubbles) {
+      const u = use(bubbles);
       gl.uniform1f(u.u_ms!, ms);
       gl.uniform1f(u.u_cut!, this.cut?.ms ?? 1e6);
       gl.uniform3f(u.u_when!, WHEN.burst, WHEN.full, WHEN.flat);

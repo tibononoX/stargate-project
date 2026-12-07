@@ -1,7 +1,7 @@
 // The scene's shader programs compiled without holding the page (lib/glProgram.ts), on a fake WebGL2 context that
 // says when each program and each fence is done and counts what the page would have waited on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
+import { Ahead, compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
 
 type FakeProgram = { id: number; shaders: string[]; done: boolean; ok: boolean };
 type FakeSync = { signaled: boolean; deleted: boolean };
@@ -112,6 +112,41 @@ afterEach(() => {
   // (A wave one test leaves on its way would hold the next one's canvas.)
   for (const f of fakes.splice(0)) f.lost = true;
   vi.restoreAllMocks();
+});
+
+describe('programs wanted later', () => {
+  const sources = [['vs', 'a'], ['vs', 'b'], ['vs', 'c']] as const;
+
+  it('are made ready one at a time once the scene has settled, each a while after the last was ready', async () => {
+    // (Firefox: in waves, the scene held still while one compiles.)
+    const [f, gl] = fake(false);
+    const ahead = new Ahead(gl, sources, 8000, 1500);
+    const at = async (ms: number) => {
+      ahead.step(ms, false);
+      await endOfTask();
+      return f.programs.length;
+    };
+    expect([await at(0), await at(7999), await at(8000), await at(8100), await at(20_000)]).toEqual([0, 0, 1, 1, 1]);
+    f.syncs[0]!.signaled = true;
+    expect([await at(20_100), await at(21_400), await at(21_500)]).toEqual([1, 1, 2]);
+    // One that fails holds none back.
+    f.programs[1]!.ok = false;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    f.syncs[1]!.signaled = true;
+    expect(await at(40_000)).toBe(3);
+    expect(await at(60_000)).toBe(3);
+  });
+
+  it('are all asked for at once when they are wanted before, none twice', async () => {
+    const [f, gl] = fake(true);
+    const ahead = new Ahead(gl, sources, 8000, 1500);
+    ahead.step(0, false);
+    ahead.step(8000, false);
+    expect(f.programs).toHaveLength(1);
+    ahead.step(8100, true);
+    ahead.step(8200, true);
+    expect(f.programs.map((p) => p.shaders[1])).toEqual(['a', 'b', 'c']);
+  });
 });
 
 describe('the scene’s shader programs, compiled aside', () => {
