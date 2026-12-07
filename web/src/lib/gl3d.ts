@@ -100,7 +100,7 @@ export class Samples {
   }
 
   /** What was drawn, laid on a surface of the same size (null: nowhere). */
-  end(surface: Surface | null) {
+  end(surface: Pick<Surface, 'fbo' | 'bind'> | null): void {
     const gl = this.gl;
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);

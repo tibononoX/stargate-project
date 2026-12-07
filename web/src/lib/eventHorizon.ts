@@ -216,6 +216,9 @@ void main() {
   gl_FragColor = vec4(hi / 255.0, v - hi, 0.0, 1.0);
 }`;
 
+/** GLSL: the opening's white at its bluest (lib/vortex.ts VORTEX_DEFAULTS.white 0). */
+export const BLUEST = 'vec3(0.60, 0.79, 0.98)';
+
 export const FOAM_VERTEX = `#version 300 es
 layout(location = 0) in vec2 a_pos;
 out vec2 v_p;
@@ -246,6 +249,8 @@ uniform vec2 u_white;
 // The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
 uniform float u_azure;
 uniform float u_flecks;
+// As it forms: the glow ahead of it, how soft its edge is, how white it is.
+uniform vec3 u_form;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -267,7 +272,8 @@ void main() {
   float edge = 1.0 - smoothstep(1.0 - u_px * 1.5, 1.0, r);
   if (edge <= 0.0) discard;
   vec2 q = p * u_patch + u_seed * 40.0;
-  vec3 fringe = mix(vec3(0.82, 0.92, 1.0), vec3(0.10, 0.42, 0.96), u_azure);
+  vec3 whitest = mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_form.z);
+  vec3 fringe = mix(mix(${BLUEST}, vec3(0.82, 0.92, 1.0), u_form.z), vec3(0.10, 0.42, 0.96), u_azure);
   float there = 1.0;
   float halo = 0.0;
   vec4 fleck = vec4(0.0);
@@ -276,9 +282,9 @@ void main() {
     vec2 m = p - u_middle;
     vec2 sided = vec2(dot(m, u_side), u_long * dot(m, vec2(-u_side.y, u_side.x)));
     float d = u_mask.x + u_mask.y * length(sided) + u_mask.z * dot(p, u_side) + u_mask.w * 2.0 * rag;
-    there = smoothstep(-0.02, 0.02, d);
+    there = smoothstep(-u_form.y, u_form.y, d);
     // (As it forms, a soft white glow ahead of it, going over into it.)
-    halo = smoothstep(mix(-0.62, -0.34, u_azure), 0.0, d);
+    halo = smoothstep(mix(-0.62 * max(0.05, u_form.x), -0.34, u_azure), 0.0, d) * min(1.0, u_form.x);
     halo *= mix(0.35 + 0.65 * halo, 0.8 * halo, u_azure);
     // The flecks: many near it, fewer further off, in clusters (the owner's choice, over ones that came in from the rim).
     float near = u_flecks * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
@@ -292,7 +298,7 @@ void main() {
   }
   // (Where it glows over the surface, blue before it is white.)
   float white = smoothstep(-0.6, 0.6, u_white.x + u_white.y * r);
-  vec3 c = mix(vec3(0.36, 0.56, 0.96), vec3(0.97, 0.99, 1.0), smoothstep(0.35, 0.95, white));
+  vec3 c = mix(vec3(0.36, 0.56, 0.96), whitest, smoothstep(0.35, 0.95, white));
   float a = white * there;
   // Over what light there is round it, its flecks.
   vec4 round = vec4(mix(fringe, fleck.rgb, fleck.a), max(halo, fleck.a));
@@ -339,6 +345,8 @@ uniform float u_waveTurb;
 uniform vec4 u_waves[4];
 // As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number; how far out the middle's reaches before it thins.
 uniform vec4 u_froth;
+// How white its flakes are.
+uniform float u_white;
 // The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
 // surface is drawn to its middle, the vortex stretched out of it, and how fast that falls towards the ring.
 uniform vec4 u_swell;
@@ -459,7 +467,7 @@ void main() {
     col += vec3(0.16, 0.2, 0.22) * clamp(crest, -1.0, 1.0) * min(k, 1.0);
     col = mix(col, vec3(0.47, 0.64, 0.87), 0.9 * smoothstep(0.12, 0.75, k));
     col = mix(col, vec3(0.72, 0.84, 0.97), 0.8 * smoothstep(cut - 0.13, cut - 0.07, f) * smoothstep(0.05, 0.3, k));
-    col = mix(col, vec3(0.97, 0.99, 1.0), smoothstep(cut, cut + 0.05, f) * smoothstep(0.0, 0.1, k));
+    col = mix(col, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white), smoothstep(cut, cut + 0.05, f) * smoothstep(0.0, 0.1, k));
   }
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)

@@ -75,10 +75,21 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
 /**
  * The owner's settings (2026-12-07). Its size (1: as big as in the show), how far its bubbles stand out, how streaked,
  * blue, clear as water and frayed it is, how far the disc stretches with it, the flecks.
+ * As the disc forms (the owner's request; the closing keeps its own, `FOAM`): how white it is, how much of that is left behind the
+ * vortex; how torn its edges, how fine its pieces, how far it comes from two sides rather than all round, how far ahead one of them
+ * is, the glow before it, how soft its edge, and whether it rushes at first or at the end. Then its blur (lib/glBlur.ts): its outline's,
+ * by how it moves, and all over.
  */
-export const VORTEX_DEFAULTS = { size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, fabric: 0.59, flecks: 1.4 };
+export const VORTEX_DEFAULTS = {
+  size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, fabric: 0.59, flecks: 1.4,
+  white: 1, whiteLeft: 0.45, torn: 0.42, pieces: 1, sides: 0.6, lead: 0.17, glow: 1, softEdge: 0.02, rush: 0.9,
+  edge: 0.3, motion: 0, haze: 0,
+};
 export type VortexParams = typeof VORTEX_DEFAULTS;
-export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
+/** What the disc's look as it forms is made of. */
+export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'torn' | 'lead' | 'softEdge' | 'rush'>;
+export type SliderGroup = 'The vortex' | 'Flare and white' | 'Blur';
+export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string; group?: SliderGroup }[] = [
   { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
   { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
   { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
@@ -87,6 +98,18 @@ export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: numb
   { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
   { key: 'fabric', label: 'Fabric', min: 0, max: 1, step: 0.01, hint: 'how much the disc stretches into it: left stiff, right elastic, up to the rim' },
   { key: 'flecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks as it forms and closes' },
+  { key: 'white', label: 'Whiteness', min: 0, max: 1, step: 0.01, hint: 'left: pale blue, right: pure white', group: 'Flare and white' },
+  { key: 'whiteLeft', label: 'White left', min: 0, max: 1, step: 0.01, hint: 'how much white stays on the disc as the kawoosh comes out', group: 'Flare and white' },
+  { key: 'glow', label: 'Glow', min: 0, max: 2, step: 0.02, hint: 'the soft light ahead of the white', group: 'Flare and white' },
+  { key: 'softEdge', label: 'Soft edge', min: 0.01, max: 0.6, step: 0.01, hint: 'left: cut out, right: melting in', group: 'Flare and white' },
+  { key: 'torn', label: 'Torn', min: 0, max: 0.9, step: 0.01, hint: 'left: a smooth front, right: ragged', group: 'Flare and white' },
+  { key: 'pieces', label: 'Pieces', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: fine', group: 'Flare and white' },
+  { key: 'sides', label: 'From the sides', min: 0, max: 0.9, step: 0.01, hint: 'left: from all round the ring, right: from two sides', group: 'Flare and white' },
+  { key: 'lead', label: 'One side first', min: 0, max: 0.8, step: 0.01, hint: 'how far one side is ahead of the other', group: 'Flare and white' },
+  { key: 'rush', label: 'Rush', min: 0.3, max: 3, step: 0.05, hint: 'left: fast at first, right: fast at the end', group: 'Flare and white' },
+  { key: 'edge', label: 'Edge blur', min: 0, max: 1, step: 0.01, hint: "the kawoosh's outline only, its inside stays crisp", group: 'Blur' },
+  { key: 'motion', label: 'Motion blur', min: 0, max: 2, step: 0.02, hint: 'smeared the way it moves, only while it moves', group: 'Blur' },
+  { key: 'haze', label: 'Softness', min: 0, max: 1, step: 0.01, hint: 'all of the opening out of focus', group: 'Blur' },
 ];
 /** How it looks besides, not tuned: its length, its head's radius, its neck's, how far it may lean (m). */
 const SHAPE = { length: 5.4, head: 2.25, neck: 1.7, lean: 0.3 } as const;
@@ -114,10 +137,10 @@ const stepped = (k: number) => Math.round(4 * k) / 4;
 /** How far from the disc's middle the hole may be that fills last, or tears first, in its radius. */
 const OFF = 0.18;
 /** The mask's first number from nothing (0) to the whole disc (1), the rim first; under 0, its flecks go too. */
-const filled = (k: number, { ragged: rag, lag }: typeof FOAM = FOAM) => -(1 + OFF + lag + 0.7 * rag) + k * (1 + OFF + lag + 1.7 * rag + lag * OFF + 0.05);
+const filled = (k: number, { ragged: rag, lag }: { ragged: number; lag: number } = FOAM) => -(1 + OFF + lag + 0.7 * rag) + k * (1 + OFF + lag + 1.7 * rag + lag * OFF + 0.05);
 const FLECKS = 0.75;
 
-export function discAt(kind: Passage['kind'], ms: number): DiscLook {
+export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX_DEFAULTS): DiscLook {
   if (kind === 'closing') {
     const w = SHUTS;
     if (ms >= w.gone) return { ...CALM, mask: [-WHOLE, 0, 0, 0], surface: false, light: 0 };
@@ -140,19 +163,21 @@ export function discAt(kind: Passage['kind'], ms: number): DiscLook {
   const w = WHEN;
   const { burst, full, back, flat, clear, calm: end } = w;
   if (ms >= end) return CALM;
+  // (A bluer white lights the land bluer.)
+  const whitish = mix(0.4, 1, form.white);
   if (ms < w.white) {
     // The flecks gather, then go on sparkling, each as short-lived as ever; then the sides flare.
     const gathered = Math.min(w.flecks + GATHER, w.flare - 10);
-    const k = 0.28 * along(ms, w.flecks, gathered) ** 0.6 + 0.02 * along(ms, gathered, w.flare) + 0.7 * along(ms, w.flare, w.white) ** 0.9;
+    const k = 0.28 * along(ms, w.flecks, gathered) ** 0.6 + 0.02 * along(ms, gathered, w.flare) + 0.7 * along(ms, w.flare, w.white) ** form.rush;
     return {
       ...CALM,
       // (Torn at first, smoother as it closes on the middle.)
-      mask: ms <= w.flecks ? [-WHOLE, 0, 0, 0] : [filled(k) - FLECKS * (1 - k), 1, FOAM.lag, FOAM.ragged * (1 - 0.6 * k)],
+      mask: ms <= w.flecks ? [-WHOLE, 0, 0, 0] : [filled(k, { ragged: form.torn, lag: form.lead }) - FLECKS * (1 - k) + form.softEdge * k, 1, form.lead, form.torn * (1 - 0.6 * k)],
       white: [WHOLE, 0],
       surface: false,
       foam: true,
       light: BRIGHTEST * smooth(along(ms, w.flare - 150, w.white)),
-      pale: 1,
+      pale: whitish,
     };
   }
   // From then on it is the surface itself, deep in its own froth. All white, it fades from the rim to the middle, through flakes
@@ -166,10 +191,10 @@ export function discAt(kind: Passage['kind'], ms: number): DiscLook {
   const gone = along(ms, flat, clear);
   return {
     ...CALM,
-    froth: [mix(1.3, 1.02, sinks) * (1 - settles ** 1.5), mix(mix(mix(1.04, 0.45, fades ** 0.75), 0.2, smooth(out)), 0.5, sinks) * (1 - smooth(clamp01(settles * 1.5))), mix(0.75, 0.2, smooth(fades)) * (1 - out)],
+    froth: [mix(1.3, 1.02, sinks) * (1 - settles ** 1.5), mix(mix(mix(1.04, form.whiteLeft, fades ** 0.75), 0.45 * form.whiteLeft, smooth(out)), 0.5, sinks) * (1 - smooth(clamp01(settles * 1.5))), mix(0.75, 0.2, smooth(fades)) * (1 - out)],
     swell: 0.6 * (1 - smooth(along(ms, flat + 250, end))),
     light: mix(mix(BRIGHTEST, 0.9 * BRIGHTEST, along(ms, full, flat)), 1, smooth(gone)),
-    pale: 1 - stepped(gone),
+    pale: whitish * (1 - stepped(gone)),
   };
 }
 
@@ -194,6 +219,26 @@ export function pullAt(ms: number, p: Pick<Shape, 'length' | 'fabric'>): [far: n
   if (after > 0) return [-0.16 * most * Math.sin(Math.PI * after) * (1 - after), falls];
   return [most * (back > 0 ? 1 - smooth(back) : (0.74 * reachAt(ms, p)) / p.length + 0.26 * along(ms, WHEN.burst, WHEN.back)), falls];
 }
+
+/** How long the blur's shutter is open, ms, at `motion` 1; the most anything is smeared, of its size. */
+const SHUTTER = 50;
+const SMEARED = 0.35;
+/** The eye from the gate, m, or about (lib/character/ground.ts). */
+const AWAY = 12;
+const within = (v: number) => Math.min(SMEARED, Math.max(-SMEARED, v));
+/** How much bigger the vortex gets on the screen while the shutter is open, as it comes nearer and as it widens, of its size (under 0: smaller). */
+export function smearAt(ms: number, p: Pick<Shape, 'length'>, motion: number): [nearer: number, wider: number] {
+  const over = (of: (t: number) => number) => within((motion * SHUTTER * Math.log(of(ms + 8) / of(ms - 8))) / 16);
+  return [over((t) => AWAY / (AWAY - reachAt(t, p))), over(widthAt)];
+}
+/** How far the disc is drawn inward meanwhile, of its radius: all over as the white closes in, in its middle with its fabric (and how fast that falls towards the ring). */
+export function discSmear(ms: number, p: Pick<Shape, 'length' | 'fabric'>, motion: number): [inward: number, middle: number, falls: number] {
+  const closing = along(ms, WHEN.flare, WHEN.white);
+  const [[before], [after, falls]] = [pullAt(ms - 8, p), pullAt(ms + 8, p)];
+  return [closing > 0 && closing < 1 ? within((0.5 * motion * SHUTTER * Math.sin(Math.PI * closing)) / (WHEN.white - WHEN.flare)) : 0, within((motion * SHUTTER * (after - before)) / 16), falls];
+}
+/** How much of the plain softness there is: none once the surface is clear, as at rest. */
+export const hazeAt = (ms: number): number => (ms < WHEN.flecks ? 0 : 1 - smooth(along(ms, WHEN.flat, WHEN.clear)));
 
 /** How much of the vortex has dissolved, 0 to 1: it goes back into the disc's flakes. */
 export const meltAt = (ms: number): number => along(ms, WHEN.flat - 230, WHEN.flat) ** 1.2;
@@ -356,6 +401,8 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
     seed,
   };
 }
+/** How long the hole is that the white closes in on, for an opening's own `long`, coming this much from two sides. */
+export const sided = (long: number, sides: number): number => Math.max(0.08, 1 - ((1 - long) * sides) / FOAM.sides);
 /** The biggest one may be, for its layer to have room. */
 export const roomiest = (p: VortexParams): Pick<Shape, 'length' | 'head' | 'neck' | 'lumps'> & { lean: number } => ({
   length: SHAPE.length * Math.sqrt(p.size),

@@ -9,14 +9,15 @@
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are made ready one by one once
 // the scene has been there for a while, or at once as the gate stirs; and drawn with once, unseen (`warm`): on Windows the browsers
 // compile a shader of two colours again the first time it is drawn with, which froze the first vortex for 0.3 s as it burst out.
-import { NOISE } from './eventHorizon.ts';
+import { BLUEST, NOISE } from './eventHorizon.ts';
 import type { Veil } from './gateLight.ts';
 import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
-import { HORIZON_SOURCES } from './glHorizon.ts';
+import { BLUR_SOURCES, Blur } from './glBlur.ts';
+import { HAZE, HORIZON_SOURCES } from './glHorizon.ts';
 import { Ahead, ZERO_GLSL, requestProgram, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, turbulentAt, widthAt, type Own, type Puff, type Vortex, type VortexParams } from './vortex.ts';
+import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, hazeAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, smearAt, turbulentAt, widthAt, type Own, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
@@ -30,6 +31,8 @@ const MOST_ON_A_PHONE = 900_000;
 /** Its programs are made ready from this long after the scene is made, ms, this far apart (all at once if the gate stirs before). */
 const PREPARED = 8000;
 const APART = 1500;
+/** How far its outline is blurred at the most, of the disc's width. */
+const EDGE = 0.05;
 /** An iris closing on it: it is gone in this long, ms. */
 const CUT = 250;
 /** How deep its puffs' tufts are, of their radius, at the most frayed; and how far their lumps and tufts stand out, m. */
@@ -171,6 +174,8 @@ uniform float u_centre;
 uniform vec3 u_look;
 // How deep its puffs stand out; how much of it is clear water; how much has dissolved; how much it is still the white disc.
 uniform vec4 u_deep;
+// How white the disc is that it comes out of.
+uniform float u_white;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 layout(location = 0) out vec4 cover;
@@ -217,7 +222,7 @@ void main() {
   vec4 c = vec4(0.45, 0.62, 0.83, 0.66);
   c = mix(c, vec4(0.63, 0.77, 0.92, 0.5), smoothstep(-f, f, light - blue - 0.18));
   c = mix(c, vec4(0.82, 0.89, 0.97, 0.3), smoothstep(-f, f, light - blue - 0.38));
-  c = mix(c, vec4(0.97, 0.985, 1.0, 0.08), smoothstep(-f, f, light - blue - 0.60));
+  c = mix(c, vec4(mix(vec3(0.97, 0.985, 1.0), ${BLUEST}, (1.0 - u_white) * u_deep.w), 0.08), smoothstep(-f, f, light - blue - 0.60));
   if (u_deep.y > 0.0) {
     // (Clearer still where it is thin, at its edge.)
     c.a = min(0.8, u_deep.y * (1.0 - u_deep.w) * (1.2 * c.a + 0.4 * far * far));
@@ -367,6 +372,7 @@ export class VortexRenderer {
   private puffs: { at: number; all: Puff[] } | null = null;
   private empty: WebGLVertexArrayObject | null = null;
   private samples: Samples;
+  private blur: Blur;
   private shown = false;
   /** When the iris closed on this opening's, ms into it. */
   private cut: { at: number; ms: number } | null = null;
@@ -382,14 +388,16 @@ export class VortexRenderer {
     this.surface = surface;
     this.gl = surface.gl;
     this.samples = new Samples(this.gl, true);
+    this.blur = new Blur(this.gl);
     // (On a canvas of its own, the event horizon is on another: its programs are not shared.)
-    this.ahead = new Ahead(this.gl, [...(surface.order ? Object.values(HORIZON_SOURCES) : []), [VS, FS]], PREPARED, APART);
+    this.ahead = new Ahead(this.gl, [...(surface.order ? Object.values(HORIZON_SOURCES) : []), [VS, FS], BLUR_SOURCES], PREPARED, APART);
   }
 
   private hide() {
     if (!this.shown) return;
     this.shown = false;
     this.samples.free();
+    this.blur.free();
     this.surface.place(1, 1, { x: 0, y: 0, w: 1, h: 1 });
     this.clear();
   }
@@ -429,7 +437,18 @@ export class VortexRenderer {
     this.surface.order?.(orderOf({ x: 0, y: 0, z: reach }));
     if (ms <= WHEN.burst || (reach <= 0.02 && !sea)) return this.clear();
     this.paint(f, own, vortex.at, ms, reach, w, h, box);
-    this.samples.end(this.surface);
+    // Blurred as it moves (lib/glBlur.ts): nearer, it grows from where the eye looks; wider, from its own middle.
+    const [nearer, wider] = smearAt(ms, own.shape, params.motion);
+    const by = nearer + wider;
+    const disc = 2 * HORIZON_RADIUS * scaleAt(f.eye, 0) * scale;
+    const soft = HAZE * params.haze * hazeAt(ms) * disc;
+    const edge = EDGE * params.edge * disc;
+    const blurred = Math.abs(by) > 0.004 || soft > 0.3 || edge > 0.3 ? this.blur.target(w, h) : null;
+    if (!blurred) return this.samples.end(this.surface);
+    this.samples.end(blurred);
+    const middle = f.eye.horizon + (f.eye.eye - f.centre) * scaleAt(f.eye, reach);
+    const from = Math.abs(by) > 0.004 ? (nearer * f.eye.horizon + wider * middle) / by : middle;
+    this.blur.lay(this.surface, { soft, edge, grows: [(f.eye.cx - box.x) / box.w, 1 - (from - box.y) / box.h, Math.abs(by) > 0.004 ? by : 0] });
   }
 
   /** All of it drawn once, a few pixels nobody sees. */
@@ -485,6 +504,7 @@ export class VortexRenderer {
       const u = use(program, 0.94 * wide);
       gl.uniform3f(u.u_look!, p.streaks + 0.12 * rough, p.blue, p.frayed);
       gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.water, meltAt(ms), joinedAt(ms));
+      gl.uniform1f(u.u_white!, f.params.white);
       gl.uniform1f(u.u_cap!, CAP * wide);
       gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
       gl.uniform1f(u.u_flux!, 3 * fluxAt(ms, p));
@@ -520,6 +540,7 @@ export class VortexRenderer {
       if (this.placed) gl.deleteBuffer(this.placed);
       if (this.empty) gl.deleteVertexArray(this.empty);
       this.samples.free();
+      this.blur.dispose();
     }
     releaseSurface(this.surface);
   }

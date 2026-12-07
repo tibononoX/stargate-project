@@ -4,7 +4,7 @@
 // for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
 // out, to become the defaults.
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { GateVortex } from '../features/gate/GateVortex.tsx';
@@ -219,17 +219,17 @@ export function Tuner() {
   const [params, setParams] = useState<HorizonParams>(() => load(STORE, HORIZON_DEFAULTS));
   const [vortex, setVortex] = useState<VortexParams>(() => load(VORTEX_STORE, VORTEX_DEFAULTS));
   // When each thing happens: the drawing reads it in lib/vortex.ts, put there as it is moved.
-  const [moments, setMoments] = useState<Moments>(() => {
-    const saved = loadMoments();
-    moveMoments(saved.opens, saved.shuts);
-    return saved;
-  });
+  const [moments, setMoments] = useState<Moments>(loadMoments);
   const putMoments = (m: Moments) => {
     moveMoments(m.opens, m.shuts);
     setMoments(m);
   };
-  // (Another page of the site, opened from here without a reload, has the game's own.)
-  useEffect(() => () => moveMoments(DEFAULT_MOMENTS.opens, DEFAULT_MOMENTS.shuts), []);
+  // The saved ones from the start; another page of the site, opened from here without a reload, has the game's own. (One effect: apart,
+  // React's second mount in development put the game's back here, until a key was moved.)
+  useLayoutEffect(() => {
+    moveMoments(moments.opens, moments.shuts);
+    return () => moveMoments(DEFAULT_MOMENTS.opens, DEFAULT_MOMENTS.shuts);
+  }, [moments]);
   const [picked, setPicked] = useState<string | null>(null);
   // Where the playbar was last put, ms from the sound's start (null: the start of it all): it plays from there, and a pause puts it back there (the owner's request).
   const [mark, setMark] = useState<number | null>(null);
@@ -356,7 +356,13 @@ export function Tuner() {
   const moveVortex = (key: keyof VortexParams, value: number) => {
     setVortex((v) => ({ ...v, [key]: value }));
     if (run && run.pace > 0) return;
-    if (key === 'flecks') hold('opening', (WHEN.flare + WHEN.white) / 2);
+    const { group } = VORTEX_SLIDERS.find((s) => s.key === key)!;
+    // (The white left behind shows as the vortex comes out; the rest of that group, and the flecks, before it.)
+    if (key === 'whiteLeft') hold('opening', WHEN.burst + 200);
+    else if (key === 'motion') hold('opening', WHEN.flat - 300);
+    else if (key === 'flecks' || group === 'Flare and white') {
+      if (!run || run.passage.kind !== 'opening' || run.from < WHEN.flecks || run.from > WHEN.white + 60) hold('opening', (WHEN.flare + WHEN.white) / 2);
+    }
     else if (!run || run.passage.kind !== 'opening' || run.from < WHEN.burst || run.from > WHEN.flat) hold('opening', WHEN.full + 150);
   };
   const set = <K extends keyof HorizonParams>(key: K, value: HorizonParams[K]) => setParams((p) => ({ ...p, [key]: value }));
@@ -434,9 +440,13 @@ export function Tuner() {
             Sound
           </label>
         </div>
-        <h2 style={HEAD}>The vortex</h2>
-        {VORTEX_SLIDERS.map(({ key, ...slider }) => (
-          <Slide key={key} {...slider} value={vortex[key]} changed={vortexChanged(key)} onChange={(v) => moveVortex(key, v)} onReset={() => setVortex((v) => ({ ...v, [key]: VORTEX_DEFAULTS[key] }))} />
+        {(['Flare and white', 'The vortex', 'Blur'] as const).map((group) => (
+          <section key={group}>
+            <h2 style={HEAD}>{group}</h2>
+            {VORTEX_SLIDERS.filter((s) => (s.group ?? 'The vortex') === group).map(({ key, group: _, ...slider }) => (
+              <Slide key={key} {...slider} value={vortex[key]} changed={vortexChanged(key)} onChange={(v) => moveVortex(key, v)} onReset={() => setVortex((v) => ({ ...v, [key]: VORTEX_DEFAULTS[key] }))} />
+            ))}
+          </section>
         ))}
         <div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>
           <button type="button" onClick={() => void copy()}>

@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, fluxAt, glowOf, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -200,8 +200,33 @@ describe('the vortex', () => {
 
   it('is tuned by a few sliders (the owner: more were confusing), the defaults inside their ranges', () => {
     expect(VORTEX_SLIDERS.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    expect(VORTEX_SLIDERS.length).toBeLessThanOrEqual(9);
+    for (const group of new Set(VORTEX_SLIDERS.map((s) => s.group))) expect(VORTEX_SLIDERS.filter((s) => s.group === group).length, group).toBeLessThanOrEqual(9);
     for (const { key, min, max } of VORTEX_SLIDERS) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
+  });
+
+  it('is blurred the way it moves: growing as it comes, the other way as it goes, not as it stands, never at rest', () => {
+    const by = (ms: number, motion = 1) => smearAt(ms, own.shape, motion).reduce((a, b) => a + b);
+    expect(by(WHEN.burst + 100)).toBeGreaterThan(0.08);
+    expect(Math.abs(by(WHEN.back - 60))).toBeLessThan(0.02);
+    expect(by(WHEN.flat - 150)).toBeLessThan(-0.08);
+    for (const ms of moments(WHEN.calm)) expect(Math.abs(by(ms, 2)), `${ms}`).toBeLessThanOrEqual(0.7);
+    expect(by(WHEN.burst + 100, 0)).toBe(0);
+    expect(discSmear((WHEN.flare + WHEN.white) / 2, own.shape, 1)[0]).toBeGreaterThan(0.03);
+    for (const ms of [0, WHEN.flecks - 10, WHEN.clear, WHEN.calm]) expect([...discSmear(ms, own.shape, 1).slice(0, 2).map((v) => Math.abs(v) < 0.02), ms < WHEN.clear || hazeAt(ms) === 0], `${ms}`).toEqual([true, true, true]);
+  });
+
+  it('forms as it is set to, all white by its moment whatever is set; the closing never changes', () => {
+    for (const torn of [0, 0.9]) for (const lead of [0, 0.8]) for (const softEdge of [0.01, 0.6]) {
+      const form = { ...VORTEX_DEFAULTS, torn, lead, softEdge, rush: 3 };
+      const { mask } = discAt('opening', WHEN.white - 0.01, form);
+      // (The least there is of it: the hole's middle off the disc's, on the side that comes last, its noise at its lowest.)
+      expect(mask[0] - 0.18 * mask[2] - 2 * 0.5 * mask[3], JSON.stringify([torn, lead, softEdge])).toBeGreaterThan(softEdge - 0.02);
+      const closingIn = moments(WHEN.white).map((ms) => discAt('opening', ms, form).mask[0]);
+      expect([...closingIn].sort((a, b) => a - b)).toEqual(closingIn);
+      for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms, form)).toEqual(discAt('closing', ms));
+    }
+    expect(sided(0.4, 0.6)).toBeCloseTo(0.4);
+    expect([sided(0.4, 0), sided(0.2, 0.9)].map((v) => +v.toFixed(2))).toEqual([1, 0.08]);
   });
 
   it('fits its layer, however big it comes', () => {
