@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chevronBloom, gateEmitters, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom, overVeil } from '../src/lib/gateLight.ts';
+import { castBox, chevronBloom, gateEmitters, gateLightAt, gateLights, gateMatrix, gateVeil, horizonBloom, overVeil } from '../src/lib/gateLight.ts';
 import { DEFAULT_GLOW_COLOR } from '../src/lib/horizonGlow.ts';
 import { GROUND_LINE } from '../src/lib/mount.ts';
 
@@ -133,5 +133,16 @@ describe('gateEmitters (the gate lights cast on the ground)', () => {
       // And no bigger (a pixel's rounding each side).
       expect(e.box.w).toBeLessThanOrEqual(right - left + 4);
     }
+  });
+
+  it('all fall within the box the lit ground is drawn in, whatever is lit', () => {
+    const all = castBox(gate, cut);
+    for (const lights of [{ chevrons: [0, 1, 2, 3, 4, 5, 6, 7, 8], horizon: true }, { chevrons: [2], horizon: false }, { chevrons: [3], horizon: false }])
+      for (const { box } of gateEmitters(gate, lights, cut, 1)) {
+        expect(box.x).toBeGreaterThanOrEqual(all.x);
+        expect(box.y).toBeGreaterThanOrEqual(all.y);
+        expect(box.x + box.w).toBeLessThanOrEqual(all.x + all.w);
+        expect(box.y + box.h).toBeLessThanOrEqual(all.y + all.h);
+      }
   });
 });

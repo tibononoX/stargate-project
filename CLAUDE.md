@@ -386,7 +386,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `SEA_REACH` of it; the sky as drawn mirrored in it, and the land on its horizon, `islesOf`; lit from overhead,
                       `underLight`; one shader into a picture kept `SEA_EVERY` 40 ms; no backticks in a shader's comments: they end
                       its string), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
-                      (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`),
+                      (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`) + glDrops.ts (each
+                      a small quad of its own, never worked out at each pixel: that was most of a storm's cost),
                       debris.ts + glDebris.ts (what a violent world's squalls throw past),
                       gusts.ts (each gust crossing them as a front, from the side the wind blows from, as it is heard to),
                       among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the

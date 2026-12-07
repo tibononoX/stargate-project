@@ -2,7 +2,8 @@
 // numbers as the CSS and SVG twins: the light pools, the clips, the gradients, the tiles' motion, the rain rings.
 import { describe, expect, it, vi } from 'vitest';
 import { gateEmitters, horizonBloom } from '../src/lib/gateLight.ts';
-import { clipPolygons, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, segmentsOf, slantsOf, unionOf, type PassFrame } from '../src/lib/glGround.ts';
+import { clipPolygons, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, segmentsOf, unionOf, type PassFrame } from '../src/lib/glGround.ts';
+import { slantsOf } from '../src/lib/glDrops.ts';
 import { springLook } from '../src/lib/springs.ts';
 import { FOG } from '../src/lib/weather.ts';
 

@@ -183,6 +183,9 @@ export function horizonBloom(
   };
 }
 
+/** Where any of the gate's lights may fall on the ground (the event horizon's pool holds the chevrons'): what is drawn lit by them is no bigger (lib/glLand.ts `Cast`). */
+export const castBox = (gate: GateBox, cut: number): Box => poolBox(gate.cx, cut, 0.85 * gate.size, 0.3 * gate.size);
+
 export type Emitter = {
   /** The light's colour times its strength (1 = as bright, on a white surface, as the day's light at noon). */
   color: [number, number, number];

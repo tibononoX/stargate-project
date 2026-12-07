@@ -515,8 +515,12 @@ same direction and changes at the same time". One gust's number slanted every dr
 - As it comes the drops lean more, go faster and streak longer, and gather into a sheet; in a downpour a pale curtain crosses with it. Behind it
   they are fewer and steeper. Splashes come and go with it. Next to nothing in a light air.
 - The gusts are the sound's and the plants' own (shared `gustFactor`), a few seconds of them past and to come given to the drops' shader
-  (`lib/glGround.ts` FS_DROPS), which takes at each place the moment that is there. Still at set slants, never turned.
+  (`lib/glDrops.ts`), which takes at each place the moment that is there. Still at set slants, never turned.
 - Cost (GTX 980, 1920 × 1080, a ×5 storm with hail): the drops about 1.5 ms a frame on the card, 1.1 to 1.4 before. Looked at in Edge without a window.
+- Lighter (2026-12-08, the owner: "my gpu is heating up"): each drop is a small quad of its own (`lib/glDrops.ts`); before, every pixel of the view asked which of eight drops it
+  was in, five times a frame. On P4G-881 in its storm (RTX 4060 Ti, 2560 × 1310): the drops 2.55 ms a frame, now 0.5; the whole scene 4.7 ms, now 2.8 (5.5, now 3.1 with the gate open). The same picture,
+  compared pixel by pixel in eight weathers: drops are no longer cut in two where a gust's edge crosses them.
+- With it the ground lit by the gate, drawn only where its light falls (`castBox`, lib/glLand.ts `Cast.within`): a calm night with the gate open 2.9 ms a frame, now 2.0. The event horizon's own shader is 0.2 ms.
 
 ## Squalls (done 2026-12-07, for the owner to look at)
 

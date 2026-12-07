@@ -7,7 +7,7 @@ import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosph
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
-import { CHEVRON_LIGHT, LIGHTS_THROUGH_VEIL, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
+import { CHEVRON_LIGHT, LIGHTS_THROUGH_VEIL, castBox, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
@@ -1793,7 +1793,7 @@ export function PlanetScene({
                 ...mountItems(),
                 // Each light: the ground and the platform lit by it alone, laid together where its pools fall, as light.
                 ...emitters.flatMap((e, i): SceneItem[] => {
-                  const cast = { id: i + 1, pools: poolsOf(e.mask), screen: true, flicker: e.horizon };
+                  const cast = { id: i + 1, pools: poolsOf(e.mask), screen: true, flicker: e.horizon, ...(gate ? { within: castBox(gate, mount.cut) } : {}) };
                   return [
                     { kind: 'pass', pass: { kind: 'fill', paint: { css: groundFill_ }, tint: castTint(e), opacity: 1, clip: mount.ground }, cast },
                     { kind: 'land', layers: mountLayers.shapes, vars: { ...shownColors.current!.vars, ...(litBy(e) as Record<string, string>) }, cast },

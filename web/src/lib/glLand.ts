@@ -104,6 +104,15 @@ const union = (a: Rect | null, b: Rect | null): Rect | null => {
 };
 const rectOf = (b: [number, number, number, number] | null, pad = 0): Rect | null => (b ? { x: b[0] - pad, y: b[1] - pad, w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad } : null);
 
+const sameRect = (a: Rect | null, b: Rect | null) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
+/** What two boxes share. */
+function overlap(a: Rect | null, b: Rect): Rect | null {
+  if (!a) return null;
+  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  const [w, h] = [Math.min(a.x + a.w, b.x + b.w) - x, Math.min(a.y + a.h, b.y + b.h) - y];
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
 /** A box grown to whole device pixels and kept inside the scene, or null when nothing of it is in. */
 export function snap(r: Rect | null, dpr: number, width: number, height: number): Rect | null {
   if (!r) return null;
@@ -735,8 +744,8 @@ export type SceneItem = (
   cast?: Cast;
 };
 
-/** A group of items laid as one (`SceneItem.cast`); `fade`: one season's land fading into the next's, no light of the gate's. */
-export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean; fade?: boolean };
+/** A group of items laid as one (`SceneItem.cast`); `fade`: one season's land fading into the next's, no light of the gate's. `within`: drawn no farther (where the gate's lights may fall: drawn lit as big as the screen, the ground cost more than the event horizon itself). */
+export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean; fade?: boolean; within?: Rect };
 
 /**
  * The parts of what the land's renderer draws that the day/night bench can switch off (bench/DayNight.tsx), as
@@ -755,6 +764,8 @@ export function setGroundPartOff(part: GroundPart, off: boolean) {
 type LandBuilt = {
   layers: GlLayer[];
   own: boolean;
+  /** The part of the scene it is drawn in (`Cast.within`); null: all of it. */
+  within: Rect | null;
   plan: Plan;
   /** The shapes' box, drawn multisampled, then resolved into `resolved`, laid on the canvas each frame. */
   shapes: Rect | null;
@@ -845,6 +856,8 @@ export class LandRenderer {
   /** Where a group is drawn before it is laid on the canvas: a texture as big as the canvas, made when first needed. */
   private groupTarget: { fbo: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number } | null = null;
   private msaa: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number; bytes: number } | null = null;
+  /** The same for the copies lit by the gate (`Cast.within`). */
+  private msaaCast: LandRenderer['msaa'] = null;
   /** When the frame was last drawn (ms): what hangs among the ranges drifts too slowly to be drawn at every beat. */
   private drawnAt = -Infinity;
   /** What its water mirrored when last drawn (the mirror's version). */
@@ -874,6 +887,7 @@ export class LandRenderer {
     this.lost = true;
     this.groupTarget = null;
     this.msaa = null;
+    this.msaaCast = null;
     this.lands = [];
     this.particlesBuilt = null;
     this.passes.forget();
@@ -973,11 +987,12 @@ export class LandRenderer {
     this.lands = items.map((item) => {
       if (item.kind !== 'land') return null;
       const own = !!item.vars;
-      const at = old.findIndex((b) => b.layers === item.layers && b.own === own);
+      const within = item.cast?.within ?? null;
+      const at = old.findIndex((b) => b.layers === item.layers && b.own === own && sameRect(b.within, within));
       let b: LandBuilt;
       if (at >= 0) b = old.splice(at, 1)[0]!;
       else {
-        b = this.buildLand(item.layers, own, width, height, dpr);
+        b = this.buildLand(item.layers, own, within, width, height, dpr);
         built++;
       }
       if (own && b.vars !== item.vars) {
@@ -1012,10 +1027,10 @@ export class LandRenderer {
   }
 
   /** One layer of land on the graphics card: its triangles, paint table, palette, masks and halos, its target. */
-  private buildLand(layers: GlLayer[], own: boolean, width: number, height: number, dpr: number): LandBuilt {
+  private buildLand(layers: GlLayer[], own: boolean, within: Rect | null, width: number, height: number, dpr: number): LandBuilt {
     const gl = this.gl;
     const plan = planLand(layers, width, height, dpr);
-    const shapes = plan.box;
+    const shapes = within ? snap(overlap(plan.box, within), dpr, width, height) : plan.box;
     const px = (r: Rect): [number, number] => [Math.max(1, Math.round(r.w * dpr)), Math.max(1, Math.round(r.h * dpr))];
     const shapesPx = shapes ? px(shapes) : ([1, 1] as [number, number]);
     let bytes = 0;
@@ -1134,6 +1149,7 @@ export class LandRenderer {
     const b: LandBuilt = {
       layers,
       own,
+      within,
       plan,
       shapes,
       shapesPx,
@@ -1413,12 +1429,14 @@ export class LandRenderer {
    * Where a layer of land is drawn before it is resolved into its own texture: multisampled, with depth; one for all
    * of them (each drawn and resolved in turn), as big as the biggest (its corner is enough for a smaller one).
    */
-  private msaaFor(w: number, h: number): WebGLFramebuffer {
+  private msaaFor(w: number, h: number, small: boolean): WebGLFramebuffer {
     const gl = this.gl;
-    const had = this.msaa;
-    if (had && had.w >= w && had.h >= h) return had.fbo;
-    if (had) this.freeMsaa();
-    const size = { w: Math.max(w, had?.w ?? 0), h: Math.max(h, had?.h ?? 0) };
+    const which = small ? 'msaaCast' : 'msaa';
+    const had = this[which];
+    // (The lit copies': just their size. A part of a bigger one is resolved as slowly as all of it.)
+    if (had && (small ? had.w === w && had.h === h : had.w >= w && had.h >= h)) return had.fbo;
+    if (had) this.freeMsaa(which);
+    const size = small ? { w, h } : { w: Math.max(w, had?.w ?? 0), h: Math.max(h, had?.h ?? 0) };
     const samples = Math.min(LandRenderer.samples, maxSamples(gl));
     const color = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, color);
@@ -1430,13 +1448,13 @@ export class LandRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    this.msaa = { fbo, color, depth, ...size, bytes: size.w * size.h * samples * 8 };
+    this[which] = { fbo, color, depth, ...size, bytes: size.w * size.h * samples * 8 };
     return fbo;
   }
 
-  private freeMsaa() {
-    const m = this.msaa;
-    this.msaa = null;
+  private freeMsaa(which: 'msaa' | 'msaaCast') {
+    const m = this[which];
+    this[which] = null;
     if (!m) return;
     this.gl.deleteFramebuffer(m.fbo);
     this.gl.deleteRenderbuffer(m.color);
@@ -1451,7 +1469,7 @@ export class LandRenderer {
     const gl = this.gl;
     if (!b.shapes || !b.resolved) return;
     const target = pass === 2 ? this.lightsOf(b) : b.resolved;
-    const msaa = this.msaaFor(b.shapesPx[0], b.shapesPx[1]);
+    const msaa = this.msaaFor(b.shapesPx[0], b.shapesPx[1], b.within !== null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaa);
     gl.viewport(0, 0, b.shapesPx[0], b.shapesPx[1]);
     gl.colorMask(true, true, true, true);
@@ -1599,6 +1617,7 @@ export class LandRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.surface.fbo);
       const opacity = open.flicker ? flicker : 1;
       if (opacity > 0.0005) this.passes.drawTexture(this.groupTarget.tex, this.box, frame, { pools: open.pools, opacity, screen: open.screen });
+      gl.disable(gl.SCISSOR_TEST);
       open = null;
     };
     this.items.forEach((item, i) => {
@@ -1608,6 +1627,15 @@ export class LandRenderer {
       if (item.cast && !open) {
         open = item.cast;
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.groupFbo());
+        // (And no farther laid on the canvas: until `close`.)
+        if (open.within) {
+          const { dpr } = this.scene;
+          const { x, y, w, h } = open.within;
+          const [left, top] = [Math.floor((x - this.box.x) * dpr), Math.floor((y - this.box.y) * dpr)];
+          const [right, foot] = [Math.ceil((x + w - this.box.x) * dpr), Math.ceil((y + h - this.box.y) * dpr)];
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(left, this.surface.height - foot, Math.max(0, right - left), Math.max(0, foot - top));
+        }
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
@@ -1710,7 +1738,7 @@ export class LandRenderer {
 
   /** What the graphics card holds for this scene, bytes (estimated: the canvas, buffers, textures). */
   memory(): number {
-    let bytes = this.surface.width * this.surface.height * 8 + this.passes.memory() + (this.msaa?.bytes ?? 0);
+    let bytes = this.surface.width * this.surface.height * 8 + this.passes.memory() + (this.msaa?.bytes ?? 0) + (this.msaaCast?.bytes ?? 0);
     for (const b of this.lands) if (b) bytes += b.bytes;
     return bytes;
   }
@@ -1738,7 +1766,8 @@ export class LandRenderer {
   dispose() {
     if (!this.lost) {
       for (const b of this.lands) if (b) this.freeLand(b);
-      this.freeMsaa();
+      this.freeMsaa('msaa');
+      this.freeMsaa('msaaCast');
       this.freeParticles();
       this.passes.dispose();
       if (this.groupTarget) {

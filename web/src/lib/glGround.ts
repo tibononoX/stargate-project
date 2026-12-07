@@ -19,7 +19,8 @@ import { amongSpeed, type AmongForm, type AmongLook } from './among.ts';
 import { Glide } from './glide.ts';
 import { rushMost } from './rush.ts';
 import type { DropsLook } from './drops.ts';
-import { MOST_LATER, STEADY, TRAIL, frontPace, gustLater, type Gusts } from './gusts.ts';
+import { STEADY, frontPace, gustLater, type Gusts } from './gusts.ts';
+import { DROP_LAYERS, DROP_ROWS, FS_AIR, FS_DROPS, SLANT_STEP, SPLASH_S, VS_AIR, VS_DROPS, airCells, airShows, placesAt, slantsIn, windsIn } from './glDrops.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
 import { Debris, type DebrisLook } from './debris.ts';
 import { FS_DEBRIS, VS_DEBRIS } from './glDebris.ts';
@@ -801,177 +802,6 @@ void main() {
   o = vec4(col * a, a);
 }`;
 
-// Rain, snow or hail, drop by drop (lib/drops.ts): in columns along their fall, each place down a column holding a drop
-// or not by its own number, so more of them fall as more is filled; each column at its own pace. A drop of rain is a
-// streak, bright at its head; a flake a soft disc, swaying; a hailstone a disc with a faint trail. In a downpour in
-// sheets (a noise sweeping past). In front, their splashes on the ground's plane, and the spray over it.
-// As a gust changes its slant it is never turned: it would turn about the view's middle, what falls there standing still
-// while the rest swings sideways (the owner's bug, 2026-12-07: a band across the view the wind didn't touch). It falls at
-// set slants, the two nearest its own at once, the drops of one going as those of the next come (`slantsOf`).
-// Its slant is each place's own: a gust crosses the view as a front (lib/gusts.ts), uneven, the air aloft a little ahead, small eddies
-// tumbling in it, each layer a little apart. As it comes the drops lean, race and lengthen, thicker; behind it they are fewer.
-const DROP_LAYERS = 4;
-/** The set slants, degrees apart. */
-const SLANT_STEP = 6;
-const DROP_ROWS = 256;
-const SPLASH_S = 0.26;
-const FS_DROPS = `#version 300 es
-precision highp float;
-in vec2 v_pos;
-${ZERO_GLSL}
-// 0 rain, 1 snow, 2 hail.
-uniform int u_what;
-uniform int u_count;
-// Per layer: its columns, its drops' spacing, a drop's length and half width (px); the share of its places filled, its
-// opacity, its own number; how far its four sorts of column have fallen (px).
-uniform vec4 u_layer[${DROP_LAYERS}];
-uniform vec4 u_drop[${DROP_LAYERS}];
-uniform vec4 u_fallen[${DROP_LAYERS}];
-// The same for how much farther those of each slant have gone (a drop blown aside goes faster), and against the mean wind's.
-uniform vec4 u_faster[${DROP_LAYERS}];
-uniform float u_usual;
-// The mean wind's slant (its tangent), how much later each px takes a gust (s), how much of the gusts shows; the gusts about now.
-uniform vec4 u_wind;
-uniform float u_gusts[${TRAIL.count}];
-// The view's middle.
-uniform vec2 u_mid;
-uniform vec3 u_color;
-// How much it comes in sheets, how far they have swept by; the splashes, the spray.
-uniform vec4 u_air;
-// The ground's far edge and the horizon (px), the splashes' moment, the time (s).
-uniform vec4 u_ground;
-uniform float u_dpr;
-// How much of a violent storm's streaks (DropsLook.whips).
-uniform float u_whips;
-out vec4 o;
-
-float hash2(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-// The gusts, so many seconds later.
-float gustAt(float later) {
-  float x = clamp((later + ${TRAIL.before.toFixed(1)}) * ${(1000 / TRAIL.every).toFixed(1)} + u_wind.w, 0.0, ${(TRAIL.count - 1.001).toFixed(3)});
-  int i = int(x);
-  return mix(u_gusts[i], u_gusts[i + 1], x - float(i));
-}
-
-void main() {
-  vec2 d = v_pos - u_mid;
-  float gust = 1.0;
-  float gathered = 1.0;
-  if (u_wind.z > 0.001) {
-    float ragged = vnoise(vec2(v_pos.y / 150.0, 0.21 * u_air.y)) - 0.5;
-    float later = clamp(-d.x * u_wind.y - 0.0006 * d.y + 0.7 * ragged, -${MOST_LATER.toFixed(1)}, ${MOST_LATER.toFixed(1)});
-    float eddy = vnoise(vec2(v_pos.x / 290.0 - 1.31 * u_air.y, v_pos.y / 230.0 + 0.17 * u_ground.w)) - 0.5;
-    gust = mix(1.0, max(0.1, gustAt(later) * (1.0 + 0.7 * eddy)), u_wind.z);
-    // Gathered ahead of a front, thinned out behind it.
-    gathered = 1.0 + u_wind.z * clamp(2.4 * (gustAt(later + 0.35) - gustAt(later - 0.35)) * (1.0 + 0.8 * eddy), -0.45, 1.3);
-  }
-  float sheet = gathered * (u_air.x > 0.01 ? mix(1.0, 0.3 + 1.4 * vnoise(vec2(v_pos.x / 380.0 - u_air.y, v_pos.y / 1400.0 + 0.3 * u_air.y)), u_air.x) : 1.0);
-  float a = 0.0;
-  for (int k = 0; k < ${2 * DROP_LAYERS} + u_zero; k++) {
-    int i = k % ${DROP_LAYERS};
-    if (i >= u_count) continue;
-    vec4 l = u_layer[i];
-    vec4 q = u_drop[i];
-    // Its slant here (in set ones), and this one of the two about it: cos and sin, its share, its number.
-    float slant = atan(u_wind.x * gust * (1.0 + u_wind.z * q.w)) * ${(180 / Math.PI / SLANT_STEP).toFixed(5)};
-    float nth = floor(slant);
-    float next = clamp(2.0 * (slant - nth) - 0.5, 0.0, 1.0);
-    nth += float(k / ${DROP_LAYERS});
-    vec4 turn = vec4(cos(nth * ${((SLANT_STEP * Math.PI) / 180).toFixed(7)}), sin(nth * ${((SLANT_STEP * Math.PI) / 180).toFixed(7)}), k < ${DROP_LAYERS} ? 1.0 - next : next, 173.0 * nth);
-    if (turn.z <= 0.0) continue;
-    // Across its fall and along it.
-    vec2 p = vec2(d.x * turn.x + d.y * turn.y, -d.x * turn.y + d.y * turn.x);
-    // (Other drops at each slant: those of two never cross at the view's middle.)
-    p.x += turn.w * l.x;
-    float c = floor(p.x / l.x);
-    float sorted = 4.0 * hash2(vec2(c, q.z));
-    vec4 w = u_fallen[i] + abs(nth) * u_faster[i];
-    float fallen = sorted < 1.0 ? w.x : sorted < 2.0 ? w.y : sorted < 3.0 ? w.z : w.w;
-    float y = p.y - fallen + l.y * floor(64.0 * fract(sorted)) + l.y * hash2(vec2(c, q.z + 3.0));
-    float row = floor(y / l.y);
-    float fy = y - row * l.y;
-    vec2 id = vec2(c, mod(row, ${DROP_ROWS}.0) + 7.31 * q.z);
-    // (Each of its drops comes and goes at its own share of this slant.)
-    float shown = clamp(8.0 * (1.125 * turn.z - hash2(id) / max(q.x * sheet, 0.0001)), 0.0, 1.0);
-    if (shown <= 0.0 || hash2(id) >= q.x * sheet) continue;
-    float at = hash2(id + 11.7);
-    float big = 0.6 + 0.8 * hash2(id + 23.1);
-    float r = l.w * (u_what == 0 ? mix(0.85, 1.15, big - 0.4) : big);
-    float x = mix(r + 1.0, l.x - r - 1.0, hash2(id + 5.3));
-    float drop;
-    if (u_what == 0) {
-      // (No longer in a gust: there are more of them, they are not bigger. The owner, 2026-12-07.)
-      float len = l.z * big * min(1.15, u_usual * (1.0 + 0.1 * abs(nth)));
-      float head = mix(min(len, l.y - 2.0), l.y - 1.0, at);
-      drop = clamp((r - abs(p.x - c * l.x - x)) * u_dpr + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r * u_dpr) * smoothstep(head - len, head - 0.15 * len, fy) * smoothstep(head + 0.8, head - 0.8, fy);
-    } else {
-      // (A flake sways as it drifts; driven by a gale it is a streak, its middle the brightest.)
-      float stem = u_what == 1 ? 0.5 * l.z : 0.0;
-      x += u_what == 1 && l.z < 1.0 ? sin(u_ground.w * (0.6 + 0.8 * at) + 40.0 * big) * 0.16 * l.x : 0.0;
-      vec2 e = vec2(p.x - c * l.x - clamp(x, r + 0.5, l.x - r - 0.5), fy - mix(r + stem + 1.0, l.y - r - stem - 1.0, at));
-      drop = smoothstep(r + 0.7, r * (u_what == 1 ? 0.35 : 0.8), length(vec2(e.x, max(0.0, abs(e.y) - stem)))) * (1.0 - 0.7 * min(1.0, abs(e.y) / (stem + r)) * step(1.0, stem));
-      if (u_what == 2) drop = max(drop, 0.32 * clamp((0.8 * r * (1.0 + e.y / l.z) - abs(e.x)) * u_dpr + 0.5, 0.0, 1.0) * step(e.y, 0.0) * step(-l.z, e.y));
-    }
-    a += (1.0 - a) * drop * shown * min(1.0, q.y * mix(1.0, gathered, 0.1));
-  }
-  // So many drops in a front's sheet that the fine ones run together: the air pales as it crosses, with no edge to it.
-  if (u_count > 0 && u_wind.z > 0.001) {
-    float passing = clamp(-d.x * u_wind.y - 0.0006 * d.y + 0.5 * (vnoise(vec2(v_pos.y / 520.0, 0.13 * u_air.y)) - 0.5), -${(MOST_LATER - 0.6).toFixed(1)}, ${(MOST_LATER - 0.6).toFixed(1)});
-    float front = clamp(0.7 * (gustAt(passing + 0.9) - gustAt(passing - 0.9)), 0.0, 1.0);
-    a += (1.0 - a) * 0.13 * u_air.x * u_wind.z * front;
-    // A violent storm's squall: all the while it blows the rain is far denser, so many fine drops driven flat that they are a mist of threads, each thinner than any near drop.
-    float whip = u_whips * u_air.x * u_wind.z * smoothstep(1.0, 2.1, 0.5 * (gustAt(passing - 0.45) + gustAt(passing + 0.45)));
-    if (whip > 0.01) {
-      // (All of them one way, the squall's: turned by the gust of each place they would wind about.)
-      float lean = u_wind.x * 2.6;
-      vec2 w = vec2(d.x + d.y * lean, d.y - d.x * lean) / sqrt(1.0 + lean * lean);
-      float race = 6.5 * abs(u_air.y);
-      float threads = smoothstep(0.58, 0.95, vnoise(vec2(w.x / 1.3, w.y / 95.0 - race))) + 0.7 * smoothstep(0.6, 0.95, vnoise(vec2(w.x / 1.1 + 57.0, w.y / 62.0 - 1.17 * race)));
-      a += (1.0 - a) * whip * (0.04 + 0.23 * threads * (0.8 + 0.4 * vnoise(vec2(w.x / 420.0, w.y / 1100.0 - 0.12 * race))));
-    }
-  }
-  // On the ground's plane (its depth, its cells): each a splash now and then, a little crown opening as it goes.
-  if (u_air.z > 0.003 && v_pos.y > u_ground.x) {
-    float z = 620.0 / max(60.0, v_pos.y - u_ground.y);
-    vec2 g = vec2(d.x * z / 30.0, z * 21.0);
-    vec2 cell = floor(g);
-    float own = hash2(cell + 3.1);
-    float moment = u_ground.z + own;
-    float life = fract(moment);
-    vec2 id = cell + 0.37 * mod(floor(moment), 97.0);
-    if (hash2(id) < 0.14 * u_air.z * sheet) {
-      vec2 e = (g - cell - 0.3 - 0.4 * vec2(hash2(id + 9.0), own)) * vec2(30.0 / z, -29.5 / (z * z));
-      float r = (1.2 + 4.5 * life) / z;
-      float ring = abs(length(e * vec2(1.0, 2.2)) - r);
-      float jet = step(abs(e.x), 0.8 / z) * step(-5.0 / z * (1.0 - life), e.y) * step(e.y, 0.0);
-      a += (1.0 - a) * (1.0 - life) * max(0.55 * smoothstep(0.9, 0.2, ring), 0.5 * jet);
-    }
-  }
-  // The spray a downpour raises, half a metre deep over the ground: the farther, the more of it one looks through; its
-  // top billowing past over the far edge.
-  if (u_air.w > 0.01) {
-    float billow = 0.65 * vnoise(vec2(v_pos.x / 210.0 - 1.4 * u_air.y, 0.11 * u_ground.w)) + 0.35 * vnoise(vec2(v_pos.x / 75.0 - 2.2 * u_air.y, 9.0 + 0.2 * u_ground.w));
-    float deep = 1.0 - exp(-68.0 / max(40.0, v_pos.y - u_ground.y + 20.0));
-    // (A squall tears more of it off, and thins it out behind.)
-    float lifts = mix(1.0, clamp(gust, 0.5, 1.7), 0.7 * u_wind.z);
-    float tatters = mix(1.0, 0.75 + 0.5 * vnoise(vec2(v_pos.x / 420.0 - 4.0 * u_air.y, v_pos.y / 26.0 + 3.0 * billow)), clamp(lifts - 1.0, 0.0, 1.0));
-    a += (1.0 - a) * min(0.85, u_air.w * lifts) * deep * (0.7 + 0.5 * billow) * tatters * smoothstep(-16.0 - 85.0 * billow * min(1.1, lifts), 14.0, v_pos.y - u_ground.x);
-  }
-  if (a < 0.003) discard;
-  o = vec4(u_color * a, a);
-}`;
-
 // A texture over a box: the land's layers laid on the canvas, the glows; masked by light pools.
 const FS_TEX = `#version 300 es
 precision highp float;
@@ -1048,13 +878,6 @@ const clipBoxes = new Map<string, Rect | null>();
  */
 export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; /** The gusts a few seconds round the moment (lib/gusts.ts): they cross what falls. */ gusts?: Gusts; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null; /** The server's time, ms: the sea's waves. */ clock?: number; /** Where the frame is drawn. */ target?: { fbo: WebGLFramebuffer | null; width: number; height: number } };
 
-/** The two set slants about `angle` (degrees), and the share of the drops at each: one alone near it, both half way between them. (As the shader works them out at each place, FS_DROPS: here for the tests.) */
-export function slantsOf(angle: number): { nth: number; angle: number; share: number }[] {
-  const nth = Math.floor(angle / SLANT_STEP);
-  const share = Math.min(1, Math.max(0, 2 * (angle / SLANT_STEP - nth) - 0.5));
-  return [{ nth, angle: nth * SLANT_STEP, share: 1 - share }, { nth: nth + 1, angle: (nth + 1) * SLANT_STEP, share }];
-}
-
 /** A relief's texels: for the water (9 where it never lies), and for the snow (those places as their nearest neighbours: along their row, else their column). */
 export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'>): Float32Array {
   const { cols, rows, height } = field;
@@ -1083,8 +906,8 @@ export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'
 /** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
 type PassPrograms = 'fill' | 'fall' | 'bolt' | 'tex' | 'white' | 'blur';
 /** Those asked for when a planet first shows some (most have neither plumes nor hot springs; a clear dry sky nothing among its ranges). */
-type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'debris' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
-const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, debris: FS_DEBRIS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
+type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'air' | 'debris' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
+const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, air: FS_AIR, debris: FS_DEBRIS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
 /** The units of the water's and the snow's textures: the ground's clip, its relief, what the water mirrors. */
 const COVER_UNITS = { u_clipTex: 1, u_field: 2, u_mirror: 0, u_from: 0, u_coast: 1, u_isles: 2 } as const;
 
@@ -1198,7 +1021,7 @@ export class PassDrawer {
 
   /** A late program, asked for when one of its kind is first drawn; null until it is ready. */
   private lateProgram(name: LatePrograms): Program | null {
-    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : name === 'debris' ? VS_DEBRIS : VS_QUAD, LATE[name], (made) => {
+    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : name === 'debris' ? VS_DEBRIS : name === 'drops' ? VS_DROPS : name === 'air' ? VS_AIR : VS_QUAD, LATE[name], (made) => {
       if (name === 'water' || name === 'sea' || name === 'mist' || name === 'snow' || name === 'hail' || name === 'soil') for (const [u, unit] of Object.entries(COVER_UNITS)) if (made.u[u]) this.gl.uniform1i(made.u[u], unit);
     }));
     const p = ref.get();
@@ -2039,34 +1862,67 @@ export class PassDrawer {
           return by;
         };
         const layers = pass.layers.slice(0, DROP_LAYERS);
-        gl.useProgram(p.program);
-        gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
-        gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);
-        gl.uniform1i(p.u.u_what!, pass.what === 'rain' ? 0 : pass.what === 'snow' ? 1 : 2);
-        gl.uniform1i(p.u.u_count!, layers.length);
         const own = (l: (typeof layers)[number]) => (l.period % 89) + (pass.what === 'rain' ? 1 : pass.what === 'snow' ? 101 : 211);
-        if (layers.length > 0) gl.uniform4fv(p.u.u_layer!, layers.flatMap((l) => [l.column, l.period, l.length, l.half]));
         const t = frame.still ? 0 : frame.t;
-        // (Each layer a little apart from the others, now this way, now that.)
-        if (layers.length > 0) gl.uniform4fv(p.u.u_drop!, layers.flatMap((l, k) => [l.density, l.opacity, own(l), frame.still ? 0 : 0.1 * Math.sin(0.9 * t + 2.1 * k + own(l)) + 0.07 * Math.sin(2.3 * t + 4 * k)]));
-        // A drop blown aside goes faster along its way, a tenth more for each set slant: as much as in the mean wind at its own.
-        const usual = 1 / (1 + 0.1 * Math.abs(pass.angle / SLANT_STEP));
-        gl.uniform1f(p.u.u_usual!, usual);
-        const paces = (what: string, share: number) => layers.flatMap((l) => [0.84, 0.95, 1.06, 1.17].map((pace) => come(`${pass.what}|${l.period}|${pace}${what}`, l.speed * pace * share, l.period * DROP_ROWS, l.period * 77 * pace)));
-        if (layers.length > 0) gl.uniform4fv(p.u.u_fallen!, paces('', usual));
-        if (layers.length > 0) gl.uniform4fv(p.u.u_faster!, paces('|faster', 0.1 * usual));
         const gusts = frame.still ? STEADY : (frame.gusts ?? STEADY);
-        gl.uniform4f(p.u.u_wind!, Math.tan((pass.angle * Math.PI) / 180), frontPace(pass.sweep, pass.near), frame.still ? 0 : pass.gusty, gusts.lag);
-        gl.uniform1fv(p.u.u_gusts!, gusts.at);
-        gl.uniform1f(p.u.u_whips!, pass.what === 'rain' ? pass.whips : 0);
-        gl.uniform2f(p.u.u_mid!, pass.view.width / 2, pass.view.height / 2);
-        gl.uniform3f(p.u.u_color!, pass.color.r / 255, pass.color.g / 255, pass.color.b / 255);
-        gl.uniform4f(p.u.u_air!, pass.sheets, come(`${pass.what}|sheets`, pass.sweep / 380, 4096, 0), pass.splash, pass.spray);
-        gl.uniform4f(p.u.u_ground!, pass.ground, pass.horizon, (t / SPLASH_S) % 1024, t % 2048);
-        gl.uniform1f(p.u.u_dpr!, frame.dpr);
+        const gusty = frame.still ? 0 : pass.gusty;
+        const tangent = Math.tan((pass.angle * Math.PI) / 180);
+        const pace = frontPace(pass.sweep, pass.near);
+        const swept = come(`${pass.what}|sheets`, pass.sweep / 380, 4096, 0);
+        const { width, height } = pass.view;
+        const share = (q: Program) => {
+          gl.useProgram(q.program);
+          gl.uniform4f(q.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
+          gl.uniform4f(q.u.u_wind!, tangent, pace, gusty, gusts.lag);
+          gl.uniform1fv(q.u.u_gusts!, gusts.at);
+          gl.uniform2f(q.u.u_mid!, width / 2, height / 2);
+          gl.uniform3f(q.u.u_color!, pass.color.r / 255, pass.color.g / 255, pass.color.b / 255);
+          gl.uniform4f(q.u.u_air!, pass.sheets, swept, pass.splash, pass.spray);
+          gl.uniform4f(q.u.u_ground!, pass.ground, pass.horizon, (t / SPLASH_S) % 1024, t % 2048);
+        };
         this.blend(false);
         gl.bindVertexArray(this.quad);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (layers.length > 0) {
+          share(p);
+          gl.uniform1i(p.u.u_what!, pass.what === 'rain' ? 0 : pass.what === 'snow' ? 1 : 2);
+          gl.uniform1f(p.u.u_dpr!, frame.dpr);
+          // What is drawn, from the view's middle, and the winds there are in it.
+          const whole = { x: box.x + box.w / 2 - width / 2, y: box.y + box.h / 2 - height / 2, w: box.w / 2, h: box.h / 2 };
+          const winds = windsIn(whole, gusts, pace, gusty);
+          // A drop blown aside goes faster along its way, a tenth more for each set slant: as much as in the mean wind at its own.
+          const usual = 1 / (1 + 0.1 * Math.abs(pass.angle / SLANT_STEP));
+          layers.forEach((l, k) => {
+            // (Each layer a little apart from the others, now this way, now that.)
+            const apart = frame.still ? 0 : 0.1 * Math.sin(0.9 * t + 2.1 * k + own(l)) + 0.07 * Math.sin(2.3 * t + 4 * k);
+            const fell = [0.84, 0.95, 1.06, 1.17].map((sort) => ['', '|faster'].map((what) => come(`${pass.what}|${l.period}|${sort}${what}`, l.speed * sort * usual * (what ? 0.1 : 1), l.period * DROP_ROWS, l.period * 77 * sort)) as [number, number]);
+            gl.uniform4f(p.u.u_layer!, l.column, l.period, l.length, l.half);
+            gl.uniform4f(p.u.u_drop!, l.density, l.opacity, own(l), apart);
+            const slants = slantsIn(whole, winds, (wind) => (Math.atan(tangent * wind * (1 + gusty * apart)) * 180) / Math.PI);
+            let drops = 0;
+            const places = slants.flatMap(({ nth, part }) => {
+              const { first, columns, rows } = placesAt(nth, l.column, l.period, part);
+              drops += columns * rows;
+              return [first, rows, drops - columns * rows, 0];
+            });
+            gl.uniform1i(p.u.u_slants!, slants.length);
+            gl.uniform4fv(p.u.u_places!, places);
+            gl.uniform4fv(p.u.u_parts!, slants.flatMap(({ part }) => [part.x, part.y, part.w, part.h]));
+            gl.uniform4fv(p.u.u_turns!, slants.flatMap(({ nth }) => [Math.cos((nth * SLANT_STEP * Math.PI) / 180), Math.sin((nth * SLANT_STEP * Math.PI) / 180), nth, Math.min(1.15, usual * (1 + 0.1 * Math.abs(nth)))]));
+            gl.uniform4fv(p.u.u_fallen!, slants.flatMap(({ nth }) => fell.map(([by, faster]) => by + Math.abs(nth) * faster)));
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, drops);
+          });
+        }
+        // What is in the air between them, or on the ground.
+        const whips = pass.what === 'rain' ? pass.whips : 0;
+        if (layers.length > 0 ? !airShows(gusts, pass.sheets, gusty, whips) : pass.splash <= 0.003 && pass.spray <= 0.01) return;
+        const air = this.lateProgram('air');
+        if (!air) return;
+        share(air);
+        const cells = airCells(box);
+        gl.uniform4f(air.u.u_rect!, box.x, box.y, box.w, box.h);
+        gl.uniform2f(air.u.u_cells!, ...cells);
+        gl.uniform2f(air.u.u_whips!, whips, layers.length > 0 ? 1 : 0);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cells[0] * cells[1]);
         return;
       }
       case 'debris': {
