@@ -15,7 +15,7 @@ import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '.
 import { horizonPrograms } from './glHorizon.ts';
 import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
+import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
@@ -171,10 +171,10 @@ in vec3 v_clumps;
 in vec2 v_in;
 uniform vec2 u_eye;
 uniform float u_centre;
-// Its streaks, how blue it is, how frayed; whiter as it comes out and goes back in.
-uniform vec4 u_look;
-// How deep its puffs stand out; how much of it is clear water; how much has dissolved.
-uniform vec3 u_deep;
+// Its streaks, how blue it is, how frayed.
+uniform vec3 u_look;
+// How deep its puffs stand out; how much of it is clear water; how much has dissolved; how much it is still the white disc.
+uniform vec4 u_deep;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 layout(location = 0) out vec4 cover;
@@ -208,7 +208,13 @@ void main() {
   if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
   // Lit from above: as the dome it is, then as its puffs, pale on top, blue where they come out from between the others.
   float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep.x * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
-  light += 0.72 * u_look.x * fine + u_look.w - 0.2 * u_deep.y;
+  light += 0.72 * u_look.x * fine - 0.2 * u_deep.y;
+  // What is behind it: the white disc; past that, the ring and the land.
+  vec2 behind = vec2(0.0, u_eye.x) + (v_at.xy - vec2(0.0, u_eye.x)) * u_eye.y / (u_eye.y - v_at.z) - vec2(0.0, u_centre);
+  float disc = 1.0 - smoothstep(-0.02, 0.02, length(behind) - ${HORIZON_RADIUS.toFixed(3)});
+  // It is the disc stretching out: as white at first, its own shades coming with the way it goes, its edges lost in the disc last.
+  float far = 1.0 - abs(dot(dome, eye));
+  light += u_deep.w * u_deep.w * 0.75 + 0.9 * u_deep.w * disc * smoothstep(0.15, 0.8, far);
   float f = max(0.012, 0.75 * fwidth(light));
   float blue = mix(-0.22, 0.26, u_look.y);
   // Its tones, the bluest first; the bluer, the clearer its water: what is behind shows through it.
@@ -218,8 +224,7 @@ void main() {
   c = mix(c, vec4(0.97, 0.985, 1.0, 0.08), smoothstep(-f, f, light - blue - 0.60));
   if (u_deep.y > 0.0) {
     // (Clearer still where it is thin, at its edge.)
-    float thin = 1.0 - abs(dot(dome, eye));
-    c.a = min(0.8, u_deep.y * (1.2 * c.a + 0.4 * thin * thin));
+    c.a = min(0.8, u_deep.y * (1.0 - u_deep.w) * (1.2 * c.a + 0.4 * far * far));
     // The light on its wet skin: sharp, broken by its ripples; a thin line of the sky's along the upper edges of its bubbles.
     vec3 wet = normalize(n + 0.5 * vec3(clumps - 0.4 * fine, fine, 0.0));
     float shine = dot(reflect(-eye, wet), vec3(-0.35, 0.79, 0.5)) - mix(0.99, 0.87, u_deep.y);
@@ -229,9 +234,7 @@ void main() {
   } else c.a = 0.0;
   if (u_veil.a > 0.0) c.rgb = mix(c.rgb, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
   cover = vec4(0.0, 0.0, 0.0, whole);
-  // What is behind it: the white disc, whose light its clear water takes a blue from; past that, the ring and the land.
-  vec2 behind = vec2(0.0, u_eye.x) + (v_at.xy - vec2(0.0, u_eye.x)) * u_eye.y / (u_eye.y - v_at.z) - vec2(0.0, u_centre);
-  float disc = 1.0 - smoothstep(-0.02, 0.02, length(behind) - ${HORIZON_RADIUS.toFixed(3)});
+  // (Before the disc, its clear water takes a blue from its light; past it, it shows what is there.)
   vec3 lit = vec3(0.5, 0.79, 1.0);
   c.rgb = min(c.rgb, vec3(1.0));
   o = mix(vec4(mix(c.rgb, 0.3 * lit, c.a), 1.0 - c.a), vec4(mix(c.rgb, lit, 0.75 * c.a), 1.0), disc);
@@ -463,10 +466,9 @@ export class VortexRenderer {
     this.samples.begin(w, h);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (reach > 0.02) {
-      const near = Math.max(0, 1 - reach / 1.6);
       const look = (u: Program['u']) => {
-        gl.uniform4f(u.u_look!, p.streaks, p.blue, p.frayed, 0.3 * near * near);
-        gl.uniform3f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water, meltAt(ms, p.later));
+        gl.uniform3f(u.u_look!, p.streaks, p.blue, p.frayed);
+        gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water, meltAt(ms, p.later), joinedAt(ms, p.later));
       };
       // (Its body a little inside its puffs.)
       const body = use(this.programs.body, 0.94 * wide);

@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, lastOf, meltAt, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, swellAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, swellAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -44,7 +44,8 @@ describe('the disc', () => {
     const last = discAt('opening', WHEN.white - 1);
     expect([last.mask[0] > 0.4, last.white[0] > 2, last.surface]).toEqual([true, true, false]);
     expect(discAt('opening', WHEN.white)).toMatchObject({ surface: true, foam: false });
-    for (const k of discAt('opening', WHEN.white).froth) expect(k).toBeGreaterThan(1.2);
+    expect(discAt('opening', WHEN.white).froth[0]).toBeGreaterThan(1.2);
+    expect(discAt('opening', WHEN.white).froth[1]).toBeGreaterThan(0.9);
     expect(discAt('closing', SHUTS.white)).toMatchObject({ surface: false });
     expect(discAt('closing', SHUTS.gone)).toMatchObject({ surface: false, light: 0 });
   });
@@ -56,19 +57,28 @@ describe('the disc', () => {
     expect([...tearing].sort((a, b) => b - a)).toEqual(tearing);
   });
 
-  it('is flakes behind the vortex, then thins out into the calm surface, the rim first, without a step back', () => {
-    for (const ms of [WHEN.full, WHEN.back]) for (const k of discAt('opening', ms).froth) expect(k > 0.5 && k < 1.1).toBe(true);
+  it('fades from the rim to the middle as the vortex comes out of what is left of the white', () => {
+    const froth = moments(WHEN.back).filter((ms) => ms >= WHEN.white).map((ms) => discAt('opening', ms).froth);
+    for (const i of [1, 2] as const) expect([...froth.map((k) => k[i])].sort((a, b) => b - a)).toEqual(froth.map((k) => k[i]));
+    for (const k of froth) expect(k[0]).toBeGreaterThan(1.2);
+    expect(discAt('opening', WHEN.burst + 150).froth[1]).toBeLessThan(0.7);
+    // (As white as the disc when it comes, itself once it is out, lost in the disc again as it goes back.)
+    expect([WHEN.burst, WHEN.full + 50, WHEN.back].map((ms) => joinedAt(ms))).toEqual([1, 0, 0]);
+    expect(joinedAt(WHEN.flat)).toBeGreaterThan(0.7);
+  });
+
+  it('thins out into the calm surface, the rim first, without a step back', () => {
     const after = moments(WHEN.calm).filter((ms) => ms >= WHEN.flat).map((ms) => discAt('opening', ms));
     for (const i of [0, 1] as const) {
       const k = after.map((look) => look.froth[i]);
       expect([...k].sort((a, b) => b - a)).toEqual(k);
     }
     for (const { froth } of after) expect(froth[1]).toBeLessThanOrEqual(froth[0]);
-    expect(discAt('opening', WHEN.clear).froth).toEqual([0, 0]);
+    expect(discAt('opening', WHEN.clear).froth).toEqual([0, 0, 0]);
     const swell = after.map((look) => look.swell);
     expect([...swell].sort((a, b) => b - a)).toEqual(swell);
     expect(swell.at(-1)).toBeCloseTo(0);
-    for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms).froth).toEqual([0, 0]);
+    for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms).froth).toEqual([0, 0, 0]);
   });
 
   it('is one rise of light and one fall, never a flash: no more than a quarter of it in a frame or two', () => {
@@ -93,10 +103,9 @@ describe('the disc', () => {
 });
 
 describe('the vortex', () => {
-  it('comes out of the white and dissolves as it goes back in, whole in between', () => {
-    expect([WHEN.full, WHEN.back].map((ms) => meltAt(ms))).toEqual([0, 0]);
+  it('dissolves as it goes back in, whole until then', () => {
+    expect([WHEN.burst, WHEN.full, WHEN.back].map((ms) => meltAt(ms))).toEqual([0, 0, 0]);
     expect(meltAt(WHEN.flat)).toBe(1);
-    expect(meltAt(WHEN.burst)).toBeGreaterThan(0.5);
   });
 
   it('sends a swell over the surface as it sinks back in, out to the rim, gone once it is at rest', () => {

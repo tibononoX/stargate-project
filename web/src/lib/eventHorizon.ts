@@ -340,8 +340,8 @@ uniform float u_waveLength;
 uniform float u_waveTurb;
 // Ripples from clicks, at most MAX_WAVES: xy where (as v_p), z its age in seconds, w its strength (0: none).
 uniform vec4 u_waves[4];
-// As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number.
-uniform vec3 u_froth;
+// As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number; how far out the middle's reaches before it thins.
+uniform vec4 u_froth;
 // The swell the vortex sends over it as it sinks back in: how far out it is, how high (0: none).
 uniform vec2 u_swell;
 ${NOISE}
@@ -434,7 +434,7 @@ void main() {
   // Its froth: the same waves, so high that their crests fill it with white flakes, milky between them; as it thins out, the
   // last flakes are its glints.
   if (u_froth.x + u_froth.y > 0.0) {
-    float k = mix(u_froth.x, u_froth.y, smoothstep(0.0, 1.0, r));
+    float k = mix(u_froth.x, u_froth.y, smoothstep(u_froth.w, max(1.0, u_froth.w + 0.45), r));
     k += 0.55 * min(k, 0.6) * (noise(vec3(p * 3.4 + u_froth.z * 40.0, t * 0.07)) - 0.5);
     float big = noise(vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.16 + phase));
     float f = mix(h, 0.7 * big + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));

@@ -2,8 +2,8 @@
 // closing"), after the owner's clips of the show, in time with the live app's own sounds (gateOpen, gateClose): they are the
 // show's, found in those clips to the sample, so `WHEN` is when each thing happens there.
 // Opening: clusters of small flecks just inside the ring, with the sound's first boom; one side flares white, then the other,
-// and they close in on the middle, torn at their edges; the whole disc white; with the second boom the unstable vortex bursts
-// out of its middle, a round tufted burst of bubbles coming over one another, white above and pale blue below; it passes the ring in
+// and they close in on the middle, torn at their edges; the whole disc white; it fades from the rim to the middle, and with the second boom what is left
+// of the white there bursts out, the unstable vortex, a round tufted burst of bubbles coming over one another, white above and pale blue below; it passes the ring in
 // half a second, stays out a moment, the disc behind it all flakes; it is drawn back in and dissolves into them; the blue comes
 // in from the rim, and the last flakes are the calm surface's glints: it is the surface's own shader, deep in froth.
 // Closing: the surface pales all at once, goes white, tears down the middle with azure edges, one side goes, then the other;
@@ -82,12 +82,12 @@ const FOAM = { ragged: 0.42, patch: 3.2, sides: 0.6, lag: 0.17 } as const;
  * where x + y·r + z·side + noise·w is over 0; `white`: which of it is white,
  * the same way (x + y·r + noise·z), its edge `soft`; `base`, what is not is a pale blue, 0 (none: the surface shows) to 1;
  * `azure`, the blue of the light round it. `surface`: whether the event horizon itself shows under it, its own glow swollen
- * by `swell`; `froth`, how deep it is in its own (FRAGMENT_SHADER), in the middle and at the rim. `light`: what the disc gives off, against the calm surface's 1; `pale`: how white that light is.
+ * by `swell`; `froth`, how deep it is in its own (FRAGMENT_SHADER), in the middle and at the rim, and how far out the middle's reaches. `light`: what the disc gives off, against the calm surface's 1; `pale`: how white that light is.
  */
-export type DiscLook = { mask: [number, number, number, number]; white: [number, number]; azure: number; surface: boolean; swell: number; froth: readonly [number, number]; foam: boolean; light: number; pale: number };
+export type DiscLook = { mask: [number, number, number, number]; white: [number, number]; azure: number; surface: boolean; swell: number; froth: readonly [middle: number, rim: number, reach: number]; foam: boolean; light: number; pale: number };
 
 const WHOLE = 4;
-const CALM: DiscLook = { mask: [WHOLE, 0, 0, 0], white: [-WHOLE, 0], azure: 0, surface: true, swell: 0, froth: [0, 0], foam: false, light: 1, pale: 0 };
+const CALM: DiscLook = { mask: [WHOLE, 0, 0, 0], white: [-WHOLE, 0], azure: 0, surface: true, swell: 0, froth: [0, 0, 0], foam: false, light: 1, pale: 0 };
 /** The light at its whitest, against the calm surface's (lib/horizonGlow.ts FLICKER_MAX). */
 const BRIGHTEST = 1.45;
 /** The light's colour changes in a few steps (each draws the scene's page again). */
@@ -137,16 +137,18 @@ export function discAt(kind: Passage['kind'], ms: number, later = 0): DiscLook {
       pale: 1,
     };
   }
-  // From then on it is the surface itself, deep in its own froth: all white, then flakes behind the vortex; whiter in the middle
-  // as it sinks back into it; then the blue comes in from the rim, the flakes thin out into the middle and are its glints; its
-  // own glow settles last.
-  const out = smooth(along(ms, burst - 30, burst + 260));
+  // From then on it is the surface itself, deep in its own froth. All white, it fades from the rim to the middle, through flakes
+  // to its blue, and the white left there is what comes out (the owner's rule: the vortex is the event horizon stretching out,
+  // not something that appears on it). As the vortex sinks back into it, whiter again in the middle; then the flakes thin out
+  // into the middle and are its glints; its own glow settles last.
+  const fades = along(ms, w.white - 20, burst + 220);
+  const out = along(ms, burst + 60, full + 50);
   const sinks = smooth(along(ms, back, flat));
   const settles = along(ms, flat - 80, clear);
   const gone = along(ms, flat, clear);
   return {
     ...CALM,
-    froth: [mix(mix(1.35, 0.78, out), 1.02, sinks) * (1 - settles ** 1.5), mix(mix(1.35, 0.6, out), 0.56, sinks) * (1 - smooth(clamp01(settles * 1.5)))],
+    froth: [mix(1.3, 1.02, sinks) * (1 - settles ** 1.5), mix(mix(mix(1.04, 0.45, fades ** 0.75), 0.2, smooth(out)), 0.5, sinks) * (1 - smooth(clamp01(settles * 1.5))), mix(0.75, 0.2, smooth(fades)) * (1 - out)],
     swell: 0.6 * (1 - smooth(along(ms, flat + 250, end))),
     light: mix(mix(BRIGHTEST, 0.9 * BRIGHTEST, along(ms, full, flat)), 1, smooth(gone)),
     pale: 1 - stepped(gone),
@@ -159,10 +161,12 @@ export function swellAt(ms: number, later = 0): [number, number] {
   return k <= 0 || k >= 1 ? [0, 0] : [1.35 * k ** 0.85, smooth(clamp01(k / 0.08)) * (1 - k) ** 0.6];
 }
 
-/** How much of the vortex has dissolved, 0 to 1: it comes out of the white disc, and goes back into its flakes. */
-export function meltAt(ms: number, later = 0): number {
+/** How much of the vortex has dissolved, 0 to 1: it goes back into the disc's flakes. */
+export const meltAt = (ms: number, later = 0): number => along(ms - later, WHEN.flat - 380, WHEN.flat) ** 1.3;
+/** How much the vortex is still the disc it comes out of, or goes back into, 1 to 0: as white, its edges lost in it. */
+export function joinedAt(ms: number, later = 0): number {
   const t = ms - later;
-  return Math.max(0.6 * (1 - along(t, WHEN.burst, WHEN.burst + 90)), along(t, WHEN.flat - 380, WHEN.flat) ** 1.3);
+  return Math.max(1 - along(t, WHEN.burst, WHEN.burst + 480), 0.8 * along(t, WHEN.back + 150, WHEN.flat));
 }
 
 /** The light of the white disc: nearly white, against the calm surface's blue (lib/horizonGlow.ts). */

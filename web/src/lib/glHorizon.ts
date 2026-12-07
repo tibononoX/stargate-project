@@ -231,7 +231,7 @@ export class HorizonRenderer {
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
     const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + later + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [...look.froth, own.seed] : [0, 0, 0], kind === 'opening' && !this.still ? swellAt(ms, later) : [0, 0]);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? swellAt(ms, later) : [0, 0]);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, kind === 'opening' ? Math.min(1, Math.max(0, ms - WHEN.flecks) / FLECKS_IN) : 0, veil);
     gl.bindVertexArray(null);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
@@ -243,7 +243,7 @@ export class HorizonRenderer {
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
 
-  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number], swell: readonly [number, number]) {
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number]) {
     const gl = this.gl;
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
@@ -259,7 +259,7 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_alpha!, this.alpha);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
-    gl.uniform3f(u.u_froth!, ...froth);
+    gl.uniform4f(u.u_froth!, ...froth);
     gl.uniform2f(u.u_swell!, ...swell);
     const lightning = currentFlash();
     gl.uniform2f(u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);

@@ -642,8 +642,10 @@ and clips (references only: nothing taken from them, none in the repo).
   sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
 - **From one to the next** (the owner's third clip and notes): the flecks stay where they are and appear one after the other, from
   the rim to the middle, but for a few that are early; a soft white glow closes in over them. From the white on, the disc is
-  the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The vortex dissolves
-  into them as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
+  the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The white fades from
+  the rim to the middle, and what is left of it there is what comes out: the vortex is the event horizon stretching out, never
+  something that appears on it (the owner's voice note), as white as the disc at first, its edges lost in it, its own shades
+  coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
   broad swell runs from the middle to the rim as it sinks (`swellAt`), small ripples behind it. At rest its look is as it was.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
