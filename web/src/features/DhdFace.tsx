@@ -58,7 +58,7 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
   }, [panel.height, height]);
 
   const buttons = shown.keys;
-  const look: DhdLook = { ...shown, down, over, light: panelLight(stone, shining) };
+  const look = { ...shown, down, over };
   /** What the pointer and the keyboard do to a part of it (nothing lights up under the mouse, the owner's rule: only where the keyboard is). */
   const touch = (part: number | 'dome') => ({
     onPointerLeave: () => setDown((d) => (d === part ? null : d)),
@@ -71,7 +71,7 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
 
   return (
     <>
-    {compositor && <Drawing panel={panel} height={height} keys={keys} look={look} link={link} open={open} onShown={() => setDrawn(true)} onLost={onLost} />}
+    {compositor && <Drawing panel={panel} height={height} keys={keys} look={look} stone={stone} shining={shining} link={link} open={open} onShown={() => setDrawn(true)} onLost={onLost} />}
     {/* (Put away, all of it goes under the screen's foot, the tab's height with it.) */}
     <div className={drawn && compositor ? 'dhdFace drawn' : 'dhdFace'} style={{ height: panel.height, transform: open ? 'none' : `translateY(${panel.over + TAB}px)` }} inert={!open}>
       <ul className="faceKeys">
@@ -93,7 +93,7 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
 const RISE = 500;
 
 /** Its layer of the scene's canvas, over the gate and what stands before it: the window's size, whatever the drawer does. */
-function Drawing({ panel, height, keys, look, link, open, onShown, onLost }: { panel: DhdPanel; height: number; keys: readonly DhdKey[]; look: DhdLook; link: DhdLink; open: boolean; onShown: () => void; onLost: () => void }) {
+function Drawing({ panel, height, keys, look, stone, shining, link, open, onShown, onLost }: { panel: DhdPanel; height: number; keys: readonly DhdKey[]; look: Omit<DhdLook, 'light'>; stone: Rgb | null; shining: boolean; link: DhdLink; open: boolean; onShown: () => void; onLost: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const told = useRef(false);
   const last = useRef<number | null>(null);
@@ -117,13 +117,14 @@ function Drawing({ panel, height, keys, look, link, open, onShown, onLost }: { p
         return;
       }
       const dpr = window.devicePixelRatio || 1;
-      if (link.up >= 1) r.draw(keys, up, dpr, look, now);
+      const light = panelLight(stone, shining, link.standing?.light);
+      if (link.up >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
       else {
         // On its way: from where it stands, or from under the screen's foot.
         const t = ease(link.up);
-        const from = link.standing ?? { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + panel.height + panel.over + TAB] as const }, light: look.light };
+        const from = link.standing ?? { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + panel.height + panel.over + TAB] as const }, light };
         const pose = between(from.pose, up.pose, t);
-        r.draw(keys, { pose, box: { x: 0, y: 0, w: panel.width, h: height } }, dpr, { ...look, light: lightBetween(from.light, look.light, t) }, now);
+        r.draw(keys, { pose, box: { x: 0, y: 0, w: panel.width, h: height } }, dpr, { ...look, light: lightBetween(from.light, light, t) }, now);
       }
       if (r.shown && !told.current) {
         told.current = true;

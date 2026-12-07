@@ -1,8 +1,8 @@
 // The DHD drawn by the graphics card (docs/DHD_PLAN.md; WebGL2 only): a layer of the scene's canvas, dark bronze in flat,
 // crisp tones; arcs engraved in the dish, straight-cut patches of blue, violet and ochre on the keys (never marbled, the owner's
-// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts), as in the owner's picture of them: a dialled key's top
-// nearly black, its edge a thin line of copper, its symbol pale and warm; the next one to press the same in blue; the dome
-// red-orange round a yellow heart, its light on what is round it. Drawn again only when something of it changes: a key going down, a light coming
+// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts), as in the owner's picture of them: a dialled key's
+// edge a thin line of copper, its symbol pale and warm, the rest of it as it was; the next one to press the same in blue; the
+// dome red-orange round a yellow heart, its light on what is round it. Drawn again only when something of it changes: a key going down, a light coming
 // up, the hour.
 import { Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
@@ -18,6 +18,8 @@ const BLOOM = 0.55;
 
 /** Straight up, in the head's frame: it leans. */
 const UP = `vec3(0.0, ${Math.cos(LEAN).toFixed(5)}, ${(-Math.sin(LEAN)).toFixed(5)})`;
+/** The symbols have at least this much light, the rest of it the place's alone: one dials by night too. */
+const READ = 0.3;
 /** How high the lamp in the dome is, m. */
 const DOME_LAMP = 0.163;
 /** Its shadow goes this far, m, fading from the first. */
@@ -115,9 +117,12 @@ void main() {
   float shine = dot(n, normalize(u_from + eye));
   vec2 p = v_at.xz;
   vec3 c;
+  // What it is made of, the light's own highlights on it aside.
+  vec3 body = vec3(-1.0);
   // Its own light, and what of it spreads.
   vec3 glow = vec3(0.0);
   vec3 halo = vec3(0.0);
+  float symbol = 0.0;
   // How much of the light side's tone.
   float tone = past(lit, 0.42);
 
@@ -172,7 +177,7 @@ void main() {
       c = mix(c, mix(vec3(0.8, 0.69, 0.5), vec3(0.95, 0.88, 0.72), k.w), ink);
       c = mix(c, c * 1.5, 0.6 * frame * (1.0 - ink));
       float bright = max(ink, frame);
-      c = mix(c, vec3(0.03, 0.023, 0.02), on * (1.0 - bright));
+      symbol = ink;
       c = mix(c, vec3(0.0), bright * on);
       glow = bright * (mix(mix(COPPER, PEACH, 0.62), PEACH, ink) * k.x + mix(mix(BLUE, ICE, 0.4), ICE, ink) * k.y);
       halo = mix(0.6 * bright, 1.0, ink) * (ORANGE * k.x + BLUE * k.y);
@@ -196,6 +201,7 @@ void main() {
     strokes = max(strokes, max(max(line(at0 - 0.23, 0.0016), line(at0 - 0.86, 0.0016)), max(line(at0 + 0.84, 0.0016), line(at0 + 0.9, 0.0016))));
     c = mix(c, vec3(0.56, 0.45, 0.31), 0.6 * strokes);
     tone = past(lit, 0.5);
+    body = c;
     // The light along its top: one crisp band, a narrower one in it.
     c = mix(c, vec3(0.42, 0.34, 0.262), past(shine, 0.94));
     c = mix(c, vec3(0.74, 0.63, 0.48), past(shine, 0.985));
@@ -234,8 +240,8 @@ void main() {
     c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
     tone = 1.0;
   } else if (v_part == ${PART.collar}) {
-    // The pleats: nearly black, each with a side to the light.
-    c = mix(vec3(0.045, 0.04, 0.038), vec3(0.15, 0.127, 0.11), step(0.26, lit));
+    // The pleats: nearly black, each with a side to the light (with the light behind it, to the open sky: never one flat black).
+    c = mix(vec3(0.045, 0.04, 0.038), vec3(0.15, 0.127, 0.11), step(0.26, max(lit, 0.6 * dot(n, vec3(-0.696, 0.398, 0.597)))));
     c = mix(c, vec3(0.28, 0.235, 0.19), step(0.5, lit));
     c = mix(c, vec3(0.42, 0.35, 0.275), step(0.86, lit));
     tone = 1.0;
@@ -261,7 +267,7 @@ void main() {
     halo = mix(ember * u_dome.x * 0.25, vec3(0.42, 0.13, 0.03), u_dome.y);
     c *= 1.0 - max(0.55 * u_dome.x, u_dome.y);
     // The open gate in it, at the back.
-    glow += vec3(0.6, 0.6, 0.95) * min(1.0, 1.6 * u_horizon.b) * smoothstep(0.9, 0.975, dot(reflect(-eye, n), normalize(u_shine - vec3(0.0, 0.5, 0.0))));
+    glow += vec3(0.6, 0.6, 0.95) * min(1.0, 7.0 * u_horizon.b) * smoothstep(0.9, 0.975, dot(reflect(-eye, n), normalize(u_shine - vec3(0.0, 0.5, 0.0))));
     glow += BLUE * u_dome.w * (1.0 - past(up, 0.3));
   }
 
@@ -269,9 +275,11 @@ void main() {
     o = vec4(halo * (1.0 - 0.5 * u_veil.a), 1.0);
     return;
   }
-  vec3 seen = c * mix(u_shade, u_light, tone);
-  // (Hardly on the keys' tops: a blue key is the next one to press.)
-  seen += (c * 2.2 + 0.035) * u_horizon * past(dot(n, u_shine), 0.36) * (v_part == ${PART.key} ? 0.12 : v_part == ${PART.band} ? 0.3 : 1.0);
+  vec3 seen = c * max(mix(u_shade, u_light, tone), vec3(${READ.toFixed(2)} * symbol));
+  // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
+  // a blue key is the next one to press).
+  if (body.r < 0.0) body = c;
+  seen += u_horizon * (2.4 * body * smoothstep(-0.3, 1.0, dot(n, u_shine)) + (v_part == ${PART.dome} ? 0.0 : 0.7) * (0.25 + body) * smoothstep(0.66, 0.98, dot(reflect(-eye, n), u_shine)));
   // The lit dome's light on what is round it, less and less.
   if (v_part != ${PART.dome}) {
     vec3 way = LAMP + vec3(0.0, 0.05, 0.0) - v_at;

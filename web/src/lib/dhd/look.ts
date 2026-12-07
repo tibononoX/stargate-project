@@ -26,22 +26,22 @@ export function domeOf(gate: GateState | null): DomeLight {
  */
 export type DhdLight = { light: V3; shade: V3; from: V3; horizon: V3; shine: V3; veil: V4; sun: V3; shadow: V4; under: number };
 
-/** The panel is read at night too: at least this much light on it. */
-const LEAST = 0.62;
-/** Over the player's left shoulder. */
+/** Over the player's left shoulder: until the one standing by the gate is there to say where the light comes from. */
 const FROM: V3 = [-0.46, 0.83, 0.31];
 
 /** The gate behind it, its light from a little above. */
 const BEHIND: V3 = [0, 0.2425, -0.9701];
 
-/** The panel's light, as the gate's stone has it (lib/gateLight.ts gateShade), never too dark to read; `open`: the event horizon shines on it. */
-export function panelLight(stone: { r: number; g: number; b: number } | null, open: boolean): DhdLight {
+/**
+ * The panel's light: the place's, as the gate's stone has it (lib/gateLight.ts gateShade; the owner's rule: the DHD is lit as the rest is), from
+ * where it falls on the one `standing` by the gate; `open`: the event horizon shines on it, as much as on that one.
+ */
+export function panelLight(stone: { r: number; g: number; b: number } | null, open: boolean, standing: DhdLight | null = null): DhdLight {
   const k = gateShade(stone) ?? [1, 1, 1];
-  const light = k.map((c) => Math.round((LEAST + (1 - LEAST) * c) * 250) / 250) as V3;
-  // By night the gate's light shows more.
-  const dark = 1 - (k[0] + k[1] + k[2]) / 3;
-  const shine = open ? 0.5 + 0.5 * Math.min(1, Math.max(0, dark)) : 0;
-  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: FROM, horizon: [0.3 * shine, 0.6 * shine, 0.95 * shine], shine: BEHIND, veil: [0, 0, 0, 0], sun: FROM, shadow: [0, 0, 0, 0], under: 0.5 };
+  const light = k.map(near) as V3;
+  // (Until that one is there to say: more of it by night, as the eye gets used to the dark.)
+  const shine = open ? 0.2 * (1 - 0.8 * ((k[0] + k[1] + k[2]) / 3)) : 0;
+  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: standing?.from ?? FROM, horizon: standing?.horizon ?? [0.3 * shine, 0.6 * shine, 0.95 * shine], shine: BEHIND, veil: [0, 0, 0, 0], sun: FROM, shadow: [0, 0, 0, 0], under: 0.5 };
 }
 
 const near = (v: number) => Math.round(v * 250) / 250;

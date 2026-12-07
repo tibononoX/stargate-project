@@ -11,6 +11,7 @@ import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, to
 import { domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
 import { eyeOf, groundOf, onScreen, seen } from '../src/lib/character/ground.ts';
 import { moved, standing, STILL } from '../src/lib/character/moves.ts';
+import { gateShade } from '../src/lib/gateLight.ts';
 import { buildMount } from '../src/lib/mount.ts';
 import { dhdGlyphs } from '../src/lib/state.ts';
 
@@ -208,9 +209,12 @@ describe('what the DHD lights', () => {
     for (const p of ['opening', 'open', 'closing']) expect(domeOf(gate(p)), p).toBe('lit');
   });
 
-  it('can be read on the darkest night, the open gate shining on it more then', () => {
+  it("is lit as the gate's stone is, from where the light falls on the one standing, the open gate shining on it more by night", () => {
     const night = panelLight({ r: 10, g: 10, b: 20 }, true);
-    expect(Math.min(...night.light)).toBeGreaterThan(0.6);
+    gateShade({ r: 10, g: 10, b: 20 })!.forEach((k, i) => expect(night.light[i]).toBeCloseTo(k, 2));
+    expect(panelLight(null, false).light).toEqual([1, 1, 1]);
+    const standing = { ...night, from: [0, 0.6, -0.8] as [number, number, number] };
+    expect(panelLight(null, false, standing).from).toEqual([0, 0.6, -0.8]);
     expect(night.horizon[2]).toBeGreaterThan(panelLight({ r: 255, g: 255, b: 255 }, true).horizon[2]);
     expect(panelLight(null, false).horizon).toEqual([0, 0, 0]);
   });
