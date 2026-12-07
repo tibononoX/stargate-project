@@ -1,13 +1,16 @@
-// Development page (web/character.html via characterMain.tsx, not part of the build): the experimental character on a few
-// grounds, a slider for each number of how he moves (lib/character/moves.ts MOVES), changed live as he is played. The
+// The character's page (web/character.html via characterMain.tsx; on the hub at /tools/character): the experimental character
+// on the test planet (character/course.ts: something for everything he does) and a few real grounds, in slow motion if
+// asked, with a slider for each number of how he moves (lib/character/moves.ts MOVES), changed live as he is played. The
 // values are kept in this browser and can be copied out, to become MOVES_DEFAULTS.
-import { biomeColors, seededPlanet, starSystem, type Figure } from '@stargate/shared';
+import { biomeColors, seededPlanet, starSystem, type Biome, type Figure } from '@stargate/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../app.css';
 import { SceneStage } from '../features/SceneStage.tsx';
-import { G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
+import { CLOCK, G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
 import { useStore } from '../lib/store.ts';
 import { timeAt } from '../viewer/conditions.ts';
+import { courseProps, farGate } from './character/course.ts';
+import { CourseLayer } from './character/CourseLayer.tsx';
 
 const STORE = 'stargate-character-tuner';
 const PANEL = 340;
@@ -40,32 +43,34 @@ const GROUPS: { title: string; sliders: Slider[] }[] = [
     title: 'Jump',
     sliders: [
       { key: 'jump', label: 'Off the ground at', min: 2.5, max: 8, step: 0.05, unit: 'm/s', hint: 'the platforms are 1.02 m high' },
+      { key: 'wind', label: 'Knees bend first', min: 0, max: 0.2, step: 0.005, unit: 's', hint: '0: off the ground at once' },
       { key: 'cut', label: 'Let go: pulled down', min: 1, max: 6, step: 0.1, unit: '×', hint: '1: a tap jumps as high as holding it' },
       { key: 'air', label: 'Steering in the air', min: 0, max: 30, step: 0.5, unit: 'm/s²' },
     ],
   },
 ];
 
-/** Earth's ramp, a platform, the ring in the ground; a light world and a heavy one. */
-type World = { label: string; seed: number | null };
+/** The test planet (a bare one, its obstacles round the platform); Earth's ramp, a platform, the ring in the ground; a light world and a heavy one. */
+type World = { label: string; seed: number | null; course?: true };
 function worlds(): World[] {
   const found: World[] = [{ label: "Earth: the SGC's ramp", seed: null }];
-  const want = [
+  const want: { label: string; course?: true; ok: (g: number, mount: string, biome: Biome) => boolean }[] = [
+    { label: 'Test planet: the obstacle course', course: true, ok: (g, mount, biome) => mount === 'ramp' && biome === 'saltflat' && Math.abs(g - 1) < 0.12 },
     { label: 'A platform', ok: (g: number, mount: string) => mount === 'ramp' && Math.abs(g - 1) < 0.12 },
     { label: 'The ring in the ground', ok: (g: number, mount: string) => mount === 'buried' && Math.abs(g - 1) < 0.12 },
     { label: 'A light world, a platform', ok: (g: number, mount: string) => mount === 'ramp' && g < 0.5 },
     { label: 'A heavy world, a platform', ok: (g: number, mount: string) => mount === 'ramp' && g > 1.5 },
   ];
-  for (const { label, ok } of want)
-    for (let seed = 1; seed < 3000; seed++) {
+  for (const { label, ok, course } of want)
+    for (let seed = 1; seed < 6000; seed++) {
       const env = seededPlanet(seed);
       if (env.biome === 'undersea' || env.biome === 'cavern' || env.biome === 'icecave') continue;
       const { gravity } = starSystem(env, seed).planet;
-      if (!ok(gravity, env.mount)) continue;
-      found.push({ label: `${label} (${gravity.toFixed(2)} g)`, seed });
+      if (!ok(gravity, env.mount, env.biome)) continue;
+      found.push({ label: `${label} (${gravity.toFixed(2)} g)`, seed, ...(course ? { course } : {}) });
       break;
     }
-  return found;
+  return found.sort((a, b) => Number(!!b.course) - Number(!!a.course));
 }
 
 function load(): Moves {
@@ -100,6 +105,8 @@ export function CharacterTuner() {
   const [world, setWorld] = useState(0);
   const [hour, setHour] = useState(10);
   const [open, setOpen] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [far, setFar] = useState(true);
   const [copied, setCopied] = useState('');
   const figure = useStore((s) => s.settings.figure);
   const setSettings = useStore((s) => s.setSettings);
@@ -114,12 +121,19 @@ export function CharacterTuner() {
     localStorage.setItem(STORE, JSON.stringify(moves));
   }, [moves]);
 
-  const { seed } = all[world]!;
+  useEffect(() => {
+    CLOCK.speed = speed;
+    return () => void (CLOCK.speed = 1);
+  }, [speed]);
+
+  const { seed, course } = all[world]!;
   const env = useMemo(() => seededPlanet(seed ?? 1), [seed]);
   const planet = useMemo(() => ({ seed: seed ?? 1, alarm: seed === null, colors: { sky: '#87ceeb', ...biomeColors(env, seed ?? 1) } }), [env, seed]);
   const time = useMemo(() => timeAt(env, hour, 0, Date.now()), [env, hour]);
-  const gate = useMemo(() => ({ cx: size.w / 2, top: Math.round(size.h * 0.06), size: Math.min(650, size.w) }), [size]);
+  // (The whole course needs some twenty metres across; further off, he is smaller.)
+  const gate = useMemo(() => (far ? farGate(size.w, size.h) : { cx: size.w / 2, top: Math.round(size.h * 0.06), size: Math.min(650, size.w) }), [size, far]);
   const frame = useMemo(() => ({ width: Math.max(1920, size.w), height: Math.max(1080, size.h), viewportWidth: size.w, viewportHeight: size.h }), [size]);
+  const obstacles = useMemo(() => (course ? { props: courseProps, layer: (at: Parameters<typeof CourseLayer>[0]) => <CourseLayer {...at} /> } : null), [course]);
   const height = (g: number) => `${(moves.jump ** 2 / (2 * G * g)).toFixed(2)} m`;
 
   const copy = async () => {
@@ -142,6 +156,7 @@ export function CharacterTuner() {
           gate={gate}
           gl
           weather="clear"
+          course={obstacles}
           show={{ chevrons: open ? 7 : 0, lock: open, open }}
           character={{ filled: open, open, empty: !open, deadly: open, bursts: false, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') }}
         />
@@ -167,6 +182,18 @@ export function CharacterTuner() {
             ))}
           </select>
         </Row>
+        <Row label="Time">
+          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} style={{ width: '100%' }}>
+            <option value={1}>Real time</option>
+            <option value={0.5}>Half speed</option>
+            <option value={0.25}>Quarter speed</option>
+            <option value={0.1}>A tenth</option>
+          </select>
+        </Row>
+        <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
+          <input type="checkbox" checked={far} onChange={(e) => setFar(e.target.checked)} />
+          Seen from further off (the whole course)
+        </label>
         <Row label="Hour" value={`${hour} h`}>
           <input type="range" min={0} max={24} step={0.5} value={hour} disabled={seed === null} onChange={(e) => setHour(e.target.valueAsNumber)} style={{ width: '100%' }} />
         </Row>

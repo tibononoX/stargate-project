@@ -78,24 +78,41 @@ export function crouchedHold(phase: number, going: number, full: number): Hold {
     upper: deg(8, 3 * c, 0),
     neck: deg(-20, -3 * c, 0),
     head: deg(-24, -4 * c, 0),
-    arms: ([0, 1] as const).map((s) => arm({ flex: 36 - (s ? -1 : 1) * 9 * c, out: 14, turn: 34, elbow: 74, roll: 30, wrist: 8, fist: 38, up: 3, ahead: 8 })) as [Arm, Arm],
+    arms: ([0, 1] as const).map((s) => arm({ flex: 60 - (s ? -1 : 1) * 10 * c, out: 17, turn: 30, elbow: 92 + (s ? -1 : 1) * 5 * c, roll: 24, wrist: 6, fist: 42, up: 4, ahead: 8 })) as [Arm, Arm],
   };
 }
 
-/** In the air: `rising` 1 as he leaves the ground, -1 falling; `apart`: he leapt running, his `lead` leg ahead; `fell`: how long he has been falling, s. */
+/** In the air, how much of it is leaving the ground, the top, and coming down (one in all): `rising` 1 as he leaves it, -1 falling. */
+export const shares = (rising: number) => {
+  const [up, down] = [between(0.4, 0.97, rising), between(0.05, 0.7, -rising)];
+  return [up, 1 - up - down, down] as const;
+};
+type Three = readonly [number, number, number];
+const of = (k: Three, v: Three) => k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+
+/** In the air: his legs straight as he leaves the ground, his arms thrown up; his arms out on the way down. `apart`: he leapt running, his `lead` leg ahead; `fell`: how long he has been falling, s. */
 export function airHold(rising: number, apart: number, lead: 0 | 1, fell: number, time: number): Hold {
-  const up = between(-0.35, 0.75, rising);
-  const top = 1 - rising * rising;
+  const k = shares(rising);
   // A long fall: his arms look for something to hold.
-  const flail = between(0.45, 1, fell);
+  const flail = between(0.5, 1.1, fell);
   const arms = ([0, 1] as const).map((s): Arm => {
     const other = s === lead ? -1 : 1;
-    const leap = arm({ flex: mix(92, 26 + 50 * other, apart), out: mix(16, 20, apart), turn: 14, elbow: mix(34, 66, apart), roll: 20, wrist: -4, fist: 30, up: 10, ahead: 4 });
-    const drop = arm({ flex: mix(20, 18 + 20 * other, apart), out: 46 + 14 * flail + 10 * flail * Math.sin(time * 9 + s * 2.4), turn: 8, elbow: 38, roll: 46, wrist: -10, fist: 12, up: 9, ahead: 0 });
-    return mixArm(drop, leap, up);
+    const jump = arm({ flex: of(k, [112, 30, 18]) + (s ? 5 : -5), out: of(k, [16, 40, 50]), turn: of(k, [6, -8, -20]), elbow: of(k, [40, 62, 42]), roll: of(k, [10, 24, 44]), wrist: of(k, [-6, 2, -8]), fist: of(k, [22, 34, 16]), up: of(k, [12, 5, 8]), ahead: of(k, [6, 3, 0]) });
+    const leap = arm({ flex: of(k, [26 + 56 * other, 22 + 46 * other, 22 + 18 * other]), out: of(k, [16, 26, 46]), turn: of(k, [16, 8, -14]), elbow: of(k, [72, 64, 48]), roll: of(k, [14, 22, 40]), wrist: of(k, [0, 0, -8]), fist: of(k, [40, 34, 18]), up: of(k, [6, 5, 8]), ahead: 8 * other * (1 - k[2]) });
+    const own = mixArm(jump, leap, apart);
+    return { ...own, out: own.out + flail * (22 + 12 * Math.sin(time * 9 + s * 2.4)) * RAD, flex: own.flex + flail * 16 * Math.cos(time * 9 + s * 2.4) * RAD };
   }) as [Arm, Arm];
-  const lean = mix(7, 12, apart) * top + 5 * (1 - up) - 5 * up * (1 - apart);
-  return { ...STRAIGHT, up: LEG - 0.075 - 0.035 * (1 - Math.abs(rising)), hips: deg(lean * 0.4, 0, 0), spine: deg(lean * 0.3, 0, 0), chest: deg(lean * 0.3, 0, 0), upper: deg(2, 0, 0), neck: deg(-lean * 0.3 + 5 * (1 - up), 0, 0), head: deg(-lean * 0.3 + 6 * (1 - up), 0, 0), arms };
+  const lean = mix(of(k, [-3, 9, 11]), of(k, [9, 12, 9]), apart);
+  const twist = apart * (lead ? -1 : 1) * of(k, [9, 7, 2]);
+  return { ...STRAIGHT, up: mix(of(k, [1.02, 0.935, 0.952]), of(k, [1, 0.94, 0.945]), apart), hips: deg(lean * 0.4, -twist * 0.6, 0), spine: deg(lean * 0.3, twist * 0.8, 0), chest: deg(lean * 0.3, twist * 0.6, 0), upper: deg(2, twist * 0.2, 0), neck: deg(-lean * 0.35 + of(k, [-6, 2, 9]), -twist * 0.5, 0), head: deg(-lean * 0.35 + of(k, [-8, 2, 11]), -twist * 0.5, 0), arms };
+}
+/** A foot then, the one ahead or the other: how far ahead of his hips, how much higher than the ground he left, m; its sole's slope, degrees. */
+export function airFoot(rising: number, apart: number, leads: boolean): { ahead: number; up: number; slope: number } {
+  const k = shares(rising);
+  const one = (jump: Three, leap: Three) => mix(of(k, jump), of(k, leap), apart);
+  return leads
+    ? { ahead: one([-0.02, 0.06, 0.08], [0.3, 0.42, 0.32]), up: one([0, 0.14, 0.01], [0.24, 0.25, 0.02]), slope: one([-56, -24, -16], [-18, -6, 4]) }
+    : { ahead: one([-0.06, -0.2, -0.03], [-0.42, -0.4, -0.2]), up: one([0, 0.07, 0.02], [0.02, 0.17, 0.17]), slope: one([-60, -42, -26], [-64, -62, -46]) };
 }
 
 /** Standing at ease: his weight `on` his left leg (1) or his right (-1), his hips out over it, his shoulders the other way. */

@@ -15,8 +15,8 @@ import { PersonRenderer } from '../lib/character/glPerson.ts';
 import { modelFor } from '../lib/character/models.ts';
 import { gripKind, surfaceKind, type Under } from '../lib/character/surfaces.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
-import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
-import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
+import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground, type Props } from '../lib/character/ground.ts';
+import { CLOCK, STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
 import { useStore } from '../lib/store.ts';
@@ -92,6 +92,7 @@ export function CharacterLayer({
   view,
   edge,
   land,
+  props = null,
   through,
   gravity = 1,
   light,
@@ -110,6 +111,8 @@ export function CharacterLayer({
   /** The near ground's far edge, px (lib/mount.ts PuddleSite); the scene whose land lies behind it, up to its horizon (px). None on Earth's floor. */
   edge?: readonly (readonly [number, number])[];
   land?: { seed: number; width: number; height: number; biome: Biome; horizon: number };
+  /** What else stands there. */
+  props?: Props | null;
   /** The gate, for him to walk through. */
   through: CharacterGate;
   /** The planet's, in Earth's. */
@@ -131,8 +134,8 @@ export function CharacterLayer({
     // (Behind the gate he walks on the land up to the horizon; but not on a sea, nor through a cave's walls.)
     const ends = biome === 'beach' || (biome && realmOf({ biome })) ? Infinity : horizon + SKYLINE;
     const behind = seed === undefined ? undefined : groundEdge(seed, view.width, biome, height).map((p): [number, number] => [(p.x / 100) * width, Math.min(ends, (p.y / 100) * height + wet)]);
-    return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}) });
-  }, [gate, footing, view, edge, seed, width, height, biome, horizon]);
+    return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}), props });
+  }, [gate, footing, view, edge, seed, width, height, biome, horizon, props]);
   // Who the player picked.
   const figure = useStore((s) => s.settings.figure);
   const burst = useRef(-Infinity);
@@ -220,7 +223,7 @@ export function CharacterLayer({
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const gone = Math.max(0, (now - h.last) / 1000);
       // (Nor does he go on before he can be drawn: the scene's programs are still compiling.)
-      const dt = gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST);
+      const dt = CLOCK.speed * (gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST));
       const was = h.m;
       const m = dt > 0 ? moved(h.m, input, g, dt, l.gravity, wayOf(l.through)) : h.m;
       const w = dt > 0 ? walked(h.w, m, g, dt, still, { ...l.around, burst: (now - l.burst.current) / 1000, look: lookFor(l.through, m, casters.current, ME) }) : h.w;

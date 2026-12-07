@@ -6,7 +6,7 @@
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
 import { walkerAt, walked, type Scene, type Walker } from './anim/body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
-import { standing, moved, type Input, type Mover, type Way } from './moves.ts';
+import { MOVES, standing, moved, type Input, type Mover, type Way } from './moves.ts';
 import type { Act } from './acts.ts';
 import type { Model } from './rig/model.ts';
 
@@ -27,7 +27,8 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
     z: round(Math.min(12, Math.max(-5, m.z))),
     over: round(over),
     vx: held(m.vx, 12),
-    vy: m.grounded ? 0 : held(m.vy, 60),
+    // (His knees bending for a jump: there, he is off the ground as the news comes.)
+    vy: m.wind > 0 ? held(MOVES.jump, 60) : m.grounded ? 0 : held(m.vy, 60),
     vz: held(m.vz, 12),
     facing: held(m.facing, 4),
     goX: aside ? 0 : held(asked.x, 1),

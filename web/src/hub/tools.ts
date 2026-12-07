@@ -37,7 +37,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'Tune',
     tools: [
       { path: '/tools/sound', name: 'Sound tester', about: 'Every sound, the mix, thunder where you click, a gate to dial.', glyph: 'G', open: () => import('../tuner/soundMain.tsx') },
-      { path: '/tools/character', name: 'Character', about: 'How fast he walks, runs and jumps.', glyph: 'g', open: () => import('../tuner/characterMain.tsx') },
+      { path: '/tools/character', name: 'Character', about: 'His test planet, an obstacle course; how fast he walks, runs and jumps.', glyph: 'g', open: () => import('../tuner/characterMain.tsx') },
       { path: '/tools/horizon', name: 'Event horizon', about: 'Its ripples, colours and light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
       { path: '/tools/sun', name: 'Low sun', about: 'How the setting sun flattens and shimmers.', glyph: 'm', open: () => import('../tuner/sunMain.tsx') },
     ],

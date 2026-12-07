@@ -143,6 +143,24 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
 - Cost in Edge (GTX 980, the development build): about 1.2 ms of the page's time a beat alone, 3.7 ms with 24 others walking
   in the rain.
 
+### The animations gone over, and the test planet (the owner's request, 2026-12-07)
+
+- **How the glitches were found:** a made-up player mashing the keys on every ground, every joint measured at each beat
+  (a jump, a snap, a foot in the ground, a hand in a thigh). A small one stays as a test (`web/test/characterCourse.test.ts`).
+- **Nothing starts or stops at once** (`rig/math.ts` `chase`, `body.ts` `FOLLOWS`): what the rules change in a moment (a turn, a
+  kerb, a wall, the start or the end of a climb), his body takes a moment over. A hand moves clear of his legs and of
+  walls gently too (`pushed`).
+- **Feet** (`anim/feet.ts`): each step is made in the world, from where the foot left to where it will land (`putDown`: whole on
+  a tread, on the beam or the ledge he is on, never in a wall), re-aimed as he turns or brakes; a foot on the ground
+  turns on its ball, or leaves sooner, rather than twist.
+- **The rules:** his knees bend 0.06 s before a jump (`MOVES.wind`); he turns to what he climbs first; a hurdle under 0.6 m is
+  jumped, not vaulted; under something low (`Solid.low`) he only goes crouched, and stays down until clear of it; the
+  screen's edges and walls stop him without throwing him about.
+- **The test planet** (`web/src/tuner/character/course.ts`): the first world of the Character tool (`/tools/character`), not one to
+  dial. Blocks of 0.6, 1.15, 1.75 and 2.3 m to climb, a slope, pads to jump between, a narrow beam, a low roof and a bar
+  to crouch under, kerbs, hurdles of 0.45 and 0.9 m, steps to a deck with a railing. Time can be slowed to a tenth there.
+- Cost: about 0.1 ms a person a beat for the rules and the body (Node, the owner's machine).
+
 ### To add to it
 
 - **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
@@ -150,7 +168,8 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
   out when it is drawn.
 - **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.
 - **An act:** its name in shared `ACTS`, its rule in `acts.ts`, its moments in `anim/acts.ts`.
-- **Something to climb:** a solid in `ground.ts`: whatever has an edge within reach is climbed.
+- **Something to climb, or to go under:** a solid in `ground.ts` (`groundOf`'s `props`; `low`: its underside): whatever has an edge
+  within reach is climbed. Tried first on the test planet.
 - **A ground:** its kind in `cues.ts` `SurfaceKind`, where it is found in `surfaces.ts`, its traces in `effects.ts`, its sound in
   the soundscape's foley.
 

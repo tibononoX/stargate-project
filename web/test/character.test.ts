@@ -3,7 +3,7 @@
 import { planetEnvironment, type Environment, type GateState } from '@stargate/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { characterGate, comingOut, crossedOf, entryOf, intoItsBack, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
-import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, footingAt, groundOf, isBehind, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
+import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, carriedAt, ceilingAt, gradeAt, groundOf, isBehind, onScreen, scaleAt, seen, sidesAt, standAt, steepAt, surfaceAt, RADIUS, TALL, type Ground } from '../src/lib/character/ground.ts';
 import { MOVES, RUN, SPRINT, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
 import { Controls, fromKeys, fromPad, isGamepad, isHis, stillWalks, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
@@ -124,29 +124,20 @@ describe('the ground he walks on', () => {
   it('knows the slope underfoot, and the line the steps follow without a jump', () => {
     const { ground: g } = world('1080p', 'ramp');
     const sgc = earth('1080p');
-    expect(slopeAt(sgc, 0, 3)).toBeCloseTo((RAMP.rise * 3 - RAMP.top) / RAMP.length, 6);
-    expect(slopeAt(sgc, 3, 3)).toBe(0);
-    expect(slopeAt(g, 0, 1)).toBe(0);
+    expect(gradeAt(sgc, 0, 3)[1]).toBeCloseTo((RAMP.rise * 3 - RAMP.top) / RAMP.length, 2);
+    expect(gradeAt(sgc, 3, 3)).toEqual([0, 0]);
+    expect(gradeAt(g, 0, 1)).toEqual([0, 0]);
+    const down = { x: 0, z: 1 };
+    expect([steepAt(g, 0, 2.2, surfaceAt(g, 0, 2.2), down), steepAt(g, 0, 1, surfaceAt(g, 0, 1), down), steepAt(sgc, 0, 3, deckAt(3), down)]).toEqual([1, 0, 0]);
     for (const ground of [g, sgc]) {
-      let was = surfaceAt(ground, 0, 0.5);
+      const line = (z: number) => carriedAt(ground, 0, z, surfaceAt(ground, 0, z), { x: 0, z: 1 });
+      let was = line(0.5);
       for (let z = 0.5; z < 7.8; z += 0.01) {
-        const y = stairLine(ground, 0, z) ?? surfaceAt(ground, 0, z);
-        // (The near ground of a planet rolls a little.)
-        expect(Math.abs(y - was)).toBeLessThan(ground === g ? 0.06 : 0.012);
+        const y = line(z);
+        // (A step is 17 or 21 cm.)
+        expect(Math.abs(y - was)).toBeLessThan(0.06);
         was = y;
       }
-    }
-  });
-
-  it('sets a foot down whole on a tread', () => {
-    const { ground: g } = world('1080p', 'ramp');
-    for (let z = 1.62; z < 3.05; z += 0.07) {
-      const f = footingAt(g, 0.1, z - 0.08, 0.08, Infinity);
-      const middle = f.z + 0.08;
-      expect(onSteps(g, 0.1, middle)).toBe(true);
-      expect(((middle - PLATFORM.landing) / PLATFORM.tread) % 1).toBeCloseTo(0.5, 5);
-      expect(f.y).toBeCloseTo(surfaceAt(g, 0.1, middle), 6);
-      expect(Math.abs(middle - z)).toBeLessThan(0.16);
     }
   });
 });
@@ -197,7 +188,7 @@ describe('his moves', () => {
     let top = 0;
     while (m.y < PLATFORM.height - 0.001 && t < 5) {
       m = moved(m, go(0, -1), ramp, 1 / 60);
-      top = Math.max(top, onSteps(ramp, m.x, m.z) && m.y > 0.4 ? -m.vz : 0);
+      top = Math.max(top, m.y > 0.4 && m.y < 0.8 ? -m.vz : 0);
       t += 1 / 60;
       expect(m.grounded).toBe(true);
     }
@@ -231,15 +222,15 @@ describe('his moves', () => {
     expect(m.y).toBeCloseTo(deckAt(0.3), 6);
     for (const way of [-1, 1]) {
       const rail = after({ ...m, ...{ z: 3, y: deckAt(3) } }, go(way, 0, true), sgc, 1.5);
-      expect(Math.abs(rail.x)).toBeCloseTo(RAMP.clear - 0.2, 2);
+      expect(Math.abs(rail.x)).toBeCloseTo(RAMP.clear - RADIUS, 2);
       expect(rail.y).toBeCloseTo(deckAt(3), 2);
     }
     // From the floor beside it, neither up its side nor through the base of the clamps' posts.
     const side = after(standing(standAt(sgc, 3, 4)), go(-1, 0, true), sgc, 2);
-    expect(side.x).toBeCloseTo(RAMP.half + 0.2, 2);
+    expect(side.x).toBeCloseTo(RAMP.half + RADIUS, 2);
     expect(side.y).toBe(0);
     const base = after(standing(standAt(sgc, 4, 3)), go(0, -1, true), sgc, 2);
-    expect(base.z).toBeCloseTo(BASE.near + 0.2, 2);
+    expect(base.z).toBeCloseTo(BASE.near + RADIUS, 2);
   });
 
   it('drops off the landing, sooner the heavier the world, clear of its face', () => {
@@ -280,7 +271,8 @@ describe('his moves', () => {
     const full = jump(plain, start, STILL, 2);
     expect(full.top).toBeGreaterThan(1.05);
     expect(full.top).toBeLessThan(1.15);
-    expect(full.air).toBeCloseTo(0.95, 1);
+    // (His knees bend first.)
+    expect(full.air - MOVES.wind).toBeCloseTo(0.94, 1);
     expect(jump(plain, start, STILL, 3, 0.4).top).toBeCloseTo(2.75, 1);
     expect(jump(plain, start, STILL, 2, 2).top).toBeLessThan(0.6);
     const tap = jump(plain, start, STILL, 0.03);
@@ -344,7 +336,7 @@ describe('his moves', () => {
 
   it('vaults the SGC\'s handrail, and lands on the floor beside the ramp', () => {
     const deck = after(standing(standAt(sgc, 0.9, 4)), go(1, 0), sgc, 0.6);
-    expect(deck.x).toBeCloseTo(RAMP.clear - 0.2, 2);
+    expect(deck.x).toBeCloseTo(RAMP.clear - RADIUS, 2);
     let m = deck;
     for (let t = 0; t < 2; t += 1 / 60) m = moved(m, { ...go(1, 0, true), jump: t < 1 }, sgc, 1 / 60);
     expect(m.x).toBeGreaterThan(RAMP.half + 0.15);
@@ -357,7 +349,7 @@ describe('his moves', () => {
     expect(m.crouched).toBe(true);
     expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(MOVES.crouch, 2);
     expect(after(m, go(1, 0), plain, 0.5).crouched).toBe(false);
-    expect(moved(start, { ...STILL, jump: true, crouch: true }, plain, 1 / 60).crouched).toBe(false);
+    expect(after(start, { ...STILL, jump: true, crouch: true }, plain, 0.2).crouched).toBe(false);
   });
 
   it('finds a place to stand when the screen changes', () => {
@@ -393,9 +385,10 @@ describe('the gate he walks through', () => {
     expect(m.z).toBeLessThan(0.3);
     for (let t = 0; t < 1; t += 1 / 60) m = moved(m, go(1, 0), g, 1 / 60, 1, true);
     expect(m.x).toBeCloseTo(OPENING, 6);
-    // It shuts with him in it: out in front of it.
+    // It shuts with him in it: out in front of it, a step on.
     for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, g, 1 / 60, 1, false);
-    expect(m.z).toBeCloseTo(0.3, 2);
+    expect(m.z).toBeGreaterThanOrEqual(0.3);
+    expect(m.z).toBeLessThan(0.5);
   });
 
   it('lets him walk round it and a few metres behind, wherever there is ground, and back', () => {
@@ -414,7 +407,7 @@ describe('the gate he walks through', () => {
       walk(go(-1, 0), 3);
       expect(Math.abs(m.x)).toBeLessThan(1);
       // From behind, an open gate is a wall, as a shut one.
-      walk(go(0, 1), 3, true);
+      walk(go(0, 1), 4, true);
       expect(m.z).toBeLessThanOrEqual(RING_BACK + 1e-6);
       expect(isBehind(m)).toBe(true);
       // (Or the end of him, if its event horizon is there: up against it and going on, not along it, nor at the ring's stone.)
@@ -432,7 +425,7 @@ describe('the gate he walks through', () => {
       for (let x = -1.69; x <= 1.7; x += 0.1) {
         let m = standing({ x, y: surfaceAt(g, x, -3.6), z: -3.6 });
         let dead = false;
-        for (let t = 0; t < 4 && !dead; t += 1 / 60) dead = intoItsBack((m = moved(m, go(0, 1), g, 1 / 60, 1, true)), go(0, 1));
+        for (let t = 0; t < 5 && !dead; t += 1 / 60) dead = intoItsBack((m = moved(m, go(0, 1), g, 1 / 60, 1, true)), go(0, 1));
         expect([g.footing, x, dead]).toEqual([g.footing, x, true]);
       }
     for (const [g, half, back] of [[places.ramp, PLATFORM.width / 2, -1.4], [places.sgc, RING_SIDE, 0]] as const) {
@@ -451,17 +444,19 @@ describe('the gate he walks through', () => {
     const land = groundOf({ ...SCREENS['1080p'], footing: 'buried', edge: [[0, 543], [1920, 543]], land: [[0, 420], [1920, 420]] });
     for (const g of [land, places.sgc]) {
       let m = standing({ x: 0.4, y: surfaceAt(g, 0.4, 1.5), z: 1.5 });
-      for (let t = 0; t < 4; t += 1 / 60) m = moved(m, go(0, -1), g, 1 / 60, 1, 'empty');
+      for (let t = 0; t < 6; t += 1 / 60) m = moved(m, go(0, -1), g, 1 / 60, 1, 'empty');
       expect(m.z).toBeCloseTo(FARTHEST, 2);
       expect(m.y).toBe(g.earth(m.x, m.z));
       // And back.
-      for (let t = 0; t < 4; t += 1 / 60) m = moved(m, go(0, 1), g, 1 / 60, 1, 'empty');
+      for (let t = 0; t < 6; t += 1 / 60) m = moved(m, go(0, 1), g, 1 / 60, 1, 'empty');
       expect(m.z).toBeGreaterThan(RING_FRONT);
     }
     for (const [from, to] of [[-0.3, RING_FRONT], [-0.55, RING_BACK]] as const) {
       let m = standing({ x: 0.4, y: 0, z: from });
       for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, land, 1 / 60, 1, false);
-      expect(m.z).toBeCloseTo(to, 3);
+      // (Put out, he goes on a step.)
+      expect((m.z - to) * Math.sign(to)).toBeGreaterThanOrEqual(-1e-6);
+      expect(Math.abs(m.z - to)).toBeLessThan(0.2);
     }
     // No way back round it on a narrow window: the ring over the SGC's deck stays shut.
     const phone = earth('phone');

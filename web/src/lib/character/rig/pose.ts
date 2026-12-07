@@ -1,7 +1,8 @@
 // How a character holds himself (docs/CHARACTER_PLAN.md), in words an animator uses, and every bone's turn from it: his hips
 // where they are, his back bone by bone, his arms by their joints or by where his hands hold on, his legs by where his
 // feet are. Whatever moves him (lib/character/anim/) makes a `Hold`; holds blend into one another. Pure.
-import { NO_TURN, RAD, add, across, blend, clamp, cross, facing, length, mix, scale, sub, times, turn, turnX, turnY, turnZ, unit, type Quat, type V3 } from './math.ts';
+import type { Grade } from '../ground.ts';
+import { NO_TURN, RAD, add, across, arc, blend, clamp, cross, dot, facing, length, mix, scale, sub, times, turn, turnX, turnY, turnZ, undo, unit, type Quat, type V3 } from './math.ts';
 import type { Model } from './model.ts';
 import { BONE, BONES, PARENTS, sided } from './skeleton.ts';
 
@@ -28,8 +29,10 @@ export type Hold = {
   breath: number;
 };
 
-/** Where a foot is: its ankle (m, in the world), the way it points, its sole's slope over the ground (toes up), its toes' bend; the ground's own slope there (`tilt`: how much it rises a metre towards the viewer). `knee`: which way the knee goes, when not ahead. */
-export type FootAt = { x: number; y: number; z: number; heading: number; slope: number; bend: number; tilt: number; knee?: V3 };
+/** Where a foot is: its ankle (m, in the world), the way it points, its sole's slope over the ground (toes up), its toes' bend; the ground's own slope there (`grade`). `knee`: which way the knee goes, when not ahead. */
+export type FootAt = { x: number; y: number; z: number; heading: number; slope: number; bend: number; grade: Grade; knee?: V3 };
+/** Level, laid along the ground there. */
+export const tiltOf = ([x, z]: Grade): Quat => (x === 0 && z === 0 ? NO_TURN : arc([0, 1, 0], unit([-x, 1, -z])));
 
 const bend3 = (a: Bend, b: Bend, t: number): Bend => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 const ARM_KEYS = ['flex', 'out', 'turn', 'elbow', 'roll', 'wrist', 'fist', 'up', 'ahead'] as const;
@@ -88,11 +91,48 @@ export function limb(root: V3, end: V3, a: number, b: number, pole: V3, back: bo
   return { upper: bone(first), lower: bone(second), end: last };
 }
 
+/** From one way an elbow points to another, round the arm's line `axis`, by way of `outward`. */
+function swept(a: V3, b: V3, t: number, axis: V3, outward: V3): V3 {
+  const x = unit(across(outward, axis));
+  const y = cross(axis, x);
+  const angle = (v: V3) => Math.atan2(dot(v, y), dot(v, x));
+  const at = mix(angle(a), angle(b), t);
+  return add(scale(x, Math.cos(at)), y, Math.sin(at));
+}
+
 /** The turns of every bone, in the world, and where each joint is. */
 export type Posed = { turns: Quat[]; at: V3[] };
 
-/** Every bone for someone at `at` (his feet's place, the way he faces), held so, his feet there: lengths of the hold and the feet's in the average man's, `model.size` times as long for this one. */
-export function posed(model: Model, at: { x: number; y: number; z: number; facing: number }, hold: Hold, feet: readonly [FootAt, FootAt]): Posed {
+/** How far a hand keeps from the middle of a thigh, and how wide and deep his hips are to it, m (on the average man). */
+const THIGH = 0.135;
+const HIPS = { wide: 0.215, deep: 0.185, low: -0.16, high: 0.4 };
+/** What a place of a hand must move by to be clear of his hips and thighs. */
+function clearOfHim(p: V3, turns: readonly Quat[], at: readonly V3[], size: number): V3 {
+  let by: V3 = [0, 0, 0];
+  const own = turn(undo(turns[0]!), sub(p, at[0]!));
+  if (own[1] > HIPS.low * size && own[1] < HIPS.high * size) {
+    const round = Math.hypot(own[0] / (HIPS.wide * size), own[2] / (HIPS.deep * size));
+    // (Gently in at its ends.)
+    const share = Math.min(1, (own[1] / size - HIPS.low) / 0.08, (HIPS.high - own[1] / size) / 0.12);
+    if (round < 1 && round > 0.05) by = add(by, turn(turns[0]!, [own[0] * (1 / round - 1) * share, 0, own[2] * (1 / round - 1) * share]));
+  }
+  for (const side of [0, 1] as const) {
+    const [a, b] = [at[sided('UpperLeg', side)]!, at[sided('LowerLeg', side)]!];
+    const bone = sub(b, a);
+    const along = clamp(dot(sub(add(p, by), a), bone) / dot(bone, bone), 0, 1);
+    const off = sub(add(p, by), add(a, bone, along));
+    const far = length(off);
+    if (far < THIGH * size && far > 1e-4) by = add(by, off, (THIGH * size) / far - 1);
+  }
+  return by;
+}
+
+/**
+ * Every bone for someone at `at` (his feet's place, the way he faces), held so, his feet there: lengths of the hold and the
+ * feet's in the average man's, `model.size` times as long for this one. `clear`: what a place of a hand must move by to be
+ * clear of what is round him; `gently`: how much of a hand's push it takes now (from his chest), not all at once.
+ */
+export function posed(model: Model, at: { x: number; y: number; z: number; facing: number }, hold: Hold, feet: readonly [FootAt, FootAt], clear?: (p: V3) => V3, gently?: (side: 0 | 1, push: V3) => V3): Posed {
   const { offsets, size } = model;
   const turns: Quat[] = BONES.map(() => NO_TURN);
   const places: V3[] = [];
@@ -110,37 +150,6 @@ export function posed(model: Model, at: { x: number; y: number; z: number; facin
   place(BONE.neck);
   place(BONE.head);
   for (const side of [0, 1] as const) {
-    const s = side ? -1 : 1;
-    const a = hold.arms[side];
-    const [blade, arm, fore, hand, thumb, fingers, tips] = (['Shoulder', 'UpperArm', 'LowerArm', 'Hand', 'Thumb', 'Fingers', 'Fingertips'] as const).map((b) => sided(b, side)) as [number, number, number, number, number, number, number];
-    place(blade);
-    turns[blade] = times(turns[BONE.upperChest]!, times(turnZ(s * (a.up + hold.breath * 2)), turnY(-s * a.ahead)));
-    place(arm);
-    turns[arm] = times(times(times(turns[BONE.upperChest]!, turnZ(s * a.out)), turnX(-a.flex)), turnY(-s * a.turn));
-    turns[fore] = times(turns[arm]!, turnX(-a.elbow));
-    turns[hand] = times(times(turns[fore]!, turnY(-s * a.roll)), times(turnZ(-s * a.wrist), turnX(-0.06)));
-    const g = hold.grips[side];
-    if (g && g.share > 0.001) {
-      // The hand as it holds: its fingers along y, down; its palm towards his middle.
-      const y = scale(unit(g.fingers), -1);
-      const inward = unit(across(g.palm, y));
-      const x = scale(inward, -s);
-      const held = facing(x, y, cross(x, y));
-      const wrist = sub(g.at, turn(held, offsets[fingers]!));
-      const reach = limb(places[arm]!, wrist, length(offsets[fore]!), length(offsets[hand]!), g.elbow, true);
-      turns[arm] = blend(turns[arm]!, reach.upper, g.share);
-      turns[fore] = blend(turns[fore]!, reach.lower, g.share);
-      turns[hand] = blend(turns[hand]!, held, g.share);
-    }
-    for (const b of [fore, hand]) place(b);
-    place(thumb);
-    place(fingers);
-    turns[fingers] = times(turns[hand]!, turnZ(-s * a.fist));
-    place(tips);
-    turns[tips] = times(turns[fingers]!, turnZ(-s * a.fist * 1.15));
-    turns[thumb] = times(turns[hand]!, times(turnX(a.fist * 0.12), turnZ(-s * a.fist * 0.4)));
-  }
-  for (const side of [0, 1] as const) {
     const f = feet[side];
     const [thigh, shin, foot, toes] = (['UpperLeg', 'LowerLeg', 'Foot', 'Toes'] as const).map((b) => sided(b, side)) as [number, number, number, number];
     place(thigh);
@@ -150,9 +159,78 @@ export function posed(model: Model, at: { x: number; y: number; z: number; facin
     const leg = limb(places[thigh]!, [f.x * size, f.y * size, f.z * size], length(offsets[shin]!), length(offsets[foot]!), pole, false);
     turns[thigh] = leg.upper;
     turns[shin] = leg.lower;
-    turns[foot] = times(times(turnX(-Math.atan(f.tilt)), turnY(f.heading)), turnX(-f.slope));
+    turns[foot] = times(times(tiltOf(f.grade), turnY(f.heading)), turnX(-f.slope));
     turns[toes] = times(turns[foot]!, turnX(-f.bend));
     for (const b of [shin, foot, toes]) place(b);
+  }
+  for (const side of [0, 1] as const) {
+    const s = side ? -1 : 1;
+    const a = hold.arms[side];
+    const [blade, arm, fore, hand, thumb, fingers, tips] = (['Shoulder', 'UpperArm', 'LowerArm', 'Hand', 'Thumb', 'Fingers', 'Fingertips'] as const).map((b) => sided(b, side)) as [number, number, number, number, number, number, number];
+    place(blade);
+    turns[blade] = times(turns[BONE.upperChest]!, times(turnZ(s * (a.up + hold.breath * 2)), turnY(-s * a.ahead)));
+    place(arm);
+    turns[arm] = times(times(times(turns[BONE.upperChest]!, turnZ(s * a.out)), turnX(-a.flex)), turnY(-s * a.turn));
+    turns[fore] = times(turns[arm]!, turnX(-a.elbow));
+    turns[hand] = times(times(turns[fore]!, turnY(-s * a.roll)), times(turnZ(-s * a.wrist), turnX(-0.06)));
+    for (const b of [fore, hand]) place(b);
+    const g = hold.grips[side];
+    const share = g && g.share > 0.001 ? g.share : 0;
+    // Where his hand is by his joints; from there to what it holds, or clear of himself and of what he stands by.
+    const crook = add(across(sub(places[fore]!, places[arm]!), unit(sub(places[hand]!, places[arm]!))), turn(turns[arm]!, [0, 0, -0.02]));
+    // (Out, down and back: where an elbow goes from one way to another, never in through him.)
+    const outward = turn(turns[BONE.upperChest]!, [s, -0.7, -0.4]);
+    let pole = crook;
+    const reach = (wrist: V3, elbow: V3) => {
+      pole = elbow;
+      const to = limb(places[arm]!, wrist, length(offsets[fore]!), length(offsets[hand]!), elbow, true);
+      turns[arm] = to.upper;
+      turns[fore] = to.lower;
+      for (const b of [fore, hand]) place(b);
+    };
+    if (share > 0) {
+      // The hand as it holds: its fingers along y, down; its palm towards his middle.
+      const y = scale(unit(g!.fingers), -1);
+      const inward = unit(across(g!.palm, y));
+      const x = scale(inward, -s);
+      const held = facing(x, y, cross(x, y));
+      // (On his forearm, it turns from one way to the other as a wrist does.)
+      const own = times(undo(turns[fore]!), turns[hand]!);
+      const from = places[hand]!;
+      const wrist = sub(g!.at, turn(held, offsets[fingers]!));
+      reach(wrist, g!.elbow);
+      const then = times(undo(turns[fore]!), held);
+      if (share < 0.999) {
+        // (Round his shoulder, not through it.)
+        const [a, b] = [sub(from, places[arm]!), sub(wrist, places[arm]!)];
+        const to = add(places[arm]!, turn(blend(NO_TURN, arc(unit(a), unit(b)), share), unit(a)), mix(length(a), length(b), share));
+        reach(to, swept(crook, g!.elbow, share, unit(sub(to, places[arm]!)), outward));
+      }
+      turns[hand] = times(turns[fore]!, blend(own, then, share));
+    }
+    const own = places[hand]!;
+    const tip = turn(turns[hand]!, scale(offsets[fingers]!, 1.4));
+    let push: V3 = [0, 0, 0];
+    for (let i = 0; i < 2 && share < 0.999; i++) {
+      const points = [add(own, push), add(add(own, push), tip)];
+      const by = points.map((p) => add(clearOfHim(p, turns, places, size), clear ? clear(p) : [0, 0, 0])).reduce((a, b) => (length(a) > length(b) ? a : b));
+      if (length(by) < 1e-4) break;
+      push = add(push, by, 1 - share);
+    }
+    if (gently) push = turn(turns[BONE.upperChest]!, gently(side, turn(undo(turns[BONE.upperChest]!), push)));
+    if (length(push) > 1e-4) {
+      // (Its elbow goes out the further it has to move: never across him.)
+      const wrist = turns[fore]!;
+      const held = turns[hand]!;
+      reach(add(own, push), add(unit(pole), outward, 0.8 * Math.min(1, length(push) / (0.1 * size))));
+      turns[hand] = times(turns[fore]!, times(undo(wrist), held));
+    }
+    place(thumb);
+    place(fingers);
+    turns[fingers] = times(turns[hand]!, turnZ(-s * a.fist));
+    place(tips);
+    turns[tips] = times(turns[fingers]!, turnZ(-s * a.fist * 1.15));
+    turns[thumb] = times(turns[hand]!, times(turnX(a.fist * 0.12), turnZ(-s * a.fist * 0.4)));
   }
   return { turns, at: places };
 }
