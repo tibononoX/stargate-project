@@ -9,7 +9,6 @@ import {
   RING_LABELS,
   SEASON_LABELS,
   SUN,
-  SURVIVAL_MESSAGES,
   inShadow,
   length3,
   nextEclipse,
@@ -35,6 +34,7 @@ import {
 import { age, duration, lockedDay, percent, pressure, starClass, starTemperature, times } from './planetDetails.ts';
 import { realmOf } from './realms.ts';
 import { span } from './starMap.ts';
+import { peopleWords } from './survivalWords.ts';
 import { planetClock } from './state.ts';
 
 export type CardRow = { label: string; value: string };
@@ -194,8 +194,7 @@ export function airWords(w: World): string {
 
 function people(w: World): string {
   if (w.people === null) return 'Nothing to stand on';
-  if (w.people.length === 0) return 'Could live here unprotected';
-  return `Need a suit: ${w.people.slice(0, 2).map((p) => (p === 'gravity' && w.gravity < 0.15 ? 'too little gravity to stay healthy' : SURVIVAL_MESSAGES[p])).join(', ')}`;
+  return peopleWords(w.people, w.gravity, { free: 'Could live here unprotected', most: 2 });
 }
 
 /** How far a body is from the gate's world now, and how long its light takes to come. */
@@ -251,6 +250,7 @@ export function bodyCard(map: SystemBodies, id: string, now: number, gateName?: 
     const dead = /^None: (.*)$/.exec(starClass(star));
     if (!dead) row('Class', starClass(star));
     else if (star.kind !== 'black hole') row('What it is', capital(dead[1]!));
+    if (star.kind === 'magnetar') row('Danger', 'The deadliest kind of star: its magnetic field tears apart any ship that comes near');
     row(star.kind === 'black hole' ? 'Its disc' : 'Its surface', star.kind === 'black hole' && !star.disc ? 'None: it gives no light' : starTemperature(star).replace(/ \(its disc\)$/, ''));
     row('Size', starSizeWords(star));
     row('Mass', `${times(star.mass)} × the Sun's`);

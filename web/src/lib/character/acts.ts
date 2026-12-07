@@ -5,7 +5,7 @@
 // A new act is an entry of `ACTS` here and its keys there; the other players' pages run it by the same rules
 // (lib/character/others.ts), and what can be climbed comes from the ground's solids alone (lib/character/ground.ts). Pure.
 import { ACTS as ACT_KINDS } from '@stargate/shared';
-import { RADIUS, STEP, surfaceAt, topOf, type Ground, type Place, type Solid } from './ground.ts';
+import { RADIUS, STEP, TALL, inWay, surfaceAt, topOf, type Ground, type Place, type Solid } from './ground.ts';
 
 export type ActKind = (typeof ACT_KINDS)[number];
 
@@ -28,11 +28,17 @@ export const LOWEST = STEP + 0.08;
 export const HIGHEST = 2.4;
 /** His hands get to this from the ground without a jump, over his feet, m; higher, he jumps for it. */
 export const REACH = 1.28;
+/** Lower than this he steps up, his hands free, m. */
+export const STEPS_UP = 0.68;
 /** A railing he climbs or vaults is this high over what it stands on, m. */
 const RAIL_LEAST = 0.35;
 const RAIL_MOST = 1.2;
+/** One lower than this from inside, he jumps. */
+const VAULT_LEAST = 0.6;
 /** How near an edge he must be, his middle, m. */
 const NEAR = 0.72;
+/** He gets up on a thing from in front of it, this far past its corner at most, m. */
+const BESIDE = 0.14;
 /** Past the edge he stands this far, m. */
 export const PAST = 0.36;
 /** Hand over hand along an edge, m/s. */
@@ -67,11 +73,13 @@ function sideAhead(s: Solid, at: Place, way: { x: number; z: number }, near: num
   const alongX = Math.abs(dx) > 1e-6 && (Math.abs(dz) < 1e-6 || Math.abs(way.x) > Math.abs(way.z));
   const [nx, nz] = alongX ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
   if (nx * way.x + nz * way.z < 0.64) return null;
+  // (In front of it, not beside its corner.)
+  if (Math.abs(nx ? dz : dx) > BESIDE) return null;
   return { x, z, nx, nz, far };
 }
 
-/** What stands in the way at a place, higher than he steps over, for someone whose feet are at `y`. */
-const blocked = (g: Ground, x: number, z: number, y: number) => g.blocks.some((b) => inside(b, x, z, RADIUS - 0.01) && topOf(b, Math.min(b.z1, Math.max(b.z0, z))) > y + STEP);
+/** What stands in the way at a place, higher than he steps over and lower than his head, for someone whose feet are at `y`. */
+const blocked = (g: Ground, x: number, z: number, y: number) => g.blocks.some((b) => inside(b, x, z, RADIUS - 0.01) && inWay(b, z, y, TALL));
 
 /** The edge he can get up on from `at`, going `way` (a unit way): the highest he reaches, a railing on it or not. */
 export function edgeAhead(g: Ground, at: Place, way: { x: number; z: number }, near = NEAR): Edge | null {
@@ -107,7 +115,7 @@ export function railAhead(g: Ground, at: Place, way: { x: number; z: number }, n
     const side = sideAhead(b, at, way, near);
     if (!side) continue;
     const rail = topOf(b, side.z) - at.y;
-    if (rail < RAIL_LEAST || rail > RAIL_MOST) continue;
+    if (rail < VAULT_LEAST || rail > RAIL_MOST) continue;
     const thick = side.nx ? b.x1 - b.x0 : b.z1 - b.z0;
     if (thick > 0.45) continue;
     const to = { x: side.x + side.nx * (thick + 0.55), z: side.z + side.nz * (thick + 0.55) };
@@ -117,14 +125,19 @@ export function railAhead(g: Ground, at: Place, way: { x: number; z: number }, n
   return null;
 }
 
-/** What he does there, going `way`, if anything: over a railing from inside, else up on what is ahead. */
-export function actAhead(g: Ground, at: Place, way: { x: number; z: number }, near?: number): Act | null {
+/** Off the ground as he gets to it, he has his hands on it, or a foot: how far along an act he begins, as a share of it. */
+const CAUGHT = { step: 0.2, up: 0.3, pull: 0.18, over: 0.14 };
+/** What he does there, going `way`, if anything: over a railing from inside, else up on what is ahead; `flies`: he is off the ground. */
+export function actAhead(g: Ground, at: Place, way: { x: number; z: number }, near?: number, flies = false): Act | null {
   const rail = railAhead(g, at, way, near);
   const edge = rail ?? edgeAhead(g, at, way, near);
   if (!edge) return null;
   const kind: ActKind = rail ? 'vault' : edge.rail ? 'over' : 'mantle';
   const n = wayOf(edge.way);
-  return { ...edge, kind, t: 0, long: ACTS[kind].long(edge), clings: false, along: 0, from: Math.max(0.25, (edge.x - at.x) * n.x + (edge.z - at.z) * n.z) };
+  const long = ACTS[kind].long(edge);
+  const high = edge.top - edge.base;
+  const t = !flies || rail ? 0 : CAUGHT[edge.rail ? 'over' : high > REACH ? 'pull' : high < STEPS_UP ? 'step' : 'up'] * long;
+  return { ...edge, kind, t, long, clings: false, along: 0, from: Math.max(0.25, (edge.x - at.x) * n.x + (edge.z - at.z) * n.z) };
 }
 
 /** The same edge, `by` m along it (to his left as he faces it): still there, and how high; null: it ends. */

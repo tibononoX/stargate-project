@@ -9,8 +9,11 @@ exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; pl
 its land redone from the far ranges to the near hills, the old seeded hills and colours gone (plan section "The land
 behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
-and how the wormhole opens and closes, as in the show (plan section "The wormhole opening and closing", 2026-12-07);
-and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06).
+and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
+and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
+Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
+and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
+closing", 2026-12-07).
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
@@ -161,7 +164,10 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       planet's warmth, its vapour by its warmest part and never chasing its own cooling (`dampest`), a seed's own
                       world always possible, no clouds without air, a radius that holds its air: `worldLimits`,
                       `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
-                      whether people can live there unprotected, and why not);
+                      whether people can live there unprotected, and why not; `gateSurvival`: a gate's world, its warmth where the gate
+                      stands, its stars' radiation and what shields it, `starDangers`, nothing from a magnetar; the owner's rules, 2026-12-07: a world
+                      that needs a suit says so everywhere it is described (web lib/survivalWords.ts, planetStory.ts), and each danger is judged by what
+                      really kills and what can stop it);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
                       moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
                       solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);
@@ -602,19 +608,25 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
-                      web/character.html, src/tuner/CharacterTuner.tsx, on the hub), controls.ts (keys by their place, `standard` gamepads
+                      web/character.html, src/tuner/CharacterTuner.tsx, on the hub, its first world the test planet: an obstacle
+                      course, src/tuner/character/, anything new he does gets something there, test/characterCourse.test.ts), controls.ts (keys by their place, `standard` gamepads
                       only, never while typing), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
                       breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
-                      models.ts (assets/characters/man.glb, woman.glb: glTF files on a standard humanoid skeleton, made by our own code:
-                      scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
+                      models.ts (assets/characters/man.pack, woman.pack: glTF files on a standard humanoid skeleton, packed (pack.ts: differences,
+                      then gzip; a plain .glb is read too), made by our own code: scripts/people.ts, src/tuner/people/; never edited by hand; kept light, the owner's request), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
                       any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
-                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put; holds.ts; gestures.ts; acts.ts the climbs' keys,
-                      `inReach`; springs.ts the pack and the hair; body.ts `walked`: all of it, each beat), effects.ts + glEffects.ts +
+                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put, each step made in the world, `putDown`; holds.ts; gestures.ts; acts.ts the climbs' keys,
+                      `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.pack, made by scripts/motion.ts from
+                      CMU's free recordings): the moment nearest his legs and his way picked live, `Ease` from one way of moving to another;
+                      footing.ts feet that never slide: down, the part of the sole on the ground still, or in the air (the owner's rule: his feet move
+                      him, `driven`); reader.ts the models and recordings unpacked and read in a worker;
+                      springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
+                      nothing starting or stopping at once: `FOLLOWS`, `chase`), effects.ts + glEffects.ts +
                       features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas
                       each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
-                      rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,
+                      rules: one-way, else he is lost, as into an open one's back, `intoItsBack`, or caught in the vortex; everyone hears the same whoosh and sees the ripple: `gate:touch`,
                       CueMessage `at`, `by`), the near weather drawn over them (PlanetScene `peopled`),
                       boots.ts + features/BootsLeft.tsx (all the vortex leaves of one it catches: their boots, cut out of the model,
                       smoking where they stood, 3 minutes, BOOTS_STAY; the server keeps them in memory and tells whoever is there),
@@ -624,6 +636,24 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/sgcRamp.ts + sgcMesh.ts + glRamp.ts, features/SgcRamp.tsx (the SGC's ramp and the gate's clamps on
                       Earth, for everyone when the graphics card draws: its perspective is the owner's picture's; drawn once a
                       window size); gl3d.ts (what the two share: the eye, four samples a pixel)
+                      lib/dhd/ + features/DhdFace.tsx (the show's DHD as the dialling panel, the owner's request, 2026-12-07;
+                      docs/DHD_PLAN.md; features/Dhd.tsx shows it where `dialMode` is 'dhd', the SGC's keyboard where it is 'earth', the live app's grid
+                      only where the card doesn't draw):
+                      layout.ts (its measures, read off the owner's photograph: `HEAD`, `OVAL`; `dhdKeys`: two rings of 19 as on the
+                      prop, `PROP`: each symbol's place and turn; a planet's own symbol in the point of origin's place), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
+                      dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: seen standing at it, from above on a phone; the buttons' shapes), symbols.ts
+                      (`KeySymbol`: a letter or a path; the font's outlines made solid), look.ts (what is lit, its light),
+                      glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts;
+                      place.ts + features/DhdStands.tsx (the one standing in front of the gate, on every world that dials with one: its
+                      place `SPOT`, `dhdClear` what keeps clear of it, lib/mount.ts `Clear`: nothing else of the land changes; what the
+                      characters bump into; E uses it), link.ts (its light, the panel's too: opened, the panel
+                      slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`), rise.ts (the slide, both
+                      panels')
+                      lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
+                      (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
+                      row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed
+                      on the keys), view.ts (`boardPanel`: which one a window has, the address book, how big the SGC's display is over it),
+                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps); test/keyboard.test.ts
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

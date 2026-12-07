@@ -40,7 +40,7 @@ afterEach(async () => {
   while (open.length > 0) await open.pop()!.close();
 });
 
-async function start(options: Pick<RealtimeDeps, 'timings' | 'superAdmin' | 'guesses'> = {}) {
+async function start(options: Pick<RealtimeDeps, 'superAdmin' | 'guesses' | 'timings'> = {}) {
   const t = testApp();
   const http = t.app.listen(0);
   await new Promise<void>((resolve) => http.once('listening', () => resolve()));

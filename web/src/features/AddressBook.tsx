@@ -1,4 +1,5 @@
-// The address book (the live app's features, redrawn at the owner's request): every planet alphabetically, the
+// The address book (the live app's features, redrawn at the owner's request), in the DHD's drawer, on its left (the owner's
+// request, 2026-12-07: there whenever the DHD is up; on a phone, where there is no room on its left, over it): every planet alphabetically, the
 // current one pinned at the top with its point of origin; a search (names without case or accents, addresses
 // glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles, players' planets and the
 // canon worlds (shared loreWorlds.ts) by two more, the hidden worlds one has been to by a fifth once there are some; a
@@ -8,10 +9,11 @@
 // again clears it. Each kind keeps its colour (green, orange, red) and says what it is in words too. The galaxy map
 // (features/GalaxyMap.tsx) has its toggles, its stars and its way of setting a destination from here.
 import { glyphById, glyphByLetter } from '@stargate/shared';
-import { useState } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { send } from '../lib/socket.ts';
 import { addressBook, addressBookView, isCanon, selectAddress, type AddressEntry, type Ui } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
+import './addressBook.css';
 
 const ONE_WAY_TIP = "Their point of origin is also in your current planet's address: you can travel to them, but not come back.";
 const UNREACHABLE_TIP = "Your point of origin is also in their address: you can't travel to them.";
@@ -35,33 +37,27 @@ export function setDestination(entry: AddressEntry): void {
   void send('gate:queue', { glyphs });
 }
 
-export function AddressBook() {
+/** `place`: beside the DHD, or on a phone over it; there (`open`) whenever the DHD is up. */
+export function AddressBook({ place, open, style }: { place: 'beside' | 'above'; open: boolean; style: CSSProperties }) {
   const planets = useStore((s) => s.planets);
   const planet = useStore(currentPlanet);
   const ui = useStore((s) => s.ui);
-  const close = useStore((s) => s.closePanel);
   const bookmarks = useStore((s) => s.bookmarks);
-  const open = ui.panels.addressBook;
 
   const [query, setQuery] = useState('');
   const all = planet ? addressBook(planets, planet, ui.addressFilters, bookmarks) : [];
   const { here, others, count } = addressBookView(all, query);
 
   return (
-    <div className={open ? 'addressBook open' : 'addressBook'} aria-hidden={!open}>
-      <header className="abHeader">
+    <div className={`addressBook ${place}${open ? ' open' : ''}`} style={style} inert={!open}>
+      <header className="abBar">
         <h2>
           Address book <span className="abCount">{count}</span>
         </h2>
-        <button type="button" className="closeChat" onClick={() => close('addressBook')} aria-label="Close the address book">
-          X
-        </button>
-      </header>
-      <div className="abTools">
         <input
           type="search"
           className="addressSearch"
-          placeholder="Search a planet or an address"
+          placeholder="Planet or address"
           aria-label="Search the address book"
           value={query}
           maxLength={60}
@@ -69,49 +65,50 @@ export function AddressBook() {
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
         />
         <AddressFilters />
-      </div>
-      {here && (
-        <section className="abHere" aria-label="Current location">
-          <p className="abHereTop">
-            <span className="abHereLabel">You are here</span> <span className="abName">{here.planet.name}</span>
-          </p>
-          <p className="abHereRows">
+      </header>
+      <ul className="planetList">
+        {here && (
+          <li className="abHere" aria-label="Current location">
+            <span className="abHereLabel">You are here</span>
+            <span className="abName">{here.planet.name}</span>
             <span className="glyphs" title="Its address">
               {here.planet.address}
             </span>
             <span className="abPoo">
               Point of origin <span className="glyphs">{glyphById(here.planet.poo)?.letter}</span>
             </span>
-          </p>
-          <Star entry={here} />
-        </section>
-      )}
-      <ul className="planetList">
+            <Star entry={here} />
+          </li>
+        )}
         {others.map((entry, i) => {
           const kind = KIND[entry.kind as keyof typeof KIND];
           const selected = ui.selected === entry.sequence;
           const gone = entry.planet.gone;
           const className = `${kind.className}${isCanon(entry.planet) ? ' canon' : ''}${gone ? ' gone' : ''}${selected ? ' selected' : ''}`;
-          const firstOthers = !entry.favourite && i > 0 && others[i - 1]!.favourite;
+          // The favourites first, under their own heading when there are some.
+          const heading = entry.favourite ? i === 0 && 'Favourites' : i > 0 && others[i - 1]!.favourite && 'All the others';
           return (
-            <li key={entry.planet.id} className={firstOthers ? 'abRow abAfterFavourites' : 'abRow'}>
-              <button
-                type="button"
-                className={className}
-                aria-pressed={selected}
-                title={[selected ? 'Lit on the DHD: click again to clear it' : gone ? `${GONE_TIP} ${kind.tip}` : kind.tip, entry.planet.about].filter(Boolean).join(' — ')}
-                onClick={() => setDestination(entry)}
-              >
-                <span className="abEntryTop">
-                  <span className="abName">{entry.planet.name}</span>
-                  {gone && <span className="abTag">Gate gone</span>}
-                  {kind.tag && <span className="abTag">{kind.tag}</span>}
-                </span>
-                <span className="glyphs">{entry.planet.address}</span>
-                {gone && entry.planet.goneWhy && <span className="abWhy">{entry.planet.goneWhy}</span>}
-              </button>
-              <Star entry={entry} />
-            </li>
+            <Fragment key={entry.planet.id}>
+              {heading && <li className="abGroup">{heading}</li>}
+              <li className="abRow">
+                <button
+                  type="button"
+                  className={className}
+                  aria-pressed={selected}
+                  title={[entry.planet.name, selected ? 'Lit on the DHD: click again to clear it' : gone ? `${GONE_TIP} ${kind.tip}` : kind.tip, gone && entry.planet.goneWhy, entry.planet.about].filter(Boolean).join(' — ')}
+                  onClick={() => setDestination(entry)}
+                >
+                  <span className="abEntryTop">
+                    <span className="abName">{entry.planet.name}</span>
+                    {gone && <span className="abTag">Gate gone</span>}
+                    {kind.tag && <span className="abTag">{kind.tag}</span>}
+                  </span>
+                  <span className="glyphs">{entry.planet.address}</span>
+                  {selected && gone && entry.planet.goneWhy && <span className="abWhy">{entry.planet.goneWhy}</span>}
+                </button>
+                <Star entry={entry} />
+              </li>
+            </Fragment>
           );
         })}
         {others.length === 0 && (
@@ -120,7 +117,6 @@ export function AddressBook() {
           </li>
         )}
       </ul>
-      <p className="abHint">Click an address to light its symbols on the DHD.</p>
     </div>
   );
 }

@@ -15,6 +15,18 @@ export const ease = (t: number) => {
 export const between = (lo: number, hi: number, v: number) => ease((v - lo) / (hi - lo));
 /** How much of the way to a target something gets in `dt` s, catching up `rate` times a second. */
 export const toward = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+/** Something on its way to a target, with a speed of its own: it starts and stops gently, and never swings past. */
+export type Eased = { v: number; d: number };
+export const eased = (v = 0): Eased => ({ v, d: 0 });
+/** It `dt` s later, going to `to`, `rate` times a second or so. */
+export function chase(s: Eased, to: number, rate: number, dt: number): Eased {
+  const off = s.v - to;
+  const k = s.d + rate * off;
+  const e = Math.exp(-rate * dt);
+  const v = to + (off + k * dt) * e;
+  const d = (s.d - k * rate * dt) * e;
+  return Math.abs(v - to) < 1e-5 && Math.abs(d) < 1e-4 ? { v: to, d: 0 } : { v, d };
+}
 
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -57,12 +69,16 @@ export const normal = (q: Quat): Quat => {
   const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
   return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
 };
-/** From one turn to another, the short way round. */
+/** From one turn to another, the short way round, as fast all the way. */
 export function blend(a: Quat, b: Quat, t: number): Quat {
   if (t <= 0) return a;
   if (t >= 1) return b;
-  const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -t : t;
-  return normal([a[0] * (1 - t) + b[0] * s, a[1] * (1 - t) + b[1] * s, a[2] * (1 - t) + b[2] * s, a[3] * (1 - t) + b[3] * s]);
+  const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  let [p, q] = [1 - t, t];
+  const angle = Math.acos(Math.min(1, Math.abs(d)));
+  if (angle > 0.05) [p, q] = [Math.sin(p * angle) / Math.sin(angle), Math.sin(q * angle) / Math.sin(angle)];
+  if (d < 0) q = -q;
+  return normal([a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q, a[3] * p + b[3] * q]);
 }
 /** The shortest turn that takes one way to another. */
 export function arc(from: V3, to: V3): Quat {

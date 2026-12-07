@@ -33,6 +33,11 @@ Atlantis's and Destiny's gates (the old app has their fonts; the rebuild ships o
 `sg1-glyphs.ttf`). The engine and the glyph and planet data were meant to leave room for them without a rewrite.
 Waits on: the parity shipping. Goes with the other galaxies' canon worlds (below).
 
+### Dangerous stars, for space gameplay (the owner and a friend, 2026-12-07)
+Once there are ships: nobody flies up to a magnetar (shared `stars.ts`, kind `magnetar`) and survives, not even the Asgard; its magnetic
+field makes it the deadliest kind of star. The planet's description and the star map's card already say so. Waits on: space
+gameplay, which has no plan yet.
+
 ### A point of origin of its own for each stargate (the owner, 2026-12-06)
 A symbol generated for each planet, drawn from its seed, as in the show, where each gate has its own. Today a player's planet
 has one of the 38 glyphs every address is made of (shared `address.ts` `seededAddress`, `planets.poo_glyph_id`); only Earth
@@ -43,7 +48,8 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
   glyphs alone name a destination (1,987,690,320 of them; the draw from the seeds gives 1,758,624,744).
 - **What it takes**: a generator of symbols in the glyphs' own style (strokes and dots in one weight, read at the DHD's size, no two
   alike, none like the 40), as a path from the seed; shown on the ring's slot 0 (the art's, and the graphics card's pictures
-  of it), the DHD, the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
+  of it), the DHD (ready for it since 2026-12-07: a key of its own at the front, `lib/dhd/symbols.ts` `symbolOf` takes a path;
+  docs/DHD_PLAN.md), the SGC's keyboard (its Q key is kept for it), the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
   planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
   symbol was shown (Earth, Abydos, others) keep the show's.
 - To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
@@ -69,6 +75,10 @@ planet editor. Waits on: the parity shipping, and what the owner wants in it.
 ### The gate art made lighter: SVGO (REBUILD_PLAN phase 7)
 The gate ships as JSX (830 kB of JavaScript, 149 kB gzipped); SVGO would shrink it. A new dependency: needs the
 owner's OK.
+
+### The character's hand on the DHD's keys (docs/DHD_PLAN.md, "Later")
+He opens the DHD with E and the player presses its keys with the mouse: his own hand doesn't move yet. Every press is in the gate's
+state, so the others could see it too. Waits on: the owner's word.
 
 ## The scene
 

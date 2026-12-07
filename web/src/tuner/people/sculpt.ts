@@ -352,6 +352,63 @@ export function flipped(s: Shell): Shell {
 }
 
 /**
+ * A surface cut where its paint changes colour (`paint` under 0: the second one), so that the line between them is as
+ * crisp on a few big triangles as on many small ones. `edges`: the paint at each corner, 0 along the line.
+ */
+export function cutAlong(s: Shell, paint: (at: V3, out: V3) => number): Shell & { edges: number[] } {
+  const at = [...s.at];
+  const out = [...s.out];
+  const edges = at.map((p, i) => paint(p, out[i]!));
+  const between = (a: number, b: number, k: number): [V3, V3] => [add(at[a]!, sub(at[b]!, at[a]!), k), unit(add(scale(out[a]!, 1 - k), out[b]!, k))];
+  /** How far from a to b the line is; null: not between them. */
+  const crossed = (a: number, b: number): number | null => {
+    if (edges[a]! * edges[b]! >= 0) return null;
+    let [lo, hi] = [0, 1];
+    for (let i = 0; i < 14; i++) {
+      const k = (lo + hi) / 2;
+      if (paint(...between(a, b, k)) * edges[a]! > 0) lo = k;
+      else hi = k;
+    }
+    return (lo + hi) / 2;
+  };
+  // (A corner nearly on it is on it: no slivers.)
+  for (let i = 0; i < s.triangles.length; i++) {
+    const [a, b] = [s.triangles[i]!, s.triangles[i % 3 === 2 ? i - 2 : i + 1]!];
+    const k = crossed(a, b);
+    if (k !== null && (k < 0.06 || k > 0.94)) edges[k < 0.5 ? a : b] = 0;
+  }
+  const cuts = new Map<string, number>();
+  const cut = (a: number, b: number): number | null => {
+    const [p, q] = a < b ? [a, b] : [b, a];
+    const key = `${p},${q}`;
+    const had = cuts.get(key);
+    if (had !== undefined) return had;
+    const k = crossed(p, q);
+    if (k === null) return null;
+    const [place, way] = between(p, q, k);
+    out.push(way);
+    edges.push(0);
+    cuts.set(key, at.push(place) - 1);
+    return at.length - 1;
+  };
+  const triangles: number[] = [];
+  for (let i = 0; i < s.triangles.length; i += 3) {
+    // Round the triangle, the cuts among its corners: where the line comes in and where it goes out.
+    const round: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [s.triangles[i + k]!, s.triangles[i + ((k + 1) % 3)]!];
+      const c = cut(a, b);
+      round.push(a);
+      if (c !== null) round.push(c);
+    }
+    const [on, off] = [round.findIndex((c) => edges[c] === 0), round.length - 1 - [...round].reverse().findIndex((c) => edges[c] === 0)];
+    if (round.length === 3) triangles.push(...round);
+    else for (const side of [round.slice(on, off + 1), [...round.slice(off), ...round.slice(0, on + 1)]]) for (let k = 2; k < side.length; k++) triangles.push(side[0]!, side[k - 1]!, side[k]!);
+  }
+  return { at, out, triangles, edges };
+}
+
+/**
  * Fewer triangles, `share` of them, where they matter least (Garland and Heckbert's quadrics); `keep` says how much a
  * place matters (more: kept longer).
  */

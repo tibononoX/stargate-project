@@ -39,7 +39,13 @@ import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
 import type { CharacterGate } from '../lib/character/crossing.ts';
 import type { Traced } from '../lib/character/effects.ts';
+import type { CharacterLight } from '../lib/character/glPerson.ts';
+import { eyeOf, groundOf, type Eye, type Props } from '../lib/character/ground.ts';
+import { characterLight, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
 import { CharacterLayer } from './CharacterLayer.tsx';
+import { DhdStands } from './DhdStands.tsx';
+import type { SceneDhd } from '../lib/dhd/link.ts';
+import { dhdClear, dhdPlace } from '../lib/dhd/place.ts';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
 import { GateVortex } from './gate/GateVortex.tsx';
@@ -79,7 +85,7 @@ export const useViewportWidth = () => useSyncExternalStore(subscribe, () => wind
 
 /** How much a cave's daylight through its opening blooms (lib/glBloom.ts): the glare round the hole. */
 const CAVE_SKY_BLOOM = 1;
-const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
+export const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
@@ -842,7 +848,10 @@ export function PlanetScene({
   aurora: forcedAurora,
   tweaks,
   onCompositor,
+  onCard,
   character = null,
+  dhd = null,
+  course = null,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
   /** An environment being edited, instead of the planet's. */
@@ -874,8 +883,14 @@ export function PlanetScene({
    * gate is then drawn in the same canvas, over it. Told the canvas's compositor (null: none, the browser draws).
    */
   onCompositor?: (compositor: Compositor | null) => void;
+  /** Told whether the graphics card draws the scene (not when it is off, missing or lost). */
+  onCard?: (card: boolean) => void;
   /** The experimental character walks about in front of the gate (docs/CHARACTER_PLAN.md), where the page's gate is in the scene's canvas: the gate as he meets it, null without him. */
   character?: CharacterGate | null;
+  /** The DHD that stands in front of the gate (docs/DHD_PLAN.md), where the page's gate is in the scene's canvas; null: none, as on Earth. */
+  dhd?: SceneDhd | null;
+  /** What else stands in front of the gate for him, and the layer that draws it, under him (the test planet's obstacles: web/src/tuner/character). */
+  course?: { props: Props; layer: (at: { eye: Eye; view: { width: number; height: number }; light: CharacterLight }) => ReactNode } | null;
 }) {
   // What each redraw of the game's scene costs, for the session log (lib/sessionLog.ts): from here to the commit.
   const renderStart = performance.now();
@@ -942,6 +957,9 @@ export function PlanetScene({
     toldCompositor.current?.(card ? compositor : null);
   }, [card, compositor]);
   useEffect(() => () => toldCompositor.current?.(null), []);
+  const toldCard = useRef(onCard);
+  toldCard.current = onCard;
+  useEffect(() => toldCard.current?.(card), [card]);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).
@@ -988,11 +1006,19 @@ export function PlanetScene({
   const glLayersFrom = useMemo(() => glLayersOf(geometryFrom, gaps.length > 0), [geometryFrom, gaps]);
   const glLayersTo = useMemo(() => glLayersOf(geometryTo, gaps.length > 0), [geometryTo, gaps]);
   const glLayers = turned < 0.5 ? glLayersFrom : glLayersTo;
+  // The DHD in front of it: what grows or lies there keeps clear (on the ground's level: it hardly rolls there).
+  const hasDhd = !!dhd && oneCanvas;
   const mount = useMemo(
     // (The same through the year: built for the planet, not its season's look.)
-    () => (gate ? buildMount({ seed: planet.seed, environment: yearRound, gate, width, height, viewportWidth: vw, viewportHeight: vh }) : null),
-    [gate?.cx, gate?.top, gate?.size, planet.seed, yearRound, width, height, vw, vh],
+    () => {
+      if (!gate) return null;
+      const eye = eyeOf(gate, yearRound.mount);
+      return buildMount({ seed: planet.seed, environment: yearRound, gate, width, height, viewportWidth: vw, viewportHeight: vh, ...(hasDhd ? { clear: dhdClear(eye, dhdPlace(eye, () => 0)) } : {}) });
+    },
+    [gate?.cx, gate?.top, gate?.size, planet.seed, yearRound, width, height, vw, vh, hasDhd],
   );
+  const dhdGround = useMemo(() => (hasDhd && gate && mount ? groundOf({ gate, footing: yearRound.mount, view, edge: mount.puddles.edge }) : null), [hasDhd, gate?.cx, gate?.top, gate?.size, mount, yearRound.mount, view]);
+  const dhdAt = useMemo(() => dhdGround && dhdPlace(dhdGround.eye, dhdGround.earth), [dhdGround]);
   // The platform's layers for the graphics card: behind the gate's plane, and in front of its foot.
   // Its shapes in parts where a hot spring lies on its ground (lib/springs.ts): each spring after the shapes under it,
   // before what stands on it (all of them in one part where there is none; the gate's light lays them all again).
@@ -1415,8 +1441,11 @@ export function PlanetScene({
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
   const fogBank = (opacity: number) =>
     opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} view={view} />;
-  // With characters in front of the gate, the near weather is a layer of its own, over them.
-  const peopled = !!character && !!gate && oneCanvas && !!mount?.inFront;
+  // With characters or a DHD in front of the gate, the near weather is a layer of its own, over them.
+  const peopled = (!!character || hasDhd) && !!gate && oneCanvas && !!mount?.inFront;
+  // The air and the sun on those who stand there.
+  const nearAir: CharacterAir = { veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null };
+  const nearSun: CharacterSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
   const nearWeather = (
     <>
       {rain.fog.near > 0.01 && (
@@ -2235,6 +2264,7 @@ export function PlanetScene({
           <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {course && gate && course.layer({ eye: eyeOf(gate, env.mount), view, light: characterLight(look.light, nearAir, nearSun, 8) })}
             {gate && (
               <GateVortex
                 gate={gate}
@@ -2245,10 +2275,13 @@ export function PlanetScene({
                 veil={veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null}
               />
             )}
+            {dhd && dhdAt && dhdGround && <DhdStands dhd={dhd} place={dhdAt} ground={dhdGround} light={look.light} air={nearAir} sun={nearSun} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
             {character && gate && (
               <CharacterLayer
+                {...(dhd && dhdAt ? { dhd: { place: dhdAt, keys: dhd.keys, ...(dhd.onNear ? { onNear: dhd.onNear } : {}), ...(dhd.onUse ? { onUse: dhd.onUse } : {}) } } : {})}
                 world={planet.seed}
                 gate={gate}
+                props={course?.props ?? null}
                 footing={env.mount}
                 view={view}
                 edge={mount.puddles.edge}
@@ -2258,8 +2291,8 @@ export function PlanetScene({
                 undersea={realm === 'undersea'}
                 gravity={system.planet.gravity}
                 light={look.light}
-                air={{ veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null }}
-                sun={{ across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize }}
+                air={nearAir}
+                sun={nearSun}
                 shine={gateShine}
                 flicker={flickerLevel}
                 around={{

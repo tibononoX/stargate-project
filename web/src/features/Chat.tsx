@@ -10,7 +10,7 @@ import { currentPlanet, useStore } from '../lib/store.ts';
 
 const TUTORIAL = [
   (planet: string) => `Welcome to Stargate React! You are currently on ${planet}`,
-  () => 'Use the address book on the left to see reachable planets',
+  () => 'Open the DHD: its address book shows the reachable planets',
   () => 'Click on an address to highlight its sequence, and enter it in the DHD',
   () => 'Once the gate is open, click on the event horizon to travel to your destination',
   () => 'Each planet have its own dedicated chat room, and you can use the global chat for questions',

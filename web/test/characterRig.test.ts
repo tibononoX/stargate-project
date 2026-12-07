@@ -7,12 +7,14 @@ import { Traces, type Traced } from '../src/lib/character/effects.ts';
 import { runsOf } from '../src/lib/character/glPerson.ts';
 import { groundOf } from '../src/lib/character/ground.ts';
 import { STILL, moved, standing, type Input } from '../src/lib/character/moves.ts';
+import { laidOut, putBack, unpacked, type Table } from '../src/lib/character/pack.ts';
 import { readGlb } from '../src/lib/character/rig/glb.ts';
-import { blend, turn, turnX, turnY, type Quat } from '../src/lib/character/rig/math.ts';
-import { MOST_JOINTS, STRIDE, boneNamed, modelOf, skinOf } from '../src/lib/character/rig/model.ts';
+import { blend, turn, turnX, turnY, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
+import { MOST_JOINTS, STRIDE, boneNamed, modelOf, readModel, skinOf } from '../src/lib/character/rig/model.ts';
 import { BONE, BONES, PARENTS } from '../src/lib/character/rig/skeleton.ts';
 import { groundKind, surfaceKind } from '../src/lib/character/surfaces.ts';
-import { fileOf, people } from './people.ts';
+import { cutAlong } from '../src/tuner/people/sculpt.ts';
+import { fileOf, people, sent } from './people.ts';
 
 const view = { width: 2518, height: 1298 };
 const gate = { cx: 1259, top: 78, size: 650 };
@@ -47,9 +49,10 @@ describe("a character's file", () => {
       expect(all).toBe(m.triangles.length);
       expect(runsOf(m, ['cap', 'pack']).reduce((n, r) => n + r[1], 0)).toBeLessThan(all);
       expect(runsOf(m)).toHaveLength(1);
-      // A light file: it is read over the network.
-      expect(fileOf(who).byteLength).toBeLessThan(1_250_000);
+      // Light files: they are read over the network.
+      expect(sent(who).byteLength).toBeLessThan(180_000);
     }
+    expect(sent('motion').byteLength).toBeLessThan(300_000);
     expect(people.man.tall).toBeGreaterThan(1.8);
     expect(people.woman.tall / people.man.tall).toBeCloseTo(1.69 / 1.8, 2);
   });
@@ -71,6 +74,48 @@ describe("a character's file", () => {
       for (const [r, v] of n.at.entries()) expect(skin[o + r * 4]! * n.at[0] + skin[o + r * 4 + 1]! * n.at[1] + skin[o + r * 4 + 2]! * n.at[2] + skin[o + r * 4 + 3]!, n.name).toBeCloseTo(v, 4);
       expect(skin[o]).toBeCloseTo(1, 3);
     });
+  });
+
+  it('comes packed or as it was made, the same either way', async () => {
+    expect(sent('man').byteLength * 3).toBeLessThan(fileOf('man').byteLength);
+    const [packed, plain] = [await readModel(sent('man')), await readModel(fileOf('man').slice(0))];
+    expect(new Uint8Array(packed.corners)).toEqual(new Uint8Array(plain.corners));
+    expect(packed.triangles).toEqual(plain.triangles);
+    expect(await unpacked(fileOf('man'))).toBe(fileOf('man'));
+  });
+
+  it('is put back to the byte, whatever its tables hold', () => {
+    // Bytes, 16-bit numbers that jump from one end to the other, ones that move, triangles; loose bytes round them.
+    const file = new Uint8Array(3 + 40 + 120 + 120 + 24 + 2).map((_, i) => (i * i * 37 + (i >> 2) * 91) & 255);
+    const corners = [0, 1, 2, 2, 1, 3, 3, 1, 0, 4, 5, 3];
+    const tables: Table[] = [{ at: 3, rows: 10, width: 4, bytes: 1 }, { at: 43, rows: 20, width: 3, bytes: 2 }, { at: 163, rows: 20, width: 3, bytes: 2, moves: true }, { at: 283, rows: 4, width: 3, bytes: 2, corners: true }];
+    const v = new DataView(file.buffer);
+    [-32768, 32767, 0, 32767, -32768].forEach((n, r) => {
+      v.setInt16(43 + r * 6, n, true);
+      v.setInt16(163 + r * 6, n, true);
+    });
+    corners.forEach((c, i) => v.setUint16(283 + i * 2, c, true));
+    expect(new Uint8Array(putBack(laidOut(file, tables)))).toEqual(file);
+    v.setUint16(283, 7, true);
+    expect(() => laidOut(file, tables)).toThrow(/order they are met/);
+  });
+
+  it('has its mesh cut along a line of paint: each triangle on one side, none lost', () => {
+    const at: V3[] = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]];
+    const cut = cutAlong({ at, out: at.map((): V3 => [0, 0, 1]), triangles: [0, 1, 2, 0, 2, 3] }, (p) => p[0] + 0.3 * p[1] - 0.6);
+    let area = 0;
+    for (let i = 0; i < cut.triangles.length; i += 3) {
+      const t = cut.triangles.slice(i, i + 3);
+      const [a, b, c] = t.map((k) => cut.at[k]!) as [V3, V3, V3];
+      const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      expect(twice).toBeGreaterThan(0);
+      area += twice / 2;
+      const signs = new Set(t.map((k) => Math.sign(cut.edges[k]!)).filter((s) => s !== 0));
+      expect(signs.size).toBe(1);
+    }
+    expect(area).toBeCloseTo(1, 6);
+    expect(cut.triangles.length / 3).toBeGreaterThan(4);
+    cut.at.forEach((p, i) => cut.edges[i] === 0 && expect(p[0] + 0.3 * p[1]).toBeCloseTo(0.6, 3));
   });
 
   it('says what is wrong with one it can\'t use', () => {

@@ -72,7 +72,7 @@ const UNREACH = planet(5, 'Bad', 'BCDHIJ', 'U'); // contains nothing of Earth's.
 const ONEWAY = planet(7, 'Oneway', 'UVWXYZ', 'E'); // E is in Earth's address
 const PLANETS = [EARTH, ABYDOS, CHULAK, UNREACH, ONEWAY];
 const INFOS = new Map(PLANETS.map((p) => [p.id, planetInfo(p)]));
-const CLOSED: Layout = { panels: { addressBook: false, chat: false, users: false, planet: false, system: false, galaxy: false }, dhdOpen: false };
+const CLOSED: Layout = { panels: { chat: false, users: false, planet: false, system: false, galaxy: false }, dhdOpen: false };
 
 /** Real gate states from the shared engine. */
 function run(events: Parameters<typeof step>[1][], at: number[]): { world: GateWorld } {
@@ -288,22 +288,19 @@ describe('server messages', () => {
 describe('panels', () => {
   it('opens one panel at a time on a phone, several on a computer', () => {
     const ui = initialUi(CLOSED);
-    const desktop = togglePanel(togglePanel(ui, 'addressBook', false), 'users', false);
-    expect(desktop.panels).toEqual({ addressBook: true, chat: false, users: true, planet: false, system: false, galaxy: false, settings: false });
-    const phone = togglePanel(togglePanel(ui, 'addressBook', true), 'users', true);
-    expect(phone.panels).toEqual({ addressBook: false, chat: false, users: true, planet: false, system: false, galaxy: false, settings: false });
-    // The planet details take the address book's place: opening one closes the other, closing leaves it closed.
+    const desktop = togglePanel(togglePanel(ui, 'chat', false), 'users', false);
+    expect(desktop.panels).toEqual({ chat: true, users: true, planet: false, system: false, galaxy: false, settings: false });
+    const phone = togglePanel(togglePanel(ui, 'chat', true), 'users', true);
+    expect(phone.panels).toEqual({ chat: false, users: true, planet: false, system: false, galaxy: false, settings: false });
     const details = togglePanel(desktop, 'planet', false);
-    expect(details.panels).toEqual({ addressBook: false, chat: false, users: true, planet: true, system: false, galaxy: false, settings: false });
+    expect(details.panels).toEqual({ chat: true, users: true, planet: true, system: false, galaxy: false, settings: false });
     // The settings open as a window over the rest (on a phone, alone).
     expect(togglePanel(details, 'settings', false).panels).toMatchObject({ users: true, settings: true, planet: true });
-    expect(togglePanel(details, 'settings', true).panels).toEqual({ addressBook: false, chat: false, users: false, planet: false, system: false, galaxy: false, settings: true });
-    expect(togglePanel(details, 'addressBook', false).panels).toMatchObject({ addressBook: true, planet: false });
-    expect(togglePanel(details, 'planet', false).panels).toMatchObject({ addressBook: false, planet: false });
-    // The star system too: one of the three in that place.
+    expect(togglePanel(details, 'settings', true).panels).toEqual({ chat: false, users: false, planet: false, system: false, galaxy: false, settings: true });
+    expect(togglePanel(details, 'planet', false).panels).toMatchObject({ planet: false });
+    // The star system takes the planet details' place.
     const system = togglePanel(details, 'system', false);
-    expect(system.panels).toMatchObject({ addressBook: false, planet: false, system: true, users: true });
-    expect(togglePanel(system, 'addressBook', false).panels).toMatchObject({ addressBook: true, planet: false, system: false, galaxy: false });
+    expect(system.panels).toMatchObject({ planet: false, system: true, users: true });
     // And the galaxy map: up from the star system, the one in place of the other.
     const galaxy = togglePanel(system, 'galaxy', false);
     expect(galaxy.panels).toMatchObject({ system: false, galaxy: true, users: true });
@@ -313,21 +310,21 @@ describe('panels', () => {
   it('remembers which panels and whether the DHD were open, under the live keys (all open at first)', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    // The planet details are new: closed at first (the address book is open in their place).
-    expect(readLayout(storage)).toEqual({ panels: { addressBook: true, chat: true, users: true, planet: false, system: false, galaxy: false }, dhdOpen: true });
-    writeLayout(storage, { panels: { addressBook: false, chat: true, users: false, planet: true, system: false, galaxy: false }, dhdOpen: false });
-    expect(Object.fromEntries(store)).toEqual({ addressBookOpen: 'false', chatOpen: 'true', userListOpen: 'false', planetDetailsOpen: 'true', starSystemOpen: 'false', galaxyMapOpen: 'false', dhdOpen: 'false' });
-    expect(readLayout(storage)).toEqual({ panels: { addressBook: false, chat: true, users: false, planet: true, system: false, galaxy: false }, dhdOpen: false });
-    expect(initialUi(readLayout(storage)).panels).toEqual({ addressBook: false, chat: true, users: false, planet: true, system: false, galaxy: false, settings: false });
+    // The planet details are new: closed at first.
+    expect(readLayout(storage)).toEqual({ panels: { chat: true, users: true, planet: false, system: false, galaxy: false }, dhdOpen: true });
+    writeLayout(storage, { panels: { chat: true, users: false, planet: true, system: false, galaxy: false }, dhdOpen: false });
+    expect(Object.fromEntries(store)).toEqual({ chatOpen: 'true', userListOpen: 'false', planetDetailsOpen: 'true', starSystemOpen: 'false', galaxyMapOpen: 'false', dhdOpen: 'false' });
+    expect(readLayout(storage)).toEqual({ panels: { chat: true, users: false, planet: true, system: false, galaxy: false }, dhdOpen: false });
+    expect(initialUi(readLayout(storage)).panels).toEqual({ chat: true, users: false, planet: true, system: false, galaxy: false, settings: false });
   });
 
-  it('opens one remembered panel only on a phone: the chat, else the address book, else the user list', () => {
-    const all: Layout = { panels: { addressBook: true, chat: true, users: true, planet: false, system: false, galaxy: false }, dhdOpen: true };
+  it('opens one remembered panel only on a phone: the chat, else the user list', () => {
+    const all: Layout = { panels: { chat: true, users: true, planet: false, system: false, galaxy: false }, dhdOpen: true };
     expect(layoutFor(all, false)).toBe(all);
-    expect(layoutFor(all, true)).toEqual({ panels: { addressBook: false, chat: true, users: false, planet: false, system: false, galaxy: false }, dhdOpen: true });
-    const noChat = { ...all, panels: { addressBook: true, chat: false, users: true, planet: false, system: false, galaxy: false } };
-    expect(layoutFor(noChat, true).panels).toEqual({ addressBook: true, chat: false, users: false, planet: false, system: false, galaxy: false });
-    const none = { panels: { addressBook: false, chat: false, users: false, planet: false, system: false, galaxy: false }, dhdOpen: false };
+    expect(layoutFor(all, true)).toEqual({ panels: { chat: true, users: false, planet: false, system: false, galaxy: false }, dhdOpen: true });
+    const noChat = { ...all, panels: { chat: false, users: true, planet: false, system: false, galaxy: false } };
+    expect(layoutFor(noChat, true).panels).toEqual({ chat: false, users: true, planet: false, system: false, galaxy: false });
+    const none = { panels: { chat: false, users: false, planet: false, system: false, galaxy: false }, dhdOpen: false };
     expect(layoutFor(none, true)).toEqual(none);
   });
 });
@@ -447,10 +444,10 @@ describe('DHD', () => {
     expect(dhdButton(g('M'), { ...gate, direction: 'inbound', phase: 'open', dialed: [] }, '')).toBe('disabled');
   });
 
-  it('keeps the highlight while the player follows it, and closes the book on a phone', () => {
-    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { addressBook: true, chat: false, users: false, planet: false, system: false, galaxy: false, settings: false } };
-    expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { addressBook: false } });
-    expect(afterPress(ui, 'a', 0, false).panels.addressBook).toBe(true);
+  it('keeps the highlight while the player follows it, and closes the galaxy map on a phone', () => {
+    const ui = { ...initialUi(CLOSED), selected: 'aGOfLdA', panels: { chat: false, users: false, planet: false, system: false, galaxy: true, settings: false } };
+    expect(afterPress(ui, 'a', 0, true)).toMatchObject({ selected: 'aGOfLdA', panels: { galaxy: false } });
+    expect(afterPress(ui, 'a', 0, false).panels.galaxy).toBe(true);
     expect(afterPress(ui, 'M', 0, false).selected).toBe('');
   });
 

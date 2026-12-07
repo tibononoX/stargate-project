@@ -393,6 +393,12 @@ describe('what it says of each body', () => {
     }
   });
 
+  it('warns of a magnetar, and of no other star', () => {
+    const warned = ALL.flatMap((map) => map.bodies.filter((b) => b.star && bodyCard(map, b.id, NOW).rows.some((r) => r.label === 'Danger')).map((b) => b.star!.kind));
+    expect(new Set(warned)).toEqual(new Set(['magnetar']));
+    expect(warned).toHaveLength(ALL.flatMap((map) => map.bodies.filter((b) => b.star?.kind === 'magnetar')).length);
+  });
+
   it("of the real ones, as they are, at the game's pace", () => {
     // Noon over Cheyenne Mountain, a week from the full Moon (15 January 2027).
     const noon = (Date.UTC(2027, 0, 15, 19) - solarTime(0)) / EARTH_PACE;

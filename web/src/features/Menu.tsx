@@ -1,8 +1,6 @@
 // The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
-// middle (address book, chat, players; the planet details, the star system, the galaxy map and the settings, new), "Connected as ..." in the
-// corner. It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
-import addressIcon from '../assets/icons/addressbook.png';
-import addressIconOn from '../assets/icons/active/addressbook.png';
+// middle (chat, players; the planet details, the star system, the galaxy map and the settings, new; the address book is in the
+// open DHD's drawer: Dhd.tsx), "Connected as ..." in the corner. It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
 import asPlayerIcon from '../assets/icons/asplayer.svg';
 import asPlayerIconOn from '../assets/icons/active/asplayer.svg';
 import chatIcon from '../assets/icons/chat.png';
@@ -23,7 +21,6 @@ import usersIconOn from '../assets/icons/active/users.png';
 import { canSeeAsPlayer } from '../lib/rights.ts';
 import { navigate } from '../lib/router.ts';
 import { useStore } from '../lib/store.ts';
-import { AddressBook } from './AddressBook.tsx';
 import { Chat } from './Chat.tsx';
 import { MapPanel } from './MapPanel.tsx';
 import { PlanetDetails } from './PlanetDetails.tsx';
@@ -45,13 +42,11 @@ export function Menu() {
   return (
     <div className={dhdOpen ? 'menuContainer dhdOpened' : 'menuContainer'}>
       <ul className="navMenu left">
-        <NavButton label="Address book" active={panels.addressBook} icon={panels.addressBook ? addressIconOn : addressIcon} onClick={() => toggle('addressBook')} />
         <NavButton label="Planet details" active={panels.planet} icon={panels.planet ? detailsIconOn : detailsIcon} onClick={() => toggle('planet')} />
         <NavButton label="Star system" active={panels.system} icon={panels.system ? systemIconOn : systemIcon} onClick={() => toggle('system')} />
         <NavButton label="Galaxy map" active={panels.galaxy} icon={panels.galaxy ? galaxyIconOn : galaxyIcon} onClick={() => toggle('galaxy')} />
       </ul>
       <div className="menuMid">
-        <AddressBook />
         <PlanetDetails />
         <MapPanel />
         <Chat />

@@ -296,6 +296,7 @@ export function SceneViewer() {
         name={planet?.name}
         sound
         character
+        dhd={planet?.dialMode !== 'earth'}
         onLockedHour={moveGate}
       />
 

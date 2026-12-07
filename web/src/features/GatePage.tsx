@@ -1,7 +1,7 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
 import type { OnHorizon, Rgb } from '@stargate/shared';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { characterGate, crossedOf } from '../lib/character/crossing.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
@@ -11,7 +11,8 @@ import { MOBILE_MAX } from '../lib/settings.ts';
 import { send, tellCharacter, tellTouch } from '../lib/socket.ts';
 import { sgcDisplay, topInfo } from '../lib/state.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
-import { Dhd } from './Dhd.tsx';
+import type { DhdLink, SceneDhd } from '../lib/dhd/link.ts';
+import { Dhd, useDhdLook } from './Dhd.tsx';
 import { GateArt } from './gate/GateArt.tsx';
 import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
@@ -49,6 +50,18 @@ export function GatePage() {
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
   // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
+  // Whether the graphics card draws the scene (the DHD with it).
+  const [card, setCard] = useState(graphicsCard);
+  // The DHD standing by the gate, and the panel (docs/DHD_PLAN.md).
+  const [dhdLost, setDhdLost] = useState(false);
+  const dhd = useDhdLook(card && !dhdLost);
+  const link = useRef<DhdLink>({ light: null }).current;
+  const [standsAt, setStandsAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const placed = useCallback((at: typeof standsAt) => setStandsAt((was) => (was && at && was.x === at.x && was.y === at.y && was.w === at.w && was.h === at.h ? was : at)), []);
+  const [near, setNear] = useState(false);
+  const setUi = useStore((s) => s.setUi);
+  const toggleDhd = useCallback(() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen })), [setUi]);
+  const sceneDhd = useMemo<SceneDhd | null>(() => dhd && { ...dhd, link, onPlaced: placed, onNear: setNear, onUse: toggleDhd }, [dhd, link, placed, toggleDhd]);
   const head = topInfo(gate, planet, planets);
   // The star system's and the galaxy's maps ready before they are opened.
   useEffect(() => {
@@ -70,6 +83,8 @@ export function GatePage() {
           lights={lights}
           gl={graphicsCard}
           onCompositor={setCompositor}
+          onCard={setCard}
+          dhd={sceneDhd}
           character={character ? { ...characterGate(gate, stepThrough), shared: { as, say: tellCharacter, touch: tellTouch } } : null}
         />
       )}
@@ -111,7 +126,15 @@ export function GatePage() {
               <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
             </CompositorContext.Provider>
           </div>
-          <Dhd />
+          <CompositorContext.Provider value={compositor}>
+            <Dhd dhd={dhd} card={card && !dhdLost} link={link} stone={light} onLost={() => setDhdLost(true)} />
+          </CompositorContext.Provider>
+          {/* The one standing by the gate, clicked ("Show DHD" does the same: the keyboard and screen readers have that). */}
+          {standsAt && (
+            <div className="dhdStanding" style={{ left: standsAt.x, top: standsAt.y, width: standsAt.w, height: standsAt.h }} title={dhdOpen ? 'Put the DHD away' : 'Use the DHD'} onClick={toggleDhd} aria-hidden="true">
+              {near && <span className="dhdHint">{dhdOpen ? 'E: step back' : 'E: use the DHD'}</span>}
+            </div>
+          )}
         </div>
       )}
       <Menu />

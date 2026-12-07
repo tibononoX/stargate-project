@@ -308,7 +308,11 @@ input[type='checkbox']:disabled {
   visibility: visible;
 }
 
+/* (What it holds never sticks out of it: a phone's browser zooms out to show all that does, which changes the window's width, by which
+   the DHD and its keys are placed: it went on and on.) */
 .page {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 100%;
   display: flex;
@@ -389,6 +393,13 @@ input[type='checkbox']:disabled {
   top: 1.5%;
   right: 12%;
   z-index: 4; /* above the landscape in front of the gate (3) */
+  transform-origin: top right;
+  transition: 500ms;
+}
+
+/* Over the keyboard's desk while it is up (features/KeyboardFace.tsx): smaller in a low window; on a phone, gone. */
+.displayContainer:not(.dhdClosed) {
+  transform: scale(var(--sgc-display, 1));
 }
 
 .displayContainer .inputSequence {
@@ -484,7 +495,6 @@ input[type='checkbox']:disabled {
   display: flex;
   justify-content: center;
   width: 100%;
-  max-height: 40vh;
   background-color: rgba(61, 58, 58, 0);
   padding: 28px 20px 4px 20px;
   transition: 500ms;
@@ -537,15 +547,16 @@ input[type='checkbox']:disabled {
   flex-wrap: wrap;
   list-style: none;
   justify-content: center;
-  max-width: 800px;
-  max-height: 500px;
+  max-width: calc(11 * (var(--key) + 8px));
+  margin: 0 auto;
 }
 
+/* (`--key`: 60 px, as in the live app; less in a low window, lib/dhd/view.ts gridKey, where the red button was cut off.) */
 .dhd .buttonItem {
   color: rgb(53, 53, 53);
   margin: 4px;
-  width: 60px;
-  height: 60px;
+  width: var(--key);
+  height: var(--key);
 }
 
 .dhd .symbButton {
@@ -553,7 +564,7 @@ input[type='checkbox']:disabled {
   background-color: rgb(65, 63, 63);
   font-family: 'sg1Glyph';
   font-weight: 500;
-  font-size: 3rem;
+  font-size: calc(0.8 * var(--key));
   width: 100%;
   height: 100%;
   display: flex;
@@ -628,6 +639,131 @@ input[type='checkbox']:disabled {
   border: solid 2px green;
 }
 
+/* The grid making room for the address book on its left (a narrow window): smaller buttons, so it is no taller. */
+.dhd.tight .buttonList {
+  max-width: 800px;
+}
+
+.dhd.tight .buttonItem {
+  width: 40px;
+  height: 40px;
+  margin: 1.5px;
+}
+
+.dhd.tight .symbButton {
+  font-size: 2rem;
+}
+
+.dhd.tight .dhdButton {
+  height: 50px;
+  width: 50px;
+}
+
+/* The show's DHD (features/DhdFace.tsx): drawn in the scene's canvas, under this; here its buttons, each in its key's shape. */
+.dhd.face {
+  padding: 0;
+  pointer-events: none;
+}
+
+.dhd.face.open {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+.dhd.face button,
+.dhd.face time {
+  pointer-events: auto;
+}
+
+.dhd.face form {
+  width: 100%;
+}
+
+/* Over the DHD's arms, not across them. */
+@media screen and (min-width: 650px) {
+  .dhd.face.open .showHide,
+  .dhd.face.open .planetClock {
+    top: -24px;
+  }
+}
+
+.dhdFace {
+  position: relative;
+  transition: 500ms;
+}
+
+/* The drawing's place: the window, whatever the drawer does. */
+.dhd.face .dhdDrawing {
+  position: fixed;
+  inset: 0;
+}
+
+/* Over the one standing by the gate. */
+.dhdStanding {
+  position: absolute;
+  z-index: 4;
+  cursor: pointer;
+}
+
+.dhdStanding .dhdHint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 6px;
+  background-color: rgba(49, 47, 47, 0.8);
+  color: rgb(238, 127, 79);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.dhdFace .faceKeys {
+  list-style: none;
+}
+
+.dhdFace .faceKey,
+.dhdFace .faceDome {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgb(160, 148, 130);
+  font-family: 'sg1Glyph';
+  font-size: 2rem;
+  line-height: 1;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.dhdFace .faceKey.active {
+  color: rgb(238, 127, 79);
+  cursor: default;
+}
+
+.dhdFace .faceKey.next {
+  color: rgb(169, 220, 236);
+}
+
+.dhdFace .faceKey.noClick {
+  cursor: default;
+}
+
+/* Until the card has drawn it: the symbols and the dome as they are. */
+.dhdFace:not(.drawn) .faceKey {
+  background-color: rgb(52, 45, 40);
+}
+
+.dhdFace:not(.drawn) .faceDome {
+  background-color: rgb(92, 28, 22);
+}
+
+.dhdFace.drawn .faceKey {
+  color: transparent;
+}
+
 /* ------------------------------------------------------------------ user/menu.scss */
 
 .menuContainer {
@@ -645,13 +781,18 @@ input[type='checkbox']:disabled {
   pointer-events: none;
 }
 
+/* (--dhd-rise: the show's DHD's height, when it is the one that is up.) */
 .menuContainer.dhdOpened {
-  transform: translateY(-100%);
+  transform: translateY(calc(-1 * var(--dhd-rise, 100%)));
   padding-bottom: 15px;
 }
 
 .menuContainer.dhdOpened .connectedInfo {
   display: none;
+}
+
+.menuContainer.dhdOpened .planetDetails {
+  max-height: min(48vh, calc(100vh - var(--dhd-rise, 0px) - 40px));
 }
 
 .menuContainer .menuMid {
@@ -742,31 +883,7 @@ input[type='checkbox']:disabled {
   transform: translateX(50%);
 }
 
-/* ------------------------------------------------------------------ addressBook.scss */
-
-.addressBook {
-  position: absolute;
-  bottom: 0;
-  background-color: rgb(65, 63, 63);
-  color: white;
-  border-radius: 4px;
-  transform: translateX(-120%);
-  transition: 200ms;
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  height: 200%;
-  max-height: 48vh;
-  filter: opacity(0%);
-  pointer-events: auto;
-}
-
-.addressBook.open {
-  transform: translateX(0);
-  filter: opacity(100%);
-}
-
-/* The planet details: in the address book's place, the same look (the owner's request). */
+/* The planet details, on the left: the address book's look (the owner's request). */
 .planetDetails {
   position: absolute;
   bottom: 0;
@@ -864,36 +981,6 @@ input[type='checkbox']:disabled {
   color: rgb(238, 127, 79);
   height: 100%;
   cursor: pointer;
-}
-
-/* The address book (redrawn at the owner's request): a header with the count, the search and two toggles, the
-   current planet pinned, then the list; each kind with its colour along its edge and on its glyphs, and named in
-   words (one-way, unreachable); the one lit on the DHD in the menus' orange. */
-.addressBook .abHeader {
-  position: relative;
-  padding: 6px 28px 6px 10px;
-  border-bottom: solid 1px rgb(231, 89, 26);
-}
-
-.addressBook .abHeader h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.addressBook .abCount {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: rgb(170, 165, 160);
-}
-
-.addressBook .abTools {
-  display: grid;
-  gap: 6px;
-  padding: 8px 10px;
-  border-bottom: solid 1px rgb(116, 98, 83);
 }
 
 :is(#sm, .addressBook, .star-map) .addressSearch {
@@ -997,138 +1084,6 @@ input[type='checkbox']:disabled {
   background-color: var(--kind);
 }
 
-.addressBook .glyphs {
-  font-family: 'sg1Glyph';
-  font-size: 1.5rem;
-  font-weight: 500;
-  line-height: 1.1;
-  color: rgb(92, 238, 79);
-}
-
-/* Where we are: pinned above the list, its point of origin beside its address. */
-.addressBook .abHere {
-  position: relative;
-  padding: 4px 40px 5px 10px;
-  border-bottom: solid 1px rgb(116, 98, 83);
-  background-color: rgb(56, 54, 54);
-  border-left: solid 3px rgb(238, 127, 79);
-}
-
-.addressBook .abHereTop {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.addressBook .abHereLabel {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgb(238, 127, 79);
-}
-
-.addressBook .abHereRows {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 14px;
-}
-
-.addressBook .abPoo {
-  font-size: 0.78rem;
-  color: rgb(170, 165, 160);
-}
-
-.addressBook .abHere .glyphs {
-  font-size: 1.3rem;
-  color: rgb(214, 214, 214);
-}
-
-.addressBook .abName {
-  font-weight: 600;
-  color: white;
-}
-
-.addressBook .planetList {
-  flex: 1;
-  min-height: 0;
-  list-style: none;
-  overflow-y: auto;
-}
-
-.addressBook .abEntry {
-  --kind: rgb(92, 238, 79);
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: 6px 10px 6px 9px;
-  border: none;
-  border-left: solid 3px var(--kind);
-  border-bottom: solid 1px rgb(84, 76, 70);
-  background-color: transparent;
-  color: rgb(214, 214, 214);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: background-color 120ms;
-}
-
-.addressBook .abEntry.oneWay {
-  --kind: rgb(194, 123, 42);
-}
-
-.addressBook .abEntry.unreachable {
-  --kind: rgb(194, 42, 42);
-}
-
-.addressBook .abEntry .glyphs {
-  color: var(--kind);
-}
-
-.addressBook .abEntry.unreachable .abName,
-.addressBook .abEntry.unreachable .glyphs {
-  opacity: 0.65;
-}
-
-.addressBook .abEntry:hover,
-.addressBook .abEntry:focus-visible {
-  outline: none;
-  background-color: rgba(255, 255, 255, 0.06);
-}
-
-.addressBook .abEntry.selected {
-  background-color: rgba(231, 89, 26, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(231, 89, 26, 0.7);
-}
-
-.addressBook .abEntryTop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.addressBook .abTag {
-  padding: 0 6px;
-  border: solid 1px var(--kind);
-  border-radius: 8px;
-  font-size: 0.72rem;
-  color: var(--kind);
-}
-
-.addressBook .abRow {
-  position: relative;
-}
-
-/* Room for the bookmark star at the entry's right. */
-.addressBook .abRow .abEntry {
-  padding-right: 38px;
-}
-
-/* The favourites first, a line between them and the others. */
-.addressBook .abAfterFavourites {
-  border-top: solid 1px rgba(231, 89, 26, 0.55);
-}
-
 :is(#sm, .addressBook, .star-map) .abStar {
   position: absolute;
   top: 50%;
@@ -1152,32 +1107,6 @@ input[type='checkbox']:disabled {
 
 :is(#sm, .addressBook, .star-map) .abStar.on {
   color: rgb(255, 190, 60);
-}
-
-/* Why a canon world's gate is gone, under its address. */
-.addressBook .abWhy {
-  font-size: 0.78rem;
-  font-style: italic;
-  color: rgb(185, 178, 170);
-}
-
-/* A canon world whose gate is gone: listed, its name struck through. */
-.addressBook .abEntry.gone .abName {
-  text-decoration: line-through;
-  opacity: 0.7;
-}
-
-.addressBook .abEmpty {
-  padding: 12px 10px;
-  color: rgb(170, 165, 160);
-  font-style: italic;
-}
-
-.addressBook .abHint {
-  padding: 4px 10px 6px;
-  border-top: solid 1px rgb(116, 98, 83);
-  font-size: 0.75rem;
-  color: rgb(150, 145, 140);
 }
 
 /* ------------------------------------------------------------------ chat.scss */
@@ -1756,7 +1685,7 @@ input[type='checkbox']:disabled {
   }
 
   .menuContainer.dhdOpened {
-    transform: translateY(-353px);
+    transform: translateY(calc(-1 * var(--dhd-rise, 353px)));
     margin-bottom: 0px;
   }
 
@@ -1772,15 +1701,10 @@ input[type='checkbox']:disabled {
     transform: translateX(0);
   }
 
-  .addressBook,
   .planetDetails {
     left: 0;
     bottom: 30px;
     width: 25%;
-  }
-
-  .addressBook .abEntry .glyphs {
-    font-size: 1.75rem;
   }
 
   .chat {
@@ -1820,12 +1744,22 @@ input[type='checkbox']:disabled {
     top: 0;
   }
 
+  /* (A panel opened from the menus is over the address book, not under it.) */
+  .menuContainer {
+    z-index: 51;
+  }
+
   .displayContainer {
     right: 50%;
     top: auto;
     bottom: 50px;
     transform: translateX(50%);
     transition: 500ms;
+  }
+
+  .displayContainer:not(.dhdClosed) {
+    transform: translateX(50%);
+    opacity: var(--sgc-display, 1);
   }
 
   .displayContainer .inputSequence {
@@ -1855,7 +1789,7 @@ input[type='checkbox']:disabled {
   }
 
   .dhd .buttonList {
-    max-height: 40vh;
+    max-width: none;
   }
 
   .dhd .buttonItem {
@@ -2124,7 +2058,6 @@ input[type='checkbox']:disabled {
   background: none;
   cursor: pointer;
 }
-
 
 .gradient-picker details summary {
   cursor: pointer;

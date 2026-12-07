@@ -118,7 +118,7 @@ figure, his gait and his drawing are our own code.
 The owner's request: better models and animations, mantling and climbing ("on the side of the ramp"), modular, ready for
 assets to come; then "keep the visual tone like the colors", more realistic, the proportions right.
 
-- **The models are files**: `web/src/assets/characters/man.glb` and `woman.glb` (glTF binary, about 1.1 MB each, fetched when
+- **The models are files**: `web/src/assets/characters/man.pack` and `woman.pack` (glTF binary, packed: "Light files" below; fetched when
   a character first shows). Their measures are a soldier's real ones (ANSUR II: heads, hands, boots, shoulders, hips). Made by
   our own code, nothing bought or downloaded: `src/tuner/people/` sculpts them (distance fields turned into a mesh,
   simplified, creases baked in), run from `web/` with `npx tsx scripts/people.ts [man|woman]`. Drawn in the same flat, crisp
@@ -150,14 +150,84 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
   only. The smoke thins out over 75 s, leans with the wind; none without air, bubbles under the sea. Another stands at the
   start after a moment, as after any death.
 
+### The animations gone over, and the test planet (the owner's request, 2026-12-07)
+
+- **How the glitches were found:** a made-up player mashing the keys on every ground, every joint measured at each beat
+  (a jump, a snap, a foot in the ground, a hand in a thigh). A small one stays as a test (`web/test/characterCourse.test.ts`).
+- **Nothing starts or stops at once** (`rig/math.ts` `chase`, `body.ts` `FOLLOWS`): what the rules change in a moment (a turn, a
+  kerb, a wall, the start or the end of a climb), his body takes a moment over. A hand moves clear of his legs and of
+  walls gently too (`pushed`).
+- **Feet** (`anim/feet.ts`): each step is made in the world, from where the foot left to where it will land (`putDown`: whole on
+  a tread, on the beam or the ledge he is on, never in a wall), re-aimed as he turns or brakes; a foot on the ground
+  turns on its ball, or leaves sooner, rather than twist.
+- **The rules:** his knees bend 0.06 s before a jump (`MOVES.wind`); he turns to what he climbs first; a hurdle under 0.6 m is
+  jumped, not vaulted; under something low (`Solid.low`) he only goes crouched, and stays down until clear of it; the
+  screen's edges and walls stop him without throwing him about.
+- **The test planet** (`web/src/tuner/character/course.ts`): the first world of the Character tool (`/tools/character`), not one to
+  dial. Blocks of 0.6, 1.15, 1.75 and 2.3 m to climb, a slope, pads to jump between, a narrow beam, a low roof and a bar
+  to crouch under, kerbs, hurdles of 0.45 and 0.9 m, steps to a deck with a railing. Time can be slowed to a tenth there.
+- Cost: about 0.1 ms a person a beat for the rules and the body (Node, the owner's machine).
+
+### Recorded motion (the owner's request, 2026-12-07)
+
+The owner found his balance unnatural. A first answer, his body's weight pushed about by his feet (physics), did too: it was
+taken out. He now walks, runs, starts, stops and turns as people were recorded to.
+
+- **The recordings:** 58 walks and runs of Carnegie Mellon's Motion Capture Database (http://mocap.cs.cmu.edu: free for all uses,
+  sold products included; not to be resold as data; credited on /legal). `web/scripts/motion.ts` puts them on our skeleton
+  and writes `web/src/assets/characters/motion.pack` (3845 moments, 30 a second, and their mirror images); the
+  downloaded files are not kept in the repository.
+- **Picked live** (`anim/motion.ts`, `anim/recorded.ts`): ten times a second, the moment nearest to how his legs are and to
+  where the rules take him over the next second is played on. The rules (`moves.ts`) still say where he is; the recording
+  is kept near them. A foot that is down stays there, heel, sole, then toes on the ground.
+- **No jump from one to another** (`Ease`): what differs fades in a moment, from the speed it had; into and out of the
+  steps, jumps, crouching and climbs too.
+- **Feet that hold** (`anim/footing.ts`; the owner's rule: feet on the ground are what moves him, they don't slide): whatever says
+  where his feet should be, each is down, the part of its sole on the ground (heel, ball, toes) not moving, or in the air, clear
+  of it. Too far from where it should be, it steps there; his heel comes up for his leg to reach. Turning back, he brakes on
+  one foot until the other is down.
+- **Ankles** (the owner's remark: `ankled`): the recorded feet lay some 20 degrees on their outer edges, their markers crooked: laid
+  flat by the script. A foot goes only as far against its shin as a boot lets it, its sole level from side to side; the boot
+  bends at the ball as the heel comes up, the toes flat on the ground.
+- **His feet move him** (`body.ts` `driven`, `moves.ts` `LEAD`, `FLIES`): he speeds up, slows down and turns while a foot is down,
+  no harder than boots grip, and little ahead of what his legs do; both feet off the ground, he goes on as he went.
+- **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run). Starting and stopping as slowly as a person does felt heavy
+  (the owner's word): he is at a run in a third of a second.
+- **Read in a worker** (`reader.ts`): the models and the recordings, off the page's thread as the game loads.
+- **Made to fit** (the owner's idea): the recordings straightened (markers sit crooked on people, and a mirrored recording
+  leaned the other way), his hips between his hip joints, his arms by the way theirs point, clear of his vest, his hands
+  at ease; the characters a centimetre broader at the shoulders, the vest's side pouches ahead of where the arms swing.
+- **Into a recording** from where his legs are (a landing, a crouch: `legsOf`); out of it, his steps go on in time.
+- **Still by formulas:** standing, steps, slopes' edges, crouching, jumps, climbs; and until the recordings have loaded.
+- The Character tool has a box to see him move as before.
+- **More recordings:** their `.asf` and `.amc` in the folder given to the script, their subject in its list.
+- **To come, if the owner wants it:** stumbling, catching himself, falling limp and getting up, as Euphoria does.
+
+### Light files (done 2026-12-07)
+
+The owner asked whether his weight was really needed, then to slim him down, his look the same. What a player with a character
+downloads went from 1,688 KB (man 1,125, recordings 564) to 430 (man 161, woman 155 for 1,091, recordings 269).
+
+- **Packed** (`pack.ts`, written by `web/scripts/pack.ts`): the numbers as differences, then gzip; undone to the byte in the
+  reader's worker, so the server and its build have nothing to do. A plain `.glb` is read too. (Not named `.gz`: Vite's
+  server would send it as already unpacked.)
+- **Places in 16 bits**, a tenth of a millimetre; the recordings' turns in steps of 0.03 of a degree.
+- **About 27,000 triangles for 45,600** (person.ts `LIGHT`): the face and the trousers' hems keep more than the rest. The mesh is cut
+  along the lines between two colours (sculpt.ts `cutAlong`), so they stay crisp on big triangles.
+- Put right on the way: broken dark marks on the rolled mat (straps too thin for its mesh), and a dark hole at the ankle of the boots the
+  kawoosh leaves (their inside came through).
+
 ### To add to it
 
-- **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
+- **A character:** its `.glb` (plain will do) in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
   Settings > Experimental; credited on /legal if it isn't ours. Parts are named meshes (cap, vest, pack...) and can be left
   out when it is drawn.
 - **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.
 - **An act:** its name in shared `ACTS`, its rule in `acts.ts`, its moments in `anim/acts.ts`.
-- **Something to climb:** a solid in `ground.ts`: whatever has an edge within reach is climbed.
+- **Something that stands there:** `groundOf`'s `stands`, what he bumps into and is hidden by (the DHD, which he uses with E:
+  docs/DHD_PLAN.md phase 2).
+- **Something to climb, or to go under:** a solid in `ground.ts` (`groundOf`'s `props`; `low`: its underside): whatever has an edge
+  within reach is climbed. Tried first on the test planet.
 - **A ground:** its kind in `cues.ts` `SurfaceKind`, where it is found in `surfaces.ts`, its traces in `effects.ts`, its sound in
   the soundscape's foley.
 
