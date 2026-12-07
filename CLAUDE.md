@@ -9,7 +9,9 @@ exceptions: the planet landscape was reworked (biomes, atmosphere, day/night; pl
 its land redone from the far ranges to the near hills, the old seeded hills and colours gone (plan section "The land
 behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
-and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06).
+and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
+and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
+Earth and those that dial as it does keeping the live app's grid.
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
@@ -601,6 +603,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       lib/sgcRamp.ts + sgcMesh.ts + glRamp.ts, features/SgcRamp.tsx (the SGC's ramp and the gate's clamps on
                       Earth, for everyone when the graphics card draws: its perspective is the owner's picture's; drawn once a
                       window size); gl3d.ts (what the two share: the eye, four samples a pixel)
+                      lib/dhd/ + features/DhdFace.tsx (the show's DHD as the dialling panel, the owner's request, 2026-12-07;
+                      docs/DHD_PLAN.md; features/Dhd.tsx shows it where `dialMode` is 'dhd' and the card draws, else the grid):
+                      layout.ts (its measures, read off the owner's photograph: `HEAD`, `OVAL`; `dhdKeys`: two rings of 19 in the
+                      gate's order, a planet's own symbol at the front), mesh.ts (the head: dish, rim and arms `rimAt`, keys,
+                      collar, dome), view.ts (`panelOf`: seen standing at it, from above on a phone; the buttons' shapes), symbols.ts
+                      (`KeySymbol`: a letter or a path; the font's outlines made solid), look.ts (what is lit, its light),
+                      glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

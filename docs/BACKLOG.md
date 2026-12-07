@@ -43,7 +43,8 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
   glyphs alone name a destination (1,987,690,320 of them; the draw from the seeds gives 1,758,624,744).
 - **What it takes**: a generator of symbols in the glyphs' own style (strokes and dots in one weight, read at the DHD's size, no two
   alike, none like the 40), as a path from the seed; shown on the ring's slot 0 (the art's, and the graphics card's pictures
-  of it), the DHD, the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
+  of it), the DHD (ready for it since 2026-12-07: a key of its own at the front, `lib/dhd/symbols.ts` `symbolOf` takes a path;
+  docs/DHD_PLAN.md), Earth's grid, the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
   planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
   symbol was shown (Earth, Abydos, others) keep the show's.
 - To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
@@ -69,6 +70,11 @@ planet editor. Waits on: the parity shipping, and what the owner wants in it.
 ### The gate art made lighter: SVGO (REBUILD_PLAN phase 7)
 The gate ships as JSX (830 kB of JavaScript, 149 kB gzipped); SVGO would shrink it. A new dependency: needs the
 owner's OK.
+
+### The DHD standing by the gate (docs/DHD_PLAN.md phase 2)
+The dialling panel's DHD standing in front of the gate on every world that dials with one, its keys lit for everyone there,
+the character walking up to it. Its head is made (`web/src/lib/dhd/`); its base, its place and its shadow are to do. Waits
+on: the owner's OK, the panel tried.
 
 ## The scene
 

@@ -1,0 +1,362 @@
+// The DHD drawn by the graphics card (docs/DHD_PLAN.md; WebGL2 only): a layer of the scene's canvas, dark bronze in flat,
+// crisp tones; arcs engraved in the dish, straight-cut patches of blue, violet and ochre on the keys (never marbled, the owner's
+// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts): a dialled key's edge and symbol in orange, the
+// next one to press in blue, the dome. Drawn again only when something of it changes: a key going down, a light coming
+// up, the hour.
+import { Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
+import { requestProgram, type ProgramRef } from '../glProgram.ts';
+import { releaseSurface, surfaceFor, type Surface } from '../glSurface.ts';
+import { HEAD, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
+import type { DhdLook } from './look.ts';
+import { DHD_CORNER, PART, headMesh } from './mesh.ts';
+import { ATLAS, symbolAtlas, symbolOf } from './symbols.ts';
+import { eyeAt, viewMatrix, type DhdPanel } from './view.ts';
+
+/** How much its lights give off for the bloom. */
+const BLOOM = 0.55;
+
+const VS = `#version 300 es
+layout(location = 0) in vec3 a_at;
+layout(location = 1) in vec3 a_out;
+layout(location = 2) in vec2 a_part;
+uniform mat4 u_view;
+// Each key: its orange light, its blue one, how far down it is, whether it is pointed at.
+uniform vec4 u_keys[${MAX_KEYS}];
+out vec3 v_at;
+out vec3 v_out;
+flat out int v_part;
+flat out int v_key;
+void main() {
+  vec3 at = a_at;
+  v_part = int(a_part.x + 0.5);
+  v_key = int(a_part.y + (a_part.y < 0.0 ? -0.5 : 0.5));
+  if (v_key >= 0) at.y -= 0.0065 * u_keys[v_key].z;
+  v_at = at;
+  v_out = a_out;
+  gl_Position = u_view * vec4(at, 1.0);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec3 v_at;
+in vec3 v_out;
+flat in int v_part;
+flat in int v_key;
+uniform vec4 u_keys[${MAX_KEYS}];
+// Each key's place: its middle's angle, half of what it takes, its ring's inner and outer edge.
+uniform vec4 u_place[${MAX_KEYS}];
+uniform sampler2D u_symbols;
+uniform vec3 u_eye;
+// The way to the light; the hour's light, and the shaded side's.
+uniform vec3 u_from;
+uniform vec3 u_light;
+uniform vec3 u_shade;
+// The open gate's light, from behind it.
+uniform vec3 u_horizon;
+// The dome: waiting for its press, lit, pointed at, the blue of the next thing to press.
+uniform vec4 u_dome;
+uniform float u_lights;
+out vec4 o;
+
+const vec3 ORANGE = vec3(1.0, 0.44, 0.12);
+const vec3 BLUE = vec3(0.35, 0.74, 1.0);
+
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+// A line's cover: so far from its middle, half as wide.
+float line(float far, float half_) { float f = max(fwidth(far), 1e-5); return 1.0 - smoothstep(half_ - 0.5 * f, half_ + 0.5 * f, abs(far)); }
+float past(float v, float edge) { float f = max(fwidth(v), 1e-5); return smoothstep(edge - 0.5 * f, edge + 0.5 * f, v); }
+// The engraved arcs: circles that cross the dish.
+float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
+
+void main() {
+  vec3 n = normalize(v_out);
+  vec3 eye = normalize(u_eye - v_at);
+  float lit = dot(n, u_from);
+  float shine = dot(n, normalize(u_from + eye));
+  vec2 p = v_at.xz;
+  vec3 c;
+  vec3 glow = vec3(0.0);
+  // How much of the light side's tone.
+  float tone = past(lit, 0.42);
+
+  if (v_part == ${PART.key} || v_part == ${PART.bevel}) {
+    vec4 k = u_keys[v_key];
+    vec4 place = u_place[v_key];
+    float seed = float(v_key) * 3.7 + 1.0;
+    float s = sin(place.x);
+    float co = cos(place.x);
+    vec2 outward = vec2(-s, co);
+    vec2 right = vec2(co, s);
+    float middle = 0.5 * (place.z + place.w);
+    vec2 q = vec2(dot(p, right), middle - dot(p, outward));
+    // The patina: bronze, then up to three straight-cut patches.
+    c = mix(vec3(0.27, 0.225, 0.185), vec3(0.315, 0.26, 0.205), hash(seed));
+    float f = 0.5 * (fwidth(q.x) + fwidth(q.y));
+    for (int i = 0; i < 3; i++) {
+      float h = seed + float(i) * 11.3;
+      float a = hash(h + 0.1) * 6.2832;
+      float side = dot(q, vec2(cos(a), sin(a)));
+      float which = hash(h + 0.3);
+      vec3 patch_ = which < 0.36 ? vec3(0.17, 0.215, 0.36) : which < 0.64 ? vec3(0.255, 0.185, 0.335) : vec3(0.46, 0.33, 0.15);
+      c = mix(c, patch_, 0.62 * smoothstep(-f, f, side - 0.012 - 0.03 * hash(h + 0.5)));
+    }
+    if (v_part == ${PART.bevel}) {
+      c = mix(vec3(0.11, 0.092, 0.08), vec3(0.6, 0.48, 0.35), smoothstep(0.3, 0.95, lit));
+      glow = ORANGE * k.x * 1.15 + BLUE * k.y;
+    } else {
+      // Its edge: how far inside it.
+      float r = length(p);
+      float da = abs(atan(dot(p, right), dot(p, outward)));
+      float edge = min(min(place.w - r, r - place.z), r * sin(max(0.0, place.y - da))) - 0.006;
+      float frame = 1.0 - past(edge, 0.0052);
+      // Its symbol, upright for whoever faces it from its side; its shadow under it, crisp.
+      float size = v_key >= 0 && place.w > 0.3 ? 0.088 : 0.06;
+      vec2 cell = vec2(float(v_key % ${ATLAS.across}), float(v_key / ${ATLAS.across}));
+      vec2 uv = vec2(q.x, -q.y - (place.w > 0.3 ? 0.0 : 0.005)) / size + 0.5;
+      vec2 grid = vec2(${ATLAS.across}.0, ${ATLAS.down}.0);
+      vec2 low = vec2(dot(u_from.xz, right), -dot(u_from.xz, outward));
+      vec2 under = uv + vec2(low.x, -low.y) * 0.036;
+      vec2 at = (cell + clamp(uv, 0.02, 0.98)) / grid;
+      vec2 atUnder = (cell + clamp(under, 0.02, 0.98)) / grid;
+      float ink = smoothstep(0.3, 0.7, texture(u_symbols, at).r);
+      float dark = smoothstep(0.3, 0.7, texture(u_symbols, atUnder).r);
+      float on = max(k.x, k.y);
+      c *= 1.0 + 0.16 * hash(seed + 5.0);
+      c = mix(c, c * 1.45 + 0.03, k.w);
+      c = mix(c, vec3(0.06, 0.05, 0.05), 0.75 * dark * (1.0 - 0.8 * on));
+      c = mix(c, mix(vec3(0.8, 0.69, 0.5), vec3(0.95, 0.88, 0.72), k.w), ink);
+      c = mix(c, c * 1.5, 0.6 * frame * (1.0 - ink));
+      vec3 color = ORANGE * k.x + BLUE * k.y;
+      float bright = max(ink, frame);
+      glow = color * (bright * 1.15 + 0.2 * (1.0 - bright));
+      c = mix(c, vec3(0.0), bright * min(1.0, on));
+      // The light's heart, nearly white.
+      glow += bright * (k.x * vec3(0.0, 0.1, 0.07) + k.y * vec3(0.2, 0.14, 0.02));
+    }
+    tone = 1.0;
+  } else if (v_part == ${PART.dish}) {
+    c = vec3(0.21, 0.172, 0.145);
+    float lines = max(max(arc(p, vec2(-0.575, -0.03), 0.085), arc(p, vec2(-0.3, 0.62), 0.6)), max(arc(p, vec2(-0.98, 0.42), 0.56), arc(p, vec2(-0.2, -0.95), 0.62)));
+    lines = max(lines, max(max(arc(p, vec2(0.18, 0.78), 0.82), arc(p, vec2(1.22, 0.62), 0.86)), max(arc(p, vec2(0.31, 0.02), 0.215), arc(p, vec2(0.9, -0.5), 0.6))));
+    c = mix(c, vec3(0.66, 0.54, 0.37), 0.8 * lines);
+    // The shade the dial and the rim make on it.
+    float r = length(p);
+    c *= 1.0 - 0.45 * (1.0 - past(r, 0.438));
+    tone = past(lit, 0.7);
+  } else if (v_part == ${PART.rim}) {
+    c = vec3(0.245, 0.2, 0.165);
+    // Strokes cut across it, in pairs, a little aslant.
+    vec2 oval = p / vec2(${OVAL.rim.across.toFixed(3)}, p.y > 0.0 ? ${OVAL.rim.front.toFixed(3)} : ${OVAL.rim.back.toFixed(3)});
+    float at0 = 0.55 * (atan(-oval.x, oval.y) + 0.16 * dot(normalize(p), n.xz));
+    float strokes = max(max(line(at0 + 0.1, 0.0016), line(at0 + 0.14, 0.0016)), max(line(at0 + 0.21, 0.0016), line(at0 - 0.17, 0.0016)));
+    strokes = max(strokes, max(max(line(at0 - 0.23, 0.0016), line(at0 - 0.86, 0.0016)), max(line(at0 + 0.84, 0.0016), line(at0 + 0.9, 0.0016))));
+    c = mix(c, vec3(0.56, 0.45, 0.31), 0.6 * strokes);
+    tone = past(lit, 0.5);
+    // The light along its top: one crisp band, a narrower one in it.
+    c = mix(c, vec3(0.42, 0.34, 0.262), past(shine, 0.94));
+    c = mix(c, vec3(0.74, 0.63, 0.48), past(shine, 0.985));
+  } else if (v_part == ${PART.dial}) {
+    // Its top nearly black between the keys, a lighter edge, dark walls.
+    c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
+    tone = 1.0;
+  } else if (v_part == ${PART.collar}) {
+    c = mix(vec3(0.05, 0.045, 0.045), vec3(0.16, 0.135, 0.12), step(0.35, lit));
+    c = mix(c, vec3(0.4, 0.33, 0.26), step(0.8, lit));
+    tone = 1.0;
+    glow = vec3(0.75, 0.22, 0.06) * (0.1 * u_dome.x + 0.34 * u_dome.y) * step(0.2, -dot(normalize(p), n.xz));
+    // The next thing to press: the fold of the collar towards it.
+    glow += 0.7 * BLUE * u_dome.w * step(0.0, -dot(normalize(p), n.xz));
+  } else {
+    // The dome: red stone, a band of light and the window's shine on it; lit, orange from within.
+    float up = clamp(n.y, 0.0, 1.0);
+    c = mix(vec3(0.27, 0.075, 0.06), vec3(0.42, 0.115, 0.085), past(lit, 0.45));
+    c = mix(c, vec3(0.52, 0.16, 0.115), past(lit, 0.88));
+    c = mix(c, vec3(0.86, 0.55, 0.47), 0.75 * past(shine, 0.9935));
+    c *= 1.0 + 0.2 * u_dome.z;
+    vec3 ember = mix(vec3(0.5, 0.07, 0.02), vec3(0.86, 0.2, 0.06), up * up);
+    vec3 fire = mix(vec3(0.7, 0.1, 0.02), mix(vec3(0.98, 0.3, 0.09), vec3(1.0, 0.58, 0.3), smoothstep(0.7, 1.0, up)), smoothstep(0.1, 0.8, up));
+    glow = mix(ember * u_dome.x * 0.62, fire, u_dome.y);
+    c *= 1.0 - max(0.55 * u_dome.x, u_dome.y);
+    glow += BLUE * u_dome.w * (1.0 - past(up, 0.3));
+  }
+
+  if (u_lights > 0.5) {
+    o = vec4(glow, 1.0);
+    return;
+  }
+  vec3 seen = c * mix(u_shade, u_light, tone);
+  // (Hardly on the keys' tops: a blue key is the next one to press.)
+  seen += (c * 2.2 + 0.035) * u_horizon * past(dot(n, normalize(vec3(0.0, 0.25, -1.0))), 0.36) * (v_part == ${PART.key} ? 0.12 : 1.0);
+  o = vec4(min(seen + glow, vec3(1.0)), 1.0);
+}`;
+
+/** How long a light takes to come up and to go, and a key to go down and come back, ms. */
+const PACE = { up: 130, down: 420, press: 60, back: 170 } as const;
+/** A key seen lit by someone else's press still goes down, for this long, ms. */
+const PRESSED = 130;
+
+/** The keys' and the dome's lights on their way to what the look asks. */
+export class DhdLights {
+  /** Four numbers a key: orange, blue, down, pointed at. */
+  readonly keys = new Float32Array(MAX_KEYS * 4);
+  /** Waiting, lit, pointed at, next. */
+  readonly dome = new Float32Array(4);
+  private pressed = new Float64Array(MAX_KEYS).fill(-Infinity);
+  private was: DhdLook | null = null;
+  private at = -1;
+
+  /** Brings them on to `now`; whether anything moved. */
+  step(look: DhdLook, now: number): boolean {
+    const ms = this.at < 0 ? Infinity : Math.max(0, now - this.at);
+    this.at = now;
+    let moved = false;
+    const go = (list: Float32Array, i: number, to: number, up: number, down: number) => {
+      const from = list[i]!;
+      if (from === to) return;
+      const step = ms / (to > from ? up : down);
+      list[i] = Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step;
+      moved = true;
+    };
+    look.keys.forEach((k, i) => {
+      // (Not the keys already lit when one comes.)
+      if (k === 'active' && this.was && this.was.keys.length === look.keys.length && this.was.keys[i] !== 'active') this.pressed[i] = now;
+      go(this.keys, 4 * i, k === 'active' ? 1 : 0, PACE.up, PACE.down);
+      go(this.keys, 4 * i + 1, k === 'next' ? 1 : 0, PACE.up, PACE.up);
+      go(this.keys, 4 * i + 2, look.down === i || now - this.pressed[i]! < PRESSED ? 1 : 0, PACE.press, PACE.back);
+      go(this.keys, 4 * i + 3, look.over === i ? 1 : 0, PACE.press, PACE.press);
+    });
+    go(this.dome, 0, look.dome === 'armed' ? 1 : 0, PACE.down, PACE.down);
+    go(this.dome, 1, look.dome === 'lit' ? 1 : 0, PACE.up * 2, PACE.down * 2);
+    go(this.dome, 2, look.over === 'dome' ? 1 : 0, PACE.press, PACE.press);
+    go(this.dome, 3, look.domeNext ? 1 : 0, PACE.up, PACE.up);
+    this.was = look;
+    return moved;
+  }
+}
+
+export class DhdRenderer {
+  private gl: WebGL2RenderingContext;
+  private surface: Surface;
+  private ref: ProgramRef;
+  private samples: Samples;
+  private mesh: Buffers | null = null;
+  private symbols: WebGLTexture | null = null;
+  private places = new Float32Array(MAX_KEYS * 4);
+  private lights = new DhdLights();
+  private keys: readonly DhdKey[] | null = null;
+  private drawn = '';
+  private gone = false;
+  /** It has been drawn, its symbols with it. */
+  shown = false;
+
+  static create(target: HTMLCanvasElement | Surface): DhdRenderer | null {
+    const surface = surfaceFor(target);
+    return surface && new DhdRenderer(surface);
+  }
+
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    this.gl = surface.gl;
+    this.samples = new Samples(this.gl);
+    this.ref = requestProgram(this.gl, VS, FS);
+  }
+
+  get failed() {
+    return this.ref.failed;
+  }
+
+  /** The keys it has: its shape and their symbols made again when they change. */
+  private setKeys(keys: readonly DhdKey[]) {
+    if (keys === this.keys) return;
+    this.keys = keys;
+    this.drawn = '';
+    freeMesh(this.gl, this.mesh);
+    this.mesh = uploadMesh(this.gl, headMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
+    keys.forEach((k, i) => this.places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
+    this.lights = new DhdLights();
+    void symbolAtlas(keys.map((k) => symbolOf(k.glyph))).then((picture) => {
+      if (this.gone || keys !== this.keys || this.gl.isContextLost()) return;
+      const gl = this.gl;
+      if (this.symbols) gl.deleteTexture(this.symbols);
+      this.symbols = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.symbols);
+      const flipped = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, picture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipped);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+      if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      this.drawn = '';
+    });
+  }
+
+  /** Draws it if its place, its light or its lamps changed (once its program and its symbols are there). */
+  draw(keys: readonly DhdKey[], panel: DhdPanel, dpr: number, look: DhdLook, now: number) {
+    this.setKeys(keys);
+    const moving = this.lights.step(look, now);
+    const { light } = look;
+    const key = [panel.width, panel.height, panel.view.focal, dpr, ...light.light, ...light.shade, ...light.from, ...light.horizon].join();
+    if (!moving && key === this.drawn) {
+      this.samples.free();
+      return;
+    }
+    const gl = this.gl;
+    const program = this.ref.get();
+    if (!program || !this.symbols || !this.mesh || gl.isContextLost()) return;
+    this.drawn = key;
+    const { box } = panel;
+    const w = Math.max(1, Math.round(box.w * dpr));
+    const h = Math.max(1, Math.round(box.h * dpr));
+    this.surface.place(w, h, box);
+    this.samples.begin(w, h);
+    gl.useProgram(program.program);
+    const u = program.u;
+    gl.uniformMatrix4fv(u.u_view!, false, viewMatrix(panel.view, box));
+    gl.uniform3fv(u.u_eye!, eyeAt(panel.view) as [number, number, number]);
+    gl.uniform4fv(u.u_keys!, this.lights.keys);
+    gl.uniform4fv(u.u_place!, this.places);
+    gl.uniform4fv(u.u_dome!, this.lights.dome);
+    gl.uniform3fv(u.u_from!, light.from);
+    gl.uniform3fv(u.u_light!, light.light);
+    gl.uniform3fv(u.u_shade!, light.shade);
+    gl.uniform3fv(u.u_horizon!, light.horizon);
+    gl.uniform1f(u.u_lights!, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.symbols);
+    gl.uniform1i(u.u_symbols!, 0);
+    gl.bindVertexArray(this.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
+    this.samples.end(this.surface);
+    this.shown = true;
+    const lights = this.surface.lights?.();
+    if (!lights) return;
+    // Its lamps alone (nothing of it stands before them but what is drawn after).
+    const lit = this.lights.keys.some((v, i) => i % 4 < 2 && v > 0) || this.lights.dome.some((v, i) => i !== 2 && v > 0);
+    lights.lit = lit;
+    lights.weight = BLOOM;
+    if (!lit) return;
+    lights.bind();
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(program.program);
+    gl.uniform1f(u.u_lights!, 1);
+    gl.bindTexture(gl.TEXTURE_2D, this.symbols);
+    gl.bindVertexArray(this.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(null);
+  }
+
+  dispose() {
+    this.gone = true;
+    freeMesh(this.gl, this.mesh);
+    if (this.symbols) this.gl.deleteTexture(this.symbols);
+    this.samples.free();
+    releaseSurface(this.surface);
+  }
+}

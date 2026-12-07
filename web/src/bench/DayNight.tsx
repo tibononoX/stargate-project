@@ -153,12 +153,12 @@ const PARTS: Part[] = [
 /** The game page's parts, one at a time. */
 const UI_PARTS: Part[] = [
   ['all', ''],
-  ['no DHD', '.dhd{display:none!important}'],
+  ['no DHD', '.dhd{display:none!important}', (off) => setLayerOff('dhdDrawing', off)],
   ['no address book', '.addressBook{display:none!important}'],
   ['no chat', '.chat{display:none!important}'],
   ['no player list', '.userInfos{display:none!important}'],
   ['no menu', '.menuContainer{display:none!important}'],
-  ['no panels at all', '.dhd,.addressBook,.chat,.userInfos,.menuContainer,.volumeControl{display:none!important}'],
+  ['no panels at all', '.dhd,.addressBook,.chat,.userInfos,.menuContainer,.volumeControl{display:none!important}', (off) => setLayerOff('dhdDrawing', off)],
   ['no landscape (UI only)', '.planet-scene{display:none!important}'],
   ['no native controls (own look, own scrollbars)', '*{appearance:none!important;scrollbar-color:#666 #222!important}'],
   ['no menu icons', '.menuContainer img,.menuContainer svg{display:none!important}'],

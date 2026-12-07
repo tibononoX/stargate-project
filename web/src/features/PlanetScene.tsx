@@ -78,7 +78,7 @@ export const useViewportWidth = () => useSyncExternalStore(subscribe, () => wind
 
 /** How much a cave's daylight through its opening blooms (lib/glBloom.ts): the glare round the hole. */
 const CAVE_SKY_BLOOM = 1;
-const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
+export const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
@@ -841,6 +841,7 @@ export function PlanetScene({
   aurora: forcedAurora,
   tweaks,
   onCompositor,
+  onCard,
   character = null,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
@@ -873,6 +874,8 @@ export function PlanetScene({
    * gate is then drawn in the same canvas, over it. Told the canvas's compositor (null: none, the browser draws).
    */
   onCompositor?: (compositor: Compositor | null) => void;
+  /** Told whether the graphics card draws the scene (not when it is off, missing or lost). */
+  onCard?: (card: boolean) => void;
   /** The experimental character walks about in front of the gate (docs/CHARACTER_PLAN.md), where the page's gate is in the scene's canvas: the gate as he meets it, null without him. */
   character?: CharacterGate | null;
 }) {
@@ -941,6 +944,9 @@ export function PlanetScene({
     toldCompositor.current?.(card ? compositor : null);
   }, [card, compositor]);
   useEffect(() => () => toldCompositor.current?.(null), []);
+  const toldCard = useRef(onCard);
+  toldCard.current = onCard;
+  useEffect(() => toldCard.current?.(card), [card]);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).

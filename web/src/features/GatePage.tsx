@@ -49,6 +49,8 @@ export function GatePage() {
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
   // The scene's canvas, the gate drawn in it too (docs/GL_PLAN.md phase 3), when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
+  // Whether the graphics card draws the scene (the DHD with it).
+  const [card, setCard] = useState(graphicsCard);
   const head = topInfo(gate, planet, planets);
   // The star system's and the galaxy's maps ready before they are opened.
   useEffect(() => {
@@ -70,6 +72,7 @@ export function GatePage() {
           lights={lights}
           gl={graphicsCard}
           onCompositor={setCompositor}
+          onCard={setCard}
           character={character ? { ...characterGate(gate, stepThrough), shared: { as, say: tellCharacter, touch: tellTouch } } : null}
         />
       )}
@@ -111,7 +114,9 @@ export function GatePage() {
               <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
             </CompositorContext.Provider>
           </div>
-          <Dhd />
+          <CompositorContext.Provider value={compositor}>
+            <Dhd card={card} stone={light} />
+          </CompositorContext.Provider>
         </div>
       )}
       <Menu />
