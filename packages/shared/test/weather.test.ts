@@ -420,15 +420,20 @@ describe('the wind', () => {
       expect(all.reduce((a, b) => a + b, 0) / all.length).toBeCloseTo(1, 0);
       const sorted = [...all].sort((a, b) => a - b);
       // Between two the wind is down to two thirds of its mean; in one, about double it.
-      expect(sorted[1800]!).toBeLessThan(0.8);
-      expect(sorted[5700]!).toBeGreaterThan(1.75);
+      expect(sorted[1800]!).toBeLessThan(0.75);
+      expect(sorted[5400]!).toBeGreaterThan(1.6);
       const squalls = squallsBetween(seed, NOW, NOW + 600_000);
       expect(squalls.length).toBeGreaterThan(55);
       expect(squalls).toEqual([...squallsBetween(seed, NOW, NOW + 123_456), ...squallsBetween(seed, NOW + 123_456, NOW + 600_000)]);
+      // Now and then a great one, held for seconds.
+      const great = squalls.filter((q) => q.great);
+      expect(great.length).toBeGreaterThan(6);
+      expect(great.length).toBeLessThan(12);
+      for (const q of great) expect(gustFactor(seed, q.at + 4000, 0.8)).toBeGreaterThan(2.2);
       for (const q of squalls) {
         // Up in under a second, then held.
-        expect(q.rise).toBeLessThan(901);
-        expect(gustFactor(seed, q.at + q.rise, 0.8)).toBeGreaterThan(1.1);
+        expect(q.rise).toBeLessThan(q.great ? 1201 : 901);
+        expect(gustFactor(seed, q.at + q.rise, 0.8)).toBeGreaterThan(q.great ? 2.2 : 1);
         expect(Math.abs(gustFactor(seed, q.at + 10, 0.8) - gustFactor(seed, q.at, 0.8))).toBeLessThan(0.1);
       }
     }

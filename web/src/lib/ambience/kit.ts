@@ -113,6 +113,12 @@ export const roundOff = (v: number) => (Math.abs(v) <= 0.5 ? v : Math.sign(v) * 
 const ROUND_FROM = 4;
 const ROUND_CURVE = Float32Array.from({ length: 4097 }, (_, i) => roundOff(ROUND_FROM * (i / 2048 - 1)));
 
+/** A storm's last peaks, past the limiter: as they are up to 0.75 of full scale, then eased under it, so nothing ever clips. (A shaper's curve, for what comes in halved.) */
+export const CEILING_CURVE = Float32Array.from({ length: 4097 }, (_, i) => {
+  const v = 2 * (i / 2048 - 1);
+  return Math.abs(v) <= 0.75 ? v : Math.sign(v) * (0.75 + 0.23 * Math.tanh((Math.abs(v) - 0.75) / 0.23));
+});
+
 /** A graph's parts: made here, all stopped and disconnected together. */
 export class Graph {
   private readonly sources: AudioScheduledSourceNode[] = [];

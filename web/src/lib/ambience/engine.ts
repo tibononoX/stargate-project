@@ -5,14 +5,14 @@
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, GateState, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
-import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, thundersBetween, type Bed, type BedVoice, type Conditions, type Hit, type Through } from './score.ts';
+import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, stormLoud, thunderThrough, thundersBetween, type Bed, type BedVoice, type Conditions, type Hit, type Through } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
-import { Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
+import { CEILING_CURVE, Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
 import type { Rendered, Roll } from './render.ts';
 import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, speedOfSound, type LandEcho, type SoundWorld } from './world.ts';
-import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits } from './gate.ts';
+import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits, underStorm } from './gate.ts';
 import { WHEN } from '../vortex.ts';
 import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type FoleyPiece } from './foley.ts';
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
@@ -267,7 +267,15 @@ class Chain {
           // (All of it through the limiter from now on: together they come near full scale.)
           this.mix.level.disconnect(this.duck);
           this.mix.level.connect(limiter);
-          this.nodes.push(this.stormBus);
+          const half = ctx.createGain();
+          half.gain.value = 0.5;
+          const ceiling = ctx.createWaveShaper();
+          ceiling.curve = CEILING_CURVE;
+          limiter.disconnect(this.duck);
+          limiter.connect(half);
+          half.connect(ceiling);
+          ceiling.connect(this.duck);
+          this.nodes.push(this.stormBus, half, ceiling);
         }
         return this.stormBus;
       },
@@ -798,6 +806,13 @@ export class AmbienceEngine {
     return level ** (this.byHand?.gateDip ?? 1);
   }
 
+  /** How loud the storm is (score.ts stormLoud), as of the last tick. */
+  private stormy = 0;
+  /** Where the soundscape is held under the gate: an alarm's, a dialling's in a storm. */
+  private held(gate: GateState | null, world: SoundWorld): number {
+    return this.under((alarmSounds(gate, world.kind === 'gateRoom') ? DUCK.alarm : 1) * underStorm(gate, this.stormy));
+  }
+
   /** A hit as the mix by hand has it. */
   private mixed(hit: Hit): Hit {
     const k = 10 ** ((this.byHand?.hit(hit) ?? 0) / 20);
@@ -846,7 +861,8 @@ export class AmbienceEngine {
     }
     const chain = this.chain;
     chain.dipShare = this.byHand?.dip ?? 1;
-    chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1, at);
+    this.stormy = world.kind === 'open' ? stormLoud(conditions) : 0;
+    chain.setDuck(this.held(this.gate, world), at);
     const mix = mixOf(world, conditions);
     chain.setMix(mix.level, mix.cutoff, at, mix.hush);
     // What a throat sounds like by the gas in it, at a body's warmth.
@@ -918,7 +934,7 @@ export class AmbienceEngine {
     for (const event of events) {
       const hits = event === 'startle' ? startleHits(world, now) : gusts(gate) ? kawooshHits(world, now) : [];
       for (const hit of hits) this.play(hit);
-      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime + WHEN.sound / 1000, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
+      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh * 10 ** (-this.stormy / 20)), DUCK.kawooshSeconds, this.ctx.currentTime + WHEN.sound / 1000, this.held(gate, world));
     }
   }
 

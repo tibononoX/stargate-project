@@ -18,11 +18,11 @@ const clamp01 = (v: number) => clamp(v, 0, 1);
 export const overGale = (speed: number) => clamp(22 * Math.log10(Math.max(1, speed) / GALE), -4, 12);
 /**
  * How loud a violent storm's wind is (dB, 0 at 50 m/s): far more between a lull and a squall than an ordinary gale's (the owner, 2026-12-07: "the gusts
- * need to be more obvious"): a lull at 25 m/s is 10 dB down, a squall at 85 is 8 up, as much as there is room for.
+ * need to be more obvious"): a lull at 25 m/s is 10 dB down, a squall at 85 is 8 up, a great one 9.5, as much as there is room for.
  */
-export const blowing = (speed: number) => clamp(34 * Math.log10(Math.max(1, speed) / 50), -13, 8);
+export const blowing = (speed: number) => clamp(34 * Math.log10(Math.max(1, speed) / 50), -15, 9.5);
 /** The tempest's level (a bed's) in the wind of the moment. */
-export const tempestLevel = (fury: number, speed: number) => 0.38 * Math.sqrt(clamp01(fury)) * 10 ** (blowing(speed) / 20);
+export const tempestLevel = (fury: number, speed: number) => 0.48 * Math.sqrt(clamp01(fury)) * 10 ** (blowing(speed) / 20);
 /** What a gale already shakes (trees, sand, the sea), shaken harder: a factor on its level. */
 export const shaken = (fury: number, speed: number) => 10 ** ((clamp01(fury) * (2 + 0.6 * overGale(speed))) / 20);
 
@@ -141,14 +141,15 @@ export function tempestLoop(name: TempestLoop, rate: number, random: () => numbe
 // ------------------------------------------------------------------------------------------ events
 
 /**
- * What a tempest does, one by one: a squall heard coming from upwind, then landing (`slam`), a tree breaking and coming down (`crash`),
+ * What a tempest does, one by one: a squall heard coming from upwind, then landing (`slam`), a great one (`onslaught`), a tree breaking and coming down (`crash`),
  * something torn loose tumbling past (`debris`: `on` stone or wood, `way` the wind's), something striking the gate (`pelt`), the gate
  * itself straining under a squall (`strain`).
  */
-export type TempestEvent = { of: 'crash' | 'pelt' | 'strain'; seed: number } | { of: 'slam'; seed: number; way: -1 | 1 } | { of: 'debris'; seed: number; on: 'stone' | 'wood'; way: -1 | 1 };
-export const TEMPEST_SECONDS: Record<TempestEvent['of'], number> = { slam: 6.4, crash: 5.6, debris: 3.2, pelt: 2.6, strain: 4.6 };
+export type TempestEvent = { of: 'crash' | 'pelt' | 'strain'; seed: number } | { of: 'slam' | 'onslaught'; seed: number; way: -1 | 1 } | { of: 'debris'; seed: number; on: 'stone' | 'wood'; way: -1 | 1 };
+export const TEMPEST_SECONDS: Record<TempestEvent['of'], number> = { slam: 6.4, onslaught: 14, crash: 5.6, debris: 3.2, pelt: 2.6, strain: 4.6 };
 /** How long a squall is heard coming before it lands (s). */
 export const SLAM_LANDS = 2.3;
+export const ONSLAUGHT_LANDS = 4.6;
 export const isTempestEvent = (event: { of: string }): event is TempestEvent => event.of in TEMPEST_SECONDS;
 /** How many takes of each. */
 export const TEMPEST_TAKES = 7;
@@ -165,11 +166,13 @@ export function tempestEvent(event: TempestEvent, rate: number): [Float32Array, 
   const random = seededRandom(event.seed, 151);
   const field = new Field(rate, TEMPEST_SECONDS[event.of], random);
   const aside = (wide: number) => between(random, -wide, wide);
-  if (event.of === 'slam') {
+  if (event.of === 'slam' || event.of === 'onslaught') {
     // It comes: a roar far upwind, deep, then nearer and nearer, its highs opening up.
-    const hit = SLAM_LANDS;
+    const great = event.of === 'onslaught';
+    const hit = great ? ONSLAUGHT_LANDS : SLAM_LANDS;
     const upwind = -event.way;
-    for (const [from, high, late, gain] of [[0, 280, 1.3, 14], [0.4, 700, 2, 9], [1.1, 2000, 3.2, 3]] as const) {
+    for (const [share, high, late, gain] of [[0, 280, great ? 1.7 : 1.3, 14], [0.17, 700, great ? 2.4 : 2, 9], [0.48, 2000, 3.2, 3]] as const) {
+      const from = share * hit;
       for (const side of [-0.25, 0.25]) field.rub(from, hit + 0.45 - from, gain, clamp(0.65 * upwind + side, -1, 1), high / 6, high, (u) => clamp01((u * (hit + 0.45 - from)) / (hit - from)) ** late * clamp01((1 - u) * 5), 0.55, 18);
     }
     // It lands: a blow in the chest (the low notes' octaves too: most speakers have nothing under 80 Hz), then a second, a third, uneven.
@@ -183,11 +186,17 @@ export function tempestEvent(event: TempestEvent, rate: number): [Float32Array, 
     };
     blow(hit, 1);
     for (let t = hit, a = between(random, 0.45, 0.75), k = 0; k < 3; k++, a *= 0.75) blow((t += between(random, 0.22, 0.75)), a * between(random, 0.6, 1));
+    if (great) {
+      // And does not stop: blow upon blow for five seconds, no two as far apart, the ground shaking under them; everything that can come loose does; then it lets go.
+      for (let t = hit + 0.5; t < hit + 5.2; t += scaled(random, 0.13, 0.55)) blow(t, between(random, 0.35, 0.95));
+      for (const pan of [-0.7, 0, 0.7]) field.rub(hit, between(random, 5.6, 6.8), 11, pan, 55, scaled(random, 300, 620), (u) => Math.min(1, 20 * u) * clamp01((1 - u) * 4), 0.9, scaled(random, 5, 11));
+      for (let k = 26; k > 0; k--) snap(field, hit + 0.3 + 5.2 * random(), between(random, 0.25, 1.1, 1.6), aside(0.9), scaled(random, 130, 700));
+    }
     // Torn air over it all, beaten, streaming off downwind.
     for (const pan of [-0.6, 0.1, 0.7]) field.rub(hit - 0.02, between(random, 2, 3.4), 6, pan, 110, scaled(random, 700, 1500), (u) => Math.min(1, 30 * u) * (1 - u) ** 1.6, 0.85, scaled(random, 9, 22));
     // Everything round the gate rattles.
     const f = scaled(random, 240, 620);
-    for (let t = hit + 0.02, k = 0; k < 34; k++, t += between(random, 0.02, 0.11)) field.knock(t, 1.2 * Math.exp(-(t - hit) / 1.1) * between(random, 0.2, 1), aside(0.8), [[f * between(random, 0.8, 1.4), 1.8, 1], [f * between(random, 2.2, 3.4), 2, 0.5]]);
+    for (let t = hit + 0.02, k = 0; k < (great ? 60 : 34); k++, t += between(random, 0.02, 0.11)) field.knock(t, 1.2 * Math.exp(-(t - hit) / 1.1) * between(random, 0.2, 1), aside(0.8), [[f * between(random, 0.8, 1.4), 1.8, 1], [f * between(random, 2.2, 3.4), 2, 0.5]]);
   } else if (event.of === 'crash') {
     // It gives: fibres going, faster and faster, the trunk; its crown coming down through the rest; the ground; what it broke.
     const f = scaled(random, 95, 190);

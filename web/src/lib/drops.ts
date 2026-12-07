@@ -35,7 +35,7 @@ export type DropsLook = {
   sweep: number;
   /** How much of the wind's gusts shows in it, 0 to 1 (none in a light air); whether it is near the eye: a gust's front crosses it sooner (lib/gusts.ts). */
   gusty: number;
-  /** How much of it a violent storm's squalls tear into long white streaks (a wind no ordinary world has). */
+  /** How much denser a violent storm's squalls make it, a mist of fine threads (a wind no ordinary world has). */
   whips: number;
   near: boolean;
   /** Splashes on the ground and the spray over it, 0 to 1 each; the ground's far edge (px) and the horizon (px). */
@@ -64,18 +64,19 @@ export const pourDensity = (rate: number) => clamp((rate - 25) / 165) ** 0.8;
  * (lib/glGround.ts DROP_LAYERS), no two periods alike.
  */
 type Layer = { z: number; column: number; period: number; half: number; opacity: number; pour?: boolean; driven?: boolean };
+// (Rain's are thin and faint, a pixel or less, however near: a drop is a millimetre or two of water, its streak mostly what is behind it. The owner, 2026-12-07: "more thin and realistic".)
 const RAIN: Record<'far' | 'near', Layer[]> = {
   far: [
-    { z: 16, column: 3.6, period: 66, half: 0.4, opacity: 0.3 },
-    { z: 9, column: 5, period: 100, half: 0.45, opacity: 0.4 },
-    { z: 5.5, column: 7.5, period: 150, half: 0.52, opacity: 0.5 },
-    { z: 7, column: 6, period: 120, half: 0.5, opacity: 0.46, pour: true },
+    { z: 16, column: 3.6, period: 66, half: 0.28, opacity: 0.28 },
+    { z: 9, column: 5, period: 100, half: 0.3, opacity: 0.34 },
+    { z: 5.5, column: 7.5, period: 150, half: 0.33, opacity: 0.4 },
+    { z: 7, column: 6, period: 120, half: 0.32, opacity: 0.37, pour: true },
   ],
   near: [
-    { z: 2.8, column: 12, period: 230, half: 0.65, opacity: 0.6 },
-    { z: 1.6, column: 21, period: 400, half: 0.9, opacity: 0.72 },
-    { z: 3.6, column: 9.5, period: 190, half: 0.6, opacity: 0.55, pour: true },
-    { z: 2.1, column: 16, period: 310, half: 0.78, opacity: 0.64, pour: true },
+    { z: 2.8, column: 12, period: 230, half: 0.38, opacity: 0.43 },
+    { z: 1.6, column: 21, period: 400, half: 0.48, opacity: 0.44 },
+    { z: 3.6, column: 9.5, period: 190, half: 0.36, opacity: 0.42, pour: true },
+    { z: 2.1, column: 16, period: 310, half: 0.43, opacity: 0.43, pour: true },
   ],
 };
 const SNOW: Record<'far' | 'near', Layer[]> = {
@@ -127,7 +128,7 @@ export function dropsOf(
       what: 'rain',
       layers: layers
         .filter((l) => !l.pour || pour > 0)
-        .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 1.8 : 0.9 + 0.3 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
+        .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 2.8 : 0.92 + 0.16 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
       color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light, smooth(90, 220, rain)),
       // (A drop is carried nearly as fast as the wind blows at its height.)
       angle: slant(speed, 0.6),

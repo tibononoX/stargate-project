@@ -42,7 +42,7 @@ const BEDS: Record<BedVoice, Family> = {
   roomTone: 'base', hum: 'base',
 };
 const WOOD: ReadonlySet<string> = new Set<StrikeKind>(['timber', 'branch', 'deadFrond', 'litter', 'crash']);
-const BLOWN: ReadonlySet<string> = new Set<StrikeKind>(['gust', 'slam', 'debris', 'pelt', 'strain']);
+const BLOWN: ReadonlySet<string> = new Set<StrikeKind>(['gust', 'slam', 'onslaught', 'debris', 'pelt', 'strain']);
 export const bedFamily = (voice: BedVoice): Family => BEDS[voice];
 export const hitFamily = (hit: Hit): Family =>
   hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice !== 'strike' ? 'base' : hit.strike.kind === 'wings' ? 'life' : BLOWN.has(hit.strike.kind) ? 'wind' : WOOD.has(hit.strike.kind) ? 'plants' : 'ground';

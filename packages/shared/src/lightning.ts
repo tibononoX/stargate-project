@@ -146,11 +146,11 @@ export const flashPace = (power: number) => Math.min(2.2, Math.max(0.5, power) *
  * cells within 4.5 km of its middle: a strong storm strikes close as often as not, a weak one only far. Most flashes
  * never leave their cloud (worldwide 10 to 33 % reach the ground, the violent storms flashing most within themselves):
  * a third of a weak storm's do, a tenth of the strongest's. A violent world's storm (`power` past 1.5, all of it at 4) is tighter and
- * strikes: its cells within 2.2 km, three in ten of its flashes to the ground.
+ * strikes: its cells within 1.7 km, more than a third of its flashes to the ground.
  */
 export function stormFlashes(seed: number, from: number, to: number, strength: number, power = 1): Flash[] {
   const violent = clamp01((power - 1.5) / 2.5);
-  return flashesOf({ seed, salt: 0, strength, direction: prevailingWind(seed), middle: 18 * Math.max(0, 1 - strength) * (1 - 0.4 * violent), spread: 4.5 - 2.3 * violent, rate: 0.18 * flashPace(power), strikes: 0.2 * violent }, from, to);
+  return flashesOf({ seed, salt: 0, strength, direction: prevailingWind(seed), middle: 18 * Math.max(0, 1 - strength) * (1 - 0.4 * violent), spread: 4.5 - 2.8 * violent, rate: 0.18 * flashPace(power), strikes: 0.28 * violent }, from, to);
 }
 
 const NONE = { brightness: 0, x: 0, id: 0, distance: 0, ground: false };

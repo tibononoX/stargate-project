@@ -1018,7 +1018,18 @@ scale; nearly all of it between 60 and 500 Hz, the thunder heard up to 1 or 2 kH
 - **The sea** (`seasOf`): by the mean wind, not each gust. On every world a gale's waves are 5 dB louder; a hurricane's 18, deeper, longer, a second one breaking between two.
 - Measured (the mixer rendered offline, the same beach storm): -17 to -22 dB in the lulls, -10 to -13 in the squalls and under the thunder, peaks at full scale through the limiter; under a
   hundredth of a percent of the samples over it at full volume. The sound's work: 3.3 s for 40 s of it, rendered offline.
-- Not checked: by ear; a phone; Firefox's load. Ordinary storms are about 9 dB under the clip: left as they are ("really good"), their thunder apart, until the owner says otherwise.
+- Not checked: by ear; a phone; Firefox's load. (What follows raised it all again.)
+
+**The baseline: an ordinary thunderstorm sounds as the clip does** (the owner, 2026-12-07: "the Star Citizen clip IS ordinary thunderstorms [...] violent storms should be much more scary than the SC
+video, SC video is the baseline"): **done 2026-12-07, for the owner to listen to.** The clip had been taken for what a violent storm should be.
+- **Any thunderstorm** (`thunderstorm`: lightning and what falls with it; a plain rain, a dry storm, a gale stay as they were): its rain 8.5 dB up, heavier, less hissy; its wind 10; the sky
+  growling; its thunder held and up to 8 dB louder. Measured (a jungle, power 1): -20 to -23 dB between strikes, -14 to -15 under the near ones; its octaves within 3 dB of the clip's steady ones from 60 Hz to 8 kHz.
+- **A violent one** past it by what loudness alone can't give: a **great squall** about once a minute (`Squall.great`, `onslaught`): heard coming for four and a half seconds, then five seconds of blow upon
+  blow, the wind near three times its mean, everything coming loose, the gate straining. Between squalls the wind all but goes and **moans**, three low notes that don't belong together (`MOAN`).
+  Its strikes are nearer (within 1.7 km, more than a third to the ground), as loud as there is room for, and let go sooner, or their rolls would fill the lulls. -14 to -17 dB in the lulls, -10 to -12 in a squall or a strike, -9 for a great
+  one; peaks eased under full scale (`CEILING_CURVE`), nothing clips.
+- **The gate** would be drowned (its sounds at some -24 dB): the storm gives way while it dials, locks, opens or closes (`underStorm`: 7 dB, 11 a violent one), not while a wormhole only stands open.
+- The ambient sound's own slider is at 70 % unless moved: 3 dB less of all this. Not checked: by ear; a phone.
 
 **Thunder held, as real strikes are** (the owner, 2026-12-07, with twelve minutes of close strikes filmed by many people: "you can use it to get closer to real thunder"): **done 2026-12-07, on every
 world, for the owner to listen to.** 66 strikes found in it and measured (none of it kept): against its loudest 0.3 s, a strike is 5 dB down after one to two seconds and 7 after two to four; ours, 300 m

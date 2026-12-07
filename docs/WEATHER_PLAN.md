@@ -522,7 +522,9 @@ same direction and changes at the same time". One gust's number slanted every dr
 
 The owner, of a ×5 storm: "not scary, not impressive enough, and the gusts need to be more obvious, both in sound and visuals". A violent world's storm (a mean
 wind past 24 m/s, where no ordinary world's goes) strikes in squalls (shared `squallsBetween`, `gustIntensity`; docs/SOUND_PLAN.md says what they sound like):
-- The front's curtain of rain crosses the view; while it blows the rain is torn into long white streaks, all one way (`DropsLook.whips`), and the spray comes off the ground in tatters.
+- As its front crosses the air pales, with no edge to it; while it blows the rain is far denser, a mist of fine threads driven flat (`DropsLook.whips`), its drops no bigger (first long white
+  streaks and a curtain; the owner: "these gusts are still too visible and with big raindrops, raindrops shouldn't be bigger, just denser, and the gusts should fade in a little bit more"). More spray comes off the ground.
+- Raindrops everywhere are thinner and fainter, a pixel or so wide (the owner: "more thin and realistic, right now they're too big and bright").
 - What grows there would be held flat by such a wind, no gust showing: it gives in each squall and gets up between two (`lib/sway.ts` `stands`), thrown farther
   than by any gale, its crown streaming downwind (`thrown`).
 - What the storm tears loose flies past (`lib/debris.ts`, `lib/glDebris.ts`): fronds, leaves, twigs, straw or grit by what is there; some thirty at once in a squall, hardly any in a lull.

@@ -209,7 +209,9 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       const gust = p.gust ?? 1;
       inSheets(out.gain, balance.pan, level * 2.2, p, t);
       // (A violent storm's is heavy, not hissy: the storm the owner gave as the result to aim for has no more above 4 kHz than under 1.)
-      const heavy = p.fury ?? 0;
+      const heavy = p.heavy ?? 0;
+      // (Near full scale with its thunder: through the limiter.)
+      if (heavy > 0.05) outs.storm?.();
       to(hissHigh.frequency, methane ? 3000 : 8000 - 3800 * heavy, t);
       to(hiss.gain, 0.5 * (0.25 + 0.75 * r) * Math.max(0.5, 0.8 + 0.35 * (gust - 1)), t);
       const density = [Math.min(1, r * 3), clamp01((r - 0.3) / 0.35), clamp01((r - 0.6) / 0.3)];
@@ -222,7 +224,7 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
         to(layer.wander.gain, 1.1 * loud, t);
       });
       for (const [ground, pitch, loud] of [
-        [leaves, 2600, p.leaves ?? 0],
+        [leaves, 2600, (p.leaves ?? 0) * (1 - 0.35 * heavy)],
         [hard, 2800, 0.45 * (p.hard ?? 0)],
         [soft, 1100, 0.8 * (p.soft ?? 0)],
       ] as const) {

@@ -911,7 +911,8 @@ void main() {
     float x = mix(r + 1.0, l.x - r - 1.0, hash2(id + 5.3));
     float drop;
     if (u_what == 0) {
-      float len = l.z * big * min(1.8, u_usual * (1.0 + 0.1 * abs(nth)));
+      // (No longer in a gust: there are more of them, they are not bigger. The owner, 2026-12-07.)
+      float len = l.z * big * min(1.15, u_usual * (1.0 + 0.1 * abs(nth)));
       float head = mix(min(len, l.y - 2.0), l.y - 1.0, at);
       drop = clamp((r - abs(p.x - c * l.x - x)) * u_dpr + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r * u_dpr) * smoothstep(head - len, head - 0.15 * len, fy) * smoothstep(head + 0.8, head - 0.8, fy);
     } else {
@@ -922,20 +923,22 @@ void main() {
       drop = smoothstep(r + 0.7, r * (u_what == 1 ? 0.35 : 0.8), length(vec2(e.x, max(0.0, abs(e.y) - stem)))) * (1.0 - 0.7 * min(1.0, abs(e.y) / (stem + r)) * step(1.0, stem));
       if (u_what == 2) drop = max(drop, 0.32 * clamp((0.8 * r * (1.0 + e.y / l.z) - abs(e.x)) * u_dpr + 0.5, 0.0, 1.0) * step(e.y, 0.0) * step(-l.z, e.y));
     }
-    a += (1.0 - a) * drop * shown * min(1.0, q.y * mix(1.0, gathered, 0.35));
+    a += (1.0 - a) * drop * shown * min(1.0, q.y * mix(1.0, gathered, 0.1));
   }
-  // So many drops in a front's sheet that the fine ones run together: a pale curtain crossing with it.
-  if (u_count > 0) {
-    a += (1.0 - a) * 0.2 * u_air.x * clamp(gathered - 1.05, 0.0, 0.9);
-    // A violent storm's squall: all the while it blows, the rain torn into long streaks of white water racing past.
-    float whip = u_whips * u_air.x * u_wind.z * smoothstep(1.25, 2.0, gust);
+  // So many drops in a front's sheet that the fine ones run together: the air pales as it crosses, with no edge to it.
+  if (u_count > 0 && u_wind.z > 0.001) {
+    float passing = clamp(-d.x * u_wind.y - 0.0006 * d.y + 0.5 * (vnoise(vec2(v_pos.y / 520.0, 0.13 * u_air.y)) - 0.5), -${(MOST_LATER - 0.6).toFixed(1)}, ${(MOST_LATER - 0.6).toFixed(1)});
+    float front = clamp(0.7 * (gustAt(passing + 0.9) - gustAt(passing - 0.9)), 0.0, 1.0);
+    a += (1.0 - a) * 0.13 * u_air.x * u_wind.z * front;
+    // A violent storm's squall: all the while it blows the rain is far denser, so many fine drops driven flat that they are a mist of threads, each thinner than any near drop.
+    float whip = u_whips * u_air.x * u_wind.z * smoothstep(1.0, 2.1, 0.5 * (gustAt(passing - 0.45) + gustAt(passing + 0.45)));
     if (whip > 0.01) {
       // (All of them one way, the squall's: turned by the gust of each place they would wind about.)
       float lean = u_wind.x * 2.6;
       vec2 w = vec2(d.x + d.y * lean, d.y - d.x * lean) / sqrt(1.0 + lean * lean);
-      float race = 1.3 * abs(u_air.y);
-      float torn = vnoise(vec2(w.x / 3.2, w.y / 420.0 - 1.5 * race)) * (0.45 + 0.75 * vnoise(vec2(w.x / 130.0, w.y / 900.0 - 0.8 * race)));
-      a += (1.0 - a) * whip * (0.05 + 0.34 * smoothstep(0.46, 0.8, torn));
+      float race = 6.5 * abs(u_air.y);
+      float threads = smoothstep(0.58, 0.95, vnoise(vec2(w.x / 1.3, w.y / 95.0 - race))) + 0.7 * smoothstep(0.6, 0.95, vnoise(vec2(w.x / 1.1 + 57.0, w.y / 62.0 - 1.17 * race)));
+      a += (1.0 - a) * whip * (0.04 + 0.23 * threads * (0.8 + 0.4 * vnoise(vec2(w.x / 420.0, w.y / 1100.0 - 0.12 * race))));
     }
   }
   // On the ground's plane (its depth, its cells): each a splash now and then, a little crown opening as it goes.
@@ -960,9 +963,9 @@ void main() {
   if (u_air.w > 0.01) {
     float billow = 0.65 * vnoise(vec2(v_pos.x / 210.0 - 1.4 * u_air.y, 0.11 * u_ground.w)) + 0.35 * vnoise(vec2(v_pos.x / 75.0 - 2.2 * u_air.y, 9.0 + 0.2 * u_ground.w));
     float deep = 1.0 - exp(-68.0 / max(40.0, v_pos.y - u_ground.y + 20.0));
-    // (A squall tears more of it off, in tatters, and thins it out behind.)
-    float lifts = mix(1.0, clamp(gust, 0.4, 2.1), 0.8 * u_wind.z);
-    float tatters = mix(1.0, 0.45 + 1.1 * vnoise(vec2(v_pos.x / 260.0 - 4.0 * u_air.y, v_pos.y / 16.0 + 3.0 * billow)), clamp(lifts - 1.0, 0.0, 1.0));
+    // (A squall tears more of it off, and thins it out behind.)
+    float lifts = mix(1.0, clamp(gust, 0.5, 1.7), 0.7 * u_wind.z);
+    float tatters = mix(1.0, 0.75 + 0.5 * vnoise(vec2(v_pos.x / 420.0 - 4.0 * u_air.y, v_pos.y / 26.0 + 3.0 * billow)), clamp(lifts - 1.0, 0.0, 1.0));
     a += (1.0 - a) * min(0.85, u_air.w * lifts) * deep * (0.7 + 0.5 * billow) * tatters * smoothstep(-16.0 - 85.0 * billow * min(1.1, lifts), 14.0, v_pos.y - u_ground.x);
   }
   if (a < 0.003) discard;

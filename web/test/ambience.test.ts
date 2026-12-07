@@ -290,7 +290,10 @@ describe('the wind', () => {
       expect(c.windAhead).toBe(windAt(FOREST.env, SEED, 2500, c.weather).speed);
       const w = bed(bedsOf(FOREST.world, c), 'wind')!;
       expect(w.params.speed).toBe(c.wind.speed);
-      expect(w.level).toBe(windLevel(c.wind.speed) * windUnderRain(c.weather.rain * c.rainSwing));
+      // (A thunderstorm's is louder: test/tempest.test.ts.)
+      const usual = windLevel(c.wind.speed) * windUnderRain(c.weather.rain * c.rainSwing);
+      if (kind === 'storm') expect(w.level).toBeGreaterThan(2 * usual);
+      else expect(w.level).toBeCloseTo(usual, 12);
     }
     // The gusts move with the real time, even when the moment (a frozen viewer's) does not.
     const a = conditionsAt(FOREST.world, FOREST.env, 0, 5000);

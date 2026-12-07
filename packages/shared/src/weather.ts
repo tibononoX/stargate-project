@@ -676,17 +676,21 @@ const SQUALLY = 0.75;
 /**
  * A squall: a violent storm's wind doesn't swell and ease, it strikes (the owner, 2026-12-07: "the gusts need to be more obvious, both
  * in sound and visuals"). Its moment (ms), how big it is (1: the wind about doubled), how fast it rises (under a second), how long it
- * holds, how it dies. The wind falls back a little just before. Seeded: the same for every player, in the sound, the rain, the trees.
+ * holds, how it dies. The wind falls back a little just before. One in seven is a `great` one: bigger than all the others, held for five seconds or so, the
+ * moment one fears. Seeded: the same for every player, in the sound, the rain, the trees.
  */
-export type Squall = { id: number; at: number; size: number; rise: number; hold: number; decay: number };
+export type Squall = { id: number; at: number; size: number; rise: number; hold: number; decay: number; great: boolean };
 const SQUALL_SLOT = 9000;
 /** Squalls over time, on average (measured; test/weather.test.ts), and how far one of size 1 raises the wind. */
-const SQUALL_MEAN = 0.34;
+const SQUALL_MEAN = 0.46;
 const SQUALL_RAISES = 1.35;
 
 function squallOf(seed: number, slot: number): Squall {
   const random = seededRandom(Math.imul(seed, 2246822519) ^ Math.imul(slot, 0x2545f491), 101);
-  return { id: slot, at: (slot + 0.75 * random()) * SQUALL_SLOT, size: 0.6 + 0.65 * random() ** 1.3, rise: 450 + 450 * random(), hold: 900 + 1700 * random(), decay: 700 + 900 * random() };
+  const q = { id: slot, at: (slot + 0.75 * random()) * SQUALL_SLOT, size: 0.6 + 0.65 * random() ** 1.3, rise: 450 + 450 * random(), hold: 900 + 1700 * random(), decay: 700 + 900 * random(), great: false };
+  // (Never two running: each seventh slot, its own for each world.)
+  if ((((slot + seed) % 7) + 7) % 7 !== 0) return q;
+  return { ...q, size: 1.5 + 0.35 * random(), rise: 800 + 400 * random(), hold: 4200 + 1600 * random(), decay: 900 + 500 * random(), great: true };
 }
 
 /** The squalls that strike in [from, to) (server time, ms). */
@@ -704,14 +708,14 @@ function squallNow(seed: number, now: number): number {
   let most = 0;
   let breath = 0;
   const last = Math.floor(now / SQUALL_SLOT);
-  for (let slot = last - 1; slot <= last + 1; slot++) {
+  for (let slot = last - 2; slot <= last + 1; slot++) {
     const q = squallOf(seed, slot);
     const t = now - q.at;
-    if (t < 0) breath = Math.max(breath, smooth01(1 + t / 1300));
+    if (t < 0) breath = Math.max(breath, (q.great ? 1.7 : 1) * smooth01(1 + t / (q.great ? 2600 : 1300)));
     else {
       const gone = t - q.rise - q.hold;
       most = Math.max(most, q.size * smooth01(t / q.rise) * (gone > 0 ? 1 / Math.cosh(gone / q.decay) : 1));
-      breath = Math.max(breath, 1 - smooth01(t / q.rise));
+      breath = Math.max(breath, (q.great ? 1.7 : 1) * (1 - smooth01(t / q.rise)));
     }
   }
   return most - 0.12 * breath * (1 - Math.min(1, most));
