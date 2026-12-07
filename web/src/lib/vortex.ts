@@ -3,7 +3,7 @@
 // show's, found in those clips to the sample, so `WHEN` is when each thing happens there.
 // Opening: clusters of small flecks just inside the ring, with the sound's first boom; one side flares white, then the other,
 // and they close in on the middle, torn at their edges; the whole disc white; with the second boom the unstable vortex bursts
-// out of its middle, a round tufted burst, white above and pale blue below, streaked from its centre; it passes the ring in
+// out of its middle, a round tufted burst of bubbles coming over one another, white above and pale blue below; it passes the ring in
 // half a second, stays out a moment, is drawn back in; the blue comes back from the rim as the white shrinks into the middle.
 // Closing: the surface pales all at once, goes white, tears down the middle with azure edges, one side goes, then the other;
 // its last sparks fade. One moment in, everything else out: the disc's foam (FOAM_SHADER, drawn by lib/glHorizon.ts), the
@@ -57,8 +57,8 @@ export const VORTEX_DEFAULTS = { size: 1, billows: 0.35, streaks: 0.65, blue: 0.
 export type VortexParams = typeof VORTEX_DEFAULTS;
 export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
   { key: 'size', label: 'Size', min: 0.6, max: 1.4, step: 0.01, hint: 'how big it gets' },
-  { key: 'billows', label: 'Billows', min: 0, max: 1, step: 0.01, hint: 'left: smooth, right: lumpy' },
-  { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'running out from its centre' },
+  { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
+  { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'the way it flows' },
   { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
   { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
   { key: 'flecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks as it forms and closes' },
@@ -186,6 +186,72 @@ export function radiusAt(back: number, p: Pick<Shape, 'head' | 'neck'>, wide = 1
 }
 
 /**
+ * What it is made of (the owner's request, 2026-12-07: it goes forward as a flux, bubbles getting over one another, not as
+ * one shape pushed along): puffs, each coming up between the others somewhere on its front, swelling over them, then passed
+ * by the next ones and carried out to its side. `after`, how far into the flux it comes; `pace`, some go faster than others;
+ * `from`, where on the head, 0 its tip to 1 its side, and the way round (radians); its size, and its own number.
+ */
+export type Puff = { after: number; pace: number; from: number; turn: number; size: number; seed: number };
+/** How many come as the flux goes by 1, and how much of it has come as it bursts out. */
+const THICK = 46;
+const AHEAD = 1.1;
+export const PUFFS = 212;
+/** The farthest from its tip they come up, of a quarter turn. */
+const FRONT = 0.66;
+export function puffsOf({ seed }: Pick<Own, 'seed'>): Puff[] {
+  const random = seededRandom(1 + Math.floor(seed * 2147483000), 977);
+  const first = random();
+  // (Evenly all over its front, two in a row never side by side.)
+  return Array.from({ length: PUFFS }, (_, i) => ({
+    after: (i + random()) / THICK - AHEAD,
+    pace: 0.94 + 0.16 * random(),
+    from: FRONT * ((((i * 7) % 12) + random()) / 12) ** 1.05,
+    turn: 2 * Math.PI * ((first + i * 0.6180339887 + 0.08 * random()) % 1),
+    size: 0.65 + 0.6 * random(),
+    seed: random(),
+  }));
+}
+
+/** How far its flux has come: with the way it goes, and on as it stands out there; drawn back with it. */
+const WAY = 1.5;
+const ROLLS = 1.6;
+export function fluxAt(ms: number, p: Pick<Shape, 'length' | 'later'>): number {
+  const t = ms - p.later;
+  const share = reachAt(ms, p) / p.length;
+  return t < WHEN.back ? WAY * share + ROLLS * along(t, WHEN.burst, WHEN.back) : (WAY + ROLLS) * share;
+}
+
+/** A puff takes PUFF_FLOATS: its middle (from the gate's, m), its radius; the way round, how far round the head (radians), its number, how fresh it is (1: just out). */
+export const PUFF_FLOATS = 8;
+/** A puff's life, in flux: it is out, it begins to sink among the others, it is under them; how far round the head it is carried by then, in quarter turns. */
+const LIFE = { out: 0.3, sinks: 0.5, under: 1.5 } as const;
+const CARRIED = 0.95;
+/** The puffs to draw at a moment, written into `into`: how many. `reach`: how far out it is. */
+export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own, 'shape' | 'lean'>, ms: number, reach: number, into: Float32Array): number {
+  const flux = fluxAt(ms, p);
+  const wide = widthAt(ms, p.later);
+  const cap = CAP * wide;
+  let n = 0;
+  for (const puff of puffs) {
+    const age = flux * puff.pace - puff.after;
+    if (reach <= 0 || age <= 0 || age >= LIFE.under) continue;
+    const s = puff.from + (CARRIED * age) / LIFE.under;
+    const phi = Math.min(1, s) * (Math.PI / 2);
+    const back = cap * (1 - Math.cos(phi)) + Math.max(0, s - 1) * 3;
+    const out = smooth(clamp01(age / LIFE.out));
+    const radius = 0.49 * p.lumpSize * puff.size * wide * mix(0.45, 1, smooth(clamp01(age / 0.6))) * (1 + 0.2 * age);
+    // It comes up through the others, stands over them, and is under them as they pass it.
+    const lift = mix(-0.4 * radius, p.lumps * wide * (0.6 + 0.6 * puff.size), out) - 0.6 * radius * along(age, LIFE.sinks, LIFE.under);
+    const z = reach - back + (lift - radius) * Math.cos(phi);
+    if (z + radius < 0.05) continue;
+    const r = radiusAt(back, p, wide) + (lift - radius) * Math.sin(phi);
+    const k = leant(z, p.length);
+    into.set([r * Math.cos(puff.turn) + k * lean.x, r * Math.sin(puff.turn) + k * lean.y, z, radius, puff.turn, phi, puff.seed, 1 - age / LIFE.under], n++ * PUFF_FLOATS);
+  }
+  return n;
+}
+
+/**
  * One opening's or closing's own look: the vortex's shape, a little another each time; the way its tip leans (m, right and
  * up); the foam's pieces (how ragged, how fine); which side of the ring goes first (radians); the disc's middle for it (where
  * the last hole fills, or the first tears, in its radius) and how `long` that hole is (1 round, less longer); `seed`, its own
@@ -193,7 +259,7 @@ export function radiusAt(back: number, p: Pick<Shape, 'head' | 'neck'>, wide = 1
  */
 export type Own = { shape: Shape; lean: { x: number; y: number }; patch: number; side: number; middle: [number, number]; long: number; seed: number };
 /** How much each may differ from the next. */
-const VARIES = { length: 0.08, head: 0.06, neck: 0.1, lumps: 0.3, lumpSize: 0.25 } as const;
+const VARIES = { length: 0.08, head: 0.06, neck: 0.1, lumps: 0.18, lumpSize: 0.16 } as const;
 export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
   const random = seededRandom(Math.abs(Math.floor(Number.isFinite(at) ? at : 0)) % 2147483647, 811);
   const swing = () => 2 * random() - 1;
@@ -208,10 +274,10 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       length: SHAPE.length * Math.sqrt(p.size) * share(VARIES.length),
       head: SHAPE.head * p.size * share(VARIES.head),
       neck: SHAPE.neck * Math.min(1.2, p.size) * share(VARIES.neck),
-      lumps: 0.9 * p.billows * share(VARIES.lumps),
+      lumps: 1.2 * p.billows * share(VARIES.lumps),
       lumpSize: 1.7 * share(VARIES.lumpSize),
       streaks: p.streaks,
-      blue: clamp01(p.blue + 0.08 * swing()),
+      blue: clamp01(p.blue + 0.05 * swing()),
       frayed: p.frayed,
       later: p.later,
     },
@@ -229,7 +295,7 @@ export const roomiest = (p: VortexParams): Pick<Shape, 'length' | 'head' | 'neck
   length: SHAPE.length * Math.sqrt(p.size) * (1 + VARIES.length),
   head: SHAPE.head * p.size * (1 + VARIES.head),
   neck: SHAPE.neck * Math.min(1.2, p.size) * (1 + VARIES.neck),
-  lumps: 0.9 * p.billows * (1 + VARIES.lumps),
+  lumps: 1.2 * p.billows * (1 + VARIES.lumps),
   lean: SHAPE.lean,
 });
 /** Its middle `z` m out, from the gate's: how much of the lean. */

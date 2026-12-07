@@ -1,9 +1,10 @@
 // The unstable vortex bursting out of the gate (the owner's request, 2026-12-07), drawn by the graphics card (WebGL2 only):
 // a layer of the scene's canvas in front of the gate, among the characters by its depth. When and how far it comes is
 // lib/vortex.ts's; here its look, after the owner's clip of the show seen from the ramp: a round burst coming at whoever
-// looks, in metres and in the ground's perspective (lib/gl3d.ts); smooth at first, swelling into billows; tufts at its edge;
-// four flat tones, white above, pale blue below, broken by fine streaks that run out from its centre. No splash is thrown off
-// it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
+// looks, in metres and in the ground's perspective (lib/gl3d.ts). It goes forward as a flux, not as one shape pushed along
+// (the owner): puffs that come up between one another all over its front, swell over the others and are passed by the next
+// (lib/vortex.ts `placePuffs`), over a plain body that fills the gaps; tufts at their edges; four flat tones, white above,
+// pale blue below, broken by fine streaks the way they go. No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are asked for a moment after the scene is
 // there, so that they are ready when the gate opens.
 import { NOISE } from './eventHorizon.ts';
@@ -12,13 +13,13 @@ import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '.
 import { horizonPrograms } from './glHorizon.ts';
 import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, WHEN, inSea, lastOf, leant, ownOf, radiusAt, reachAt, roomiest, widthAt, type Vortex, type VortexParams } from './vortex.ts';
+import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, lastOf, leant, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
-/** Its skin: rings from its tip to its foot, half of them on its head. */
-const RINGS = 112;
-const ROUND = 224;
+/** Its body's skin, rings from its tip to its foot, half of them on its head; a puff's. */
+const BODY = [32, 72] as const;
+const PUFF = [18, 40] as const;
 const BUBBLES = 900;
 /** At most this many pixels are drawn (a phone's three pixels a px would be four times as many samples). */
 const MOST_PIXELS = 1_700_000;
@@ -26,41 +27,34 @@ const MOST_PIXELS = 1_700_000;
 const PREPARED = 3000;
 /** An iris closing on it: it is gone in this long, ms. */
 const CUT = 250;
-/** How deep its tufts are, m, at the most frayed. */
-const TUFTS = 0.34;
+/** How deep its puffs' tufts are, of their radius, at the most frayed; and how far their lumps and tufts stand out, m. */
+const TUFTS = 0.55;
+const RAGGED = 0.4;
 
+// Its body, behind its puffs: a smooth round head and what follows it.
 const VS = `#version 300 es
 precision highp float;
 // From its tip (0) to its foot (1); round it, in turns.
 layout(location = 0) in vec2 a_st;
 uniform float u_reach;
-uniform float u_time;
-// Its head's radius, its neck's; its billows' depth and how many a metre.
+// How far its flux has come, m.
+uniform float u_flux;
+// Its head's radius, its neck's.
 uniform vec4 u_shape;
 // Where its tip leans (m), its whole length, its own number.
 uniform vec4 u_lean;
 uniform float u_centre;
-uniform float u_tufts;
 // Its head's length now.
 uniform float u_cap;
 ${EYE_GLSL}
 out vec3 v_at;
-// The way it faces: as a smooth dome, and with its billows.
+// The way it faces: as the smooth dome, and as it is.
 out vec3 v_dome;
 out vec3 v_out;
-// Round it, as a point of a circle; how far from its tip along it, m; how far it stands out.
-out vec4 v_in;
-${NOISE}
-// Rounded billows with soft creases between them, of two sizes.
-float swollen(vec3 q) {
-  float d = noise(q) - 0.5;
-  return min(1.0, 2.6 * sqrt(d * d + 0.002));
-}
-float billows(vec3 p) {
-  vec3 q = vec3(p.xy, 0.6 * p.z) * u_shape.w + u_lean.w * 60.0;
-  vec3 way = vec3(0.3, 0.2, 0.15) * u_time;
-  return 0.68 * swollen(q + way) + 0.32 * swollen(q * 2.3 - way * 1.7 + 4.7);
-}
+// Where its streaks and its clumps are taken from; how far it stands out, and how much is streaks.
+out vec3 v_streaks;
+out vec3 v_clumps;
+out vec2 v_in;
 void main() {
   float turn = a_st.y * 6.2831853;
   vec2 round = vec2(cos(turn), sin(turn));
@@ -84,21 +78,68 @@ void main() {
     z = 0.0;
     r = u_reach < u_cap ? u_shape.x * sqrt(max(0.0, 1.0 - pow(1.0 - u_reach / u_cap, 2.0))) : r;
   }
-  vec3 p = vec3(round * r, -back);
-  float h = billows(p);
-  vec3 g = vec3(billows(p + vec3(0.05, 0.0, 0.0)), billows(p + vec3(0.0, 0.05, 0.0)), billows(p + vec3(0.0, 0.0, 0.05))) - h;
-  // Smooth as it comes, lumpier the further out it is.
-  float depth = u_shape.z * smoothstep(0.1, 0.9, z) * smoothstep(0.3, 4.2, u_reach);
-  g *= depth / 0.05;
   v_dome = n;
-  v_out = normalize(n - (g - dot(g, n) * n));
+  v_out = n;
   float far = length(vec2(r, back));
-  v_in = vec4(round, far, h);
-  // Tufts, thrown out where it is seen from the side.
-  float tuft = 0.8 * (noise(vec3(round * 8.0, far * 1.1 - 1.3 * u_time) + u_lean.w * 23.0) - 0.5) + 0.8 * (noise(vec3(round * 18.0, far * 2.0 - 2.0 * u_time) + 9.0) - 0.5);
-  vec3 at = vec3(p.xy, z) + n * depth * (h - 0.34) + vec3(round, 0.25) * u_tufts * tuft * smoothstep(0.25, 0.8, r / u_shape.x) * smoothstep(0.0, 0.5, z);
-  at.z = max(at.z, 0.0);
-  v_at = vec3(at.xy + u_lean.xy * pow(max(0.0, z) / u_lean.z, 1.4) + vec2(0.0, u_centre), at.z);
+  v_streaks = vec3(round * 5.5, 1.15 * (far - u_flux)) + u_lean.w * 31.0;
+  v_clumps = vec3(round * r * 1.5, far - u_flux) + u_lean.w * 13.0;
+  v_in = vec2(0.62, smoothstep(0.1, 0.8, far));
+  v_at = vec3(round * r + u_lean.xy * pow(max(0.0, z) / u_lean.z, 1.4) + vec2(0.0, u_centre), z);
+  gl_Position = seen(v_at);
+}`;
+
+// Its puffs, each a swollen cap facing out of the head, drawn out the way it goes.
+const PUFF_VS = `#version 300 es
+precision highp float;
+// From its top (0) to under its edge (1); round it, in turns.
+layout(location = 0) in vec2 a_st;
+// lib/vortex.ts placePuffs.
+layout(location = 1) in vec4 a_ball;
+layout(location = 2) in vec4 a_way;
+uniform float u_centre;
+// How frayed.
+uniform float u_tufts;
+${EYE_GLSL}
+out vec3 v_at;
+out vec3 v_dome;
+out vec3 v_out;
+out vec3 v_streaks;
+out vec3 v_clumps;
+out vec2 v_in;
+${NOISE}
+// Rounded lumps with soft creases between them, of two sizes.
+float swollen(vec3 q) {
+  float d = noise(q) - 0.5;
+  return min(1.0, 2.6 * sqrt(d * d + 0.004));
+}
+float lumps(vec3 p) {
+  vec3 q = p * vec3(1.1, 1.7, 1.5) + a_way.z * 60.0;
+  return 0.75 * swollen(q) + 0.25 * swollen(q * 2.3 + 4.7);
+}
+void main() {
+  float turn = a_st.y * 6.2831853;
+  float tilt = a_st.x * 1.95;
+  // The way it goes, across it, out of the head.
+  vec3 l = vec3(sin(tilt) * cos(turn), sin(tilt) * sin(turn), cos(tilt));
+  vec2 round = vec2(cos(a_way.x), sin(a_way.x));
+  vec3 n = vec3(round * sin(a_way.y), cos(a_way.y));
+  vec3 t = vec3(round * cos(a_way.y), -sin(a_way.y));
+  mat3 frame = mat3(t, cross(n, t), n);
+  float h = lumps(l);
+  vec3 g = vec3(lumps(l + vec3(0.06, 0.0, 0.0)), lumps(l + vec3(0.0, 0.06, 0.0)), lumps(l + vec3(0.0, 0.0, 0.06))) - h;
+  g *= 0.24 / 0.06;
+  // Tufts round its edge, longer behind it.
+  float edge = smoothstep(0.35, 0.95, sin(tilt));
+  float tuft = noise(vec3(l.xy * 7.0, 2.0) + a_way.z * 23.0) - 0.5 + 0.7 * (noise(vec3(l.xy * 15.0, 7.0) + a_way.z * 41.0) - 0.5);
+  vec3 p = l * (1.0 + 0.24 * (h - 0.4) + u_tufts * tuft * edge) * vec3(1.15, 1.0, 1.0);
+  v_dome = n;
+  v_out = frame * normalize(l - (g - dot(g, l) * l));
+  v_streaks = vec3(p.x * 0.75, p.y * 4.2, p.z * 1.2) * a_ball.w + a_way.z * 31.0;
+  v_clumps = p * a_ball.w * 1.5 + a_way.z * 13.0;
+  v_in = vec2(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, 1.0);
+  v_at = a_ball.xyz + frame * p * a_ball.w;
+  v_at.z = max(v_at.z, 0.0);
+  v_at.y += u_centre;
   gl_Position = seen(v_at);
 }`;
 
@@ -107,40 +148,38 @@ precision highp float;
 in vec3 v_at;
 in vec3 v_dome;
 in vec3 v_out;
-in vec4 v_in;
+in vec3 v_streaks;
+in vec3 v_clumps;
+in vec2 v_in;
 uniform vec2 u_eye;
-uniform float u_time;
 // Its streaks, how blue it is, how frayed; whiter as it comes out and goes back in.
 uniform vec4 u_look;
-// How far it has grown, 0 to 1: its streaks break up into clumps.
-uniform float u_grown;
-uniform float u_seed;
+// How deep its puffs stand out.
+uniform float u_deep;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
 ${NOISE}
 void main() {
   vec3 n = normalize(v_out);
+  vec3 dome = normalize(v_dome);
   vec3 eye = normalize(vec3(0.0, u_eye) - v_at);
-  // Fine streaks from its centre, flying outwards.
+  // Fine streaks, the way it goes.
   float fine = 0.0;
   float a = 0.5;
-  vec3 q = vec3(v_in.xy * 5.5, 1.15 * v_in.z - 1.9 * u_time) + u_seed * 31.0;
+  vec3 q = v_streaks;
   for (int i = 0; i < 3 + u_zero; i++) {
     fine += a * (noise(q) - 0.5);
     q = q * 2.15 + 3.1;
     a *= 0.7;
   }
-  // (Never a star at its very centre.)
-  float centre = smoothstep(0.0, 0.6, v_in.z);
-  vec3 c0 = vec3(v_at.xy * 1.5, 0.7 * v_in.z - 0.9 * u_time) + u_seed * 13.0;
-  float clumps = 0.62 * (noise(c0) - 0.5) + 0.4 * (noise(c0 * 2.4 + 5.0) - 0.5) + 0.26 * (noise(c0 * 5.5 + 2.0) - 0.5);
-  fine = mix(fine, clumps, max(0.8 * (1.0 - centre), 0.3 * u_grown));
+  float clumps = 0.62 * (noise(v_clumps) - 0.5) + 0.4 * (noise(v_clumps * 2.4 + 5.0) - 0.5) + 0.26 * (noise(v_clumps * 5.5 + 2.0) - 0.5);
+  fine = mix(clumps, fine, 0.9 * v_in.y);
   float turned = 1.0 - abs(dot(n, eye));
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
-  // Lit from above: as the dome it is, more than as its billows; its thin edge bright, the white disc behind it.
-  float light = 0.5 + 0.34 * dot(normalize(v_dome), vec3(-0.18, 0.95, 0.25)) + 0.4 * (dot(n - normalize(v_dome), vec3(-0.3, 0.85, 0.43))) + 0.2 * (v_in.w - 0.34);
-  light += 0.75 * u_look.x * fine + 0.16 * smoothstep(0.55, 0.95, turned) + u_look.w;
+  // Lit from above: as the dome it is, then as its puffs, pale on top, blue where they come out from between the others.
+  float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
+  light += 0.72 * u_look.x * fine + u_look.w;
   float f = max(0.012, 0.75 * fwidth(light));
   float blue = mix(-0.22, 0.26, u_look.y);
   vec3 c = vec3(0.47, 0.61, 0.79);
@@ -213,19 +252,19 @@ void main() {
   o = vec4(c, a);
 }`;
 
-/** Its skin's corners (tip to foot, round it) and triangles. */
-export function skin(): { corners: Float32Array; triangles: Uint16Array } {
-  const corners = new Float32Array((RINGS + 1) * (ROUND + 1) * 2);
-  const triangles = new Uint16Array(RINGS * ROUND * 6);
+/** A skin's corners (its tip to its foot, round it) and triangles. */
+export function skin([rings, round]: readonly [number, number] = BODY): { corners: Float32Array; triangles: Uint16Array } {
+  const corners = new Float32Array((rings + 1) * (round + 1) * 2);
+  const triangles = new Uint16Array(rings * round * 6);
   let c = 0;
   let t = 0;
-  for (let i = 0; i <= RINGS; i++)
-    for (let j = 0; j <= ROUND; j++) {
-      corners[c++] = i / RINGS;
-      corners[c++] = j / ROUND;
-      if (i === RINGS || j === ROUND) continue;
-      const at = i * (ROUND + 1) + j;
-      for (const k of [at, at + 1, at + ROUND + 1, at + 1, at + ROUND + 2, at + ROUND + 1]) triangles[t++] = k;
+  for (let i = 0; i <= rings; i++)
+    for (let j = 0; j <= round; j++) {
+      corners[c++] = i / rings;
+      corners[c++] = j / round;
+      if (i === rings || j === round) continue;
+      const at = i * (round + 1) + j;
+      for (const k of [at, at + 1, at + round + 1, at + 1, at + round + 2, at + round + 1]) triangles[t++] = k;
     }
   return { corners, triangles };
 }
@@ -236,7 +275,7 @@ export function vortexBox(eye: Eye, centre: number, view: { width: number; heigh
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
   for (let z = 0; z <= p.length; z += 0.2) {
     const k = leant(z, p.length);
-    const r = Math.max(z < 0.5 ? p.neck : 0, radiusAt(p.length + 0.4 - z, p)) + 0.66 * p.lumps + TUFTS;
+    const r = Math.max(z < 0.5 ? p.neck : 0, radiusAt(p.length + 0.4 - z, p)) + 1.1 * p.lumps + RAGGED;
     const s = scaleAt(eye, z);
     x0 = Math.min(x0, eye.cx - (k * p.lean + r) * s);
     x1 = Math.max(x1, eye.cx + (k * p.lean + r) * s);
@@ -267,9 +306,14 @@ export type VortexFrame = {
 export class VortexRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
-  private refs: Record<'burst' | 'bubbles', ProgramRef> | null = null;
-  private programs: Record<'burst' | 'bubbles', Program> | null = null;
-  private mesh: Buffers | null = null;
+  private refs: Record<'body' | 'puffs' | 'bubbles', ProgramRef> | null = null;
+  private programs: Record<'body' | 'puffs' | 'bubbles', Program> | null = null;
+  private body: Buffers | null = null;
+  private puff: Buffers | null = null;
+  private placed: WebGLBuffer | null = null;
+  private readonly places = new Float32Array(PUFFS * PUFF_FLOATS);
+  /** This opening's puffs. */
+  private puffs: { at: number; all: Puff[] } | null = null;
   private empty: WebGLVertexArrayObject | null = null;
   private samples: Samples;
   private made: number | null = null;
@@ -312,7 +356,7 @@ export class VortexRenderer {
     if (!this.refs) {
       if (!f.soon && !f.vortex && now - this.made < PREPARED) return;
       horizonPrograms(gl);
-      this.refs = { burst: requestProgram(gl, VS, FS), bubbles: requestProgram(gl, BUBBLE_VS, BUBBLE_FS) };
+      this.refs = { body: requestProgram(gl, VS, FS), puffs: requestProgram(gl, PUFF_VS, FS), bubbles: requestProgram(gl, BUBBLE_VS, BUBBLE_FS) };
     }
     const { vortex, ms, sea, params } = f;
     const t = ms - params.later;
@@ -324,10 +368,25 @@ export class VortexRenderer {
     if (this.cut && this.cut.ms < WHEN.burst + params.later) return this.hide();
     this.programs ??= resolveAll(this.refs).programs;
     if (!this.programs) return;
-    this.mesh ??= uploadMesh(gl, skin(), [[0, 2, 0]], 2);
+    this.body ??= uploadMesh(gl, skin(), [[0, 2, 0]], 2);
+    if (!this.puff) {
+      this.puff = uploadMesh(gl, skin(PUFF), [[0, 2, 0]], 2);
+      this.placed = gl.createBuffer();
+      gl.bindVertexArray(this.puff.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
+      gl.bufferData(gl.ARRAY_BUFFER, this.places.byteLength, gl.DYNAMIC_DRAW);
+      for (const i of [0, 1]) {
+        gl.enableVertexAttribArray(1 + i);
+        gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PUFF_FLOATS * 4, i * 16);
+        gl.vertexAttribDivisor(1 + i, 1);
+      }
+      gl.bindVertexArray(null);
+    }
     this.empty ??= gl.createVertexArray()!;
 
-    const { shape: p, lean, seed } = inSea(ownOf(vortex.at, params), sea);
+    const own = inSea(ownOf(vortex.at, params), sea);
+    const { shape: p, lean, seed } = own;
+    if (this.puffs?.at !== vortex.at) this.puffs = { at: vortex.at, all: puffsOf(own) };
     const box = vortexBox(f.eye, f.centre, f.view, params);
     const scale = Math.min(f.dpr, Math.sqrt(MOST_PIXELS / (box.w * box.h)));
     const w = Math.max(1, Math.round(box.w * scale));
@@ -353,18 +412,27 @@ export class VortexRenderer {
     this.samples.begin(w, h);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (reach > 0.02) {
-      const u = use(this.programs.burst, wide);
-      gl.uniform1f(u.u_cap!, CAP * wide);
-      gl.uniform1f(u.u_reach!, reach);
-      // Its streaks fly out as it comes, and back in as it goes.
-      gl.uniform1f(u.u_time!, (Math.min(t, WHEN.back) - WHEN.burst - 1.1 * Math.max(0, t - WHEN.back)) / 1000);
-      gl.uniform1f(u.u_seed!, seed);
-      gl.uniform1f(u.u_tufts!, TUFTS * p.frayed);
-      gl.uniform1f(u.u_grown!, Math.min(1, Math.max(0, (wide - 0.5) / 0.4)));
       const near = Math.max(0, 1 - reach / 1.6);
-      gl.uniform4f(u.u_look!, p.streaks, p.blue, p.frayed, 0.3 * near * near);
-      gl.bindVertexArray(this.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
+      const look = (u: Program['u']) => {
+        gl.uniform4f(u.u_look!, p.streaks, p.blue, p.frayed, 0.3 * near * near);
+        gl.uniform1f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide));
+      };
+      // (Its body a little inside its puffs.)
+      const body = use(this.programs.body, 0.94 * wide);
+      look(body);
+      gl.uniform1f(body.u_cap!, CAP * wide);
+      gl.uniform1f(body.u_reach!, Math.max(0.02, reach - 0.08));
+      gl.uniform1f(body.u_flux!, 3 * fluxAt(ms, p));
+      gl.bindVertexArray(this.body.vao);
+      gl.drawElements(gl.TRIANGLES, this.body.count, gl.UNSIGNED_SHORT, 0);
+      const count = placePuffs(this.puffs.all, own, ms, reach, this.places);
+      const u = use(this.programs.puffs);
+      look(u);
+      gl.uniform1f(u.u_tufts!, TUFTS * p.frayed);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
+      gl.bindVertexArray(this.puff.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
     }
     if (sea) {
       const u = use(this.programs.bubbles);
@@ -381,7 +449,9 @@ export class VortexRenderer {
   dispose() {
     const gl = this.gl;
     if (!gl.isContextLost()) {
-      freeMesh(gl, this.mesh);
+      freeMesh(gl, this.body);
+      freeMesh(gl, this.puff);
+      if (this.placed) gl.deleteBuffer(this.placed);
       if (this.empty) gl.deleteVertexArray(this.empty);
       this.samples.free();
     }

@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, lastOf, ownOf, passageOf, radiusAt, reachAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, lastOf, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -138,6 +138,50 @@ describe('the vortex', () => {
     const { corners, triangles } = skin();
     expect(corners.length / 2).toBeLessThan(65_536);
     expect(triangles.reduce((a, b) => Math.max(a, b), 0)).toBe(corners.length / 2 - 1);
+  });
+
+  /** An opening's puffs at a moment, as they are drawn. */
+  const drawn = (each: ReturnType<typeof ownOf>, ms: number) => {
+    const into = new Float32Array(PUFFS * PUFF_FLOATS);
+    const n = placePuffs(puffsOf(each), each, ms, reachAt(ms, each.shape), into);
+    return Array.from({ length: n }, (_, i) => {
+      const [x, y, z, radius, turn, phi, seed, fresh] = into.subarray(i * PUFF_FLOATS) as unknown as [number, number, number, number, number, number, number, number];
+      return { x, y, z, radius, turn, phi, seed, fresh };
+    });
+  };
+
+  it('goes forward as a flux: bubbles keep coming up all over its front, then are carried out to its side, never round it', () => {
+    for (let i = 0; i < 12; i++) {
+      const each = ownOf(i * 104729);
+      for (const ms of moments(WHEN.back, 50).filter((t) => t > WHEN.burst + 50)) {
+        const puffs = drawn(each, ms);
+        expect(puffs.length, `${ms}`).toBeGreaterThan(25);
+        // Some just coming out, some on their way out of sight.
+        expect(puffs.some((q) => q.fresh > 0.85) && puffs.some((q) => q.fresh < 0.3), `${ms}`).toBe(true);
+      }
+      const [was, is] = [drawn(each, 1700), drawn(each, 1800)];
+      const same = was.flatMap((a) => is.filter((b) => b.seed === a.seed).map((b) => [a, b] as const));
+      expect(same.length).toBeGreaterThan(25);
+      for (const [a, b] of same) expect(b.phi >= a.phi && b.turn === a.turn && b.fresh < a.fresh).toBe(true);
+      // (A tenth of a second later, a good part of them are new.)
+      expect(is.filter((b) => !was.some((a) => a.seed === b.seed)).length).toBeGreaterThan(3);
+    }
+    expect(drawn(own, WHEN.burst).length).toBe(0);
+  });
+
+  it('keeps its bubbles in its layer', () => {
+    const view = { width: 4000, height: 4000 };
+    const eye = eyeOf({ cx: 2000, top: 1600, size: 650 }, 'sgc');
+    for (const tuned of [VORTEX_DEFAULTS, { ...VORTEX_DEFAULTS, size: 1.4, billows: 1 }]) {
+      const layer = vortexBox(eye, centreOf('sgc'), view, tuned);
+      for (let i = 0; i < 40; i++)
+        for (const ms of [1500, 1700, 1950, WHEN.back])
+          for (const q of drawn(ownOf(i * 104729, tuned), ms)) {
+            const k = eye.focal / (eye.distance - q.z);
+            const [x, y, r] = [eye.cx + q.x * k, eye.horizon + (eye.eye - centreOf('sgc') - q.y) * k, 1.12 * q.radius * k];
+            expect(x - r > layer.x && x + r < layer.x + layer.w && y - r > layer.y, `${i} at ${ms}`).toBe(true);
+          }
+    }
   });
 });
 
