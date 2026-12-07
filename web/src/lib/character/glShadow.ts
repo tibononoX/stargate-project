@@ -4,9 +4,8 @@
 // clouds hide it. All of them in one layer of the scene's canvas, under the characters themselves, drawn after they moved
 // (lib/glCompositor.ts `last`), and only when one did or the sun has. Two that fall on the same place are no darker.
 // What of them falls behind the gate is a second layer (`Side`), under the gate, which hides it.
-import type { Figure } from '@stargate/shared';
-import { BONES, PELVIS, JOINTS, carried } from './body.ts';
-import { GATE_GLSL, SKIN_GLSL, bodyOn, stepped } from './glCharacter.ts';
+import { GATE_GLSL, MODEL_GLSL, SKIN_GLSL, drawModel, middleOf, stepped } from './glPerson.ts';
+import type { Model } from './rig/model.ts';
 import { scaleAt, seen, type Cover, type Ground, type Place } from './ground.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
@@ -14,8 +13,8 @@ import { PLATFORM } from '../mount.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
-/** Someone who casts one: their shape, and their place (feet, m). */
-export type Caster = { figure: Figure; bones: Float32Array; at: Place };
+/** Someone who casts one: their shape, their place (feet, m), the way they face. */
+export type Caster = { model: Model; skin: Float32Array; at: Place; facing: number };
 /** The sun on them: the way to it, how dark a shadow it makes (0 to 1) and its colour, half how wide it is in the sky (radians). */
 export type Sunlight = { from: V3; strength: number; color: V3; spread: number };
 
@@ -32,8 +31,7 @@ const MAP = 512;
 const SOFTEST = 0.045;
 
 const MAP_VS = `#version 300 es
-layout(location = 0) in vec3 a_at;
-layout(location = 3) in vec4 a_bone;
+${MODEL_GLSL}
 ${SKIN_GLSL}
 uniform vec3 u_middle;
 uniform vec3 u_side;
@@ -221,7 +219,7 @@ export class ShadowRenderer {
     }
     const side = unit(cross(Math.abs(sun.from[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0], sun.from));
     const up = cross(sun.from, side);
-    const middles = casters.map((c) => carried(c.bones, PELVIS, JOINTS.pelvis));
+    const middles = casters.map((c) => middleOf(c.model, c.skin));
     const way = (u: Record<string, WebGLUniformLocation | null>, middle: V3) => {
       gl.uniform3f(u.u_middle!, ...(middle as [number, number, number]));
       gl.uniform3f(u.u_side!, ...side);
@@ -246,10 +244,8 @@ export class ShadowRenderer {
       const [x, y] = cell(i);
       gl.viewport(x * MAP, y * MAP, MAP, MAP);
       way(map.u, middles[i]!);
-      gl.uniform4fv(map.u.u_bones!, c.bones, 0, BONES * 3 * 4);
-      const body = bodyOn(gl, c.figure);
-      gl.bindVertexArray(body.vao);
-      gl.drawElements(gl.TRIANGLES, body.count, gl.UNSIGNED_SHORT, 0);
+      gl.uniform4fv(map.u.u_bones!, c.skin);
+      drawModel(gl, c.model);
     });
 
     // What they fall on: what is nearest the eye, then each one's shadow on it.

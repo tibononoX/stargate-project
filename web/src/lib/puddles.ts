@@ -195,6 +195,13 @@ export function levelFor(field: PuddleField, cover: number): number {
   return field.sorted[Math.min(n - 1, Math.floor(cover * n))]!;
 }
 
+/** Whether water at that level covers the ground at a place of the screen, px. */
+export function underWater(field: PuddleField, level: number, x: number, y: number): boolean {
+  const i = Math.round((x - field.x0) / field.dx);
+  const j = Math.round((y - field.y0) / field.dy);
+  return i >= 0 && j >= 0 && i < field.cols && j < field.rows && field.height[j * field.cols + i]! < level;
+}
+
 /** Closed outlines of the ground below `level`, as flat lists of points (marching squares on the grid). */
 export function outlines(field: PuddleField, level: number): number[][] {
   const { cols, rows, height, x0, y0, dx, dy } = field;

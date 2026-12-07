@@ -335,9 +335,11 @@ describe('his moves', () => {
     const up = jump(ramp, foot, go(0, -1), 2);
     expect(up.m.y).toBeCloseTo(PLATFORM.height, 6);
     expect(up.m.z).toBeLessThan(PLATFORM.landing);
+    // (Or a tap: his hands do the rest.)
+    const tap = moved(foot, { ...go(0, -1), jump: true }, ramp, 1 / 60);
+    expect(tap.act).toMatchObject({ kind: 'mantle', rail: 0 });
     const short = jump(ramp, foot, go(0, -1, true), 0.02);
-    expect(short.m.y).toBeLessThan(0.1);
-    expect(short.m.z).toBeGreaterThan(PLATFORM.landing + 0.15);
+    expect(short.m.y).toBeCloseTo(PLATFORM.height, 6);
   });
 
   it('vaults the SGC\'s handrail, and lands on the floor beside the ramp', () => {

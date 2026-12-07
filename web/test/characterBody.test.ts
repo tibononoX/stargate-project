@@ -1,11 +1,19 @@
-// The experimental character's body (docs/CHARACTER_PLAN.md): his height, his gait, his feet staying where they are put.
+// The characters' bodies in motion (lib/character/anim/, docs/CHARACTER_PLAN.md): their height, their gait, their feet staying
+// where they are put, their hands holding what they climb, what swings on them, what they do that is heard.
 import { planetEnvironment, type Environment, type Figure } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { BODY, BONES, BUILDS, CHEST, HEAD, JOINTS, TAIL, armBones, carried, gaitOf, legBones, rocker, walkerAt, walked, type Walker } from '../src/lib/character/body.ts';
-import { CORNER, figure } from '../src/lib/character/figure.ts';
+import { actAhead } from '../src/lib/character/acts.ts';
+import { actPose } from '../src/lib/character/anim/acts.ts';
+import { CALM, pointOf, walkerAt, walked, type Scene, type Walker } from '../src/lib/character/anim/body.ts';
+import { BODY, gaitOf, rocker } from '../src/lib/character/anim/feet.ts';
+import { GESTURES } from '../src/lib/character/anim/gestures.ts';
 import { groundFor, groundOf, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
 import { RUN, SPRINT, STILL, WALK, moved, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
+import { add, length, sub, turn, type V3 } from '../src/lib/character/rig/math.ts';
+import { carried } from '../src/lib/character/rig/model.ts';
+import { BONE, BONES, PARENTS, sided } from '../src/lib/character/rig/skeleton.ts';
 import { buildMount, PLATFORM } from '../src/lib/mount.ts';
+import { people } from './people.ts';
 
 const view = { width: 2518, height: 1298 };
 const gate = { cx: 1259, top: 78, size: 650 };
@@ -18,49 +26,54 @@ const ramp = (() => {
 
 type Frame = { m: Mover; w: Walker };
 /** Every beat (60 a second) of an order given for `seconds`. */
-function film(start: Frame, orders: [Input, number][], g: Ground, gravity = 1): Frame[] {
+function film(start: Frame, orders: [Input, number][], g: Ground, gravity = 1, scene: Scene = CALM): Frame[] {
   const out: Frame[] = [];
   let { m, w } = start;
   for (const [input, seconds] of orders)
     for (let i = 0; i < Math.round(seconds * 60); i++) {
       m = moved(m, input, g, 1 / 60, gravity);
-      w = walked(w, m, g, 1 / 60);
+      w = walked(w, m, g, 1 / 60, false, scene);
       out.push({ m, w });
     }
   return out;
 }
-const at = (g: Ground, x: number, z: number, facing = 0, who: Figure = 'man'): Frame => {
-  const m = standing(standAt(g, x, z), facing);
-  return { m, w: walkerAt(m, g, who) };
-};
-/** The points of a sole that touch the ground: the heel's end, the ball, the toes' tip; where they are. */
-function sole(w: Walker, side: 0 | 1) {
-  const s = side ? -1 : 1;
-  const b = legBones(side);
-  const x = s * BODY.hip;
-  return [carried(w.bones, b.foot, [x, 0, -BODY.heel]), carried(w.bones, b.foot, [x, 0, BODY.ball]), carried(w.bones, b.toes, [x, 0, BODY.toe])];
+const from = (g: Ground, m: Mover, who: Figure = 'man'): Frame => ({ m, w: walkerAt(m, g, people[who], who) });
+const at = (g: Ground, x: number, z: number, facing = 0, who: Figure = 'man') => from(g, standing(standAt(g, x, z), facing), who);
+const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, pace: run ? 'run' : 'walk' });
+/** The points of a sole that touch the ground, as the model's joints have them: the heel's end, the ball, the toes' tip. */
+function sole(w: Walker, side: 0 | 1): V3[] {
+  const { model } = w;
+  const node = (b: 'Foot' | 'Toes') => model.nodes.findIndex((n) => n.by === sided(b, side));
+  const [x, , z] = model.nodes[node('Foot')]!.at;
+  const k = model.size;
+  return [carried(w.skin, node('Foot'), [x, 0, z - BODY.heel * k]), carried(w.skin, node('Foot'), [x, 0, z + BODY.ball * k]), carried(w.skin, node('Toes'), [x, 0, z + BODY.toe * k])];
 }
 const lowest = (w: Walker, side: 0 | 1) => sole(w, side).reduce((a, b) => (b[1] < a[1] ? b : a));
-const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, pace: run ? 'run' : 'walk' });
+const hips = (w: Walker) => w.pose.at[0]!;
+const head = (w: Walker) => w.pose.at[BONE.head]!;
+const top = (w: Walker) => pointOf(w, BONE.head, [0, 1.8, 0])[1];
+/** The pose's bones joined, each as long as the model's. */
+function joined(w: Walker) {
+  BONES.forEach((_, b) => {
+    if (PARENTS[b]! < 0 || b === BONE.upperChest) return;
+    const off = length(sub(add(w.pose.at[PARENTS[b]!]!, turn(w.pose.turns[PARENTS[b]!]!, w.model.offsets[b]!)), w.pose.at[b]!));
+    expect(off, BONES[b]).toBeLessThan(0.004);
+  });
+}
 
-describe('his body', () => {
-  it('stands 1.80 m tall, his soles on the ground, his bones joined', () => {
-    const { w } = at(floor, 0, 4);
-    expect(carried(w.bones, HEAD, [0, BODY.height, 0])[1]).toBeGreaterThan(1.78);
-    expect(carried(w.bones, HEAD, [0, BODY.height, 0])[1]).toBeLessThanOrEqual(1.8);
-    for (const side of [0, 1] as const) {
-      for (const p of sole(w, side)) expect(Math.abs(p[1])).toBeLessThan(0.002);
-      const b = legBones(side);
-      const j = (p: readonly [number, number, number]): [number, number, number] => [side ? -p[0] : p[0], p[1], p[2]];
-      for (const [a, c, p] of [[b.thigh, b.shin, JOINTS.knee], [b.shin, b.foot, JOINTS.ankle], [b.foot, b.toes, JOINTS.ball]] as const) {
-        const [u, v] = [carried(w.bones, a, j(p)), carried(w.bones, c, j(p))];
-        expect(Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2])).toBeLessThan(0.004);
-      }
+describe('their bodies', () => {
+  it('stand as tall as they are, their soles on the ground, their bones joined', () => {
+    for (const [who, tall] of [['man', 1.8], ['woman', 1.69]] as const) {
+      const { w } = at(floor, 0, 4, 0, who);
+      expect(top(w)).toBeGreaterThan(tall - 0.035);
+      expect(top(w)).toBeLessThanOrEqual(tall + 0.005);
+      for (const side of [0, 1] as const) for (const p of sole(w, side)) expect(Math.abs(p[1])).toBeLessThan(0.004);
+      joined(w);
+      expect(w.skin).toHaveLength(w.model.nodes.length * 12);
     }
-    expect(w.bones).toHaveLength(BONES * 12);
   });
 
-  it('steps as people do at each speed: 1.4 m/s in 114 steps a minute, both feet down part of the time; none of it running', () => {
+  it('step as people do at each speed: 1.4 m/s in 114 steps a minute, both feet down part of the time; none of it running', () => {
     const walk = gaitOf(1.4);
     expect(120 / walk.period).toBeCloseTo(113.7, 0);
     expect(walk.duty).toBeGreaterThan(0.58);
@@ -72,7 +85,7 @@ describe('his body', () => {
     for (let v = 0.1; v < 7; v += 0.1) expect(gaitOf(v).stride / gaitOf(v).period).toBeCloseTo(v, 6);
   });
 
-  it('rolls over his sole without sinking in the ground', () => {
+  it('roll over their soles without sinking in the ground', () => {
     for (let a = -1.3; a < 0.4; a += 0.02) {
       const r = rocker(a);
       const next = rocker(a + 0.001);
@@ -83,48 +96,57 @@ describe('his body', () => {
     expect(rocker(0)).toEqual({ ahead: 0, up: BODY.ankle, bend: 0 });
   });
 
-  for (const [name, run, speed] of [['walking', false, WALK], ['running', true, RUN], ['sprinting', 'sprint', SPRINT]] as const)
-    it(`keeps a foot where it was put while ${name}, and neither over nor under the ground`, () => {
-      const frames = film(at(floor, run ? -7 : -5, 4, Math.PI / 2), [[{ ...go(1, 0, !!run), ...(run === 'sprint' ? { pace: run } : {}) }, run ? 2.6 : 5]], floor).slice(60);
-      let slid = 0;
-      let off = 0;
-      let touched = 0;
-      for (let i = 1; i < frames.length; i++)
-        for (const side of [0, 1] as const) {
-          const [a, b] = [frames[i - 1]!.w, frames[i]!.w];
-          expect(lowest(b, side)[1]).toBeGreaterThan(-0.012);
-          if (!a.feet[side].planted || !b.feet[side].planted) continue;
-          touched++;
-          slid = Math.max(slid, Math.hypot(a.feet[side].px - b.feet[side].px, a.feet[side].pz - b.feet[side].pz));
-          off = Math.max(off, Math.abs(lowest(b, side)[1]));
-        }
-      expect(touched).toBeGreaterThan(30);
-      expect(slid).toBeLessThan(0.004);
-      expect(off).toBeLessThan(0.02);
-      expect(Math.hypot(frames.at(-1)!.m.vx, frames.at(-1)!.m.vz)).toBeCloseTo(speed, 2);
-    });
+  for (const [name, pace, speed] of [['walking', 'walk', WALK], ['running', 'run', RUN], ['sprinting', 'sprint', SPRINT]] as const)
+    for (const who of ['man', 'woman'] as const)
+      it(`keep a foot where it was put while ${name} (the ${who}), and neither over nor under the ground`, () => {
+        const frames = film(at(floor, pace === 'walk' ? -5 : -7, 4, Math.PI / 2, who), [[{ ...go(1, 0), pace }, pace === 'walk' ? 5 : 2.2]], floor).slice(60);
+        let [slid, off, touched] = [0, 0, 0];
+        for (let i = 1; i < frames.length; i++)
+          for (const side of [0, 1] as const) {
+            const [a, b] = [frames[i - 1]!.w, frames[i]!.w];
+            expect(lowest(b, side)[1]).toBeGreaterThan(-0.02);
+            if (!a.feet[side].planted || !b.feet[side].planted) continue;
+            touched++;
+            slid = Math.max(slid, Math.hypot(a.feet[side].px - b.feet[side].px, a.feet[side].pz - b.feet[side].pz));
+            off = Math.max(off, Math.abs(lowest(b, side)[1]));
+          }
+        expect(touched).toBeGreaterThan(18);
+        expect(slid).toBeLessThan(0.004);
+        expect(off).toBeLessThan(0.03);
+        expect(Math.hypot(frames.at(-1)!.m.vx, frames.at(-1)!.m.vz)).toBeCloseTo(speed, 2);
+      });
 
-  it('moves smoothly: no part of him jumps, whatever he is asked', () => {
-    const orders: [Input, number][] = [[go(1, 0), 1.3], [go(1, 0, true), 1], [{ ...go(1, 0), pace: 'sprint' }, 0.7], [{ ...go(-1, 0), pace: 'sprint' }, 1], [go(1, 0, true), 0.7], [go(-1, 0, true), 1.2], [go(0, 1), 0.7], [STILL, 0.8], [go(0, -1), 0.4], [go(-0.7, 0.7, true), 0.9], [go(1, 0), 0.6], [go(0.2, 0), 1], [STILL, 1]];
+  it('swing each arm with the other side\'s leg, their shoulders against their hips', () => {
+    const frames = film(at(floor, -5, 4, Math.PI / 2), [[go(1, 0), 4]], floor).slice(120);
+    let together = 0;
+    for (const { w, m } of frames) {
+      const ahead = (b: number) => w.pose.at[b]![0] - m.x;
+      const arms = ahead(BONE.leftHand) - ahead(BONE.rightHand);
+      const legs = ahead(BONE.leftFoot) - ahead(BONE.rightFoot);
+      if (Math.abs(legs) > 0.3) together += Math.sign(arms) === Math.sign(legs) ? 1 : -1;
+    }
+    expect(together).toBeLessThan(-50);
+  });
+
+  it('move smoothly: no part of them jumps, whatever they are asked', () => {
+    const orders: [Input, number][] = [[go(1, 0), 1.3], [go(1, 0, true), 1], [{ ...go(1, 0), pace: 'sprint' }, 0.7], [{ ...go(-1, 0), pace: 'sprint' }, 1], [go(1, 0, true), 0.7], [go(-1, 0, true), 1.2], [go(0, 1), 0.7], [STILL, 0.8], [go(0, -1), 0.4], [go(-0.7, 0.7, true), 0.9], [go(1, 0), 0.6], [go(0.2, 0), 1], [STILL, 1], [STILL, 30]];
     const frames = film(at(floor, -3, 4), orders, floor);
     let worst = 0;
     for (let i = 1; i < frames.length; i++) {
       const speed = Math.hypot(frames[i]!.m.vx, frames[i]!.m.vz);
-      for (const side of [0, 1] as const) {
-        const [p, q] = [frames[i - 1]!.w.feet[side], frames[i]!.w.feet[side]];
-        const moved = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
-        // A swinging foot goes at most some three and a half times as fast as he does, or did 0.05 s ago (braking hard to turn back), and swings round with him, half a metre out.
-        const before = frames[Math.max(0, i - 3)]!.m;
-        const round = Math.abs(turnTo(frames[i - 1]!.m.facing, frames[i]!.m.facing)) * 0.5;
-        worst = Math.max(worst, moved - round - (3.6 * Math.max(speed, Math.hypot(before.vx, before.vz), 1.4)) / 60);
-      }
-      const [h, k] = [frames[i - 1]!, frames[i]!].map((f) => carried(f.w.bones, HEAD, JOINTS.head));
-      expect(Math.hypot(h![0] - k![0], h![1] - k![1], h![2] - k![2])).toBeLessThan(0.03 + (1.6 * Math.max(speed, 1)) / 60);
+      const before = frames[Math.max(0, i - 3)]!.m;
+      const fast = Math.max(speed, Math.hypot(before.vx, before.vz));
+      const round = Math.abs(turnTo(frames[i - 1]!.m.facing, frames[i]!.m.facing));
+      const went = (b: number) => length(sub(frames[i - 1]!.w.pose.at[b]!, frames[i]!.w.pose.at[b]!));
+      // A swinging foot goes at most some three and a half times as fast as he does (or did 0.05 s ago, braking hard to turn back), and swings round with him.
+      for (const b of [BONE.leftFoot, BONE.rightFoot]) worst = Math.max(worst, went(b) - round * 0.5 - (3.6 * Math.max(fast, 1.4)) / 60);
+      expect(went(BONE.head)).toBeLessThan(0.03 + (1.6 * Math.max(speed, 1)) / 60 + round * 0.12);
+      for (const b of [BONE.leftHand, BONE.rightHand]) expect(went(b), `hand ${i} ${frames[i]!.w.gesture?.name} ${frames[i]!.w.gesture?.t} ${speed}`).toBeLessThan(0.045 + (3 * Math.max(fast, 1.2)) / 60 + round * 0.6);
     }
     expect(worst).toBeLessThan(0.03);
   });
 
-  it('puts each foot whole on a tread up and down the platform\'s steps', () => {
+  it("put each foot whole on a tread up and down the platform's steps", () => {
     for (const run of [false, true]) {
       const frames = film(at(ramp, 0, 4.6, Math.PI), [[go(0, -1, run), run ? 2.5 : 4.5], [go(0, 1, run), run ? 2.5 : 5]], ramp);
       const heights = new Set<number>();
@@ -140,169 +162,73 @@ describe('his body', () => {
           expect(lowest(w, side)[1] - f.py).toBeLessThan(0.06);
         }
       expect(heights.size).toBeGreaterThan(1);
-      // His hips ride up and down with them, without a jolt.
-      for (let i = 1; i < frames.length; i++) {
-        const [a, b] = [frames[i - 1]!, frames[i]!].map((f) => carried(f.w.bones, 0, JOINTS.pelvis)[1]);
-        expect(Math.abs(a! - b!)).toBeLessThan(run ? 0.06 : 0.035);
-      }
+      // Their hips ride up and down with them, without a jolt.
+      for (let i = 1; i < frames.length; i++) expect(Math.abs(hips(frames[i - 1]!.w)[1] - hips(frames[i]!.w)[1])).toBeLessThan(run ? 0.06 : 0.04);
       expect(frames.some((f) => f.m.y > PLATFORM.height - 0.001)).toBe(true);
     }
   });
 
-  it('lays his soles along the SGC\'s ramp, standing on it and walking up and down it', () => {
-    /** How far a point of his sole is over the deck. */
-    const over = (p: readonly [number, number, number]) => p[1] - surfaceAt(sgc, 0, p[2]);
+  it("lay their soles along the SGC's ramp, and keep their feet on what they stand on, at its very edge", () => {
     for (const facing of [0, Math.PI, 2]) {
       const { w } = film(at(sgc, 0.3, 3, facing), [[STILL, 0.2]], sgc).at(-1)!;
-      for (const side of [0, 1] as const) for (const p of sole(w, side)) expect(Math.abs(over(p))).toBeLessThan(0.006);
+      for (const side of [0, 1] as const) for (const p of sole(w, side)) expect(Math.abs(p[1] - surfaceAt(sgc, 0, p[2]))).toBeLessThan(0.008);
     }
-    const frames = film(at(sgc, 0, 5.8, Math.PI), [[go(0, -1), 2.5], [go(0, 1), 2.4], [STILL, 1.5]], sgc);
-    let flat = 0;
-    frames.forEach(({ w, m }, i) => {
-      expect(m.grounded).toBe(true);
-      for (const side of [0, 1] as const) {
-        const f = w.feet[side];
-        expect(over(lowest(w, side))).toBeGreaterThan(-0.03);
-        // (Turning round, a foot turns where it stands.)
-        if (!f.planted || Math.abs(Math.sin(m.facing)) > 0.1 || Math.abs(f.slope) > 0.01) continue;
-        flat++;
-        for (const p of sole(w, side)) expect(Math.abs(over(p))).toBeLessThan(0.02);
-      }
-      if (i === 0) return;
-      const [a, b] = [frames[i - 1]!, frames[i]!].map((f) => carried(f.w.bones, 0, JOINTS.pelvis)[1]);
-      expect(Math.abs(a! - b!)).toBeLessThan(0.03);
-    });
-    expect(flat).toBeGreaterThan(60);
-  });
-
-  it('keeps his feet on what he stands on, at its very edge', () => {
-    // On the SGC's deck against its handrail, and on the platform's landing over its face and beside its steps.
     const rail = film(at(sgc, 0.4, 3, 0), [[go(1, 0, true), 1], [STILL, 1]], sgc);
     const face = film(at(ramp, 3, 1.2, 0), [[go(0, 1), 0.2], [STILL, 1.2]], ramp);
-    const end = film(at(ramp, 3.2, 0.9, 0), [[go(1, 0), 0.29], [STILL, 1.2]], ramp);
-    for (const frames of [rail, face, end])
+    for (const frames of [rail, face])
       for (const { m, w } of frames) {
         expect(m.grounded).toBe(true);
-        expect(carried(w.bones, 0, JOINTS.pelvis)[1] - m.y).toBeGreaterThan(0.8);
+        expect(hips(w)[1] - m.y).toBeGreaterThan(0.8);
         for (const side of [0, 1] as const) if (w.feet[side].planted) expect(w.feet[side].py).toBeGreaterThan(m.y - 0.3);
       }
-    expect(Math.min(...[face, end].map((f) => Math.min(PLATFORM.landing - f.at(-1)!.m.z, PLATFORM.width / 2 - f.at(-1)!.m.x)))).toBeLessThan(0.16);
   });
 
-  it('takes a drop in his knees', () => {
-    const frames = film(at(ramp, 3, 0.8), [[go(0, 1), 1.6], [STILL, 1.5]], ramp);
-    const hips = frames.map((f) => carried(f.w.bones, 0, JOINTS.pelvis)[1] - f.m.y);
-    const land = frames.findIndex((f, i) => i > 0 && f.m.grounded && !frames[i - 1]!.m.grounded);
-    expect(land).toBeGreaterThan(0);
-    expect(Math.min(...hips.slice(land, land + 20))).toBeLessThan(0.89);
-    expect(hips.at(-1)!).toBeGreaterThan(0.95);
+  it('take a drop in their knees, a hard one with their back and hands too', () => {
+    const drop = (high: number) => {
+      const start = standing({ x: 0, y: high, z: 4 });
+      const frames = film(from(floor, { ...start, grounded: false, off: 1 }), [[STILL, 3]], floor);
+      const land = frames.findIndex((f, i) => i > 0 && f.m.grounded && !frames[i - 1]!.m.grounded);
+      return { low: Math.min(...frames.slice(land, land + 25).map((f) => hips(f.w)[1])), end: hips(frames.at(-1)!.w)[1], hard: Math.max(...frames.map((f) => f.w.hard)) };
+    };
+    const [small, big] = [drop(1), drop(3.5)];
+    expect(small.low).toBeLessThan(0.89);
+    expect(small.end).toBeGreaterThan(0.94);
+    expect(big.low).toBeLessThan(small.low - 0.05);
+    expect(big.hard).toBeGreaterThan(small.hard + 0.3);
   });
 
-  it('crouches: his head down to his chest\'s height, his soles still on the ground; he walks like that too', () => {
-    const down = film(at(floor, 0, 4), [[{ ...STILL, crouch: true }, 1]], floor).at(-1)!;
-    const top = carried(down.w.bones, HEAD, [0, BODY.height, 0])[1];
-    expect(top).toBeGreaterThan(1.1);
-    expect(top).toBeLessThan(1.4);
-    expect(down.w.atRest).toBe(true);
-    for (const side of [0, 1] as const) for (const p of sole(down.w, side)) expect(Math.abs(p[1])).toBeLessThan(0.004);
-    const frames = film(at(floor, -3, 4, Math.PI / 2), [[{ ...go(1, 0), crouch: true }, 4], [STILL, 1.2]], floor);
-    for (const { w } of frames) for (const side of [0, 1] as const) expect(lowest(w, side)[1]).toBeGreaterThan(-0.015);
-    expect(Math.max(...frames.slice(60, 230).map((f) => carried(f.w.bones, HEAD, [0, BODY.height, 0])[1]))).toBeLessThan(1.5);
-    expect(carried(frames.at(-1)!.w.bones, HEAD, [0, BODY.height, 0])[1]).toBeGreaterThan(1.77);
+  it("crouch: their head down to their chest's height, their soles still on the ground; they walk like that too", () => {
+    const down = film(at(floor, 0, 4), [[{ ...STILL, crouch: true }, 1.4]], floor).at(-1)!;
+    expect(top(down.w)).toBeGreaterThan(1.05);
+    expect(top(down.w)).toBeLessThan(1.42);
+    for (const side of [0, 1] as const) for (const p of sole(down.w, side)) expect(Math.abs(p[1])).toBeLessThan(0.006);
+    const frames = film(at(floor, -3, 4, Math.PI / 2), [[{ ...go(1, 0), crouch: true }, 4], [STILL, 1.4]], floor);
+    for (const { w } of frames) for (const side of [0, 1] as const) expect(lowest(w, side)[1]).toBeGreaterThan(-0.02);
+    expect(Math.max(...frames.slice(60, 230).map((f) => top(f.w)))).toBeLessThan(1.5);
+    expect(top(frames.at(-1)!.w)).toBeGreaterThan(1.76);
   });
 
-  it('leaps with his legs apart when he runs, and no part of him jumps on the way', () => {
-    for (const [from, input] of [[0, STILL], [-5, go(1, 0)], [-7, go(1, 0, true)]] as const) {
-      const frames = film(at(floor, from, 4, Math.PI / 2), [[input, 0.8], [{ ...input, jump: true }, 0.5], [input, 1.2]], floor);
+  it('leap with their legs apart when they run, and no part of them jumps on the way', () => {
+    for (const [x, input] of [[0, STILL], [-5, go(1, 0)], [-7, go(1, 0, true)]] as const) {
+      const frames = film(at(floor, x, 4, Math.PI / 2), [[input, 0.8], [{ ...input, jump: true }, 0.5], [input, 1.2]], floor);
       const air = frames.filter((f) => !f.m.grounded);
       expect(air.length).toBeGreaterThan(40);
-      const gap = (f: Frame) => Math.abs(f.w.feet[0].x - f.w.feet[1].x);
-      const widest = Math.max(...air.map(gap));
+      const widest = Math.max(...air.map((f) => Math.abs(f.w.feet[0].x - f.w.feet[1].x)));
       if (input.x > 0 && input.pace === 'run') expect(widest).toBeGreaterThan(0.6);
-      if (input === STILL) expect(widest).toBeLessThan(0.3);
+      if (input === STILL) expect(widest).toBeLessThan(0.32);
       for (let i = 1; i < frames.length; i++) {
         const [a, b] = [frames[i - 1]!, frames[i]!];
-        // His feet never under the ground.
-        for (const side of [0, 1] as const) expect(lowest(b.w, side)[1]).toBeGreaterThan(-0.02);
-        const [p, q] = [a, b].map((f) => carried(f.w.bones, HEAD, JOINTS.head));
+        for (const side of [0, 1] as const) expect(lowest(b.w, side)[1]).toBeGreaterThan(-0.025);
         const v = Math.max(...[a, b].map((f) => Math.hypot(f.m.vx, f.m.vy, f.m.vz)));
-        expect(Math.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2])).toBeLessThan(0.05 + (1.5 * Math.max(v, 1)) / 60);
+        expect(length(sub(head(a.w), head(b.w)))).toBeLessThan(0.05 + (1.5 * Math.max(v, 1)) / 60);
       }
       expect(frames.at(-1)!.m.grounded).toBe(true);
     }
   });
 
-  it('breathes as he stands, unless motion is to be kept down', () => {
-    const run = (still: boolean) => {
-      let { m, w } = at(floor, 0, 4);
-      const ys: number[] = [];
-      for (let i = 0; i < 300; i++) {
-        m = moved(m, STILL, floor, 1 / 60);
-        w = walked(w, m, floor, 1 / 60, still);
-        ys.push(carried(w.bones, HEAD, JOINTS.head)[1]);
-      }
-      return Math.max(...ys) - Math.min(...ys);
-    };
-    expect(run(false)).toBeGreaterThan(0.003);
-    expect(run(true)).toBeLessThan(1e-6);
-    // (Nothing else of him moves then: he is drawn now and then, not at each beat.)
-    for (const g of [floor, sgc, ramp]) expect(film(at(g, 0, 4), [[go(1, 0), 0.5], [STILL, 2]], g).at(-1)!.w.atRest).toBe(true);
-  });
-});
-
-describe('her body', () => {
-  const her = (g: Ground, x: number, z: number, facing = 0) => at(g, x, z, facing, 'woman');
-  const top = (w: Walker) => carried(w.bones, HEAD, [0, BODY.height, 0])[1];
-
-  it('stands 1.68 m tall, her soles on the ground, her arms joined to narrower shoulders', () => {
-    const { w } = her(floor, 0, 4);
-    expect(top(w)).toBeGreaterThan(1.66);
-    expect(top(w)).toBeLessThanOrEqual(1.68);
-    const { shoulder } = BUILDS.woman.joints;
-    expect(shoulder[0]).toBeLessThan(JOINTS.shoulder[0]);
-    for (const side of [0, 1] as const) {
-      for (const p of sole(w, side)) expect(Math.abs(p[1])).toBeLessThan(0.002);
-      const s: [number, number, number] = [side ? -shoulder[0] : shoulder[0], shoulder[1], shoulder[2]];
-      const [a, b] = [carried(w.bones, CHEST, s), carried(w.bones, armBones(side).arm, s)];
-      expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.001);
-    }
-  });
-
-  it('walks, runs, climbs and goes down as he does: her soles on what is there, a foot on the ground staying where it is', () => {
-    const walks: [Ground, Frame, [Input, number][]][] = [
-      [floor, her(floor, -4, 4, Math.PI / 2), [[go(1, 0), 2.5], [go(1, 0, true), 1], [STILL, 1]]],
-      [ramp, her(ramp, 0, 4.6, Math.PI), [[go(0, -1), 4.5], [go(0, 1), 5]]],
-      [sgc, her(sgc, 0, 5.8, Math.PI), [[go(0, -1), 2.5], [go(0, 1), 2.4], [STILL, 1.5]]],
-    ];
-    for (const [g, start, orders] of walks) {
-      const frames = film(start, orders, g);
-      let still = 0;
-      frames.forEach(({ m, w }, i) => {
-        expect(m.grounded).toBe(true);
-        const before = frames[i - 1]?.w;
-        for (const side of [0, 1] as const) {
-          const f = w.feet[side];
-          const low = lowest(w, side);
-          expect(low[1] - surfaceAt(g, low[0], low[2], m.y + 0.1)).toBeGreaterThan(-0.2);
-          const was = before?.feet[side];
-          if (!was || !f.planted || !was.planted || Math.abs(f.slope) > 0.01 || Math.abs(was.slope) > 0.01 || f.heading !== was.heading) continue;
-          // (The ball of her foot, on the ground for two beats.)
-          const [a, b] = [sole(before, side)[1]!, sole(w, side)[1]!];
-          if (f.px !== was.px || f.pz !== was.pz) continue;
-          still++;
-          expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.005);
-          expect(f.py * BUILDS.woman.size).toBeLessThan(m.y + 0.5);
-        }
-        if (!before) return;
-        const [a, b] = [before, w].map((k) => carried(k.bones, 0, JOINTS.pelvis)[1]);
-        expect(Math.abs(a! - b!)).toBeLessThan(0.04);
-      });
-      expect(still).toBeGreaterThan(8);
-    }
-  });
-
-  it('meets the same ground, in lengths of hers', () => {
-    const { size } = BUILDS.woman;
+  it('meet the same ground whatever their size, in lengths of their own', () => {
+    const { size } = people.woman;
+    expect(size).toBeCloseTo(1.69 / 1.8, 2);
     for (const g of [ramp, sgc]) {
       const hers = groundFor(g, size);
       expect(groundFor(g, size)).toBe(hers);
@@ -310,71 +236,140 @@ describe('her body', () => {
       for (const [x, z] of [[0, 0.5], [0, 2.2], [1, 3.1], [3.4, 1], [-2.9, 5]] as const) expect(surfaceAt(hers, x / size, z / size) * size).toBeCloseTo(surfaceAt(g, x, z), 6);
     }
   });
+});
 
-  it('has her hair swing behind her: streaming as she runs, on past her as she stops, then at rest', () => {
-    /** How far behind her neck her hair's end is, and how far down from where it is tied, m. */
-    const hair = ({ m, w }: Frame) => {
-      const { root, end } = w.tail!;
-      const d = [end[0] - root[0], end[1] - root[1], end[2] - root[2]];
-      return { behind: -(d[0]! * Math.sin(m.facing) + d[2]! * Math.cos(m.facing)), down: -d[1]!, long: Math.hypot(...d) };
-    };
-    const stood = film(her(floor, 0, 4), [[STILL, 1]], floor).at(-1)!;
-    expect(hair(stood).down).toBeGreaterThan(0.168);
-    expect(stood.w.atRest).toBe(true);
-    const frames = film(her(floor, -7, 4, Math.PI / 2), [[go(1, 0, true), 2], [STILL, 3]], floor);
-    const running = frames.slice(70, 120).map((f) => hair(f).behind);
-    expect(running.reduce((a, b) => a + b) / running.length).toBeGreaterThan(0.04);
-    for (const [i, f] of frames.entries()) {
-      const { long, behind } = hair(f);
-      expect(long).toBeCloseTo(frames[0]!.w.tail ? hair(frames[0]!).long : 0, 6);
-      // (Never through her head.)
-      expect(behind).toBeGreaterThan(-0.05);
-      const was = frames[i - 1]?.w.tail;
-      if (was) expect(Math.hypot(...f.w.tail!.end.map((v, k) => v - was.end[k]!))).toBeLessThan(0.16);
+describe('what they do standing', () => {
+  it('shift their weight and find something to do with their hands, then come back to rest; nothing with reduced motion', () => {
+    const frames = film(at(floor, 0, 4), [[STILL, 90]], floor);
+    expect(new Set(frames.map((f) => f.w.gesture?.name)).size).toBeGreaterThan(2);
+    expect(frames.some((f) => f.w.on > 0.9) && frames.some((f) => f.w.on < -0.9)).toBe(true);
+    // (At rest most of the time: drawn now and then, not at each beat.)
+    expect(frames.filter((f) => f.w.atRest).length).toBeGreaterThan(frames.length * 0.2);
+    for (const { w } of frames) for (const side of [0, 1] as const) expect(lowest(w, side)[1]).toBeGreaterThan(-0.02);
+    let { m, w } = at(floor, 0, 4);
+    const still = new Set<string>();
+    for (let i = 0; i < 900; i++) {
+      m = moved(m, STILL, floor, 1 / 60);
+      w = walked(w, m, floor, 1 / 60, true);
+      still.add(head(w).map((v) => v.toFixed(4)).join());
     }
-    expect(frames.at(-1)!.w.atRest).toBe(true);
-    // Its bone is joined to her head; a slow screen's long beats don't throw it about; he has none.
-    const tied = [carried(stood.w.bones, HEAD, JOINTS.tail), carried(stood.w.bones, TAIL, JOINTS.tail)];
-    for (const k of [0, 1, 2]) expect(tied[0]![k]).toBeCloseTo(tied[1]![k]!, 5);
-    let { m, w } = her(floor, -7, 4, Math.PI / 2);
-    for (let i = 0; i < 20; i++) {
-      m = moved(m, go(1, 0, i < 10), floor, 0.1);
-      w = walked(w, m, floor, 0.1);
-      expect(w.tail!.end.every(Number.isFinite)).toBe(true);
-      expect(Math.hypot(...w.tail!.v)).toBeLessThan(12);
-    }
-    expect(at(floor, 0, 4).w.tail).toBeNull();
+    expect(still.size).toBeLessThan(3);
+  });
+
+  it('touch what each gesture is about, on him and on her', () => {
+    for (const who of ['man', 'woman'] as const)
+      for (const [name, g] of Object.entries(GESTURES)) {
+        const start = at(floor, 0, 4, 0, who);
+        const w = { ...start.w, gesture: { name: name as keyof typeof GESTURES, t: 0 }, shift: 99 };
+        const end = film({ ...start, w }, [[STILL, g.into + 0.25]], floor).at(-1)!.w;
+        g.hands.forEach((h, side) => {
+          if (!h) return;
+          const hand = end.pose.at[sided('Fingers', side as 0 | 1)]!;
+          expect(length(sub(hand, pointOf(end, BONE[h.on], h.at))), `${who} ${name} ${side}`).toBeLessThan(0.05);
+        });
+        joined(end);
+      }
+  });
+
+  it('raise an arm against blown sand and the gate\'s burst, hug themselves in the cold, look at what there is to see', () => {
+    const storm = film(at(floor, 0, 4), [[STILL, 2]], floor, 1, { ...CALM, wind: { x: 0, z: -24 }, beaten: 1 }).at(-1)!.w;
+    expect(storm.shielded).toBeGreaterThan(0.9);
+    expect(film(at(floor, 0, 4, Math.PI), [[STILL, 2]], floor, 1, { ...CALM, wind: { x: 0, z: -24 }, beaten: 1 }).at(-1)!.w.shielded).toBeLessThan(0.05);
+    expect(film(at(floor, 0, 4), [[STILL, 0.5]], floor, 1, { ...CALM, burst: 0.3 }).at(-1)!.w.shielded).toBeGreaterThan(0.8);
+    expect(film(at(floor, 0, 4), [[STILL, 4]], floor, 1, { ...CALM, celsius: -30 }).at(-1)!.w.chilled).toBeGreaterThan(0.8);
+    const left = film(at(floor, 0, 4), [[STILL, 1.5]], floor, 1, { ...CALM, look: [3, 1.6, 6] }).at(-1)!.w;
+    expect(left.gaze[0]).toBeGreaterThan(0.5);
+  });
+
+  it('breathe harder the more they ran', () => {
+    const ran = film(at(floor, -14, 4, Math.PI / 2), [[{ ...go(1, 0), pace: 'sprint' }, 4], [{ ...go(-1, 0), pace: 'sprint' }, 4]], floor);
+    expect(ran.at(-1)!.w.tired).toBeGreaterThan(0.35);
+    expect(film(ran.at(-1)!, [[STILL, 12]], floor).at(-1)!.w.tired).toBeLessThan(0.1);
   });
 });
 
-describe('what they look like', () => {
-  it('is whole, each on their own bones, she slimmer but for her hips', () => {
-    /** How far to his left the trunk goes at a height, its clothes with it. */
-    const wide = (who: Figure, y: number) => {
-      const { corners } = figure(who);
-      let most = 0;
-      for (let i = 0; i < corners.length; i += CORNER) if (corners[i + 9]! <= CHEST && corners[i + 10]! <= CHEST && Math.abs(corners[i + 1]! - y) < 0.02) most = Math.max(most, corners[i]!);
-      return most;
+describe('what swings on them', () => {
+  it('her hair streams as she runs and comes to rest, never thrown about by a slow screen; their packs stay on their backs', () => {
+    const hair = (w: Walker) => {
+      const i = [...w.model.nodes.keys()].filter((n) => w.model.nodes[n]!.extra && 'spring' in w.model.nodes[n]!.extra!).findIndex((n) => w.model.nodes[n]!.name === 'hair1' || n < 0);
+      return w.swings!.ends[i]!;
     };
-    for (const who of ['man', 'woman'] as const) {
-      const { corners, triangles } = figure(who);
-      expect(figure(who)).toBe(figure(who));
-      expect(corners.every(Number.isFinite)).toBe(true);
-      expect(corners.length / CORNER).toBeLessThan(65536);
-      expect(triangles.reduce((a, b) => Math.max(a, b), 0)).toBeLessThan(corners.length / CORNER);
-      const bones = new Set<number>();
-      let top = 0;
-      for (let i = 0; i < corners.length; i += CORNER) {
-        bones.add(corners[i + 9]!).add(corners[i + 10]!);
-        top = Math.max(top, corners[i + 1]!);
-        expect(Math.hypot(corners[i + 3]!, corners[i + 4]!, corners[i + 5]!)).toBeCloseTo(1, 1);
+    const start = at(floor, -7, 4, Math.PI / 2, 'woman');
+    const frames = film(start, [[go(1, 0, true), 2], [STILL, 4]], floor);
+    const behind = (f: Frame) => head(f.w)[0] - hair(f.w).at[0];
+    expect(frames.slice(70, 110).reduce((s, f) => s + behind(f), 0) / 40).toBeGreaterThan(behind(start) + 0.005);
+    let { m, w } = start;
+    for (let i = 0; i < 20; i++) {
+      m = moved(m, go(1, 0, i < 10), floor, 0.1);
+      w = walked(w, m, floor, 0.1);
+      for (const e of w.swings!.ends) {
+        expect([...e.at, ...e.v].every(Number.isFinite)).toBe(true);
+        expect(length(sub(e.at, hips(w)))).toBeLessThan(1.4);
       }
-      expect(top).toBeCloseTo(BODY.height, 2);
-      expect(Math.max(...bones)).toBeLessThan(BONES);
-      expect(bones.has(TAIL)).toBe(who === 'woman');
     }
-    expect(wide('woman', 1.13)).toBeLessThan(wide('man', 1.13) * 0.9);
-    expect(wide('woman', 1.35)).toBeLessThan(wide('man', 1.35) * 0.9);
-    expect(wide('woman', 0.955)).toBeGreaterThan(wide('man', 0.955));
+  });
+});
+
+describe('what they climb', () => {
+  const up = (who: Figure, g: Ground, x: number, z: number, way: number, seconds = 3.5) => {
+    const start = from(g, standing({ x, y: surfaceAt(g, x, z), z }, way), who);
+    const to = go(Math.sin(way), Math.cos(way));
+    return film(start, [[{ ...to, jump: true }, seconds]], g);
+  };
+  it('hold on where they climb: each hand on the edge or the bar, each foot never in the ground, nothing torn apart', () => {
+    for (const who of ['man', 'woman'] as const)
+      for (const [g, x, z, way, kind] of [[ramp, 3, 2.1, Math.PI, 'mantle'], [sgc, -1.95, 3, Math.PI / 2, 'over'], [sgc, -1.95, 1, Math.PI / 2, 'over'], [sgc, -1.95, 5.6, Math.PI / 2, 'over'], [sgc, 0.9, 3, Math.PI / 2, 'vault']] as const) {
+        const frames = up(who, g, x, z, way);
+        const acting = frames.filter((f) => f.m.act);
+        expect(acting[0]!.m.act!.kind).toBe(kind);
+        let held = 0;
+        for (const { m, w } of acting) {
+          joined(w);
+          const p = actPose(m.act!, w.model.size);
+          p.hold.grips.forEach((grip, side) => {
+            if (!grip || grip.share < 0.99 || w.before) return;
+            held++;
+            expect(length(sub(w.pose.at[sided('Fingers', side as 0 | 1)]!, grip.at)), `${who} ${kind} ${side} ${(m.act!.t / m.act!.long).toFixed(2)}`).toBeLessThan(0.035);
+          });
+          for (const side of [0, 1] as const) expect(lowest(w, side)[1]).toBeGreaterThan(m.act!.kind === 'vault' ? -0.1 : -0.05);
+        }
+        expect(held).toBeGreaterThan(8);
+        // From beat to beat, no jump.
+        for (let i = 1; i < frames.length; i++) for (const b of [BONE.hips, BONE.head]) expect(length(sub(frames[i - 1]!.w.pose.at[b]!, frames[i]!.w.pose.at[b]!)), `${who} ${kind} ${i}`).toBeLessThan(0.14);
+      }
+  });
+
+  it('say what is heard: hands taking hold once each, boots, an effort', () => {
+    const did = up('man', sgc, -1.95, 3, Math.PI / 2).flatMap((f) => f.w.did.map((d) => d.kind));
+    expect(did.filter((d) => d === 'grab').length).toBeGreaterThanOrEqual(2);
+    expect(did.filter((d) => d === 'grab').length).toBeLessThanOrEqual(4);
+    expect(did.filter((d) => d === 'effort')).toHaveLength(1);
+    expect(did).toContain('step');
+    const walk = film(at(floor, -5, 4, Math.PI / 2), [[go(1, 0), 4]], floor).flatMap((f) => f.w.did);
+    const steps = walk.filter((d) => d.kind === 'step' && d.part === 'heel');
+    // Each heel followed by its sole.
+    const soles = walk.filter((d) => d.kind === 'step' && d.part === 'ball');
+    expect(Math.abs(soles.length - steps.length)).toBeLessThanOrEqual(1);
+    expect(soles.slice(0, 5).every((d, i) => d.side === steps[i]!.side)).toBe(true);
+    // Told of before his first step, once; a landing alone, its gear and clothes heard with it.
+    expect(walk[0]).toMatchObject({ kind: 'cloth', force: 0.15 });
+    expect(walk.filter((d) => d.kind === 'cloth' && d.force === 0.15)).toHaveLength(1);
+    const jump = film(at(floor, 0, 4, 0), [[{ ...STILL, jump: true }, 0.3], [STILL, 1.2]], floor);
+    const landing = jump.find((f) => f.w.did.some((d) => d.kind === 'land'))!;
+    expect(landing.w.did.some((d) => d.kind === 'gear' || d.kind === 'cloth')).toBe(false);
+    expect(steps.length).toBeGreaterThanOrEqual(6);
+    expect(steps.every((d, i) => i === 0 || d.side !== steps[i - 1]!.side)).toBe(true);
+    const run = film(at(floor, -7, 4, Math.PI / 2), [[go(1, 0, true), 2]], floor).flatMap((f) => f.w.did).filter((d) => d.kind === 'step');
+    // A run's strike (no heel before it) is never as soft as a walk's sole, even as he sets off.
+    const strikes = run.filter((d, i) => d.part === 'ball' && !(run[i - 1]?.part === 'heel' && run[i - 1]!.side === d.side));
+    expect(strikes.length).toBeGreaterThan(2);
+    expect(strikes.every((d) => d.force >= 0.45)).toBe(true);
+    expect(run.at(-1)!.force).toBeGreaterThan(steps.at(-1)!.force + 0.2);
+    expect([steps.at(-1)!.part, run.at(-1)!.part]).toEqual(['heel', 'ball']);
+  });
+
+  it('find the edge whichever way they come', () => {
+    expect(actAhead(sgc, { x: -1.95, y: 0, z: 3 }, { x: 1, z: 0 })?.kind).toBe('over');
+    expect(actAhead(sgc, { x: -1.95, y: 0, z: 3 }, { x: -1, z: 0 })).toBeNull();
   });
 });

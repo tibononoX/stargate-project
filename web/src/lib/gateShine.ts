@@ -1,5 +1,5 @@
 // The gate's own light on what stands in front of it (docs/CHARACTER_PLAN.md phase 3): the characters
-// (lib/character/glCharacter.ts) and, on Earth, the SGC's ramp (lib/glRamp.ts). The same lights as the land's
+// (lib/character/glPerson.ts) and, on Earth, the SGC's ramp (lib/glRamp.ts). The same lights as the land's
 // (lib/gateLight.ts), here as lamps in metres (lib/character/ground.ts: x to the right, y up, z towards the viewer from
 // the ring's plane): the event horizon a wide blue disc, the lit chevrons small orange ones. Pure.
 import { HORIZON } from './eventHorizon.ts';

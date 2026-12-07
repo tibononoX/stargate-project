@@ -1,5 +1,6 @@
 // What lights the characters and Earth's ramp, and where their shadows fall (docs/CHARACTER_PLAN.md phase 3).
 import { describe, expect, it } from 'vitest';
+import { people } from './people.ts';
 import { characterLight, sunlightOf, type CharacterSun } from '../src/lib/character/light.ts';
 import { groundMesh, shadowBox, type Caster } from '../src/lib/character/glShadow.ts';
 import { groundOf, seen } from '../src/lib/character/ground.ts';
@@ -86,7 +87,7 @@ describe('his shadow', () => {
   });
 
   it('falls away from the sun, longer as it gets lower, within the view', () => {
-    const him: Caster = { figure: 'man', bones: new Float32Array(0), at: { x: 0, y: 0, z: 4 } };
+    const him: Caster = { model: people.man, skin: new Float32Array(0), at: { x: 0, y: 0, z: 4 }, facing: 0 };
     const box = (sun: CharacterSun) => shadowBox([him], ground, sunlightOf(sun, white)!.from)!;
     const feet = seen(ground.eye, him.at);
     const right = box({ ...noon, across: -0.8, up: 0.5, ahead: 0 });

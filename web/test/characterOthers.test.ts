@@ -1,6 +1,7 @@
 // The other players' characters (lib/character/others.ts): what a page tells of its own, and how another's goes on from there.
 import { clientEvents, type CharacterState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
+import { people } from './people.ts';
 import { boundless, groundOf, onScreen, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
 import { STILL, moved, standing, type Input, type Mover } from '../src/lib/character/moves.ts';
 import { forgetOthers, onOthers, otherAt, otherIds, otherMoved, otherNews, otherTold, stateOf, takeCharacters, worthSaying, type Other } from '../src/lib/character/others.ts';
@@ -30,7 +31,7 @@ function play(orders: [Input, number][], g: Ground, theirs: Ground, start: Mover
         post.push({ at: t + late, state });
       }
       let shown: Mover | null = null;
-      for (; told < post.length && post[told]!.at <= t; told++) o = o ? otherTold(o, post[told]!.state, free) : otherAt(post[told]!.state, free);
+      for (; told < post.length && post[told]!.at <= t; told++) o = o ? otherTold(o, post[told]!.state, free) : otherAt(post[told]!.state, free, people.man);
       if (o) ({ shown, ...o } = otherMoved(o, free, theirs, 1 / 60, 1, false, false));
       frames.push({ t, mine: m, shown });
     }
@@ -104,7 +105,7 @@ describe("another player's character", () => {
     const free = boundless(big);
     const running = { ...stateOf(start, STILL, big), goX: -1, vx: -5, pace: 'sprint' as const };
     for (const crouch of [false, true]) {
-      let o = otherAt({ ...running, crouch }, free);
+      let o = otherAt({ ...running, crouch }, free, people.man);
       const xs: number[] = [];
       for (let i = 0; i < 180; i++) {
         o = otherMoved(o, free, big, 1 / 60, 1, false, false);
@@ -119,7 +120,7 @@ describe("another player's character", () => {
 
   it('is put where he is when that is too far to walk, as when another comes in his place', () => {
     const free = boundless(big);
-    let o = otherAt(stateOf(start, STILL, big), free);
+    let o = otherAt(stateOf(start, STILL, big), free, people.man);
     const there = { ...stateOf(start, STILL, big), x: 3 };
     o = otherTold(o, there, free);
     expect(otherMoved(o, free, big, 1 / 60, 1, false, false).shown.x).toBe(3);
@@ -134,10 +135,24 @@ describe("another player's character", () => {
     const [man, woman] = (['man', 'woman'] as const).map((f) => stateOf(start, STILL, big, f)) as [CharacterState, CharacterState];
     expect(clientEvents['character:move'].safeParse({ planetId: 1, state: woman }).success).toBe(true);
     expect(worthSaying(man, woman, 80)).toBe(true);
-    const o = otherAt(man, free);
-    expect(o.w.figure).toBe('man');
-    expect(otherTold(o, woman, free).w.figure).toBe('woman');
-    expect(otherAt(woman, free).w.figure).toBe('woman');
+    const o = otherAt(man, free, people.man);
+    expect(o.w.model).toBe(people.man);
+    expect(otherTold(o, woman, free, people.woman).w.model).toBe(people.woman);
+  });
+
+  it('climbs there as on his own page: up the side of the ramp, waiting on it, along it and over', () => {
+    const at = standing({ x: -1.95, y: 0, z: 3 }, Math.PI / 2);
+    const up = { ...go(1, 0), jump: true };
+    const { frames, messages } = play([[STILL, 0.3], [up, 0.3], [STILL, 2], [go(0, 1), 1], [STILL, 0.5], [go(1, 0), 1.6], [STILL, 1]], big, big, at);
+    const kinds = new Set(frames.map((f) => f.shown?.act?.kind));
+    expect(kinds.has('over')).toBe(true);
+    expect(frames.some((f) => f.shown?.act?.clings)).toBe(true);
+    const last = frames.at(-1)!;
+    expect(last.mine.act).toBeNull();
+    expect(last.mine.x).toBeGreaterThan(-1.1);
+    expect(last.shown!.y).toBeCloseTo(last.mine.y, 1);
+    expect(Math.hypot(last.shown!.x - last.mine.x, last.shown!.z - last.mine.z)).toBeLessThan(0.15);
+    expect(messages).toBeLessThan(30);
   });
 });
 

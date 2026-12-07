@@ -19,12 +19,13 @@ export function crossedOf(ack: Ack): Crossed {
 /**
  * The gate as he meets it: `filled`, its event horizon or its iris hides what is past it; `open`, he can step through;
  * `empty`, it is a bare ring he can walk through to what is behind it (not as a wormhole forms in it); `deadly`, its event
- * horizon is there, and kills whoever walks into its back (the owner's rule, 2026-12-07), an iris in front of it or not;
+ * horizon is there, and kills whoever walks into its back (the owner's rule, 2026-12-07), an iris in front of it or not; `bursts`, its wormhole is
+ * forming;
  * `enter`, when he has (`behind`: into its back, and where). `shared`, in the game: the other players here are told of him (`say`, null: gone), as this
  * player on this planet (`as`: another connection or planet, and they are told again), and of his steps into the event
  * horizon and out of it (`touch`).
  */
-export type CharacterGate = { filled: boolean; open: boolean; empty: boolean; deadly: boolean; enter: (behind?: OnHorizon) => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void; touch: (way: 'in' | 'out', at: OnHorizon) => void } };
+export type CharacterGate = { filled: boolean; open: boolean; empty: boolean; deadly: boolean; bursts: boolean; enter: (behind?: OnHorizon) => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void; touch: (way: 'in' | 'out', at: OnHorizon) => void } };
 
 /** How he went in: how far to the right of the gate's middle and over its floor, m, his speed (m/s, `ahead` into it), his pace. */
 export type Entry = { x: number; over: number; vx: number; vy: number; ahead: number; pace: Pace };
@@ -49,7 +50,7 @@ export function comingOut(entry: Entry | null, g: Ground): Mover {
 export function characterGate(gate: GateState | null, enter: CharacterGate['enter']): CharacterGate {
   const shut = gate?.iris?.closed === true;
   const filled = wormholeVisible(gate) || shut;
-  return { filled, open: gate?.phase === 'open' && !shut, empty: !!gate && !filled && gate.phase !== 'opening', deadly: gate?.phase === 'open', enter };
+  return { filled, open: gate?.phase === 'open' && !shut, empty: !!gate && !filled && gate.phase !== 'opening', deadly: gate?.phase === 'open', bursts: gate?.phase === 'opening' && !shut, enter };
 }
 /** How far to each side of its middle he meets the event horizon's back, m (from the floor beside Earth's deck, head first): further, the ring's stone. */
 const BACK = 1.75;

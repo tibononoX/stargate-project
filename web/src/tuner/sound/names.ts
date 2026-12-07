@@ -1,5 +1,6 @@
 // The soundscape's sounds in plain words, for the sound tester: its layers, its creatures, the ground's events, the
 // recorded gate sounds.
+import type { Material } from '../../lib/ambience/foleySounds.ts';
 import type { StrikeKind, TextureId } from '../../lib/ambience/ground.ts';
 import type { SongKind } from '../../lib/ambience/life.ts';
 import type { PlantKind } from '../../lib/ambience/plants.ts';
@@ -13,7 +14,15 @@ export const PLANT_NAMES: Record<PlantKind, string> = {
   broadleaf: 'A summer wood', youngLeaves: 'Young spring leaves', dryLeaves: 'Dry autumn leaves', hardLeaves: 'Hard evergreen leaves', palms: 'Palms', needles: 'Pines and spruces', softNeedles: 'Larches, cypresses', bareBranches: 'Bare branches',
   grass: 'Green grass', dryGrass: 'Dry grass', reeds: 'Reeds', heather: 'Heather, dwarf shrubs', fans: 'Alien fronds and fans', films: 'Alien film-thin leaves', streamers: "Floaters' streamers",
 };
+/** What is under the boots, and what wet or cold makes of it. */
+export const MATERIAL_NAMES: Record<Material, string> = {
+  sand: 'Dry sand', soil: 'Packed earth', grass: 'Grass', leaves: 'Dry leaves', moss: 'Moss', mud: 'Mud', gravel: 'Gravel', rock: 'Rock', ash: 'Ash and cinders', salt: 'Salt crust', crystal: 'Crystal', snow: 'Snow', ice: 'Ice', puddle: 'Puddle',
+  slab: "A platform's stone", concrete: "The gate room's floor", grating: "The ramp's grating", steel: 'Steel plates and rails', gate: 'The gate itself', seabed: "The sea's floor",
+  dampSand: 'Wet sand', wetLeaves: 'Wet leaves', slush: 'Slush', film: 'A film of water', coldSnow: 'Snow in a hard frost',
+};
 const LAYERS: Record<string, string> = {
+  character: 'The character', 'foley:cloth': 'Cloth', 'foley:gear': 'Gear', 'foley:effort': 'Efforts', 'foley:breath': 'Breath', 'foley:bubbles': 'Bubbles breathed out',
+  ...Object.fromEntries(Object.entries(MATERIAL_NAMES).map(([on, name]) => [`on:${on}`, `On ${/^The /.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name.toLowerCase()}`])),
   ...TEXTURES,
   ...PLANT_NAMES,
   wind: 'Wind', rain: 'Rain', drip: 'Drops from the leaves', hail: 'Hail', drift: 'Blown sand or snow', ash: 'Falling ash', roomTone: 'Air handling', hum: "Mains' hum",

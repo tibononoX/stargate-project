@@ -4,12 +4,16 @@
 // his player's, a moment later. What differs is eased out; too far off, he is put where he is. On a screen that shows less
 // of the ground in front, one who stands below its edge is shown at it: he would fill the view. Pure, but for who is here.
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
-import { walkerAt, walked, type Walker } from './body.ts';
+import { walkerAt, walked, type Scene, type Walker } from './anim/body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
 import { standing, moved, type Input, type Mover, type Way } from './moves.ts';
+import type { Act } from './acts.ts';
+import type { Model } from './rig/model.ts';
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const held = (v: number, most: number) => round(Math.min(most, Math.max(-most, v)));
+
+const told = (a: Act): Act => ({ ...a, t: round(a.t), long: round(a.long), along: held(a.along, 60), from: round(a.from), x: held(a.x, 60), z: held(a.z, 12), way: round(a.way), base: round(a.base), top: round(a.top), rail: round(a.rail) });
 
 /** Him as the other pages are told of him: at the edge of his player's screen he is asked to go no further, as theirs may show more. */
 export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man'): CharacterState {
@@ -31,6 +35,7 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
     pace: asked.pace,
     jump: asked.jump,
     crouch: asked.crouch,
+    act: m.act && told(m.act),
     figure,
   };
 }
@@ -47,6 +52,8 @@ export function worthSaying(last: CharacterState | null, now: CharacterState, si
   if (!last) return true;
   if (since < SOONEST) return false;
   if (last.pace !== now.pace || last.jump !== now.jump || last.crouch !== now.crouch || last.figure !== now.figure) return true;
+  if (last.act?.kind !== now.act?.kind || last.act?.clings !== now.act?.clings) return true;
+  if (now.act) return since >= STEADY && (!now.act.clings || now.act.along !== last.act!.along);
   if (Math.hypot(last.goX - now.goX, last.goZ - now.goZ) > 0.08 || (last.goX === 0 && last.goZ === 0) !== (now.goX === 0 && now.goZ === 0)) return true;
   if ((last.vy === 0 && last.over === 0) !== (now.vy === 0 && now.over === 0)) return true;
   if (now.vx !== 0 || now.vz !== 0 || now.over !== 0) return since >= STEADY;
@@ -58,9 +65,9 @@ export type Other = { m: Mover; w: Walker; asked: Input; x: number; y: number; z
 
 const askedOf = (s: CharacterState): Input => ({ x: s.goX, z: s.goZ, pace: s.pace, jump: s.jump, crouch: s.crouch });
 function moverOf(s: CharacterState, g: Ground): Mover {
-  const grounded = s.over === 0 && s.vy === 0;
+  const grounded = s.over === 0 && s.vy === 0 && !s.act;
   // (In the air, he has jumped already: what is still held doesn't make him jump again.)
-  return { ...standing({ x: s.x, y: surfaceAt(g, s.x, s.z) + s.over, z: s.z }, s.facing), vx: s.vx, vy: s.vy, vz: s.vz, grounded, crouched: s.crouch && grounded, leap: s.jump && s.vy > 0, held: s.jump, off: grounded ? 0 : 1 };
+  return { ...standing({ x: s.x, y: surfaceAt(g, s.x, s.z) + s.over, z: s.z }, s.facing), vx: s.vx, vy: s.vy, vz: s.vz, grounded, crouched: s.crouch && grounded, leap: s.jump && s.vy > 0, held: s.jump, off: grounded ? 0 : 1, act: s.act };
 }
 
 /** Too far from where he was shown to walk there, m. */
@@ -70,23 +77,23 @@ const EASE = 0.12;
 /** On his way, and no news of him for this long, s (his page is hidden, or its connection is gone): he stops where he is. */
 const QUIET = 1;
 
-export function otherAt(state: CharacterState, g: Ground): Other {
+export function otherAt(state: CharacterState, g: Ground, model: Model, seed = 1): Other {
   const m = moverOf(state, g);
-  return { m, w: walkerAt(m, g, state.figure), asked: askedOf(state), x: 0, y: 0, z: 0, quiet: 0 };
+  return { m, w: walkerAt(m, g, model, state.figure, seed), asked: askedOf(state), x: 0, y: 0, z: 0, quiet: 0 };
 }
 
 /** News of him: he goes on from there, shown from where he was. */
-export function otherTold(o: Other, state: CharacterState, g: Ground): Other {
+export function otherTold(o: Other, state: CharacterState, g: Ground, model: Model = o.w.model): Other {
   const m = moverOf(state, g);
   const [x, y, z] = [o.m.x + o.x - m.x, o.m.y + o.y - m.y, o.m.z + o.z - m.z];
-  return Math.hypot(x, z) > FAR || state.figure !== o.w.figure ? otherAt(state, g) : { ...o, m, asked: askedOf(state), x, y: m.grounded && o.m.grounded ? 0 : y, z, quiet: 0 };
+  return Math.hypot(x, z) > FAR || model !== o.w.model ? otherAt(state, g, model) : { ...o, m, asked: askedOf(state), x, y: m.grounded && o.m.grounded ? 0 : y, z, quiet: 0 };
 }
 
 /**
  * Him `dt` s later, and as this screen shows him. `g`: the ground without the screen's limits (ground.ts `boundless`), `screen`:
  * with them. `gate`: whether it lets him through.
  */
-export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, gate: Way, still: boolean): Other & { shown: Mover } {
+export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, gate: Way, still: boolean, scene?: Scene): Other & { shown: Mover } {
   const quiet = o.quiet + dt;
   const asked = quiet > QUIET ? { ...o.asked, x: 0, z: 0, jump: false } : o.asked;
   const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, gate) : o.m;
@@ -95,12 +102,12 @@ export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, grav
   let shown: Mover = x || y || z ? { ...m, x: m.x + x, y: m.y + y, z: m.z + z, vx: m.vx - x / EASE, vz: m.vz - z / EASE } : m;
   if (m.grounded && (x || z)) shown.y = surfaceAt(g, shown.x, shown.z, m.y + 0.3);
   const footed = (at: number) => onScreen(screen, { x: shown.x, y: surfaceAt(g, shown.x, at), z: at });
-  if (!footed(shown.z)) {
+  if (!m.act && !footed(shown.z)) {
     let at = shown.z;
     while (at > 0.5 && !footed(at)) at -= 0.02;
     shown = { ...shown, z: at, vz: 0, y: m.grounded ? surfaceAt(g, shown.x, at) : shown.y };
   }
-  return { m, w: dt > 0 ? walked(o.w, shown, g, dt, still) : o.w, asked: o.asked, x, y, z, quiet, shown };
+  return { m, w: dt > 0 ? walked(o.w, shown, g, dt, still, scene) : o.w, asked: o.asked, x, y, z, quiet, shown };
 }
 
 // ------------------------------------------------------------------------------------------ who is here

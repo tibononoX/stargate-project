@@ -1,7 +1,7 @@
 import { deriveEnvironment, type Biome, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { buildMount } from '../src/lib/mount.ts';
-import { FLOOD_COVER, levelFor, outlinePath, outlines, puddleCapacity, puddleCover, puddleField, ringSpots, type PuddleField } from '../src/lib/puddles.ts';
+import { FLOOD_COVER, levelFor, outlinePath, outlines, puddleCapacity, puddleCover, puddleField, ringSpots, underWater, type PuddleField } from '../src/lib/puddles.ts';
 
 const gate = { cx: 960, top: 54, size: 650 };
 const box = { width: 1920, height: 1080, viewportWidth: 1920, viewportHeight: 1080 };
@@ -112,6 +112,23 @@ describe('puddles', () => {
     expect(outlinePath(outlines(ground(8).field, levelFor(ground(8).field, 0.05)))).not.toBe(a);
     // A buried gate has no platform: water may stand right up to the ring's foot.
     expect(ground(7, 'forest', 'buried').m.puddles.keepOut).toBeNull();
+  });
+
+  it('are known to whoever walks in them: water where it is drawn, none out of it, off the ground or in the dry', () => {
+    const { field } = ground(7);
+    const level = levelFor(field, 0.08);
+    for (const r of ringSpots(field, level, 16)) {
+      expect(underWater(field, level, r.x, r.y)).toBe(true);
+      expect(underWater(field, -Infinity, r.x, r.y)).toBe(false);
+    }
+    let [wet, all] = [0, 0];
+    for (let j = 1; j < field.rows - 1; j += 3)
+      for (let i = 1; i < field.cols - 1; i += 3)
+        if (Number.isFinite(field.height[j * field.cols + i]!)) [wet, all] = [wet + (underWater(field, level, field.x0 + i * field.dx, field.y0 + j * field.dy) ? 1 : 0), all + 1];
+    expect(wet / all).toBeGreaterThan(0.05);
+    expect(wet / all).toBeLessThan(0.11);
+    expect(underWater(field, level, -500, 100)).toBe(false);
+    expect(underWater(field, level, 400, 1e5)).toBe(false);
   });
 
   it('ring the water with the rain, well inside it, apart', () => {

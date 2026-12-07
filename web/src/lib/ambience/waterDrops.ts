@@ -87,6 +87,30 @@ export class Field {
     });
   }
 
+  /**
+   * Something rubbed along something: noise between `low` and `high` Hz (12 dB an octave outside) for `seconds`, as loud as `shape` says along it (0 to 1);
+   * `rough`, how much it catches and slips (0 a smooth hiss, 1 all grain), `grain` times a second.
+   */
+  rub(at: number, seconds: number, gain: number, pan: number, low: number, high: number, shape: (u: number) => number, rough = 0.5, grain = 120) {
+    const { random, rate } = this;
+    const k = 1 - Math.exp((-2 * Math.PI * Math.min(high, 0.45 * rate)) / rate);
+    const c = 1 - Math.exp((-2 * Math.PI * low) / rate);
+    const g = 1 - Math.exp((-2 * Math.PI * grain) / rate);
+    const spread = Math.sqrt(g / (2 - g) / 3);
+    const n = Math.ceil(seconds * rate);
+    let [s, s2, slow, slow2, catching, a, da] = [0, 0, 0, 0, 0, 0, 0];
+    this.put(at, n, gain, pan, (i) => {
+      s += k * (random() * 2 - 1 - s);
+      s2 += k * (s - s2);
+      slow += c * (s2 - slow);
+      slow2 += c * (s2 - slow - slow2);
+      catching += g * (random() * 2 - 1 - catching);
+      if (i % 16 === 0) da = (shape(Math.min(1, (i + 16) / n)) - a) / 16;
+      a += da;
+      return (s2 - slow - slow2) * a * (1 - rough + rough * Math.min(4, (catching / spread) ** 2));
+    });
+  }
+
   /** Something soft struck: each mode a pitch and how many cycles it lasts (one or two: a tap, not a note). */
   knock(at: number, gain: number, pan: number, modes: readonly (readonly [f: number, cycles: number, share: number])[]) {
     for (const [f, cycles, share] of modes) {

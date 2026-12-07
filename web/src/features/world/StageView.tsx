@@ -115,7 +115,7 @@ export function StageView({ className, env, seed, sky, colors, look, set, moment
             open={look.open}
             chevrons={look.chevrons}
             // (Only one world here: through its gate, he comes back out of it.)
-            character={character && walking ? { filled: look.open, open: look.open, empty: !look.open, deadly: look.open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
+            character={character && walking ? { filled: look.open, open: look.open, empty: !look.open, deadly: look.open, bursts: false, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
           />
         </div>
       )}
@@ -128,7 +128,7 @@ export function StageView({ className, env, seed, sky, colors, look, set, moment
           style={{ right: side }}
           aria-pressed={walking}
           aria-label="The character"
-          title={!gl || !cardHere ? 'The character shows only while the graphics card draws the scene' : walking ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps, C crouches'}
+          title={!gl || !cardHere ? 'The character shows only while the graphics card draws the scene' : walking ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps and climbs, C crouches'}
           disabled={!gl || !cardHere}
           onClick={(e) => {
             // (The keyboard is his then.)

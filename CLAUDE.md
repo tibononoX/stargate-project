@@ -52,6 +52,8 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   (Settings > Display, "Let the browser run the animations", off by default): App then doesn't hold them; what
   moves on `onBeat` keeps the limit. Firefox repaints the whole page for each animation moved from code (Chrome
   doesn't), so on a slow processor this is much lighter there.
+- **Every sound depends on its medium** (the owner's main rule, 2026-12-07): the planet's air, the sea, a cave's or a room's walls,
+  none without air (but through one's own body); nothing new is heard that doesn't go through the place as the rest does.
 - **The legal page stays true** (the owner's rule, 2026-12-04): any change to what the site keeps (on the server or
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
@@ -283,12 +285,17 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       place: gatePlaceOf (its sounds' echo, air, level), IRIS_MUFFLE, stirring, hushOf (the wildlife
                       silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
                       and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);
+                      foley.ts (the characters' sounds, the owner's request, 2026-12-07; pure: what each cue of lib/character/cues.ts
+                      sounds like: `underfoot` the ground by wet and cold, `whereOf`, WALK_LEVEL under a light wind, BODY without air;
+                      engine.ts `cue`, a track of its own, MAX_FOLEY; audio.ts listens), foleySounds.ts (each a strip of takes made in
+                      the worker: GROUNDS; a new SurfaceKind needs its sound there; every ground and what it does, for the procedural
+                      generation's rework: docs/GROUNDS.md);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tester web/sound.html (src/tuner/sound/, /tools/sound on the hub; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or
                       by seed as a Place, MixTab.tsx + mix.ts the mix by hand (a fader a family of sounds, far thunder, how far the rest
                       dips under thunder and the gate, one strike over a steady rain, that mix and the game's in turns), copied
-                      out as notes to act on (mixLines), Thunder.tsx a map to strike, Gate.tsx the gate dialled over it, library.ts
+                      out as notes to act on (mixLines), Thunder.tsx a map to strike, Gate.tsx the gate dialled over it, Character.tsx + walks.ts the character on every ground, library.ts
                       every sound one by one, Mixer.tsx; the engine's hooks for it, never set by the game: `Place.beds`, `setByHand`
                       (MixByHand); test/soundTester.test.ts: a new sound needs its name, its family and its place in the library);
                       src/tuner/thunderCompare.ts measures
@@ -575,9 +582,15 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
                       web/character.html, src/tuner/CharacterTuner.tsx, on the hub), controls.ts (keys by their place, `standard` gamepads
-                      only, never while typing), body.ts (bones, gait, feet that stay put; `BUILDS` his and her measures, her lengths
-                      in shares of her size; her hair, `swung`), figure.ts (their meshes, hers his cut by `HER`), glCharacter.ts (a
-                      layer of the scene's canvas each, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
+                      only, never while typing), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
+                      breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
+                      models.ts (assets/characters/man.glb, woman.glb: glTF files on a standard humanoid skeleton, made by our own code:
+                      scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
+                      any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
+                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put; holds.ts; gestures.ts; acts.ts the climbs' keys,
+                      `inReach`; springs.ts the pack and the hair; body.ts `walked`: all of it, each beat), effects.ts + glEffects.ts +
+                      features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas
+                      each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
                       rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,

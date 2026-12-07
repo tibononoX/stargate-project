@@ -162,8 +162,9 @@ function SoundSettings() {
           <HelpTip label="The planets' ambient sound">
             Each planet sounds like the place it is: its wind in what grows there, its rain, its thunder after the
             lightning, the hush of its snow, its waters, its animals; quieter and duller under a thin air, none without air. Made by the game
-            in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. Off,
-            only the gate&apos;s own sounds and the chat&apos;s bell play.
+            in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. With the
+            experimental character on, its steps on that ground, its gear and its breath too, and those of the other
+            players&apos; near it. Off, only the gate&apos;s own sounds and the chat&apos;s bell play.
           </HelpTip>
         </span>
         <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />
@@ -208,6 +209,10 @@ function ExperimentalSettings() {
         Keyboard: W, A, S, D to run (by the keys&apos; place: Z, Q, S, D on a French keyboard). Tap Left Alt to walk, and again
         to run. Hold Shift to sprint; it ends the walking too. Space to jump (higher if you hold it, and on lighter worlds), C
         to crouch.
+        <br />
+        Climbing: jump facing a platform&apos;s side, or the side of Earth&apos;s ramp, to get up on it; on the ramp, jump at the
+        rail to vault it. While you hold on to the rail from outside, go sideways along it, towards it or jump to climb over,
+        crouch or go back to let go.
         <br />
         Controller: the left stick to run (tilt it less to go slower), the left bumper to walk or run, the right trigger to
         sprint, A or Cross to jump, B or Circle to crouch. Press one

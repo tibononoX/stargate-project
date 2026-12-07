@@ -14,6 +14,7 @@ import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../../lib/volu
 import { GateTab, useGate } from './Gate.tsx';
 import type { Item } from './library.ts';
 import { GAME_MIX, byHand, mixLines, type Mix } from './mix.ts';
+import { CharacterTab } from './Character.tsx';
 import { Mixer, NotesPanel, notesText, type Notes } from './Mixer.tsx';
 import { MixTab, type Which } from './MixTab.tsx';
 import { nameOf } from './names.ts';
@@ -24,7 +25,7 @@ import { LibraryTab, PlanetTab, WeatherTab, clock } from './tabs.tsx';
 import { ThunderTab } from './Thunder.tsx';
 
 const STORE = 'stargate-sound-tester';
-const TABS = [['mix', 'Mix'], ['planet', 'Planet'], ['weather', 'Weather'], ['thunder', 'Thunder'], ['gate', 'Gate'], ['library', 'Every sound']] as const;
+const TABS = [['mix', 'Mix'], ['planet', 'Planet'], ['weather', 'Weather'], ['thunder', 'Thunder'], ['gate', 'Gate'], ['character', 'Character'], ['library', 'Every sound']] as const;
 type Kept = { setup: Setup; scene: string; changed: boolean; tab: (typeof TABS)[number][0]; volume: number; ambienceVolume: number; mix: Mix; notes: Notes; saved: { name: string; setup: Setup }[] };
 const FIRST: Kept = { setup: ALL_SCENES[0]!.setup, scene: ALL_SCENES[0]!.name, changed: false, tab: 'mix', volume: 0.5, ambienceVolume: 0.7, mix: GAME_MIX, notes: { text: '', flags: [] }, saved: [] };
 
@@ -261,6 +262,7 @@ export function SoundTester() {
         {k.tab === 'weather' && <WeatherTab {...props} />}
         {k.tab === 'thunder' && <ThunderTab world={world} env={env} seed={s.seed} c={c} />}
         {k.tab === 'gate' && <GateTab g={gate} earth={s.earth} air={world.air.level} travel={travel} />}
+        {k.tab === 'character' && <CharacterTab world={world} c={c} mix={k.mix} set={setMix} />}
         {k.tab === 'library' && <LibraryTab play={play} on={new Set([...Object.keys(alone), ...looped])} />}
       </main>
 
