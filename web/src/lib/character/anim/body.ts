@@ -249,7 +249,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     const anew = cut || !w.recorded;
     const body = recordedBody(r, motion, model, g, m, dt);
     const eases = anew ? easeFrom(w.pose, w.goes, body.pose, body.goes, dt) : easedOn(w.ease, dt);
-    const { pose, footings } = footed(model, body.pose, eases, w.footings, w, body.down, body.goes.ankles, body.until, anew, (x, z) => surfaceAt(ground, x, z, at.y + 0.3), dt, eases !== null && eases.gone < CARRIES);
+    const { pose, footings } = footed(model, body.pose, eases, w.footings, w, body.down, body.goes.ankles, body.until, anew, (x, z) => surfaceAt(ground, x, z, at.y + 0.3), dt, eases !== null && eases.gone < CARRIES, true);
     const runs = speed > 2.2;
     const force = Math.max(runs ? STRIKE : 0, mix(0.1, 0.88, between(0.4, 6, speed)));
     const feet = w.feet.map((f, i): Foot => {
@@ -279,7 +279,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     const feet = w.feet.map((f, i): Foot => {
       const here = comeDown(f, g, m);
       const far = Math.hypot(here.x - m.x, here.z - m.z);
-      if (far < (stopped ? 0.38 : 0.6) && (f.planted || !stopped)) return f.planted ? here : lifted(here);
+      if (far < (stopped ? 0.38 : 0.36) && (f.planted || !stopped)) return f.planted ? here : lifted(here);
       const under = footAtHome(m, g, i as 0 | 1);
       if (!f.planted && m.grounded) did.push({ kind: 'step', at: world(under.on), force: 0.3, side: i as 0 | 1, part: 'ball' });
       return under;
@@ -654,11 +654,13 @@ function finish(w: Walker, spot: { x: number; y: number; z: number; facing: numb
     // heel may lie over the edge of the one before: a foot that is down is as high as where it stands.)
     if (jumps && !left) eases = anew();
     const top = (x: number, z: number, side: 0 | 1) => {
+      // (Climbing, his feet are where the act has them.)
+      if (w.acts) return -Infinity;
       const { planted, on } = w.feet[side];
       return planted ? (on.y + on.grade[0] * (x / size - on.x) + on.grade[1] * (z / size - on.z)) * size : under(x, z);
     };
     const by = (side: 0 | 1): V3 => (w.feet[side].planted ? [0, 0, 0] : [w.last.vx * size, 0, w.last.vz * size]);
-    const step = () => footed(w.model, own, eases, w.footings, w, [w.feet[0].planted, w.feet[1].planted], [by(0), by(1)], [0.05, 0.05], left || jumps, top, dt);
+    const step = () => footed(w.model, own, eases, w.footings, w, [!w.acts && w.feet[0].planted, !w.acts && w.feet[1].planted], [by(0), by(1)], [0.05, 0.05], left || jumps, top, dt);
     let f = step();
     if (!left && !jumps && jumped(f.pose)) {
       jumps = true;

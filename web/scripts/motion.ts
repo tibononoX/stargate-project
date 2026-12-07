@@ -90,6 +90,8 @@ const part = (v: readonly number[], share: number) => [...v].sort((a, b) => a - 
 const LEANS: Record<string, (speed: number) => number> = { hips: (v) => -v, spine: (v) => -2 - 2 * v, chest: (v) => -3 - 2 * v, upperChest: (v) => -2 - 2 * v, neck: () => -8, head: () => -3 };
 /** How far out his arms hang on the whole, at a speed: he wears a vest they did not. */
 const ARMS_OUT = (v: number) => (8 + 1.5 * v) * RAD;
+/** A foot's turn that undoes how its bone lies: tipped ahead, then to its side. */
+const layFlat = ([ahead, aside]: readonly [number, number]): Quat => undo(times(turnX(-ahead), turnZ(aside)));
 /** Our man's thigh and shin, m. */
 const LEG = 0.855;
 
@@ -113,16 +115,18 @@ for (const subject of ['16', '127', '09']) {
       return raw.map((_, i) => raw.slice(Math.max(0, i - 4), i + 5).filter(Boolean).length > 4);
     }),
   );
+  // How their feet's bones lie while they stand on them: turned so that a sole on the ground lies flat on it.
   const lies = ['l', 'r'].map((s, side) => {
-    const pitch: number[] = [];
+    const tilt: number[][] = [[], []];
     clips.forEach(({ all }, c) => all.forEach((m, i) => {
       const t = down[c]![side]!;
       // (The middle of its time on the ground: flat.)
       if (!t[i] || !t[i - 8] || !t[i + 8]) return;
-      const z = turn(m.turns.get(`${s}foot`)!, [0, 0, 1]);
-      pitch.push(Math.atan2(z[1], Math.hypot(z[0], z[2])));
+      const [x, z] = [turn(m.turns.get(`${s}foot`)!, [1, 0, 0]), turn(m.turns.get(`${s}foot`)!, [0, 0, 1])];
+      tilt[0]!.push(Math.atan2(z[1], Math.hypot(z[0], z[2])));
+      tilt[1]!.push(Math.atan2(x[1], Math.hypot(x[0], x[2])));
     }));
-    return part(pitch, 0.6);
+    return [part(tilt[0]!, 0.6), part(tilt[1]!, 0.5)] as const;
   });
   // Their hips' middle between their hips' joints, as ours are.
   const pelvis = (m: Moment) => scaled(add(m.ends.get('lhipjoint')!, m.ends.get('rhipjoint')!), 0.5);
@@ -194,7 +198,7 @@ for (const subject of ['16', '127', '09']) {
         const their = theirs(ours);
         const bone = sk.bones.get(their)!;
         const limb = /Arm|Leg/.test(ours) || /Hand/.test(ours);
-        const lie: Quat = limb ? arc([0, -1, 0], bone.dir) : /Foot|Toes/.test(ours) ? turnX(lies[ours.startsWith('left') ? 0 : 1]!) : (straight[ours] ?? [0, 0, 0, 1]);
+        const lie: Quat = limb ? arc([0, -1, 0], bone.dir) : /Foot|Toes/.test(ours) ? layFlat(lies[ours.startsWith('left') ? 0 : 1]!) : (straight[ours] ?? [0, 0, 0, 1]);
         let q = normal(times(back, times(m.turns.get(their)!, lie)));
         const s = ours.startsWith('left') ? 1 : -1;
         if (/Arm/.test(ours)) q = normal(arms[s > 0 ? 0 : 1]![/Upper/.test(ours) ? 0 : 1]!);
@@ -235,7 +239,7 @@ for (const subject of ['16', '127', '09']) {
     for (const row of rows) out.push(...row.map((v, k) => (k === 3 ? v - over : v)));
     head.clips.push({ name, from, count: out.length / WIDTH - from });
   }
-  console.log(subject, files.length, 'recordings, scale', scale.toFixed(3), 'boots lie', lies.map((l) => (l / RAD).toFixed(0)).join(' '), 'floors', part(floors, 0).toFixed(3), part(floors, 1).toFixed(3));
+  console.log(subject, files.length, 'recordings, scale', scale.toFixed(3), 'boots lie', lies.flat().map((l) => (l / RAD).toFixed(0)).join(' '), 'floors', part(floors, 0).toFixed(3), part(floors, 1).toFixed(3));
 }
 const text = new TextEncoder().encode(JSON.stringify(head));
 const pad = (4 - (text.length % 4)) % 4;

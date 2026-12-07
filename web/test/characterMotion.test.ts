@@ -5,8 +5,8 @@ import { RECORDED, driven, pointOf, walkerAt, walked, type Walker } from '../src
 import { jointAt, momentOf, motionNow, setMotion } from '../src/lib/character/anim/motion.ts';
 import { groundOf, standAt } from '../src/lib/character/ground.ts';
 import { STILL, moved, standing, type Input, type Mover } from '../src/lib/character/moves.ts';
-import { length, sub } from '../src/lib/character/rig/math.ts';
-import { BONE, REFERENCE_JOINTS } from '../src/lib/character/rig/skeleton.ts';
+import { length, sub, turn, undo } from '../src/lib/character/rig/math.ts';
+import { BONE, REFERENCE_JOINTS, sided } from '../src/lib/character/rig/skeleton.ts';
 import { motion, people } from './people.ts';
 
 const floor = groundOf({ gate: { cx: 1259, top: 78, size: 650 }, footing: 'floor', view: { width: 2518, height: 1298 } });
@@ -85,6 +85,19 @@ describe('moving as recorded', () => {
       expect(went).toBeGreaterThan(12);
       expect(slid).toBeLessThan(0.001);
     }
+  });
+
+  it('stands on flat soles, his ankles as far as boots let them', () => {
+    for (const { w } of film([[go(1, 0, 'walk'), 3], [go(1, 0), 1.5]]).slice(40))
+      for (const side of [0, 1] as const) {
+        if (!w.recorded) continue;
+        const [shin, foot] = [w.pose.turns[sided('LowerLeg', side)]!, w.pose.turns[sided('Foot', side)]!];
+        // (Level from side to side while it is down, until his heel is well up.)
+        if (w.footings[side]!.down && turn(foot, [0, 1, 0])[1] > 0.82) expect(Math.abs(turn(foot, [1, 0, 0])[1])).toBeLessThan(0.15);
+        const ahead = turn(undo(shin), turn(foot, [0, 0, 1]));
+        expect(ahead[1]).toBeLessThan(Math.sin((34 * Math.PI) / 180));
+        expect(ahead[1]).toBeGreaterThan(-Math.sin((72 * Math.PI) / 180));
+      }
   });
 
   it('is moved by his feet: both off the ground in a stride, he hardly speeds up or slows down', () => {

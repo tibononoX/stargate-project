@@ -179,6 +179,9 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
   where his feet should be, each is down, the part of its sole on the ground (heel, ball, toes) not moving, or in the air, clear
   of it. Too far from where it should be, it steps there; his heel comes up for his leg to reach. Turning back, he brakes on
   one foot until the other is down.
+- **Ankles** (the owner's remark: `ankled`): the recorded feet lay some 20 degrees on their outer edges, their markers crooked: laid
+  flat by the script. A foot goes only as far against its shin as a boot lets it, its sole level from side to side; the boot
+  bends at the ball as the heel comes up, the toes flat on the ground.
 - **His feet move him** (`body.ts` `driven`, `moves.ts` `LEAD`, `FLIES`): he speeds up, slows down and turns while a foot is down,
   no harder than boots grip, and little ahead of what his legs do; both feet off the ground, he goes on as he went.
 - **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run). Starting and stopping as slowly as a person does felt heavy

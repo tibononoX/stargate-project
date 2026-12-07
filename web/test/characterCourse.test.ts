@@ -130,7 +130,8 @@ describe('whatever keys are mashed', () => {
           if (!m.act && m.grounded && was.grounded) for (const s of g.blocks) expect(m.x > s.x0 + 0.05 && m.x < s.x1 - 0.05 && m.z > s.z0 + 0.05 && m.z < s.z1 - 0.05 && inWay(s, m.z, m.y, m.crouched ? DUCK : TALL), `${i} ${JSON.stringify(s)}`).toBe(false);
           if (m.grounded) expect(onScreen(g, m)).toBe(true);
         }
-        expect(worst.him).toBeLessThan(0.125);
+        // (Pushed clear of something as he sprints.)
+        expect(worst.him).toBeLessThan(0.135);
         expect(worst.hips).toBeLessThan(0.19);
         expect(worst.head).toBeLessThan(0.21);
         expect(worst.hands).toBeLessThan(0.36);

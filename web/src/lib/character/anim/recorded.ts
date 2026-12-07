@@ -4,11 +4,11 @@
 // moving to another, recorded or not, what differs is eased out (`Ease`): nothing of him jumps. Pure.
 import { surfaceAt, type Ground } from '../ground.ts';
 import { MOVES, type Mover } from '../moves.ts';
-import { NO_TURN, about, add, clamp, length, mix, scale, sub, times, toward, turn, turnTo, turnY, turnZ, turnX, undo, type Quat, type V3 } from '../rig/math.ts';
+import { NO_TURN, about, add, blend, clamp, length, mix, scale, sub, times, toward, turn, turnTo, turnY, turnZ, turnX, undo, type Quat, type V3 } from '../rig/math.ts';
 import type { Model } from '../rig/model.ts';
 import { limb, type Posed } from '../rig/pose.ts';
 import { BONE, BONES, PARENTS, REFERENCE_JOINTS, sided } from '../rig/skeleton.ts';
-import { stepped, type FootTo, type Footing } from './footing.ts';
+import { ankled, slackOf, stepped, type FootTo, type Footing } from './footing.ts';
 import { AHEAD, KEPT, asked, best, differs, fromOwn, jointAt, momentAt, type Legs, type Moment, type Motion, type Way } from './motion.ts';
 
 export type Recorded = {
@@ -173,6 +173,8 @@ export function easeFrom(was: Posed, went: Going | null, now: Posed, goes: Going
 }
 const capped = (v: V3, most: number): V3 => scale(v, Math.min(1, most / (length(v) || 1)));
 
+/** The way a knee goes: as the thigh and the shin have it, never turned back. */
+const kneeWay = (turns: readonly Quat[], thigh: number, shin: number): V3 => add(add(turn(turns[thigh]!, [0, 0, 1]), turn(turns[shin]!, [0, 0, 1]), 0.6), turn(turns[0]!, [0, 0, 1]), 0.5);
 /** Every joint from the bones' turns and the hips' place; his legs to where his ankles are. */
 export function jointed(model: Model, turns: Quat[], hips: V3, ankles: readonly [V3, V3] | null): Posed {
   const at: V3[] = [];
@@ -181,8 +183,7 @@ export function jointed(model: Model, turns: Quat[], hips: V3, ankles: readonly 
   if (ankles)
     for (const side of [0, 1] as const) {
       const [thigh, shin, foot, toes] = (['UpperLeg', 'LowerLeg', 'Foot', 'Toes'] as const).map((b) => sided(b, side)) as [number, number, number, number];
-      // (Its knee as the thigh and the shin have it, never turned back.)
-      const pole = add(add(turn(turns[thigh]!, [0, 0, 1]), turn(turns[shin]!, [0, 0, 1]), 0.6), turn(turns[0]!, [0, 0, 1]), 0.5);
+      const pole = kneeWay(turns, thigh, shin);
       const leg = limb(at[thigh]!, ankles[side], length(offsets[shin]!), length(offsets[foot]!), pole, false);
       turns[thigh] = leg.upper;
       turns[shin] = leg.lower;
@@ -190,19 +191,40 @@ export function jointed(model: Model, turns: Quat[], hips: V3, ankles: readonly 
     }
   return { turns, at };
 }
-/** A pose with what is left of an ease, his feet where they hold (`tos`: where each should be; `was`, `shown`, `cut`: footing.ts; `carries`: he has just gone over to another way of moving, one foot holds until the other is down). */
-export function footed(model: Model, now: Posed, e: Ease | null, was: readonly [Footing | null, Footing | null], shown: { pose: Posed; goes: Going | null }, down: readonly [boolean, boolean], goes: readonly [V3, V3], until: readonly [number, number] | null, cut: boolean, top: (x: number, z: number, side: 0 | 1) => number, dt: number, carries = false): { pose: Posed; footings: [Footing, Footing] } {
+/** A pose with what is left of an ease, his feet where they hold (`tos`: where each should be; `was`, `shown`, `cut`: footing.ts; `carries`: he has just gone over to another way of moving, one foot holds until the other is down; `boots`: his ankles and toes as boots let them, else as they are). */
+export function footed(model: Model, now: Posed, e: Ease | null, was: readonly [Footing | null, Footing | null], shown: { pose: Posed; goes: Going | null }, down: readonly [boolean, boolean], goes: readonly [V3, V3], until: readonly [number, number] | null, cut: boolean, top: (x: number, z: number, side: 0 | 1) => number, dt: number, carries = false, boots = false): { pose: Posed; footings: [Footing, Footing] } {
   const turns = e ? now.turns.map((q, b) => times(ofAxis(fading(e.turns[b]!, e.gone)), q)) : [...now.turns];
   const hips = e ? add(now.at[0]!, fading(e.hips, e.gone)) : now.at[0]!;
   const made = ([0, 1] as const).map((side) => {
     const [foot, b] = [sided('Foot', side), ANKLES[side]];
     const hip = add(hips, turn(turns[0]!, model.offsets[sided('UpperLeg', side)]!));
-    const to: FootTo = { ankle: now.at[b]!, foot: turns[foot]!, toes: turns[sided('Toes', side)]!, goes: goes[side], down: down[side], ...(until ? { until: until[side] } : {}) };
+    const toes = sided('Toes', side);
+    let slack = Infinity;
+    if (boots) {
+      // (His shin as it will be, his foot where it is, or where it goes.)
+      const [thigh, shin] = [sided('UpperLeg', side), sided('LowerLeg', side)];
+      const leg = limb(hip, was[side]?.down ? shown.pose.at[b]! : now.at[b]!, length(model.offsets[shin]!), length(model.offsets[foot]!), kneeWay(turns, thigh, shin), false);
+      turns[foot] = ankled(leg.lower, turns[foot]!);
+      slack = slackOf(leg.lower, turns[foot]!);
+    }
+    const to: FootTo = { ankle: now.at[b]!, foot: turns[foot]!, toes: turns[toes]!, bends: boots, slack, goes: goes[side], down: down[side], ...(until ? { until: until[side] } : {}) };
     const s = stepped(was[side], { ankle: shown.pose.at[b]!, goes: shown.goes?.ankles[side] ?? [0, 0, 0] }, to, cut, hip, model, side, (x, z) => top(x, z, side), dt, carries && was[side]?.down === true && !was[1 - side]?.down);
     turns[foot] = s.foot;
+    turns[toes] = s.toes;
     return s;
   }) as [ReturnType<typeof stepped>, ReturnType<typeof stepped>];
-  return { pose: jointed(model, turns, hips, [made[0].ankle, made[1].ankle]), footings: [made[0].footing, made[1].footing] };
+  const pose = jointed(model, turns, hips, [made[0].ankle, made[1].ankle]);
+  // (Off the ground, against his shin as it came out: soon after it left.)
+  if (boots)
+    for (const side of [0, 1] as const) {
+      const { down: stands, since, bend } = made[side].footing;
+      if (stands) continue;
+      const [shin, foot, toes] = [sided('LowerLeg', side), sided('Foot', side), sided('Toes', side)];
+      pose.turns[foot] = blend(pose.turns[foot]!, ankled(pose.turns[shin]!, pose.turns[foot]!), clamp((since + dt) / 0.05, 0, 1));
+      pose.turns[toes] = times(pose.turns[foot]!, turnX(-bend));
+      pose.at[toes] = add(pose.at[foot]!, turn(pose.turns[foot]!, model.offsets[toes]!));
+    }
+  return { pose, footings: [made[0].footing, made[1].footing] };
 }
 /** How far ahead a foot coming down counts, s. */
 const SOON = 0.12;
