@@ -2,11 +2,13 @@
 // is shown in their place (`away`; the owner's request, 2026-12-06: coming back from the map made the scene, its canvas and
 // every shader again, over a second). Meanwhile it is hidden, asleep (lib/glCompositor.ts `sleep`: nothing drawn) and as it
 // was left: a world changed on the map is only made when one comes back to it.
-import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { memo, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
+import type { CharacterSun } from '../lib/character/light.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
+import type { GateModel } from './gate/GateModel.tsx';
 import { PlanetScene } from './PlanetScene.tsx';
 import { CompositorContext } from './useGlCanvas.ts';
 
@@ -16,6 +18,9 @@ type Scene = Omit<ComponentProps<typeof PlanetScene>, 'gate' | 'lights' | 'onLig
   gate: { cx: number; top: number; size: number };
   /** What is lit on the gate (none: at rest). */
   show?: ComponentProps<typeof GateArt>['show'];
+  /** Our own gate in place of the art's, and its ring's turn (the tool that compares them: docs/GATE_PLAN.md). */
+  model?: ComponentType<ComponentProps<typeof GateModel>> | undefined;
+  ring?: number;
 };
 
 /** Opened on the map: the scene is made ready behind it after this long, ms. */
@@ -36,9 +41,10 @@ export function SceneStage({ away, ...now }: Scene & { away: boolean }) {
   return <Kept {...(left.current ?? now)} away={away} />;
 }
 
-const Kept = memo(function Kept({ away, time, gate, show, ...scene }: Scene & { away: boolean }) {
+const Kept = memo(function Kept({ away, time, gate, show, model: Model, ring = 0, ...scene }: Scene & { away: boolean }) {
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  const [sun, setSun] = useState<CharacterSun | null>(null);
   // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
   // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
@@ -58,13 +64,18 @@ const Kept = memo(function Kept({ away, time, gate, show, ...scene }: Scene & { 
           setLight(l);
           setVeil(v);
         }}
+        {...(Model ? { onSun: setSun } : {})}
         lights={lights}
         {...(time === undefined ? {} : { time })}
         onCompositor={setCompositor}
       />
       <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
         <CompositorContext.Provider value={compositor}>
-          <GateArt size={gate.size} still light={light} veil={veil} {...(show ? { show } : {})} onLights={setLights} />
+          {Model ? (
+            <Model size={gate.size} light={light} veil={veil} sun={sun} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? 'ramp')} ring={ring} {...(show ? { show } : {})} onLights={setLights} />
+          ) : (
+            <GateArt size={gate.size} still light={light} veil={veil} {...(show ? { show } : {})} onLights={setLights} />
+          )}
         </CompositorContext.Provider>
       </div>
     </div>

@@ -1,0 +1,63 @@
+/* The two gates (GateTool.tsx): the stage and its panel. */
+.two-gates {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  background: #111;
+  color: rgb(214, 214, 214);
+}
+.two-gates-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+}
+.two-gates-one {
+  position: relative;
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+}
+.two-gates-one figcaption {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 5;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.two-gates-panel {
+  padding: 14px;
+  overflow-y: auto;
+  background: rgb(28, 27, 27);
+  font-size: 14px;
+}
+.two-gates-panel h1 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.two-gates-panel label {
+  display: block;
+  margin: 0 0 12px;
+}
+.two-gates-panel fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+.two-gates-panel fieldset label {
+  margin: 0 0 4px;
+}
+.two-gates-panel select,
+.two-gates-panel .ui-range {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.two-gates-panel p {
+  margin: 4px 0;
+  color: #9aa0aa;
+}

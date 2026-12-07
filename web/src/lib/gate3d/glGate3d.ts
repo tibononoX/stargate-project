@@ -1,0 +1,361 @@
+// Our own gate drawn by the graphics card (docs/GATE_PLAN.md; WebGL2 only): its faces (mesh.ts) in flat tones, its bevels catching the
+// light, straight-cut patches of patina on its stone (never marbled, the owner's rule), as the DHD's; its lines engraved over them; the
+// shadows its lip and its chevrons cast on it, crisp. Seen as the ground before it is (lib/gl3d.ts). Drawn again only when something of
+// it changes.
+import { eyeOf, type Footing } from '../character/ground.ts';
+import { centreOf } from '../gateShine.ts';
+import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
+import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
+import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
+import { ARM, BAND, CHEVRONS, DEG, RADIUS, RISE, SYMBOLS } from './layout.ts';
+import type { GateLook } from './look.ts';
+import { CORNER, LINE, PART, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
+import { LETTERS } from './signs.ts';
+
+/** How much its lit chevrons give off for the bloom. */
+const BLOOM = 0.8;
+/** How far past its edge its plates and wedges go, radii. */
+const ROOM = 1.04;
+
+const f = (v: number, d = 5) => v.toFixed(d);
+
+const PLACE_GLSL = `
+${EYE_GLSL}
+// Its middle's height, m; how far this part is turned, clockwise.
+uniform float u_up;
+uniform vec2 u_turn;
+vec2 turned(vec2 p) { return vec2(p.x * u_turn.x + p.y * u_turn.y, p.y * u_turn.x - p.x * u_turn.y); }
+vec4 placed(vec3 p) { return seen(vec3(p.xy * ${f(RADIUS, 3)} + vec2(0.0, u_up), p.z * ${f(RADIUS, 3)})); }`;
+
+const VS = `#version 300 es
+layout(location = 0) in vec3 a_at;
+layout(location = 1) in vec3 a_out;
+layout(location = 2) in vec3 a_color;
+layout(location = 3) in vec2 a_part;
+uniform vec3 u_from;
+${PLACE_GLSL}
+out vec3 v_at;
+out vec2 v_own;
+flat out vec3 v_color;
+out vec3 v_out;
+flat out ivec2 v_part;
+void main() {
+  vec3 at = vec3(turned(a_at.xy), a_at.z);
+  v_part = ivec2(floor(a_part + 0.5));
+  // (The shade round a sign falls away from the light.)
+  if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * 0.0013;
+  v_at = at;
+  v_own = a_at.xy;
+  v_color = a_color;
+  v_out = vec3(turned(a_out.xy), a_out.z);
+  gl_Position = placed(at);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec3 v_at;
+in vec2 v_own;
+flat in vec3 v_color;
+in vec3 v_out;
+flat in ivec2 v_part;
+uniform vec3 u_from;
+uniform vec3 u_light;
+// How much light and dark sides differ, how dark its own shadows are.
+uniform vec2 u_relief;
+uniform vec4 u_veil;
+// Which ninth of the frame this is; whether its chevron is lit; whether the gate is open.
+uniform float u_sector;
+uniform float u_lit;
+uniform float u_open;
+// 1: its lamps alone, for the bloom.
+uniform float u_lights;
+out vec4 o;
+
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float past(float v, float edge) { float w = max(fwidth(v), 1e-5); return smoothstep(edge - 0.5 * w, edge + 0.5 * w, v); }
+
+// How much of the light a place has: none under the frame's lip, or where a chevron stands before it.
+float open_(vec3 p) {
+  vec2 way = u_from.xy / u_from.z;
+  float under = past(length(p.xy + way * (${f(RISE.frame)} - p.z)), ${f(BAND.lip)}) * step(p.z, ${f(RISE.frame - 0.006)}) * step(length(p.xy), ${f(BAND.lip)});
+  vec2 q = p.xy + way * (${f(RISE.arm)} - p.z);
+  float ninth = ${f((2 * Math.PI) / CHEVRONS)};
+  float a = atan(q.x, q.y);
+  a -= ninth * floor(a / ninth + 0.5);
+  vec2 c = length(q) * vec2(abs(sin(a)), cos(a));
+  float edge = ${f(ARM.outer[1][0])} + (c.y - ${f(ARM.outer[1][1])}) * ${f((ARM.outer[0][0] - ARM.outer[1][0]) / (ARM.outer[0][1] - ARM.outer[1][1]))};
+  float behind = past(edge - c.x, 0.0) * past(c.y, ${f(ARM.outer[1][1])}) * (1.0 - past(c.y, ${f(ARM.outer[0][1])})) * step(p.z, ${f(RISE.edge + 0.001)}) * step(${f(BAND.rim)}, length(p.xy));
+  return 1.0 - max(under, behind);
+}
+
+// Up to three straight-cut patches: blue, violet, ochre, as on the DHD's keys, fainter.
+vec3 patina(vec3 c, vec2 q, float seed, float size) {
+  float w = 0.5 * (fwidth(q.x) + fwidth(q.y));
+  for (int i = 0; i < 3; i++) {
+    float h = seed + float(i) * 11.3;
+    float a = hash(h + 0.1) * 6.2832;
+    float which = hash(h + 0.3);
+    vec3 patch_ = which < 0.45 ? vec3(0.385, 0.445, 0.535) : which < 0.7 ? vec3(0.455, 0.45, 0.535) : vec3(0.575, 0.555, 0.505);
+    c = mix(c, patch_, 0.34 * smoothstep(-w, w, dot(q, vec2(cos(a), sin(a))) - size * (0.1 + hash(h + 0.5))));
+  }
+  return c;
+}
+
+void main() {
+  int part = v_part.x;
+  if (part == ${PART.wall} && v_part.y == 1 && u_open > 0.5) discard;
+  vec3 glow = vec3(0.0);
+  vec3 halo = vec3(0.0);
+  vec3 c = v_color;
+  if (part == ${PART.lamp} || part == ${PART.slat}) {
+    // As in the owner's pictures: the big lamp shines past its fold, yellow in the middle, red-orange round it, the glass below it dusky;
+    // the side ones shine between the slats on the slope towards the wedge, most at their foot.
+    if (part == ${PART.lamp}) {
+      vec2 q = (v_own - vec2(0.0, 0.996)) / vec2(0.042, 0.027);
+      float off = length(q);
+      vec3 fire = mix(vec3(0.78, 0.13, 0.03), vec3(1.0, 0.4, 0.06), 1.0 - smoothstep(0.55, 1.1, off));
+      fire = mix(fire, vec3(1.0, 0.83, 0.24), 1.0 - smoothstep(0.3, 0.7, off));
+      fire = mix(fire, vec3(1.0, 0.97, 0.66), 1.0 - smoothstep(0.1, 0.42, off));
+      vec3 dusk = mix(vec3(0.3, 0.115, 0.14), vec3(0.62, 0.15, 0.07), smoothstep(0.945, 0.98, v_own.y));
+      glow = (v_part.y == 1 ? dusk : fire) * u_lit;
+      halo = v_part.y == 1 ? 0.12 * dusk * u_lit : vec3(1.0, 0.36, 0.07) * (1.0 - 0.5 * smoothstep(0.3, 1.0, off)) * u_lit;
+    } else {
+      float y = v_own.y;
+      float inner = ${f(ARM.inner[1][0])} + (y - ${f(ARM.inner[1][1])}) * ${f((ARM.inner[0][0] - ARM.inner[1][0]) / (ARM.inner[0][1] - ARM.inner[1][1]))};
+      float outer = ${f(ARM.outer[1][0])} + (y - ${f(ARM.outer[1][1])}) * ${f((ARM.outer[0][0] - ARM.outer[1][0]) / (ARM.outer[0][1] - ARM.outer[1][1]))};
+      float across = (abs(v_own.x) - inner) / (outer - inner);
+      float heat = (1.0 - smoothstep(0.3, 0.85, across)) * (1.0 - 0.75 * smoothstep(0.945, 0.99, y));
+      vec3 fire = mix(vec3(0.34, 0.1, 0.07), vec3(1.0, 0.42, 0.1), smoothstep(0.08, 0.5, heat));
+      fire = mix(fire, vec3(1.0, 0.88, 0.5), smoothstep(0.5, 0.95, heat));
+      glow = fire * u_lit;
+      halo = vec3(1.0, 0.4, 0.1) * heat * u_lit;
+    }
+    // (Unlit, dull glass: the window's shine on it, cut straight, as on the DHD's dome.)
+    if (part == ${PART.lamp}) c = mix(c, c * 1.35 + 0.02, past(v_own.y - 0.957 + 0.9 * v_own.x, 0.0) * (1.0 - past(v_own.y - 0.976 + 0.9 * v_own.x, 0.0)));
+    c *= 1.0 - u_lit;
+  } else if (u_lights > 0.5) {
+    discard;
+  }
+  if (u_lights > 0.5) {
+    o = vec4(halo * (1.0 - 0.5 * u_veil.a), 1.0);
+    return;
+  }
+  if (part == ${PART.panel}) {
+    float a = float(v_part.y) * ${f((2 * Math.PI) / SYMBOLS)};
+    vec2 q = vec2(v_own.x * cos(a) - v_own.y * sin(a), v_own.x * sin(a) + v_own.y * cos(a) - 0.8595);
+    float seed = float(v_part.y) * 3.7 + 2.0;
+    c = patina(c * (0.95 + 0.1 * hash(seed)), q, seed, 0.06);
+  } else if (part == ${PART.frame}) {
+    c = patina(c, v_own - vec2(0.22 * float(v_part.y), 0.93), u_sector * 5.1 + float(v_part.y) * 1.9 + 4.0, 0.13);
+  }
+  vec3 n = normalize(v_out);
+  float lit = dot(n, u_from);
+  // (A round wall's light goes down in steps.)
+  if (part == ${PART.wall}) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
+  float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), 0.5, 1.7);
+  tone *= 1.0 - u_relief.y * (1.0 - open_(v_at));
+  o = vec4(min(mix(c * tone * u_light, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
+}`;
+
+const LINE_VS = `#version 300 es
+layout(location = 0) in vec4 a_ends;
+layout(location = 1) in vec4 a_how;
+${PLACE_GLSL}
+uniform vec2 u_size;
+// Device px a radius.
+uniform float u_px;
+flat out vec2 v_how;
+out float v_off;
+flat out float v_half;
+void main() {
+  vec4 a = placed(vec3(turned(a_ends.xy), a_how.x + 0.0005));
+  vec4 b = placed(vec3(turned(a_ends.zw), a_how.x + 0.0005));
+  vec2 pa = a.xy / a.w * u_size * 0.5;
+  vec2 pb = b.xy / b.w * u_size * 0.5;
+  vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
+  bool last = gl_VertexID > 1;
+  float side = (gl_VertexID & 1) == 0 ? -1.0 : 1.0;
+  float half_ = a_how.y * u_px;
+  // A line thinner than most of a pixel is drawn fainter, not thinner; a fine one only comes in as the gate is big.
+  float wide = max(half_, 0.4);
+  v_how = vec2(a_how.z, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, u_px), a_how.w));
+  v_half = wide;
+  v_off = side * (wide + 0.5);
+  vec2 at = (last ? pb + along * 0.3 * wide : pa - along * 0.3 * wide) + vec2(-along.y, along.x) * v_off;
+  vec4 end = last ? b : a;
+  gl_Position = vec4(at / (u_size * 0.5) * end.w, end.zw);
+}`;
+
+const LINE_FS = `#version 300 es
+precision highp float;
+flat in vec2 v_how;
+in float v_off;
+flat in float v_half;
+uniform vec3 u_light;
+uniform vec4 u_veil;
+out vec4 o;
+void main() {
+  // Engraved: the stone under it darker; a worn edge: paler.
+  float cover = v_how.y * clamp(v_half + 0.5 - abs(v_off), 0.0, 1.0);
+  bool pale = v_how.x > 1.0;
+  o = vec4((pale ? vec3(0.8, 0.825, 0.86) * u_light * (1.0 - u_veil.a) : vec3(0.0)) + u_veil.rgb * u_veil.a, cover * (pale ? v_how.x - 1.0 : 1.0 - v_how.x));
+}`;
+
+/** What of the gate shows: the ring's turn (degrees, clockwise), the ninths whose chevron is lit, whether it is open, its light. */
+export type ModelPose = { ring: number; lit: readonly boolean[]; open: boolean; look: GateLook };
+
+/** The box it takes, px, for a gate `size` px wide whose top left is the origin. */
+export function modelBox(size: number, footing: Footing): Rect {
+  const eye = eyeOf({ cx: size / 2, top: 0, size }, footing);
+  const k = eye.focal / (eye.distance - RISE.wedge * RADIUS);
+  const r = Math.ceil(ROOM * RADIUS * k) + 2;
+  const [x, y] = [eye.cx, eye.horizon + (eye.eye - centreOf(footing)) * k];
+  const [x0, y0] = [Math.floor(x - r), Math.floor(y - r)];
+  return { x: x0, y: y0, w: Math.ceil(x + r) - x0, h: Math.ceil(y + r) - y0 };
+}
+
+type Piece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
+let meshes: { sector: Mesh; ring: Mesh } | null = null;
+/** The ring's signs in their slots (shared glyphs.ts: Earth's point of origin in the first). */
+export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS) });
+
+export class GateModelRenderer {
+  private gl: WebGL2RenderingContext;
+  private surface: Surface;
+  private faces: ProgramRef;
+  private lines: ProgramRef;
+  private samples: Samples;
+  private sector: Piece;
+  private ring: Piece;
+  private drawn = '';
+  /** It has been drawn. */
+  shown = false;
+
+  static create(target: HTMLCanvasElement | Surface): GateModelRenderer | null {
+    const surface = surfaceFor(target);
+    return surface && new GateModelRenderer(surface);
+  }
+
+  private constructor(surface: Surface) {
+    this.surface = surface;
+    this.gl = surface.gl;
+    this.samples = new Samples(this.gl);
+    this.faces = requestProgram(this.gl, VS, FS);
+    this.lines = requestProgram(this.gl, LINE_VS, LINE_FS);
+    const { sector, ring } = gateMeshes();
+    this.sector = this.upload(sector);
+    this.ring = this.upload(ring);
+  }
+
+  private upload(mesh: Mesh): Piece {
+    const gl = this.gl;
+    const faces = uploadMesh(gl, mesh, [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 2, 9]], CORNER);
+    const vao = gl.createVertexArray()!;
+    const buffer = gl.createBuffer()!;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.lines, gl.STATIC_DRAW);
+    for (const i of [0, 1]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, LINE * 4, i * 16);
+      gl.vertexAttribDivisor(i, 1);
+    }
+    gl.bindVertexArray(null);
+    return { faces, lines: { vao, buffer, count: mesh.count } };
+  }
+
+  get failed() {
+    return this.faces.failed || this.lines.failed;
+  }
+
+  /** Draws it `size` px wide, if anything of it changed (once its programs are there). */
+  draw(size: number, footing: Footing, dpr: number, pose: ModelPose) {
+    const key = JSON.stringify([size, footing, dpr, pose]);
+    // (The samples' memory is only held while it changes.)
+    if (key === this.drawn) return this.samples.free();
+    const gl = this.gl;
+    const [faces, lines] = [this.faces.get(), this.lines.get()];
+    if (!faces || !lines || gl.isContextLost()) return;
+    this.drawn = key;
+    const box = modelBox(size, footing);
+    const eye = eyeOf({ cx: size / 2, top: 0, size }, footing);
+    const [w, h] = [Math.round(box.w * dpr), Math.round(box.h * dpr)];
+    this.surface.place(w, h, box);
+    this.samples.begin(w, h);
+    const { look } = pose;
+    const start = (p: Program) => {
+      gl.useProgram(p.program);
+      setEye(gl, p, eye, box);
+      gl.uniform1f(p.u.u_up!, centreOf(footing));
+      gl.uniform3fv(p.u.u_light!, look.light);
+      gl.uniform4fv(p.u.u_veil!, look.veil);
+    };
+    const turn = (p: Program, a: number) => gl.uniform2f(p.u.u_turn!, Math.cos(a), Math.sin(a));
+    const each = (p: Program, piece: (which: Piece) => void, sector?: (i: number) => void) => {
+      for (let i = 0; i < CHEVRONS; i++) {
+        turn(p, (i * 2 * Math.PI) / CHEVRONS);
+        sector?.(i);
+        piece(this.sector);
+      }
+      turn(p, pose.ring * DEG);
+      sector?.(-1);
+      piece(this.ring);
+    };
+    const solid = (piece: Piece) => {
+      gl.bindVertexArray(piece.faces.vao);
+      gl.drawElements(gl.TRIANGLES, piece.faces.count, gl.UNSIGNED_SHORT, 0);
+    };
+    start(faces);
+    gl.uniform3fv(faces.u.u_from!, look.from);
+    gl.uniform2f(faces.u.u_relief!, look.relief, look.shadow);
+    gl.uniform1f(faces.u.u_open!, pose.open ? 1 : 0);
+    gl.uniform1f(faces.u.u_lights!, 0);
+    const own = (i: number) => {
+      gl.uniform1f(faces.u.u_sector!, i);
+      gl.uniform1f(faces.u.u_lit!, pose.lit[i] ? 1 : 0);
+    };
+    each(faces, solid, own);
+    start(lines);
+    gl.uniform2f(lines.u.u_size!, w, h);
+    gl.uniform1f(lines.u.u_px!, ((RADIUS * eye.focal) / eye.distance) * dpr);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.depthMask(false);
+    each(lines, (piece) => {
+      gl.bindVertexArray(piece.lines.vao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, piece.lines.count);
+    });
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    this.samples.end(this.surface);
+    this.shown = true;
+    const lights = this.surface.lights?.();
+    if (!lights) return;
+    lights.lit = pose.lit.some(Boolean);
+    lights.weight = BLOOM;
+    if (!lights.lit) return;
+    lights.bind();
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    start(faces);
+    gl.uniform1f(faces.u.u_lights!, 1);
+    for (let i = 0; i < CHEVRONS; i++) {
+      if (!pose.lit[i]) continue;
+      turn(faces, (i * 2 * Math.PI) / CHEVRONS);
+      own(i);
+      solid(this.sector);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  dispose() {
+    for (const p of [this.sector, this.ring]) {
+      freeMesh(this.gl, p.faces);
+      this.gl.deleteVertexArray(p.lines.vao);
+      this.gl.deleteBuffer(p.lines.buffer);
+    }
+    this.samples.free();
+    releaseSurface(this.surface);
+  }
+}
