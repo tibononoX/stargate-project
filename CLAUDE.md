@@ -596,7 +596,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
                       any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
                       hands and feet are on), anim/ (feet.ts the gait, feet that stay put, each step made in the world, `putDown`; holds.ts; gestures.ts; acts.ts the climbs' keys,
-                      `inReach`; springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
+                      `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.bin, made by scripts/motion.ts from
+                      CMU's free recordings): the moment nearest his legs and his way picked live, `Ease` from one way of moving to another;
+                      springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
                       nothing starting or stopping at once: `FOLLOWS`, `chase`), effects.ts + glEffects.ts +
                       features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas
                       each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their

@@ -1,0 +1,178 @@
+// Recorded motion (docs/CHARACTER_PLAN.md, "Recorded motion"; the owner's request, 2026-12-07): how real people walked, ran, set
+// off, stopped and turned (Carnegie Mellon's Motion Capture Database, free for all uses, credited on /legal), put on our
+// skeleton by scripts/motion.ts. Motion matching: several times a second, of every recorded moment (and its mirror image),
+// the one whose legs are most like his now and whose way ahead is most like what is asked of him goes on from there.
+// Lengths in shares of his size. Pure, but for which motion is loaded (`setMotion`).
+import { clamp, mirrored, normal, type Quat, type V3 } from '../rig/math.ts';
+import { blend, times, turn, turnTo, turnY } from '../rig/math.ts';
+import { BONE, PARENTS, REFERENCE_JOINTS, type BoneName } from '../rig/skeleton.ts';
+
+const SIDED = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot', 'Toes'] as const;
+/** The bones whose turns are kept, in the way he faces: his trunk's, his left side's, his right's. */
+export const KEPT: readonly BoneName[] = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', ...SIDED.map((b) => `left${b}` as const), ...SIDED.map((b) => `right${b}` as const)];
+/** A moment's numbers: where he is and which way he faces, his hips' height and their place from there, which feet are down, each bone's turn. */
+export const WIDTH = 7 + KEPT.length * 3;
+export type MotionHead = { rate: number; clips: { name: string; from: number; count: number }[] };
+
+/** One moment: his place along the recording (m, radians), his hips from there, his feet down, his bones' turns. */
+export type Moment = { x: number; z: number; heading: number; hips: V3; down: readonly [boolean, boolean]; turns: readonly Quat[] };
+/** How far ahead his way counts, s. */
+export const AHEAD = [0.2, 0.4, 0.7, 1] as const;
+const TRAITS = 15 + AHEAD.length * 4;
+export type Motion = {
+  rate: number;
+  moments: Moment[];
+  /** For each moment, its clip's last one; whether its way ahead is known far enough to go on from it. */
+  last: Int32Array;
+  from: Int32Array;
+  /** Whether he runs then, or is about to. */
+  runs: Uint8Array;
+  traits: Float32Array;
+  means: Float32Array;
+  weigh: Float32Array;
+};
+
+/** A joint's place in a moment, on the average man, his hips at `hips`. */
+export const jointAt = (turns: readonly Quat[], hips: V3, bone: number): V3 => {
+  const parent = PARENTS[bone]!;
+  if (parent < 0) return hips;
+  const p = jointAt(turns, hips, parent);
+  const [a, b] = [REFERENCE_JOINTS[parent]!, REFERENCE_JOINTS[bone]!];
+  const off = turn(turns[KEPT.indexOf(BONE_NAMES[parent]!)]!, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+  return [p[0] + off[0], p[1] + off[1], p[2] + off[2]];
+};
+const BONE_NAMES = Object.entries(BONE).sort((a, b) => a[1] - b[1]).map(([n]) => n as BoneName);
+const FEET = [BONE.leftFoot, BONE.rightFoot] as const;
+
+/** How much each trait counts: his feet's places, their speeds, his hips' speed, his way ahead, the way he faces there. */
+const COUNTS = { foot: 1, swing: 1, hips: 1.2, way: 1.3, face: 1.1 };
+
+export function motionOf(file: ArrayBuffer): Motion {
+  const long = new Uint32Array(file, 0, 1)[0]!;
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))) as MotionHead;
+  const data = new Int16Array(file, 4 + long);
+  const moments: Moment[] = [];
+  const last: number[] = [];
+  const from: number[] = [];
+  for (const mirror of [false, true])
+    for (const clip of head.clips) {
+      const first = moments.length;
+      for (let i = 0; i < clip.count; i++) {
+        const o = (clip.from + i) * WIDTH;
+        const n = (k: number) => data[o + k]! / 3000;
+        const turns = KEPT.map((_, b): Quat => {
+          const [x, y, z] = [0, 1, 2].map((k) => data[o + 7 + b * 3 + k]! / 32767) as [number, number, number];
+          return normal([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]);
+        });
+        const down = [(data[o + 6]! & 1) > 0, (data[o + 6]! & 2) > 0] as const;
+        moments.push(
+          mirror
+            ? { x: -n(0), z: n(1), heading: -n(2) * 4, hips: [-n(4), n(3), n(5)], down: [down[1], down[0]], turns: turns.map((_, b) => mirrored(turns[b < 6 ? b : b < 14 ? b + 8 : b - 8]!)) }
+            : { x: n(0), z: n(1), heading: n(2) * 4, hips: [n(4), n(3), n(5)], down, turns },
+        );
+        last.push(first + clip.count - 1);
+        from.push(first);
+      }
+    }
+  const motion: Motion = { rate: head.rate, moments, last: Int32Array.from(last), from: Int32Array.from(from), runs: new Uint8Array(moments.length), traits: new Float32Array(moments.length * TRAITS), means: new Float32Array(TRAITS), weigh: new Float32Array(TRAITS) };
+  const feet = moments.map((m) => FEET.map((b) => jointAt(m.turns, m.hips, b)));
+  for (let i = 0; i < moments.length; i++) {
+    const [a, b] = [Math.max(from[i]!, i - 1), Math.min(last[i]!, i + 1)];
+    const s = head.rate / Math.max(1, b - a);
+    const [m, p, q] = [moments[i]!, moments[a]!, moments[b]!];
+    const local = (x: number, z: number) => turn(turnY(-m.heading), [x, 0, z]);
+    const v = local((q.x - p.x) * s, (q.z - p.z) * s);
+    const t: number[] = [];
+    for (const side of [0, 1] as const) t.push(...feet[i]![side]!);
+    for (const side of [0, 1] as const) {
+      const [f, g] = [feet[a]![side]!, feet[b]![side]!];
+      // (As he goes: a foot on the ground goes back under him.)
+      t.push((g[0] - f[0]) * s + v[0], (g[1] - f[1]) * s, (g[2] - f[2]) * s + v[2]);
+    }
+    t.push(v[0], (q.hips[1] - p.hips[1]) * s, v[2]);
+    for (const ahead of AHEAD) {
+      // (Past the recording's end, he goes on as he went.)
+      const j = i + Math.round(ahead * head.rate);
+      const e = moments[Math.min(j, last[i]!)]!;
+      const over = Math.max(0, j - last[i]!) / head.rate;
+      const before = moments[Math.max(from[i]!, last[i]! - 4)]!;
+      const k = (over * head.rate) / Math.max(1, last[i]! - Math.max(from[i]!, last[i]! - 4));
+      const end = moments[last[i]!]!;
+      const way = local(e.x + (end.x - before.x) * k - m.x, e.z + (end.z - before.z) * k - m.z);
+      const face = turnTo(m.heading, e.heading);
+      t.push(way[0], way[2], Math.sin(face), Math.cos(face));
+    }
+    motion.traits.set(t, i * TRAITS);
+    for (let j = i; j < Math.min(last[i]! - 3, i + head.rate * 1.1); j += 3) if ((Math.hypot(moments[j + 3]!.x - moments[j]!.x, moments[j + 3]!.z - moments[j]!.z) * head.rate) / 3 > 1.75) motion.runs[i] = 1;
+  }
+  // Each kind of trait on one scale: as much as it varies.
+  const groups: [number, number, number][] = [[0, 6, COUNTS.foot], [6, 12, COUNTS.swing], [12, 15, COUNTS.hips]];
+  AHEAD.forEach((_, k) => groups.push([15 + k * 4, 17 + k * 4, COUNTS.way], [17 + k * 4, 19 + k * 4, COUNTS.face]));
+  for (const [a, b, counts] of groups) {
+    let spread = 0;
+    for (let k = a; k < b; k++) {
+      let mean = 0;
+      for (let i = 0; i < moments.length; i++) mean += motion.traits[i * TRAITS + k]! / moments.length;
+      let varies = 0;
+      for (let i = 0; i < moments.length; i++) varies += (motion.traits[i * TRAITS + k]! - mean) ** 2 / moments.length;
+      motion.means[k] = mean;
+      spread += Math.sqrt(varies) / (b - a);
+    }
+    for (let k = a; k < b; k++) motion.weigh[k] = counts / spread;
+  }
+  for (let i = 0; i < moments.length; i++) for (let k = 0; k < TRAITS; k++) motion.traits[i * TRAITS + k] = (motion.traits[i * TRAITS + k]! - motion.means[k]!) * motion.weigh[k]!;
+  return motion;
+}
+
+let loaded: Motion | null = null;
+/** The motion everyone moves by, once it has come. */
+export const motionNow = () => loaded;
+export const setMotion = (m: Motion | null) => void (loaded = m);
+
+/** His way ahead in his own terms: for each of `AHEAD`, where he will be (to his left, ahead, m) and the way he will face from now (radians). */
+export type Way = readonly (readonly [left: number, ahead: number, turned: number])[];
+/** What he is like now, for `best`: a moment's legs (`like`), going where `way` says. */
+export function asked(m: Motion, like: number, way: Way): Float32Array {
+  const t = m.traits.slice(like * TRAITS, (like + 1) * TRAITS);
+  way.forEach(([left, ahead, turned], k) => {
+    const o = 15 + k * 4;
+    [left, ahead, Math.sin(turned), Math.cos(turned)].forEach((v, j) => (t[o + j] = (v - m.means[o + j]!) * m.weigh[o + j]!));
+  });
+  return t;
+}
+/** Asked of one not on a recording yet, going `v` (to his left, ahead, m/s): from standing, his feet under him, still. */
+export function fromOwn(m: Motion, way: Way, v: readonly [number, number]): Float32Array {
+  const t = new Float32Array(TRAITS);
+  [0.1, 0.095, 0, -0.1, 0.095, 0, 0, 0, 0, 0, 0, 0, v[0], 0, v[1]].forEach((v, k) => (t[k] = (v - m.means[k]!) * m.weigh[k]!));
+  const w = asked(m, 0, way);
+  t.set(w.subarray(15), 15);
+  return t;
+}
+/** How far a moment is from what is asked; from the `first` trait on (12: whatever his legs do). */
+export function differs(m: Motion, i: number, t: Float32Array, most = Infinity, first = 0): number {
+  let sum = 0;
+  const o = i * TRAITS;
+  for (let k = first; k < TRAITS && sum < most; k++) sum += (m.traits[o + k]! - t[k]!) ** 2;
+  return sum;
+}
+/** The moment nearest to what is asked, with a little of its recording left; `walks`: of those who walk. */
+export function best(m: Motion, t: Float32Array, first = 0, walks = false): { i: number; off: number } {
+  let [i, off] = [0, Infinity];
+  for (let j = 0; j < m.moments.length; j++) {
+    if (m.last[j]! - j < 8 || (walks && m.runs[j])) continue;
+    const d = differs(m, j, t, off, first);
+    if (d < off) [i, off] = [j, d];
+  }
+  return { i, off };
+}
+
+/** Between two moments of a recording, `at` counted in moments. */
+export function momentAt(m: Motion, where: number): Moment {
+  const i = Math.floor(where);
+  const a = m.moments[i]!;
+  const b = m.moments[Math.min(m.last[i]!, i + 1)]!;
+  const t = clamp(where - i, 0, 1);
+  if (t === 0 || a === b) return a;
+  const mix = (p: number, q: number) => p + (q - p) * t;
+  return { x: mix(a.x, b.x), z: mix(a.z, b.z), heading: mix(a.heading, b.heading), hips: [mix(a.hips[0], b.hips[0]), mix(a.hips[1], b.hips[1]), mix(a.hips[2], b.hips[2])], down: a.down, turns: a.turns.map((q, k) => blend(q, b.turns[k]!, t)) };
+}

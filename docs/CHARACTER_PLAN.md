@@ -161,6 +161,26 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
   to crouch under, kerbs, hurdles of 0.45 and 0.9 m, steps to a deck with a railing. Time can be slowed to a tenth there.
 - Cost: about 0.1 ms a person a beat for the rules and the body (Node, the owner's machine).
 
+### Recorded motion (the owner's request, 2026-12-07)
+
+The owner found his balance unnatural. A first answer, his body's weight pushed about by his feet (physics), did too: it was
+taken out. He now walks, runs, starts, stops and turns as people were recorded to.
+
+- **The recordings:** 58 walks and runs of Carnegie Mellon's Motion Capture Database (http://mocap.cs.cmu.edu: free for all uses,
+  sold products included; not to be resold as data; credited on /legal). `web/scripts/motion.ts` puts them on our skeleton
+  and writes `web/src/assets/characters/motion.bin` (550 KB, 3845 moments, 30 a second, and their mirror images); the
+  downloaded files are not kept in the repository.
+- **Picked live** (`anim/motion.ts`, `anim/recorded.ts`): ten times a second, the moment nearest to how his legs are and to
+  where the rules take him over the next second is played on. The rules (`moves.ts`) still say where he is; the recording
+  is kept near them. A foot that is down stays there, heel, sole, then toes on the ground.
+- **No jump from one to another** (`Ease`): what differs fades in a moment, from the speed it had; into and out of the
+  steps, jumps, crouching and climbs too.
+- **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run), and starts, stops and turns back as fast as a person does.
+- **Still by formulas:** standing, steps, slopes' edges, crouching, jumps, climbs; and until the recordings have loaded.
+- The Character tool has a box to see him move as before.
+- **More recordings:** their `.asf` and `.amc` in the folder given to the script, their subject in its list.
+- **To come, if the owner wants it:** stumbling, catching himself, falling limp and getting up, as Euphoria does.
+
 ### To add to it
 
 - **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in

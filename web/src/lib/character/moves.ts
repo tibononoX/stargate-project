@@ -27,6 +27,9 @@ export type Mover = Place & {
   off: number;
   /** About to jump, his knees bending, this long still, s. */
   wind: number;
+  /** The speed he is asked to go at, m/s: what his body is getting ready for. */
+  goX: number;
+  goZ: number;
   /** Getting up on something, over a railing (acts.ts). */
   act: Act | null;
 };
@@ -39,8 +42,10 @@ export type Mover = Place & {
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it; `wind`: how long his knees bend before it, s. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 10, stop: 13, back: 22, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 10, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 6, stop: 6, back: 6, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 8, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
+/** How he started and stopped before he moved as recorded (anim/recorded.ts), for the development page to compare. */
+export const SNAPPY: Partial<Moves> = { start: 10, stop: 13, back: 22, turn: 10 };
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 /** How fast time goes for the player's own character: the development page's slow motion; 1 in the game. */
 export const CLOCK = { speed: 1 };
@@ -62,7 +67,7 @@ export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - fro
 
 /** Him standing at a place, facing the way said. */
 export function standing(at: Place, facing = 0): Mover {
-  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0, crouched: false, leap: false, held: false, wish: 0, off: 0, wind: 0, act: null };
+  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0, crouched: false, leap: false, held: false, wish: 0, off: 0, wind: 0, goX: 0, goZ: 0, act: null };
 }
 
 /** Him where he can stand once the ground has changed (another screen size, another world): he stays if he can, and goes on if he is in the gate. */
@@ -214,7 +219,8 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   const az = want.z - m.vz;
   const gap = Math.hypot(ax, az);
   const along = want.x * m.vx + want.z * m.vz;
-  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : MOVES.start;
+  const fast = Math.hypot(m.vx, m.vz);
+  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : fast > top + 0.1 ? (steep > 0 ? 11 : MOVES.stop) : MOVES.start * (0.45 + 0.55 * Math.min(1, fast / 1.5));
   const most = (m.grounded ? legs : asked > 0 ? MOVES.air : 0) * dt;
   const k = gap > most ? most / gap : 1;
   let vx = m.vx + ax * k;
@@ -323,7 +329,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
     facing += Math.sign(turn) * Math.min(Math.abs(turn) * (1 - Math.exp(-TURN_EASE * dt)), (grounded ? MOVES.turn : MOVES.turn / 2) * dt);
     facing = turnTo(0, facing);
   }
-  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: grounded || wind > 0 ? wind : 0, act: null };
+  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: grounded || wind > 0 ? wind : 0, goX: want.x, goZ: want.z, act: null };
 }
 
 /** Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's; `gate`: whether it lets him through. */

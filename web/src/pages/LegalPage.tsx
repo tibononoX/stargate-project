@@ -99,6 +99,13 @@ export function LegalPage() {
             gear and breath) are made by the website&apos;s own code in your browser as you listen, from each planet&apos;s
             rules: nothing is recorded or downloaded for them.
           </p>
+          <h3>How the characters move</h3>
+          <p>
+            The characters walk and run as people were recorded to. The data used in this project was obtained from{' '}
+            <External href="http://mocap.cs.cmu.edu">mocap.cs.cmu.edu</External>, Carnegie Mellon University&apos;s Motion
+            Capture Database, created with funding from NSF EIA-0196217, and free for all uses. Some of its walks and
+            runs were put on the characters&apos; own skeleton. The characters themselves are the website&apos;s own.
+          </p>
           <h3>The text font</h3>
           <p>
             The website&apos;s text is set in <External href="https://github.com/googlefonts/Exo-2.0">Exo 2</External>,

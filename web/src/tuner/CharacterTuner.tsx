@@ -6,7 +6,8 @@ import { biomeColors, seededPlanet, starSystem, type Biome, type Figure } from '
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../app.css';
 import { SceneStage } from '../features/SceneStage.tsx';
-import { CLOCK, G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
+import { RECORDED } from '../lib/character/anim/body.ts';
+import { CLOCK, G, MOVES, MOVES_DEFAULTS, SNAPPY, type Moves } from '../lib/character/moves.ts';
 import { useStore } from '../lib/store.ts';
 import { timeAt } from '../viewer/conditions.ts';
 import { courseProps, farGate } from './character/course.ts';
@@ -21,7 +22,7 @@ const GROUPS: { title: string; sliders: Slider[] }[] = [
   {
     title: 'Speeds',
     sliders: [
-      { key: 'walk', label: 'Walk', min: 0.8, max: 3, step: 0.05, unit: 'm/s', hint: 'a brisk walk is 1.7' },
+      { key: 'walk', label: 'Walk', min: 0.8, max: 3, step: 0.05, unit: 'm/s', hint: 'people walk at 1.4; from 2 they run' },
       { key: 'run', label: 'Run', min: 2, max: 6, step: 0.1, unit: 'm/s', hint: 'jogging is 3 to 4' },
       { key: 'sprint', label: 'Sprint', min: 3.5, max: 9, step: 0.1, unit: 'm/s', hint: 'a fit person over a short way: 6 to 7' },
       { key: 'crouch', label: 'Crouched', min: 0.3, max: 2, step: 0.05, unit: 'm/s' },
@@ -78,6 +79,8 @@ function load(): Moves {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;
     // (Kept before there was a sprint: its run was one.)
     if (saved && !('sprint' in saved)) for (const k of ['run', 'stepsRun']) delete saved[k];
+    // (Kept before he moved as recorded, never changed by hand: the game's new ones.)
+    if (saved) for (const [k, v] of Object.entries({ ...SNAPPY, walk: 1.7 })) if (saved[k] === v) delete saved[k];
     return { ...MOVES_DEFAULTS, ...(Object.fromEntries(Object.entries(saved ?? {}).filter(([k, v]) => k in MOVES_DEFAULTS && typeof v === 'number')) as Partial<Moves>) };
   } catch {
     return { ...MOVES_DEFAULTS };
@@ -106,6 +109,7 @@ export function CharacterTuner() {
   const [hour, setHour] = useState(10);
   const [open, setOpen] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [recorded, setRecorded] = useState(true);
   const [far, setFar] = useState(true);
   const [copied, setCopied] = useState('');
   const figure = useStore((s) => s.settings.figure);
@@ -117,9 +121,13 @@ export function CharacterTuner() {
     return () => window.removeEventListener('resize', resized);
   }, []);
   useEffect(() => {
-    Object.assign(MOVES, moves);
+    Object.assign(MOVES, moves, recorded ? {} : SNAPPY);
     localStorage.setItem(STORE, JSON.stringify(moves));
-  }, [moves]);
+  }, [moves, recorded]);
+  useEffect(() => {
+    RECORDED.on = recorded;
+    return () => void (RECORDED.on = true);
+  }, [recorded]);
 
   useEffect(() => {
     CLOCK.speed = speed;
@@ -190,6 +198,10 @@ export function CharacterTuner() {
             <option value={0.1}>A tenth</option>
           </select>
         </Row>
+        <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
+          <input type="checkbox" checked={recorded} onChange={(e) => setRecorded(e.target.checked)} />
+          Walks and runs as people were recorded to (off: as before, by formulas, starting and stopping at once)
+        </label>
         <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
           <input type="checkbox" checked={far} onChange={(e) => setFar(e.target.checked)} />
           Seen from further off (the whole course)
