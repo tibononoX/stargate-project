@@ -246,8 +246,6 @@ uniform vec2 u_white;
 // The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
 uniform float u_azure;
 uniform float u_flecks;
-// As it forms: how far in from the rim its flecks have appeared, 0 to 1.
-uniform float u_inwards;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -282,14 +280,10 @@ void main() {
     // (As it forms, a soft white glow ahead of it, going over into it.)
     halo = smoothstep(mix(-0.62, -0.34, u_azure), 0.0, d);
     halo *= mix(0.35 + 0.65 * halo, 0.8 * halo, u_azure);
-    // The flecks, in clusters: as it goes, many near it, fewer further off; as it forms they stay where they are and appear one
-    // after the other, from the rim to the middle, but for a few that are early (the owner's rule).
-    float cluster = noise(vec3(q * 1.25 + 3.0, u_time * 0.4 * u_azure));
-    float early = smoothstep(0.56, 0.74, noise(vec3(q * 2.1 - 9.0, 3.0)));
-    float near = mix(0.85 * smoothstep(0.0, 0.4, r + 0.5 * early + 1.65 * u_inwards - 1.3), smoothstep(-1.35, -0.1, d), u_azure);
-    near *= u_flecks * smoothstep(0.4, 0.62, cluster);
+    // The flecks: many near it, fewer further off, in clusters (the owner's choice, over ones that came in from the rim).
+    float near = u_flecks * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
     if (near > 0.0) {
-      float f = noise(vec3(q * 7.0, u_time * mix(0.2, 1.6, u_azure))) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
+      float f = noise(vec3(q * 7.0, u_time * 1.6)) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
       float cut = mix(0.95, 0.56, near);
       float a = smoothstep(cut - 0.03, cut + 0.03, f);
       fleck = vec4(mix(mix(vec3(0.82, 0.92, 1.0), vec3(0.34, 0.36, 0.96), u_azure), vec3(0.97, 0.99, 1.0), smoothstep(cut + 0.05, cut + 0.14, f)), a);

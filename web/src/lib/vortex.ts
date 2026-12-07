@@ -129,8 +129,8 @@ export function discAt(kind: Passage['kind'], ms: number, later = 0): DiscLook {
   const [burst, full, back, flat, clear, end] = [w.burst, w.full, w.back, w.flat, w.clear, w.calm].map((t) => t + later) as [number, number, number, number, number, number];
   if (ms >= end) return CALM;
   if (ms < Math.min(w.white, burst)) {
-    // The flecks take their time, then the sides flare.
-    const k = 0.3 * along(ms, w.flecks, w.flare) + 0.7 * along(ms, w.flare, Math.min(w.white, burst)) ** 0.9;
+    // The flecks, there as soon as the sound is, take their time; then the sides flare.
+    const k = 0.3 * along(ms, w.flecks, w.flare) ** 0.6 + 0.7 * along(ms, w.flare, Math.min(w.white, burst)) ** 0.9;
     return {
       ...CALM,
       // (Torn at first, smoother as it closes on the middle.)

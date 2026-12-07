@@ -9,8 +9,6 @@ import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSur
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
 import { SHUTS, WHEN, discAt, glowOf, ownOf, pullAt, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
-/** The flecks appear from the rim to the middle over this long, ms. */
-const FLECKS_IN = 620;
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
 /** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
@@ -232,7 +230,7 @@ export class HorizonRenderer {
     const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + later + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
     if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [...swellAt(ms, later), ...pullAt(ms, own.shape)] : [0, 0, 0, 1]);
-    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, kind === 'opening' ? Math.min(1, Math.max(0, ms - WHEN.flecks) / FLECKS_IN) : 0, veil);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, veil);
     gl.bindVertexArray(null);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
     if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
@@ -277,7 +275,7 @@ export class HorizonRenderer {
   }
 
   /** The foam over it, or alone. */
-  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, flecks: number, inwards: number, veil: readonly [number, number, number, number]) {
+  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, flecks: number, veil: readonly [number, number, number, number]) {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -292,7 +290,6 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_long!, own.long);
     gl.uniform1f(u.u_azure!, look.azure);
     gl.uniform1f(u.u_flecks!, flecks);
-    gl.uniform1f(u.u_inwards!, inwards);
     gl.uniform4f(u.u_mask!, ...look.mask);
     gl.uniform2f(u.u_white!, ...look.white);
     gl.uniform4f(u.u_veil!, ...veil);
