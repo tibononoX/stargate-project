@@ -122,7 +122,7 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   ringCount: 9,
   drift: 0.6,
   ripples: 0.6,
-  speed: 5.4,
+  speed: 8.35,
   waveStrength: 0.59,
   waveSpeed: 0.56,
   waveLength: 0.145,
