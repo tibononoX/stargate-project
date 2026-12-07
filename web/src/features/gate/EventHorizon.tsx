@@ -5,6 +5,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { Veil } from '../../lib/gateLight.ts';
 import { HORIZON, HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, onHorizonTouch, type HorizonParams } from '../../lib/eventHorizon.ts';
 import { HorizonRenderer } from '../../lib/glHorizon.ts';
+import { VORTEX_DEFAULTS, type Passage, type VortexParams } from '../../lib/vortex.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 
 /**
@@ -23,16 +24,22 @@ export const horizonResolution = () => Math.min(3, Math.max(2, window.devicePixe
 /** What the gate can do with the surface: ripple it from a point on the screen (a click), say where on it that is (its own coordinates; null: off it). */
 export type HorizonHandle = { ripple: (clientX: number, clientY: number) => void; placeOf: (clientX: number, clientY: number) => { x: number; y: number } | null };
 
+/** A wormhole open since always. */
+export const OPEN: Passage = { kind: 'opening', at: -Infinity };
+
 /**
- * `size`: the gate's size in CSS pixels. `untilDark`: while the gate closes, when it goes dark (a function of
- * the clock, read every frame), else null. `params`: the look (the defaults unless the tuning page sets them),
- * read every frame, so they change live. `resolution`: pixels drawn per CSS pixel (`horizonResolution` by default).
+ * `size`: the gate's size in CSS pixels. `passage`: what the wormhole is doing, and since when (lib/vortex.ts), by the
+ * `clock` (the server's, for a gate that opens and closes), read every frame. `params`, `vortex`: the look (the defaults
+ * unless the tuning page sets them), read every frame, so they change live. `resolution`: pixels drawn per CSS pixel
+ * (`horizonResolution` by default).
  * `ref`: `ripple(x, y)` sends a ripple out from that point of the screen, if it is on the surface.
  */
 export function EventHorizon({
   size,
-  untilDark,
+  passage = OPEN,
+  clock = Date.now,
   params = HORIZON_DEFAULTS,
+  vortex = VORTEX_DEFAULTS,
   resolution,
   veil = null,
   ref,
@@ -40,8 +47,10 @@ export function EventHorizon({
   power = 'low-power',
 }: {
   size: number;
-  untilDark: () => number | null;
+  passage?: Passage;
+  clock?: () => number;
   params?: HorizonParams;
+  vortex?: VortexParams;
   resolution?: number;
   /** The air in front of the gate (lib/gateLight.ts Veil), already reduced to what hides the surface. */
   veil?: Veil | null;
@@ -57,8 +66,8 @@ export function EventHorizon({
   const look = useRef(params);
   look.current = params;
   const box = useRef<HTMLDivElement>(null);
-  const dark = useRef(untilDark);
-  dark.current = untilDark;
+  const doing = useRef({ passage, clock, vortex });
+  doing.current = { passage, clock, vortex };
   const k = size / 800;
   const diameter = HORIZON.r * 2 * k;
 
@@ -96,8 +105,10 @@ export function EventHorizon({
     (r, now) =>
       r.draw(now, {
         params: look.current,
+        vortex: doing.current.vortex,
         waves: waves.current,
-        untilDark: dark.current(),
+        passage: doing.current.passage,
+        ms: doing.current.clock() - doing.current.passage.at,
         veil: air.current,
         px: Math.max(1, Math.round(diameter * (resolution ?? horizonResolution()))),
         size: diameter,

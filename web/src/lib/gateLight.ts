@@ -3,6 +3,7 @@
 import { around, union, type Box } from './bounds.ts';
 import { DEFAULT_GLOW_COLOR, type Rgb01 } from './horizonGlow.ts';
 import type { GateBox } from './mount.ts';
+import type { Vortex } from './vortex.ts';
 
 /**
  * How much of each channel the stone keeps: the same light as the land around it, day and night (a golden
@@ -76,15 +77,17 @@ export const GATE_CENTER = [400, 398] as const;
 export type GateLights = {
   /** Lit chevrons, as indexes into CHEVRON_CENTERS. */
   chevrons: number[];
-  /** The event horizon is there (open or closing). */
+  /** The event horizon is there (forming, open or closing: how bright it is, lib/horizonGlow.ts says). */
   horizon: boolean;
+  /** The opening whose vortex shows in front of it (lib/vortex.ts). */
+  vortex?: Vortex;
 };
 
 /** Which chevrons are lit: the first `count` of the eight, and the lock chevron. */
-export function gateLights(count: number, lockLit: boolean, horizon: boolean): GateLights {
+export function gateLights(count: number, lockLit: boolean, horizon: boolean, vortex: Vortex | null = null): GateLights {
   const chevrons = Array.from({ length: Math.max(0, Math.min(8, count)) }, (_, i) => i);
   if (lockLit) chevrons.push(8);
-  return { chevrons, horizon };
+  return { chevrons, horizon, ...(vortex ? { vortex } : {}) };
 }
 
 export const CHEVRON_LIGHT = '255, 140, 45';

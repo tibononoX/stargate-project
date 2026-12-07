@@ -4,12 +4,13 @@
 // calls, the kawoosh's gust), the soundscape dipping under the alarms and the kawoosh. Pure, tested
 // (test/ambienceGate.test.ts): everything from the gate's state (its phase and since: the same for every player).
 import type { GateState } from '@stargate/shared';
-import { seededRandom } from '@stargate/shared';
+import { TIMINGS, seededRandom } from '@stargate/shared';
 import { STRIKE_TRIM, type Burst, type Strike } from './ground.ts';
 import { songOf } from './life.ts';
 import { WINGS_SECONDS } from './vocal.ts';
 import type { Hit } from './score.ts';
 import { LOOPS, loopsFor } from '../sounds.ts';
+import { clearOf } from '../vortex.ts';
 import type { SoundWorld } from './world.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -73,6 +74,9 @@ export function hushOf(gate: GateState | null, now: number): number {
 
 export type GateEvent = 'startle' | 'kawoosh';
 
+/** Whether the vortex comes out: not through an iris shut or on its way as the gate opens (lib/vortex.ts). */
+export const gusts = (gate: GateState | null) => clearOf(null, gate)?.clear ?? false;
+
 /**
  * What the gate's change from `prev` to `gate` does to the place: its first stir startles the wildlife, its opening is
  * the kawoosh. Only a change seen happen: none from no gate known yet (the page opened on a gate already stirring) or
@@ -116,13 +120,16 @@ export function startleHits(world: SoundWorld, at: number, random = seededRandom
   return hits;
 }
 
+/** The vortex bursts out this long after the gate starts opening, and its gust comes a moment later, ms. */
+const GUST = TIMINGS.open + 60;
+
 /**
  * The kawoosh's gust (`at`: the gate opening), a moment after the vortex lunges: a rush of air from the gate and what it
  * stirs round it (leaves, sand, snow; in a cave the gust's echo; in the SGC's room, little); under the sea a deep thump
  * and a rush of bubbles instead.
  */
 export function kawooshHits(world: SoundWorld, at: number, random = seededRandom(world.seed ^ Math.floor(at / 1000), 703)): Hit[] {
-  const start = at + 400;
+  const start = at + GUST;
   const strike = (bursts: Burst[], partials: Strike['partials'] = []): Strike => {
     const end = Math.max(...bursts.map((b) => b.at + b.attack + b.hold + b.decay), ...partials.map((p) => p.at + p.attack + p.hold + p.decay));
     return { kind: 'gust', partials, bursts, length: end + 0.1, trim: STRIKE_TRIM.gust };

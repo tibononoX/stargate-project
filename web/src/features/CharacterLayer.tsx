@@ -19,7 +19,9 @@ import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfac
 import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
-import { useStore } from '../lib/store.ts';
+import { serverNow, useStore } from '../lib/store.ts';
+import { OPENING as OPENS, VORTEX_DEFAULTS, caught, inMedium, ownOf, type Vortex } from '../lib/vortex.ts';
+import { centreOf } from '../lib/gateShine.ts';
 import { shineOn, type Shine } from '../lib/gateShine.ts';
 import { cast, characterLight, lightKey, sunlightOf, uncast, type Casters, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
 import type { GateBox } from '../lib/mount.ts';
@@ -93,6 +95,8 @@ export function CharacterLayer({
   edge,
   land,
   through,
+  vortex = null,
+  undersea = false,
   gravity = 1,
   light,
   air,
@@ -112,6 +116,9 @@ export function CharacterLayer({
   land?: { seed: number; width: number; height: number; biome: Biome; horizon: number };
   /** The gate, for him to walk through. */
   through: CharacterGate;
+  /** The vortex of the gate's opening, which kills whom it catches; under the sea it comes less far. */
+  vortex?: Vortex | null;
+  undersea?: boolean;
   /** The planet's, in Earth's. */
   gravity?: number;
   light: { r: number; g: number; b: number } | null;
@@ -136,12 +143,13 @@ export function CharacterLayer({
   // Who the player picked.
   const figure = useStore((s) => s.settings.figure);
   const burst = useRef(-Infinity);
-  const latest = useRef({ ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced });
-  latest.current = { ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced };
-  // The gate bursts open: those before it start.
+  const latest = useRef({ ground, through, vortex, undersea, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced });
+  latest.current = { ground, through, vortex, undersea, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced };
+  // The gate flares and bursts open: those before it start.
   useEffect(() => {
-    if (through.bursts) burst.current = performance.now();
-  }, [through.bursts]);
+    const ms = vortex?.clear ? serverNow() - vortex.at : Infinity;
+    if (ms < OPENS.burst) burst.current = performance.now() + OPENS.flare - ms;
+  }, [vortex]);
   const casters = useRef<Casters>({ all: new Map(), moved: 0 });
   const controls = useRef<Controls | null>(null);
   // What the others were last told of him, when, and as whom.
@@ -235,6 +243,17 @@ export function CharacterLayer({
       }
       // Through it; or into its back, the end of him.
       const behind = !trip && l.through.deadly && intoItsBack(m, input);
+      // The vortex has him: nothing is left of him, for the others either.
+      if (l.vortex?.clear && caught(m, centreOf(g.footing), serverNow() - l.vortex.at, ownOf(l.vortex.at, inMedium(VORTEX_DEFAULTS, { sea: l.undersea })))) {
+        const left: Trip = { kind: 'gone', at: now, crossed: null, behind: true };
+        lastEntry = null;
+        void l.through.enter('vortex').then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
+        if (said.current) l.through.shared?.say(null);
+        said.current = null;
+        r.hide();
+        him.current = { ...h, m, w, trip: left, held, last: now, by: r };
+        return;
+      }
       if (behind || (!trip && l.through.open && m.z <= THROUGH && !isBehind(m))) {
         const left: Trip = { kind: 'gone', at: now, crossed: null, behind };
         lastEntry = behind ? null : entryOf(m, was, g, input.pace);

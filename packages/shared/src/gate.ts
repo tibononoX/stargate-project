@@ -25,6 +25,7 @@ export type GatePhase =
   | 'failed'
   /** Link established, waiting for the red button (outbound) or for the dialler (inbound). */
   | 'locked'
+  /** The wormhole forms, its unstable vortex bursts out after `open` ms and is drawn back in: nobody steps through yet. */
   | 'opening'
   | 'open'
   | 'closing'
@@ -127,8 +128,11 @@ export type GateEvent =
   /** The red button. `canCloseInbound`: the player came through this wormhole, so may close it from here. */
   | { readonly type: 'pressActivate'; readonly planetId: number; readonly canCloseInbound?: boolean }
   | { readonly type: 'toggleIris'; readonly planetId: number }
-  /** `behind`: into the back of the event horizon, which kills, whichever way the wormhole goes. */
-  | { readonly type: 'enterWormhole'; readonly planetId: number; readonly behind?: boolean }
+  /**
+   * `behind`: into the back of the event horizon, which kills, whichever way the wormhole goes. `vortex`: caught in the
+   * unstable vortex as it opens, which kills too (the owner's rules, 2026-12-07).
+   */
+  | { readonly type: 'enterWormhole'; readonly planetId: number; readonly behind?: boolean; readonly vortex?: boolean }
   /** Only plays due deadlines. */
   | { readonly type: 'tick' };
 
@@ -153,7 +157,7 @@ export type Outcome =
   | { readonly kind: 'travel'; readonly from: number; readonly to: number }
   /** The destination's iris is closed: the player stays. */
   | { readonly kind: 'irisHit'; readonly from: number; readonly to: number }
-  /** Stepped into an inbound wormhole: as in the old app, they die and stay. */
+  /** Stepped into an inbound wormhole (as in the old app), into an open one's back, or caught in the vortex: they die and stay. */
   | { readonly kind: 'wrongWay' };
 
 export interface StepContext {
@@ -454,7 +458,7 @@ class Run {
       case 'toggleIris':
         return this.toggleIris(current);
       case 'enterWormhole':
-        return this.enterWormhole(current, event.behind === true);
+        return event.vortex ? this.caughtInVortex(current) : this.enterWormhole(current, event.behind === true);
     }
   }
 
@@ -632,6 +636,16 @@ class Run {
     return { kind: 'travel', from, to };
   }
 
+  /**
+   * Caught in the vortex: the death is theirs alone, as the others are (nobody hears more over the kawoosh). Any time while
+   * the gate opens: the page, which saw it reach him, may be a little ahead of the server's clock. A shut iris holds it back.
+   */
+  private caughtInVortex(current: GateState): Outcome {
+    if (current.phase !== 'opening' || current.iris?.closed) return ignored('no_wormhole');
+    this.cue(current.planetId, 'death', this.now, { actor: true });
+    return { kind: 'wrongWay' };
+  }
+
   // ----- sequences
 
   /** A glyph's chevron lights: show it, then try to recognise the destination. */
@@ -726,7 +740,7 @@ class Run {
     this.cue(g.planetId, 'dhdOpen');
     this.forLink(g, (gate) => {
       this.cue(gate.planetId, 'gateOpen');
-      this.setPhase(gate, 'opening', this.now + this.t.open);
+      this.setPhase(gate, 'opening', this.now + this.t.open + this.t.kawoosh);
       gate.timeoutAt = null;
     });
   }

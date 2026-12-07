@@ -255,7 +255,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   const gust = Math.hypot(scene.wind.x, scene.wind.z);
   const against = gust > 0.5 ? -(scene.wind.x * Math.sin(m.facing) + scene.wind.z * Math.cos(m.facing)) : 0;
   const across = gust > 0.5 ? scene.wind.x * Math.cos(m.facing) - scene.wind.z * Math.sin(m.facing) : 0;
-  const struck = scene.burst < 1.5 && m.z > 0 && m.z < 9 ? 1 : 0;
+  const struck = scene.burst >= 0 && scene.burst < 1.5 && m.z > 0 && m.z < 9 ? 1 : 0;
   const shield = m.grounded && pace < RUN * 0.8 && !m.crouched ? Math.max(struck, between(12, 20, against) * between(0.25, 0.6, scene.beaten)) : 0;
   const shielded = w.shielded + (shield - w.shielded) * toward(struck ? 14 : 5, dt);
   const chilled = w.chilled + ((standing && scene.celsius < -12 && shift > 1 && shielded < 0.2 ? 1 : 0) - w.chilled) * toward(2.2, dt);

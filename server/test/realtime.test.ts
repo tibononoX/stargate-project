@@ -608,6 +608,24 @@ describe('the characters (experimental)', () => {
     expect(far).toEqual({ ...here, planetId: ABYDOS, at: { x: -0.5, y: 0.1 } });
   });
 
+  it('are caught by the vortex as a gate opens, the death theirs alone; nobody steps through until it is back in', async () => {
+    const s = await start({ timings: { ...scaled(TIMINGS), kawoosh: 400 } });
+    const [a, b] = [await s.join(s.account('Hammond').cookie), await s.join()];
+    const planet = (id: number) => toPlanetInfo(s.repos.planets.findById(id)!);
+    await move(a, standing);
+    expect(await a.send('gate:enter', { vortex: true })).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    await s.autoDial(a, dialSequence(planet(EARTH), planet(ABYDOS))!);
+    await a.waitGate(EARTH, (g) => g.phase === 'opening', 5000);
+    expect(await a.send('gate:enter', {})).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    expect(await a.send('gate:enter', { vortex: true })).toEqual({ ok: true, outcome: 'wrongWay' });
+    // (One without a character is not there to be caught.)
+    expect(await b.send('gate:enter', { vortex: true })).toEqual({ ok: false, error: 'ignored', reason: 'no_character' });
+    await waitFor(() => a.seen.cues.find((c) => c.name === 'death'));
+    await a.waitGate(EARTH, (g) => g.phase === 'open', 5000);
+    expect(b.seen.cues.filter((c) => c.name === 'death' || c.name === 'travelWormhole')).toEqual([]);
+    expect(await a.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
+  });
+
   it('are passed on together, however fast they come, and what makes no sense is refused', async () => {
     const s = await start();
     const [a, b] = [await s.join(), await s.join()];

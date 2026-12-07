@@ -3,9 +3,11 @@
 // phase 3), or a canvas of its own (the tuning page, the benches, the previews). It also measures the light the
 // surface gives off, for the ground and the air round the gate (lib/horizonGlow.ts).
 import type { Veil } from './gateLight.ts';
-import { FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams } from './eventHorizon.ts';
+import { FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams } from './eventHorizon.ts';
+import { requestProgram, resolveAll, type Program } from './glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
-import { GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
+import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
+import { CLOSING, OPENING, discAt, glowOf, ownOf, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
 const METER_PX = 48;
@@ -81,29 +83,23 @@ function lightMeter(gl: WebGL2RenderingContext) {
   };
 }
 
-function program(gl: WebGL2RenderingContext, fragment: string): WebGLProgram {
-  const p = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX_SHADER], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, source);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(`event horizon shader: ${gl.getShaderInfoLog(s)}`);
-    gl.attachShader(p, s);
-    gl.deleteShader(s);
-  }
-  gl.bindAttribLocation(p, 0, 'a_pos');
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`event horizon program: ${gl.getProgramInfoLog(p)}`);
-  return p;
-}
+/** Its programs, compiled aside (lib/glProgram.ts): asked for ahead by lib/glVortex.ts, so that they are there as the gate opens. */
+export const horizonPrograms = (gl: WebGL2RenderingContext) => ({
+  surface: requestProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER),
+  phase: requestProgram(gl, VERTEX_SHADER, PHASE_SHADER),
+  foam: requestProgram(gl, FOAM_VERTEX, FOAM_SHADER),
+});
 
 /** What the surface shows this frame. */
 export type HorizonState = {
   params: HorizonParams;
+  /** How it opens and closes (lib/vortex.ts). */
+  vortex: VortexParams;
   /** The click ripples (disc coordinates, y up; `at`: performance.now() ms). */
   waves: { x: number; y: number; at: number }[];
-  /** While the gate closes, ms until it goes dark, else null. */
-  untilDark: number | null;
+  /** What the wormhole is doing (server time), and how long it has, ms. */
+  passage: Passage;
+  ms: number;
   veil: Veil | null;
   /** Its size: pixels drawn across, and CSS pixels on the page. */
   px: number;
@@ -113,21 +109,21 @@ export type HorizonState = {
 export class HorizonRenderer {
   private gl: WebGL2RenderingContext;
   readonly surface: Surface;
-  private prog: WebGLProgram;
-  private phaseProg: WebGLProgram;
+  private refs: ReturnType<typeof horizonPrograms>;
+  private programs: Record<'surface' | 'phase' | 'foam', Program> | null = null;
   private vao: WebGLVertexArrayObject;
   private phaseMap: WebGLTexture | null = null;
   private px = 0;
-  private u: Record<string, WebGLUniformLocation | null> = {};
-  private look: (readonly [string, WebGLUniformLocation | null])[];
   private meter: ReturnType<typeof lightMeter> | null;
+  private measured = false;
   private glow = new GlowMeter();
   private measuredAt = -Infinity;
   private alpha = 0;
   private drawnAt = -Infinity;
   /** The surface's own clock, run at the look's speed (so a change of speed does not jump). */
   private clock = Math.random() * 1000;
-  private readonly shown = performance.now();
+  /** Since when it is drawn, and whether it was found open then. */
+  private shown: { at: number; open: boolean } | null = null;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private done = false;
 
@@ -146,8 +142,7 @@ export class HorizonRenderer {
   private constructor(surface: Surface, measure: boolean) {
     this.surface = surface;
     const gl = (this.gl = surface.gl);
-    this.prog = program(gl, FRAGMENT_SHADER);
-    this.phaseProg = program(gl, PHASE_SHADER);
+    this.refs = horizonPrograms(gl);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -155,13 +150,18 @@ export class HorizonRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    for (const name of ['u_time', 'u_alpha', 'u_waves', 'u_px', 'u_sheen', 'u_veil', 'u_phaseMap']) this.u[name] = gl.getUniformLocation(this.prog, name);
-    this.look = HORIZON_UNIFORMS.map((key) => [key, gl.getUniformLocation(this.prog, `u_${key}`)] as const);
     this.meter = measure ? lightMeter(gl) : null;
+    // (No light on the land until it shines.)
+    publishGlow({ color: DEFAULT_GLOW_COLOR, level: 0 });
+  }
+
+  /** Its programs would not compile: the art's gradient shows instead. */
+  get failed() {
+    return Object.values(this.refs).some((r) => r.failed);
   }
 
   /** Its size: `px` pixels across, `size` CSS pixels on the page. The phase of each place drawn again at that size. */
-  private place(px: number, size: number) {
+  private place(px: number, size: number, phase: Program) {
     this.surface.place(px, px, { x: 0, y: 0, w: size, h: size });
     if (px === this.px && this.phaseMap) return;
     this.px = px;
@@ -178,7 +178,7 @@ export class HorizonRenderer {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
     gl.viewport(0, 0, px, px);
     gl.disable(gl.BLEND);
-    gl.useProgram(this.phaseProg);
+    gl.useProgram(phase.program);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
@@ -190,54 +190,105 @@ export class HorizonRenderer {
   draw(now: number, state: HorizonState) {
     const gl = this.gl;
     if (gl.isContextLost()) return;
-    this.place(state.px, state.size);
+    this.programs ??= resolveAll(this.refs).programs;
+    if (!this.programs) return;
+    this.place(state.px, state.size, this.programs.phase);
+    const { kind } = state.passage;
+    const { ms } = state;
+    const settled = kind === 'opening' && ms >= OPENING.calm;
+    this.shown ??= { at: now, open: settled };
+    const own = ownOf(state.passage.at, state.vortex);
+    const look = this.still ? null : discAt(kind, ms, own.params);
+    // Its light: the surface's own, measured; while it opens or closes, the foam's too.
+    const calm = this.glow.glow();
     this.meter?.collect((at, avg) => {
       const g = this.glow.add(avg, this.measuredAt > -Infinity ? (at - this.measuredAt) / 1000 : 0);
       this.measuredAt = at;
-      publishGlow({ color: g.color, level: g.level * this.alpha });
+      if (settled && !this.still) publishGlow({ color: g.color, level: g.level * this.alpha });
     });
     // With reduced motion, still once it has faded in (and the fade out while closing).
-    if (this.done && state.untilDark === null) return;
+    if (this.done && settled) return;
     const p = state.params;
     if (!this.still && this.drawnAt > -Infinity) this.clock += (Math.min(now - this.drawnAt, 100) / 1000) * p.speed;
     this.drawnAt = now;
-    this.alpha = horizonAlpha(now - this.shown, state.untilDark);
+    if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - OPENING.burst : Infinity, kind === 'closing' ? CLOSING.gone - ms : null);
+    // (Found open, a player arriving: it fades in.)
+    else this.alpha = this.shown.open ? horizonAlpha(now - this.shown.at, null) : 1;
     this.surface.bind();
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
+    const v = state.veil;
+    const veil = [v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0] as const;
+    // (Its own glow swells as it closes, and as it settles.)
+    const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, state, now, veil);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, state.ms, own, veil);
+    gl.bindVertexArray(null);
+    // Nothing measured (reduced motion): the default light, steady, faded with the surface.
+    if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
+    else if (look && !settled) {
+      const g = glowOf(look, calm.color);
+      publishGlow({ color: g.color, level: g.level * this.alpha });
+    }
+    if (this.still && this.alpha >= 1 && settled) this.done = true;
+  }
+
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number]) {
+    const gl = this.gl;
+    gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.phaseMap);
-    gl.uniform1i(this.u.u_phaseMap!, 0);
-    for (const [key, at] of this.look) {
-      const v = p[key as keyof HorizonParams];
+    gl.uniform1i(u.u_phaseMap!, 0);
+    for (const key of HORIZON_UNIFORMS) {
+      const v = params[key as keyof HorizonParams];
+      const at = u[`u_${key}`] ?? null;
       if (Array.isArray(v)) gl.uniform3f(at, v[0]!, v[1]!, v[2]!);
       else gl.uniform1f(at, v as number);
     }
-    gl.uniform1f(this.u.u_time!, this.clock);
-    gl.uniform1f(this.u.u_alpha!, this.alpha);
-    gl.uniform1f(this.u.u_px!, 2 / this.px);
-    gl.uniform4fv(this.u.u_waves!, waveUniforms(state.waves, now));
+    gl.uniform1f(u.u_time!, this.clock);
+    gl.uniform1f(u.u_alpha!, this.alpha);
+    gl.uniform1f(u.u_px!, 2 / this.px);
+    gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
     const lightning = currentFlash();
-    gl.uniform2f(this.u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);
-    const v = state.veil;
-    gl.uniform4f(this.u.u_veil!, v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0);
+    gl.uniform2f(u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);
+    gl.uniform4f(u.u_veil!, ...veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (this.meter && !this.still) {
       // Its own light only: a flash it reflects, or the air in front, is not light it gives off.
-      gl.uniform1f(this.u.u_alpha!, 1);
-      gl.uniform2f(this.u.u_sheen!, 0, 0);
-      gl.uniform4f(this.u.u_veil!, 0, 0, 0, 0);
-      gl.uniform1f(this.u.u_px!, 2 / METER_PX);
+      gl.uniform1f(u.u_alpha!, 1);
+      gl.uniform2f(u.u_sheen!, 0, 0);
+      gl.uniform4f(u.u_veil!, 0, 0, 0, 0);
+      gl.uniform1f(u.u_px!, 2 / METER_PX);
       this.meter.sample(() => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), now);
       this.surface.bind();
     }
-    gl.bindVertexArray(null);
-    // Nothing measured (reduced motion): the default light, steady, faded with the surface.
-    if (this.still || !this.meter) publishGlow({ ...this.glow.glow(), level: this.alpha });
-    if (this.still && this.alpha >= 1 && state.untilDark === null) this.done = true;
+  }
+
+  /** The foam over it, or alone. */
+  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, veil: readonly [number, number, number, number]) {
+    const gl = this.gl;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(program);
+    gl.uniform1f(u.u_time!, (ms / 1000) * 1.1);
+    gl.uniform1f(u.u_px!, 2 / this.px);
+    gl.uniform1f(u.u_alpha!, this.alpha);
+    gl.uniform1f(u.u_patch!, own.params.patch);
+    gl.uniform1f(u.u_seed!, own.seed);
+    gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
+    gl.uniform2f(u.u_middle!, ...own.middle);
+    gl.uniform1f(u.u_long!, own.long);
+    gl.uniform1f(u.u_rim!, look.rim);
+    gl.uniform1f(u.u_soft!, look.soft);
+    gl.uniform1f(u.u_azure!, look.azure);
+    gl.uniform4f(u.u_mask!, ...look.mask);
+    gl.uniform3f(u.u_white!, ...look.white);
+    gl.uniform1f(u.u_base!, look.base);
+    gl.uniform4f(u.u_veil!, ...veil);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disable(gl.BLEND);
   }
 
   dispose() {
@@ -247,8 +298,6 @@ export class HorizonRenderer {
       this.meter?.release();
       gl.deleteTexture(this.phaseMap);
       gl.deleteVertexArray(this.vao);
-      gl.deleteProgram(this.prog);
-      gl.deleteProgram(this.phaseProg);
     }
     releaseSurface(this.surface);
   }

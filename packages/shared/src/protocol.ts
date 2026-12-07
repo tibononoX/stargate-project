@@ -71,8 +71,8 @@ export const clientEvents = {
   'gate:queue': z.strictObject({ glyphs: z.array(z.number().int()).max(7) }),
   'gate:activate': z.strictObject({}),
   'gate:iris': z.strictObject({}),
-  /** `at`: where on the event horizon it was clicked (a character's is said by `gate:touch`). `behind`: a character walked into its back, which kills. */
-  'gate:enter': z.strictObject({ at: onHorizon.optional(), behind: z.literal(true).optional() }),
+  /** `at`: where on the event horizon it was clicked (a character's is said by `gate:touch`). `behind`: a character walked into its back, which kills. `vortex`: one caught in the unstable vortex as it opens, which kills too. */
+  'gate:enter': z.strictObject({ at: onHorizon.optional(), behind: z.literal(true).optional(), vortex: z.literal(true).optional() }),
   /**
    * A character steps into the event horizon (past turning back), or out of it on the world he has come to: the players
    * there hear him and see it ripple then, where he does.

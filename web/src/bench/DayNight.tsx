@@ -537,7 +537,6 @@ function Bench() {
           <EventHorizon
             veil={veil ? { color: veil.color, amount: veil.amount * 0.55 } : null}
             size={size}
-            untilDark={() => null}
             // ?nometer, ?hzres=1, ?hzpower=default: the event horizon without its light meter, at another resolution,
             // with another power preference (to find what it costs).
             measure={!q.has('nometer')}

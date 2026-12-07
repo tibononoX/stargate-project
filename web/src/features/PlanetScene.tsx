@@ -7,7 +7,7 @@ import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosph
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
-import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
+import { CHEVRON_LIGHT, LIGHTS_THROUGH_VEIL, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
@@ -42,6 +42,8 @@ import type { Traced } from '../lib/character/effects.ts';
 import { CharacterLayer } from './CharacterLayer.tsx';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
+import { GateVortex } from './gate/GateVortex.tsx';
+import { ROOM } from '../lib/vortex.ts';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
@@ -1147,7 +1149,8 @@ export function PlanetScene({
           <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={{ width, height }} aria-hidden="true" data-gl-z={3}>
             <SceneCanvas on compositor={compositor}>
               <SgcRamp gate={gate} view={view} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />
-              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
+              <GateVortex gate={gate} footing="sgc" view={view} lights={lights} medium={ROOM} />
+              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} vortex={lights?.vortex ?? null} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
             </SceneCanvas>
           </div>
         )}
@@ -2233,6 +2236,16 @@ export function PlanetScene({
           <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {gate && (
+              <GateVortex
+                gate={gate}
+                footing={env.mount}
+                view={view}
+                lights={lights}
+                medium={{ gravity: system.planet.gravity, air: airDensity, wind: breeze ? Math.cos(breeze.direction) * breeze.speed : 0, sea: realm === 'undersea' }}
+                veil={veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null}
+              />
+            )}
             {character && gate && (
               <CharacterLayer
                 world={planet.seed}
@@ -2242,6 +2255,8 @@ export function PlanetScene({
                 edge={mount.puddles.edge}
                 land={{ seed: planet.seed, width, height, biome: yearRound.biome, horizon: geometry.horizon }}
                 through={character}
+                vortex={lights?.vortex ?? null}
+                undersea={realm === 'undersea'}
                 gravity={system.planet.gravity}
                 light={look.light}
                 air={{ veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null }}
