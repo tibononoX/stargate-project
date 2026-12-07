@@ -13,7 +13,7 @@
 // each, never a flicker.
 // No two are alike (the owner's request, 2026-12-07): each opening and each closing has its own look, `ownOf`, drawn from the
 // moment it began, so every player sees the same one. Only its look: when things happen stays the sounds'.
-// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is eight numbers (the owner:
+// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is nine numbers (the owner:
 // more were confusing), on the event horizon's page (src/tuner/HorizonTuner.tsx, /tools/horizon).
 import { TIMINGS, seededRandom, type GateState } from '@stargate/shared';
 import type { Rgb01 } from './horizonGlow.ts';
@@ -40,13 +40,17 @@ const along = (ms: number, from: number, to: number) => (to <= from ? Number(ms 
 
 // ------------------------------------------------------------------------------------------ when, and what is tuned
 
-/** When each thing happens, as in the show: ms from the gate's opening (the gateOpen sound), and from its closing (gateClose). */
+/**
+ * When each thing happens, ms from the gate's opening (the gateOpen sound), and from its closing (gateClose). The opening's are the
+ * sound's own (the owner, 2026-12-07): it crackles from its start (the flecks), booms at 0.55 s (the white comes over them), again
+ * at 1.25 (the vortex, well out of it by then), and swells from 2.55 (it is sucked back in).
+ */
 export const WHEN = {
-  flecks: 480,
-  flare: 680,
-  white: 1100,
-  burst: 1200,
-  full: 1650,
+  flecks: 0,
+  flare: 480,
+  white: 780,
+  burst: 1000,
+  full: 1450,
   back: 2200,
   flat: 2900,
   clear: 3620,
@@ -56,9 +60,9 @@ export const SHUTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TI
 
 /**
  * The owner's settings (2026-12-07). Its size (1: as big as in the show), how far its bubbles stand out, how streaked,
- * blue, clear as water and frayed it is, the flecks; `later`, the vortex that much after the sound's, ms.
+ * blue, clear as water and frayed it is, how far the disc stretches with it, the flecks; `later`, the vortex that much after the sound's, ms.
  */
-export const VORTEX_DEFAULTS = { size: 1, billows: 0, streaks: 0.1, blue: 0.64, water: 0.11, frayed: 0.5, flecks: 1, later: 0 };
+export const VORTEX_DEFAULTS = { size: 1, billows: 0, streaks: 0.1, blue: 0.64, water: 0.11, frayed: 0.5, fabric: 0.5, flecks: 1, later: 0 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
   { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
@@ -67,6 +71,7 @@ export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: numb
   { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
   { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
   { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
+  { key: 'fabric', label: 'Fabric', min: 0, max: 1, step: 0.01, hint: 'how much the disc stretches into it: left stiff, right elastic, up to the rim' },
   { key: 'flecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks as it forms and closes' },
   { key: 'later', label: 'Timing', min: -300, max: 300, step: 10, hint: 'the vortex earlier or later than in the show (ms)' },
 ];
@@ -133,7 +138,7 @@ export function discAt(kind: Passage['kind'], ms: number, later = 0): DiscLook {
       white: [WHOLE, 0],
       surface: false,
       foam: true,
-      light: BRIGHTEST * smooth(along(ms, w.flecks, Math.min(w.white, burst))),
+      light: BRIGHTEST * smooth(along(ms, w.flare - 150, Math.min(w.white, burst))),
       pale: 1,
     };
   }
@@ -162,18 +167,21 @@ export function swellAt(ms: number, later = 0): [number, number] {
 }
 
 /**
- * How far the disc's fabric is drawn to its middle, in its radius, there (less and less towards the ring, which holds it: FRAGMENT_SHADER) (the owner's request: the vortex is stretched out of it): with
- * the vortex's way out, on as it stands there, let go as it is sucked back in, and a little past where it was.
+ * How the disc's fabric is drawn to its middle (the owner's request: the vortex is stretched out of it, a cloth held by the ring):
+ * how far, in the disc's radius, at the middle; and how fast that falls towards the ring, a power (FRAGMENT_SHADER; the two
+ * together never fold it over itself). With the vortex's way out, on as it stands there, let go as it is sucked back in, and a
+ * little past where it was.
  */
-export function pullAt(ms: number, p: Pick<Shape, 'length' | 'later'>): number {
+export function pullAt(ms: number, p: Pick<Shape, 'length' | 'later' | 'fabric'>): [far: number, falls: number] {
   const t = ms - p.later;
-  if (t >= WHEN.clear) return 0;
-  const most = PULL * (1 + 0.35);
-  if (t >= WHEN.flat) return -0.16 * most * Math.sin(Math.PI * along(t, WHEN.flat, WHEN.clear)) * (1 - along(t, WHEN.flat, WHEN.clear));
-  const out = (PULL * reachAt(ms, p)) / p.length;
-  return t < WHEN.back ? out + 0.35 * PULL * along(t, WHEN.burst, WHEN.back) : most * (1 - smooth(along(t, WHEN.back, WHEN.flat)));
+  const falls = mix(2.5, 1, p.fabric);
+  if (t >= WHEN.clear) return [0, falls];
+  const most = (0.94 / falls) * smooth(clamp01(p.fabric / 0.35));
+  const back = along(t, WHEN.back, WHEN.flat);
+  const after = along(t, WHEN.flat, WHEN.clear);
+  if (after > 0) return [-0.16 * most * Math.sin(Math.PI * after) * (1 - after), falls];
+  return [most * (back > 0 ? 1 - smooth(back) : (0.74 * reachAt(ms, p)) / p.length + 0.26 * along(t, WHEN.burst, WHEN.back)), falls];
 }
-const PULL = 0.41;
 
 /** How much of the vortex has dissolved, 0 to 1: it goes back into the disc's flakes. */
 export const meltAt = (ms: number, later = 0): number => along(ms - later, WHEN.flat - 230, WHEN.flat) ** 1.2;
@@ -191,7 +199,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; later: number };
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; fabric: number; later: number };
 
 /** How far out it is, m (0: in). */
 export function reachAt(ms: number, { length, later }: Pick<Shape, 'length' | 'later'>): number {
@@ -322,6 +330,7 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       blue: clamp01(p.blue + 0.05 * swing()),
       water: p.water,
       frayed: p.frayed,
+      fabric: p.fabric,
       later: p.later,
     },
     // (It leans to either side, and up more than down: below is the ground.)

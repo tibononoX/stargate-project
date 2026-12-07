@@ -121,7 +121,7 @@ export function startleHits(world: SoundWorld, at: number, random = seededRandom
 }
 
 /** The vortex bursts out this long after the gate starts opening, and its gust comes a moment later, ms. */
-const GUST = WHEN.burst + 60;
+const GUST = WHEN.burst + 260;
 
 /**
  * The kawoosh's gust (`at`: the gate opening), a moment after the vortex lunges: a rush of air from the gate and what it

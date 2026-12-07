@@ -286,7 +286,7 @@ void main() {
     // after the other, from the rim to the middle, but for a few that are early (the owner's rule).
     float cluster = noise(vec3(q * 1.25 + 3.0, u_time * 0.4 * u_azure));
     float early = smoothstep(0.56, 0.74, noise(vec3(q * 2.1 - 9.0, 3.0)));
-    float near = mix(0.85 * smoothstep(0.0, 0.4, r + 0.5 * early + 1.8 * u_inwards - 1.45), smoothstep(-1.35, -0.1, d), u_azure);
+    float near = mix(0.85 * smoothstep(0.0, 0.4, r + 0.5 * early + 1.65 * u_inwards - 1.3), smoothstep(-1.35, -0.1, d), u_azure);
     near *= u_flecks * smoothstep(0.4, 0.62, cluster);
     if (near > 0.0) {
       float f = noise(vec3(q * 7.0, u_time * mix(0.2, 1.6, u_azure))) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
@@ -343,8 +343,8 @@ uniform vec4 u_waves[4];
 // As the wormhole opens: how deep in froth it is, in the middle and at the rim (0: none, as it is at rest; 1: all white); its own number; how far out the middle's reaches before it thins.
 uniform vec4 u_froth;
 // The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
-// surface is drawn to its middle, the vortex stretched out of it.
-uniform vec3 u_swell;
+// surface is drawn to its middle, the vortex stretched out of it, and how fast that falls towards the ring.
+uniform vec4 u_swell;
 ${NOISE}
 // The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
@@ -407,7 +407,7 @@ void main() {
     bend += outward * slope * 0.06;
   }
   // Drawn to the middle as a cloth held by the ring: hardly at all at the rim, more and more towards the middle, stretched on its way.
-  bend += outward * u_swell.z * pow(max(0.0, 1.0 - r), 1.7);
+  bend += outward * u_swell.z * pow(max(0.0, 1.0 - r), max(1.0, u_swell.w));
   vec2 ps = p + bend;
 
   vec2 q = ps * u_scale;

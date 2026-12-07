@@ -109,13 +109,17 @@ describe('the vortex', () => {
   });
 
   it('is stretched out of the disc: its fabric drawn to the middle as it comes, let go as it goes back, at rest after', () => {
-    const at = (ms: number) => pullAt(ms, own.shape);
+    const at = (ms: number) => pullAt(ms, own.shape)[0];
     expect([0, WHEN.burst, WHEN.clear, WHEN.calm, Infinity].map((ms) => Math.abs(at(ms)))).toEqual([0, 0, 0, 0, 0]);
     const out = moments(WHEN.back - 10).map(at);
     expect([...out].sort((a, b) => a - b)).toEqual(out);
     expect(out.at(-1)).toBeGreaterThan(0.5);
-    // (The cloth never folds over itself: FRAGMENT_SHADER's 1.7.)
-    expect(1.7 * out.at(-1)!).toBeLessThan(1);
+    // However elastic, the cloth never folds over itself; stiff, it stays where it is.
+    for (const fabric of [0, 0.2, 0.5, 1]) {
+      const [far, falls] = pullAt(WHEN.back, { ...own.shape, fabric });
+      expect(far * falls < 1 && falls >= 1).toBe(true);
+      expect(far > 0).toBe(fabric > 0);
+    }
     const back = moments(WHEN.flat - 10).filter((ms) => ms >= WHEN.back).map(at);
     expect([...back].sort((a, b) => b - a)).toEqual(back);
     // Never a jump.
@@ -147,9 +151,10 @@ describe('the vortex', () => {
     expect(reachAt(WHEN.burst + 300, { ...own.shape, later: 200 })).toBe(reachAt(WHEN.burst + 100, own.shape));
   });
 
-  it("grows on the screen as in the owner's clip, seen from the ramp: its width against the disc's, moment by moment", () => {
+  it("grows on the screen as in the owner's clip, seen from the ramp: its width against the disc's, moment by moment from its burst", () => {
     const shape = { length: 5.4, head: 2.25, neck: 1.7, later: 0 };
-    for (const [ms, wide] of [[1270, 0.38], [1350, 0.57], [1480, 0.77], [1600, 0.95], [1700, 1.06], [2000, 1.25]] as const) {
+    for (const [since, wide] of [[70, 0.38], [150, 0.57], [280, 0.77], [400, 0.95], [500, 1.06], [800, 1.25]] as const) {
+      const ms = WHEN.burst + since;
       const reach = reachAt(ms, shape);
       const seen = Math.max(...moments(reach * 100).map((c) => (radiusAt(reach - c / 100, shape, widthAt(ms)) * 12) / (12 - c / 100)));
       expect(Math.abs(seen / HORIZON_RADIUS - wide), `${ms}`).toBeLessThan(0.13);
@@ -170,7 +175,7 @@ describe('the vortex', () => {
 
   it('is tuned by a few sliders (the owner: more were confusing), the defaults inside their ranges', () => {
     expect(VORTEX_SLIDERS.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    expect(VORTEX_SLIDERS.length).toBeLessThanOrEqual(8);
+    expect(VORTEX_SLIDERS.length).toBeLessThanOrEqual(9);
     for (const { key, min, max } of VORTEX_SLIDERS) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 
@@ -236,7 +241,7 @@ describe('the vortex', () => {
     for (const tuned of [VORTEX_DEFAULTS, { ...VORTEX_DEFAULTS, size: 1.4, billows: 1 }]) {
       const layer = vortexBox(eye, centreOf('sgc'), view, tuned);
       for (let i = 0; i < 40; i++)
-        for (const ms of [1500, 1700, 1950, WHEN.back])
+        for (const ms of [1300, 1500, 1750, WHEN.back])
           for (const q of drawn(ownOf(i * 104729, tuned), ms)) {
             const k = eye.focal / (eye.distance - q.z);
             const [x, y, r] = [eye.cx + q.x * k, eye.horizon + (eye.eye - centreOf('sgc') - q.y) * k, 1.12 * q.radius * k];

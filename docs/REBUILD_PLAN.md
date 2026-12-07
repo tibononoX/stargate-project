@@ -630,8 +630,9 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 "Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures
 and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
-  sample in the owner's clips, so each thing happens when it does there. Opening: flecks inside the ring (0.48 s), a side
-  flares white, then the other (0.68), all white (1.1), the vortex bursts out (1.2), all out (1.65), drawn back (2.2), back in
+  sample in the owner's clips, so each thing happens when it does there. Opening, on the sound's own hits (the owner's note): it
+  crackles from its start, the flecks; its first boom (0.55 s), the white comes over them, a side, then the other (0.48), all white
+  (0.78); the vortex comes out (1), well out on its second boom (1.25), all out (1.45), drawn back (2.2), back in
   (2.9), the surface clear (3.6), at rest (5; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
   sparks (2.6), gone (2.9). The server's `opening` lasts 3.3 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
@@ -648,7 +649,7 @@ and clips (references only: nothing taken from them, none in the repo).
   coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
   few broad rings run from the middle to the rim as it sinks, and back from it, lit as water is (`swellAt`). At rest its look is
   as it was. All along, the disc is a cloth held by the ring, drawn to the middle as the vortex grows: hardly at the rim, more and
-  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`). The way back is no film run backwards (the owner's note): its flux goes on,
+  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`; how elastic, the tool's Fabric slider). The way back is no film run backwards (the owner's note): its flux goes on,
   its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky.
 - **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, smooth, few streaks, a bluer tone.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
@@ -658,7 +659,7 @@ and clips (references only: nothing taken from them, none in the repo).
   (docs/CHARACTER_PLAN.md). An iris shut or moving lets nothing through (`clearOf`).
 - **Safe for photosensitive players**: one rise of light and one fall each, never more than a quarter of it in a frame or two
   (tested). With reduced motion, neither the foam nor the vortex: the surface fades in and out.
-- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time, a timeline with its steps, eight sliders (the owner:
+- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time, a timeline with its steps, nine sliders (the owner:
   forty-five were confusing), copied out to become the defaults.
 - **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
   for under two seconds; its programs 0.25 s to compile the first time, aside. A phone draws fewer pixels of it

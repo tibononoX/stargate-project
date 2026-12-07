@@ -118,7 +118,7 @@ describe('the gate on the place', () => {
     expect(forest).toHaveLength(1);
     const gust = forest[0]!;
     // (As the vortex bursts out: lib/vortex.ts.)
-    expect(gust.at).toBe(5_000 + WHEN.burst + 60);
+    expect(gust.at).toBe(5_000 + WHEN.burst + 260);
     expect(gust.voice === 'strike' && gust.strike.bursts.length).toBe(2);
     const desert = kawooshHits(world('desert', 'erg'), 5_000)[0]!;
     expect(desert.voice === 'strike' && desert.strike.bursts.some((b) => b.band >= 5000)).toBe(true);
