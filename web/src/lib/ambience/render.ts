@@ -17,12 +17,13 @@ import { caveEvent, isCaveEvent } from './caves.ts';
 import { SEA_RATE, seaLoop, type Water } from './undersea.ts';
 import { FOLEY_RATE, renderStrip, type FoleyStrip } from './foleySounds.ts';
 import { KEY_RATE, keyStrip } from '../keyboard/clicks.ts';
+import { isTempestEvent, isTempestLoop, tempestEvent, tempestLoop, type TempestLoop } from './tempest.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
-export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'torrent' | 'surf' | 'air' | Water | DropField;
+export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'torrent' | 'surf' | 'air' | Water | DropField | TempestLoop;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25, hailPuddle: 26 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25, hailPuddle: 26, roar: 27, lash: 28, growl: 29 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */
@@ -96,6 +97,7 @@ export function runJob(job: Job): Rendered {
 function eventOf(event: MadeEvent, rate: number): [Float32Array, Float32Array] {
   if (event.of === 'wave' || event.of === 'geyser' || event.of === 'rush') return waterEvent(event, rate);
   if (event.of === 'wings') return evented(...wings(event.seed, rate), rate);
+  if (isTempestEvent(event)) return evented(...tempestEvent(event, rate), rate);
   return evented(...(isCaveEvent(event) ? caveEvent(event, rate) : woodEvent(event, rate)), rate);
 }
 
@@ -123,6 +125,7 @@ function shared(name: BufferName, rate: number): Rendered {
   if (surface) return { channels: hailstones(surface, HAIL_RATE, 5, HAIL[surface].perSecond, random), rate: HAIL_RATE };
   if (name === 'white' || name === 'pink' || name === 'brown') return { channels: [noise(name, Math.round(rate * 4), random)], rate };
   if (name === 'air') return { channels: airLoop(rate, random), rate };
+  if (isTempestLoop(name)) return tempestLoop(name, rate, random);
   if (name === 'seaReef' || name === 'seaKelp' || name === 'seaDeep') {
     const [left, right] = seaLoop(name, random);
     return { channels: even({ left, right }, 14), rate: SEA_RATE };

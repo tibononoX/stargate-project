@@ -17,6 +17,7 @@ import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
 import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
 import type { Texture } from './ground.ts';
 import { plantBed } from './plantVoices.ts';
+import { growlBed, tempestBed } from './tempestVoices.ts';
 import { WATER_SPEED } from './world.ts';
 import type { Plant } from './plants.ts';
 
@@ -176,6 +177,14 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       return { source, gain };
     }),
   );
+  // A violent world's deluge: water coming down in masses and running off everything, its weight drumming.
+  const deluge = g.part((q, t) => {
+    const gain = q.gain();
+    chain(q.loop('torrent', t), q.filter('lowpass', 2600, 0.5), gain, out);
+    const drum = q.gain();
+    chain(q.loop('air', t), q.filter('lowpass', 150), drum, out);
+    return { gain, drum };
+  });
   const ticks = g.part((q, t) => {
     const gain = q.gain();
     chain(q.loop('patter', t, 1.7), q.filter('highpass', 4500), gain, out);
@@ -220,6 +229,12 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
         to(field.source.playbackRate, slow, t);
         to(field.gain.gain, loud, t);
       });
+      const pours = muffled * (p.deluge ?? 0) * r;
+      const masses = deluge.on(pours > 0.01, t);
+      if (masses) {
+        to(masses.gain.gain, 0.4 * pours, t);
+        to(masses.drum.gain, 0.7 * pours, t);
+      }
       const sleet = ticks.on((p.sleet ?? 0) > 0, t);
       if (sleet) to(sleet.gain, 1.5 * (p.sleet ?? 0), t);
     },
@@ -286,7 +301,7 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   out.connect(outs.dry);
   const muffle = g.filter('lowpass', 16000);
   muffle.connect(out);
-  const surfaces = new Map<HailSurface | 'water' | 'puddle', { share: GainNode; layers: Part<GainNode>[] }>();
+  const surfaces = new Map<HailSurface | 'water' | 'puddle', { share: GainNode; layers: Part<{ gain: GainNode; source: AudioBufferSourceNode; rate: number }>[] }>();
   const hissBand = g.filter('lowpass', 6000);
   const hiss = g.gain();
   chain(hissBand, hiss, muffle);
@@ -311,9 +326,10 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
           for (const rate of [1, 1.06, 0.95]) {
             playing.layers.push(
               g.part((q, start) => {
-                const layer = q.gain();
-                chain(q.loop(surface === 'water' ? 'hailWater' : surface === 'puddle' ? 'hailPuddle' : HAIL[surface].buffer, start, rate), layer, into);
-                return layer;
+                const gain = q.gain();
+                const source = q.loop(surface === 'water' ? 'hailWater' : surface === 'puddle' ? 'hailPuddle' : HAIL[surface].buffer, start, rate);
+                chain(source, gain, into);
+                return { gain, source, rate };
               }),
             );
           }
@@ -324,7 +340,9 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
         to(playing.share.gain, Math.sqrt(share), t);
         playing.layers.forEach((part, k) => {
           const layer = part.on(layers[k]! > 0, t);
-          if (layer) to(layer.gain, layers[k]!, t);
+          if (!layer) return;
+          to(layer.gain.gain, layers[k]!, t);
+          to(layer.source.playbackRate, layer.rate * (1 - 0.35 * clamp01(p.big ?? 0)), t);
         });
       }
       to(out.gain, level * 1.6, t);
@@ -416,7 +434,7 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<Exclude<BedVoice, 'plants' | 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'plants' | 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum, tempest: tempestBed, growl: growlBed };
 
 type Own = { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number }; plant?: Plant };
 

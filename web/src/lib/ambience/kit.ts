@@ -82,7 +82,7 @@ export class Kit {
 }
 
 /** Where a voice plays into: the dry mix, the place's echo, and (in the open air) the long echo off the land and the cloud base that rolls a thunder on. */
-export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode };
+export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode; /** A violent storm's way, through the limiter. */ storm?: () => AudioNode };
 
 export interface BedPlayer {
   /** Its level and figures from `at` (audio time, s), reached smoothly. */

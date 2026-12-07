@@ -57,7 +57,7 @@ describe("the tester's library", () => {
     const struck = new Set(hits.map((h) => (h.voice === 'strike' ? h.strike.kind : h.voice)));
     for (const kind of [...Object.keys(STRIKE_TRIM), 'thunder', 'clank', 'door']) expect([...struck], kind).toContain(kind);
     const voices = new Set(beds.map((b) => b.voice));
-    for (const voice of ['wind', 'rain', 'drip', 'hail', 'drift', 'ash', 'roomTone', 'hum', 'chorus', 'bees', 'bladders', 'pipes', 'plants', 'texture', 'wash', 'tones', 'sea', 'steam', 'falls', 'breath']) expect([...voices], voice).toContain(voice);
+    for (const voice of ['wind', 'rain', 'drip', 'hail', 'drift', 'ash', 'roomTone', 'hum', 'chorus', 'bees', 'bladders', 'pipes', 'plants', 'texture', 'wash', 'tones', 'sea', 'steam', 'falls', 'breath', 'tempest', 'growl']) expect([...voices], voice).toContain(voice);
     for (const key of SOUND_KEYS) expect(items.some((i) => i.id === key), key).toBe(true);
     expect(SOUND_KEYS.length).toBe(40);
   });

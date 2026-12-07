@@ -311,13 +311,13 @@ describe('the wind', () => {
     expect(windLevel(GALE)).toBeLessThan(bed(pouring, 'rain')!.level);
   });
 
-  it('rains louder still in a violent world’s downpours, by 4 dB at the very worst; as ever in any other rain', () => {
+  it('rains louder still in a violent world’s downpours, by 5 dB at the very worst; as ever in any other rain', () => {
     const louder = (rain: number, lightning: number, power: number) => 20 * Math.log10(downpour({ rain, snow: 0, lightning, power }));
     expect(louder(1, 1, 1)).toBeCloseTo(0, 6);
     expect(louder(1, 0, 5)).toBe(0);
     expect(louder(1, 1, 3)).toBeGreaterThan(1);
     expect(louder(1, 1, 5)).toBeGreaterThan(louder(1, 1, 3) + 1);
-    expect(louder(1, 1, 5)).toBeLessThan(4.1);
+    expect(louder(1, 1, 5)).toBeLessThan(5.1);
   });
 
   it('brings each gust from its side: the trees upwind hear it first', () => {

@@ -973,6 +973,23 @@ its key goes down on one's own board (not a whole address dialled by the compute
 at hand (`GatePath.near`); none without air. About 15 dB under a DHD's press (measured), its highs still 9 dB or more over the SGC's
 alarm and the ring turning. Nothing recorded. The tester: "The SGC's gate room". Not checked: by ear.
 
+**The violent worlds' storms** (the owner, 2026-12-07, of a ×5 storm: "too gentle and not scary enough, doesn't sound super
+dangerous; in normal storms etc tho it's really good"): **done 2026-12-07.** Shared `stormPower` goes up to 5 (a mean wind of 50
+m/s, gusts over 100, 270 mm of rain an hour), but every wind sound stopped growing at an ordinary gale's 22 m/s: there it stayed, flat,
+half masked by the rain. Ordinary storms are left as they were; what comes on top starts past an ordinary world's worst (`furyOf`:
+from a mean of 30 m/s, 80 mm an hour, a power of 1.5), grows with the storm, and is whole at the worst of a ×5 one.
+- **The wind** (`tempest.ts`, `tempestVoices.ts`): a deep roar beaten by the eddies; a howl of three voices, two so close that they beat,
+  climbing with each gust (an octave and more from a lull to a 60 m/s gust), a scream over them in the worst; the rain flung past in sheets. It
+  follows every gust and lull, over some 15 dB.
+- **Blows** (`tempestHits`, the same for every player): each strong gust lands as it rises, as the plants bend under it; trees
+  break and come down where there are tall ones; stones and broken wood fly past the way the wind blows, some of it into the gate.
+- **The sky** growls without a stop; the thunder is deeper and up to 7 dB louder; the hailstones bigger: deeper, slower, louder.
+- **The rain** a deluge, its water coming down in masses, harder in each gust. Trees, blown sand and snow, the surf and a cave's mouth louder with it.
+- Measured (the mixer rendered offline, a jungle): an ordinary storm at about -29 dB; a ×2 one 3 dB over it; a ×5 one about 10 over it, 8 in its
+  lulls, 16 in its worst gusts. All of it through the limiter then. The audio thread's load in the desktop app: 8.9 % against 6.3.
+- The tester: the scenes "Violent storms (×5)", a slider in the weather by hand ("How strong its weather is"), each sound in "Every sound".
+- Not checked: by ear; a phone; Firefox's load.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

@@ -1,0 +1,123 @@
+// The violent worlds' storms (lib/ambience/tempest.ts): nothing of them on an ordinary world, whatever its weather; past any
+// ordinary gale, a roar and a howl that follow every gust, blows as the gusts land, things flying and falling.
+import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, windAt, windSpeed, type Environment, type Weather } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { bedsOf, conditionsAt, furyOf, hitsBetween, tempestHits, thundersBetween, type Conditions } from '../src/lib/ambience/score.ts';
+import { TEMPEST_SECONDS, overGale, shaken, tempestEvent, tempestLevel, tempestLoop, type TempestEvent } from '../src/lib/ambience/tempest.ts';
+import { howlAt } from '../src/lib/ambience/tempestVoices.ts';
+import { rms } from '../src/lib/ambience/textures.ts';
+import { soundWorld } from '../src/lib/ambience/world.ts';
+
+const SEED = 4242;
+const NOW = 1_800_000_000_000;
+const place = (biome: Environment['biome'], variant: string) => {
+  const env = { ...deriveEnvironment(SEED), atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere, biome, variant } as Environment;
+  return { env, world: soundWorld(env, SEED) };
+};
+const JUNGLE = place('jungle', 'lowland');
+const STORM: Weather = {
+  kind: 'storm', cover: 1, rain: 1, snow: 0, fog: 0, dust: 0, ash: 0, wind: 1, dark: 1, lightning: 1, liquid: 'water', sleet: 0, hail: 0.5,
+  temperature: 24, eclipse: 0, front: null, layers: { high: 1, mid: 1, low: 1, convective: 1 }, anvil: 0, power: 1,
+};
+const when = (power: number, at = NOW, { env, world } = JUNGLE): Conditions => conditionsAt(world, env, at, at, { weather: { ...STORM, power }, ground: { snow: 0, wet: 1, puddles: 0.8 } });
+const bed = (c: Conditions, id: string, { world } = JUNGLE) => bedsOf(world, c).find((b) => b.id === id);
+
+describe('how far past an ordinary storm one is', () => {
+  it("is nothing on an ordinary world, at its very worst; all of it at the most violent one's", () => {
+    // (The wind freshens by up to 15 % within a weather: shared windAt.)
+    expect(furyOf(STORM, windSpeed(1, 1) * 1.15)).toEqual({ wind: 0, rain: 0, sky: 0 });
+    const worst = furyOf({ ...STORM, power: 5 }, windSpeed(1, 5));
+    expect(worst.wind).toBe(1);
+    expect(worst.rain).toBeCloseTo(1, 1);
+    expect(worst.sky).toBe(1);
+    const twice = furyOf({ ...STORM, power: 2 }, windSpeed(1, 2));
+    for (const part of ['wind', 'rain', 'sky'] as const) expect(twice[part], part).toBeLessThan(0.35);
+    // A violent world's fair day is a fair day.
+    expect(furyOf({ rain: 0, snow: 0, lightning: 0, power: 5 }, windSpeed(0.2, 5))).toEqual({ wind: 0, rain: 0, sky: 0 });
+  });
+
+  it('adds nothing to an ordinary storm', () => {
+    for (let t = 0; t < 120; t++) {
+      const c = when(1, NOW + t * 1000);
+      for (const id of ['tempest', 'growl']) expect(bed(c, id)).toBeUndefined();
+      expect(bed(c, 'rain')!.params.deluge).toBe(0);
+      expect(bed(c, 'hail')!.params.big).toBe(0);
+    }
+    expect(tempestHits(JUNGLE.env, JUNGLE.world, when(1), NOW, NOW + 600_000)).toEqual([]);
+    expect(shaken(0, 100)).toBe(1);
+  });
+});
+
+describe('a violent storm', () => {
+  it('roars and howls with every gust and lull, over the rain in the gusts', () => {
+    const levels = Array.from({ length: 180 }, (_, t) => bed(when(5, NOW + t * 1000), 'tempest')!.level).sort((a, b) => a - b);
+    expect(20 * Math.log10(levels[170]! / levels[9]!)).toBeGreaterThan(8);
+    const gust = Array.from({ length: 180 }, (_, t) => when(5, NOW + t * 1000)).reduce((a, b) => (b.wind.speed > a.wind.speed ? b : a));
+    expect(bed(gust, 'tempest')!.level).toBeGreaterThan(bed(gust, 'rain')!.level);
+    expect(bed(gust, 'growl')!.level).toBeGreaterThan(0.1);
+    // Its trees too; and the howl climbs by an octave and more from a lull to a gust.
+    expect(overGale(80)).toBeGreaterThan(overGale(30) + 7);
+    expect(howlAt(60) / howlAt(32)).toBeGreaterThan(2);
+    expect(tempestLevel(1, 1000)).toBeLessThan(1);
+  });
+
+  it('lands each strong gust as it rises, the same for everyone, windows of time joining', () => {
+    const c = when(5);
+    const all = tempestHits(JUNGLE.env, JUNGLE.world, c, NOW, NOW + 300_000);
+    const parts = Array.from({ length: 100 }, (_, i) => tempestHits(JUNGLE.env, JUNGLE.world, c, NOW + i * 3000, NOW + (i + 1) * 3000)).flat();
+    expect(parts.map((h) => h.id).sort()).toEqual(all.map((h) => h.id).sort());
+    const slams = all.filter((h) => h.id.startsWith('slam'));
+    expect(slams.length).toBeGreaterThan(15);
+    const speed = (t: number) => windAt(JUNGLE.env, SEED, t, c.weather).speed;
+    for (const { at } of slams) expect(speed(at + 1000)).toBeGreaterThan(speed(at));
+    for (const kind of ['crash', 'debris', 'pelt']) expect(all.some((h) => h.id.startsWith(kind)), kind).toBe(true);
+    expect(hitsBetween(JUNGLE.env, JUNGLE.world, c, NOW, NOW + 60_000).some((h) => h.id.startsWith('slam'))).toBe(true);
+  });
+
+  it('brings trees down only where there are tall ones, and nothing of it in a cave or under the sea', () => {
+    const kinds = (p: typeof JUNGLE) => new Set(tempestHits(p.env, p.world, when(5, NOW, p), NOW, NOW + 600_000).map((h) => h.id.split(':')[0]));
+    expect(kinds(place('desert', 'erg'))).toEqual(new Set(['slam', 'debris', 'pelt']));
+    for (const p of [place('cavern', 'dark'), place('undersea', 'coral')]) expect(kinds(p).size).toBe(0);
+  });
+
+  it('thunders deeper and louder: the same flashes', () => {
+    // (The sky's strength alone changed: the flashes are the same.)
+    const heard = (lightning: number) => thundersBetween(JUNGLE.env, JUNGLE.world, { ...when(5), weather: { ...STORM, power: 5, lightning } }, NOW, NOW + 120_000).filter((h) => h.id.startsWith('thunder'));
+    const [violent, usual] = [heard(1), heard(0)];
+    expect(violent.length).toBeGreaterThan(15);
+    expect(violent.map((h) => h.id)).toEqual(usual.map((h) => h.id));
+    violent.forEach(({ thunder }, i) => {
+      const before = usual[i]!.thunder;
+      expect(thunder.level).toBeCloseTo(Math.min(1, 2.2 * before.level), 9);
+      expect(thunder.bolt.energy).toBeCloseTo(Math.min(30, 3 * before.bolt.energy!), 6);
+    });
+  });
+});
+
+describe('what it is made of', () => {
+  it('loops as loud as every other, each side its own, the roar deep and never even', () => {
+    for (const name of ['roar', 'lash', 'growl'] as const) {
+      const { channels: [l, r] } = tempestLoop(name, 16000, seededRandom(3, 1));
+      for (const v of [...l, ...r]) if (!Number.isFinite(v)) throw new Error(name);
+      expect(rms(l), name).toBeGreaterThan(0.05);
+      expect(rms(l), name).toBeLessThan(0.1);
+      expect(l, name).not.toEqual(r);
+    }
+    const { channels: [roar], rate } = tempestLoop('roar', 48000, seededRandom(3, 1));
+    const tenths = Array.from({ length: 120 }, (_, i) => rms(roar.subarray((i * rate) / 10, ((i + 1) * rate) / 10))).sort((a, b) => a - b);
+    expect(20 * Math.log10(tenths[110]! / tenths[10]!)).toBeGreaterThan(5);
+    // Hardly changing from one sample to the next: all of it low.
+    expect(rms(roar.map((v, i) => v - (roar[i - 1] ?? 0))) / rms(roar)).toBeLessThan(0.2);
+  });
+
+  it('makes each event whole, over by its end, no two takes the same', () => {
+    const events: TempestEvent[] = [{ of: 'slam', seed: 1 }, { of: 'crash', seed: 1 }, { of: 'pelt', seed: 1 }, { of: 'debris', seed: 1, on: 'stone', way: 1 }, { of: 'debris', seed: 1, on: 'wood', way: -1 }];
+    for (const event of events) {
+      const [l] = tempestEvent(event, 24000);
+      expect(l.length).toBe(Math.round(24000 * TEMPEST_SECONDS[event.of]));
+      for (const v of l) if (!Number.isFinite(v)) throw new Error(event.of);
+      expect(rms(l.subarray(-2400)), event.of).toBeLessThan(0.2 * rms(l));
+      expect(tempestEvent({ ...event, seed: 2 }, 24000)[0]).not.toEqual(l);
+    }
+  });
+});

@@ -4,7 +4,8 @@ import { seededRandom } from '@stargate/shared';
 import { SOUND_KEYS } from '../../lib/audio.ts';
 import { kawooshHits, startleHits } from '../../lib/ambience/gate.ts';
 import { WHEN } from '../../lib/vortex.ts';
-import { auroraStrike, boomStrike, caveStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
+import { tempestLevel } from '../../lib/ambience/tempest.ts';
+import { auroraStrike, boomStrike, caveStrike, chimeStrike, geyserStrike, iceStrike, snowStrike, tempestStrike, textureOf, tickStrike, tremorStrike, waveStrike, woodStrike, type Strike, type StrikeKind, type TextureId } from '../../lib/ambience/ground.ts';
 import { SONGS, callOf, songOf, type Chorus, type ChorusKind, type Drone, type SongKind } from '../../lib/ambience/life.ts';
 import { PLANTS, type PlantKind } from '../../lib/ambience/plants.ts';
 import { dripLevel, plantLevel, thunderOf, windLevel, type Bed, type Hit } from '../../lib/ambience/score.ts';
@@ -166,6 +167,20 @@ export const LIBRARY: Group[] = [
       hail('hailWater', 'Hail on water', { water: 1 }),
       hail('hailPuddles', 'Hail in puddles', { puddle: 1 }),
       steady('ash', 0.16, 'ash', { ash: 1 }),
+    ],
+  },
+  {
+    name: "A violent world's storms",
+    note: 'Past any ordinary gale: the steady ones alone, then what they do, a new one at each click.',
+    items: [
+      on('tempest60', 'The roar and the howl, 60 m/s', () => ({ voice: 'tempest', level: tempestLevel(1, 60), params: { speed: 60, ahead: 60, wet: 0 } })),
+      on('tempest100', 'The worst gust, 100 m/s, its rain', () => ({ voice: 'tempest', level: tempestLevel(1, 100), params: { speed: 100, ahead: 100, wet: 1 } })),
+      rain('deluge', 'A deluge', 1, { leaves: 0.4, hard: 0.2, water: 0.1, soft: 0.2, puddle: 0.1, deluge: 1 }),
+      hail('hailGiant', 'Giant hail', { soft: 0.6, hard: 0.4, big: 1 }),
+      steady('growl', 0.17, 'growl'),
+      ...(['slam', 'crash', 'debris', 'pelt'] as const).map(
+        (kind): Item => ({ id: `strike:${kind}`, name: STRIKE_NAMES[kind], plays: 'once', make: (now) => [{ id: `${kind}:library:${now}`, at: now, voice: 'strike', pan: 0, level: kind === 'slam' || kind === 'crash' ? 0.5 : 0.33, strike: tempestStrike(kind, Math.random, Math.random() < 0.5 ? 'wood' : 'stone', Math.random() < 0.5 ? -1 : 1), cutoff: 14000, echo: 0.35 }] }),
+      ),
     ],
   },
   { name: 'Thunder', note: 'At once, without its delay; a new flash each time.', items: [...[0.3, 1, 3, 8, 15].map((km) => thunder(km, 'ground')), thunder(0, 'cloud'), thunder(6, 'cloud')] },

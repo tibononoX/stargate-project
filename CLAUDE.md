@@ -286,7 +286,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       every cave drips, the owner's; its events: a lone drop, pebbles, hot rock, frost), undersea.ts (the sea with one's head under it, the
                       owner's request, 2026-12-06: `seaLoop` its murk, `blub` its dull bubbles; world.ts `MURK` what the water
                       lets through, steeply, the mixer's filter twice over; at water's speed, `WATER_SPEED`: score.ts
-                      `inWater` a strike on the sea, no telling where a sound comes from), plantVoices.ts (a plant live: the gust upwind first, here, then gone by), ground.ts (phase 3,
+                      `inWater` a strike on the sea, no telling where a sound comes from), plantVoices.ts (a plant live: the gust upwind first, here, then gone by), tempest.ts +
+                      tempestVoices.ts (the violent worlds' storms, the owner's request, 2026-12-07: only past an ordinary world's worst, score.ts `furyOf`; ordinary
+                      storms stay as the owner likes them), ground.ts (phase 3,
                       pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
                       salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
                       branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,

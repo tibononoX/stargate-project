@@ -93,8 +93,8 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
   };
 }
 
-/** At most this many beds play, and this many hits at once: the quietest go first. */
-export const MAX_BEDS = 10;
+/** At most this many beds play (a violent storm's two with them), and this many hits at once: the quietest go first. */
+export const MAX_BEDS = 12;
 export const MAX_HITS = 32;
 /** At most this many of the characters' sounds at once, the other players' this many of them: a quieter one gives way to a louder. */
 export const MAX_FOLEY = 30;
@@ -196,7 +196,9 @@ class Chain {
   private readonly trackEchoes: Partial<Record<HitTrack, GainNode>> = {};
   private readonly meters = new Map<HitTrack, AnalyserNode>();
   private readonly bedBus: GainNode;
-  /** The beds' dip under the thunders (bedBus's gain). */
+  /** A violent storm's beds (tempest.ts), through the limiter: they can come near full scale. Built at the first. */
+  private stormBus: GainNode | null = null;
+  /** The beds' dip under the thunders (bedBus's gain, and stormBus's). */
   private dipped: Dip | null = null;
   /** A thunder's roll off the land and the cloud base (rendered with it): its figures, and its level live (by the enclosure, the wind). */
   private readonly roll: Roll | null = null;
@@ -255,7 +257,21 @@ class Chain {
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
     this.bedBus.connect(this.mix.air);
-    this.outs = { dry: this.bedBus, echo: this.echoIn };
+    this.outs = {
+      dry: this.bedBus,
+      echo: this.echoIn,
+      storm: () => {
+        if (!this.stormBus) {
+          this.stormBus = ctx.createGain();
+          this.stormBus.connect(this.loud.air);
+          // (All of it through the limiter from now on: together they come near full scale.)
+          this.mix.level.disconnect(this.duck);
+          this.mix.level.connect(limiter);
+          this.nodes.push(this.stormBus);
+        }
+        return this.stormBus;
+      },
+    };
     for (const track of world.kind === 'gateRoom' ? (['base'] as const) : (['thunder', 'life', 'ground'] as const)) {
       (this.tracks[track] = ctx.createGain()).connect(LOUD.includes(track) ? this.loud.air : this.mix.air);
       (this.trackEchoes[track] = ctx.createGain()).connect(this.echoIn);
@@ -489,11 +505,15 @@ class Chain {
     const before = this.dipped;
     if (before && dip.start < before.start) {
       // One that comes before those already written: they are laid over it, each falling at its own moment.
-      this.bedBus.gain.cancelScheduledValues(dip.start);
+      for (const bus of this.beddings) bus.gain.cancelScheduledValues(dip.start);
       this.dipped = null;
       this.lay(dip);
       this.lay(before);
     } else this.lay(dip);
+  }
+
+  private get beddings(): GainNode[] {
+    return this.stormBus ? [this.bedBus, this.stormBus] : [this.bedBus];
   }
 
   /** Lays a dip over those that began before it: the deepest at each moment. */
@@ -503,15 +523,16 @@ class Chain {
     const values = new Float32Array(Math.max(wanted.length, Math.ceil((until - start) / step) + 1));
     for (let k = 0; k < values.length; k++) values[k] = Math.min(wanted[k] ?? 1, dippedAt(before, start + k * step));
     values[values.length - 1] = 1;
-    const gain = this.bedBus.gain;
-    // Whatever was to come from here on written again with this one's, from where it is then.
-    gain.cancelScheduledValues(start);
-    if (before && start > before.start && start < until) gain.linearRampToValueAtTime(dippedAt(before, start), start);
-    gain.setValueAtTime(values[0]!, start);
-    for (let k = 1; k < values.length; k++) {
-      // (Nothing to say while it stays at 1.)
-      if (values[k] === 1 && values[k - 1] === 1 && (values[k + 1] ?? 1) === 1) continue;
-      gain.linearRampToValueAtTime(values[k]!, start + k * step);
+    for (const { gain } of this.beddings) {
+      // Whatever was to come from here on written again with this one's, from where it is then.
+      gain.cancelScheduledValues(start);
+      if (before && start > before.start && start < until) gain.linearRampToValueAtTime(dippedAt(before, start), start);
+      gain.setValueAtTime(values[0]!, start);
+      for (let k = 1; k < values.length; k++) {
+        // (Nothing to say while it stays at 1.)
+        if (values[k] === 1 && values[k - 1] === 1 && (values[k + 1] ?? 1) === 1) continue;
+        gain.linearRampToValueAtTime(values[k]!, start + k * step);
+      }
     }
     this.dipped = { start, step, values };
   }
