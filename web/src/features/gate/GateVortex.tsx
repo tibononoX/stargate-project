@@ -9,9 +9,7 @@ import type { GateBox } from '../../lib/mount.ts';
 import { serverNow } from '../../lib/store.ts';
 import { VORTEX_DEFAULTS, type VortexParams } from '../../lib/vortex.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
-
-/** How much of its light blooms (lib/glBloom.ts), as the event horizon's does. */
-const VORTEX_BLOOM = 0.04;
+import { HORIZON_BLOOM } from './EventHorizon.tsx';
 
 export function GateVortex({ gate, footing, view, lights, sea = false, veil = null, params = VORTEX_DEFAULTS, clock = serverNow }: { gate: GateBox; footing: Footing; view: { width: number; height: number }; lights: GateLights | undefined; sea?: boolean; veil?: Veil | null; params?: VortexParams; clock?: () => number }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -25,7 +23,8 @@ export function GateVortex({ gate, footing, view, lights, sea = false, veil = nu
     },
     'vortex',
     undefined,
-    { emits: VORTEX_BLOOM },
+    // (A light as the event horizon is, and as much of it blooms: the owner's rule.)
+    { emits: HORIZON_BLOOM },
   );
   return <div ref={holder} className="scene-layer scene-vortex" aria-hidden="true" />;
 }
