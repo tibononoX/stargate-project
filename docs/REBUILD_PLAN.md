@@ -660,12 +660,14 @@ and clips (references only: nothing taken from them, none in the repo).
   (docs/CHARACTER_PLAN.md). An iris shut or moving lets nothing through (`clearOf`).
 - **Safe for photosensitive players**: one rise of light and one fall each, never more than a quarter of it in a frame or two
   (tested). With reduced motion, neither the foam nor the vortex: the surface fades in and out.
-- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time, a timeline with its steps, nine sliders (the owner:
+- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time; a timeline across its foot (the owner's request), the spectrum of
+  the sound and how loud it is, each moment of `WHEN` and `SHUTS` a key to drag along it (`tuner/SoundTimeline.tsx`, `timeline.ts`:
+  `moveMoments`, never the game's); eight sliders (the owner:
   forty-five were confusing), copied out to become the defaults.
 - **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
   for under two seconds; its programs 0.25 s to compile the first time, aside. A phone draws fewer pixels of it
   (`MOST_ON_A_PHONE`).
-- **Tests**: `web/test/vortex.test.ts`, `web/test/boots.test.ts`, packages/shared `gate.test.ts`, server `realtime.test.ts`.
+- **Tests**: `web/test/vortex.test.ts`, `web/test/timeline.test.ts`, `web/test/boots.test.ts`, packages/shared `gate.test.ts`, server `realtime.test.ts`.
 - **Not verified**: a real phone, Firefox.
 
 ### Event horizon (the owner's request of 2026-12-03)

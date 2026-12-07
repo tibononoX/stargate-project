@@ -412,13 +412,12 @@ export class VortexRenderer {
       this.refs = { body: requestProgram(gl, VS, FS), puffs: requestProgram(gl, PUFF_VS, FS), bubbles: requestProgram(gl, BUBBLE_VS, BUBBLE_FS) };
     }
     const { vortex, ms, sea, params } = f;
-    const t = ms - params.later;
     // (From a little before: its layer is there as it bursts out.)
-    if (!vortex || t < WHEN.flare || ms > lastOf(sea, params.later)) return this.hide();
+    if (!vortex || ms < WHEN.flare || ms > lastOf(sea)) return this.hide();
     if (this.cut && this.cut.at !== vortex.at) this.cut = null;
     if (!vortex.clear) this.cut ??= { at: vortex.at, ms };
     // (Shut before it came: nothing comes.)
-    if (this.cut && this.cut.ms < WHEN.burst + params.later) return this.hide();
+    if (this.cut && this.cut.ms < WHEN.burst) return this.hide();
     this.programs ??= resolveAll(this.refs).programs;
     if (!this.programs) return;
     this.body ??= uploadMesh(gl, skin(), [[0, 2, 0]], 2);
@@ -449,10 +448,10 @@ export class VortexRenderer {
     const reach = reachAt(ms, p) * (this.cut ? Math.max(0, 1 - (ms - this.cut.ms) / CUT) : 1);
     // (Whoever it has is behind its front.)
     this.surface.order?.(orderOf({ x: 0, y: 0, z: reach }));
-    if (t <= WHEN.burst || (reach <= 0.02 && !sea)) return this.clear();
+    if (ms <= WHEN.burst || (reach <= 0.02 && !sea)) return this.clear();
 
     const v = f.veil;
-    const wide = widthAt(ms, p.later);
+    const wide = widthAt(ms);
     const use = (program: Program, k = 1) => {
       const { u } = program;
       gl.useProgram(program.program);
@@ -466,10 +465,10 @@ export class VortexRenderer {
     this.samples.begin(w, h);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (reach > 0.02) {
-      const rough = turbulentAt(ms, p.later);
+      const rough = turbulentAt(ms);
       const look = (u: Program['u']) => {
         gl.uniform3f(u.u_look!, p.streaks + 0.12 * rough, p.blue, p.frayed);
-        gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.water, meltAt(ms, p.later), joinedAt(ms, p.later));
+        gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.water, meltAt(ms), joinedAt(ms));
       };
       // (Its body a little inside its puffs.)
       const body = use(this.programs.body, 0.94 * wide);
@@ -482,7 +481,7 @@ export class VortexRenderer {
       const count = placePuffs(this.puffs.all, own, ms, reach, this.places);
       const u = use(this.programs.puffs);
       look(u);
-      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, t - WHEN.back)) / 1000);
+      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
       gl.bindVertexArray(this.puff.vao);
@@ -492,7 +491,7 @@ export class VortexRenderer {
       const u = use(this.programs.bubbles);
       gl.uniform1f(u.u_ms!, ms);
       gl.uniform1f(u.u_cut!, this.cut?.ms ?? 1e6);
-      gl.uniform3f(u.u_when!, WHEN.burst + p.later, WHEN.full + p.later, WHEN.flat + p.later);
+      gl.uniform3f(u.u_when!, WHEN.burst, WHEN.full, WHEN.flat);
       gl.bindVertexArray(this.empty);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, BUBBLES);
     }

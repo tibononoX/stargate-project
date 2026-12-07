@@ -197,11 +197,10 @@ export class HorizonRenderer {
     this.place(state.px, state.size, this.programs.phase);
     const { kind } = state.passage;
     const { ms } = state;
-    const { later, flecks } = state.vortex;
-    const settled = kind === 'opening' && ms >= WHEN.calm + later;
+    const settled = kind === 'opening' && ms >= WHEN.calm;
     this.shown ??= { at: now, open: settled };
     const own = ownOf(state.passage.at, state.vortex);
-    const look = this.still ? null : discAt(kind, ms, later);
+    const look = this.still ? null : discAt(kind, ms);
     // Its light: the surface's own, measured; while it opens or closes, the foam's too.
     const calm = this.glow.glow();
     this.meter?.collect((at, avg) => {
@@ -227,10 +226,10 @@ export class HorizonRenderer {
     // (Its own glow swells as it closes, and as it settles.)
     const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
-    const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + later + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
+    const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [...swellAt(ms, later), ...pullAt(ms, own.shape)] : [0, 0, 0, 1]);
-    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, veil);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [...swellAt(ms), ...pullAt(ms, own.shape)] : [0, 0, 0, 1]);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex.flecks, veil);
     gl.bindVertexArray(null);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
     if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });

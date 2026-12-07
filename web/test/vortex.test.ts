@@ -151,12 +151,10 @@ describe('the vortex', () => {
     const back = moments(WHEN.flat).slice(WHEN.back / 10).map((ms) => reachAt(ms, own.shape));
     expect([...out].sort((a, b) => a - b)).toEqual(out);
     expect([...back].sort((a, b) => b - a)).toEqual(back);
-    // Later, all of it is.
-    expect(reachAt(WHEN.burst + 300, { ...own.shape, later: 200 })).toBe(reachAt(WHEN.burst + 100, own.shape));
   });
 
   it("grows on the screen as in the owner's clip, seen from the ramp: its width against the disc's, moment by moment from its burst", () => {
-    const shape = { length: 5.4, head: 2.25, neck: 1.7, later: 0 };
+    const shape = { length: 5.4, head: 2.25, neck: 1.7 };
     for (const [since, wide] of [[70, 0.38], [150, 0.57], [280, 0.77], [400, 0.95], [500, 1.06], [800, 1.25]] as const) {
       const ms = WHEN.burst + since;
       const reach = reachAt(ms, shape);
