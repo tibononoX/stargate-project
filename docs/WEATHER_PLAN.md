@@ -517,3 +517,14 @@ same direction and changes at the same time". One gust's number slanted every dr
 - The gusts are the sound's and the plants' own (shared `gustFactor`), a few seconds of them past and to come given to the drops' shader
   (`lib/glGround.ts` FS_DROPS), which takes at each place the moment that is there. Still at set slants, never turned.
 - Cost (GTX 980, 1920 × 1080, a ×5 storm with hail): the drops about 1.5 ms a frame on the card, 1.1 to 1.4 before. Looked at in Edge without a window.
+
+## Squalls (done 2026-12-07, for the owner to look at)
+
+The owner, of a ×5 storm: "not scary, not impressive enough, and the gusts need to be more obvious, both in sound and visuals". A violent world's storm (a mean
+wind past 24 m/s, where no ordinary world's goes) strikes in squalls (shared `squallsBetween`, `gustIntensity`; docs/SOUND_PLAN.md says what they sound like):
+- The front's curtain of rain crosses the view; while it blows the rain is torn into long white streaks, all one way (`DropsLook.whips`), and the spray comes off the ground in tatters.
+- What grows there would be held flat by such a wind, no gust showing: it gives in each squall and gets up between two (`lib/sway.ts` `stands`), thrown farther
+  than by any gale, its crown streaming downwind (`thrown`).
+- What the storm tears loose flies past (`lib/debris.ts`, `lib/glDebris.ts`): fronds, leaves, twigs, straw or grit by what is there; some thirty at once in a squall, hardly any in a lull.
+- The rain and the spray show at night, torn white.
+- Its lightning is nearer and strikes the ground more; the 900 ms between two flashes kept.

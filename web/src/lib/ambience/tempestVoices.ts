@@ -2,7 +2,7 @@
 // sheets, following every gust and lull; and the sky's growl.
 import type { BedPlayer, Graph, Outs } from './kit.ts';
 import { chain, clamp01, to } from './kit.ts';
-import { overGale } from './tempest.ts';
+import { blowing } from './tempest.ts';
 
 /** The loops (made at 0.08 RMS) brought to -14 dB at level 1. */
 const LOOP = 2.5;
@@ -24,7 +24,7 @@ export function tempestBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.storm?.() ?? outs.dry);
   const dark = g.filter('lowpass', 500, 0.6);
-  const roar = g.gain(0.72 * LOOP);
+  const roar = g.gain(1.15 * LOOP);
   chain(g.loop('roar', at), dark, roar, out);
   // The air itself tearing past, over the roar.
   const air = g.loop('air', at);
@@ -51,24 +51,24 @@ export function tempestBed(g: Graph, outs: Outs, at: number): BedPlayer {
   return {
     set(level, p, t) {
       const now = p.speed ?? 0;
-      // Half a second on too, so it follows the gusts closer than the mixer's second.
-      const soon = now + ((p.ahead ?? now) - now) / 3;
-      const heard = howl.map((made, i) => made.on(Math.max(now, soon) > HOWL[i]!.from, t));
+      // Every quarter of a second until the mixer's next: a squall strikes in half a second.
+      const course = [now, p.v1 ?? now, p.v2 ?? now, p.v3 ?? now];
+      const heard = howl.map((made, i) => made.on(Math.max(...course) > HOWL[i]!.from, t));
       const wet = clamp01(p.wet ?? 0);
       const driven = lash.on(wet > 0.05, t);
-      [now, soon].forEach((v, k) => {
-        const when = t + 0.5 * k;
+      course.forEach((v, k) => {
+        const when = t + 0.25 * k;
         const hard = clamp01((v - 25) / 70);
-        to(out.gain, level * 10 ** ((overGale(v) - overGale(now)) / 20), when, 0.3);
-        to(dark.frequency, 210 + 620 * hard, when, 0.3);
-        to(tear.frequency, 420 + 11 * v, when, 0.3);
-        to(torn.gain, 0.5 + 1.1 * hard, when, 0.3);
+        to(out.gain, level * 10 ** ((blowing(v) - blowing(now)) / 20), when, 0.25);
+        to(dark.frequency, 190 + 820 * hard, when, 0.25);
+        to(tear.frequency, 300 + 8 * v, when, 0.25);
+        to(torn.gain, 0.45 + 1.25 * hard, when, 0.25);
         heard.forEach((h, i) => {
           if (!h) return;
           const voice = HOWL[i]!;
           const joins = clamp01((v - voice.from) / 22);
           const pitch = voice.pitch * howlAt(v);
-          const loud = 11 * voice.loud * joins;
+          const loud = 9 * voice.loud * joins;
           // (Each in its own time: never one machine.)
           to(h.first.frequency, pitch, when, 0.35 + 0.12 * i);
           to(h.wail.gain, 0.14 * pitch, when, 0.35);
@@ -76,7 +76,7 @@ export function tempestBed(g: Graph, outs: Outs, at: number): BedPlayer {
           to(h.sway.gain, 0.9 * loud, when, 0.3);
         });
         // (In sheets, as the gusts' fronts gather the rain: score.ts sheetOf.)
-        if (driven) to(driven.gain, 0.5 * LOOP * Math.sqrt(wet) * (0.45 + 0.75 * hard) * 10 ** (((k === 0 ? p.sheet : p.next) ?? 0) / 20), when, 0.25);
+        if (driven) to(driven.gain, 0.36 * LOOP * Math.sqrt(wet) * (0.45 + 0.75 * hard) * 10 ** (((k < 2 ? p.sheet : p.next) ?? 0) / 20), when, 0.25);
       });
     },
     stop: (t) => g.stop(t),

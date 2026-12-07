@@ -39,8 +39,8 @@ const DRIFT = 8e-6;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** A storm as its flashes need it: its middle `middle` km off upwind, its cells up to `spread` km round it, `rate` flashes a second at full strength. */
-export type Storm = { seed: number; salt: number; strength: number; direction: number; middle: number; spread: number; rate: number };
+/** A storm as its flashes need it: its middle `middle` km off upwind, its cells up to `spread` km round it, `rate` flashes a second at full strength; `strikes`, the share more of them that reach the ground. */
+export type Storm = { seed: number; salt: number; strength: number; direction: number; middle: number; spread: number; rate: number; strikes?: number };
 
 /** The share of episodes that are outbreaks, and how many flashes one may have over the fewest: more in a strong storm. */
 const outbreakShare = (strength: number) => 0.25 + 0.25 * strength;
@@ -106,7 +106,7 @@ function episode(storm: Storm, slot: number): Flash[] {
   const [cx, cy] = breaks || random() < 0.5 ? cellAt(storm, cell, start) : placeIn(storm, random);
   const size = breaks ? FEWEST + Math.floor(outbreakRange(strength) * random() ** 2) : 1;
   const flashes = outbreak(random, size, 0.8 + 0.8 * random());
-  const grounds = 0.33 - 0.23 * strength;
+  const grounds = 0.33 - 0.23 * strength + (storm.strikes ?? 0);
   return flashes.map(({ after, dx, dy }, nth) => {
     const [x, y] = [cx + dx, cy + dy];
     // A cell flashes within itself first, then strikes the ground more.
@@ -145,10 +145,12 @@ export const flashPace = (power: number) => Math.min(2.2, Math.max(0.5, power) *
  * at full strength stands over the gate, a weaker one farther off upwind (its middle 9 km away at half strength), its
  * cells within 4.5 km of its middle: a strong storm strikes close as often as not, a weak one only far. Most flashes
  * never leave their cloud (worldwide 10 to 33 % reach the ground, the violent storms flashing most within themselves):
- * a third of a weak storm's do, a tenth of the strongest's.
+ * a third of a weak storm's do, a tenth of the strongest's. A violent world's storm (`power` past 1.5, all of it at 4) is tighter and
+ * strikes: its cells within 2.2 km, three in ten of its flashes to the ground.
  */
 export function stormFlashes(seed: number, from: number, to: number, strength: number, power = 1): Flash[] {
-  return flashesOf({ seed, salt: 0, strength, direction: prevailingWind(seed), middle: 18 * Math.max(0, 1 - strength), spread: 4.5, rate: 0.18 * flashPace(power) }, from, to);
+  const violent = clamp01((power - 1.5) / 2.5);
+  return flashesOf({ seed, salt: 0, strength, direction: prevailingWind(seed), middle: 18 * Math.max(0, 1 - strength) * (1 - 0.4 * violent), spread: 4.5 - 2.3 * violent, rate: 0.18 * flashPace(power), strikes: 0.2 * violent }, from, to);
 }
 
 const NONE = { brightness: 0, x: 0, id: 0, distance: 0, ground: false };

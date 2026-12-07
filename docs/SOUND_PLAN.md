@@ -1003,6 +1003,23 @@ the sheet coming from upwind and crossing to the other side. In every storm: nex
 ordinary gale, 7 and 6 in a violent one. It follows the same gusts as the plants and the scene's rain. The tester: "Hail in a violent wind". Not checked: by ear.
 The picture shows it too (the owner, the same day; docs/WEATHER_PLAN.md, "The gusts seen in what falls").
 
+**Squalls, and a violent storm to be afraid of** (the owner, 2026-12-07, with a recording of a ×5 storm on a beach: "it's still not enough, not scary, not impressive
+enough, and the gusts need to be more obvious, both in sound and visuals"; "on a beach front like this, crashing waves should be very loud"; and a clip of Star Citizen's
+thunderstorms: "this is the kind of result we want for thunderstorms etc"): **done 2026-12-07, for the owner to listen to.** Their recording sat between -28 and -36 dB, one gust
+fading. The clip (measured as it played, nothing of it kept): never under -22 dB; its thunder rolls on at -14 dB for 5 to 8 s, a fresh boom every half second, its peaks at full
+scale; nearly all of it between 60 and 500 Hz, the thunder heard up to 1 or 2 kHz, the steady rain alike in every octave up to 3 kHz and falling off above. What changed, on violent worlds only but for the surf:
+- **Squalls** (shared `squallsBetween`): past any ordinary gale the wind no longer swells and eases, it strikes: up in half a second to about twice its mean, held
+  one to three seconds, then down to two thirds of it until the next, some seven a minute. The plants, the rain and the sound have the same ones.
+- Each is heard coming for two seconds from upwind, a deep roar closing in, then lands in uneven blows (`slam`); the biggest wring the gate's own metal (`strain`). The wind's
+  roar and howl go from -32 dB in a lull to -15 in a squall (`blowing`), followed every quarter of a second. Full from a mean of 40 m/s, no longer 52.
+- **The rain** has weight, not hiss: its body back, less over 5 kHz, constant as before.
+- **The thunder** (`heavier`): its later peals brought up towards its blast, its blows driven hard enough to growl up to 2 kHz, less of it lost on the way; its cells within
+  2.2 km and three flashes in ten to the ground (shared `stormFlashes`; never two within 900 ms).
+- **The sea** (`seasOf`): by the mean wind, not each gust. On every world a gale's waves are 5 dB louder; a hurricane's 18, deeper, longer, a second one breaking between two.
+- Measured (the mixer rendered offline, the same beach storm): -17 to -22 dB in the lulls, -10 to -13 in the squalls and under the thunder, peaks at full scale through the limiter; under a
+  hundredth of a percent of the samples over it at full volume. The sound's work: 3.3 s for 40 s of it, rendered offline.
+- Not checked: by ear; a phone; Firefox's load. Ordinary storms are about 9 dB under the clip: left as they are ("really good") until the owner says otherwise.
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

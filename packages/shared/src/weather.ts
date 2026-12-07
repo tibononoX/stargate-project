@@ -669,11 +669,59 @@ const GUST_SLOT = 3000;
 /** The gusts' sum over time: its mean and spread (measured over many seeds; test/weather.test.ts checks them). */
 const GUST_MEAN = 0.835;
 const GUST_SPREAD = 0.59;
+/** The most an ordinary world's gusts swing the wind (`gustIntensity`); past it a violent storm's squalls, all of them from `SQUALLY` on. */
+const GUSTY = 0.4;
+const SQUALLY = 0.75;
+
+/**
+ * A squall: a violent storm's wind doesn't swell and ease, it strikes (the owner, 2026-12-07: "the gusts need to be more obvious, both
+ * in sound and visuals"). Its moment (ms), how big it is (1: the wind about doubled), how fast it rises (under a second), how long it
+ * holds, how it dies. The wind falls back a little just before. Seeded: the same for every player, in the sound, the rain, the trees.
+ */
+export type Squall = { id: number; at: number; size: number; rise: number; hold: number; decay: number };
+const SQUALL_SLOT = 9000;
+/** Squalls over time, on average (measured; test/weather.test.ts), and how far one of size 1 raises the wind. */
+const SQUALL_MEAN = 0.34;
+const SQUALL_RAISES = 1.35;
+
+function squallOf(seed: number, slot: number): Squall {
+  const random = seededRandom(Math.imul(seed, 2246822519) ^ Math.imul(slot, 0x2545f491), 101);
+  return { id: slot, at: (slot + 0.75 * random()) * SQUALL_SLOT, size: 0.6 + 0.65 * random() ** 1.3, rise: 450 + 450 * random(), hold: 900 + 1700 * random(), decay: 700 + 900 * random() };
+}
+
+/** The squalls that strike in [from, to) (server time, ms). */
+export function squallsBetween(seed: number, from: number, to: number): Squall[] {
+  const out: Squall[] = [];
+  for (let slot = Math.floor(from / SQUALL_SLOT) - 1; slot * SQUALL_SLOT < to; slot++) {
+    const q = squallOf(seed, slot);
+    if (q.at >= from && q.at < to) out.push(q);
+  }
+  return out;
+}
+
+/** The squalls at a moment: 0 between them, a little less just before one, its size while it holds. */
+function squallNow(seed: number, now: number): number {
+  let most = 0;
+  let breath = 0;
+  const last = Math.floor(now / SQUALL_SLOT);
+  for (let slot = last - 1; slot <= last + 1; slot++) {
+    const q = squallOf(seed, slot);
+    const t = now - q.at;
+    if (t < 0) breath = Math.max(breath, smooth01(1 + t / 1300));
+    else {
+      const gone = t - q.rise - q.hold;
+      most = Math.max(most, q.size * smooth01(t / q.rise) * (gone > 0 ? 1 / Math.cosh(gone / q.decay) : 1));
+      breath = Math.max(breath, 1 - smooth01(t / q.rise));
+    }
+  }
+  return most - 0.12 * breath * (1 - Math.min(1, most));
+}
 
 /**
  * The gusts' factor on the mean wind at a moment: gusts rising over a second or three, dying over a few more, most
  * modest and a few strong, lulls between; `intensity` how far they swing it (the turbulence: about a fifth of the mean
- * in a breeze, more in a gale). About 1 on average. Seeded: the same for every player.
+ * in a breeze, more in a gale), a violent storm's squalls (`Squall`) past what an ordinary world's can. About 1 on average.
+ * Seeded: the same for every player.
  */
 export function gustFactor(seed: number, now: number, intensity: number): number {
   let sum = 0;
@@ -689,13 +737,21 @@ export function gustFactor(seed: number, now: number, intensity: number): number
     if (t < 0) continue;
     sum += size * (t < rise ? Math.sin((Math.PI / 2) * (t / rise)) ** 2 : Math.exp(-(t - rise) / decay));
   }
-  return Math.max(0.15, 1 + (intensity * (sum - GUST_MEAN)) / GUST_SPREAD);
+  const swing = (sum - GUST_MEAN) / GUST_SPREAD;
+  const squally = smooth01((intensity - GUSTY) / (SQUALLY - GUSTY));
+  const gusts = 1 + Math.min(GUSTY, intensity) * swing;
+  if (squally <= 0) return Math.max(0.15, gusts);
+  const strikes = 1 + 0.1 * Math.min(2, swing) + SQUALL_RAISES * (squallNow(seed, now) - SQUALL_MEAN);
+  return Math.max(0.15, gusts + (strikes - gusts) * squally);
 }
 
-/** How far the gusts swing the wind (`gustFactor`'s intensity) in a weather's wind (0 to 1): more in a gale. */
-export const gustIntensity = (wind: number) => 0.22 + 0.15 * Math.min(1, Math.max(0, wind));
+/**
+ * How far the gusts swing the wind (`gustFactor`'s intensity) in a weather's wind (0 to 1): more in a gale; in a violent world's storm, past
+ * any ordinary one's mean wind (22 m/s), squalls.
+ */
+export const gustIntensity = (wind: number, power = 1) => 0.22 + 0.15 * Math.min(1, Math.max(0, wind)) + 0.45 * smooth01((windSpeed(wind, power) - 24) / 14);
 
-/** The strongest gusts of a weather's wind (0 to 1), over a few minutes of it: their factor on the mean. */
+/** The strongest gusts of a weather's wind (0 to 1), over a few minutes of it: their factor on the mean (a squall's is over it: long past tearing the water already). */
 export const gustPeak = (wind: number) => 1 + 2.2 * gustIntensity(wind);
 
 /** A gust this strong (m/s: a hurricane's, force 12) blows the water standing on the ground away. */
@@ -716,8 +772,9 @@ export function windAt(env: Environment, seed: number, now: number, weather: Pic
   if (env.atmosphere.pressure <= 0) return { mean: 0, speed: 0, gust: 1, direction };
   // Within a weather the wind freshens and eases over minutes.
   const swell = 1 + 0.15 * Math.sin((2 * Math.PI * now) / (90_000 + 110_000 * own()) + 6 * own());
-  const mean = windSpeed(weather.wind, weather.power ?? stormPower(env, seed)) * swell;
-  const gust = gustFactor(seed, now, gustIntensity(weather.wind));
+  const power = weather.power ?? stormPower(env, seed);
+  const mean = windSpeed(weather.wind, power) * swell;
+  const gust = gustFactor(seed, now, gustIntensity(weather.wind, power));
   return { mean, speed: mean * gust, gust, direction };
 }
 

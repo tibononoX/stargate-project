@@ -208,7 +208,9 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       const muffled = 1 - 0.85 * (p.snow ?? 0);
       const gust = p.gust ?? 1;
       inSheets(out.gain, balance.pan, level * 2.2, p, t);
-      to(hissHigh.frequency, methane ? 3000 : 8000, t);
+      // (A violent storm's is heavy, not hissy: the storm the owner gave as the result to aim for has no more above 4 kHz than under 1.)
+      const heavy = p.fury ?? 0;
+      to(hissHigh.frequency, methane ? 3000 : 8000 - 3800 * heavy, t);
       to(hiss.gain, 0.5 * (0.25 + 0.75 * r) * Math.max(0.5, 0.8 + 0.35 * (gust - 1)), t);
       const density = [Math.min(1, r * 3), clamp01((r - 0.3) / 0.35), clamp01((r - 0.6) / 0.3)];
       layers.forEach(({ rate, part }, i) => {
@@ -231,8 +233,7 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       }
       // Far off over open water the rain has no thrum under its hiss: nothing there to drum on.
       const open = p.water ?? 0;
-      // (Nor one to be heard under a violent wind's roar and howl: what is heard there is its hiss and its drops.)
-      for (const body of bodies) to(body.frequency, Math.max(60 * 8 ** open, 60 * 9 ** (p.fury ?? 0)), t);
+      for (const body of bodies) to(body.frequency, Math.max(60 * 8 ** (open * (1 - 0.6 * heavy)), 60 * 2.5 ** heavy), t);
       const film = p.puddle ?? 0;
       [open * (0.35 + 0.25 * r), 0.6 * open * clamp01((r - 0.08) / 0.5), 0.55 * open * clamp01((r - 0.5) / 0.4), film * (0.4 + 0.35 * r), 0.6 * film * clamp01((r - 0.4) / 0.4)].forEach((loud, i) => {
         const field = water[i]!.on(loud > 0.01, t);
@@ -243,8 +244,8 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       const pours = muffled * (p.deluge ?? 0) * r;
       const masses = deluge.on(pours > 0.01, t);
       if (masses) {
-        to(masses.gain.gain, 0.4 * pours * (1 - 0.5 * (p.fury ?? 0)), t);
-        to(masses.drum.gain, 0.7 * pours * (1 - 0.7 * (p.fury ?? 0)), t);
+        to(masses.gain.gain, 0.4 * pours * (1 - 0.15 * heavy), t);
+        to(masses.drum.gain, 0.7 * pours * (1 - 0.35 * heavy), t);
       }
       const sleet = ticks.on((p.sleet ?? 0) > 0, t);
       if (sleet) to(sleet.gain, 1.5 * (p.sleet ?? 0), t);

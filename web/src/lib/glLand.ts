@@ -16,7 +16,7 @@ import { snowCaps } from './snowCaps.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
 import { amongPace, PassDrawer, passBox, SEA_EVERY, WATER_EVERY, type Pass, type PassFrame, type Pool, type SeaPass, type Water } from './glGround.ts';
 import { STEADY, type Gusts } from './gusts.ts';
-import { plantsIn, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
+import { plantsIn, SQUALL_REACH, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { maxSamples } from './glLimits.ts';
@@ -230,7 +230,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
         const swaying = parts.some((q) => q.plant);
         const cut = swaying ? parts.map((q) => ({ plant: plantOf(q.plant), polys: flatten(q.d) })) : [];
         const polys = swaying ? cut.flatMap((q) => q.polys) : flatten(s.d);
-        const reach = swaying ? Math.max(0, ...parts.map((q) => (q.plant ? swayReach(q.plant) : 0))) : 0;
+        const reach = swaying ? Math.max(0, ...parts.map((q) => (q.plant ? SQUALL_REACH * swayReach(q.plant) : 0))) : 0;
         const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow });
         const clip = s.clip ? clipOf(s.clip) : -1;
         const opacity = s.opacity ?? 1;

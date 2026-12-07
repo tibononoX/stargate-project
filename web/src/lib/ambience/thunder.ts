@@ -150,6 +150,8 @@ export type Bolt = {
    * crackles; and its weight in the deep lows.
    */
   energy?: number;
+  /** A violent world's (0 to 1, score.ts fiercer): its peals held, its blast heard whole (`heavier`). */
+  fierce?: number;
   /** One of many in its cell's outbreak: never a spider flash (those spread through a storm's quieter, wider part). */
   compact?: boolean;
   /** A positive ground flash: one long stroke, no others after it. */
@@ -496,6 +498,43 @@ function limitOnce([left, right]: [Float32Array, Float32Array], rate: number, cr
       right[i] = right[i]! * g;
     }
     previous = gain;
+  }
+}
+
+/**
+ * A violent world's thunder (`fierce` 0 to 1), as a storm one fears sounds (measured on the one the owner gave as the result to aim for, 2026-12-07:
+ * its thunder rolls on for 5 to 8 s hardly weaker than its first blow, a fresh boom every half second, and is heard up to 1 or 2 kHz, where ours stopped at
+ * 500 Hz): its later peals brought up towards its blast, and its deepest blows driven hard enough to growl over the rain. In place.
+ */
+export function heavier([left, right]: [Float32Array, Float32Array], rate: number, fierce: number): void {
+  const step = Math.max(1, Math.round(0.02 * rate));
+  const n = Math.ceil(left.length / step);
+  const loud = new Float32Array(n);
+  let e = 0;
+  let most = 1e-9;
+  for (let k = 0; k < n; k++) {
+    let s = 0;
+    for (let i = k * step; i < Math.min(left.length, (k + 1) * step); i++) s += (left[i]! ** 2 + right[i]! ** 2) / 2;
+    // (Up at once, down over a third of a second: each boom keeps its own shape.)
+    e = Math.max(Math.sqrt(s / step), e * Math.exp(-0.02 / 0.35));
+    loud[k] = e;
+    most = Math.max(most, e);
+  }
+  // (A little before each peal, so its front is not caught rising.)
+  const gain = loud.map((_, k) => Math.min(5, (most / Math.max(1e-9, loud[k]!, loud[Math.min(n - 1, k + 1)]!)) ** (0.6 * fierce)));
+  const c = 1 - Math.exp((-2 * Math.PI * 320) / rate);
+  for (const x of [left, right]) {
+    let [slow, slow2] = [0, 0];
+    for (let i = 0; i < x.length; i++) {
+      const at = i / step - 0.5;
+      const k = Math.min(n - 1, Math.max(0, Math.floor(at)));
+      const g = gain[k]! + (gain[Math.min(n - 1, k + 1)]! - gain[k]!) * Math.min(1, Math.max(0, at - k));
+      const v = x[i]! * g;
+      const torn = most * Math.tanh((3.5 * v) / most);
+      slow += c * (torn - slow);
+      slow2 += c * (torn - slow - slow2);
+      x[i] = v + 0.9 * fierce * (torn - slow - slow2);
+    }
   }
 }
 

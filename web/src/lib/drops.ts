@@ -35,6 +35,8 @@ export type DropsLook = {
   sweep: number;
   /** How much of the wind's gusts shows in it, 0 to 1 (none in a light air); whether it is near the eye: a gust's front crosses it sooner (lib/gusts.ts). */
   gusty: number;
+  /** How much of it a violent storm's squalls tear into long white streaks (a wind no ordinary world has). */
+  whips: number;
   near: boolean;
   /** Splashes on the ground and the spray over it, 0 to 1 each; the ground's far edge (px) and the horizon (px). */
   splash: number;
@@ -98,8 +100,8 @@ const HAIL: Record<'far' | 'near', Layer[]> = {
 /** A colour in the scene's light, `own` of it whatever the light. */
 const litBy = (light: Rgb, c: Rgb, own: number): Rgb => ({ r: c.r * (own + ((1 - own) * light.r) / 255), g: c.g * (own + ((1 - own) * light.g) / 255), b: c.b * (own + ((1 - own) * light.b) / 255) });
 
-/** Raindrops and spray in the light. */
-export const sprayIn = (light: Rgb): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.15);
+/** Raindrops and spray in the light; a violent storm's (`white` 0 to 1) are torn white, and show at night. */
+export const sprayIn = (light: Rgb, white = 0): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.15 + 0.17 * white);
 
 /** What falls in a weather, behind the gate, in front of it, and what it makes of the ground it lands on. `wind`: the wind across the view at the gate, m/s (its sign the way it blows: right positive). */
 export function dropsOf(
@@ -112,7 +114,7 @@ export function dropsOf(
   const rate = rainRate(w);
   const share = w.rain + w.snow > 0 ? w.rain / (w.rain + w.snow) : 0;
   const rain = rate * share;
-  const base = { gusty: smooth(2, 12, Math.abs(scene.wind)), near: false, ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
+  const base = { gusty: smooth(2, 12, Math.abs(scene.wind)), whips: smooth(21, 32, Math.abs(scene.wind)), near: false, ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
   if (rain > 0.03) {
     // (Methane's drops are three times as big, and fall like snow under Titan's gravity.)
     const methane = w.liquid === 'methane';
@@ -126,7 +128,7 @@ export function dropsOf(
       layers: layers
         .filter((l) => !l.pour || pour > 0)
         .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 1.8 : 0.9 + 0.3 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
-      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light),
+      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light, smooth(90, 220, rain)),
       // (A drop is carried nearly as fast as the wind blows at its height.)
       angle: slant(speed, 0.6),
       sheets: smooth(8, 70, rain),

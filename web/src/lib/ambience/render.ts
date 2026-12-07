@@ -10,7 +10,7 @@ import type { MadeEvent, Texture } from './ground.ts';
 import type { Chorus, Drone } from './life.ts';
 import { renderSong, wings, type SongSpec } from './vocal.ts';
 import { drops, hailstones, impulseResponse, noise, outdoorImpulse, type HailSurface } from './textures.ts';
-import { limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
+import { heavier, limitThunder, renderThunder, thunderEnvelope, thunderLoudness, type Bolt, type ThunderTuning } from './thunder.ts';
 import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDrops.ts';
 import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
 import { caveEvent, isCaveEvent } from './caves.ts';
@@ -87,7 +87,8 @@ export function runJob(job: Job): Rendered {
       return { channels: [keyStrip()], rate: KEY_RATE };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
-      limitThunder(channels, job.rate, job.crest);
+      if (job.bolt.fierce) heavier(channels, job.rate, job.bolt.fierce);
+      limitThunder(channels, job.rate, job.crest - 4 * (job.bolt.fierce ?? 0));
       if (job.width < 1) narrow(channels, job.width);
       return { channels, rate: job.rate, loudness: thunderLoudness(channels, job.rate), envelope: thunderEnvelope(channels, job.rate), ...(job.roll ? { roll: convolve(channels, rollOf(job.roll, job.rate)) } : {}) };
     }

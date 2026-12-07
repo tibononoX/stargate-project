@@ -19,8 +19,10 @@ import { amongSpeed, type AmongForm, type AmongLook } from './among.ts';
 import { Glide } from './glide.ts';
 import { rushMost } from './rush.ts';
 import type { DropsLook } from './drops.ts';
-import { MOST_LATER, STEADY, TRAIL, frontPace, type Gusts } from './gusts.ts';
+import { MOST_LATER, STEADY, TRAIL, frontPace, gustLater, type Gusts } from './gusts.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
+import { Debris, type DebrisLook } from './debris.ts';
+import { FS_DEBRIS, VS_DEBRIS } from './glDebris.ts';
 import { FS_SEA, SEA_STRIP, VS_SEA } from './glSea.ts';
 import { EYE, WAVES, leanOf, paceOf, runUp, seaBox, seaRough, surge, swashNow, swashTime, wavesAt, whitecaps, type SeaLook } from './sea.ts';
 import { holdNext, mistField, ruffled, type GroundPlane, type HailLook, type Hold, type MistField, type SnowLook, type SoilLook, type WaterLook } from './groundCover.ts';
@@ -95,6 +97,9 @@ export type AmongPass = { kind: 'among' } & AmongLook;
 /** Rain, snow or hail, drop by drop (lib/drops.ts), over the view; splashing on the ground in front. */
 export type Drops = { kind: 'drops'; view: { width: number; height: number } } & DropsLook;
 
+/** What a violent storm tears loose and throws past (lib/debris.ts). */
+export type DebrisPass = { kind: 'debris' } & DebrisLook;
+
 /** The water on the near ground (lib/groundCover.ts): drawn as it moves. */
 export type Water = { kind: 'water' } & WaterLook;
 /** A beach's sea, from its horizon to as far as its waves run up the sand (lib/sea.ts, lib/glSea.ts): drawn as it moves. */
@@ -108,7 +113,7 @@ export type HailCover = { kind: 'hail' } & HailLook;
 /** The patches of moss, lichen, silt or earth on it: the same. */
 export type SoilCover = { kind: 'soil' } & SoilLook;
 
-export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | Water | SeaPass | Mist | SnowCover | HailCover | SoilCover;
+export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | DebrisPass | Water | SeaPass | Mist | SnowCover | HailCover | SoilCover;
 
 /** How often the water is drawn again when only the wind or what it mirrors moves it, ms. */
 export const WATER_EVERY = 50;
@@ -248,6 +253,8 @@ export function passBox(pass: Pass, width: number, height: number): Rect | null 
     case 'hail':
     case 'snow':
       return cut({ x: 0, y: pass.plane.top - 60, w: Infinity, h: Infinity });
+    case 'debris':
+      return cut({ x: 0, y: 0, w: pass.view.width, h: pass.view.height });
     case 'drops': {
       // (What lands: the ground and the spray's top over its far edge alone.)
       const top = pass.layers.length > 0 ? 0 : Math.max(0, pass.ground - 110);
@@ -834,6 +841,8 @@ uniform vec4 u_air;
 // The ground's far edge and the horizon (px), the splashes' moment, the time (s).
 uniform vec4 u_ground;
 uniform float u_dpr;
+// How much of a violent storm's streaks (DropsLook.whips).
+uniform float u_whips;
 out vec4 o;
 
 float hash2(vec2 p) {
@@ -916,7 +925,19 @@ void main() {
     a += (1.0 - a) * drop * shown * min(1.0, q.y * mix(1.0, gathered, 0.35));
   }
   // So many drops in a front's sheet that the fine ones run together: a pale curtain crossing with it.
-  if (u_count > 0) a += (1.0 - a) * 0.2 * u_air.x * clamp(gathered - 1.05, 0.0, 0.9);
+  if (u_count > 0) {
+    a += (1.0 - a) * 0.2 * u_air.x * clamp(gathered - 1.05, 0.0, 0.9);
+    // A violent storm's squall: all the while it blows, the rain torn into long streaks of white water racing past.
+    float whip = u_whips * u_air.x * u_wind.z * smoothstep(1.25, 2.0, gust);
+    if (whip > 0.01) {
+      // (All of them one way, the squall's: turned by the gust of each place they would wind about.)
+      float lean = u_wind.x * 2.6;
+      vec2 w = vec2(d.x + d.y * lean, d.y - d.x * lean) / sqrt(1.0 + lean * lean);
+      float race = 1.3 * abs(u_air.y);
+      float torn = vnoise(vec2(w.x / 3.2, w.y / 420.0 - 1.5 * race)) * (0.45 + 0.75 * vnoise(vec2(w.x / 130.0, w.y / 900.0 - 0.8 * race)));
+      a += (1.0 - a) * whip * (0.05 + 0.34 * smoothstep(0.46, 0.8, torn));
+    }
+  }
   // On the ground's plane (its depth, its cells): each a splash now and then, a little crown opening as it goes.
   if (u_air.z > 0.003 && v_pos.y > u_ground.x) {
     float z = 620.0 / max(60.0, v_pos.y - u_ground.y);
@@ -939,7 +960,10 @@ void main() {
   if (u_air.w > 0.01) {
     float billow = 0.65 * vnoise(vec2(v_pos.x / 210.0 - 1.4 * u_air.y, 0.11 * u_ground.w)) + 0.35 * vnoise(vec2(v_pos.x / 75.0 - 2.2 * u_air.y, 9.0 + 0.2 * u_ground.w));
     float deep = 1.0 - exp(-68.0 / max(40.0, v_pos.y - u_ground.y + 20.0));
-    a += (1.0 - a) * u_air.w * deep * (0.7 + 0.5 * billow) * smoothstep(-16.0 - 85.0 * billow, 14.0, v_pos.y - u_ground.x);
+    // (A squall tears more of it off, in tatters, and thins it out behind.)
+    float lifts = mix(1.0, clamp(gust, 0.4, 2.1), 0.8 * u_wind.z);
+    float tatters = mix(1.0, 0.45 + 1.1 * vnoise(vec2(v_pos.x / 260.0 - 4.0 * u_air.y, v_pos.y / 16.0 + 3.0 * billow)), clamp(lifts - 1.0, 0.0, 1.0));
+    a += (1.0 - a) * min(0.85, u_air.w * lifts) * deep * (0.7 + 0.5 * billow) * tatters * smoothstep(-16.0 - 85.0 * billow * min(1.1, lifts), 14.0, v_pos.y - u_ground.x);
   }
   if (a < 0.003) discard;
   o = vec4(u_color * a, a);
@@ -1056,8 +1080,8 @@ export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'
 /** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
 type PassPrograms = 'fill' | 'fall' | 'bolt' | 'tex' | 'white' | 'blur';
 /** Those asked for when a planet first shows some (most have neither plumes nor hot springs; a clear dry sky nothing among its ranges). */
-type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
-const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
+type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'debris' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
+const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, debris: FS_DEBRIS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
 /** The units of the water's and the snow's textures: the ground's clip, its relief, what the water mirrors. */
 const COVER_UNITS = { u_clipTex: 1, u_field: 2, u_mirror: 0, u_from: 0, u_coast: 1, u_isles: 2 } as const;
 
@@ -1090,6 +1114,7 @@ export class PassDrawer {
   private isles: { tex: WebGLTexture; w: number; h: number } | null = null;
   /** How far each layer of drops has fallen (px) and their sheets have swept by (by `what`); when that was (s). */
   private fell = new Map<string, { by: number; t: number }>();
+  private readonly debris = new Debris();
   private broken = false;
   private fill!: Program;
   private fall!: Program;
@@ -1170,7 +1195,7 @@ export class PassDrawer {
 
   /** A late program, asked for when one of its kind is first drawn; null until it is ready. */
   private lateProgram(name: LatePrograms): Program | null {
-    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : VS_QUAD, LATE[name], (made) => {
+    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : name === 'debris' ? VS_DEBRIS : VS_QUAD, LATE[name], (made) => {
       if (name === 'water' || name === 'sea' || name === 'mist' || name === 'snow' || name === 'hail' || name === 'soil') for (const [u, unit] of Object.entries(COVER_UNITS)) if (made.u[u]) this.gl.uniform1i(made.u[u], unit);
     }));
     const p = ref.get();
@@ -1233,7 +1258,7 @@ export class PassDrawer {
 
   /** Whether the passes move by themselves (what falls, rain on the water, rising smoke): drawn again every frame. */
   moving(passes: Pass[], still: boolean): boolean {
-    return !still && passes.some((p) => (p.kind === 'fall' && p.layer.opacity > 0) || p.kind === 'drops' || (p.kind === 'water' && this.waterMoves(p)) || (p.kind === 'plume' && p.opacity > 0.003));
+    return !still && passes.some((p) => (p.kind === 'fall' && p.layer.opacity > 0) || p.kind === 'drops' || p.kind === 'debris' || (p.kind === 'water' && this.waterMoves(p)) || (p.kind === 'plume' && p.opacity > 0.003));
   }
 
   /** Whether the water moves at every frame: rained on, in a strong wind, being blown away or filling again; not once it is gone. */
@@ -2030,6 +2055,7 @@ export class PassDrawer {
         const gusts = frame.still ? STEADY : (frame.gusts ?? STEADY);
         gl.uniform4f(p.u.u_wind!, Math.tan((pass.angle * Math.PI) / 180), frontPace(pass.sweep, pass.near), frame.still ? 0 : pass.gusty, gusts.lag);
         gl.uniform1fv(p.u.u_gusts!, gusts.at);
+        gl.uniform1f(p.u.u_whips!, pass.what === 'rain' ? pass.whips : 0);
         gl.uniform2f(p.u.u_mid!, pass.view.width / 2, pass.view.height / 2);
         gl.uniform3f(p.u.u_color!, pass.color.r / 255, pass.color.g / 255, pass.color.b / 255);
         gl.uniform4f(p.u.u_air!, pass.sheets, come(`${pass.what}|sheets`, pass.sweep / 380, 4096, 0), pass.splash, pass.spray);
@@ -2038,6 +2064,20 @@ export class PassDrawer {
         this.blend(false);
         gl.bindVertexArray(this.quad);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return;
+      }
+      case 'debris': {
+        if (frame.still) return;
+        const n = this.debris.at(pass, frame.t, frame.gusts ? gustLater(frame.gusts, 0.3) : (frame.gust ?? 1));
+        const p = this.lateProgram('debris');
+        if (!p || n === 0) return;
+        gl.useProgram(p.program);
+        gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
+        gl.uniform4fv(p.u.u_bits!, this.debris.numbers);
+        for (const [u, c] of [[p.u.u_plant, pass.plant], [p.u.u_dry, pass.dry], [p.u.u_stone, pass.stone]] as const) gl.uniform3f(u!, c.r / 255, c.g / 255, c.b / 255);
+        this.blend(false);
+        gl.bindVertexArray(this.quad);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
         return;
       }
       case 'among': {

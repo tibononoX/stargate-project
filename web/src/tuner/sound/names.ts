@@ -43,7 +43,7 @@ export const STRIKE_NAMES: Record<StrikeKind, string> = {
   wave: 'Wave breaking', geyser: 'Geyser erupting', boom: 'Far volcano', crack: 'Ice cracking', groan: 'Ice groaning', iceBoom: 'Frozen sea, boom', ping: 'Frozen sea, singing', creak: 'Creak', chime: 'Crystal ringing', tick: 'Glass plain ticking',
   snow: 'Snow off a branch', tremor: 'Tidal tremor', crackle: 'Aurora, crackle', clap: 'Aurora, clap', wings: 'Birds taking off', gust: "The kawoosh's gust", timber: 'Trunk creaking', branch: 'Branches knocking', deadFrond: 'Dead frond slapping', litter: 'Dry leaves scuttling',
   drop: 'A lone drop', stone: 'Pebbles, grit, the rock settling', spall: 'Hot rock cracking', sizzle: 'A drop on hot rock', frost: 'Frost tinkling down',
-  slam: 'A gust landing', crash: 'A tree coming down', debris: 'Something torn loose, flying past', pelt: 'Something striking the gate',
+  slam: 'A squall coming, then landing', strain: 'The gate straining under a squall', crash: 'A tree coming down', debris: 'Something torn loose, flying past', pelt: 'Something striking the gate',
 };
 
 /** An id as words, when it has no name of its own: "leafLitter" -> "Leaf litter". */

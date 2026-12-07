@@ -34,6 +34,7 @@ export const SCENES: Record<string, Scene> = {
   'cliffs storm': { biome: 'beach', variant: 'cliffs', hour: 18, weather: DOWNPOUR, ground: WET, farStorm: 1 },
   'lava rain': { biome: 'volcanic', variant: 'lava', hour: 20, weather: { ...DOWNPOUR, ash: 0.6 }, farStorm: 1 },
   'jungle tempest': { biome: 'jungle', hour: 6, weather: { ...DOWNPOUR, wind: 0.95, power: 5 }, ground: WET, farStorm: 1 },
+  'beach tempest': { biome: 'beach', hour: 23, weather: { kind: 'storm', rain: 0.9, wind: 0.84, lightning: 0.8, temperature: 25, power: 5 }, ground: WET, farStorm: 1 },
   'jungle storm x1': { biome: 'jungle', hour: 6, weather: { ...DOWNPOUR, wind: 0.95, power: 1 }, ground: WET, farStorm: 1 },
   'forest gale': { biome: 'forest', variant: 'mixed', hour: 13, weather: { wind: 1, temperature: 16 } },
   'floaters wind': { biome: 'floaters', hour: 21, weather: { wind: 0.6, temperature: 20 } },

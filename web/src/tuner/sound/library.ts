@@ -173,13 +173,13 @@ export const LIBRARY: Group[] = [
     name: "A violent world's storms",
     note: 'Past any ordinary gale: the steady ones alone, then what they do, a new one at each click.',
     items: [
-      on('tempest60', 'The roar and the howl, 60 m/s', () => ({ voice: 'tempest', level: tempestLevel(1, 60), params: { speed: 60, ahead: 60, wet: 0 } })),
-      on('tempest100', 'The worst gust, 100 m/s, its rain', () => ({ voice: 'tempest', level: tempestLevel(1, 100), params: { speed: 100, ahead: 100, wet: 1 } })),
+      on('tempest60', 'The roar and the howl, 60 m/s', () => ({ voice: 'tempest', level: tempestLevel(1, 60), params: { speed: 60, wet: 0 } })),
+      on('tempest100', 'The worst gust, 100 m/s, its rain', () => ({ voice: 'tempest', level: tempestLevel(1, 100), params: { speed: 100, wet: 1 } })),
       rain('deluge', 'A deluge', 1, { leaves: 0.4, hard: 0.2, water: 0.1, soft: 0.2, puddle: 0.1, deluge: 1 }),
       hail('hailFierce', 'A violent hailstorm', { soft: 0.6, hard: 0.4, fierce: 1 }),
-      steady('growl', 0.17, 'growl'),
-      ...(['slam', 'crash', 'debris', 'pelt'] as const).map(
-        (kind): Item => ({ id: `strike:${kind}`, name: STRIKE_NAMES[kind], plays: 'once', make: (now) => [{ id: `${kind}:library:${now}`, at: now, voice: 'strike', pan: 0, level: kind === 'slam' || kind === 'crash' ? 0.5 : 0.33, strike: tempestStrike(kind, Math.random, Math.random() < 0.5 ? 'wood' : 'stone', Math.random() < 0.5 ? -1 : 1), cutoff: 14000, echo: 0.35 }] }),
+      steady('growl', 0.26, 'growl'),
+      ...(['slam', 'crash', 'debris', 'pelt', 'strain'] as const).map(
+        (kind): Item => ({ id: `strike:${kind}`, name: STRIKE_NAMES[kind], plays: 'once', make: (now) => [{ id: `${kind}:library:${now}`, at: now, voice: 'strike', pan: 0, level: { slam: 1.7, crash: 1.2, debris: 0.9, pelt: 0.8, strain: 0.75 }[kind], strike: tempestStrike(kind, Math.random, Math.random() < 0.5 ? 'wood' : 'stone', Math.random() < 0.5 ? -1 : 1), cutoff: 14000, echo: 0.35 }] }),
       ),
     ],
   },

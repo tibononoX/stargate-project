@@ -97,7 +97,7 @@ export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; l
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
  * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0, drop: 0, stone: 0, spall: 0, sizzle: 0, frost: 0, slam: 0, crash: 0, debris: 0, pelt: 0 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0, drop: 0, stone: 0, spall: 0, sizzle: 0, frost: 0, slam: 0, crash: 0, debris: 0, pelt: 0, strain: 0 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
@@ -113,14 +113,14 @@ const made = (kind: StrikeKind, event: WaterEvent, pace = 1): Strike => ({ kind,
 const WAVES = 5;
 
 /**
- * A wave on the shore, `size` 0 to 1 (the swell and the wind), made by liquids.ts: it heaves up, breaks along the
+ * A wave on the shore, `size` 0 to 1 (the swell and the wind; up to 2 a violent storm's), made by liquids.ts: it heaves up, breaks along the
  * beach, its foam fizzing up the sand, the water draining back; against cliffs, a boom and its spray.
  */
 export function waveStrike(size: number, cliffs: boolean, random: () => number): Strike {
   return waveOf(size, cliffs, 1 + Math.floor(WAVES * random()), between(random, 0.88, 1.12));
 }
 /** The same, one of its shore's waves (`take`) at its pace. */
-export const waveOf = (size: number, cliffs: boolean, take: number, pace: number): Strike => made('wave', { of: 'wave', size: Math.round(clamp01(size) * 3) / 3, cliffs, seed: take }, pace);
+export const waveOf = (size: number, cliffs: boolean, take: number, pace: number): Strike => made('wave', { of: 'wave', size: Math.round(Math.min(2, Math.max(0, size)) * 3) / 3, cliffs, seed: take }, pace);
 
 /**
  * A wave of a beach's swell, one each `period` s (its `slot`), the same for every player: when it is first heard and when
@@ -230,7 +230,7 @@ export function woodStrike(kind: WoodEvent['of'], planet: number, way: -1 | 1, r
 export function tempestStrike(kind: TempestEvent['of'], random: () => number, on: 'stone' | 'wood' = 'stone', way: -1 | 1 = 1): Strike {
   const seed = 1 + Math.floor(TEMPEST_TAKES * random());
   const pace = between(random, 0.88, 1.12);
-  return { kind, partials: [], bursts: [], length: TEMPEST_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: kind === 'debris' ? { of: kind, seed, on, way } : { of: kind, seed }, pace };
+  return { kind, partials: [], bursts: [], length: TEMPEST_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: kind === 'debris' ? { of: kind, seed, on, way } : kind === 'slam' ? { of: kind, seed, way } : { of: kind, seed }, pace };
 }
 
 /** A cave's event (caves.ts): one of a few takes, or a drip point's own drop (`point`), a shade higher or lower each time. */

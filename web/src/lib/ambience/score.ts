@@ -2,12 +2,12 @@
 // the hits (one-off sounds at exact moments of server time). Pure: the mixer (engine.ts) plays what these return.
 // The hits are drawn per slot of time from the seed, as shared lightning.ts draws its flashes, so every player on a planet
 // hears the same thunder after the same flash, and windows of time join with no gap and no double.
-import { flashPace, flashesOf, rainRate, seasonNow, seededRandom, skyClock, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
+import { flashPace, flashesOf, rainRate, seasonNow, seededRandom, skyClock, squallsBetween, stormFlashes, weatherAt, windAt, type Environment, type Season, type Weather, type WeatherKind, type Wind } from '@stargate/shared';
 import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment, type Song } from './life.ts';
 import { auroraStrike, boomStrike, caveStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, seaIce, snowStrike, surfSalt, surfWave, textureLevel, tempestStrike, tickStrike, tremorStrike, waveOf, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
 import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
-import { overGale, shaken, tempestLevel } from './tempest.ts';
+import { SLAM_LANDS, overGale, shaken, tempestLevel } from './tempest.ts';
 import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
 import { SEA_DEPTH, WATER_SPEED, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
@@ -34,6 +34,8 @@ export type Conditions = {
   windAhead: number;
   /** And 1.5 s ago: the gust the trees downwind still hear. */
   windPast: number;
+  /** The wind a quarter, a half and three quarters of a second on (m/s): a violent storm's, until the mixer's next (tempestVoices.ts). */
+  course?: [number, number, number];
   /** How fast the wind is changing (m/s each second): at the gate now and half a second on, and as the front of a gust crosses, upwind of it and downwind. */
   change: { now: number; soon: number; upwind: number; downwind: number };
   /** The sun's height at the gate (°, shared skyClock), whether it is rising (morning; null on a locked world: its sun stands still). */
@@ -89,6 +91,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     wind: windAt(env, world.seed, now, weather),
     windAhead: windAt(env, world.seed, now + 1500, weather).speed,
     windPast: windAt(env, world.seed, now - 1500, weather).speed,
+    course: [windAt(env, world.seed, now + 250, weather).speed, windAt(env, world.seed, now + 500, weather).speed, windAt(env, world.seed, now + 750, weather).speed],
     change: { now: change(0), soon: change(500), upwind: change(700), downwind: change(-700) },
     sun: clock.sun.altitude,
     rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
@@ -142,7 +145,7 @@ export const windLevel = (speed: number) => Math.min(0.16, 0.01 + 0.11 * clamp01
 export const downpour = (w: Pick<Weather, 'rain' | 'snow' | 'lightning' | 'power'>) => 1 + 0.78 * clamp01((rainRate(w) - 75) / 195) ** 1.1;
 
 /** The mean wind (m/s) a violent world's storm starts to be more than a gale at, past an ordinary world's strongest; all of it from the second. */
-export const TEMPEST: readonly [number, number] = [30, 52];
+export const TEMPEST: readonly [number, number] = [27, 40];
 /**
  * How far past an ordinary world's worst storm this one is, 0 to 1 (tempest.ts): its wind (its mean, m/s), its rain (from 80 mm
  * an hour to 270), its sky. All 0 on an ordinary world, whatever its weather.
@@ -213,12 +216,12 @@ function sheets(c: Conditions, fury: number): { sheet: number; next: number; lea
 /**
  * The rain of a violent wind (the owner, 2026-12-07: "I can't hear it enough in violent storms, it should be constant but amplify in
  * waves like you did"): heard over it all the time, never thinning out in a lull or behind a gust, its sheets only adding to it.
- * `level`: a factor on its loudness (7 dB in a 50 m/s wind, a little more as it blows); `steady`: the least of its usual swing left.
+ * `level`: a factor on its loudness (5.5 dB in a 50 m/s wind, a little more as it blows); `steady`: the least of its usual swing left.
  */
 export function rainInFury(fury: number, speed: number, sheeting: { sheet: number; next: number; lean: number }) {
   const steady = Math.sqrt(clamp01(fury));
   const kept = (dB: number) => (dB < 0 ? dB * (1 - steady) : Math.min(dB, 7 - 1.5 * steady));
-  return { level: 10 ** ((steady * (5.5 + 0.2 * overGale(speed))) / 20), steady, sheeting: { ...sheeting, sheet: kept(sheeting.sheet), next: kept(sheeting.next) } };
+  return { level: 10 ** ((steady * (4 + 0.2 * overGale(speed))) / 20), steady, sheeting: { ...sheeting, sheet: kept(sheeting.sheet), next: kept(sheeting.next) } };
 }
 
 /** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
@@ -294,8 +297,8 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
     });
   }
   // A violent world's storm, past any ordinary gale (tempest.ts): the roar and the howl, the driven rain, the sky's growl.
-  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, ahead: c.windAhead, wet: rain, ...pours.sheeting } });
-  if (violent.sky > 0) beds.push({ id: 'growl', voice: 'growl', level: 0.17 * violent.sky ** 0.7, params: {} });
+  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, v1: c.course?.[0] ?? speed, v2: c.course?.[1] ?? speed, v3: c.course?.[2] ?? speed, wet: rain, ...pours.sheeting } });
+  if (violent.sky > 0) beds.push({ id: 'growl', voice: 'growl', level: 0.26 * violent.sky ** 0.7, params: {} });
   // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
   const canopy = ground.leaves + 0.5 * cover.needles;
   // (A cloud forest drips always: the cloud it stands in condenses on its leaves.)
@@ -621,8 +624,9 @@ function thunders(env: Environment, world: SoundWorld, c: Conditions, from: numb
   return hits;
 }
 
-/** A violent world's lightning carries more (`sky`: furyOf): its thunder deeper and up to 7 dB louder, to be heard over its storm. */
-const fiercer = (thunder: Thunder, sky: number): Thunder => (sky > 0 ? { ...thunder, level: Math.min(1, thunder.level * (1 + 1.2 * sky)), bolt: { ...thunder.bolt, energy: Math.min(30, (thunder.bolt.energy ?? 1) * (1 + 2 * sky)) } } : thunder);
+/** A violent world's lightning carries more (`sky`: furyOf): its thunder deeper, up to 8 dB louder, held and heard whole (thunder.ts heavier), to be heard over its storm. */
+const fiercer = (thunder: Thunder, sky: number): Thunder =>
+  sky > 0 ? { ...thunder, level: Math.min(1, thunder.level * (1 + 1.5 * sky)), bolt: { ...thunder.bolt, fierce: sky, absorb: (thunder.bolt.absorb ?? 1) * (1 - 0.6 * sky), energy: Math.min(30, (thunder.bolt.energy ?? 1) * (1 + 2 * sky)) } } : thunder;
 
 /** A flash's thunder as its cell's outbreak has it: only its first and its last may spread far through the cloud. */
 export const inOutbreak = (thunder: Thunder, { nth, of }: { nth: number; of: number }): Thunder => (nth > 0 && nth < of - 1 ? { ...thunder, bolt: { ...thunder.bolt, compact: true } } : thunder);
@@ -681,6 +685,16 @@ export function groundMoment(c: Conditions): GroundMoment {
 }
 
 /**
+ * The sea on the shore in this mean wind (m/s; a sea doesn't rise and fall with each gust). `size`: 0.5 in a calm, 1 from a strong breeze;
+ * `loud`: what a storm adds to it (the owner, 2026-12-07: "on a beach front like this, crashing waves should be very loud"), 5 dB in a
+ * gale, 18 in a violent world's hurricane; `heavy`, 0 to 1: how far past a gale's its waves are, deeper, longer, one on top of the other.
+ */
+export function seasOf(mean: number): { size: number; loud: number; heavy: number } {
+  const heavy = clamp01((mean - 20) / 18);
+  return { size: 0.5 + 0.5 * clamp01((mean - 2) / 13), loud: 10 ** ((5 * clamp01((mean - 9) / 11) + 13 * heavy) / 20), heavy };
+}
+
+/**
  * The water's and the ground's beds (docs/SOUND_PLAN.md, phase 3): each texture as loud as it is now (ground.ts
  * textureLevel: lapping in the wind, not frozen; marsh gas in the warmth; a salt crust at dawn and dusk), a lava
  * lake's steam where the rain falls on it; the surf's far wash, more in the wind; a rocky world's pillars sounding in it.
@@ -710,8 +724,9 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
       const level = 0.06 * Math.max(clamp01((m.wind - 2) / 12) ** 1.2, 0.3 * clamp01(c.weather.rain * 2)) * harder;
       if (level > 0) beds.push({ id: 'breath', voice: 'breath', level, params: { wind: clamp01((m.wind - 2) / 12), rain: c.weather.rain }, tones: { pitches: f.pitches, q: 4 } });
     } else if (f.kind === 'surf') {
-      const level = 0.05 * (0.5 + 0.5 * clamp01((m.wind - 2) / 13)) * (1 - seaIce(m.temperature)) * harder;
-      if (level > 0) beds.push({ id: 'wash', voice: 'wash', level, params: { period: f.period } });
+      const seas = seasOf(c.wind.mean);
+      const level = 0.05 * seas.size * (1 - seaIce(m.temperature)) * seas.loud;
+      if (level > 0) beds.push({ id: 'wash', voice: 'wash', level, params: { period: f.period, heavy: seas.heavy } });
     } else if (f.kind === 'tones') {
       const level = 0.07 * clamp01((m.wind - 4) / 12) ** 1.5;
       if (level > 0) beds.push({ id: 'pillars', voice: 'tones', level, params: {}, tones: { pitches: f.pitches, q: f.q } });
@@ -729,7 +744,6 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
 export function groundHits(world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
   if (world.features.length === 0) return [];
   const m = groundMoment(c);
-  const harder = shaken(fury(c).wind, m.wind);
   const hits: Hit[] = [];
   const air = (metres: number) => Math.min(16000, airCutoff((metres / 1000) * world.air.absorb));
   const slots = (length: number, salt: number, each: (slot: number, random: () => number) => void) => {
@@ -743,13 +757,16 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
     switch (f.kind) {
       case 'surf': {
         // (None breaks once the sea has frozen over.)
-        const size = (0.5 + 0.5 * clamp01((m.wind - 2) / 13)) * (1 - seaIce(m.temperature));
+        const seas = seasOf(c.wind.mean);
+        const size = seas.size * (1 - seaIce(m.temperature));
         if (size <= 0.02) break;
         const length = f.period * 1000;
         for (let slot = Math.floor(from / length); slot * length < to; slot++) {
           const w = surfWave(world.seed, salt, f.period, slot);
           const s = size * w.size;
-          push(`wave:${slot}`, w.at, waveOf(s, f.cliffs, w.take, w.pace), 0.12 * s * harder, w.pan, 40, f.cliffs ? 0.5 : 0.2);
+          push(`wave:${slot}`, w.at, waveOf(s + seas.heavy, f.cliffs, w.take, w.pace), 0.12 * s * seas.loud, w.pan, 40, f.cliffs ? 0.5 : 0.2);
+          // A heavy sea never lets up: between two of them, another farther along the shore.
+          if (seas.heavy > 0.25) push(`wave:${slot}:far`, w.at + length * (0.42 + 0.16 * (w.size - 0.85) * 3.3), waveOf(s + seas.heavy, f.cliffs, 1 + (w.take % 5), 2 - w.pace), 0.065 * s * seas.loud, w.pan > 0 ? -0.85 : 0.85, 90, 0.4);
         }
         break;
       }
@@ -837,14 +854,12 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
   return hits;
 }
 
-/** How long the gusts are looked through for one that lands (ms). */
-const SLAM_SLOT = 3000;
 /** What else a violent storm does, at its worst: how many a minute, how loud, between what distances (m). */
-const TEMPEST_HITS = { crash: { perMinute: 2.6, level: 0.9, metres: [18, 110] }, debris: { perMinute: 15, level: 0.6, metres: [5, 40] }, pelt: { perMinute: 2.4, level: 0.5, metres: [9, 12] } } as const;
+const TEMPEST_HITS = { crash: { perMinute: 2.6, level: 1.6, metres: [18, 110] }, debris: { perMinute: 15, level: 1.1, metres: [5, 40] }, pelt: { perMinute: 2.4, level: 0.9, metres: [9, 12] } } as const;
 
 /**
- * A violent storm's blows due in [from, to) (tempest.ts), the same for every player: each strong gust landing, as it rises
- * (shared windAt: the trees bend under it then); trees coming down where there are tall ones; stones and broken wood flying
+ * A violent storm's blows due in [from, to) (tempest.ts), the same for every player: each squall heard coming, then landing as
+ * the wind strikes (shared `squallsBetween`: the trees are thrown over and the rain flung then); the gate straining under the biggest; trees coming down where there are tall ones; stones and broken wood flying
  * past the way the wind blows, some of it into the gate. More of it all as a gust blows.
  */
 export function tempestHits(env: Environment, world: SoundWorld, c: Conditions, from: number, to: number): Hit[] {
@@ -857,12 +872,12 @@ export function tempestHits(env: Environment, world: SoundWorld, c: Conditions, 
   const push = (id: string, at: number, strike: Strike, level: number, pan: number, metres: number, echo: number) => {
     if (at >= from && at < to) hits.push({ id, at, voice: 'strike', pan, level, strike, cutoff: Math.min(16000, airCutoff((metres / 1000) * world.air.absorb)), echo });
   };
-  for (let slot = Math.floor(from / SLAM_SLOT) - 1; slot * SLAM_SLOT < to; slot++) {
-    // Its steepest second.
-    const gust = Array.from({ length: 6 }, (_, i) => slot * SLAM_SLOT + i * 500).map((t) => ({ t, rise: speedAt(t + 1000) - speedAt(t) })).reduce((a, b) => (b.rise > a.rise ? b : a));
-    if (gust.rise < 0.22 * mean) continue;
-    const random = seededRandom(Math.imul(world.seed, 4177) ^ Math.imul(slot, 0x27d4eb2d), 131);
-    push(`slam:${slot}`, gust.t, tempestStrike('slam', random), Math.min(0.9, 0.75 * Math.sqrt(wind) * (gust.rise / (0.35 * mean))), -0.45 * way, 10, 0.35);
+  for (const q of squallsBetween(world.seed, from - 5000, to + 5000)) {
+    const random = seededRandom(Math.imul(world.seed, 4177) ^ Math.imul(q.id, 0x27d4eb2d), 131);
+    const strike = tempestStrike('slam', random, 'stone', way);
+    // (It lands half way up the wind's rise.)
+    push(`slam:${q.id}`, q.at + 0.5 * q.rise - (1000 * SLAM_LANDS) / (strike.pace ?? 1), strike, 1.5 * Math.sqrt(wind) * q.size, 0, 10, 0.3);
+    if (q.size > 0.85 && random() < 0.6) push(`strain:${q.id}`, q.at + q.rise + 250 * random(), tempestStrike('strain', random), 0.75 * wind * q.size, 0.2 - 0.4 * random(), 10, 0.5);
   }
   const woods = world.features.some((f) => f.kind === 'wood' && f.events.includes('timber'));
   (Object.keys(TEMPEST_HITS) as (keyof typeof TEMPEST_HITS)[]).forEach((kind, k) => {

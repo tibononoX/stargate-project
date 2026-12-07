@@ -87,7 +87,9 @@ export function plantsIn(d: string): { plant: Plant | null; d: string }[] {
   return out;
 }
 
-/** The farthest a plant is ever moved from where it stands still, px. */
+/** How much farther than in any gale a violent storm's squalls may move it (`thrown`). */
+export const SQUALL_REACH = 1.5;
+/** The farthest a plant is ever moved from where it stands still, px (by a gale). */
 export const swayReach = (p: Plant) => {
   const b = BUILDS[p.kind];
   return p.h * (0.55 * b.bends + 2 * b.boughs + b.leaves + (b.boughs > 0 ? 0.1 : 0));
@@ -101,6 +103,14 @@ export const swayReach = (p: Plant) => {
  * 0 to 1.
  */
 export type SwayWind = { seed: number; mean: number; intensity: number; across: number; sea?: boolean };
+
+/**
+ * What a plant has learnt to stand: in a violent world's storm (a mean wind past 22 m/s) a steady wind would hold everything flat and no gust would show (the
+ * owner, 2026-12-07: "the gusts need to be more obvious"). What grows there gives in each squall and gets up again between two: a factor on the wind's speed.
+ */
+export const stands = (mean: number) => (mean <= 22 ? 1 : 22 / mean);
+/** And how much farther than any gale its squalls throw them, 0 to 1. */
+export const thrown = (mean: number) => Math.min(1, Math.max(0, (mean - 22) / 14));
 
 /** How hard a wind of `speed` m/s pulls at a plant, 0 to 1. */
 const pull = (b: Build, speed: number) => 1 - Math.exp(-((Math.max(0, speed) / b.wind) ** 2));
@@ -154,7 +164,7 @@ export type Swayed = { plant: Plant; build: Build; w: number; metre: number; ang
 
 /** The gusts are kept this far back, every so often (ms): a far plant feels them later. */
 const PAST = 60_000;
-const EVERY = 500;
+const EVERY = 250;
 /** The wind changes on the plants at least this often, s. */
 const STEP = 0.034;
 /** How much the wind damps what it bends, and how fast it throws it over and lets it up again (against its own pace). */
@@ -172,6 +182,8 @@ export class Swaying {
   /** When they were last moved (ms). */
   private at = -1;
   private side = 0;
+  /** How far a crown is swept downwind at the most, a share of its width. */
+  private swept = 0.26;
   private random: () => number;
 
   constructor(random: () => number = Math.random) {
@@ -225,6 +237,7 @@ export class Swaying {
     const side = across < 0 ? -1 : 1;
     const lean = side * (0.4 + 0.6 * Math.abs(across));
     this.side = side;
+    this.swept = 0.26 + 0.3 * (wind?.sea ? 0 : thrown(mean));
     const steps = Math.max(1, Math.ceil(dt / STEP));
     const h = dt / steps;
     for (let n = 1; n <= steps; n++) {
@@ -248,10 +261,11 @@ export class Swaying {
           const left = at / 1000 - along / Math.max(2.5, mean);
           const wide = 1.2 + 1.5 * build.metres ** 0.6;
           const sweeps = sweepsAt(left / build.sweeps, beside / wide) + 0.6 * sweepsAt(left / (0.37 * build.sweeps) + 50, beside / (0.6 * wide) + 9);
-          const rough = wind.intensity / 0.3;
-          const speed = mean * this.gust(wind, at, (along / Math.max(2.5, mean)) * 1000) * Math.max(0.5, 1 + rough * (1.35 * sweeps - 0.6));
+          const rough = Math.min(1.3, wind.intensity / 0.3);
+          const speed = stands(mean) * mean * this.gust(wind, at, (along / Math.max(2.5, mean)) * 1000) * Math.max(0.5, 1 + rough * (1.35 * sweeps - 0.6));
           pulled = pull(build, speed);
-          rest = lean * build.bends * pulled;
+          // (What has a crown to catch it; the grass lies flat already.)
+          rest = lean * build.bends * pulled * (1 + (build.boughs > 0 ? 0.45 * thrown(mean) * pulled ** 3 : 0));
         }
         if (Number.isNaN(s.angle)) {
           // First seen already in the wind.
@@ -297,7 +311,7 @@ export class Swaying {
   write(plants: readonly Swayed[], out: Float32Array) {
     plants.forEach((s, i) => {
       const [boughs, leaves] = this.stir(s);
-      out.set([s.plant.x, s.plant.y, s.plant.h, s.build.boughs > 0 && s.plant.kind !== 'kelp' ? 0.26 * this.side * s.pulled : 0, Number.isNaN(s.angle) ? 0 : s.angle, boughs, leaves, s.turn], i * SWAY_TEXELS);
+      out.set([s.plant.x, s.plant.y, s.plant.h, s.build.boughs > 0 && s.plant.kind !== 'kelp' ? this.swept * this.side * s.pulled : 0, Number.isNaN(s.angle) ? 0 : s.angle, boughs, leaves, s.turn], i * SWAY_TEXELS);
     });
   }
 }
