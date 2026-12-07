@@ -8,7 +8,7 @@ import { requestProgram, resolveAll, type Program, type Sources } from './glProg
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, glowOf, hazeAt, ownOf, pullAt, sided, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -304,9 +304,10 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_alpha!, this.alpha);
     // (The closing keeps its own look.)
     const forms = look.azure === 0;
-    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow, p.softEdge, p.white] as const) : ([1, 0.02, 1] as const)));
+    const come = forms ? flecksAt(ms, p) : 1;
+    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow * come, p.softEdge, p.white] as const) : ([1, 0.02, 1] as const)));
     // (As small whatever the pieces of the white are.)
-    gl.uniform3f(u.u_fleck!, ...(forms ? ([p.fleckSize / p.pieces, p.fleckSpread, p.twinkle] as const) : ([1, 1, 1] as const)));
+    gl.uniform4f(u.u_fleck!, ...(forms ? ([p.fleckSize / p.pieces, p.fleckFront, p.twinkle, come] as const) : ([1, 1, 1, 1] as const)));
     gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : 1));
     gl.uniform1f(u.u_seed!, own.seed);
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
@@ -314,6 +315,7 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_long!, forms ? sided(own.long, p.sides) : own.long);
     gl.uniform1f(u.u_azure!, look.azure);
     gl.uniform1f(u.u_flecks!, p.flecks);
+    gl.uniform1f(u.u_fleckLong!, sided(own.long, p.fleckSides));
     gl.uniform4f(u.u_mask!, ...look.mask);
     gl.uniform2f(u.u_white!, ...look.white);
     gl.uniform4f(u.u_veil!, ...veil);

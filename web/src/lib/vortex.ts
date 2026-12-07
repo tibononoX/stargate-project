@@ -59,8 +59,6 @@ export const WHEN_DEFAULTS = {
   clear: SOUND + 3850,
   calm: SOUND + 6000,
 };
-/** The flecks gather over this long; from then on they keep coming and going, a few more all the time, ms. */
-const GATHER = 480;
 export const SHUTS_DEFAULTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TIMINGS.close };
 export type Opens = typeof WHEN_DEFAULTS;
 export type Shuts = typeof SHUTS_DEFAULTS;
@@ -74,7 +72,7 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
 
 /** The owner's settings (2026-12-07), by the opening's phases: what each is, VORTEX_SLIDERS says. The closing keeps its own look (`FOAM`), but for how many flecks. */
 export const VORTEX_DEFAULTS = {
-  flecks: 1.4, fleckSize: 1, fleckSpread: 1, twinkle: 1,
+  flecks: 1.4, fleckSize: 1, gather: 1, gatherRush: 1, fleckFront: 0.6, fleckSides: 0, twinkle: 1,
   glow: 1, softEdge: 0.02, torn: 0.42, pieces: 1, sides: 0.6, lead: 0.17, rush: 0.9,
   white: 1, whiteLeft: 0.45, whole: 0, breaks: 0.75,
   size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, edge: 0.3,
@@ -94,11 +92,14 @@ export type VortexSlider = { key: keyof VortexParams; label: string; min: number
 export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: VortexSlider[] }> = {
   Flecks: {
     looks: [
-      { key: 'flecks', label: 'How many', min: 0, max: 2, step: 0.05, hint: 'the small sparks (as it closes too)' },
+      { key: 'flecks', label: 'How many', min: 0, max: 2, step: 0.05, hint: 'the most there are of the small sparks (as it closes too)' },
       { key: 'fleckSize', label: 'Size', min: 0.4, max: 2.5, step: 0.05, hint: 'left: big, right: small' },
     ],
     behaves: [
-      { key: 'fleckSpread', label: 'Spread', min: 0.4, max: 2.5, step: 0.05, hint: 'left: only near the ring, right: all over' },
+      { key: 'gather', label: 'To the centre', min: 0.02, max: 1.5, step: 0.01, hint: 'how long they take from the ring to the centre (1: until the flare)' },
+      { key: 'gatherRush', label: 'Rush', min: 0.25, max: 4, step: 0.05, hint: 'left: fast at first, 1: evenly, right: fast at the end' },
+      { key: 'fleckFront', label: 'Front', min: 0.05, max: 1.5, step: 0.01, hint: 'left: all of them behind a sharp front, right: more and more behind it' },
+      { key: 'fleckSides', label: 'From the sides', min: 0, max: 0.9, step: 0.01, hint: 'left: from all round the ring, right: from two sides' },
       { key: 'twinkle', label: 'Twinkle', min: 0, max: 4, step: 0.1, hint: 'how fast they come and go' },
     ],
   },
@@ -201,6 +202,9 @@ const OFF = 0.18;
 const filled = (k: number, { ragged: rag, lag }: { ragged: number; lag: number } = FOAM) => -(1 + OFF + lag + 0.7 * rag) + k * (1 + OFF + lag + 1.7 * rag + lag * OFF + 0.05);
 const FLECKS = 0.75;
 
+/** How far its flecks have come as it forms, from the ring (0) to the middle (1), as the white does after them (the owner's rule). */
+export const flecksAt = (ms: number, { gather, gatherRush }: Pick<VortexParams, 'gather' | 'gatherRush'>): number => along(ms, WHEN.flecks, mix(WHEN.flecks, WHEN.flare, gather)) ** gatherRush;
+
 export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX_DEFAULTS): DiscLook {
   if (kind === 'closing') {
     const w = SHUTS;
@@ -227,9 +231,8 @@ export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX
   // (A bluer white lights the land bluer.)
   const whitish = mix(0.4, 1, form.white);
   if (ms < w.white) {
-    // The flecks gather, then go on sparkling, each as short-lived as ever; then the sides flare.
-    const gathered = Math.min(w.flecks + GATHER, w.flare - 10);
-    const k = 0.28 * along(ms, w.flecks, gathered) ** 0.6 + 0.02 * along(ms, gathered, w.flare) + 0.7 * along(ms, w.flare, w.white) ** form.rush;
+    // Its flecks close in first (flecksAt); then the sides flare.
+    const k = 0.3 + 0.7 * along(ms, w.flare, w.white) ** form.rush;
     return {
       ...CALM,
       // (Torn at first, smoother as it closes on the middle.)

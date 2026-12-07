@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -54,6 +54,15 @@ describe('the disc', () => {
     expect(discAt('opening', WHEN.white).froth[1]).toBeGreaterThan(0.9);
     expect(discAt('closing', SHUTS.white)).toMatchObject({ surface: false });
     expect(discAt('closing', SHUTS.gone)).toMatchObject({ surface: false, light: 0 });
+  });
+
+  it('has its flecks close in from the ring to the middle, as fast as it is set to, evenly or not', () => {
+    const at = (share: number, gather = 1, gatherRush = 1) => flecksAt(WHEN.flecks + share * (WHEN.flare - WHEN.flecks), { gather, gatherRush });
+    expect([at(0), at(1), at(1, 0.02), at(5)]).toEqual([0, 1, 1, 1]);
+    expect(at(0.5)).toBeCloseTo(0.5);
+    expect(at(0.25, 0.5)).toBeCloseTo(0.5);
+    expect(at(0.5, 1, 3)).toBeLessThan(at(0.5));
+    expect(at(0.5, 1, 0.3)).toBeGreaterThan(at(0.5));
   });
 
   it('closes in without a step back, and tears without one', () => {

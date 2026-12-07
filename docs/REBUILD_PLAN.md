@@ -642,8 +642,8 @@ and clips (references only: nothing taken from them, none in the repo).
   fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. Clear as water
   where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
   sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
-- **From one to the next** (the owner's third clip and notes): the flecks are clusters ahead of the white, as they were
-  first (coming in one by one from the rim was tried, and dropped); a soft white glow closes in over them. From the white on, the disc is
+- **From one to the next** (the owner's third clip and notes): the flecks, in clusters, close in from the ring to the
+  middle, as the white does after them (the owner's rule, `flecksAt`); a soft white glow closes in over them. From the white on, the disc is
   the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The white fades from
   the rim to the middle, and what is left of it there is what comes out: the vortex is the event horizon stretching out, never
   something that appears on it (the owner's voice note), as white as the disc at first, its edges lost in it, its own shades

@@ -22,7 +22,7 @@ and dimmed to the sky's diffuse light when the clouds over the cave hide the sun
 drawn by lib/glBeam.ts).
 The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
 pushed along; no splash, no turning; nothing on its front runs to its tip (streaks on its sides only); its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
-player; one rise of light, never a flicker. Its flecks are clusters just ahead of the white (not coming in from the rim, tried and dropped), starting with the gate's
+player; one rise of light, never a flicker. Its flecks are clusters that appear at the ring, then further and further in, up to the middle, as the white does after them, starting with the gate's
 sound (TIMINGS.openSound) and sparkling for 0.6 s; when each thing happens is the owner's, set by hand along the sound (vortex.ts WHEN); the white disc
 fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape
 that appears on it, the disc's fabric, held by the ring, drawn to the middle as it grows (`pullAt`: hardly at the rim), let go as it is sucked back; it goes

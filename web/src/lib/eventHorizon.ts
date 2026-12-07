@@ -251,8 +251,10 @@ uniform float u_azure;
 uniform float u_flecks;
 // As it forms: the glow ahead of it, how soft its edge is, how white it is.
 uniform vec3 u_form;
-// Its flecks then: how small, how far ahead of it, how fast they come and go.
-uniform vec3 u_fleck;
+// Its flecks then: how small, how wide their front is, how fast they come and go, and how far it has come from the ring to the
+// middle (0 to 1); how long the hole is that it closes in on (as u_long).
+uniform vec4 u_fleck;
+uniform float u_fleckLong;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -284,15 +286,20 @@ void main() {
     vec2 m = p - u_middle;
     vec2 sided = vec2(dot(m, u_side), u_long * dot(m, vec2(-u_side.y, u_side.x)));
     float d = u_mask.x + u_mask.y * length(sided) + u_mask.z * dot(p, u_side) + u_mask.w * 2.0 * rag;
-    there = smoothstep(-u_form.y, u_form.y, d);
+    // (None of it yet while its flecks come.)
+    there = smoothstep(-u_form.y, u_form.y, d - 0.5 * (1.0 - u_fleck.w));
     // (As it forms, a soft white glow ahead of it, going over into it.)
     halo = smoothstep(mix(-0.62 * max(0.05, u_form.x), -0.34, u_azure), 0.0, d) * min(1.0, u_form.x);
     halo *= mix(0.35 + 0.65 * halo, 0.8 * halo, u_azure);
-    // The flecks: many near it, fewer further off, in clusters (the owner's choice, over ones that came in from the rim).
-    float near = u_flecks * smoothstep(-1.35 * u_fleck.y, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4 * u_fleck.z)));
-    if (near > 0.0) {
+    // The flecks, in clusters. As it forms they close in from the ring to the middle, as the white does after them (the owner's rule);
+    // as it goes, many near it, fewer further off.
+    float front = mix(1.12, -0.1 - 0.5 * u_fleck.y, u_fleck.w);
+    float come = u_azure > 0.0 ? 1.0 : smoothstep(front, front + u_fleck.y, u_fleck.w <= 0.0 ? 0.0 : length(vec2(sided.x, sided.y * u_fleckLong / u_long)) + 0.35 * rag);
+    float near = u_flecks * (u_azure > 0.0 ? smoothstep(-1.35, -0.1, d) : 0.65) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4 * u_fleck.z)));
+    if (near * come > 0.0) {
       float f = noise(vec3(q * 7.0 * u_fleck.x, u_time * 1.6 * u_fleck.z)) + 0.4 * (noise(vec3(q * 15.0 * u_fleck.x, 5.0)) - 0.5);
-      float cut = mix(0.95, 0.56, near);
+      // (None at first, then the brightest; the power, so that their number grows evenly.)
+      float cut = mix(1.35, mix(0.95, 0.56, near), pow(come, 0.22));
       float a = smoothstep(cut - 0.03, cut + 0.03, f);
       fleck = vec4(mix(mix(vec3(0.82, 0.92, 1.0), vec3(0.34, 0.36, 0.96), u_azure), vec3(0.97, 0.99, 1.0), smoothstep(cut + 0.05, cut + 0.14, f)), a);
     }
