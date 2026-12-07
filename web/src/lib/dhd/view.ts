@@ -43,7 +43,7 @@ export function project(v: DhdView, [x, y, z]: V3): [number, number] {
 }
 
 /** The page's narrow layout: a phone. */
-const PHONE = 650;
+export const PHONE = 650;
 /** The Show/Hide tab's height, px. */
 export const TAB = 28;
 
@@ -80,7 +80,7 @@ const LEGS_SHOWN = 0.32;
 /** The address book (features/AddressBook.tsx): its width at least and at most, the air round it at least and at most (more where there is more room), px; what
  * it takes at least. */
 const BOOK = { least: 210, most: 1100, air: [10, 36] } as const;
-const BESIDE = BOOK.least + 2 * BOOK.air[0];
+export const BESIDE = BOOK.least + 2 * BOOK.air[0];
 /** The menu's left column (app.css .navMenu): how far down its buttons go when it is at the window's top, and how wide they are, px: a low window's book is beside them. */
 const NAV = { down: 150, width: 32 } as const;
 /**
@@ -129,7 +129,7 @@ export function panelOf(width: number, height: number): DhdPanel {
 }
 
 /** Where the address book goes in the `free` px on the left, `nav` of them the menu's: as much of them as it can use, against what is on its right. */
-function bookIn(free: number, nav = 0): Book {
+export function bookIn(free: number, nav = 0): Book {
   const air = Math.round(Math.min(BOOK.air[1], Math.max(BOOK.air[0], 0.04 * free)));
   const width = Math.min(BOOK.most, Math.floor(free) - nav - 2 * air);
   return { left: Math.floor(free) - air - width, width, air };

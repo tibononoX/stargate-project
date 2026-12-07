@@ -49,7 +49,7 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
 - **What it takes**: a generator of symbols in the glyphs' own style (strokes and dots in one weight, read at the DHD's size, no two
   alike, none like the 40), as a path from the seed; shown on the ring's slot 0 (the art's, and the graphics card's pictures
   of it), the DHD (ready for it since 2026-12-07: a key of its own at the front, `lib/dhd/symbols.ts` `symbolOf` takes a path;
-  docs/DHD_PLAN.md), Earth's grid, the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
+  docs/DHD_PLAN.md), the SGC's keyboard (its Q key is kept for it), the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
   planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
   symbol was shown (Earth, Abydos, others) keep the show's.
 - To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.

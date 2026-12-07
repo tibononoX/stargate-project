@@ -127,7 +127,7 @@ export function GatePage() {
             </CompositorContext.Provider>
           </div>
           <CompositorContext.Provider value={compositor}>
-            <Dhd dhd={dhd} link={link} stone={light} onLost={() => setDhdLost(true)} />
+            <Dhd dhd={dhd} card={card && !dhdLost} link={link} stone={light} onLost={() => setDhdLost(true)} />
           </CompositorContext.Provider>
           {/* The one standing by the gate, clicked ("Show DHD" does the same: the keyboard and screen readers have that). */}
           {standsAt && (

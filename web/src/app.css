@@ -393,6 +393,13 @@ input[type='checkbox']:disabled {
   top: 1.5%;
   right: 12%;
   z-index: 4; /* above the landscape in front of the gate (3) */
+  transform-origin: top right;
+  transition: 500ms;
+}
+
+/* Over the keyboard's desk while it is up (features/KeyboardFace.tsx): smaller in a low window; on a phone, gone. */
+.displayContainer:not(.dhdClosed) {
+  transform: scale(var(--sgc-display, 1));
 }
 
 .displayContainer .inputSequence {
@@ -1748,6 +1755,11 @@ input[type='checkbox']:disabled {
     bottom: 50px;
     transform: translateX(50%);
     transition: 500ms;
+  }
+
+  .displayContainer:not(.dhdClosed) {
+    transform: translateX(50%);
+    opacity: var(--sgc-display, 1);
   }
 
   .displayContainer .inputSequence {

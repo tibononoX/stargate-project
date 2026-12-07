@@ -108,7 +108,7 @@ export function LegalPage() {
           </p>
           <h3>The glyph font</h3>
           <p>
-            The DHD and address book show the gate&apos;s symbols in the &ldquo;Stargate Address Glyphs SG1&rdquo; font,
+            The DHD, the SGC&apos;s keyboard and the address book show the gate&apos;s symbols in the &ldquo;Stargate Address Glyphs SG1&rdquo; font,
             edited by AlexALX, freely downloadable from{' '}
             <External href="http://www.thescifiworld.net/fonts.htm">The Sci-Fi World</External>. No licence is given with it;
             it is credited to its authors here and will be replaced if they ask.

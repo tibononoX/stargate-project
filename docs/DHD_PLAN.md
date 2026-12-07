@@ -5,8 +5,9 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 
 ## What was chosen (the owner, 2026-12-07)
 
-- **Earth keeps its grid of glyphs**, as the SGC's dialling computer, for now; so do the players' planets that dial as it does
-  (`dialMode: 'earth'`), and any browser where the graphics card doesn't draw the scene. No DHD by Earth's ramp.
+- **Earth dials on the SGC's keyboard** (asked for later the same day, with photographs of one: "The SGC's keyboard", below); so do
+  the players' planets that dial as it does (`dialMode: 'earth'`). The live app's grid of glyphs is left only where the graphics card
+  doesn't draw the scene. No DHD by Earth's ramp.
 - **Its proportions are the pictures'**, as near as can be. They were measured, not guessed: the photograph's camera worked out
   from the dial's circles, then the dish, its rim and the arms read off it (`lib/dhd/layout.ts` `HEAD`, `OVAL`; `mesh.ts` `RIM`). The dish
   is an oval, 1.7 dial radii to each side and 1.4 in front, which the dial nearly fills from front to back; the rim goes on
@@ -44,7 +45,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - The menus stand on it (`--dhd-rise`, app.css); in a low window, over its top rather than off the screen.
 - **The address book is part of the drawer** (the owner's request, 2026-12-07; `features/addressBook.css`): in most of the space on the DHD's left,
   its addresses as cards in as many columns as fit, the one lit on the DHD in its keys' blue; there whenever the DHD is up, on every world (beside
-  Earth's grid too); no button of its own, never closed. In a narrow window the DHD, or the grid, makes room for it (`view.ts` `BOOK`,
+  Earth's keyboard too); no button of its own, never closed. In a narrow window the DHD, or the grid, makes room for it (`view.ts` `BOOK`,
   `besideGrid`; the grid's buttons are smaller in a low window, `gridKey`, so its red button is never cut off); on a phone held upright there is none, so it is over the DHD, between the menu's buttons, a panel opened from them over it.
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
@@ -73,6 +74,24 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   before it isn't drawn, a lava world's lava keeps off; all the rest of each world stays as it was.
 - **The character** bumps into it, is hidden behind it, and within 1.35 m uses it with E (X or Square on a controller): it opens the
   panel, or puts it away. He begins across from it, to the right of the steps.
+
+## The SGC's keyboard (done 2026-12-07, for the owner to try)
+
+- The owner's request: "for Earth dialing mode, replace the current dhd with a visual similar to this", with three photographs of a white
+  PC keyboard of the nineties, the gate's symbols stuck on its keys. The photographs are not in the repo.
+- **Its keys** (`lib/keyboard/layout.ts` `boardOf`): a British one's, white and grey as there, the symbols where the stickers are: in the ring's
+  order from Q to the right, row after row, the last six on the grey keys beside the space bar. Earth's own symbol is on Q; on another
+  planet that dials as Earth does Q is spare (kept for a point of origin of its own). The symbols stand upright, as in the address book, so
+  one finds them by it. The emblem's key and Enter are the red button; the last key of the last row, spare on the owner's, works the iris
+  for who may, and says so.
+- **Its shape** (`mesh.ts`): the case with its two ridges, its wavy front edge, the lamps' plate, the cable; on a dark desk before the gate room.
+- **What lights** (`glKeyboard.ts`): as on the DHD, a key's edge and its symbol alone: orange once dialled, blue for the next of a picked
+  address; the iris's key green while it is shut. The three lamps: an address being dialled, locked, the gate open. The place lights the rest as
+  it does the gate's stone. A key goes down under the finger, and for everyone as it is pressed.
+- **In a window** (`view.ts` `boardPanel`): whole on a computer, its main block alone where its keys would be too small (`KEYS`); on a phone, or in a
+  narrow window, its symbols alone, in rows of eight. The address book is on its left, over it on a phone; the SGC's display of the
+  address is smaller over it in a low window (`--sgc-display`), gone on a phone while it is up (the drawer hid it there before).
+- Tests: `web/test/keyboard.test.ts`. Looked at in Edge without a window from 320 × 480 to 2560 × 1300, and in Floorp.
 
 ## Later
 

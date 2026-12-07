@@ -298,12 +298,17 @@ const PRESSED = 130;
 /** The keys' and the dome's lights on their way to what the look asks. */
 export class DhdLights {
   /** Four numbers a key: orange, blue, down, the keyboard on it. */
-  readonly keys = new Float32Array(MAX_KEYS * 4);
+  readonly keys: Float32Array;
   /** Waiting, lit, the keyboard on it, next. */
   readonly dome = new Float32Array(4);
-  private pressed = new Float64Array(MAX_KEYS).fill(-Infinity);
+  private pressed: Float64Array;
   private was: DhdLook | null = null;
   private at = -1;
+
+  constructor(keys = MAX_KEYS) {
+    this.keys = new Float32Array(keys * 4);
+    this.pressed = new Float64Array(keys).fill(-Infinity);
+  }
 
   /** Brings them on to `now`; whether anything moved. */
   step(look: DhdLook, now: number): boolean {

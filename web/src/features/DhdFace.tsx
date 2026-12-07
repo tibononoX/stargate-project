@@ -8,8 +8,8 @@ import type { DhdKey } from '../lib/dhd/layout.ts';
 import { DhdRenderer } from '../lib/dhd/glDhd.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
 import { panelLight, type DhdLook } from '../lib/dhd/look.ts';
+import { Rise, SHOWN, wantsStill } from '../lib/dhd/rise.ts';
 import { TAB, domeSpot, keySpots, panelOf, panelPose, type DhdPanel, type Spot } from '../lib/dhd/view.ts';
-import { cubicBezier } from '../lib/gateMotion.ts';
 import type { DhdButton } from '../lib/state.ts';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
@@ -19,7 +19,7 @@ export const RED_BUTTON = 'Big red button woosh woosh';
 /** The menus' height, px (app.css .menuContainer). */
 export const MENU = 292;
 
-const KEY_CLASS: Record<DhdButton, string> = { next: 'faceKey next', active: 'faceKey active', disabled: 'faceKey noClick', idle: 'faceKey' };
+export const KEY_CLASS: Record<DhdButton, string> = { next: 'faceKey next', active: 'faceKey active', disabled: 'faceKey noClick', idle: 'faceKey' };
 
 const placed = (s: Spot) => ({ left: s.left, top: s.top, width: s.width, height: s.height, clipPath: s.shape });
 
@@ -88,17 +88,12 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
   );
 }
 
-/** How it comes up, with its drawer and its buttons (app.css: 500 ms, CSS's own ease); what of the drawer shows put away, px. */
-const RISE = 500;
-const EASE = cubicBezier(0.25, 0.1, 0.25, 1);
-export const SHOWN = 22;
-
 /** Its layer of the scene's canvas, over the gate and what stands before it: the window's size, whatever the drawer does. */
 function Drawing({ panel, height, keys, look, stone, shining, link, open, onShown, onLost }: { panel: DhdPanel; height: number; keys: readonly DhdKey[]; look: Omit<DhdLook, 'light'>; stone: Rgb | null; shining: boolean; link: DhdLink; open: boolean; onShown: () => void; onLost: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const told = useRef(false);
-  /** On its way up or down: from where, since when. */
-  const way = useRef({ open, at: open ? 1 : 0, from: open ? 1 : 0, since: -Infinity });
+  const rise = useRef<Rise>(null);
+  rise.current ??= new Rise(open);
   // The panel's place in the window.
   const up = useMemo(() => {
     const pose = panelPose(panel.view);
@@ -109,20 +104,18 @@ function Drawing({ panel, height, keys, look, stone, shining, link, open, onShow
     holder,
     DhdRenderer.create,
     (r, now) => {
-      const w = way.current;
-      if (w.open !== open) Object.assign(w, { open, from: w.at, since: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? -Infinity : now });
-      w.at = w.from + ((open ? 1 : 0) - w.from) * EASE(Math.min(1, (now - w.since) / RISE));
-      if (w.at <= 0) {
+      const at = rise.current!.step(open, now, wantsStill());
+      if (at <= 0) {
         r.prepare(keys);
         r.hide();
         return;
       }
       const dpr = window.devicePixelRatio || 1;
       const light = panelLight(stone, shining, link.light);
-      if (w.at >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
+      if (at >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
       else {
         // As far as its drawer goes (the buttons the same).
-        const down = (1 - w.at) * (panel.height - SHOWN + panel.over + TAB);
+        const down = (1 - at) * (panel.height - SHOWN + panel.over + TAB);
         r.draw(keys, { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + down] }, box: { x: up.box.x, y: up.box.y, w: up.box.w, h: height - up.box.y } }, dpr, { ...look, light }, now);
       }
       if (r.shown && !told.current) {

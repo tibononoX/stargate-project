@@ -11,7 +11,7 @@ behind the gate, redone"; no buildings in it: ruins and civilization will be a l
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
 and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
-Earth and those that dial as it does keeping the live app's grid;
+Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
 and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
 closing", 2026-12-07).
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
@@ -612,7 +612,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       Earth, for everyone when the graphics card draws: its perspective is the owner's picture's; drawn once a
                       window size); gl3d.ts (what the two share: the eye, four samples a pixel)
                       lib/dhd/ + features/DhdFace.tsx (the show's DHD as the dialling panel, the owner's request, 2026-12-07;
-                      docs/DHD_PLAN.md; features/Dhd.tsx shows it where `dialMode` is 'dhd' and the card draws, else the grid):
+                      docs/DHD_PLAN.md; features/Dhd.tsx shows it where `dialMode` is 'dhd', the SGC's keyboard where it is 'earth', the live app's grid
+                      only where the card doesn't draw):
                       layout.ts (its measures, read off the owner's photograph: `HEAD`, `OVAL`; `dhdKeys`: two rings of 19 as on the
                       prop, `PROP`: each symbol's place and turn; a planet's own symbol in the point of origin's place), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
                       dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: seen standing at it, from above on a phone; the buttons' shapes), symbols.ts
@@ -621,7 +622,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       place.ts + features/DhdStands.tsx (the one standing in front of the gate, on every world that dials with one: its
                       place `SPOT`, `dhdClear` what keeps clear of it, lib/mount.ts `Clear`: nothing else of the land changes; what the
                       characters bump into; E uses it), link.ts (its light, the panel's too: opened, the panel
-                      slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`)
+                      slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`), rise.ts (the slide, both
+                      panels')
+                      lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
+                      (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter and the emblem are the red button, the last
+                      row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed
+                      on the keys), view.ts (`boardPanel`: which one a window has, the address book, how big the SGC's display is over it),
+                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps); test/keyboard.test.ts
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

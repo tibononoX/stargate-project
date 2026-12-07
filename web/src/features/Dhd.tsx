@@ -1,21 +1,24 @@
 // Dialling, in a drawer at the foot of the page: on a planet that dials with a DHD, the show's (./DhdFace.tsx; the owner's
-// request, 2026-12-07, docs/DHD_PLAN.md); on Earth and the planets that dial as it does, and where the graphics card
-// doesn't draw, the live app's grid (components/stargate/Dhd.jsx), a button per glyph (the planet's exclusive glyph only
-// on its own planet) and the big red button. The iris switch, the planet's clock; the address book, on its left (the owner's
-// request, 2026-12-07), on a phone over it. It only sends intents; the server's gate state says
-// what happened.
+// request, 2026-12-07, docs/DHD_PLAN.md); on Earth and the planets that dial as it does, the SGC's keyboard (./KeyboardFace.tsx,
+// the owner's request, the same day); where the graphics card doesn't draw, the live app's grid (components/stargate/Dhd.jsx), a
+// button per glyph (the planet's exclusive glyph only on its own planet) and the big red button. The iris switch, the planet's
+// clock; the address book, on its left (the owner's request, 2026-12-07), on a phone over it. It only sends intents; the server's
+// gate state says what happened.
 import { GLYPHS, planetEnvironment, skyClock, type Glyph, type Rgb } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { dhdKeys } from '../lib/dhd/layout.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
 import { domeOf } from '../lib/dhd/look.ts';
+import { SHOWN } from '../lib/dhd/rise.ts';
 import { besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
+import { boardPanel } from '../lib/keyboard/view.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
-import { DhdFace, MENU, RED_BUTTON, SHOWN } from './DhdFace.tsx';
+import { DhdFace, MENU, RED_BUTTON } from './DhdFace.tsx';
+import { KeyboardFace } from './KeyboardFace.tsx';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 
 /** How tall the address book over a phone's DHD is, px: about a quarter of the screen, so the gate still shows. */
@@ -73,8 +76,8 @@ export function useDhdLook(card: boolean) {
   return useMemo(() => keys && { keys, look }, [keys, look]);
 }
 
-/** `dhd`: the show's, to dial on (none: the grid), tied to the one in the scene by `link`; `stone`: the hour's light, as on the gate's stone. */
-export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDhdLook>; link: DhdLink; stone: Rgb | null; onLost: () => void }) {
+/** `dhd`: the show's, to dial on (none: the keyboard, or the grid where the graphics card doesn't draw, `card`), tied to the one in the scene by `link`; `stone`: the hour's light, as on the gate's stone. */
+export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof useDhdLook>; card: boolean; link: DhdLink; stone: Rgb | null; onLost: () => void }) {
   const planet = useStore(currentPlanet);
   const gate = useStore((s) => s.world.gate);
   const cameFrom = useStore((s) => s.world.cameFrom);
@@ -86,13 +89,15 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const clock = usePlanetClock(planet ?? null);
-  const face = dhd !== null;
+  const keyboard = card && planet?.dialMode === 'earth';
+  // Drawn by the graphics card, the one or the other.
+  const face = dhd !== null || keyboard;
   const poo = planet?.poo;
   const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
   const [wide, tall] = [useViewportWidth(), useViewportHeight()];
   // Where the address book is, and the grid making room for it.
   const grid = useMemo(() => (face ? null : besideGrid(wide, tall)), [face, wide, tall]);
-  const book = useMemo(() => (face ? panelOf(wide, tall).book : (grid?.book ?? null)), [face, grid, wide, tall]);
+  const book = useMemo(() => (keyboard ? boardPanel(wide, tall).book : face ? panelOf(wide, tall).book : (grid?.book ?? null)), [face, keyboard, grid, wide, tall]);
 
   // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22), `SHOWN`).
   useLayoutEffect(() => {
@@ -103,10 +108,10 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [planet?.id, face]);
+  }, [planet?.id, face, keyboard]);
 
   // The menus stand over the grid as in the live app (353 px up, on a phone their own height), lower in a low window, so none of them goes off its top;
-  // over the address book where that stands over the grid. (The show's DHD says its own: DhdFace.)
+  // over the address book where that stands over the grid. (The show's DHD and the keyboard say their own.)
   useLayoutEffect(() => {
     if (face) return;
     const rise = Math.min(isMobile() ? 288 : 353, grid?.from ? Math.max(height, MENU) : height, tall - MENU);
@@ -129,16 +134,12 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
     void send('gate:activate', {});
   };
   const irisClosed = gate?.iris?.closed === true || (gate?.iris?.movingUntil ?? null) !== null;
-  const iris = planet.hasIris && loggedIn && (!planet.privateIris || me.planetId === planet.id || me.superAdmin) && (
-    <button
-      type="button"
-      title={gate?.iris?.closed ? 'Click to open the iris' : 'Click to close the iris'}
-      className={irisClosed ? 'iris closed' : 'iris'}
-      onClick={() => void send('gate:iris', {})}
-    >
-      IRIS
-    </button>
-  );
+  const iris =
+    planet.hasIris && loggedIn && (!planet.privateIris || me.planetId === planet.id || me.superAdmin)
+      ? { shut: irisClosed, title: gate?.iris?.closed ? 'Click to open the iris' : 'Click to close the iris', onClick: () => void send('gate:iris', {}) }
+      : null;
+  const redButton = redButtonClass(gate, cameFrom, selected);
+  const phase = gate?.phase;
 
   return (
     <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}${grid?.from ? ' tight' : ''}`} style={{ bottom: open ? 0 : -(height - SHOWN), paddingLeft: grid?.from ?? undefined, '--key': `${gridKey(tall)}px` } as CSSProperties}>
@@ -152,8 +153,21 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
         </time>
       )}
       <form onSubmit={red}>
-        {face ? (
-          <DhdFace keys={dhd.keys} shown={dhd.look} shining={gate?.phase === 'open'} link={link} open={open} stone={stone} onPress={press} onLost={onLost} />
+        {keyboard ? (
+          <KeyboardFace
+            glyphs={glyphs}
+            buttonOf={(glyph) => dhdButton(glyph, gate, selected)}
+            red={redButton.includes('next') ? 'next' : redButton.includes('active') ? 'active' : 'idle'}
+            lamps={[phase !== undefined && phase !== 'idle' && phase !== 'open', phase === 'locked' || phase === 'opening' || phase === 'open', phase === 'open']}
+            iris={iris}
+            shining={phase === 'open'}
+            open={open}
+            stone={stone}
+            onPress={press}
+            onLost={onLost}
+          />
+        ) : dhd ? (
+          <DhdFace keys={dhd.keys} shown={dhd.look} shining={phase === 'open'} link={link} open={open} stone={stone} onPress={press} onLost={onLost} />
         ) : (
           <ul className="buttonList">
             {glyphs.map((glyph) => (
@@ -165,8 +179,12 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
             ))}
           </ul>
         )}
-        {iris}
-        {!face && <button type="submit" title={RED_BUTTON} className={redButtonClass(gate, cameFrom, selected)} />}
+        {iris && !keyboard && (
+          <button type="button" title={iris.title} className={iris.shut ? 'iris closed' : 'iris'} onClick={iris.onClick}>
+            IRIS
+          </button>
+        )}
+        {!face && <button type="submit" title={RED_BUTTON} className={redButton} />}
       </form>
     </div>
   );
