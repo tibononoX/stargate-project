@@ -1013,12 +1013,18 @@ scale; nearly all of it between 60 and 500 Hz, the thunder heard up to 1 or 2 kH
 - Each is heard coming for two seconds from upwind, a deep roar closing in, then lands in uneven blows (`slam`); the biggest wring the gate's own metal (`strain`). The wind's
   roar and howl go from -32 dB in a lull to -15 in a squall (`blowing`), followed every quarter of a second. Full from a mean of 40 m/s, no longer 52.
 - **The rain** has weight, not hiss: its body back, less over 5 kHz, constant as before.
-- **The thunder** (`heavier`): its later peals brought up towards its blast, its blows driven hard enough to growl up to 2 kHz, less of it lost on the way; its cells within
+- **The thunder** held (`heavier`, below), less of it lost on the way; its cells within
   2.2 km and three flashes in ten to the ground (shared `stormFlashes`; never two within 900 ms).
 - **The sea** (`seasOf`): by the mean wind, not each gust. On every world a gale's waves are 5 dB louder; a hurricane's 18, deeper, longer, a second one breaking between two.
 - Measured (the mixer rendered offline, the same beach storm): -17 to -22 dB in the lulls, -10 to -13 in the squalls and under the thunder, peaks at full scale through the limiter; under a
   hundredth of a percent of the samples over it at full volume. The sound's work: 3.3 s for 40 s of it, rendered offline.
-- Not checked: by ear; a phone; Firefox's load. Ordinary storms are about 9 dB under the clip: left as they are ("really good") until the owner says otherwise.
+- Not checked: by ear; a phone; Firefox's load. Ordinary storms are about 9 dB under the clip: left as they are ("really good"), their thunder apart, until the owner says otherwise.
+
+**Thunder held, as real strikes are** (the owner, 2026-12-07, with twelve minutes of close strikes filmed by many people: "you can use it to get closer to real thunder"): **done 2026-12-07, on every
+world, for the owner to listen to.** 66 strikes found in it and measured (none of it kept): against its loudest 0.3 s, a strike is 5 dB down after one to two seconds and 7 after two to four; ours, 300 m
+off, was 12 and 10, 14 and 17 at 100 m. Its weight is from 120 to 700 Hz, 25 dB down at 3 kHz from the first tenth of a second; ours began 4 to 7 dB brighter, then lost its middle.
+`heavier` (thunder.ts, after the model) brings a thunder's later peals up towards its blast and drives its blows into a growl kept under 2 kHz. An ordinary one part of the way, as microphones level what they
+hear: 8 to 10 dB down after one to four seconds, its crack as the owner liked it; a violent world's all of it, its crack less sharp. Its loudest moment is as loud as before. Not checked: by ear.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.

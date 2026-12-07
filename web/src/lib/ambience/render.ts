@@ -87,7 +87,7 @@ export function runJob(job: Job): Rendered {
       return { channels: [keyStrip()], rate: KEY_RATE };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
-      if (job.bolt.fierce) heavier(channels, job.rate, job.bolt.fierce);
+      heavier(channels, job.rate, job.bolt.fierce ?? 0);
       limitThunder(channels, job.rate, job.crest - 4 * (job.bolt.fierce ?? 0));
       if (job.width < 1) narrow(channels, job.width);
       return { channels, rate: job.rate, loudness: thunderLoudness(channels, job.rate), envelope: thunderEnvelope(channels, job.rate), ...(job.roll ? { roll: convolve(channels, rollOf(job.roll, job.rate)) } : {}) };

@@ -150,7 +150,7 @@ export type Bolt = {
    * crackles; and its weight in the deep lows.
    */
   energy?: number;
-  /** A violent world's (0 to 1, score.ts fiercer): its peals held, its blast heard whole (`heavier`). */
+  /** A violent world's (0 to 1, score.ts fiercer): held as long as it can be (`heavier`). */
   fierce?: number;
   /** One of many in its cell's outbreak: never a spider flash (those spread through a storm's quieter, wider part). */
   compact?: boolean;
@@ -502,9 +502,10 @@ function limitOnce([left, right]: [Float32Array, Float32Array], rate: number, cr
 }
 
 /**
- * A violent world's thunder (`fierce` 0 to 1), as a storm one fears sounds (measured on the one the owner gave as the result to aim for, 2026-12-07:
- * its thunder rolls on for 5 to 8 s hardly weaker than its first blow, a fresh boom every half second, and is heard up to 1 or 2 kHz, where ours stopped at
- * 500 Hz): its later peals brought up towards its blast, and its deepest blows driven hard enough to growl over the rain. In place.
+ * A thunder held, as real ones are heard to (the owner, 2026-12-07, with a recording of 66 close strikes: "use it to get closer to real thunder"; on the whole
+ * 5 dB under its blast after one to two seconds and 7 after two to four, where ours was 14 and 17 under; its weight from 120 to 700 Hz, little over 3 kHz): its
+ * later peals brought up towards its blast, its blows driven into a growl that stays in the middle. A usual one part of the way (microphones level what they hear, the
+ * ear less); a violent world's (`fierce` 1) all of it, as in the storm the owner gave as the result to aim for, and its crack less sharp. In place.
  */
 export function heavier([left, right]: [Float32Array, Float32Array], rate: number, fierce: number): void {
   const step = Math.max(1, Math.round(0.02 * rate));
@@ -521,10 +522,13 @@ export function heavier([left, right]: [Float32Array, Float32Array], rate: numbe
     most = Math.max(most, e);
   }
   // (A little before each peal, so its front is not caught rising.)
-  const gain = loud.map((_, k) => Math.min(5, (most / Math.max(1e-9, loud[k]!, loud[Math.min(n - 1, k + 1)]!)) ** (0.6 * fierce)));
+  const gain = loud.map((_, k) => Math.min(2.2 + 2.8 * fierce, (most / Math.max(1e-9, loud[k]!, loud[Math.min(n - 1, k + 1)]!)) ** (0.35 + 0.25 * fierce)));
   const c = 1 - Math.exp((-2 * Math.PI * 320) / rate);
+  const top = 1 - Math.exp((-2 * Math.PI * 1500) / rate);
+  const soft = 1 - Math.exp((-2 * Math.PI * 1900) / rate);
+  const growls = 0.25 + 0.5 * fierce;
   for (const x of [left, right]) {
-    let [slow, slow2] = [0, 0];
+    let [slow, slow2, mid, dull] = [0, 0, 0, 0];
     for (let i = 0; i < x.length; i++) {
       const at = i / step - 0.5;
       const k = Math.min(n - 1, Math.max(0, Math.floor(at)));
@@ -533,7 +537,9 @@ export function heavier([left, right]: [Float32Array, Float32Array], rate: numbe
       const torn = most * Math.tanh((3.5 * v) / most);
       slow += c * (torn - slow);
       slow2 += c * (torn - slow - slow2);
-      x[i] = v + 0.9 * fierce * (torn - slow - slow2);
+      mid += top * (torn - slow - slow2 - mid);
+      dull += soft * (v - dull);
+      x[i] = v + 0.6 * fierce * (dull - v) + growls * mid;
     }
   }
 }

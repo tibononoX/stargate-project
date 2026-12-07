@@ -108,7 +108,7 @@ describe('a violent storm', () => {
     });
   });
 
-  it('holds its thunder: its later peals nearly as loud as its blast, more of it over the rain', () => {
+  it('holds its thunder, every world its own a little: its later peals nearer its blast, its blows growling in the middle, no sharper', () => {
     const rate = 24000;
     const random = seededRandom(5, 1);
     // A blast and four peals, each weaker, all of it low.
@@ -121,13 +121,25 @@ describe('a violent storm', () => {
       });
     };
     const before: [Float32Array, Float32Array] = [made(), made()];
-    const after: [Float32Array, Float32Array] = [before[0].slice(), before[1].slice()];
-    heavier(after, rate, 1);
+    const held = (fierce: number): [Float32Array, Float32Array] => {
+      const x: [Float32Array, Float32Array] = [before[0].slice(), before[1].slice()];
+      heavier(x, rate, fierce);
+      return x;
+    };
+    const [usual, after] = [held(0), held(1)];
     const fall = (x: [Float32Array, Float32Array]) => ((e) => 20 * Math.log10(Math.max(...e.slice(0, 6)) / Math.max(...e.slice(36, 42))))([...thunderEnvelope(x, rate)]);
     expect(fall(before)).toBeGreaterThan(20);
+    expect(fall(usual)).toBeLessThan(fall(before) - 4);
     expect(fall(after)).toBeLessThan(0.65 * fall(before));
-    const highs = ([x]: [Float32Array, Float32Array]) => rms(x.map((v, i) => v - (x[i - 1] ?? 0))) / rms(x);
-    expect(highs(after)).toBeGreaterThan(highs(before));
+    expect(fall(after)).toBeLessThan(fall(usual));
+    /** The share of it between two pitches (Hz). */
+    const share = ([x]: [Float32Array, Float32Array], low: number, high: number) => {
+      const [k, c] = [high, low].map((f) => 1 - Math.exp((-2 * Math.PI * f) / rate)) as [number, number];
+      const s = [0, 0, 0, 0];
+      return rms(x.map((v) => ((s[0]! += k * (v - s[0]!)), (s[1]! += k * (s[0]! - s[1]!)), (s[2]! += c * (s[1]! - s[2]!)), (s[3]! += c * (s[1]! - s[2]! - s[3]!)), s[1]! - s[2]! - s[3]!))) / rms(x);
+    };
+    expect(share(after, 400, 1200)).toBeGreaterThan(share(before, 400, 1200));
+    expect(share(after, 5000, 9000)).toBeLessThan(share(before, 5000, 9000));
     for (const v of after[0]) if (!Number.isFinite(v)) throw new Error('thunder');
   });
 
