@@ -667,7 +667,9 @@ and clips (references only: nothing taken from them, none in the repo).
 - **Cost** (RTX 4060 Ti, 1920 x 1080, alone): 0.9 ms of the card a frame at its biggest (1.9 at most), 0.1 ms of the page's,
   for under two seconds; its programs 0.25 s to compile the first time, aside. In Firefox the scene holds still while programs
   compile, 1.2 s for these together in Floorp as the page loaded: they are made ready one at a time, from 8 s after the scene is
-  made, or at once as the gate stirs (lib/glProgram.ts `Ahead`); the bubbles' only under the sea. A phone draws fewer pixels of it
+  made, or at once as the gate stirs (lib/glProgram.ts `Ahead`); the bubbles' only under the sea. Then drawn with once, unseen: on Windows a shader of
+  two colours is compiled again at its first draw, which froze the first vortex of a page for 0.3 s as it burst out (Edge, Floorp).
+  A phone draws fewer pixels of it
   (`MOST_ON_A_PHONE`).
 - **Tests**: `web/test/vortex.test.ts`, `web/test/timeline.test.ts`, `web/test/boots.test.ts`, packages/shared `gate.test.ts`, server `realtime.test.ts`.
 - **Not verified**: a real phone, Firefox.

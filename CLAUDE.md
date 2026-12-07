@@ -558,7 +558,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       the owner's clips by the sounds; `discAt` the disc's foam, `ownOf(at)` each one's own look from the
                       server's moment it began, `placePuffs` the bubbles, `caught`, `clearOf` an iris in its way) + lib/glVortex.ts,
                       features/gate/GateVortex.tsx (the vortex, a layer in front of the gate, among the characters by depth; WebGL
-                      only; its programs asked for 3 s after the scene), FOAM_SHADER in lib/eventHorizon.ts (the disc's),
+                      only; its programs, and the event horizon's, made ready one by one from 8 s after the scene, at once as the gate stirs (glProgram.ts `Ahead`), and drawn with once unseen, `warmUp`), FOAM_SHADER in lib/eventHorizon.ts (the disc's),
                       features/gate/useWormhole.ts; with reduced motion none of it;
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone

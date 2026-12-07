@@ -4,7 +4,7 @@
 // for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
 // out, to become the defaults.
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import closeSound from '../assets/sounds/stargate/gateClose.mp3';
 import openSound from '../assets/sounds/stargate/gateOpen.mp3';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
@@ -16,6 +16,9 @@ import { gateLights } from '../lib/gateLight.ts';
 import { VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type VortexParams } from '../lib/vortex.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
+
+/** (Its thousands of paths are not gone through again each time the page shows another moment.) */
+const StillGate = memo(({ size }: { size: number }) => <GateArt size={size} still />);
 
 const STORE = 'stargate-horizon-tuner';
 /** How the wormhole opens and closes: only what is changed from the defaults; and its keys (`opening`, `closing`), when moved. */
@@ -377,7 +380,7 @@ export function Tuner() {
         <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
           <EventHorizon ref={horizon} size={shownSize} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
           <div style={{ position: 'absolute', left: 0, top: 0 }}>
-            <GateArt size={shownSize} still />
+            <StillGate size={shownSize} />
           </div>
           {/* (Room for it round the gate: it gets bigger than the ring.) */}
           <div style={{ position: 'absolute', left: -shownSize * 0.5, top: -shownSize * 0.5, width: shownSize * 2, height: shownSize * 2, pointerEvents: 'none' }}>

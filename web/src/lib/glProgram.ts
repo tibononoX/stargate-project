@@ -257,10 +257,12 @@ export type Sources = readonly [vs: string, fs: string];
  * Programs that will be wanted, but not yet, made ready in the quiet once the scene shows: one at a time, the first `first` ms
  * after it began, each next one `apart` ms after the last was ready (in Firefox the scene holds still while one compiles:
  * several short moments, spread out, not a long one as the page loads). `hurry`: all that is left, at once.
+ * `step` runs on each beat, and says when they are all ready.
  */
 export class Ahead {
   private asked: ProgramRef[] = [];
   private next: number | null = null;
+  private done = false;
 
   constructor(
     private gl: WebGL2RenderingContext,
@@ -269,14 +271,16 @@ export class Ahead {
     private apart: number,
   ) {}
 
-  step(now: number, hurry: boolean) {
+  step(now: number, hurry: boolean): boolean {
+    if (this.done) return true;
     const ask = () => this.asked.push(requestProgram(this.gl, ...this.sources[this.asked.length]!));
     if (hurry) while (this.asked.length < this.sources.length) ask();
-    if (this.asked.length === this.sources.length) return;
+    if (this.asked.length === this.sources.length) return (this.done = this.asked.every((ref) => ref.get() || ref.failed));
     this.next ??= now + this.first;
     const last = this.asked.at(-1);
     if (last && !last.get() && !last.failed) this.next = now + this.apart;
     else if (now >= this.next) ask();
+    return false;
   }
 }
 

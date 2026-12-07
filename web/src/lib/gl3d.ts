@@ -99,12 +99,13 @@ export class Samples {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  /** What was drawn, laid on a surface of the same size. */
-  end(surface: Surface) {
+  /** What was drawn, laid on a surface of the same size (null: nowhere). */
+  end(surface: Surface | null) {
     const gl = this.gl;
-    const { fbo, w, h } = this.made!;
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
+    if (!surface || !this.made) return gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const { fbo, w, h } = this.made;
     surface.bind();
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
     if (this.split) gl.readBuffer(gl.COLOR_ATTACHMENT1);

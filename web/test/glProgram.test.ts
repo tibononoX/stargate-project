@@ -135,6 +135,9 @@ describe('programs wanted later', () => {
     f.syncs[1]!.signaled = true;
     expect(await at(40_000)).toBe(3);
     expect(await at(60_000)).toBe(3);
+    expect(ahead.step(60_000, false)).toBe(false);
+    f.syncs[2]!.signaled = true;
+    expect(ahead.step(60_100, false)).toBe(true);
   });
 
   it('are all asked for at once when they are wanted before, none twice', async () => {
