@@ -1,4 +1,4 @@
-// Many real skies at once (a dev page, not built: web/skies.html), to look at the clouds (lib/skyDecks.ts, lib/heaps.ts)
+// Many real skies at once (web/skies.html in development, /tools/skies for admins), to look at the clouds (lib/skyDecks.ts, lib/heaps.ts)
 // as the worlds really have them (the owner, 2026-12-06: a sky set by hand looked good, what the weather made of the
 // same world did not): each a world by its seed at a moment of its own day, its own weather, drawn by the game's own
 // renderer, the land left out. One canvas draws them in turn.

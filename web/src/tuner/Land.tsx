@@ -1,4 +1,4 @@
-// The land behind the gate, many planets at once (a dev page, not built: web/land.html), to look at lib/terrain.ts:
+// The land behind the gate, many planets at once (web/land.html in development, /tools/lands for admins), to look at lib/terrain.ts:
 // each biome on a few seeds at an hour of their day, clear weather.
 // ?biomes=forest,desert &seeds=1,2,3 &hour=10 &scale=0.33 &weather=fog &gate (the gate in front) &cols=3
 // &crop=x,y,w,h (a part of each scene, in the scene's pixels, at the scale) &variant=lava (one variant for all;

@@ -1,7 +1,7 @@
 // Password recovery (the owner's request, 2026-12-04): /forgot asks for a link by email, /reset chooses a new
 // password with it (server/src/auth/recovery.ts). The link's token comes after a # (it never reaches the server's
 // logs); the page takes it out of the address at once, so it isn't left in the history or on screen.
-import { PASSWORD_MAX, PASSWORD_MIN } from '@stargate/shared';
+import { GAME_PATH, PASSWORD_MAX, PASSWORD_MIN } from '@stargate/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
@@ -124,7 +124,7 @@ export function ResetPage() {
     return (
       <AuthFrame title="Password changed">
         <p>Your new password is set, and you are logged in. Any other device logged in to your account was logged out.</p>
-        <button type="button" onClick={() => navigate('/', { replace: true })}>
+        <button type="button" onClick={() => navigate(GAME_PATH, { replace: true })}>
           Go to the gate
         </button>
       </AuthFrame>

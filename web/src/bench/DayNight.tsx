@@ -1,4 +1,4 @@
-// The day/night bench (the owner's request, 2026-12-04; a development page, web/daynight.html, not built): a
+// The day/night bench (the owner's request, 2026-12-04; web/daynight.html in development, /tools/daynight for admins): a
 // planet of each biome at the most the scene can draw (detail 1, three moons, a ringed gas giant, the gate open
 // with its event horizon and its light on the ground), its whole day and night in a minute, as the game page
 // draws it (animations held to the frame rate limit, 60 by default). Every second it notes the frames drawn, the
@@ -396,18 +396,18 @@ function Bench() {
         land: GL ? 'webgl2' : 'svg',
         runs: [] as unknown[],
       };
-      const style = document.createElement('style');
-      document.head.append(style);
+      // (Sheets made by code: the site's CSP refuses <style> elements.)
+      const style = new CSSStyleSheet();
       // ?hide=far,hills,details,particles,textures,mist (or land: all of it): parts of the land left out for the whole
       // run (to find what costs).
-      const hidden = document.createElement('style');
+      const hidden = new CSSStyleSheet();
       const HIDE: Record<string, string> = { far: '.scene-far{display:none!important}', hills: '.scene-hills{display:none!important}', textures: 'path[style*="-tex-"]{display:none!important}', mist: 'path[style*="-fade-"]{display:none!important}', details: '.scene-details{display:none!important}', particles: '.scene-particles{display:none!important}' };
       HIDE.land = `${HIDE.far}${HIDE.hills}${HIDE.details}${HIDE.particles}`;
-      hidden.textContent = (q.get('hide') ?? '').split(',').map((h) => HIDE[h] ?? '').join('');
+      hidden.replaceSync((q.get('hide') ?? '').split(',').map((h) => HIDE[h] ?? '').join(''));
       // With the graphics card, the same parts left out of its canvas (lib/glLand.ts).
       const GL_HIDE: Record<string, ('far' | 'hills' | 'near' | 'particles')[]> = { far: ['far'], hills: ['hills'], details: ['near'], particles: ['particles'], land: ['far', 'hills', 'near', 'particles'] };
       for (const h of (q.get('hide') ?? '').split(',')) for (const part of GL_HIDE[h] ?? []) setGroundPartOff(part, true);
-      document.head.append(hidden);
+      document.adoptedStyleSheets.push(style, hidden);
       for (let i = 0; i < all.length; i++) {
         const base = all[i]!;
         const dayMs = base.env.day.minutes * 60_000;
@@ -432,14 +432,14 @@ function Bench() {
               setRun(at);
               setWeather(w);
               for (const v of variants) {
-                style.textContent = VARIANTS[v] ?? '';
+                style.replaceSync(VARIANTS[v] ?? '');
                 setStatus(`${run.label}: ${w}, ${time}, ${v}`);
                 await new Promise((r) => setTimeout(r, 1500));
                 cells.push({ weather: w, time, variant: v, hour: Math.round(hour * 10) / 10, samples: await sample(at, hold * 1000) });
               }
             }
           }
-          style.textContent = '';
+          style.replaceSync('');
           (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, cells });
           document.title = `${i + 1}/${all.length} ${run.label}`;
           continue;
@@ -471,14 +471,14 @@ function Bench() {
           const only = q.get('only')?.split(',');
           const chosen = (run.page === 'game' ? UI_PARTS : PARTS).filter(([name], i) => !only || i === 0 || only.some((o) => name.includes(o)));
           for (const [name, css, code] of chosen) {
-            style.textContent = css;
+            style.replaceSync(css);
             code?.(true);
             setStatus(`${run.label}: ${name}`);
             await new Promise((r) => setTimeout(r, 2500));
             parts.push({ name, samples: await sample(run, HOLD * 1000) });
             code?.(false);
           }
-          style.textContent = '';
+          style.replaceSync('');
           (result.runs as unknown[]).push({ label: run.label, biome: run.env.biome, hour: Number(ABLATE), parts });
         } else {
           setClock(start, 0);

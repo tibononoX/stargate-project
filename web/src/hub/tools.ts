@@ -1,0 +1,58 @@
+// Every tool of the game, for the hub to list and open.ts to open (the owner's rule, 2026-12-07: whatever tool gets made
+// ends up here; test/hub.test.ts fails for a development page that isn't). Part of the tools' own code,
+// which the server gives to admins only (shared tools.ts). Those under /tools are pages of their own in development too
+// (web/sound.html and the others): `open` starts the same one.
+
+export type Tool = {
+  path: string;
+  /** What its address needs to show something. */
+  query?: string;
+  name: string;
+  about: string;
+  /** Its glyph on the hub (the sg1Glyph font's letter). */
+  glyph: string;
+  /** Starts a page under /tools. */
+  open?: () => Promise<unknown>;
+};
+
+export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
+  {
+    title: 'The game',
+    tools: [
+      { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
+      { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
+    ],
+  },
+  {
+    title: 'Explore',
+    tools: [
+      { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
+      { path: '/galaxyexplorer', name: 'Galaxy explorer', about: 'The gates, their addresses, and who held what in each era.', glyph: 'L' },
+      { path: '/tools/lands', name: 'Lands', about: 'Every biome side by side, on three seeds.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
+      { path: '/tools/skies', name: 'Skies', about: 'Dozens of real skies at once, each with its own weather.', glyph: 'M', open: () => import('../tuner/skies.ts') },
+      { path: '/tools/seas', name: 'Seas', about: 'Real beaches at their own hours. Takes a few seconds to draw each.', glyph: 'R', open: () => import('../tuner/Seas.tsx') },
+    ],
+  },
+  {
+    title: 'Tune',
+    tools: [
+      { path: '/tools/sound', name: 'Sound tester', about: 'Every sound, the mix, thunder where you click, a gate to dial.', glyph: 'G', open: () => import('../tuner/soundMain.tsx') },
+      { path: '/tools/character', name: 'Character', about: 'How fast he walks, runs and jumps.', glyph: 'g', open: () => import('../tuner/characterMain.tsx') },
+      { path: '/tools/horizon', name: 'Event horizon', about: 'Its ripples, colours and light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
+      { path: '/tools/sun', name: 'Low sun', about: 'How the setting sun flattens and shimmers.', glyph: 'm', open: () => import('../tuner/sunMain.tsx') },
+    ],
+  },
+  {
+    title: 'Measure',
+    tools: [
+      { path: '/tools/daynight', name: 'Frame rate', about: 'Each biome at its heaviest, a whole day in a minute. Takes a while.', glyph: 'h', open: () => import('../bench/DayNight.tsx') },
+      { path: '/tools/soundbench', query: '?run', name: 'Sound cost', about: 'What each soundscape asks of the processor. Takes a few minutes.', glyph: 'f', open: () => import('../tuner/soundBenchMain.ts') },
+    ],
+  },
+];
+
+/** The tool at an address under /tools, if there is one. */
+export const toolAt = (pathname: string): Tool | undefined => {
+  const path = pathname.replace(/\/+$/, '').toLowerCase();
+  return TOOLS.flatMap((g) => g.tools).find((t) => t.open && t.path === path);
+};

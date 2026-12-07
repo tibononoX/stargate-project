@@ -8,12 +8,14 @@ import { openDatabase } from '../src/db/database.js';
 import { createRepositories } from '../src/db/repositories.js';
 import type { Mail } from '../src/mail/mailer.js';
 
-/** A fake web build: the page and one hashed asset. */
+/** A fake web build: the page, one hashed asset and one of the tools' (shared tools.ts TOOL_CODE). */
 export function fakeWebBuild(): { dir: string; remove: () => void } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stargate-web-'));
   fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Stargate</title>');
   fs.mkdirSync(path.join(dir, 'assets'));
   fs.writeFileSync(path.join(dir, 'assets', 'app-abc123.js'), 'console.log(1)');
+  fs.mkdirSync(path.join(dir, 'assets', 'tools'));
+  fs.writeFileSync(path.join(dir, 'assets', 'tools', 'Hub-abc123.js'), 'console.log("a tool")');
   return { dir, remove: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 

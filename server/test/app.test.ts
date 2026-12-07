@@ -65,7 +65,7 @@ describe('web app', () => {
   });
 
   it('says when the web app is not built', async () => {
-    const res = await request(testApp({ config: { webDir: path.join(web.dir, 'missing') } }).app).get('/');
+    const res = await request(testApp({ config: { webDir: path.join(web.dir, 'missing') } }).app).get('/play');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('no_web_build');
   });

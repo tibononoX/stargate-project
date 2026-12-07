@@ -56,6 +56,13 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
   browser and every file that uses browser storage: a new one fails there until the privacy section says it.
+- **Every tool ends up in the hub** (the owner's rule, 2026-12-07): the site's home page, `/`, lists every tool ever made; the game is
+  at `/play`. A new tool (a tuner, a tester, a bench, an explorer) gets its line in `web/src/hub/tools.ts` in the same change
+  (`web/test/hub.test.ts` fails for a `web/*.html` page that has none), works under the site's CSP, and what it keeps in the
+  browser is on /legal. Tools are for admins and the super admin only: the server sends anyone else to `/play` and gives them
+  none of the tools' code. Shared `tools.ts` says which addresses are tools (server `app.ts` `guardTools`); the web build puts
+  what lies in `src/hub`, `viewer`, `galaxy`, `tuner` and `bench` in `assets/tools` (`web/toolsApart.ts`; it fails if the game
+  imports from there): a tool made in another folder is added to its list. In development nothing is guarded.
 - **The "?" descriptions stay true** (the owner's rule, 2026-12-06): any change to what a setting does, to what a section
   holds or to how the game behaves updates the "?" texts about it in the same change (`<HelpTip>` in the settings window;
   `tip` on `Group` and `Pick`, and the `note`s of `viewer/WeatherEditor.tsx`, in the viewer and the planet editor). Figures
@@ -276,7 +283,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       silent from the first chevron, back over two minutes once idle), gateEvents, startleHits (wings
                       and alarm calls), kawooshHits (its gust), DUCK, alarmSounds);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
-                      levels, mutes); the sound tester web/sound.html (src/tuner/sound/, not built; the owner's tool, its choices kept in
+                      levels, mutes); the sound tester web/sound.html (src/tuner/sound/, /tools/sound on the hub; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or
                       by seed as a Place, MixTab.tsx + mix.ts the mix by hand (a fader a family of sounds, far thunder, how far the rest
                       dips under thunder and the gate, one strike over a steady rain, that mix and the game's in turns), copied
@@ -289,7 +296,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       the game's mix, mixCheck, from the console);
                       tests ambience*.test.ts (ambienceLife.test.ts: phase 2, ambienceGround.test.ts: phase 3,
                       ambienceRealms.test.ts: phase 4, ambienceGate.test.ts: phase 5, ambienceRender.test.ts: phase 6), thunder.test.ts); what the sound costs and
-                      whether a change of its code changes it: src/tuner/soundBench.ts (web/soundbench.html, not built; run
+                      whether a change of its code changes it: src/tuner/soundBench.ts (web/soundbench.html, on the hub; run
                       in a throwaway browser by scripts/bench/sound.mjs)),
                       atmosphere.ts (sky colours by scattering; the land's light: the sun's, the night's, and at low sun the whole
                       sky's as drawn, `skyOver`, `litBySky`, and its `wash` over the ground, the stone and the gate; a close pair's suns add up, never one or
@@ -356,7 +363,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       sunShimmer.ts (the low sun flattened by refraction, its edges rippling and pinched by the air
                       just above the horizon, a small sun shaken whole and fast, a big one at its sides and slowly;
                       PlanetScene's SunDisc moves it on the beat; its figures SHIMMER_DEFAULTS, tuned live on the dev
-                      page web/sun.html, src/tuner/SunTuner.tsx, not built),
+                      page web/sun.html, src/tuner/SunTuner.tsx, on the hub),
                       weather.ts (fog, rain, snow, dust, ash layers and their tiles; a lightning flash as the thunder
                       has it, `flashLook`: dimmer far off, a bolt only for a ground strike, as tall as its distance
                       makes it)
@@ -528,22 +535,21 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
-                      (src/tuner, not built); web/skies.html (src/tuner/skies.ts, not built): dozens of real skies at once, the clouds alone
-                      (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, not built): real beaches
-                      at their own hours and weather (?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, not built): many planets' land at
+                      (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
+                      (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, on the hub): real beaches
+                      at their own hours and weather (?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, on the hub): many planets' land at
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
-                      /galaxyexplorer (src/galaxy, its own lazy chunk, linked from nowhere, noindex, no game session; the owner
-                      shares it with friends; docs/GATE_SYSTEM.md, a draft): the galaxy explorer, how an address names a place
+                      /galaxyexplorer (src/galaxy, its own lazy chunk, on the hub, admins only, noindex, no game session; docs/GATE_SYSTEM.md, a draft): the galaxy explorer, how an address names a place
                       (system.ts), where the gates could be (net.ts), measured (measure.ts); the canon worlds in their place by
                       their game addresses (atlas.ts), who holds what, era by era (powers.ts; shared loreFactions.ts,
                       docs/LORE_FACTIONS.md); simulated, never the game's hidden gates
-                      web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
+                      web/daynight.html (src/bench/DayNight.tsx, on the hub; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
                       minute, the game page with ?ui, a weather x time matrix with ?matrix, a planet's whole year with ?year
                       (&seconds=20&step=1.7), worlds by seed with ?seeds, layers off one by one with
                       ?ablate (&only=stars,giant: those parts), with the processor's load too; scripts/bench/daynight.ps1 runs it in a throwaway browser profile (-Uncapped: no vsync, no limit; ?fps=0), reads the graphics card's
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
-                      /viewer (src/viewer, its own lazy chunk, linked from nowhere, noindex, no game session): the scene
+                      /viewer (src/viewer, its own lazy chunk, on the hub, admins only, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (biome and its look or season, hour,
                       day, weather (its kind, and Weather by hand, viewer/WeatherEditor.tsx + lib/weatherTweaks.ts:
                       every number of the weather and its clouds, the weather's parts and cloud layers, then each
@@ -564,7 +570,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
-                      web/character.html, src/tuner/CharacterTuner.tsx, not built), controls.ts (keys by their place, `standard` gamepads
+                      web/character.html, src/tuner/CharacterTuner.tsx, on the hub), controls.ts (keys by their place, `standard` gamepads
                       only, never while typing), body.ts (bones, gait, feet that stay put; `BUILDS` his and her measures, her lengths
                       in shares of her size; her hair, `swung`), figure.ts (their meshes, hers his cut by `HER`), glCharacter.ts (a
                       layer of the scene's canvas each, in order of depth: Surface `order`; behind the gate, under it), light.ts (their

@@ -1,13 +1,17 @@
 // Who may do what (access.ts): players, admins (role 'admin', given by the super admin in the game) and the super
 // admin (SUPER_ADMIN).
+import { once } from 'node:events';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import argon2 from 'argon2';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { EARTH_ENVIRONMENT, environmentSchema, resolveEnvironment, seededAddress, seededPlanet } from '@stargate/shared';
 import { editorRights, isAdmin, mayWorkIris } from '../src/access.js';
 import { loadConfig } from '../src/config.js';
+import type { Config } from '../src/config.js';
 import type { Role } from '../src/db/repositories.js';
-import { testApp } from './helpers.js';
+import { fakeWebBuild, testApp } from './helpers.js';
 
 const PASSWORD = 'correct horse battery';
 const SUPER = 500;
@@ -25,8 +29,8 @@ const HAND_MADE = { ...EARTHLIKE, world: 'chosen', moons: 3, star: { temperature
 
 
 /** A player, an admin and the super admin, each with a planet, each logged in. */
-async function setup() {
-  const t = testApp({ config: { superAdmin: SUPER } });
+async function setup(config: Partial<Config> = {}) {
+  const t = testApp({ config: { superAdmin: SUPER, ...config } });
   const hash = await argon2.hash(PASSWORD);
   let address = 0;
   async function account(username: string, role: Role, id?: number) {
@@ -211,5 +215,66 @@ describe('accounts (the super admin)', () => {
     expect((await boss.agent.put('/api/accounts/999/role').send({ role: 'admin' })).status).toBe(404);
     expect((await boss.agent.put(`/api/accounts/${player.user.id}/role`).send({ role: 'god' })).status).toBe(400);
     expect((await boss.agent.get('/api/me')).body.user).toMatchObject({ superAdmin: true });
+  });
+});
+
+describe('the tools (the hub, the viewer, the galaxy explorer, /tools)', () => {
+  const PAGES = ['/', '/viewer', '/galaxyexplorer', '/tools/sound'];
+  const CODE = '/assets/tools/Hub-abc123.js';
+  const web = fakeWebBuild();
+  afterAll(() => web.remove());
+  const withWeb = () => setup({ webDir: web.dir });
+
+  it('send a guest and a player to the game, and give them none of their code', async () => {
+    const { app, player } = await withWeb();
+    for (const visitor of [request(app), player.agent]) {
+      for (const page of PAGES) {
+        const res = await visitor.get(page);
+        expect([res.status, res.headers.location, res.headers['cache-control']], page).toEqual([302, '/play', 'no-store']);
+      }
+      const code = await visitor.get(CODE);
+      expect([code.status, code.headers['cache-control']]).toEqual([404, 'no-store']);
+      expect(code.text).not.toContain('a tool');
+      for (const page of ['/play', '/planet', '/login', '/legal', '/assets/app-abc123.js']) expect((await visitor.get(page)).status, page).toBe(200);
+    }
+  });
+
+  it('hold however the address of their code is written', async () => {
+    const { app } = await withWeb();
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const { port } = server.address() as AddressInfo;
+    // (Sent as written: supertest would tidy the address first.)
+    const ask = (path: string) =>
+      new Promise<string>((resolve, reject) => {
+        http.get({ host: '127.0.0.1', port, path }, (res) => res.setEncoding('utf8').on('data', (d: string) => (body += d)).on('end', () => resolve(body))).on('error', reject);
+        let body = '';
+      });
+    const file = 'Hub-abc123.js';
+    for (const path of [`/assets//tools/${file}`, `//assets/tools/${file}`, `/assets/./tools/${file}`, `/assets/x/../tools/${file}`, `/x/%2e%2e/assets/tools/${file}`, `/assets/%74ools/${file}`, `/assets%2ftools%2f${file}`, `/ASSETS/tools/${file}`, `/assets/Tools/${file}`, `/assets%5Ctools%5C${file}`, `/assets/tools/${file}?x`])
+      expect(await ask(path), path).not.toContain('a tool');
+    expect(await ask('/assets/app-abc123.js')).toContain('console.log'); // (the way it asks works)
+    server.close();
+  });
+
+  it('open for an admin and the super admin, their code asked for again each time; no more once logged out or no longer an admin', async () => {
+    const { admin, boss } = await withWeb();
+    for (const { agent } of [admin, boss]) {
+      for (const page of PAGES) expect((await agent.get(page)).status, page).toBe(200);
+      const code = await agent.get(CODE);
+      expect([code.status, code.headers['cache-control']]).toEqual([200, 'private, no-cache']);
+    }
+    await boss.agent.put(`/api/accounts/${admin.user.id}/role`).send({ role: 'user' });
+    expect((await admin.agent.get('/')).status).toBe(302);
+    expect((await admin.agent.get(CODE)).status).toBe(404);
+    await boss.agent.post('/api/auth/logout');
+    expect((await boss.agent.get('/')).status).toBe(302);
+  });
+
+  it("give the page, which holds no tool, to someone following a link from another site: the browser keeps the session's cookie back", async () => {
+    const { app, player } = await withWeb();
+    expect((await request(app).get('/viewer').set('Sec-Fetch-Site', 'cross-site')).status).toBe(200);
+    expect((await request(app).get(CODE).set('Sec-Fetch-Site', 'cross-site')).status).toBe(404);
+    expect((await player.agent.get('/viewer').set('Sec-Fetch-Site', 'cross-site')).status).toBe(302);
   });
 });

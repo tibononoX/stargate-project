@@ -3,12 +3,13 @@
 // settings, lib/settings.ts; the counter; the performance log and its overlay, features/SessionLogPanel.tsx), Sound
 // (the volume, the chat's bell, the planets' soundscapes: lib/ambience/, docs/SOUND_PLAN.md), Your planet (the planet editor, features/PlanetEditor.tsx),
 // Experimental (what is still being tried: the character, docs/CHARACTER_PLAN.md) and, for the super admin only, Accounts (who is an admin, features/AccountsPanel.tsx). Esc closes it.
+// For admins, a link to the tools (hub/Hub.tsx) in its header.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
 import { useMe, useStore } from '../lib/store.ts';
 import { AccountsPanel } from './AccountsPanel.tsx';
-import { editedPlanet } from '../lib/rights.ts';
+import { canSeeAsPlayer, editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
@@ -29,7 +30,8 @@ export function SettingsPanel() {
   const open = useStore((s) => s.ui.panels.settings);
   const close = useStore((s) => s.closePanel);
   const [tab, setTab] = useState<Tab>('display');
-  const superAdmin = useMe()?.superAdmin === true;
+  const me = useMe();
+  const superAdmin = me?.superAdmin === true;
   const tabs = TABS.filter((t) => t.key !== 'accounts' || superAdmin);
   useEffect(() => {
     if (!open) return;
@@ -45,6 +47,11 @@ export function SettingsPanel() {
     <section className={tab === 'display' || tab === 'sound' || tab === 'experimental' ? 'auth-card settingsWindow' : 'auth-card settingsWindow wide'} role="dialog" aria-label="Settings">
       <header className="settingsHeader">
         <h1>Settings</h1>
+        {canSeeAsPlayer(me) && (
+          <a className="settingsHub" href="/">
+            Tools
+          </a>
+        )}
         <button type="button" className="closeChat" onClick={() => close('settings')} aria-label="Close the settings">
           X
         </button>

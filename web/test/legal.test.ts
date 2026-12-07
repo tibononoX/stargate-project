@@ -44,12 +44,12 @@ describe('the legal page', () => {
     expect([...keys, ...layout].sort()).toEqual(['addressBookOpen', 'ambience', 'ambienceVolume', 'bookmarks', 'browserAnimations', 'character', 'characterFigure', 'chatAudio', 'chatOpen', 'dhdOpen', 'fpsCounter', 'fpsLimit', 'graphicsCard', 'muted', 'perfOverlay', 'planetDetailsOpen', 'sessionLog', 'starSystemOpen', 'userListOpen', 'volume']);
     const users = (dir: string): string[] =>
       readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => {
-        // The local benches and the horizon tuner (a dev page, not built) are not the site.
-        if (e.isDirectory()) return e.name === 'dev' || e.name === 'tuner' ? [] : users(`${dir}${e.name}/`);
+        // The local benches (never in the repo or the build) are not the site.
+        if (e.isDirectory()) return e.name === 'dev' ? [] : users(`${dir}${e.name}/`);
         return /\.tsx?$/.test(e.name) && /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(source(`${dir}${e.name}`)) ? [`${dir}${e.name}`] : [];
       });
-    expect(users('').sort()).toEqual(['lib/sections.ts', 'lib/sessionStore.ts', 'lib/socket.ts', 'lib/store.ts', 'viewer/SceneViewer.tsx']);
-    for (const text of ['volume', 'whether the sound is muted', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', "whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked", 'which panels are open', 'which sections of the settings are open', "scene viewer&apos;s last view", 'the presets saved in it', 'addresses you bookmark', 'reloaded once', 'last five sessions']) expect(page).toContain(text);
+    expect(users('').sort()).toEqual(['lib/sections.ts', 'lib/sessionStore.ts', 'lib/socket.ts', 'lib/store.ts', 'tuner/CharacterTuner.tsx', 'tuner/HorizonTuner.tsx', 'tuner/SunTuner.tsx', 'tuner/sound/SoundTester.tsx', 'viewer/SceneViewer.tsx']);
+    for (const text of ['volume', 'whether the sound is muted', 'chat sound', 'frame rate limit', 'whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape', "whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked", 'which panels are open', 'which sections of the settings are open', "scene viewer&apos;s last view", 'which only its admins can open', 'what the pages that tune the sounds, the event horizon, the low sun and the character are set to', 'the presets saved in it', 'addresses you bookmark', 'reloaded once', 'last five sessions']) expect(page).toContain(text);
   });
 
   it('says who sees the experimental character, and that nothing of him is kept (server realtime/server.ts)', () => {

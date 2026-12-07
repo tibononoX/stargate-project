@@ -1,0 +1,13 @@
+/* A tool's own page: as its development page is, without the game's own rules for the page. */
+.tool-page,
+.tool-page body {
+  margin: 0;
+  height: auto;
+  overflow: auto;
+  background: rgb(17, 17, 17);
+  color: rgb(220, 220, 220);
+}
+/* (Some draw on the page itself, below it.) */
+.tool-page #root:empty {
+  display: none;
+}

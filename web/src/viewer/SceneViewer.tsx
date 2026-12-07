@@ -1,4 +1,4 @@
-// The scene viewer, at /viewer (linked from nowhere: for those who have the link; its own chunk): a planet's
+// The scene viewer, at /viewer (for admins, on the hub; its own chunk): a planet's
 // landscape and gate under conditions picked by hand: the biome and its look or season, the hour and day, the
 // weather (its kind, and any of its and its clouds' numbers by hand: WeatherEditor.tsx), the puddles (the puddle tool: how full, a flood, the rain on them), the air, the star, the moons, the gas
 // giant (its kind, size, place, tilt, colour, storm and rings, as the full planet editor offers them), the gate open

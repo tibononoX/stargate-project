@@ -1385,6 +1385,15 @@ input[type='checkbox']:disabled {
   padding-right: 28px;
 }
 
+/* The admins' way to the tools (hub/Hub.tsx). */
+.settingsWindow .settingsHub {
+  position: absolute;
+  top: 50%;
+  right: 56px;
+  transform: translateY(-50%);
+  color: rgb(238, 127, 79);
+}
+
 /* Tabs in the menus' style: each a button (grey, dark edge, rounded on top) on a strip edged in orange; the open
    one in the panel's own colour, edged in orange, joined to what it shows. */
 .settingsWindow .settingsTabs {

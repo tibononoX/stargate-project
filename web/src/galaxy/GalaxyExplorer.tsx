@@ -1,5 +1,5 @@
-// The galaxy explorer (/galaxyexplorer: its own chunk, linked from nowhere, noindex, no game session; the owner's request,
-// 2026-12-07, to share with friends): the gate system's ideas to try (docs/GATE_SYSTEM.md, a draft). A galaxy of gates made from a seed and some sliders, to look at from
+// The galaxy explorer (/galaxyexplorer: its own chunk, for admins, on the hub, noindex, no game session; the owner's request,
+// 2026-12-07): the gate system's ideas to try (docs/GATE_SYSTEM.md, a draft). A galaxy of gates made from a seed and some sliders, to look at from
 // anywhere; an address dialled glyph by glyph, its sheets drawn as they come; any gate clicked, its address, what is next to it;
 // and the ideas checked: how far one gets by short hops, what stellar drift leaves, which gates share an address.
 // None of the game's gates: those are each server's own, secret. Nothing kept but which sections are open; the link holds the rest.

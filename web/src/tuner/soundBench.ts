@@ -1,4 +1,4 @@
-// Development helper (not built): what the soundscape costs, and whether a change of its code changes its sound
+// The sound bench (soundBenchMain.ts): what the soundscape costs, and whether a change of its code changes its sound
 // (docs/SOUND_PLAN.md, phase 6). The game's own mixer (lib/ambience/engine.ts) on an offline audio context, ticked each
 // second of its time as the game ticks it, in scenes made as heavy as each kind of world gets:
 //   const b = await import('/src/tuner/soundBench.ts');

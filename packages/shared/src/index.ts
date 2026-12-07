@@ -17,6 +17,7 @@ export * from './protocol.js';
 export * from './color.js';
 export * from './environment.js';
 export * from './palette.js';
+export * from './tools.js';
 export * from './weather.js';
 export * from './ground.js';
 export * from './lightning.js';

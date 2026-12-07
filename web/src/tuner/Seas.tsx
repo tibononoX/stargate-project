@@ -1,4 +1,4 @@
-// Many real beaches at once (a dev page, not built: web/seas.html), to look at their sea (lib/sea.ts, lib/glSea.ts) as the
+// Many real beaches at once (web/seas.html in development, /tools/seas for admins), to look at their sea (lib/sea.ts, lib/glSea.ts) as the
 // worlds really have it, not a scene set by hand (the owner's rule for the skies: web/skies.html): each a world by its
 // seed at a moment of its own day, its own weather, the whole scene drawn by the game, one after the other on one stage,
 // each then laid on the sheet.

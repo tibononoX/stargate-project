@@ -1032,6 +1032,20 @@ the canon worlds that answer are among them, the players' planets on top.
   (the owner: intended). Others may see its name in the player list or a notice (no big deal, the owner).
 - A hidden world's data comes with the snapshot (`Snapshot.planet`; protocol 2). The address book's "Found" filter.
 
+### The hub (the owner's request of 2026-12-07)
+
+Done. The site's home page, `/`, is the hub: every tool made so far, and whatever tool comes next (the owner's rule). The game is at
+`/play`; the other addresses are unchanged.
+
+- **Admins and the super admin only**: the server sends anyone else asking for `/`, `/viewer`, `/galaxyexplorer` or `/tools/...` to
+  `/play`, and the tools' code (`/assets/tools`) is a 404 for them, however its address is written (server `guardTools`).
+- **After a link on another site** the browser holds back the session's cookie, so the server can't tell who it is yet: it gives the
+  page, which holds no tool; the page asks for the tool's code, with the cookie this time, and goes to the game if refused.
+- **The build** (`web/toolsApart.ts`) keeps what the game starts with in one file and the tools' code in `assets/tools`, and
+  fails if a tool's module would end up with the game.
+- The tuners and benches, until then development pages, are built too, at `/tools/<name>`. They need nothing the site's CSP refuses.
+- Admins have a "Tools" link in the settings window. In development nothing is guarded.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

@@ -1,17 +1,19 @@
-// A tiny router on the History API (the app has ten routes; no router package needed).
+// A tiny router on the History API (the app has eleven routes; no router package needed).
 import { useSyncExternalStore } from 'react';
 
-export type Route = 'gate' | 'login' | 'logout' | 'signup' | 'forgot' | 'reset' | 'planet' | 'viewer' | 'galaxy' | 'legal';
+export type Route = 'hub' | 'gate' | 'login' | 'logout' | 'signup' | 'forgot' | 'reset' | 'planet' | 'viewer' | 'galaxy' | 'legal';
 
 const listeners = new Set<() => void>();
 
 /**
- * Like the old app: /login, /logout, /signup, and the gate everywhere else; plus /forgot and /reset (password
- * recovery: the emailed link opens /reset), /planet, the planet editor, /legal (legal notice, credits, privacy)
- * and /viewer, the scene viewer, and /galaxyexplorer, the galaxy explorer (linked from nowhere: for those who have the link).
+ * Like the old app: /login, /logout, /signup, and the gate everywhere else (its own address: /play, shared tools.ts);
+ * plus /forgot and /reset (password recovery: the emailed link opens /reset), /planet, the planet editor, /legal (legal
+ * notice, credits, privacy), and the tools, which the server keeps for admins: / the hub, /viewer the scene viewer,
+ * /galaxyexplorer the galaxy explorer (those under /tools are pages of their own: main.tsx).
  */
 export function routeOf(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '') return 'hub';
   if (path === '/login') return 'login';
   if (path === '/logout') return 'logout';
   if (path === '/signup') return 'signup';

@@ -1,4 +1,5 @@
 // Login and logout. After either, the socket is reopened so the server sees the new identity.
+import { GAME_PATH } from '@stargate/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
@@ -35,7 +36,7 @@ export function LoginPage() {
     try {
       await api.login(email, password);
       await sessionChanged();
-      navigate('/', { replace: true });
+      navigate(GAME_PATH, { replace: true });
     } catch (e) {
       setError(e instanceof ApiError ? (e.code === 'rate_limited' ? 'Too many attempts, try again later' : e.message) : 'Something went wrong');
     } finally {
@@ -47,7 +48,7 @@ export function LoginPage() {
     return (
       <AuthFrame title="Log in">
         <p>You are logged in as {me.username}.</p>
-        <button type="button" onClick={() => navigate('/')}>
+        <button type="button" onClick={() => navigate(GAME_PATH)}>
           Back to the gate
         </button>
       </AuthFrame>
@@ -89,7 +90,7 @@ export function LoginPage() {
           Sign up
         </button>{' '}
         or{' '}
-        <button type="button" className="link" onClick={() => navigate('/')}>
+        <button type="button" className="link" onClick={() => navigate(GAME_PATH)}>
           play as a guest
         </button>
       </p>
@@ -103,7 +104,7 @@ export function LogoutPage() {
       .logout()
       .catch(() => undefined)
       .then(() => sessionChanged())
-      .then(() => navigate('/', { replace: true }));
+      .then(() => navigate(GAME_PATH, { replace: true }));
   }, []);
   return (
     <AuthFrame title="Log out">

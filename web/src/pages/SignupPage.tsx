@@ -5,7 +5,7 @@
 // panel on the right (on a narrow screen, the render on top and the form under it). Its gate address is its seed's
 // (shared address.ts seededAddress, drawn again by the server), and the planet is final once made (the owner's rule,
 // 2026-12-05): its seed, its world and its address never change after, so the player confirms before it is made.
-import { PASSWORD_MIN, PLANET_NAME_MAX, USERNAME_MAX, glyphById, isGuestLikeName, isPlanetColor, newPlanetEnvironment, seededAddress } from '@stargate/shared';
+import { GAME_PATH, PASSWORD_MIN, PLANET_NAME_MAX, USERNAME_MAX, glyphById, isGuestLikeName, isPlanetColor, newPlanetEnvironment, seededAddress } from '@stargate/shared';
 import { useState, type FormEvent } from 'react';
 import { WorldEditor, resolvedLook } from '../features/world/WorldEditor.tsx';
 import { PreviewControls, WorldRender, usePreview } from '../features/world/WorldStage.tsx';
@@ -39,7 +39,7 @@ export function SignupPage() {
     return (
       <AuthFrame title="Sign up">
         <p>You already have an account and a planet.</p>
-        <button type="button" onClick={() => navigate('/')}>
+        <button type="button" onClick={() => navigate(GAME_PATH)}>
           Back to the gate
         </button>
       </AuthFrame>
@@ -82,7 +82,7 @@ export function SignupPage() {
       if (planetOnly) await api.createPlanet(planet);
       else await api.signup({ username: account.username, email: account.email, password: account.password, planet });
       await sessionChanged();
-      navigate('/', { replace: true });
+      navigate(GAME_PATH, { replace: true });
     } catch (e) {
       if (e instanceof ApiError) setErrors({ ...e.fields, ...(Object.keys(e.fields).length === 0 ? { _: e.message } : {}) });
       else setErrors({ _: 'Something went wrong' });
@@ -187,7 +187,7 @@ export function SignupPage() {
             <button type="submit" disabled={!ready || busy || confirming}>
               {busy ? 'Creating...' : planetOnly ? 'Create my planet' : 'Create my account'}
             </button>
-            <button type="button" className="link" onClick={() => navigate('/')}>
+            <button type="button" className="link" onClick={() => navigate(GAME_PATH)}>
               Back to the gate
             </button>
           </div>

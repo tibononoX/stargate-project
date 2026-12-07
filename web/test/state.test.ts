@@ -105,8 +105,9 @@ const msg = (id: number, channel: ChatMessage['channel']): ChatMessage => ({
 });
 
 describe('routes and settings', () => {
-  it('maps addresses like the old app', () => {
-    expect(routeOf('/')).toBe('gate');
+  it('maps addresses like the old app, but for the home page: the hub, the game at /play', () => {
+    expect(routeOf('/')).toBe('hub');
+    expect(routeOf('/play')).toBe('gate');
     expect(routeOf('/login')).toBe('login');
     expect(routeOf('/planet/')).toBe('planet');
     expect(routeOf('/viewer')).toBe('viewer');

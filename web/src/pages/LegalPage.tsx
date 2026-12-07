@@ -1,6 +1,6 @@
 // Legal notice, credits and privacy (/legal, linked from the login, sign-up and planet editor pages): what this
 // fan project is and is not, whose work it uses under which licence, what it keeps about players and why.
-import { CHAT_HISTORY } from '@stargate/shared';
+import { CHAT_HISTORY, GAME_PATH } from '@stargate/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
@@ -169,9 +169,10 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, the scene viewer&apos;s and the galaxy explorer&apos;s), the scene
-              viewer&apos;s last view and the presets saved in it, under the names you give them, the addresses you
-              bookmark in the address book): stored in your own browser, never sent to the server. After an update of the game, a
+              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, and the tools&apos;), the addresses you bookmark in the address book; and, in the
+              website&apos;s tools, which only its admins can open, the scene viewer&apos;s last view and the presets saved in it,
+              under the names you give them, and what the pages that tune the sounds, the event horizon, the low sun and the
+              character are set to): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
             <li>
@@ -227,7 +228,7 @@ export function LegalPage() {
         </section>
 
         <p>
-          <button type="button" className="link" onClick={() => navigate('/')}>
+          <button type="button" className="link" onClick={() => navigate(GAME_PATH)}>
             Back to the gate
           </button>
         </p>

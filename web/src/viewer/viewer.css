@@ -29,32 +29,30 @@
   z-index: 5;
 }
 
-/* The experimental character on or off, on the render's right edge: a button of the game's right-hand column. */
+/* The experimental character on or off, on the render's right edge: a small faint tab, clear under the pointer (the
+   owner's request: discreet). */
 .vw-character {
   position: absolute;
   top: 50%;
   z-index: 5;
-  width: 37px;
-  height: 45px;
-  padding: 3px;
+  width: 24px;
+  height: 32px;
+  padding: 2px;
   transform: translateY(-50%);
-  border: solid 2px rgb(61, 45, 37);
-  border-right: none;
-  border-radius: 8px 0 0 8px;
-  background-color: rgba(65, 63, 63, 0.9);
+  border: none;
+  border-radius: 6px 0 0 6px;
+  background-color: rgba(40, 38, 38, 0.7);
+  opacity: 0.5;
   cursor: pointer;
 }
 
-.vw-character:hover {
-  border-color: rgb(116, 98, 83);
-}
-
-.vw-character-on {
-  border-color: rgb(231, 89, 26);
+.vw-character:hover,
+.vw-character:focus-visible {
+  opacity: 1;
 }
 
 .vw-character:disabled {
-  opacity: 0.5;
+  opacity: 0.2;
   cursor: default;
 }
 
