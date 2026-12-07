@@ -141,7 +141,8 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
                       winds (`starWinds`: activity over distance squared; the oval pushed in by them together), its
                       activity and cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
-                      planet's warmth, no clouds without air, a radius that holds its air: `worldLimits`,
+                      planet's warmth, its vapour by its warmest part and never chasing its own cooling (`dampest`), a seed's own
+                      world always possible, no clouds without air, a radius that holds its air: `worldLimits`,
                       `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
                       whether people can live there unprotected, and why not);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
@@ -345,7 +346,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       puddles.ts (the near ground's relief,
                       filled from its lowest hollows: puddle shapes, floods, rain rings), groundCover.ts + glCover.ts (what lies on
                       that relief, on the graphics card: ragged patches of soil, water that mirrors what is behind it
-                      (glCompositor.ts's mirror), ruffled by the wind, blown away by a hurricane (`holdNext`), frozen from its shores
+                      (glCompositor.ts's mirror), ruffled by the wind (its ripples the sea's strokes, each in the colour it sends back), blown away by a hurricane (`holdNext`), frozen from its shores
                       in, snow, hailstones), sea.ts + glSea.ts (a beach's sea, the owner's request, 2026-12-06; REBUILD_PLAN "The sea":
                       its waves are the soundscape's, ambience/ground.ts `surfWave`, each breaking as it is heard to; their height by
                       the swell, the wind, the gravity; in metres from a low eye, `EYE`; its edge `coast`, terrain.ts `groundEdge` of a

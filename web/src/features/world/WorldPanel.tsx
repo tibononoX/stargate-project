@@ -63,7 +63,7 @@ import {
   type StellarKind,
   type Variant,
 } from '@stargate/shared';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { StarMap } from '../StarMap.tsx';
 import { StarMapStill } from '../StarMapStill.tsx';
 import { Check, Group, LogSlider, Pick, Slider } from './controls.tsx';
@@ -103,6 +103,9 @@ const ORDINAL = ['First star', 'Second star', 'Third star'];
 
 const hexOf = ({ r, g, b }: Rgb) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** An air's pressure and gases, to tell one from another. */
+const airKey = ({ atmosphere: a }: Environment) => JSON.stringify([a.pressure, a.gases]);
 
 export type WorldPanelProps = {
   /** The world shown, and its seed. */
@@ -144,8 +147,18 @@ export function WorldPanel(props: WorldPanelProps) {
   const system = useMemo(() => starSystem(props.systemEnv ?? env, seed), [props.systemEnv, env, seed]);
   const limits = useMemo(() => worldLimits(env, seed), [env, seed]);
   const possible = props.possible;
-  // A change by hand, kept within what the world can be (shared limits.ts) unless the box is unticked.
-  const apply = (next: Environment) => props.onEnv(possible ? withinLimits(next, seed) : next);
+  // A change by hand, kept within what the world can be (shared limits.ts) unless the box is unticked. What its air was asked
+  // to be is kept: a sun dimmed, then as bright as before, gives back the vapour that froze out meanwhile.
+  const asked = useRef<{ held: string; air: Pick<Environment['atmosphere'], 'pressure' | 'gases'> } | null>(null);
+  const apply = (next: Environment) => {
+    if (!possible) return props.onEnv(next);
+    const now = airKey(env);
+    const { pressure, gases } = next.atmosphere;
+    const air = airKey(next) === now && asked.current?.held === now ? asked.current.air : { pressure, gases };
+    const held = withinLimits({ ...next, atmosphere: { ...next.atmosphere, ...air } }, seed);
+    asked.current = { held: airKey(held), air };
+    props.onEnv(held);
+  };
   const setEnv = (patch: Partial<Environment>) => apply({ ...env, ...patch });
   const id = (name: string) => `${ids}:${name}`;
   const [map, setMap] = useState(false);
@@ -362,7 +375,7 @@ function AirEditor({ env, limits, ch, setEnv, paintedSky }: { env: Environment; 
           hi={0}
           zero
           shown={percent(mix[gas])}
-          note={limits && limits.gases[gas] < 0.5 ? `at most ${percent(limits.gases[gas])} at ${Math.round(limits.temperature)} °C: more condenses` : undefined}
+          note={limits && limits.gases[gas] < 0.5 ? `at most ${percent(limits.gases[gas])}${gas === 'h2o' ? '' : ` at ${Math.round(limits.temperature)} °C`}: more condenses` : undefined}
           onChange={(v) => setAir({ gases: { ...air.gases, [gas]: v } })}
         />
       ))}

@@ -118,17 +118,27 @@ float rings(vec2 q) {
 vec3 mirrored(vec2 p, float lod) {
   return textureLod(u_mirror, vec2(p.x / u_mirrorOf.x, 1.0 - clamp(p.y / u_mirrorOf.y, 0.002, 0.998)), lod).rgb;
 }
-// Ripples as the scene draws things: low strokes, flat, pointed at both ends, in rows that come and go with the wind.
-// How much of one is here (0 to 1); its sign, the sky's bright side of a ripple or its dark one.
-float strokes(float rows, float across, float tall, float share) {
+// Its plain colour there: that height of what it mirrors alone, from wide about.
+vec3 wide(vec2 p) {
+  return 0.25 * (mirrored(p - vec2(260.0, 0.0), 4.6) + mirrored(p - vec2(85.0, 0.0), 4.6) + mirrored(p + vec2(85.0, 0.0), 4.6) + mirrored(p + vec2(260.0, 0.0), 4.6));
+}
+// Its ripples, as the sea's (lib/glSea.ts): low strokes, flat, pointed at both ends, in rows that bow, one to a place now
+// and then; each comes, drifts with the wind and goes. How much of one is here, its own number, where its middle is (px
+// across at the ground's far edge).
+vec3 ripple(float rows, float x, float broad, float tall, float share, float salt) {
   float row = floor(rows);
-  float x = across + 9.0 * hash2(vec2(row, 4.1));
-  vec2 id = vec2(floor(x), row);
-  if (hash2(id) >= share) return 0.0;
-  float own = hash2(id + 7.7);
-  float dx = (x - id.x - 0.5) / (0.26 + 0.22 * own);
-  float d = (0.2 + 0.2 * hash2(id + 2.9)) * (1.0 - dx * dx) - abs(rows - row - 0.5);
-  return clamp(d * tall * u_mirrorOf.w + 0.5, 0.0, 1.0) * (own < 0.5 ? -1.0 : 1.0);
+  float off = 9.0 * hash2(vec2(row, salt)) - 0.5 * u_time.y * 58.0 / broad;
+  float at = x / broad + off;
+  vec2 id = vec2(floor(at), row + salt);
+  float life = 0.42 * u_time.x * (0.7 + 0.6 * hash2(id)) + 7.0 * hash2(id + 3.1);
+  vec2 key = id + vec2(0.371 * mod(floor(life), 61.0), 0.0);
+  if (hash2(key + 1.7) >= share) return vec3(0.0);
+  life = fract(life);
+  float grown = smoothstep(0.0, 0.35, life) * smoothstep(1.0, 0.65, life);
+  float own = hash2(key + 7.7);
+  float dx = (at - id.x - 0.5) / ((0.24 + 0.24 * hash2(key + 4.4)) * (0.4 + 0.6 * grown));
+  float d = (0.2 + 0.24 * hash2(key + 2.9)) * grown * (1.0 - dx * dx) - abs(rows - row - 0.5);
+  return vec3(clamp(d * tall * u_mirrorOf.w + 0.5, 0.0, 1.0) * step(abs(dx), 1.0), own, (id.x + 0.5 - off) * broad);
 }
 
 void main() {
@@ -141,30 +151,35 @@ void main() {
   // Rows across it, a few px high far off, taller near.
   float tall = 2.6 + 8.0 * n;
   float rows = 0.125 * u_plane.y * log(1.0 + 3.08 * n);
-  // What it mirrors: hung under the line where it stands. A mirror in a dead calm; the wind cuts it into slices that slide
-  // past each other, then dulls it to the sky's plain colour; the gusts' paws pass over it.
+  // (None of its rows runs straight across the view.)
+  float bowed = rows + 2.4 * (vnoise(vec2(v_pos.x / 340.0, 3.0)) - 0.5);
+  // What it mirrors: hung under the line where it stands. A mirror in a dead calm; a light air sways it; in a breeze only
+  // its ripples still show it, in dashes, the sky's plain colour between them; the gusts' paws pass over it.
   float rough = u_water.w > 0.004 ? min(1.0, u_water.w * (0.5 + vnoise(g.xy / vec2(260.0, 190.0) - 0.35 * u_time.yz))) : 0.0;
-  vec3 seen = u_sky;
-  vec3 plain = u_sky;
-  if (u_mirrorOf.z > 0.0) {
-    vec2 at = vec2(v_pos.x, 2.0 * u_water.y - v_pos.y);
-    plain = mirrored(at, 5.0);
-    float slice = floor(rows * 0.8 + 0.4 * u_time.z);
-    float own = hash2(vec2(slice, 1.7));
-    at.x += pow(rough, 0.7) * mix(22.0, 80.0, n) * (own - 0.5 + 0.5 * sin(6.28 * own + 0.9 * u_time.y + 0.6 * u_time.z));
-    float piece = hash2(vec2(floor(g.x / 130.0 + 7.0 * own - 0.25 * u_time.y), slice + 40.0));
-    seen = mix(mirrored(at, 0.0), plain, step(piece, smoothstep(0.12, 1.0, rough)));
+  vec2 at = vec2(v_pos.x, 2.0 * u_water.y - v_pos.y);
+  bool mirrors = u_mirrorOf.z > 0.0;
+  vec3 plain = mirrors ? wide(at) : u_sky;
+  vec3 seen = plain;
+  if (mirrors && rough < 0.46) {
+    vec2 sways = vec2(vnoise(vec2(g.x / 120.0 - 0.6 * u_time.y, 0.8 * bowed + 0.7 * u_time.z)), vnoise(vec2(g.x / 150.0 - 0.4 * u_time.y + 31.0, 0.45 * bowed + 0.5 * u_time.z))) - 0.5;
+    seen = mix(mirrored(at + sqrt(rough) * tall * vec2(1.5, 2.2) * sways, min(1.0, 6.0 * rough)), plain, smoothstep(0.1, 0.46, rough));
   }
   // The lower one looks across it the more it mirrors; at one's feet its bed shows; a plain band along its shore.
   float shine = mix(0.93, 0.6, sqrt(clamp(n, 0.0, 1.0)));
   vec3 bed = u_bed * 0.72;
   vec3 c = mix(bed, seen, shine * (1.0 - 0.3 * smoothstep(0.034, 0.034 - 1.5 * edge, deep)));
   if (rough > 0.004) {
-    float far = u_time.y * 0.5;
-    float a = strokes(rows * 0.9 + 0.5 * u_time.z, g.x / 58.0 - far, tall / 0.9, 0.7 * pow(rough, 0.7));
-    float b = strokes(rows * 0.62 + 0.35 * u_time.z + 17.0, g.x / 96.0 - 0.7 * far, tall / 0.62, 0.8 * rough * rough);
-    float s = abs(b) > 0.01 ? b : a;
-    c = mix(c, mix(bed, plain, shine) * (s > 0.0 ? 1.22 : 0.78), 0.75 * abs(s));
+    float away = 0.45 * u_time.z;
+    vec3 r = ripple(0.62 * bowed + 0.7 * away + 17.0, g.x, 104.0, tall / 0.62, 0.9 * smoothstep(0.08, 0.55, rough), 3.0);
+    if (r.x < 0.01) r = ripple(0.9 * bowed + away, g.x, 62.0, tall / 0.9, 0.95 * sqrt(rough), 44.0);
+    if (r.x < 0.01) r = ripple(1.15 * bowed + 1.2 * away + 5.0, g.x, 40.0, tall / 1.15, 0.9 * sqrt(rough), 85.0);
+    if (r.x > 0.0) {
+      // Each leans one way: towards the eye, it shows what is higher up, and more of its bed; away, what is lower.
+      bool to = r.y < 0.55;
+      float lift = mix(6.0, 90.0, rough * sqrt(rough)) * (0.4 + 1.2 * fract(7.0 * r.y)) * (to ? -1.0 : 0.6);
+      vec3 its = mirrors ? mirrored(vec2(u_plane.z + r.z * g.z, min(at.y + lift, u_water.y - 2.0)), mix(1.8, 3.4, rough)) : u_sky;
+      c = mix(c, to ? mix(bed, its, shine * 0.8) * 0.96 : mix(bed, its, mix(shine, 1.0, 0.3)) * 1.06, (0.75 + 0.2 * rough) * r.x);
+    }
   }
   if (u_water.z > 0.001) c = mix(c, plain * 1.2 + 0.06, 0.6 * max(rings(g.xy / 30.0), rings(g.xy / 21.0 + 17.3)));
   // Ice: white and dull, from the shores in (the shallows freeze first and thaw last), its edge uneven; whitest along
@@ -178,6 +193,8 @@ void main() {
   // The soil soaked dark along the shore.
   float soaked = 0.42 * u_shore * smoothstep(-${SOAKED.toFixed(2)}, -${(SOAKED * 0.8).toFixed(3)}, deep);
   float inside = clamp(deep / edge + 0.5, 0.0, 1.0);
+  // (Its grain, under a step of colour: a dim sky's slow shades would show in bands.)
+  c += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
   o = mix(vec4(u_bed, 1.0) * soaked, vec4(c, 1.0), inside) * cut;
 }`;
 

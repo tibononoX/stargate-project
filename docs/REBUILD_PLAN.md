@@ -1052,6 +1052,19 @@ Done. The site's home page, `/`, is the hub: every tool made so far, and whateve
   or all at once. **Seas** shows one beach filling the window, the others at a click.
 - **The address book** keeps its filters in the browser; the current planet can be a favourite.
 
+### The puddles' reflections, the rain's band, the cooling worlds (the owner, 2026-12-07)
+
+- **The puddles as the sea** (`glCover.ts` FS_WATER): a breeze cut what they mirror into square blocks and bands. Now a dead calm is a
+  mirror, a light air sways it, and from a breeze up each ripple is a flat pointed stroke in the colour it would send back (what is
+  higher up, leaning towards the eye; lower, leaning away), coming, drifting and going; the gate shows in dashes, then not at all.
+  A dim sky's shades no longer band (a grain under one step of colour).
+- **The rain's band**: a gust turned the whole sheet of rain about the view's middle, so a band there stood still while the rest
+  swung. What falls now falls at set slants 6° apart, the drops of one going as those of the next come (`slantsOf`); the ash is not
+  turned by the gusts at all. About 15 % more of the rain's own cost.
+- **The worlds that froze when edited** (shared `limits.ts` `dampest`): "Possible" held a world's vapour to its mean warmth, and each bit
+  taken away cooled it further: one wet world in four cooled at the first slider moved. Vapour is now held by the world's warmest
+  part, worked out once; a seed's own world is always possible; a sun dimmed then brightened gives the vapour back.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.

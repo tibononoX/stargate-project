@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERE_PRESETS, holdRadius, normalizedGases, planetBody, saturation, seededWorld, surfaceTemperature, withinLimits, worldLimits, type Environment } from '../src/index.js';
+import { ATMOSPHERE_PRESETS, holdRadius, normalizedGases, planetBody, saturation, seededPlanet, seededWorld, surfaceTemperature, withinLimits, worldLimits, type Environment } from '../src/index.js';
 
 const earth = (patch: Partial<Environment> = {}): Environment => ({
   biome: 'forest',
@@ -48,13 +48,41 @@ describe("a world's limits", () => {
     expect(surfaceTemperature(cold)).toBeLessThan(5);
     const held = withinLimits(cold, 3);
     const x = normalizedGases(held.atmosphere);
-    const kelvin = surfaceTemperature(held) + 273.15;
-    expect(x.h2o * held.atmosphere.pressure).toBeLessThanOrEqual(saturation('h2o', kelvin) * 1.01);
+    // What its warmest part (its equator) holds, our rough warmth's slack in it.
+    const kelvin = surfaceTemperature(held) + 15 + 273.15;
+    expect(x.h2o).toBeLessThan(normalizedGases(cold.atmosphere).h2o / 100);
+    expect(x.h2o * held.atmosphere.pressure).toBeLessThanOrEqual(saturation('h2o', kelvin) * 1.6);
+    expect(withinLimits(held, 3)).toBe(held);
     expect(held.atmosphere.pressure).toBe(cold.atmosphere.pressure);
     // Nitrogen and oxygen keep their proportions.
     const before = normalizedGases(cold.atmosphere);
     expect(x.n2 / x.o2).toBeCloseTo(before.n2 / before.o2, 2);
     expect(worldLimits(held, 3).gases.h2o).toBeLessThan(0.05);
+  });
+
+  it('leaves every world as its seed made it, and does not cool one for a change that has nothing to do with its warmth', () => {
+    for (let seed = 1; seed <= 1500; seed++) {
+      const own = seededPlanet(seed);
+      expect(withinLimits(own, seed), String(seed)).toBe(own);
+    }
+    // (A swamp that froze over at the first slider moved: the owner's bug, 2026-12-07.)
+    const swamp: Environment = { ...seededPlanet(141), world: 'chosen' };
+    const moved = { ...swamp, day: { ...swamp.day, latitude: 10 }, atmosphere: { ...swamp.atmosphere, dust: 0.7 } };
+    expect(withinLimits(moved, 141)).toBe(moved);
+  });
+
+  it('cools a wet world no faster than its sun is dimmed, until it freezes over; held once, it stays as it is', () => {
+    const swamp: Environment = { ...seededPlanet(141), world: 'chosen' };
+    const dimmed = (share: number): Environment => ({ ...swamp, star: { ...swamp.star, insolation: swamp.star.insolation * share } });
+    for (const share of [0.98, 0.95, 0.9]) expect(surfaceTemperature(withinLimits(dimmed(share), 141))).toBeCloseTo(surfaceTemperature(dimmed(share)), 5);
+    let last = Infinity;
+    for (let share = 1; share > 0.15; share -= 0.02) {
+      const held = withinLimits(dimmed(share), 141);
+      expect(surfaceTemperature(held)).toBeLessThan(last);
+      last = surfaceTemperature(held);
+      expect(withinLimits(held, 141), String(share)).toBe(held);
+    }
+    expect(last).toBeLessThan(-90);
   });
 
   it('thins an air too cold to stay airborne to what does (a Pluto)', () => {

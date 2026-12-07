@@ -98,14 +98,6 @@ and the springs' at first need: Chulak's whole scene drawn at 3.1 s in Floorp, f
   The gate art (26 % of the chunk) is the SVGO item above.
 Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
 
-### The puddles' reflections: banded, and closer to the sea's (the owner, 2026-12-07)
-What the puddles mirror is cut into hard horizontal bands and steps: the gate's reflection comes out in blocks (the owner's
-picture: a lantern world's marsh, dim light, large pools). In `glCover.ts` a wind cuts the mirror into slices that slide apart, and
-some pieces of them turn plain (`rough`, `piece`): on large pools those slices are what shows. To fix, and perhaps to redo as the
-sea is drawn (`glSea.ts`: ripples in metres seen in perspective, the sky and the land mirrored by the slope of each).
-The rules stay: a mirror only in a dead calm, flat and crisp, never photographic. Judge on real marshes, floods and rain, calm and windy.
-Waits on: its turn.
-
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines

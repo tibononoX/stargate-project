@@ -388,7 +388,7 @@ export function biomeForColors(colors: { front: string; mid: string }, seed: num
   return l < 0.3 && h < 320 ? 'fungal' : 'crystal';
 }
 
-const BIOME_AIR: Record<Biome, Atmosphere> = {
+export const BIOME_AIR: Record<Biome, Atmosphere> = {
   desert: { pressure: 0.9, gases: { ...EARTH_AIR, h2o: 0.002 }, dust: 0.15, haze: 0, clouds: 0.05 },
   forest: { pressure: 1, gases: { ...EARTH_AIR, h2o: 0.015 }, dust: 0.03, haze: 0.05, clouds: 0.45 },
   jungle: { pressure: 1.1, gases: { ...EARTH_AIR, h2o: 0.03 }, dust: 0.02, haze: 0.15, clouds: 0.6 },

@@ -797,12 +797,16 @@ void main() {
 // or not by its own number, so more of them fall as more is filled; each column at its own pace. A drop of rain is a
 // streak, bright at its head; a flake a soft disc, swaying; a hailstone a disc with a faint trail. In a downpour in
 // sheets (a noise sweeping past). In front, their splashes on the ground's plane, and the spray over it.
+// As a gust changes its slant it is never turned: it would turn about the view's middle, what falls there standing still
+// while the rest swings sideways (the owner's bug, 2026-12-07: a band across the view the wind didn't touch). It falls at
+// set slants, the two nearest its own at once, the drops of one going as those of the next come (`slantsOf`).
 const DROP_LAYERS = 4;
 const DROP_ROWS = 256;
 const SPLASH_S = 0.26;
 const FS_DROPS = `#version 300 es
 precision highp float;
 in vec2 v_pos;
+${ZERO_GLSL}
 // 0 rain, 1 snow, 2 hail.
 uniform int u_what;
 uniform int u_count;
@@ -811,8 +815,9 @@ uniform int u_count;
 uniform vec4 u_layer[${DROP_LAYERS}];
 uniform vec4 u_drop[${DROP_LAYERS}];
 uniform vec4 u_fallen[${DROP_LAYERS}];
-// The way it falls (cos, sin), the view's middle.
-uniform vec4 u_turn;
+// Its two slants: each one's cos and sin, the share of its drops that fall, its number; the view's middle.
+uniform vec4 u_turn[2];
+uniform vec2 u_mid;
 uniform vec3 u_color;
 // How much it comes in sheets, how far they have swept by; the splashes, the spray.
 uniform vec4 u_air;
@@ -834,15 +839,19 @@ float vnoise(vec2 p) {
 }
 
 void main() {
-  vec2 d = v_pos - u_turn.zw;
-  // Across its fall and along it.
-  vec2 p = vec2(d.x * u_turn.x + d.y * u_turn.y, -d.x * u_turn.y + d.y * u_turn.x);
+  vec2 d = v_pos - u_mid;
   float sheet = u_air.x > 0.01 ? mix(1.0, 0.3 + 1.4 * vnoise(vec2(v_pos.x / 380.0 - u_air.y, v_pos.y / 1400.0 + 0.3 * u_air.y)), u_air.x) : 1.0;
   float a = 0.0;
-  for (int i = 0; i < ${DROP_LAYERS}; i++) {
-    if (i >= u_count) break;
+  for (int k = 0; k < ${2 * DROP_LAYERS} + u_zero; k++) {
+    int i = k % ${DROP_LAYERS};
+    vec4 turn = u_turn[k / ${DROP_LAYERS}];
+    if (i >= u_count || turn.z <= 0.0) continue;
+    // Across its fall and along it.
+    vec2 p = vec2(d.x * turn.x + d.y * turn.y, -d.x * turn.y + d.y * turn.x);
     vec4 l = u_layer[i];
     vec4 q = u_drop[i];
+    // (Other drops at each slant: those of two never cross at the view's middle.)
+    p.x += turn.w * l.x;
     float c = floor(p.x / l.x);
     float sorted = 4.0 * hash2(vec2(c, q.z));
     vec4 w = u_fallen[i];
@@ -851,7 +860,9 @@ void main() {
     float row = floor(y / l.y);
     float fy = y - row * l.y;
     vec2 id = vec2(c, mod(row, ${DROP_ROWS}.0) + 7.31 * q.z);
-    if (hash2(id) >= q.x * sheet) continue;
+    // (Each of its drops comes and goes at its own share of this slant.)
+    float shown = clamp(8.0 * (1.125 * turn.z - hash2(id) / max(q.x * sheet, 0.0001)), 0.0, 1.0);
+    if (shown <= 0.0 || hash2(id) >= q.x * sheet) continue;
     float at = hash2(id + 11.7);
     float big = 0.6 + 0.8 * hash2(id + 23.1);
     float r = l.w * (u_what == 0 ? mix(0.85, 1.15, big - 0.4) : big);
@@ -869,7 +880,7 @@ void main() {
       drop = smoothstep(r + 0.7, r * (u_what == 1 ? 0.35 : 0.8), length(vec2(e.x, max(0.0, abs(e.y) - stem)))) * (1.0 - 0.7 * min(1.0, abs(e.y) / (stem + r)) * step(1.0, stem));
       if (u_what == 2) drop = max(drop, 0.32 * clamp((0.8 * r * (1.0 + e.y / l.z) - abs(e.x)) * u_dpr + 0.5, 0.0, 1.0) * step(e.y, 0.0) * step(-l.z, e.y));
     }
-    a += (1.0 - a) * drop * q.y;
+    a += (1.0 - a) * drop * shown * q.y;
   }
   // On the ground's plane (its depth, its cells): each a splash now and then, a little crown opening as it goes.
   if (u_air.z > 0.003 && v_pos.y > u_ground.x) {
@@ -974,6 +985,16 @@ const clipBoxes = new Map<string, Rect | null>();
  * what it hides (over the lights behind it: the bloom's). `mirror`: what the water mirrors (lib/glCompositor.ts).
  */
 export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null; /** The server's time, ms: the sea's waves. */ clock?: number; /** Where the frame is drawn. */ target?: { fbo: WebGLFramebuffer | null; width: number; height: number } };
+
+/** The set slants what falls drop by drop falls at, degrees apart. */
+const SLANT_STEP = 6;
+
+/** The two set slants about `angle` (degrees), and the share of the drops at each: one alone near it, both half way between them. */
+export function slantsOf(angle: number): { nth: number; angle: number; share: number }[] {
+  const nth = Math.floor(angle / SLANT_STEP);
+  const share = Math.min(1, Math.max(0, 2 * (angle / SLANT_STEP - nth) - 0.5));
+  return [{ nth, angle: nth * SLANT_STEP, share: 1 - share }, { nth: nth + 1, angle: (nth + 1) * SLANT_STEP, share }];
+}
 
 /**
  * A falling layer's slant (degrees) in a gust: what falls is blown sideways as fast as the wind blows, so the slant's
@@ -1718,7 +1739,8 @@ export class PassDrawer {
         gl.uniform4f(p.u.u_color!, c[0] * layer.opacity, c[1] * layer.opacity, c[2] * layer.opacity, layer.opacity);
         gl.uniform2f(p.u.u_size!, ...layer.size);
         gl.uniform2f(p.u.u_shift!, ...(frame.still ? ([0, 0] as [number, number]) : fallShift(layer, frame.t)));
-        const angle = slantIn(layer.angle, frame.gust);
+        // (Never turned by the gusts: it would swing about the view's middle, see FS_DROPS.)
+        const angle = layer.angle;
         const turn = (angle * Math.PI) / 180;
         const cos = Math.abs(Math.cos(turn));
         const sin = Math.abs(Math.sin(turn));
@@ -1978,8 +2000,8 @@ export class PassDrawer {
           p.u.u_fallen!,
           layers.flatMap((l) => [0.84, 0.95, 1.06, 1.17].map((pace) => come(`${pass.what}|${l.period}|${pace}`, l.speed * pace, l.period * DROP_ROWS, l.period * 77 * pace))),
         );
-        const turn = (slantIn(pass.angle, frame.gust) * Math.PI) / 180;
-        gl.uniform4f(p.u.u_turn!, Math.cos(turn), Math.sin(turn), pass.view.width / 2, pass.view.height / 2);
+        gl.uniform4fv(p.u.u_turn!, slantsOf(slantIn(pass.angle, frame.gust)).flatMap((s) => [Math.cos((s.angle * Math.PI) / 180), Math.sin((s.angle * Math.PI) / 180), s.share, 173 * s.nth]));
+        gl.uniform2f(p.u.u_mid!, pass.view.width / 2, pass.view.height / 2);
         gl.uniform3f(p.u.u_color!, pass.color.r / 255, pass.color.g / 255, pass.color.b / 255);
         gl.uniform4f(p.u.u_air!, pass.sheets, come(`${pass.what}|sheets`, pass.sweep / 380, 4096, 0), pass.splash, pass.spray);
         const t = frame.still ? 0 : frame.t;
