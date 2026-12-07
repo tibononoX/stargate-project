@@ -17,8 +17,8 @@ const arm = (a: Partial<Record<keyof Arm, number>>): Arm => {
   return out;
 };
 
-/** Going at a pace: `phase` of his stride (0: his left heel comes down), `speed` m/s; `load`: how tired he is, 0 to 1; `bobs`: how much his hips go up and down by this as he runs (not when his weight does it: balance.ts). */
-export function goingHold(phase: number, gait: Gait, speed: number, manner: Manner, load = 0, bobs = 1): Hold {
+/** Going at a pace: `phase` of his stride (0: his left heel comes down), `speed` m/s; `load`: how tired he is, 0 to 1. */
+export function goingHold(phase: number, gait: Gait, speed: number, manner: Manner, load = 0): Hold {
   const p = phase * TAU;
   const { run } = gait;
   const sprint = between(4.4, 6, speed);
@@ -27,7 +27,7 @@ export function goingHold(phase: number, gait: Gait, speed: number, manner: Mann
   const wave = (at: number) => Math.cos(p - at * TAU);
   const twice = (at: number) => Math.cos(2 * (p - at * TAU));
   // Walking, the hips are highest over the standing leg; running, lowest.
-  const bob = mix(0.018 * full * full * twice(0.28), -0.043 * bobs * twice(0.13), run);
+  const bob = mix(0.018 * full * full * twice(0.28), -0.043 * twice(0.13), run);
   const height = mix(LEG - 0.007 - 0.018 * full * full, 0.902 - 0.012 * sprint, run) + bob;
   const lean = mix(3.4 + 1.2 * full, mix(7.5, 15, sprint), run) + 3 * load * (1 - sprint);
   const nod = mix(1.1 * full * twice(0.04), 2.2 * twice(0.2), run);

@@ -326,8 +326,7 @@ export function swings(f: Foot, by: number, to: Spot, heading: number, how: Mann
   // Up a step it rises early, down one it comes late.
   const base = mix(a.y, end[1], rise > 0.05 ? mix(u, ease(u / 0.6), 0.8) : rise < -0.05 ? mix(u, ease((u - 0.3) / 0.7), 0.85) : u);
   const lift = how ? liftAt(how.gait, u) : { up: Math.sin(Math.PI * u) * mix(0.022, 0.06, Math.min(1, far / 0.3)), pitch: -Math.sin(Math.PI * u) * (1 - u) * mix(5, 16, Math.min(1, far / 0.3)) * RAD };
-  // (A quick step stays low: a shin only goes so fast.)
-  const full = how ? how.gait.full * mix(0.35, 1, how.long) * clamp(1 / (Math.max(f.rate, 0.1) * 0.3), 0.3, 1) : 1;
+  const full = how ? how.gait.full * mix(0.35, 1, how.long) : 1;
   const ahead = how ? clamp(how.ahead, 0, 1) : 1;
   const slope = mix(a.slope, lands, how ? ease(u / 0.9) : ease(u * 1.6)) + lift.pitch * Math.min(1, full) * mix(0.25, 1, ahead);
   const path = base + lift.up * full * mix(0.6, 1, ahead);

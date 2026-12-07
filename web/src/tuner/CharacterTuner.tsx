@@ -6,8 +6,7 @@ import { biomeColors, seededPlanet, starSystem, type Biome, type Figure } from '
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../app.css';
 import { SceneStage } from '../features/SceneStage.tsx';
-import { BALANCE } from '../lib/character/anim/balance.ts';
-import { CLOCK, G, MOVES, MOVES_DEFAULTS, SNAPPY, type Moves } from '../lib/character/moves.ts';
+import { CLOCK, G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
 import { useStore } from '../lib/store.ts';
 import { timeAt } from '../viewer/conditions.ts';
 import { courseProps, farGate } from './character/course.ts';
@@ -79,8 +78,6 @@ function load(): Moves {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;
     // (Kept before there was a sprint: its run was one.)
     if (saved && !('sprint' in saved)) for (const k of ['run', 'stepsRun']) delete saved[k];
-    // (Nor his starts and stops, as they were before his body had a weight.)
-    for (const [k, v] of Object.entries(SNAPPY)) if (saved && saved[k] === v) delete saved[k];
     return { ...MOVES_DEFAULTS, ...(Object.fromEntries(Object.entries(saved ?? {}).filter(([k, v]) => k in MOVES_DEFAULTS && typeof v === 'number')) as Partial<Moves>) };
   } catch {
     return { ...MOVES_DEFAULTS };
@@ -119,13 +116,10 @@ export function CharacterTuner() {
     window.addEventListener('resize', resized);
     return () => window.removeEventListener('resize', resized);
   }, []);
-  const [weight, setWeight] = useState(true);
   useEffect(() => {
-    Object.assign(MOVES, moves, weight ? {} : SNAPPY);
-    BALANCE.on = weight;
+    Object.assign(MOVES, moves);
     localStorage.setItem(STORE, JSON.stringify(moves));
-  }, [moves, weight]);
-  useEffect(() => () => void (BALANCE.on = true), []);
+  }, [moves]);
 
   useEffect(() => {
     CLOCK.speed = speed;
@@ -196,10 +190,6 @@ export function CharacterTuner() {
             <option value={0.1}>A tenth</option>
           </select>
         </Row>
-        <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
-          <input type="checkbox" checked={weight} onChange={(e) => setWeight(e.target.checked)} />
-          His body has a weight, which only his feet move (off: as it was before, with its quicker starts and stops)
-        </label>
         <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
           <input type="checkbox" checked={far} onChange={(e) => setFar(e.target.checked)} />
           Seen from further off (the whole course)

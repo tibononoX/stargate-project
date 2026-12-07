@@ -6,14 +6,13 @@
 // Any model with a person's skeleton moves by it (rig/model.ts), by how long its legs are. Pure: the same moves give the
 // same poses.
 import type { CueKind } from '../cues.ts';
-import { DUCK, TALL, carriedAt, groundFor, steepAt, surfaceAt, topOf, type Ground } from '../ground.ts';
+import { carriedAt, groundFor, steepAt, surfaceAt, topOf, type Ground } from '../ground.ts';
 import { JUMP, RUN, WALK, type Mover } from '../moves.ts';
 import { RAD, add, between, chase, clamp, ease, eased, length, mix, scale, sub, toward, turnTo, type Eased, type V3 } from '../rig/math.ts';
 import { skinOf, type Model } from '../rig/model.ts';
 import { mixArm, mixHold, posed, type Bend, type FootAt, type Hold, type Posed } from '../rig/pose.ts';
 import { BONE, REFERENCE_JOINTS } from '../rig/skeleton.ts';
 import { actPose, inReach } from './acts.ts';
-import { BALANCE, GRAVITY, MOST, catches, outOfWalls, springs, weighed, weightOf, type Aim, type Weight } from './balance.ts';
 import { BODY, EVEN, STAIR_STRIDE, comeDown, footAtHome, gaitOf, heelFor, home, lifted, putDown, rocker, stanceSlope, stays, swings, tooHigh, ways, type Foot, type Stance } from './feet.ts';
 import { GESTURES, IDLE, gestured, intoGesture, type GestureName } from './gestures.ts';
 import { MANNERS, airFoot, airHold, crouchedHold, easyHold, goingHold, shares, type Manner } from './holds.ts';
@@ -34,7 +33,7 @@ export type Did = { kind: CueKind; at: V3; force: number; side: 0 | 1; part?: 'h
  * the speed his back and arms go at (m/s), how much they run, and how fully they go (his legs change sooner);
  * how far his hips still are from where they should be, into an act, out of one or stopped by a wall, m.
  */
-const FOLLOWS = ['hips', 'shoulders', 'low', 'air', 'wound', 'forward', 'aside', 'lift', 'sink', 'on', 'left', 'up', 'shield', 'chill', 'arms', 'steep', 'goes', 'run', 'full', 'squat', 'slipX', 'slipY', 'slipZ'] as const;
+const FOLLOWS = ['hips', 'shoulders', 'low', 'air', 'wound', 'forward', 'aside', 'lift', 'sink', 'on', 'left', 'up', 'shield', 'chill', 'arms', 'steep', 'goes', 'run', 'full', 'slipX', 'slipY', 'slipZ'] as const;
 type Follows = Record<(typeof FOLLOWS)[number], Eased>;
 
 /** Lengths and speeds in shares of the model's size, but for what `skin` and `pose` give. */
@@ -52,11 +51,6 @@ export type Walker = {
   follows: Follows;
   /** Where he was the last time, how fast he went, and what carried him, how high. */
   last: { x: number; y: number; z: number; vx: number; vz: number; carried: number; facing: number };
-  /** The middle of his weight, which only his feet move (balance.ts). */
-  weight: Weight;
-  /** How high he means it to be. */
-  high: number;
-  onSteps: boolean;
   /** His speed's own change, m/s². */
   ax: number;
   az: number;
@@ -119,15 +113,10 @@ const PIVOT = 6.5;
 const TWISTED = 62 * RAD;
 /** Further from under him than this, m, a foot on the ground has to leave. */
 const TRAILS = 0.78;
-const STRETCHED = 0.64;
 /** His shortest stride (two steps), s. */
 const QUICKEST = 0.38;
 /** His speed changes no faster than this of his own, m/s². */
 const STOPPED = 45;
-/** How much of his lean his back takes, as he speeds up, brakes or turns. */
-const LEANS = 0.62;
-/** Braking, he sits back on his hips, his back nearly upright. */
-const LEANS_BACK = 0.12;
 /** Landing on his way this fast, m/s, he runs on from one foot. */
 const RUNS_ON = 1.3;
 
@@ -164,11 +153,6 @@ function clearOfWalls(g: Ground, m: { x: number; y: number; z: number }): ((p: V
   };
 }
 
-/** Standing, the middle of his weight is this far ahead of his ankles, m. */
-const FORE = 0.035;
-/** His weight where he means to be. */
-const weightAt = (m: Mover, y: number): Weight => ({ x: m.x + Math.sin(m.facing) * FORE, y, z: m.z + Math.cos(m.facing) * FORE, vx: m.vx, vy: m.vy, vz: m.vz, helped: 0 });
-
 /** Someone standing where `at` is. */
 export function walkerAt(at: Mover, ground: Ground, model: Model, who = model.name, seed = 1): Walker {
   const m = moverFor(at, model.size);
@@ -179,7 +163,7 @@ export function walkerAt(at: Mover, ground: Ground, model: Model, who = model.na
   const pose = posed(model, { x: at.x, y: at.y, z: at.z, facing: at.facing }, hold, feet);
   const swings = swung(model, pose, null, 0);
   const follows = Object.fromEntries(FOLLOWS.map((f) => [f, eased(f === 'hips' || f === 'shoulders' ? m.facing : f === 'low' && m.crouched ? 1 : 0)])) as Follows;
-  return { model, manner, phase: 0, beat: 0, moving: false, pace: 0, hurry: 0, feet, follows, last: { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing }, weight: weightAt(m, weightOf(pose)[1] / model.size), high: weightOf(pose)[1] / model.size, onSteps: false, ax: 0, az: 0, rising: 0, apart: 0, lead: 0, fell: 0, grounded: true, dip: 0, dipping: 0, hard: 0, time: 0, onto: 1, shift: 0.9, gesture: null, tired: 0, breath: 0, acts: false, act: 0, held: [false, false], before: null, hold, pushed: [0, 1].map(() => [eased(), eased(), eased()] as const), swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, hipsV: [0, 0, 0], skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
+  return { model, manner, phase: 0, beat: 0, moving: false, pace: 0, hurry: 0, feet, follows, last: { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing }, ax: 0, az: 0, rising: 0, apart: 0, lead: 0, fell: 0, grounded: true, dip: 0, dipping: 0, hard: 0, time: 0, onto: 1, shift: 0.9, gesture: null, tired: 0, breath: 0, acts: false, act: 0, held: [false, false], before: null, hold, pushed: [0, 1].map(() => [eased(), eased(), eased()] as const), swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, hipsV: [0, 0, 0], skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
 }
 
 const plus = (b: Bend, forward: number, left = 0, roll = 0): Bend => [b[0] + forward, b[1] + left, b[2] + roll];
@@ -209,13 +193,6 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   if (breath < w.breath) did.push({ kind: 'inhale', at: head, force: 0.1 + 0.8 * tired, side: 0, seconds: mix(1.6, 0.55, tired) });
 
   const last = { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing };
-  // (Up and down steps his feet go tread by tread, his body carried over them.)
-  const onSteps = m.grounded && w.follows.steep.v > (w.onSteps ? 0.08 : 0.2);
-  const balanced = BALANCE.on && !onSteps;
-  const turnsTo = BALANCE.on && m.grounded && w.grounded && !w.acts && !m.act && onSteps !== w.onSteps;
-  if (turnsTo && !onSteps) w = { ...w, weight: weightAt(m, weightOf(w.pose)[1] / size), high: weightOf(w.pose)[1] / size };
-  // (Somewhere else at once: through a gate, or put there.)
-  if (Math.hypot(m.x - w.last.x, m.z - w.last.z) > 0.6) w = { ...w, weight: weightAt(m, w.weight.y + m.y - w.last.y) };
   // Climbing: his keys say where everything is.
   if (m.act) {
     const a = inReach(w.model, actPose(m.act, size));
@@ -241,7 +218,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     const turned = follow('hips', follows.hips.v + turnTo(follows.hips.v, a.at.facing), 16);
     for (const f of ['low', 'air', 'arms', 'wound', 'forward', 'aside', 'lift', 'sink', 'on', 'left', 'up', 'shield', 'chill'] as const) follows[f] = eased();
     follows.shoulders = eased(turned);
-    return finish({ ...w, weight: weightAt(m, w.weight.y), time, tired, breath, acts: true, act: m.act.t, held, before, moving: false, pace: 0, hurry: 0, grounded: false, rising: 0, fell: 0, dip: 0, dipping: 0, hard: 0, gesture: null, last, ax: 0, az: 0, shift: 2, follows, feet: feet.map((f, i) => ({ ...w.feet[i as 0 | 1], ...f, planted: a.stands[i as 0 | 1], from: null, u: 0 })) as [Foot, Foot], did }, { ...a.at, facing: turned }, hold, feet, dt, scene, false, begins);
+    return finish({ ...w, time, tired, breath, acts: true, act: m.act.t, held, before, moving: false, pace: 0, hurry: 0, grounded: false, rising: 0, fell: 0, dip: 0, dipping: 0, hard: 0, gesture: null, last, ax: 0, az: 0, shift: 2, follows, feet: feet.map((f, i) => ({ ...w.feet[i as 0 | 1], ...f, planted: a.stands[i as 0 | 1], from: null, u: 0 })) as [Foot, Foot], did }, { ...a.at, facing: turned }, hold, feet, dt, scene, false, begins);
   }
   const climbed = w.acts;
   if (climbed) w = { ...w, acts: false, feet: w.feet.map((f) => comeDown(f, g, m)) as [Foot, Foot], last: { ...last, carried: m.y }, grounded: m.grounded, before: { hold: w.hold, feet: w.feet, left: FADE }, phase: 0.1, beat: 0.1 };
@@ -250,29 +227,22 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
 
   const gain = dt > 0 && m.grounded && w.grounded ? [(m.vx - w.last.vx) / dt, (m.vz - w.last.vz) / dt] : [0, 0];
   const most = Math.hypot(gain[0]!, gain[1]!);
-  if (most > STOPPED && !balanced) {
+  if (most > STOPPED) {
     // A wall stopped him at once: he goes on into it a little.
     follows.slipX = { v: follows.slipX.v, d: follows.slipX.d - gain[0]! * dt * size };
     follows.slipZ = { v: follows.slipZ.v, d: follows.slipZ.d - gain[1]! * dt * size };
   }
-  // (The wall stops his weight too, all but a little of it.)
-  if (most > STOPPED && balanced) w = { ...w, weight: { ...w.weight, vx: m.vx + 0.2 * (w.weight.vx - m.vx), vz: m.vz + 0.2 * (w.weight.vz - m.vz) } };
-  const sane = most > STOPPED ? (balanced ? 0 : 12 / most) : 1;
+  const sane = most > STOPPED ? 12 / most : 1;
   const ax = w.ax + (gain[0]! * sane - w.ax) * toward(40, dt);
   const az = w.az + (gain[1]! * sane - w.az) * toward(40, dt);
   // (Getting going, he steps for the speed he is about to have.)
   const gains = speed > 0.01 ? Math.max(0, (ax * m.vx + az * m.vz) / speed) : 0;
-  // (As fast as his weight really goes.)
-  const goes = balanced ? (speed + Math.hypot(w.weight.vx, w.weight.vz)) / 2 : speed;
-  const pace = m.grounded ? w.pace + (goes + Math.min(gains, 11) * (balanced ? 0.1 : 0.2) - w.pace) * toward(13, dt) : w.pace;
+  const pace = m.grounded ? w.pace + (speed + Math.min(gains, 11) * 0.2 - w.pace) * toward(13, dt) : w.pace;
   const travel = speed > 0.2 ? { x: m.vx / speed, z: m.vz / speed } : { x: Math.sin(m.facing), z: Math.cos(m.facing) };
   const steep = m.grounded ? steepAt(g, m.x, m.z, m.y, travel) : 0;
   // (On steps his strides are shorter, never hurried off his feet.)
   const stairs = follow('steep', steep, 12);
-  const braking = balanced && speed > 0.3 ? between(2, 5, -(ax * m.vx + az * m.vz) / speed) : 0;
-  const natural = gaitOf(pace, stairs > 0.02 ? mix(3.4, Math.max(STAIR_STRIDE / size, pace * QUICKEST * 1.2), Math.min(1, stairs * 1.3)) : Infinity);
-  // (Braking, he stays on the ground.)
-  const gait = braking > 0 ? { ...natural, duty: mix(natural.duty, Math.max(natural.duty, 0.55), braking), run: natural.run * (1 - 0.6 * braking) } : natural;
+  const gait = gaitOf(pace, stairs > 0.02 ? mix(3.4, Math.max(STAIR_STRIDE / size, pace * QUICKEST * 1.2), Math.min(1, stairs * 1.3)) : Infinity);
   const moving = m.grounded && speed > (w.moving ? 0.07 : 0.12);
   const hipsFace = follow('hips', follows.hips.v + turnTo(follows.hips.v, m.facing), m.grounded ? 17 : 11);
   const shoulders = follow('shoulders', follows.shoulders.v + turnTo(follows.shoulders.v, m.facing), 30);
@@ -298,26 +268,13 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     const first = going >= 0 ? going : ahead[0]! <= ahead[1]! ? 0 : 1;
     phase = (gait.duty + 0.001 + (first ? 0.5 : 0)) % 1;
   }
-  const trails = balanced ? STRETCHED : TRAILS;
-  /** Where he is, as his feet have it. */
-  const body = balanced ? { x: w.weight.x - Math.sin(m.facing) * FORE, z: w.weight.z - Math.cos(m.facing) * FORE } : m;
-  /** How far a foot is from under him: one ahead, where he is going, may be further. */
-  const strays = (f: Foot) => {
-    const [dx, dz] = [f.on.x - body.x, f.on.z - body.z];
-    const v = Math.hypot(w.weight.vx, w.weight.vz);
-    return Math.hypot(dx, dz) - (balanced && v > 0.4 ? 0.1 * Math.max(0, (dx * w.weight.vx + dz * w.weight.vz) / v / (Math.hypot(dx, dz) || 1)) : 0);
-  };
   /** How badly a foot on the ground needs to leave it: his hips turned away from it, or too far from it. */
-  const needs = (f: Foot) => (f.planted ? Math.max((Math.abs(turnTo(f.heading, hipsFace)) - 0.6 * TWISTED) / (0.4 * TWISTED), (strays(f) - 0.88 * trails) / (0.12 * trails)) : 0);
+  const needs = (f: Foot) => (f.planted ? Math.max((Math.abs(turnTo(f.heading, hipsFace)) - 0.6 * TWISTED) / (0.4 * TWISTED), (Math.hypot(f.on.x - m.x, f.on.z - m.z) - 0.88 * TRAILS) / (0.12 * TRAILS)) : 0);
   const strained = m.crouched || follows.low.v > 0.2 ? 0 : (follows.sink.v - 0.05) / 0.08;
   // He hurries his steps to turn, to brake, or to keep his feet under him.
   const brakes = speed > 0.3 ? between(5, 12, -(ax * m.vx + az * m.vz) / speed) : 0;
-  // (His weight lags what he asks of it: quick steps.)
-  const lags = balanced ? Math.max(between(0.35, 1.2, Math.hypot(m.vx - w.weight.vx, m.vz - w.weight.vz)), 0.8 * between(1.5, 4, Math.hypot(ax, az))) : 0;
-  // To push hard, ahead or back, he lowers his hips: his feet reach further.
-  const crouches = follow('squat', balanced && m.grounded ? clamp(0.03 * (Math.hypot(ax, az) - 1.5), 0, 0.13) : 0, 11);
-  const hurry = balanced && moving && !w.moving ? between(0.5, 2, most) * 0.9 : moving ? w.hurry + (clamp(Math.max(needs(feet[0]), needs(feet[1]), strained, brakes * 0.75, lags), 0, 1) - w.hurry) * toward(28, dt) : 0;
-  const quick = Math.max(1, balanced ? mix(1, gait.period / 0.38, hurry) : Math.min(1 + 1.7 * hurry, gait.period / QUICKEST));
+  const hurry = moving ? w.hurry + (clamp(Math.max(needs(feet[0]), needs(feet[1]), strained, brakes * 0.75), 0, 1) - w.hurry) * toward(28, dt) : 0;
+  const quick = Math.max(1, Math.min(1 + 1.7 * hurry, gait.period / QUICKEST));
   const gone = moving && (w.moving || landing) ? (dt / gait.period) * quick : 0;
   phase = (phase + gone) % 1;
   if (moving)
@@ -348,10 +305,8 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   const ahead = m.vx * Math.sin(m.facing) + m.vz * Math.cos(m.facing);
   const push = m.grounded ? ax * Math.sin(hipsFace) + az * Math.cos(hipsFace) : 0;
   const veer = dt > 0 ? (turnTo(w.last.facing, m.facing) / dt) * speed * clamp(speed > 0 ? ahead / speed : 0, 0, 1) : 0;
-  // Leaning as his weight is pushed: along the line from his feet through it.
-  const drawn = m.grounded ? ax * Math.cos(hipsFace) - az * Math.sin(hipsFace) : 0;
-  const forward = balanced ? follow('forward', (push > 0 ? LEANS : LEANS_BACK) * Math.atan2(push, GRAVITY), 10) : follow('forward', clamp(push * 0.014, -0.17, 0.19), 13);
-  const aside = balanced ? follow('aside', -LEANS * Math.atan2(drawn, GRAVITY), 10) : follow('aside', clamp(-veer * 0.0085, -0.2, 0.2), 11);
+  const forward = follow('forward', clamp(push * 0.014, -0.17, 0.19), 13);
+  const aside = follow('aside', clamp(-veer * 0.0085, -0.2, 0.2), 11);
   // Up and down with what carries him; what changes at once (a kerb, the top of a jump), he takes a moment over.
   const carried = m.grounded ? carriedAt(g, m.x, m.z, m.y, travel) : m.y;
   const went = carried - w.last.carried;
@@ -394,19 +349,15 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   const chilled = follow('chill', standing && scene.celsius < -12 && shift > 1 && shielded < 0.2 ? 1 : 0, 4.5);
   if (chilled > 0.3) gesture = null;
 
-  /** Where he means his weight to be. */
-  const lean2 = standing ? 0.03 * on * manner.hips : 0;
-  const aim: Aim = { x: m.x + Math.sin(m.facing) * FORE + Math.cos(m.facing) * lean2, z: m.z + Math.cos(m.facing) * FORE - Math.sin(m.facing) * lean2, vx: m.vx, vz: m.vz, ax: moving ? ax : 0, az: moving ? az : 0 };
   if (!m.grounded) {
     const way = ways(hipsFace);
     const k = toward(w.grounded ? 30 : 15, dt);
     const by = { x: m.x - w.last.x, z: m.z - w.last.z };
-    const [bx, bz] = [body.x + by.x, body.z + by.z];
     feet = feet.map((f, i): Foot => {
       const s = i ? -1 : 1;
       const leg = airFoot(rising, apart, i === lead);
       const slope = leg.slope * RAD;
-      const to = { x: bx + way.lx * s * 0.095 + way.fx * leg.ahead, z: bz + way.lz * s * 0.095 + way.fz * leg.ahead, y: rocker(slope).up + leg.up };
+      const to = { x: m.x + way.lx * s * 0.095 + way.fx * leg.ahead, z: m.z + way.lz * s * 0.095 + way.fz * leg.ahead, y: rocker(slope).up + leg.up };
       // His toes are the last to leave the ground: his hips go first, his legs straighten.
       const hip = w.pose.at[i ? BONE.rightUpperLeg : BONE.leftUpperLeg]![1] / size + m.y - w.last.y;
       const hangs = shares(rising)[0] * (i === lead ? 1 - apart : 1);
@@ -419,31 +370,21 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     const step = (side: 0 | 1): Foot => {
       let f = feet[side];
       const other = feet[1 - side]!;
-      // (His leg can't hold it any more.)
-      if (balanced && f.planted && strays(f) > trails + 0.06) f = lifted(f, !moving);
       const s = side ? -1 : 1;
       const round = { x: Math.cos(hipsFace) * s, z: -Math.sin(hipsFace) * s };
       const twist = turnTo(f.heading, hipsFace + s * 6 * RAD);
       const pivot = Math.abs(twist) > PIVOTS ? PIVOT * dt : 0;
       const turned = f.heading + Math.sign(twist) * Math.max(0, Math.abs(twist) - PIVOTS);
       if (!moving) {
-        // (Off his balance, he steps under his weight.)
-        const off = balanced && Math.hypot(body.x - m.x, body.z - m.z) > 0.08;
-        const h = home(off ? { ...m, x: body.x, z: body.z } : m, g, side, stance);
-        // (Stopped with neither foot down: one comes down at once, where it is.)
-        if (balanced && !f.planted && !other.planted && Math.hypot(f.x - body.x, f.z - body.z) < 0.6 && (f.u > other.u || (f.u === other.u && side === 0))) {
-          const under = putDown(g, m, f.x, f.z, f.heading, body);
-          return swings(f.from!.small ? f : lifted(f, true), dt / 0.08, under, f.heading, null, null, round, g, m, dt);
-        }
+        const h = home(m, g, side, stance);
         // (A stride he no longer makes: a small step, from where the foot is.)
         if (!f.planted && !f.from!.small) f = lifted(f, true);
         if (f.planted) {
           const stray = Math.hypot(f.on.x - h.x, f.on.z - h.z) > STRAY || Math.abs(turnTo(f.heading, h.heading)) > STRAY_TURN;
-          if (!stray || !(other.planted || (!balanced && other.u > 0.7))) return stays(f, 0, dt, turned, pivot);
+          if (!stray || !(other.planted || other.u > 0.7)) return stays(f, 0, dt, turned, pivot);
           f = lifted(f, true);
         }
-        // (Caught with his feet behind him, a wall before him: quickly.)
-        return swings(f, dt / (off || (balanced && Math.hypot(f.from!.ground.x - h.x, f.from!.ground.z - h.z) > 0.25) ? 0.6 * STEP_TIME : STEP_TIME), h, h.heading, null, other.planted ? other : null, round, g, m, dt);
+        return swings(f, dt / STEP_TIME, h, h.heading, null, other.planted ? other : null, round, g, m, dt);
       }
       const t = (phase + side * 0.5) % 1;
       const heading = m.facing + s * mix(6, 2, gait.run) * RAD;
@@ -476,25 +417,12 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
       const reach = gait.front / Math.max(0.4, pace);
       const line = s * mix(mix(0.105, 0.06, Math.min(1, gait.full)), 0.035, gait.run);
       const spot = { x: m.x + ((m.vx + m.vx * share) / 2) * then + speeds.x * reach + way.lx * line, z: m.z + ((m.vz + m.vz * share) / 2) * then + speeds.z * reach + way.lz * line };
-      if (balanced) {
-        // (His other foot leaves the ground then.)
-        const hip = w.pose.at[side ? BONE.rightUpperLeg : BONE.leftUpperLeg]![1] / size - m.y - crouches * 0.3;
-        const reaches = Math.sqrt(Math.max(0.06, 0.725 - (hip - 0.12) ** 2));
-        const lifts = other.planted ? Math.max(0, gait.duty - ((phase + (1 - side) * 0.5) % 1)) * (gait.period / quick) : 0;
-        const caught = catches(w.weight, aim, [other], left, lifts, gait, quick, Math.max(0.5, w.weight.y - m.y), reaches, hipsFace, s);
-        [spot.x, spot.z] = caught;
-      }
-      const to = putDown(g, m, spot.x, spot.z, heading, balanced ? { x: spot.x - way.lx * line, z: spot.z - way.lz * line } : { x: spot.x - way.lx * line, z: spot.z - way.lz * line });
+      const to = putDown(g, m, spot.x, spot.z, heading, { x: spot.x - way.lx * line, z: spot.z - way.lz * line });
       const step = stepTo(to);
       // (A short one is over sooner.)
       const rate = (quick / gait.period / (1 - gait.duty)) * mix(1.7, 1, clamp(step.long * 1.4, 0, 1));
-      // (Down as his stride has it: early or late, it makes up for it.)
-      const due = ((side * 0.5 - phase + 1) % 1 || 1) * (gait.period / quick);
-      const timed = balanced && f.u < 0.999 ? clamp((1 - f.u) / Math.max(dt, due), rate * 0.75, rate * 1.6) : rate;
-      f = { ...f, rate: f.u === 0 ? rate : f.rate + (timed - f.rate) * toward(balanced ? 25 : 9, dt) };
-      // (Falling, neither foot down: the next one comes down now.)
-      const falls = balanced && !other.planted && f.u >= other.u ? 1 + 0.7 * between(0.04, 0.14, w.high - w.weight.y) : 1;
-      return swings(f, f.rate * dt * falls, to, heading, step, other.planted ? other : null, round, g, m, dt, w.pose.at[side ? BONE.rightUpperLeg : BONE.leftUpperLeg]![1] / size - 0.34);
+      f = { ...f, rate: f.u === 0 ? rate : f.rate + (rate - f.rate) * toward(9, dt) };
+      return swings(f, f.rate * dt, to, heading, step, other.planted ? other : null, round, g, m, dt, w.pose.at[side ? BONE.rightUpperLeg : BONE.leftUpperLeg]![1] / size - 0.34);
     };
     // (A foot that comes down begins its stride.)
     const took = (side: 0 | 1) => {
@@ -530,7 +458,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
 
   const going = between(0.05, 0.8, follow('goes', pace, 16));
   const swinging = { ...gait, run: follow('run', gait.run, 11), full: follow('full', gait.full, 12) };
-  let hold = mixHold(easyHold(on, manner), goingHold(beat, swinging, pace, manner, tired, balanced ? 0 : 1), going);
+  let hold = mixHold(easyHold(on, manner), goingHold(beat, swinging, pace, manner, tired), going);
   hold = mixHold(hold, crouchedHold(beat, going, Math.min(1, swinging.full)), low);
   // (Up from a crouch, he unfolds on the way.)
   const flying = airHold(rising, apart, lead, fell, time);
@@ -542,14 +470,13 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   // (A landing bends his back as his legs take it, not all at once.)
   const jarred = hard * (1 - ease(air));
   const bowed = dip * (1 - ease(air));
-  // (His weight sinks into a landing by itself as well.)
-  const settle = (1 - 0.55 * low) * (balanced ? 0.45 : 1);
+  const settle = 1 - 0.55 * low;
   // His shoulders lead his hips round a turn, his head both.
   const lag = clamp(turnTo(hipsFace, shoulders), -0.9, 0.9);
   const looks = clamp(turnTo(shoulders, m.facing), -0.6, 0.6);
   hold = {
     ...hold,
-    up: hold.up - crouches * (1 - low) + dip * settle - 0.02 * tired * (1 - going) - 0.16 * wound,
+    up: hold.up + dip * settle - 0.02 * tired * (1 - going) - 0.16 * wound,
     hips: plus(hold.hips, forward * 0.35 - bowed * 0.75 + 0.1 * jarred + 0.16 * wound, 0, aside * 0.6 - across * 0.0022),
     spine: plus(hold.spine, forward * 0.25 - bowed * 0.55 + 0.12 * jarred + 0.1 * wound + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going), lag * 0.3),
     chest: plus(hold.chest, forward * 0.22 - bowed * 0.4 + 0.12 * jarred + 0.08 * wound + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going), lag * 0.4, aside * 0.25 - across * 0.0018),
@@ -581,46 +508,6 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     if (before) hold = { ...mixHold(before.hold, hold, ease(1 - before.left / FADE)), up: hold.up, aside: hold.aside, ahead: hold.ahead };
   }
 
-  // Where his hips have to be for his weight to be where his feet have pushed it.
-  let { weight } = w;
-  let mid = { x: m.x, z: m.z };
-  let risen = 0;
-  let { high } = w;
-  if (balanced) {
-    const guess = { x: m.x, z: m.z };
-    const whole = weightOf(posed(model, { x: guess.x * size, y: level * size, z: guess.z * size, facing: hipsFace }, hold, feet));
-    const c = scale(whole, 1 / size);
-    high = c[1] - (m.grounded ? follows.sink.v : 0);
-    if (!m.grounded) {
-      // (In the air he goes as the rules have it; what is left of his lean comes back under him.)
-      const back = Math.exp(-5 * dt);
-      const [ox, oz] = [w.weight.x - w.last.x, w.weight.z - w.last.z];
-      const [fx, fz] = [Math.sin(m.facing) * FORE, Math.cos(m.facing) * FORE];
-      weight = { x: m.x + fx + (ox - fx) * back, y: c[1] + (w.weight.y - w.high) * Math.exp(-9 * dt), z: m.z + fz + (oz - fz) * back, vx: m.vx, vy: m.vy, vz: m.vz, helped: 0 };
-    } else if (dt > 0) {
-      const uneven = g.solids.length > 0 && (stairs > 0.05 || [0.5, 1, 1.6].some((k) => Math.abs(surfaceAt(g, m.x + (w.weight.x - m.x) * k, m.z + (w.weight.z - m.z) * k, m.y + 0.45) - m.y) > 0.06));
-      const lasts = Math.max(0.08, (gait.duty * gait.period) / quick);
-      const flies = Math.max(0, (gait.period / 2 / quick - lasts) / 2) * GRAVITY;
-      const down = [0, 1].find((i) => feet[i]!.planted);
-      const at0 = down === undefined ? 0 : ((phase + down * 0.5) % 1) / gait.duty;
-      const runs = going * gait.run * (feet[0].planted && feet[1].planted ? 0 : 1) * (1 - between(0.03, 0.1, high - w.weight.y));
-      const rises = w.grounded ? clamp((high - w.high) / dt, -3, 3) : -m.landed * 0.5;
-      const up = (b: Weight, t: number) => {
-        const stiff = 260 * (high - b.y) + 32 * (rises - b.vy) + GRAVITY;
-        const s = at0 + t / lasts;
-        return clamp(mix(stiff, springs(b.vy, flies + 4 * (high - b.y), s, Math.max(0, 1 - s) * lasts, lasts), runs), 0, MOST);
-      };
-      weight = outOfWalls(weighed(w.weight, aim, feet, up, m.y, dt, uneven), g, m.y, m.crouched ? DUCK : TALL);
-    }
-    // (His knees bend no further.)
-    const deep = m.grounded && weight.y < high - 0.2;
-    if (deep) weight = { ...weight, y: high - 0.2, vy: Math.max(0, weight.vy) };
-    // (His legs come along only partly.)
-    const [dx, dy, dz] = [(weight.x - c[0]) * 1.16, clamp((weight.y - c[1]) * 1.16, -0.3, 0.12), (weight.z - c[2]) * 1.16];
-    mid = { x: guess.x + dx, z: guess.z + dz };
-    risen = dy;
-  }
-
   // No higher than his legs reach: a foot on the ground stays on it.
   let need = 0;
   if (m.grounded) {
@@ -628,16 +515,15 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     feet.forEach((f, i) => {
       const s = i ? -1 : 1;
       // (The hip of the side that tips down is lower.)
-      const hip: V3 = [mid.x + way.lx * (s * BODY.hip + hold.aside) + way.fx * hold.ahead, level + hold.up + Math.sin(hold.hips[2]) * s * BODY.hip, mid.z + way.lz * (s * BODY.hip + hold.aside) + way.fz * hold.ahead];
+      const hip: V3 = [m.x + way.lx * (s * BODY.hip + hold.aside) + way.fx * hold.ahead, level + hold.up + Math.sin(hold.hips[2]) * s * BODY.hip, m.z + way.lz * (s * BODY.hip + hold.aside) + way.fz * hold.ahead];
       // (One about to come down takes him down with it.)
-      if (!balanced || f.planted) need = Math.max(need, tooHigh(hip, [f.x, f.y, f.z]) * (f.planted ? 1 : ease((f.u - 0.45) / 0.5)));
+      need = Math.max(need, tooHigh(hip, [f.x, f.y, f.z]) * (f.planted ? 1 : ease((f.u - 0.45) / 0.5)));
     });
   }
-  const sink = follow('sink', Math.min(balanced ? (moving ? 0.26 : 0.09) : 0.5, need), need > follows.sink.v ? (balanced ? 45 : 34) : m.grounded ? 10 : 16);
-  // (His weight comes down by itself, next time; what it has not yet, he is pulled.)
-  hold = { ...hold, up: hold.up + (balanced ? risen - Math.max(0, sink + Math.min(0, risen)) : -sink) };
+  const sink = follow('sink', Math.min(0.5, need), need > follows.sink.v ? 34 : m.grounded ? 10 : 16);
+  hold = { ...hold, up: hold.up - sink };
 
-  const spot = { x: mid.x * size, y: level * size, z: mid.z * size, facing: hipsFace };
+  const spot = { x: at.x, y: level * size, z: at.z, facing: hipsFace };
   const busy = gesture ? { of: GESTURES[gesture.name], share: intoGesture(GESTURES[gesture.name], Math.max(0, gesture.t)) * (1 - going), t: Math.max(0, gesture.t) } : null;
   // (His knees come back from how he climbed.)
   const legs = before ? (feet.map((f, i) => (before.feet[i as 0 | 1].knee ? { ...f, knee: mixKnee(before.feet[i as 0 | 1], f, ease(1 - before.left / FADE)) } : f)) as [Foot, Foot]) : feet;
@@ -647,7 +533,7 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   hold = gestured(hold, pose, GESTURES.shield, shielded, time, size);
   const resting = FOLLOWS.every((f) => Math.abs(follows[f].d) < (f === 'on' ? 0.02 : f === 'left' || f === 'up' ? 0.03 : 2e-3));
   const quiet = m.grounded && !moving && pace < 0.02 && !before && Math.abs(dip) < 5e-4 && hard === 0 && !gesture && chilled < 0.01 && shielded < 0.01 && tired < 0.25 && gust < 9 && resting && feet.every((f) => f.planted && Math.abs(f.slope) < 0.01);
-  return finish({ ...w, phase, beat, moving, pace, hurry, feet, follows, last: { ...last, carried }, weight: onSteps ? weightAt(m, w.weight.y) : weight, high, onSteps, ax, az, rising, apart, lead, fell, grounded: m.grounded, dip, dipping, hard, time, onto, shift, gesture, tired, breath, before, random, did }, spot, hold, legs, dt, scene, quiet, climbed || turnsTo, clearOfWalls(ground, at));
+  return finish({ ...w, phase, beat, moving, pace, hurry, feet, follows, last: { ...last, carried }, ax, az, rising, apart, lead, fell, grounded: m.grounded, dip, dipping, hard, time, onto, shift, gesture, tired, breath, before, random, did }, spot, hold, legs, dt, scene, quiet, climbed, clearOfWalls(ground, at));
 }
 
 /** How fast a hand gives way to what is there. */
@@ -679,9 +565,6 @@ function mixFoot(a: FootAt, b: FootAt, t: number): FootAt {
 /** The way a knee goes, from one to another: ahead, with its foot, when nothing says. */
 const kneeOf = (f: FootAt): V3 => f.knee ?? [Math.sin(f.heading), 0, Math.cos(f.heading)];
 const mixKnee = (a: FootAt, b: FootAt, t: number): V3 => add(scale(kneeOf(a), 1 - t), kneeOf(b), t + 1e-3);
-
-/** How far his body is from where the rules have him, m in the world (balance.ts): the rules give way to it (moves.ts `yielded`). */
-export const ahead = (w: Walker, m: Mover): { x: number; z: number } | null => (BALANCE.on && m.grounded && !m.act ? { x: w.weight.x * w.model.size - m.x - Math.sin(m.facing) * FORE, z: w.weight.z * w.model.size - m.z - Math.cos(m.facing) * FORE } : null);
 
 /** A point of the average man standing straight, where someone's bone takes it, m in the world. */
 export const pointOf = (w: Walker, bone: number, p: V3): V3 => {

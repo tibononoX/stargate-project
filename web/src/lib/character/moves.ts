@@ -34,15 +34,13 @@ export type Mover = Place & {
 /**
  * How he moves, the player's feel of him: a slider each on the development page web/character.html (src/tuner/
  * CharacterTuner.tsx), which changes `MOVES` live; the game's are these.
- * `walk`, `run`, `sprint`, `crouch`: his speeds, m/s. `start`, `stop`, `back`: how fast he gets there, stops, and turns back, m/s², as hard as people's legs can (from standing a third of it: he has to lean first);
+ * `walk`, `run`, `sprint`, `crouch`: his speeds, m/s. `start`, `stop`, `back`: how fast he gets there, stops, and turns back, m/s²;
  * in the air he steers less, `air`. `stepsWalk`, `stepsRun`, `stepsSprint`: the share of his speed he takes steps at, up or down them.
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it; `wind`: how long his knees bend before it, s. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 7, stop: 5.8, back: 6.3, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 10, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 10, stop: 13, back: 22, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 10, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
-/** How he moved before his body had a weight (anim/balance.ts), for the development page to compare. */
-export const SNAPPY: Partial<Moves> = { start: 10, stop: 13, back: 22 };
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 /** How fast time goes for the player's own character: the development page's slow motion; 1 in the game. */
 export const CLOCK = { speed: 1 };
@@ -53,8 +51,6 @@ const EARLY = 0.12;
 const LATE = 0.09;
 /** How soon he turns as fast as he does, a second. */
 const TURN_EASE = 13;
-/** How far round he turns while he brakes to go back, radians. */
-const SIDE_ON = 1.35;
 /** How fast a wall he drops beside pushes him clear of it, and a gate that shuts pushes him out of it, m/s. */
 const PUSH = 2;
 /** Earth's gravity, m/s². */
@@ -218,8 +214,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   const az = want.z - m.vz;
   const gap = Math.hypot(ax, az);
   const along = want.x * m.vx + want.z * m.vz;
-  const fast = Math.hypot(m.vx, m.vz);
-  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : fast > top + 0.1 ? (steep > 0 ? 11 : MOVES.stop) : MOVES.start * (0.3 + 0.7 * Math.min(1, fast / 1.8)) * (1 - 0.45 * Math.min(1, Math.max(0, (fast - MOVES.run) / (MOVES.sprint - MOVES.run || 1))));
+  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : MOVES.start;
   const most = (m.grounded ? legs : asked > 0 ? MOVES.air : 0) * dt;
   const k = gap > most ? most / gap : 1;
   let vx = m.vx + ax * k;
@@ -324,39 +319,11 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   if (asked > 0) {
     const slides = held && grounded ? Math.min(1, Math.max(0, speed - 0.4) / 0.8) * 0.75 : 0;
     const aim = slides > 0 ? { x: way.x * (1 - slides) + (vx / speed) * slides, z: way.z * (1 - slides) + (vz / speed) * slides } : way;
-    let to = Math.atan2(aim.x, aim.z);
-    // Turning back, he brakes side on, and turns the rest of the way once he has stopped.
-    if (grounded && !crouched && speed > 1 && (vx * way.x + vz * way.z) / speed < -0.3) {
-      const went = Math.atan2(vx, vz);
-      const round = turnTo(went, facing) || turnTo(went, to);
-      to = went + Math.sign(round) * Math.min(Math.abs(turnTo(went, to)), SIDE_ON);
-    }
-    const turn = turnTo(facing, to);
+    const turn = turnTo(facing, Math.atan2(aim.x, aim.z));
     facing += Math.sign(turn) * Math.min(Math.abs(turn) * (1 - Math.exp(-TURN_EASE * dt)), (grounded ? MOVES.turn : MOVES.turn / 2) * dt);
     facing = turnTo(0, facing);
   }
   return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: grounded || wind > 0 ? wind : 0, act: null };
-}
-
-/** His body further than this from where he is, m, he gives way to it, this much of it a second. */
-const APART = 0.07;
-const YIELDS = 4.5;
-/** Him where his body has got to (anim/body.ts `ahead`: `by` m from where he is): he slid on a little, or was slower off; never into a wall, off an edge or off the screen. */
-export function yielded(m: Mover, by: { x: number; z: number } | null, g: Ground, seconds: number): Mover {
-  const far = by ? Math.hypot(by.x, by.z) : 0;
-  if (!by || far < APART || !m.grounded || m.act || m.z < RING_FRONT + 0.05) return m;
-  // (Up against a wall, his body still coming: it comes to him.)
-  if (Math.hypot(m.vx, m.vz) < 0.4 && by.x * Math.sin(m.facing) + by.z * Math.cos(m.facing) < 0) return m;
-  const k = Math.min((far - APART) * (1 - Math.exp(-YIELDS * seconds)), 1.5 * seconds) / far;
-  const [x, z] = [m.x + by.x * k, m.z + by.z * k];
-  const tall = m.crouched ? DUCK : TALL;
-  const [left, right] = sidesAt(g, z);
-  const y = surfaceAt(g, x, z, m.y + STEP);
-  if (x < left || x > right || z < RING_FRONT + 0.05 || z < farAt(g, x, m.y) || Math.abs(y - m.y) > STEP || !onScreen(g, { x, y, z })) return m;
-  for (const s of g.blocks) if (inWay(s, z, y, tall) && Math.hypot(x - Math.min(s.x1, Math.max(s.x0, x)), z - Math.min(s.z1, Math.max(s.z0, z))) < RADIUS) return m;
-  // (Not towards a drop: he stops where he meant to.)
-  if (Math.abs(surfaceAt(g, x + (by.x / far) * 0.2, z + (by.z / far) * 0.2, y + STEP) - y) > STEP) return m;
-  return { ...m, x, y, z };
 }
 
 /** Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's; `gate`: whether it lets him through. */
