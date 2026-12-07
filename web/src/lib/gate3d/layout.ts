@@ -46,11 +46,28 @@ export const WEDGE = { top: 1.027, outer: [[0.0478, 1.027], [0.0112, 0.8835]], l
 export const SHOULDER = { top: [0.0825, 1.0205], cut: [0.0695, 1.0115], foot: [0.0675, 0.9945], tip: [0.2415, 0.9712] } as const;
 
 /**
- * The iris: twenty blades, each an arc of the ring behind its rim, `inner` to `outer` from the middle, held at its first end (`pivot` from the
- * middle) and going on for `sweep` degrees; shut, each has swung in by `shut` degrees and they cover the opening. Each lies a little
- * over the next, all round: from `high` at its held end to `low` at its tip.
+ * The iris, as in the owner's clip of the show: twenty blades, each an arc of the ring behind its rim, `inner` to `outer` from the middle, held at its
+ * first end (`pivot` from the middle), going anticlockwise for `sweep` degrees, from `taper` on narrowing to a long point. Swung in, their inner
+ * edges leave a round hole; shut, the points have gone past the middle and lie on top, a star. Each lies over the next, all round:
+ * from `low` at its held end to `high` at its point.
  */
-export const BLADES = { count: 20, pivot: 0.87, inner: 0.772, outer: 0.972, sweep: 72, shut: 54.5, high: 0.0235, low: 0.0075 } as const;
+export const BLADES = { count: 20, pivot: 0.87, inner: 0.772, outer: 0.972, sweep: 86.5, taper: 46, low: 0.0065, high: 0.0245 } as const;
+
+/**
+ * How open the hole is through the time it takes to shut, read off the clip ten times a second: it rushes in, slows, then shuts.
+ * (How much of the time; how much of the opening.)
+ */
+export const SHUTTING: readonly (readonly [number, number])[] = [
+  [0, 1.02], [0.049, 0.89], [0.082, 0.79], [0.115, 0.7], [0.148, 0.63], [0.18, 0.57], [0.213, 0.52], [0.246, 0.475], [0.279, 0.43], [0.311, 0.387], [0.344, 0.348], [0.377, 0.318],
+  [0.41, 0.297], [0.475, 0.27], [0.54, 0.251], [0.607, 0.234], [0.672, 0.215], [0.705, 0.203], [0.738, 0.185], [0.803, 0.139], [0.869, 0.084], [0.934, 0.036], [1, -0.005],
+];
+
+/** How far the blades have swung in, radians, for a hole so wide (of the opening). */
+export function swingFor(hole: number): number {
+  // (Swung in, a blade's inner edge is a circle as big, its middle moved by this much.)
+  const moved = Math.max(0, BLADES.inner - hole * BAND.opening);
+  return 2 * Math.asin(Math.min(1, moved / (2 * BLADES.pivot)));
+}
 
 /** A place `r` from the middle, turned `a` radians clockwise from the top. */
 export const polar = (r: number, a: number): [number, number] => [r * Math.sin(a), r * Math.cos(a)];

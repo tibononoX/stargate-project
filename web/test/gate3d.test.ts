@@ -5,9 +5,9 @@ import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
 import { gateMeshes, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, BLADES, DEG, RADIUS, RISE, SHOULDER, SYMBOLS, WEDGE } from '../src/lib/gate3d/layout.ts';
+import { ARM, BAND, BLADES, DEG, RADIUS, RISE, SHOULDER, SHUTTING, SYMBOLS, WEDGE, swingFor } from '../src/lib/gate3d/layout.ts';
 import { CHEVRON_SECTORS, Lamps, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
-import { CORNER, LINE, MOVES, PART, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
+import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { LETTERS, SIGNS, piecesOf, signBox } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { RING_METRES, VIEW } from '../src/lib/mount.ts';
@@ -128,22 +128,39 @@ describe('the gate moving', () => {
     Array.from({ length: BLADES.count }, (_, i) => {
       const a = (i * 2 * Math.PI) / BLADES.count;
       const [u, v] = [x * Math.cos(a) - y * Math.sin(a), y * Math.cos(a) + x * Math.sin(a) - BLADES.pivot];
-      const [p, q] = [u * Math.cos(swing) - v * Math.sin(swing), v * Math.cos(swing) + u * Math.sin(swing) + BLADES.pivot];
+      const [p, q] = [u * Math.cos(swing) + v * Math.sin(swing), v * Math.cos(swing) - u * Math.sin(swing) + BLADES.pivot];
       const r = Math.hypot(p, q);
-      const along = (Math.atan2(p, q) / DEG + 360) % 360;
-      return r > BLADES.inner && r < BLADES.outer && along < BLADES.sweep - 3;
+      const along = (-Math.atan2(p, q) / DEG + 360) % 360;
+      if (along > BLADES.sweep) return false;
+      const [near, far] = bladeEdges(along);
+      return r > near && r < far;
     }).some(Boolean);
 
   it('shuts the iris without a gap, and hides it behind the ring when open', () => {
     expect(Math.abs(swungOf(0))).toBe(0);
     const shut = swungOf(IRIS.closed);
-    expect(shut).toBeCloseTo(BLADES.shut * DEG, 9);
-    for (let r = 0; r <= BAND.opening; r += 0.0125)
+    for (let r = 0.0125; r <= BAND.opening; r += 0.0125)
       for (let a = 0; a < 2 * Math.PI; a += 0.01) expect(covered(r * Math.sin(a), r * Math.cos(a), shut), `${r.toFixed(3)} at ${(a / DEG).toFixed(1)}`).toBe(true);
     expect(BLADES.inner).toBeGreaterThan(BAND.opening + 0.005);
     expect(BLADES.outer).toBeLessThan(BAND.outer);
-    // Half shut, the middle is still open.
-    expect(covered(0, 0, shut / 2)).toBe(false);
+  });
+
+  it('leaves a round hole on the way, as wide as in the clip of the show: a rush, a slow stretch, then shut', () => {
+    for (const hole of [0.8, 0.45, 0.2, 0.05]) {
+      const swing = swingFor(hole);
+      for (let a = 0; a < 2 * Math.PI; a += 0.02) {
+        const at = (r: number) => covered(r * Math.sin(a), r * Math.cos(a), swing);
+        expect(at(hole * BAND.opening - 0.008), `${hole}`).toBe(false);
+        expect(at(hole * BAND.opening + 0.012), `${hole}`).toBe(true);
+      }
+    }
+    SHUTTING.slice(1).forEach(([t, open], i) => {
+      expect(t).toBeGreaterThan(SHUTTING[i]![0]);
+      expect(open).toBeLessThan(SHUTTING[i]![1]);
+    });
+    // (By the server's three seconds: at their half, a quarter open.)
+    expect(swungOf(IRIS.closed * IRIS.ease(0.5))).toBeCloseTo(swingFor(0.262), 2);
+    for (let k = 1; k <= 100; k++) expect(swungOf((IRIS.closed * k) / 100)).toBeGreaterThan(swungOf((IRIS.closed * (k - 1)) / 100));
   });
 
   it("keeps the iris between the event horizon and the ring's front", () => {

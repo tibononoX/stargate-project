@@ -46,11 +46,14 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
   Nothing of the server, the sounds, the event horizon or the kawoosh changed.
 - **The ring** turns, its signs passing under the chevrons' feet. **The top chevron** locks as today: its V, slats and all, slides down over the symbol,
   its wedge up a little, its shadow with it (`mesh.ts` `MOVES`). **The lamps** come up in a tenth of a second and go in four (`look.ts` `Lamps`).
-- **The iris** (`layout.ts` `BLADES`): twenty blades, arcs of the ring that hide behind its rim and swing in by one end, each over the next all round, one flat
-  tone a blade; 3 s, the same spiral as today's; lit as the stone is; between the event horizon and the ring's front.
+- **The iris is the show's**, from the owner's clip of one shutting (`layout.ts` `BLADES`, `SHUTTING`; the first one, with the SVG's clockwise swirl, blunt blades and even
+  pace, was replaced the same day): twenty blades that hide behind the rim and swing in by one end, anticlockwise, leaving a round hole; their
+  long points come through on top, and shut they make a star, 0.4 of the way out. It bulges a little towards the viewer: bright at
+  the top, nearly black at the foot. Each blade's shadow falls on the next. In the same 3 s as today's it rushes in, slows, then shuts, the
+  hole as wide at each moment as in the clip (read ten times a second); opening is the same backwards.
 - **Tried on the tool**: "Dial them both" runs the game's own gate rules on the page (`src/tuner/dialler.ts`), as Earth does or with a DHD, with the game's
   sounds if wanted; the iris shut and opened; both gates move together.
-- Filmed side by side with the SVG's round a chevron's lock and an iris shutting: the same places at the same moments. Drawn again at each beat while
+- Filmed side by side with the SVG's round a chevron's lock and an iris shutting: the same places at the same moments (but the iris, which since goes by the show's clip). Drawn again at each beat while
   something moves: 0.6 to 0.7 ms a picture.
 - Tests: the V short of the rim, the iris without a gap shut and hidden open, the lamps (`web/test/gate3d.test.ts`); `web/test/dialler.test.ts`.
 

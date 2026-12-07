@@ -8,8 +8,8 @@ type V2 = readonly [number, number];
 type V3 = readonly [number, number, number];
 type Rgb = readonly [number, number, number];
 
-/** What a face is: plain stone, one of the ring's panels or the frame's (patches of patina by its number), a round wall, the shade round a sign, the lamps, the iris's blades. */
-export const PART = { stone: 0, panel: 1, frame: 2, wall: 3, under: 4, lamp: 5, slat: 6, blade: 7 } as const;
+/** What a face is: plain stone, one of the ring's panels or the frame's (patches of patina by its number), a round wall, the shade round a sign, the lamps, the iris's blades, their edges and the shadows they cast on one another. */
+export const PART = { stone: 0, panel: 1, frame: 2, wall: 3, under: 4, lamp: 5, slat: 6, blade: 7, edge: 8, cast: 9 } as const;
 type Part = (typeof PART)[keyof typeof PART];
 
 /**
@@ -33,7 +33,7 @@ export const STONE = {
   deep: [0.165, 0.176, 0.195],
   steel: [0.68, 0.705, 0.735],
   dark: [0.36, 0.383, 0.415],
-  blade: [0.555, 0.58, 0.607],
+  blade: [0.5, 0.515, 0.555],
   glass: [0.37, 0.185, 0.165],
 } as const satisfies Record<string, Rgb>;
 
@@ -67,9 +67,10 @@ class Build {
     for (let i = 2; i < ids.length; i++) this.triangles.push(ids[0]!, ids[i - 1]!, ids[i]!);
   }
 
-  /** A flat piece whose way out is given. */
-  plate(points: readonly V3[], out: V3, color: Rgb, part: Part) {
-    const ids = points.map((p) => this.corner(p, out, color, part, 0));
+  /** A flat piece whose way out is given, for all of it or for each corner. */
+  plate(points: readonly V3[], out: V3 | readonly V3[], color: Rgb, part: Part) {
+    const each = (i: number): V3 => (typeof out[0] === 'number' ? (out as V3) : (out as readonly V3[])[i]!);
+    const ids = points.map((p, i) => this.corner(p, each(i), color, part, 0));
     for (let i = 2; i < ids.length; i++) this.triangles.push(ids[0]!, ids[i - 1]!, ids[i]!);
   }
 
@@ -371,28 +372,51 @@ function rim(b: Build) {
   );
 }
 
+/** A blade's edges so far along it (degrees): an arc of the ring, then a long point. */
+export function bladeEdges(along: number): [number, number] {
+  const { inner, outer, sweep, taper } = BLADES;
+  const t = Math.max(0, (along - taper) / (sweep - taper));
+  const near = inner + 0.024 * Math.max(0, (t - 0.55) / 0.45) ** 2;
+  return [near, near + (outer - inner) * (1 - t ** 1.55)];
+}
+
 /**
- * A blade of the iris, open, its held end at the top, going clockwise: its face, a bevel along each edge, the crisp shade it lays on the blade
- * under it.
+ * A blade of the iris, open, held at the top, going anticlockwise: its face, lit by where it is held (the iris bulges towards the viewer: bright at its
+ * top, dark at its foot), its point turned more to the viewer, a thin bright bevel along both edges, and the shadow it casts on the
+ * next, deeper towards its point.
  */
 export function bladeMesh(): Mesh {
   const b = new Build();
-  const { inner, outer, sweep, high, low } = BLADES;
-  const steps = 18;
-  const at = (r: number, i: number, up = 0): V3 => [...polar(r, (i / steps) * sweep * DEG - 3 * DEG), mix(high, low, i / steps) + up];
-  // It leans as a whole: one tone a blade, by which way it lies.
-  const lean = (k: number): V3 => {
-    const [x, y] = polar(1, (sweep / 2) * DEG);
+  const { sweep, low, high } = BLADES;
+  const steps = 30;
+  const alongAt = (i: number) => mix(-3, sweep, i / steps);
+  const at = (r: number, i: number, up = 0): V3 => [...polar(r, -alongAt(i) * DEG), mix(low, high, Math.max(0, alongAt(i)) / sweep) + up];
+  const leaning = (k: number, a: number): V3 => {
+    const [x, y] = polar(k, a * DEG);
     const n = Math.hypot(k, 1);
-    return [(x * k) / n, (y * k) / n, 1 / n];
+    return [x / n, y / n, 1 / n];
   };
-  const strip = (r0: number, r1: number, up0: number, up1: number, out: V3, color: Rgb) => {
-    for (let i = 0; i < steps; i++) b.plate([at(r0, i, up0), at(r1, i, up1), at(r1, i + 1, up1), at(r0, i + 1, up0)], out, color, PART.blade);
+  // From where it is held (what shows of it, shut, is a little further round) to its point, gently.
+  const facing = (i: number): V3 => {
+    const t = Math.min(1, Math.max(0, (alongAt(i) - 40) / 34));
+    const k = t * t * (3 - 2 * t);
+    const [a, c] = [polar(1, -26 * DEG), polar(0.3, 165 * DEG)];
+    const [x, y] = [mix(a[0], c[0], k), mix(a[1], c[1], k)];
+    const n = Math.hypot(x, y, 1);
+    return [x / n, y / n, 1 / n];
   };
-  strip(inner - 0.0045, inner, -0.0007, -0.0007, [0, 0, 1], STONE.deep);
-  strip(inner, inner + 0.005, 0, 0, lean(-1), STONE.blade);
-  strip(inner + 0.005, outer - 0.005, 0, 0, lean(0.42), STONE.blade);
-  strip(outer - 0.005, outer, 0, 0, lean(1), STONE.blade);
+  const bevel = 0.0042;
+  for (let i = 0; i < steps; i++) {
+    const [[n0, f0], [n1, f1]] = [bladeEdges(alongAt(i)), bladeEdges(alongAt(i + 1))];
+    const [w0, w1] = [Math.min(bevel, (f0 - n0) / 3), Math.min(bevel, (f1 - n1) / 3)];
+    b.plate([at(n0 + w0, i), at(f0 - w0, i), at(f1 - w1, i + 1), at(n1 + w1, i + 1)], [facing(i), facing(i), facing(i + 1), facing(i + 1)], STONE.blade, PART.blade);
+    // (Their own way out: from the blade, across it.)
+    b.plate([at(n0, i), at(n0 + w0, i), at(n1 + w1, i + 1), at(n1, i + 1)], leaning(-0.9, -alongAt(i + 0.5)), STONE.blade, PART.edge);
+    b.plate([at(f0 - w0, i), at(f0, i), at(f1, i + 1), at(f1 - w1, i + 1)], leaning(0.9, -alongAt(i + 0.5)), STONE.blade, PART.edge);
+    // (How far it falls is in its way out's third number.)
+    const fall = (j: number) => 0.0035 + 0.0065 * Math.max(0, j / steps);
+    b.plate([at(n0 - 0.001, i, -0.0005), at(f0 + 0.001, i, -0.0005), at(f1 + 0.001, i + 1, -0.0005), at(n1 - 0.001, i + 1, -0.0005)], [0, 0, fall(i + 0.5)], STONE.deep, PART.cast);
+  }
   return b.done();
 }
 

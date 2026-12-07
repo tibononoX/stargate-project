@@ -16,9 +16,9 @@ const unit = ([x, y, z]: V3): V3 => {
   const n = Math.hypot(x, y, z) || 1;
   return [x / n, y / n, z / n];
 };
-/** The open sky's light, and a room's (Earth's), from over the viewer's shoulder. */
+/** The open sky's light, and a room's (Earth's): from high up, as in the gate room. */
 const SKY: V3 = unit([-0.2, 0.8, 0.6]);
-const ROOM: V3 = unit([-0.45, 0.75, 0.6]);
+const ROOM: V3 = unit([-0.2, 0.85, 0.6]);
 
 export function gateLook(light: { r: number; g: number; b: number } | null, veil: Veil | null, sun: CharacterSun | null): GateLook {
   const k = gateShade(light) ?? [1, 1, 1];

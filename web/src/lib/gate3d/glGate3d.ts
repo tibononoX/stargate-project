@@ -10,7 +10,7 @@ import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurfac
 import { IRIS } from '../gateMotion.ts';
 import type { GatePose } from '../glGate.ts';
 import { RING_METRES } from '../mount.ts';
-import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SYMBOLS } from './layout.ts';
+import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SHUTTING, SYMBOLS, swingFor } from './layout.ts';
 import { Lamps, litSectors, type GateLook } from './look.ts';
 import { CORNER, LINE, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
 import { LETTERS } from './signs.ts';
@@ -52,15 +52,17 @@ void main() {
   v_part = ivec2(floor(a_part + 0.5));
   int moves = v_part.x / 10;
   v_part.x -= moves * 10;
-  bool blade = v_part.x == ${PART.blade};
+  bool blade = v_part.x >= ${PART.blade};
   vec2 held = vec2(0.0, ${f(BLADES.pivot)});
   vec3 at = vec3(turned(blade ? held + swung(a_at.xy - held) : slid(a_at.xy, moves)), a_at.z);
   // (The shade round a sign falls away from the light.)
   if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * 0.0013;
+  // (A blade's shadow, on the next blade, as deep as it stands over it.)
+  if (v_part.x == ${PART.cast}) at.xy -= u_from.xy / u_from.z * a_out.z;
   v_at = at;
   v_own = a_at.xy;
   v_color = a_color;
-  v_out = vec3(turned(blade ? swung(a_out.xy) : a_out.xy), a_out.z);
+  v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy), a_out.z);
   gl_Position = placed(at);
 }`;
 
@@ -80,6 +82,8 @@ uniform vec4 u_veil;
 uniform float u_sector;
 uniform float u_lit;
 uniform float u_open;
+// How wide the iris's hole is: a blade's shadow falls on blades, not on what is seen through it.
+uniform float u_hole;
 // How far down the top chevron's V is.
 uniform float u_down;
 // 1: its lamps alone, for the bloom.
@@ -120,6 +124,7 @@ vec3 patina(vec3 c, vec2 q, float seed, float size) {
 void main() {
   int part = v_part.x;
   if (part == ${PART.wall} && v_part.y == 1 && u_open > 0.5) discard;
+  if (part == ${PART.cast} && length(v_at.xy) < u_hole) discard;
   vec3 glow = vec3(0.0);
   vec3 halo = vec3(0.0);
   vec3 c = v_color;
@@ -163,14 +168,19 @@ void main() {
     c = patina(c * (0.95 + 0.1 * hash(seed)), q, seed, 0.06);
   } else if (part == ${PART.frame}) {
     c = patina(c, v_own - vec2(0.22 * float(v_part.y), 0.93), u_sector * 5.1 + float(v_part.y) * 1.9 + 4.0, 0.13);
+  } else if (part == ${PART.blade}) {
+    // (Its metal: patches a little lighter and darker, cut straight.)
+    vec3 worn = patina(patina(c, v_own - vec2(-0.45, 0.72), u_sector * 7.3 + 3.0, 0.16), v_own - vec2(-0.7, 0.45), u_sector * 3.1 + 9.0, 0.12);
+    c *= dot(worn, vec3(1.0)) / dot(c, vec3(1.0));
   }
-  vec3 n = normalize(v_out);
+  vec3 n = part == ${PART.cast} ? vec3(0.0, 0.0, 1.0) : normalize(v_out);
   float lit = dot(n, u_from);
   // (A round wall's light goes down in steps.)
   if (part == ${PART.wall}) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
-  float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), 0.5, 1.7);
+  float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), part >= ${PART.blade} ? 0.26 : 0.5, 1.7);
+  if (part == ${PART.blade} || part == ${PART.edge}) tone *= 0.94;
   // (On the iris, its own shadow's the rim's alone.)
-  tone *= 1.0 - u_relief.y * (part == ${PART.blade} ? past(length(v_at.xy + u_from.xy / u_from.z * (${f(RISE.rim - 0.007)} - v_at.z)), ${f(BAND.opening)}) : 1.0 - open_(v_at));
+  tone *= 1.0 - u_relief.y * (part >= ${PART.blade} ? past(length(v_at.xy + u_from.xy / u_from.z * (${f(RISE.rim - 0.007)} - v_at.z)), ${f(BAND.opening)}) : 1.0 - open_(v_at));
   o = vec4(min(mix(c * tone * u_light, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
 }`;
 
@@ -227,8 +237,24 @@ export type ModelPose = Pick<GatePose, 'open' | 'ring' | 'lockTop' | 'lockBottom
 const UNIT = RING_METRES / 756 / RADIUS;
 /** How far the top chevron's V and its wedge have slid outwards, radii: the V goes in over the symbol, the wedge out a little. */
 export const slidOf = (pose: Pick<GatePose, 'lockTop' | 'lockBottom'>): [number, number] => [-pose.lockBottom * UNIT, -pose.lockTop * UNIT];
-/** How far the iris's blades have swung in, radians. */
-export const swungOf = (iris: number) => (iris / IRIS.closed) * BLADES.shut * DEG;
+/**
+ * How far the iris's blades have swung in, radians, where the art's have turned to `iris` (degrees): as far through its time, the hole
+ * as wide as the show's then is.
+ */
+export function swungOf(iris: number): number {
+  const way = Math.min(1, Math.max(0, iris / IRIS.closed));
+  if (way === 0) return 0;
+  // The time that is, the art's timing undone.
+  let [lo, hi] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (IRIS.ease(mid) < way) lo = mid;
+    else hi = mid;
+  }
+  const i = Math.max(1, SHUTTING.findIndex(([t]) => t >= hi));
+  const [[t0, a0], [t1, a1]] = [SHUTTING[i - 1]!, SHUTTING[i]!];
+  return swingFor(a0 + ((a1 - a0) * (hi - t0)) / (t1 - t0));
+}
 
 /** The box it takes, px, for a gate `size` px wide whose top left is the origin. */
 export function modelBox(size: number, footing: Footing): Rect {
@@ -345,7 +371,8 @@ export class GateModelRenderer {
     gl.uniform1f(faces.u.u_lights!, 0);
     gl.uniform1f(faces.u.u_down!, -slid[0]);
     const swing = swungOf(pose.iris);
-    gl.uniform2f(faces.u.u_swung!, Math.cos(swing), Math.sin(swing));
+    gl.uniform2f(faces.u.u_swung!, Math.cos(swing), -Math.sin(swing));
+    gl.uniform1f(faces.u.u_hole!, BLADES.inner - 2 * BLADES.pivot * Math.sin(swing / 2));
     const own = (i: number) => {
       gl.uniform1f(faces.u.u_sector!, i);
       gl.uniform1f(faces.u.u_lit!, lit[i] ?? 0);
@@ -354,6 +381,7 @@ export class GateModelRenderer {
     // (Open, the iris is behind the ring.)
     for (let i = 0; swing > 0.001 && i < BLADES.count; i++) {
       turn(faces, (i * 2 * Math.PI) / BLADES.count);
+      gl.uniform1f(faces.u.u_sector!, i);
       solid(this.blade);
     }
     start(lines);
