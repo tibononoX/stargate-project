@@ -631,11 +631,11 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
   sample in the owner's clips, so each thing happens when it does there. Opening, as the owner set it by hand along the sound
-  (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks just before it, gathering, then sparkling;
-  the white comes over them, a side, then the other (0.62), all white (0.94); the vortex comes out (1.05), all out (1.82), sucked back
-  (2.47), back in (3.14), the surface clear (3.85), at rest (6; people may step through from 3.54). All of it 0.15 s after the red
+  (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks before it (-0.23), closing in on the
+  middle; the white after them (0.44), all white (0.95); the vortex comes out (1.23), all out (1.82), sucked back (2.32), back in
+  (3.11), the last flakes gone (6.03), at rest (6.71; people may step through from 3.51). All of it 0.15 s after the red
   button, for every page to have the sound ready. Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
-  sparks (2.6), gone (2.9). The server's `opening` lasts 3.7 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+  sparks (2.6), gone (2.9). The server's `opening` lasts 3.9 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
@@ -653,7 +653,7 @@ and clips (references only: nothing taken from them, none in the repo).
   more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`; how elastic, the tool's Fabric slider). The way back is no film run backwards (the owner's note):
   its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky. It looks reversed (the owner's
   request): its flux runs back, faster and faster, its puffs sucked to its middle, each at its own pace and by its own way.
-- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, patched, a whiter tone, more flecks, a supple fabric.
+- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): nearly as big as in the show, patched, crisp, a supple fabric, small soft flakes that boil.
 - **Its blur** (`web/src/lib/glBlur.ts`, the owner's request): the vortex's outline softened, its inside as crisp as ever; a motion blur
   and a plain softness can be turned on in the tool (0 by default). How the disc forms has sliders of its own there ("Flare and
   white": how white, how torn, from which side, its glow...), and the agitated surface behind the vortex ("Agitated surface": its flakes, its boil, its waves,

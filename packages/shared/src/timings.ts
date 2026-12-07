@@ -29,7 +29,7 @@ export interface Timings {
 
   /**
    * Red button to the `gateOpen` sound (part of `open`): 150 ms for every page to have it ready (one busy reading the message
-   * would start it late, behind the picture), then the wormhole's first flecks, just before it (the owner's timing, 2026-12-07).
+   * would start it late, behind the picture), then the wormhole's first flecks, a little before it (the owner's timing, 2026-12-07).
    */
   readonly openSound: number;
   /**
@@ -82,9 +82,9 @@ export const TIMINGS: Timings = {
   earthLock: { destDelay: 400, total: 400 + 600 + 200 },
   earthLockFail: 400 + 600,
   dhdLock: 800,
-  openSound: 150 + 10,
-  open: 150 + 10 + 1050,
-  kawoosh: 2490,
+  openSound: 150 + 230,
+  open: 150 + 230 + 1230,
+  kawoosh: 2280,
   close: 2400 + 500,
   fail: 1200,
   chevEndBeforeRollEnd: 200,

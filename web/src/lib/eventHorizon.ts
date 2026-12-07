@@ -360,11 +360,13 @@ uniform vec4 u_flakes;
 // The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
 // surface is drawn to its middle, the vortex stretched out of it, and how fast that falls towards the ring.
 uniform vec4 u_swell;
+// Its rings: how narrow, how fast they die away behind the first, how uneven, how much comes back from the rim.
+uniform vec4 u_ring;
 ${ZERO_GLSL}
 ${NOISE}
 // The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
-  return sin(s * 17.0) * exp(-2.6 * s) * smoothstep(0.0, 0.16, s);
+  return sin(s * 17.0 * u_ring.x) * exp(-2.6 * s * u_ring.y) * smoothstep(0.0, 0.16, s * u_ring.x);
 }
 void main() {
   vec2 p = v_p;
@@ -420,10 +422,11 @@ void main() {
   float lift = 0.0;
   float slope = 0.0;
   if (u_swell.y > 0.0) {
-    float s = u_swell.x - r - 0.013 * (phase - 5.0);
-    float back = u_swell.x - 2.0 + r - 0.013 * (phase - 5.0);
-    lift = (rings(s) + 0.6 * rings(back)) * u_swell.y * 1.5;
-    slope = (rings(s + 0.03) - rings(s - 0.03) - 0.6 * (rings(back + 0.03) - rings(back - 0.03))) * u_swell.y * 1.5;
+    float uneven = 0.013 * u_ring.z * (phase - 5.0);
+    float s = u_swell.x - r - uneven;
+    float back = u_swell.x - 2.0 + r - uneven;
+    lift = (rings(s) + u_ring.w * rings(back)) * u_swell.y * 1.5;
+    slope = (rings(s + 0.03) - rings(s - 0.03) - u_ring.w * (rings(back + 0.03) - rings(back - 0.03))) * u_swell.y * 1.5;
     crest += lift;
     swell += 0.4 * abs(lift);
     bend += outward * slope * 0.06;
@@ -460,6 +463,8 @@ void main() {
   // (The wave: lit on the side that faces up, dark on the other, the blue it lifts a little lighter.)
   float tilt = slope * (0.5 + dot(outward, vec2(-0.4, 0.9)));
   col += vec3(0.06, 0.11, 0.2) * max(lift, 0.35 * lift) + vec3(0.1, 0.17, 0.3) * max(tilt, 0.4 * tilt);
+  // (Its hollows dark blue, however high it is: never black.)
+  if (u_swell.y > 0.0) col = max(col, u_deep * 0.6);
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
 

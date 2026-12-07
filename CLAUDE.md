@@ -22,14 +22,14 @@ and dimmed to the sky's diffuse light when the clouds over the cave hide the sun
 drawn by lib/glBeam.ts).
 The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
 pushed along; no splash, no turning; nothing on its front runs to its tip (streaks on its sides only); its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
-player; one rise of light, never a flicker. Its flecks are clusters that appear at the ring, then further and further in, up to the middle, as the white does after them, starting with the gate's
-sound (TIMINGS.openSound) and sparkling for 0.6 s; when each thing happens is the owner's, set by hand along the sound (vortex.ts WHEN); the white disc
+player; one rise of light, never a flicker. Its flecks are clusters that appear at the ring, then further and further in, up to the middle, as the white does after them, starting a little before the gate's
+sound (TIMINGS.openSound); when each thing happens is the owner's, set by hand along the sound (vortex.ts WHEN); the white disc
 fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape
 that appears on it, the disc's fabric, held by the ring, drawn to the middle as it grows (`pullAt`: hardly at the rim), let go as it is sucked back; it goes
 back looking reversed, sucked inward, but by other movements than those of its way out (each puff its own), its form kept, never spiky, into flakes that thin out into the calm surface's own glints, with a wave over it,
 out to the rim and back (the surface at rest never changes for it). Its outline is a little blurred, its inside crisp (lib/glBlur.ts).
 It kills the character it catches, and only their smoking boots are left there;
-nobody steps through until it is back in (3.7 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
+nobody steps through until it is back in (3.9 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only

@@ -167,6 +167,7 @@ const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
     case 'Kawoosh': return [w.burst - 50, w.back + 100, w.full + 150];
     case 'Behind the kawoosh': return [w.burst, w.back + 100, w.full - 200];
     case 'Sucked back in': return [w.back - 150, w.flat + 100, w.flat - 100];
+    case 'Wave': return [w.flat - 350, w.flat + 2400, w.flat + 500];
     case 'Settling': return [w.flat - 200, w.calm, w.flat + 350];
     case 'Flakes on the disc': return [w.flat - 350, w.clear, w.flat];
     case 'Blur': return [w.flare, w.flat + 100, w.flat - 300];

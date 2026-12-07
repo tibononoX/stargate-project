@@ -241,9 +241,9 @@ export class HorizonRenderer {
     // (Its own glow swells as it closes, and as it settles.)
     const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
-    const sinking = kind === 'opening' && !this.still && state.vortex.waves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + from)), strong: strong * state.vortex.waves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
+    const sinking = kind === 'opening' && !this.still && state.vortex.fineWaves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + state.vortex.waveStart + from)), strong: strong * state.vortex.fineWaves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
-    const [run, high] = swellAt(ms, state.vortex.waveSpeed);
+    const [run, high] = swellAt(ms, state.vortex);
     if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pullAt(ms, own.shape)] : [0, 0, 0, 1], look?.loose ?? 0);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
@@ -275,6 +275,8 @@ export class HorizonRenderer {
     gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
     gl.uniform4f(u.u_froth!, ...froth);
     gl.uniform4f(u.u_swell!, ...swell);
+    const { waveWidth, waveRings, waveRough, waveBack } = state.vortex;
+    gl.uniform4f(u.u_ring!, 1 / waveWidth, 1 / (waveRings * waveWidth), waveRough, waveBack);
     gl.uniform1f(u.u_white!, state.vortex.white);
     // (Its edges as set once it is no longer all white: soft ones would let the blue through.)
     gl.uniform4f(u.u_flakes!, state.vortex.flakes, VORTEX_DEFAULTS.flakeEdge + loose * (state.vortex.flakeEdge - VORTEX_DEFAULTS.flakeEdge), state.vortex.milk, state.vortex.boil);

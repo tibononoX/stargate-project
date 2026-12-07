@@ -48,16 +48,16 @@ const along = (ms: number, from: number, to: number) => (to <= from ? Number(ms 
  */
 const SOUND = TIMINGS.openSound;
 export const WHEN_DEFAULTS = {
-  flecks: SOUND - 10,
+  flecks: SOUND - 230,
   sound: SOUND,
-  flare: SOUND + 620,
-  white: SOUND + 940,
-  burst: SOUND + 1050,
+  flare: SOUND + 440,
+  white: SOUND + 950,
+  burst: SOUND + 1230,
   full: SOUND + 1820,
-  back: SOUND + 2470,
-  flat: SOUND + 3140,
-  clear: SOUND + 3850,
-  calm: SOUND + 6000,
+  back: SOUND + 2320,
+  flat: SOUND + 3110,
+  clear: SOUND + 6030,
+  calm: SOUND + 6710,
 };
 export const SHUTS_DEFAULTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TIMINGS.close };
 export type Opens = typeof WHEN_DEFAULTS;
@@ -72,21 +72,22 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
 
 /** The owner's settings (2026-12-07), by the opening's phases: what each is, VORTEX_SLIDERS says. The closing keeps its own look (`FOAM`), but for how many flecks. */
 export const VORTEX_DEFAULTS = {
-  flecks: 1.4, fleckSize: 1, gather: 1, gatherRush: 1, fleckFront: 0.6, fleckSides: 0, twinkle: 1,
-  glow: 1, softEdge: 0.02, torn: 0.42, pieces: 1, sides: 0.6, lead: 0.17, rush: 0.9,
-  white: 1, whiteLeft: 0.45, whole: 0, breaks: 0.75,
-  size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, edge: 0.3,
-  behind: 0.2, fabric: 0.59,
-  agitation: 1, toRim: 0.5, fills: 1,
-  afterglow: 0.6, waves: 1, waveSpeed: 1, settle: 1.5,
-  flakes: 1, flakeEdge: 0.05, milk: 1, boil: 1,
+  flecks: 1.55, fleckSize: 1, gather: 1.26, gatherRush: 1.9, fleckFront: 1.08, fleckSides: 0.58, twinkle: 1.8,
+  glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
+  white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
+  size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, water: 0.1, frayed: 0.02, edge: 0.07,
+  behind: 0.42, fabric: 0.7,
+  agitation: 1.16, toRim: 0.16, fills: 1.05,
+  waves: 1.3, waveWidth: 1, waveRings: 1, waveRough: 1, fineWaves: 1.3, waveStart: 0, waveSpeed: 0.8, waveLasts: 3.8, waveBack: 0.6,
+  afterglow: 0.76, settle: 0.45,
+  flakes: 1.8, flakeEdge: 0.2, milk: 1.06, boil: 2.6,
   motion: 0, haze: 0,
 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 /** What the disc's look at each moment is made of (discAt). */
 export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
-export const PHASES = ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Settling', 'Flakes on the disc', 'Blur'] as const;
+export const PHASES = ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'] as const;
 export type Phase = (typeof PHASES)[number];
 export type VortexSlider = { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string };
 export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: VortexSlider[] }> = {
@@ -149,12 +150,25 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     ],
     behaves: [{ key: 'fills', label: 'Fills', min: 0.3, max: 4, step: 0.05, hint: 'left: white as soon as it is sucked in, right: only at the end' }],
   },
+  Wave: {
+    looks: [
+      { key: 'waves', label: 'Height', min: 0, max: 4, step: 0.05, hint: 'how strong the broad rings are' },
+      { key: 'waveWidth', label: 'Width', min: 0.4, max: 3, step: 0.05, hint: 'left: narrow rings, right: broad ones' },
+      { key: 'waveRings', label: 'How many rings', min: 0.3, max: 4, step: 0.05, hint: 'left: one, right: many after the first' },
+      { key: 'waveRough', label: 'Uneven', min: 0, max: 3, step: 0.05, hint: 'left: perfect circles, right: wobbly' },
+      { key: 'fineWaves', label: 'Fine ripples', min: 0, max: 4, step: 0.05, hint: 'the thin ones from the middle, as when someone steps in' },
+    ],
+    behaves: [
+      { key: 'waveStart', label: 'Starts', min: -600, max: 1000, step: 10, hint: 'earlier or later than the kawoosh is back in (ms)' },
+      { key: 'waveSpeed', label: 'Speed', min: 0.2, max: 4, step: 0.05, hint: 'how fast the broad rings run' },
+      { key: 'waveLasts', label: 'Lasts', min: 0.4, max: 6, step: 0.1, hint: 'until the last of them is gone (seconds)' },
+      { key: 'waveBack', label: 'Comes back', min: 0, max: 1.5, step: 0.05, hint: 'how much of it bounces off the ring' },
+    ],
+  },
   Settling: {
     looks: [{ key: 'afterglow', label: 'Afterglow', min: 0, max: 1.5, step: 0.01, hint: 'the light left in the middle once the flakes are gone' }],
     behaves: [
       { key: 'settle', label: 'Calms down', min: 0.3, max: 5, step: 0.05, hint: 'left: at once, right: late (the Clear marker says by when)' },
-      { key: 'waves', label: 'Waves', min: 0, max: 3, step: 0.05, hint: 'how strong the rings that run over it are' },
-      { key: 'waveSpeed', label: 'Wave speed', min: 0.4, max: 2.5, step: 0.05, hint: 'how fast the broad ones run to the ring and back' },
     ],
   },
   'Flakes on the disc': {
@@ -267,9 +281,11 @@ export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX
 }
 
 /** The wave the vortex sends over the surface as it sinks back in (the owner's request): how far its front has run, in the disc's radius (past the rim, what comes back from it), and how high it is, 0 to 1. */
-export function swellAt(ms: number, speed = 1): [number, number] {
-  const k = along(ms, WHEN.flat - 260, WHEN.calm - 50);
-  return k <= 0 || k >= 1 ? [0, 0] : [2.4 * speed * k ** 0.9, smooth(clamp01(k / 0.06)) * (1 - k) ** 1.2];
+export function swellAt(ms: number, p: Pick<VortexParams, 'waveStart' | 'waveSpeed' | 'waveLasts'> = VORTEX_DEFAULTS): [number, number] {
+  const t = (ms - (WHEN.flat - 260 + p.waveStart)) / 1000;
+  const k = t / p.waveLasts;
+  // (At speed 1, to the ring and back in 3 s or so.)
+  return !(k > 0 && k < 1) ? [0, 0] : [2.4 * p.waveSpeed * (t / 3.8) ** 0.9, smooth(clamp01(t / 0.23)) * (1 - k) ** 1.2];
 }
 
 /**
