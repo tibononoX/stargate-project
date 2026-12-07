@@ -8,7 +8,7 @@ import { requestProgram, resolveAll, type Program, type Sources } from './glProg
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, roilAt, sided, stirAt, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -281,13 +281,13 @@ export class HorizonRenderer {
     const closing = state.passage.kind === 'closing';
     const ms = this.still ? 0 : state.ms;
     const { stir, flecked } = stirAt(closing ? 0 : ms, vortex);
-    const roil = roilAt(closing ? ms : 0, vortex);
-    const many = closing ? vortex.shutSpecks : vortex.behindFlecks;
-    gl.uniform3f(u.u_stir!, closing ? roil.churned : stir[0], stir[1], stir[2]);
-    gl.uniform3f(u.u_heave!, ...roil.heave);
-    // (As it closes they are the same ones, as big and as quick as its last.)
-    gl.uniform4f(u.u_specks!, 0.65 * many, vortex.behindDense, vortex.behindRim, many > 0 ? (closing ? roil.flecked : flecked) : 0);
-    gl.uniform3f(u.u_speck!, closing ? vortex.shutFleckSize : vortex.behindFleckSize, 1.8 * (closing ? vortex.shutTwinkle * roil.clock : vortex.behindTwinkle * stir[2]), vortex.behindBlend);
+    gl.uniform3f(u.u_stir!, ...stir);
+    gl.uniform4f(u.u_specks!, 0.65 * vortex.behindFlecks, vortex.behindDense, vortex.behindRim, vortex.behindFlecks > 0 ? flecked : 0);
+    gl.uniform3f(u.u_speck!, vortex.behindFleckSize, 1.8 * vortex.behindTwinkle * stir[2], vortex.behindBlend);
+    const { gather, edge, pale, crinkled, uneven, clock } = whitenAt(closing ? ms : 0, vortex);
+    gl.uniform3f(u.u_gather!, ...gather, clock);
+    gl.uniform4f(u.u_whiten!, ...edge, pale, crinkled);
+    gl.uniform2f(u.u_spill!, vortex.shutBloom, uneven);
     gl.uniform1f(u.u_white!, closing ? vortex.shutWhite : vortex.white);
     // (Its edges as set once it is no longer all white: soft ones would let the blue through.)
     gl.uniform4f(u.u_flakes!, state.vortex.flakes, VORTEX_DEFAULTS.flakeEdge + loose * (state.vortex.flakeEdge - VORTEX_DEFAULTS.flakeEdge), state.vortex.milk, state.vortex.boil);

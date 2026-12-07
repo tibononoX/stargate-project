@@ -370,8 +370,12 @@ uniform vec3 u_stir;
 // they have come (0: none, 1: to the middle); how small, their clock, how much they melt into its waves.
 uniform vec4 u_specks;
 uniform vec3 u_speck;
-// As it closes (lib/vortex.ts roilAt): how hard it heaves, how patchy its white is, the waves' clock.
-uniform vec3 u_heave;
+// As it closes (lib/vortex.ts whitenAt): how far its glints have gathered in the middle, how much they follow rings round it, the
+// rings' clock; how far the white has run out from there, how soft its edge is; how pale the blue is, how crinkled.
+uniform vec3 u_gather;
+uniform vec4 u_whiten;
+// How far its light spills ahead of it; how uneven its edge is.
+uniform vec2 u_spill;
 ${ZERO_GLSL}
 ${NOISE}
 // The wave s behind its front: a few broad crests, each lower than the one before it.
@@ -441,23 +445,6 @@ void main() {
     swell += 0.4 * abs(lift);
     bend += outward * slope * 0.06;
   }
-  // Turbulent: broad swells crossing one another, each bent by its own; its glints and its froth ride on their crests.
-  if (u_heave.x > 0.0) {
-    float sum = 0.0;
-    vec2 push = vec2(0.0);
-    for (int i = 0; i < 4 + u_zero; i++) {
-      float n = float(i);
-      float a = 2.4 * n + u_froth.z * 6.2832;
-      vec2 d = vec2(cos(a), sin(a));
-      float s = dot(p, d) * (4.5 + 2.3 * n) - u_heave.z * (6.0 + 2.2 * n) + 1.6 * sin(dot(p, vec2(-d.y, d.x)) * 2.7 + u_heave.z * 2.1 + a);
-      sum += sin(s);
-      push += d * cos(s);
-    }
-    crest += 0.6 * u_heave.x * sum;
-    lift += 0.3 * u_heave.x * sum;
-    swell += 0.25 * u_heave.x * abs(sum);
-    bend += 0.012 * u_heave.x * push;
-  }
   // Drawn to the middle as a cloth held by the ring: hardly at all at the rim, more and more towards the middle, stretched on its way.
   // It trembles, in broad waves running over it, held by the ring (before it is drawn in: after, its stretched flakes were smeared).
   if (u_stir.y > 0.0) {
@@ -476,6 +463,8 @@ void main() {
   // The finer layer half a step out of phase with the first, so their sharpest moments alternate.
   float n2 = noise(vec3(qb * 2.1 + 17.0, -t * 0.27 + phase * 1.3 + 9.5));
   float h = mix(n1, n2, u_detail) + crest * 0.18 + lift * 0.2;
+  // Closing: more and bigger glints towards the middle, broken arcs round it.
+  if (u_gather.x > 0.0) h += u_gather.x * exp(-1.3 * r * r) * (0.15 + 0.15 * u_gather.y * sin(r * 40.0 + 0.7 * phase - 5.0 * u_gather.z));
   // The ripples on the blue: the main wave layer, a little finer.
   float hr = noise(vec3(qa * 1.24, t * 0.3 + phase + 1.0)) + crest * 0.25;
 
@@ -483,7 +472,8 @@ void main() {
   // from 40 % of the cluster's size to its edge; the concentration bends the distance from the middle (higher:
   // the glints pack into the middle). Each glint is a wave top, its very top a little dimmer, with a soft halo.
   float rf = pow(r, 1.0 / u_focus);
-  float spread = smoothstep(u_size * 0.4018, u_size, rf);
+  // (Closing, they are all over it.)
+  float spread = smoothstep(u_size * 0.4018, u_size, rf) * (1.0 - 0.75 * min(1.0, u_gather.x));
   float th = u_density + u_thin * spread;
   float glint = smoothstep(th, th + u_sharp, h) * (1.0 - smoothstep(th + u_sharp + 0.185, th + u_sharp + 0.255, h) * 0.1);
   float halo = smoothstep(th - 0.26, th + 0.02, h) * (1.0 - spread);
@@ -498,9 +488,29 @@ void main() {
   float tilt = slope * (0.5 + dot(outward, vec2(-0.4, 0.9)));
   col += vec3(0.06, 0.11, 0.2) * max(lift, 0.35 * lift) + vec3(0.1, 0.17, 0.3) * max(tilt, 0.4 * tilt);
   // (Its hollows dark blue, however high it is: never black.)
-  if (u_swell.y + u_heave.x > 0.0) col = max(col, u_deep * 0.6);
+  if (u_swell.y > 0.0) col = max(col, u_deep * 0.6);
+  // (Closing, the blue pales, more and more, and crinkles finely.)
+  if (u_whiten.z > 0.0) {
+    col = mix(col, mix(vec3(0.34, 0.5, 0.92), vec3(0.7, 0.84, 1.0), smoothstep(0.35, 1.0, u_whiten.z)), min(1.0, 1.15 * u_whiten.z) * (1.0 - 0.25 * r * r));
+    col += u_whiten.w * vec3(0.26, 0.21, 0.1) * (smoothstep(0.15, 0.85, hr) - 0.5) * smoothstep(0.1, 0.6, r);
+  }
   // The glints, dimmer towards the cluster's edge.
   col += u_glintColor * (glint * u_glintBright * (1.0 - 0.77 * spread) + halo * u_halo);
+
+  // Closing: the white bursts out of the middle and runs to the ring, light ahead of it.
+  if (u_whiten.x > -3.0) {
+    // (Uneven: broad lobes, another shape each time, growing as it runs out; ragged by its own waves.)
+    vec2 lobe = p * mat2(3.1, 1.7, -2.3, 4.4) + u_froth.z * vec2(40.0, 70.0);
+    float uneven = (0.5 * sin(lobe.x + 0.9 * sin(lobe.y)) + 0.3 * sin(1.7 * lobe.y + 1.1 * sin(lobe.x)) + 0.05 * (phase - 5.0)) * min(1.0, 0.35 + r);
+    float past = r - u_whiten.x + 0.25 * u_spill.y * uneven - (0.35 * u_whiten.y + 0.12 * u_spill.y) * (h - 0.5);
+    vec3 whitest = mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white);
+    // Its light, first white, then blue, further off.
+    float spill = exp(-max(0.0, past) * 4.5 / max(0.2, u_spill.x));
+    col += vec3(0.28, 0.42, 0.6) * min(1.0, u_spill.x) * sqrt(spill);
+    // (Never brighter than the white itself: its middle looked grey.)
+    col = min(mix(col, whitest, 0.65 * min(1.0, u_spill.x) * spill), mix(vec3(1.0), whitest, sqrt(spill)));
+    col = mix(whitest, col, smoothstep(-u_whiten.y, u_whiten.y, past));
+  }
 
   // Its froth: the same waves, so high that their crests fill it with white flakes, milky between them; as it thins out, the
   // last flakes are its glints.
@@ -509,15 +519,12 @@ void main() {
     // Its patches, and its own broad waves (as it is drawn to the middle, whole: no shimmer of its own).
     vec4 wide = vec4(0.0);
     vec2 at = ps * 22.0 * u_speck.x + u_froth.z * 90.0;
-    // (Big patches, as it closes: turned and bent, or the noise's squares show.)
-    vec2 torn = u_heave.y > 0.0 ? mat2(0.8, 0.6, -0.6, 0.8) * p * 0.8 + 0.1 * sin(p.yx * vec2(8.0, 7.0) + phase * vec2(1.7, -1.4) + u_heave.z * vec2(2.3, -1.9)) : p;
-    for (int j = 0; j < (u_specks.w > 0.0 ? 4 : 2) + u_zero; j++) wide += noise(j == 0 ? vec3(torn * 3.4 * u_flakes.x + u_froth.z * 40.0, t * 0.07 * u_flakes.w + 0.4 * u_stir.x) : j == 2 ? vec3(at, u_speck.y) : j == 3 ? vec3(at * 2.14, 5.0) : vec3(qa * 0.42 * u_flakes.x + u_froth.z * 40.0, t * 0.1 * u_flakes.w + u_stir.x)) * vec4(j == 0, j == 1, j == 2, j == 3);
-    k += (0.55 * min(k, 0.6) + 1.8 * u_heave.y * smoothstep(0.0, 0.5, k) * (1.0 - smoothstep(0.8, 1.35, k))) * (wide.x - 0.5 + 0.35 * step(0.001, u_heave.y) * (wide.y - 0.5));
+    for (int j = 0; j < (u_specks.w > 0.0 ? 4 : 2) + u_zero; j++) wide += noise(j == 0 ? vec3(p * 3.4 * u_flakes.x + u_froth.z * 40.0, t * 0.07 * u_flakes.w + 0.4 * u_stir.x) : j == 2 ? vec3(at, u_speck.y) : j == 3 ? vec3(at * 2.14, 5.0) : vec3(qa * 0.42 * u_flakes.x + u_froth.z * 40.0, t * 0.1 * u_flakes.w + u_stir.x)) * vec4(j == 0, j == 1, j == 2, j == 3);
+    k += 0.55 * min(k, 0.6) * (wide.x - 0.5);
     float f = mix(h, 0.7 * wide.y + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));
     float cut = mix(0.93, 0.13, k);
     // (A wave through it shows in its milk too.)
-    col += vec3(0.16, 0.2, 0.22) * clamp(crest, -1.0, 1.0) * min(max(k, 0.0), 1.0);
-    if (u_heave.x > 0.0) col = max(col, u_deep * 0.9);
+    col += vec3(0.16, 0.2, 0.22) * clamp(crest, -1.0, 1.0) * min(k, 1.0);
     col = mix(col, vec3(0.47, 0.64, 0.87), min(1.0, 0.9 * u_flakes.z) * smoothstep(0.12, 0.75, k));
     col = mix(col, vec3(0.72, 0.84, 0.97), min(1.0, 0.8 * u_flakes.z) * smoothstep(cut - 0.13, cut - 0.13 + 1.2 * u_flakes.y, f) * smoothstep(0.05, 0.3, k));
     col = mix(col, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white), smoothstep(cut, cut + u_flakes.y, f) * smoothstep(0.0, 0.1, k));

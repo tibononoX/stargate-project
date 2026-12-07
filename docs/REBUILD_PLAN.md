@@ -634,9 +634,9 @@ and clips (references only: nothing taken from them, none in the repo).
   (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks before it (-0.23), closing in on the
   middle; the white after them (0.44), all white (0.95); the vortex comes out (1.23), all out (1.82), sucked back (2.40), back in
   (3.19), the last flakes gone (5.53), at rest (6.71; people may step through from 3.59); the last of the wave dies away by 8.2. All of it 0.15 s after the red
-  button, for every page to have the sound ready. Closing (all set by the owner too): the surface gets turbulent at once (0.01), as when a vortex
-  forms (`roilAt`): flecks from the ring in, swells crossing it, torn white patches of its own froth closing in on the middle; all
-  white (1.95), tears with pale blue edges (2.16), its last sparks (2.61), gone (2.92). The server's `opening` lasts 4 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+  button, for every page to have the sound ready. Closing (all set by the owner too): as in the owner's clip (`whitenAt`), its glints gather in the
+  middle from the start (0.01), in broken arcs round it; the light there overexposes (1.3) and its white runs out to the ring, uneven,
+  its light spilling over the blue ahead of it, which pales and crinkles; all white (1.95), tears with pale blue edges (2.16), its last sparks (2.61), gone (2.92). The server's `opening` lasts 4 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that

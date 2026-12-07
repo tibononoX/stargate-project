@@ -6,8 +6,8 @@
 // of the white there bursts out, the unstable vortex, a round tufted burst of bubbles coming over one another, white above and pale blue below; it passes the ring in
 // half a second, stays out a moment, the disc behind it all flakes; it is drawn back in and dissolves into them; the blue comes
 // in from the rim, and the last flakes are the calm surface's glints: it is the surface's own shader, deep in froth.
-// Closing: the surface gets turbulent, as when a vortex forms, and whitens in torn patches from the ring to the middle (`roilAt`);
-// all white, it tears, one side goes, then the other; its last sparks fade. One moment in, everything else out: the disc's foam (FOAM_SHADER, drawn by lib/glHorizon.ts), the
+// Closing: its glints gather in the middle, in arcs, the light there bursts and its white runs out to the ring over a crinkling,
+// paling blue (`whitenAt`); all white, it tears, one side goes, then the other; its last sparks fade. One moment in, everything else out: the disc's foam (FOAM_SHADER, drawn by lib/glHorizon.ts), the
 // vortex (lib/glVortex.ts), the light they give, whom the vortex catches. Pure, tested.
 // Safe for photosensitive players: an opening is one rise of light and one fall, a closing too, over some tenths of a second
 // each, never a flicker.
@@ -82,15 +82,15 @@ export const VORTEX_DEFAULTS = {
   afterglow: 0.76, settle: 0.45,
   flakes: 1.8, flakeEdge: 0.2, milk: 1.06, boil: 2.6,
   motion: 0, haze: 0,
-  shutWhite: 1, shutGlow: 1.1, shutSpecks: 0.7, shutPatchy: 1, shutFrom: -0.7, shutRush: 2.2, shutWaves: 1, shutBoil: 1,
+  shutWhite: 1, shutLight: 1, shutBloom: 1, shutGlints: 1, shutCrinkles: 1, shutSoft: 0.22, shutUneven: 1, shutBurst: 0.66, shutSpread: 0.7, shutRipples: 1,
   shutTorn: 0.85, shutPieces: 1, shutEdge: 0.04, shutHalo: 1, shutBlue: 0.16, shutSides: 0.18, shutLead: 0.24, shutTear: 0.9, shutChurn: 3.4,
   shutFlecks: 1.05, shutFleckSize: 1.1, shutReach: 0.75, shutTwinkle: 2.5,
 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 /** What the disc's look at each moment is made of (discAt). */
-export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle' | 'shutWhite' | 'shutGlow' | 'shutFrom' | 'shutRush' | 'shutTorn' | 'shutEdge' | 'shutLead' | 'shutTear' | 'shutReach'>;
-/** What its turbulence is as it closes (roilAt). */
-type Roiling = Pick<VortexParams, 'shutPatchy' | 'shutWaves' | 'shutBoil'>;
+export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle' | 'shutWhite' | 'shutLight' | 'shutBurst' | 'shutTorn' | 'shutEdge' | 'shutLead' | 'shutTear' | 'shutReach'>;
+/** How it turns white as it closes (whitenAt). */
+type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
   opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
@@ -210,15 +210,17 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
   'Turns white': {
     looks: [
       { key: 'shutWhite', label: 'How white', min: 0, max: 1, step: 0.01, hint: 'left: blue, right: white' },
-      { key: 'shutGlow', label: 'Glow', min: 0, max: 1.4, step: 0.02, hint: 'the light swelling in the middle before it' },
-      { key: 'shutSpecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks that come first, from the ring inward' },
-      { key: 'shutPatchy', label: 'Patchy', min: 0, max: 2, step: 0.02, hint: 'left: it whitens evenly, right: in torn patches' },
+      { key: 'shutLight', label: 'Glow', min: 0, max: 1.4, step: 0.02, hint: 'the light that gathers in the middle' },
+      { key: 'shutBloom', label: 'Bloom', min: 0, max: 2.5, step: 0.05, hint: 'the light of the white spilling over the blue ahead of it' },
+      { key: 'shutGlints', label: 'Glints', min: 0, max: 2.5, step: 0.05, hint: 'how many of its glints gather there' },
+      { key: 'shutCrinkles', label: 'Crinkles', min: 0, max: 3, step: 0.05, hint: 'the fine ripples on the blue ahead of the white' },
+      { key: 'shutSoft', label: 'Soft edge', min: 0.03, max: 0.8, step: 0.01, hint: 'the edge of the white as it spreads' },
+      { key: 'shutUneven', label: 'Uneven', min: 0, max: 2.5, step: 0.05, hint: 'left: a perfect circle, right: it runs out further here than there' },
     ],
     behaves: [
-      { key: 'shutFrom', label: 'From', min: -1.5, max: 1.5, step: 0.05, hint: 'left: the ring first, 0: all at once, right: the centre first' },
-      { key: 'shutRush', label: 'Rush', min: 0.3, max: 4, step: 0.05, hint: 'left: fast at first, 1: evenly, right: fast at the end' },
-      { key: 'shutWaves', label: 'Waves', min: 0, max: 3, step: 0.05, hint: 'how hard the surface heaves before it is white' },
-      { key: 'shutBoil', label: 'Boil', min: 0, max: 4, step: 0.05, hint: 'how fast the white flakes churn, faster and faster' },
+      { key: 'shutBurst', label: 'Bursts', min: 0.1, max: 0.95, step: 0.01, hint: 'when the white bursts out of the middle: left at Pales, right at White' },
+      { key: 'shutSpread', label: 'Rush', min: 0.3, max: 3, step: 0.05, hint: 'how it runs to the ring: left fast at first, 1: evenly, right fast at the end' },
+      { key: 'shutRipples', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'how much its glints follow rings round the middle' },
     ],
   },
   Tears: {
@@ -287,22 +289,19 @@ export function discAt(kind: Passage['kind'], ms: number, form: Forming = VORTEX
     const torn = along(ms, w.tear, w.torn) ** form.shutTear;
     const foam = { ragged: form.shutTorn, lag: form.shutLead };
     const white = spread >= 1;
-    // (All white at 1.2 or so, its patches too; the middle or the rim is late.)
-    const late = 0.4 * Math.abs(form.shutFrom);
-    const frothed = (after: boolean) => 1.4 * clamp01((spread ** form.shutRush - (after ? late : 0)) / (1 - late));
+    const lit = 0.4 * smooth(clamp01(spread / form.shutBurst)) + 0.6 * smooth(clamp01((spread - 0.8 * form.shutBurst) / (1 - 0.8 * form.shutBurst)));
     return {
       ...CALM,
       // (An edge softer than it was made for starts as whole.)
       mask: torn > 0 ? [filled(1 - torn, foam) + (form.shutEdge - VORTEX_DEFAULTS.shutEdge) * (1 - torn) - FLECKS * form.shutReach * along(ms, w.torn, w.gone), 1, foam.lag, foam.ragged] : [WHOLE, 0, 0, 0],
       white: [WHOLE, 0],
-      // It gets turbulent (the owner's request: as when a vortex forms): the surface itself, deeper and deeper in its own froth.
-      froth: white ? [0, 0, 0] : [frothed(form.shutFrom < 0), frothed(form.shutFrom > 0), 0.1],
       azure: 1,
       surface: !white,
-      swell: form.shutGlow * smooth(along(ms, Math.max(0, w.pale - 500), w.white)),
+      // (The light gathers in its middle, then bursts out: `whitenAt`.)
+      swell: form.shutLight * Math.min(1, lit),
       foam: white,
-      light: torn > 0 ? BRIGHTEST * (1 - smooth(torn)) : mix(1, BRIGHTEST, smooth(spread)),
-      pale: mix(0.4, 1, form.shutWhite) * (torn > 0 ? 1 : stepped(spread)),
+      light: torn > 0 ? BRIGHTEST * (1 - smooth(torn)) : mix(1, BRIGHTEST, lit),
+      pale: mix(0.4, 1, form.shutWhite) * (torn > 0 ? 1 : stepped(lit)),
     };
   }
   const w = WHEN;
@@ -387,15 +386,23 @@ export function stirAt(ms: number, { stirs }: Pick<VortexParams, 'stirs'>): { st
   return { stir: [churned, stirs * level, flecked > 0 ? (ms - WHEN.white) / 1000 : 0], flecked };
 }
 /**
- * The surface getting turbulent as it closes, until it is all white: how far its flakes have churned, faster and faster; how hard it
- * heaves; how patchy its white is; the waves' clock, faster too; the flecks' own, s, and how far in they have come, as in `stirAt`.
+ * How the surface turns white as it closes, after the owner's clip of the show. `gather`: how far its glints have gathered in the middle, how
+ * much they follow rings round it; `edge`: how far the white has run out from there, of the disc's radius, how soft it is; `pale`: how
+ * pale the blue is meanwhile; `crinkled`: its fine ripples ahead of the white; `uneven`: how far from a circle its edge is; `clock`, s.
  */
-export function roilAt(ms: number, p: Roiling): { churned: number; heave: [high: number, patchy: number, clock: number]; clock: number; flecked: number } {
+export function whitenAt(ms: number, p: Whitening): { gather: [glints: number, rings: number]; edge: [far: number, soft: number]; pale: number; crinkled: number; uneven: number; clock: number } {
   const on = along(ms, SHUTS.pale, SHUTS.white);
-  if (on <= 0 || on >= 1) return { churned: 0, heave: [0, 0, 0], clock: 0, flecked: 0 };
-  const t = (ms - SHUTS.pale) / 1000;
-  const high = smooth(clamp01(on / 0.55)) * (1 - smooth(clamp01((on - 0.8) / 0.2)));
-  return { churned: p.shutBoil * CHURN * 0.6 * t * on, heave: [p.shutWaves * high, p.shutPatchy, t * (0.6 + 0.6 * on)], clock: t, flecked: smooth(clamp01(on / 0.85)) };
+  if (on <= 0 || on >= 1) return { gather: [0, 0], edge: [-WHOLE, 1], pale: 0, crinkled: 0, uneven: 0, clock: 0 };
+  const run = along(on, p.shutBurst, 1);
+  return {
+    gather: [p.shutGlints * smooth(clamp01(on / p.shutBurst)), p.shutRipples],
+    edge: [run > 0 ? mix(-p.shutSoft, 1.06 + p.shutSoft + 0.06 * p.shutUneven, run ** p.shutSpread) : -WHOLE, p.shutSoft],
+    pale: 0.45 * smooth(clamp01(on / p.shutBurst)) ** 1.5 + 0.55 * smooth(along(on, 0.9 * p.shutBurst, mix(p.shutBurst, 1, 0.5))),
+    crinkled: p.shutCrinkles * smooth(along(on, 0.85 * p.shutBurst, mix(p.shutBurst, 1, 0.45))),
+    // (As it fills, the last of it catches up.)
+    uneven: p.shutUneven * (1 - run ** 3),
+    clock: (ms - SHUTS.pale) / 1000,
+  };
 }
 
 /** How long the blur's shutter is open, ms, at `motion` 1; the most anything is smeared, of its size. */

@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, roilAt, sided, smearAt, stirAt, swellAt, turbulentAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -186,21 +186,21 @@ describe('the vortex', () => {
     churned.forEach((c, i) => i > 0 && (expect(c - churned[i - 1]!).toBeGreaterThanOrEqual(0), expect(c - churned[i - 1]!).toBeLessThan(0.06)));
   });
 
-  it('closes deeper and deeper in its froth, from the ring or the middle, all white whatever is set, then tears from a whole disc to nothing', () => {
-    for (const shutFrom of [-1.5, -0.7, 0, 1.5]) {
-      const froth = moments(SHUTS.white - 10).map((ms) => discAt('closing', ms, { ...VORTEX_DEFAULTS, shutFrom }).froth);
-      expect(froth[0]!.slice(0, 2)).toEqual([0, 0]);
-      for (const i of [0, 1]) expect(froth.map((f) => f[i]!).sort((a, b) => a - b)).toEqual(froth.map((f) => f[i]!));
-      for (const [middle, rim] of froth) expect((middle - rim) * shutFrom, `${shutFrom}`).toBeGreaterThanOrEqual(0);
-      const [middle, rim] = discAt('closing', SHUTS.white - 0.01, { ...VORTEX_DEFAULTS, shutFrom }).froth;
-      expect(Math.min(middle, rim)).toBeGreaterThan(1.35);
-      expect(discAt('closing', SHUTS.white, { ...VORTEX_DEFAULTS, shutFrom })).toMatchObject({ surface: false, foam: true, froth: [0, 0, 0] });
+  it('closes as in the show: its light gathers in the middle, then its white bursts out of it and fills the disc whatever is set; then it tears from a whole disc to nothing', () => {
+    for (const ms of [0, SHUTS.pale, SHUTS.white, Infinity]) expect(whitenAt(ms, VORTEX_DEFAULTS)).toMatchObject({ gather: [0, 0], pale: 0, crinkled: 0, uneven: 0 });
+    for (const set of [{}, { shutBurst: 0.1 }, { shutBurst: 0.95, shutSpread: 3 }, { shutSoft: 0.8, shutUneven: 2.5 }]) {
+      const p = { ...VORTEX_DEFAULTS, ...set };
+      const at = moments(SHUTS.white - 10).filter((ms) => ms > SHUTS.pale).map((ms) => whitenAt(ms, p));
+      for (const of of [(w: (typeof at)[0]) => w.gather[0], (w: (typeof at)[0]) => w.edge[0], (w: (typeof at)[0]) => w.pale, (w: (typeof at)[0]) => w.crinkled]) expect(at.map(of).sort((a, b) => a - b)).toEqual(at.map(of));
+      // None of the white before it bursts; past the ring, its softness with it, as the disc is white.
+      const burst = SHUTS.pale + p.shutBurst * (SHUTS.white - SHUTS.pale);
+      expect(whitenAt(burst - 1, p).edge[0]).toBeLessThan(-1);
+      const end = whitenAt(SHUTS.white - 0.01, p);
+      expect(end.edge[0] - end.edge[1]).toBeGreaterThan(1.04);
+      expect(end.uneven).toBeLessThan(0.01);
     }
-    // Turbulent meanwhile: nothing of it before, nor once it is white; no jump.
-    for (const ms of [0, SHUTS.pale, SHUTS.white, Infinity]) expect(roilAt(ms, VORTEX_DEFAULTS)).toEqual({ churned: 0, heave: [0, 0, 0], clock: 0, flecked: 0 });
-    const high = moments(SHUTS.white + 50).map((ms) => roilAt(ms, VORTEX_DEFAULTS).heave[0]);
-    high.forEach((h, i) => i > 0 && expect(Math.abs(h - high[i - 1]!)).toBeLessThan(0.06));
-    expect(Math.max(...high)).toBe(VORTEX_DEFAULTS.shutWaves);
+    expect(discAt('closing', SHUTS.white)).toMatchObject({ surface: false, foam: true });
+    expect(discAt('closing', SHUTS.white - 1)).toMatchObject({ surface: true, foam: false });
     for (const shutTorn of [0.02, 0.42, 1]) {
       const { mask } = discAt('closing', SHUTS.tear + 0.01, { ...VORTEX_DEFAULTS, shutTorn, shutEdge: 0.5 });
       expect(mask[0], `${shutTorn}`).toBeGreaterThan(0);
