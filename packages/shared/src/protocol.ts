@@ -22,6 +22,23 @@ export type Figure = (typeof FIGURES)[number];
  */
 export const PACES = ['walk', 'run', 'sprint'] as const;
 export type Pace = (typeof PACES)[number];
+/** What he does with his hands besides going about (web lib/character/acts.ts): getting up on something, over a railing from outside, vaulting one. */
+export const ACTS = ['mantle', 'over', 'vault'] as const;
+/** An act on its way: how far along it is and how long it takes (s), waiting or not; the edge, which way goes onto it, its heights, m. */
+const characterAct = z.strictObject({
+  kind: z.enum(ACTS),
+  t: within(0, 10),
+  long: within(0.1, 10),
+  clings: z.boolean(),
+  along: within(-60, 60),
+  from: within(0, 2),
+  x: within(-60, 60),
+  z: within(-12, 12),
+  way: within(-4, 4),
+  base: within(-5, 60),
+  top: within(-5, 60),
+  rail: within(0, 2),
+});
 export const characterState = z.strictObject({
   x: within(-60, 60),
   z: within(-5, 12),
@@ -35,6 +52,7 @@ export const characterState = z.strictObject({
   pace: z.enum(PACES),
   jump: z.boolean(),
   crouch: z.boolean(),
+  act: characterAct.nullable(),
   figure: z.enum(FIGURES),
 });
 export type CharacterState = z.infer<typeof characterState>;

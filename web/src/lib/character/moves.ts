@@ -1,8 +1,9 @@
 // How the experimental character moves (docs/CHARACTER_PLAN.md): walking, running and sprinting over the ground in front of the
 // gate (lib/character/ground.ts), up and down the platform's or the ramp's steps, off their edges, into the open gate;
-// jumping (higher the longer it is held, and the lighter the planet) and crouching. Screen directions: right is right, up
+// jumping (higher the longer it is held, and the lighter the planet), crouching, and getting up on things (acts.ts). Screen directions: right is right, up
 // is away from the viewer. Pure: what the player asks and the time gone by make the next state.
 import type { Pace } from '@stargate/shared';
+import { ACTS, ALONG, actAhead, edgeAhead, edgeAlong, endOf, type Act } from './acts.ts';
 import { OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, THROUGH, atSteps, farAt, isBehind, onScreen, sidesAt, standAt, surfaceAt, topOf, type Ground, type Place } from './ground.ts';
 
 /** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); how fast; what is held down. */
@@ -24,6 +25,8 @@ export type Mover = Place & {
   held: boolean;
   wish: number;
   off: number;
+  /** Getting up on something, over a railing (acts.ts). */
+  act: Act | null;
 };
 
 /**
@@ -34,7 +37,7 @@ export type Mover = Place & {
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 11, stop: 17, back: 28, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 11, jump: 4.65, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 10, stop: 13, back: 22, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 10, jump: 4.65, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 export const { walk: WALK, run: RUN, sprint: SPRINT, jump: JUMP } = MOVES_DEFAULTS;
@@ -55,11 +58,12 @@ export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - fro
 
 /** Him standing at a place, facing the way said. */
 export function standing(at: Place, facing = 0): Mover {
-  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0, crouched: false, leap: false, held: false, wish: 0, off: 0 };
+  return { ...at, vx: 0, vy: 0, vz: 0, facing, grounded: true, landed: 0, crouched: false, leap: false, held: false, wish: 0, off: 0, act: null };
 }
 
 /** Him where he can stand once the ground has changed (another screen size, another world): he stays if he can, and goes on if he is in the gate. */
 export function settled(m: Mover, g: Ground): Mover {
+  if (m.act) return standing(standAt(g, m.x, m.z), m.facing);
   if (m.z < RING_FRONT) {
     if (!isBehind(m)) return m;
     // Behind it: he stays there if this screen shows him there, and a way back.
@@ -127,7 +131,62 @@ function atRing(g: Ground, m: Mover, at: { x: number; z: number }, way: Way, mos
   return true;
 }
 
+/** Where he is, `s` of the way through an act: from where he began to past the edge, up on the way. */
+function during(a: Act, s: number): Place {
+  const to = endOf(a);
+  const n = { x: Math.sin(a.way), z: Math.cos(a.way) };
+  const [over, up] = a.kind === 'vault' ? [ease(s), ease(s)] : [ease((s - 0.42) / 0.5), ease((s - 0.28) / 0.45)];
+  const from = { x: a.x - n.x * a.from, z: a.z - n.z * a.from };
+  return { x: from.x + (to.x - from.x) * over, y: a.base + (to.y - a.base) * up, z: from.z + (to.z - from.z) * over };
+}
+const ease = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+/** Waiting on an edge, he lets go when asked this far away from it, and goes on when asked this far towards it. */
+const AWAY = -0.5;
+const ON = 0.3;
+
+/** Him going on with an act; done, on his feet past the edge (or over the railing, in the air). */
+function acting(m: Mover, input: Input, g: Ground, dt: number): Mover {
+  let a = m.act!;
+  const n = { x: Math.sin(a.way), z: Math.cos(a.way) };
+  const towards = input.x * n.x + input.z * n.z;
+  const pressed = input.jump && !m.held;
+  const facing = m.facing + turnTo(m.facing, a.way) * (1 - Math.exp(-14 * dt));
+  const same = { ...m, vx: 0, vy: 0, vz: 0, facing: turnTo(0, facing), grounded: false, landed: 0, crouched: false, leap: false, held: input.jump, wish: 0, off: 1 };
+  const waits = ACTS[a.kind].clings(a);
+  const t = a.clings ? a.t : a.t + dt;
+  if (waits !== null && (a.clings || (a.t < waits * a.long && t >= waits * a.long))) {
+    if (input.crouch || towards < AWAY) {
+      // Lets go, with a push off it.
+      const at = during(a, waits);
+      return { ...same, x: at.x - n.x * 0.1, z: at.z - n.z * 0.1, y: Math.max(m.y, a.base), vx: -n.x * 1.3, vz: -n.z * 1.3, act: null };
+    }
+    if (!pressed && towards < ON) {
+      const aside = input.x * n.z - input.z * n.x;
+      const moved2 = Math.abs(aside) > 0.3 ? edgeAlong(g, a, Math.sign(aside) * ALONG * dt) : null;
+      a = { ...(moved2 ?? a), t: waits * a.long, clings: true };
+      return { ...same, ...during(a, waits), act: a };
+    }
+  }
+  if (t < a.long) {
+    a = { ...a, t, clings: false };
+    return { ...same, ...during(a, t / a.long), act: a };
+  }
+  const to = endOf(a);
+  if (a.kind === 'vault') return { ...same, ...to, vx: n.x * 2.1, vz: n.z * 2.1, vy: -0.6, act: null };
+  // (On his way already, if he is asked to go on.)
+  const going = Math.max(0, towards) * MOVES.walk * 0.8;
+  return { ...same, ...to, y: surfaceAt(g, to.x, to.z, a.top + STEP), vx: n.x * going, vz: n.z * going, grounded: true, off: 0, act: null };
+}
+
+/** In the air he catches an edge this near, m, and this high over his feet at least. */
+const CATCH = 0.52;
+const CATCH_UP = 0.4;
+
 function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, gate: Way): Mover {
+  if (m.act) return acting(m, input, g, dt);
   const asked = Math.min(1, Math.hypot(input.x, input.z));
   const steep = asked > 0 && atSteps(g, m.x, m.z, input.z) ? Math.abs(input.z) / Math.hypot(input.x, input.z) : 0;
   const crouched = input.crouch && m.grounded;
@@ -156,6 +215,14 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   landed = Math.max(0, landed - 12 * dt);
   let wish = input.jump && !m.held ? EARLY : Math.max(0, m.wish - dt);
   let off = grounded ? 0 : m.off + dt;
+  if (!isBehind(m) || g.footing !== 'floor') {
+    // Space before something he can get up on, or a jump at it: his hands do the rest.
+    const going = asked > 0 ? way : { x: Math.sin(m.facing), z: Math.cos(m.facing) };
+    const found = wish > 0 && off < LATE ? actAhead(g, m, going, asked > 0 ? undefined : 0.5) : null;
+    const caught = !found && !grounded && asked > 0 && m.off > 0.1 && m.vy < 2.2 && m.vy > -7 ? edgeAhead(g, m, way, CATCH) : null;
+    const act = found ?? (caught && caught.top - m.y > CATCH_UP ? actAhead(g, m, way, CATCH) : null);
+    if (act && act.kind !== (caught ? 'vault' : '')) return { ...m, vx: 0, vy: 0, vz: 0, grounded: false, landed: 0, crouched: false, leap: false, held: input.jump, wish: 0, off: 1, act };
+  }
   if (wish > 0 && off < LATE) {
     // Up: off the ground, or just after an edge.
     vy = MOVES.jump;
@@ -209,7 +276,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
     facing += Math.sign(turn) * Math.min(Math.abs(turn) * (1 - Math.exp(-TURN_EASE * dt)), (grounded ? MOVES.turn : MOVES.turn / 2) * dt);
     facing = turnTo(0, facing);
   }
-  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: input.crouch && grounded, leap, held: input.jump, wish, off };
+  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: input.crouch && grounded, leap, held: input.jump, wish, off, act: null };
 }
 
 /** Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's; `gate`: whether it lets him through. */

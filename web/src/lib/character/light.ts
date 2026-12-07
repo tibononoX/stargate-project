@@ -1,7 +1,7 @@
 // The light on the experimental characters (docs/CHARACTER_PLAN.md): the hour's, as the gate's stone has it, from where
 // the sun is; the air in front of them; the gate's own lights (lib/gateShine.ts); and the sun their shadows are cast by
 // (lib/character/glShadow.ts). Pure.
-import type { CharacterLight } from './glCharacter.ts';
+import type { CharacterLight } from './glPerson.ts';
 import type { Caster, Sunlight } from './glShadow.ts';
 import { gateShade, overVeil, type Veil } from '../gateLight.ts';
 import { NO_GLOWS, type Glow } from '../gateShine.ts';

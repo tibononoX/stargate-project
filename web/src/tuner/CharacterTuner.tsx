@@ -143,7 +143,7 @@ export function CharacterTuner() {
           gl
           weather="clear"
           show={{ chevrons: open ? 7 : 0, lock: open, open }}
-          character={{ filled: open, open, empty: !open, deadly: open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') }}
+          character={{ filled: open, open, empty: !open, deadly: open, bursts: false, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') }}
         />
       </div>
       <div style={{ width: PANEL, padding: '14px 16px', overflowY: 'auto', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>

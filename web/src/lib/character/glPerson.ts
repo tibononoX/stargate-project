@@ -234,7 +234,8 @@ export function stepped(v: number, dpr: number, last = 0): number {
 
 /** The joint of a model a bone turns. */
 export const nodeOf = (model: Model, bone: number) => model.nodes.findIndex((n) => n.by === bone);
-const middleOf = (model: Model, skin: Float32Array) => carried(skin, nodeOf(model, 0), model.nodes[nodeOf(model, 0)]!.at);
+/** Where his hips are. */
+export const middleOf = (model: Model, skin: Float32Array) => carried(skin, nodeOf(model, 0), model.nodes[nodeOf(model, 0)]!.at);
 
 /** The layer's box round him, scene px on the screen's pixels, what of him is in the view; `was`: its last size, kept if it will do. */
 export function boxOf(model: Model, skin: Float32Array, ground: Place, eye: Eye, view: { width: number; height: number }, dpr: number, was?: { w: number; h: number }): Rect {

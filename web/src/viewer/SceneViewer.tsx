@@ -426,7 +426,7 @@ export function SceneViewer() {
             open={s.open}
             chevrons={s.chevrons}
             // (Only one world here: through its gate, he comes back out of it.)
-            character={character ? { filled: s.open, open: s.open, empty: !s.open, deadly: s.open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
+            character={character ? { filled: s.open, open: s.open, empty: !s.open, deadly: s.open, bursts: false, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
           />
         </div>
         {s.view === 'system' && <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />}

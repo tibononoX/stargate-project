@@ -2232,6 +2232,12 @@ export function PlanetScene({
                 sun={{ across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize }}
                 shine={gateShine}
                 flicker={flickerLevel}
+                around={{
+                  wind: breeze ? { x: Math.cos(breeze.direction) * breeze.speed, z: Math.sin(breeze.direction) * breeze.speed } : { x: 0, z: 0 },
+                  celsius: realm === 'undersea' ? 15 : sky.temperature,
+                  beaten: realm ? 0 : Math.min(1, sky.dust * 1.4 + sky.ash + 0.6 * sky.snow + 0.5 * sky.rain * Math.min(2, sky.power) + (soil.hail > 0.1 ? 0.5 : 0)),
+                  under: { biome: env.biome, variant: variantOf(env, planet.seed), wet: soil.wet, snow: soil.snow, puddles: soil.puddles, ice: soil.ice },
+                }}
                 onLost={onGlLost}
               />
             )}

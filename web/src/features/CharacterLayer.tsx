@@ -5,12 +5,15 @@
 // he them (lib/character/others.ts, features/OtherCharacters.tsx); he is kept nowhere. The sun casts their shadows in a
 // layer under them all (lib/character/glShadow.ts); the gate's lights fall on them (lib/gateShine.ts); the near rain,
 // snow and fog are drawn over them (features/PlanetScene.tsx).
-import type { Biome, CharacterState, Pace } from '@stargate/shared';
+import type { Biome, CharacterState, Figure, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { walkerAt, walked, type Walker } from '../lib/character/body.ts';
+import { walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
+import { sayCue } from '../lib/character/cues.ts';
 import { Controls } from '../lib/character/controls.ts';
 import { comingOut, entryOf, intoItsBack, onDisc, stillHeld, wayOf, type CharacterGate, type Crossed, type Entry } from '../lib/character/crossing.ts';
-import { CharacterRenderer } from '../lib/character/glCharacter.ts';
+import { PersonRenderer } from '../lib/character/glPerson.ts';
+import { modelFor } from '../lib/character/models.ts';
+import { gripKind, surfaceKind, type Under } from '../lib/character/surfaces.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
 import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
 import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
@@ -52,6 +55,33 @@ type Trip = { kind: 'gone'; at: number; crossed: Crossed | null; behind: boolean
 let lastWorld: number | null = null;
 let lastEntry: Entry | null = null;
 
+/** The weather where he stands: the wind (m/s, the way it blows), the warmth, what beats on him, 0 to 1; the ground now (none in the gate room), whether water stands at a place of it. */
+export type Around = Pick<Scene, 'wind' | 'celsius' | 'beaten'> & { under: Under | null; pooled?: (x: number, z: number) => boolean };
+const INDOORS: Around = { wind: { x: 0, z: 0 }, celsius: 18, beaten: 0, under: null };
+
+let cues = 0;
+/** What someone did since the last beat, told to whoever plays it or draws its traces. */
+export function tellCues(w: Walker, m: Mover, g: Ground, around: Around, who: string, figure: Figure) {
+  for (const { at, ...d } of w.did) {
+    const [x, y, z] = at;
+    const on = d.kind === 'grab' || d.kind === 'release' || d.kind === 'bump' ? { kind: gripKind(g), wet: around.under?.wet ?? 0 } : surfaceKind(g, { x, y: d.kind === 'step' || d.kind === 'push' || d.kind === 'scuff' ? y : m.y, z }, around.under, around.pooled?.(x, z) ?? false);
+    sayCue({ ...d, who, figure, x, y, z, behind: isBehind(m), surface: on.kind, wet: on.wet, vx: m.vx, vz: m.vz, n: ++cues });
+  }
+}
+/** What he looks at: an open gate, or whoever is near. */
+export function lookFor(through: CharacterGate, m: Mover, casters: Casters, who: string): Scene['look'] {
+  if ((through.filled || through.bursts) && !isBehind(m) && m.z > 1) return [0, 3.2, 0];
+  let best: Scene['look'] = null;
+  let near = 3.4;
+  for (const [id, c] of casters.all) {
+    const far = Math.hypot(c.at.x - m.x, c.at.z - m.z);
+    if (id === who || far > near) continue;
+    near = far;
+    best = [c.at.x, c.at.y + 1.62 * c.model.size, c.at.z];
+  }
+  return best;
+}
+
 export function CharacterLayer({
   world,
   gate,
@@ -66,6 +96,7 @@ export function CharacterLayer({
   sun,
   shine,
   flicker,
+  around = INDOORS,
   onLost,
 }: {
   /** Which world it is (its seed): he comes out of the gate on a new one. */
@@ -86,6 +117,7 @@ export function CharacterLayer({
   /** The gate's own lights, and how bright the event horizon is now, 0 to 1 (read at each beat). */
   shine: Shine | null;
   flicker: RefObject<number>;
+  around?: Around;
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -100,13 +132,18 @@ export function CharacterLayer({
   }, [gate, footing, view, edge, seed, width, height, biome, horizon]);
   // Who the player picked.
   const figure = useStore((s) => s.settings.figure);
-  const latest = useRef({ ground, through, gravity, light, air, sun, shine, flicker, world, figure });
-  latest.current = { ground, through, gravity, light, air, sun, shine, flicker, world, figure };
+  const burst = useRef(-Infinity);
+  const latest = useRef({ ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst });
+  latest.current = { ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst };
+  // The gate bursts open: those before it start.
+  useEffect(() => {
+    if (through.bursts) burst.current = performance.now();
+  }, [through.bursts]);
   const casters = useRef<Casters>({ all: new Map(), moved: 0 });
   const controls = useRef<Controls | null>(null);
   // What the others were last told of him, when, and as whom.
   const said = useRef<{ state: CharacterState; at: number; as: string } | null>(null);
-  const him = useRef<{ m: Mover; w: Walker; ground: Ground; world: number; trip: Trip | null; held: Input | null; last: number; by: CharacterRenderer; drawn: number; key: string } | null>(null);
+  const him = useRef<{ m: Mover; w: Walker; ground: Ground; world: number; trip: Trip | null; held: Input | null; last: number; by: PersonRenderer; drawn: number; key: string } | null>(null);
   useEffect(() => {
     const c = new Controls();
     controls.current = c;
@@ -115,7 +152,7 @@ export function CharacterLayer({
       const h = him.current;
       const { shared } = latest.current.through;
       if (!document.hidden || !h || !shared || !said.current || h.trip?.kind === 'gone') return;
-      const state = stateOf({ ...h.m, vx: 0, vz: 0 }, STILL, h.ground, h.w.figure);
+      const state = stateOf({ ...h.m, vx: 0, vz: 0 }, STILL, h.ground, latest.current.figure);
       shared.say(state);
       said.current = { state, at: performance.now(), as: shared.as };
     };
@@ -131,10 +168,12 @@ export function CharacterLayer({
 
   useGlCanvas(
     holder,
-    CharacterRenderer.create,
+    PersonRenderer.create,
     (r, now) => {
       const l = latest.current;
       const g = l.ground;
+      const model = modelFor(l.figure);
+      if (!model) return;
       const asked = controls.current?.read() ?? STILL;
       /** Him standing where he begins, or coming out of the gate, on his way already. */
       const begin = (out: boolean) => {
@@ -142,7 +181,7 @@ export function CharacterLayer({
         const m = out ? comingOut(lastEntry, g) : standing(standAt(g, start.x, start.z), start.facing);
         const pace = lastEntry?.pace ?? 'walk';
         lastEntry = null;
-        return { m, w: walkerAt(m, g, l.figure), ground: g, world: l.world, trip: out ? ({ kind: 'out', pace } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
+        return { m, w: walkerAt(m, g, model, l.figure, 7), ground: g, world: l.world, trip: out ? ({ kind: 'out', pace } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
       };
       let h = him.current;
       if (!h || h.world !== l.world) {
@@ -160,9 +199,9 @@ export function CharacterLayer({
       } else if (h.ground !== g) {
         // The screen or the ground changed: he stays if he still can.
         const m = settled(h.m, g);
-        h = { ...h, m, w: m === h.m ? h.w : walkerAt(m, g, l.figure), ground: g, drawn: -Infinity };
+        h = { ...h, m, w: m === h.m ? h.w : walkerAt(m, g, model, l.figure, 7), ground: g, drawn: -Infinity };
       }
-      if (h.w.figure !== l.figure) h = { ...h, w: walkerAt(h.m, g, l.figure), drawn: -Infinity };
+      if (h.w.model !== model) h = { ...h, w: walkerAt(h.m, g, model, l.figure, 7), drawn: -Infinity };
       let { trip, held } = h;
       if (trip?.kind === 'gone') {
         if (h.by !== r) r.hide();
@@ -181,7 +220,8 @@ export function CharacterLayer({
       const dt = gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST);
       const was = h.m;
       const m = dt > 0 ? moved(h.m, input, g, dt, l.gravity, wayOf(l.through)) : h.m;
-      const w = dt > 0 ? walked(h.w, m, g, dt, still) : h.w;
+      const w = dt > 0 ? walked(h.w, m, g, dt, still, { ...l.around, burst: (now - l.burst.current) / 1000, look: lookFor(l.through, m, casters.current, ME) }) : h.w;
+      if (dt > 0) tellCues(w, m, g, l.around, '', l.figure);
       if (l.through.filled && Math.abs(m.x) <= OPENING + 0.01 && !isBehind(m)) {
         const at = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP);
         if (was.z > 0.1 !== m.z > 0.1) {
@@ -218,9 +258,9 @@ export function CharacterLayer({
       // (A new canvas, its context lost and made again: drawn on it at once.)
       let drawn = h.by === r ? h.drawn : -Infinity;
       if (busy || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
-        const done = r.draw({ figure: w.figure, bones: w.bones, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
+        const done = r.draw({ model, skin: w.skin, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
         drawn = done ? now : -Infinity;
-        cast(casters.current, ME, { figure: w.figure, bones: w.bones, at: m });
+        cast(casters.current, ME, { model, skin: w.skin, at: m });
       }
       him.current = { m, w, ground: g, world: l.world, trip, held, last: now, by: r, drawn, key };
     },
