@@ -165,8 +165,8 @@ describe('the vortex', () => {
     for (const [seed, [x, y]] of after) if (before.has(seed)) expect(Math.hypot(x - before.get(seed)![0], y - before.get(seed)![1])).toBeLessThan(0.08);
   });
 
-  it('sends a wave over the surface as it sinks back in, out to the rim and back from it, gone once it is at rest', () => {
-    for (const ms of [0, WHEN.back, WHEN.calm, Infinity]) expect(swellAt(ms)).toEqual([0, 0]);
+  it('sends a wave over the surface as it sinks back in, out to the rim and back from it, dying away by itself', () => {
+    for (const ms of [0, WHEN.back, WHEN.flat + 1000 * VORTEX_DEFAULTS.waveLasts, Infinity]) expect(swellAt(ms)).toEqual([0, 0]);
     const crest = moments(WHEN.calm - 60).filter((ms) => ms > WHEN.flat - 250 && ms < WHEN.flat + 3500).map((ms) => swellAt(ms)[0]);
     expect([...crest].sort((a, b) => a - b)).toEqual(crest);
     expect(swellAt(WHEN.flat)[1]).toBeGreaterThan(0.8);
@@ -210,7 +210,7 @@ describe('the vortex', () => {
   it('is tuned phase by phase, a few sliders each (the owner: too many at once were confusing), the defaults inside their ranges', () => {
     const all = PHASES.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
     expect(all.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    for (const phase of PHASES) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(9);
+    for (const phase of PHASES) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(10);
     for (const { key, min, max } of all) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 

@@ -3,9 +3,9 @@
 // lib/vortex.ts's; here its look, after the owner's clip of the show seen from the ramp: a round burst coming at whoever
 // looks, in metres and in the ground's perspective (lib/gl3d.ts). It goes forward as a flux, not as one shape pushed along
 // (the owner): puffs that come up between one another all over its front, swell over the others and are passed by the next
-// (lib/vortex.ts `placePuffs`), over a plain body that fills the gaps; tufts at their edges; four flat tones, white above,
-// pale blue below, broken by fine streaks the way they go; the bluer and the thinner, the clearer: what is behind shows through,
-// and the light glints off its wet skin (the owner's request). No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
+// (lib/vortex.ts `placePuffs`), over a plain body that fills the gaps; tufts at their edges; four flat tones, broken
+// by fine streaks the way they go. It shines by its own light, as the event horizon does, so nothing shows through it (the owner's
+// rule): white where it is deep, bluer at its edges, a thin line of light along its bubbles. No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are made ready one by one once
 // the scene has been there for a while, or at once as the gate stirs; and drawn with once, unseen (`warm`): on Windows the browsers
 // compile a shader of two colours again the first time it is drawn with, which froze the first vortex for 0.3 s as it burst out.
@@ -48,6 +48,8 @@ layout(location = 0) in vec2 a_st;
 layout(location = 1) in vec4 a_ball;
 layout(location = 2) in vec4 a_way;
 uniform bool u_puffs;
+// How much its puffs are one mass (the owner's request: each stood out, more so as it moved); how small the shades over it are.
+uniform vec2 u_merge;
 uniform float u_reach;
 // How far its flux has come, m.
 uniform float u_flux;
@@ -87,6 +89,19 @@ float lumps(vec3 p) {
   }
   return sum;
 }
+// What all of it shares, at a place of it (from its axis, the way out from there, how far behind its tip): its streaks, its clumps,
+// how much is streaks. One pattern over it all, running out with its flux.
+vec3 streaksAt(vec2 round, float far) {
+  return vec3(round * 5.5, 1.15 * (far - u_flux)) + u_lean.w * 31.0;
+}
+vec3 clumpsAt(vec2 across, float back) {
+  // (Over its front no streaks, which all ran to its tip, only clumps, without a middle: the owner's note. Sucked back, they change
+  // as they go: not the same ones coming back.)
+  return u_merge.y * vec3(across * 1.5 + u_tufts.y * vec2(0.9, -0.7), 1.5 * back - u_flux) + u_lean.w * 13.0;
+}
+float streaked(float far) {
+  return smoothstep(2.2, 3.4, far);
+}
 // A smooth round head and what follows it.
 void body() {
   float turn = a_st.y * 6.2831853;
@@ -114,11 +129,9 @@ void body() {
   v_dome = n;
   v_out = n;
   float far = length(vec2(r, back));
-  v_streaks = vec3(round * 5.5, 1.15 * (far - u_flux)) + u_lean.w * 31.0;
-  // (Over its front no streaks, which all ran to its tip, only clumps, without a middle: the owner's note.)
-  // Sucked back, they change as they go: not the same ones coming back.
-  v_clumps = vec3(round * r * 1.5 + u_tufts.y * vec2(0.9, -0.7), 1.5 * back - u_flux) + u_lean.w * 13.0;
-  v_in = vec2(0.62, smoothstep(2.2, 3.4, far));
+  v_streaks = streaksAt(round, far);
+  v_clumps = clumpsAt(round * r, back);
+  v_in = vec2(0.62, streaked(far));
   v_at = vec3(round * r + u_lean.xy * pow(max(0.0, z) / u_lean.z, 1.4) + vec2(0.0, u_centre), z);
 }
 // Each a swollen cap facing out of the head, drawn out the way it goes.
@@ -152,6 +165,20 @@ void puff() {
   v_in = vec2(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, smoothstep(0.75, 1.4, a_way.y));
   v_at = a_ball.xyz + frame * p * a_ball.w;
   v_at.z = max(v_at.z, 0.0);
+  if (u_merge.x > 0.0) {
+    // One mass: the shades of the whole run on from one puff to the next (less merged, each a little apart), lit as the dome is there.
+    vec2 across = v_at.xy - u_lean.xy * pow(v_at.z / u_lean.z, 1.4);
+    float back = u_reach - v_at.z;
+    float far = length(vec2(length(across), back));
+    float loose = 1.0 - u_merge.x;
+    vec3 apart = 2.4 * loose * loose * (fract(a_way.z * vec3(7.1, 13.7, 29.3)) - 0.5);
+    v_streaks = streaksAt(across / max(length(across), 0.05), far) + apart;
+    v_clumps = clumpsAt(across, back) + apart;
+    vec3 whole = normalize(vec3(across / (u_shape.x * u_shape.x), max(0.0, 1.0 - max(0.0, back) / u_cap) / u_cap) + vec3(0.0, 0.0, 0.001));
+    v_dome = normalize(mix(v_dome, whole, u_merge.x));
+    v_out = normalize(mix(v_out, whole, u_merge.x));
+    v_in = mix(v_in, vec2(0.62, streaked(far)), u_merge.x);
+  }
   v_at.y += u_centre;
 }
 void main() {
@@ -172,7 +199,7 @@ uniform vec2 u_eye;
 uniform float u_centre;
 // Its streaks, how blue it is, how frayed.
 uniform vec3 u_look;
-// How deep its puffs stand out; how much of it is clear water; how much has dissolved; how much it is still the white disc.
+// How deep its puffs stand out; how wet it is; how much has dissolved; how much it is still the white disc.
 uniform vec4 u_deep;
 // How white the disc is that it comes out of.
 uniform float u_white;
@@ -207,10 +234,11 @@ void main() {
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
   // (Into flakes, its edges first.)
   if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
-  // Lit from above: as the dome it is, then as its puffs, pale on top, blue where they come out from between the others.
-  float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep.x * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
+  // By its own light, whitest where the eye looks deep into it: as the dome it is, then as its puffs, blue where they come out from
+  // between the others.
+  float light = 0.43 + 0.28 * dot(dome, eye) + u_deep.x * (0.3 * dot(n - dome, eye) + 0.9 * (min(v_in.x, 1.05) - 0.81));
   light += 0.72 * u_look.x * fine - 0.2 * u_deep.y;
-  // What is behind it: the white disc; past that, the ring and the land.
+  // Whether it is before the white disc, or past it.
   vec2 behind = vec2(0.0, u_eye.x) + (v_at.xy - vec2(0.0, u_eye.x)) * u_eye.y / (u_eye.y - v_at.z) - vec2(0.0, u_centre);
   float disc = 1.0 - smoothstep(-0.02, 0.02, length(behind) - ${HORIZON_RADIUS.toFixed(3)});
   // It is the disc stretching out: as white at first, its own shades coming with the way it goes, its edges lost in the disc last.
@@ -218,27 +246,22 @@ void main() {
   light += u_deep.w * u_deep.w * 0.75 + 0.9 * u_deep.w * disc * smoothstep(0.15, 0.8, far);
   float f = max(0.012, 0.75 * fwidth(light));
   float blue = mix(-0.22, 0.26, u_look.y);
-  // Its tones, the bluest first; the bluer, the clearer its water: what is behind shows through it.
+  // Its tones, the bluest first; the bluer, the more the light inside it shows.
   vec4 c = vec4(0.45, 0.62, 0.83, 0.66);
   c = mix(c, vec4(0.63, 0.77, 0.92, 0.5), smoothstep(-f, f, light - blue - 0.18));
   c = mix(c, vec4(0.82, 0.89, 0.97, 0.3), smoothstep(-f, f, light - blue - 0.38));
   c = mix(c, vec4(mix(vec3(0.97, 0.985, 1.0), ${BLUEST}, (1.0 - u_white) * u_deep.w), 0.08), smoothstep(-f, f, light - blue - 0.60));
   if (u_deep.y > 0.0) {
-    // (Clearer still where it is thin, at its edge.)
+    // (More where it is thin, at its edge.)
     c.a = min(0.8, u_deep.y * (1.0 - u_deep.w) * (1.2 * c.a + 0.4 * far * far));
-    // The light on its wet skin: sharp, broken by its ripples; a thin line of the sky's along the upper edges of its bubbles.
-    vec3 wet = normalize(n + 0.5 * vec3(clumps - 0.4 * fine, fine, 0.0));
-    float shine = dot(reflect(-eye, wet), vec3(-0.35, 0.79, 0.5)) - mix(0.99, 0.87, u_deep.y);
+    // A thin line of light along the upper edges of its bubbles.
     float line = turned + 0.3 * fine - mix(1.05, 0.72, u_deep.y) - 0.4 * max(0.0, 0.25 - n.y);
-    vec2 s = max(vec2(0.006), 0.75 * fwidth(vec2(shine, line)));
-    c = mix(c, vec4(1.0, 1.0, 1.0, 0.0), max(smoothstep(-s.x, s.x, shine), 0.7 * smoothstep(-s.y, s.y, line)));
+    float s = max(0.006, 0.75 * fwidth(line));
+    c = mix(c, vec4(1.0, 1.0, 1.0, 0.0), 0.7 * smoothstep(-s, s, line));
   } else c.a = 0.0;
   if (u_veil.a > 0.0) c.rgb = mix(c.rgb, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
   cover = vec4(0.0, 0.0, 0.0, whole);
-  // (Before the disc, its clear water takes a blue from its light; past it, it shows what is there.)
-  vec3 lit = vec3(0.5, 0.79, 1.0);
-  c.rgb = min(c.rgb, vec3(1.0));
-  o = mix(vec4(mix(c.rgb, 0.3 * lit, c.a), 1.0 - c.a), vec4(mix(c.rgb, lit, 0.75 * c.a), 1.0), disc);
+  o = vec4(mix(min(c.rgb, vec3(1.0)), vec3(0.5, 0.79, 1.0), 0.75 * c.a), 1.0);
 }`;
 
 // Under the sea: the bubbles it leaves, rising.
@@ -507,7 +530,8 @@ export class VortexRenderer {
       gl.uniform1f(u.u_white!, f.params.white);
       gl.uniform1f(u.u_cap!, CAP * wide);
       gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
-      gl.uniform1f(u.u_flux!, 3 * fluxAt(ms, p));
+      gl.uniform1f(u.u_flux!, 3 * p.flow * fluxAt(ms, p));
+      gl.uniform2f(u.u_merge!, p.merge, p.patches);
       gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
       gl.uniform1i(u.u_puffs!, 0);
       gl.bindVertexArray(this.body.vao);

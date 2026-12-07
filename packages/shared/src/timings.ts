@@ -84,7 +84,7 @@ export const TIMINGS: Timings = {
   dhdLock: 800,
   openSound: 150 + 230,
   open: 150 + 230 + 1230,
-  kawoosh: 2280,
+  kawoosh: 2360,
   close: 2400 + 500,
   fail: 1200,
   chevEndBeforeRollEnd: 200,

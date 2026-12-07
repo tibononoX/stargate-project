@@ -632,16 +632,17 @@ and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
   sample in the owner's clips, so each thing happens when it does there. Opening, as the owner set it by hand along the sound
   (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks before it (-0.23), closing in on the
-  middle; the white after them (0.44), all white (0.95); the vortex comes out (1.23), all out (1.82), sucked back (2.32), back in
-  (3.11), the last flakes gone (6.03), at rest (6.71; people may step through from 3.51). All of it 0.15 s after the red
+  middle; the white after them (0.44), all white (0.95); the vortex comes out (1.23), all out (1.82), sucked back (2.40), back in
+  (3.19), the last flakes gone (5.53), at rest (6.71; people may step through from 3.59); the last of the wave dies away by 8.2. All of it 0.15 s after the red
   button, for every page to have the sound ready. Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
-  sparks (2.6), gone (2.9). The server's `opening` lasts 3.9 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+  sparks (2.6), gone (2.9). The server's `opening` lasts 4 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
-  fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. Clear as water
-  where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
-  sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
+  fills the gaps. Merged into one mass (`merge`, the owner's request: each stood out as it moved): one pattern
+  runs over them all, shaded as the whole dome is, only the outline bumpy. Four flat tones, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. A light as
+  the event horizon is (the owner's rule): solid, nothing shows through it; white where it is deep, bluer at its edges, never lit
+  from above; as much of it blooms (`HORIZON_BLOOM`). In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
 - **From one to the next** (the owner's third clip and notes): the flecks, in clusters, close in from the ring to the
   middle, as the white does after them (the owner's rule, `flecksAt`); a soft white glow closes in over them. From the white on, the disc is
   the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The white fades from

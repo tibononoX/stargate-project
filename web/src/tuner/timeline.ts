@@ -91,7 +91,7 @@ export const KEYS: Record<Passage['kind'], { key: string; name: string; about: s
   ],
 };
 /** The timeline's two ends, ms from the sound's start. */
-export const SPAN: Record<Passage['kind'], readonly [number, number]> = { opening: [-1000, 7000], closing: [-100, 3700] };
+export const SPAN: Record<Passage['kind'], readonly [number, number]> = { opening: [-1000, 8500], closing: [-100, 3700] };
 /** The closest two keys may be, ms. */
 export const APART = 20;
 

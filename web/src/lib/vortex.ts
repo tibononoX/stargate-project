@@ -54,9 +54,9 @@ export const WHEN_DEFAULTS = {
   white: SOUND + 950,
   burst: SOUND + 1230,
   full: SOUND + 1820,
-  back: SOUND + 2320,
-  flat: SOUND + 3110,
-  clear: SOUND + 6030,
+  back: SOUND + 2400,
+  flat: SOUND + 3190,
+  clear: SOUND + 5530,
   calm: SOUND + 6710,
 };
 export const SHUTS_DEFAULTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TIMINGS.close };
@@ -75,10 +75,10 @@ export const VORTEX_DEFAULTS = {
   flecks: 1.55, fleckSize: 1, gather: 1.26, gatherRush: 1.9, fleckFront: 1.08, fleckSides: 0.58, twinkle: 1.8,
   glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
-  size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, water: 0.1, frayed: 0.02, edge: 0.07,
+  size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, water: 0.1, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, flow: 1,
   behind: 0.42, fabric: 0.7,
-  agitation: 1.16, toRim: 0.16, fills: 1.05,
-  waves: 1.3, waveWidth: 1, waveRings: 1, waveRough: 1, fineWaves: 1.3, waveStart: 0, waveSpeed: 0.8, waveLasts: 3.8, waveBack: 0.6,
+  agitation: 1.23, toRim: 0.22, fills: 1.3,
+  waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
   afterglow: 0.76, settle: 0.45,
   flakes: 1.8, flakeEdge: 0.2, milk: 1.06, boil: 2.6,
   motion: 0, haze: 0,
@@ -133,11 +133,13 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
       { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
       { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
-      { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
+      { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'the blue light inside it, and the glints along its bubbles' },
       { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
       { key: 'edge', label: 'Edge blur', min: 0, max: 1, step: 0.01, hint: 'its outline only, its inside stays crisp' },
+      { key: 'merge', label: 'Merged', min: 0, max: 1, step: 0.01, hint: 'left: each bubble on its own, right: one mass, only its outline bumpy' },
+      { key: 'patches', label: 'Patches', min: 0.3, max: 3, step: 0.05, hint: 'the shades that run over the merged bubbles: left big, right small' },
     ],
-    behaves: [],
+    behaves: [{ key: 'flow', label: 'Flow', min: 0, max: 3, step: 0.05, hint: 'how fast those shades run over it' }],
   },
   'Behind the kawoosh': {
     looks: [{ key: 'behind', label: 'How white', min: 0, max: 1, step: 0.01, hint: 'the flakes on the disc while the kawoosh is out' }],
@@ -337,7 +339,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; fabric: number };
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; fabric: number; merge: number; patches: number; flow: number };
 
 /** How far out it is, m (0: in). */
 export function reachAt(t: number, { length }: Pick<Shape, 'length'>): number {
@@ -475,6 +477,9 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       water: p.water,
       frayed: p.frayed,
       fabric: p.fabric,
+      merge: p.merge,
+      patches: p.patches,
+      flow: p.flow,
     },
     // (It leans to either side, and up more than down: below is the ground.)
     lean: { x: SHAPE.lean * swing(), y: SHAPE.lean * (random() - 0.12) },
