@@ -358,7 +358,9 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
       if (!mayWorkIris(superAdmin, account, planets.get(player.planetId)?.ownerId ?? null)) return { ok: false, error: 'not_allowed', reason: 'not_yours' };
       return gateIntent({ type: 'toggleIris', planetId: player.planetId });
     });
-    on(socket, 'gate:enter', player.gateBucket, ({ at, behind }) => {
+    on(socket, 'gate:enter', player.gateBucket, ({ at, behind, vortex }) => {
+      // (Caught in the vortex: only a character can be. No step through, so no whoosh.)
+      if (vortex) return player.character ? gateIntent({ type: 'enterWormhole', planetId: player.planetId, vortex }) : { ok: false, error: 'ignored', reason: 'no_character' };
       // (A character's: the step in just before.)
       if (!player.crossing?.heard || clock.now() - player.crossing.since > ARRIVES) crossingOf(player, at ?? null);
       const ack = gateIntent({ type: 'enterWormhole', planetId: player.planetId, ...(behind ? { behind } : {}) });

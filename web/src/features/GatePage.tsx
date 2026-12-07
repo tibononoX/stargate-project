@@ -25,8 +25,8 @@ import { prepareSystems } from '../lib/galaxyMap.ts';
 import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
 
-/** The experimental character has walked into the event horizon: as a click on it. */
-const stepThrough = (behind?: OnHorizon) => send('gate:enter', behind ? { at: behind, behind: true } : {}).then(crossedOf);
+/** The experimental character has walked into the event horizon, as a click on it; into its back, at that place of it; or the vortex has caught him. */
+const stepThrough = (how?: OnHorizon | 'vortex') => send('gate:enter', how === 'vortex' ? { vortex: true } : how ? { at: how, behind: true } : {}).then(crossedOf);
 
 export function GatePage() {
   const planet = useStore(currentPlanet);
