@@ -505,3 +505,15 @@ along. The viewer's faster paces move them so too.
    - Clouds move only with the wind and change gently. Towers as in the owner's photographs: a broad heaped skirt, a
      waist, a swelling leaning head, one side white and the other blue-grey, flat tops flaring into anvils. Bases
      uneven and soft, never straight cuts.
+
+## The gusts seen in what falls (done 2026-12-07, for the owner to look at)
+
+The owner: "the falling rain, hail and snow visuals should also convey these gusts visually, right now everything on the screen follow the
+same direction and changes at the same time". One gust's number slanted every drop of the view at once.
+- A gust is a front (`web/src/lib/gusts.ts`): it reaches the side the wind blows from first and crosses the view in one to three seconds, the
+  near drops sooner than the far ones; its edge is uneven, the air aloft a little ahead, small eddies tumble in it, each layer of drops a little apart.
+- As it comes the drops lean more, go faster and streak longer, and gather into a sheet; in a downpour a pale curtain crosses with it. Behind it
+  they are fewer and steeper. Splashes come and go with it. Next to nothing in a light air.
+- The gusts are the sound's and the plants' own (shared `gustFactor`), a few seconds of them past and to come given to the drops' shader
+  (`lib/glGround.ts` FS_DROPS), which takes at each place the moment that is there. Still at set slants, never turned.
+- Cost (GTX 980, 1920 × 1080, a ×5 storm with hail): the drops about 1.5 ms a frame on the card, 1.1 to 1.4 before. Looked at in Edge without a window.

@@ -15,6 +15,7 @@ import { ringArea, triangulate } from './triangulate.ts';
 import { snowCaps } from './snowCaps.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
 import { amongPace, PassDrawer, passBox, SEA_EVERY, WATER_EVERY, type Pass, type PassFrame, type Pool, type SeaPass, type Water } from './glGround.ts';
+import { STEADY, type Gusts } from './gusts.ts';
 import { plantsIn, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
@@ -830,6 +831,8 @@ export class LandRenderer {
   private swaying = new Swaying();
   /** The gusts now (shared `gustFactor`: 1 the mean wind), set before each frame: the rain's and the snow's slant. */
   gust = 1;
+  /** Those a few seconds round the moment, set before each frame: they cross what falls (lib/gusts.ts). */
+  gusts: Gusts = STEADY;
   /** How deep the snow piled on what stands on the ground is, 0 to 1 (lib/groundCover.ts `snowDepth`), set before each frame. */
   snow = 0;
   /** Goes up as something is picked by hand (GlScene): what hangs among the mountains jumps to it. */
@@ -1588,7 +1591,7 @@ export class LandRenderer {
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, mirror, clock: this.clock, target: { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height } };
+    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, gusts: this.gusts, mirror, clock: this.clock, target: { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height } };
     // A group: drawn into its target, laid on the canvas when the next item isn't of it.
     let open: Cast | null = null;
     const close = () => {

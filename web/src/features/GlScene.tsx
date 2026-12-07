@@ -3,10 +3,11 @@
 // holds, drawn on the game clock's beat (lib/frameClock.ts), as every animation of the page. `screen`: the canvas adds
 // to what is under it as light (the gate's glows in thick air, over the gate). `wind`: the wind at the gate, its gusts
 // worked out at each beat (shared weather.ts `gustFactor`, server time: the gusts every player sees and hears), the
-// plants swaying (lib/sway.ts) and the rain slanting with them.
+// plants swaying (lib/sway.ts) and what falls leaning and racing as each crosses the view (lib/gusts.ts).
 import { gustFactor } from '@stargate/shared';
 import { memo, useEffect, useRef } from 'react';
 import { LandRenderer, type SceneItem } from '../lib/glLand.ts';
+import { GustTrail, STEADY } from '../lib/gusts.ts';
 import type { Rush } from '../lib/rush.ts';
 import { serverNow } from '../lib/store.ts';
 import type { SwayWind } from '../lib/sway.ts';
@@ -46,6 +47,7 @@ export const GlScene = memo(function GlScene({
   onLost?: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
+  const trail = useRef(new GustTrail());
   const latest = useRef({ items, vars, width, height, flicker, wind, snow, picked, rush });
   latest.current = { items, vars, width, height, flicker, wind, snow, picked, rush };
   const setup = (r: LandRenderer) => {
@@ -57,7 +59,9 @@ export const GlScene = memo(function GlScene({
   const draw = (r: LandRenderer, now: number) => {
     const w = latest.current.wind;
     const ms = serverNow();
-    r.gust = w && w.mean > 0 && !w.sea ? gustFactor(w.seed, ms, w.intensity) : 1;
+    const blows = w && w.mean > 0 && !w.sea;
+    r.gust = blows ? gustFactor(w.seed, ms, w.intensity) : 1;
+    r.gusts = blows ? trail.current.about(w.seed, w.intensity, ms) : STEADY;
     r.wind = w;
     r.clock = ms;
     r.snow = latest.current.snow;

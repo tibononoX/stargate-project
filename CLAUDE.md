@@ -386,6 +386,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `underLight`; one shader into a picture kept `SEA_EVERY` 40 ms; no backticks in a shader's comments: they end
                       its string), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
                       (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`),
+                      gusts.ts (each gust crossing them as a front, from the side the wind blows from, as it is heard to),
                       among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
                       `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),

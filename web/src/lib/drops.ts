@@ -3,7 +3,7 @@
 // much falls (shared weather.ts `rainRate`, mm an hour), as real rain's do: a drizzle's few fine slow drops, a steady
 // rain's, a downpour's dense streaks of big fast ones (Marshall and Palmer's sizes, their terminal speeds, faster under a
 // strong gravity and in thin air), sheets of it sweeping past in the gusts, splashing on the ground, its spray over it.
-// Slanted by the wind against their fall. Snow and hail the same way, each its own size and pace.
+// Slanted by the wind against their fall, each gust crossing the view as a front (lib/gusts.ts). Snow and hail the same way, each its own size and pace.
 // In layers by their distance from the eye: the far ones behind the gate, the near ones in front of it; their splashes
 // and spray on the ground itself, behind what stands on it. Also how far one sees through it (`rainVeil`): the far land
 // goes first. lib/glGround.ts draws them (its `drops` pass). Pure.
@@ -33,6 +33,9 @@ export type DropsLook = {
   /** How much it comes in sheets, 0 to 1, and how fast they sweep past (px/s, right positive). */
   sheets: number;
   sweep: number;
+  /** How much of the wind's gusts shows in it, 0 to 1 (none in a light air); whether it is near the eye: a gust's front crosses it sooner (lib/gusts.ts). */
+  gusty: number;
+  near: boolean;
   /** Splashes on the ground and the spray over it, 0 to 1 each; the ground's far edge (px) and the horizon (px). */
   splash: number;
   spray: number;
@@ -109,7 +112,7 @@ export function dropsOf(
   const rate = rainRate(w);
   const share = w.rain + w.snow > 0 ? w.rain / (w.rain + w.snow) : 0;
   const rain = rate * share;
-  const base = { ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
+  const base = { gusty: smooth(2, 12, Math.abs(scene.wind)), near: false, ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
   if (rain > 0.03) {
     // (Methane's drops are three times as big, and fall like snow under Titan's gravity.)
     const methane = w.liquid === 'methane';
@@ -132,7 +135,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(RAIN.far));
-    out.near.push(look(RAIN.near));
+    out.near.push({ ...look(RAIN.near), near: true });
     out.ground.push({ ...look([]), splash: clamp(density * 1.15), spray: smooth(25, 190, rain) });
   }
   const snow = rate * (1 - share);
@@ -158,7 +161,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(SNOW.far));
-    out.near.push(look(SNOW.near));
+    out.near.push({ ...look(SNOW.near), near: true });
     if (gale > 0.01) out.ground.push({ ...look([]), spray: gale });
   }
   if (w.hail > 0.02) {
@@ -175,7 +178,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(HAIL.far));
-    out.near.push(look(HAIL.near));
+    out.near.push({ ...look(HAIL.near), near: true });
   }
   return out;
 }

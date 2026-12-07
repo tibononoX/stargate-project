@@ -2,7 +2,7 @@
 // numbers as the CSS and SVG twins: the light pools, the clips, the gradients, the tiles' motion, the rain rings.
 import { describe, expect, it, vi } from 'vitest';
 import { gateEmitters, horizonBloom } from '../src/lib/gateLight.ts';
-import { clipPolygons, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, segmentsOf, slantIn, slantsOf, unionOf, type PassFrame } from '../src/lib/glGround.ts';
+import { clipPolygons, fallShift, fogVeil, paintGradient, passBox, PassDrawer, poolsOf, segmentsOf, slantsOf, unionOf, type PassFrame } from '../src/lib/glGround.ts';
 import { springLook } from '../src/lib/springs.ts';
 import { FOG } from '../src/lib/weather.ts';
 
@@ -61,9 +61,8 @@ describe('the ground and the weather on the graphics card', () => {
 });
 
 describe('the rain and the snow in the gusts', () => {
-  it('slant more in a gust and less in a lull, as fast as the wind blows them; level drifts and still air untouched', () => {
-    expect(slantIn(22, 1)).toBe(22);
-    // Drop by drop at set slants, never turned: one fading into the next, as many drops whatever the slant.
+  it('fall drop by drop at set slants, never turned', () => {
+    // one fading into the next, as many drops whatever the slant.
     let last = slantsOf(-60);
     for (let angle = -60; angle <= 60; angle += 0.25) {
       const two = slantsOf(angle);
@@ -73,12 +72,6 @@ describe('the rain and the snow in the gusts', () => {
       for (const was of last) expect(Math.abs((two.find((s) => s.nth === was.nth)?.share ?? 0) - was.share)).toBeLessThan(0.1);
       last = two;
     }
-    expect(slantIn(22)).toBe(22);
-    expect(slantIn(0, 2)).toBe(0);
-    expect(slantIn(22, 2)).toBeGreaterThan(35);
-    expect(slantIn(22, 2)).toBeLessThan(45);
-    expect(slantIn(22, 0.5)).toBeLessThan(12);
-    expect(slantIn(55, 3)).toBeLessThan(90);
   });
 });
 
