@@ -161,6 +161,27 @@ assets to come; then "keep the visual tone like the colors", more realistic, the
   to crouch under, kerbs, hurdles of 0.45 and 0.9 m, steps to a deck with a railing. Time can be slowed to a tenth there.
 - Cost: about 0.1 ms a person a beat for the rules and the body (Node, the owner's machine).
 
+## Muscles and balance (the owner's request, 2026-12-07)
+
+"The animations and the body's balance doesn't look right, can you simulate actual body muscles behavior like euphoria
+does?" Euphoria itself can't be used here; this is our own, with no package. One phase at a time, each tried by the owner.
+
+Measured first: where his feet would have had to press on the ground for his body to move as it did. They weren't there 58 %
+of a steady walk, 94 % of a turn back at a run; the controls asked for 22 m/s² (people manage 6 to 8).
+
+1. **Balance (done 2026-12-07, for the owner to try)**: `anim/balance.ts`. His body has the weight of a person's, part by part
+   (de Leva's measures); his soles press on the ground, the ground pushes him, and nothing else does off the ground while he
+   runs. A step lands where it catches his weight and sends it on (`catches`); he leans along the push, lowers his hips to
+   push hard, steps back to set off, steps under his weight when he is off it. The rules are a person's: about 0.75 s to a
+   run, 1.2 s to turn back at one, side on (`moves.ts`: `start`, `stop`, `back`, `SIDE_ON`); they give way to where his body
+   really gets to, on open ground (`yielded`).
+   What is not simulated: what the player asks over what a body can do is given him (`GIVEN`, a quarter of his weight; more for a
+   moment as he brakes to turn, on uneven ground and by edges). None of it walking or running straight on; about 30 % of
+   what moves him as he starts, stops and turns back, half of it round a corner at a run; up and down steps, jumps and climbs are as they were;
+   his weight falls as on Earth on every world. The Character tool has a switch to compare with before.
+2. **Muscles** (to come): his back, neck, shoulders and arms as weighted parts moved by muscles of limited strength.
+3. **Losing balance** (to come): stumbling, arms out at an edge, catching a fall, going limp, getting up; wind and bumps.
+
 ### To add to it
 
 - **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in

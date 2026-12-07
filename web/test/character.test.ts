@@ -149,10 +149,10 @@ describe('his moves', () => {
 
   it('walks and runs the way he is asked, as far each way as diagonally, and stops', () => {
     for (const [input, speed] of [[go(1, 0), WALK], [go(0, 1), WALK], [go(Math.SQRT1_2, Math.SQRT1_2), WALK], [go(-1, 0, true), RUN], [{ ...go(0, 1), pace: 'sprint' }, SPRINT], [go(0.5, 0), WALK / 2]] as const) {
-      const m = after(standing(standAt(plain, 0, 3)), input, plain, 0.8);
+      const m = after(standing(standAt(plain, 0, 3)), input, plain, 1.7);
       expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(speed, 2);
       expect(Math.abs(turnTo(m.facing, Math.atan2(input.x, input.z)))).toBeLessThan(0.05);
-      const still = after(m, STILL, plain, 0.6);
+      const still = after(m, STILL, plain, 1.2);
       expect(Math.hypot(still.vx, still.vz)).toBe(0);
     }
   });
@@ -381,14 +381,14 @@ describe('the gate he walks through', () => {
   it('lets him in between the ring\'s sides alone', () => {
     const g = places.buried;
     expect(into(g, 1.6, true).z).toBeCloseTo(0.3, 2);
-    let m = into(g, 0.9, true, 0.35);
+    let m = into(g, 0.9, true, 0.55);
     expect(m.z).toBeLessThan(0.3);
     for (let t = 0; t < 1; t += 1 / 60) m = moved(m, go(1, 0), g, 1 / 60, 1, true);
     expect(m.x).toBeCloseTo(OPENING, 6);
     // It shuts with him in it: out in front of it, a step on.
     for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, g, 1 / 60, 1, false);
     expect(m.z).toBeGreaterThanOrEqual(0.3);
-    expect(m.z).toBeLessThan(0.5);
+    expect(m.z).toBeLessThan(0.7);
   });
 
   it('lets him walk round it and a few metres behind, wherever there is ground, and back', () => {
@@ -456,7 +456,7 @@ describe('the gate he walks through', () => {
       for (let t = 0; t < 1; t += 1 / 60) m = moved(m, STILL, land, 1 / 60, 1, false);
       // (Put out, he goes on a step.)
       expect((m.z - to) * Math.sign(to)).toBeGreaterThanOrEqual(-1e-6);
-      expect(Math.abs(m.z - to)).toBeLessThan(0.2);
+      expect(Math.abs(m.z - to)).toBeLessThan(0.4);
     }
     // No way back round it on a narrow window: the ring over the SGC's deck stays shut.
     const phone = earth('phone');

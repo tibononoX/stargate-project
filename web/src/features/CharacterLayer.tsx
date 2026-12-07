@@ -7,7 +7,7 @@
 // snow and fog are drawn over them (features/PlanetScene.tsx).
 import type { Biome, CharacterState, Figure, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
+import { ahead, walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
 import { sayCue } from '../lib/character/cues.ts';
 import { Controls } from '../lib/character/controls.ts';
 import { comingOut, entryOf, intoItsBack, onDisc, stillHeld, wayOf, type CharacterGate, type Crossed, type Entry } from '../lib/character/crossing.ts';
@@ -16,7 +16,7 @@ import { modelFor } from '../lib/character/models.ts';
 import { gripKind, surfaceKind, type Under } from '../lib/character/surfaces.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
 import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground, type Props } from '../lib/character/ground.ts';
-import { CLOCK, STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
+import { CLOCK, STILL, moved, settled, standing, yielded, type Input, type Mover } from '../lib/character/moves.ts';
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
 import { serverNow, useStore } from '../lib/store.ts';
@@ -233,7 +233,7 @@ export function CharacterLayer({
       // (Nor does he go on before he can be drawn: the scene's programs are still compiling.)
       const dt = CLOCK.speed * (gone > AWAY || (trip && h.drawn === -Infinity && h.m.z === THROUGH) ? 0 : Math.min(gone, LONGEST));
       const was = h.m;
-      const m = dt > 0 ? moved(h.m, input, g, dt, l.gravity, wayOf(l.through)) : h.m;
+      const m = dt > 0 ? moved(yielded(h.m, trip ? null : ahead(h.w, h.m), g, dt), input, g, dt, l.gravity, wayOf(l.through)) : h.m;
       const w = dt > 0 ? walked(h.w, m, g, dt, still, { ...l.around, burst: (now - l.burst.current) / 1000, look: lookFor(l.through, m, casters.current, ME) }) : h.w;
       if (dt > 0) tellCues(w, m, g, l.around, '', l.figure);
       if (l.through.filled && Math.abs(m.x) <= OPENING + 0.01 && !isBehind(m)) {
