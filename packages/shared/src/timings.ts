@@ -28,6 +28,11 @@ export interface Timings {
   readonly dhdLock: number;
 
   /**
+   * Red button to the `gateOpen` sound: the wormhole's first flecks come a little before it (the owner's request, 2026-12-07).
+   * Part of `open`.
+   */
+  readonly openSound: number;
+  /**
    * Red button to the wormhole formed; then its unstable vortex bursts out and is drawn back in, for `kawoosh` (the
    * `gateOpen` sound's second boom, and the moment its highs are cut): only then is the wormhole open, for people to step
    * through (the owner's rule, 2026-12-07). What it looks like meanwhile, and when exactly: web lib/vortex.ts.
@@ -77,7 +82,8 @@ export const TIMINGS: Timings = {
   earthLock: { destDelay: 400, total: 400 + 600 + 200 },
   earthLockFail: 400 + 600,
   dhdLock: 800,
-  open: 1000,
+  openSound: 400,
+  open: 400 + 1000,
   kawoosh: 2300,
   close: 2400 + 500,
   fail: 1200,

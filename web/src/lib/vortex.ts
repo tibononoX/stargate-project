@@ -41,21 +41,26 @@ const along = (ms: number, from: number, to: number) => (to <= from ? Number(ms 
 // ------------------------------------------------------------------------------------------ when, and what is tuned
 
 /**
- * When each thing happens, ms from the gate's opening (the gateOpen sound), and from its closing (gateClose). The opening's are the
- * sound's own (the owner, 2026-12-07): it crackles from its start (the flecks), booms at 0.55 s (the white comes over them), again
- * at 1.25 (the vortex, well out of it by then), and swells from 2.55 (it is sucked back in).
+ * When each thing happens, ms from the gate's opening, and from its closing (the gateClose sound). The flecks come first, a little
+ * before the gateOpen sound (`sound`), and go on for 0.9 s; the rest is on that sound's own hits (the owner, 2026-12-07): it booms
+ * 0.55 s in (the white comes over the flecks), again at 1.25 (the vortex, well out of it by then), and swells from 2.55 (it is
+ * sucked back in).
  */
+const SOUND = TIMINGS.openSound;
 export const WHEN = {
   flecks: 0,
-  flare: 480,
-  white: 780,
-  burst: 1000,
-  full: 1450,
-  back: 2200,
-  flat: 2900,
-  clear: 3620,
-  calm: 5000,
+  sound: SOUND,
+  flare: SOUND + 480,
+  white: SOUND + 780,
+  burst: SOUND + 1000,
+  full: SOUND + 1450,
+  back: SOUND + 2200,
+  flat: SOUND + 2900,
+  clear: SOUND + 3620,
+  calm: SOUND + 5000,
 } as const;
+/** The flecks gather over this long; from then on they keep coming and going, a few more all the time, ms. */
+const GATHER = 480;
 export const SHUTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TIMINGS.close } as const;
 
 /**
@@ -129,8 +134,8 @@ export function discAt(kind: Passage['kind'], ms: number, later = 0): DiscLook {
   const [burst, full, back, flat, clear, end] = [w.burst, w.full, w.back, w.flat, w.clear, w.calm].map((t) => t + later) as [number, number, number, number, number, number];
   if (ms >= end) return CALM;
   if (ms < Math.min(w.white, burst)) {
-    // The flecks, there as soon as the sound is, take their time; then the sides flare.
-    const k = 0.3 * along(ms, w.flecks, w.flare) ** 0.6 + 0.7 * along(ms, w.flare, Math.min(w.white, burst)) ** 0.9;
+    // The flecks gather, then go on sparkling, each as short-lived as ever; then the sides flare.
+    const k = 0.28 * along(ms, w.flecks, w.flecks + GATHER) ** 0.6 + 0.02 * along(ms, w.flecks + GATHER, w.flare) + 0.7 * along(ms, w.flare, Math.min(w.white, burst)) ** 0.9;
     return {
       ...CALM,
       // (Torn at first, smoother as it closes on the middle.)

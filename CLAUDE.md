@@ -22,12 +22,13 @@ and dimmed to the sky's diffuse light when the clouds over the cave hide the sun
 drawn by lib/glBeam.ts).
 The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
 pushed along; no splash, no turning; its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
-player; one rise of light, never a flicker. Its flecks are clusters just ahead of the white (not coming in from the rim, tried and dropped); the white disc
+player; one rise of light, never a flicker. Its flecks are clusters just ahead of the white (not coming in from the rim, tried and dropped), starting 0.4 s before the gate's
+sound (TIMINGS.openSound) and sparkling for 0.9 s, the rest on the sound's hits; the white disc
 fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape
 that appears on it, the disc's fabric, held by the ring, drawn to the middle as it grows (`pullAt`: hardly at the rim), let go as it is sucked back; it goes
 back churning inside, its form kept, never spiky, never as a film run backwards, into flakes that thin out into the calm surface's own glints, with a wave over it,
 out to the rim and back (the surface at rest never changes for it). It kills the character it catches, and only their smoking boots are left there;
-nobody steps through until it is back in (3.3 s). Its tool keeps a handful of sliders.
+nobody steps through until it is back in (3.7 s). Its tool keeps a handful of sliders.
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only

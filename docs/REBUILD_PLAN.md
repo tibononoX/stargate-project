@@ -630,11 +630,12 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 "Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures
 and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
-  sample in the owner's clips, so each thing happens when it does there. Opening, on the sound's own hits (the owner's note): it
-  crackles from its start, the flecks; its first boom (0.55 s), the white comes over them, a side, then the other (0.48), all white
+  sample in the owner's clips, so each thing happens when it does there. Opening: the flecks come first, 0.4 s before the sound
+  (`TIMINGS.openSound`), gather over half a second and go on sparkling until the white, 0.9 s in all, each as short-lived as ever
+  (the owner's request); then on the sound's own hits (the owner's note; seconds from its start): its first boom (0.55), the white comes over them, a side, then the other (0.48), all white
   (0.78); the vortex comes out (1), well out on its second boom (1.25), all out (1.45), drawn back (2.2), back in
   (2.9), the surface clear (3.6), at rest (5; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
-  sparks (2.6), gone (2.9). The server's `opening` lasts 3.3 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+  sparks (2.6), gone (2.9). The server's `opening` lasts 3.7 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that

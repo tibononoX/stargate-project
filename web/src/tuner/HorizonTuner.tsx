@@ -26,10 +26,10 @@ const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
   'Under the sea': { footing: 'buried', sea: true },
 };
 /** How long each is played, ms: until it is done, the closing's sound; the opening's bubbles under the sea. */
-const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'closing' ? 3600 : sea ? 6200 : 5400);
+const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'closing' ? 3600 : sea ? 6600 : 5800);
 /** The steps of each on the timeline, by when they begin, ms. */
 const STEPS: Record<Passage['kind'], (later: number) => [string, number][]> = {
-  opening: (later) => [['Flecks', WHEN.flecks], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Clear', WHEN.clear + later], ['Calm', WHEN.calm + later]],
+  opening: (later) => [['Flecks', WHEN.flecks], ['Sound', WHEN.sound], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Clear', WHEN.clear + later], ['Calm', WHEN.calm + later]],
   closing: () => [['Pales', SHUTS.pale], ['White', SHUTS.white], ['Tears', SHUTS.tear], ['Last sparks', SHUTS.torn], ['Gone', SHUTS.gone]],
 };
 /** A frame of the game's, ms. */
@@ -218,7 +218,9 @@ export function Tuner() {
   // The opening shown last: held or moved, it stays the same one.
   const kept = useRef(1);
   const heard = useRef<HTMLAudioElement | null>(null);
+  const due = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hush = () => {
+    clearTimeout(due.current);
     heard.current?.pause();
     heard.current = null;
   };
@@ -244,9 +246,11 @@ export function Tuner() {
     hush();
     if (!sound) return;
     const audio = new Audio(kind === 'opening' ? openSound : closeSound);
-    Object.assign(audio, { volume: LOUD, playbackRate: pace, currentTime: ms / 1000 });
+    // (The opening's comes a little after its first flecks.)
+    const into = ms - (kind === 'opening' ? WHEN.sound : 0);
+    Object.assign(audio, { volume: LOUD, playbackRate: pace, currentTime: Math.max(0, into) / 1000 });
     heard.current = audio;
-    void audio.play().catch(() => undefined);
+    due.current = setTimeout(() => void audio.play().catch(() => undefined), Math.max(0, -into) / pace);
   };
   /** From its start, another one each time, as in the game. */
   const play = (kind: Passage['kind']) => {

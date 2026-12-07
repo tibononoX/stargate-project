@@ -18,6 +18,10 @@ describe('the moments', () => {
   it("are the show's, and fit the server's: the vortex back in before people may step through, dark as the gate resets", () => {
     expect(OPEN_AT).toBe(TIMINGS.open + TIMINGS.kawoosh);
     expect(WHEN.burst).toBe(TIMINGS.open);
+    // The flecks come a little before the sound, and have most of a second to themselves.
+    expect(WHEN.sound).toBe(TIMINGS.openSound);
+    expect(WHEN.flecks).toBeLessThan(WHEN.sound);
+    expect(WHEN.flare - WHEN.flecks).toBeGreaterThan(800);
     expect(WHEN.flat).toBeLessThanOrEqual(OPEN_AT);
     expect(SHUTS.gone).toBe(TIMINGS.close);
     for (const times of [Object.values(WHEN), Object.values(SHUTS)]) expect([...times].sort((x, y) => x - y)).toEqual(times);
@@ -241,7 +245,7 @@ describe('the vortex', () => {
     for (const tuned of [VORTEX_DEFAULTS, { ...VORTEX_DEFAULTS, size: 1.4, billows: 1 }]) {
       const layer = vortexBox(eye, centreOf('sgc'), view, tuned);
       for (let i = 0; i < 40; i++)
-        for (const ms of [1300, 1500, 1750, WHEN.back])
+        for (const ms of [WHEN.burst + 300, WHEN.full + 50, WHEN.full + 300, WHEN.back])
           for (const q of drawn(ownOf(i * 104729, tuned), ms)) {
             const k = eye.focal / (eye.distance - q.z);
             const [x, y, r] = [eye.cx + q.x * k, eye.horizon + (eye.eye - centreOf('sgc') - q.y) * k, 1.12 * q.radius * k];

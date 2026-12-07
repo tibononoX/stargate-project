@@ -49,6 +49,8 @@ describe('DHD mode', () => {
     sim.red(ABYDOS.id);
     expect(sim.gate(ABYDOS.id).phase).toBe('opening');
     expect(sim.gate(EARTH.id).phase).toBe('opening');
+    // (The gates' own sound comes a moment after their first flecks.)
+    expect(sim.cues.filter((c) => c.name === 'gateOpen').map((c) => c.at - sim.gate(c.planetId).since)).toEqual([TIMINGS.openSound, TIMINGS.openSound]);
     sim.advance(TIMINGS.open + TIMINGS.kawoosh - 1);
     expect(sim.gate(ABYDOS.id).phase).toBe('opening');
     sim.advance(1);
