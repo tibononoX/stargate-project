@@ -1,6 +1,6 @@
 // The SGC's keyboard (the owner's request, 2026-12-07, with photographs of one; docs/DHD_PLAN.md): an old PC's, the gate's symbols stuck on its
 // keys, what Earth and the planets that dial as it does are dialled on. The symbols are where they are on the owner's: in the gate's order,
-// from Q to the right, row after row; the emblem and Enter are the red button, the spare key at the end of the last row works the iris.
+// from Q to the right, row after row; Enter is the red button, the spare key at the end of the last row works the iris.
 // Whole on a computer, its main block alone in a narrow window, and on a phone the same keys in rows of eight. Places in key widths
 // (19.05 mm), from the back left corner of the keys: x to the right, z towards whoever types. Pure.
 import type { Glyph } from '@stargate/shared';
@@ -11,7 +11,7 @@ export const KEY_M = 0.01905;
 export type BoardKind = 'full' | 'main' | 'pad';
 
 /** What a key does: a symbol, the red button, the iris; or nothing. */
-export type CapDoes = 'glyph' | 'enter' | 'emblem' | 'iris' | null;
+export type CapDoes = 'glyph' | 'enter' | 'iris' | null;
 
 /**
  * A key: where it is and how big, its colour, what is printed on it (lines), what it does and the number of its lights (-1: none). `iso`: Enter's
@@ -28,14 +28,14 @@ export type Board = {
   depth: number;
   margin: { side: number; back: number; front: number };
   lamps: readonly [number, number, number, number] | null;
-  /** The keys that light, in their lights' order: the symbols', then Enter, the emblem, the iris's. */
+  /** The keys that light, in their lights' order: the symbols', then Enter, the iris's. */
   keys: readonly Cap[];
 };
 
 /** Symbols on the ring: one a place. */
 const SLOTS = 39;
-/** How many keys can light: the symbols, Enter, the emblem, the iris. */
-export const BOARD_KEYS = SLOTS + 3;
+/** How many keys can light: the symbols, Enter, the iris. */
+export const BOARD_KEYS = SLOTS + 2;
 
 type Plain = [x: number, z: number, w: number, d: number, grey: 0 | 1, ...print: string[]];
 
@@ -47,6 +47,7 @@ const MAIN: readonly Plain[] = [
   [13, ROW.numbers, 2, 1, 1, '←'],
   [0, ROW.q, 1.5, 1, 1, '⇤', '⇥'],
   [0, ROW.a, 1.75, 1, 1, 'Caps', 'Lock'],
+  [12.75, ROW.a, 1, 1, 0, '~', '#'],
   [0, ROW.z, 1.25, 1, 1, '⇧'],
   [1.25, ROW.z, 1, 1, 0, '—'],
   [12.25, ROW.z, 2.75, 1, 1, '⇧'],
@@ -104,11 +105,10 @@ export function boardOf(kind: BoardKind, glyphs: readonly Glyph[]): Board {
     return glyph ? does({ x, z, w, d: 1, grey, print: [glyph.letter], does: 'glyph', glyph, iso: false }) : plain([x, z, w, 1, grey ? 1 : 0, '—']);
   });
   const key = (x: number, z: number, w: number, d: number, grey: boolean, print: string, what: CapDoes, iso = false) => does({ x, z, w, d, grey, print: [print], does: what, glyph: null, iso });
-  const enter = pad ? key(2, 5.15, 6, 1, true, '↵', 'enter') : key(13.5, ROW.q, 1.5, 2, true, '↵', 'enter', true);
-  const emblem = pad ? key(0, 5.15, 2, 1, false, 'SGC', 'emblem') : key(12.75, ROW.a, 1, 1, false, 'SGC', 'emblem');
+  const enter = pad ? key(0, 5.15, ACROSS, 1, true, '↵', 'enter') : key(13.5, ROW.q, 1.5, 2, true, '↵', 'enter', true);
   const iris = pad ? key(7, 4, 1, 1, true, '—', 'iris') : key(13.75, ROW.last, 1.25, 1, true, '—', 'iris');
   // Back to front, so each hides what is behind it.
-  const caps = [...symbols, enter, emblem, iris, ...(pad ? [] : MAIN.map(plain)), ...(kind === 'full' ? REST.map(plain) : [])].sort((a, b) => a.z - b.z || a.x - b.x);
+  const caps = [...symbols, enter, iris, ...(pad ? [] : MAIN.map(plain)), ...(kind === 'full' ? REST.map(plain) : [])].sort((a, b) => a.z - b.z || a.x - b.x);
   const size = { full: { width: 22.5, depth: 5 }, main: { width: 15, depth: 5 }, pad: { width: ACROSS, depth: 6.15 } }[kind];
   return {
     kind,

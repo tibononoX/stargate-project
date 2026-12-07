@@ -625,7 +625,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`), rise.ts (the slide, both
                       panels')
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
-                      (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter and the emblem are the red button, the last
+                      (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed
                       on the keys), view.ts (`boardPanel`: which one a window has, the address book, how big the SGC's display is over it),
                       glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps); test/keyboard.test.ts

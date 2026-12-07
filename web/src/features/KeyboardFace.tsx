@@ -1,6 +1,6 @@
 // The SGC's keyboard as the dialling panel of Earth and the planets that dial as it does (the owner's request, 2026-12-07; docs/DHD_PLAN.md):
 // drawn by the graphics card in the scene's canvas (lib/keyboard/glKeyboard.ts), real buttons over its keys, each in its key's own shape. The
-// big Enter key and the emblem beside it are the red button; the spare key at the end of the last row works the iris, for who may.
+// big Enter key is the red button; the spare key at the end of the last row works the iris, for who may.
 import type { Glyph, Rgb } from '@stargate/shared';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { panelLight } from '../lib/dhd/look.ts';
@@ -86,9 +86,6 @@ export function KeyboardFace({ glyphs, buttonOf, red, lamps, iris, shining, open
         {board.keys.map((k, i) =>
           k.does === 'enter' ? (
             <button key="enter" type="submit" className="faceDome" title={RED_BUTTON} aria-label={RED_BUTTON} {...touch(i)} />
-          ) : k.does === 'emblem' ? (
-            // (The same for the mouse: the keyboard and screen readers have Enter's.)
-            <button key="emblem" type="submit" className="faceDome" title={RED_BUTTON} tabIndex={-1} aria-hidden="true" {...touch(i)} />
           ) : k.does === 'iris' && iris ? (
             <button key="iris" type="button" className="faceKey" title={iris.title} aria-label={iris.title} aria-pressed={iris.shut} onClick={iris.onClick} {...touch(i)} />
           ) : null,

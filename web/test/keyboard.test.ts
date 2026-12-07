@@ -48,7 +48,9 @@ describe("the SGC's keyboard", () => {
     const b = boardOf(kind, EARTH);
     expect(b.keys).toHaveLength(BOARD_KEYS);
     b.keys.forEach((k, i) => expect(k.key).toBe(i));
-    expect(b.keys.slice(-3).map((k) => k.does)).toEqual(['enter', 'emblem', 'iris']);
+    expect(b.keys.slice(-2).map((k) => k.does)).toEqual(['enter', 'iris']);
+    // The red button is Enter alone.
+    expect(b.caps.filter((c) => c.does === 'enter')).toHaveLength(1);
     const taken = b.caps.flatMap(cells);
     expect(new Set(taken).size).toBe(taken.length);
     for (const c of b.caps) expect(b.wells.some(([x, z, w, d]) => c.x >= x && c.z >= z && c.x + c.w <= x + w + 1e-9 && c.z + c.d <= z + d + 1e-9), `${c.print} ${c.x} ${c.z}`).toBe(true);
@@ -138,7 +140,7 @@ describe('the keyboard in a window', () => {
     const { pose, box, deskBack, kind } = boardPanel(1440, 900);
     const b = boardOf(kind, EARTH);
     const m = poseMatrix(pose, box);
-    for (const p of [...capSpot(b, b.keys[0]!), ...capSpot(b, b.keys[40]!)]) {
+    for (const p of [...capSpot(b, b.keys[0]!), ...capSpot(b, b.keys.at(-1)!)]) {
       const clip = [0, 1, 2, 3].map((r) => m[r]! * p[0] + m[4 + r]! * p[1] + m[8 + r]! * p[2] + m[12 + r]!);
       expect(box.x + ((clip[0]! / clip[3]! + 1) / 2) * box.w).toBeCloseTo(posed(pose, p)[0], 2);
       expect(box.y + ((1 - clip[1]! / clip[3]!) / 2) * box.h).toBeCloseTo(posed(pose, p)[1], 2);

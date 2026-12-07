@@ -82,7 +82,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **Its keys** (`lib/keyboard/layout.ts` `boardOf`): a British one's, white and grey as there, the symbols where the stickers are: in the ring's
   order from Q to the right, row after row, the last six on the grey keys beside the space bar. Earth's own symbol is on Q; on another
   planet that dials as Earth does Q is spare (kept for a point of origin of its own). The symbols stand upright, as in the address book, so
-  one finds them by it. The emblem's key and Enter are the red button; the last key of the last row, spare on the owner's, works the iris
+  one finds them by it. Enter is the red button, it alone (the owner's: no emblem's key beside it, a
+  plain one there); the last key of the last row, spare on the owner's, works the iris
   for who may, and says so.
 - **Its shape** (`mesh.ts`): the case with its two ridges, its wavy front edge, the lamps' plate, the cable; on a dark desk before the gate room.
 - **What lights** (`glKeyboard.ts`): as on the DHD, a key's edge and its symbol alone: orange once dialled, blue for the next of a picked

@@ -1,5 +1,5 @@
 // What is printed on the SGC's keyboard, as one picture for the graphics card, a cell a key (lib/keyboard/layout.ts `caps`), white on black:
-// the symbols in outline, as the stickers on the owner's are, the emblem, the plain keys' words.
+// the symbols in outline, as the stickers on the owner's are, the plain keys' words.
 import type { Board, Cap } from './layout.ts';
 
 /** The picture: cells across and down, a cell's width in px; how many key widths a cell is. */
@@ -58,19 +58,6 @@ function symbol(c: CanvasRenderingContext2D, letter: string, size: number, bold:
 
 function draw(c: CanvasRenderingContext2D, cap: Cap, print: readonly string[], cell: number) {
   if (cap.does === 'glyph') return symbol(c, print[0]!, 0.88 * cell, 0.3);
-  if (cap.does === 'emblem') {
-    // A disc, Earth's symbol on it, a ring round it.
-    c.beginPath();
-    c.arc(0, 0, 0.36 * cell, 0, 2 * Math.PI);
-    c.fill();
-    c.lineWidth = 0.035 * cell;
-    c.beginPath();
-    c.arc(0, 0, 0.43 * cell, 0, 2 * Math.PI);
-    c.stroke();
-    c.globalCompositeOperation = 'difference';
-    symbol(c, 'A', 0.46 * cell, 4);
-    return;
-  }
   if (!print.length) return;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
