@@ -21,7 +21,7 @@ daylight fills its hole and follows the sun, fading (never stopping) as the sun 
 and dimmed to the sky's diffuse light when the clouds over the cave hide the sun (realms.ts shaftBeam `sunShows`;
 drawn by lib/glBeam.ts).
 The kawoosh (the owner's rules, 2026-12-07): it goes forward as a flux of bubbles coming over one another, never one shape
-pushed along; no splash, no turning; its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
+pushed along; no splash, no turning; nothing on its front runs to its tip (streaks on its sides only); its look is the owner's settings (vortex.ts VORTEX_DEFAULTS); no two openings alike, each the same for every
 player; one rise of light, never a flicker. Its flecks are clusters just ahead of the white (not coming in from the rim, tried and dropped), starting 0.4 s before the gate's
 sound (TIMINGS.openSound) and sparkling for 0.9 s, the rest on the sound's hits; the white disc
 fades from the rim to the middle and what is left of it there is the kawoosh, the event horizon stretching out, never a shape

@@ -112,8 +112,9 @@ void body() {
   v_out = n;
   float far = length(vec2(r, back));
   v_streaks = vec3(round * 5.5, 1.15 * (far - u_flux)) + u_lean.w * 31.0;
-  v_clumps = vec3(round * r * 1.5, far - u_flux) + u_lean.w * 13.0;
-  v_in = vec2(0.62, smoothstep(0.1, 0.8, far));
+  // (Over its front no streaks, which all ran to its tip, only clumps, without a middle: the owner's note.)
+  v_clumps = vec3(round * r * 1.5, 1.5 * back - u_flux) + u_lean.w * 13.0;
+  v_in = vec2(0.62, smoothstep(2.2, 3.4, far));
   v_at = vec3(round * r + u_lean.xy * pow(max(0.0, z) / u_lean.z, 1.4) + vec2(0.0, u_centre), z);
 }
 // Each a swollen cap facing out of the head, drawn out the way it goes.
@@ -144,7 +145,7 @@ void puff() {
   v_out = frame * normalize(l - (g - dot(g, l) * l));
   v_streaks = vec3(p.x * 0.75, p.y * 4.2, p.z * 1.2) * a_ball.w + a_way.z * 31.0 + u_tufts.y * vec3(0.4, 0.3, 1.1);
   v_clumps = p * a_ball.w * 1.5 + a_way.z * 13.0 + u_tufts.y * vec3(-0.6, 0.5, 0.9);
-  v_in = vec2(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, 1.0);
+  v_in = vec2(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, smoothstep(0.75, 1.4, a_way.y));
   v_at = a_ball.xyz + frame * p * a_ball.w;
   v_at.z = max(v_at.z, 0.0);
   v_at.y += u_centre;

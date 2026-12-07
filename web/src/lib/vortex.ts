@@ -81,7 +81,7 @@ export type VortexParams = typeof VORTEX_DEFAULTS;
 export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
   { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
   { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
-  { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'the way it flows' },
+  { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
   { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
   { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
   { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },

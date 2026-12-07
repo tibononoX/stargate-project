@@ -639,7 +639,7 @@ and clips (references only: nothing taken from them, none in the repo).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
-  fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows, tufted edges. Clear as water
+  fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. Clear as water
   where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
   sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
 - **From one to the next** (the owner's third clip and notes): the flecks are clusters ahead of the white, as they were
