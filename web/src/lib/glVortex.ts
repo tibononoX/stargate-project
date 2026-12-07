@@ -468,7 +468,7 @@ export class VortexRenderer {
     if (reach > 0.02) {
       const rough = turbulentAt(ms, p.later);
       const look = (u: Program['u']) => {
-        gl.uniform3f(u.u_look!, p.streaks + 0.45 * rough, p.blue, p.frayed);
+        gl.uniform3f(u.u_look!, p.streaks + 0.12 * rough, p.blue, p.frayed);
         gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.water, meltAt(ms, p.later), joinedAt(ms, p.later));
       };
       // (Its body a little inside its puffs.)
@@ -482,7 +482,7 @@ export class VortexRenderer {
       const count = placePuffs(this.puffs.all, own, ms, reach, this.places);
       const u = use(this.programs.puffs);
       look(u);
-      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed, (2.4 * Math.max(0, t - WHEN.back)) / 1000);
+      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, t - WHEN.back)) / 1000);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
       gl.bindVertexArray(this.puff.vao);

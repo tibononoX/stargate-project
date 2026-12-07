@@ -114,6 +114,8 @@ describe('the vortex', () => {
     const out = moments(WHEN.back - 10).map(at);
     expect([...out].sort((a, b) => a - b)).toEqual(out);
     expect(out.at(-1)).toBeGreaterThan(0.5);
+    // (The cloth never folds over itself: FRAGMENT_SHADER's 1.7.)
+    expect(1.7 * out.at(-1)!).toBeLessThan(1);
     const back = moments(WHEN.flat - 10).filter((ms) => ms >= WHEN.back).map(at);
     expect([...back].sort((a, b) => b - a)).toEqual(back);
     // Never a jump.

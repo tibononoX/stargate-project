@@ -647,9 +647,9 @@ and clips (references only: nothing taken from them, none in the repo).
   something that appears on it (the owner's voice note), as white as the disc at first, its edges lost in it, its own shades
   coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
   few broad rings run from the middle to the rim as it sinks, and back from it, lit as water is (`swellAt`). At rest its look is
-  as it was. All along, the disc's fabric is drawn from the rim to the middle as the vortex grows, its flakes stretched on their
-  way, and slides back as it is sucked in (`pullAt`). The way back is no film run backwards (the owner's note): its flux goes on,
-  its puffs swing about and stand out, its skin boils (`turbulentAt`).
+  as it was. All along, the disc is a cloth held by the ring, drawn to the middle as the vortex grows: hardly at the rim, more and
+  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`). The way back is no film run backwards (the owner's note): its flux goes on,
+  its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky.
 - **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, smooth, few streaks, a bluer tone.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.

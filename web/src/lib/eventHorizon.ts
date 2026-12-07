@@ -406,8 +406,8 @@ void main() {
     swell += 0.4 * abs(lift);
     bend += outward * slope * 0.06;
   }
-  // Drawn to the middle: each place shows what was further out, stretched on its way.
-  bend += outward * u_swell.z * (1.2 - 0.5 * r);
+  // Drawn to the middle as a cloth held by the ring: hardly at all at the rim, more and more towards the middle, stretched on its way.
+  bend += outward * u_swell.z * pow(max(0.0, 1.0 - r), 1.7);
   vec2 ps = p + bend;
 
   vec2 q = ps * u_scale;

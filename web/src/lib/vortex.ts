@@ -162,7 +162,7 @@ export function swellAt(ms: number, later = 0): [number, number] {
 }
 
 /**
- * How far the disc's fabric is drawn to its middle, in its radius (the owner's request: the vortex is stretched out of it): with
+ * How far the disc's fabric is drawn to its middle, in its radius, there (less and less towards the ring, which holds it: FRAGMENT_SHADER) (the owner's request: the vortex is stretched out of it): with
  * the vortex's way out, on as it stands there, let go as it is sucked back in, and a little past where it was.
  */
 export function pullAt(ms: number, p: Pick<Shape, 'length' | 'later'>): number {
@@ -173,10 +173,10 @@ export function pullAt(ms: number, p: Pick<Shape, 'length' | 'later'>): number {
   const out = (PULL * reachAt(ms, p)) / p.length;
   return t < WHEN.back ? out + 0.35 * PULL * along(t, WHEN.burst, WHEN.back) : most * (1 - smooth(along(t, WHEN.back, WHEN.flat)));
 }
-const PULL = 0.55;
+const PULL = 0.41;
 
 /** How much of the vortex has dissolved, 0 to 1: it goes back into the disc's flakes. */
-export const meltAt = (ms: number, later = 0): number => along(ms - later, WHEN.flat - 380, WHEN.flat) ** 1.3;
+export const meltAt = (ms: number, later = 0): number => along(ms - later, WHEN.flat - 230, WHEN.flat) ** 1.2;
 /** How much the vortex is still the disc it comes out of, or goes back into, 1 to 0: as white, its edges lost in it. */
 export function joinedAt(ms: number, later = 0): number {
   const t = ms - later;
@@ -253,7 +253,7 @@ export function fluxAt(ms: number, p: Pick<Shape, 'length' | 'later'>): number {
   const t = ms - p.later;
   return t < WHEN.back ? (WAY * reachAt(ms, p)) / p.length + ROLLS * along(t, WHEN.burst, WHEN.back) : WAY + ROLLS + CHURNS * along(t, WHEN.back, WHEN.flat);
 }
-/** How turbulent it is, 0 to 1: dragged back in, it loses its shape. */
+/** How turbulent it is, 0 to 1: dragged back in, it churns, but keeps its form (the owner: never spiky). */
 export const turbulentAt = (ms: number, later = 0): number => smooth(along(ms - later, WHEN.back - 150, WHEN.back + 400));
 
 /** A puff takes PUFF_FLOATS: its middle (from the gate's, m), its radius; the way round, how far round the head (radians), its number, how fresh it is (1: just out). */
@@ -262,7 +262,7 @@ export const PUFF_FLOATS = 8;
 const LIFE = { out: 0.3, sinks: 0.5, under: 1.5 } as const;
 const CARRIED = 0.95;
 /** How much further its puffs stand out as it is dragged back in, m. */
-export const ROUGH = 0.2;
+export const ROUGH = 0.05;
 /** The puffs to draw at a moment, written into `into`: how many. `reach`: how far out it is. */
 export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own, 'shape' | 'lean'>, ms: number, reach: number, into: Float32Array): number {
   const flux = fluxAt(ms, p);
@@ -280,11 +280,11 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
     const phi = Math.min(1, s) * (Math.PI / 2);
     const back = cap * (1 - Math.cos(phi)) + Math.max(0, s - 1) * 3;
     const out = smooth(clamp01(age / LIFE.out));
-    const radius = (1 + 0.3 * swings(0)) * 0.49 * p.lumpSize * puff.size * wide * mix(0.45, 1, smooth(clamp01(age / 0.6))) * (1 + 0.2 * age);
+    const radius = (1 + 0.1 * swings(0)) * 0.49 * p.lumpSize * puff.size * wide * mix(0.45, 1, smooth(clamp01(age / 0.6))) * (1 + 0.2 * age);
     // It comes up through the others, stands over them, and is under them as they pass it.
-    const lift = mix(-0.4 * radius, lumps * wide * (0.6 + 0.6 * puff.size + 0.7 * swings(1)), out) - 0.6 * radius * along(age, LIFE.sinks, LIFE.under);
-    const z = reach - back + (lift - radius) * Math.cos(phi) + 0.3 * wide * swings(2);
-    const turn = puff.turn + 0.2 * swings(3);
+    const lift = mix(-0.4 * radius, lumps * wide * (0.6 + 0.6 * puff.size + 0.5 * swings(1)), out) - 0.6 * radius * along(age, LIFE.sinks, LIFE.under);
+    const z = reach - back + (lift - radius) * Math.cos(phi) + 0.06 * wide * swings(2);
+    const turn = puff.turn + 0.1 * swings(3);
     if (z + radius < 0.05) continue;
     const r = radiusAt(back, p, wide) + (lift - radius) * Math.sin(phi);
     const k = leant(z, p.length);
