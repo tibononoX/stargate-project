@@ -20,7 +20,7 @@ import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
 import { serverNow, useStore } from '../lib/store.ts';
-import { OPENING as OPENS, VORTEX_DEFAULTS, caught, inMedium, ownOf, type Vortex } from '../lib/vortex.ts';
+import { VORTEX_DEFAULTS, caught, inMedium, ownOf, type Vortex } from '../lib/vortex.ts';
 import { centreOf } from '../lib/gateShine.ts';
 import { shineOn, type Shine } from '../lib/gateShine.ts';
 import { cast, characterLight, lightKey, sunlightOf, uncast, type Casters, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
@@ -148,7 +148,7 @@ export function CharacterLayer({
   // The gate flares and bursts open: those before it start.
   useEffect(() => {
     const ms = vortex?.clear ? serverNow() - vortex.at : Infinity;
-    if (ms < OPENS.burst) burst.current = performance.now() + OPENS.flare - ms;
+    if (ms < VORTEX_DEFAULTS.burstAt) burst.current = performance.now() + VORTEX_DEFAULTS.flareAt - ms;
   }, [vortex]);
   const casters = useRef<Casters>({ all: new Map(), moved: 0 });
   const controls = useRef<Controls | null>(null);

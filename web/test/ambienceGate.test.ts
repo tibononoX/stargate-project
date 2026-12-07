@@ -1,10 +1,11 @@
 // The gate in its place (lib/ambience/gate.ts; docs/SOUND_PLAN.md, phase 5): what the place does to the gate's own
 // sounds, what the gate does to the place (the hush, the startle, the kawoosh), the ducking.
-import { ATMOSPHERE_PRESETS, TIMINGS, deriveEnvironment, windSpeed, type Biome, type Environment, type GatePhase, type GateState, type Weather } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, windSpeed, type Biome, type Environment, type GatePhase, type GateState, type Weather } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { DUCK, HUSH_BACK, alarmSounds, gateEvents, gatePlaceOf, gusts, hushOf, kawooshHits, startleHits, stirring } from '../src/lib/ambience/gate.ts';
 import { lifeBeds, lifeHits, type Conditions } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
+import { VORTEX_DEFAULTS } from '../src/lib/vortex.ts';
 
 const world = (biome: Biome, variant?: string, seed = 4242, patch: Partial<Environment> = {}, earth = false) => {
   const env = { ...deriveEnvironment(seed), atmosphere: ATMOSPHERE_PRESETS.earth.atmosphere, biome, ...(variant ? { variant } : {}), ...patch } as Environment;
@@ -117,7 +118,7 @@ describe('the gate on the place', () => {
     expect(forest).toHaveLength(1);
     const gust = forest[0]!;
     // (As the vortex bursts out: lib/vortex.ts.)
-    expect(gust.at).toBe(5_000 + TIMINGS.open + 60);
+    expect(gust.at).toBe(5_000 + VORTEX_DEFAULTS.burstAt + 60);
     expect(gust.voice === 'strike' && gust.strike.bursts.length).toBe(2);
     const desert = kawooshHits(world('desert', 'erg'), 5_000)[0]!;
     expect(desert.voice === 'strike' && desert.strike.bursts.some((b) => b.band >= 5000)).toBe(true);

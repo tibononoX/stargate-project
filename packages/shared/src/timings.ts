@@ -28,9 +28,9 @@ export interface Timings {
   readonly dhdLock: number;
 
   /**
-   * Red button to the unstable vortex bursting out; then it is out, and drawn back in, for `kawoosh` (the `gateOpen`
-   * sound's second boom, and the moment its highs are cut): only then is the wormhole open, for people to step through
-   * (the owner's rule, 2026-12-07). What it looks like meanwhile: web lib/vortex.ts.
+   * Red button to the wormhole formed; then its unstable vortex bursts out and is drawn back in, for `kawoosh` (the
+   * `gateOpen` sound's second boom, and the moment its highs are cut): only then is the wormhole open, for people to step
+   * through (the owner's rule, 2026-12-07). What it looks like meanwhile, and when exactly: web lib/vortex.ts.
    */
   readonly open: number;
   readonly kawoosh: number;

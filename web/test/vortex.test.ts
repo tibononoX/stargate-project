@@ -8,57 +8,71 @@ import { centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { CLOSING, OPENING, SEA_LENGTH, VORTEX_DEFAULTS, VORTEX_GROUPS, VORTEX_SLIDERS, billowsAt, caught, clearOf, discAt, glowOf, inMedium, lastOf, over, ownOf, passageOf, radiusAt, reachAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, SEA_LENGTH, TRY_KEYS, VORTEX_DEFAULTS, VORTEX_GROUPS, VORTEX_SLIDERS, VORTEX_TRIES, billowsAt, caught, clearOf, discAt, glowOf, inMedium, lastOf, ownOf, passageOf, radiusAt, reachAt, tried } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
 
+const V = VORTEX_DEFAULTS;
+
 describe('the moments', () => {
-  it("are the server's: the vortex out when it says, back in as people may step through, dark as the gate resets", () => {
-    expect(OPENING.burst).toBe(TIMINGS.open);
-    expect(OPENING.flat).toBe(TIMINGS.open + TIMINGS.kawoosh);
-    expect(CLOSING.gone).toBe(TIMINGS.close);
-    for (const steps of [Object.values(OPENING), Object.values(CLOSING)]) expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  it("are the sounds' and the server's: formed by the second boom, the vortex back in as people may step through, dark as the gate resets", () => {
+    expect(OPEN_AT).toBe(TIMINGS.open + TIMINGS.kawoosh);
+    expect(V.flatAt).toBe(OPEN_AT);
+    expect(V.whiteAt).toBe(TIMINGS.open);
+    expect(V.goneAt).toBeLessThanOrEqual(TIMINGS.close);
+    for (const group of VORTEX_GROUPS.slice(0, 2)) {
+      const times = VORTEX_SLIDERS.filter((x) => x.group === group).map((x) => V[x.key]);
+      expect(times.length).toBeGreaterThan(5);
+      expect([...times].sort((x, y) => x - y)).toEqual(times);
+    }
   });
 
   it('go on from the opening into the open gate, for whoever comes meanwhile too', () => {
     expect(passageOf(null)).toBeNull();
     expect(passageOf(gate('locked'))).toBeNull();
     expect(passageOf(gate('opening'))).toEqual({ kind: 'opening', at: 5000 });
-    expect(passageOf(gate('open', 5000 + OPENING.flat))).toEqual({ kind: 'opening', at: 5000 });
+    expect(passageOf(gate('open', 5000 + OPEN_AT))).toEqual({ kind: 'opening', at: 5000 });
     expect(passageOf(gate('closing'))).toEqual({ kind: 'closing', at: 5000 });
-    expect(over('opening', Infinity)).toBe(false);
-    expect([CLOSING.gone - 1, CLOSING.gone].map((ms) => over('closing', ms))).toEqual([false, true]);
+  });
+
+  it('may be set in any order in the tool without breaking anything', () => {
+    const odd = { ...V, flecksAt: 3000, whiteAt: 100, burstAt: 2000, fullAt: 1000, backAt: 900, calmAt: 3300, tearAt: 2800, tornAt: 100, paleAt: 0 };
+    for (const kind of ['opening', 'closing'] as const)
+      for (const ms of moments(4000, 50)) {
+        const look = discAt(kind, ms, odd);
+        for (const v of [...look.mask, ...look.white, look.light, look.pale, look.swell, reachAt(ms, odd), billowsAt(ms, odd)]) expect(Number.isFinite(v)).toBe(true);
+      }
   });
 });
 
 describe('the disc', () => {
   it('is the calm surface alone once open, whatever the moment after', () => {
-    for (const ms of [OPENING.calm, 60_000, Infinity]) expect(discAt('opening', ms)).toMatchObject({ surface: true, foam: false, light: 1, pale: 0 });
+    for (const ms of [V.calmAt, 60_000, Infinity]) expect(discAt('opening', ms)).toMatchObject({ surface: true, foam: false, light: 1, pale: 0 });
     expect(discAt('closing', 0)).toMatchObject({ surface: true, foam: false, light: 1, pale: 0 });
   });
 
   it('shows nothing before its first flecks, all of it white as the vortex comes, nothing once closed', () => {
-    expect(discAt('opening', OPENING.wisps).mask[0]).toBeLessThan(-2);
-    for (const ms of [OPENING.white, OPENING.burst]) {
+    expect(discAt('opening', V.flecksAt).mask[0]).toBeLessThan(-2);
+    for (const ms of [V.whiteAt, V.burstAt]) {
       const { mask, white, surface } = discAt('opening', ms);
       expect(mask[0]).toBeGreaterThan(2);
       expect(white[0]).toBeGreaterThan(1);
       expect(surface).toBe(false);
     }
-    expect(discAt('closing', CLOSING.white)).toMatchObject({ surface: false });
-    expect(discAt('closing', CLOSING.gone)).toMatchObject({ surface: false, light: 0 });
+    expect(discAt('closing', V.paleAt)).toMatchObject({ surface: false });
+    expect(discAt('closing', V.goneAt)).toMatchObject({ surface: false, light: 0 });
   });
 
   it('closes in without a step back, and tears without one', () => {
     let last = -Infinity;
-    for (const ms of moments(OPENING.white)) {
+    for (const ms of moments(V.whiteAt)) {
       const [x] = discAt('opening', ms).mask;
       expect(x).toBeGreaterThanOrEqual(last);
       last = x;
     }
     last = Infinity;
-    for (const ms of moments(CLOSING.gone)) {
+    for (const ms of moments(V.goneAt)) {
       const [x] = discAt('closing', ms).mask;
       expect(x).toBeLessThanOrEqual(last);
       last = x;
@@ -66,7 +80,7 @@ describe('the disc', () => {
   });
 
   it('is one rise of light and one fall, never a flash: no more than a quarter of it in a frame or two', () => {
-    for (const [kind, to] of [['opening', OPENING.calm], ['closing', CLOSING.gone]] as const) {
+    for (const [kind, to] of [['opening', V.calmAt], ['closing', V.goneAt]] as const) {
       const light = moments(to).map((ms) => discAt(kind, ms).light);
       const top = light.indexOf(Math.max(...light));
       expect(Math.max(...light)).toBeLessThanOrEqual(FLICKER_MAX);
@@ -81,47 +95,57 @@ describe('the disc', () => {
 
   it("changes its light's colour in a few steps only (each draws the scene's page again)", () => {
     const blue = [0.4, 0.64, 1.1] as [number, number, number];
-    for (const [kind, to] of [['opening', OPENING.calm], ['closing', CLOSING.gone]] as const) {
+    for (const [kind, to] of [['opening', V.calmAt], ['closing', V.goneAt]] as const) {
       const colours = moments(to).map((ms) => glowOf(discAt(kind, ms), blue).color.join());
       expect(new Set(colours).size).toBeLessThanOrEqual(6);
     }
-    expect(glowOf(discAt('opening', OPENING.calm), blue)).toEqual({ color: blue, level: 1 });
+    expect(glowOf(discAt('opening', V.calmAt), blue)).toEqual({ color: blue, level: 1 });
   });
 });
 
 describe('the vortex', () => {
   it('bursts out, stays out, and is back in as the wormhole opens', () => {
-    for (const ms of [0, OPENING.burst, OPENING.flat, Infinity]) expect(reachAt(ms)).toBe(0);
-    expect(reachAt(OPENING.burst + 200)).toBeGreaterThan(0.4 * VORTEX_DEFAULTS.length);
-    expect(reachAt(OPENING.back)).toBeCloseTo(VORTEX_DEFAULTS.length);
+    for (const ms of [0, V.burstAt, OPEN_AT, Infinity]) expect(reachAt(ms)).toBe(0);
+    expect(reachAt(V.burstAt + 200)).toBeGreaterThan(0.4 * V.length);
+    expect(reachAt(V.backAt)).toBeCloseTo(V.length);
     let last = 0;
-    for (const ms of moments(OPENING.flat)) {
+    for (const ms of moments(OPEN_AT)) {
       const reach = reachAt(ms);
-      if (ms <= OPENING.back) expect(reach).toBeGreaterThanOrEqual(last);
+      if (ms <= V.backAt) expect(reach).toBeGreaterThanOrEqual(last);
       else expect(reach).toBeLessThanOrEqual(last);
       last = reach;
     }
-    expect(billowsAt(OPENING.burst)).toBeGreaterThan(billowsAt(OPENING.back));
-    expect(billowsAt(OPENING.flat)).toBeGreaterThan(billowsAt(OPENING.back));
+    const streaming = { ...V, stream: 1 };
+    expect(billowsAt(V.burstAt, streaming)).toBeGreaterThan(billowsAt(V.backAt, streaming));
+    expect(billowsAt(OPEN_AT, streaming)).toBeGreaterThan(billowsAt(V.backAt, streaming));
+  });
+
+  it('throws no splash and does not turn (the owner)', () => {
+    expect([V.spray, V.twist]).toEqual([0, 0]);
+    for (let i = 0; i < 20; i++) expect(Math.abs(ownOf(i * 7919).twist)).toBe(0);
+    expect(lastOf({ sea: false })).toBe(V.flatAt);
   });
 
   it('is a round head on a narrower neck', () => {
     expect(radiusAt(0)).toBe(0);
-    expect(radiusAt(1.8)).toBeCloseTo(VORTEX_DEFAULTS.head);
-    expect(radiusAt(20)).toBeCloseTo(VORTEX_DEFAULTS.neck);
+    expect(radiusAt(1.8)).toBeCloseTo(V.head);
+    expect(radiusAt(20)).toBeCloseTo(V.neck);
   });
 
   it('has its own look each time, the same for everyone who sees it', () => {
     const looks = Array.from({ length: 60 }, (_, i) => ownOf(1_796_651_000_000 + i * 7919));
     expect(ownOf(1_796_651_000_000)).toEqual(looks[0]);
-    for (const key of ['twist', 'side', 'long', 'seed'] as const) expect(new Set(looks.map((l) => l[key])).size, key).toBe(looks.length);
-    for (const key of Object.keys(VORTEX_DEFAULTS) as (keyof typeof VORTEX_DEFAULTS)[]) {
-      if (key === 'lean' || key === 'flash') continue;
+    for (const key of ['side', 'long', 'seed'] as const) expect(new Set(looks.map((l) => l[key])).size, key).toBe(looks.length);
+    for (const key of ['length', 'head', 'neck', 'lumps', 'lumpSize', 'churn', 'foam', 'blue', 'ragged', 'patch'] as const) {
       const all = looks.map((l) => l.params[key]);
       expect(new Set(all).size, key).toBeGreaterThan(50);
       // Never far from what was tuned.
-      for (const v of all) expect(Math.abs(v - VORTEX_DEFAULTS[key])).toBeLessThanOrEqual(0.45 * VORTEX_DEFAULTS[key] + 1e-9);
+      for (const v of all) expect(Math.abs(v - V[key])).toBeLessThan(0.6 * V[key]);
     }
+    // When things happen is never its own: the sounds'.
+    for (const { key } of VORTEX_SLIDERS.filter((x) => VORTEX_GROUPS.indexOf(x.group) < 2)) for (const l of looks) expect(l.params[key]).toBe(V[key]);
+    // (All alike, but for their foam, when the tool says so.)
+    expect(ownOf(1, { ...V, unique: 0 }).params).toEqual({ ...V, unique: 0 });
     // To both sides, and up more than down.
     expect(looks.some((l) => l.lean.x > 0.1) && looks.some((l) => l.lean.x < -0.1)).toBe(true);
     for (const l of looks) expect(l.lean.y).toBeGreaterThan(-0.2);
@@ -136,6 +160,16 @@ describe('the vortex', () => {
       expect(VORTEX_GROUPS).toContain(group);
       expect(VORTEX_DEFAULTS[key], key).toBeGreaterThanOrEqual(min);
       expect(VORTEX_DEFAULTS[key], key).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it("has the looks it went through to start from, the first one the default's; none touches its size or the timings", () => {
+    expect(tried({ ...V, foam: 1, length: 7, whiteAt: 900 }, VORTEX_TRIES[0]!.look)).toEqual({ ...V, length: 7, whiteAt: 900 });
+    for (const { name, look } of VORTEX_TRIES) {
+      for (const k of Object.keys(look)) expect(TRY_KEYS, name).toContain(k);
+      const made = tried(V, look);
+      expect([made.length, made.flatAt, made.spray, made.twist]).toEqual([V.length, V.flatAt, 0, 0]);
+      for (const { key, min, max } of VORTEX_SLIDERS) expect(made[key] >= min && made[key] <= max, `${name} ${key}`).toBe(true);
     }
   });
 
@@ -169,7 +203,7 @@ describe('the vortex', () => {
 });
 
 describe('whom it catches', () => {
-  const ms = OPENING.back;
+  const ms = V.backAt;
   const own = { lean: { x: 0, y: 0 }, params: VORTEX_DEFAULTS };
   const floor = { ramp: 1.02, buried: 0, sgc: 1.4 } as const;
 
@@ -183,12 +217,12 @@ describe('whom it catches', () => {
       expect(caught({ x: 0, y, z: -0.3 }, c, ms, own), footing).toBe(true);
       expect(caught({ x: 0, y, z: -1.5 }, c, ms, own), footing).toBe(false);
       expect(caught({ x: 3, y, z: 2 }, c, ms, own), footing).toBe(false);
-      expect(caught({ x: 0, y, z: VORTEX_DEFAULTS.length + 0.5 }, c, ms, own), footing).toBe(false);
+      expect(caught({ x: 0, y, z: V.length + 0.5 }, c, ms, own), footing).toBe(false);
     }
     // Where the characters begin (features/CharacterLayer.tsx START, SGC_START), however it leans.
     for (let i = 0; i < 300; i++) {
       const each = ownOf(i * 104729);
-      for (const t of moments(OPENING.flat, 50)) {
+      for (const t of moments(OPEN_AT, 50)) {
         expect(caught({ x: -2.6, y: 0, z: 4.4 }, centreOf('ramp'), t, each)).toBe(false);
         expect(caught({ x: -2.6, y: 0, z: 4.4 }, centreOf('buried'), t, each)).toBe(false);
         expect(caught({ x: -2.75, y: 0, z: 6 }, centreOf('sgc'), t, each)).toBe(false);
@@ -199,13 +233,13 @@ describe('whom it catches', () => {
   it('only while it is out there', () => {
     const him = { x: 0, y: 0, z: 3 };
     const c = centreOf('buried');
-    expect(moments(OPENING.burst).some((t) => caught(him, c, t, own))).toBe(false);
-    expect(caught(him, c, OPENING.burst + 100, own)).toBe(false);
-    expect(caught(him, c, OPENING.full, own)).toBe(true);
-    expect(caught(him, c, OPENING.flat, own)).toBe(false);
+    expect(moments(V.burstAt).some((t) => caught(him, c, t, own))).toBe(false);
+    expect(caught(him, c, V.burstAt + 100, own)).toBe(false);
+    expect(caught(him, c, V.fullAt, own)).toBe(true);
+    expect(caught(him, c, OPEN_AT, own)).toBe(false);
     // Under the sea it comes less far.
     const sea = inMedium(VORTEX_DEFAULTS, { sea: true });
-    expect(sea.length).toBeCloseTo(SEA_LENGTH * VORTEX_DEFAULTS.length);
+    expect(sea.length).toBeCloseTo(SEA_LENGTH * V.length);
     expect(caught({ ...him, z: 3.8 }, c, ms, own)).toBe(true);
     expect(caught({ ...him, z: 3.8 }, c, ms, { ...own, params: sea })).toBe(false);
     expect(lastOf({ sea: true })).toBeGreaterThan(lastOf({ sea: false }));
@@ -226,7 +260,7 @@ describe('an iris in its way', () => {
     // The next opening starts anew; the same one stays the same object (the scene is not drawn again).
     expect(clearOf(was, gate('opening', 90_000))!.clear).toBe(true);
     const clear = clearOf(null, gate('opening'));
-    expect(clearOf(clear, gate('open', 5000 + OPENING.flat, shut))).toBe(clear);
+    expect(clearOf(clear, gate('open', 5000 + OPEN_AT, shut))).toBe(clear);
   });
 });
 

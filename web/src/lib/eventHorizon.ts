@@ -246,6 +246,8 @@ uniform float u_soft;
 uniform float u_base;
 // The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
 uniform float u_azure;
+// How strong that light is, how many flecks.
+uniform vec2 u_round;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -279,9 +281,9 @@ void main() {
     if (u_rim > 0.0) d = min(d, (1.0 - u_rim - r) * 2.5 + 0.25 * rag);
     there = smoothstep(-0.02, 0.02, d);
     halo = smoothstep(-0.34, 0.0, d);
-    halo *= halo * 0.8;
+    halo *= halo * 0.8 * u_round.x;
     // The flecks: many near it, fewer further off, in clusters.
-    float near = smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
+    float near = u_round.y * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
     if (near > 0.0) {
       float f = noise(vec3(q * 7.0, u_time * 1.6)) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
       float cut = mix(0.95, 0.56, near);

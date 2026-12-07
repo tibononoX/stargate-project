@@ -25,7 +25,7 @@ export type GatePhase =
   | 'failed'
   /** Link established, waiting for the red button (outbound) or for the dialler (inbound). */
   | 'locked'
-  /** The wormhole forms, its unstable vortex bursts out after `open` ms and is drawn back in: nobody steps through yet. */
+  /** The wormhole forms, its unstable vortex bursts out and is drawn back in: nobody steps through yet. */
   | 'opening'
   | 'open'
   | 'closing'

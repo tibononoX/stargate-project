@@ -3,16 +3,19 @@
 // down or held at any moment, its sliders too. The values are kept in this browser and can be copied out, to become the
 // defaults in lib/eventHorizon.ts and lib/vortex.ts.
 import { useEffect, useRef, useState } from 'react';
+import closeSound from '../assets/sounds/stargate/gateClose.mp3';
+import openSound from '../assets/sounds/stargate/gateOpen.mp3';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { GateVortex } from '../features/gate/GateVortex.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { CLOSING, OPENING, VORTEX_DEFAULTS, VORTEX_GROUPS, VORTEX_SLIDERS, lastOf, type Medium, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { TRY_KEYS, VORTEX_DEFAULTS, VORTEX_GROUPS, VORTEX_SLIDERS, VORTEX_TRIES, tried, type Medium, type Passage, type VortexParams } from '../lib/vortex.ts';
 
 const STORE = 'stargate-horizon-tuner';
-const VORTEX_STORE = 'stargate-vortex-tuner';
+/** How the wormhole opens and closes: only what is changed from the defaults. */
+const VORTEX_STORE = 'stargate-vortex';
 
 /** Where the gate stands, and in what: what its vortex meets. */
 const PLACES: Record<string, { footing: Footing; medium: Medium }> = {
@@ -22,8 +25,12 @@ const PLACES: Record<string, { footing: Footing; medium: Medium }> = {
   'A world without air': { footing: 'ramp', medium: { gravity: 0.3, air: 0, wind: 0, sea: false } },
   'Under the sea': { footing: 'ramp', medium: { gravity: 1, air: 3, wind: 0, sea: true } },
 };
-/** How long each is played, ms. */
-const LASTS = { opening: lastOf({ sea: true }), closing: CLOSING.gone + 400 } as const;
+/** How long each is played, ms: the opening's bubbles under the sea, the closing's sound. */
+const LASTS = { opening: 6200, closing: 3600 } as const;
+/** The timing sliders' groups, and what each is of. */
+const TIMES: Record<string, Passage['kind']> = { 'When it opens': 'opening', 'When it closes': 'closing' };
+/** How loud the gate's sound is played along. */
+const LOUD = 0.35;
 
 const BACKDROPS: Record<string, string> = {
   Studio: 'radial-gradient(ellipse at 50% 40%, #b8bcc4 0%, #8a8e96 60%, #5d6168 100%)',
@@ -158,11 +165,23 @@ function asCode(p: HorizonParams, v: VortexParams): string {
  * the drawing at each beat; the page shows its moment ten times a second.
  */
 type Run = { passage: Passage; from: number; since: number; pace: number };
+const newAt = () => Math.floor(Math.random() * 1e9);
 const momentOf = (run: Run) => run.from + (performance.now() - run.since) * run.pace;
 
 export function Tuner() {
   const [params, setParams] = useState<HorizonParams>(() => load(STORE, HORIZON_DEFAULTS));
   const [vortex, setVortex] = useState<VortexParams>(() => load(VORTEX_STORE, VORTEX_DEFAULTS));
+  const [sound, setSound] = useState(true);
+  const [again, setAgain] = useState(false);
+  // The same opening and closing each time, or another.
+  const [same, setSame] = useState(false);
+  const kept = useRef(newAt());
+  const heard = useRef<HTMLAudioElement | null>(null);
+  const hush = () => {
+    heard.current?.pause();
+    heard.current = null;
+  };
+  useEffect(() => hush, []);
   const [place, setPlace] = useState(Object.keys(PLACES)[0]!);
   const [pace, setPace] = useState(1);
   const [run, setRun] = useState<Run | null>(null);
@@ -177,15 +196,44 @@ export function Tuner() {
     const timer = setInterval(() => {
       const ms = momentOf(run);
       setMoment(Math.min(lasts, ms));
-      // Played out: open, or dark for a moment, then open again.
-      if (ms > lasts) setRun(null);
+      // Played out: the other one, again and again; or open.
+      if (ms <= lasts) return;
+      if (again) play(run.passage.kind === 'opening' ? 'closing' : 'opening');
+      else setRun(null);
     }, 100);
     return () => clearInterval(timer);
-  }, [run]);
-  // (A new way out each time it is played; the same one while it is held and moved.)
-  const play = (kind: Passage['kind'], from = 0, speed = pace) => setRun((was) => ({ passage: from > 0 && was?.passage.kind === kind ? was.passage : { kind, at: Math.floor(Math.random() * 1e9) }, from, since: performance.now(), pace: speed }));
-  useEffect(() => localStorage.setItem(VORTEX_STORE, JSON.stringify(vortex)), [vortex]);
+  }, [run, again, pace, sound, same]);
+  /** Plays one from its start, its sound with it: another one than the last, unless the same is kept. */
+  const play = (kind: Passage['kind']) => {
+    if (!same) kept.current = newAt();
+    setRun({ passage: { kind, at: kept.current }, from: 0, since: performance.now(), pace });
+    hush();
+    if (!sound) return;
+    const audio = new Audio(kind === 'opening' ? openSound : closeSound);
+    Object.assign(audio, { volume: LOUD, playbackRate: pace });
+    heard.current = audio;
+    void audio.play().catch(() => undefined);
+  };
+  /** Held at a moment of the one shown last. */
+  const hold = (kind: Passage['kind'], ms: number) => {
+    hush();
+    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace: 0 });
+  };
   const vortexChanged = (key: keyof VortexParams) => round(vortex[key]) !== round(VORTEX_DEFAULTS[key]);
+  useEffect(() => {
+    localStorage.setItem(VORTEX_STORE, JSON.stringify(Object.fromEntries(Object.entries(vortex).filter(([k, v]) => round(v) !== round(VORTEX_DEFAULTS[k as keyof VortexParams])))));
+  }, [vortex]);
+  // A slider moved while nothing plays shows the moment it is about.
+  const moveVortex = (key: keyof VortexParams, group: string, value: number) => {
+    setVortex((v) => ({ ...v, [key]: value }));
+    if (run && run.pace > 0) return;
+    const kind = TIMES[group];
+    if (kind) hold(kind, value);
+    else if (group === 'Forming and closing') {
+      if (!run || (run.passage.kind === 'opening' && run.from > vortex.whiteAt)) hold('opening', (vortex.flareAt + vortex.whiteAt) / 2);
+    } else if (!run || run.passage.kind !== 'opening' || run.from < vortex.burstAt || run.from > vortex.flatAt) hold('opening', vortex.fullAt);
+  };
+  const isTry = (look: Partial<VortexParams>) => TRY_KEYS.every((k) => round(vortex[k]) === round(look[k] ?? VORTEX_DEFAULTS[k]));
   const [size, setSize] = useState(620);
   const [backdrop, setBackdrop] = useState('Studio');
   const [resolution, setResolution] = useState(0);
@@ -262,11 +310,40 @@ export function Tuner() {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
           <button type="button" onClick={() => play('opening')}>Play the opening</button>
           <button type="button" onClick={() => play('closing')}>Play the closing</button>
+          {run && <button type="button" onClick={() => (hush(), setRun(null))}>Stop</button>}
           <select aria-label="How fast it is played" value={pace} onChange={(e) => setPace(Number(e.target.value))}>
             <option value={1}>As in the game</option>
             <option value={0.5}>Half as fast</option>
             <option value={0.2}>A fifth as fast</option>
           </select>
+        </div>
+        {(
+          [
+            ['With its sound', sound, setSound],
+            ['Again and again', again, setAgain],
+            ['The same one each time (to compare settings)', same, setSame],
+          ] as const
+        ).map(([label, on, change]) => (
+          <label key={label} style={{ display: 'flex', gap: 6, margin: '0 0 6px' }}>
+            <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />
+            {label}
+          </label>
+        ))}
+        <p style={{ margin: '10px 0 4px' }}>Start from one of the vortex&apos;s looks so far (its size and the timings stay):</p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {VORTEX_TRIES.map(({ name, look }) => (
+            <button
+              key={name}
+              type="button"
+              style={isTry(look) ? { outline: '2px solid #f0863c' } : undefined}
+              onClick={() => {
+                setVortex((v) => tried(v, look));
+                if (!run || run.pace === 0) hold('opening', vortex.fullAt);
+              }}
+            >
+              {name}
+            </button>
+          ))}
         </div>
         {(['opening', 'closing'] as const).map((kind) => (
           <label key={kind} style={{ display: 'block', margin: '0 0 8px' }}>
@@ -274,12 +351,10 @@ export function Tuner() {
               <span>Hold the {kind} at</span>
               <output style={{ fontVariantNumeric: 'tabular-nums' }}>{run?.passage.kind === kind ? `${(moment / 1000).toFixed(2)} s` : '-'}</output>
             </span>
-            <input id={`hold-${kind}`} type="range" min={0} max={LASTS[kind]} step={20} value={run?.passage.kind === kind ? moment : 0} onChange={(e) => play(kind, Math.max(1, e.target.valueAsNumber), 0)} style={{ width: '100%' }} />
+            <input id={`hold-${kind}`} type="range" min={0} max={LASTS[kind]} step={20} value={run?.passage.kind === kind ? moment : 0} onChange={(e) => hold(kind, e.target.valueAsNumber)} style={{ width: '100%' }} />
           </label>
         ))}
-        <p style={{ margin: '0 0 8px', color: '#7d838d', fontSize: 11 }}>
-          The first boom of the sound is at {OPENING.flare / 1000} s, the second, with the vortex, at {OPENING.burst / 1000} s; it is back in at {OPENING.flat / 1000} s. The closing ends at {CLOSING.gone / 1000} s.
-        </p>
+
         <label style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
           <span>Where the gate stands</span>
           <select value={place} onChange={(e) => setPlace(e.target.value)}>
@@ -306,7 +381,7 @@ export function Tuner() {
                     )}
                   </span>
                 </span>
-                <input type="range" min={min} max={max} step={step} value={vortex[key]} onChange={(e) => setVortex((v) => ({ ...v, [key]: e.target.valueAsNumber }))} style={{ width: '100%' }} />
+                <input type="range" min={min} max={max} step={step} value={vortex[key]} onChange={(e) => moveVortex(key, group, e.target.valueAsNumber)} style={{ width: '100%' }} />
                 <span style={{ color: '#7d838d', fontSize: 11 }}>{hint}</span>
               </label>
             ))}
