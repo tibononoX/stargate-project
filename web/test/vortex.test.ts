@@ -109,7 +109,7 @@ describe('the vortex', () => {
 
   it('is tuned by a few sliders (the owner: more were confusing), the defaults inside their ranges', () => {
     expect(VORTEX_SLIDERS.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    expect(VORTEX_SLIDERS.length).toBeLessThanOrEqual(7);
+    expect(VORTEX_SLIDERS.length).toBeLessThanOrEqual(8);
     for (const { key, min, max } of VORTEX_SLIDERS) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 

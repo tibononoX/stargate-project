@@ -5,14 +5,17 @@ import crypto from 'node:crypto';
 import type { Server as HttpServer, IncomingMessage } from 'node:http';
 import {
   ADDRESS_LENGTH,
+  BOOTS_STAY,
   CHAT_SNAPSHOT,
   LORE_GONE,
+  MOST_BOOTS,
   PROTOCOL_VERSION,
   clientEvents,
   gateOf,
   glyphLetters,
   WHOOSHES,
   type Ack,
+  type Boots,
   type CharacterState,
   type ChatMessage,
   type ClientEventName,
@@ -193,6 +196,15 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     }
     moved.clear();
   }
+  /** The boots of those the vortex caught, by planet: in memory only, BOOTS_STAY ms. */
+  const boots = new Map<number, Boots[]>();
+  let pairs = 0;
+  const bootsOn = (planetId: number) => (boots.get(planetId) ?? []).filter((b) => clock.now() - b.since < BOOTS_STAY);
+  function leaveBoots({ id: by, planetId }: Player, { x, z, facing, figure }: CharacterState) {
+    const left: Boots = { id: ++pairs, by, x, z, facing, figure, since: clock.now() };
+    boots.set(planetId, [...bootsOn(planetId), left].slice(-MOST_BOOTS));
+    for (const p of players.values()) if (p.planetId === planetId && p.character) p.socket.emit('boots', { planetId, boots: [left] });
+  }
   /** Their character leaves this planet: turned off, through the gate, or gone with them. */
   function characterGone(player: Player) {
     if (!player.character) return;
@@ -360,7 +372,13 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
     });
     on(socket, 'gate:enter', player.gateBucket, ({ at, behind, vortex }) => {
       // (Caught in the vortex: only a character can be. No step through, so no whoosh.)
-      if (vortex) return player.character ? gateIntent({ type: 'enterWormhole', planetId: player.planetId, vortex }) : { ok: false, error: 'ignored', reason: 'no_character' };
+      if (vortex) {
+        const { character } = player;
+        if (!character) return { ok: false, error: 'ignored', reason: 'no_character' };
+        const ack = gateIntent({ type: 'enterWormhole', planetId: player.planetId, vortex });
+        if (ack.ok) leaveBoots(player, character);
+        return ack;
+      }
       // (A character's: the step in just before.)
       if (!player.crossing?.heard || clock.now() - player.crossing.since > ARRIVES) crossingOf(player, at ?? null);
       const ack = gateIntent({ type: 'enterWormhole', planetId: player.planetId, ...(behind ? { behind } : {}) });
@@ -391,6 +409,8 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
         if (came) {
           const others = [...players.values()].filter((p) => p !== player && p.planetId === planetId && p.character);
           socket.emit('characters', { planetId, all: true, characters: others.map((p) => ({ id: p.id, state: p.character })) });
+          const left = bootsOn(planetId);
+          if (left.length > 0) socket.emit('boots', { planetId, boots: left });
         }
         characterMoved(player);
       }

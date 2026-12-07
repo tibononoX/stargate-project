@@ -11,7 +11,7 @@ import { VORTEX_DEFAULTS, type VortexParams } from '../../lib/vortex.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 
 /** How much of its light blooms (lib/glBloom.ts), as the event horizon's does. */
-const VORTEX_BLOOM = 0.1;
+const VORTEX_BLOOM = 0.04;
 
 export function GateVortex({ gate, footing, view, lights, sea = false, veil = null, params = VORTEX_DEFAULTS, clock = serverNow }: { gate: GateBox; footing: Footing; view: { width: number; height: number }; lights: GateLights | undefined; sea?: boolean; veil?: Veil | null; params?: VortexParams; clock?: () => number }) {
   const holder = useRef<HTMLDivElement>(null);

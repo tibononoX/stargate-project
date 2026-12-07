@@ -165,6 +165,13 @@ export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs:
 /** The characters on a planet: those that changed since the last time (null: gone), or `all` the others there, to one who has just come. */
 export type CharactersMessage = { planetId: number; all: boolean; characters: { id: string; state: CharacterState | null }[] };
 
+/** The boots left of someone the vortex caught as a gate opened (`by`: the player), where they stood, since when (server time): the players there who have their characters on see them. */
+export type Boots = { id: number; by: string; x: number; z: number; facing: number; figure: Figure; since: number };
+/** They stay this long, ms; at most so many pairs on a planet. */
+export const BOOTS_STAY = 180_000;
+export const MOST_BOOTS = 12;
+export type BootsMessage = { planetId: number; boots: Boots[] };
+
 export interface ServerToClient {
   'world:snapshot': (snapshot: Snapshot) => void;
   'gate:state': (message: { planetId: number; gate: GateState; serverTime: number }) => void;
@@ -172,6 +179,8 @@ export interface ServerToClient {
   presence: (message: { players: PlayerView[] }) => void;
   'chat:message': (message: ChatMessage) => void;
   characters: (message: CharactersMessage) => void;
+  /** Some just left there, or those there are, to one who has just come. */
+  boots: (message: BootsMessage) => void;
   /** A planet was created: refetch /api/planets. */
   'planets:changed': () => void;
 }

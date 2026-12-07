@@ -6,6 +6,7 @@ import {
   glyphById,
   glyphByLetter,
   type Ack,
+  type BootsMessage,
   type CharacterState,
   type CharactersMessage,
   type ChatMessage,
@@ -39,7 +40,7 @@ afterEach(async () => {
   while (open.length > 0) await open.pop()!.close();
 });
 
-async function start(options: Pick<RealtimeDeps, 'superAdmin' | 'guesses'> = {}) {
+async function start(options: Pick<RealtimeDeps, 'timings' | 'superAdmin' | 'guesses'> = {}) {
   const t = testApp();
   const http = t.app.listen(0);
   await new Promise<void>((resolve) => http.once('listening', () => resolve()));
@@ -614,12 +615,29 @@ describe('the characters (experimental)', () => {
     const planet = (id: number) => toPlanetInfo(s.repos.planets.findById(id)!);
     await move(a, standing);
     expect(await a.send('gate:enter', { vortex: true })).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    // Who sees the boots left there: those with a character, him too.
+    const c = await s.join();
+    await move(c, standing);
+    const boots = [a, b, c].map((p) => {
+      const seen: BootsMessage[] = [];
+      p.socket.on('boots', (message) => seen.push(message));
+      return seen;
+    });
     await s.autoDial(a, dialSequence(planet(EARTH), planet(ABYDOS))!);
     await a.waitGate(EARTH, (g) => g.phase === 'opening', 5000);
     expect(await a.send('gate:enter', {})).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    await move(a, { ...standing, x: 0.5, z: 1.5, figure: 'woman' });
     expect(await a.send('gate:enter', { vortex: true })).toEqual({ ok: true, outcome: 'wrongWay' });
+    await move(a, null);
+    const left = { planetId: EARTH, boots: [{ id: expect.any(Number), by: a.snapshot.you.id, x: 0.5, z: 1.5, facing: standing.facing, figure: 'woman', since: expect.any(Number) }] };
+    await waitFor(() => boots[0]![0] && boots[2]![0]);
+    expect(boots).toEqual([[left], [], [left]]);
     // (One without a character is not there to be caught.)
     expect(await b.send('gate:enter', { vortex: true })).toEqual({ ok: false, error: 'ignored', reason: 'no_character' });
+    // (Whoever comes later sees them too.)
+    await move(b, standing);
+    await waitFor(() => boots[1]![0]);
+    expect(boots[1]).toEqual([left]);
     await waitFor(() => a.seen.cues.find((c) => c.name === 'death'));
     await a.waitGate(EARTH, (g) => g.phase === 'open', 5000);
     expect(b.seen.cues.filter((c) => c.name === 'death' || c.name === 'travelWormhole')).toEqual([]);

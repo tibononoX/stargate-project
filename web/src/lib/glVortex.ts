@@ -4,11 +4,13 @@
 // looks, in metres and in the ground's perspective (lib/gl3d.ts). It goes forward as a flux, not as one shape pushed along
 // (the owner): puffs that come up between one another all over its front, swell over the others and are passed by the next
 // (lib/vortex.ts `placePuffs`), over a plain body that fills the gaps; tufts at their edges; four flat tones, white above,
-// pale blue below, broken by fine streaks the way they go. No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
+// pale blue below, broken by fine streaks the way they go; the bluer and the thinner, the clearer: what is behind shows through,
+// and the light glints off its wet skin (the owner's request). No splash is thrown off it, and it does not turn (the owner). Under the sea, bubbles rise from it. Drawn only while there is something of it: the
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are asked for a moment after the scene is
 // there, so that they are ready when the gate opens.
 import { NOISE } from './eventHorizon.ts';
 import type { Veil } from './gateLight.ts';
+import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
 import { horizonPrograms } from './glHorizon.ts';
 import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
@@ -152,13 +154,15 @@ in vec3 v_streaks;
 in vec3 v_clumps;
 in vec2 v_in;
 uniform vec2 u_eye;
+uniform float u_centre;
 // Its streaks, how blue it is, how frayed; whiter as it comes out and goes back in.
 uniform vec4 u_look;
-// How deep its puffs stand out.
-uniform float u_deep;
+// How deep its puffs stand out; how much of it is clear water.
+uniform vec2 u_deep;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
-out vec4 o;
+layout(location = 0) out vec4 cover;
+layout(location = 1) out vec4 o;
 ${NOISE}
 void main() {
   vec3 n = normalize(v_out);
@@ -178,16 +182,34 @@ void main() {
   float turned = 1.0 - abs(dot(n, eye));
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
   // Lit from above: as the dome it is, then as its puffs, pale on top, blue where they come out from between the others.
-  float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
-  light += 0.72 * u_look.x * fine + u_look.w;
+  float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep.x * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
+  light += 0.72 * u_look.x * fine + u_look.w - 0.2 * u_deep.y;
   float f = max(0.012, 0.75 * fwidth(light));
   float blue = mix(-0.22, 0.26, u_look.y);
-  vec3 c = vec3(0.47, 0.61, 0.79);
-  c = mix(c, vec3(0.64, 0.76, 0.90), smoothstep(-f, f, light - blue - 0.18));
-  c = mix(c, vec3(0.82, 0.89, 0.97), smoothstep(-f, f, light - blue - 0.38));
-  c = mix(c, vec3(0.97, 0.985, 1.0), smoothstep(-f, f, light - blue - 0.60));
-  if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
-  o = vec4(min(c, vec3(1.0)), whole);
+  // Its tones, the bluest first; the bluer, the clearer its water: what is behind shows through it.
+  vec4 c = vec4(0.45, 0.62, 0.83, 0.66);
+  c = mix(c, vec4(0.63, 0.77, 0.92, 0.5), smoothstep(-f, f, light - blue - 0.18));
+  c = mix(c, vec4(0.82, 0.89, 0.97, 0.3), smoothstep(-f, f, light - blue - 0.38));
+  c = mix(c, vec4(0.97, 0.985, 1.0, 0.08), smoothstep(-f, f, light - blue - 0.60));
+  if (u_deep.y > 0.0) {
+    // (Clearer still where it is thin, at its edge.)
+    float thin = 1.0 - abs(dot(dome, eye));
+    c.a = min(0.8, u_deep.y * (1.2 * c.a + 0.4 * thin * thin));
+    // The light on its wet skin: sharp, broken by its ripples; a thin line of the sky's along the upper edges of its bubbles.
+    vec3 wet = normalize(n + 0.5 * vec3(clumps - 0.4 * fine, fine, 0.0));
+    float shine = dot(reflect(-eye, wet), vec3(-0.35, 0.79, 0.5)) - mix(0.99, 0.87, u_deep.y);
+    float line = turned + 0.3 * fine - mix(1.05, 0.72, u_deep.y) - 0.4 * max(0.0, 0.25 - n.y);
+    vec2 s = max(vec2(0.006), 0.75 * fwidth(vec2(shine, line)));
+    c = mix(c, vec4(1.0, 1.0, 1.0, 0.0), max(smoothstep(-s.x, s.x, shine), 0.7 * smoothstep(-s.y, s.y, line)));
+  } else c.a = 0.0;
+  if (u_veil.a > 0.0) c.rgb = mix(c.rgb, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
+  cover = vec4(0.0, 0.0, 0.0, whole);
+  // What is behind it: the white disc, whose light its clear water takes a blue from; past that, the ring and the land.
+  vec2 behind = vec2(0.0, u_eye.x) + (v_at.xy - vec2(0.0, u_eye.x)) * u_eye.y / (u_eye.y - v_at.z) - vec2(0.0, u_centre);
+  float disc = 1.0 - smoothstep(-0.02, 0.02, length(behind) - ${HORIZON_RADIUS.toFixed(3)});
+  vec3 lit = vec3(0.5, 0.79, 1.0);
+  c.rgb = min(c.rgb, vec3(1.0));
+  o = mix(vec4(mix(c.rgb, 0.3 * lit, c.a), 1.0 - c.a), vec4(mix(c.rgb, lit, 0.75 * c.a), 1.0), disc);
 }`;
 
 // Under the sea: the bubbles it leaves, rising.
@@ -238,7 +260,8 @@ const BUBBLE_FS = `#version 300 es
 precision highp float;
 in vec2 v_corner;
 uniform vec4 u_veil;
-out vec4 o;
+layout(location = 0) out vec4 cover;
+layout(location = 1) out vec4 o;
 void main() {
   // Its rim, and the light on its upper side.
   float r = length(v_corner);
@@ -249,7 +272,8 @@ void main() {
   float a = (1.0 - smoothstep(1.0 - f, 1.0, r)) * max(max(rim, glint), 0.28);
   if (a < 0.02) discard;
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
-  o = vec4(c, a);
+  cover = vec4(0.0, 0.0, 0.0, a);
+  o = vec4(c, 1.0);
 }`;
 
 /** A skin's corners (its tip to its foot, round it) and triangles. */
@@ -330,7 +354,7 @@ export class VortexRenderer {
   private constructor(surface: Surface) {
     this.surface = surface;
     this.gl = surface.gl;
-    this.samples = new Samples(this.gl);
+    this.samples = new Samples(this.gl, true);
   }
 
   private hide() {
@@ -394,7 +418,8 @@ export class VortexRenderer {
     this.surface.place(w, h, box);
     this.shown = true;
     const reach = reachAt(ms, p) * (this.cut ? Math.max(0, 1 - (ms - this.cut.ms) / CUT) : 1);
-    this.surface.order?.(orderOf({ x: 0, y: 0, z: 0.55 * reach }));
+    // (Whoever it has is behind its front.)
+    this.surface.order?.(orderOf({ x: 0, y: 0, z: reach }));
     if (t <= WHEN.burst || (reach <= 0.02 && !sea)) return this.clear();
 
     const v = f.veil;
@@ -415,7 +440,7 @@ export class VortexRenderer {
       const near = Math.max(0, 1 - reach / 1.6);
       const look = (u: Program['u']) => {
         gl.uniform4f(u.u_look!, p.streaks, p.blue, p.frayed, 0.3 * near * near);
-        gl.uniform1f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide));
+        gl.uniform2f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water);
       };
       // (Its body a little inside its puffs.)
       const body = use(this.programs.body, 0.94 * wide);

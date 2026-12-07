@@ -1,7 +1,8 @@
 // Development page (web/horizon.html via main.tsx, /tools/horizon on the hub): the gate, its wormhole opened and closed with
-// their sounds (lib/vortex.ts), a few sliders for the vortex (the owner: more were confusing); folded away, a slider or a
-// colour for each setting of the calm surface (lib/eventHorizon.ts), and the rest: any moment held, where the gate stands. The
-// values are kept in this browser and can be copied out, to become the defaults.
+// their sounds (lib/vortex.ts), paused, stepped frame by frame, moved along a timeline or put at any of its steps; a few sliders
+// for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
+// (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
+// out, to become the defaults.
 import { useEffect, useRef, useState } from 'react';
 import closeSound from '../assets/sounds/stargate/gateClose.mp3';
 import openSound from '../assets/sounds/stargate/gateOpen.mp3';
@@ -11,7 +12,7 @@ import { GateVortex } from '../features/gate/GateVortex.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, type Passage, type VortexParams } from '../lib/vortex.ts';
 
 const STORE = 'stargate-horizon-tuner';
 /** How the wormhole opens and closes: only what is changed from the defaults. */
@@ -24,8 +25,15 @@ const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
   'In the ground': { footing: 'buried', sea: false },
   'Under the sea': { footing: 'buried', sea: true },
 };
-/** How long each is played, ms: the opening's bubbles under the sea, the closing's sound. */
-const LASTS = { opening: 6200, closing: 3600 } as const;
+/** How long each is played, ms: until it is done, the closing's sound; the opening's bubbles under the sea. */
+const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'opening' && sea ? 6200 : 3600);
+/** The steps of each on the timeline, by when they begin, ms. */
+const STEPS: Record<Passage['kind'], (later: number) => [string, number][]> = {
+  opening: (later) => [['Flecks', WHEN.flecks], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Calm', WHEN.calm + later]],
+  closing: () => [['Pales', SHUTS.pale], ['White', SHUTS.white], ['Tears', SHUTS.tear], ['Last sparks', SHUTS.torn], ['Gone', SHUTS.gone]],
+};
+/** A frame of the game's, ms. */
+const FRAME = 1000 / 60;
 const SLOW = 0.25;
 /** How loud the gate's sound is played along. */
 const LOUD = 0.35;
@@ -198,6 +206,9 @@ export function Tuner() {
   const [sound, setSound] = useState(true);
   const [run, setRun] = useState<Run | null>(null);
   const [moment, setMoment] = useState(0);
+  // Which of the two the timeline is of.
+  const [kind, setKind] = useState<Passage['kind']>('opening');
+  const end = lasts(kind, PLACES[place]!.sea);
   const [size, setSize] = useState(620);
   const [backdrop, setBackdrop] = useState('Studio');
   const [resolution, setResolution] = useState(0);
@@ -220,27 +231,36 @@ export function Tuner() {
     if (run.pace === 0) return;
     const timer = setInterval(() => {
       const ms = momentOf(run);
-      setMoment(Math.min(LASTS[run.passage.kind], ms));
-      if (ms > LASTS[run.passage.kind]) setRun(null);
-    }, 100);
+      setMoment(Math.min(end, ms));
+      if (ms > end) setRun(null);
+    }, 50);
     return () => clearInterval(timer);
-  }, [run]);
-  /** Plays one from its start, its sound with it: another one each time, as in the game. */
-  const play = (kind: Passage['kind']) => {
-    kept.current = Math.floor(Math.random() * 1e9);
+  }, [run, end]);
+  /** Plays one on from a moment of it, its sound with it. */
+  const playFrom = (kind: Passage['kind'], ms: number) => {
     const pace = slow ? SLOW : 1;
-    setRun({ passage: { kind, at: kept.current }, from: 0, since: performance.now(), pace });
+    setKind(kind);
+    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace });
     hush();
     if (!sound) return;
     const audio = new Audio(kind === 'opening' ? openSound : closeSound);
-    Object.assign(audio, { volume: LOUD, playbackRate: pace });
+    Object.assign(audio, { volume: LOUD, playbackRate: pace, currentTime: ms / 1000 });
     heard.current = audio;
     void audio.play().catch(() => undefined);
   };
+  /** From its start, another one each time, as in the game. */
+  const play = (kind: Passage['kind']) => {
+    kept.current = Math.floor(Math.random() * 1e9);
+    playFrom(kind, 0);
+  };
   const hold = (kind: Passage['kind'], ms: number) => {
     hush();
-    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace: 0 });
+    setKind(kind);
+    setRun({ passage: { kind, at: kept.current }, from: Math.min(lasts(kind, PLACES[place]!.sea), Math.max(0, ms)), since: performance.now(), pace: 0 });
   };
+  const playing = !!run && run.pace > 0;
+  /** Where it is now; the page's own number lags a little as it plays. */
+  const now = () => (run ? momentOf(run) : moment);
 
   // Only what is changed is kept: a default changed later is not hidden by an old save.
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(params)), [params]);
@@ -329,6 +349,28 @@ export function Tuner() {
             Slow motion
           </label>
         </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {/* (The same one again: at its end, from its start.) */}
+          <button type="button" style={{ width: 76, padding: '5px 0' }} onClick={() => (playing ? hold(kind, now()) : playFrom(kind, run && moment < end ? moment : 0))}>
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <button type="button" title="A frame back" style={{ padding: '5px 9px' }} onClick={() => hold(kind, now() - FRAME)}>
+            ‹
+          </button>
+          <button type="button" title="A frame on" style={{ padding: '5px 9px' }} onClick={() => hold(kind, now() + FRAME)}>
+            ›
+          </button>
+          <span style={{ marginLeft: 'auto', color: '#9aa0aa' }}>{kind === 'opening' ? 'Opening' : 'Closing'}</span>
+          <output style={{ fontVariantNumeric: 'tabular-nums' }}>{(moment / 1000).toFixed(2)} s</output>
+        </div>
+        <input id={`hold-${kind}`} type="range" aria-label="Moment" min={0} max={end} step={10} value={moment} onChange={(e) => hold(kind, e.target.valueAsNumber)} style={{ width: '100%', margin: '8px 0 4px' }} />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 14 }}>
+          {STEPS[kind](vortex.later).map(([label, ms], i, all) => (
+            <button key={label} type="button" title={`${(ms / 1000).toFixed(2)} s`} style={{ padding: '2px 7px', fontSize: 12, outline: run && moment >= ms - 5 && moment < (all[i + 1]?.[1] ?? Infinity) - 5 ? '2px solid #f08a24' : 'none' }} onClick={() => hold(kind, ms)}>
+              {label}
+            </button>
+          ))}
+        </div>
 
         <h2 style={HEAD}>The vortex</h2>
         {VORTEX_SLIDERS.map(({ key, ...slider }) => (
@@ -364,15 +406,6 @@ export function Tuner() {
 
         <details>
           <summary style={{ ...HEAD, cursor: 'pointer' }}>More</summary>
-          {(['opening', 'closing'] as const).map((kind) => (
-            <label key={kind} style={{ display: 'block', margin: '0 0 8px' }}>
-              <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Hold the {kind} at</span>
-                <output style={{ fontVariantNumeric: 'tabular-nums' }}>{run?.passage.kind === kind ? `${(moment / 1000).toFixed(2)} s` : '-'}</output>
-              </span>
-              <input id={`hold-${kind}`} type="range" min={0} max={LASTS[kind]} step={10} value={run?.passage.kind === kind ? moment : 0} onChange={(e) => hold(kind, e.target.valueAsNumber)} style={{ width: '100%' }} />
-            </label>
-          ))}
           {(
             [
               ['Where the gate stands', place, setPlace, Object.keys(PLACES)],

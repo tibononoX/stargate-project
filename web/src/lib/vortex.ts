@@ -12,7 +12,7 @@
 // each, never a flicker.
 // No two are alike (the owner's request, 2026-12-07): each opening and each closing has its own look, `ownOf`, drawn from the
 // moment it began, so every player sees the same one. Only its look: when things happen stays the sounds'.
-// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is seven numbers (the owner:
+// No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is eight numbers (the owner:
 // more were confusing), on the event horizon's page (src/tuner/HorizonTuner.tsx, /tools/horizon).
 import { TIMINGS, seededRandom, type GateState } from '@stargate/shared';
 import type { Rgb01 } from './horizonGlow.ts';
@@ -52,14 +52,18 @@ export const WHEN = {
 } as const;
 export const SHUTS = { pale: 1680, white: 2090, tear: 2160, torn: 2600, gone: TIMINGS.close } as const;
 
-/** Its size, how lumpy, streaked, blue and frayed it is, the flecks; `later`, the vortex that much after the sound's, ms. */
-export const VORTEX_DEFAULTS = { size: 1, billows: 0.35, streaks: 0.65, blue: 0.5, frayed: 0.5, flecks: 1, later: 0 };
+/**
+ * Its size (1: as big as in the show; the owner, 2026-12-07: never over 0.8), how far its bubbles stand out, how streaked,
+ * blue, clear as water and frayed it is, the flecks; `later`, the vortex that much after the sound's, ms.
+ */
+export const VORTEX_DEFAULTS = { size: 0.8, billows: 0.35, streaks: 0.65, blue: 0.5, water: 0.35, frayed: 0.5, flecks: 1, later: 0 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
-  { key: 'size', label: 'Size', min: 0.6, max: 1.4, step: 0.01, hint: 'how big it gets' },
+  { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
   { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
   { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'the way it flows' },
   { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
+  { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'see-through, and the light glinting off it' },
   { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
   { key: 'flecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'the small sparks as it forms and closes' },
   { key: 'later', label: 'Timing', min: -300, max: 300, step: 10, hint: 'the vortex earlier or later than in the show (ms)' },
@@ -158,7 +162,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; later: number };
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; later: number };
 
 /** How far out it is, m (0: in). */
 export function reachAt(ms: number, { length, later }: Pick<Shape, 'length' | 'later'>): number {
@@ -258,8 +262,8 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
  * foam and billows, 0 to 1.
  */
 export type Own = { shape: Shape; lean: { x: number; y: number }; patch: number; side: number; middle: [number, number]; long: number; seed: number };
-/** How much each may differ from the next. */
-const VARIES = { length: 0.08, head: 0.06, neck: 0.1, lumps: 0.18, lumpSize: 0.16 } as const;
+/** How much each may differ from the next (its length and its head: how much less than the most). */
+const VARIES = { length: 0.1, head: 0.08, neck: 0.1, lumps: 0.18, lumpSize: 0.16 } as const;
 export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
   const random = seededRandom(Math.abs(Math.floor(Number.isFinite(at) ? at : 0)) % 2147483647, 811);
   const swing = () => 2 * random() - 1;
@@ -271,13 +275,14 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
   const about = 2 * Math.PI * random();
   return {
     shape: {
-      length: SHAPE.length * Math.sqrt(p.size) * share(VARIES.length),
-      head: SHAPE.head * p.size * share(VARIES.head),
+      length: SHAPE.length * Math.sqrt(p.size) * (1 - VARIES.length * random()),
+      head: SHAPE.head * p.size * (1 - VARIES.head * random()),
       neck: SHAPE.neck * Math.min(1.2, p.size) * share(VARIES.neck),
       lumps: 1.2 * p.billows * share(VARIES.lumps),
       lumpSize: 1.7 * share(VARIES.lumpSize),
       streaks: p.streaks,
       blue: clamp01(p.blue + 0.05 * swing()),
+      water: p.water,
       frayed: p.frayed,
       later: p.later,
     },
@@ -292,8 +297,8 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
 }
 /** The biggest one may be, for its layer to have room. */
 export const roomiest = (p: VortexParams): Pick<Shape, 'length' | 'head' | 'neck' | 'lumps'> & { lean: number } => ({
-  length: SHAPE.length * Math.sqrt(p.size) * (1 + VARIES.length),
-  head: SHAPE.head * p.size * (1 + VARIES.head),
+  length: SHAPE.length * Math.sqrt(p.size),
+  head: SHAPE.head * p.size,
   neck: SHAPE.neck * Math.min(1.2, p.size) * (1 + VARIES.neck),
   lumps: 1.2 * p.billows * (1 + VARIES.lumps),
   lean: SHAPE.lean,

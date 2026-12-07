@@ -9,6 +9,7 @@ import type { Biome, CharacterState, Figure, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
 import { sayCue } from '../lib/character/cues.ts';
+import { bodyLeft, forgetBoots, leaveBoots } from '../lib/character/boots.ts';
 import { Controls } from '../lib/character/controls.ts';
 import { comingOut, entryOf, intoItsBack, onDisc, stillHeld, wayOf, type CharacterGate, type Crossed, type Entry } from '../lib/character/crossing.ts';
 import { PersonRenderer } from '../lib/character/glPerson.ts';
@@ -29,6 +30,7 @@ import { realmOf } from '../lib/realms.ts';
 import { SEA_REACH } from '../lib/sea.ts';
 import { groundEdge } from '../lib/terrain.ts';
 import type { Traced } from '../lib/character/effects.ts';
+import { BootsLeft } from './BootsLeft.tsx';
 import { CharacterTraces } from './CharacterTraces.tsx';
 import { OtherCharacters } from './OtherCharacters.tsx';
 import { useGlCanvas } from './useGlCanvas.ts';
@@ -52,8 +54,8 @@ const NO_ANSWER = 6000;
 const CHEST_UP = 1.25;
 const IN = -0.05;
 
-/** On his way through a gate: past the event horizon, what became of him once it is known; then walking out of one. */
-type Trip = { kind: 'gone'; at: number; crossed: Crossed | null; behind: boolean } | { kind: 'out'; pace: Pace };
+/** On his way through a gate: past the event horizon, what became of him once it is known (`caught`: the vortex has him, since when); then walking out of one. */
+type Trip = { kind: 'gone'; at: number; crossed: Crossed | null; behind: boolean; caught?: number } | { kind: 'out'; pace: Pace };
 
 /** The world he was last on, in this page: he comes to another through its gate, as he went into the last one. */
 let lastWorld: number | null = null;
@@ -199,6 +201,7 @@ export function CharacterLayer({
         // On another world than the last: through its gate, if it is open.
         h = begin(lastWorld !== null && lastWorld !== l.world && l.through.open);
         lastWorld = l.world;
+        if (!l.through.shared) forgetBoots();
       } else if (h.trip?.kind === 'gone') {
         const { at, crossed } = h.trip;
         const lost = crossed === 'lost';
@@ -215,8 +218,13 @@ export function CharacterLayer({
       if (h.w.model !== model) h = { ...h, w: walkerAt(h.m, g, model, l.figure, 7), drawn: -Infinity };
       let { trip, held } = h;
       if (trip?.kind === 'gone') {
-        if (h.by !== r) r.hide();
-        uncast(casters.current, ME);
+        // (He dissolves in the vortex, as it rolls over him.)
+        const left = trip.caught === undefined || h.by !== r ? 0 : bodyLeft(now - trip.caught);
+        if (left > 0) r.fade(left);
+        else {
+          r.hide();
+          uncast(casters.current, ME);
+        }
         him.current = { ...h, by: r, last: now };
         return;
       }
@@ -243,14 +251,16 @@ export function CharacterLayer({
       }
       // Through it; or into its back, the end of him.
       const behind = !trip && l.through.deadly && intoItsBack(m, input);
-      // The vortex has him: nothing is left of him, for the others either.
+      // The vortex has him: nothing is left of him but his boots, where he stood (in the game, the server tells everyone there).
       if (l.vortex?.clear && caught(m, centreOf(g.footing), serverNow() - l.vortex.at, inSea(ownOf(l.vortex.at), l.undersea))) {
-        const left: Trip = { kind: 'gone', at: now, crossed: null, behind: true };
+        const left: Trip = { kind: 'gone', at: now, crossed: null, behind: true, caught: now };
         lastEntry = null;
+        const stood = stateOf({ ...m, vx: 0, vz: 0 }, STILL, g, l.figure);
+        if (l.through.shared) l.through.shared.say(stood);
+        else leaveBoots([{ id: Math.round(now), by: ME, x: stood.x, z: stood.z, facing: stood.facing, figure: l.figure, since: serverNow() }]);
         void l.through.enter('vortex').then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
-        if (said.current) l.through.shared?.say(null);
+        l.through.shared?.say(null);
         said.current = null;
-        r.hide();
         him.current = { ...h, m, w, trip: left, held, last: now, by: r };
         return;
       }
@@ -280,6 +290,7 @@ export function CharacterLayer({
       // (A new canvas, its context lost and made again: drawn on it at once.)
       let drawn = h.by === r ? h.drawn : -Infinity;
       if (busy || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
+        r.fade(1);
         const done = r.draw({ model, skin: w.skin, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
         drawn = done ? now : -Infinity;
         cast(casters.current, ME, { model, skin: w.skin, at: m, facing: m.facing });
@@ -295,6 +306,7 @@ export function CharacterLayer({
       {sun && <Shadows side="front" casters={casters} here={latest} {...(onLost ? { onLost } : {})} />}
       {around.traced && <CharacterTraces here={latest} casters={casters} {...(onLost ? { onLost } : {})} />}
       <div ref={holder} className="scene-layer scene-character" aria-hidden="true" />
+      <BootsLeft here={latest} casters={casters} {...(onLost ? { onLost } : {})} />
       {through.shared && <OtherCharacters here={latest} casters={casters} {...(onLost ? { onLost } : {})} />}
     </>
   );
