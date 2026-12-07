@@ -1,7 +1,7 @@
 // Development page (web/horizon.html via main.tsx, /tools/horizon on the hub): the gate, its wormhole opened and closed with
 // their sounds (gateSound.ts; lib/vortex.ts), paused (the space bar), replayed slower, stepped frame by frame, or moved along a timeline, the sound's spectrum on it and when
-// each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); a few sliders
-// for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
+// each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); the opening's
+// sliders, folded by phase, each as it looks and as it behaves (the owner's request), each phase played alone if wanted; folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
 // out, to become the defaults.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { GateVortex } from '../features/gate/GateVortex.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
@@ -150,12 +150,35 @@ function load<P extends object>(key: string, defaults: P): P {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, unknown> | null;
     // Only the settings that still exist (older saves hold some that were since fixed in the shader).
+    // (A surface saved before it was water is of no use to it.)
+    if (saved && 'water' in defaults && 'deep' in defaults && !('water' in saved)) return defaults;
     const known = Object.entries(saved ?? {}).filter(([k]) => k in defaults);
     return { ...defaults, ...(Object.fromEntries(known) as Partial<P>) };
   } catch {
     return defaults;
   }
 }
+
+const kindOf = (phase: Phase): Passage['kind'] => ((PHASES.closing as readonly Phase[]).includes(phase) ? 'closing' : 'opening');
+/** When each phase is, ms from the opening, or the closing: from, to, and the moment that shows it best. */
+const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
+  const w = WHEN;
+  switch (phase) {
+    case 'Flecks': return [w.flecks, w.flare + 60, w.flecks + 0.7 * (w.flare - w.flecks)];
+    case 'Flare': return [w.flare - 80, w.white, (w.flare + w.white) / 2];
+    case 'White disc': return [w.white - 100, w.burst + 350, w.burst + 130];
+    case 'Kawoosh': return [w.burst - 50, w.back + 100, w.full + 150];
+    case 'Behind the kawoosh': return [w.burst, w.back + 100, w.full - 200];
+    case 'Sucked back in': return [w.back - 150, w.flat + 100, w.flat - 100];
+    case 'Wave': return [w.flat - 350, w.flat + 2400, w.flat + 500];
+    case 'Settling': return [w.flat - 200, w.calm, w.flat + 350];
+    case 'Flakes on the disc': return [w.flat - 350, w.clear, w.flat];
+    case 'Blur': return [w.flare, w.flat + 100, w.flat - 300];
+    case 'Turns white': return [SHUTS.pale - 400, SHUTS.tear, (SHUTS.pale + SHUTS.white) / 2];
+    case 'Tears': return [SHUTS.white, SHUTS.torn + 80, (SHUTS.tear + SHUTS.torn) / 2];
+    case 'Last sparks': return [SHUTS.tear, SHUTS.gone, SHUTS.torn];
+  }
+};
 
 const KINDS = ['opening', 'closing'] as const;
 /** A moment's keys by name, ms from the sound's start. */
@@ -234,6 +257,9 @@ export function Tuner() {
   // Where the playbar was last put, ms from the sound's start (null: the start of it all): it plays from there, and a pause puts it back there (the owner's request).
   const [mark, setMark] = useState<number | null>(null);
   const [rest, setRest] = useState(false);
+  // The phase played again and again.
+  const [loop, setLoop] = useState<Phase | null>(null);
+  const again = useRef<() => void>(() => undefined);
   const [place, setPlace] = useState(Object.keys(PLACES)[0]!);
   // How fast it is replayed, picture and sound, of its own pace.
   const [pace, setPace] = useState(1);
@@ -273,10 +299,11 @@ export function Tuner() {
     const timer = setInterval(() => {
       const ms = momentOf(run);
       setMoment(Math.min(end, ms));
-      if (ms > end) setRun(null);
+      if (loop && ms >= spanOf(loop)[1]) again.current();
+      else if (ms > end) setRun(null);
     }, 50);
     return () => clearInterval(timer);
-  }, [run, end]);
+  }, [run, end, loop]);
   /** Plays one on from a moment of it, its sound with it. */
   const playFrom = (kind: Passage['kind'], ms: number, at = pace) => {
     setKind(kind);
@@ -287,12 +314,14 @@ export function Tuner() {
   };
   /** From its start, another one each time, as in the game. */
   const play = (next: Passage['kind']) => {
+    setLoop(null);
     if (next !== kind) setMark(null);
     kept.current = Math.floor(Math.random() * 1e9);
     playFrom(next, 0);
   };
   const hold = (kind: Passage['kind'], ms: number, m = moments) => {
     heard.stop();
+    setLoop(null);
     setKind(kind);
     setRun({ passage: { kind, at: kept.current }, from: Math.min(soundAt(kind, m) + SPAN[kind][1], Math.max(0, ms)), since: performance.now(), pace: 0 });
   };
@@ -338,6 +367,21 @@ export function Tuner() {
       window.removeEventListener('keyup', press);
     };
   }, []);
+  /** Only this part of the opening or the closing, again and again, until paused. */
+  const playPhase = (phase: Phase) => {
+    setLoop(phase);
+    if (kindOf(phase) !== kind) setMark(null);
+    playFrom(kindOf(phase), spanOf(phase)[0]);
+  };
+  again.current = () => loop && playPhase(loop);
+  /** The gate as it is in this phase, unless it plays, or (`there` not asked for) is in it already. */
+  const goTo = (phase: Phase, there: boolean) => {
+    if (playing) return;
+    const [from, to, best] = spanOf(phase);
+    const of = kindOf(phase);
+    if (of !== kind) setMark(null);
+    if (there || !run || run.passage.kind !== of || run.from < from || run.from > to) hold(of, best);
+  };
   /** Another speed: what plays goes on at it. */
   const changePace = (to: number) => {
     setPace(to);
@@ -356,14 +400,8 @@ export function Tuner() {
   const moveVortex = (key: keyof VortexParams, value: number) => {
     setVortex((v) => ({ ...v, [key]: value }));
     if (run && run.pace > 0) return;
-    const { group } = VORTEX_SLIDERS.find((s) => s.key === key)!;
-    // (The white left behind shows as the vortex comes out; the rest of that group, and the flecks, before it.)
-    if (key === 'whiteLeft') hold('opening', WHEN.burst + 200);
-    else if (key === 'motion') hold('opening', WHEN.flat - 300);
-    else if (key === 'flecks' || group === 'Flare and white') {
-      if (!run || run.passage.kind !== 'opening' || run.from < WHEN.flecks || run.from > WHEN.white + 60) hold('opening', (WHEN.flare + WHEN.white) / 2);
-    }
-    else if (!run || run.passage.kind !== 'opening' || run.from < WHEN.burst || run.from > WHEN.flat) hold('opening', WHEN.full + 150);
+    const phase = KINDS.flatMap((k): readonly Phase[] => PHASES[k]).find((p) => Object.values(VORTEX_SLIDERS[p]).some((list) => list.some((x) => x.key === key)))!;
+    goTo(phase, false);
   };
   const set = <K extends keyof HorizonParams>(key: K, value: HorizonParams[K]) => setParams((p) => ({ ...p, [key]: value }));
   // Compared as "Copy settings" writes them (3 decimals), so a value copied into the defaults is not marked.
@@ -440,13 +478,37 @@ export function Tuner() {
             Sound
           </label>
         </div>
-        {(['Flare and white', 'The vortex', 'Blur'] as const).map((group) => (
-          <section key={group}>
-            <h2 style={HEAD}>{group}</h2>
-            {VORTEX_SLIDERS.filter((s) => (s.group ?? 'The vortex') === group).map(({ key, group: _, ...slider }) => (
+        {KINDS.map((of) => (
+        <section key={of}>
+        <h2 style={HEAD}>{of === 'opening' ? 'Opening' : 'Closing'}</h2>
+        {PHASES[of].map((phase: Phase) => {
+          const { looks, behaves } = VORTEX_SLIDERS[phase];
+          const slides = (list: VortexSlider[]) =>
+            list.map(({ key, ...slider }) => (
               <Slide key={key} {...slider} value={vortex[key]} changed={vortexChanged(key)} onChange={(v) => moveVortex(key, v)} onReset={() => setVortex((v) => ({ ...v, [key]: VORTEX_DEFAULTS[key] }))} />
-            ))}
-          </section>
+            ));
+          return (
+            <details key={phase} style={{ borderTop: '1px solid #33373e' }}>
+              <summary style={{ padding: '8px 0', cursor: 'pointer', fontWeight: 600 }} onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).open || goTo(phase, true)}>
+                {phase} {[...looks, ...behaves].some(({ key }) => vortexChanged(key)) && '•'}
+                <button type="button" title={loop === phase ? 'Stop' : 'Only this part, again and again'} aria-pressed={loop === phase} style={{ float: 'right', padding: '1px 8px', fontSize: 11, ...(loop === phase ? { outline: '2px solid #f08a24' } : {}) }} onClick={(e) => (e.preventDefault(), e.stopPropagation(), loop === phase ? hold('opening', spanOf(phase)[2]) : playPhase(phase))}>
+                  {loop === phase ? 'Stop' : 'Loop'}
+                </button>
+              </summary>
+              <div style={{ padding: '0 0 6px 12px' }}>
+                {behaves.length === 0
+                  ? slides(looks)
+                  : ([['What it looks like', looks], ['How it behaves', behaves]] as const).map(([title, list]) => (
+                      <details key={title} open>
+                        <summary style={{ padding: '2px 0 6px', cursor: 'pointer', color: '#9aa0aa' }}>{title}</summary>
+                        <div style={{ paddingLeft: 12 }}>{slides(list)}</div>
+                      </details>
+                    ))}
+              </div>
+            </details>
+          );
+        })}
+        </section>
         ))}
         <div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>
           <button type="button" onClick={() => void copy()}>
@@ -523,7 +585,7 @@ export function Tuner() {
           <button type="button" title="Or the space bar. Pausing puts the playbar back where you last put it" style={{ width: 64, padding: '4px 0' }} onClick={toggle}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" title="The same one again" style={{ padding: '4px 9px' }} onClick={() => playFrom(kind, 0)}>
+          <button type="button" title="The same one again" style={{ padding: '4px 9px' }} onClick={() => (setLoop(null), playFrom(kind, 0))}>
             From the start
           </button>
           <button type="button" title="A frame back" style={{ padding: '4px 9px' }} onClick={() => put(now() - FRAME - starts)}>

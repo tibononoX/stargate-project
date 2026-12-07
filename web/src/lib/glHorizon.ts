@@ -8,7 +8,7 @@ import { requestProgram, resolveAll, type Program, type Sources } from './glProg
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { SHUTS, WHEN, discAt, discSmear, glowOf, hazeAt, ownOf, pullAt, sided, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -239,11 +239,12 @@ export class HorizonRenderer {
     const v = state.veil;
     const veil = [v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0] as const;
     // (Its own glow swells as it closes, and as it settles.)
-    const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
+    const swollen = look && look.swell > 0 ? { ...p, glow: p.glow + 0.4 * look.swell } : p;
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
-    const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
+    const sinking = kind === 'opening' && !this.still && state.vortex.fineWaves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + state.vortex.waveStart + from)), strong: strong * state.vortex.fineWaves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [...swellAt(ms), ...pullAt(ms, own.shape)] : [0, 0, 0, 1]);
+    const [run, high] = swellAt(ms, state.vortex);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pullAt(ms, own.shape)] : [0, 0, 0, 1], look?.loose ?? 0);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
     if (blurred) this.blur.lay(this.surface, smear!);
@@ -256,7 +257,7 @@ export class HorizonRenderer {
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
 
-  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number, number, number]) {
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number, number, number], loose: number) {
     const gl = this.gl;
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
@@ -274,7 +275,22 @@ export class HorizonRenderer {
     gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
     gl.uniform4f(u.u_froth!, ...froth);
     gl.uniform4f(u.u_swell!, ...swell);
-    gl.uniform1f(u.u_white!, state.vortex.white);
+    const { waveWidth, waveRings, waveRough, waveBack } = state.vortex;
+    gl.uniform4f(u.u_ring!, 1 / waveWidth, 1 / (waveRings * waveWidth), waveRough, waveBack);
+    const { vortex } = state;
+    const closing = state.passage.kind === 'closing';
+    const ms = this.still ? 0 : state.ms;
+    const { stir, flecked } = stirAt(closing ? 0 : ms, vortex);
+    gl.uniform3f(u.u_stir!, ...stir);
+    gl.uniform4f(u.u_specks!, 0.65 * vortex.behindFlecks, vortex.behindDense, vortex.behindRim, vortex.behindFlecks > 0 ? flecked : 0);
+    gl.uniform3f(u.u_speck!, vortex.behindFleckSize, 1.8 * vortex.behindTwinkle * stir[2], vortex.behindBlend);
+    const { gather, edge, pale, crinkled, uneven, clock } = whitenAt(closing ? ms : 0, vortex);
+    gl.uniform3f(u.u_gather!, ...gather, clock);
+    gl.uniform4f(u.u_whiten!, ...edge, pale, crinkled);
+    gl.uniform2f(u.u_spill!, vortex.shutBloom, uneven);
+    gl.uniform1f(u.u_white!, closing ? vortex.shutWhite : vortex.white);
+    // (Its edges as set once it is no longer all white: soft ones would let the blue through.)
+    gl.uniform4f(u.u_flakes!, state.vortex.flakes, VORTEX_DEFAULTS.flakeEdge + loose * (state.vortex.flakeEdge - VORTEX_DEFAULTS.flakeEdge), state.vortex.milk, state.vortex.boil);
     const lightning = currentFlash();
     gl.uniform2f(u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);
     gl.uniform4f(u.u_veil!, ...veil);
@@ -299,16 +315,21 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_time!, (ms / 1000) * 1.1);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform1f(u.u_alpha!, this.alpha);
-    // (The closing keeps its own look.)
+    // (The closing has its own look.)
     const forms = look.azure === 0;
-    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow, p.softEdge, p.white] as const) : ([1, 0.02, 1] as const)));
-    gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : 1));
+    const come = forms ? flecksAt(ms, p) : 1;
+    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow * come, p.softEdge, p.white] as const) : ([p.shutHalo, p.shutEdge, p.shutWhite] as const)));
+    gl.uniform1f(u.u_churn!, forms ? 1 : p.shutChurn);
+    // (As small whatever the pieces of the white are.)
+    gl.uniform4f(u.u_fleck!, ...(forms ? ([p.fleckSize / p.pieces, p.fleckFront, p.twinkle, come] as const) : ([p.shutFleckSize / p.shutPieces, p.shutReach, p.shutTwinkle, 1] as const)));
+    gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : p.shutPieces));
     gl.uniform1f(u.u_seed!, own.seed);
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
     gl.uniform2f(u.u_middle!, ...own.middle);
-    gl.uniform1f(u.u_long!, forms ? sided(own.long, p.sides) : own.long);
-    gl.uniform1f(u.u_azure!, look.azure);
-    gl.uniform1f(u.u_flecks!, p.flecks);
+    gl.uniform1f(u.u_long!, sided(own.long, forms ? p.sides : p.shutSides));
+    gl.uniform1f(u.u_azure!, forms ? 0 : Math.max(0.01, p.shutBlue));
+    gl.uniform1f(u.u_flecks!, forms ? p.flecks : p.shutFlecks);
+    gl.uniform1f(u.u_fleckLong!, sided(own.long, p.fleckSides));
     gl.uniform4f(u.u_mask!, ...look.mask);
     gl.uniform2f(u.u_white!, ...look.white);
     gl.uniform4f(u.u_veil!, ...veil);
