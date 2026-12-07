@@ -6,7 +6,7 @@
 import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, variantOf, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
-import { LOOKAHEAD, airMass, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
+import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
@@ -209,7 +209,7 @@ function glLayersOf(geometry: SceneGeometry, among: boolean): LandLayers {
  * `pair`): a face turned from one sun to the other is in the one's shade and the other's light.
  */
 type SunOnLand = { body: { altitude: number; across: number; ahead: number }; hidden: number };
-function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: SunOnLand & { planet?: number; second?: SunOnLand | null }): CSSProperties {
+function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, sun?: SunOnLand & { planet?: number; second?: SunOnLand | null; /** Where the light on the clouds comes from, and how much shows (atmosphere.ts bothSuns). */ all: { altitude: number; shows: number } }): CSSProperties {
   const vars: Record<string, string> = {};
   const haze = look.veil ?? times(look.horizon, look.light);
   // (The low sun's sky over it all: lib/atmosphere.ts `wash`.)
@@ -253,7 +253,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
   vars['--haze'] = rgb(haze);
   vars['--sky'] = rgb(look.horizon);
   const cloud = look.cloud;
-  const clouds = cloudColors(look, sun ? { altitude: sun.body.altitude, hidden: sun.hidden, planet: sun.planet } : null);
+  const clouds = cloudColors(look, sun ? { altitude: sun.all.altitude, hidden: look.overcast.opacity + 1 - sun.all.shows, planet: sun.planet } : null);
   vars['--cloud'] = rgb(clouds.body);
   vars['--cloud-shade'] = rgb(clouds.shade);
   vars['--cloud-lit'] = rgb(clouds.lit);
@@ -1050,6 +1050,8 @@ export function PlanetScene({
   const secondSun = pairSun
     ? { altitude: pairSun.altitude, temperature: pairSun.temperature, share: pairSun.flux / (pairSun.flux + system.star.luminosity / system.orbit.distance ** 2), first: system.star.temperature, hidden: pairHidden }
     : null;
+  // Both suns' light as one, for what takes one sun only (a lone sun: itself).
+  const allSun = bothSuns(clock.sun, eclipsed, pairSun && secondSun ? { ...pairSun, share: secondSun.share, hidden: pairHidden } : null);
   // How the giant is lit. With the sun behind it, we are in its shadow: none of its face towards us is in
   // sunlight (only the rim of its atmosphere glows), so its lit crescent goes as the sun goes behind it. Its lit
   // side faces the sun along the sky, as drawn, by the same rule as the moons' (lib/skyProjection.ts).
@@ -1188,6 +1190,7 @@ export function PlanetScene({
     hidden: look.overcast.opacity + eclipsed,
     planet: system.planet.radiusKm,
     second: pairSun ? { body: pairSun, hidden: look.overcast.opacity + pairHidden } : null,
+    all: allSun,
   }) as Record<string, string>;
   const paintedAt = performance.now();
   if (time !== undefined || colorsDue(shownColors.current?.vars ?? null, colors, paintedAt - (shownColors.current?.at ?? 0))) shownColors.current = { vars: colors, at: paintedAt };
@@ -1551,7 +1554,7 @@ export function PlanetScene({
           const sunny = (1 - eclipsed) * (1 - look.overcast.opacity);
           const second = extraLights.find((l) => l.o.role === 'sun');
           // (The moons' only once the sun is down, or hidden by the giant.)
-          const dark = Math.max(eclipsed, Math.min(1, Math.max(0, -clock.sun.altitude / 6)));
+          const dark = Math.max(1 - allSun.shows, Math.min(1, Math.max(0, -allSun.altitude / 6)));
           const lamps: SeaLamp[] = [
             { x: sun.x, altitude: clock.sun.altitude, strength: (look.sun.opacity * sunny) ** 2 * look.sun.reach, color: rgbOf(look.sun.color), radius: sunR },
             ...(second ? [{ x: second.x, altitude: second.o.altitude, strength: second.opacity * (1 - pairHidden), color: second.color, radius: second.r }] : []),
@@ -1562,7 +1565,7 @@ export function PlanetScene({
             ocean,
             { horizon: geometry.sea.y, middle: view.width / 2, width: view.width, focal: LAND_FOCAL * k, k, coast: geometry.sea.coast, land: geometry.sea.land },
             { sea: averageColor(land.mid), sand: ashore(averageColor(land.front)) },
-            { light: look.light, top: mixRgb(top, rgbOf(look.overcast.color), look.overcast.opacity), low: times(look.horizon, look.light), white: snowNow, altitude: clock.sun.altitude },
+            { light: look.light, top: mixRgb(top, rgbOf(look.overcast.color), look.overcast.opacity), low: times(look.horizon, look.light), white: snowNow, altitude: allSun.altitude },
             { wind: breezeMean, across: breezeAcross, temperature: sky.temperature, rain: rainRate(sky), haze: veiled ? look.aerial : 0, fog: rain.fog.color, veil: 1 - (1 - rain.fog.far) * (1 - rainVeil(sky, 0.2, 12)), flash: flashSeen ? 0.45 * flashSeen.sky : 0 },
             lamps,
           );
@@ -1576,8 +1579,8 @@ export function PlanetScene({
             seed: planet.seed,
             snow: snowNow,
             sky: look.horizon,
-            sun: clock.sun,
-            sunShows: look.sun.opacity * (1 - eclipsed) * (1 - look.overcast.opacity),
+            sun: allSun,
+            sunShows: look.sun.shows * allSun.shows * (1 - look.overcast.opacity),
           });
           return made && { kind: 'snow', ...made };
         };
@@ -1619,8 +1622,8 @@ export function PlanetScene({
           wind: decks.low.wind,
           vw,
           across: ACROSS,
-          sun: [clock.sun.across, Math.sin(clock.sun.altitude * (Math.PI / 180)), clock.sun.ahead],
-          sunShows: look.sun.opacity * (1 - eclipsed),
+          sun: [allSun.across, Math.sin(allSun.altitude * (Math.PI / 180)), allSun.ahead],
+          sunShows: look.sun.shows * allSun.shows,
           night: look.night,
           cloud: { lit: rgbOf(shown['--cloud-lit']), body: rgbOf(shown['--cloud']), shade: rgbOf(shown['--cloud-shade']) },
           light: look.light,
@@ -1640,8 +1643,8 @@ export function PlanetScene({
           sun: plumeScene.sun,
           sunShows: plumeScene.sunShows,
           cloud: plumeScene.cloud,
-          sunset: rgbOf(look.sun.color),
-          dusk: sunsetOn(decks.low.height, clock.sun.altitude, system.planet.radiusKm) * look.sun.opacity,
+          sunset: rgbOf(look.sun.cast),
+          dusk: sunsetOn(decks.low.height, allSun.altitude, system.planet.radiusKm) * look.sun.shows,
           fog: rain.fog.color,
           haze,
           aerial: look.aerial,
@@ -2075,8 +2078,8 @@ export function PlanetScene({
         <GlDecks
           frame={{
             decks,
-            colors: { lit: shownColors.current!.vars['--cloud-lit']!, body: shownColors.current!.vars['--cloud']!, shade: shownColors.current!.vars['--cloud-shade']!, haze: shownColors.current!.vars['--sky']!, sunset: look.sun.color },
-            sun: [clock.sun.across, Math.sin(clock.sun.altitude * (Math.PI / 180)), clock.sun.ahead, look.sun.opacity * look.sun.reach * (1 - eclipsed)],
+            colors: { lit: shownColors.current!.vars['--cloud-lit']!, body: shownColors.current!.vars['--cloud']!, shade: shownColors.current!.vars['--cloud-shade']!, haze: shownColors.current!.vars['--sky']!, sunset: look.sun.cast },
+            sun: [allSun.across, Math.sin(allSun.altitude * (Math.PI / 180)), allSun.ahead, look.sun.shows * look.sun.reach * allSun.shows],
             planet: system.planet.radiusKm,
             veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
           }}
@@ -2220,7 +2223,7 @@ export function PlanetScene({
                 gravity={system.planet.gravity}
                 light={look.light}
                 veil={gateAir}
-                sun={{ across: clock.sun.across, up: Math.sin((clock.sun.altitude * Math.PI) / 180), ahead: clock.sun.ahead, shows: realm ? 0 : look.sun.opacity * (1 - eclipsed) * (1 - look.overcast.opacity) }}
+                sun={{ across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) }}
                 onLost={onGlLost}
               />
             )}

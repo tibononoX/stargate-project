@@ -240,6 +240,34 @@ const FULL_MOON = (() => {
  */
 export type SecondSun = { altitude: number; temperature: number; share: number; first: number; hidden?: number };
 
+/** How far the sun has risen from one altitude to another, degrees, 0 to 1; a close pair's two, together. */
+export type Risen = (from: number, to: number) => number;
+
+type SunBody = { altitude: number; across: number; ahead: number };
+/** How much light a sun gives, for where both suns' comes from: its share, what of it shows, how far it is up. */
+const sunGives = (share: number, left: number, altitude: number) => share * left * (0.005 + smoothstep(-8, 6, altitude));
+
+/**
+ * Where the sunlight comes from, for what takes one sun only (the clouds, the smoke, the snow, the character): a close pair's
+ * light adds up, from between the two, nearer to the one that gives more. `hidden`: how much of the second's disc is covered,
+ * `eclipsed` of the first's; `shows`: how much of their light does, 0 to 1. A lone sun: itself.
+ */
+export function bothSuns(first: SunBody, eclipsed: number, second: (SunBody & { share: number; hidden: number }) | null): SunBody & { shows: number } {
+  if (!second) return { altitude: first.altitude, across: first.across, ahead: first.ahead, shows: 1 - eclipsed };
+  const share = 1 - second.share;
+  const a = sunGives(share, 1 - 0.98 * eclipsed, first.altitude);
+  const b = sunGives(second.share, 1 - 0.98 * second.hidden, second.altitude);
+  const to = (one: number, other: number) => (one * a + other * b) / (a + b);
+  const way = [to(first.across, second.across), to(Math.sin(first.altitude * RAD), Math.sin(second.altitude * RAD)), to(first.ahead, second.ahead)] as const;
+  const long = Math.hypot(...way) || 1;
+  return {
+    altitude: Math.asin(Math.max(-1, Math.min(1, way[1] / long))) / RAD,
+    across: way[0] / long,
+    ahead: way[2] / long,
+    shows: Math.min(1, (share * (1 - eclipsed) + second.share * (1 - second.hidden)) / Math.max(share, second.share)),
+  };
+}
+
 /** An aurora's light on the land: its colour, and how bright, in full Moons (lib/aurora.ts auroraGlow). */
 export type AuroraShine = { color: Rgb; strength: number };
 
@@ -264,6 +292,9 @@ export type SkyLook = {
     opacity: number;
     radius: number;
     bloom: string;
+    /** The colour of the sunlight on the clouds: `color`, or both suns' together; and whether any of it is there (as `opacity`). */
+    cast: string;
+    shows: number;
     /** How much of its light still reaches the clouds (0 to 1), by the sky it lights: hardly any through a very thick air at dusk. */
     reach: number;
   };
@@ -368,11 +399,15 @@ export function skyLook(
   // Day while either is up, by the light it gives (the brighter one's share counting full).
   const lead = Math.max(share, second?.share ?? 0);
   const dayness = Math.min(1, (share * daynessOf(h) * sunLeft + (second ? second.share * daynessOf(h2) * secondLeft : 0)) / lead);
-  // The eye adapts to the sun that lights the most now.
-  const hEye = second && second.share * daynessOf(h2) * secondLeft > share * daynessOf(h) * sunLeft ? h2 : h;
+  // The suns add up (the owner, 2026-12-07: never one or the other, or the light jumps as one takes over from the other): what
+  // comes with a sun's height comes with either's, as much as its light counts (the eye feels a sun of a quarter the light as
+  // half as bright), and more with both. So a sun that rises never takes away from the one that is up.
+  const strongest = Math.max(share * sunLeft, second ? second.share * secondLeft : 0);
+  const [counts, counts2] = second ? [Math.sqrt((share * sunLeft) / strongest), Math.sqrt((second.share * secondLeft) / strongest)] : [1, 0];
+  const risen: Risen = (from, to) => (second ? 1 - (1 - counts * smoothstep(from, to, h)) * (1 - counts2 * smoothstep(from, to, h2)) : smoothstep(from, to, h));
   // The eye adapts: a bit to a dim world, more to the night.
   const planetAdapt = clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, cached.noonSky), 0.8), 0.3, 200);
-  const adapt = planetAdapt * (1 + 1.5 * (1 - smoothstep(-2, 12, hEye)) + 4 * (1 - smoothstep(-12, -1, hEye)));
+  const adapt = planetAdapt * (1 + 1.5 * (1 - risen(-2, 12)) + 4 * (1 - risen(-12, -1)));
   const airy = smoothstep(0, 0.02, o.pressure);
   const tone = (v: V3): V3 => map3((c) => 1 - Math.exp(-EXPOSURE * adapt * v[c]));
 
@@ -477,6 +512,20 @@ export function skyLook(
   // does: peach under a red dwarf, white under a Sun, blue-white under a hot star; bright enough to outshine
   // the sky round it.
   const disc = atLeast(lift(hue, whiteness * 0.12), 0.5);
+  // A close pair's light on the clouds, each sun's through its own air, as much of each as it gives.
+  const cast = ((): V3 => {
+    if (!second) return disc;
+    const of = (temperature: number, altitude: number): V3 => {
+      const mass = Math.min(airMass(altitude), o.maxPath);
+      const passed = map3((c) => Math.exp(-o.extinction[c] * mass));
+      const raw = map3((c) => starColor(temperature)[c] * passed[c]);
+      const most = Math.max(...raw, 1e-9);
+      return atLeast(lift(map3((c) => Math.pow(raw[c] / most, 0.45)), (0.3 + 0.65 * clamp(lum(passed) * 3)) * 0.12), 0.5);
+    };
+    const [a, b] = [sunGives(share, sunLeft, h), sunGives(second.share, secondLeft, h2)];
+    const [one, other] = [of(second.first, h), of(second.temperature, h2)];
+    return map3((c) => (one[c] * a + other[c] * b) / (a + b));
+  })();
   const core = atLeast(lift(disc, 0.25 + 0.2 * whiteness), Math.min(0.95, Math.max(0.72, around + 0.18)));
 
   // The land: relative to the planet's own noon, partly (a dim world stays a bit dim), Earth noon is white.
@@ -504,14 +553,14 @@ export function skyLook(
   // hours "the sky should light up and color the scene properly"; the eye had adapted to the sky alone, over black land):
   // a white stone under a sky is as bright as it is, all of it together, with the clouds the low sun lights.
   // (Nothing of it by day and by night: not worked out then.)
-  const low = hEye > -10 && hEye < 24 && airy > 0;
+  const low = risen(-10, -9) > 0 && risen(23, 24) < 1 && airy > 0;
   const under: V3 = !low ? [0, 0, 0] : skyOver(
     (elevation, azimuth) => tone(at(elevation, Math.sin(elevation * RAD) * sinH + Math.cos(elevation * RAD) * cosH * Math.cos(azimuth * RAD))),
-    { color: map3((c) => cloud[c] + (0.9 * disc[c] - cloud[c]) * 0.85 * reach * smoothstep(-3.5, -0.5, hEye) * (1 - smoothstep(3, 12, hEye)) * (1 - 0.3 * overcastOpacity)), cover: env.atmosphere.clouds },
+    { color: map3((c) => cloud[c] + (0.9 * cast[c] - cloud[c]) * 0.85 * reach * risen(-3.5, -0.5) * (1 - risen(3, 12)) * (1 - 0.3 * overcastOpacity)), cover: env.atmosphere.clouds },
   );
-  const light = litBySky(direct, under, hEye, airy, dim);
+  const light = litBySky(direct, under, risen, airy, dim);
   const glare = vivid(under);
-  const washed = low ? 0.17 * airy * smoothstep(-7, -1.5, hEye) * (1 - smoothstep(3, 14, hEye)) * clamp(lum(under) / 0.35) : 0;
+  const washed = low ? 0.17 * airy * risen(-7, -1.5) * (1 - risen(3, 14)) * clamp(lum(under) / 0.35) : 0;
 
   return {
     stops,
@@ -522,6 +571,8 @@ export function skyLook(
     glow2: second ? { inner: css(inner2, alpha(inner2) * second.share * secondLeft * secondLeft), outer: css(outer2, alpha(outer2) * 0.6 * second.share * secondLeft * secondLeft) } : null,
     sun: {
       color: css(disc),
+      cast: css(cast),
+      shows: (1 - overcastOpacity) * (Math.max(h, h2) > -12 ? 1 : 0),
       core: css(core),
       // The glare round the disc: between its white face and the colour the air gives its light, nearly opaque at
       // the rim (no step from the disc to the sky).
@@ -563,19 +614,20 @@ export function skyOver(at: (elevation: number, azimuth: number) => V3, clouds: 
 
 /**
  * The land's light with the sky's on it: `direct` the sun's and the night's; the sky's counts from dusk to a low sun
- * (`altitude`, degrees; by day the sun outshines it), the more the less light there is, the eye adapting. About the
+ * (`sun`: the sun's altitude, degrees, or how far the suns have risen together; by day they outshine it), the more the less light there is, the eye adapting. About the
  * brighter of the two, in the colour of both, the sun's first. `dim`: how bright the world's own noon is (1: Earth's).
  */
-export function litBySky(direct: V3, sky: V3, altitude: number, air: number, dim = 1): V3 {
-  const gain = air * smoothstep(-10, -4, altitude) * (1.6 - 0.65 * smoothstep(-6, 3.5, altitude) - 0.95 * smoothstep(8, 24, altitude));
+export function litBySky(direct: V3, sky: V3, sun: number | Risen, air: number, dim = 1): V3 {
+  const risen: Risen = typeof sun === 'number' ? (from, to) => smoothstep(from, to, sun) : sun;
+  const gain = air * risen(-10, -4) * (1.6 - 0.65 * risen(-6, 3.5) - 0.95 * risen(8, 24));
   const a = lum(direct);
   // (Never brighter than the land is a little later: the eye's own adapting would light it up at sunrise, then dim it.)
-  const most = Math.min(1.05, dim) * (0.42 + 0.17 * smoothstep(-4, 4, altitude) + 0.1 * smoothstep(3, 14, altitude));
+  const most = Math.min(1.05, dim) * (0.42 + 0.17 * risen(-4, 4) + 0.1 * risen(3, 14));
   const full = gain * lum(sky);
   const b = (full * most) / (full ** 4 + most ** 4) ** 0.25;
   if (b < 1e-4) return direct;
   const bright = (a ** 4 + b ** 4) ** 0.25;
-  const first = 1 + 2 * smoothstep(0.5, 6, altitude);
+  const first = 1 + 2 * risen(0.5, 6);
   const own = (first * a ** 3) / (first * a ** 3 + b ** 3);
   // (Its colour a little stronger than it is, the owner's choice: a vivid sky colours the ground under it.)
   const hue = vivid(sky);

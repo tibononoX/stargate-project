@@ -38,7 +38,7 @@ function sky(seed: number, nth: number) {
   const css = (v: { r: number; g: number; b: number }) => `rgb(${Math.round(v.r)}, ${Math.round(v.g)}, ${Math.round(v.b)})`;
   const frame: DeckFrame = {
     decks,
-    colors: { lit: css(c.lit), body: css(c.body), shade: css(c.shade), haze: css(look.horizon), sunset: look.sun.color },
+    colors: { lit: css(c.lit), body: css(c.body), shade: css(c.shade), haze: css(look.horizon), sunset: look.sun.cast },
     sun: [clock.sun.across, Math.sin((clock.sun.altitude * Math.PI) / 180), clock.sun.ahead, look.sun.opacity * look.sun.reach],
     planet: body.radiusKm,
     veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },

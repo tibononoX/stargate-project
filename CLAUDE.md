@@ -292,7 +292,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       whether a change of its code changes it: src/tuner/soundBench.ts (web/soundbench.html, not built; run
                       in a throwaway browser by scripts/bench/sound.mjs)),
                       atmosphere.ts (sky colours by scattering; the land's light: the sun's, the night's, and at low sun the whole
-                      sky's as drawn, `skyOver`, `litBySky`, and its `wash` over the ground, the stone and the gate), scene.ts (biome geometry from the seed), terrain.ts (the
+                      sky's as drawn, `skyOver`, `litBySky`, and its `wash` over the ground, the stone and the gate; a close pair's suns add up, never one or
+                      the other, the owner's rule, 2026-12-07: `risen`, `bothSuns`, test/twoSuns.test.ts), scene.ts (biome geometry from the seed), terrain.ts (the
                       land behind the gate: ranges in depth by landform, zones by height from the climate, faces lit
                       by the sun's place (a close pair's two, each by its share and colour: `pairFaceLight`), textures, a lava world's rivers; its colours `landCover` in shared palette.ts),
                       lava.ts (a lava world's channels and lakes, laid out on the ground in metres and seen in
@@ -532,7 +533,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       /galaxyexplorer (src/galaxy, its own lazy chunk, linked from nowhere, noindex, no game session; the owner
                       shares it with friends; docs/GATE_SYSTEM.md, a draft): the galaxy explorer, how an address names a place
-                      (system.ts), where the gates could be (net.ts), measured (measure.ts); simulated, never the game's hidden gates
+                      (system.ts), where the gates could be (net.ts), measured (measure.ts); the canon worlds in their place by
+                      their game addresses (atlas.ts), who holds what, era by era (powers.ts; shared loreFactions.ts,
+                      docs/LORE_FACTIONS.md); simulated, never the game's hidden gates
                       web/daynight.html (src/bench/DayNight.tsx, not deployed; web/vite.bench.config.ts builds it into
                       dist-bench): the day/night bench, each biome at its fullest or a planet as it is, its whole day in a
                       minute, the game page with ?ui, a weather x time matrix with ?matrix, a planet's whole year with ?year

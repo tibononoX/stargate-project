@@ -10,7 +10,7 @@ const noon: SkyLook = {
   computedOpacity: 1,
   glow: { inner: 'rgba(255,255,255,0.3)', outer: 'rgba(255,255,255,0)' },
   glow2: null,
-  sun: { color: 'rgb(255, 250, 240)', core: 'white', corona: 'white', opacity: 1, radius: 20, bloom: 'white', reach: 1 },
+  sun: { cast: '#fff', shows: 1, color: 'rgb(255, 250, 240)', core: 'white', corona: 'white', opacity: 1, radius: 20, bloom: 'white', reach: 1 },
   light: { r: 255, g: 255, b: 255 },
   wash: null,
   horizon: { r: 190, g: 215, b: 240 },

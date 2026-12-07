@@ -804,7 +804,7 @@ export function cloudColors(look: Pick<SkyLook, 'cloud' | 'horizon' | 'light' | 
   const lift = (c: Rgb, k: number): Rgb => ({ r: Math.min(255, c.r * k), g: Math.min(255, c.g * k), b: Math.min(255, c.b * k) });
   const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
   const dusk = sun ? sunsetOn(1.5, sun.altitude, sun.planet) * (1 - Math.min(1, sun.hidden)) : 0;
-  const [sr, sg, sb] = parseColor(look.sun.color);
+  const [sr, sg, sb] = parseColor(look.sun.cast);
   const sunset: Rgb = { r: sr * 255, g: sg * 255, b: sb * 255 };
   const air: Rgb = { r: (horizon.r * light.r) / 255, g: (horizon.g * light.g) / 255, b: (horizon.b * light.b) / 255 };
   return {
