@@ -632,7 +632,7 @@ and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
   sample in the owner's clips, so each thing happens when it does there. Opening: flecks inside the ring (0.48 s), a side
   flares white, then the other (0.68), all white (1.1), the vortex bursts out (1.2), all out (1.65), drawn back (2.2), back in
-  (2.9), calm (3.25). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
+  (2.9), the surface clear (3.6), at rest (4.4; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
   sparks (2.6), gone (2.9). The server's `opening` lasts 3.3 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, never bigger than 0.8 of the show's, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
@@ -640,6 +640,11 @@ and clips (references only: nothing taken from them, none in the repo).
   fills the gaps. Four flat tones, white above, pale blue below, fine streaks the way it flows, tufted edges. Clear as water
   where it is blue and thin (`water`): past the ring what is behind shows through; before the white disc, its light does, azure;
   sharp glints on its wet skin. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
+- **From one to the next** (the owner's third clip and notes): the flecks stay where they are and appear one after the other, from
+  the rim to the middle, but for a few that are early; a soft white glow closes in over them. From the white on, the disc is
+  the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The vortex dissolves
+  into them as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
+  broad swell runs from the middle to the rim as it sinks (`swellAt`), small ripples behind it. At rest its look is as it was.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
 - **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only

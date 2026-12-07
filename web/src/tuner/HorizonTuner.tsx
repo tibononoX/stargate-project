@@ -26,10 +26,10 @@ const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
   'Under the sea': { footing: 'buried', sea: true },
 };
 /** How long each is played, ms: until it is done, the closing's sound; the opening's bubbles under the sea. */
-const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'opening' && sea ? 6200 : 3600);
+const lasts = (kind: Passage['kind'], sea: boolean) => (kind === 'closing' ? 3600 : sea ? 6200 : 4800);
 /** The steps of each on the timeline, by when they begin, ms. */
 const STEPS: Record<Passage['kind'], (later: number) => [string, number][]> = {
-  opening: (later) => [['Flecks', WHEN.flecks], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Calm', WHEN.calm + later]],
+  opening: (later) => [['Flecks', WHEN.flecks], ['Flare', WHEN.flare], ['White', WHEN.white], ['Burst', WHEN.burst + later], ['All out', WHEN.full + later], ['Drawn back', WHEN.back + later], ['Back in', WHEN.flat + later], ['Clear', WHEN.clear + later], ['Calm', WHEN.calm + later]],
   closing: () => [['Pales', SHUTS.pale], ['White', SHUTS.white], ['Tears', SHUTS.tear], ['Last sparks', SHUTS.torn], ['Gone', SHUTS.gone]],
 };
 /** A frame of the game's, ms. */

@@ -8,17 +8,17 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, lastOf, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, glowOf, inSea, lastOf, meltAt, ownOf, passageOf, placePuffs, puffsOf, radiusAt, reachAt, swellAt, widthAt } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
 const own = ownOf(1);
 
 describe('the moments', () => {
-  it("are the show's, and fit the server's: calm before people may step through, dark as the gate resets", () => {
+  it("are the show's, and fit the server's: the vortex back in before people may step through, dark as the gate resets", () => {
     expect(OPEN_AT).toBe(TIMINGS.open + TIMINGS.kawoosh);
     expect(WHEN.burst).toBe(TIMINGS.open);
-    expect(WHEN.calm).toBeLessThanOrEqual(OPEN_AT);
+    expect(WHEN.flat).toBeLessThanOrEqual(OPEN_AT);
     expect(SHUTS.gone).toBe(TIMINGS.close);
     for (const times of [Object.values(WHEN), Object.values(SHUTS)]) expect([...times].sort((x, y) => x - y)).toEqual(times);
   });
@@ -40,8 +40,11 @@ describe('the disc', () => {
 
   it('shows nothing before its first flecks, all of it white before the vortex comes, nothing once closed', () => {
     expect(discAt('opening', WHEN.flecks).mask[0]).toBeLessThan(-2);
-    const { mask, white, surface } = discAt('opening', WHEN.white);
-    expect([mask[0] > 2, white[0] > 1, surface]).toEqual([true, true, false]);
+    // (From then on it is the surface itself, all froth.)
+    const last = discAt('opening', WHEN.white - 1);
+    expect([last.mask[0] > 0.4, last.white[0] > 2, last.surface]).toEqual([true, true, false]);
+    expect(discAt('opening', WHEN.white)).toMatchObject({ surface: true, foam: false });
+    for (const k of discAt('opening', WHEN.white).froth) expect(k).toBeGreaterThan(1.2);
     expect(discAt('closing', SHUTS.white)).toMatchObject({ surface: false });
     expect(discAt('closing', SHUTS.gone)).toMatchObject({ surface: false, light: 0 });
   });
@@ -51,6 +54,21 @@ describe('the disc', () => {
     const tearing = moments(SHUTS.gone).map((ms) => discAt('closing', ms).mask[0]);
     expect([...closingIn].sort((a, b) => a - b)).toEqual(closingIn);
     expect([...tearing].sort((a, b) => b - a)).toEqual(tearing);
+  });
+
+  it('is flakes behind the vortex, then thins out into the calm surface, the rim first, without a step back', () => {
+    for (const ms of [WHEN.full, WHEN.back]) for (const k of discAt('opening', ms).froth) expect(k > 0.5 && k < 1.1).toBe(true);
+    const after = moments(WHEN.calm).filter((ms) => ms >= WHEN.flat).map((ms) => discAt('opening', ms));
+    for (const i of [0, 1] as const) {
+      const k = after.map((look) => look.froth[i]);
+      expect([...k].sort((a, b) => b - a)).toEqual(k);
+    }
+    for (const { froth } of after) expect(froth[1]).toBeLessThanOrEqual(froth[0]);
+    expect(discAt('opening', WHEN.clear).froth).toEqual([0, 0]);
+    const swell = after.map((look) => look.swell);
+    expect([...swell].sort((a, b) => b - a)).toEqual(swell);
+    expect(swell.at(-1)).toBeCloseTo(0);
+    for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms).froth).toEqual([0, 0]);
   });
 
   it('is one rise of light and one fall, never a flash: no more than a quarter of it in a frame or two', () => {
@@ -75,6 +93,20 @@ describe('the disc', () => {
 });
 
 describe('the vortex', () => {
+  it('comes out of the white and dissolves as it goes back in, whole in between', () => {
+    expect([WHEN.full, WHEN.back].map((ms) => meltAt(ms))).toEqual([0, 0]);
+    expect(meltAt(WHEN.flat)).toBe(1);
+    expect(meltAt(WHEN.burst)).toBeGreaterThan(0.5);
+  });
+
+  it('sends a swell over the surface as it sinks back in, out to the rim, gone once it is at rest', () => {
+    for (const ms of [0, WHEN.back, WHEN.calm, Infinity]) expect(swellAt(ms)).toEqual([0, 0]);
+    const crest = moments(WHEN.calm - 110).filter((ms) => ms > WHEN.flat - 250).map((ms) => swellAt(ms)[0]);
+    expect([...crest].sort((a, b) => a - b)).toEqual(crest);
+    expect(swellAt(WHEN.flat)[1]).toBeGreaterThan(0.8);
+    expect(crest.at(-1)).toBeGreaterThan(1);
+  });
+
   it('bursts out, stays out, and is back in before the wormhole opens', () => {
     for (const ms of [0, WHEN.burst, WHEN.flat, Infinity]) expect(reachAt(ms, own.shape)).toBe(0);
     expect(reachAt(WHEN.back, own.shape)).toBeCloseTo(own.shape.length);

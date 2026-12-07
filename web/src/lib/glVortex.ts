@@ -15,7 +15,7 @@ import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '.
 import { horizonPrograms } from './glHorizon.ts';
 import { ZERO_GLSL, requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, lastOf, leant, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
+import { CAP, NARROWS, PUFFS, PUFF_FLOATS, WHEN, fluxAt, inSea, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, widthAt, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
@@ -173,8 +173,8 @@ uniform vec2 u_eye;
 uniform float u_centre;
 // Its streaks, how blue it is, how frayed; whiter as it comes out and goes back in.
 uniform vec4 u_look;
-// How deep its puffs stand out; how much of it is clear water.
-uniform vec2 u_deep;
+// How deep its puffs stand out; how much of it is clear water; how much has dissolved.
+uniform vec3 u_deep;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 layout(location = 0) out vec4 cover;
@@ -204,6 +204,8 @@ void main() {
   fine = mix(clumps, fine, 0.9 * v_in.y);
   float turned = 1.0 - abs(dot(n, eye));
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
+  // (Into flakes, its edges first.)
+  if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
   // Lit from above: as the dome it is, then as its puffs, pale on top, blue where they come out from between the others.
   float light = 0.5 + 0.28 * dot(dome, vec3(-0.18, 0.95, 0.25)) + u_deep.x * (0.3 * dot(n - dome, vec3(-0.3, 0.85, 0.43)) + 0.9 * (min(v_in.x, 1.05) - 0.81));
   light += 0.72 * u_look.x * fine + u_look.w - 0.2 * u_deep.y;
@@ -464,7 +466,7 @@ export class VortexRenderer {
       const near = Math.max(0, 1 - reach / 1.6);
       const look = (u: Program['u']) => {
         gl.uniform4f(u.u_look!, p.streaks, p.blue, p.frayed, 0.3 * near * near);
-        gl.uniform2f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water);
+        gl.uniform3f(u.u_deep!, Math.min(1, 0.3 + 1.9 * p.lumps * wide * wide), p.water, meltAt(ms, p.later));
       };
       // (Its body a little inside its puffs.)
       const body = use(this.programs.body, 0.94 * wide);

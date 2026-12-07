@@ -3,12 +3,16 @@
 // phase 3), or a canvas of its own (the tuning page, the benches, the previews). It also measures the light the
 // surface gives off, for the ground and the air round the gate (lib/horizonGlow.ts).
 import type { Veil } from './gateLight.ts';
-import { FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams } from './eventHorizon.ts';
+import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams, type Wave } from './eventHorizon.ts';
 import { requestProgram, resolveAll, type Program } from './glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { SHUTS, WHEN, discAt, glowOf, ownOf, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, WHEN, discAt, glowOf, ownOf, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
+/** The flecks appear from the rim to the middle over this long, ms. */
+const FLECKS_IN = 480;
+/** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
+const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
 /** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
 const METER_PX = 48;
 
@@ -96,7 +100,7 @@ export type HorizonState = {
   /** How it opens and closes (lib/vortex.ts). */
   vortex: VortexParams;
   /** The click ripples (disc coordinates, y up; `at`: performance.now() ms). */
-  waves: { x: number; y: number; at: number }[];
+  waves: Wave[];
   /** What the wormhole is doing (server time), and how long it has, ms. */
   passage: Passage;
   ms: number;
@@ -224,8 +228,11 @@ export class HorizonRenderer {
     const veil = [v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0] as const;
     // (Its own glow swells as it closes, and as it settles.)
     const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, state, now, veil);
-    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, veil);
+    // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
+    const sinking = kind === 'opening' && !this.still ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + later + from)), strong })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
+    const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [...look.froth, own.seed] : [0, 0, 0], kind === 'opening' && !this.still ? swellAt(ms, later) : [0, 0]);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, kind === 'opening' ? Math.min(1, Math.max(0, ms - WHEN.flecks) / FLECKS_IN) : 0, veil);
     gl.bindVertexArray(null);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
     if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
@@ -236,7 +243,7 @@ export class HorizonRenderer {
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
 
-  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number]) {
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number], swell: readonly [number, number]) {
     const gl = this.gl;
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
@@ -252,11 +259,13 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_alpha!, this.alpha);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform4fv(u.u_waves!, waveUniforms(state.waves, now));
+    gl.uniform3f(u.u_froth!, ...froth);
+    gl.uniform2f(u.u_swell!, ...swell);
     const lightning = currentFlash();
     gl.uniform2f(u.u_sheen!, this.still ? 0 : lightning.brightness, lightning.side);
     gl.uniform4f(u.u_veil!, ...veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (this.meter && !this.still) {
+    if (this.meter && !this.still && froth[0] + froth[1] + swell[1] === 0) {
       // Its own light only: a flash it reflects, or the air in front, is not light it gives off.
       gl.uniform1f(u.u_alpha!, 1);
       gl.uniform2f(u.u_sheen!, 0, 0);
@@ -268,7 +277,7 @@ export class HorizonRenderer {
   }
 
   /** The foam over it, or alone. */
-  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, flecks: number, veil: readonly [number, number, number, number]) {
+  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, flecks: number, inwards: number, veil: readonly [number, number, number, number]) {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -281,12 +290,11 @@ export class HorizonRenderer {
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
     gl.uniform2f(u.u_middle!, ...own.middle);
     gl.uniform1f(u.u_long!, own.long);
-    gl.uniform1f(u.u_soft!, look.soft);
     gl.uniform1f(u.u_azure!, look.azure);
     gl.uniform1f(u.u_flecks!, flecks);
+    gl.uniform1f(u.u_inwards!, inwards);
     gl.uniform4f(u.u_mask!, ...look.mask);
-    gl.uniform3f(u.u_white!, ...look.white);
-    gl.uniform1f(u.u_base!, look.base);
+    gl.uniform2f(u.u_white!, ...look.white);
     gl.uniform4f(u.u_veil!, ...veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
