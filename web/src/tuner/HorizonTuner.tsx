@@ -150,6 +150,8 @@ function load<P extends object>(key: string, defaults: P): P {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, unknown> | null;
     // Only the settings that still exist (older saves hold some that were since fixed in the shader).
+    // (A surface saved before it was water is of no use to it.)
+    if (saved && 'water' in defaults && 'deep' in defaults && !('water' in saved)) return defaults;
     const known = Object.entries(saved ?? {}).filter(([k]) => k in defaults);
     return { ...defaults, ...(Object.fromEntries(known) as Partial<P>) };
   } catch {

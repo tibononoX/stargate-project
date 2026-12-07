@@ -625,6 +625,16 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
   signup with an environment, saving in the editor, an old planet's painted sky by day and computed sky at dusk.
   Not measured: frame rate on a real phone (the emulated pane throttles), Safari.
 
+### The open event horizon, as in the show (the owner's request of 2026-12-07)
+
+"Rework the calm/open gate event horizon to be more inline with the tv show and the rest of our effect": no longer a threshold on a
+noise but water (`FRAGMENT_SHADER`): how it tilts at each place (`sloped`: the noise's own slope, three sizes of waves), and the light
+behind its middle, caught where the tilt is just so. So its glints are big and merged in the middle, thinner further out; solid (too
+steep, they still glint), a little stretched round the middle (`stretch`), small, close and faint along the ring, where it curves
+away (`curve`). Calm, it hardly has rings (`rings`): a click, a step through or the vortex sinking back tilt it themselves (the owner:
+the bottle's ripples in the clip are not the calm surface). Its blues were measured in the clips between the glints, less electric than
+before, the same as the flakes' and the kawoosh's; the closing's paling follows. Its sliders are in the tool, "The calm surface".
+
 ### The wormhole opening and closing (the owner's request of 2026-12-07)
 
 "Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures

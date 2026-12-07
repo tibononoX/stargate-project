@@ -239,7 +239,7 @@ export class HorizonRenderer {
     const v = state.veil;
     const veil = [v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0] as const;
     // (Its own glow swells as it closes, and as it settles.)
-    const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
+    const swollen = look && look.swell > 0 ? { ...p, glow: p.glow + 0.4 * look.swell } : p;
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
     const sinking = kind === 'opening' && !this.still && state.vortex.fineWaves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + state.vortex.waveStart + from)), strong: strong * state.vortex.fineWaves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
