@@ -8,7 +8,7 @@ import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, uprigh
 import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
 import { eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
 import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
-import { besideGrid, domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
+import { besideGrid, domeSpot, gridKey, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
 import { eyeOf, groundOf, onScreen, seen } from '../src/lib/character/ground.ts';
 import { moved, standing, STILL } from '../src/lib/character/moves.ts';
 import { gateShade } from '../src/lib/gateLight.ts';
@@ -66,12 +66,12 @@ describe('the address book, on the left of the open DHD', () => {
     for (const [w, h] of WINDOWS) {
       const name = `${w}x${h}`;
       const panel = panelOf(w, h);
-      const grid = besideGrid(w);
+      const grid = besideGrid(w, h);
       expect(panel.book === null, name).toBe(w < 650);
       expect(grid === null, name).toBe(w < 650);
       if (!panel.book || !grid) continue;
       const dial = Math.min(...keySpots(panel.view, CHULAK).map((s) => s.left));
-      for (const [book, from] of [[panel.book, dial], [grid.book, grid.from ?? (w - 748) / 2]] as const) {
+      for (const [book, from] of [[panel.book, dial], [grid.book, grid.from ?? (w - 11 * (gridKey(h) + 8)) / 2]] as const) {
         expect(book.left, name).toBeGreaterThanOrEqual(0);
         expect(book.width, name).toBeGreaterThanOrEqual(210);
         expect(book.left + book.width, name).toBeLessThan(from);
@@ -81,6 +81,16 @@ describe('the address book, on the left of the open DHD', () => {
       if (w >= 1024) expect(panel.book.left + panel.book.width, name).toBeLessThan(panel.box.x);
       if (w >= 1024) expect(panel.view.cx, name).toBe(w / 2);
     }
+  });
+});
+
+describe("Earth's grid", () => {
+  it("has the live app's buttons, smaller in a low window so that its drawer keeps to two fifths of it, the red button whole", () => {
+    const drawer = (h: number) => 102 + 4 * (gridKey(h) + 8);
+    for (const h of [940, 1080, 1440]) expect(gridKey(h), String(h)).toBe(60);
+    for (const h of [740, 768, 800, 900]) expect(drawer(h), String(h)).toBeLessThanOrEqual(0.4 * h);
+    // Never too small to click.
+    for (const h of [390, 600, 700]) expect(gridKey(h), String(h)).toBe(40);
   });
 });
 

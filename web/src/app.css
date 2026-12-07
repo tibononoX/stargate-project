@@ -488,7 +488,6 @@ input[type='checkbox']:disabled {
   display: flex;
   justify-content: center;
   width: 100%;
-  max-height: 40vh;
   background-color: rgba(61, 58, 58, 0);
   padding: 28px 20px 4px 20px;
   transition: 500ms;
@@ -541,15 +540,16 @@ input[type='checkbox']:disabled {
   flex-wrap: wrap;
   list-style: none;
   justify-content: center;
-  max-width: 800px;
-  max-height: 500px;
+  max-width: calc(11 * (var(--key) + 8px));
+  margin: 0 auto;
 }
 
+/* (`--key`: 60 px, as in the live app; less in a low window, lib/dhd/view.ts gridKey, where the red button was cut off.) */
 .dhd .buttonItem {
   color: rgb(53, 53, 53);
   margin: 4px;
-  width: 60px;
-  height: 60px;
+  width: var(--key);
+  height: var(--key);
 }
 
 .dhd .symbButton {
@@ -557,7 +557,7 @@ input[type='checkbox']:disabled {
   background-color: rgb(65, 63, 63);
   font-family: 'sg1Glyph';
   font-weight: 500;
-  font-size: 3rem;
+  font-size: calc(0.8 * var(--key));
   width: 100%;
   height: 100%;
   display: flex;
@@ -633,6 +633,10 @@ input[type='checkbox']:disabled {
 }
 
 /* The grid making room for the address book on its left (a narrow window): smaller buttons, so it is no taller. */
+.dhd.tight .buttonList {
+  max-width: 800px;
+}
+
 .dhd.tight .buttonItem {
   width: 40px;
   height: 40px;
@@ -651,7 +655,6 @@ input[type='checkbox']:disabled {
 /* The show's DHD (features/DhdFace.tsx): drawn in the scene's canvas, under this; here its buttons, each in its key's shape. */
 .dhd.face {
   padding: 0;
-  max-height: none;
   pointer-events: none;
 }
 
@@ -1774,7 +1777,7 @@ input[type='checkbox']:disabled {
   }
 
   .dhd .buttonList {
-    max-height: 40vh;
+    max-width: none;
   }
 
   .dhd .buttonItem {

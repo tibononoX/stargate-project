@@ -10,12 +10,12 @@ import type { Planet } from '../lib/api.ts';
 import { dhdKeys } from '../lib/dhd/layout.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
 import { domeOf } from '../lib/dhd/look.ts';
-import { besideGrid, panelOf } from '../lib/dhd/view.ts';
+import { besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
-import { DhdFace, RED_BUTTON, SHOWN } from './DhdFace.tsx';
+import { DhdFace, MENU, RED_BUTTON, SHOWN } from './DhdFace.tsx';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 
 /** How tall the address book over a phone's DHD is, px: about a quarter of the screen, so the gate still shows. */
@@ -91,7 +91,7 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
   const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
   const [wide, tall] = [useViewportWidth(), useViewportHeight()];
   // Where the address book is, and the grid making room for it.
-  const grid = useMemo(() => (face ? null : besideGrid(wide)), [face, wide]);
+  const grid = useMemo(() => (face ? null : besideGrid(wide, tall)), [face, wide, tall]);
   const book = useMemo(() => (face ? panelOf(wide, tall).book : (grid?.book ?? null)), [face, grid, wide, tall]);
 
   // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22), `SHOWN`).
@@ -104,6 +104,17 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
     observer.observe(el);
     return () => observer.disconnect();
   }, [planet?.id, face]);
+
+  // The menus stand over the grid as in the live app (353 px up, on a phone their own height), lower in a low window, so none of them goes off its top;
+  // over the address book where that stands over the grid. (The show's DHD says its own: DhdFace.)
+  useLayoutEffect(() => {
+    if (face) return;
+    const rise = Math.min(isMobile() ? 288 : 353, grid?.from ? Math.max(height, MENU) : height, tall - MENU);
+    document.documentElement.style.setProperty('--dhd-rise', `${Math.max(0, rise)}px`);
+    return () => {
+      document.documentElement.style.removeProperty('--dhd-rise');
+    };
+  }, [face, grid, height, wide, tall]);
 
   if (!planet) return null;
 
@@ -130,7 +141,7 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
   );
 
   return (
-    <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}${grid?.from ? ' tight' : ''}`} style={{ bottom: open ? 0 : -(height - SHOWN), paddingLeft: grid?.from ?? undefined }}>
+    <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}${grid?.from ? ' tight' : ''}`} style={{ bottom: open ? 0 : -(height - SHOWN), paddingLeft: grid?.from ?? undefined, '--key': `${gridKey(tall)}px` } as CSSProperties}>
       <button type="button" className={open ? 'showHide hide' : 'showHide'} onClick={() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen }))}>
         {open ? 'Hide DHD' : 'Show DHD'}
       </button>

@@ -83,8 +83,14 @@ const BOOK = { least: 210, most: 1100, air: [10, 36] } as const;
 const BESIDE = BOOK.least + 2 * BOOK.air[0];
 /** The menu's left column (app.css .navMenu): how far down its buttons go when it is at the window's top, and how wide they are, px: a low window's book is beside them. */
 const NAV = { down: 150, width: 32 } as const;
-/** How wide the grid of glyphs is, px (app.css .buttonList: eleven buttons). */
-const GRID = 760;
+/**
+ * Earth's grid of glyphs (app.css .buttonList): eleven buttons a row, each this big at most and at least, what is between two, and the rest of
+ * the drawer's height, the red button in it, px.
+ */
+const GRID = { across: 11, rows: 4, key: [40, 60], gap: 8, rest: 102 } as const;
+
+/** How big the grid's buttons are: as in the live app, smaller in a low window, so the drawer keeps to two fifths of it with its red button whole. */
+export const gridKey = (height: number) => Math.floor(Math.min(GRID.key[1], Math.max(GRID.key[0], (0.4 * height - GRID.rest) / GRID.rows - GRID.gap)));
 
 /** The DHD laid out in a window of this size. */
 export function panelOf(width: number, height: number): DhdPanel {
@@ -130,9 +136,9 @@ function bookIn(free: number, nav = 0): Book {
 }
 
 /** The address book beside the grid of glyphs (Earth's), and where the grid begins when it must make room for it (null: in the middle, as ever); null on a phone. */
-export function besideGrid(width: number): { book: Book; from: number | null } | null {
+export function besideGrid(width: number, height: number): { book: Book; from: number | null } | null {
   if (width < PHONE) return null;
-  const free = (width - GRID) / 2;
+  const free = (width - GRID.across * (gridKey(height) + GRID.gap)) / 2 - 6;
   return { book: bookIn(Math.max(free, BESIDE)), from: free < BESIDE ? BESIDE : null };
 }
 

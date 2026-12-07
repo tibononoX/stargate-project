@@ -17,7 +17,7 @@ import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
 export const RED_BUTTON = 'Big red button woosh woosh';
 
 /** The menus' height, px (app.css .menuContainer). */
-const MENU = 292;
+export const MENU = 292;
 
 const KEY_CLASS: Record<DhdButton, string> = { next: 'faceKey next', active: 'faceKey active', disabled: 'faceKey noClick', idle: 'faceKey' };
 

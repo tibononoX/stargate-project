@@ -45,7 +45,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **The address book is part of the drawer** (the owner's request, 2026-12-07; `features/addressBook.css`): in most of the space on the DHD's left,
   its addresses as cards in as many columns as fit, the one lit on the DHD in its keys' blue; there whenever the DHD is up, on every world (beside
   Earth's grid too); no button of its own, never closed. In a narrow window the DHD, or the grid, makes room for it (`view.ts` `BOOK`,
-  `besideGrid`); on a phone held upright there is none, so it is over the DHD, between the menu's buttons, a panel opened from them over it.
+  `besideGrid`; the grid's buttons are smaller in a low window, `gridKey`, so its red button is never cut off); on a phone held upright there is none, so it is over the DHD, between the menu's buttons, a panel opened from them over it.
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
 
