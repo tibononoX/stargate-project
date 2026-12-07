@@ -13,7 +13,7 @@ import {
   type Snapshot,
 } from '@stargate/shared';
 import type { Planet } from './api.ts';
-import type { Layout } from './settings.ts';
+import { DEFAULT_ADDRESS_FILTERS, type AddressFilters, type Layout } from './settings.ts';
 
 export const CHAT_KEEP = 500;
 
@@ -42,11 +42,8 @@ export type Ui = {
   selected: string;
   chatChannel: ChatChannel;
   unread: Record<ChatChannel, number>;
-  /**
-   * What the address book also shows: one-way and unreachable addresses, players' planets, the canon worlds, the hidden
-   * worlds one has been to; or only the bookmarked ones.
-   */
-  addressFilters: { oneWay: boolean; unreachable: boolean; players: boolean; canon: boolean; found: boolean; favourites?: boolean };
+  /** What the address book shows (settings.ts: kept in this browser). */
+  addressFilters: AddressFilters;
 };
 
 export const initialWorld: World = {
@@ -61,8 +58,8 @@ export const initialWorld: World = {
   arrivals: 0,
 };
 
-/** The panels and the DHD start as the player left them (settings.ts, readLayout). */
-export function initialUi(layout: Layout): Ui {
+/** The panels, the DHD and the address book's filters start as the player left them (settings.ts, readLayout, readAddressFilters). */
+export function initialUi(layout: Layout, addressFilters: AddressFilters = DEFAULT_ADDRESS_FILTERS): Ui {
   return {
     // The settings start closed (not remembered).
     panels: { ...layout.panels, settings: false },
@@ -70,7 +67,7 @@ export function initialUi(layout: Layout): Ui {
     selected: '',
     chatChannel: 'global',
     unread: { global: 0, planet: 0 },
-    addressFilters: { oneWay: true, unreachable: false, players: true, canon: true, found: true },
+    addressFilters,
   };
 }
 
@@ -168,7 +165,7 @@ export function planetInfo(planet: Planet): PlanetInfo {
  * The address book: the bookmarked addresses first, then the others, each alphabetical; one-way and unreachable
  * addresses, players' planets, the canon worlds and the worlds found shown or not by the filters, or only the bookmarked ones.
  */
-export function addressBook(planets: readonly Planet[], current: Planet, filters: Ui['addressFilters'], bookmarks: readonly number[] = []): AddressEntry[] {
+export function addressBook(planets: readonly Planet[], current: Planet, filters: Omit<AddressFilters, 'favourites'> & { favourites?: boolean }, bookmarks: readonly number[] = []): AddressEntry[] {
   const from = planetInfo(current);
   const poo = glyphById(current.poo)?.letter ?? '';
   const marked = new Set(bookmarks);

@@ -3,7 +3,7 @@
 // glyph for glyph); the one-way and unreachable addresses shown or hidden by two toggles, players' planets and the
 // canon worlds (shared loreWorlds.ts) by two more, the hidden worlds one has been to by a fifth once there are some; a
 // canon world whose gate is gone marked so; the count. A star on
-// each address bookmarks it (kept in this browser: lib/settings.ts): the bookmarked ones come first, or alone. Clicking an
+// each address bookmarks it (kept in this browser, as the toggles are: lib/settings.ts), the current planet's too: the bookmarked ones come first, or alone. Clicking an
 // address lights its sequence on the DHD (and, on an EARTH-mode planet, queues it for the auto-dial); clicking it
 // again clears it. Each kind keeps its colour (green, orange, red) and says what it is in words too.
 import { glyphById, glyphByLetter } from '@stargate/shared';
@@ -30,7 +30,6 @@ export function AddressBook() {
   const close = useStore((s) => s.closePanel);
   const gate = useStore((s) => s.world.gate);
   const bookmarks = useStore((s) => s.bookmarks);
-  const toggleBookmark = useStore((s) => s.toggleBookmark);
   const open = ui.panels.addressBook;
 
   const [query, setQuery] = useState('');
@@ -86,7 +85,7 @@ export function AddressBook() {
               Found
             </button>
           )}
-          <button type="button" className="abChip favourites" aria-pressed={!!ui.addressFilters.favourites} aria-label="Favourites only" title="Only the addresses you bookmarked (with their star)" onClick={() => toggle('favourites')} />
+          <button type="button" className="abChip favourites" aria-pressed={ui.addressFilters.favourites} aria-label="Favourites only" title="Only the addresses you bookmarked (with their star)" onClick={() => toggle('favourites')} />
         </div>
       </div>
       {here && (
@@ -102,6 +101,7 @@ export function AddressBook() {
               Point of origin <span className="glyphs">{glyphById(here.planet.poo)?.letter}</span>
             </span>
           </p>
+          <Star entry={here} />
         </section>
       )}
       <ul className="planetList">
@@ -128,16 +128,7 @@ export function AddressBook() {
                 <span className="glyphs">{entry.planet.address}</span>
                 {gone && entry.planet.goneWhy && <span className="abWhy">{entry.planet.goneWhy}</span>}
               </button>
-              <button
-                type="button"
-                className={entry.favourite ? 'abStar on' : 'abStar'}
-                aria-pressed={entry.favourite}
-                aria-label={entry.favourite ? `Remove ${entry.planet.name} from your favourites` : `Bookmark ${entry.planet.name}`}
-                title={entry.favourite ? 'Bookmarked: click to remove it from your favourites' : 'Bookmark this address'}
-                onClick={() => toggleBookmark(entry.planet.id)}
-              >
-                {entry.favourite ? '★' : '☆'}
-              </button>
+              <Star entry={entry} />
             </li>
           );
         })}
@@ -149,5 +140,22 @@ export function AddressBook() {
       </ul>
       <p className="abHint">Click an address to light its symbols on the DHD.</p>
     </div>
+  );
+}
+
+/** Bookmarks an address, or takes it off the favourites. */
+function Star({ entry }: { entry: AddressEntry }) {
+  const toggleBookmark = useStore((s) => s.toggleBookmark);
+  return (
+    <button
+      type="button"
+      className={entry.favourite ? 'abStar on' : 'abStar'}
+      aria-pressed={entry.favourite}
+      aria-label={entry.favourite ? `Remove ${entry.planet.name} from your favourites` : `Bookmark ${entry.planet.name}`}
+      title={entry.favourite ? 'Bookmarked: click to remove it from your favourites' : 'Bookmark this address'}
+      onClick={() => toggleBookmark(entry.planet.id)}
+    >
+      {entry.favourite ? '★' : '☆'}
+    </button>
   );
 }

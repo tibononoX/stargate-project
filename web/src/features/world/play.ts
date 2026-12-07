@@ -1,8 +1,8 @@
-// The scene viewer's time played on from a moment, at its real pace or faster (the owner's request, 2026-12-06: its time
+// A world's time played on from a moment (the scene viewer, the planet editor, sign-up), at its real pace or faster (the owner's request, 2026-12-06: its time
 // bar's play button and three speeds). Only the moment the scene shows moves: lightning, gusts and the sound keep the real
 // time, so no speed makes a storm flash faster than it may (shared lightning.ts). Pure but for `usePlayTime`.
 import { useEffect, useRef, useState } from 'react';
-import { onBeat } from '../lib/frameClock.ts';
+import { onBeat } from '../../lib/frameClock.ts';
 
 export type Play = {
   /** The moment it was played from (server time, ms), when (real time), and how many times the real pace. */

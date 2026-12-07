@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TWEAKS } from '../src/lib/weatherTweaks.ts';
-import { SECTIONS } from '../src/viewer/WeatherEditor.tsx';
+import { SECTIONS } from '../src/features/world/WeatherEditor.tsx';
 
 const DECK = 'Height, Cover, Cell size, Stretched along the wind, Lumps where whole, Soft edges, Dark base, Opacity';
 /** What each section of the weather editor sets, as its "?" was last read. */

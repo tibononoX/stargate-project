@@ -1,13 +1,13 @@
-// The scene viewer's weather editor (the owner's request, 2026-12-05): every number the weather and its clouds are
+// The weather editor (the scene viewer's, and the planet editor's for admins; the owner's request, 2026-12-05): every number the weather and its clouds are
 // made of (lib/weatherTweaks.ts), each slider showing what it is now and setting it by hand when moved. The weather's
 // own parts and its cloud layers first, from which the decks and the clouds that rise are made; then each deck, the
 // heaped clouds, the lenses, any of which can be set over what the weather made. Each section goes back to the
 // weather's own on its own.
 import type { Weather } from '@stargate/shared';
-import { Check, Group, Slider } from '../features/world/controls.tsx';
-import type { Among } from '../lib/among.ts';
-import type { Decks } from '../lib/skyDecks.ts';
-import { TWEAKS, groupSet, tweakPath, tweakShown, tweakValueIn, withTweak, withoutGroup, withoutTweak, type TweakDef, type TweakGroup, type WeatherTweaks } from '../lib/weatherTweaks.ts';
+import { Check, Group, Slider } from './controls.tsx';
+import type { Among } from '../../lib/among.ts';
+import type { Decks } from '../../lib/skyDecks.ts';
+import { TWEAKS, groupSet, tweakPath, tweakShown, tweakValueIn, withTweak, withoutGroup, withoutTweak, type TweakDef, type TweakGroup, type WeatherTweaks } from '../../lib/weatherTweaks.ts';
 
 /** The editor's sections: what their "?" says is kept true (the owner's rule: test/tips.test.ts). */
 export const SECTIONS: { groups: TweakGroup[]; title: string; note: string }[] = [
@@ -23,6 +23,7 @@ export const SECTIONS: { groups: TweakGroup[]; title: string; note: string }[] =
 ];
 
 export function WeatherEditor({
+  ids,
   tweaks,
   onTweaks,
   weather,
@@ -31,6 +32,8 @@ export function WeatherEditor({
   ground,
   ch,
 }: {
+  /** The sections' ids' prefix. */
+  ids: string;
   tweaks: WeatherTweaks | undefined;
   onTweaks: (t: WeatherTweaks) => void;
   /** The weather and the clouds as drawn now (set numbers in them). */
@@ -63,9 +66,9 @@ export function WeatherEditor({
     );
   };
   return (
-    <Group id="viewer:weather-editor" title="Weather by hand" changed={ch(...TWEAKS.map(key))} tip="Each slider shows the weather’s own number, in grey, until moved; moved, it holds it. The layers make the clouds below them: a cloud’s own numbers, set, hold over what the layers make.">
+    <Group id={`${ids}:weather-editor`} title="Weather by hand" changed={ch(...TWEAKS.map(key))} tip="Each slider shows the weather’s own number, in grey, until moved; moved, it holds it. The layers make the clouds below them: a cloud’s own numbers, set, hold over what the layers make.">
       {SECTIONS.map((section) => (
-        <Group key={section.title} id={`viewer:weather-${section.groups[0]}`} title={section.title} changed={ch(...TWEAKS.filter((d) => section.groups.includes(d.group)).map(key))} tip={section.note}>
+        <Group key={section.title} id={`${ids}:weather-${section.groups[0]}`} title={section.title} changed={ch(...TWEAKS.filter((d) => section.groups.includes(d.group)).map(key))} tip={section.note}>
           {TWEAKS.filter((d) => section.groups.includes(d.group)).map(control)}
           <button type="button" className="vw-reset" onClick={() => onTweaks(section.groups.reduce<WeatherTweaks>((t, g) => withoutGroup(t, g), tweaks ?? {}))} disabled={!groupSet(tweaks, ...section.groups)}>
             Back to the weather’s own

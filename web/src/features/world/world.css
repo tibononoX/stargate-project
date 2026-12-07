@@ -272,7 +272,7 @@
   grid-template-columns: 100px 1fr auto;
 }
 
-.vw-preset-save input[type='text'] {
+:is(.vw-preset-save, .vw-text) input[type='text'] {
   width: 100%;
   min-width: 0;
   font: inherit;
@@ -283,7 +283,7 @@
   padding: 0 6px;
 }
 
-.vw-preset-save input[type='text']:focus-visible {
+:is(.vw-preset-save, .vw-text) input[type='text']:focus-visible {
   outline: none;
   border-color: rgb(231, 89, 26);
 }
@@ -407,30 +407,28 @@
   display: grid;
   gap: 6px;
 }
-/* The render stays in sight as the panel scrolls under it (the owner's request, 2026-12-05): stuck to the top of
-   what scrolls (the page, the settings window), never more than about half the screen high. */
-.world-frame {
+/* In the settings window: the render, with the panel's head under it, stays in sight as the panel scrolls (the owner's
+   request, 2026-12-05), never more than about half the screen high. The scroller's own padding (its card's 1rem) would
+   keep it that far from its edge: taken back. */
+.world-top {
   position: sticky;
-  top: 0;
-  z-index: 4;
-  justify-self: center;
+  top: -1rem;
+  z-index: 8;
+  background: rgb(65, 63, 63);
+}
+.world-top .vw-head {
+  position: static;
+}
+.world-frame {
+  position: relative;
+  margin: 0 auto;
   width: min(100%, 48vh * 16 / 9);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 4px;
   background: rgb(20, 20, 24);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
 }
-/* A scroller's own padding keeps a sticky box that far from its edge: these take it back, the render against the
-   top (the sign-up and /planet page, padded 5 % of the width; the settings window, its card's 1rem). */
-.auth-page .world-frame {
-  top: -5vw;
-}
-.auth-card.settingsWindow .world-frame {
-  top: -1rem;
-}
-.world-frame .planet-scene,
-.world-split-stage .planet-scene {
+.world-fill .planet-scene {
   position: absolute;
 }
 .world-panel label.vw-row {
@@ -451,24 +449,13 @@
 .world-panel .form-error {
   margin: 2px 0;
 }
-/* In the game's cards (sign-up, the settings window) their own button style would take over the stage's modes. */
-.auth-card .world-panel .vw-mode button {
-  width: auto;
-  padding: 3px 10px;
-  border: solid 1px rgba(231, 89, 26, 0.6);
-  border-radius: 0;
-  background: rgba(30, 28, 28, 0.85);
-  color: rgb(230, 220, 210);
-}
-.auth-card .world-panel .vw-mode button.vw-mode-on {
-  background: rgb(231, 89, 26);
-  color: white;
-}
-/* The editor's render: its modes at the top right, the scene's fps counter keeping the top left. */
-.world-frame .vw-mode,
-.world-split-stage .vw-mode {
+/* A stage the scene fills: its modes at the top right, the scene's fps counter keeping the top left. */
+.world-fill .vw-mode {
   left: auto;
   right: 8px;
+}
+.world-fill .volumeControl.vw-volume {
+  top: 8px;
 }
 
 /* Sign-up, laid out as the scene viewer (the owner's request, 2026-12-05): the render filling the left of the screen,
@@ -512,6 +499,248 @@
     min-height: 0;
     border-left: none;
     border-top: solid 2px rgb(231, 89, 26);
+  }
+}
+
+/* The scene viewer and the planet editor's page: the scene on the left, the controls on the right, in the game's
+   own look (the owner's request, 2026-12-05): the settings window's panel colour edged in orange, Exo 2, the menus'
+   dropdowns (app.css `select`) and buttons, sliders across the panel's whole width for finer control. */
+.vw {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: #111;
+  color: rgb(214, 214, 214);
+  font: 13px/1.25 'Exo 2', Arial, Helvetica, sans-serif;
+}
+
+.vw-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* The scene's own layers are fixed to the window in the game; here they stay in their frame. */
+.vw-stage .planet-scene {
+  position: absolute;
+}
+
+/* The game's master volume over the top of the render, centred, as on the gate page (app.css .volumeControl). */
+.volumeControl.vw-volume {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+/* The experimental character on or off, on the render's right edge: a small faint tab, clear under the pointer (the
+   owner's request: discreet). */
+.vw-character {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 24px;
+  height: 32px;
+  padding: 2px;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 6px 0 0 6px;
+  background-color: rgba(40, 38, 38, 0.7);
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.vw-character:hover,
+.vw-character:focus-visible {
+  opacity: 1;
+}
+
+.vw-character:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.vw-character img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The time at hand, over the foot of the render: playing or not, the day, the hour on a slider (the panel's own). */
+/* (Narrow, a phone's screen: the slider on a line of its own.) */
+.vw-timebar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  background: rgba(30, 28, 28, 0.8);
+  border: solid 1px rgba(231, 89, 26, 0.6);
+  box-sizing: border-box;
+}
+.vw-timebar button {
+  background: rgba(65, 63, 63, 0.9);
+  color: rgb(230, 220, 210);
+  border: solid 1px rgba(231, 89, 26, 0.6);
+  padding: 2px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.vw-timebar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vw-timebar .vw-timebar-on {
+  background: rgb(231, 89, 26);
+  color: white;
+}
+.vw-timebar button:hover:not(:disabled) {
+  border-color: rgb(238, 127, 79);
+  color: white;
+}
+.vw-timebar-play {
+  display: flex;
+}
+.vw-timebar-play button {
+  min-width: 34px;
+  margin-left: -1px;
+}
+.vw-timebar-play button svg {
+  display: block;
+  margin: auto;
+}
+.vw-timebar-when {
+  min-width: 92px;
+  text-align: center;
+  color: rgb(238, 127, 79);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vw-timebar .vw-timebar-hour {
+  flex: 1 0 140px;
+  margin: 0;
+}
+
+.vw-panel {
+  width: 360px;
+  overflow-y: auto;
+  padding: 0 12px 16px;
+  background: rgb(65, 63, 63);
+  border-left: solid 2px rgb(231, 89, 26);
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Its title, for screen readers: the room is for what is used. */
+.vw-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The panel's head, its search in it, and under it the title of the main section being read: in sight as it scrolls. */
+.vw-head {
+  position: sticky;
+  z-index: 7;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  background: rgb(65, 63, 63);
+}
+.vw-head input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(2.5);
+}
+.vw-head .vw-reset {
+  margin: 0;
+}
+.vw-head .vw-roll {
+  border-color: rgb(231, 89, 26);
+  color: rgb(238, 127, 79);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vw-head .vw-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vw-head input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: white;
+  background: rgb(83, 81, 81);
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 4px;
+  padding: 1px 8px;
+}
+.vw-head input:focus-visible {
+  outline: none;
+  border-color: rgb(231, 89, 26);
+}
+.vw-panel > .vw-group > summary {
+  position: sticky;
+  z-index: 4;
+  top: 38px;
+  padding-top: 2px;
+  background: rgb(65, 63, 63);
+}
+.vw-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Searching (find.ts): what it found, under its sections' titles, and nothing else. */
+.world-panel.vw-finding :is(.vw-facts, .vw-planets, .vw-note, .vw-reset, .vw-share, .vw-mixer, .star-map-still, .section-all),
+.vw-finding :is(.vw-row, .vw-slider):not([data-hit]),
+.vw-finding .vw-group:not(:has([data-hit])) {
+  display: none;
+}
+.vw-none {
+  margin: 10px 0;
+  color: rgb(170, 165, 160);
+}
+
+/* The planet editor's: its Save and its search stay while one searches; a row of text; its foot. */
+.vw-finding .vw-head .vw-reset {
+  display: inline-block;
+}
+.vw-foot {
+  margin-top: 12px;
+}
+
+/* On a narrow screen, the render on top and the panel under it; the volume under the stage's modes. */
+@media (max-width: 800px) {
+  .vw {
+    flex-direction: column;
+  }
+  .vw-stage {
+    flex: none;
+    height: 42vh;
+  }
+  .vw-panel {
+    width: auto;
+    flex: 1;
+    min-height: 0;
+    border-left: none;
+    border-top: solid 2px rgb(231, 89, 26);
+  }
+  .world-fill .volumeControl.vw-volume {
+    top: 44px;
+  }
+  .vw-timebar {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .vw-timebar-when {
+    min-width: 80px;
   }
 }
 

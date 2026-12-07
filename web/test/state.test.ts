@@ -17,7 +17,7 @@ import type { Planet } from '../src/lib/api.ts';
 import { lockChevron, wormholeVisible } from '../src/lib/gateGeometry.ts';
 import { SeededRandom, frontClipPath, midClipPath } from '../src/lib/landscape.ts';
 import { routeOf } from '../src/lib/router.ts';
-import { counterShown, heardVolume, layoutFor, muteToggled, overlayShown, readBookmarks, readLayout, readSettings, toggleBookmark, writeBookmarks, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
+import { DEFAULT_ADDRESS_FILTERS, counterShown, heardVolume, layoutFor, muteToggled, overlayShown, readAddressFilters, readBookmarks, readLayout, readSettings, toggleBookmark, writeAddressFilters, writeBookmarks, writeLayout, writeSettings, type Layout } from '../src/lib/settings.ts';
 import {
   isCanon,
   addChat,
@@ -132,6 +132,22 @@ describe('routes and settings', () => {
     expect(readBookmarks(storage)).toEqual([4, 9]);
     store.set('bookmarks', 'not json');
     expect(readBookmarks(storage)).toEqual([]);
+  });
+
+  it("keeps the address book's filters in the browser; what can't be read starts as it did", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(readAddressFilters(storage)).toEqual(DEFAULT_ADDRESS_FILTERS);
+    const chosen = { ...DEFAULT_ADDRESS_FILTERS, unreachable: true, canon: false, favourites: true };
+    writeAddressFilters(storage, chosen);
+    expect(readAddressFilters(storage)).toEqual(chosen);
+    expect(initialUi(CLOSED, readAddressFilters(storage)).addressFilters).toEqual(chosen);
+    store.set('addressFilters', '{"canon": "no", "players": false, "other": 1}');
+    expect(readAddressFilters(storage)).toEqual({ ...DEFAULT_ADDRESS_FILTERS, players: false });
+    for (const bad of ['null', 'not json', '3']) {
+      store.set('addressFilters', bad);
+      expect(readAddressFilters(storage)).toEqual(DEFAULT_ADDRESS_FILTERS);
+    }
   });
 
   it('reads the old keys, with the old defaults', () => {
@@ -357,6 +373,8 @@ describe('address book', () => {
     const marked = book([last.id]);
     expect(marked[0]!.planet.id).toBe(last.id);
     expect(marked[0]!.favourite).toBe(true);
+    // The current planet can be one too, its place at the top the same.
+    expect(addressBook(PLANETS, EARTH, filters, [EARTH.id]).find((e) => e.kind === 'self')!.favourite).toBe(true);
     expect(marked.slice(1).every((e) => !e.favourite)).toBe(true);
     expect(book([last.id], true).map((e) => e.planet.id)).toEqual([last.id]);
     expect(book([], true)).toEqual([]);

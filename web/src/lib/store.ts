@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Me, Planet } from './api.ts';
 import { seenAs } from './rights.ts';
-import { layoutFor, readBookmarks, readLayout, readSettings, toggleBookmark, writeBookmarks, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
+import { layoutFor, readAddressFilters, readBookmarks, readLayout, readSettings, toggleBookmark, writeAddressFilters, writeBookmarks, writeLayout, writeSettings, MOBILE_MAX, type Settings } from './settings.ts';
 import {
   addChat,
   applyGateState,
@@ -65,7 +65,7 @@ export const useStore = create<Store>()((set, get) => ({
   asPlayer: false,
   planets: [],
   world: initialWorld,
-  ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX)),
+  ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX), readAddressFilters(localStorage)),
   settings: readSettings(localStorage, window.innerWidth),
   bookmarks: readBookmarks(localStorage),
 
@@ -111,8 +111,9 @@ export const useStore = create<Store>()((set, get) => ({
   },
 }));
 
-// The open panels and the DHD are remembered in the browser, as the live app does.
+// The open panels and the DHD are remembered in the browser, as the live app does; the address book's filters too.
 useStore.subscribe((s, prev) => {
+  if (s.ui.addressFilters !== prev.ui.addressFilters) writeAddressFilters(localStorage, s.ui.addressFilters);
   if (s.ui.panels !== prev.ui.panels || s.ui.dhdOpen !== prev.ui.dhdOpen) {
     const { settings: _, ...panels } = s.ui.panels;
     writeLayout(localStorage, { panels, dhdOpen: s.ui.dhdOpen });

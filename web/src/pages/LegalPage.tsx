@@ -169,7 +169,7 @@ export function LegalPage() {
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
             <li>
-              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, and the tools&apos;), the addresses you bookmark in the address book; and, in the
+              <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, and the tools&apos;), the addresses you bookmark in the address book and what it shows; and, in the
               website&apos;s tools, which only its admins can open, the scene viewer&apos;s last view and the presets saved in it,
               under the names you give them, and what the pages that tune the sounds, the event horizon, the low sun and the
               character are set to): stored in your own browser, never sent to the server. After an update of the game, a

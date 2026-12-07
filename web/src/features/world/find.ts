@@ -1,8 +1,8 @@
-// The scene viewer's search over its panel: the controls whose name, section or choices have every word typed (lib/find.ts).
+// The search over the scene viewer's and the planet editor's panels: the controls whose name, section or choices have every word typed (lib/find.ts).
 // The panel's own elements are marked (`data-hit`), and the styles show only those and the sections that hold them
-// (viewer.css `.vw-finding`).
+// (world.css `.vw-finding`).
 import { useEffect, useState, type RefObject } from 'react';
-import { asked, finds } from '../lib/find.ts';
+import { asked, finds } from '../../lib/find.ts';
 
 /** A control's words: its name, its section's title, what it offers. */
 function textOf(control: Element): string {

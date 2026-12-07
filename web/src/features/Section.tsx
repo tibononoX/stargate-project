@@ -8,7 +8,7 @@ import { HelpTip } from './HelpTip.tsx';
 /** What the sections inside a main one tell it: whether each is open, and how to open or close it. */
 type Main = { report(id: string, open: boolean, set: (open: boolean) => void): void; leave(id: string): void };
 const Inside = createContext<Main | null>(null);
-/** Every section open for now, whatever is kept (a search going through them: viewer/find.ts). */
+/** Every section open for now, whatever is kept (a search going through them: world/find.ts). */
 export const AllOpen = createContext(false);
 
 export function Section(props: { id: string; title: string; className: string; /** A main one that starts closed. */ closed?: boolean; /** What it is about, behind a "?". */ tip?: ReactNode; children: ReactNode }) {

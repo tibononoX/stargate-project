@@ -6,11 +6,14 @@
 // (shared address.ts seededAddress, drawn again by the server), and the planet is final once made (the owner's rule,
 // 2026-12-05): its seed, its world and its address never change after, so the player confirms before it is made.
 import { GAME_PATH, PASSWORD_MIN, PLANET_NAME_MAX, USERNAME_MAX, glyphById, isGuestLikeName, isPlanetColor, newPlanetEnvironment, seededAddress } from '@stargate/shared';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { WorldEditor, resolvedLook } from '../features/world/WorldEditor.tsx';
-import { PreviewControls, WorldRender, usePreview } from '../features/world/WorldStage.tsx';
+import { LookAtIt } from '../features/world/LookControls.tsx';
+import { StageView } from '../features/world/StageView.tsx';
+import { useMoment } from '../features/world/useMoment.ts';
 import { api, ApiError, type PlanetInput } from '../lib/api.ts';
 import { DEFAULT_COLORS } from '../lib/gradient.ts';
+import { LIVE_LOOK, type Look } from '../lib/look.ts';
 import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
@@ -33,7 +36,12 @@ export function SignupPage() {
   const [dialMode, setDialMode] = useState<'dhd' | 'earth'>('dhd');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const preview = usePreview();
+  // The planet as the panel shows it (its world resolved, its land's colours), for the render: the same object while it is
+  // the same planet (the scene is built again for a new one). How it is looked at: nothing of it saved.
+  const seen = useMemo(() => resolvedLook({ seed, colors, environment }), [seed, colors, environment]);
+  const [look, setLook] = useState<Look>(LIVE_LOOK);
+  const set = (patch: Partial<Look>) => setLook((old) => ({ ...old, ...patch }));
+  const moment = useMoment(seen.environment, look, set);
 
   if (me && me.planetId !== null) {
     return (
@@ -91,12 +99,9 @@ export function SignupPage() {
     }
   };
 
-  // The planet as the panel shows it (its world resolved, its land's colours), for the render.
-  const seen = resolvedLook({ seed, colors, environment });
-
   return (
     <div className="world-split">
-      <WorldRender env={seen.environment} seed={seed} sky={seen.colors.sky} preview={preview} className="world-split-stage" />
+      <StageView className="world-split-stage" env={seen.environment} seed={seed} sky={seen.colors.sky} look={look} set={set} moment={moment} />
       <section className="auth-card world-split-panel">
         <h1>{planetOnly ? 'Create your planet' : 'Sign up'}</h1>
         <form className="form signup" onSubmit={(e) => void submit(e)}>
@@ -123,19 +128,20 @@ export function SignupPage() {
             <Field label="Name" error={shownErrors['planet.name']}>
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={PLANET_NAME_MAX + 10} required />
             </Field>
-            <WorldEditor
-              look={{ seed, colors, environment }}
-              onChange={(look) => {
-                if (look.seed !== seed) setConfirming(false);
-                setSeed(look.seed);
-                setColors(look.colors);
-                setEnvironment(look.environment);
-              }}
-              errors={shownErrors}
-              stage={false}
-            />
-            <div className="world-panel">
-              <PreviewControls env={seen.environment} seed={seed} preview={preview} ids="signup" />
+            <div className="world-editor world-panel">
+              <WorldEditor
+                look={seen}
+                onChange={(next) => {
+                  if (next.seed !== seed) setConfirming(false);
+                  set(moment.keepHour(next.environment));
+                  setSeed(next.seed);
+                  setColors(next.colors);
+                  setEnvironment(next.environment);
+                }}
+                errors={shownErrors}
+                onMap={() => set({ view: 'system' })}
+              />
+              <LookAtIt ids="signup" env={seen.environment} seed={seed} now={moment.now} look={look} set={set} full={false} />
             </div>
           </fieldset>
 

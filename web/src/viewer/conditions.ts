@@ -4,17 +4,11 @@ import {
   BIOMES, GIANT_KINDS, MOUNTS, RING_MATERIALS, ROCKS, STAR_LAYOUT_NAMES, STELLAR_KIND_NAMES, STILL, WEATHERS, EARTH_ENVIRONMENT, environmentSchema, giantChoiceSchema, planetGiant,
   type Environment, type GasGiant, type GiantKind, type RingMaterial,
 } from '@stargate/shared';
-import { TWEAKS, tweakFields, tweakPath, tweaksOfFields, type WeatherTweaks } from '../lib/weatherTweaks.ts';
+import { changedControls, hourAndDay, lookValues, timeAt, worldValues, type Water } from '../lib/look.ts';
+import { tweakFields, tweaksOfFields, type WeatherTweaks } from '../lib/weatherTweaks.ts';
 
-/**
- * The server time at a planet hour (0-24) of a day `days` from today's (moons move from day to day): the
- * planet's own day length and offset, so the sky shows exactly that hour.
- */
-export function timeAt(env: Environment, hour: number, days: number, now = Date.now()): number {
-  const dayMs = env.day.minutes * 60_000;
-  const today = Math.floor(now / dayMs + env.day.offset);
-  return (today + days + hour / 24 - env.day.offset) * dayMs;
-}
+export { changedControls, hourAndDay, timeAt };
+export type { Water };
 
 /** A giant's rings as the full planet editor chooses them: none, or of a material, a width and an openness (each absent: rolled). */
 export type RingsChoice = 'none' | { material?: RingMaterial; width?: number; open?: number };
@@ -147,15 +141,6 @@ export function decodeView(text: string): SharedView | null {
   }
 }
 
-/** The viewer's hour and day (from today) that show a moment: the inverse of `timeAt`. */
-export function hourAndDay(env: Environment, at: number, now = Date.now()): { hour: number; days: number } {
-  const dayMs = env.day.minutes * 60_000;
-  const days = at / dayMs + env.day.offset;
-  const today = Math.floor(now / dayMs + env.day.offset);
-  // Rounded past float noise (22:00 must not come back as 21:59).
-  return { hour: Math.round((days - Math.floor(days)) * 24 * 1e6) / 1e6, days: Math.floor(days) - today };
-}
-
 // ------------------------------------------------------------------------------------------ short links
 
 /**
@@ -164,8 +149,6 @@ export function hourAndDay(env: Environment, at: number, now = Date.now()): { ho
  */
 export type ShortView = Omit<SharedView, 'env'> & { env: Environment | null; water?: Water; tweaks?: WeatherTweaks };
 
-/** Puddles set by hand (the viewer's puddle tool): how full, the flood, the rain on them (each 0 to 1). */
-export type Water = { puddles: number; flood: number; rain: number };
 
 const GAS_ORDER = ['n2', 'o2', 'ar', 'co2', 'ch4', 'h2o', 'so2'] as const;
 
@@ -414,50 +397,19 @@ export type ViewParts = {
   tweaks?: WeatherTweaks;
 };
 
-const round = (v: number, digits: number) => String(Math.round(v * 10 ** digits) / 10 ** digits);
-
 /**
  * Each control's value for a view: `env` the conditions it shows (the planet's own when not edited), `picked` its
  * hour and day. Keys are the controls' (SceneViewer marks a control changed when its value differs from the saved one).
  */
 export function controlValues(v: ViewParts, env: Environment, picked: { hour: number; days: number }): Record<string, string> {
-  const a = env.atmosphere;
   const g = v.giant.mode === 'kind' ? v.giant : null;
   const rings = g?.rings;
-  const out: Record<string, string> = {
+  return {
+    ...worldValues(env),
+    ...lookValues(v, picked),
     planet: String(v.planetId ?? ''),
     seed: v.planetId === null ? String(v.seed) : '',
-    biome: env.biome,
-    variant: env.variant ?? '',
-    rock: env.rock ?? '',
-    mount: env.mount,
-    detail: round(env.detail, 3),
-    live: String(v.live),
-    hour: v.live ? '' : round(picked.hour, 2),
-    days: v.live ? '' : String(picked.days),
-    dayLength: round(env.day.minutes, 1),
-    latitude: round(env.day.latitude, 1),
-    locked: env.day.locked === undefined ? '' : round(env.day.locked, 1),
-    moons: String(env.moons),
-    radius: env.body ? round(env.body.radius, 2) : '',
     possible: String(v.possible ?? true),
-    // The year as set (the planet's own when absent: the seed's, or its giant's).
-    yearHours: env.year ? round(env.year.hours, 2) : '',
-    yearTilt: env.year ? round(env.year.tilt, 1) : '',
-    yearPhase: env.year ? round(env.year.offset, 4) : '',
-    weather: v.weather,
-    waterOn: String(v.water.on),
-    puddles: v.water.on ? round(v.water.puddles, 2) : '',
-    flood: v.water.on ? round(v.water.flood, 2) : '',
-    rain: v.water.on ? round(v.water.rain, 2) : '',
-    sky: env.sky,
-    pressure: round(a.pressure, 4),
-    dust: round(a.dust, 3),
-    haze: round(a.haze, 3),
-    clouds: round(a.clouds, 3),
-    starTemperature: round(env.star.temperature, 0),
-    stars: env.stars ? JSON.stringify(env.stars) : '',
-    insolation: round(env.star.insolation, 3),
     giant: v.giant.mode === 'kind' ? v.giant.kind : v.giant.mode,
     giantSize: g ? String(g.size) : '',
     giantAltitude: g ? String(g.altitude) : '',
@@ -468,22 +420,7 @@ export function controlValues(v: ViewParts, env: Environment, picked: { hour: nu
     rings: rings === undefined ? '' : rings === 'none' ? 'none' : (rings.material ?? 'rolled'),
     ringWidth: rings && rings !== 'none' && rings.width !== undefined ? String(rings.width) : '',
     ringOpen: rings && rings !== 'none' && rings.open !== undefined ? String(rings.open) : '',
-    open: String(v.open),
-    chevrons: v.open ? '' : String(v.chevrons),
     frame: v.frame,
     gl: String(v.gl),
-    aurora: v.aurora ?? '',
   };
-  for (const gas of GAS_ORDER) out[`gas:${gas}`] = round(a.gases[gas], 4);
-  // Each number of the weather editor: its value set by hand, or none (the weather's own).
-  for (const d of TWEAKS) {
-    const t = v.tweaks?.[tweakPath(d)];
-    out[`tw:${tweakPath(d)}`] = t === undefined ? '' : round(t, 4);
-  }
-  return out;
-}
-
-/** The controls whose values differ between two views (`controlValues` of each). */
-export function changedControls(now: Record<string, string>, saved: Record<string, string>): Set<string> {
-  return new Set(Object.keys(now).filter((k) => now[k] !== saved[k]));
 }

@@ -1,6 +1,6 @@
 // The scene viewer's time played on from a moment (viewer/play.ts).
 import { describe, expect, it } from 'vitest';
-import { dayAt, paceOf, playTime, SPEEDS } from '../src/viewer/play.ts';
+import { dayAt, paceOf, playTime, SPEEDS } from '../src/features/world/play.ts';
 
 const DAY = 36 * 60_000;
 

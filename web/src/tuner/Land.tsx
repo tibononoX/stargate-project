@@ -1,5 +1,5 @@
-// The land behind the gate, many planets at once (web/land.html in development, /tools/lands for admins), to look at lib/terrain.ts:
-// each biome on a few seeds at an hour of their day, clear weather.
+// The biome explorer (BiomeExplorer.tsx: web/land.html in development, /tools/biomes for admins); or, with anything below, the land
+// behind the gate on many planets at once, to look at lib/terrain.ts: each biome on a few seeds at an hour of their day, clear weather.
 // ?biomes=forest,desert &seeds=1,2,3 &hour=10 &scale=0.33 &weather=fog &gate (the gate in front) &cols=3
 // &crop=x,y,w,h (a part of each scene, in the scene's pixels, at the scale) &variant=lava (one variant for all;
 // &variants: each biome's every variant in turn instead of the seeds) &gl (drawn by the graphics card, lib/glLand.ts)
@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client';
 import '../app.css';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
+import { BiomeExplorer } from './BiomeExplorer.tsx';
 
 const q = new URLSearchParams(location.search);
 const biomes = (q.get('biomes')?.split(',') ?? BIOMES) as Biome[];
@@ -48,10 +49,12 @@ function Tile({ biome, seed, variant, gl = false }: { biome: Biome; seed: number
   );
 }
 
-createRoot(document.getElementById('root')!).render(
+const Sheet = () => (
   <div style={{ display: 'grid', gridTemplateColumns: `repeat(${q.get('cols') ?? seeds.length}, ${cw * scale}px)`, gap: 4 }}>
     {q.has('variants')
       ? biomes.flatMap((biome) => VARIANTS[biome].map((v) => <Tile key={`${biome}-${v}`} biome={biome} seed={seeds[0]!} variant={v} />))
       : biomes.flatMap((biome) => seeds.flatMap((seed) => (q.has('compare') ? [false, true] : [q.has('gl')]).map((gl) => <Tile key={`${biome}-${seed}-${gl}`} biome={biome} seed={seed} variant={q.get('variant') ?? undefined} gl={gl} />)))}
-  </div>,
+  </div>
 );
+
+createRoot(document.getElementById('root')!).render(q.size > 0 ? <Sheet /> : <BiomeExplorer />);

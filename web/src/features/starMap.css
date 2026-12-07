@@ -450,13 +450,11 @@ the map. In the game's look: the panels' dark grey edged in orange, Exo 2. */
 }
 
 /* The editor's and sign-up's stages keep their top right for their own buttons (world.css): the map's on the left. */
-.world-frame .star-map:not([data-full]) .sm-tools,
-.world-split-stage .star-map:not([data-full]) .sm-tools {
+.world-fill .star-map:not([data-full]) .sm-tools {
   left: 8px;
   right: auto;
 }
-.world-frame .star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card,
-.world-split-stage .star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card {
+.world-fill .star-map[data-size='small'][data-place='stage']:not([data-full]) .sm-card {
   top: 32px;
 }
 

@@ -52,6 +52,7 @@ const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
 const BOOKMARKS_KEY = 'bookmarks';
+const ADDRESS_FILTERS_KEY = 'addressFilters';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
@@ -167,6 +168,30 @@ export function writeBookmarks(storage: KeyValueStore, ids: readonly number[]): 
 
 /** The bookmarks with `id` added, or taken away if it was there. */
 export const toggleBookmark = (ids: readonly number[], id: number): number[] => (ids.includes(id) ? ids.filter((b) => b !== id) : [...ids, id]);
+
+/**
+ * What the address book also shows: one-way and unreachable addresses, players' planets, the canon worlds, the hidden
+ * worlds one has been to; or only the bookmarked ones.
+ */
+export type AddressFilters = { oneWay: boolean; unreachable: boolean; players: boolean; canon: boolean; found: boolean; favourites: boolean };
+export const DEFAULT_ADDRESS_FILTERS: AddressFilters = { oneWay: true, unreachable: false, players: true, canon: true, found: true, favourites: false };
+
+/** The address book's filters as the player left them (the owner's request, 2026-12-07); what can't be read, as it starts. */
+export function readAddressFilters(storage: KeyValueStore): AddressFilters {
+  const filters = { ...DEFAULT_ADDRESS_FILTERS };
+  try {
+    const kept = JSON.parse(storage.getItem(ADDRESS_FILTERS_KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
+    for (const key of Object.keys(filters) as (keyof AddressFilters)[]) {
+      const value = kept?.[key];
+      if (typeof value === 'boolean') filters[key] = value;
+    }
+  } catch {
+    // Unreadable: as it starts.
+  }
+  return filters;
+}
+
+export const writeAddressFilters = (storage: KeyValueStore, filters: AddressFilters): void => storage.setItem(ADDRESS_FILTERS_KEY, JSON.stringify(filters));
 
 export function writeLayout(storage: KeyValueStore, layout: Layout): void {
   for (const panel of PANELS) storage.setItem(LAYOUT_KEYS[panel], String(layout.panels[panel]));

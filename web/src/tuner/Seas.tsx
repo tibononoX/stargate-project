@@ -1,16 +1,18 @@
 // Many real beaches at once (web/seas.html in development, /tools/seas for admins), to look at their sea (lib/sea.ts, lib/glSea.ts) as the
 // worlds really have it, not a scene set by hand (the owner's rule for the skies: web/skies.html): each a world by its
-// seed at a moment of its own day, its own weather, the whole scene drawn by the game, one after the other on one stage,
-// each then laid on the sheet.
+// seed at a moment of its own day, its own weather, the whole scene drawn by the game: one filling the window, the next at a
+// click (the owner's request, 2026-12-07: the sheet's were too small); or, with ?sheet or anything below, one after the
+// other on one stage, each then laid on the sheet.
 // ?seeds=54,4 (&ats=mxav7cry,...: at those moments, as the labels have them; or &from=1: the first `count` beaches from there) &count=12 &hour=6 (none: the hours in turn) &day=0
 // &wind=8,20 (each world at its first moment with such a wind at the gate, m/s) &sun=-4,12 (and its sun that high) &lamp=sun or moon (and the sun, or a bright moon at night, up in the middle of the view) &weather=storm (that
 // one for all) &film=700 (one place, then again every so many ms, `count` times) &variant=cliffs &tweaks=wind:0.8,rain:0.5 (lib/weatherTweaks.ts) &gate &bare (without what stands round the gate) &view=390,844 (a screen of that size: a phone, a big one) &stage (the first one, as that screen shows it) &svg (as the browser draws it) &cols=2 &crop=x,y,w,h (of 1920 x 1080) &settle=900 (ms each)
 import { biomeColors, seededPlanet, skyClock, variantOf, weatherAt, windAt, type Environment, type Rgb, type WeatherKind } from '@stargate/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../app.css';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { PlanetScene } from '../features/PlanetScene.tsx';
+import { SceneStage } from '../features/SceneStage.tsx';
 import { CompositorContext } from '../features/useGlCanvas.ts';
 import type { Veil } from '../lib/gateLight.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
@@ -120,9 +122,10 @@ function Seas() {
     };
   }, [sheet, compositor, nth]);
   const keep = q.has('stage');
+  const left = places.length - nth;
   return (
     <>
-      <div style={{ position: 'fixed', left: 0, top: 0, width: WIDTH, height: HEIGHT, transform: `scale(${keep ? innerWidth / VIEW_W : 0.05})`, transformOrigin: '0 0', zIndex: 2 }}>
+      <div style={{ position: 'fixed', left: 0, top: 0, width: WIDTH, height: HEIGHT, transform: `scale(${keep ? innerWidth / VIEW_W : 0.05})`, transformOrigin: '0 0', zIndex: keep ? 2 : 0 }}>
         <PlanetScene
           planet={{ seed: place.seed, colors, alarm: false }}
           environment={place.env}
@@ -144,8 +147,52 @@ function Seas() {
         )}
       </div>
       <canvas ref={setSheet} width={innerWidth} height={Math.ceil(places.length / cols) * (tile.h + 3)} style={{ position: 'relative', zIndex: 1, background: '#111', display: keep ? 'none' : 'block' }} />
+      {!keep && (
+        <div style={BAR}>
+          <a href={location.pathname} style={{ color: '#ee7f4f' }}>
+            One at a time
+          </a>
+          {left > 0 && <span>Drawing {places.length - left + 1} of {places.length}</span>}
+        </div>
+      )}
     </>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Seas />);
+const BAR: CSSProperties = { position: 'fixed', zIndex: 3, left: '50%', bottom: 12, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', background: 'rgba(30, 28, 28, 0.85)', color: '#e6dcd2', font: "14px 'Exo 2', sans-serif", whiteSpace: 'nowrap' };
+const BUTTON: CSSProperties = { padding: '4px 12px', font: 'inherit', color: 'white', background: 'rgb(83, 81, 81)', border: 'solid 2px rgb(61, 45, 37)', borderRadius: 4, cursor: 'pointer' };
+
+/** One beach filling the window, as the game shows it, its sea moving; the others at a click. */
+function OneSea() {
+  const [nth, setNth] = useState(0);
+  const [[w, h], setSize] = useState([innerWidth, innerHeight]);
+  useEffect(() => {
+    const measure = () => setSize([innerWidth, innerHeight]);
+    addEventListener('resize', measure);
+    return () => removeEventListener('resize', measure);
+  }, []);
+  const place = places[nth]!;
+  const planet = useMemo(() => ({ seed: place.seed, colors: { ...biomeColors(place.env, place.seed), sky: '#87ceeb' }, alarm: false }), [place]);
+  const go = (by: number) => setNth((nth + by + places.length) % places.length);
+  return (
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
+      <SceneStage away={false} planet={planet} environment={place.env} time={place.at} frame={{ width: Math.max(1920, w), height: Math.max(1080, h), viewportWidth: w, viewportHeight: h }} gate={{ cx: w / 2, top: Math.round(h * 0.05), size: Math.min(650, w) }} gl />
+      <div style={BAR}>
+        <button type="button" style={BUTTON} onClick={() => go(-1)}>
+          Previous
+        </button>
+        <span>
+          {nth + 1} of {places.length}: seed {place.label.split(' · ').slice(0, -1).join(', ')}
+        </span>
+        <button type="button" style={BUTTON} onClick={() => go(1)}>
+          Next
+        </button>
+        <a href="?sheet" style={{ color: '#ee7f4f' }}>
+          All at once
+        </a>
+      </div>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(q.size > 0 ? <Seas /> : <OneSea />);

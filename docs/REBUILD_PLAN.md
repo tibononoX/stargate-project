@@ -1045,6 +1045,12 @@ Done. The site's home page, `/`, is the hub: every tool made so far, and whateve
   fails if a tool's module would end up with the game.
 - The tuners and benches, until then development pages, are built too, at `/tools/<name>`. They need nothing the site's CSP refuses.
 - Admins have a "Tools" link in the settings window. In development nothing is guarded.
+- **The planet editor up to the viewer's standards** (the owner, the same day): one stage and one set of controls for both
+  (`web/src/features/world/`): the time bar, the soundscape and its volume, the character, the weather by hand and the puddles for
+  admins, the search, what isn't saved in blue, Save and Undo always in sight. Sign-up has the stage and its time bar, silent.
+- **The biome explorer**, in place of the lands' sheet: every biome and look on real worlds found by trying seeds, one at a time
+  or all at once. **Seas** shows one beach filling the window, the others at a click.
+- **The address book** keeps its filters in the browser; the current planet can be a favourite.
 
 ### Out of scope until parity ships
 

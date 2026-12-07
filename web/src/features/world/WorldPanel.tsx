@@ -69,13 +69,13 @@ import { StarMapStill } from '../StarMapStill.tsx';
 import { Check, Group, LogSlider, Pick, Slider } from './controls.tsx';
 import { AirFacts, BodyFacts, DayFacts, LandFacts, SystemFacts, SystemPlanets, duration, percent } from './facts.tsx';
 
-// The viewer's control keys (viewer/conditions.ts controlValues), for the sections' marks: a section shows changed
+// The controls' keys (lib/look.ts worldValues and editedControls, viewer/conditions.ts controlValues), for the sections' marks: a section shows changed
 // when any control in it is.
 const STAR_KEYS = ['stars', 'starTemperature', 'insolation'];
 export const GIANT_KEYS = ['giant', 'giantSize', 'giantAltitude', 'giantAcross', 'giantTilt', 'giantColor', 'giantStorm', 'rings', 'ringWidth', 'ringOpen'];
-const AIR_KEYS = ['sky', 'pressure', 'dust', 'haze', 'clouds', ...GASES.map((g) => `gas:${g}`)];
+const AIR_KEYS = ['sky', 'paintedSky', 'pressure', 'dust', 'haze', 'clouds', ...GASES.map((g) => `gas:${g}`)];
 const YEAR_KEYS = ['yearHours', 'yearTilt', 'yearPhase'];
-const DAY_KEYS = ['dayLength', 'latitude', 'moons', ...YEAR_KEYS];
+const DAY_KEYS = ['dayLength', 'locked', 'localTime', 'latitude', 'moons', ...YEAR_KEYS];
 const LAND_KEYS = ['biome', 'variant', 'rock', 'mount', 'detail'];
 const PLANET_KEYS = ['radius', 'possible', ...AIR_KEYS, ...DAY_KEYS, ...LAND_KEYS];
 const SYSTEM_KEYS = ['planet', 'seed', ...STAR_KEYS, ...GIANT_KEYS, ...PLANET_KEYS];
@@ -119,7 +119,7 @@ export type WorldPanelProps = {
   /** Kept to what such a world can be (shared limits.ts): a box only the full panel shows. */
   possible: boolean;
   onPossible: (possible: boolean) => void;
-  /** Whether any of these controls differs from what was saved (the viewer's marks); none: nothing marked. */
+  /** Whether any of these controls differs from what was saved (their marks in blue); none: nothing marked. */
   ch?: (...keys: string[]) => boolean;
   /** The world whose star system the map draws (the viewer's, with the giant it shows), and that giant as its sky has it. */
   systemEnv?: Environment;
@@ -165,7 +165,7 @@ export function WorldPanel(props: WorldPanelProps) {
       )}
       {full && (
         <Group id={id('giant')} title="Gas giant" changed={ch(...GIANT_KEYS)}>
-          {props.giant ?? <GiantEditor env={env} seed={seed} onEnv={apply} />}
+          {props.giant ?? <GiantEditor env={env} seed={seed} onEnv={apply} ch={ch} />}
         </Group>
       )}
       <Group id={id('planet')} title="Planet (the gate's world)" changed={ch(...PLANET_KEYS)} tip="The weather, the puddles and the snow follow this world's air, warmth and biome, through their own cycles.">
@@ -418,6 +418,7 @@ function DayEditor({ env, seed, now, ids, ch, localTime, setEnv }: { env: Enviro
       {localTime && env.day.locked === undefined && (
         <Slider
           label="Local time now"
+          changed={ch('localTime')}
           value={hour}
           min={0}
           max={23.99}
@@ -495,7 +496,7 @@ function LandEditor({ env, seed, now, ch, setEnv }: { env: Environment; seed: nu
  * The gas giant the world orbits, set by hand (admins): the seed's, none, or one chosen part by part (its model,
  * size and so orbit, colour, tilt, storm, rings), each part not chosen the seed's; it moves in the sky as any does.
  */
-function GiantEditor({ env, seed, onEnv }: { env: Environment; seed: number; onEnv: (next: Environment) => void }) {
+function GiantEditor({ env, seed, onEnv, ch }: { env: Environment; seed: number; onEnv: (next: Environment) => void; ch: (...keys: string[]) => boolean }) {
   const chosen = env.giant;
   const seeds = planetGiant(seed, { ...env, world: undefined });
   const shown = planetGiant(seed, env);
@@ -515,31 +516,33 @@ function GiantEditor({ env, seed, onEnv }: { env: Environment; seed: number; onE
     <>
       <Pick
         label="It orbits"
+        changed={ch('giant')}
         value={mode}
         options={[['seed', `The seed's (${seeds ? GIANT_LABELS[seeds.kind] : 'no giant'})`], ['none', 'No giant'], ['chosen', 'A giant of my choosing']] as const}
         onChange={(v) => setGiant(v === 'seed' ? undefined : v === 'none' ? 'none' : {})}
       />
       {mode === 'chosen' && shown && (
         <>
-          <Pick label="Model" value={choice.kind ?? ''} options={[['', `The seed's (${GIANT_LABELS[shown.kind]})`], ...GIANT_KINDS.map((k) => [k, GIANT_LABELS[k]] as const)] as const} onChange={(k) => (k ? setPart({ kind: k }) : without('kind'))} />
-          <Slider label="Size in the sky" value={shown.size} min={45} max={620} step={5} shown={`${Math.round(shown.size)} px, ${GIANT_ORBIT_LABELS[orbitOfSize(shown.size)]}`} onChange={(size) => setPart({ size })} />
-          <label className="vw-row">
+          <Pick label="Model" changed={ch('giant')} value={choice.kind ?? ''} options={[['', `The seed's (${GIANT_LABELS[shown.kind]})`], ...GIANT_KINDS.map((k) => [k, GIANT_LABELS[k]] as const)] as const} onChange={(k) => (k ? setPart({ kind: k }) : without('kind'))} />
+          <Slider label="Size in the sky" changed={ch('giantSize')} value={shown.size} min={45} max={620} step={5} shown={`${Math.round(shown.size)} px, ${GIANT_ORBIT_LABELS[orbitOfSize(shown.size)]}`} onChange={(size) => setPart({ size })} />
+          <label className={ch('giantColor') ? 'vw-row vw-changed' : 'vw-row'}>
             <span>Colour</span>
             <input type="checkbox" checked={choice.color !== undefined} onChange={(e) => (e.target.checked ? setPart({ color: hexOf(giantColor(shown)) }) : without('color'))} title="A colour of my choosing" />
             <input type="color" value={choice.color ?? hexOf(giantColor(shown))} disabled={choice.color === undefined} onChange={(e) => setPart({ color: e.target.value })} />
           </label>
-          <Slider label="Tilt" value={shown.tilt} min={-70} max={70} step={1} shown={`${Math.round(shown.tilt)}°`} onChange={(tilt) => setPart({ tilt })} />
-          <Pick label="Great storm" value={choice.storm === undefined ? '' : choice.storm ? 'yes' : 'no'} options={[['', `The seed's (${shown.spot ? 'one' : 'none'})`], ['yes', 'One'], ['no', 'None']] as const} onChange={(v) => (v ? setPart({ storm: v === 'yes' }) : without('storm'))} />
+          <Slider label="Tilt" changed={ch('giantTilt')} value={shown.tilt} min={-70} max={70} step={1} shown={`${Math.round(shown.tilt)}°`} onChange={(tilt) => setPart({ tilt })} />
+          <Pick label="Great storm" changed={ch('giantStorm')} value={choice.storm === undefined ? '' : choice.storm ? 'yes' : 'no'} options={[['', `The seed's (${shown.spot ? 'one' : 'none'})`], ['yes', 'One'], ['no', 'None']] as const} onChange={(v) => (v ? setPart({ storm: v === 'yes' }) : without('storm'))} />
           <Pick
             label="Rings"
+            changed={ch('rings')}
             value={rings === undefined ? '' : rings === 'none' ? 'none' : (rings.material ?? '')}
             options={[['', `The seed's (${shown.rings ? RING_LABELS[shown.rings.material] : 'none'})`], ['none', 'None'], ...RING_MATERIALS.map((m) => [m, capital(RING_LABELS[m])] as const)] as const}
             onChange={(v) => (!v ? without('rings') : v === 'none' ? setPart({ rings: 'none' }) : setPart({ rings: { ...(typeof rings === 'object' ? rings : {}), material: v } }))}
           />
           {typeof rings === 'object' && shown.rings && (
             <>
-              <Slider label="Ring width" value={shown.rings.outer - shown.rings.inner} min={0.05} max={2} step={0.01} shown={`× ${(shown.rings.outer - shown.rings.inner).toFixed(2)} its radius`} onChange={(width) => setPart({ rings: { ...rings, width } })} />
-              <Slider label="Rings open" value={shown.rings.open} min={0.02} max={0.6} step={0.01} shown={`${Math.round(shown.rings.open * 100)} %`} onChange={(open) => setPart({ rings: { ...rings, open } })} />
+              <Slider label="Ring width" changed={ch('ringWidth')} value={shown.rings.outer - shown.rings.inner} min={0.05} max={2} step={0.01} shown={`× ${(shown.rings.outer - shown.rings.inner).toFixed(2)} its radius`} onChange={(width) => setPart({ rings: { ...rings, width } })} />
+              <Slider label="Rings open" changed={ch('ringOpen')} value={shown.rings.open} min={0.02} max={0.6} step={0.01} shown={`${Math.round(shown.rings.open * 100)} %`} onChange={(open) => setPart({ rings: { ...rings, open } })} />
             </>
           )}
           <p className="vw-note">Each part left to the seed is rolled by it; the giant rises, sets or sways in the sky as any does.</p>

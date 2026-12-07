@@ -79,7 +79,7 @@ textarea {
 
 /* Dropdowns in the menus' style (the owner's request): the buttons' grey and dark border, an orange arrow (two
    gradient triangles, no image), the active button's orange edge when focused; their list in the panels' colours.
-   The scene viewer uses them too (viewer.css). */
+   The scene viewer uses them too (world.css). */
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -1007,7 +1007,8 @@ input[type='checkbox']:disabled {
 
 /* Where we are: pinned above the list, its point of origin beside its address. */
 .addressBook .abHere {
-  padding: 4px 10px 5px;
+  position: relative;
+  padding: 4px 40px 5px 10px;
   border-bottom: solid 1px rgb(116, 98, 83);
   background-color: rgb(56, 54, 54);
   border-left: solid 3px rgb(238, 127, 79);
@@ -1954,7 +1955,8 @@ input[type='checkbox']:disabled {
   border-color: rgb(194, 42, 42);
 }
 
-.auth-card button:not(.link):not(.dhd-glyph),
+/* (Not the world panel's, in the settings window: they are the scene viewer's, features/world/world.css.) */
+.auth-card button:not(.link):not(.dhd-glyph):where(:not(.world-panel *)),
 .form .row > button:not(.link) {
   width: fit-content;
   padding: 4px 12px;

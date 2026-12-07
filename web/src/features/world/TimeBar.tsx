@@ -1,9 +1,10 @@
-// The scene viewer's time bar, over the render's foot (the owner's requests): live, or a moment picked by hand, held or
+// The time bar over a render's foot (the scene viewer's, the planet editor's, sign-up's; the owner's requests): live, or a moment picked by hand, held or
 // played on from there at its real pace or faster (play.ts); the day before and after; the hour on a slider.
 import { skyClock, type Environment } from '@stargate/shared';
 import type { CSSProperties } from 'react';
-import { planetClock } from '../lib/state.ts';
-import { hourAndDay } from './conditions.ts';
+import { planetClock } from '../../lib/state.ts';
+import { hourAndDay } from '../../lib/look.ts';
+import { serverNow } from '../../lib/store.ts';
 import { dayAt, SPEEDS, usePlayTime, type Play } from './play.ts';
 
 const Icon = ({ d }: { d: string }) => (
@@ -27,13 +28,14 @@ export function TimeBar({ env, seed, live, play, time, style, onLive, onHold, on
   onHold: () => void;
   /** Played on from where it is, this many times the real pace. */
   onPlay: (speed: number) => void;
-  onHour: (hour: number) => void;
+  /** None: its hour never moves (a tidally locked world's). */
+  onHour: ((hour: number) => void) | undefined;
   onDays: (days: number) => void;
 }) {
   const dayMs = env.day.minutes * 60_000;
   const now = usePlayTime(play, dayMs) ?? time;
   const { hour } = skyClock(env, seed, now);
-  const { days } = hourAndDay(env, now);
+  const { days } = hourAndDay(env, now, serverNow());
   const locked = env.day.locked !== undefined;
   const moving = live || play !== null;
   return (
@@ -69,7 +71,7 @@ export function TimeBar({ env, seed, live, play, time, style, onLive, onHold, on
         </button>
       )}
       <span className="vw-slider vw-timebar-hour">
-        <input type="range" aria-label="Hour" min={0} max={24} step={0.05} value={hour} style={{ '--fill': `${(hour / 24) * 100}%` } as CSSProperties} onChange={(e) => onHour(e.target.valueAsNumber)} />
+        <input type="range" aria-label="Hour" min={0} max={24} step={0.05} value={hour} style={{ '--fill': `${(hour / 24) * 100}%` } as CSSProperties} disabled={!onHour} onChange={(e) => onHour?.(e.target.valueAsNumber)} />
       </span>
     </div>
   );

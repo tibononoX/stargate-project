@@ -1,0 +1,97 @@
+/* The biome explorer: the scene viewer's stage and panel (features/world/world.css), the list of the biomes, the sheet. */
+.be-scene,
+.be-sheet {
+  position: absolute;
+  inset: 0;
+}
+.be-sheet {
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 10px;
+  overflow-y: auto;
+  background: #111;
+}
+.be-sheet button {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgb(214, 214, 214);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.be-sheet button:disabled {
+  cursor: default;
+}
+.be-sheet canvas {
+  display: block;
+  width: 100%;
+  background: rgb(28, 27, 27);
+  outline: solid 2px transparent;
+}
+.be-sheet button:not(:disabled):hover canvas,
+.be-sheet button:focus-visible canvas {
+  outline-color: rgb(231, 89, 26);
+}
+.be-sheet span {
+  display: block;
+  padding: 3px 0;
+}
+.be-all {
+  align-items: center;
+}
+.be-biomes {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.be-biomes button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.be-biomes li > button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 2px 8px;
+  border: none;
+  border-left: solid 3px transparent;
+  background: none;
+  text-align: left;
+}
+.be-biomes li > button:hover {
+  background: rgb(83, 81, 81);
+}
+.be-biomes output {
+  color: rgb(170, 165, 160);
+  font-variant-numeric: tabular-nums;
+}
+.be-biomes .be-on > button {
+  border-left-color: rgb(231, 89, 26);
+  color: white;
+  font-weight: 600;
+}
+.be-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 0 6px 11px;
+}
+.be-looks button {
+  padding: 1px 8px;
+  border: solid 1px rgb(116, 98, 83);
+  border-radius: 10px;
+  background: rgb(83, 81, 81);
+}
+.be-looks button:hover {
+  border-color: rgb(238, 127, 79);
+}
+.be-looks .be-look-on {
+  border-color: rgb(231, 89, 26);
+  color: rgb(255, 160, 115);
+}

@@ -65,7 +65,7 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   imports from there): a tool made in another folder is added to its list. In development nothing is guarded.
 - **The "?" descriptions stay true** (the owner's rule, 2026-12-06): any change to what a setting does, to what a section
   holds or to how the game behaves updates the "?" texts about it in the same change (`<HelpTip>` in the settings window;
-  `tip` on `Group` and `Pick`, and the `note`s of `viewer/WeatherEditor.tsx`, in the viewer and the planet editor). Figures
+  `tip` on `Group` and `Pick`, and the `note`s of `features/world/WeatherEditor.tsx`, in the viewer and the planet editor). Figures
   in them come from the code, not typed in. `web/test/tips.test.ts` lists the settings they are about: one added, renamed or
   taken away fails there until its text is read again; a change of behaviour alone it can't see, so search the texts for it.
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
@@ -481,7 +481,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       sizes, added as light, stronger in thick air; the halos drawn by hand round lights left out in
                       the one canvas, the sky's glare and the glows in the air kept) + features/GlCompositor.tsx (useCompositor:
                       the canvas, made anew when a lost context comes back); PlanetScene's `onCompositor`: the page
-                      draws its gate in the scene's canvas (GatePage, the viewer, WorldStage, the day/night bench put
+                      draws its gate in the scene's canvas (GatePage, the viewer's and the editor's stage, the day/night bench put
                       GateArt under CompositorContext), and what stands in front of the gate joins it; Earth has the
                       canvas for its gate alone; the old SVG and CSS clouds and aurora are gone (the card's only);
                       src/tuner/glCompare.ts compares the land (sweep)
@@ -506,12 +506,14 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       features/world (one editor, the owner's request: WorldPanel.tsx the world panel, the
                       pyramid: Star system (seed, map, facts, the stars by hand: layout, kinds, temperatures, a black
                       hole's disc, separation, light; the gas giant) › Planet (body, air, day and year, landscape),
-                      `full` the controls, else the facts; the viewer's panel too; WorldStage.tsx the render (drawn at
-                      its box's shape, 1080 game pixels high), stacked and sticky at the top while the panel scrolls
-                      (the settings window, /planet), or split as the viewer (sign-up: the render filling the left,
-                      the form a panel on the right; stacked under 800 px); WorldEditor.tsx stage + panel + seed by
-                      rights (`stage={false}`: the panel alone), for signup and
-                      features/PlanetEditor.tsx, the editor: the settings' "Your planet" tab and
+                      `full` the controls, else the facts; the viewer's panel too; what the viewer has the editor has, of the same
+                      parts (the owner's request, 2026-12-07): StageView.tsx the stage of the viewer, the editor, sign-up and the
+                      biome explorer (a screen scaled to fit, or filling its box; the map, the time bar, and where asked the
+                      volume and soundscape, the character), useMoment.ts its time, TimeBar.tsx + play.ts, Stage.tsx,
+                      LookControls.tsx what it is looked at under (weather, aurora, puddles, gate; lib/look.ts, never saved),
+                      WeatherEditor.tsx, find.ts the panels' search; WorldEditor.tsx the panel + seed by rights, for signup and
+                      features/PlanetEditor.tsx, the editor: Save, Undo and the search kept in sight, what isn't saved in blue
+                      (lib/look.ts `editedControls`); the settings' "Your planet" tab (the render on top, the game's own sound) and
                       pages/PlanetEditorPage.tsx at /planet; controls.tsx, facts.tsx, world.css), features/SettingsPanel.tsx
                       (the settings window: Display (frame rate limit, the browser running the animations, the graphics card drawing the landscape (on by default), fps counter, performance log and overlay), Sound (the master volume, every sound under it; the chat's bell, the planets' ambient sound and its volume under the master), Your planet (the super admin picks any planet),
                       Accounts (super admin only: features/AccountsPanel.tsx)); lib/rights.ts: what the editor offers, and
@@ -537,8 +539,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
                       (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
                       (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, on the hub): real beaches
-                      at their own hours and weather (?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, on the hub): many planets' land at
-                      once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
+                      at their own hours and weather, one filling the window, or a sheet of them (?sheet, ?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, on the hub):
+                      the biome explorer (BiomeExplorer.tsx, /tools/biomes: every biome and look on real worlds, one or all at once),
+                      or many planets' land at once (?biomes, &seeds or &variants, &hour, &gate, &crop, &gl, &compare)
                       /galaxyexplorer (src/galaxy, its own lazy chunk, on the hub, admins only, noindex, no game session; docs/GATE_SYSTEM.md, a draft): the galaxy explorer, how an address names a place
                       (system.ts), where the gates could be (net.ts), measured (measure.ts); the canon worlds in their place by
                       their game addresses (atlas.ts), who holds what, era by era (powers.ts; shared loreFactions.ts,
@@ -551,7 +554,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       load from Windows and writes a summary (scripts/bench/summarize.mjs)
                       /viewer (src/viewer, its own lazy chunk, on the hub, admins only, noindex, no game session): the scene
                       viewer, any planet or seed under conditions picked by hand (biome and its look or season, hour,
-                      day, weather (its kind, and Weather by hand, viewer/WeatherEditor.tsx + lib/weatherTweaks.ts:
+                      day, weather (its kind, and Weather by hand, features/world/WeatherEditor.tsx + lib/weatherTweaks.ts:
                       every number of the weather and its clouds, the weather's parts and cloud layers, then each
                       deck, the heaped clouds (cloud base, how many, spacing, height, tropopause, anvils), the
                       lenses, set over what the weather makes; in presets and share links; its soundscape hears
@@ -560,9 +563,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       gate, screen size, drawn by the graphics card or the browser (default: the player's setting); a time bar over
                       the render's foot: live or not, the day, the hour, the panel's own settings; the game's master volume
                       over its top, centred, as on the gate page: features/VolumeControl.tsx, with a mute, settings `muted`, `heardVolume`;
-                      viewer/Stage.tsx its picture; viewer/play.ts + TimeBar.tsx: its time live, held, or played on at 1, 10, 60 or
+                      features/world/play.ts + TimeBar.tsx: its time live, held, or played on at 1, 10, 60 or
                       300 times the real pace, lightning and sound keeping the real time, a day never under 4 s; `roll` and `back`, a
-                      new seed at once; viewer/find.ts + lib/find.ts its panel's search; features/SearchSelect.tsx for lists over 12
+                      new seed at once; features/world/find.ts + lib/find.ts its panel's search; features/SearchSelect.tsx for lists over 12
                       choices; `Group` and `Pick` `tip` a "?"; test/tips.test.ts)
                       lib/character/ + features/CharacterLayer.tsx (the experimental character, docs/CHARACTER_PLAN.md, the owner's
                       request, 2026-12-06; Settings > Experimental, off by default; a man or a woman, settings `figure`): ground.ts (the
