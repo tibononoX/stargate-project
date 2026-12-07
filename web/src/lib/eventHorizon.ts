@@ -204,6 +204,26 @@ float noise(vec3 x) {
 }
 `;
 
+/** GLSL (after NOISE and ZERO_GLSL, version 300): the water of the event horizon and of the vortex. */
+export const SLOPED = `// The same noise and how it slopes (xyz; the noise itself, about -0.9 to 0.9, in w).
+vec4 sloped(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec3 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  vec4 sum = vec4(0.0);
+  for (int c = 0; c < 8 + u_zero; c++) {
+    vec3 at = vec3(c & 1, (c >> 1) & 1, c >> 2);
+    vec3 g = hash3(i + at);
+    float v = dot(g, f - at);
+    vec3 w = mix(1.0 - u, u, at);
+    vec3 dw = du * (2.0 * at - 1.0);
+    sum += vec4(g * w.x * w.y * w.z + v * dw * w.yxx * w.zzy, v * w.x * w.y * w.z);
+  }
+  return sum;
+}
+`;
+
 /** The phase's range, for packing it into two bytes (the noise is about 0.5 ± 0.91, so 7× + 3× lies in -4.1…14.1). */
 const PHASE = `
 #define PHASE_LOW 5.0
@@ -391,24 +411,7 @@ uniform vec4 u_whiten;
 uniform vec2 u_spill;
 ${ZERO_GLSL}
 ${NOISE}
-// The same noise and how it slopes (xy; the noise itself, about -0.9 to 0.9, in w).
-vec4 sloped(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec3 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-  vec4 sum = vec4(0.0);
-  for (int c = 0; c < 8 + u_zero; c++) {
-    vec3 at = vec3(c & 1, (c >> 1) & 1, c >> 2);
-    vec3 g = hash3(i + at);
-    float v = dot(g, f - at);
-    vec3 w = mix(1.0 - u, u, at);
-    vec3 dw = du * (2.0 * at - 1.0);
-    sum += vec4(g * w.x * w.y * w.z + v * dw * w.yxx * w.zzy, v * w.x * w.y * w.z);
-  }
-  return sum;
-}
-// The wave s behind its front: a few broad crests, each lower than the one before it.
+${SLOPED}// The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
   return sin(s * 17.0 * u_ring.x) * exp(-2.6 * s * u_ring.y) * smoothstep(0.0, 0.16, s * u_ring.x);
 }

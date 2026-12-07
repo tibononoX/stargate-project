@@ -75,7 +75,7 @@ export const VORTEX_DEFAULTS = {
   flecks: 1.55, fleckSize: 1, gather: 1.26, gatherRush: 1.9, fleckFront: 1.08, fleckSides: 0.58, twinkle: 1.8,
   glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
-  size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, water: 0.1, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, flow: 1,
+  size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, detail: 1, sparkle: 1, fineness: 1.3, flow: 1,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -141,11 +141,13 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'billows', label: 'Bubbles', min: 0, max: 1, step: 0.01, hint: 'how far they stand out over one another' },
       { key: 'streaks', label: 'Streaks', min: 0, max: 1, step: 0.01, hint: 'on its sides, the way it flows; patches on its front' },
       { key: 'blue', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: whiter, right: bluer' },
-      { key: 'water', label: 'Water', min: 0, max: 1, step: 0.01, hint: 'the blue light inside it, and the glints along its bubbles' },
       { key: 'frayed', label: 'Edge', min: 0, max: 1, step: 0.01, hint: 'left: clean, right: frayed' },
       { key: 'edge', label: 'Edge blur', min: 0, max: 1, step: 0.01, hint: 'its outline only, its inside stays crisp' },
       { key: 'merge', label: 'Merged', min: 0, max: 1, step: 0.01, hint: 'left: each bubble on its own, right: one mass, only its outline bumpy' },
       { key: 'patches', label: 'Patches', min: 0.3, max: 3, step: 0.05, hint: 'the shades that run over the merged bubbles: left big, right small' },
+      { key: 'detail', label: 'Detail', min: 0, max: 2, step: 0.05, hint: 'its fine water: left flat shades, right frothy at every size' },
+      { key: 'sparkle', label: 'Glints', min: 0, max: 2.5, step: 0.05, hint: 'the light caught by its small waves, as on the open surface' },
+      { key: 'fineness', label: 'Fineness', min: 0.3, max: 3, step: 0.05, hint: 'how small its waves and glints are: left big, right small' },
     ],
     behaves: [{ key: 'flow', label: 'Flow', min: 0, max: 3, step: 0.05, hint: 'how fast those shades run over it' }],
   },
@@ -439,7 +441,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; water: number; frayed: number; fabric: number; merge: number; patches: number; flow: number };
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number };
 
 /** How far out it is, m (0: in). */
 export function reachAt(t: number, { length }: Pick<Shape, 'length'>): number {
@@ -574,11 +576,13 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       lumpSize: 1.7 * share(VARIES.lumpSize),
       streaks: p.streaks,
       blue: clamp01(p.blue + 0.05 * swing()),
-      water: p.water,
       frayed: p.frayed,
       fabric: p.fabric,
       merge: p.merge,
       patches: p.patches,
+      detail: p.detail,
+      sparkle: p.sparkle,
+      fineness: p.fineness,
       flow: p.flow,
     },
     // (It leans to either side, and up more than down: below is the ground.)

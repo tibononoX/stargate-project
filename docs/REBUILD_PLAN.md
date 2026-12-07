@@ -651,7 +651,9 @@ and clips (references only: nothing taken from them, none in the repo).
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
   fills the gaps. Merged into one mass (`merge`, the owner's request: each stood out as it moved): one pattern
-  runs over them all, shaded as the whole dome is, only the outline bumpy. Four flat tones, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. A light as
+  runs over them all, shaded as the whole dome is, only the outline bumpy. Its skin is the open event horizon's own fine water (the owner's request): small
+  waves of three sizes (`SLOPED`) that catch the light inside it where they tilt just so, over steel-blue folds (`detail`,
+  `sparkle`, `fineness`). Four flat tones, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. A light as
   the event horizon is (the owner's rule): solid, nothing shows through it; white where it is deep, bluer at its edges, never lit
   from above; as much of it blooms (`HORIZON_BLOOM`). Behind it the
   disc is never still (the owner's request, `stirAt`): its flakes churn, its fabric trembles in broad waves, and the flecks it began
