@@ -41,23 +41,23 @@ const along = (ms: number, from: number, to: number) => (to <= from ? Number(ms 
 // ------------------------------------------------------------------------------------------ when, and what is tuned
 
 /**
- * When each thing happens, ms from the gate's opening, and from its closing (the gateClose sound). The flecks come first, a little
- * before the gateOpen sound (`sound`), and go on for 0.9 s; the rest is on that sound's own hits (the owner, 2026-12-07): it booms
- * 0.55 s in (the white comes over the flecks), again at 1.25 (the vortex, well out of it by then), and swells from 2.55 (it is
- * sucked back in).
+ * When each thing happens, ms from the gate's opening, and from its closing (the gateClose sound). All set by the owner along
+ * the gateOpen sound (`sound`; 2026-12-07, in the tool), which booms 0.55 s in, again at 1.25, and swells from 2.55: the first
+ * flecks just before it, the white over them, the vortex out, sucked back in. Nothing shows until the first flecks: the pages
+ * have the sound ready meanwhile (TIMINGS.openSound).
  */
 const SOUND = TIMINGS.openSound;
 export const WHEN_DEFAULTS = {
-  flecks: 0,
+  flecks: SOUND - 10,
   sound: SOUND,
-  flare: SOUND + 480,
-  white: SOUND + 780,
-  burst: SOUND + 1000,
-  full: SOUND + 1450,
-  back: SOUND + 2200,
-  flat: SOUND + 2900,
-  clear: SOUND + 3620,
-  calm: SOUND + 5000,
+  flare: SOUND + 620,
+  white: SOUND + 940,
+  burst: SOUND + 1050,
+  full: SOUND + 1820,
+  back: SOUND + 2470,
+  flat: SOUND + 3140,
+  clear: SOUND + 3850,
+  calm: SOUND + 6000,
 };
 /** The flecks gather over this long; from then on they keep coming and going, a few more all the time, ms. */
 const GATHER = 480;
@@ -76,7 +76,7 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
  * The owner's settings (2026-12-07). Its size (1: as big as in the show), how far its bubbles stand out, how streaked,
  * blue, clear as water and frayed it is, how far the disc stretches with it, the flecks.
  */
-export const VORTEX_DEFAULTS = { size: 1, billows: 0, streaks: 0.1, blue: 0.64, water: 0.11, frayed: 0.5, fabric: 0.5, flecks: 1 };
+export const VORTEX_DEFAULTS = { size: 1, billows: 0.08, streaks: 0.64, blue: 0.39, water: 0.1, frayed: 0.3, fabric: 0.59, flecks: 1.4 };
 export type VortexParams = typeof VORTEX_DEFAULTS;
 export const VORTEX_SLIDERS: { key: keyof VortexParams; label: string; min: number; max: number; step: number; hint: string }[] = [
   { key: 'size', label: 'Size', min: 0.4, max: 1.2, step: 0.01, hint: 'the biggest it gets' },
@@ -258,12 +258,19 @@ export function puffsOf({ seed }: Pick<Own, 'seed'>): Puff[] {
   }));
 }
 
-/** How far its flux has come: with the way it goes, on as it stands out there, and on as it is drawn back (never back itself: it would be a film run backwards). */
+/**
+ * How far its flux has come: with the way it goes, and on as it stands out there, slower and slower; then it is sucked back in,
+ * faster and faster (the owner's request, 2026-12-07: it looks reversed). Each puff goes back its own way (placePuffs): never the
+ * way out played backwards.
+ */
 const WAY = 1.5;
 const ROLLS = 1.6;
-const CHURNS = 0.9;
+const SUCKED = 2.1;
+/** The last of its way out, over which it slows to a stop. */
+const SLOWS = 0.25;
+const rolled = (k: number) => k - (0.5 * Math.max(0, k - 1 + SLOWS) ** 2) / SLOWS;
 export const fluxAt = (ms: number, p: Pick<Shape, 'length'>): number =>
-  ms < WHEN.back ? (WAY * reachAt(ms, p)) / p.length + ROLLS * along(ms, WHEN.burst, WHEN.back) : WAY + ROLLS + CHURNS * along(ms, WHEN.back, WHEN.flat);
+  ms < WHEN.back ? (WAY * reachAt(ms, p)) / p.length + ROLLS * rolled(along(ms, WHEN.burst, WHEN.back)) : WAY + ROLLS * rolled(1) - SUCKED * along(ms, WHEN.back, WHEN.flat) ** 1.4;
 /** How turbulent it is, 0 to 1: dragged back in, it churns, but keeps its form (the owner: never spiky). */
 export const turbulentAt = (ms: number): number => smooth(along(ms, WHEN.back - 150, WHEN.back + 400));
 
@@ -276,7 +283,10 @@ const CARRIED = 0.95;
 export const ROUGH = 0.05;
 /** The puffs to draw at a moment, written into `into`: how many. `reach`: how far out it is. */
 export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own, 'shape' | 'lean'>, ms: number, reach: number, into: Float32Array): number {
-  const flux = fluxAt(ms, p);
+  // (Sucked back: how much of its flux it has given back, and how far along that is.)
+  const most = ms > WHEN.back ? fluxAt(WHEN.back, p) : fluxAt(ms, p);
+  const given = most - fluxAt(ms, p);
+  const gone = smooth(along(ms, WHEN.back, WHEN.flat));
   const wide = widthAt(ms);
   const cap = CAP * wide;
   const rough = turbulentAt(ms);
@@ -285,9 +295,11 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
   for (const puff of puffs) {
     // (Each swings about its own way.)
     const swings = (i: number) => rough * Math.sin((ms / 1000) * (6 + 5 * ((puff.seed * 7 + i * 0.37) % 1)) + puff.seed * 50 + i * 2.1);
-    const age = flux * puff.pace - puff.after;
+    // (On its way back each goes at its own pace, to its own place nearer the middle.)
+    const [own, other] = [(puff.seed * 17.3) % 1, (puff.seed * 31.7) % 1];
+    const age = most * puff.pace - puff.after - given * (0.4 + 1.4 * own);
     if (reach <= 0 || age <= 0 || age >= LIFE.under) continue;
-    const s = puff.from + (CARRIED * age) / LIFE.under;
+    const s = puff.from * mix(1, 0.2 + 0.7 * other, gone) + (CARRIED * age) / LIFE.under;
     const phi = Math.min(1, s) * (Math.PI / 2);
     const back = cap * (1 - Math.cos(phi)) + Math.max(0, s - 1) * 3;
     const out = smooth(clamp01(age / LIFE.out));
@@ -295,11 +307,11 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
     // It comes up through the others, stands over them, and is under them as they pass it.
     const lift = mix(-0.4 * radius, lumps * wide * (0.6 + 0.6 * puff.size + 0.5 * swings(1)), out) - 0.6 * radius * along(age, LIFE.sinks, LIFE.under);
     const z = reach - back + (lift - radius) * Math.cos(phi) + 0.06 * wide * swings(2);
-    const turn = puff.turn + 0.1 * swings(3);
+    const turn = puff.turn + 2 * (other - 0.5) * gone + 0.1 * swings(3);
     if (z + radius < 0.05) continue;
     const r = radiusAt(back, p, wide) + (lift - radius) * Math.sin(phi);
     const k = leant(z, p.length);
-    into.set([r * Math.cos(turn) + k * lean.x, r * Math.sin(turn) + k * lean.y, z, radius, turn, phi, puff.seed, 1 - age / LIFE.under], n++ * PUFF_FLOATS);
+    into.set([r * Math.cos(turn) + k * lean.x, r * Math.sin(turn) + k * lean.y, z, radius, turn, phi, puff.seed, (1 - age / LIFE.under) * (1 - 0.8 * gone)], n++ * PUFF_FLOATS);
   }
   return n;
 }

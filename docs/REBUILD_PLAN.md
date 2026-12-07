@@ -630,11 +630,11 @@ The landscape behind the gate, reworked on the owner's request. **Done 2026-12-0
 "Let's improve the stargate opening/closing animation, here are some references": as in the show, from the owner's pictures
 and clips (references only: nothing taken from them, none in the repo).
 - **When** (`web/src/lib/vortex.ts` `WHEN`, `SHUTS`): the game's gateOpen and gateClose are the show's own sounds, found to the
-  sample in the owner's clips, so each thing happens when it does there. Opening: the flecks come first, 0.4 s before the sound
-  (`TIMINGS.openSound`), gather over half a second and go on sparkling until the white, 0.9 s in all, each as short-lived as ever
-  (the owner's request); then on the sound's own hits (the owner's note; seconds from its start): its first boom (0.55), the white comes over them, a side, then the other (0.48), all white
-  (0.78); the vortex comes out (1), well out on its second boom (1.25), all out (1.45), drawn back (2.2), back in
-  (2.9), the surface clear (3.6), at rest (5; people may step through from 3.3). Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
+  sample in the owner's clips, so each thing happens when it does there. Opening, as the owner set it by hand along the sound
+  (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks just before it, gathering, then sparkling;
+  the white comes over them, a side, then the other (0.62), all white (0.94); the vortex comes out (1.05), all out (1.82), sucked back
+  (2.47), back in (3.14), the surface clear (3.85), at rest (6; people may step through from 3.54). All of it 0.15 s after the red
+  button, for every page to have the sound ready. Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
   sparks (2.6), gone (2.9). The server's `opening` lasts 3.7 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
@@ -650,9 +650,10 @@ and clips (references only: nothing taken from them, none in the repo).
   coming with the way it goes (`joinedAt`). It dissolves into the flakes as it goes back in (`meltAt`), the blue comes in from the rim, and the last flakes are the surface's glints; a
   few broad rings run from the middle to the rim as it sinks, and back from it, lit as water is (`swellAt`). At rest its look is
   as it was. All along, the disc is a cloth held by the ring, drawn to the middle as the vortex grows: hardly at the rim, more and
-  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`; how elastic, the tool's Fabric slider). The way back is no film run backwards (the owner's note): its flux goes on,
-  its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky.
-- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, smooth, few streaks, a bluer tone.
+  more towards the middle, its flakes stretched on their way; it slides back as the vortex is sucked in (`pullAt`; how elastic, the tool's Fabric slider). The way back is no film run backwards (the owner's note):
+  its puffs swing a little, its skin churns (`turbulentAt`); it keeps its smooth form, never spiky. It looks reversed (the owner's
+  request): its flux runs back, faster and faster, its puffs sucked to its middle, each at its own pace and by its own way.
+- **The owner's settings** (2026-12-07, `VORTEX_DEFAULTS`): as big as in the show, patched, a whiter tone, more flecks, a supple fabric.
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
 - **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only

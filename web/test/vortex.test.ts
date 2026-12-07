@@ -18,10 +18,12 @@ describe('the moments', () => {
   it("are the show's, and fit the server's: the vortex back in before people may step through, dark as the gate resets", () => {
     expect(OPEN_AT).toBe(TIMINGS.open + TIMINGS.kawoosh);
     expect(WHEN.burst).toBe(TIMINGS.open);
-    // The flecks come a little before the sound, and have most of a second to themselves.
+    // The flecks come just before the sound, and have half a second and more to themselves.
     expect(WHEN.sound).toBe(TIMINGS.openSound);
+    // (The pages have time to have it ready.)
+    expect(WHEN.flecks).toBeGreaterThanOrEqual(150);
     expect(WHEN.flecks).toBeLessThan(WHEN.sound);
-    expect(WHEN.flare - WHEN.flecks).toBeGreaterThan(800);
+    expect(WHEN.flare - WHEN.flecks).toBeGreaterThan(500);
     expect(WHEN.flat).toBeLessThanOrEqual(OPEN_AT);
     expect(SHUTS.gone).toBe(TIMINGS.close);
     for (const times of [Object.values(WHEN), Object.values(SHUTS)]) expect([...times].sort((x, y) => x - y)).toEqual(times);
@@ -130,10 +132,28 @@ describe('the vortex', () => {
     for (const ms of moments(WHEN.clear)) expect(Math.abs(at(ms + 10) - at(ms)), `${ms}`).toBeLessThan(0.04);
   });
 
-  it('goes back in turbulent, its flux still going on: never the way out run backwards', () => {
+  it('is sucked back in, its flux reversed, each puff its own way: never the way out run backwards', () => {
     const flux = moments(WHEN.flat).map((ms) => fluxAt(ms, own.shape));
-    expect([...flux].sort((a, b) => a - b)).toEqual(flux);
+    const turn = WHEN.back / 10;
+    expect(flux.slice(0, turn)).toEqual(flux.slice(0, turn).sort((a, b) => a - b));
+    expect(flux.slice(turn)).toEqual(flux.slice(turn).sort((a, b) => b - a));
+    for (const ms of moments(WHEN.flat)) expect(Math.abs(fluxAt(ms + 10, own.shape) - fluxAt(ms, own.shape)), `${ms}`).toBeLessThan(0.08);
     expect([WHEN.full, WHEN.back + 400].map((ms) => turbulentAt(ms))).toEqual([0, 1]);
+    // Where its puffs are on the way back, against the moment of the way out when its flux was the same: most of them elsewhere.
+    const at = (ms: number) => {
+      const into = new Float32Array(PUFFS * PUFF_FLOATS);
+      const n = placePuffs(puffsOf(own), own, ms, 4, into);
+      return new Map(Array.from({ length: n }, (_, i) => [into[i * PUFF_FLOATS + 6]!, [...into.slice(i * PUFF_FLOATS, i * PUFF_FLOATS + 2)] as [number, number]]));
+    };
+    const ms = WHEN.back + 420;
+    const same = moments(WHEN.back).reduce((best, t) => (Math.abs(fluxAt(t, own.shape) - fluxAt(ms, own.shape)) < Math.abs(fluxAt(best, own.shape) - fluxAt(ms, own.shape)) ? t : best), 0);
+    const [then, now] = [at(same), at(ms)];
+    const kept = [...now].filter(([seed, [x, y]]) => then.has(seed) && Math.hypot(x - then.get(seed)![0], y - then.get(seed)![1]) < 0.25);
+    expect(now.size).toBeGreaterThan(30);
+    expect(kept.length / now.size).toBeLessThan(0.4);
+    // Nothing jumps as it turns back.
+    const [before, after] = [at(WHEN.back), at(WHEN.back + 10)];
+    for (const [seed, [x, y]] of after) if (before.has(seed)) expect(Math.hypot(x - before.get(seed)![0], y - before.get(seed)![1])).toBeLessThan(0.08);
   });
 
   it('sends a wave over the surface as it sinks back in, out to the rim and back from it, gone once it is at rest', () => {
@@ -153,14 +173,17 @@ describe('the vortex', () => {
     expect([...back].sort((a, b) => b - a)).toEqual(back);
   });
 
-  it("grows on the screen as in the owner's clip, seen from the ramp: its width against the disc's, moment by moment from its burst", () => {
+  it('grows on the screen, seen from the ramp, from less than half the disc to well past it, without a step back', () => {
     const shape = { length: 5.4, head: 2.25, neck: 1.7 };
-    for (const [since, wide] of [[70, 0.38], [150, 0.57], [280, 0.77], [400, 0.95], [500, 1.06], [800, 1.25]] as const) {
-      const ms = WHEN.burst + since;
-      const reach = reachAt(ms, shape);
-      const seen = Math.max(...moments(reach * 100).map((c) => (radiusAt(reach - c / 100, shape, widthAt(ms)) * 12) / (12 - c / 100)));
-      expect(Math.abs(seen / HORIZON_RADIUS - wide), `${ms}`).toBeLessThan(0.13);
-    }
+    const seen = moments(WHEN.back)
+      .filter((ms) => ms >= WHEN.burst + 50)
+      .map((ms) => {
+        const reach = reachAt(ms, shape);
+        return Math.max(...moments(reach * 100).map((c) => (radiusAt(reach - c / 100, shape, widthAt(ms)) * 12) / (12 - c / 100))) / HORIZON_RADIUS;
+      });
+    expect(seen[0]).toBeLessThan(0.45);
+    expect(seen.at(-1)).toBeGreaterThan(1.2);
+    for (const [i, wide] of seen.entries()) if (i > 0) expect(wide).toBeGreaterThan(seen[i - 1]! - 0.005);
   });
 
   it('has its own look each time, the same for everyone who sees it', () => {
@@ -227,7 +250,7 @@ describe('the vortex', () => {
         // Some just coming out, some on their way out of sight.
         expect(puffs.some((q) => q.fresh > 0.85) && puffs.some((q) => q.fresh < 0.3), `${ms}`).toBe(true);
       }
-      const [was, is] = [drawn(each, 1700), drawn(each, 1800)];
+      const [was, is] = [drawn(each, WHEN.burst + 300), drawn(each, WHEN.burst + 400)];
       const same = was.flatMap((a) => is.filter((b) => b.seed === a.seed).map((b) => [a, b] as const));
       expect(same.length).toBeGreaterThan(25);
       for (const [a, b] of same) expect(b.phi >= a.phi && b.turn === a.turn && b.fresh < a.fresh).toBe(true);

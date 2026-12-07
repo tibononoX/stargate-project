@@ -91,7 +91,7 @@ export const KEYS: Record<Passage['kind'], { key: string; name: string; about: s
   ],
 };
 /** The timeline's two ends, ms from the sound's start. */
-export const SPAN: Record<Passage['kind'], readonly [number, number]> = { opening: [-1000, 6000], closing: [-100, 3700] };
+export const SPAN: Record<Passage['kind'], readonly [number, number]> = { opening: [-1000, 7000], closing: [-100, 3700] };
 /** The closest two keys may be, ms. */
 export const APART = 20;
 
@@ -102,12 +102,12 @@ export const soundAt = (kind: Passage['kind'], m: Moments) => (kind === 'opening
 
 export const keysOf = (kind: Passage['kind'], m: Moments): Key[] => KEYS[kind].map(({ key }) => ({ key, ms: (kind === 'opening' ? m.opens : m.shuts)[key as never] - soundAt(kind, m) }));
 
-/** The moments with these keys. (An opening begins with its flecks: its sound comes that much later.) */
+/** The moments with these keys. (An opening's first flecks always come as long after it begins: its sound, when they say.) */
 export function withKeys(kind: Passage['kind'], m: Moments, keys: readonly Key[]): Moments {
   const at = Object.fromEntries(keys.map(({ key, ms }) => [key, ms]));
   if (kind === 'closing') return { ...m, shuts: { ...m.shuts, ...at } };
-  const sound = -at.flecks!;
-  return { ...m, opens: { ...m.opens, ...Object.fromEntries(keys.map(({ key, ms }) => [key, ms + sound])), flecks: 0, sound } };
+  const sound = m.opens.flecks - at.flecks!;
+  return { ...m, opens: { ...m.opens, ...Object.fromEntries(keys.map(({ key, ms }) => [key, ms + sound])), sound } };
 }
 
 /**

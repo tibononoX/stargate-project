@@ -113,7 +113,8 @@ void body() {
   float far = length(vec2(r, back));
   v_streaks = vec3(round * 5.5, 1.15 * (far - u_flux)) + u_lean.w * 31.0;
   // (Over its front no streaks, which all ran to its tip, only clumps, without a middle: the owner's note.)
-  v_clumps = vec3(round * r * 1.5, 1.5 * back - u_flux) + u_lean.w * 13.0;
+  // Sucked back, they change as they go: not the same ones coming back.
+  v_clumps = vec3(round * r * 1.5 + u_tufts.y * vec2(0.9, -0.7), 1.5 * back - u_flux) + u_lean.w * 13.0;
   v_in = vec2(0.62, smoothstep(2.2, 3.4, far));
   v_at = vec3(round * r + u_lean.xy * pow(max(0.0, z) / u_lean.z, 1.4) + vec2(0.0, u_centre), z);
 }

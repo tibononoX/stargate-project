@@ -56,7 +56,7 @@ describe('the keys', () => {
   it('are every moment of the two, from the start of their sound', () => {
     expect(KEYS.opening.map((k) => k.key)).toEqual(Object.keys(WHEN_DEFAULTS).filter((k) => k !== 'sound'));
     expect(KEYS.closing.map((k) => k.key)).toEqual(Object.keys(SHUTS_DEFAULTS));
-    expect(at(opening, 'flecks')).toBe(-WHEN_DEFAULTS.sound);
+    expect(at(opening, 'flecks')).toBe(WHEN_DEFAULTS.flecks - WHEN_DEFAULTS.sound);
     for (const kind of ['opening', 'closing'] as const) {
       const keys = keysOf(kind, DEFAULT_MOMENTS);
       expect(withKeys(kind, DEFAULT_MOMENTS, keys)).toEqual(DEFAULT_MOMENTS);
@@ -80,9 +80,9 @@ describe('the keys', () => {
     const early = moveKey('opening', opening, 'flecks', -700, true);
     expect(early.slice(1)).toEqual(opening.slice(1));
     const { opens } = withKeys('opening', DEFAULT_MOMENTS, early);
-    expect([opens.flecks, opens.sound, opens.burst - opens.sound]).toEqual([0, 700, WHEN_DEFAULTS.burst - WHEN_DEFAULTS.sound]);
+    expect([opens.flecks, opens.sound, opens.burst - opens.sound]).toEqual([WHEN_DEFAULTS.flecks, WHEN_DEFAULTS.flecks + 700, WHEN_DEFAULTS.burst - WHEN_DEFAULTS.sound]);
     expect(at(moveKey('opening', opening, 'flecks', 500), 'flecks')).toBe(0);
-    expect(at(moveKey('opening', opening, 'flare', -500), 'flare')).toBe(0);
+    expect(at(moveKey('opening', opening, 'flare', -500), 'flare')).toBe(Math.max(0, at(opening, 'flecks') + APART));
   });
 
   it('are read back as saved, and never out of order', () => {
