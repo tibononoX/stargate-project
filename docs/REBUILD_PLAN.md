@@ -634,15 +634,18 @@ and clips (references only: nothing taken from them, none in the repo).
   (seconds from its start; it booms at 0.55 and 1.25, swells from 2.55): the first flecks before it (-0.23), closing in on the
   middle; the white after them (0.44), all white (0.95); the vortex comes out (1.23), all out (1.82), sucked back (2.40), back in
   (3.19), the last flakes gone (5.53), at rest (6.71; people may step through from 3.59); the last of the wave dies away by 8.2. All of it 0.15 s after the red
-  button, for every page to have the sound ready. Closing: the surface pales (1.68), white (2.09), tears down the middle with azure edges (2.16), its last
-  sparks (2.6), gone (2.9). The server's `opening` lasts 4 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
+  button, for every page to have the sound ready. Closing (all set by the owner too): the surface gets turbulent at once (0.01), as when a vortex
+  forms (`roilAt`): flecks from the ring in, swells crossing it, torn white patches of its own froth closing in on the middle; all
+  white (1.95), tears with pale blue edges (2.16), its last sparks (2.61), gone (2.92). The server's `opening` lasts 4 s (`TIMINGS.open` + `TIMINGS.kawoosh`).
 - **The kawoosh** (`lib/glVortex.ts`): the owner's rules: no splash, no turning, and a
   flux: bubbles that come up between one another all over its front, swell over the others, are passed by the next and carried
   out to its side (`placePuffs`: some 70 at a time of 212, each a swollen cap of the same small mesh), over a plain body that
   fills the gaps. Merged into one mass (`merge`, the owner's request: each stood out as it moved): one pattern
   runs over them all, shaded as the whole dome is, only the outline bumpy. Four flat tones, fine streaks the way it flows on its sides (over its front they all ran to its tip: clumps there), tufted edges. A light as
   the event horizon is (the owner's rule): solid, nothing shows through it; white where it is deep, bluer at its edges, never lit
-  from above; as much of it blooms (`HORIZON_BLOOM`). In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
+  from above; as much of it blooms (`HORIZON_BLOOM`). Behind it the
+  disc is never still (the owner's request, `stirAt`): its flakes churn, its fabric trembles in broad waves, and the flecks it began
+  with are back, the tops of the surface's own waves, more of them towards the ring, from the moment it is all white. In the ground's perspective, in metres; under the sea it comes less far, and bubbles rise.
 - **From one to the next** (the owner's third clip and notes): the flecks, in clusters, close in from the ring to the
   middle, as the white does after them (the owner's rule, `flecksAt`); a soft white glow closes in over them. From the white on, the disc is
   the event horizon's own shader, deep in `froth`: its wave crests so high that they fill it with flakes. The white fades from
@@ -658,7 +661,7 @@ and clips (references only: nothing taken from them, none in the repo).
 - **Its blur** (`web/src/lib/glBlur.ts`, the owner's request): the vortex's outline softened, its inside as crisp as ever; a motion blur
   and a plain softness can be turned on in the tool (0 by default). How the disc forms has sliders of its own there ("Flare and
   white": how white, how torn, from which side, its glow...), and the agitated surface behind the vortex ("Agitated surface": its flakes, its boil, its waves,
-  how it calms down); the closing keeps its own look whatever they are.
+  how it calms down); the closing has its own, in three phases (turns white, tears, last sparks).
 - **No two alike** (the owner's request): each opening and closing has its own look (`ownOf`), drawn from the server's moment
   it began, so every player sees the same one.
 - **Its rules** (the owner's OK): a character it catches dies (`gate:enter` `vortex`; only one who has a character there, only

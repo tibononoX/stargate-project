@@ -11,7 +11,7 @@ import { GateVortex } from '../features/gate/GateVortex.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { PHASES, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
+import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
@@ -157,7 +157,8 @@ function load<P extends object>(key: string, defaults: P): P {
   }
 }
 
-/** When each phase is, ms from the opening: from, to, and the moment that shows it best. */
+const kindOf = (phase: Phase): Passage['kind'] => ((PHASES.closing as readonly Phase[]).includes(phase) ? 'closing' : 'opening');
+/** When each phase is, ms from the opening, or the closing: from, to, and the moment that shows it best. */
 const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
   const w = WHEN;
   switch (phase) {
@@ -171,6 +172,9 @@ const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
     case 'Settling': return [w.flat - 200, w.calm, w.flat + 350];
     case 'Flakes on the disc': return [w.flat - 350, w.clear, w.flat];
     case 'Blur': return [w.flare, w.flat + 100, w.flat - 300];
+    case 'Turns white': return [SHUTS.pale - 400, SHUTS.tear, (SHUTS.pale + SHUTS.white) / 2];
+    case 'Tears': return [SHUTS.white, SHUTS.torn + 80, (SHUTS.tear + SHUTS.torn) / 2];
+    case 'Last sparks': return [SHUTS.tear, SHUTS.gone, SHUTS.torn];
   }
 };
 
@@ -361,17 +365,20 @@ export function Tuner() {
       window.removeEventListener('keyup', press);
     };
   }, []);
-  /** Only this part of the opening, again and again, until paused. */
+  /** Only this part of the opening or the closing, again and again, until paused. */
   const playPhase = (phase: Phase) => {
     setLoop(phase);
-    playFrom('opening', spanOf(phase)[0]);
+    if (kindOf(phase) !== kind) setMark(null);
+    playFrom(kindOf(phase), spanOf(phase)[0]);
   };
   again.current = () => loop && playPhase(loop);
   /** The gate as it is in this phase, unless it plays, or (`there` not asked for) is in it already. */
   const goTo = (phase: Phase, there: boolean) => {
     if (playing) return;
     const [from, to, best] = spanOf(phase);
-    if (there || !run || run.passage.kind !== 'opening' || run.from < from || run.from > to) hold('opening', best);
+    const of = kindOf(phase);
+    if (of !== kind) setMark(null);
+    if (there || !run || run.passage.kind !== of || run.from < from || run.from > to) hold(of, best);
   };
   /** Another speed: what plays goes on at it. */
   const changePace = (to: number) => {
@@ -391,7 +398,7 @@ export function Tuner() {
   const moveVortex = (key: keyof VortexParams, value: number) => {
     setVortex((v) => ({ ...v, [key]: value }));
     if (run && run.pace > 0) return;
-    const phase = PHASES.find((p) => Object.values(VORTEX_SLIDERS[p]).some((list) => list.some((x) => x.key === key)))!;
+    const phase = KINDS.flatMap((k): readonly Phase[] => PHASES[k]).find((p) => Object.values(VORTEX_SLIDERS[p]).some((list) => list.some((x) => x.key === key)))!;
     goTo(phase, false);
   };
   const set = <K extends keyof HorizonParams>(key: K, value: HorizonParams[K]) => setParams((p) => ({ ...p, [key]: value }));
@@ -469,7 +476,10 @@ export function Tuner() {
             Sound
           </label>
         </div>
-        {PHASES.map((phase) => {
+        {KINDS.map((of) => (
+        <section key={of}>
+        <h2 style={HEAD}>{of === 'opening' ? 'Opening' : 'Closing'}</h2>
+        {PHASES[of].map((phase: Phase) => {
           const { looks, behaves } = VORTEX_SLIDERS[phase];
           const slides = (list: VortexSlider[]) =>
             list.map(({ key, ...slider }) => (
@@ -496,6 +506,8 @@ export function Tuner() {
             </details>
           );
         })}
+        </section>
+        ))}
         <div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>
           <button type="button" onClick={() => void copy()}>
             Copy settings

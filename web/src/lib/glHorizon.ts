@@ -8,7 +8,7 @@ import { requestProgram, resolveAll, type Program, type Sources } from './glProg
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, roilAt, sided, stirAt, swellAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -277,7 +277,18 @@ export class HorizonRenderer {
     gl.uniform4f(u.u_swell!, ...swell);
     const { waveWidth, waveRings, waveRough, waveBack } = state.vortex;
     gl.uniform4f(u.u_ring!, 1 / waveWidth, 1 / (waveRings * waveWidth), waveRough, waveBack);
-    gl.uniform1f(u.u_white!, state.vortex.white);
+    const { vortex } = state;
+    const closing = state.passage.kind === 'closing';
+    const ms = this.still ? 0 : state.ms;
+    const { stir, flecked } = stirAt(closing ? 0 : ms, vortex);
+    const roil = roilAt(closing ? ms : 0, vortex);
+    const many = closing ? vortex.shutSpecks : vortex.behindFlecks;
+    gl.uniform3f(u.u_stir!, closing ? roil.churned : stir[0], stir[1], stir[2]);
+    gl.uniform3f(u.u_heave!, ...roil.heave);
+    // (As it closes they are the same ones, as big and as quick as its last.)
+    gl.uniform4f(u.u_specks!, 0.65 * many, vortex.behindDense, vortex.behindRim, many > 0 ? (closing ? roil.flecked : flecked) : 0);
+    gl.uniform3f(u.u_speck!, closing ? vortex.shutFleckSize : vortex.behindFleckSize, 1.8 * (closing ? vortex.shutTwinkle * roil.clock : vortex.behindTwinkle * stir[2]), vortex.behindBlend);
+    gl.uniform1f(u.u_white!, closing ? vortex.shutWhite : vortex.white);
     // (Its edges as set once it is no longer all white: soft ones would let the blue through.)
     gl.uniform4f(u.u_flakes!, state.vortex.flakes, VORTEX_DEFAULTS.flakeEdge + loose * (state.vortex.flakeEdge - VORTEX_DEFAULTS.flakeEdge), state.vortex.milk, state.vortex.boil);
     const lightning = currentFlash();
@@ -304,19 +315,20 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_time!, (ms / 1000) * 1.1);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform1f(u.u_alpha!, this.alpha);
-    // (The closing keeps its own look.)
+    // (The closing has its own look.)
     const forms = look.azure === 0;
     const come = forms ? flecksAt(ms, p) : 1;
-    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow * come, p.softEdge, p.white] as const) : ([1, 0.02, 1] as const)));
+    gl.uniform3f(u.u_form!, ...(forms ? ([p.glow * come, p.softEdge, p.white] as const) : ([p.shutHalo, p.shutEdge, p.shutWhite] as const)));
+    gl.uniform1f(u.u_churn!, forms ? 1 : p.shutChurn);
     // (As small whatever the pieces of the white are.)
-    gl.uniform4f(u.u_fleck!, ...(forms ? ([p.fleckSize / p.pieces, p.fleckFront, p.twinkle, come] as const) : ([1, 1, 1, 1] as const)));
-    gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : 1));
+    gl.uniform4f(u.u_fleck!, ...(forms ? ([p.fleckSize / p.pieces, p.fleckFront, p.twinkle, come] as const) : ([p.shutFleckSize / p.shutPieces, p.shutReach, p.shutTwinkle, 1] as const)));
+    gl.uniform1f(u.u_patch!, own.patch * (forms ? p.pieces : p.shutPieces));
     gl.uniform1f(u.u_seed!, own.seed);
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
     gl.uniform2f(u.u_middle!, ...own.middle);
-    gl.uniform1f(u.u_long!, forms ? sided(own.long, p.sides) : own.long);
-    gl.uniform1f(u.u_azure!, look.azure);
-    gl.uniform1f(u.u_flecks!, p.flecks);
+    gl.uniform1f(u.u_long!, sided(own.long, forms ? p.sides : p.shutSides));
+    gl.uniform1f(u.u_azure!, forms ? 0 : Math.max(0.01, p.shutBlue));
+    gl.uniform1f(u.u_flecks!, forms ? p.flecks : p.shutFlecks);
     gl.uniform1f(u.u_fleckLong!, sided(own.long, p.fleckSides));
     gl.uniform4f(u.u_mask!, ...look.mask);
     gl.uniform2f(u.u_white!, ...look.white);

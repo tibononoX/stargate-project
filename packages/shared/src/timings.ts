@@ -85,7 +85,7 @@ export const TIMINGS: Timings = {
   openSound: 150 + 230,
   open: 150 + 230 + 1230,
   kawoosh: 2360,
-  close: 2400 + 500,
+  close: 2920,
   fail: 1200,
   chevEndBeforeRollEnd: 200,
   irisClose: 2600,

@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, swellAt, turbulentAt, widthAt } from '../src/lib/vortex.ts';
+import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, roilAt, sided, smearAt, stirAt, swellAt, turbulentAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -93,7 +93,6 @@ describe('the disc', () => {
     const swell = after.map((look) => look.swell);
     expect([...swell].sort((a, b) => b - a)).toEqual(swell);
     expect(swell.at(-1)).toBeCloseTo(0);
-    for (const ms of moments(SHUTS.gone, 100)) expect(discAt('closing', ms).froth).toEqual([0, 0, 0]);
   });
 
   it('is one rise of light and one fall, never a flash: no more than a quarter of it in a frame or two', () => {
@@ -173,6 +172,42 @@ describe('the vortex', () => {
     expect(crest.at(-1)).toBeGreaterThan(1.5);
   });
 
+  it('stirs the disc behind it, its flecks back over it, only while it is out: nothing of it at rest', () => {
+    for (const ms of [0, WHEN.white - 1, WHEN.flat, WHEN.calm, Infinity]) {
+      const { stir, flecked } = stirAt(ms, VORTEX_DEFAULTS);
+      expect([stir[1], stir[2], flecked], `${ms}`).toEqual([0, 0, 0]);
+    }
+    expect(stirAt(WHEN.full, { stirs: 1 }).stir[1]).toBeGreaterThan(0.6);
+    // (The flecks from the all white on: the owner's request.)
+    for (const ms of [WHEN.white, WHEN.burst, WHEN.full, WHEN.back]) expect(stirAt(ms, VORTEX_DEFAULTS).flecked).toBe(1);
+    expect(stirAt(WHEN.full, { stirs: 0 }).stir.slice(0, 2)).toEqual([0, 0]);
+    // Its flakes never churn back, nor jump.
+    const churned = moments(WHEN.calm).map((ms) => stirAt(ms, { stirs: 1 }).stir[0]);
+    churned.forEach((c, i) => i > 0 && (expect(c - churned[i - 1]!).toBeGreaterThanOrEqual(0), expect(c - churned[i - 1]!).toBeLessThan(0.06)));
+  });
+
+  it('closes deeper and deeper in its froth, from the ring or the middle, all white whatever is set, then tears from a whole disc to nothing', () => {
+    for (const shutFrom of [-1.5, -0.7, 0, 1.5]) {
+      const froth = moments(SHUTS.white - 10).map((ms) => discAt('closing', ms, { ...VORTEX_DEFAULTS, shutFrom }).froth);
+      expect(froth[0]!.slice(0, 2)).toEqual([0, 0]);
+      for (const i of [0, 1]) expect(froth.map((f) => f[i]!).sort((a, b) => a - b)).toEqual(froth.map((f) => f[i]!));
+      for (const [middle, rim] of froth) expect((middle - rim) * shutFrom, `${shutFrom}`).toBeGreaterThanOrEqual(0);
+      const [middle, rim] = discAt('closing', SHUTS.white - 0.01, { ...VORTEX_DEFAULTS, shutFrom }).froth;
+      expect(Math.min(middle, rim)).toBeGreaterThan(1.35);
+      expect(discAt('closing', SHUTS.white, { ...VORTEX_DEFAULTS, shutFrom })).toMatchObject({ surface: false, foam: true, froth: [0, 0, 0] });
+    }
+    // Turbulent meanwhile: nothing of it before, nor once it is white; no jump.
+    for (const ms of [0, SHUTS.pale, SHUTS.white, Infinity]) expect(roilAt(ms, VORTEX_DEFAULTS)).toEqual({ churned: 0, heave: [0, 0, 0], clock: 0, flecked: 0 });
+    const high = moments(SHUTS.white + 50).map((ms) => roilAt(ms, VORTEX_DEFAULTS).heave[0]);
+    high.forEach((h, i) => i > 0 && expect(Math.abs(h - high[i - 1]!)).toBeLessThan(0.06));
+    expect(Math.max(...high)).toBe(VORTEX_DEFAULTS.shutWaves);
+    for (const shutTorn of [0.02, 0.42, 1]) {
+      const { mask } = discAt('closing', SHUTS.tear + 0.01, { ...VORTEX_DEFAULTS, shutTorn, shutEdge: 0.5 });
+      expect(mask[0], `${shutTorn}`).toBeGreaterThan(0);
+    }
+    expect(discAt('closing', SHUTS.gone).light).toBe(0);
+  });
+
   it('bursts out, stays out, and is back in before the wormhole opens', () => {
     for (const ms of [0, WHEN.burst, WHEN.flat, Infinity]) expect(reachAt(ms, own.shape)).toBe(0);
     expect(reachAt(WHEN.back, own.shape)).toBeCloseTo(own.shape.length);
@@ -208,9 +243,10 @@ describe('the vortex', () => {
   });
 
   it('is tuned phase by phase, a few sliders each (the owner: too many at once were confusing), the defaults inside their ranges', () => {
-    const all = PHASES.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
+    const phases: Phase[] = [...PHASES.opening, ...PHASES.closing];
+    const all = phases.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
     expect(all.map((s) => s.key).sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
-    for (const phase of PHASES) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(10);
+    for (const phase of phases) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(10);
     for (const { key, min, max } of all) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);
   });
 

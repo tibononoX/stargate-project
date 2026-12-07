@@ -29,8 +29,10 @@ that appears on it, the disc's fabric, held by the ring, drawn to the middle as 
 back looking reversed, sucked inward, but by other movements than those of its way out (each puff its own), its form kept, never spiky, into flakes that thin out into the calm surface's own glints, with a wave over it,
 out to the rim and back (the surface at rest never changes for it). Its outline is a little blurred, its inside crisp (lib/glBlur.ts).
 Its bubbles are merged into one mass, one pattern running over them all (vortex.ts `merge`). It gives off its own light, as the event horizon does: never see-through, never lit from outside.
+Behind it the disc is never still: its flakes churn, its fabric trembles, and the flecks it began with are back, dense, denser at the ring, the tops of the surface's own waves (`stirAt`), from the moment the disc is all white.
+Closing, the surface gets turbulent as when a vortex forms, never a white veil over it: flecks from the ring in, swells, torn white patches of its own froth closing in on the middle (`roilAt`), then all white, then it tears.
 It kills the character it catches, and only their smoking boots are left there;
-nobody steps through until it is back in (4 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
+nobody steps through until it is back in (4 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded, the opening's and the closing's (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only
