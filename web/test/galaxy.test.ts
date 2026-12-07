@@ -1,11 +1,13 @@
 // The galaxy explorer's rules (/galaxyexplorer, src/galaxy/; docs/GATE_SYSTEM.md): an address names one place in three
 // dimensions, the gates make a net, and what is measured of it is right.
-import { seededRandom } from '@stargate/shared';
+import { LORE_ERAS, seededRandom } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { Boxes, hops, nearest, nextGates, sharedAreas } from '../src/galaxy/measure.ts';
-import { LORDS, NET, makeGalaxy } from '../src/galaxy/net.ts';
+import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy as make, type NetParams } from '../src/galaxy/net.ts';
 import { HOME, moved, onScreen, zoomed } from '../src/galaxy/view.ts';
-import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, subspaceOf, toLetters, type Vec3 } from '../src/galaxy/system.ts';
+import { chart, knownPlaces } from '../src/galaxy/atlas.ts';
+import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from '../src/galaxy/powers.ts';
+import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, subspaceOf, toLetters, type Sheet, type Vec3 } from '../src/galaxy/system.ts';
 
 const system = calibrate();
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
@@ -80,6 +82,25 @@ describe('an address is a place', () => {
     }
   });
 
+  it('draws the lines where two sheets meet, through the thickness of the galaxy too, all crossing at the place', () => {
+    const random = seededRandom(8);
+    for (const address of [fromLetters('IBWOkT'), fromLetters('damiUP'), randomAddress(random), randomAddress(random)]) {
+      const place = placeOf(system, address);
+      const [a, b, c] = sheetsOf(system, address) as [Sheet, Sheet, Sheet];
+      for (const [p, q] of [[a, b], [b, c], [a, c]] as const) {
+        const line = meetingLine(system, p, q, Math.abs(place[2]) + 2000).flat();
+        // (Its points are up to 250 light years apart.)
+        expect(Math.min(...line.map((x) => apart(x, place)))).toBeLessThan(200);
+        const heights = line.map((x) => x[2]);
+        expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(300);
+        for (const x of line.filter((_, i) => i % 40 === 0)) if (Math.hypot(x[0], x[1]) > 600 && Math.hypot(x[0], x[1]) < 0.9 * GALAXY_RADIUS && Math.abs(x[2]) < 4000) expect(offSheet(system, p, x)).toBeLessThan(1);
+      }
+    }
+    // A sheet cut upright rises too.
+    const rib = sheetRibs(system, sheetsOf(system, fromLetters('IB'))[0]!, 3000, 12).flat();
+    expect(Math.max(...rib.map((x) => x[2]))).toBeGreaterThan(2900);
+  });
+
   it('finds an address for a place', () => {
     const find = addressFinder(system);
     const off = ([[-20_000, 9000, 120], [15_000, -12_000, -300], [4000, 21_000, 50], [-30_000, -4000, 10], [9000, 3000, 200]] as Vec3[]).map((place) => {
@@ -103,6 +124,11 @@ describe('an address is a place', () => {
 });
 
 describe('the net', () => {
+  const lords = [
+    { name: 'Apophis', at: [-19_000, -11_500] },
+    { name: 'Yu', at: [20_000, 3000] },
+  ] as const;
+  const makeGalaxy = (p: NetParams, worlds: readonly { name: string; at: Vec3 }[]) => make(p, worlds, lords);
   const canon = [
     { name: 'Earth', at: SUN },
     { name: 'Abydos', at: ABYDOS_PLACE },
@@ -121,13 +147,29 @@ describe('the net', () => {
     expect(places.every((p) => Math.hypot(p[0], p[1]) <= GALAXY_RADIUS)).toBe(true);
   });
 
+  it('draws how many there are between two numbers, up to 100,000', () => {
+    expect(MOST_GATES).toBe(100_000);
+    const random = seededRandom(6);
+    for (let i = 0; i < 200; i++) {
+      const n = drawGates(25_000, 20_000, random);
+      expect(Number.isInteger(n) && n >= 20_000 && n <= 25_000).toBe(true);
+    }
+    expect(drawGates(3, 3, () => 0.5)).toBe(LEAST_GATES);
+    expect(drawGates(9e9, 9e9, () => 0.5)).toBe(MOST_GATES);
+    expect(drawGates(NaN, 700, () => 0.999999)).toBe(700);
+    expect(makeGalaxy({ ...NET, gates: MOST_GATES }, canon).gates).toHaveLength(MOST_GATES);
+  });
+
   it('shares them out', () => {
     expect(count('road')).toBeCloseTo(0.3, 1);
     expect(count('branch')).toBeCloseTo(0.52, 1);
     expect(count('alone')).toBeCloseTo(0.12, 1);
     expect(count('moved')).toBeCloseTo(0.06, 1);
-    expect(new Set(LORDS).size).toBe(LORDS.length);
-    expect(galaxy.gates.filter((g) => g.kind === 'moved').every((g) => LORDS.slice(0, NET.domains).includes(g.name!))).toBe(true);
+    for (const g of galaxy.gates.filter((x) => x.kind === 'moved')) {
+      const lord = lords.find((l) => l.name === g.name)!;
+      // (Round the hub nearest to its home.)
+      expect(Math.hypot(g.at[0] - lord.at[0], g.at[1] - lord.at[1])).toBeLessThan(20_000);
+    }
   });
 
   it('brings the roads to the canon worlds when asked', () => {
@@ -148,6 +190,48 @@ describe('the net', () => {
     expect(twins).toHaveLength(NET.twins);
     const shared = sharedAreas(places);
     for (const i of twins) expect(shared).toContainEqual([galaxy.gates[i]!.twin!, i]);
+  });
+});
+
+describe('the canon worlds and the powers (atlas.ts, powers.ts)', () => {
+  const { system: charted, worlds } = chart();
+  const at = new Map(worlds.map((w) => [w.name, w.at]));
+  it("puts them where the show says, each by the address the game gives it", () => {
+    expect(worlds[0]).toEqual({ name: 'Earth', address: 'bZEjKc', at: placeOf(charted, EARTH) });
+    const far = (a: string, b = 'Earth') => apart(at.get(a)!, at.get(b)!);
+    expect(far('Abydos')).toBeCloseTo(301, 0);
+    expect(far('Icarus planet')).toBeCloseTo(21, 0);
+    expect(far('P4X-650')).toBeCloseTo(640, 0);
+    expect(far('M4C-862')).toBeCloseTo(42_000, -1);
+    expect(far('P3C-249', 'P5S-117')).toBeCloseTo(400, 0);
+    const four = ["Osric's planet", 'Castiana', 'Sahal', 'Vagonbrei'];
+    for (const a of four) for (const b of four) if (a < b) expect(Math.abs(far(a, b) - 1500)).toBeLessThan(3);
+  });
+  it('puts the worlds a power held in its space, some far off the plane', () => {
+    for (const [name, place] of knownPlaces()) if (at.has(name)) expect(Math.hypot(at.get(name)![0] - place.at[0], at.get(name)![1] - place.at[1]), name).toBeLessThan(place.within ? 8000 : 5);
+    const heights = worlds.map((w) => Math.abs(w.at[2]));
+    expect(heights.filter((z) => z > 3000).length).toBeGreaterThan(8);
+    expect(median(heights)).toBeLessThan(2000);
+    // Up there an address covers more room, for as many stars.
+    expect(areaWidth([-20_000, 0, 5000])).toBeGreaterThan(1.5 * areaWidth([-20_000, 0, 0]));
+  });
+  it("gives each power its space, era by era", () => {
+    const holders = LORE_ERAS.map((_, era) => {
+      const powers = powersIn(era, worlds);
+      return (name: string) => holderAt(powers, at.get(name)![0], at.get(name)![1]);
+    });
+    expect(holders[0]!('Pangar')).toBe('ra');
+    expect(holders[1]!('Cartego')).toBe('apophis');
+    expect(holders[3]!('Dakara')).toBe('baal');
+    expect(holders[4]!('Dakara')).toBe('jaffa');
+    expect(holders[2]!('M4C-862')).not.toBe('ra');
+    expect(holderAt(powersIn(1, worlds), 0, -51_000)).toBeNull();
+    const map = territory(powersIn(1, worlds), 40, 104_000, GALAXY_RADIUS);
+    expect(map).toHaveLength(1600);
+    const held = map.filter((c) => c >= 0).length / (1600 * Math.PI * 0.25);
+    expect(held).toBeGreaterThan(0.2);
+    expect(held).toBeLessThan(0.9);
+    expect(new Set(Object.values(POWER_COLOURS)).size).toBe(POWERS.length);
   });
 });
 

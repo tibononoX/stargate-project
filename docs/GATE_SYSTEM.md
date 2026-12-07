@@ -25,15 +25,25 @@ Ours, keeping the film's drawing:
    constellations because the Ancients surveyed the galaxy from Earth.
 2. **Two glyphs are a sheet.** The places where two quasars' signals arrive with a given delay between them form a flat sheet
    across space: `(u_a - u_b) . s = delay`.
-3. **Three sheets meet at one point.** Seen from above, at the destination's height, three lines that cross: the film's drawing.
-4. **Each chevron has its own delays** (6 x 38 of them), so the order of the glyphs counts: the first two swapped move the
-   destination by 7,000 light years (median).
+3. **Three sheets meet at one point.** Where two of them meet is a line through space, up and down as well as across: three sheets
+   make three lines, which cross at the destination: the film's drawing, in three dimensions (the explorer's, from the side).
+4. **Each pair of chevrons has its own delay for each two glyphs, in order** (4,218 of them), so the order of the glyphs counts.
+   (First one delay a glyph and chevron, 228: too few to put more than a dozen worlds in their place.)
 5. **Subspace measures mass, not distance.** Equal steps hold equal shares of the galaxy's stars: no address is wasted on the
    void, and the sheets ripple where they cross the arms.
 6. **The seventh glyph is "here".** It ties the near end to the gate that dials; it doesn't move the destination.
 
-**Tried**: Earth's address lands on Earth, Abydos's 300 light years away (a distance we chose), its closest gate. 12 of the 228
-delays were solved for that: the Ancients' calibration.
+**Tried**: every world whose place is known sets its own three delays, the Ancients' calibration (`web/src/galaxy/atlas.ts`): Earth's
+address lands on Earth, Abydos's 300 light years away (a distance we chose), the dozen worlds the show places where it says, and
+those a power held in its space, **each with the address the game already gives it**. Two worlds with a pair of glyphs in common
+share a sheet: only Tartarus has to settle for somewhere near.
+
+### Worlds high over the plane (the owner's question, 2026-12-07; he likes them there)
+
+An address gives a height as it gives the rest: three sheets meet at a point in space, not on a map. How many worlds are up there
+follows the stars: 86 % in the thin disc, 12.5 % in the older, thicker one round it, 1.5 % in the halo. An address up there still
+covers a hundred stars, so a wider area. The roads never go there: short hops can't climb out of the disc. What is there is a later
+gate alone, round an old star: good for who wants to be left alone (the Sodan's world is put there).
 
 ### An address is a postcode
 
@@ -87,10 +97,13 @@ faster, or done once in the background, never at a start of the small server.
   an old one. Open: which one answers, what wakes the other (the first one buried or busy, a surge), whether a traveller comes
   out of the wrong one now and then.
 
+- **Powerplay** (the owner's idea, 2026-12-07): parts of the galaxy belong to powers, era by era (docs/LORE_FACTIONS.md; the explorer's
+  "Who holds what"). Open: whether the game has an era, and what being in a power's space changes there (who built the ruins, who
+  guards the gate, whose symbols the clues are in), or whether players can shift the borders.
+
 ## 4. To settle together
 
-1. Canon's other worlds: only Earth and Abydos were put in their place, the rest land where the delays say, which other delays
-   would change. Are there any whose place the show gives?
+1. The powers' homes and strengths (docs/LORE_FACTIONS.md) are our reading: to go over together.
 2. The shares: how many gates on the roads, alone, moved; how many hubs; how strong the arms.
 3. The canon worlds and the players' planets keep their addresses, so they land wherever those say, off the roads mostly. Fine
    as lone worlds, or bring the roads to them (the explorer's "Canon hubs")?

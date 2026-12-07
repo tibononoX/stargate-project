@@ -47,8 +47,28 @@ export const SUN: Vec3 = [-26_700, 0, 60];
 export const STARS = 2e11;
 /** Every address there is: six of 38 glyphs, in order. */
 export const ADDRESSES = 38 * 37 * 36 * 35 * 34 * 33;
-/** The disc's scale height. */
-const DISC_HEIGHT = 980;
+/**
+ * The stars over and under the galaxy's plane: its thin disc, the older and thicker one round it, its halo: their share of the
+ * stars and how high they go. So some worlds stand far off the plane, as many as there are stars up there (the owner's question,
+ * 2026-12-07), and an address up there covers a wider area: the same hundred stars.
+ */
+const LAYERS = [
+  { share: 0.86, height: 980 },
+  { share: 0.125, height: 2900 },
+  { share: 0.015, height: 7500 },
+] as const;
+/** How many of the stars are lower than that. */
+const below = (z: number) => LAYERS.reduce((sum, l) => sum + (l.share * (1 + Math.tanh(z / 2 / l.height))) / 2, 0);
+/** The height that share of them is lower than. */
+export function heightAt(share: number): number {
+  let [lo, hi] = [-30_000, 30_000];
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (below(m) < share) lo = m;
+    else hi = m;
+  }
+  return lo;
+}
 const disc = (r: number) => Math.exp(-r / 11_000);
 const bulge = (r: number) => 2.2 * Math.exp(-((r / 3600) ** 2));
 /** Where the spiral arms are, as an angle, at that distance from the centre (four arms, wound at 12.5 degrees). */
@@ -67,14 +87,14 @@ const ALL = WITHIN[STEPS]!;
 export function starsAt([x, y, z]: Vec3): number {
   const r = Math.hypot(x, y);
   const surface = (STARS / (2 * Math.PI * ALL * (GALAXY_RADIUS / STEPS))) * (disc(r) + bulge(r)) * (1 + armShare(r) * Math.cos(4 * (Math.atan2(y, x) - armAngle(r))));
-  return surface / (4 * DISC_HEIGHT * Math.cosh(z / 2 / DISC_HEIGHT) ** 2);
+  return surface * LAYERS.reduce((sum, l) => sum + l.share / (4 * l.height * Math.cosh(z / 2 / l.height) ** 2), 0);
 }
 /** How wide the area of one address is there, light years. */
 export const areaWidth = (place: Vec3) => Math.cbrt(STARS / ADDRESSES / starsAt(place));
 
 // ------------------------------------------------------------------------------------------ subspace
 
-/** The system's calibration: the delays (each chevron its own for each glyph), and how subspace spreads over the galaxy. */
+/** The system's calibration: the delays (each pair of chevrons its own for each two glyphs, in order: 4,332, of which 4,218 are dialled), and how subspace spreads over the galaxy. */
 export type System = { delays: number[]; far: number[]; round: number[]; high: number[] };
 
 /** Where a value stands in a rising table, 0 to 1, and back. */
@@ -107,10 +127,9 @@ function spread(system: System, far: number, angle: number, rise: number): Vec3 
     if (m + (share / 4) * Math.sin(4 * (m - arm)) < even) lo = m;
     else hi = m;
   }
-  const q = Math.min(1 - 1e-7, Math.max(1e-7, shareOf(system.high, Math.asinh(rise))));
-  return [r * Math.cos(lo), r * Math.sin(lo), 2 * DISC_HEIGHT * Math.atanh(2 * q - 1)];
+  return [r * Math.cos(lo), r * Math.sin(lo), heightAt(shareOf(system.high, Math.asinh(rise)))];
 }
-const riseOf = (system: System, z: number) => Math.sinh(valueAt(system.high, (1 + Math.tanh(z / 2 / DISC_HEIGHT)) / 2));
+const riseOf = (system: System, z: number) => Math.sinh(valueAt(system.high, below(z)));
 
 /** A place in subspace. */
 export function subspaceOf(system: System, [x, y, z]: Vec3): Vec3 {
@@ -131,7 +150,7 @@ export type Sheet = { normal: Vec3; delay: number };
 /** The sheet of a pair of chevrons (0: the first two, 1, 2) with these glyphs. */
 export function sheetOf(system: Pick<System, 'delays'>, pair: number, a: number, b: number): Sheet {
   const [u, v] = [DIRECTIONS[a]!, DIRECTIONS[b]!];
-  return { normal: [u[0] - v[0], u[1] - v[1], u[2] - v[2]], delay: system.delays[2 * N * pair + a]! - system.delays[2 * N * pair + N + b]! };
+  return { normal: [u[0] - v[0], u[1] - v[1], u[2] - v[2]], delay: system.delays[delayOf(pair, a, b)]! };
 }
 /** The sheets of what is dialled so far, one for each whole pair. */
 export const sheetsOf = (system: System, address: readonly number[]): Sheet[] =>
@@ -165,20 +184,13 @@ export function offSheet(system: System, sheet: Sheet, place: Vec3): number {
   return Math.abs(here) / (slope || 1e-9);
 }
 
-/** A sheet seen from above, where it passes at that height over the disc: its lines, in pieces. */
-export function sheetLines(system: System, sheet: Sheet, height: number): Vec3[][] {
-  const rise = riseOf(system, height);
+/** A line drawn from one value to another, as close to it as it takes; in pieces, where it leaves the galaxy (null). */
+function traced(at: (v: number) => Vec3 | null, from: number, to: number, turns: number): Vec3[][] {
   const lines: Vec3[][] = [];
   let line: Vec3[] = [];
   const end = () => {
     if (line.length > 1) lines.push(line);
     line = [];
-  };
-  const at = (a: number): Vec3 | null => {
-    const far = sheet.delay / (sheet.normal[0] * Math.cos(a) + sheet.normal[1] * Math.sin(a) + sheet.normal[2] * rise);
-    if (!(far > 0)) return null;
-    const p = spread(system, far, a, rise);
-    return Math.hypot(p[0], p[1]) > GALAXY_RADIUS * 0.998 ? null : p;
   };
   // On from one point to the next, through the ones between while they are far apart (a line running straight out hardly turns).
   const go = (a: number, p: Vec3 | null, b: number, q: Vec3 | null, deeper: number) => {
@@ -194,17 +206,57 @@ export function sheetLines(system: System, sheet: Sheet, height: number): Vec3[]
       go(m, r, b, q, deeper - 1);
     }
   };
-  const turns = 1440;
-  let [a, p] = [-Math.PI, at(-Math.PI)];
+  let [a, p] = [from, at(from)];
   if (p) line.push(p);
   for (let j = 1; j <= turns; j++) {
-    const b = -Math.PI + (j / turns) * 2 * Math.PI;
+    const b = from + (j / turns) * (to - from);
     const q = at(b);
     go(a, p, b, q, 18);
     [a, p] = [b, q];
   }
   end();
   return lines;
+}
+const inGalaxy = (p: Vec3) => (Math.hypot(p[0], p[1]) > GALAXY_RADIUS * 0.998 ? null : p);
+/** Where a sheet passes at that angle round the centre and that rise. */
+const onSheet = (system: System, { normal, delay }: Sheet, angle: number, rise: number): Vec3 | null => {
+  const far = delay / (normal[0] * Math.cos(angle) + normal[1] * Math.sin(angle) + normal[2] * rise);
+  return far > 0 ? inGalaxy(spread(system, far, angle, rise)) : null;
+};
+
+/** A sheet cut flat at that height over the disc: its lines, in pieces. */
+export function sheetLines(system: System, sheet: Sheet, height: number): Vec3[][] {
+  const rise = riseOf(system, height);
+  return traced((a) => onSheet(system, sheet, a, rise), -Math.PI, Math.PI, 1440);
+}
+/** A sheet cut upright, up to that height over the disc and under it, `many` times round the centre: with the flat cuts, its surface. */
+export function sheetRibs(system: System, sheet: Sheet, height: number, many: number): Vec3[][] {
+  return Array.from({ length: many }, (_, i) => -Math.PI + ((i + 0.5) / many) * 2 * Math.PI).flatMap((a) => traced((z) => onSheet(system, sheet, a, riseOf(system, z)), -height, height, 16));
+}
+
+/**
+ * The line where two sheets meet, through the galaxy's thickness as through its width, up to that height over the disc and under
+ * it. Three sheets make three such lines, and they cross at the place dialled (the owner's request, 2026-12-07).
+ */
+export function meetingLine(system: System, a: Sheet, b: Sheet, height: number): Vec3[][] {
+  const way = cross(a.normal, b.normal);
+  const long = Math.hypot(...way);
+  // (Through the point of it nearest to the middle of subspace, the two sheets and one through there.)
+  const middle = meet([a, b, { normal: way, delay: 0 }]);
+  const scale = (Math.hypot(...middle) + 1) / long;
+  const end = Math.PI / 2 - 1e-5;
+  return traced(
+    (turn) => {
+      const t = Math.tan(turn) * scale;
+      const s = [middle[0] + way[0] * t, middle[1] + way[1] * t, middle[2] + way[2] * t] as const;
+      const far = Math.hypot(s[0], s[1]);
+      const p = inGalaxy(spread(system, far, Math.atan2(s[1], s[0]), s[2] / far));
+      return p && Math.abs(p[2]) <= height ? p : null;
+    },
+    -end,
+    end,
+    1440,
+  );
 }
 
 // ------------------------------------------------------------------------------------------ its calibration
@@ -215,34 +267,8 @@ export const ABYDOS = fromLetters('aGOfLd');
 /** Where Abydos is: 300 light years away, Earth's closest gate (our choice). */
 export const ABYDOS_PLACE: Vec3 = [SUN[0] + 190, SUN[1] + 220, SUN[2] - 80];
 
-function solve(rows: number[][], right: number[]): number[] {
-  const n = right.length;
-  const a = rows.map((r, i) => [...r, right[i]!]);
-  for (let i = 0; i < n; i++) {
-    let p = i;
-    for (let j = i; j < n; j++) if (Math.abs(a[j]![i]!) > Math.abs(a[p]![i]!)) p = j;
-    [a[i], a[p]] = [a[p]!, a[i]!];
-    for (let j = 0; j < n; j++) {
-      if (j === i) continue;
-      const f = a[j]![i]! / a[i]![i]!;
-      for (let k = i; k <= n; k++) a[j]![k]! -= f * a[i]![k]!;
-    }
-  }
-  return a.map((r, i) => r[n]! / r[i]!);
-}
-
-/** What each delay weighs in an address's place in subspace, one row an axis. */
-function delayRows(address: readonly number[]): number[][] {
-  const w = weights(sheetsOf({ delays: new Array(6 * N).fill(0) } as unknown as System, address).map((s) => s.normal));
-  return [0, 1, 2].map((i) => {
-    const row: number[] = new Array(6 * N).fill(0);
-    for (let k = 0; k < 3; k++) {
-      row[2 * N * k + address[2 * k]!]! += w[k]![i]!;
-      row[2 * N * k + N + address[2 * k + 1]!]! -= w[k]![i]!;
-    }
-    return row;
-  });
-}
+/** A world whose place we know; `within`: anywhere that near would do, light years, at any usual height. */
+export type Known = { address: readonly number[]; at: Vec3; within?: number };
 
 export function randomAddress(random: () => number): number[] {
   const pool = DIAL.map((_, i) => i);
@@ -254,41 +280,52 @@ const quantiles = (values: number[], n: number) => {
   return Array.from({ length: n + 1 }, (_, i) => values[Math.round((i / n) * (values.length - 1))]!);
 };
 
+/** Which delay is that pair of chevrons' for these two glyphs, in this order. */
+const delayOf = (pair: number, a: number, b: number) => (pair * N + a) * N + b;
+
 /**
- * The Ancients' calibration: delays drawn from a seed, twelve of them then solved so that Earth's address gives Earth and
- * Abydos's Abydos; and subspace spread so that the addresses, all together, follow the galaxy's mass.
+ * The Ancients' calibration. The delays are drawn from a seed, and subspace spread so that the addresses, all together, follow
+ * the galaxy's mass. Then the worlds we know set theirs: each has three pairs of glyphs, so three delays of its own, which put its
+ * sheets through its place. Two worlds with a pair in common share a sheet: the later one goes as near as that sheet lets it.
  */
-export function calibrate(seed = 42, addresses = 24_000, rounds = 14): System {
+export function calibrate(known: readonly Known[] = [{ address: EARTH, at: SUN }, { address: ABYDOS, at: ABYDOS_PLACE }], seed = 42, addresses = 40_000): System {
   const random = seededRandom(seed);
-  const delays = Array.from({ length: 6 * N }, () => (random() < 0.5 ? -1 : 1) * (0.5 + random()));
+  const delays = Array.from({ length: 3 * N * N }, () => (random() < 0.5 ? -1 : 1) * (0.5 + random()));
   const system: System = { delays, far: [], round: [], high: [] };
-  const sample = Array.from({ length: addresses }, () => {
-    const a = randomAddress(random);
-    return { a, w: weights(sheetsOf(system, a).map((s) => s.normal)) };
-  });
-  const rows = [...delayRows(EARTH), ...delayRows(ABYDOS)];
-  const square = rows.map((r) => rows.map((q) => r.reduce((s, v, k) => s + v * q[k]!, 0)));
-  for (let turn = 0; turn < rounds; turn++) {
-    const [far, round, high]: [number[], number[], number[]] = [[], [], []];
-    for (const { a, w } of sample) {
-      const s = [0, 0, 0];
-      for (let k = 0; k < 3; k++) {
-        const delay = delays[2 * N * k + a[2 * k]!]! - delays[2 * N * k + N + a[2 * k + 1]!]!;
-        for (let i = 0; i < 3; i++) s[i]! += delay * w[k]![i]!;
-      }
-      const f = Math.hypot(s[0]!, s[1]!);
-      far.push(Math.log(f));
-      round.push(Math.atan2(s[1]!, s[0]!));
-      high.push(Math.asinh(s[2]! / f));
+  const [far, round, high]: [number[], number[], number[]] = [[], [], []];
+  for (let i = 0; i < addresses; i++) {
+    const s = meet(sheetsOf(system, randomAddress(random)));
+    const f = Math.hypot(s[0], s[1]);
+    far.push(Math.log(f));
+    round.push(Math.atan2(s[1], s[0]));
+    high.push(Math.asinh(s[2] / f));
+  }
+  system.far = quantiles(far, 200);
+  system.round = quantiles(round, 48);
+  system.round[0] = -Math.PI;
+  system.round[48] = Math.PI;
+  system.high = quantiles(high, 200);
+  const set = new Set<number>();
+  for (const { address, at, within = 0 } of known) {
+    const pairs = [0, 1, 2].map((k) => ({ key: delayOf(k, address[2 * k]!, address[2 * k + 1]!), ...sheetOf(system, k, address[2 * k]!, address[2 * k + 1]!) }));
+    let s = subspaceOf(system, at);
+    const shared = pairs.filter((q) => set.has(q.key));
+    // On a sheet already set: the place round here that is nearest to it.
+    const off = (p: Vec3) => shared.reduce((sum, { normal, delay }) => sum + Math.abs(dot(normal, p) - delay) / Math.hypot(...normal), 0) / Math.hypot(...p);
+    for (let i = 0; i < 4000 && within > 0 && shared.length > 0; i++) {
+      const [far, way] = [within * Math.sqrt(random()), random() * 2 * Math.PI];
+      const p = subspaceOf(system, [at[0] + far * Math.cos(way), at[1] + far * Math.sin(way), heightAt(0.04 + 0.92 * random())]);
+      if (off(p) < off(s)) s = p;
     }
-    system.far = quantiles(far, 120);
-    system.round = quantiles(round, 48);
-    system.round[0] = -Math.PI;
-    system.round[48] = Math.PI;
-    system.high = quantiles(high, 120);
-    const want = [...subspaceOf(system, SUN), ...subspaceOf(system, ABYDOS_PLACE)];
-    const y = solve(square, rows.map((r, i) => want[i]! - r.reduce((s, v, k) => s + v * delays[k]!, 0)));
-    for (let k = 0; k < delays.length; k++) for (let i = 0; i < rows.length; i++) delays[k]! += rows[i]![k]! * y[i]!;
+    for (let i = 0; i < 300 && shared.length > 0; i++)
+      for (const { normal, delay } of shared) {
+        const off = (dot(normal, s) - delay) / dot(normal, normal);
+        s = [s[0] - normal[0] * off, s[1] - normal[1] * off, s[2] - normal[2] * off];
+      }
+    for (const { key, normal } of pairs) {
+      if (!set.has(key)) delays[key] = dot(normal, s);
+      set.add(key);
+    }
   }
   return system;
 }
@@ -328,11 +365,11 @@ export function addressFinder(system: System, keep = 40): (place: Vec3) => numbe
 // ------------------------------------------------------------------------------------------ stellar drift
 
 const LIGHT = 299_792;
-/** How a world moves, km/s: round the centre at 230, and 20 each way of its own. */
-function speedOf([x, y]: Vec3, random?: () => number): Vec3 {
+/** How a world moves, km/s: round the centre at 230, and 20 each way of its own, more the higher it is (old stars, on steeper ways). */
+function speedOf([x, y, z]: Vec3, random?: () => number): Vec3 {
   const r = Math.hypot(x, y) || 1;
   const v = 230 * Math.min(1, r / 3000);
-  const own = () => (random ? Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * 20 : 0);
+  const own = () => (random ? Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * (20 + Math.min(80, Math.abs(z) / 80)) : 0);
   return [(v * y) / r + own(), (-v * x) / r + own(), own()];
 }
 /** How many years until a world, somewhere in its address's area today, has left it: the areas move along with the Sun. */

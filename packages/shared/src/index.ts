@@ -6,6 +6,7 @@ export const PROTOCOL_VERSION = 2;
 export * from './glyphs.js';
 export * from './address.js';
 export * from './lore.js';
+export * from './loreFactions.js';
 export * from './loreFit.js';
 export * from './loreSeeds.js';
 export * from './loreWorlds.js';

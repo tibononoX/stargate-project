@@ -4,7 +4,7 @@
 // branches off them, along the spiral arms; later gates alone, wherever there was something to see; some gates then moved by
 // others into domains of their own; and twins, a gate brought beside another one: one address for both.
 import { seededRandom } from '@stargate/shared';
-import { GALAXY_RADIUS, SUN, apart, armAngle, type Vec3 } from './system.ts';
+import { GALAXY_RADIUS, SUN, apart, armAngle, heightAt, type Vec3 } from './system.ts';
 
 export type Kind = 'road' | 'branch' | 'alone' | 'moved' | 'twin' | 'canon';
 export type Gate = { at: Vec3; kind: Kind; /** A canon world's name, or whose domain a moved gate is in. */ name?: string; /** The gate a twin stands by. */ twin?: number };
@@ -34,17 +34,23 @@ export type NetParams = {
   /** The canon worlds are hubs too: the roads go to them. */
   canonHubs: boolean;
 };
-export const NET: NetParams = { seed: 7, layout: 'net', gates: 21_376, hubs: 210, roads: 30, branches: 52, alone: 12, moved: 6, arms: 1.05, centre: 7500, step: 260, branch: 12, domains: 11, twins: 8, canonHubs: false };
+/** The most gates a galaxy can have, and the least (the canon worlds, and some more). */
+export const [MOST_GATES, LEAST_GATES] = [100_000, 500];
+/** A number of gates drawn at random between two, whichever way round they are given, within what a galaxy can have. */
+export function drawGates(from: number, to: number, random: () => number): number {
+  const [a, b] = [from, to].map((n) => Math.round(Math.min(MOST_GATES, Math.max(LEAST_GATES, n || 0)))).sort((x, y) => x - y) as [number, number];
+  return a + Math.floor(random() * (b - a + 1));
+}
 
-/** Whose domains the moved gates are in. */
-export const LORDS = ['Apophis', "Ba'al", 'Cronus', 'Yu', "Heru'ur", 'Sokar', 'Nirrti', 'Anubis', 'Camulus', 'Bastet', 'Kali', 'Morrigan', 'Olokun', 'Svarog', 'Moloc', 'Osiris', 'Hathor', 'Ares', 'Amaterasu', 'Zipacna'];
+export const NET: NetParams = { seed: 7, layout: 'net', gates: 21_376, hubs: 210, roads: 30, branches: 52, alone: 12, moved: 6, arms: 1.05, centre: 7500, step: 260, branch: 12, domains: 11, twins: 8, canonHubs: false };
 
 const EDGE = GALAXY_RADIUS - 2000;
 
-/** A galaxy's gates; `canon`: the worlds whose place is known from their address, Earth first. */
-export function makeGalaxy(p: NetParams, canon: readonly { name: string; at: Vec3 }[]): Galaxy {
+/** A galaxy's gates; `canon`: the worlds whose place is known from their address, Earth first; `lords`: who moves gates, and where they live. */
+export function makeGalaxy(p: NetParams, canon: readonly { name: string; at: Vec3 }[], lords: readonly { name: string; at: readonly [number, number] }[]): Galaxy {
   const random = seededRandom(p.seed, 211);
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  // The hubs, and so the roads, keep near the galaxy's plane: short hops can't climb out of it. A gate alone is as high as the stars are.
   const height = () => 300 * 2 * Math.atanh(1.96 * random() - 0.98);
   const gates: Gate[] = canon.map((w) => ({ at: w.at, kind: 'canon', name: w.name }));
 
@@ -68,7 +74,7 @@ export function makeGalaxy(p: NetParams, canon: readonly { name: string; at: Vec
   };
   const anywhere = (kind: Kind) => {
     const [x, y] = pick();
-    put([x, y, height()], kind);
+    put([x, y, heightAt(random())], kind);
   };
   const twins = () => {
     const own = gates.length;
@@ -155,8 +161,9 @@ export function makeGalaxy(p: NetParams, canon: readonly { name: string; at: Vec
   }
   const upToAlone = upTo(p.roads + p.branches + p.alone);
   while (gates.length < upToAlone) anywhere('alone');
-  // The moved ones: tight crowds round a hub, whatever the roads do.
-  const domains = Array.from({ length: Math.max(1, Math.min(LORDS.length, p.domains)) }, (_, i) => ({ at: hubs[Math.min(hubs.length - 1, 1 + Math.floor(random() * (hubs.length - 1)))]!, name: LORDS[i]! }));
+  // The moved ones: tight crowds round the hub nearest to each lord's home, whatever the roads do.
+  const domains = lords.slice(0, Math.max(1, p.domains)).map(({ name, at: [x, y] }) => ({ name, at: hubs.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)) }));
+  while (domains.length === 0 && gates.length < total + canon.length) anywhere('alone');
   while (gates.length < total + canon.length) {
     const d = domains[Math.floor(random() * domains.length)]!;
     const [far, way] = [-Math.log(1 - random()) * 900, random() * 2 * Math.PI];

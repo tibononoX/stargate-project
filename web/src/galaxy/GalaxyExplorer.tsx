@@ -3,31 +3,24 @@
 // anywhere; an address dialled glyph by glyph, its sheets drawn as they come; any gate clicked, its address, what is next to it;
 // and the ideas checked: how far one gets by short hops, what stellar drift leaves, which gates share an address.
 // None of the game's gates: those are each server's own, secret. Nothing kept but which sections are open; the link holds the rest.
-import { LORE_SEEDS, LORE_WORLDS, loreAddress, seededRandom } from '@stargate/shared';
+import { LORE_ERAS, LORE_FACTIONS, LORE_HELD, seededRandom, type LoreFactionId } from '@stargate/shared';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Group, LogSlider, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
+import { HOMES, chart } from './atlas.ts';
 import './galaxy.css';
 import { hops, nearest, nextGates, sharedAreas } from './measure.ts';
-import { NET, makeGalaxy, type Gate, type Kind, type NetParams } from './net.ts';
-import { ADDRESSES, DIAL, EARTH, STARS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, offSheet, placeOf, randomAddress, sheetLines, sheetsOf, toLetters, type Vec3 } from './system.ts';
+import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy, type Gate, type Kind, type NetParams } from './net.ts';
+import { ADDRESSES, DIAL, GALAXY_RADIUS, STARS, SUN, addressFinder, apart, areaWidth, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, toLetters, type Vec3 } from './system.ts';
+import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from './powers.ts';
 import { HOME, moved, onScreen, pixels, zoomed, type View } from './view.ts';
 
-const system = calibrate();
+const { system, worlds: CANON } = chart();
 const findAddress = addressFinder(system);
-/** The canon worlds the game shows, where their addresses put them: Earth first, those with canon's own address before the rest. */
-const CANON: { name: string; at: Vec3; address: string }[] = (() => {
-  const taken = new Set([toLetters(EARTH)]);
-  const drawn = LORE_WORLDS.map((w) => ({ w, ...loreAddress(w, LORE_SEEDS[w.name]?.[0] ?? 1) }));
-  const worlds = [...drawn.filter((d) => d.canon), ...drawn.filter((d) => !d.canon)].flatMap(({ w, address }) => {
-    if (taken.has(address)) return [];
-    taken.add(address);
-    return [{ name: w.name, address, at: placeOf(system, fromLetters(address)) }];
-  });
-  return [{ name: 'Earth', address: toLetters(EARTH), at: SUN }, ...worlds];
-})();
+/** The Goa'uld with a home: the moved gates are round them. */
+const LORDS = POWERS.flatMap((id) => (LORE_FACTIONS[id].kind === "Goa'uld" && HOMES[id] ? [{ name: LORE_FACTIONS[id].name as string, at: HOMES[id] }] : []));
 
-type Show = { colour: 'kind' | 'hops' | 'drift'; reach: number; years: number; names: boolean; roads: boolean; links: boolean };
-const SHOW: Show = { colour: 'kind', reach: 800, years: 10_000, names: true, roads: false, links: false };
+type Show = { colour: 'powers' | 'kind' | 'hops' | 'drift'; era: number; space: boolean; reach: number; years: number; names: boolean; roads: boolean; /** The whole sheets, once the three lines are there. */ sheets: boolean; links: boolean; /** A random number of gates is drawn between these. */ from: number; to: number };
+const SHOW: Show = { colour: 'powers', era: 1, space: true, reach: 800, years: 10_000, names: true, roads: false, sheets: false, links: false, from: 20_000, to: 25_000 };
 
 const KINDS: Record<Kind, { label: string; colour: string }> = {
   road: { label: 'On a road', colour: '#6db3ff' },
@@ -37,13 +30,15 @@ const KINDS: Record<Kind, { label: string; colour: string }> = {
   twin: { label: 'Twin', colour: '#ff5fa8' },
   canon: { label: 'Canon world', colour: '#ffe08a' },
 };
-/** The three sheets' colours, and their dashes. */
-const SHEETS = [
-  { colour: '#7cc4ff', dash: [] },
-  { colour: '#ff9a5c', dash: [10, 5] },
-  { colour: '#5fe0b0', dash: [3, 4] },
-];
+/** The three sheets' colours. */
+const SHEETS = ['#7cc4ff', '#ff8a3d', '#5fe0b0'];
 const OUT = '#5b5a5c';
+/** A gate in nobody's space. */
+const FREE = '#6f7683';
+/** The territories' picture: that many squares a side, over that many light years. */
+const [CELLS, WIDE] = [640, 2 * GALAXY_RADIUS];
+/** The heights a whole sheet is cut at when seen from aside: its surface, with its ribs. */
+const STOREYS = [-5000, -2500, 0, 2500, 5000];
 const [STAYS, GONE] = ['#5fe0b0', '#8a4a40'];
 /** Gates within that of a sheet are on it, light years. */
 const ON_SHEET = 250;
@@ -53,6 +48,22 @@ const percent = (v: number) => `${(100 * v).toFixed(v > 0.995 || v < 0.1 ? 1 : 0
 const ly = (v: number) => `${v < 10 ? v.toFixed(1) : whole(v)} light years`;
 /** The colour of a share, 0 red to 1 blue, through yellow. */
 const shade = (t: number) => `hsl(${Math.round(12 + 200 * Math.min(1, Math.max(0, t)))} 85% 62%)`;
+
+/** The territories, painted: each power's colour over its space, stronger along its borders. */
+function paint(map: Int8Array): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = CELLS;
+  const c = canvas.getContext('2d')!;
+  const picture = c.createImageData(CELLS, CELLS);
+  const rgb = POWERS.map((id) => [1, 3, 5].map((i) => parseInt(POWER_COLOURS[id].slice(i, i + 2), 16)));
+  map.forEach((holder, i) => {
+    if (holder < 0) return;
+    const border = map[i - 1] !== holder || map[i + 1] !== holder || map[i - CELLS] !== holder || map[i + CELLS] !== holder;
+    picture.data.set([...rgb[holder]!, border ? 200 : 46], 4 * i);
+  });
+  c.putImageData(picture, 0, 0);
+  return canvas;
+}
 
 /** The settings in the page's link, those changed only. */
 function asLink(net: NetParams, show: Show, dialled: string): string {
@@ -69,8 +80,15 @@ function fromLink<T extends object>(defaults: T, q: URLSearchParams): T {
 
 export function GalaxyExplorer() {
   const [link] = useState(() => new URLSearchParams(location.hash.slice(1)));
-  const [net, setNet] = useState(() => fromLink(NET, link));
-  const [show, setShow] = useState(() => fromLink(SHOW, link));
+  const [net, setNet] = useState(() => {
+    const n = fromLink(NET, link);
+    return { ...n, gates: drawGates(n.gates, n.gates, () => 0) };
+  });
+  const [show, setShow] = useState(() => {
+    const s = fromLink(SHOW, link);
+    return { ...s, era: LORE_ERAS[s.era] ? s.era : SHOW.era };
+  });
+  const [chosen, setChosen] = useState<LoreFactionId | null>(null);
   const [dialled, setDialled] = useState(() => fromLetters(link.get('dial') ?? '').filter((g, i, all) => g >= 0 && all.indexOf(g) === i).slice(0, 6));
   const [picked, setPicked] = useState<number | null>(null);
   const [view, setView] = useState<View>(HOME);
@@ -99,7 +117,7 @@ export function GalaxyExplorer() {
   // (The galaxy follows the sliders, which don't wait for it.)
   const laid = useDeferredValue(net);
   const reach = useDeferredValue(show.reach);
-  const galaxy = useMemo(() => makeGalaxy(laid, CANON), [laid]);
+  const galaxy = useMemo(() => makeGalaxy(laid, CANON, LORDS), [laid]);
   const places = useMemo(() => galaxy.gates.map((g) => g.at), [galaxy]);
   const next = useMemo(() => nextGates(places), [places]);
   const shared = useMemo(() => sharedAreas(places), [places]);
@@ -112,9 +130,30 @@ export function GalaxyExplorer() {
   }, [places, laid.seed]);
   const staying = lasts.filter((y) => y > show.years).length / lasts.length;
 
+  const era = useDeferredValue(show.era);
+  const powers = useMemo(() => powersIn(era, CANON), [era]);
+  const space = useMemo(() => paint(territory(powers, CELLS, WIDE, GALAXY_RADIUS)), [powers]);
+  /** Whose space each gate is in; a canon world, who held it. */
+  const holders = useMemo(() => galaxy.gates.map((g) => (g.kind === 'canon' ? LORE_HELD[g.name!]?.[era] : null) ?? holderAt(powers, g.at[0], g.at[1])), [galaxy, powers, era]);
+  /** The powers there are then, the one with most gates first, and their share of the gates. */
+  const ranked = useMemo(() => {
+    const count = new Map<LoreFactionId, number>();
+    for (const id of holders) if (id) count.set(id, (count.get(id) ?? 0) + 1);
+    return powers.map((p) => ({ ...p, share: (count.get(p.id) ?? 0) / holders.length })).sort((a, b) => b.share - a.share);
+  }, [powers, holders]);
+  const free = 1 - ranked.reduce((sum, p) => sum + p.share, 0);
+  const power = ranked.find((p) => p.id === chosen);
+
   const sheets = useMemo(() => sheetsOf(system, dialled), [dialled]);
   const target = useMemo(() => (dialled.length === 6 ? placeOf(system, dialled) : null), [dialled]);
-  const lines = useMemo(() => sheets.map((s) => sheetLines(system, s, target?.[2] ?? 0)), [sheets, target]);
+  const aside = view.tilt > 12;
+  /** The sheets: cut at the destination's height (or the disc's) from above, whole from aside. Those dialled while there is no destination yet. */
+  const surfaces = useMemo(() => {
+    if (target && !show.sheets) return [];
+    return sheets.map((s) => (aside ? [...STOREYS.flatMap((z) => sheetLines(system, s, z)), ...sheetRibs(system, s, STOREYS.at(-1)!, 48)] : sheetLines(system, s, target?.[2] ?? 0)));
+  }, [sheets, target, aside, show.sheets]);
+  /** The lines where they meet two by two, as high as they need to go. */
+  const meetings = useMemo(() => [[0, 1], [1, 2], [0, 2]].flatMap(([a, b]) => (sheets[a!] && sheets[b!] ? [{ a: a!, b: b!, pieces: meetingLine(system, sheets[a!]!, sheets[b!]!, Math.max(6000, Math.abs(target?.[2] ?? 0) + 2000)) }] : [])), [sheets, target]);
   /** The gates on every sheet dialled so far. */
   const along = useMemo(() => (sheets.length === 0 || target ? null : new Set(places.flatMap((p, i) => (sheets.every((s) => offSheet(system, s, p) < ON_SHEET) ? [i] : [])))), [sheets, places, target]);
   const pick = picked === null ? undefined : galaxy.gates[picked];
@@ -160,6 +199,7 @@ export function GalaxyExplorer() {
   const colourOf = (g: Gate, i: number) => {
     if (show.colour === 'hops') return hop[i]! < 0 ? OUT : shade(hop[i]! / (farthest || 1));
     if (show.colour === 'drift') return lasts[i]! > show.years ? STAYS : GONE;
+    if (show.colour === 'powers') return holders[i] ? POWER_COLOURS[holders[i]] : FREE;
     return KINDS[g.kind].colour;
   };
 
@@ -172,13 +212,22 @@ export function GalaxyExplorer() {
     const c = el.getContext('2d')!;
     c.scale(k, k);
     const at = onScreen(view, size);
+    if (show.space) {
+      // Laid on the galaxy's plane: the picture's rows go down the x axis, its columns along y.
+      const half = WIDE / 2;
+      const [o, along, down] = [at([-half, -half, 0]), at([-half, half, 0]), at([half, -half, 0])];
+      c.save();
+      c.transform((along[0] - o[0]) / CELLS, (along[1] - o[1]) / CELLS, (down[0] - o[0]) / CELLS, (down[1] - o[1]) / CELLS, o[0], o[1]);
+      c.drawImage(space, 0, 0);
+      c.restore();
+    }
     const trace = (line: readonly Vec3[]) => {
       c.beginPath();
       line.forEach((p, i) => (i === 0 ? c.moveTo(...at(p)) : c.lineTo(...at(p))));
       c.stroke();
     };
-    const label = (x: number, y: number, text: string, colour: string) => {
-      c.font = "12px 'Exo 2', sans-serif";
+    const label = (x: number, y: number, text: string, colour: string, font = "12px 'Exo 2', sans-serif") => {
+      c.font = font;
       c.lineWidth = 3;
       c.strokeStyle = 'rgba(14, 15, 20, 0.85)';
       c.strokeText(text, x, y);
@@ -214,11 +263,17 @@ export function GalaxyExplorer() {
           }
       c.stroke();
     }
+    // Seen from aside, the canon worlds far off the plane stand on a stem.
+    if (aside) {
+      c.strokeStyle = 'rgba(255, 224, 138, 0.3)';
+      c.lineWidth = 1;
+      for (const w of CANON) if (Math.abs(w.at[2]) > 1500) trace([w.at, [w.at[0], w.at[1], 0]]);
+    }
     const dot = Math.min(4.5, 0.75 + pixels(view, size) * 22);
     for (const i of near) {
       const [g, [x, y], lit] = [galaxy.gates[i]!, spots[i]!, along?.has(i)];
       const r = dot * (lit ? 1.5 : 1) * (g.kind === 'twin' || g.kind === 'canon' ? 1.6 : g.kind === 'moved' ? 1.15 : 1);
-      c.globalAlpha = along && !lit ? 0.16 : 0.9;
+      c.globalAlpha = (along && !lit) || (power && holders[i] !== power.id) ? 0.16 : 0.9;
       c.fillStyle = lit ? '#ffffff' : colourOf(g, i);
       if (r < 1.6) c.fillRect(x - r, y - r, 2 * r, 2 * r);
       else {
@@ -228,16 +283,42 @@ export function GalaxyExplorer() {
       }
     }
     c.globalAlpha = 1;
-    lines.forEach((pieces, i) => {
-      c.strokeStyle = SHEETS[i]!.colour;
-      c.setLineDash(SHEETS[i]!.dash);
-      c.lineWidth = 1.8;
+    surfaces.forEach((pieces, i) => {
+      c.strokeStyle = SHEETS[i]!;
+      c.lineWidth = aside || target ? 1 : 1.8;
+      c.globalAlpha = aside || target ? 0.35 : 1;
       pieces.forEach(trace);
+      c.globalAlpha = 1;
     });
-    c.setLineDash([]);
+    // A line where two sheets meet wears both their colours.
+    for (const { a, b, pieces } of meetings) {
+      c.lineWidth = 2.6;
+      c.strokeStyle = SHEETS[a]!;
+      pieces.forEach(trace);
+      c.strokeStyle = SHEETS[b]!;
+      c.setLineDash([9, 9]);
+      pieces.forEach(trace);
+      c.setLineDash([]);
+    }
+    if (target && aside) {
+      c.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      c.lineWidth = 1.2;
+      trace([target, [target[0], target[1], 0]]);
+    }
+    // Those with room for their name: the powers', then the canon worlds' in the list's order.
+    const used: (readonly [number, number])[] = [at(SUN)];
+    if (show.space)
+      for (const p of ranked) {
+        const home = HOMES[p.id];
+        if (!home || (power && power.id !== p.id)) continue;
+        const [x, y] = at([home[0], home[1], 0]);
+        if (used.some((u) => Math.abs(u[0] - x) < 60 && Math.abs(u[1] - y) < 16)) continue;
+        used.push([x - 30, y]);
+        c.textAlign = 'center';
+        label(x, y + 5, LORE_FACTIONS[p.id].name, '#ffffff', "600 15px 'Exo 2', sans-serif");
+        c.textAlign = 'left';
+      }
     if (show.names) {
-      // Those with room for their name, in the list's order.
-      const used: (readonly [number, number])[] = [at(SUN)];
       for (const i of near) {
         const [g, p] = [galaxy.gates[i]!, spots[i]!];
         if (g.kind !== 'canon' || i === 0 || used.some((u) => Math.abs(u[0] - p[0]) < 115 && Math.abs(u[1] - p[1]) < 24)) continue;
@@ -245,7 +326,7 @@ export function GalaxyExplorer() {
         label(p[0] + 6, p[1] + 4, g.name!, KINDS.canon.colour);
       }
     }
-    for (const [i] of shared) ring(places[i]!, 8, KINDS.twin.colour);
+    if (show.colour === 'kind') for (const [i] of shared) ring(places[i]!, 8, KINDS.twin.colour);
     ring(SUN, 7, '#ffffff', 'Earth');
     if (target) ring(target, 12, '#ffffff');
   });
@@ -267,6 +348,7 @@ export function GalaxyExplorer() {
     [
       `Galaxy: ${asLink(net, show, toLetters(dialled))}`,
       ...Object.entries(net).map(([k, v]) => `${k}: ${v}`),
+      `era: ${LORE_ERAS[show.era]!.name}; ${ranked.slice(0, 8).map((p) => `${LORE_FACTIONS[p.id].name} ${percent(p.share)}`).join(', ')}; nobody's ${percent(free)}`,
       `next gate, median: ${ly(next[next.length >> 1] ?? 0)}`,
       `reached from Earth by hops of ${ly(show.reach)}: ${percent(reached)}, ${farthest} hops at most`,
       `still answering after ${whole(show.years)} years: ${percent(staying)}`,
@@ -330,8 +412,8 @@ export function GalaxyExplorer() {
           }}
         />
         <div className="gx-views">
-          <button type="button" onClick={() => setView(HOME)}>Whole galaxy</button>
-          <button type="button" onClick={() => setView({ ...HOME, x: SUN[0], y: SUN[1], z: SUN[2], across: 12_000 })}>Around Earth</button>
+          <button type="button" onClick={() => setView((v) => ({ ...HOME, tilt: v.tilt, stretch: v.stretch }))}>Whole galaxy</button>
+          <button type="button" onClick={() => setView((v) => ({ ...HOME, x: SUN[0], y: SUN[1], z: SUN[2], across: 12_000, tilt: v.tilt, stretch: v.stretch }))}>Around Earth</button>
           <button type="button" onClick={() => setView((v) => ({ ...v, tilt: v.tilt > 45 ? 0 : 88 }))}>{view.tilt > 45 ? 'From above' : 'From the side'}</button>
           {target && <button type="button" onClick={() => setView((v) => ({ ...v, x: target[0], y: target[1], z: target[2], across: 6000 }))}>Go to the address</button>}
           <button type="button" aria-label="Zoom in" onClick={() => zoom(0.6)}>+</button>
@@ -339,11 +421,12 @@ export function GalaxyExplorer() {
           <span className="gx-hint">Drag to move, scroll to zoom, right-drag to turn. Click a gate for its address.</span>
         </div>
         <div className="gx-legend">
+          {show.colour === 'powers' && [key(FREE, "Nobody's"), <span key="powers">The other colours are the powers&apos;, as on the list</span>]}
           {show.colour === 'kind' && (Object.keys(KINDS) as Kind[]).filter((k) => isNet || k === 'alone' || k === 'twin' || k === 'canon').map((k) => key(KINDS[k].colour, KINDS[k].label))}
           {show.colour === 'hops' && [key(shade(0), 'Few hops from Earth'), key(shade(1), `${farthest} hops`), key(OUT, 'Out of reach')]}
           {show.colour === 'drift' && [key(STAYS, 'Still answers'), key(GONE, 'Drifted away')]}
         </div>
-        <div className="gx-scale" style={{ width: ruler * pixels(view, size) }}>{whole(ruler)} ly</div>
+        <div className="gx-scale" style={{ width: ruler * pixels(view, size) }}>{whole(ruler)} ly{aside && view.stretch > 1 && <small>heights × {view.stretch}</small>}</div>
       </div>
 
       <div className="gx-panel world-panel">
@@ -352,12 +435,49 @@ export function GalaxyExplorer() {
           <p className="gx-about">Pick a canon world or dial six glyphs, click any gate for its address, or change how the Ancients laid them out. It&apos;s an experiment: the gates are made up, not the game&apos;s.</p>
         </Group>
 
-        <Group id="gx-dial" title="Dial" tip="While you dial, the gates on every sheet so far stay lit.">
+        <Group id="gx-powers" title="Who holds what" tip="Who ruled which worlds comes from the show. Where each power's space lies, and how strong it was, is our reading of it.">
+          <Slider label={LORE_ERAS[show.era]!.name} value={show.era} min={0} max={LORE_ERAS.length - 1} step={1} shown={LORE_ERAS[show.era]!.years} onChange={(to) => look({ era: to, colour: 'powers' })} />
+          <div className="gx-powers">
+            {ranked.map((p) => (
+              <button key={p.id} type="button" aria-pressed={chosen === p.id} onClick={() => { setChosen(chosen === p.id ? null : p.id); look({ colour: 'powers' }); }}>
+                <i style={{ background: POWER_COLOURS[p.id] }} />
+                {LORE_FACTIONS[p.id].name}
+                <span>{p.share < 0.001 ? `${Math.round(p.share * holders.length)} gate${Math.round(p.share * holders.length) === 1 ? '' : 's'}` : percent(p.share)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="vw-note">{percent(free)} of the gates are nobody&apos;s. Click a power to see it alone.</p>
+          {power && (
+            <>
+              <p className="gx-about">{LORE_FACTIONS[power.id].about}</p>
+              <div className="gx-row">
+                {CANON.map((w, i) => (LORE_HELD[w.name]?.[era] === power.id ? <button key={w.name} type="button" onClick={() => choose(i, true)}>{w.name}</button> : null))}
+              </div>
+            </>
+          )}
+        </Group>
+
+        <Group id="gx-count" title="How many gates">
+          <Slider label="Gates in the galaxy" value={net.gates} min={LEAST_GATES} max={MOST_GATES} step={1} shown={whole(net.gates)} onChange={(gates) => change({ gates })} />
+          <div className="gx-row gx-draw">
+            <button type="button" onClick={() => change({ gates: drawGates(show.from, show.to, Math.random) })}>Random</button>
+            <label>
+              between
+              <input type="number" min={LEAST_GATES} max={MOST_GATES} step={500} value={show.from || ''} onChange={(e) => look({ from: e.target.valueAsNumber || 0 })} />
+            </label>
+            <label>
+              and
+              <input type="number" min={LEAST_GATES} max={MOST_GATES} step={500} value={show.to || ''} onChange={(e) => look({ to: e.target.valueAsNumber || 0 })} />
+            </label>
+          </div>
+        </Group>
+
+        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet, and the gates on every sheet so far stay lit. Where two sheets meet is a line through space, up and down too. All six glyphs give three lines, which cross at the gate: see them from the side.">
           <div className="gx-dialled" role="img" aria-label={`Dialled: ${dialled.map((g) => DIAL[g]!.label).join(', ') || 'nothing'}`}>
             {Array.from({ length: 6 }, (_, i) => {
               const glyph = dialled[i] === undefined ? undefined : DIAL[dialled[i]];
               return (
-                <span key={i} title={glyph?.label} style={{ borderColor: SHEETS[i >> 1]!.colour }}>
+                <span key={i} title={glyph?.label} style={{ borderColor: SHEETS[i >> 1]! }}>
                   {glyph?.letter}
                 </span>
               );
@@ -401,6 +521,8 @@ export function GalaxyExplorer() {
         {pick && picked !== null && target && (
           <Group id="gx-gate" title={pick.kind === 'canon' ? pick.name! : 'The gate you clicked'}>
             <dl className="gx-facts">
+              <dt>In the space of</dt>
+              <dd>{holders[picked] ? LORE_FACTIONS[holders[picked]].name : 'nobody'}</dd>
               <dt>Kind</dt>
               <dd>{KINDS[pick.kind].label}{pick.kind === 'moved' ? `, ${pick.name}'s domain` : ''}</dd>
               <dt>Its address lands</dt>
@@ -453,17 +575,19 @@ export function GalaxyExplorer() {
         </Group>
 
         <Group id="gx-look" title="Show">
-          <Pick label="Colours" value={show.colour} options={[['kind', 'What kind of gate'], ['hops', 'Hops from Earth'], ['drift', 'Stellar drift']]} onChange={(colour) => look({ colour })} />
+          <Pick label="Colours" value={show.colour} options={[['powers', 'Who holds it'], ['kind', 'What kind of gate'], ['hops', 'Hops from Earth'], ['drift', 'Stellar drift']]} onChange={(colour) => look({ colour })} />
+          <Check label="Territories" checked={show.space} onChange={(to) => look({ space: to })} />
           <Check label="Canon names" checked={show.names} onChange={(names) => look({ names })} />
+          <Check label="Whole sheets" checked={show.sheets} shown={show.sheets ? 'with the three lines' : ''} onChange={(to) => look({ sheets: to })} />
           <Check label="Roads" checked={show.roads} onChange={(roads) => look({ roads })} />
           <Check label="Hops" checked={show.links} shown={show.links ? 'zoom in to see them' : ''} onChange={(links) => look({ links })} />
           <Slider label="Tilt" value={Math.round(view.tilt)} min={0} max={90} step={1} shown={`${Math.round(view.tilt)}°`} onChange={(tilt) => setView((v) => ({ ...v, tilt }))} />
+          <Slider label="Heights stretched" value={view.stretch} min={1} max={10} step={1} shown={view.stretch === 1 ? 'true scale' : `× ${view.stretch}`} onChange={(stretch) => setView((v) => ({ ...v, stretch }))} />
         </Group>
 
         <Group id="gx-net" title="The galaxy" tip="How the gates are laid out. The canon worlds stay where their addresses put them.">
           <SeedRow seed={net.seed} onSeed={(seed) => change({ seed })} />
           <Pick label="Layout" value={net.layout} options={[['net', 'Hubs and roads'], ['even', 'Spread evenly']]} onChange={(layout) => change({ layout })} />
-          <Slider label="Gates" value={net.gates} min={1000} max={40_000} step={1} shown={whole(net.gates)} onChange={(gates) => change({ gates })} />
           <Slider label="Twins placed on purpose" value={net.twins} min={0} max={100} step={1} onChange={(twins) => change({ twins })} />
           {isNet && (
             <>
@@ -473,7 +597,7 @@ export function GalaxyExplorer() {
               <Slider label="Gates on branches" value={net.branches} min={0} max={100} step={1} shown={share(net.branches)} onChange={(branches) => change({ branches })} />
               <Slider label="Gates alone" value={net.alone} min={0} max={100} step={1} shown={share(net.alone)} onChange={(alone) => change({ alone })} />
               <Slider label="Gates moved by others" value={net.moved} min={0} max={100} step={1} shown={share(net.moved)} onChange={(m) => change({ moved: m })} />
-              <Slider label="Domains they were moved to" value={net.domains} min={1} max={20} step={1} onChange={(domains) => change({ domains })} />
+              <Slider label="Domains they were moved to" value={net.domains} min={1} max={LORDS.length} step={1} onChange={(domains) => change({ domains })} />
               <Slider label="Length of a branch" value={net.branch} min={3} max={60} step={1} shown={`${net.branch} gates`} onChange={(branch) => change({ branch })} />
               <Slider label="Between two gates of a branch" value={net.step} min={60} max={1500} step={10} shown={ly(net.step)} onChange={(step) => change({ step })} />
               <Slider label="Keeping to the spiral arms" value={net.arms} min={0} max={1.5} step={0.05} shown={percent(net.arms / 1.5)} onChange={(arms) => change({ arms })} />
