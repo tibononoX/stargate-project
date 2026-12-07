@@ -61,3 +61,23 @@
   margin: 4px 0;
   color: #9aa0aa;
 }
+.two-gates-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.two-gates-panel button {
+  padding: 5px 10px;
+  border: 1px solid rgb(231, 89, 26);
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.two-gates-panel button:disabled {
+  border-color: #555;
+  color: #777;
+  cursor: default;
+}

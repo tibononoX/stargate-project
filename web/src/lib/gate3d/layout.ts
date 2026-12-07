@@ -45,5 +45,12 @@ export const WEDGE = { top: 1.027, outer: [[0.0478, 1.027], [0.0112, 0.8835]], l
 /** The shoulder beside it, a block standing on the frame's outer edge: its top corner, the corner cut off it, its foot by the chevron; its tip, on the edge. */
 export const SHOULDER = { top: [0.0825, 1.0205], cut: [0.0695, 1.0115], foot: [0.0675, 0.9945], tip: [0.2415, 0.9712] } as const;
 
+/**
+ * The iris: twenty blades, each an arc of the ring behind its rim, `inner` to `outer` from the middle, held at its first end (`pivot` from the
+ * middle) and going on for `sweep` degrees; shut, each has swung in by `shut` degrees and they cover the opening. Each lies a little
+ * over the next, all round: from `high` at its held end to `low` at its tip.
+ */
+export const BLADES = { count: 20, pivot: 0.87, inner: 0.772, outer: 0.972, sweep: 72, shut: 54.5, high: 0.0235, low: 0.0075 } as const;
+
 /** A place `r` from the middle, turned `a` radians clockwise from the top. */
 export const polar = (r: number, a: number): [number, number] => [r * Math.sin(a), r * Math.cos(a)];

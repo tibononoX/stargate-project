@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
-import { gateMeshes, modelBox } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, RADIUS, RISE, SHOULDER, SYMBOLS, WEDGE } from '../src/lib/gate3d/layout.ts';
-import { CHEVRON_SECTORS, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
-import { CORNER, LINE, PART, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
+import { gateMeshes, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
+import { ARM, BAND, BLADES, DEG, RADIUS, RISE, SHOULDER, SYMBOLS, WEDGE } from '../src/lib/gate3d/layout.ts';
+import { CHEVRON_SECTORS, Lamps, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
+import { CORNER, LINE, MOVES, PART, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { LETTERS, SIGNS, piecesOf, signBox } from '../src/lib/gate3d/signs.ts';
+import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { RING_METRES, VIEW } from '../src/lib/mount.ts';
 
 /** Metres a unit of today's drawing. */
@@ -94,12 +95,74 @@ describe("the gate's shape", () => {
   });
 
   it('has a lamp and slats in each chevron, and the back of its opening apart (hidden once the gate is open)', () => {
-    const parts = corners(sector).map((c) => c[9]);
+    const parts = corners(sector).map((c) => c[9]! % 10);
     for (const part of [PART.lamp, PART.slat]) expect(parts).toContain(part);
     const behind = corners(sector).filter((c) => c[9] === PART.wall && c[10] === 1);
     expect(behind.length).toBeGreaterThan(0);
     for (const c of behind) expect(c[2]).toBeLessThanOrEqual(0);
     for (const c of corners(sector).filter((c) => !(c[9] === PART.wall && c[10] === 1))) expect(c[2]).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('the gate moving', () => {
+  const { sector, blade } = gateMeshes();
+  const parts = Array.from({ length: sector.corners.length / CORNER }, (_, i) => sector.corners[i * CORNER + 9]!);
+
+  it('slides the top chevron as today: its V in over the symbol, short of the rim, its wedge out a little', () => {
+    expect(slidOf({ lockTop: 0, lockBottom: 0 }).every((v) => v === 0 || Object.is(v, -0))).toBe(true);
+    const [arms, wedge] = slidOf({ lockTop: LOCK.top, lockBottom: LOCK.bottom });
+    expect(arms * RADIUS).toBeCloseTo(-LOCK.bottom * UNIT, 6);
+    expect(ARM.outer[1][1] + arms).toBeGreaterThan(BAND.rim);
+    expect(wedge).toBeGreaterThan(0);
+    expect(WEDGE.top + wedge).toBeLessThan(1.04);
+    for (const moves of Object.values(MOVES)) expect(parts.some((p) => Math.floor(p / 10) === moves)).toBe(true);
+    // (Its lamps go with what they are in.)
+    for (const p of parts) {
+      if (p % 10 === PART.slat) expect(Math.floor(p / 10)).toBe(MOVES.arms);
+      if (p % 10 === PART.lamp) expect(Math.floor(p / 10)).toBe(MOVES.wedge);
+    }
+  });
+
+  // Whether a blade covers a place, swung in so far.
+  const covered = (x: number, y: number, swing: number) =>
+    Array.from({ length: BLADES.count }, (_, i) => {
+      const a = (i * 2 * Math.PI) / BLADES.count;
+      const [u, v] = [x * Math.cos(a) - y * Math.sin(a), y * Math.cos(a) + x * Math.sin(a) - BLADES.pivot];
+      const [p, q] = [u * Math.cos(swing) - v * Math.sin(swing), v * Math.cos(swing) + u * Math.sin(swing) + BLADES.pivot];
+      const r = Math.hypot(p, q);
+      const along = (Math.atan2(p, q) / DEG + 360) % 360;
+      return r > BLADES.inner && r < BLADES.outer && along < BLADES.sweep - 3;
+    }).some(Boolean);
+
+  it('shuts the iris without a gap, and hides it behind the ring when open', () => {
+    expect(Math.abs(swungOf(0))).toBe(0);
+    const shut = swungOf(IRIS.closed);
+    expect(shut).toBeCloseTo(BLADES.shut * DEG, 9);
+    for (let r = 0; r <= BAND.opening; r += 0.0125)
+      for (let a = 0; a < 2 * Math.PI; a += 0.01) expect(covered(r * Math.sin(a), r * Math.cos(a), shut), `${r.toFixed(3)} at ${(a / DEG).toFixed(1)}`).toBe(true);
+    expect(BLADES.inner).toBeGreaterThan(BAND.opening + 0.005);
+    expect(BLADES.outer).toBeLessThan(BAND.outer);
+    // Half shut, the middle is still open.
+    expect(covered(0, 0, shut / 2)).toBe(false);
+  });
+
+  it("keeps the iris between the event horizon and the ring's front", () => {
+    for (let i = 0; i < blade.corners.length; i += CORNER) {
+      expect(blade.corners[i + 2]!).toBeGreaterThan(0.005);
+      expect(blade.corners[i + 2]!).toBeLessThan(RISE.ring - 0.005);
+    }
+  });
+
+  it('brings a lamp up quickly and lets it go slowly, the first time at once', () => {
+    const lamps = new Lamps();
+    const on = litSectors(1, false);
+    expect(lamps.step(on, 1000)[1]).toBe(1);
+    const both = litSectors(2, false);
+    expect(lamps.step(both, 1050)[2]).toBeGreaterThan(0.3);
+    expect(lamps.step(both, 1200)[2]).toBe(1);
+    const off = litSectors(0, false);
+    expect(lamps.step(off, 1300)[1]).toBeGreaterThan(0.5);
+    expect(lamps.step(off, 1700).every((v) => v === 0)).toBe(true);
   });
 });
 

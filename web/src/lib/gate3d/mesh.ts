@@ -1,17 +1,21 @@
 // Our own gate's faces and engraved lines (docs/GATE_PLAN.md), from its measures (layout.ts): a ninth of the frame and the inner rim with
 // its chevron, drawn nine times round, and the symbol ring, which turns. Only what shows from in front. In radii. Pure.
 import { seededRandom } from '@stargate/shared/random';
-import { ARM, BAND, CHEVRONS, COUNT, CUT, DEG, RISE, SHOULDER, SYMBOLS, WEDGE, frameAt, polar } from './layout.ts';
+import { ARM, BAND, BLADES, CHEVRONS, COUNT, CUT, DEG, RISE, SHOULDER, SYMBOLS, WEDGE, frameAt, polar } from './layout.ts';
 import { piecesOf, signBox } from './signs.ts';
 
 type V2 = readonly [number, number];
 type V3 = readonly [number, number, number];
 type Rgb = readonly [number, number, number];
 
-/** What a face is: plain stone, one of the ring's panels or the frame's (patches of patina by its number), a round wall, the shade round a sign, the lamps. */
-export const PART = { stone: 0, panel: 1, frame: 2, wall: 3, under: 4, lamp: 5, slat: 6 } as const;
+/** What a face is: plain stone, one of the ring's panels or the frame's (patches of patina by its number), a round wall, the shade round a sign, the lamps, the iris's blades. */
+export const PART = { stone: 0, panel: 1, frame: 2, wall: 3, under: 4, lamp: 5, slat: 6, blade: 7 } as const;
 type Part = (typeof PART)[keyof typeof PART];
 
+/**
+ * What moves of a chevron (the top one's, as it locks): its V, its wedge. A corner's part has it in its tens, a line's fineness in its twos.
+ */
+export const MOVES = { none: 0, arms: 1, wedge: 2 } as const;
 /** Numbers a corner: its place, its way out, its colour, its part, its number. */
 export const CORNER = 11;
 /** Numbers an engraved line: from, to (x, y), how high, half its width, how light it is against the stone, how fine (1: only where the gate is big enough for it). */
@@ -29,6 +33,7 @@ export const STONE = {
   deep: [0.165, 0.176, 0.195],
   steel: [0.68, 0.705, 0.735],
   dark: [0.36, 0.383, 0.415],
+  blade: [0.555, 0.58, 0.607],
   glass: [0.37, 0.185, 0.165],
 } as const satisfies Record<string, Rgb>;
 
@@ -38,9 +43,11 @@ class Build {
   private corners: number[] = [];
   private triangles: number[] = [];
   private lines: number[] = [];
+  /** What is made next moves with this (MOVES). */
+  moves: number = MOVES.none;
 
   private corner(at: V3, out: V3, color: Rgb, part: Part, seed: number) {
-    this.corners.push(...at, ...out, ...color, part, seed);
+    this.corners.push(...at, ...out, ...color, part + 10 * this.moves, seed);
     return this.corners.length / CORNER - 1;
   }
 
@@ -60,6 +67,12 @@ class Build {
     for (let i = 2; i < ids.length; i++) this.triangles.push(ids[0]!, ids[i - 1]!, ids[i]!);
   }
 
+  /** A flat piece whose way out is given. */
+  plate(points: readonly V3[], out: V3, color: Rgb, part: Part) {
+    const ids = points.map((p) => this.corner(p, out, color, part, 0));
+    for (let i = 2; i < ids.length; i++) this.triangles.push(ids[0]!, ids[i - 1]!, ids[i]!);
+  }
+
   /** A band round the middle, from (r0, z0) to (r1, z1), between two angles: outwards it looks at the viewer; straight forward, at the middle. */
   band([r0, z0]: V2, [r1, z1]: V2, a0: number, a1: number, color: Rgb, part: Part = PART.stone, seed = 0) {
     const steps = Math.max(1, Math.ceil((a1 - a0) / (2 * DEG)));
@@ -76,7 +89,7 @@ class Build {
   }
 
   line(points: readonly V2[], z: number, half: number, light: number, fine = 0) {
-    for (let i = 1; i < points.length; i++) this.lines.push(...points[i - 1]!, points[i]![0], points[i]![1], z, half, light, fine);
+    for (let i = 1; i < points.length; i++) this.lines.push(...points[i - 1]!, points[i]![0], points[i]![1], z, half, light, fine + 2 * this.moves);
   }
 
   /** A line along an arc. */
@@ -225,6 +238,7 @@ function chevron(b: Build, side: 1 | -1) {
     b.line([gap(0.5 - 0.36 * way, t + 0.01), gap(0.5 - 0.36 * way, t + 0.06), gap(0.5 + 0.1 * way, t + 0.075), gap(0.5 + 0.1 * way, t + 0.1), gap(0.5 + 0.38 * way, t + 0.085)], deep + 0.0005, 0.0009, 1.36, 0.2);
     b.line([gap(0.5 + 0.4 * way, t + 0.01), gap(0.5 + 0.4 * way, t + 0.05), gap(0.5 - 0.05 * way, t + 0.03)], deep + 0.0005, 0.0007, 1.28, 0.5);
   }
+  b.moves = MOVES.arms;
   // Its arm: flat outside with a bevelled edge, sloping in towards the wedge; its slats, a lamp between two; then solid to its foot.
   const [outer, inner] = [ARM.outer, ARM.inner];
   const z = RISE.arm;
@@ -264,6 +278,7 @@ function chevron(b: Build, side: 1 | -1) {
   b.face([p(k.o, iy, z - bevel), p(fx, fy, z - bevel), p(fx, fy, RISE.ring), p(k.o, iy, RISE.ring)], STONE.dark, PART.stone, 0, [side, -0.5, 0]);
   b.face([p(0, fy, z - bevel), p(fx, fy, z - bevel), p(fx, fy, RISE.ring), p(0, fy, RISE.ring)], STONE.dark, PART.stone, 0, [0, -1, 0]);
 
+  b.moves = MOVES.wedge;
   // The wedge: a rail each side of the big lamp, bevelled, folded back over the frame's edge.
   const w = RISE.wedge;
   const back = (y: number) => (y > WEDGE.fold ? (y - WEDGE.fold) * 0.45 : 0);
@@ -293,18 +308,23 @@ function chevron(b: Build, side: 1 | -1) {
   b.face([p(0.0048, wy - 0.0005, 0.079), p(0, wy - 0.0085, 0.075), p(0, wy - 0.0005, 0.085)], STONE.ridge);
 
   // The edges that wear bright, and a few scratches on the steel.
+  b.moves = MOVES.arms;
   const worn = (from: V2, to: V2, up: number, light = 1.5) => b.line([scaled(from, side), scaled(to, side)], up, 0.0004, light, 0.3);
   worn([at(end).m, end], [k.m, iy], z);
   worn([k.m, iy], [0, iy - 0.0085], z);
   worn([at(head).e, head], [k.e, iy], z, 1.3);
   worn([k.e, iy], [fe, sill], z);
   worn([fe, sill], [0, sill], z);
-  worn([bend - 0.002, WEDGE.fold], [edgeAt(WEDGE.outer, ly) - 0.002, ly], w);
   for (const [a, c, y0, y1] of [[0.2, 0.9, 0.911, 0.898], [0.75, 0.15, 0.905, 0.889], [0.35, 0.8, 0.893, 0.884]] as const) b.line([scaled([mix(at(y0).m, at(y0).e, a), y0], side), scaled([mix(at(y1).m, at(y1).e, c), y1], side)], z, 0.0003, 0.72, 1);
+  b.moves = MOVES.wedge;
+  worn([bend - 0.002, WEDGE.fold], [edgeAt(WEDGE.outer, ly) - 0.002, ly], w);
+  b.moves = MOVES.none;
 }
 
 function foot(b: Build) {
+  b.moves = MOVES.arms;
   b.line([[0, ARM.inner[1][1] - 0.004], [0, ARM.outer[1][1] + 0.0005]], RISE.arm + 0.0006, 0.0011, 0.35);
+  b.moves = MOVES.none;
 }
 
 function rim(b: Build) {
@@ -349,6 +369,31 @@ function rim(b: Build) {
     0.48,
     0.3,
   );
+}
+
+/**
+ * A blade of the iris, open, its held end at the top, going clockwise: its face, a bevel along each edge, the crisp shade it lays on the blade
+ * under it.
+ */
+export function bladeMesh(): Mesh {
+  const b = new Build();
+  const { inner, outer, sweep, high, low } = BLADES;
+  const steps = 18;
+  const at = (r: number, i: number, up = 0): V3 => [...polar(r, (i / steps) * sweep * DEG - 3 * DEG), mix(high, low, i / steps) + up];
+  // It leans as a whole: one tone a blade, by which way it lies.
+  const lean = (k: number): V3 => {
+    const [x, y] = polar(1, (sweep / 2) * DEG);
+    const n = Math.hypot(k, 1);
+    return [(x * k) / n, (y * k) / n, 1 / n];
+  };
+  const strip = (r0: number, r1: number, up0: number, up1: number, out: V3, color: Rgb) => {
+    for (let i = 0; i < steps; i++) b.plate([at(r0, i, up0), at(r1, i, up1), at(r1, i + 1, up1), at(r0, i + 1, up0)], out, color, PART.blade);
+  };
+  strip(inner - 0.0045, inner, -0.0007, -0.0007, [0, 0, 1], STONE.deep);
+  strip(inner, inner + 0.005, 0, 0, lean(-1), STONE.blade);
+  strip(inner + 0.005, outer - 0.005, 0, 0, lean(0.42), STONE.blade);
+  strip(outer - 0.005, outer, 0, 0, lean(1), STONE.blade);
+  return b.done();
 }
 
 /** How big a sign may be, and how far from the middle it is; its dark edge and its bevel, in its own units. */

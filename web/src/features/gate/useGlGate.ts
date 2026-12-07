@@ -7,10 +7,11 @@
 // at a new size, with those it has, scaled, until the new ones come). `onLost`: the card cannot draw it (the page
 // then shows the browser's art). `enabled`: drawn by the card at all. `onShown`: told once the card has drawn it
 // (until then the page shows the browser's art: the gate never blinks out as the scene's canvas comes in).
-import { useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { IRIS, LOCK, RING_EASE, Tween, linear } from '../../lib/gateMotion.ts';
+import { useContext, useEffect, useRef, type RefObject } from 'react';
+import { IRIS, LOCK } from '../../lib/gateMotion.ts';
 import { GateRenderer, frontBox, type GatePose, type PartName, type Tint } from '../../lib/glGate.ts';
 import { CompositorContext } from '../useGlCanvas.ts';
+import { motionAt, useGateMotion } from './useGateMoves.ts';
 import { gateParts, rasterize, type GateParts, type Part } from './gateRaster.tsx';
 
 /** What the gate shows, as the art's props say it (the targets its parts move to). */
@@ -46,28 +47,7 @@ export function useGlGate(
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const resizeTo = useRef<((size: number) => void) | null>(null);
-  // The moving parts, as the art's CSS transitions move them (each starts where the art's would: when React sets it).
-  const motion = useRef<{ ring: Tween; lockTop: Tween; lockBottom: Tween; nineTop: Tween; nineBottom: Tween; iris: Tween } | null>(null);
-  if (!motion.current) {
-    const down = (to: number) => new Tween(shown.locking ? to : 0);
-    motion.current = { ring: new Tween(shown.ring.angle), lockTop: down(LOCK.top), lockBottom: down(LOCK.bottom), nineTop: down(LOCK.top), nineBottom: down(LOCK.bottom), iris: new Tween(shown.irisClosed ? IRIS.closed : 0) };
-  }
-  const m = motion.current;
-  useLayoutEffect(() => {
-    m.ring.set(shown.ring.angle, performance.now(), shown.ring.durationMs, RING_EASE);
-  }, [shown.ring.angle, shown.ring.durationMs]);
-  useLayoutEffect(() => {
-    const now = performance.now();
-    m.lockTop.set(shown.locking ? LOCK.top : 0, now, LOCK.ms, linear);
-    m.lockBottom.set(shown.locking ? LOCK.bottom : 0, now, LOCK.ms, linear);
-    // The lit lock chevron is only in the art while lit: it comes in already where it is to be.
-    const ms = shown.lockLit ? LOCK.litMs : 0;
-    m.nineTop.set(shown.locking ? LOCK.top : 0, now, ms, linear);
-    m.nineBottom.set(shown.locking ? LOCK.bottom : 0, now, ms, linear);
-  }, [shown.locking, shown.lockLit]);
-  useLayoutEffect(() => {
-    m.iris.set(shown.irisClosed ? IRIS.closed : 0, performance.now(), IRIS.ms, IRIS.ease);
-  }, [shown.irisClosed]);
+  const m = useGateMotion(shown);
 
   // The layers and the renderer, for as long as the scene's canvas is there.
   useEffect(() => {
@@ -95,15 +75,10 @@ export function useGlGate(
       }
       const s = latest.current.shown;
       const pose: GatePose = {
+        ...motionAt(m, now),
         open: s.open,
-        ring: m.ring.value(now),
-        lockTop: m.lockTop.value(now),
-        lockBottom: m.lockBottom.value(now),
-        nineTop: m.nineTop.value(now),
-        nineBottom: m.nineBottom.value(now),
         lit: s.lit,
         lockLit: s.lockLit,
-        iris: m.iris.value(now),
         stone: s.stone,
         irisTint: s.iris,
         lights: s.lights,

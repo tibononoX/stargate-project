@@ -6,13 +6,10 @@
 // In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3), the graphics card draws it
 // from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
 // blades), unseen, and shows the browser's drawing only until the card's is ready.
-import { ringAngleAt, type GateState } from '@stargate/shared';
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { animating, lockChevron } from '../../lib/gateGeometry.ts';
-import { irisOver } from '../../lib/horizonGlow.ts';
+import { useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, gateTint, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
-import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
+import { serverNow } from '../../lib/store.ts';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
 import GateBg from './art/GateBg.tsx';
 import GateFrame from './art/GateFrame.tsx';
@@ -23,7 +20,7 @@ import Wormhole from './art/Wormhole.tsx';
 import { CompositorContext } from '../useGlCanvas.ts';
 import { EventHorizon, type HorizonHandle } from './EventHorizon.tsx';
 import { useGlGate } from './useGlGate.ts';
-import { useWormhole } from './useWormhole.ts';
+import { useGateMoves, type Played, type Shown } from './useGateMoves.ts';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
@@ -36,6 +33,7 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
  * gate's lights less (they shine through it).
  * `show`: a state to draw instead of the server's (the scene viewer): lit chevrons, the lock chevron, open (it opens and
  * closes as it changes).
+ * `played`: a gate a tool plays, in the server's place.
  * `onLights`: told which chevrons it draws lit and whether it is open, whenever that changes: what the
  * landscape lights the ground and the air with comes from here, so a halo never shows on an unlit chevron.
  */
@@ -45,27 +43,18 @@ export function GateArt({
   light = null,
   veil = null,
   show = null,
+  played = null,
   onLights,
 }: {
   size: number;
   still?: boolean;
   light?: { r: number; g: number; b: number } | null;
   veil?: Veil | null;
-  show?: { chevrons: number; lock: boolean; open: boolean } | null;
+  show?: Shown | null;
+  played?: Played | null;
   onLights?: (lights: GateLights) => void;
 }) {
-  const live = useStore((s) => s.world.gate);
-  const gate = still ? null : live;
-  const planet = useStore(currentPlanet);
-  const now = useServerClock(gate);
-  const ring = useRingTransition(gate);
-  const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
-  const wormhole = useWormhole(gate, show ? show.open : null, now);
-  // (Shown by hand, its chevrons stay lit until the wormhole has closed, as a real gate's do.)
-  const shutting = show && !show.open && wormhole !== null;
-  const lit = shutting ? 7 : show ? show.chevrons : (gate?.chevrons ?? 0);
-  const lockLit = shutting || (show ? show.lock : lock.lit);
-  const locking = show ? false : lock.locking;
+  const { ring, lit, lockLit, locking, wormhole, irisClosed } = useGateMoves(still, show, played);
   const uid = useId().replace(/:/g, '');
   // The stone: the hour's light and the veil; the iris: the veil; the lit chevrons and the event horizon: part of it.
   const filters = [
@@ -85,16 +74,6 @@ export function GateArt({
     report.current?.(gateLights(lit, lockLit, open, vortex));
   }, [lit, lockLit, open, vortex]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
-  // The iris in front of the event horizon keeps its light in (lib/horizonGlow.ts).
-  const shut = gate?.iris?.closed === true;
-  const irisOf = useRef<number | null>(null);
-  useEffect(() => {
-    // (A preview's gate has none, and says nothing of the game's.)
-    if (still) return;
-    irisOver(shut, irisOf.current !== (planet?.id ?? null));
-    irisOf.current = planet?.id ?? null;
-  }, [still, shut, planet?.id]);
-
   // On the graphics card when the scene's canvas is above it (and has not failed it): shown once its pictures are in,
   // the browser's drawing until then (`glShown`).
   const compositor = useContext(CompositorContext);
@@ -117,7 +96,7 @@ export function GateArt({
       lit,
       lockLit,
       open: disc,
-      irisClosed: gate?.iris?.closed === true,
+      irisClosed,
       stone: gateTint(shade, veil),
       iris: gateTint(null, veil),
       lights: gateTint(null, veil, LIGHTS_THROUGH_VEIL),
@@ -195,7 +174,7 @@ export function GateArt({
         {art(
           // Only the blades catch clicks, as when they shared the wormhole's SVG.
           <g style={{ pointerEvents: browser ? 'visiblePainted' : 'visible' }}>
-            <Iris irisAnim={gate?.iris?.closed === true} />
+            <Iris irisAnim={irisClosed} />
           </g>,
           browser ? { ...layer, filter: filterOf(1) } : { ...layer, opacity: 0 },
         )}
@@ -223,47 +202,4 @@ export function GateArt({
       </div>
     </div>
   );
-}
-
-/** Re-renders while a timed step runs, so the lock chevron follows the server's timings. */
-function useServerClock(gate: GateState | null): number {
-  const [now, setNow] = useState(serverNow);
-  useEffect(() => {
-    setNow(serverNow());
-    if (!animating(gate, serverNow())) return;
-    const timer = setInterval(() => {
-      const t = serverNow();
-      setNow(t);
-      if (!animating(gate, t)) clearInterval(timer);
-    }, 50);
-    return () => clearInterval(timer);
-  }, [gate]);
-  return now;
-}
-
-/**
- * The ring turns with a CSS transition, as in the live app. A new roll starts from where the ring is now
- * and lasts what's left of it, so a player who arrives mid-roll sees it finish on time.
- */
-function useRingTransition(gate: GateState | null): { angle: number; durationMs: number } {
-  const [state, setState] = useState(() => {
-    if (!gate) return { angle: 0, durationMs: 0 };
-    return { angle: ringAngleAt(gate.ring, serverNow()), durationMs: 0 };
-  });
-  const last = useRef<GateState['ring'] | null>(null);
-  useLayoutEffect(() => {
-    if (!gate || last.current === gate.ring) return;
-    last.current = gate.ring;
-    const remaining = gate.ring.startedAt + gate.ring.durationMs - serverNow();
-    if (remaining <= 0) {
-      setState({ angle: gate.ring.to, durationMs: 0 });
-      return;
-    }
-    // First show where the ring is, then let the transition run to the target on the next frame.
-    setState({ angle: ringAngleAt(gate.ring, serverNow()), durationMs: 0 });
-    // Not an animation: one frame's wait (the ring's transition moves on the game clock, lib/frameClock.ts).
-    const frame = requestAnimationFrame(() => setState({ angle: gate.ring.to, durationMs: remaining }));
-    return () => cancelAnimationFrame(frame);
-  }, [gate]);
-  return state;
 }

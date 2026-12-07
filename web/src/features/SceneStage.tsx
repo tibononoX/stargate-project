@@ -9,6 +9,7 @@ import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
 import type { GateModel } from './gate/GateModel.tsx';
+import type { Played } from './gate/useGateMoves.ts';
 import { PlanetScene } from './PlanetScene.tsx';
 import { CompositorContext } from './useGlCanvas.ts';
 
@@ -18,9 +19,11 @@ type Scene = Omit<ComponentProps<typeof PlanetScene>, 'gate' | 'lights' | 'onLig
   gate: { cx: number; top: number; size: number };
   /** What is lit on the gate (none: at rest). */
   show?: ComponentProps<typeof GateArt>['show'];
-  /** Our own gate in place of the art's, and its ring's turn (the tool that compares them: docs/GATE_PLAN.md). */
+  /** A gate a tool plays, in the server's place. */
+  played?: Played | null;
+  /** Our own gate in place of the art's, its ring turned by hand (the tool that compares them: docs/GATE_PLAN.md). */
   model?: ComponentType<ComponentProps<typeof GateModel>> | undefined;
-  ring?: number;
+  turned?: number;
 };
 
 /** Opened on the map: the scene is made ready behind it after this long, ms. */
@@ -41,7 +44,7 @@ export function SceneStage({ away, ...now }: Scene & { away: boolean }) {
   return <Kept {...(left.current ?? now)} away={away} />;
 }
 
-const Kept = memo(function Kept({ away, time, gate, show, model: Model, ring = 0, ...scene }: Scene & { away: boolean }) {
+const Kept = memo(function Kept({ away, time, gate, show, played = null, model: Model, turned = 0, ...scene }: Scene & { away: boolean }) {
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
   const [sun, setSun] = useState<CharacterSun | null>(null);
@@ -72,9 +75,9 @@ const Kept = memo(function Kept({ away, time, gate, show, model: Model, ring = 0
       <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
         <CompositorContext.Provider value={compositor}>
           {Model ? (
-            <Model size={gate.size} light={light} veil={veil} sun={sun} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? 'ramp')} ring={ring} {...(show ? { show } : {})} onLights={setLights} />
+            <Model size={gate.size} light={light} veil={veil} sun={sun} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? 'ramp')} turned={turned} still played={played} {...(show ? { show } : {})} onLights={setLights} />
           ) : (
-            <GateArt size={gate.size} still light={light} veil={veil} {...(show ? { show } : {})} onLights={setLights} />
+            <GateArt size={gate.size} still played={played} light={light} veil={veil} {...(show ? { show } : {})} onLights={setLights} />
           )}
         </CompositorContext.Provider>
       </div>

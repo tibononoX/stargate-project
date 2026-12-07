@@ -1,13 +1,15 @@
 // The two gates (web/gate.html via gateMain.tsx; on the hub at /tools/gate; docs/GATE_PLAN.md phase 1): our own gate and the one drawn in
 // SVG, the same scene round each, side by side or in turns, on real worlds (found by trying seeds, as the game rolls them) at moments
-// of their own days, on a computer's screen or a phone's, whole or close up. ?world=2&moment=dusk&screen=1&near=2&lit=3&open&turns=new (or
-// old): as it opens. Nothing is kept.
-import { biomeColors, seededPlanet, skyClock, starSystem, weatherAt, type Environment } from '@stargate/shared';
+// of their own days, on a computer's screen or a phone's, whole or close up; dialled together, as Earth does or with a DHD, by the game's own
+// rules and with its sounds (dialler.ts), their iris shut and opened. ?world=2&moment=dusk&screen=1&near=2&lit=3&open&turns=new (or
+// old)&dial (or iris): as it opens. Nothing is kept.
+import { biomeColors, seededPlanet, skyClock, starSystem, weatherAt, type DialMode, type Environment, type GateState } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../app.css';
 import { GateModel } from '../features/gate/GateModel.tsx';
 import { SceneStage } from '../features/SceneStage.tsx';
 import { timeAt } from '../lib/look.ts';
+import { Dialler } from './dialler.ts';
 import './gate.css';
 
 type World = { label: string; seed: number; env: Environment; earth?: true };
@@ -88,6 +90,28 @@ export function GateTool() {
   const [ring, setRing] = useState(Number(asked.get('ring') ?? 0));
   const [turns, setTurns] = useState<null | 'new' | 'old'>(asked.get('turns') as 'new' | 'old' | null);
   const [alone, setAlone] = useState(false);
+  // The gate they both play, once dialled or its iris moved; its hand, kept while the way of dialling is.
+  const [mode, setMode] = useState<DialMode>((asked.get('mode') as DialMode | null) ?? 'earth');
+  const [heard, setHeard] = useState(false);
+  const [gateNow, setGateNow] = useState<GateState | null>(null);
+  const hand = useRef<Dialler | null>(null);
+  useEffect(() => {
+    const dialler = new Dialler(mode, setGateNow);
+    hand.current = dialler;
+    if (asked.has('dial')) dialler.dial();
+    if (asked.has('iris')) dialler.iris();
+    return () => {
+      dialler.dispose();
+      hand.current = null;
+      setGateNow(null);
+    };
+  }, [mode]);
+  useEffect(() => {
+    if (hand.current) hand.current.sound = heard;
+  }, [heard, mode]);
+  const played = useMemo(() => (gateNow ? { gate: gateNow, dialMode: mode } : null), [gateNow, mode]);
+  const phase = gateNow?.phase ?? 'idle';
+  const byHand = !gateNow;
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 800, h: 600 });
   useLayoutEffect(() => {
@@ -131,7 +155,7 @@ export function GateTool() {
   const stage = (which: 'new' | 'old') => (
     <figure key={which} className="two-gates-one" style={{ width: w * scale, height: h * scale, ...(turns ? { position: 'absolute', visibility: turns === which ? 'visible' : 'hidden' } : {}) }}>
       <div style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} show={show} {...(which === 'new' ? { model: GateModel, ring } : {})} />
+        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} {...(byHand ? { show } : {})} played={played} {...(which === 'new' ? { model: GateModel, turned: byHand ? ring : 0 } : {})} />
       </div>
       <figcaption>{which === 'new' ? 'Ours' : 'SVG'}</figcaption>
     </figure>
@@ -178,17 +202,52 @@ export function GateTool() {
         {!earth && choice('Moment', Object.keys(MOMENTS).indexOf(moment), (i) => setMoment(Object.keys(MOMENTS)[i] as MomentName), Object.values(MOMENTS).map((label) => ({ label })))}
         {choice('Screen', screen, setScreen, SCREENS)}
         {choice('Seen', near, setNear, NEAR)}
+        <fieldset>
+          <legend>Dial them both</legend>
+          <label>
+            <input type="radio" name="mode" checked={mode === 'earth'} onChange={() => setMode('earth')} /> As Earth does, the ring turning
+          </label>
+          <label>
+            <input type="radio" name="mode" checked={mode === 'dhd'} onChange={() => setMode('dhd')} /> With a DHD
+          </label>
+          <label>
+            <input type="checkbox" checked={heard} onChange={(e) => setHeard(e.target.checked)} /> With the sound
+          </label>
+          <div className="two-gates-buttons">
+            <button type="button" disabled={phase !== 'idle'} onClick={() => hand.current?.dial()}>
+              Dial
+            </button>
+            <button type="button" disabled={phase === 'idle' || phase === 'closing' || phase === 'resetting' || phase === 'failing'} onClick={() => hand.current?.close()}>
+              {phase === 'open' ? 'Close' : 'Stop'}
+            </button>
+            <button type="button" disabled={gateNow?.iris?.movingUntil != null} onClick={() => hand.current?.iris()}>
+              {gateNow?.iris?.closed ? 'Open the iris' : 'Shut the iris'}
+            </button>
+          </div>
+        </fieldset>
+        {byHand && <p>Or by hand, standing still:</p>}
+        {byHand && (
         <label>
           Chevrons lit: {open ? 8 : lit}
           <input className="ui-range" type="range" min={0} max={9} value={lit} disabled={open} onChange={(e) => setLit(Number(e.target.value))} />
         </label>
+        )}
+        {byHand && (
         <label>
           Our ring turned by {ring}°
           <input className="ui-range" type="range" min={-180} max={180} value={ring} onChange={(e) => setRing(Number(e.target.value))} />
         </label>
+        )}
+        {byHand && (
         <label>
           <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> Open
         </label>
+        )}
+        {!byHand && (
+          <button type="button" disabled={phase !== 'idle'} onClick={() => setGateNow(null)}>
+            Set them by hand again
+          </button>
+        )}
       </form>
     </div>
   );

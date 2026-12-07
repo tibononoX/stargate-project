@@ -7,9 +7,12 @@ import { centreOf } from '../gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
-import { ARM, BAND, CHEVRONS, DEG, RADIUS, RISE, SYMBOLS } from './layout.ts';
-import type { GateLook } from './look.ts';
-import { CORNER, LINE, PART, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
+import { IRIS } from '../gateMotion.ts';
+import type { GatePose } from '../glGate.ts';
+import { RING_METRES } from '../mount.ts';
+import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SYMBOLS } from './layout.ts';
+import { Lamps, litSectors, type GateLook } from './look.ts';
+import { CORNER, LINE, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
 import { LETTERS } from './signs.ts';
 
 /** How much its lit chevrons give off for the bloom. */
@@ -24,6 +27,9 @@ ${EYE_GLSL}
 // Its middle's height, m; how far this part is turned, clockwise.
 uniform float u_up;
 uniform vec2 u_turn;
+// How far out the chevron's V and its wedge have slid (the top one's, as it locks).
+uniform vec2 u_slid;
+vec2 slid(vec2 p, int moves) { return p + vec2(0.0, moves == ${MOVES.arms} ? u_slid.x : moves == ${MOVES.wedge} ? u_slid.y : 0.0); }
 vec2 turned(vec2 p) { return vec2(p.x * u_turn.x + p.y * u_turn.y, p.y * u_turn.x - p.x * u_turn.y); }
 vec4 placed(vec3 p) { return seen(vec3(p.xy * ${f(RADIUS, 3)} + vec2(0.0, u_up), p.z * ${f(RADIUS, 3)})); }`;
 
@@ -33,21 +39,28 @@ layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec3 a_color;
 layout(location = 3) in vec2 a_part;
 uniform vec3 u_from;
+// How far the iris's blades have swung in.
+uniform vec2 u_swung;
 ${PLACE_GLSL}
+vec2 swung(vec2 p) { return vec2(p.x * u_swung.x + p.y * u_swung.y, p.y * u_swung.x - p.x * u_swung.y); }
 out vec3 v_at;
 out vec2 v_own;
 flat out vec3 v_color;
 out vec3 v_out;
 flat out ivec2 v_part;
 void main() {
-  vec3 at = vec3(turned(a_at.xy), a_at.z);
   v_part = ivec2(floor(a_part + 0.5));
+  int moves = v_part.x / 10;
+  v_part.x -= moves * 10;
+  bool blade = v_part.x == ${PART.blade};
+  vec2 held = vec2(0.0, ${f(BLADES.pivot)});
+  vec3 at = vec3(turned(blade ? held + swung(a_at.xy - held) : slid(a_at.xy, moves)), a_at.z);
   // (The shade round a sign falls away from the light.)
   if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * 0.0013;
   v_at = at;
   v_own = a_at.xy;
   v_color = a_color;
-  v_out = vec3(turned(a_out.xy), a_out.z);
+  v_out = vec3(turned(blade ? swung(a_out.xy) : a_out.xy), a_out.z);
   gl_Position = placed(at);
 }`;
 
@@ -67,6 +80,8 @@ uniform vec4 u_veil;
 uniform float u_sector;
 uniform float u_lit;
 uniform float u_open;
+// How far down the top chevron's V is.
+uniform float u_down;
 // 1: its lamps alone, for the bloom.
 uniform float u_lights;
 out vec4 o;
@@ -81,8 +96,9 @@ float open_(vec3 p) {
   vec2 q = p.xy + way * (${f(RISE.arm)} - p.z);
   float ninth = ${f((2 * Math.PI) / CHEVRONS)};
   float a = atan(q.x, q.y);
-  a -= ninth * floor(a / ninth + 0.5);
-  vec2 c = length(q) * vec2(abs(sin(a)), cos(a));
+  float which = floor(a / ninth + 0.5);
+  a -= ninth * which;
+  vec2 c = length(q) * vec2(abs(sin(a)), cos(a)) + vec2(0.0, which == 0.0 ? u_down : 0.0);
   float edge = ${f(ARM.outer[1][0])} + (c.y - ${f(ARM.outer[1][1])}) * ${f((ARM.outer[0][0] - ARM.outer[1][0]) / (ARM.outer[0][1] - ARM.outer[1][1]))};
   float behind = past(edge - c.x, 0.0) * past(c.y, ${f(ARM.outer[1][1])}) * (1.0 - past(c.y, ${f(ARM.outer[0][1])})) * step(p.z, ${f(RISE.edge + 0.001)}) * step(${f(BAND.rim)}, length(p.xy));
   return 1.0 - max(under, behind);
@@ -153,7 +169,8 @@ void main() {
   // (A round wall's light goes down in steps.)
   if (part == ${PART.wall}) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
   float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), 0.5, 1.7);
-  tone *= 1.0 - u_relief.y * (1.0 - open_(v_at));
+  // (On the iris, its own shadow's the rim's alone.)
+  tone *= 1.0 - u_relief.y * (part == ${PART.blade} ? past(length(v_at.xy + u_from.xy / u_from.z * (${f(RISE.rim - 0.007)} - v_at.z)), ${f(BAND.opening)}) : 1.0 - open_(v_at));
   o = vec4(min(mix(c * tone * u_light, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
 }`;
 
@@ -168,8 +185,10 @@ flat out vec2 v_how;
 out float v_off;
 flat out float v_half;
 void main() {
-  vec4 a = placed(vec3(turned(a_ends.xy), a_how.x + 0.0005));
-  vec4 b = placed(vec3(turned(a_ends.zw), a_how.x + 0.0005));
+  int moves = int(a_how.w) / 2;
+  float fine = a_how.w - 2.0 * float(moves);
+  vec4 a = placed(vec3(turned(slid(a_ends.xy, moves)), a_how.x + 0.0005));
+  vec4 b = placed(vec3(turned(slid(a_ends.zw, moves)), a_how.x + 0.0005));
   vec2 pa = a.xy / a.w * u_size * 0.5;
   vec2 pb = b.xy / b.w * u_size * 0.5;
   vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
@@ -178,7 +197,7 @@ void main() {
   float half_ = a_how.y * u_px;
   // A line thinner than most of a pixel is drawn fainter, not thinner; a fine one only comes in as the gate is big.
   float wide = max(half_, 0.4);
-  v_how = vec2(a_how.z, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, u_px), a_how.w));
+  v_how = vec2(a_how.z, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, u_px), fine));
   v_half = wide;
   v_off = side * (wide + 0.5);
   vec2 at = (last ? pb + along * 0.3 * wide : pa - along * 0.3 * wide) + vec2(-along.y, along.x) * v_off;
@@ -201,8 +220,15 @@ void main() {
   o = vec4((pale ? vec3(0.8, 0.825, 0.86) * u_light * (1.0 - u_veil.a) : vec3(0.0)) + u_veil.rgb * u_veil.a, cover * (pale ? v_how.x - 1.0 : 1.0 - v_how.x));
 }`;
 
-/** What of the gate shows: the ring's turn (degrees, clockwise), the ninths whose chevron is lit, whether it is open, its light. */
-export type ModelPose = { ring: number; lit: readonly boolean[]; open: boolean; look: GateLook };
+/** What of the gate shows, as the art's gate is told (lib/glGate.ts GatePose), and its light. */
+export type ModelPose = Pick<GatePose, 'open' | 'ring' | 'lockTop' | 'lockBottom' | 'lit' | 'lockLit' | 'iris'> & { look: GateLook };
+
+/** Radii a unit of the art's. */
+const UNIT = RING_METRES / 756 / RADIUS;
+/** How far the top chevron's V and its wedge have slid outwards, radii: the V goes in over the symbol, the wedge out a little. */
+export const slidOf = (pose: Pick<GatePose, 'lockTop' | 'lockBottom'>): [number, number] => [-pose.lockBottom * UNIT, -pose.lockTop * UNIT];
+/** How far the iris's blades have swung in, radians. */
+export const swungOf = (iris: number) => (iris / IRIS.closed) * BLADES.shut * DEG;
 
 /** The box it takes, px, for a gate `size` px wide whose top left is the origin. */
 export function modelBox(size: number, footing: Footing): Rect {
@@ -215,9 +241,9 @@ export function modelBox(size: number, footing: Footing): Rect {
 }
 
 type Piece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
-let meshes: { sector: Mesh; ring: Mesh } | null = null;
+let meshes: { sector: Mesh; ring: Mesh; blade: Mesh } | null = null;
 /** The ring's signs in their slots (shared glyphs.ts: Earth's point of origin in the first). */
-export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS) });
+export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS), blade: bladeMesh() });
 
 export class GateModelRenderer {
   private gl: WebGL2RenderingContext;
@@ -227,6 +253,8 @@ export class GateModelRenderer {
   private samples: Samples;
   private sector: Piece;
   private ring: Piece;
+  private blade: Piece;
+  private lamps = new Lamps();
   private drawn = '';
   /** It has been drawn. */
   shown = false;
@@ -242,9 +270,10 @@ export class GateModelRenderer {
     this.samples = new Samples(this.gl);
     this.faces = requestProgram(this.gl, VS, FS);
     this.lines = requestProgram(this.gl, LINE_VS, LINE_FS);
-    const { sector, ring } = gateMeshes();
+    const { sector, ring, blade } = gateMeshes();
     this.sector = this.upload(sector);
     this.ring = this.upload(ring);
+    this.blade = this.upload(blade);
   }
 
   private upload(mesh: Mesh): Piece {
@@ -268,9 +297,10 @@ export class GateModelRenderer {
     return this.faces.failed || this.lines.failed;
   }
 
-  /** Draws it `size` px wide, if anything of it changed (once its programs are there). */
-  draw(size: number, footing: Footing, dpr: number, pose: ModelPose) {
-    const key = JSON.stringify([size, footing, dpr, pose]);
+  /** Draws it `size` px wide, if anything of it changed (once its programs are there); `now`: the beat's time, ms. */
+  draw(size: number, footing: Footing, dpr: number, pose: ModelPose, now: number) {
+    const lit = this.lamps.step(litSectors(pose.lit, pose.lockLit), now);
+    const key = JSON.stringify([size, footing, dpr, pose, lit]);
     // (The samples' memory is only held while it changes.)
     if (key === this.drawn) return this.samples.free();
     const gl = this.gl;
@@ -291,9 +321,12 @@ export class GateModelRenderer {
       gl.uniform4fv(p.u.u_veil!, look.veil);
     };
     const turn = (p: Program, a: number) => gl.uniform2f(p.u.u_turn!, Math.cos(a), Math.sin(a));
+    const slid = slidOf(pose);
+    const slide = (p: Program, i: number) => gl.uniform2f(p.u.u_slid!, i === 0 ? slid[0] : 0, i === 0 ? slid[1] : 0);
     const each = (p: Program, piece: (which: Piece) => void, sector?: (i: number) => void) => {
       for (let i = 0; i < CHEVRONS; i++) {
         turn(p, (i * 2 * Math.PI) / CHEVRONS);
+        slide(p, i);
         sector?.(i);
         piece(this.sector);
       }
@@ -310,11 +343,19 @@ export class GateModelRenderer {
     gl.uniform2f(faces.u.u_relief!, look.relief, look.shadow);
     gl.uniform1f(faces.u.u_open!, pose.open ? 1 : 0);
     gl.uniform1f(faces.u.u_lights!, 0);
+    gl.uniform1f(faces.u.u_down!, -slid[0]);
+    const swing = swungOf(pose.iris);
+    gl.uniform2f(faces.u.u_swung!, Math.cos(swing), Math.sin(swing));
     const own = (i: number) => {
       gl.uniform1f(faces.u.u_sector!, i);
-      gl.uniform1f(faces.u.u_lit!, pose.lit[i] ? 1 : 0);
+      gl.uniform1f(faces.u.u_lit!, lit[i] ?? 0);
     };
     each(faces, solid, own);
+    // (Open, the iris is behind the ring.)
+    for (let i = 0; swing > 0.001 && i < BLADES.count; i++) {
+      turn(faces, (i * 2 * Math.PI) / BLADES.count);
+      solid(this.blade);
+    }
     start(lines);
     gl.uniform2f(lines.u.u_size!, w, h);
     gl.uniform1f(lines.u.u_px!, ((RADIUS * eye.focal) / eye.distance) * dpr);
@@ -331,7 +372,7 @@ export class GateModelRenderer {
     this.shown = true;
     const lights = this.surface.lights?.();
     if (!lights) return;
-    lights.lit = pose.lit.some(Boolean);
+    lights.lit = lit.some((v) => v > 0);
     lights.weight = BLOOM;
     if (!lights.lit) return;
     lights.bind();
@@ -341,8 +382,9 @@ export class GateModelRenderer {
     start(faces);
     gl.uniform1f(faces.u.u_lights!, 1);
     for (let i = 0; i < CHEVRONS; i++) {
-      if (!pose.lit[i]) continue;
+      if (!lit[i]) continue;
       turn(faces, (i * 2 * Math.PI) / CHEVRONS);
+      slide(faces, i);
       own(i);
       solid(this.sector);
     }
@@ -350,7 +392,7 @@ export class GateModelRenderer {
   }
 
   dispose() {
-    for (const p of [this.sector, this.ring]) {
+    for (const p of [this.sector, this.ring, this.blade]) {
       freeMesh(this.gl, p.faces);
       this.gl.deleteVertexArray(p.lines.vao);
       this.gl.deleteBuffer(p.lines.buffer);

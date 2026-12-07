@@ -156,14 +156,14 @@ function block(points: readonly P[], more: number): Piece {
 }
 
 /**
- * How each lies on the gate's ring: turned so far clockwise (degrees) from how it stands upright in the address book, a few of them (`mirrored`)
- * the other way round. Found by laying these over the ring's in today's drawing, which the owner finds accurate.
+ * How each lies on the gate's ring: turned so far clockwise (degrees) from how it stands upright in the address book. Found by laying these over the
+ * ring's in today's drawing, which the owner finds accurate; but never mirrored, as Bootes, Eridanus, Hydra and Sextans fit it
+ * best: the production's drawing of the DHD, and our DHD's keys, have them this way round.
  */
 const TURN: Readonly<Record<string, number>> = {
-  ...{ A: 0, B: 0, C: 75, D: 153, E: 225, F: 0, G: 144, H: 252, I: 3, J: 0, K: 96, L: 291, M: 252, N: 267, O: 315, P: 270, Q: 69, R: 141, S: 189, T: 12 },
-  ...{ U: 276, V: 102, W: 318, X: 231, Y: 150, Z: 279, a: 6, b: 234, c: 195, d: 255, e: 243, f: 321, g: 0, h: 204, i: 312, j: 270, k: 261, l: 240, m: 321, n: 0 },
+  ...{ A: 0, B: 0, C: 75, D: 81, E: 225, F: 0, G: 144, H: 252, I: 3, J: 0, K: 96, L: 291, M: 252, N: 267, O: 315, P: 270, Q: 69, R: 141, S: 189, T: 12 },
+  ...{ U: 276, V: 102, W: 318, X: 231, Y: 150, Z: 279, a: 6, b: 234, c: 144, d: 255, e: 243, f: 321, g: 0, h: 313, i: 312, j: 270, k: 174, l: 240, m: 321, n: 0 },
 };
-const MIRRORED = 'Dchk';
 
 /** A sign's pieces, `more` units broader all round (its dark edge); `laid`: as it lies on the ring. */
 export function piecesOf(letter: string, more = 0, laid = false): Piece[] {
@@ -172,9 +172,8 @@ export function piecesOf(letter: string, more = 0, laid = false): Piece[] {
   const pieces = [...(sign.strokes ?? []).map((st) => strip(st, more)), ...(sign.solid ?? []).map((b) => block(b, more))];
   if (!laid) return pieces;
   const a = ((TURN[letter] ?? 0) * Math.PI) / 180;
-  const flip = MIRRORED.includes(letter) ? -1 : 1;
   const lay = ([x, y]: P): P => {
-    const [u, v] = [(x - 50) * flip, y - 50];
+    const [u, v] = [x - 50, y - 50];
     return [50 + u * Math.cos(a) - v * Math.sin(a), 50 + u * Math.sin(a) + v * Math.cos(a)];
   };
   return pieces.map((q) => ({ left: q.left.map(lay), right: q.right.map(lay), loop: q.loop }));

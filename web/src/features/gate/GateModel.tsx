@@ -1,44 +1,50 @@
-// Our own gate in a scene (lib/gate3d/, docs/GATE_PLAN.md phase 1: standing still), in GateArt's place and given what it is given: only the
-// tool that compares the two shows it (src/tuner/GateTool.tsx); the game's is GateArt. Nothing to click on it yet.
+// Our own gate in a scene (lib/gate3d/, docs/GATE_PLAN.md), in GateArt's place and given what it is given; it moves by the same motions
+// (./useGateMoves.ts). Only the tool that compares the two shows it (src/tuner/GateTool.tsx): the game's is GateArt. Nothing to click on it
+// yet.
 import { useEffect, useRef } from 'react';
 import type { Footing } from '../../lib/character/ground.ts';
 import type { CharacterSun } from '../../lib/character/light.ts';
 import { LIGHTS_THROUGH_VEIL, gateLights, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { GateModelRenderer } from '../../lib/gate3d/glGate3d.ts';
-import { gateLook, litSectors } from '../../lib/gate3d/look.ts';
+import { gateLook } from '../../lib/gate3d/look.ts';
 import { serverNow } from '../../lib/store.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 import { EventHorizon } from './EventHorizon.tsx';
-import { useWormhole } from './useWormhole.ts';
+import { motionAt, useGateMotion, useGateMoves, type Played, type Shown } from './useGateMoves.ts';
 
 type Props = {
   size: number;
+  still?: boolean;
   light?: { r: number; g: number; b: number } | null;
   veil?: Veil | null;
   sun?: CharacterSun | null;
   footing: Footing;
-  show?: { chevrons: number; lock: boolean; open: boolean } | null;
-  /** The symbol ring's turn, degrees. */
-  ring?: number;
+  show?: Shown | null;
+  played?: Played | null;
+  /** The symbol ring turned by hand, degrees. */
+  turned?: number;
   onLights?: (lights: GateLights) => void;
 };
 
-export function GateModel({ size, light = null, veil = null, sun = null, footing, show = null, ring = 0, onLights }: Props) {
+export function GateModel({ size, still = false, light = null, veil = null, sun = null, footing, show = null, played = null, turned = 0, onLights }: Props) {
   const holder = useRef<HTMLDivElement>(null);
-  const wormhole = useWormhole(null, show?.open ?? false, serverNow());
-  const shutting = !show?.open && wormhole !== null;
-  const lit = shutting ? 7 : (show?.chevrons ?? 0);
-  const lock = shutting || (show?.lock ?? false);
+  const moves = useGateMoves(still, show, played);
+  const motion = useGateMotion(moves);
+  const { lit, lockLit, wormhole } = moves;
   const open = wormhole !== null;
+  const disc = wormhole?.disc ?? false;
   const vortex = wormhole?.vortex ?? null;
   const report = useRef(onLights);
   report.current = onLights;
-  useEffect(() => report.current?.(gateLights(lit, lock, open, vortex)), [lit, lock, open, vortex]);
+  useEffect(() => report.current?.(gateLights(lit, lockLit, open, vortex)), [lit, lockLit, open, vortex]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
   useGlCanvas(
     holder,
     GateModelRenderer.create,
-    (r) => r.draw(size, footing, window.devicePixelRatio || 1, { ring, lit: litSectors(lit, lock), open, look: gateLook(light, veil, sun) }),
+    (r, now) => {
+      const { ring, lockTop, lockBottom, iris } = motionAt(motion, now);
+      r.draw(size, footing, window.devicePixelRatio || 1, { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, open: disc, look: gateLook(light, veil, sun) }, now);
+    },
     'gate model',
     undefined,
     { anchored: true },

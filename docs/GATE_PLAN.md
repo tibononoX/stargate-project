@@ -19,7 +19,8 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   the owner pointed to. No picture is in the repo.
 - **The symbols are our own drawing** (`lib/gate3d/signs.ts`): the show's signs, as strokes, for the ring now; the DHD, the keyboard and the address book
   could take them later in place of the font, which has no licence. How each lies on the ring (most are turned from how the
-  address book has them, four mirrored) was measured on today's drawing, which the owner finds accurate.
+  address book has them) was measured on today's drawing, which the owner finds accurate; Bootes, Eridanus, Hydra and Sextans, mirrored
+  there, are the way round the production's drawing and the DHD's keys have them.
 
 ## Phase 1: standing still (done 2026-12-07, for the owner to judge)
 
@@ -38,13 +39,27 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
 
 To know when judging it: the top chevron hides most of the symbol under it, as on the prop; today's drawing has smaller symbols, lower down.
 
+## Phase 2: it moves (the owner's OK and done 2026-12-07, for them to try)
+
+- **By the same motions as today's gate**, not a copy of them: what both read from the server's gate state and clock, and the moving parts' transitions,
+  are in `features/gate/useGateMoves.ts` (taken out of `GateArt.tsx` and `useGlGate.ts`, which use it too: the game's gate moves as before).
+  Nothing of the server, the sounds, the event horizon or the kawoosh changed.
+- **The ring** turns, its signs passing under the chevrons' feet. **The top chevron** locks as today: its V, slats and all, slides down over the symbol,
+  its wedge up a little, its shadow with it (`mesh.ts` `MOVES`). **The lamps** come up in a tenth of a second and go in four (`look.ts` `Lamps`).
+- **The iris** (`layout.ts` `BLADES`): twenty blades, arcs of the ring that hide behind its rim and swing in by one end, each over the next all round, one flat
+  tone a blade; 3 s, the same spiral as today's; lit as the stone is; between the event horizon and the ring's front.
+- **Tried on the tool**: "Dial them both" runs the game's own gate rules on the page (`src/tuner/dialler.ts`), as Earth does or with a DHD, with the game's
+  sounds if wanted; the iris shut and opened; both gates move together.
+- Filmed side by side with the SVG's round a chevron's lock and an iris shutting: the same places at the same moments. Drawn again at each beat while
+  something moves: 0.6 to 0.7 ms a picture.
+- Tests: the V short of the rim, the iris without a gap shut and hidden open, the lamps (`web/test/gate3d.test.ts`); `web/test/dialler.test.ts`.
+
 ## Phases to come
 
-2. **It moves**: the ring, the top chevron, the chevrons, the iris, by the same `GatePose` (`lib/glGate.ts`) and `lib/gateMotion.ts`.
 3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
    it; its back and its side. From the owner's pictures: the shoulders are pairs of blocks, front and back, a maze in relief between
    them all round its edge; the big lamp goes over the edge, its front half lit; the back has panels of ribs and triangles, no symbols.
-4. **The switch**: for everyone; the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture
+4. **The switch**: for everyone; what is clicked on it (stepping through, a ripple where one presses, the shut iris stopping both); the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture
    for players without the graphics card).
 
 Later: each planet's own point of origin on the ring, other gate types (docs/BACKLOG.md).

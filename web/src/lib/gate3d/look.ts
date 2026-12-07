@@ -49,3 +49,23 @@ export function litSectors(count: number, lock: boolean): boolean[] {
   lit[0] = lock;
   return lit;
 }
+
+/** How long a lamp takes to come up and to go, ms. */
+const PACE = { up: 110, down: 380 } as const;
+
+/** The chevrons' lamps on their way to lit or dark, 0 to 1 each. */
+export class Lamps {
+  readonly levels: number[] = Array<number>(9).fill(0);
+  private at = -1;
+
+  /** Brings them on to `now` (ms); the first time, there at once. */
+  step(lit: readonly boolean[], now: number): readonly number[] {
+    const ms = this.at < 0 ? Infinity : Math.max(0, now - this.at);
+    this.at = now;
+    lit.forEach((on, i) => {
+      const v = this.levels[i]!;
+      this.levels[i] = on ? Math.min(1, v + ms / PACE.up) : Math.max(0, v - ms / PACE.down);
+    });
+    return this.levels;
+  }
+}
