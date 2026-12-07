@@ -13,7 +13,8 @@ and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
 Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
 and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
-closing", 2026-12-07).
+closing", 2026-12-07). The gate itself: the owner is thinking of replacing the SVG with our own 3D one (docs/GATE_PLAN.md); until they say it is
+better, the game keeps the SVG's, unchanged.
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
@@ -557,7 +558,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       browser's SVG until the card's has drawn once, in the same tree so it is not drawn again):
                       gate/gateRaster.tsx (the art rendered once hidden, measured, written out part by part, each part
                       drawn by the browser into a picture at the screen's resolution in the pose it rests in),
-                      gate/useGlGate.ts (the pictures in turn, the motions on the beat), lib/glGate.ts (the parts laid
+                      gate/useGlGate.ts (the pictures in turn), gate/useGateMoves.ts (what the gate shows, its motions on the beat), lib/glGate.ts (the parts laid
                       in the art's order, the iris, stone and lights groups filtered by lib/gateLight.ts gateTint, a
                       part on its way turned or slid), lib/gateMotion.ts (the art's CSS transitions: cubic-bezier
                       timing, turned back as CSS does), the art's clickable shapes kept unseen; src/tuner/gateCompare.tsx
@@ -649,6 +650,12 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       characters bump into; E uses it), link.ts (its light, the panel's too: opened, the panel
                       slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`), rise.ts (the slide, both
                       panels')
+                      lib/gate3d/ + features/gate/GateModel.tsx (our own gate, the owner's request, 2026-12-07; docs/GATE_PLAN.md; not the game's yet: only the
+                      tool web/gate.html shows it, src/tuner/GateTool.tsx, /tools/gate on the hub, beside the SVG's, through SceneStage's `model`):
+                      layout.ts (its measures, solved from two of the owner's pictures at once, in radii of its outer edge), signs.ts (the 40 signs, our own
+                      strokes; `TURN`: how each lies on the ring), mesh.ts (a ninth of the frame, drawn nine times; the ring), look.ts (its light),
+                      glGate3d.ts; PlanetScene's `onSun` tells it where the sun is; test/gate3d.test.ts; it moves by the same motions as the game's gate:
+                      features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed

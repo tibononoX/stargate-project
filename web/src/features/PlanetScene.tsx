@@ -840,6 +840,7 @@ export function PlanetScene({
   frame,
   gate,
   onLight,
+  onSun,
   lights,
   weather,
   giant: giantOverride,
@@ -864,6 +865,8 @@ export function PlanetScene({
   gate?: GateBox | null;
   /** The light of the hour (null: none, as on Earth) and the air in front of the gate (null: clear), for the gate art. */
   onLight?: (light: Rgb | null, veil: Veil | null) => void;
+  /** Told where the sun is and how much of it shows, as that changes (our own gate's tool). */
+  onSun?: (sun: CharacterSun | null) => void;
   /** The gate's own lights (lit chevrons, the event horizon), cast on the land around it. */
   lights?: GateLights;
   /** The editor's preview of one weather, instead of the planet's own. */
@@ -1147,6 +1150,10 @@ export function PlanetScene({
   useEffect(() => {
     onLight?.(lightKey ? look.light : null, gateAir);
   }, [lightKey, veilKey]);
+  // The sun on those who stand there, and on our own gate (docs/GATE_PLAN.md), told as it moves.
+  const nearSun: CharacterSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
+  const sunKey = onSun ? [nearSun.across, nearSun.up, nearSun.ahead, nearSun.shows].map((v) => v.toFixed(2)).join() : '';
+  useEffect(() => onSun?.(planet.alarm ? null : nearSun), [sunKey, planet.alarm]);
   useEffect(() => () => onLight?.(null, null), []);
   // The flash, for the event horizon to catch (it reads it every frame). Hooks: before the early return below.
   // As the scene shows it (lib/weather.ts flashLook): dimmer far off, a bolt only for a ground strike, as the thunder
@@ -1443,9 +1450,8 @@ export function PlanetScene({
     opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} view={view} />;
   // With characters or a DHD in front of the gate, the near weather is a layer of its own, over them.
   const peopled = (!!character || hasDhd) && !!gate && oneCanvas && !!mount?.inFront;
-  // The air and the sun on those who stand there.
+  // The air on those who stand there.
   const nearAir: CharacterAir = { veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null };
-  const nearSun: CharacterSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
   const nearWeather = (
     <>
       {rain.fog.near > 0.01 && (

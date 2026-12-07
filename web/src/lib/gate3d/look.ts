@@ -1,0 +1,71 @@
+// The light on our own gate (docs/GATE_PLAN.md): as much of it as today's gate's stone has (lib/gateLight.ts gateShade), from where the sun is,
+// else from the open sky above; and which of its chevrons are lit. Pure.
+import type { CharacterSun } from '../character/light.ts';
+import { gateShade, type Veil } from '../gateLight.ts';
+
+type V3 = [number, number, number];
+
+/** `from`: the way to the light (never from behind: its front then has the sky's); `relief`: how much light and dark sides differ; `shadow`: how dark what it casts on itself is. */
+export type GateLook = { light: V3; from: V3; relief: number; shadow: number; veil: [number, number, number, number] };
+
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const unit = ([x, y, z]: V3): V3 => {
+  const n = Math.hypot(x, y, z) || 1;
+  return [x / n, y / n, z / n];
+};
+/** The open sky's light, and a room's (Earth's), from over the viewer's shoulder. */
+const SKY: V3 = unit([-0.2, 0.8, 0.6]);
+const ROOM: V3 = unit([-0.45, 0.75, 0.6]);
+
+export function gateLook(light: { r: number; g: number; b: number } | null, veil: Veil | null, sun: CharacterSun | null): GateLook {
+  const k = gateShade(light) ?? [1, 1, 1];
+  // How much of the sun reaches its front: none once it is nearly down, or behind the gate.
+  const shows = sun ? Math.min(1, Math.max(0, sun.shows)) * smooth(-0.02, 0.12, sun.up) : 0;
+  const front = sun ? shows * smooth(-0.15, 0.3, -sun.ahead) : 0;
+  const open = sun ? SKY : ROOM;
+  const to: V3 = sun ? unit([sun.across, Math.max(0.05, sun.up), Math.max(0.4, -sun.ahead)]) : open;
+  const from = unit([0, 1, 2].map((i) => open[i]! + (to[i]! - open[i]!) * front) as V3);
+  // The sun behind it: its front in its own shade, a little blue.
+  const shade = shows - front;
+  return {
+    light: [k[0] * (1 - 0.2 * shade), k[1] * (1 - 0.18 * shade), k[2] * (1 - 0.14 * shade)],
+    from,
+    relief: sun ? 0.55 + 0.4 * front : 0.8,
+    shadow: sun ? 0.24 + 0.3 * front : 0.42,
+    veil: veil ? [veil.color.r / 255, veil.color.g / 255, veil.color.b / 255, veil.amount] : [0, 0, 0, 0],
+  };
+}
+
+/** Each chevron's ninth of the frame, clockwise from the top, in the order they lock (lib/gateLight.ts CHEVRON_CENTERS). */
+export const CHEVRON_SECTORS = [1, 2, 3, 6, 7, 8, 4, 5] as const;
+
+/** The ninths whose chevron is lit: the first `count` of eight, and the top one. */
+export function litSectors(count: number, lock: boolean): boolean[] {
+  const lit = Array<boolean>(9).fill(false);
+  for (const s of CHEVRON_SECTORS.slice(0, Math.max(0, count))) lit[s] = true;
+  lit[0] = lock;
+  return lit;
+}
+
+/** How long a lamp takes to come up and to go, ms. */
+const PACE = { up: 110, down: 380 } as const;
+
+/** The chevrons' lamps on their way to lit or dark, 0 to 1 each. */
+export class Lamps {
+  readonly levels: number[] = Array<number>(9).fill(0);
+  private at = -1;
+
+  /** Brings them on to `now` (ms); the first time, there at once. */
+  step(lit: readonly boolean[], now: number): readonly number[] {
+    const ms = this.at < 0 ? Infinity : Math.max(0, now - this.at);
+    this.at = now;
+    lit.forEach((on, i) => {
+      const v = this.levels[i]!;
+      this.levels[i] = on ? Math.min(1, v + ms / PACE.up) : Math.max(0, v - ms / PACE.down);
+    });
+    return this.levels;
+  }
+}
