@@ -9,7 +9,7 @@
 // that climbs with each gust, then goes on climbing; the gusts landing like blows; the rain flung in sheets; things breaking.
 import { seededRandom } from '@stargate/shared/random';
 import { GALE } from './plants.ts';
-import { Field, between, even, scaled } from './waterDrops.ts';
+import { Field, between, even, place, scaled } from './waterDrops.ts';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const clamp01 = (v: number) => clamp(v, 0, 1);
@@ -23,8 +23,8 @@ export const shaken = (fury: number, speed: number) => 10 ** ((clamp01(fury) * (
 
 // ------------------------------------------------------------------------------------------ loops
 
-/** The roar, the driven rain and the sky's growl: their loops (s) and rates (Hz; 0: the context's own). */
-export const TEMPEST_LOOPS = { roar: { seconds: 14, rate: 16000 }, lash: { seconds: 9, rate: 0 }, growl: { seconds: 37, rate: 8000 } } as const;
+/** The roar, the driven rain, the sky's growl, big hailstones shattering: their loops (s) and rates (Hz; 0: the context's own). */
+export const TEMPEST_LOOPS = { roar: { seconds: 14, rate: 16000 }, lash: { seconds: 9, rate: 0 }, growl: { seconds: 37, rate: 8000 }, shatter: { seconds: 8, rate: 0 } } as const;
 export type TempestLoop = keyof typeof TEMPEST_LOOPS;
 export const isTempestLoop = (name: string): name is TempestLoop => name in TEMPEST_LOOPS;
 
@@ -101,14 +101,36 @@ function growl(field: Field, seconds: number) {
   }
 }
 
+/**
+ * Hailstones of 3 to 6 cm landing close by on the ice lying there: each a crack as sharp as a shot, the stone bursting into
+ * crumbs that skitter off, a bounce or two; high and quick, hardly a thud (the owner: a heavy hailstorm "sounds much higher pitched and fast paced").
+ */
+function shatter(field: Field, seconds: number) {
+  const { random } = field;
+  for (let k = Math.round(120 * seconds); k > 0; k--) {
+    const at = random() * seconds;
+    const { pan, gain } = place(random, 2.2, 9);
+    const a = gain * between(random, 0.4, 1);
+    const f = scaled(random, 1500, 3600);
+    const crack = (t: number, loud: number) => {
+      field.burst(t, 3.2 * loud, pan, scaled(random, 0.0007, 0.002), 900, 13000, 0.00006);
+      field.knock(t, 1.1 * loud, pan, [[f * between(random, 0.94, 1.06), 2.6, 1], [f * between(random, 1.5, 1.9), 3, 0.7], [0.36 * f, 1.4, 0.5]]);
+    };
+    crack(at, a);
+    for (let c = 4 + Math.floor(12 * random()); c > 0; c--) field.burst(at + 0.05 * random() ** 1.6, a * between(random, 0.08, 0.6, 2), clamp(pan + between(random, -0.3, 0.3), -1, 1), scaled(random, 0.0002, 0.0008), 3200, 13000);
+    if (random() < 0.45) crack(at + between(random, 0.035, 0.11), a * between(random, 0.1, 0.3));
+  }
+}
+
 /** One of the loops, at its own rate or the context's (`rate`). */
 export function tempestLoop(name: TempestLoop, rate: number, random: () => number): { channels: [Float32Array, Float32Array]; rate: number } {
   const { seconds, rate: own } = TEMPEST_LOOPS[name];
   const at = own || rate;
   if (name === 'roar') return { channels: roar(at, seconds, random), rate: at };
   const field = new Field(at, seconds, random);
-  (name === 'lash' ? lash : growl)(field, seconds);
-  return { channels: even(field, name === 'lash' ? 14 : 13), rate: at };
+  ({ lash, growl, shatter })[name](field, seconds);
+  // (The hail's cracks well rounded off: as hard to the ear, and room left for its sheets under the limiter.)
+  return { channels: even(field, { lash: 14, growl: 13, shatter: 10 }[name]), rate: at };
 }
 
 // ------------------------------------------------------------------------------------------ events

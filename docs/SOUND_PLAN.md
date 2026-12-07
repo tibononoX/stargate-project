@@ -985,12 +985,20 @@ from a mean of 30 m/s, 80 mm an hour, a power of 1.5), grows with the storm, and
   break and come down where there are tall ones; stones and broken wood fly past the way the wind blows, some of it into the gate.
 - **The sky** growls without a stop; the thunder is deeper and up to 7 dB louder; its hail
   denser, faster and higher, ice clattering on ice (first made deeper and slower, as bigger stones; the owner: "heavy hail storm sounds much higher pitched
-  and fast paced").
+  and fast paced"), big stones shattering close by (`shatter`; "still not as strong as I'd expect"): some 10 dB over an ordinary hailstorm, its peaks rounded off one by
+  one (kit.ts `rounded`) so the limiter leaves its waves alone.
 - **The rain** a deluge, its water coming down in masses, harder in each gust. Trees, blown sand and snow, the surf and a cave's mouth louder with it.
 - Measured (the mixer rendered offline, a jungle): an ordinary storm at about -29 dB; a ×2 one 3 dB over it; a ×5 one about 10 over it, 8 in its
   lulls, 16 in its worst gusts. All of it through the limiter then. The audio thread's load in the desktop app: 8.9 % against 6.3.
 - The tester: the scenes "Violent storms (×5)", a slider in the weather by hand ("How strong its weather is"), each sound in "Every sound".
 - Not checked: by ear; a phone; Firefox's load.
+
+**The wind's change** (the owner, 2026-12-07: "hail during heavy wind storms sounds like it's coming in waves because the wind keeps
+changing, actually a change of windspeed should influence rain and hail sound too, not just the speed itself but the CHANGE of it"):
+**done 2026-12-07.** The front of a gust catches up with what falls ahead of it and gathers it; behind it the air spreads and thins it. So as
+the wind rises the rain and the hail land in a sheet, louder, thicker and harder, and thin out as it drops (`sheetOf`, from `Conditions.change`),
+the sheet coming from upwind and crossing to the other side. In every storm: next to nothing in a breeze, 4.5 dB up and 3 down in an
+ordinary gale, 7 and 6 in a violent one. It follows the same gusts as the plants and the scene's rain. The tester: "Hail in a violent wind". Not checked: by ear.
 
 Constraints throughout:
 - Nothing recorded, nothing new to install.

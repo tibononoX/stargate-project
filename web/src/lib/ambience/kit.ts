@@ -107,6 +107,12 @@ export function byBlock<T extends AudioParam>(param: T): T {
   return param;
 }
 
+/** A peak rounded off: itself up to 0.5, then easing to 0.9 at most. */
+export const roundOff = (v: number) => (Math.abs(v) <= 0.5 ? v : Math.sign(v) * (0.5 + 0.4 * Math.tanh((Math.abs(v) - 0.5) / 0.4)));
+/** The same as a shaper's curve, for peaks of up to `ROUND_FROM`. */
+const ROUND_FROM = 4;
+const ROUND_CURVE = Float32Array.from({ length: 4097 }, (_, i) => roundOff(ROUND_FROM * (i / 2048 - 1)));
+
 /** A graph's parts: made here, all stopped and disconnected together. */
 export class Graph {
   private readonly sources: AudioScheduledSourceNode[] = [];
@@ -152,6 +158,14 @@ export class Graph {
     if (!fine) for (const param of [node.frequency, node.Q]) byBlock(param);
     this.nodes.push(node);
     return node;
+  }
+
+  /** Between the two: peaks over half of full scale rounded off one by one, under it all as it is (roundOff). What cracks keeps its strength, where a limiter would pull down everything round each crack. */
+  rounded(from: AudioNode, into: AudioNode): void {
+    const shaper = this.ctx.createWaveShaper();
+    shaper.curve = ROUND_CURVE;
+    this.nodes.push(shaper);
+    chain(from, this.gain(1 / ROUND_FROM), shaper, into);
   }
 
   panner(pan: number): StereoPannerNode {

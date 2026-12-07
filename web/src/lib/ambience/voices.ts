@@ -121,6 +121,12 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
+/** What falls in sheets (score.ts sheetOf): its loudness (`gain`, at `loud`) following them, now and half a second on; its side as each crosses. */
+function inSheets(gain: AudioParam, balance: AudioParam, loud: number, p: Record<string, number>, t: number) {
+  [p.sheet ?? 0, p.next ?? 0].forEach((dB, k) => to(gain, loud * 10 ** (dB / 20), t + 0.5 * k, 0.45));
+  to(balance, p.lean ?? 0, t, 0.9);
+}
+
 /**
  * Rain: the far rain's hiss (driven in sheets by the gusts), the near drops in three layers (left, right, middle,
  * joining as it pours, each wandering on its own), coloured by what they fall on (leaves patter, hard ground ticks,
@@ -132,7 +138,9 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
  */
 function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
-  out.connect(outs.dry);
+  const balance = g.panner(0);
+  byBlock(balance.pan);
+  chain(out, balance, outs.dry);
   const hissHigh = g.filter('lowpass', 8000);
   const hiss = g.gain();
   chain(hissHigh, hiss, out);
@@ -192,12 +200,13 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   });
   return {
     set(level, p, t) {
-      const r = p.rain ?? 0;
+      // (A sheet is thicker, not only louder.)
+      const r = (p.rain ?? 0) * (1 + 0.035 * (p.sheet ?? 0));
       const methane = (p.methane ?? 0) > 0;
       const slow = methane ? 0.55 : 1;
       const muffled = 1 - 0.85 * (p.snow ?? 0);
       const gust = p.gust ?? 1;
-      to(out.gain, level * 2.2, t);
+      inSheets(out.gain, balance.pan, level * 2.2, p, t);
       to(hissHigh.frequency, methane ? 3000 : 8000, t);
       to(hiss.gain, 0.5 * (0.25 + 0.75 * r) * Math.max(0.5, 0.8 + 0.35 * (gust - 1)), t);
       const density = [Math.min(1, r * 3), clamp01((r - 0.3) / 0.35), clamp01((r - 0.6) / 0.3)];
@@ -289,6 +298,9 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
+/** How loud a violent hail's shattering stones are over its patter. */
+const SHATTER = 2;
+
 /**
  * Hail: as the rain is made, but harder and fuller (the owner: "like rain but a bit more solid"). Its stones' patter on
  * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps; waterDrops.ts hailPlunge: the water's),
@@ -296,17 +308,29 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
  * stones, a second from 0.3, a third from 0.6, each from its own point in the texture, a shade faster or slower);
  * over a hiss of the countless far ones, fuller than the rain's. Lying snow takes the rock under it and muffles all.
  * A violent world's (`fierce`) is faster and higher, not heavier (the owner, 2026-12-07: "heavy hail storm sounds much higher
- * pitched and fast paced"): three more layers, all of them quicker, more and more of it ice clattering on the ice that lies there.
+ * pitched and fast paced"): three more layers, all of them quicker, more and more of it ice clattering on the ice that lies there; and big stones shattering close by (tempest.ts).
  */
 function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
-  out.connect(outs.dry);
+  const balance = g.panner(0);
+  byBlock(balance.pan);
+  chain(out, balance);
+  g.rounded(balance, outs.dry);
   const muffle = g.filter('lowpass', 16000);
   muffle.connect(out);
   const surfaces = new Map<HailSurface | 'water' | 'puddle', { share: GainNode; layers: Part<{ gain: GainNode; source: AudioBufferSourceNode; rate: number }>[] }>();
   const hissBand = g.filter('lowpass', 6000);
   const hiss = g.gain();
   chain(hissBand, hiss, muffle);
+  // A violent world's: big stones close by, shattering as they hit.
+  const shattering = [1, 1.13].map((rate) =>
+    g.part((q, t) => {
+      const gain = q.gain();
+      const source = q.loop('shatter', t, rate);
+      chain(source, gain, muffle);
+      return { gain, source };
+    }),
+  );
   // The hiss swells and eases as the cells pass.
   const hissWander = g.wander(hiss.gain, 0.006, 0, at);
   // Each side its own hiss, down to the many stones' thrum, as the rain's.
@@ -318,7 +342,9 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
       const bare = 1 - 0.7 * fierce * (1 - snow);
       const shares: Record<HailSurface | 'water' | 'puddle', number> = { hard: (p.hard ?? 0) * (1 - snow) + (p.soft ?? 0) * (1 - bare), soft: (p.soft ?? 0) * bare + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0, puddle: p.puddle ?? 0 };
       const sum = Object.values(shares).reduce((a, b) => a + b, 0) || 1;
-      const thick = clamp01(p.hail ?? 0);
+      // (A sheet is thicker and drives harder, not only louder.)
+      const thick = clamp01((p.hail ?? 0) * (1 + 0.035 * (p.sheet ?? 0)));
+      const quick = 1 + 0.01 * (p.sheet ?? 0);
       const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3), ...[0.1, 0.3, 0.5].map((from) => clamp01((thick * fierce - from) / 0.3))];
       for (const surface of Object.keys(shares) as (keyof typeof shares)[]) {
         const share = shares[surface] / sum;
@@ -346,11 +372,18 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
           // (The fierce ones only where enough of it falls.)
           const layer = part.on(layers[k]! > 0 && (k < 3 || share > 0.15), t);
           if (!layer) return;
-          to(layer.gain.gain, layers[k]!, t);
-          to(layer.source.playbackRate, layer.rate * (1 + 0.32 * fierce), t);
+          to(layer.gain.gain, layers[k]! * (1 - 0.45 * fierce), t);
+          to(layer.source.playbackRate, layer.rate * (1 + 0.32 * fierce) * quick, t);
         });
       }
-      to(out.gain, level * 1.6, t);
+      const hits = thick * fierce * (1 - 0.8 * snow);
+      shattering.forEach((part, k) => {
+        const near = part.on(hits > 0.02, t);
+        if (!near) return;
+        to(near.gain.gain, SHATTER * hits, t);
+        to(near.source.playbackRate, [1, 1.13][k]! * quick, t);
+      });
+      inSheets(out.gain, balance.pan, level * 1.6, p, t);
       to(hissBand.frequency, ((shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + (shares.water + shares.puddle) * 5000) / sum) * (1 + 0.5 * fierce), t);
       const hissLevel = 0.3 * (0.25 + 0.75 * thick);
       to(hiss.gain, hissLevel, t);

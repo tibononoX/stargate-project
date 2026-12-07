@@ -34,6 +34,8 @@ export type Conditions = {
   windAhead: number;
   /** And 1.5 s ago: the gust the trees downwind still hear. */
   windPast: number;
+  /** How fast the wind is changing (m/s each second): at the gate now and half a second on, and as the front of a gust crosses, upwind of it and downwind. */
+  change: { now: number; soon: number; upwind: number; downwind: number };
   /** The sun's height at the gate (°, shared skyClock), whether it is rising (morning; null on a locked world: its sun stands still). */
   sun: number;
   rising: boolean | null;
@@ -76,6 +78,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
   const ground = open ? (options.ground ?? { snow: 0, wet: 0, puddles: 0 }) : { snow: 0, wet: 0, puddles: 0 };
   const showery = weather.layers.convective * 1.4 + (weather.front === 'cold' ? 0.4 : 0);
   const clock = skyClock(env, world.seed, moment);
+  const change = (later: number) => (windAt(env, world.seed, now + later + 400, weather).speed - windAt(env, world.seed, now + later - 400, weather).speed) / 0.8;
   return {
     weather,
     lightning: above ? Math.round(weather.lightning * 10) / 10 : 0,
@@ -86,6 +89,7 @@ export function conditionsAt(world: SoundWorld, env: Environment, now: number, m
     wind: windAt(env, world.seed, now, weather),
     windAhead: windAt(env, world.seed, now + 1500, weather).speed,
     windPast: windAt(env, world.seed, now - 1500, weather).speed,
+    change: { now: change(0), soon: change(500), upwind: change(700), downwind: change(-700) },
     sun: clock.sun.altitude,
     rising: env.day.locked !== undefined ? null : clock.phase < 0.5,
     season: seasonNow(env, world.seed, moment),
@@ -188,6 +192,24 @@ export function landInWind(speed: number) {
  */
 export const dripLevel = (rate: number) => 0.045 * rate ** 0.4;
 
+/**
+ * What the wind's change does to what falls (the owner, 2026-12-07: "hail during heavy wind storms sounds like it's coming in
+ * waves because the wind keeps changing [...] not just the speed itself but the CHANGE of it"): the front of a gust catches up
+ * with the rain ahead of it and gathers it, so it lands in a sheet as the wind rises, and thins out as the wind drops
+ * behind it. In dB on its loudness: hardly any in a breeze, 4.5 up and 3 down in an ordinary gale, 7 and 6 in a violent one (`fury`).
+ */
+export function sheetOf(change: number, mean: number, fury: number): number {
+  const share = change / Math.max(1, mean);
+  const windy = clamp01((mean - 3) / 17);
+  return windy * (share > 0 ? (4.5 + 2.5 * fury) * clamp01(share / 0.35) : -(3 + 3 * fury) * clamp01(-share / 0.25));
+}
+
+/** The rain's and the hail's sheets now and half a second on (dB), and how far to one side the sheet is (`lean`, -1 left to 1 right): it comes from upwind, crosses, goes on. */
+function sheets(c: Conditions, fury: number): { sheet: number; next: number; lean: number } {
+  const of = (change: number) => sheetOf(change, c.wind.mean, fury);
+  return { sheet: of(c.change.now), next: of(c.change.soon), lean: Math.min(0.5, Math.max(-0.5, (of(c.change.upwind) - of(c.change.downwind)) / 14)) * -Math.cos(c.wind.direction) };
+}
+
 /** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const w = c.weather;
@@ -195,6 +217,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const { ground, cover } = world;
   const violent = fury(c);
   const harder = shaken(violent.wind, speed);
+  const sheeting = sheets(c, violent.wind);
   const beds: Bed[] = [
     {
       id: 'wind',
@@ -230,7 +253,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   }
   const rain = clamp01(w.rain * c.rainSwing);
   // A violent wind flings it: harder in each gust, held off in the lulls.
-  const driven = Math.min(1.5, Math.max(0.6, c.wind.gust)) ** (0.9 * violent.wind);
+  const driven = Math.min(1.5, Math.max(0.6, c.wind.gust)) ** (0.4 * violent.wind);
   if (rain > 0.005) {
     const methane = w.liquid === 'methane' ? 1 : 0;
     // The puddles the rain has made take up to half the rest of the ground: a thin film, not open water.
@@ -253,11 +276,12 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
         methane,
         sleet: w.rain > 0 ? clamp01(w.sleet / w.rain) : 0,
         deluge: methane ? 0 : violent.rain,
+        ...sheeting,
       },
     });
   }
   // A violent world's storm, past any ordinary gale (tempest.ts): the roar and the howl, the driven rain, the sky's growl.
-  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, ahead: c.windAhead, wet: rain } });
+  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, ahead: c.windAhead, wet: rain, ...sheeting } });
   if (violent.sky > 0) beds.push({ id: 'growl', voice: 'growl', level: 0.17 * violent.sky ** 0.7, params: {} });
   // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
   const canopy = ground.leaves + 0.5 * cover.needles;
@@ -274,7 +298,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   // Hail on what is there (the puddles too), snow lying muffling it.
   if (w.hail > 0.005) {
     const scale = 1 - 0.5 * c.puddles;
-    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7 * (1 + 0.35 * violent.sky) * driven, params: { hail: w.hail, fierce: violent.sky, leaves: ground.leaves * scale, hard: ground.hard * scale, water: ground.water, puddle: (1 - scale) * (1 - ground.water), soft: ground.soft * scale, snow: c.snowCover } });
+    beds.push({ id: 'hail', voice: 'hail', level: 0.21 * w.hail ** 0.7 * (1 + 1.3 * violent.sky) * driven, params: { ...sheeting, hail: w.hail, fierce: violent.sky, leaves: ground.leaves * scale, hard: ground.hard * scale, water: ground.water, puddle: (1 - scale) * (1 - ground.water), soft: ground.soft * scale, snow: c.snowCover } });
   }
   // What the wind lifts: sand and dust over a threshold of wind (about 5 m/s), or snow (falling or lying) in a strong one (about 10).
   const sand = world.grains === 'sand' ? w.dust * clamp01((speed - 5) / 10) : 0;

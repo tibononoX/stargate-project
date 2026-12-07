@@ -23,7 +23,7 @@ import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from '
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
 export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'torrent' | 'surf' | 'air' | Water | DropField | TempestLoop;
 
-const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25, hailPuddle: 26, roar: 27, lash: 28, growl: 29 };
+const BUFFER_SALT: Record<BufferName, number> = { white: 1, pink: 2, brown: 3, patter: 4, ash: 7, hailHard: 9, hailSoft: 10, hailLeaves: 11, hailWater: 12, waterFine: 13, waterBig: 14, puddle: 15, dripLeaves: 16, dripGround: 17, dripWater: 18, dripShower: 19, torrent: 20, surf: 21, air: 22, seaReef: 23, seaKelp: 24, seaDeep: 25, hailPuddle: 26, roar: 27, lash: 28, growl: 29, shatter: 30 };
 /** Hail's textures' rate (Hz): nothing in them above about 10 kHz; half the work and memory of 48 kHz. */
 const HAIL_RATE = 24000;
 /** Each surface's hailstones (textures.ts hailstones): its buffer, and how many fall on it a second in one layer. */

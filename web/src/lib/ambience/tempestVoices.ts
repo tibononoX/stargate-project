@@ -75,7 +75,8 @@ export function tempestBed(g: Graph, outs: Outs, at: number): BedPlayer {
           to(h.gain.gain, loud, when, 0.3 + 0.1 * i);
           to(h.sway.gain, 0.9 * loud, when, 0.3);
         });
-        if (driven) to(driven.gain, 0.5 * LOOP * Math.sqrt(wet) * (0.45 + 0.75 * hard), when, 0.25);
+        // (In sheets, as the gusts' fronts gather the rain: score.ts sheetOf.)
+        if (driven) to(driven.gain, 0.5 * LOOP * Math.sqrt(wet) * (0.45 + 0.75 * hard) * 10 ** (((k === 0 ? p.sheet : p.next) ?? 0) / 20), when, 0.25);
       });
     },
     stop: (t) => g.stop(t),

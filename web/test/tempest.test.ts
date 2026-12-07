@@ -2,8 +2,9 @@
 // ordinary gale, a roar and a howl that follow every gust, blows as the gusts land, things flying and falling.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, windAt, windSpeed, type Environment, type Weather } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { bedsOf, conditionsAt, furyOf, hitsBetween, tempestHits, thundersBetween, type Conditions } from '../src/lib/ambience/score.ts';
+import { bedsOf, conditionsAt, furyOf, hitsBetween, sheetOf, tempestHits, thundersBetween, type Conditions } from '../src/lib/ambience/score.ts';
 import { TEMPEST_SECONDS, overGale, shaken, tempestEvent, tempestLevel, tempestLoop, type TempestEvent } from '../src/lib/ambience/tempest.ts';
+import { roundOff } from '../src/lib/ambience/kit.ts';
 import { howlAt } from '../src/lib/ambience/tempestVoices.ts';
 import { rms } from '../src/lib/ambience/textures.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
@@ -94,9 +95,42 @@ describe('a violent storm', () => {
   });
 });
 
+describe("the wind's change on what falls", () => {
+  it('lands it in a sheet as the wind rises and thins it as it drops, by how fast it changes, not by its speed', () => {
+    expect(sheetOf(0, 50, 1)).toBeCloseTo(0, 9);
+    expect(sheetOf(2, 20, 0)).toBeGreaterThan(1);
+    expect(sheetOf(6, 20, 0)).toBeGreaterThan(sheetOf(2, 20, 0));
+    expect(sheetOf(-3, 20, 0)).toBeLessThan(-1.5);
+    // Hardly anything in a breeze, a few dB in an ordinary gale, more in a violent one.
+    expect(Math.abs(sheetOf(2, 4, 0))).toBeLessThan(0.5);
+    expect(sheetOf(100, 20, 0)).toBeCloseTo(4.5, 9);
+    expect(sheetOf(100, 50, 1)).toBeCloseTo(7, 9);
+  });
+
+  it('reaches the rain and the hail of any storm, the same for both, from the side the wind blows from', () => {
+    for (const power of [1, 5]) {
+      const heard = Array.from({ length: 120 }, (_, t) => when(power, NOW + t * 1000)).map((c) => ({ c, rain: bed(c, 'rain')!.params, hail: bed(c, 'hail')!.params }));
+      for (const { rain, hail } of heard) expect([hail.sheet, hail.next, hail.lean]).toEqual([rain.sheet, rain.next, rain.lean]);
+      const rising = heard.reduce((a, b) => (b.c.change.now > a.c.change.now ? b : a));
+      const dropping = heard.reduce((a, b) => (b.c.change.now < a.c.change.now ? b : a));
+      expect(rising.rain.sheet! - dropping.rain.sheet!).toBeGreaterThan(power === 1 ? 4 : 8);
+      // A gust still upwind: more of it on that side.
+      const coming = heard.reduce((a, b) => (b.c.change.upwind - b.c.change.downwind > a.c.change.upwind - a.c.change.downwind ? b : a));
+      expect(Math.sign(coming.rain.lean!)).toBe(-Math.sign(Math.cos(coming.c.wind.direction)));
+      for (const { rain } of heard) expect(Math.abs(rain.lean!)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it("rounds off the hail's peaks alone", () => {
+    for (const v of [0, 0.2, -0.5]) expect(roundOff(v)).toBe(v);
+    expect(roundOff(0.6)).toBeLessThan(0.6);
+    expect(roundOff(-4)).toBeGreaterThan(-0.901);
+  });
+});
+
 describe('what it is made of', () => {
   it('loops as loud as every other, each side its own, the roar deep and never even', () => {
-    for (const name of ['roar', 'lash', 'growl'] as const) {
+    for (const name of ['roar', 'lash', 'growl', 'shatter'] as const) {
       const { channels: [l, r] } = tempestLoop(name, 16000, seededRandom(3, 1));
       for (const v of [...l, ...r]) if (!Number.isFinite(v)) throw new Error(name);
       expect(rms(l), name).toBeGreaterThan(0.05);
