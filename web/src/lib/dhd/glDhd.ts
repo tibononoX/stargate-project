@@ -6,7 +6,7 @@
 import { Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
-import { HEAD, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
+import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
 import type { DhdLook } from './look.ts';
 import { DHD_CORNER, LEAN, PART, STANDS, dhdMesh } from './mesh.ts';
 import { eyeOfPose, poseMatrix, type Pose } from './pose.ts';
@@ -38,7 +38,7 @@ void main() {
   vec3 at = a_at;
   v_part = int(a_part.x + 0.5);
   v_key = int(a_part.y + (a_part.y < 0.0 ? -0.5 : 0.5));
-  if (v_key >= 0 && v_part != ${PART.leg}) at.y -= 0.0065 * u_keys[v_key].z;
+  if (v_key >= 0 && v_part != ${PART.leg}) at.y -= ${KEY_PRESS.toFixed(4)} * u_keys[v_key].z;
   if (u_cast > 0.5) {
     vec3 up = ${UP};
     at -= u_sun * (dot(at, up) + ${STANDS.toFixed(3)}) / max(0.05, dot(u_sun, up));
@@ -221,12 +221,16 @@ void main() {
     c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
     tone = 1.0;
   } else if (v_part == ${PART.collar}) {
-    c = mix(vec3(0.05, 0.045, 0.045), vec3(0.16, 0.135, 0.12), step(0.35, lit));
-    c = mix(c, vec3(0.4, 0.33, 0.26), step(0.8, lit));
+    // The pleats: nearly black, each with a side to the light.
+    c = mix(vec3(0.045, 0.04, 0.038), vec3(0.15, 0.127, 0.11), step(0.26, lit));
+    c = mix(c, vec3(0.28, 0.235, 0.19), step(0.5, lit));
+    c = mix(c, vec3(0.42, 0.35, 0.275), step(0.86, lit));
     tone = 1.0;
-    glow = vec3(0.75, 0.22, 0.06) * (0.1 * u_dome.x + 0.34 * u_dome.y) * step(0.2, -dot(normalize(p), n.xz));
-    // The next thing to press: the fold of the collar towards it.
-    glow += 0.7 * BLUE * u_dome.w * step(0.0, -dot(normalize(p), n.xz));
+  } else if (v_part == ${PART.band}) {
+    // The band and its teeth, a dark line where the dome goes in; lit by the dome, blue when it is the next thing to press.
+    c = mix(vec3(0.05, 0.043, 0.04), vec3(0.4, 0.34, 0.275), past(length(p), ${(0.1163).toFixed(4)}));
+    tone = 1.0;
+    glow = vec3(0.9, 0.27, 0.07) * (0.1 * u_dome.x + 0.42 * u_dome.y) + 0.85 * BLUE * u_dome.w;
   } else {
     // The dome: red stone, a band of light and the window's shine on it; lit, orange from within.
     float up = clamp(n.y, 0.0, 1.0);
@@ -235,14 +239,15 @@ void main() {
     c = mix(c, vec3(0.86, 0.55, 0.47), 0.75 * past(shine, 0.9935));
     c *= 1.0 + 0.2 * u_dome.z;
     vec3 ember = mix(vec3(0.5, 0.07, 0.02), vec3(0.86, 0.2, 0.06), up * up);
-    vec3 fire = mix(vec3(0.7, 0.1, 0.02), mix(vec3(0.98, 0.3, 0.09), vec3(1.0, 0.58, 0.3), smoothstep(0.7, 1.0, up)), smoothstep(0.1, 0.8, up));
+    vec3 fire = mix(vec3(0.7, 0.1, 0.02), mix(vec3(0.97, 0.27, 0.08), vec3(1.0, 0.5, 0.24), smoothstep(0.7, 1.0, up)), smoothstep(0.1, 0.8, up));
     glow = mix(ember * u_dome.x * 0.62, fire, u_dome.y);
     c *= 1.0 - max(0.55 * u_dome.x, u_dome.y);
     glow += BLUE * u_dome.w * (1.0 - past(up, 0.3));
   }
 
   if (u_lights > 0.5) {
-    o = vec4(glow * (1.0 - 0.5 * u_veil.a), 1.0);
+    // (The dome keeps its orange: it would go yellow in its own light.)
+    o = vec4(glow * (v_part == ${PART.dome} || v_part == ${PART.band} ? 0.3 : 0.75) * (1.0 - 0.5 * u_veil.a), 1.0);
     return;
   }
   vec3 seen = c * mix(u_shade, u_light, tone);

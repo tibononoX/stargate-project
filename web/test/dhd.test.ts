@@ -2,7 +2,7 @@
 import { GLYPHS, deriveEnvironment, type Biome, type GateState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
-import { GAP, HEAD, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
+import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { solid } from '../src/lib/dhd/symbols.ts';
@@ -50,6 +50,11 @@ describe("the DHD's keys", () => {
     const nearest = Math.min(...a.flatMap((p) => b.map((q) => Math.hypot(p[0] - q[0], p[2] - q[2]))));
     expect(nearest).toBeGreaterThan(GAP * 0.95);
     expect(nearest).toBeLessThan(GAP * 1.05);
+  });
+
+  it('hardly go down when pressed, and stay clear of the dial even at its outer edge', () => {
+    expect(KEY_PRESS).toBeGreaterThan(0);
+    expect(KEY_PRESS).toBeLessThan((KEY_HEIGHT - DIAL_LIP) / 2);
   });
 });
 

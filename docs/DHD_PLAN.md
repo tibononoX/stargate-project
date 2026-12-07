@@ -14,6 +14,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **Its legs** (asked for with the panel, from two more photographs): six thick, flared legs in pairs, two feet together then two tops,
   round a dark ribbed core; the head leans 31 degrees towards whoever stands at it, its dish's middle 0.82 m up (`mesh.ts` `LEAN`,
   `STANDS`, `LEGS`).
+- **Round the dome** (reworked at the owner's request, from the photographs close up): a flat band with 32 small teeth pointing out, and
+  under them a steep pleated skirt down to the keys, a ridge under each tooth (`mesh.ts` `BAND`, `SKIRT`).
 - **Room for each planet's own point of origin** (docs/BACKLOG.md, "A point of origin of its own for each stargate"); until that
   work, the keys stay as they are.
 - The look is the game's: flat, crisp tones; the keys' blue, violet and ochre in straight-cut patches, never marbled.
@@ -27,8 +29,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   front (no chart of the prop's own order was found). Upright for whoever faces them from their side, as on the prop. The
   font's outlined glyphs are made solid (`symbols.ts` `solid`).
 - **What lights** (`look.ts`): a dialled key's edge and symbol in orange, for everyone on the planet, the key going down as it is
-  pressed, whoever presses it; the next symbol of a picked address in blue; the dome glows low once the address is locked (a blue
-  collar if the address was picked) and is lit from its press until the gate has closed, on both worlds.
+  pressed, whoever presses it, by little more than a millimetre (the owner's: nearly touch keys); the next symbol of a picked
+  address in blue; the dome glows low once the address is locked (the band round it blue if the address was picked) and is lit from its press until the gate has closed, on both worlds.
 - **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind, its legs down to the ground
   in a tall window, their tops in an ordinary one (the keys stay big: `KEYS_WIDE`, `LEGS_SHOWN`); on a phone from above, as wide as
   the screen (half its height at most). The hour lights it as it does the gate's stone, never too dark to read; an open

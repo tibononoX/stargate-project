@@ -37,6 +37,10 @@ export const onOval = (o: { across: number; front: number; back: number }, turn:
 /** Between two keys, m; how much a key stands out of the dial. */
 export const GAP = 0.006;
 export const KEY_HEIGHT = 0.009;
+/** The dial's top comes up by this much at a ring's outer edge, m: a key stands out less there. */
+export const DIAL_LIP = 0.004;
+/** How far a key goes down as it is pressed, m: nearly a touch key (the owner's), and never under the dial's top, which hid part of it. */
+export const KEY_PRESS = 0.0014;
 /** Keys on a ring, the planet's own symbol apart. */
 export const RING_KEYS = 19;
 /** The most keys a DHD has. */
