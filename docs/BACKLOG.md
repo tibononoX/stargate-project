@@ -126,6 +126,12 @@ trimmed (the plants: `SWAY_PX` in `web/src/lib/glLand.ts`). Waits on: the owner'
 Phases 2 to 6 and the rework since (animals, plants, waters, the deep sea) were tuned by measurement; the levels of the
 wings, the calls and the kawoosh's gust against the gate's own sounds are first guesses. Its cost is measured (phase 6).
 
+### Hail falling in water, redone (the owner, 2026-12-07: "sound of hail dropping in water needs rework")
+`hailWater` (`web/src/lib/ambience/textures.ts` `hailstones`, its 'water' stones; heard in the tester as "Hail on water") still has
+the first hail's plops. The rain on water and the leaves' drops were redone since, drop by drop, with the bubbles a drop
+traps (`waterDrops.ts` `plunge`, `spray`): a stone is bigger, faster and solid, so a harder slap, a deeper hollow closing on
+a lower bubble, more spray; by the stones' size. Waits on: its turn.
+
 ## The worlds
 
 ### The other galaxies' canon worlds (LORE_PLANETS, "the other galaxies later")

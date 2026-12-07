@@ -935,6 +935,28 @@ through nearly as clear as in air, the bubbles at 2 to 5 kHz.
   later, off the floor, rolling away into the dark. Louder over a quieter deep.
 - Not checked: by ear.
 
+**The characters** (asked for by the character's session for the owner, 2026-12-07: "bring it to a really nice and immersive
+level"; and the owner: "make sure the footsteps sounds take into account the ground type etc, and the new sounds should
+behave like other: depending on its medium (that's a main rule for this project)"): **done 2026-12-07** (`foley.ts`,
+`foleySounds.ts`). They play from the character's cues (`lib/character/cues.ts`): the character says what it does, on what,
+how hard; nothing of its files calls the sound.
+- **Every ground its own**: twenty surfaces, and what wet or cold makes of them: wet sand and leaves, earth turning to mud, a film
+  of water spitting on anything hard, slush in a thaw; snow packs near freezing and creaks from about -5 °C down, the
+  colder the more. Heel then ball in a walk, one strike in a run, the toes leaving, a foot turning, a skid, landings; hands
+  and knees on what is climbed; cloth, gear, breath (a man's, a woman's; an effort hardly voiced). Seven takes of a step,
+  never the same twice running, the same on every page.
+- **Its medium**: the planet's air carries them or hardly, and its gas sets a breath's pitch; the sea muffles them, from no side, a
+  breath let go there bubbles; a cave and the gate room ring with them and make them louder. Without air the others are
+  silent, and one's own are a dull thump through one's boots and body.
+- **How loud** (measured, A-weighted, over a stride): a walk on grass as a light wind there (3.8 m/s), on sand 7 dB under the
+  desert's, on gravel 5 over the plain's; a run on grass 7 dB more than a walk; on the ramp just under the gate room's air handling.
+  The others by how far they are from one's own (12 dB less at 5 m), cloth and breath only close by.
+- **Cost**: 24 players running at once, with one's own, 300 cues a second: 7 ms of the page's time a second, 20 sounds at once
+  (30 at most, 14 of them the others': the quietest give way). A ground's sounds made in the worker in 0.1 to 0.3 s as it is first
+  walked on (a first step may be missed); the last 48 strips kept.
+- The tester's Character tab: every ground walked, run, jumped on and climbed, in any scene, dry to soaked, a level each.
+- Not checked: by ear, and with the character itself (its cues are being made).
+
 Constraints throughout:
 - Nothing recorded, nothing new to install.
 - Everything a planet plays the same for every player at the same moment.

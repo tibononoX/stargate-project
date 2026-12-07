@@ -3,9 +3,10 @@
 import { DIP_MOST, type MixByHand } from '../../lib/ambience/engine.ts';
 import { DUCK } from '../../lib/ambience/gate.ts';
 import type { StrikeKind } from '../../lib/ambience/ground.ts';
+import type { FoleyStrip } from '../../lib/ambience/foleySounds.ts';
 import type { BedVoice, Hit } from '../../lib/ambience/score.ts';
 
-export type Family = 'thunder' | 'rain' | 'wind' | 'plants' | 'life' | 'ground' | 'base' | 'gate';
+export type Family = 'thunder' | 'rain' | 'wind' | 'plants' | 'life' | 'ground' | 'base' | 'gate' | 'character';
 export type Mix = {
   /** Each family's fader (dB over what the game plays). */
   families: Readonly<Partial<Record<Family, number>>>;
@@ -28,6 +29,7 @@ export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
   { id: 'ground', name: 'Water and ground', note: 'surf, springs, lava, ice, drips' },
   { id: 'base', name: "The SGC's base", note: 'air handling, far doors' },
   { id: 'gate', name: 'The gate', note: 'chevrons, kawoosh, hum, alarms' },
+  { id: 'character', name: 'The character', note: 'steps, climbing, gear, breath' },
 ];
 
 const BEDS: Record<BedVoice, Family> = {
@@ -49,6 +51,9 @@ export const hitFamily = (hit: Hit): Family =>
  */
 export const trimKey = (hit: Hit): string => (hit.voice === 'strike' ? hit.strike.kind : hit.voice !== 'song' ? hit.voice : hit.id.startsWith('startle:') ? 'alarm' : (hit.id.split(':')[1] ?? 'song'));
 
+/** One of the characters' sounds' own fader: a ground's steps together (`on:gravel`), what else they are of (`foley:cloth`). */
+export const foleyKey = (strip: FoleyStrip): string => (strip.of === 'step' ? `on:${strip.on}` : `foley:${strip.of}`);
+
 /** The mix as the game's mixer takes it. */
 export function byHand(mix: Mix): MixByHand {
   const family = (id: Family) => mix.families[id] ?? 0;
@@ -58,6 +63,7 @@ export function byHand(mix: Mix): MixByHand {
       const far = hit.voice === 'thunder' ? mix.far * Math.log10(Math.max(1, hit.thunder.distance)) : 0;
       return family(hitFamily(hit)) + (mix.trims[trimKey(hit)] ?? 0) + far;
     },
+    foley: (strip) => family('character') + (mix.trims[foleyKey(strip)] ?? 0),
     dip: mix.dip,
     gateDip: mix.gateDip,
   };

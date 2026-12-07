@@ -15,6 +15,7 @@ import { DROP_SECONDS, Field, dropField, even, type DropField } from './waterDro
 import { evented, farSurf, torrent, waterEvent } from './liquids.ts';
 import { caveEvent, isCaveEvent } from './caves.ts';
 import { SEA_RATE, seaLoop, type Water } from './undersea.ts';
+import { FOLEY_RATE, renderStrip, type FoleyStrip } from './foleySounds.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
@@ -46,6 +47,8 @@ export type Job =
   | { kind: 'plant'; plant: PlantKind; seed: number; layer: PlantLayer; rate: number }
   /** An event made whole: water's (a wave, a geyser, the gate's rush of bubbles under the sea: liquids.ts), birds taking off, wood (a trunk creaking: plants.ts), a cave's (a pebble falling: caves.ts). */
   | { kind: 'event'; event: MadeEvent; rate: number }
+  /** A strip of takes of one of the characters' sounds (foleySounds.ts), at its own rate. */
+  | { kind: 'foley'; strip: FoleyStrip }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
@@ -75,6 +78,8 @@ export function runJob(job: Job): Rendered {
       return { channels: plantLoop(job.plant, job.seed, job.layer, job.rate), rate: job.rate };
     case 'event':
       return { channels: eventOf(job.event, job.rate), rate: job.rate };
+    case 'foley':
+      return { channels: renderStrip(job.strip), rate: FOLEY_RATE };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       limitThunder(channels, job.rate, job.crest);
