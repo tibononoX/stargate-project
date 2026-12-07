@@ -441,7 +441,7 @@ export function SceneViewer() {
             style={{ right: (fit.w - W * scale) / 2 }}
             aria-pressed={character}
             aria-label="The character"
-            title={!card || !cardHere ? 'The character shows only while the graphics card draws the scene' : character ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps, C crouches'}
+            title={!card || !cardHere ? 'The character shows only while the graphics card draws the scene' : character ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps and climbs, C crouches'}
             disabled={!card || !cardHere}
             onClick={(e) => {
               // (The keyboard is his then.)

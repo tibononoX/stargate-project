@@ -11,7 +11,7 @@ import type { ExtraJoint, Part } from './write.ts';
 type Rgb = V3;
 const hex = (c: string): Rgb => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as unknown as Rgb;
 
-/** How a surface shines (glCharacter.ts): cloth not at all, skin a little, then hair, leather, metal, the eye. */
+/** How a surface shines (glPerson.ts): cloth not at all, skin a little, then hair, leather, metal, the eye. */
 const CLOTH = 0;
 const SKIN = 0.15;
 const HAIR = 0.3;

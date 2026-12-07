@@ -565,9 +565,15 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
                       web/character.html, src/tuner/CharacterTuner.tsx, not built), controls.ts (keys by their place, `standard` gamepads
-                      only, never while typing), body.ts (bones, gait, feet that stay put; `BUILDS` his and her measures, her lengths
-                      in shares of her size; her hair, `swung`), figure.ts (their meshes, hers his cut by `HER`), glCharacter.ts (a
-                      layer of the scene's canvas each, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
+                      only, never while typing), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
+                      breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
+                      models.ts (assets/characters/man.glb, woman.glb: glTF files on a standard humanoid skeleton, made by our own code:
+                      scripts/people.ts, src/tuner/people/; never edited by hand), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
+                      any humanoid .glb, its bones by name; pose.ts `Hold`, `Grip`, `FootAt`: how one is held, by joints or by what the
+                      hands and feet are on), anim/ (feet.ts the gait, feet that stay put; holds.ts; gestures.ts; acts.ts the climbs' keys,
+                      `inReach`; springs.ts the pack and the hair; body.ts `walked`: all of it, each beat), effects.ts + glEffects.ts +
+                      features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas
+                      each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
                       rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,

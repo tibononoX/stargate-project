@@ -1,11 +1,11 @@
 // What swings on a character (docs/CHARACTER_PLAN.md): his pack on its straps, her hair tied behind her, whatever a model says
 // does (rig/model.ts `SpringLook`). Each is a weight held to its place, pulled along, slowed, blown by the wind. Pure.
-import { NO_TURN, add, arc, clamp, dot, length, scale, sub, times, turn, undo, unit, type Quat, type V3 } from '../rig/math.ts';
+import { NO_TURN, add, arc, clamp, dot, length, mix3, scale, sub, times, turn, undo, unit, type Quat, type V3 } from '../rig/math.ts';
 import type { Model } from '../rig/model.ts';
 import type { Posed } from '../rig/pose.ts';
 
-/** Each spring's weight: where it is and how fast it goes, in the world. */
-export type Swings = { ends: { at: V3; v: V3 }[]; turns: Map<number, Quat>; calm: boolean };
+/** Each spring's weight: where it is and how fast it goes, in the world; where its joint was. */
+export type Swings = { ends: { at: V3; v: V3; root: V3 }[]; turns: Map<number, Quat>; calm: boolean };
 const list = new WeakMap<Model, number[]>();
 const springsOf = (model: Model) => {
   let l = list.get(model);
@@ -36,8 +36,8 @@ export function swung(model: Model, pose: Posed, was: Swings | null, dt: number,
     const { turn: q, at } = placed(node);
     const rest = turn(q, look.end);
     const long = length(rest);
-    const home = add(at, rest);
     const last = was?.ends[i];
+    const home = add(at, rest);
     let p = last?.at ?? home;
     let v: V3 = last?.v ?? [0, 0, 0];
     if (!last || length(sub(p, home)) > PUT) {
@@ -48,16 +48,18 @@ export function swung(model: Model, pose: Posed, was: Swings | null, dt: number,
       const h = dt / steps;
       const blown = 0.5 * look.weight;
       for (let s = 0; s < steps; s++) {
-        const pull = scale(sub(home, p), look.stiff);
+        // (Its joint goes there step by step.)
+        const root = mix3(last.root, at, (s + 1) / steps);
+        const pull = scale(sub(add(root, rest), p), look.stiff);
         const a: V3 = [pull[0] + (wind.x - v[0]) * blown, pull[1] - 4 * look.weight, pull[2] + (wind.z - v[2]) * blown];
         v = scale(add(v, a, h), Math.exp(-look.slow * h));
         const next = add(p, v, h);
         // As far from its joint as it is long, and no further from its place than it goes.
-        let way = unit(sub(next, at));
+        let way = unit(sub(next, root));
         const to = unit(rest);
         const angle = Math.acos(clamp(dot(way, to), -1, 1));
-        if (angle > look.most) way = turn(times(arc(to, way), NO_TURN), to).map((c, k) => to[k]! + (c - to[k]!) * (look.most / angle)) as unknown as V3;
-        const held = add(at, unit(way), long);
+        if (angle > look.most) way = mix3(to, way, look.most / angle);
+        const held = add(root, unit(way), long);
         v = scale(sub(held, p), 1 / h);
         p = held;
       }
@@ -66,7 +68,7 @@ export function swung(model: Model, pose: Posed, was: Swings | null, dt: number,
     const swing = arc(unit(rest), unit(sub(p, at)));
     turns.set(node, swing);
     own.set(node, { turn: times(swing, q), at });
-    return { at: p, v };
+    return { at: p, v, root: at };
   });
   return { ends, turns, calm };
 }

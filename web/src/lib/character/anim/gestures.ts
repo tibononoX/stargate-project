@@ -43,17 +43,20 @@ export const IDLE: readonly GestureName[] = ['belt', 'vest', 'holster', 'cap', '
 /** How far into a gesture he is, 0 to 1, `t` s from its start (`stays`: as long as it is asked for). */
 export const intoGesture = (g: Gesture, t: number, stays = false) => ease(t / g.into) * (stays ? 1 : ease((g.long - t) / g.into));
 
-/** A hold with a gesture over it, `share` of it, `t` s into it, on him as `pose` has him without it. */
-export function gestured(hold: Hold, pose: Posed, g: Gesture, share: number, t: number, size: number): Hold {
+/** A hold with a gesture over it, `share` of it, `t` s into it; `pose`: him, held so. */
+export function gestured(hold: Hold, pose: (hold: Hold) => Posed, g: Gesture, share: number, t: number, size: number): Hold {
   if (share <= 0.001) return hold;
+  // His back and his head first, then his hands to where that puts them.
+  const plus = (b: Bend, by: Bend | undefined, k: number): Bend => (by ? [b[0] + by[0] * RAD * k * share, b[1] + by[1] * RAD * k * share, b[2] + by[2] * RAD * k * share] : b);
+  const arm = (i: 0 | 1) => ({ ...hold.arms[i], fist: hold.arms[i].fist + ((g.hands[i]?.fist ?? hold.arms[i].fist / RAD) * RAD - hold.arms[i].fist) * share });
+  const held: Hold = { ...hold, up: hold.up - (g.low ?? 0) * share, spine: plus(hold.spine, g.trunk, 0.4), chest: plus(hold.chest, g.trunk, 0.35), upper: plus(hold.upper, g.trunk, 0.25), neck: plus(hold.neck, g.head, 0.4), head: plus(hold.head, g.head, 0.6), arms: [arm(0), arm(1)] };
+  const him = pose(held);
   const shake = g.shakes ? g.shakes[0] * Math.sin(t * g.shakes[1] * Math.PI * 2) : 0;
   const grip = (i: 0 | 1): Grip | null => {
     const h = g.hands[i];
     if (!h) return hold.grips[i];
     const b = BONE[h.on];
-    return { at: onBone(pose, b, scale(sub([h.at[0], h.at[1] + shake, h.at[2]], REFERENCE_JOINTS[b]!), size)), fingers: unit(wayOn(pose, b, h.fingers)), palm: unit(wayOn(pose, b, h.palm)), elbow: unit(wayOn(pose, BONE.upperChest, h.elbow)), share };
+    return { at: onBone(him, b, scale(sub([h.at[0], h.at[1] + shake, h.at[2]], REFERENCE_JOINTS[b]!), size)), fingers: unit(wayOn(him, b, h.fingers)), palm: unit(wayOn(him, b, h.palm)), elbow: unit(wayOn(him, BONE.upperChest, h.elbow)), share };
   };
-  const plus = (b: Bend, by: Bend | undefined, k: number): Bend => (by ? [b[0] + by[0] * RAD * k * share, b[1] + by[1] * RAD * k * share, b[2] + by[2] * RAD * k * share] : b);
-  const arm = (i: 0 | 1) => ({ ...hold.arms[i], fist: hold.arms[i].fist + ((g.hands[i]?.fist ?? hold.arms[i].fist / RAD) * RAD - hold.arms[i].fist) * share });
-  return { ...hold, up: hold.up - (g.low ?? 0) * share, spine: plus(hold.spine, g.trunk, 0.4), chest: plus(hold.chest, g.trunk, 0.35), upper: plus(hold.upper, g.trunk, 0.25), neck: plus(hold.neck, g.head, 0.4), head: plus(hold.head, g.head, 0.6), arms: [arm(0), arm(1)], grips: [grip(0), grip(1)] };
+  return { ...held, grips: [grip(0), grip(1)] };
 }

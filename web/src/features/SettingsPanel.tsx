@@ -202,6 +202,10 @@ function ExperimentalSettings() {
         to run. Hold Shift to sprint; it ends the walking too. Space to jump (higher if you hold it, and on lighter worlds), C
         to crouch.
         <br />
+        Climbing: jump facing a platform&apos;s side, or the side of Earth&apos;s ramp, to get up on it; on the ramp, jump at the
+        rail to vault it. While you hold on to the rail from outside, go sideways along it, towards it or jump to climb over,
+        crouch or go back to let go.
+        <br />
         Controller: the left stick to run (tilt it less to go slower), the left bumper to walk or run, the right trigger to
         sprint, A or Cross to jump, B or Circle to crouch. Press one
         of its buttons first, so that your browser sees it.

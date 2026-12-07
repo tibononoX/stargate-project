@@ -10,7 +10,7 @@ import { RAD, add, between, clamp, ease, mix, scale, sub, toward, turnTo, type V
 import { skinOf, type Model } from '../rig/model.ts';
 import { mixHold, posed, type Bend, type FootAt, type Hold, type Posed } from '../rig/pose.ts';
 import { BONE, REFERENCE_JOINTS } from '../rig/skeleton.ts';
-import { actPose } from './acts.ts';
+import { actPose, inReach } from './acts.ts';
 import { BODY, EVEN, RUN_STANCE, STAIR_STRIDE, WALK_STANCE, footAtHome, gaitOf, rest, rocker, stride, ways, type Foot, type Gait, type Stance } from './feet.ts';
 import { GESTURES, IDLE, gestured, intoGesture, type GestureName } from './gestures.ts';
 import { MANNERS, airHold, crouchedHold, easyHold, goingHold, type Manner } from './holds.ts';
@@ -70,8 +70,9 @@ export type Walker = {
   /** How tired he is, 0 to 1; his breath, 0 to 1 round. */
   tired: number;
   breath: number;
-  /** In an act: what he was like as it began or ended, fading out over `fade` s. */
+  /** In an act: which hands hold on; what he was like as it began or ended, fading out over `left` s. */
   acts: boolean;
+  held: [boolean, boolean];
   before: { hold: Hold; feet: [FootAt, FootAt]; at: { x: number; y: number; z: number; facing: number }; left: number } | null;
   hold: Hold;
   swings: Swings | null;
@@ -85,7 +86,6 @@ export type Walker = {
   did: Did[];
 };
 
-const APART = 0.105;
 /** Into an act and out of it, s. */
 const FADE = 0.17;
 /** Landing this hard, m/s, his hands and back take some of it; this hard, all they can. */
@@ -113,7 +113,7 @@ export function walkerAt(at: Mover, ground: Ground, model: Model, who = model.na
   const hold = easyHold(0, manner);
   const pose = posed(model, { x: at.x, y: at.y, z: at.z, facing: at.facing }, hold, feet);
   const swings = swung(model, pose, null, 0);
-  return { model, manner, phase: 0, moving: false, pace: 0, feet, under: m.y, level: m.y, air: 0, rising: 0, apart: 0, lead: 0, fell: 0, low: m.crouched ? 1 : 0, grounded: true, dip: 0, dipping: 0, hard: 0, sink: 0, forward: 0, aside: 0, ahead: 0, facing: m.facing, time: 0, on: 0, onto: 1, shift: 0.9, gesture: null, chilled: 0, shielded: 0, gaze: [0, 0], tired: 0, breath: 0, acts: false, before: null, hold, swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
+  return { model, manner, phase: 0, moving: false, pace: 0, feet, under: m.y, level: m.y, air: 0, rising: 0, apart: 0, lead: 0, fell: 0, low: m.crouched ? 1 : 0, grounded: true, dip: 0, dipping: 0, hard: 0, sink: 0, forward: 0, aside: 0, ahead: 0, facing: m.facing, time: 0, on: 0, onto: 1, shift: 0.9, gesture: null, chilled: 0, shielded: 0, gaze: [0, 0], tired: 0, breath: 0, acts: false, held: [false, false], before: null, hold, swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
 }
 
 const plus = (b: Bend, forward: number, left = 0, roll = 0): Bend => [b[0] + forward, b[1] + left, b[2] + roll];
@@ -150,24 +150,26 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
 
   // Climbing: his keys say where everything is.
   if (m.act) {
-    const a = actPose(m.act, size);
+    const a = inReach(w.model, actPose(m.act, size));
     const before = w.acts ? (w.before && w.before.left > dt ? { ...w.before, left: w.before.left - dt } : null) : { hold: w.hold, feet: w.feet, at: { x: w.pose.at[0]![0], y: w.pose.at[0]![1], z: w.pose.at[0]![2], facing: w.facing }, left: FADE };
     const k = before ? ease(1 - before.left / FADE) : 1;
     const hold = { ...(before ? mixHold({ ...before.hold, up: 0, aside: 0, ahead: 0 }, a.hold, k) : a.hold), breath: still ? 0 : 0.011 * filled };
     const feet = a.feet.map((f, i) => (before ? mixFoot(before.feet[i as 0 | 1], f, k) : f)) as [FootAt, FootAt];
     const spot = before ? { x: mix(before.at.x, a.at.x, k), y: mix(before.at.y, a.at.y, k), z: mix(before.at.z, a.at.z, k), facing: before.at.facing + turnTo(before.at.facing, a.at.facing) * k } : a.at;
-    const was = w.acts && w.hold.grips;
+    // (As his keys had them, not as they fade in.)
+    const was = w.acts && w.held;
     a.hold.grips.forEach((grip, i) => {
-      const had = was && (was[i as 0 | 1]?.share ?? 0) > 0.55;
+      const had = was && was[i as 0 | 1];
       const has = (grip?.share ?? 0) > 0.55;
       if (has && !had) did.push({ kind: 'grab', at: grip!.at, force: 0.45, side: i as 0 | 1 });
-      if (!has && had) did.push({ kind: 'release', at: was[i as 0 | 1]!.at, force: 0.2, side: i as 0 | 1 });
+      if (!has && had) did.push({ kind: 'release', at: w.pose.at[i ? BONE.rightHand : BONE.leftHand]!, force: 0.2, side: i as 0 | 1 });
     });
     w.feet.forEach((f, i) => {
       if (w.acts && a.stands[i as 0 | 1] && !f.planted) did.push({ kind: 'step', at: world(a.feet[i as 0 | 1]), force: 0.35, side: i as 0 | 1, part: 'ball' });
     });
     if (!w.acts) did.push({ kind: 'effort', at: head, force: 0.3 + 0.3 * Math.min(1, m.act.top - m.act.base), side: 0 }, { kind: 'cloth', at: w.pose.at[0]!, force: 0.5, side: 0 });
-    return finish({ ...w, time, tired, breath, acts: true, before, moving: false, pace: 0, grounded: false, air: 0, rising: 0, fell: 0, low: 0, dip: 0, dipping: 0, hard: 0, sink: 0, gesture: null, level: m.y, under: m.y, facing: m.facing, forward: 0, aside: 0, ahead: 0, on: 0, shift: 2, feet: feet.map((f, i) => ({ ...w.feet[i as 0 | 1], ...f, planted: a.stands[i as 0 | 1] })) as [Foot, Foot], did }, spot, hold, feet, dt, scene, false);
+    const held = a.hold.grips.map((grip) => (grip?.share ?? 0) > 0.55) as [boolean, boolean];
+    return finish({ ...w, time, tired, breath, acts: true, held, before, moving: false, pace: 0, grounded: false, air: 0, rising: 0, fell: 0, low: 0, dip: 0, dipping: 0, hard: 0, sink: 0, gesture: null, level: m.y, under: m.y, facing: m.facing, forward: 0, aside: 0, ahead: 0, on: 0, shift: 2, feet: feet.map((f, i) => ({ ...w.feet[i as 0 | 1], ...f, planted: a.stands[i as 0 | 1] })) as [Foot, Foot], did }, spot, hold, feet, dt, scene, false);
   }
   if (w.acts) w = { ...w, acts: false, feet: w.feet.map((f) => putFoot(f, g, m.y)) as [Foot, Foot], level: m.y, under: m.y, grounded: m.grounded, before: { hold: w.hold, feet: w.feet, at: { x: 0, y: 0, z: 0, facing: 0 }, left: FADE }, facing: m.facing };
 
@@ -185,8 +187,8 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
     if (m.landed > HARD) did.push({ kind: 'effort', at: head, force: clamp(m.landed / HARDEST, 0.3, 1), side: 0 });
     did.push({ kind: 'gear', at: w.pose.at[BONE.upperChest]!, force: clamp(m.landed / HARDEST, 0.2, 1), side: 0 });
   }
-  if (moving && !w.moving) {
-    // Off with the foot further behind, the other taking his weight.
+  if (moving && !w.moving && w.pace < 0.8) {
+    // Off with the foot further behind, the other taking his weight. (Turning back at a run, he goes on with the step he is in.)
     const way = { x: m.vx / speed, z: m.vz / speed };
     const ahead = feet.map((f) => f.x * way.x + f.z * way.z);
     const first = ahead[0]! <= ahead[1]! ? 0 : 1;
@@ -296,17 +298,20 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   let hold = mixHold(easyHold(on, manner), goingHold(phase, gait, pace, manner, tired), going);
   hold = mixHold(hold, crouchedHold(phase, going, Math.min(1, gait.full)), low * (1 - air));
   hold = mixHold(hold, airHold(rising, apart, lead, fell, time), ease(air));
+  // (A landing bends his back as his legs take it, not all at once.)
+  const jarred = hard * (1 - ease(air));
+  const bowed = dip * (1 - ease(air));
   const settle = 1 - 0.55 * low;
   hold = {
     ...hold,
     up: hold.up + dip * settle - 0.02 * tired * (1 - going),
-    hips: plus(hold.hips, forward * 0.35 - dip * 0.75 + 0.1 * hard, 0, aside * 0.6 - across * 0.0022),
-    spine: plus(hold.spine, forward * 0.25 - dip * 0.55 + 0.12 * hard + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going)),
-    chest: plus(hold.chest, forward * 0.22 - dip * 0.4 + 0.12 * hard + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going), 0, aside * 0.25 - across * 0.0018),
+    hips: plus(hold.hips, forward * 0.35 - bowed * 0.75 + 0.1 * jarred, 0, aside * 0.6 - across * 0.0022),
+    spine: plus(hold.spine, forward * 0.25 - bowed * 0.55 + 0.12 * jarred + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going)),
+    chest: plus(hold.chest, forward * 0.22 - bowed * 0.4 + 0.12 * jarred + 0.0035 * clamp(against, -12, 26) + 0.05 * tired * (1 - going), 0, aside * 0.25 - across * 0.0018),
     upper: plus(hold.upper, forward * 0.18 - dip * 0.2 - 0.045 * filled * tired, 0, aside * 0.15),
-    neck: plus(hold.neck, -forward * 0.4 + dip * 0.6 - 0.16 * hard, 0, -aside * 0.4),
-    head: plus(hold.head, -forward * 0.4 + dip * 0.7 - 0.12 * hard, 0, -aside * 0.4 + across * 0.002),
-    arms: hold.arms.map((a) => ({ ...a, flex: a.flex - dip * 1.1 + 0.5 * hard, out: a.out - dip * 0.9 + Math.max(0, -forward) * 1.4, elbow: a.elbow - dip * 1.6, up: a.up + 0.045 * filled * (0.3 + tired) })) as Hold['arms'],
+    neck: plus(hold.neck, -forward * 0.4 + bowed * 0.6 - 0.16 * jarred, 0, -aside * 0.4),
+    head: plus(hold.head, -forward * 0.4 + bowed * 0.7 - 0.12 * jarred, 0, -aside * 0.4 + across * 0.002),
+    arms: hold.arms.map((a) => ({ ...a, flex: a.flex - dip * 1.1 + 0.5 * jarred, out: a.out - dip * 0.9 + Math.max(0, -forward) * 1.4, elbow: a.elbow - dip * 1.6, up: a.up + 0.045 * filled * (0.3 + tired) })) as Hold['arms'],
     breath: still ? 0 : mix(0.0042, 0.014, tired) * filled,
   };
 
@@ -340,10 +345,10 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   }
   const spot = { x: at.x, y: level * size, z: at.z, facing: m.facing };
   const busy = gesture ? { of: GESTURES[gesture.name], share: intoGesture(GESTURES[gesture.name], Math.max(0, gesture.t)) * (1 - going), t: Math.max(0, gesture.t) } : null;
-  const bare = busy || chilled > 0.001 || shielded > 0.001 ? posed(model, spot, hold, feet) : null;
-  if (bare && busy) hold = gestured(hold, bare, busy.of, busy.share, busy.t, size);
-  if (bare && chilled > 0.001) hold = gestured(hold, bare, GESTURES.cold, chilled, time, size);
-  if (bare && shielded > 0.001) hold = gestured(hold, bare, GESTURES.shield, shielded, time, size);
+  const pose = (h: Hold) => posed(model, spot, h, feet);
+  if (busy) hold = gestured(hold, pose, busy.of, busy.share, busy.t, size);
+  hold = gestured(hold, pose, GESTURES.cold, chilled, time, size);
+  hold = gestured(hold, pose, GESTURES.shield, shielded, time, size);
   const quiet = m.grounded && !moving && pace < 0.02 && air === 0 && !before && Math.abs(dip) < 5e-4 && hard === 0 && Math.abs(forward) < 2e-3 && Math.abs(aside) < 2e-3 && Math.abs(sink - w.sink) < 1e-5 && (low < 1e-3 || low > 0.999) && Math.abs(level - m.y) < 1e-3 && Math.abs(on - (standing ? onto : 0)) < 0.02 && !gesture && chilled < 0.01 && shielded < 0.01 && Math.abs(gaze[0] - w.gaze[0]) < 4e-4 && tired < 0.25 && gust < 9 && feet.every((f) => f.planted && f.step < 0 && Math.abs(f.slope) < 0.01);
   return finish({ ...w, phase, moving, pace, feet, under, level, air, rising, apart, lead, fell, low: low < 1e-3 ? 0 : low > 0.999 ? 1 : low, grounded: m.grounded, dip, dipping, hard, sink, forward, aside, ahead, facing: m.facing, time, on, onto, shift, gesture, chilled, shielded, gaze, tired, breath, before, random, did }, spot, hold, feet, dt, scene, quiet);
 }
@@ -392,4 +397,3 @@ export const pointOf = (w: Walker, bone: number, p: V3): V3 => {
   const t: V3 = [2 * (y * d[2] - z * d[1]), 2 * (z * d[0] - x * d[2]), 2 * (x * d[1] - y * d[0])];
   return add(w.pose.at[bone]!, [d[0] + q * t[0] + y * t[2] - z * t[1], d[1] + q * t[1] + z * t[0] - x * t[2], d[2] + q * t[2] + x * t[1] - y * t[0]]);
 };
-export { APART };

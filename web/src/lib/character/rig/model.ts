@@ -1,7 +1,7 @@
 // A character's model (docs/CHARACTER_PLAN.md), from a glTF binary file: the game's own (sculpted by src/tuner/people), or
 // one made elsewhere with a person's skeleton. Its bones are found by their names (VRM, Mixamo, Blender's and Unreal's
 // usual ones), whatever pose it was made in; joints that are nobody's (a strap, a tail of hair) go with what carries
-// them, or swing. Its colours are its corners', or its texture's there: everything is drawn flat (glCharacter.ts).
+// them, or swing. Its colours are its corners', or its texture's there: everything is drawn flat (glPerson.ts).
 // The game's own files add to each corner a second colour past a crisp edge (`_PAINT`), how dark its crease is and how it
 // shines (`_LOOK`); others do without. Pure, but for reading textures.
 import { numbers, readGlb, type Glb } from './glb.ts';

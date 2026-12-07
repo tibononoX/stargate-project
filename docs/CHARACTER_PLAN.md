@@ -24,6 +24,8 @@ figure, his gait and his drawing are our own code.
 
 ## Phase 1: walk and run (done 2026-12-06, for the owner to try)
 
+(His body and its drawing, `body.ts`, `figure.ts` and `glCharacter.ts` then, were redone in phase 4.)
+
 - `lib/character/ground.ts`: the ground in metres and its perspective, the planet's own rolling edge, the platform's
   landing, steps and walls, the screen's sides and bottom. `moves.ts`: a brisk walk (1.7 m/s), a run (5 m/s), slower on
   steps, off an edge by the planet's gravity. `controls.ts`: keys and controllers (left stick, its tilt the speed, or
@@ -111,12 +113,53 @@ figure, his gait and his drawing are our own code.
   held (the right trigger) sprints (6.2 m/s), and ends the walking. Alt counts as it is let go, so Alt+Tab changes nothing.
 - **The scene viewer's button**, on the render's right edge: the character on or off.
 
+## Phase 4: better people (done 2026-12-07, for the owner to try)
+
+The owner's request: better models and animations, mantling and climbing ("on the side of the ramp"), modular, ready for
+assets to come; then "keep the visual tone like the colors", more realistic, the proportions right.
+
+- **The models are files**: `web/src/assets/characters/man.glb` and `woman.glb` (glTF binary, about 1.1 MB each, fetched when
+  a character first shows). Their measures are a soldier's real ones (ANSUR II: heads, hands, boots, shoulders, hips). Made by
+  our own code, nothing bought or downloaded: `src/tuner/people/` sculpts them (distance fields turned into a mesh,
+  simplified, creases baked in), run from `web/` with `npx tsx scripts/people.ts [man|woman]`. Drawn in the same flat, crisp
+  tones and the same colours (`glPerson.ts`).
+- **The skeleton is a standard one** (`rig/`: skeleton.ts, VRM's humanoid names). `rig/model.ts` also knows Mixamo's,
+  Blender's and Unreal's bone names, stands any rest pose (T or A) the same way and turns textures into flat colours, so a
+  character made elsewhere can be dropped in. Every motion is worked out on that skeleton, to each one's size.
+- **The animation** (`anim/`): feet.ts (the gait, feet that stay put), holds.ts (how one stands, walks, runs, sprints, crouches,
+  flies), gestures.ts (thumbs in the belt, hands on the vest, the cap set straight, the device looked at, arms round oneself
+  in the cold, a forearm before the face in a sandstorm or as the gate bursts open), springs.ts (the pack, her hair, the
+  wind in it), body.ts (all of it together: leaning into starts, stops and turns, out of breath after a sprint, looking at
+  an open gate or at whoever is near, knees and back taking a landing).
+- **Getting up on things** (`acts.ts` the rules, `anim/acts.ts` the look): Space in front of an edge, or jumping at it, gets
+  him up on it (a platform's side, the ramp's), over the SGC ramp's rail, or over the rail from the deck. Holding on
+  outside the rail he goes sideways along it, lets go with C or away from it, goes on towards it or with Space. His hands stay
+  where they hold: his body goes to where his arms reach (`inReach`). The other players see it too (`characterState.act`).
+- **What they leave** (`effects.ts`, `glEffects.ts`, `features/CharacterTraces.tsx`): boot prints in sand, snow, ash and mud
+  that fade, dust, snow and splashes thrown up (in the puddles as drawn, lib/puddles.ts `underWater`), breath in the cold.
+- **What they do is told** (`cues.ts`: `sayCue`, `onCue`): a step, a landing, a hand on a rail, a breath, with what is under
+  it (`surfaces.ts`). The traces listen to it, and so does the soundscape (docs/SOUND_PLAN.md).
+- Cost in Edge (GTX 980, the development build): about 1.2 ms of the page's time a beat alone, 3.7 ms with 24 others walking
+  in the rain.
+
+### To add to it
+
+- **A character:** its `.glb` in `web/src/assets/characters/`, its line in `models.ts`, its name in shared `FIGURES` and in
+  Settings > Experimental; credited on /legal if it isn't ours. Parts are named meshes (cap, vest, pack...) and can be left
+  out when it is drawn.
+- **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.
+- **An act:** its name in shared `ACTS`, its rule in `acts.ts`, its moments in `anim/acts.ts`.
+- **Something to climb:** a solid in `ground.ts`: whatever has an edge within reach is climbed.
+- **A ground:** its kind in `cues.ts` `SurfaceKind`, where it is found in `surfaces.ts`, its traces in `effects.ts`, its sound in
+  the soundscape's foley.
+
 ## Left out for now
 
 Touch controls; bumping into one another; suits for airless worlds and under the sea; bumping into plants and stones
-(once they are redone).
+(once they are redone; a boot print can lie over one); climbing the gate itself and its posts.
 
 ## Not verified yet
 
-A real controller's presses (its readings are tested), a real phone, and many real players on one planet at once (three
-were tried, and 24 made up).
+A real controller's presses (its readings are tested), a real phone, how smooth the new characters are in Firefox (they
+were drawn and climbed right in a Floorp without a window), and many real players on one planet at once (three were tried,
+and 24 made up).

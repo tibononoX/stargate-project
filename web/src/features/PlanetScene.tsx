@@ -12,7 +12,7 @@ import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
 import { buildMount, PLATFORM, RING_METRES, type GateBox, type MountGeometry, type PuddleSite } from '../lib/mount.ts';
-import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots, type PuddleField } from '../lib/puddles.ts';
+import { STANDING_WATER, levelFor, outlineBox, outlinePath, outlines, puddleCover, puddleField, ringSpots, underWater, type PuddleField } from '../lib/puddles.ts';
 import { hailLook, planeOf, snowDepth, snowLook, soilLook, waterLook, type WaterLook } from '../lib/groundCover.ts';
 import { seaLook, seaOf, type SeaLamp } from '../lib/sea.ts';
 import { ACROSS, litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
@@ -1515,6 +1515,16 @@ export function PlanetScene({
   // (lib/glGround.ts), from the same numbers as the CSS and SVG above: one canvas behind the gate up to the particles;
   // one after a cave's shaft of light (the platform behind the gate's plane, and what lies between it and the eye);
   // one in front of the gate; its lights' glows in thick air, added as light over the gate.
+  const ponds = (!realm && (soil.puddles > 0.01 || soil.flood > 0.01 || STANDING_WATER.includes(env.biome))) || !!mount?.puddles.standing;
+  const waterLevel = (relief: PuddleField) => levelFor(relief, Math.round(puddleCover(relief, soil.puddles, soil.flood) * 1000) / 1000);
+  // Whether a character's boot comes down in it.
+  const pooled =
+    ponds && mount && gate && !soil.blown
+      ? (x: number, y: number) => {
+          const relief = reliefOf(mount.puddles, planet.seed, env.biome, view, gate.size);
+          return underWater(relief, waterLevel(relief), x, y);
+        }
+      : null;
   const glGround = card
     ? (() => {
         // (Each one's part: the day/night bench's switches.)
@@ -1526,12 +1536,11 @@ export function PlanetScene({
         const flashFill = (k: number): Pass | null => (flashSeen && flashSeen.sky > 0.005 ? { kind: 'fill', paint: { color: '#eef2ff' }, opacity: flashSeen.sky * k, blend: 'screen' } : null);
         const landTintNow = landFilter ? landTint : null;
         // The water and the snow on the near ground, on its own relief (lib/groundCover.ts).
-        const ponds = (!realm && (soil.puddles > 0.01 || soil.flood > 0.01 || STANDING_WATER.includes(env.biome))) || !!mount?.puddles.standing;
         const relief = mount && gate && (ponds || soil.snow > 0.01 || soil.hail > 0.01) ? reliefOf(mount.puddles, planet.seed, env.biome, view, gate.size) : null;
         const snowNow = snowIn(look.light);
         const waterOn = (clip: string): WaterLook | null => {
           if (!ponds || !relief || !mount || !gate) return null;
-          const level = levelFor(relief, Math.round(puddleCover(relief, soil.puddles, soil.flood) * 1000) / 1000);
+          const level = waterLevel(relief);
           return waterLook(relief, level, {
             clip,
             plane: planeOf(mount.puddles.edge, view),
@@ -2243,6 +2252,7 @@ export function PlanetScene({
                   wind: breeze ? { x: Math.cos(breeze.direction) * breeze.speed, z: Math.sin(breeze.direction) * breeze.speed } : { x: 0, z: 0 },
                   celsius: realm === 'undersea' ? 15 : sky.temperature,
                   beaten: realm ? 0 : Math.min(1, sky.dust * 1.4 + sky.ash + 0.6 * sky.snow + 0.5 * sky.rain * Math.min(2, sky.power) + (soil.hail > 0.1 ? 0.5 : 0)),
+                  pooled,
                   under: { biome: env.biome, variant: variantOf(env, planet.seed), wet: soil.wet, snow: soil.snow, puddles: soil.puddles, ice: soil.ice },
                   traced: tracedIn(averageColor(land.front), look.light, { celsius: realm === 'undersea' ? 15 : sky.temperature, wind: breeze ? { x: Math.cos(breeze.direction) * breeze.speed, z: Math.sin(breeze.direction) * breeze.speed } : { x: 0, z: 0 }, gravity: system.planet.gravity, thick: realm === 'undersea' ? 30 : airDensity, snowing: sky.snow }),
                 }}

@@ -15,7 +15,7 @@ import { PersonRenderer } from '../lib/character/glPerson.ts';
 import { modelFor } from '../lib/character/models.ts';
 import { gripKind, surfaceKind, type Under } from '../lib/character/surfaces.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
-import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
+import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, seen, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
 import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/character/moves.ts';
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
@@ -57,8 +57,8 @@ type Trip = { kind: 'gone'; at: number; crossed: Crossed | null; behind: boolean
 let lastWorld: number | null = null;
 let lastEntry: Entry | null = null;
 
-/** The weather where he stands: the wind (m/s, the way it blows), the warmth, what beats on him, 0 to 1; the ground now (none in the gate room), whether water stands at a place of it. */
-export type Around = Pick<Scene, 'wind' | 'celsius' | 'beaten'> & { under: Under | null; pooled?: (x: number, z: number) => boolean; /** What they throw up and leave is this colour here (none: nothing is). */ traced: Traced | null };
+/** The weather where he stands: the wind (m/s, the way it blows), the warmth, what beats on him, 0 to 1; the ground now (none in the gate room), whether water stands there at a place of the screen, px. */
+export type Around = Pick<Scene, 'wind' | 'celsius' | 'beaten'> & { under: Under | null; pooled?: ((x: number, y: number) => boolean) | null; /** What they throw up and leave is this colour here (none: nothing is). */ traced: Traced | null };
 const INDOORS: Around = { wind: { x: 0, z: 0 }, celsius: 18, beaten: 0, under: null, traced: null };
 
 let cues = 0;
@@ -66,7 +66,8 @@ let cues = 0;
 export function tellCues(w: Walker, m: Mover, g: Ground, around: Around, who: string, figure: Figure) {
   for (const { at, ...d } of w.did) {
     const [x, y, z] = at;
-    const on = d.kind === 'grab' || d.kind === 'release' || d.kind === 'bump' ? { kind: gripKind(g), wet: around.under?.wet ?? 0 } : surfaceKind(g, { x, y: d.kind === 'step' || d.kind === 'push' || d.kind === 'scuff' ? y : m.y, z }, around.under, around.pooled?.(x, z) ?? false);
+    const spot = seen(g.eye, { x, y: g.earth(x, z), z });
+    const on = d.kind === 'grab' || d.kind === 'release' || d.kind === 'bump' ? { kind: gripKind(g), wet: around.under?.wet ?? 0 } : surfaceKind(g, { x, y: d.kind === 'step' || d.kind === 'push' || d.kind === 'scuff' ? y : m.y, z }, around.under, around.pooled?.(spot.x, spot.y) ?? false);
     sayCue({ ...d, who, figure, x, y, z, behind: isBehind(m), surface: on.kind, wet: on.wet, vx: m.vx, vz: m.vz, n: ++cues });
   }
 }

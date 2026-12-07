@@ -1,4 +1,4 @@
-// What is drawn in three dimensions in front of the gate (the experimental character, lib/character/glCharacter.ts; the
+// What is drawn in three dimensions in front of the gate (the experimental character, lib/character/glPerson.ts; the
 // SGC's ramp, lib/glRamp.ts): places in metres seen from where the ground in front of the gate is seen from
 // (lib/character/ground.ts `Eye`), with a depth, several samples a pixel, then laid on the renderer's layer.
 import { maxSamples } from './glLimits.ts';

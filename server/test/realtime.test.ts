@@ -482,7 +482,7 @@ describe('new planets', () => {
 });
 
 describe('the characters (experimental)', () => {
-  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, pace: 'run', jump: false, crouch: false, figure: 'man' };
+  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, pace: 'run', jump: false, crouch: false, act: null, figure: 'man' };
   type Player = Awaited<ReturnType<Awaited<ReturnType<typeof start>>['join']>>;
   /** What a page was told of the others' characters, and where it has them. */
   function watch(player: Player) {
