@@ -160,7 +160,8 @@ describe('their bodies', () => {
           heights.add(Math.round(f.on.y * 100));
           expect(f.on.y).toBeCloseTo(surfaceAt(ramp, f.on.x, middle), 2);
           expect(lowest(w, side)[1] - f.on.y).toBeGreaterThan(-0.03);
-          expect(lowest(w, side)[1] - f.on.y).toBeLessThan(0.09);
+          // (Going down, his leg may stretch to it for a beat or two more; running, three.)
+          expect(lowest(w, side)[1] - f.on.y).toBeLessThan(run ? 0.17 : 0.12);
         }
       expect(heights.size).toBeGreaterThan(1);
       // Their hips ride up and down with them, without a jolt.

@@ -3,7 +3,7 @@
 // here). From web/: npx tsx scripts/motion.ts <folder with 16.asf, 16_08.amc...>
 // Every recording put on our skeleton (rig/skeleton.ts: standing straight, arms down), 30 moments a second.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { RAD, arc, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
+import { RAD, arc, cross, dot, facing, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, scale as scaled, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
 import { KEPT, WIDTH, jointAt, type MotionHead } from '../src/lib/character/anim/motion.ts';
 import { BONE, REFERENCE_JOINTS } from '../src/lib/character/rig/skeleton.ts';
 
@@ -85,6 +85,10 @@ function smoothed(v: readonly number[], seconds: number): number[] {
   });
 }
 const part = (v: readonly number[], share: number) => [...v].sort((a, b) => a - b)[Math.floor((v.length - 1) * share)]!;
+/** How far each bone of his trunk leans ahead at a speed, degrees (under 0: ahead). */
+const LEANS: Record<string, (speed: number) => number> = { hips: (v) => -v, spine: (v) => -2 - 2 * v, chest: (v) => -3 - 2 * v, upperChest: (v) => -2 - 2 * v, neck: () => -8, head: () => -3 };
+/** How far out his arms hang on the whole, at a speed: he wears a vest they did not. */
+const ARMS_OUT = (v: number) => (8 + 1.5 * v) * RAD;
 /** Our man's thigh and shin, m. */
 const LEG = 0.855;
 
@@ -119,37 +123,81 @@ for (const subject of ['16', '127', '09']) {
     }));
     return part(pitch, 0.6);
   });
-  // (Their markers sit at an angle on their heads: he looks ahead, his neck a little forward, as they did on the whole.)
-  const looks = Object.fromEntries(([['neck', -8], ['head', -3]] as const).map(([b, up]) => {
-    const pitch = clips.flatMap(({ all }) => all.map((m) => { const z = turn(m.turns.get(theirs(b))!, [0, 0, 1]); return Math.atan2(z[1], Math.hypot(z[0], z[2])); }));
-    return [b, part(pitch, 0.5) - up * RAD];
-  }));
-  for (const [c, { name, all }] of clips.entries()) {
-    const [x, z] = [0, 2].map((k) => smoothed(all.map((m) => m.ends.get('root')![k]! * scale), 0.12)) as [number[], number[]];
+  // Their hips' middle between their hips' joints, as ours are.
+  const pelvis = (m: Moment) => scaled(add(m.ends.get('lhipjoint')!, m.ends.get('rhipjoint')!), 0.5);
+  const headings = clips.map(({ all }) => {
     const yaw: number[] = [];
     for (const m of all) {
       const ahead = turn(m.turns.get('root')!, [0, 0, 1]);
       const now = Math.atan2(ahead[0], ahead[2]);
       yaw.push(yaw.length ? yaw.at(-1)! + turnTo(yaw.at(-1)!, now) : now);
     }
-    const heading = smoothed(yaw, 0.14);
+    return smoothed(yaw, 0.14);
+  });
+  // (Their markers sit at an angle on them: on the whole he leans to neither side, looks ahead, and leans ahead as much as goes with his speed.)
+  const straight = Object.fromEntries(Object.entries(LEANS).map(([b, lean]) => {
+    const off = clips.map(({ all }, c) => {
+      const [first, last] = [pelvis(all[0]!), pelvis(all.at(-1)!)];
+      const speed = (Math.hypot(last[0] - first[0], last[2] - first[2]) * 120) / all.length;
+      const sum = [0, 0, 0];
+      all.forEach((m, i) => {
+        const q = times(turnY(-headings[c]![i]!), m.turns.get(theirs(b))!);
+        const [side, ahead] = [turn(q, [1, 0, 0]), turn(q, [0, 0, 1])];
+        [Math.atan2(ahead[1], Math.hypot(ahead[0], ahead[2])) - lean(speed) * RAD, Math.atan2(ahead[0], ahead[2]), Math.atan2(side[1], Math.hypot(side[0], side[2]))].forEach((v, k) => (sum[k]! += v / all.length));
+      });
+      return sum;
+    });
+    const [pitch, yaw, roll] = [0, 1, 2].map((k) => part(off.map((o) => o[k]!), 0.5)) as [number, number, number];
+    console.log(subject, b, [pitch, yaw, roll].map((v) => (v / RAD).toFixed(1)).join(' '));
+    return [b, undo(times(turnY(yaw), times(turnX(-pitch), turnZ(roll))))];
+  }));
+  const speeds = clips.map(({ all }) => (Math.hypot(...sub(pelvis(all[0]!), pelvis(all.at(-1)!))) * 120) / all.length);
+  const armsOut = ['l', 'r'].map((s, side) => part(clips.map(({ all }, c) => {
+    let sum = 0;
+    all.forEach((m, i) => {
+      const [x, y] = turn(times(turnY(-headings[c]![i]!), m.turns.get(`${s}humerus`)!), sk.bones.get(`${s}humerus`)!.dir);
+      sum += Math.atan2(side ? -x : x, -Math.min(y, -0.3)) / all.length;
+    });
+    return ARMS_OUT(speeds[c]!) - sum;
+  }), 0.5));
+  console.log(subject, 'arms out by', armsOut.map((v) => (v / RAD).toFixed(0)).join(' '));
+  for (const [c, { name, all }] of clips.entries()) {
+    const [x, z] = [0, 2].map((k) => smoothed(all.map((m) => pelvis(m)[k]! * scale), 0.12)) as [number[], number[]];
+    const heading = headings[c]!;
     const from = out.length / WIDTH;
     const rows: number[][] = [];
     const high: number[] = [];
     for (let i = 0; i < all.length; i += STEP) {
       const m = all[i]!;
       const back = turnY(-heading[i]!);
-      const hips = m.ends.get('root')!;
+      const hips = pelvis(m);
       const off = turn(back, [hips[0] * scale - x[i]!, 0, hips[2] * scale - z[i]!]);
       const turns: Quat[] = [];
       const row = [x[i]! - x[0]!, z[i]! - z[0]!, heading[i]! / 4, (hips[1] - floors[c]!) * scale, off[0], off[2]].map((v) => Math.round(v * 3000));
       row.push((down[c]![0]![i] ? 1 : 0) + (down[c]![1]![i] ? 2 : 0));
+      // His arms by the way theirs point: turned about the elbow's own hinge (nearly straight, about his side to side).
+      const arms = [0, 1].map((side) => {
+        const [a, f] = ['humerus', 'radius'].map((b) => {
+          const their = `${side ? 'r' : 'l'}${b}`;
+          return turn(turnZ((side ? -1 : 1) * armsOut[side]!), turn(times(back, m.turns.get(their)!), sk.bones.get(their)!.dir));
+        }) as [V3, V3];
+        const hinge = add(cross(f, a), [1, 0, 0], 0.2);
+        return [a, f].map((way) => {
+          const y = scaled(way, -1);
+          const x = unit(add(hinge, y, -dot(hinge, y)));
+          return facing(x, y, cross(x, y));
+        });
+      });
       for (const ours of KEPT) {
         const their = theirs(ours);
         const bone = sk.bones.get(their)!;
         const limb = /Arm|Leg/.test(ours) || /Hand/.test(ours);
-        const lie: Quat = limb ? arc([0, -1, 0], bone.dir) : /Foot|Toes/.test(ours) ? turnX(lies[ours.startsWith('left') ? 0 : 1]!) : turnX(looks[ours] ?? 0);
+        const lie: Quat = limb ? arc([0, -1, 0], bone.dir) : /Foot|Toes/.test(ours) ? turnX(lies[ours.startsWith('left') ? 0 : 1]!) : (straight[ours] ?? [0, 0, 0, 1]);
         let q = normal(times(back, times(m.turns.get(their)!, lie)));
+        const s = ours.startsWith('left') ? 1 : -1;
+        if (/Arm/.test(ours)) q = normal(arms[s > 0 ? 0 : 1]![/Upper/.test(ours) ? 0 : 1]!);
+        // (Their hands' markers say little: his hang from his forearms, at ease.)
+        if (/Hand/.test(ours)) q = normal(times(turns.at(-1)!, times(times(turnY(-s * 12 * RAD), turnZ(-s * 6 * RAD)), turnX(-0.06))));
         if (q[3] < 0) q = [-q[0], -q[1], -q[2], -q[3]];
         turns.push(q);
         row.push(...q.slice(0, 3).map((v) => Math.round(v * 32767)));

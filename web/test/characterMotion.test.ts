@@ -78,7 +78,7 @@ describe('moving as recorded', () => {
   });
 
   it('stands by himself again once he has stopped, his feet under him, his head up', () => {
-    const { w, m } = film([[go(1, 0), 1.5], [STILL, 2.5]]).at(-1)!;
+    const { w, m } = film([[go(1, 0), 1.5], [STILL, 1.4]]).at(-1)!;
     expect(w.recorded).toBeNull();
     for (const f of w.feet) expect(f.planted && Math.hypot(f.x - m.x, f.z - m.z) < 0.3).toBe(true);
     expect(pointOf(w, BONE.head, [0, 1.8, 0])[1]).toBeGreaterThan(1.75);

@@ -140,27 +140,29 @@ export function asked(m: Motion, like: number, way: Way): Float32Array {
   });
   return t;
 }
-/** Asked of one not on a recording yet, going `v` (to his left, ahead, m/s): from standing, his feet under him, still. */
-export function fromOwn(m: Motion, way: Way, v: readonly [number, number]): Float32Array {
+/** His legs: where each ankle is from under his hips (to his left, up, ahead, m), and how fast it goes, m/s. */
+export type Legs = readonly (readonly [at: V3, goes: V3])[];
+/** Asked of one not on a recording yet, going `v` (to his left, ahead, m/s), his legs so. */
+export function fromOwn(m: Motion, way: Way, v: readonly [number, number], legs: Legs): Float32Array {
   const t = new Float32Array(TRAITS);
-  [0.1, 0.095, 0, -0.1, 0.095, 0, 0, 0, 0, 0, 0, 0, v[0], 0, v[1]].forEach((v, k) => (t[k] = (v - m.means[k]!) * m.weigh[k]!));
+  [...legs[0]![0], ...legs[1]![0], ...legs[0]![1], ...legs[1]![1], v[0], 0, v[1]].forEach((v, k) => (t[k] = (v - m.means[k]!) * m.weigh[k]!));
   const w = asked(m, 0, way);
   t.set(w.subarray(15), 15);
   return t;
 }
-/** How far a moment is from what is asked; from the `first` trait on (12: whatever his legs do). */
-export function differs(m: Motion, i: number, t: Float32Array, most = Infinity, first = 0): number {
+/** How far a moment is from what is asked. */
+export function differs(m: Motion, i: number, t: Float32Array, most = Infinity): number {
   let sum = 0;
   const o = i * TRAITS;
-  for (let k = first; k < TRAITS && sum < most; k++) sum += (m.traits[o + k]! - t[k]!) ** 2;
+  for (let k = 0; k < TRAITS && sum < most; k++) sum += (m.traits[o + k]! - t[k]!) ** 2;
   return sum;
 }
 /** The moment nearest to what is asked, with a little of its recording left; `walks`: of those who walk. */
-export function best(m: Motion, t: Float32Array, first = 0, walks = false): { i: number; off: number } {
+export function best(m: Motion, t: Float32Array, walks = false): { i: number; off: number } {
   let [i, off] = [0, Infinity];
   for (let j = 0; j < m.moments.length; j++) {
     if (m.last[j]! - j < 8 || (walks && m.runs[j])) continue;
-    const d = differs(m, j, t, off, first);
+    const d = differs(m, j, t, off);
     if (d < off) [i, off] = [j, d];
   }
   return { i, off };

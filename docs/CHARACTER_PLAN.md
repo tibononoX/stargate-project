@@ -175,7 +175,12 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
   is kept near them. A foot that is down stays there, heel, sole, then toes on the ground.
 - **No jump from one to another** (`Ease`): what differs fades in a moment, from the speed it had; into and out of the
   steps, jumps, crouching and climbs too.
-- **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run), and starts, stops and turns back as fast as a person does.
+- **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run). Starting and stopping as slowly as a person does felt heavy
+  (the owner's word): he is at a run in a quarter of a second and turns back in a third (`MOVES`), and his body keeps up.
+- **Made to fit** (the owner's idea): the recordings straightened (markers sit crooked on people, and a mirrored recording
+  leaned the other way), his hips between his hip joints, his arms by the way theirs point, clear of his vest, his hands
+  at ease; the characters a centimetre broader at the shoulders, the vest's side pouches ahead of where the arms swing.
+- **Into a recording** from where his legs are (a landing, a crouch: `legsOf`); out of it, his steps go on in time.
 - **Still by formulas:** standing, steps, slopes' edges, crouching, jumps, climbs; and until the recordings have loaded.
 - The Character tool has a box to see him move as before.
 - **More recordings:** their `.asf` and `.amc` in the folder given to the script, their subject in its list.

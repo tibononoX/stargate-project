@@ -42,10 +42,8 @@ export type Mover = Place & {
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it; `wind`: how long his knees bend before it, s. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 6, stop: 6, back: 6, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 8, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 18, stop: 18, back: 30, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 15, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
-/** How he started and stopped before he moved as recorded (anim/recorded.ts), for the development page to compare. */
-export const SNAPPY: Partial<Moves> = { start: 10, stop: 13, back: 22, turn: 10 };
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 /** How fast time goes for the player's own character: the development page's slow motion; 1 in the game. */
 export const CLOCK = { speed: 1 };
@@ -56,6 +54,8 @@ const EARLY = 0.12;
 const LATE = 0.09;
 /** How soon he turns as fast as he does, a second. */
 const TURN_EASE = 13;
+/** How fast he slows down onto steps, m/s²: his feet find the first treads. */
+const EDGE = 8;
 /** How fast a wall he drops beside pushes him clear of it, and a gate that shuts pushes him out of it, m/s. */
 const PUSH = 2;
 /** Earth's gravity, m/s². */
@@ -220,7 +220,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   const gap = Math.hypot(ax, az);
   const along = want.x * m.vx + want.z * m.vz;
   const fast = Math.hypot(m.vx, m.vz);
-  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : fast > top + 0.1 ? (steep > 0 ? 11 : MOVES.stop) : MOVES.start * (0.45 + 0.55 * Math.min(1, fast / 1.5));
+  const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : fast > top + 0.1 ? steep > 0 ? EDGE : MOVES.stop : MOVES.start;
   const most = (m.grounded ? legs : asked > 0 ? MOVES.air : 0) * dt;
   const k = gap > most ? most / gap : 1;
   let vx = m.vx + ax * k;

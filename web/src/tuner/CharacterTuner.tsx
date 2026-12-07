@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../app.css';
 import { SceneStage } from '../features/SceneStage.tsx';
 import { RECORDED } from '../lib/character/anim/body.ts';
-import { CLOCK, G, MOVES, MOVES_DEFAULTS, SNAPPY, type Moves } from '../lib/character/moves.ts';
+import { CLOCK, G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
 import { useStore } from '../lib/store.ts';
 import { timeAt } from '../viewer/conditions.ts';
 import { courseProps, farGate } from './character/course.ts';
@@ -74,13 +74,15 @@ function worlds(): World[] {
   return found.sort((a, b) => Number(!!b.course) - Number(!!a.course));
 }
 
+/** What the game's numbers were before. */
+const OLD: Partial<Record<keyof Moves, number[]>> = { walk: [1.7], start: [10, 6], stop: [13, 6], back: [22, 6], turn: [10, 8] };
 function load(): Moves {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;
     // (Kept before there was a sprint: its run was one.)
     if (saved && !('sprint' in saved)) for (const k of ['run', 'stepsRun']) delete saved[k];
-    // (Kept before he moved as recorded, never changed by hand: the game's new ones.)
-    if (saved) for (const [k, v] of Object.entries({ ...SNAPPY, walk: 1.7 })) if (saved[k] === v) delete saved[k];
+    // (The game's older ones, never changed by hand: its new ones.)
+    if (saved) for (const [k, old] of Object.entries(OLD)) if (old.includes(saved[k] as number)) delete saved[k];
     return { ...MOVES_DEFAULTS, ...(Object.fromEntries(Object.entries(saved ?? {}).filter(([k, v]) => k in MOVES_DEFAULTS && typeof v === 'number')) as Partial<Moves>) };
   } catch {
     return { ...MOVES_DEFAULTS };
@@ -121,9 +123,9 @@ export function CharacterTuner() {
     return () => window.removeEventListener('resize', resized);
   }, []);
   useEffect(() => {
-    Object.assign(MOVES, moves, recorded ? {} : SNAPPY);
+    Object.assign(MOVES, moves);
     localStorage.setItem(STORE, JSON.stringify(moves));
-  }, [moves, recorded]);
+  }, [moves]);
   useEffect(() => {
     RECORDED.on = recorded;
     return () => void (RECORDED.on = true);
@@ -200,7 +202,7 @@ export function CharacterTuner() {
         </Row>
         <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
           <input type="checkbox" checked={recorded} onChange={(e) => setRecorded(e.target.checked)} />
-          Walks and runs as people were recorded to (off: as before, by formulas, starting and stopping at once)
+          Walks and runs as people were recorded to (off: as before, by formulas)
         </label>
         <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
           <input type="checkbox" checked={far} onChange={(e) => setFar(e.target.checked)} />

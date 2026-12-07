@@ -9,7 +9,7 @@ import type { Model } from '../rig/model.ts';
 import { limb, type Posed } from '../rig/pose.ts';
 import { BONE, BONES, PARENTS, REFERENCE_JOINTS, sided } from '../rig/skeleton.ts';
 import { BODY } from './feet.ts';
-import { AHEAD, KEPT, asked, best, differs, fromOwn, jointAt, momentAt, type Moment, type Motion, type Way } from './motion.ts';
+import { AHEAD, KEPT, asked, best, differs, fromOwn, jointAt, momentAt, type Legs, type Moment, type Motion, type Way } from './motion.ts';
 
 export type Recorded = {
   /** Which moment, counted in moments; how long until he looks for a better one, and since he had nowhere to go, s. */
@@ -69,10 +69,13 @@ const LOOK = 0.1;
 const BETTER = 0.82;
 /** The recording is played near him: further than this from him, m, it comes back faster; never further than that. */
 const NEAR = 0.15;
-const FARTHEST = 0.6;
+const FARTHEST = 0.5;
+/** How fast it turns to the way he faces, and comes to where he stops, a second. */
+const TURNS = 9;
+const STOPS = 11;
 
 /** The recording `dt` s on; `null` before: he sets off from standing. `cut`: it went to another moment. */
-export function played(was: Recorded | null, m: Mover, motion: Motion, dt: number): { r: Recorded; cut: boolean } {
+export function played(was: Recorded | null, m: Mover, motion: Motion, dt: number, legs: () => Legs): { r: Recorded; cut: boolean } {
   let r: Recorded = was ?? { at: -1, look: 0, idle: 0, x: m.x, z: m.z, heading: m.facing, rate: 1, held: [null, null], off: [[0, 0, 0], [0, 0, 0]], want: [m.goX, m.goZ], level: m.y };
   let cut = false;
   const changed = Math.hypot(m.goX - r.want[0], m.goZ - r.want[1]) > 0.5;
@@ -82,8 +85,8 @@ export function played(was: Recorded | null, m: Mover, motion: Motion, dt: numbe
     const now = Math.floor(r.at);
     const walks = Math.hypot(m.goX, m.goZ) > 0.05 && Math.hypot(m.goX, m.goZ) < 2.1 && Math.hypot(m.vx, m.vz) < 2.1;
     const own = turn(turnY(-r.heading), [m.vx, 0, m.vz]);
-    const t = r.at < 0 ? fromOwn(motion, way, [own[0], own[2]]) : asked(motion, now, way);
-    const found = best(motion, t, r.at < 0 && Math.hypot(m.vx, m.vz) > 1 ? 12 : 0, walks);
+    const t = r.at < 0 ? fromOwn(motion, way, [own[0], own[2]], legs()) : asked(motion, now, way);
+    const found = best(motion, t, walks);
     const here = r.at < 0 || ends || (walks && motion.runs[now]) ? Infinity : differs(motion, now, t);
     const same = r.at >= 0 && motion.from[found.i] === motion.from[now] && Math.abs(found.i - r.at) < 6;
     if (!same && found.off < here * BETTER) {
@@ -101,21 +104,31 @@ export function played(was: Recorded | null, m: Mover, motion: Motion, dt: numbe
   const b = momentAt(motion, next);
   const went = turn(turnY(r.heading - a.heading), [b.x - a.x, 0, b.z - a.z]);
   let heading = r.heading + b.heading - a.heading;
-  heading += clamp(turnTo(heading, m.facing) * toward(5, dt), -3 * dt, 3 * dt);
+  heading += clamp(turnTo(heading, m.facing) * toward(TURNS, dt), -MOVES.turn * dt, MOVES.turn * dt);
   let [x, z] = [r.x + went[0], r.z + went[2]];
   // Towards where the rules have him, gently; never far from there.
   const [ex, ez] = [m.x - x, m.z - z];
   const far = Math.hypot(ex, ez);
-  const k = far > 1e-6 ? Math.max(Math.min(toward(4, dt) * far, (0.15 + 0.22 * speed) * dt) + toward(9, dt) * Math.max(0, far - NEAR), far - FARTHEST) / far : 0;
+  const stops = Math.hypot(m.goX, m.goZ) < 0.05;
+  const k = far > 1e-6 ? Math.max(stops ? toward(STOPS, dt) * far : Math.min(toward(4, dt) * far, (0.15 + 0.22 * speed) * dt) + toward(9, dt) * Math.max(0, far - NEAR), far - FARTHEST) / far : 0;
   x += ex * k;
   z += ez * k;
   return { r: { ...r, at: next, look: r.look - dt, idle: Math.hypot(m.goX, m.goZ) < 0.05 || speed < 0.05 ? r.idle + dt : 0, x, z, heading, rate, level: r.level + (m.y - r.level) * toward(22, dt) }, cut };
 }
+/** His legs as he is, facing `facing`, the ground at `level` (m): a foot near it is down. */
+export function legsOf(pose: Posed, went: Going | null, facing: number, level: number, size: number): Legs {
+  const back = turnY(-facing);
+  return ([0, 1] as const).map((side) => {
+    const ankle = pose.at[ANKLES[side]]!;
+    const at = scale(turn(back, [ankle[0] - pose.at[0]![0], ankle[1] - level, ankle[2] - pose.at[0]![2]]), 1 / size);
+    return [at, went && at[1] > 0.17 ? scale(turn(back, went.ankles[side]), 1 / size) : [0, 0, 0]] as const;
+  });
+}
 /** He has stopped, and the recording too: he stands by himself again. */
 export function settles(r: Recorded, m: Mover, motion: Motion): boolean {
-  if (r.idle < 0.12 || Math.hypot(m.vx, m.vz) > 0.15) return false;
+  if (r.idle < 0.04 || Math.hypot(m.vx, m.vz) > 0.15) return false;
   const [a, b] = [momentAt(motion, r.at), momentAt(motion, Math.min(motion.last[Math.floor(r.at)]!, r.at + 2))];
-  return r.idle > 0.5 || (Math.hypot(b.x - a.x, b.z - a.z) * motion.rate) / 2 < 0.25;
+  return r.idle > 0.18 || (Math.hypot(b.x - a.x, b.z - a.z) * motion.rate) / 2 < 0.6;
 }
 
 /** What differs, and how fast that changes: it goes as a spring does that never swings, from the speed it had. */
@@ -153,7 +166,7 @@ export function easeFrom(was: Posed, went: Going | null, now: Posed, goes: Going
   // (The ground stops a foot coming down.)
   const foot = (side: 0 | 1): Fading => {
     const f = place(was.at[ANKLES[side]]!, now.at[ANKLES[side]]!, went?.ankles[side], goes.ankles[side]);
-    return { x: f.x, v: [f.v[0], Math.max(0, f.v[1]), f.v[2]], rate: FADES - 6 * clamp((length(f.x) - FAR) / 0.4, 0, 1) };
+    return { x: f.x, v: [f.v[0], Math.max(0, f.v[1]), f.v[2]], rate: FADES - 3 * clamp((length(f.x) - FAR) / 0.4, 0, 1) };
   };
   return {
     turns: BONES.map((_, b) => ({ x: axisOf(times(went?.turns ? times(ofAxis(scale(went.turns[b]!, dt)), was.turns[b]!) : was.turns[b]!, undo(now.turns[b]!))), v: went?.turns ? capped(sub(went.turns[b]!, goes.turns?.[b] ?? [0, 0, 0]), 14) : [0, 0, 0], rate: FADES })),
@@ -181,8 +194,8 @@ export function jointed(model: Model, turns: Quat[], hips: V3, ankles: readonly 
     }
   return { turns, at };
 }
-/** A pose with what is left of an ease, its soles not in the ground (`top`, m, at a place; on steps a heel may lie over an edge: not given). */
-export function eased2(model: Model, now: Posed, e: Ease | null, top: (x: number, z: number) => number = () => -Infinity): Posed {
+/** A pose with what is left of an ease, its soles not in the ground (`top`, m, at a place, for a foot). */
+export function eased2(model: Model, now: Posed, e: Ease | null, top: (x: number, z: number, side: 0 | 1) => number): Posed {
   const turns = e ? now.turns.map((q, b) => times(ofAxis(fading(e.turns[b]!, e.gone)), q)) : [...now.turns];
   const ankles = ([0, 1] as const).map((side): V3 => {
     const left: V3 = e ? fading(e.ankles[side], e.gone) : [0, 0, 0];
@@ -193,8 +206,8 @@ export function eased2(model: Model, now: Posed, e: Ease | null, top: (x: number
     const k = model.size;
     const ball = add(ankle, turn(foot, model.offsets[sided('Toes', side)]!));
     const sole = [add(ankle, turn(foot, [0, -BODY.ankle * k, -BODY.heel * k])), add(ankle, turn(foot, [0, -BODY.ankle * k, BODY.ball * k])), add(ball, turn(toes, [0, -BALL * k, (BODY.toe - BODY.ball) * k]))];
-    const under = Math.max(...sole.map((p) => top(p[0], p[2]) - p[1]));
-    return under > 0 ? [ankle[0], ankle[1] + Math.min(under, 0.15), ankle[2]] : ankle;
+    const under = Math.max(...sole.map((p) => top(p[0], p[2], side) - p[1]));
+    return under > 0 ? [ankle[0], ankle[1] + Math.min(under, 0.25), ankle[2]] : ankle;
   }) as [V3, V3];
   return jointed(model, turns, e ? add(now.at[0]!, fading(e.hips, e.gone)) : now.at[0]!, ankles);
 }

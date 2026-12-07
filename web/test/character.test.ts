@@ -149,11 +149,10 @@ describe('his moves', () => {
 
   it('walks and runs the way he is asked, as far each way as diagonally, and stops', () => {
     for (const [input, speed] of [[go(1, 0), WALK], [go(0, 1), WALK], [go(Math.SQRT1_2, Math.SQRT1_2), WALK], [go(-1, 0, true), RUN], [{ ...go(0, 1), pace: 'sprint' }, SPRINT], [go(0.5, 0), WALK / 2]] as const) {
-      // (As a person does: a sprint takes a second and a half to reach, and one to stop from.)
-      const m = after(standing(standAt(plain, 0, 3)), input, plain, 1.5);
+      const m = after(standing(standAt(plain, 0, 3)), input, plain, 0.8);
       expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(speed, 2);
       expect(Math.abs(turnTo(m.facing, Math.atan2(input.x, input.z)))).toBeLessThan(0.05);
-      const still = after(m, STILL, plain, 1.1);
+      const still = after(m, STILL, plain, 0.6);
       expect(Math.hypot(still.vx, still.vz)).toBe(0);
     }
   });
