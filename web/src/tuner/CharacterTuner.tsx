@@ -75,7 +75,7 @@ function worlds(): World[] {
 }
 
 /** What the game's numbers were before. */
-const OLD: Partial<Record<keyof Moves, number[]>> = { walk: [1.7], start: [10, 6], stop: [13, 6], back: [22, 6], turn: [10, 8] };
+const OLD: Partial<Record<keyof Moves, number[]>> = { walk: [1.7], start: [10, 6, 18], stop: [13, 6, 18], back: [22, 6, 30], turn: [10, 8] };
 function load(): Moves {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;

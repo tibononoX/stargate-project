@@ -21,7 +21,9 @@ export const AHEAD = [0.2, 0.4, 0.7, 1] as const;
 const TRAITS = 15 + AHEAD.length * 4;
 export type Motion = {
   rate: number;
-  moments: Moment[];
+  /** How many moments, and their numbers one after another (`momentOf`): arrays alone, so that a worker hands them over. */
+  count: number;
+  numbers: Float32Array;
   /** For each moment, its clip's last one; whether its way ahead is known far enough to go on from it. */
   last: Int32Array;
   from: Int32Array;
@@ -47,6 +49,17 @@ const FEET = [BONE.leftFoot, BONE.rightFoot] as const;
 /** How much each trait counts: his feet's places, their speeds, his hips' speed, his way ahead, the way he faces there. */
 const COUNTS = { foot: 1, swing: 1, hips: 1.2, way: 1.3, face: 1.1 };
 
+/** A moment's numbers once read: its place and way, its hips, its feet down, each bone's turn. */
+const READ = 7 + KEPT.length * 4;
+/** A moment, by its number. */
+export function momentOf(m: Pick<Motion, 'numbers'>, i: number): Moment {
+  const { numbers: n } = m;
+  const o = i * READ;
+  const down = n[o + 6]!;
+  return { x: n[o]!, z: n[o + 1]!, heading: n[o + 2]!, hips: [n[o + 3]!, n[o + 4]!, n[o + 5]!], down: [(down & 1) > 0, (down & 2) > 0], turns: KEPT.map((_, b): Quat => [n[o + 7 + b * 4]!, n[o + 8 + b * 4]!, n[o + 9 + b * 4]!, n[o + 10 + b * 4]!]) };
+}
+
+/** The file read: some 50 ms, in a worker (reader.ts). */
 export function motionOf(file: ArrayBuffer): Motion {
   const long = new Uint32Array(file, 0, 1)[0]!;
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))) as MotionHead;
@@ -74,7 +87,9 @@ export function motionOf(file: ArrayBuffer): Motion {
         from.push(first);
       }
     }
-  const motion: Motion = { rate: head.rate, moments, last: Int32Array.from(last), from: Int32Array.from(from), runs: new Uint8Array(moments.length), traits: new Float32Array(moments.length * TRAITS), means: new Float32Array(TRAITS), weigh: new Float32Array(TRAITS) };
+  const numbers = new Float32Array(moments.length * READ);
+  moments.forEach((m, i) => numbers.set([m.x, m.z, m.heading, ...m.hips, (m.down[0] ? 1 : 0) + (m.down[1] ? 2 : 0), ...m.turns.flat()], i * READ));
+  const motion: Motion = { rate: head.rate, count: moments.length, numbers, last: Int32Array.from(last), from: Int32Array.from(from), runs: new Uint8Array(moments.length), traits: new Float32Array(moments.length * TRAITS), means: new Float32Array(TRAITS), weigh: new Float32Array(TRAITS) };
   const feet = moments.map((m) => FEET.map((b) => jointAt(m.turns, m.hips, b)));
   for (let i = 0; i < moments.length; i++) {
     const [a, b] = [Math.max(from[i]!, i - 1), Math.min(last[i]!, i + 1)];
@@ -160,7 +175,7 @@ export function differs(m: Motion, i: number, t: Float32Array, most = Infinity):
 /** The moment nearest to what is asked, with a little of its recording left; `walks`: of those who walk. */
 export function best(m: Motion, t: Float32Array, walks = false): { i: number; off: number } {
   let [i, off] = [0, Infinity];
-  for (let j = 0; j < m.moments.length; j++) {
+  for (let j = 0; j < m.count; j++) {
     if (m.last[j]! - j < 8 || (walks && m.runs[j])) continue;
     const d = differs(m, j, t, off);
     if (d < off) [i, off] = [j, d];
@@ -171,10 +186,10 @@ export function best(m: Motion, t: Float32Array, walks = false): { i: number; of
 /** Between two moments of a recording, `at` counted in moments. */
 export function momentAt(m: Motion, where: number): Moment {
   const i = Math.floor(where);
-  const a = m.moments[i]!;
-  const b = m.moments[Math.min(m.last[i]!, i + 1)]!;
+  const a = momentOf(m, i);
   const t = clamp(where - i, 0, 1);
-  if (t === 0 || a === b) return a;
+  if (t === 0 || i >= m.last[i]!) return a;
+  const b = momentOf(m, i + 1);
   const mix = (p: number, q: number) => p + (q - p) * t;
   return { x: mix(a.x, b.x), z: mix(a.z, b.z), heading: mix(a.heading, b.heading), hips: [mix(a.hips[0], b.hips[0]), mix(a.hips[1], b.hips[1]), mix(a.hips[2], b.hips[2])], down: a.down, turns: a.turns.map((q, k) => blend(q, b.turns[k]!, t)) };
 }

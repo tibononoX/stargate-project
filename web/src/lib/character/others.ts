@@ -4,7 +4,7 @@
 // his player's, a moment later. What differs is eased out; too far off, he is put where he is. On a screen that shows less
 // of the ground in front, one who stands below its edge is shown at it: he would fill the view. Pure, but for who is here.
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
-import { walkerAt, walked, type Scene, type Walker } from './anim/body.ts';
+import { driven, walkerAt, walked, type Scene, type Walker } from './anim/body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
 import { MOVES, standing, moved, type Input, type Mover, type Way } from './moves.ts';
 import type { Act } from './acts.ts';
@@ -97,7 +97,7 @@ export function otherTold(o: Other, state: CharacterState, g: Ground, model: Mod
 export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, gate: Way, still: boolean, scene?: Scene): Other & { shown: Mover } {
   const quiet = o.quiet + dt;
   const asked = quiet > QUIET ? { ...o.asked, x: 0, z: 0, jump: false } : o.asked;
-  const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, gate) : o.m;
+  const m = dt > 0 ? moved(driven(o.m, o.w), asked, g, dt, gravity, gate) : o.m;
   const k = Math.exp(-dt / EASE);
   const [x, y, z] = [o.x * k, o.y * k, o.z * k].map((v) => (Math.abs(v) < 1e-3 ? 0 : v)) as [number, number, number];
   let shown: Mover = x || y || z ? { ...m, x: m.x + x, y: m.y + y, z: m.z + z, vx: m.vx - x / EASE, vz: m.vz - z / EASE } : m;

@@ -8,7 +8,7 @@ import { NO_TURN, about, add, clamp, length, mix, scale, sub, times, toward, tur
 import type { Model } from '../rig/model.ts';
 import { limb, type Posed } from '../rig/pose.ts';
 import { BONE, BONES, PARENTS, REFERENCE_JOINTS, sided } from '../rig/skeleton.ts';
-import { BODY } from './feet.ts';
+import { stepped, type FootTo, type Footing } from './footing.ts';
 import { AHEAD, KEPT, asked, best, differs, fromOwn, jointAt, momentAt, type Legs, type Moment, type Motion, type Way } from './motion.ts';
 
 export type Recorded = {
@@ -21,16 +21,15 @@ export type Recorded = {
   z: number;
   heading: number;
   rate: number;
-  /** Where each foot's ball came down, while it is down; how far each is from the recording's own, easing out. */
-  held: readonly [V3 | null, V3 | null];
-  off: readonly [V3, V3];
+  /** How much higher the ground is under each foot than under him. */
+  under: readonly [number, number];
   want: readonly [number, number];
+  /** How fast its legs carry him, m/s. */
+  goes: { x: number; z: number };
   /** What carries him, how high. */
   level: number;
 };
 
-/** A boot's ball over the ground, m. */
-const BALL = REFERENCE_JOINTS[BONE.leftToes]![1];
 const ANKLES = [BONE.leftFoot, BONE.rightFoot] as const;
 const KEEP = new Map(KEPT.map((b, i) => [BONE[b], i]));
 
@@ -73,10 +72,12 @@ const FARTHEST = 0.5;
 /** How fast it turns to the way he faces, and comes to where he stops, a second. */
 const TURNS = 9;
 const STOPS = 11;
+/** Played this much faster at most. */
+const FASTEST = 1.35;
 
 /** The recording `dt` s on; `null` before: he sets off from standing. `cut`: it went to another moment. */
 export function played(was: Recorded | null, m: Mover, motion: Motion, dt: number, legs: () => Legs): { r: Recorded; cut: boolean } {
-  let r: Recorded = was ?? { at: -1, look: 0, idle: 0, x: m.x, z: m.z, heading: m.facing, rate: 1, held: [null, null], off: [[0, 0, 0], [0, 0, 0]], want: [m.goX, m.goZ], level: m.y };
+  let r: Recorded = was ?? { at: -1, look: 0, idle: 0, x: m.x, z: m.z, heading: m.facing, rate: 1, under: [0, 0], want: [m.goX, m.goZ], goes: { x: 0, z: 0 }, level: m.y };
   let cut = false;
   const changed = Math.hypot(m.goX - r.want[0], m.goZ - r.want[1]) > 0.5;
   const ends = r.at >= 0 && motion.last[Math.floor(r.at)]! - r.at < 2;
@@ -99,7 +100,7 @@ export function played(was: Recorded | null, m: Mover, motion: Motion, dt: numbe
   const speeds = motion.last[Math.floor(r.at)]! > r.at + 2 ? momentAt(motion, r.at + 2) : a;
   const goes = (Math.hypot(speeds.x - a.x, speeds.z - a.z) * motion.rate) / 2;
   const speed = Math.hypot(m.vx, m.vz);
-  const rate = r.rate + ((goes > 0.7 && speed > 0.7 ? clamp(speed / goes, 0.85, 1.28) : 1) - r.rate) * toward(8, dt);
+  const rate = r.rate + ((goes > 0.7 && speed > 0.7 ? clamp(speed / goes, 0.85, FASTEST) : 1) - r.rate) * toward(8, dt);
   const next = Math.min(motion.last[Math.floor(r.at)]!, r.at + dt * motion.rate * rate);
   const b = momentAt(motion, next);
   const went = turn(turnY(r.heading - a.heading), [b.x - a.x, 0, b.z - a.z]);
@@ -113,7 +114,10 @@ export function played(was: Recorded | null, m: Mover, motion: Motion, dt: numbe
   const k = far > 1e-6 ? Math.max(stops ? toward(STOPS, dt) * far : Math.min(toward(4, dt) * far, (0.15 + 0.22 * speed) * dt) + toward(9, dt) * Math.max(0, far - NEAR), far - FARTHEST) / far : 0;
   x += ex * k;
   z += ez * k;
-  return { r: { ...r, at: next, look: r.look - dt, idle: Math.hypot(m.goX, m.goZ) < 0.05 || speed < 0.05 ? r.idle + dt : 0, x, z, heading, rate, level: r.level + (m.y - r.level) * toward(22, dt) }, cut };
+  const c = momentAt(motion, Math.min(motion.last[Math.floor(next)]!, next + 2));
+  const per = (motion.rate * rate) / 2;
+  const carries = turn(turnY(heading - b.heading), [(c.x - b.x) * per, 0, (c.z - b.z) * per]);
+  return { r: { ...r, goes: { x: carries[0], z: carries[2] }, at: next, look: r.look - dt, idle: Math.hypot(m.goX, m.goZ) < 0.05 || speed < 0.05 ? r.idle + dt : 0, x, z, heading, rate, level: r.level + (m.y - r.level) * toward(22, dt) }, cut };
 }
 /** His legs as he is, facing `facing`, the ground at `level` (m): a foot near it is down. */
 export function legsOf(pose: Posed, went: Going | null, facing: number, level: number, size: number): Legs {
@@ -132,15 +136,13 @@ export function settles(r: Recorded, m: Mover, motion: Motion): boolean {
 }
 
 /** What differs, and how fast that changes: it goes as a spring does that never swings, from the speed it had. */
-type Fading = { x: V3; v: V3; rate: number };
-/** What differs as he goes from one way of moving to another: each bone's turn (as an axis as long as its angle), his hips' place, his ankles'; for how long, s. */
-export type Ease = { turns: Fading[]; hips: Fading; ankles: readonly [Fading, Fading]; gone: number };
+type Fading = { x: V3; v: V3 };
+/** What differs as he goes from one way of moving to another: each bone's turn (as an axis as long as its angle), his hips' place; for how long, s. His feet go over by themselves (footing.ts). */
+export type Ease = { turns: Fading[]; hips: Fading; gone: number };
 const FADES = 15;
-/** A foot far from where it goes, m, gets there slower. */
-const FAR = 0.25;
 /** An ease is over after this long, s. */
-const OVER = 0.75;
-const fading = (f: Fading, t: number): V3 => scale(add(f.x, add(f.v, f.x, f.rate), t), Math.exp(-f.rate * t));
+const OVER = 0.6;
+const fading = (f: Fading, t: number): V3 => scale(add(f.x, add(f.v, f.x, FADES), t), Math.exp(-FADES * t));
 /** A turn as an axis as long as its angle, and back. */
 const axisOf = ([x, y, z, w]: Quat): V3 => {
   const s = Math.hypot(x, y, z);
@@ -162,16 +164,10 @@ export const goingFrom = (was: Posed, now: Posed, dt: number): Going => ({
 export const easedOn = (e: Ease | null, dt: number): Ease | null => (e && e.gone + dt < OVER ? { ...e, gone: e.gone + dt } : null);
 /** From `was`, `dt` s ago, which went on as `went`, to `now`, which goes on as `goes`. */
 export function easeFrom(was: Posed, went: Going | null, now: Posed, goes: Going, dt: number): Ease {
-  const place = (a: V3, b: V3, va: V3 | undefined, vb: V3): Fading => ({ x: sub(va ? add(a, va, dt) : a, b), v: va ? capped(sub(va, vb), 6) : [0, 0, 0], rate: FADES });
-  // (The ground stops a foot coming down.)
-  const foot = (side: 0 | 1): Fading => {
-    const f = place(was.at[ANKLES[side]]!, now.at[ANKLES[side]]!, went?.ankles[side], goes.ankles[side]);
-    return { x: f.x, v: [f.v[0], Math.max(0, f.v[1]), f.v[2]], rate: FADES - 3 * clamp((length(f.x) - FAR) / 0.4, 0, 1) };
-  };
+  const place = (a: V3, b: V3, va: V3 | undefined, vb: V3): Fading => ({ x: sub(va ? add(a, va, dt) : a, b), v: va ? capped(sub(va, vb), 6) : [0, 0, 0] });
   return {
-    turns: BONES.map((_, b) => ({ x: axisOf(times(went?.turns ? times(ofAxis(scale(went.turns[b]!, dt)), was.turns[b]!) : was.turns[b]!, undo(now.turns[b]!))), v: went?.turns ? capped(sub(went.turns[b]!, goes.turns?.[b] ?? [0, 0, 0]), 14) : [0, 0, 0], rate: FADES })),
+    turns: BONES.map((_, b) => ({ x: axisOf(times(went?.turns ? times(ofAxis(scale(went.turns[b]!, dt)), was.turns[b]!) : was.turns[b]!, undo(now.turns[b]!))), v: went?.turns ? capped(sub(went.turns[b]!, goes.turns?.[b] ?? [0, 0, 0]), 14) : [0, 0, 0] })),
     hips: place(was.at[0]!, now.at[0]!, went?.hips, goes.hips),
-    ankles: [foot(0), foot(1)],
     gone: 0,
   };
 }
@@ -194,42 +190,24 @@ export function jointed(model: Model, turns: Quat[], hips: V3, ankles: readonly 
     }
   return { turns, at };
 }
-/** A pose with what is left of an ease, its soles not in the ground (`top`, m, at a place, for a foot). */
-export function eased2(model: Model, now: Posed, e: Ease | null, top: (x: number, z: number, side: 0 | 1) => number): Posed {
+/** A pose with what is left of an ease, his feet where they hold (`tos`: where each should be; `was`, `shown`, `cut`: footing.ts; `carries`: he has just gone over to another way of moving, one foot holds until the other is down). */
+export function footed(model: Model, now: Posed, e: Ease | null, was: readonly [Footing | null, Footing | null], shown: { pose: Posed; goes: Going | null }, down: readonly [boolean, boolean], goes: readonly [V3, V3], until: readonly [number, number] | null, cut: boolean, top: (x: number, z: number, side: 0 | 1) => number, dt: number, carries = false): { pose: Posed; footings: [Footing, Footing] } {
   const turns = e ? now.turns.map((q, b) => times(ofAxis(fading(e.turns[b]!, e.gone)), q)) : [...now.turns];
-  const ankles = ([0, 1] as const).map((side): V3 => {
-    const left: V3 = e ? fading(e.ankles[side], e.gone) : [0, 0, 0];
-    // (With some way to go, it is lifted there, not dragged.)
-    const lift = e ? Math.min(0.07, 0.4 * Math.max(0, Math.hypot(left[0], left[2]) - 0.06)) * (1 - Math.exp(-25 * e.gone)) : 0;
-    const ankle = add(now.at[ANKLES[side]]!, [left[0], left[1] + lift, left[2]]);
-    const [foot, toes] = [turns[sided('Foot', side)]!, turns[sided('Toes', side)]!];
-    const k = model.size;
-    const ball = add(ankle, turn(foot, model.offsets[sided('Toes', side)]!));
-    const sole = [add(ankle, turn(foot, [0, -BODY.ankle * k, -BODY.heel * k])), add(ankle, turn(foot, [0, -BODY.ankle * k, BODY.ball * k])), add(ball, turn(toes, [0, -BALL * k, (BODY.toe - BODY.ball) * k]))];
-    const under = Math.max(...sole.map((p) => top(p[0], p[2], side) - p[1]));
-    return under > 0 ? [ankle[0], ankle[1] + Math.min(under, 0.25), ankle[2]] : ankle;
-  }) as [V3, V3];
-  return jointed(model, turns, e ? add(now.at[0]!, fading(e.hips, e.gone)) : now.at[0]!, ankles);
+  const hips = e ? add(now.at[0]!, fading(e.hips, e.gone)) : now.at[0]!;
+  const made = ([0, 1] as const).map((side) => {
+    const [foot, b] = [sided('Foot', side), ANKLES[side]];
+    const hip = add(hips, turn(turns[0]!, model.offsets[sided('UpperLeg', side)]!));
+    const to: FootTo = { ankle: now.at[b]!, foot: turns[foot]!, toes: turns[sided('Toes', side)]!, goes: goes[side], down: down[side], ...(until ? { until: until[side] } : {}) };
+    const s = stepped(was[side], { ankle: shown.pose.at[b]!, goes: shown.goes?.ankles[side] ?? [0, 0, 0] }, to, cut, hip, model, side, (x, z) => top(x, z, side), dt, carries && was[side]?.down === true && !was[1 - side]?.down);
+    turns[foot] = s.foot;
+    return s;
+  }) as [ReturnType<typeof stepped>, ReturnType<typeof stepped>];
+  return { pose: jointed(model, turns, hips, [made[0].ankle, made[1].ankle]), footings: [made[0].footing, made[1].footing] };
 }
-/** How far over where it goes an ease has a foot, m. */
-export const overIn = (e: Ease | null, side: 0 | 1) => (e ? fading(e.ankles[side], e.gone)[1] : 0);
-/** A foot coming down where an ease has it, up to a step's length aside: it stays there, rather than slide to where it was going. */
-export function landedIn(e: Ease | null, side: 0 | 1): { by: V3; e: Ease | null } {
-  if (!e) return { by: [0, 0, 0], e };
-  const left = fading(e.ankles[side], e.gone);
-  const by = capped([left[0], 0, left[2]], 0.12);
-  const k = 1 - length(by) / (Math.hypot(left[0], left[2]) || 1);
-  const { x, v, rate } = e.ankles[side];
-  const ankle: Fading = { x: [x[0] * k, x[1], x[2] * k], v: [v[0] * k, v[1], v[2] * k], rate };
-  return { by, e: { ...e, ankles: side ? [e.ankles[0], ankle] : [ankle, e.ankles[1]] } };
-}
-
-/** A foot that is down stays there while the recording has it no further than this, m. */
-const HOLDS = 0.2;
-/** Walking, a sole is down this long after its heel, s. */
-export const SOLE = 0.13;
-/** His body as the recording has it, in the world; his feet down stay where they came down. */
-export function recordedBody(r: Recorded, motion: Motion, model: Model, g: Ground, m: Mover, dt: number, e: Ease | null): { pose: Posed; r: Recorded; e: Ease | null; down: readonly [boolean, boolean]; soon: readonly [boolean, boolean]; goes: Going } {
+/** How far ahead a foot coming down counts, s. */
+const SOON = 0.12;
+/** His body as the recording has it, in the world; whether each foot is down, and how long until it is. */
+export function recordedBody(r: Recorded, motion: Motion, model: Model, g: Ground, m: Mover, dt: number): { pose: Posed; r: Recorded; down: readonly [boolean, boolean]; until: readonly [number, number]; goes: Going } {
   const now: Moment = momentAt(motion, r.at);
   const { size } = model;
   const { level } = r;
@@ -246,31 +224,11 @@ export function recordedBody(r: Recorded, motion: Motion, model: Model, g: Groun
   }
   const root: V3 = [r.x, level, r.z];
   const hips = add(root, turn(way, now.hips));
-  const held = [...r.held] as [V3 | null, V3 | null];
-  const off = [...r.off] as [V3, V3];
+  const under = [...r.under] as [number, number];
   const ankles = ([0, 1] as const).map((side): V3 => {
-    const inIt = (b: number) => add(root, turn(way, jointAt(now.turns, now.hips, b)));
-    const ankle = inIt(sided('Foot', side));
-    const ball = inIt(sided('Toes', side));
-    const ground = surfaceAt(g, ball[0], ball[2], m.y + 0.35);
-    if (now.down[side]) {
-      let at = held[side];
-      if (!at) {
-        const down = landedIn(e, side);
-        at = [ball[0] + off[side][0] + down.by[0] / size, ground + BALL, ball[2] + off[side][2] + down.by[2] / size];
-        if (Math.hypot(at[0] - ball[0], at[2] - ball[2]) <= HOLDS) e = down.e;
-      }
-      const by = sub(at, ball);
-      // (Too far from where the recording has it: it goes.)
-      held[side] = Math.hypot(by[0], by[2]) > HOLDS ? null : at;
-      off[side] = held[side] ? [by[0], mix(off[side][1], by[1], toward(30, dt)), by[2]] : scale(off[side], Math.exp(-12 * dt));
-    } else {
-      held[side] = null;
-      // (Over the ground there, higher or lower than under him.)
-      const under = Math.max(ground - level, ground + BALL - ball[1]);
-      off[side] = [off[side][0] * Math.exp(-11 * dt), mix(off[side][1], under, toward(16, dt)), off[side][2] * Math.exp(-11 * dt)];
-    }
-    return add(ankle, off[side]);
+    const ankle = add(root, turn(way, jointAt(now.turns, now.hips, sided('Foot', side))));
+    under[side] += (surfaceAt(g, ankle[0], ankle[2], m.y + 0.35) - level - under[side]) * toward(16, dt);
+    return add(ankle, [0, under[side], 0]);
   }) as [V3, V3];
   const pose = jointed(model, turns, scale(hips, size), [scale(ankles[0], size), scale(ankles[1], size)]);
   // How it goes on, a moment later.
@@ -280,10 +238,15 @@ export function recordedBody(r: Recorded, motion: Motion, model: Model, g: Groun
   const on = add(root, turn(turnY(r.heading - now.heading), [soon.x - now.x, 0, soon.z - now.z]));
   const turned = BONES.map((_, b): V3 => (KEEP.has(b) ? scale(axisOf(times(times(later, soon.turns[KEEP.get(b)!]!), undo(turns[b]!))), per) : [0, 0, 0]));
   const foot = (side: 0 | 1): V3 => {
-    if (held[side]) return [0, 0, 0];
+    if (now.down[side]) return [0, 0, 0];
     const b = sided('Foot', side);
     return scale(sub(add(on, turn(later, jointAt(soon.turns, soon.hips, b))), add(root, turn(way, jointAt(now.turns, now.hips, b)))), per * size);
   };
   const goes: Going = { turns: turned, hips: scale(sub(add(on, turn(later, soon.hips)), hips), per * size), ankles: [foot(0), foot(1)] };
-  return { pose, r: { ...r, held, off }, e, down: [held[0] !== null, held[1] !== null], soon: momentAt(motion, Math.min(motion.last[Math.floor(r.at)]!, r.at + SOLE * per)).down, goes };
+  const until = ([0, 1] as const).map((side) => {
+    if (now.down[side]) return 0;
+    for (let t = 0.02; t < SOON; t += 0.02) if (momentAt(motion, Math.min(motion.last[Math.floor(r.at)]!, r.at + t * per)).down[side]) return t;
+    return SOON;
+  }) as [number, number];
+  return { pose, r: { ...r, under }, down: now.down, until, goes };
 }

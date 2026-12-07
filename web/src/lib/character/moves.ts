@@ -30,6 +30,8 @@ export type Mover = Place & {
   /** The speed he is asked to go at, m/s: what his body is getting ready for. */
   goX: number;
   goZ: number;
+  /** How fast his legs carry him, m/s, and whether a foot is on the ground to push (anim/body.ts `driven`); none: they do as he is asked. */
+  legs?: { x: number; z: number; push: boolean } | null;
   /** Getting up on something, over a railing (acts.ts). */
   act: Act | null;
 };
@@ -42,7 +44,7 @@ export type Mover = Place & {
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it; `wind`: how long his knees bend before it, s. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 18, stop: 18, back: 30, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 15, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 14, stop: 15, back: 20, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 15, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 /** How fast time goes for the player's own character: the development page's slow motion; 1 in the game. */
@@ -54,6 +56,10 @@ const EARLY = 0.12;
 const LATE = 0.09;
 /** How soon he turns as fast as he does, a second. */
 const TURN_EASE = 13;
+/** How much faster or slower than his legs he may go, m/s. */
+export const LEAD = { by: 1.6 };
+/** How much of his push he has with both feet off the ground in a stride. */
+const FLIES = 0.25;
 /** How fast he slows down onto steps, m/s²: his feet find the first treads. */
 const EDGE = 8;
 /** How fast a wall he drops beside pushes him clear of it, and a gate that shuts pushes him out of it, m/s. */
@@ -221,8 +227,15 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   const along = want.x * m.vx + want.z * m.vz;
   const fast = Math.hypot(m.vx, m.vz);
   const legs = asked === 0 ? MOVES.stop : along < -0.01 ? MOVES.back : fast > top + 0.1 ? steep > 0 ? EDGE : MOVES.stop : MOVES.start;
-  const most = (m.grounded ? legs : asked > 0 ? MOVES.air : 0) * dt;
-  const k = gap > most ? most / gap : 1;
+  // (Both feet off the ground in a stride, he goes on as he went.)
+  const most = (m.grounded ? legs * (m.legs && !m.legs.push ? FLIES : 1) : asked > 0 ? MOVES.air : 0) * dt;
+  let k = gap > most ? most / gap : 1;
+  // (It is his feet that move him: he gets only so far ahead of what his legs do.)
+  if (m.legs && m.grounded) {
+    const off = (s: number) => Math.hypot(m.vx + ax * s - m.legs!.x, m.vz + az * s - m.legs!.z);
+    const far = Math.max(LEAD.by, off(0));
+    for (let i = 0; i < 6 && off(k) > far; i++) k *= 0.6;
+  }
   let vx = m.vx + ax * k;
   let vz = m.vz + az * k;
 
@@ -329,7 +342,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
     facing += Math.sign(turn) * Math.min(Math.abs(turn) * (1 - Math.exp(-TURN_EASE * dt)), (grounded ? MOVES.turn : MOVES.turn / 2) * dt);
     facing = turnTo(0, facing);
   }
-  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: grounded || wind > 0 ? wind : 0, goX: want.x, goZ: want.z, act: null };
+  return { x: at.x, y, z: at.z, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: grounded || wind > 0 ? wind : 0, goX: want.x, goZ: want.z, ...(m.legs ? { legs: m.legs } : {}), act: null };
 }
 
 /** Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's; `gate`: whether it lets him through. */

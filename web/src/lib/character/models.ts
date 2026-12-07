@@ -5,7 +5,8 @@ import type { Figure } from '@stargate/shared';
 import man from '../../assets/characters/man.glb?url';
 import motion from '../../assets/characters/motion.bin?url';
 import woman from '../../assets/characters/woman.glb?url';
-import { motionOf, setMotion } from './anim/motion.ts';
+import { setMotion } from './anim/motion.ts';
+import { reader } from './reader.ts';
 import { loadModel, type Model } from './rig/model.ts';
 
 const FILES: Record<Figure, string> = { man, woman };
@@ -19,7 +20,7 @@ let moves: Promise<void> | null = null;
 async function loadMotion() {
   const answer = await fetch(motion);
   if (!answer.ok) throw new Error(`motion: ${answer.status}`);
-  setMotion(motionOf(await answer.arrayBuffer()));
+  setMotion(await reader.motion(await answer.arrayBuffer()));
 }
 
 /** A figure's model; null while it loads. */
@@ -30,7 +31,7 @@ export function modelFor(figure: Figure): Model | null {
   const asked = loading.get(figure);
   if (asked === undefined || performance.now() - asked > AGAIN) {
     loading.set(figure, performance.now());
-    loadModel(FILES[figure]).then(
+    loadModel(FILES[figure], reader.model).then(
       (m) => loaded.set(figure, m),
       (e: unknown) => console.warn(e),
     );

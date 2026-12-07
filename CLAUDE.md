@@ -598,6 +598,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       hands and feet are on), anim/ (feet.ts the gait, feet that stay put, each step made in the world, `putDown`; holds.ts; gestures.ts; acts.ts the climbs' keys,
                       `inReach`; motion.ts + recorded.ts walking and running as recorded (assets/characters/motion.bin, made by scripts/motion.ts from
                       CMU's free recordings): the moment nearest his legs and his way picked live, `Ease` from one way of moving to another;
+                      footing.ts feet that never slide: down, the part of the sole on the ground still, or in the air (the owner's rule: his feet move
+                      him, `driven`); reader.ts the models and recordings read in a worker;
                       springs.ts the pack and the hair; body.ts `walked`: all of it, each beat,
                       nothing starting or stopping at once: `FOLLOWS`, `chase`), effects.ts + glEffects.ts +
                       features/CharacterTraces.tsx (boot prints, dust, snow, splashes, breath), glPerson.ts (a layer of the scene's canvas

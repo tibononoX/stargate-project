@@ -4,6 +4,7 @@
 // Every recording put on our skeleton (rig/skeleton.ts: standing straight, arms down), 30 moments a second.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { RAD, arc, cross, dot, facing, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, scale as scaled, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
+import { BODY } from '../src/lib/character/anim/feet.ts';
 import { KEPT, WIDTH, jointAt, type MotionHead } from '../src/lib/character/anim/motion.ts';
 import { BONE, REFERENCE_JOINTS } from '../src/lib/character/rig/skeleton.ts';
 
@@ -166,6 +167,7 @@ for (const subject of ['16', '127', '09']) {
     const heading = headings[c]!;
     const from = out.length / WIDTH;
     const rows: number[][] = [];
+    const soles: V3[][][] = [];
     const high: number[] = [];
     for (let i = 0; i < all.length; i += STEP) {
       const m = all[i]!;
@@ -205,9 +207,31 @@ for (const subject of ['16', '127', '09']) {
       for (const side of [0, 1]) if (down[c]![side]![i]) high.push(jointAt(turns, [0, (hips[1] - floors[c]!) * scale, 0], side ? BONE.rightToes : BONE.leftToes)[1] - REFERENCE_JOINTS[BONE.leftToes]![1]);
       if (row.length !== WIDTH || row.some((v) => Math.abs(v) > 32767 || Number.isNaN(v))) throw new Error(`${name} ${i}: ${row.length} ${Math.max(...row.map(Math.abs))}`);
       rows.push(row);
+      // Where the parts of each sole are (a heel, a ball, the toes' tip), the hips' height still theirs.
+      const spin = turnY(heading[i]!);
+      const root: V3 = [x[i]!, 0, z[i]!];
+      soles.push(['left', 'right'].map((s) => {
+        const at = (b: 'Foot' | 'Toes') => add(root, turn(spin, jointAt(turns, [off[0], (hips[1] - floors[c]!) * scale, off[2]], BONE[`${s}${b}` as 'leftFoot'])));
+        const on = (b: 'Foot' | 'Toes', p: V3) => add(at(b), turn(spin, turn(turns[KEPT.indexOf(`${s}${b}` as 'leftFoot')]!, p)));
+        return [on('Foot', [0, -BODY.ankle, -BODY.heel]), on('Foot', [0, -BODY.ankle, BODY.ball]), on('Toes', [0, -0.02, BODY.toe - BODY.ball])];
+      }));
     }
     // (His ankles and boots are not theirs: his hips as high as puts his soles on the ground.)
-    const over = Math.round(part(high, 0.6) * 3000);
+    const lower = part(high, 0.6);
+    const over = Math.round(lower * 3000);
+    // A foot is down while a part of its sole is near the ground and hardly moves over it.
+    const feet = [0, 1].map((side) => {
+      const raw = soles.map((_, i) => [0, 1, 2].some((p) => {
+        const [a, b] = [Math.max(0, i - 1), Math.min(soles.length - 1, i + 1)];
+        const [from, to] = [soles[a]![side]![p]!, soles[b]![side]![p]!];
+        return soles[i]![side]![p]![1] - lower < 0.03 && (Math.hypot(to[0] - from[0], to[2] - from[2]) * RATE) / (b - a) < 0.85;
+      }));
+      // (Neither a blink of it nor a gap.)
+      return raw.map((v, i) => (raw[i - 1] === raw[i + 1] && raw[i - 1] !== undefined ? raw[i - 1]! : v));
+    });
+    rows.forEach((row, i) => (row[6] = (feet[0]![i] ? 1 : 0) + (feet[1]![i] ? 2 : 0)));
+    const share = (f: boolean[]) => ((f.filter(Boolean).length / f.length) * 100).toFixed(0);
+    console.log(name, 'feet down', feet.map(share).join(' '), '% of the time');
     for (const row of rows) out.push(...row.map((v, k) => (k === 3 ? v - over : v)));
     head.clips.push({ name, from, count: out.length / WIDTH - from });
   }

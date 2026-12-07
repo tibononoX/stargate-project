@@ -2,7 +2,7 @@
 // him or her jumps whatever keys are mashed, there and on the game's own grounds.
 import { planetEnvironment, type Environment, type Figure } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CALM, walkerAt, walked } from '../src/lib/character/anim/body.ts';
+import { CALM, driven, walkerAt, walked } from '../src/lib/character/anim/body.ts';
 import { DUCK, RADIUS, TALL, ceilingAt, groundOf, inWay, onScreen, sidesAt, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
 import { STILL, moved, standing, type Input, type Mover } from '../src/lib/character/moves.ts';
 import { length, sub } from '../src/lib/character/rig/math.ts';
@@ -117,7 +117,7 @@ describe('whatever keys are mashed', () => {
         const worst = { him: 0, hips: 0, head: 0, hands: 0, feet: 0 };
         for (let i = 0; i < 60 * 60; i++) {
           const [was, before] = [m, w];
-          m = moved(m, next(), g, 1 / 60);
+          m = moved(driven(m, w), next(), g, 1 / 60);
           w = walked(w, m, g, 1 / 60, false, CALM);
           expect(w.skin.every(Number.isFinite)).toBe(true);
           // (A metre a second is 1.7 cm a beat.)

@@ -17,7 +17,8 @@ import { BODY, EVEN, STAIR_STRIDE, comeDown, footAtHome, gaitOf, heelFor, home, 
 import { GESTURES, IDLE, gestured, intoGesture, type GestureName } from './gestures.ts';
 import { MANNERS, airFoot, airHold, crouchedHold, easyHold, goingHold, shares, type Manner } from './holds.ts';
 import { motionNow } from './motion.ts';
-import { easeFrom, eased2, easedOn, goingFrom, legsOf, overIn, played, recordedBody, settles, type Ease, type Going, type Recorded } from './recorded.ts';
+import { easeFrom, easedOn, footed, goingFrom, legsOf, played, recordedBody, settles, type Ease, type Going, type Recorded } from './recorded.ts';
+import type { Footing } from './footing.ts';
 import { swung, type Swings } from './springs.ts';
 
 /** What is round him that he answers to: the wind at him (m/s), how cold it is (°C), sand, hail or heavy rain in the air (0 to 1), how long since the gate burst open before him (s), what he looks at. */
@@ -88,6 +89,8 @@ export type Walker = {
   ease: Ease | null;
   /** How his pose was going on. */
   goes: Going | null;
+  /** How each foot holds the ground (footing.ts); none: his gait has them, and they are there. */
+  footings: readonly [Footing | null, Footing | null];
   swings: Swings | null;
   random: number;
   /** Nothing of him moves but his breath. */
@@ -127,6 +130,8 @@ const STOPPED = 45;
 /** Landing on his way this fast, m/s, he runs on from one foot. */
 const RUNS_ON = 1.3;
 
+/** Him with what his legs do, for the rules (moves.ts): it is his feet that move him. */
+export const driven = (m: Mover, w: Walker): Mover => ({ ...m, legs: w.recorded ? { x: w.recorded.goes.x * w.model.size, z: w.recorded.goes.z * w.model.size, push: w.feet[0].planted || w.feet[1].planted } : null });
 /** Walking and running as recorded: on in the game; off, by the gait worked out here (the development page's switch). */
 export const RECORDED = { on: true };
 /** Nothing to step on, off or into just round him. */
@@ -176,7 +181,7 @@ export function walkerAt(at: Mover, ground: Ground, model: Model, who = model.na
   const pose = posed(model, { x: at.x, y: at.y, z: at.z, facing: at.facing }, hold, feet);
   const swings = swung(model, pose, null, 0);
   const follows = Object.fromEntries(FOLLOWS.map((f) => [f, eased(f === 'hips' || f === 'shoulders' ? m.facing : f === 'low' && m.crouched ? 1 : 0)])) as Follows;
-  return { model, manner, phase: 0, beat: 0, moving: false, pace: 0, hurry: 0, feet, follows, last: { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing }, ax: 0, az: 0, rising: 0, apart: 0, lead: 0, fell: 0, grounded: true, dip: 0, dipping: 0, hard: 0, time: 0, onto: 1, shift: 0.9, gesture: null, tired: 0, breath: 0, acts: false, act: 0, held: [false, false], before: null, hold, pushed: [0, 1].map(() => [eased(), eased(), eased()] as const), recorded: null, ease: null, goes: null, swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, hipsV: [0, 0, 0], skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
+  return { model, manner, phase: 0, beat: 0, moving: false, pace: 0, hurry: 0, feet, follows, last: { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing }, ax: 0, az: 0, rising: 0, apart: 0, lead: 0, fell: 0, grounded: true, dip: 0, dipping: 0, hard: 0, time: 0, onto: 1, shift: 0.9, gesture: null, tired: 0, breath: 0, acts: false, act: 0, held: [false, false], before: null, hold, pushed: [0, 1].map(() => [eased(), eased(), eased()] as const), recorded: null, ease: null, goes: null, footings: [null, null], swings, random: (seed * 2654435761) >>> 0, atRest: true, pose, hipsV: [0, 0, 0], skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), did: [] };
 }
 
 const plus = (b: Bend, forward: number, left = 0, roll = 0): Bend => [b[0] + forward, b[1] + left, b[2] + roll];
@@ -242,9 +247,9 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   if (motion && dt > 0 && m.grounded && m.wind === 0 && !m.crouched && w.follows.low.v < 0.2 && openGround(g, m) && (w.recorded ? !settles(w.recorded, m, motion) : goes > 0.3 && speed > 0.02)) {
     const { r, cut } = played(w.recorded, m, motion, dt, () => legsOf(w.pose, w.goes, m.facing, at.y, size));
     const anew = cut || !w.recorded;
-    const body = recordedBody(r, motion, model, g, m, dt, anew ? null : easedOn(w.ease, dt));
-    const eases = anew ? easeFrom(w.pose, w.goes, body.pose, body.goes, dt) : body.e;
-    const pose = eased2(model, body.pose, eases, (x, z) => surfaceAt(ground, x, z, at.y + 0.3));
+    const body = recordedBody(r, motion, model, g, m, dt);
+    const eases = anew ? easeFrom(w.pose, w.goes, body.pose, body.goes, dt) : easedOn(w.ease, dt);
+    const { pose, footings } = footed(model, body.pose, eases, w.footings, w, body.down, body.goes.ankles, body.until, anew, (x, z) => surfaceAt(ground, x, z, at.y + 0.3), dt, eases !== null && eases.gone < CARRIES);
     const runs = speed > 2.2;
     const force = Math.max(runs ? STRIKE : 0, mix(0.1, 0.88, between(0.4, 6, speed)));
     const feet = w.feet.map((f, i): Foot => {
@@ -252,21 +257,20 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
       const [foot, ball] = [side ? BONE.rightFoot : BONE.leftFoot, side ? BONE.rightToes : BONE.leftToes];
       const [ankle, toes, ahead] = [scale(pose.at[foot]!, 1 / size), scale(pose.at[ball]!, 1 / size), turn(pose.turns[foot]!, [0, 0, 1])];
       const heading = Math.atan2(ahead[0], ahead[2]);
-      // (Not while it is still on its way down from how he moved before.)
-      const planted = body.down[side] && (f.planted || overIn(eases, side) < 0.04 * size);
+      const { down: planted, part } = footings[side];
       const on = planted && f.planted && w.recorded ? f.on : { x: toes[0] - Math.sin(heading) * BODY.ball, y: surfaceAt(g, toes[0], toes[2], m.y + 0.35), z: toes[2] - Math.cos(heading) * BODY.ball, grade: f.on.grade };
-      // (Walking, the heel comes down before the sole: `u` says it has.)
-      const heel = !runs && !planted && !f.planted && (f.u > 0 || body.soon[side]);
-      if (heel && f.u === 0) did.push({ kind: 'step', at: world(on), force, side, part: 'heel' });
+      // (Walking, the heel comes down before the sole: `u` says the sole has.)
+      const flat = planted && (runs || (f.planted && (!w.recorded || part > 0 || f.u > 0)));
+      if (flat && f.planted && w.recorded && f.u === 0 && !runs) did.push({ kind: 'step', at: world(on), force, side, part: 'ball' });
       if (planted && !f.planted) {
-        did.push({ kind: 'step', at: world(on), force, side, part: runs || f.u > 0 ? 'ball' : 'heel' });
+        did.push({ kind: 'step', at: world(on), force, side, part: flat ? 'ball' : 'heel' });
         if (runs || side === 0) did.push({ kind: 'gear', at: w.pose.at[BONE.upperChest]!, force, side });
       } else if (!planted && f.planted) did.push({ kind: 'push', at: world(on), force, side, part: 'ball' }, { kind: 'cloth', at: w.pose.at[0]!, force, side });
-      return { ...f, x: ankle[0], y: ankle[1], z: ankle[2], heading, slope: Math.asin(clamp(ahead[1], -1, 1)), bend: 0, planted, on, aim: on, u: heel ? 1 : 0, from: null };
+      return { ...f, x: ankle[0], y: ankle[1], z: ankle[2], heading, slope: Math.asin(clamp(ahead[1], -1, 1)), bend: 0, planted, on, aim: on, u: flat ? 1 : 0, from: null };
     }) as [Foot, Foot];
     const swings = swung(model, pose, w.swings, dt, scene.wind);
     for (const f of FOLLOWS) follows[f] = eased(f === 'hips' || f === 'shoulders' ? r.heading : f === 'goes' ? speed : 0);
-    return { ...w, recorded: body.r, ease: eases, goes: goingFrom(w.pose, pose, dt), pose, feet, follows, swings, skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), hipsV: scale(sub(pose.at[0]!, w.pose.at[0]!), 1 / dt), time, tired, breath, moving: true, pace: speed, hurry: 0, grounded: true, rising: 0, fell: 0, dip: 0, dipping: 0, hard: 0, gesture: null, shift: 2, before: null, acts: false, held: [false, false], last, ax: 0, az: 0, phase: 0, beat: 0, atRest: false, did };
+    return { ...w, recorded: body.r, ease: eases, footings, goes: goingFrom(w.pose, pose, dt), pose, feet, follows, swings, skin: skinOf(model, pose.turns, pose.at[0]!, swings.turns), hipsV: scale(sub(pose.at[0]!, w.pose.at[0]!), 1 / dt), time, tired, breath, moving: true, pace: speed, hurry: 0, grounded: true, rising: 0, fell: 0, dip: 0, dipping: 0, hard: 0, gesture: null, shift: 2, before: null, acts: false, held: [false, false], last, ax: 0, az: 0, phase: 0, beat: 0, atRest: false, did };
   }
   const left = w.recorded !== null;
   if (left) {
@@ -609,15 +613,17 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   hold = gestured(hold, pose, GESTURES.shield, shielded, time, size);
   const resting = FOLLOWS.every((f) => Math.abs(follows[f].d) < (f === 'on' ? 0.02 : f === 'left' || f === 'up' ? 0.03 : 2e-3));
   const quiet = m.grounded && !moving && pace < 0.02 && !before && Math.abs(dip) < 5e-4 && hard === 0 && !gesture && chilled < 0.01 && shielded < 0.01 && tired < 0.25 && gust < 9 && resting && feet.every((f) => f.planted && Math.abs(f.slope) < 0.01);
-  return finish({ ...w, phase, beat, moving, pace, hurry, feet, follows, last: { ...last, carried }, ax, az, rising, apart, lead, fell, grounded: m.grounded, dip, dipping, hard, time, onto, shift, gesture, tired, breath, before, random, did }, spot, hold, legs, dt, scene, quiet, climbed, clearOfWalls(ground, at), left || ((lead !== w.lead || Math.abs(apart - w.apart) > 0.2) && w.follows.air.v > 0.1));
+  return finish({ ...w, phase, beat, moving, pace, hurry, feet, follows, last: { ...last, carried }, ax, az, rising, apart, lead, fell, grounded: m.grounded, dip, dipping, hard, time, onto, shift, gesture, tired, breath, before, random, did }, spot, hold, legs, dt, scene, quiet, climbed, clearOfWalls(ground, at), left || ((lead !== w.lead || Math.abs(apart - w.apart) > 0.2) && w.follows.air.v > 0.1), (x, z) => surfaceAt(ground, x, z, at.y + 0.02));
 }
 
 /** A foot this far from where it was going, m, has jumped. */
 const JUMPS = 0.25;
+/** For this long after he goes over to another way of moving, a foot holds until the other is down, s. */
+const CARRIES = 0.2;
 /** How fast a hand gives way to what is there. */
 const PUSHED = 26;
 /** His pose from his hold, what swings on him with it; `cut`: into an act, or out of one: his hips go on from where they were, as fast. */
-function finish(w: Walker, spot: { x: number; y: number; z: number; facing: number }, hold: Hold, feet: readonly [FootAt, FootAt], dt: number, scene: Scene, quiet: boolean, cut: boolean, clear?: (p: V3) => V3, left = false): Walker {
+function finish(w: Walker, spot: { x: number; y: number; z: number; facing: number }, hold: Hold, feet: readonly [FootAt, FootAt], dt: number, scene: Scene, quiet: boolean, cut: boolean, clear?: (p: V3) => V3, left = false, under: (x: number, z: number) => number = () => -Infinity): Walker {
   const { follows } = w;
   const slips = ['slipX', 'slipY', 'slipZ'] as const;
   const was = w.pose.at[0]!;
@@ -637,18 +643,34 @@ function finish(w: Walker, spot: { x: number; y: number; z: number; facing: numb
   let eases = left ? anew() : easedOn(w.ease, dt);
   // (Into an act his hips are eased already: `slips`.)
   if (cut && eases) eases = { ...eases, hips: { ...eases.hips, x: [0, 0, 0], v: [0, 0, 0] } };
-  // (On steps a heel may lie over the edge of the one before: a foot that is down is no higher than where it stands.)
   const { size } = w.model;
-  const shown = () => (eases ? eased2(w.model, own, eases, (_x, _z, side) => (w.feet[side].planted ? Math.min(w.feet[side].on.y * size, own.at[side ? BONE.rightFoot : BONE.leftFoot]![1] - BODY.ankle * size) : -Infinity)) : own);
-  let pose = shown();
-  // (A foot suddenly needed elsewhere, as he lands on steps or is stopped: it goes there, rather than be there.)
   const { goes } = w;
-  if (!left && dt > 0 && goes && [BONE.leftFoot, BONE.rightFoot].some((b, side) => length(sub(pose.at[b]!, add(w.pose.at[b]!, goes.ankles[side]!, dt))) > JUMPS)) {
-    eases = anew();
-    pose = shown();
+  let pose = own;
+  let footings = w.footings;
+  const jumped = (p: Posed) => dt > 0 && goes !== null && [BONE.leftFoot, BONE.rightFoot].some((b, side) => length(sub(p.at[b]!, add(w.pose.at[b]!, goes.ankles[side]!, dt))) > JUMPS);
+  let jumps = !footings[0] && jumped(own);
+  if (dt > 0 && (left || eases || footings[0] || jumps)) {
+    // (A foot suddenly needed elsewhere, as he lands on steps or is stopped, goes there, rather than be there. On steps a
+    // heel may lie over the edge of the one before: a foot that is down is as high as where it stands.)
+    if (jumps && !left) eases = anew();
+    const top = (x: number, z: number, side: 0 | 1) => {
+      const { planted, on } = w.feet[side];
+      return planted ? (on.y + on.grade[0] * (x / size - on.x) + on.grade[1] * (z / size - on.z)) * size : under(x, z);
+    };
+    const by = (side: 0 | 1): V3 => (w.feet[side].planted ? [0, 0, 0] : [w.last.vx * size, 0, w.last.vz * size]);
+    const step = () => footed(w.model, own, eases, w.footings, w, [w.feet[0].planted, w.feet[1].planted], [by(0), by(1)], [0.05, 0.05], left || jumps, top, dt);
+    let f = step();
+    if (!left && !jumps && jumped(f.pose)) {
+      jumps = true;
+      f = step();
+    }
+    pose = f.pose;
+    // (Until each is where his gait has it.)
+    const there = [BONE.leftFoot, BONE.rightFoot].every((b) => length(sub(pose.at[b]!, own.at[b]!)) < 0.004);
+    footings = !eases && there ? [null, null] : f.footings;
   }
   const swings = swung(w.model, pose, w.swings, dt, scene.wind);
-  return { ...w, ease: eases, goes: dt > 0 ? goingFrom(w.pose, pose, dt) : w.goes, hold, pose, pushed, hipsV: dt > 0 ? scale(sub(pose.at[0]!, was), 1 / dt) : w.hipsV, swings, skin: skinOf(w.model, pose.turns, pose.at[0]!, swings.turns), atRest: quiet && !eases && swings.calm };
+  return { ...w, ease: eases, footings, goes: dt > 0 ? goingFrom(w.pose, pose, dt) : w.goes, hold, pose, pushed, hipsV: dt > 0 ? scale(sub(pose.at[0]!, was), 1 / dt) : w.hipsV, swings, skin: skinOf(w.model, pose.turns, pose.at[0]!, swings.turns), atRest: quiet && !eases && !footings[0] && swings.calm };
 }
 
 function mixFoot(a: FootAt, b: FootAt, t: number): FootAt {

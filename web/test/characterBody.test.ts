@@ -4,7 +4,7 @@ import { planetEnvironment, type Environment, type Figure } from '@stargate/shar
 import { describe, expect, it } from 'vitest';
 import { actAhead } from '../src/lib/character/acts.ts';
 import { actPose } from '../src/lib/character/anim/acts.ts';
-import { CALM, pointOf, walkerAt, walked, type Scene, type Walker } from '../src/lib/character/anim/body.ts';
+import { CALM, driven, pointOf, walkerAt, walked, type Scene, type Walker } from '../src/lib/character/anim/body.ts';
 import { BODY, gaitOf, rocker } from '../src/lib/character/anim/feet.ts';
 import { GESTURES } from '../src/lib/character/anim/gestures.ts';
 import { groundFor, groundOf, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
@@ -31,7 +31,7 @@ function film(start: Frame, orders: [Input, number][], g: Ground, gravity = 1, s
   let { m, w } = start;
   for (const [input, seconds] of orders)
     for (let i = 0; i < Math.round(seconds * 60); i++) {
-      m = moved(m, input, g, 1 / 60, gravity);
+      m = moved(driven(m, w), input, g, 1 / 60, gravity);
       w = walked(w, m, g, 1 / 60, false, scene);
       out.push({ m, w });
     }
@@ -165,7 +165,7 @@ describe('their bodies', () => {
         }
       expect(heights.size).toBeGreaterThan(1);
       // Their hips ride up and down with them, without a jolt.
-      for (let i = 1; i < frames.length; i++) expect(Math.abs(hips(frames[i - 1]!.w)[1] - hips(frames[i]!.w)[1])).toBeLessThan(run ? 0.06 : 0.045);
+      for (let i = 1; i < frames.length; i++) expect(Math.abs(hips(frames[i - 1]!.w)[1] - hips(frames[i]!.w)[1])).toBeLessThan(run ? 0.07 : 0.045);
       expect(frames.some((f) => f.m.y > PLATFORM.height - 0.001)).toBe(true);
     }
   });

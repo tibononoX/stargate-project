@@ -175,8 +175,15 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
   is kept near them. A foot that is down stays there, heel, sole, then toes on the ground.
 - **No jump from one to another** (`Ease`): what differs fades in a moment, from the speed it had; into and out of the
   steps, jumps, crouching and climbs too.
+- **Feet that hold** (`anim/footing.ts`; the owner's rule: feet on the ground are what moves him, they don't slide): whatever says
+  where his feet should be, each is down, the part of its sole on the ground (heel, ball, toes) not moving, or in the air, clear
+  of it. Too far from where it should be, it steps there; his heel comes up for his leg to reach. Turning back, he brakes on
+  one foot until the other is down.
+- **His feet move him** (`body.ts` `driven`, `moves.ts` `LEAD`, `FLIES`): he speeds up, slows down and turns while a foot is down,
+  no harder than boots grip, and little ahead of what his legs do; both feet off the ground, he goes on as he went.
 - **The rules:** he walks at 1.5 m/s (1.7 before: nearly a run). Starting and stopping as slowly as a person does felt heavy
-  (the owner's word): he is at a run in a quarter of a second and turns back in a third (`MOVES`), and his body keeps up.
+  (the owner's word): he is at a run in a third of a second.
+- **Read in a worker** (`reader.ts`): the models and the recordings, off the page's thread as the game loads.
 - **Made to fit** (the owner's idea): the recordings straightened (markers sit crooked on people, and a mirrored recording
   leaned the other way), his hips between his hip joints, his arms by the way theirs point, clear of his vest, his hands
   at ease; the characters a centimetre broader at the shoulders, the vest's side pouches ahead of where the arms swing.
