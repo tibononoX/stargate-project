@@ -7,13 +7,13 @@ import { centreOf } from '../../lib/gateShine.ts';
 import { VortexRenderer } from '../../lib/glVortex.ts';
 import type { GateBox } from '../../lib/mount.ts';
 import { serverNow } from '../../lib/store.ts';
-import { VORTEX_DEFAULTS, type Medium, type VortexParams } from '../../lib/vortex.ts';
+import { VORTEX_DEFAULTS, type VortexParams } from '../../lib/vortex.ts';
 import { useGlCanvas } from '../useGlCanvas.ts';
 
 /** How much of its light blooms (lib/glBloom.ts), as the event horizon's does. */
 const VORTEX_BLOOM = 0.1;
 
-export function GateVortex({ gate, footing, view, lights, medium, veil = null, params = VORTEX_DEFAULTS, clock = serverNow }: { gate: GateBox; footing: Footing; view: { width: number; height: number }; lights: GateLights | undefined; medium: Medium; veil?: Veil | null; params?: VortexParams; clock?: () => number }) {
+export function GateVortex({ gate, footing, view, lights, sea = false, veil = null, params = VORTEX_DEFAULTS, clock = serverNow }: { gate: GateBox; footing: Footing; view: { width: number; height: number }; lights: GateLights | undefined; sea?: boolean; veil?: Veil | null; params?: VortexParams; clock?: () => number }) {
   const holder = useRef<HTMLDivElement>(null);
   const eye = useMemo(() => eyeOf(gate, footing), [gate.cx, gate.top, gate.size, footing]);
   useGlCanvas(
@@ -21,7 +21,7 @@ export function GateVortex({ gate, footing, view, lights, medium, veil = null, p
     VortexRenderer.create,
     (r, now) => {
       const vortex = lights?.vortex ?? null;
-      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing), view, dpr: window.devicePixelRatio || 1, medium, veil, params, soon: !!lights && lights.chevrons.length > 0 });
+      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing), view, dpr: window.devicePixelRatio || 1, sea, veil, params, soon: !!lights && lights.chevrons.length > 0 });
     },
     'vortex',
     undefined,

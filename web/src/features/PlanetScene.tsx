@@ -43,7 +43,6 @@ import { CharacterLayer } from './CharacterLayer.tsx';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
 import { GateVortex } from './gate/GateVortex.tsx';
-import { ROOM } from '../lib/vortex.ts';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
@@ -1149,7 +1148,7 @@ export function PlanetScene({
           <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={{ width, height }} aria-hidden="true" data-gl-z={3}>
             <SceneCanvas on compositor={compositor}>
               <SgcRamp gate={gate} view={view} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />
-              <GateVortex gate={gate} footing="sgc" view={view} lights={lights} medium={ROOM} />
+              <GateVortex gate={gate} footing="sgc" view={view} lights={lights} />
               {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} vortex={lights?.vortex ?? null} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
             </SceneCanvas>
           </div>
@@ -2242,7 +2241,7 @@ export function PlanetScene({
                 footing={env.mount}
                 view={view}
                 lights={lights}
-                medium={{ gravity: system.planet.gravity, air: airDensity, wind: breeze ? Math.cos(breeze.direction) * breeze.speed : 0, sea: realm === 'undersea' }}
+                sea={realm === 'undersea'}
                 veil={veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null}
               />
             )}

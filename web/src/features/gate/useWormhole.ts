@@ -3,7 +3,7 @@
 import type { GateState } from '@stargate/shared';
 import { useEffect, useRef, useState } from 'react';
 import { serverNow } from '../../lib/store.ts';
-import { OPEN_AT, VORTEX_DEFAULTS, clearOf, passageOf, type Passage, type Vortex } from '../../lib/vortex.ts';
+import { OPEN_AT, SHUTS, WHEN, clearOf, passageOf, type Passage, type Vortex } from '../../lib/vortex.ts';
 import { webgl2Available } from '../useGlCanvas.ts';
 import { OPEN } from './EventHorizon.tsx';
 
@@ -20,8 +20,8 @@ export type Wormhole = {
 /** Without WebGL2 the disc goes dark when the live app's did, ms from the closing. */
 const DARK = 2400;
 /** The art's disc comes once the foam hides it (as in the live app), and is gone before it tears, ms. */
-const COMES = VORTEX_DEFAULTS.whiteAt;
-const GOES = VORTEX_DEFAULTS.tearAt - 100;
+const COMES = WHEN.white;
+const GOES = SHUTS.white;
 
 /** `shown`: open or not, by hand; null: `gate`, at `now` (read again while a step of it runs). */
 export function useWormhole(gate: GateState | null, shown: boolean | null, now: number): Wormhole | null {
@@ -31,7 +31,7 @@ export function useWormhole(gate: GateState | null, shown: boolean | null, now: 
   const passage = shown === null ? passageOf(gate) : byHand;
   if (!passage) return null;
   const ms = (shown === null ? now : serverNow()) - passage.at;
-  if (passage.kind === 'closing' && ms >= VORTEX_DEFAULTS.goneAt) return null;
+  if (passage.kind === 'closing' && ms >= SHUTS.gone) return null;
   return {
     passage,
     disc: passage.kind === 'opening' ? ms >= COMES : ms < (webgl2Available() ? GOES : DARK),
@@ -53,7 +53,7 @@ function useShown(open: boolean | null): Passage | null {
   // Drawn again as its disc comes and goes.
   useEffect(() => {
     if (!passage || passage.at === -Infinity) return;
-    const steps = passage.kind === 'opening' ? [COMES, OPEN_AT] : [GOES, VORTEX_DEFAULTS.goneAt];
+    const steps = passage.kind === 'opening' ? [COMES, OPEN_AT] : [GOES, SHUTS.gone];
     const timers = steps.map((ms) => setTimeout(() => again((n) => n + 1), passage.at + ms + 10 - serverNow()));
     return () => timers.forEach(clearTimeout);
   }, [passage]);

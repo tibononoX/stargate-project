@@ -239,15 +239,12 @@ uniform vec2 u_side;
 uniform vec2 u_middle;
 uniform float u_long;
 uniform vec4 u_mask;
-// How far it has drawn back from the rim.
-uniform float u_rim;
 uniform vec3 u_white;
 uniform float u_soft;
 uniform float u_base;
 // The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
 uniform float u_azure;
-// How strong that light is, how many flecks.
-uniform vec2 u_round;
+uniform float u_flecks;
 uniform vec4 u_veil;
 ${ZERO_GLSL}
 out vec4 o;
@@ -273,17 +270,16 @@ void main() {
   float there = 1.0;
   float halo = 0.0;
   vec4 fleck = vec4(0.0);
-  if (u_mask.x < 3.0 || u_rim > 0.0) {
+  if (u_mask.x < 3.0) {
     float rag = torn(vec3(q, u_time * 0.5), 0.72);
     vec2 m = p - u_middle;
     vec2 sided = vec2(dot(m, u_side), u_long * dot(m, vec2(-u_side.y, u_side.x)));
     float d = u_mask.x + u_mask.y * length(sided) + u_mask.z * dot(p, u_side) + u_mask.w * 2.0 * rag;
-    if (u_rim > 0.0) d = min(d, (1.0 - u_rim - r) * 2.5 + 0.25 * rag);
     there = smoothstep(-0.02, 0.02, d);
     halo = smoothstep(-0.34, 0.0, d);
-    halo *= halo * 0.8 * u_round.x;
+    halo *= halo * 0.8;
     // The flecks: many near it, fewer further off, in clusters.
-    float near = u_round.y * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
+    float near = u_flecks * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
     if (near > 0.0) {
       float f = noise(vec3(q * 7.0, u_time * 1.6)) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
       float cut = mix(0.95, 0.56, near);

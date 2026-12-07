@@ -7,7 +7,7 @@ import { FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHAD
 import { requestProgram, resolveAll, type Program } from './glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
-import { discAt, glowOf, ownOf, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, WHEN, discAt, glowOf, ownOf, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The side of the small copy of the surface measured for its light (lib/horizonGlow.ts). */
 const METER_PX = 48;
@@ -195,11 +195,11 @@ export class HorizonRenderer {
     this.place(state.px, state.size, this.programs.phase);
     const { kind } = state.passage;
     const { ms } = state;
-    const when = state.vortex;
-    const settled = kind === 'opening' && ms >= when.calmAt;
+    const { later, flecks } = state.vortex;
+    const settled = kind === 'opening' && ms >= WHEN.calm + later;
     this.shown ??= { at: now, open: settled };
     const own = ownOf(state.passage.at, state.vortex);
-    const look = this.still ? null : discAt(kind, ms, own.params);
+    const look = this.still ? null : discAt(kind, ms, later);
     // Its light: the surface's own, measured; while it opens or closes, the foam's too.
     const calm = this.glow.glow();
     this.meter?.collect((at, avg) => {
@@ -212,7 +212,7 @@ export class HorizonRenderer {
     const p = state.params;
     if (!this.still && this.drawnAt > -Infinity) this.clock += (Math.min(now - this.drawnAt, 100) / 1000) * p.speed;
     this.drawnAt = now;
-    if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - when.whiteAt : Infinity, kind === 'closing' ? when.goneAt - ms : null);
+    if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - WHEN.white : Infinity, kind === 'closing' ? SHUTS.gone - ms : null);
     // (Found open, a player arriving: it fades in.)
     else this.alpha = this.shown.open ? horizonAlpha(now - this.shown.at, null) : 1;
     this.surface.bind();
@@ -225,7 +225,7 @@ export class HorizonRenderer {
     // (Its own glow swells as it closes, and as it settles.)
     const swollen = look && look.swell > 0 ? { ...p, glow: p.glow * (1 + 5 * look.swell), glowSize: p.glowSize * (1 - 0.65 * look.swell), thin: p.thin * (1 - 0.6 * look.swell) } : p;
     if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, state, now, veil);
-    if (look?.foam) this.drawFoam(this.programs.foam, look, state.ms, own, veil);
+    if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, flecks, veil);
     gl.bindVertexArray(null);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
     if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
@@ -268,7 +268,7 @@ export class HorizonRenderer {
   }
 
   /** The foam over it, or alone. */
-  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, veil: readonly [number, number, number, number]) {
+  private drawFoam({ program, u }: Program, look: DiscLook, ms: number, own: Own, flecks: number, veil: readonly [number, number, number, number]) {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -276,15 +276,14 @@ export class HorizonRenderer {
     gl.uniform1f(u.u_time!, (ms / 1000) * 1.1);
     gl.uniform1f(u.u_px!, 2 / this.px);
     gl.uniform1f(u.u_alpha!, this.alpha);
-    gl.uniform1f(u.u_patch!, own.params.patch);
+    gl.uniform1f(u.u_patch!, own.patch);
     gl.uniform1f(u.u_seed!, own.seed);
     gl.uniform2f(u.u_side!, Math.cos(own.side), Math.sin(own.side));
     gl.uniform2f(u.u_middle!, ...own.middle);
     gl.uniform1f(u.u_long!, own.long);
-    gl.uniform1f(u.u_rim!, look.rim);
     gl.uniform1f(u.u_soft!, look.soft);
     gl.uniform1f(u.u_azure!, look.azure);
-    gl.uniform2f(u.u_round!, own.params.fringe, own.params.flecks);
+    gl.uniform1f(u.u_flecks!, flecks);
     gl.uniform4f(u.u_mask!, ...look.mask);
     gl.uniform3f(u.u_white!, ...look.white);
     gl.uniform1f(u.u_base!, look.base);

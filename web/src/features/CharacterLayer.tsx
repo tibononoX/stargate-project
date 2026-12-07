@@ -20,7 +20,7 @@ import { STILL, moved, settled, standing, type Input, type Mover } from '../lib/
 import { stateOf, worthSaying } from '../lib/character/others.ts';
 import { touchHorizon } from '../lib/eventHorizon.ts';
 import { serverNow, useStore } from '../lib/store.ts';
-import { VORTEX_DEFAULTS, caught, inMedium, ownOf, type Vortex } from '../lib/vortex.ts';
+import { WHEN, caught, inSea, ownOf, type Vortex } from '../lib/vortex.ts';
 import { centreOf } from '../lib/gateShine.ts';
 import { shineOn, type Shine } from '../lib/gateShine.ts';
 import { cast, characterLight, lightKey, sunlightOf, uncast, type Casters, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
@@ -148,7 +148,7 @@ export function CharacterLayer({
   // The gate flares and bursts open: those before it start.
   useEffect(() => {
     const ms = vortex?.clear ? serverNow() - vortex.at : Infinity;
-    if (ms < VORTEX_DEFAULTS.burstAt) burst.current = performance.now() + VORTEX_DEFAULTS.flareAt - ms;
+    if (ms < WHEN.burst) burst.current = performance.now() + WHEN.flare - ms;
   }, [vortex]);
   const casters = useRef<Casters>({ all: new Map(), moved: 0 });
   const controls = useRef<Controls | null>(null);
@@ -244,7 +244,7 @@ export function CharacterLayer({
       // Through it; or into its back, the end of him.
       const behind = !trip && l.through.deadly && intoItsBack(m, input);
       // The vortex has him: nothing is left of him, for the others either.
-      if (l.vortex?.clear && caught(m, centreOf(g.footing), serverNow() - l.vortex.at, ownOf(l.vortex.at, inMedium(VORTEX_DEFAULTS, { sea: l.undersea })))) {
+      if (l.vortex?.clear && caught(m, centreOf(g.footing), serverNow() - l.vortex.at, inSea(ownOf(l.vortex.at), l.undersea))) {
         const left: Trip = { kind: 'gone', at: now, crossed: null, behind: true };
         lastEntry = null;
         void l.through.enter('vortex').then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
