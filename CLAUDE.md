@@ -280,7 +280,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       foley.ts (the characters' sounds, the owner's request, 2026-12-07; pure: what each cue of lib/character/cues.ts
                       sounds like: `underfoot` the ground by wet and cold, `whereOf`, WALK_LEVEL under a light wind, BODY without air;
                       engine.ts `cue`, a track of its own, MAX_FOLEY; audio.ts listens), foleySounds.ts (each a strip of takes made in
-                      the worker: GROUNDS; a new SurfaceKind needs its sound there);
+                      the worker: GROUNDS; a new SurfaceKind needs its sound there; every ground and what it does, for the procedural
+                      generation's rework: docs/GROUNDS.md);
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tester web/sound.html (src/tuner/sound/, not built; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or

@@ -1,5 +1,6 @@
 // The characters' sounds (lib/ambience/foley.ts: what plays; foleySounds.ts: how it is made): every ground its own, changed by
 // wet and cold, through the place as every other sound.
+import { readFileSync } from 'node:fs';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { SURFACES, type CharacterCue } from '../src/lib/character/cues.ts';
@@ -62,6 +63,17 @@ describe('what is under the boots', () => {
     const creak = (celsius: number) => underfoot('snow', 0, celsius).find(([on]) => on === 'coldSnow')?.[1] ?? 0;
     expect(creak(-4)).toBe(0);
     expect(creak(-12)).toBeGreaterThan(creak(-8));
+  });
+});
+
+describe('docs/GROUNDS.md', () => {
+  it('has every ground, as loud as it is', () => {
+    const rows = readFileSync(new URL('../../docs/GROUNDS.md', import.meta.url), 'utf8').split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
+    for (const on of MATERIALS) {
+      const row = rows.find((cells) => cells.length === 6 && cells[1] === '`' + on + '`');
+      expect(row, `${on}: add it to docs/GROUNDS.md`).toBeDefined();
+      expect(Number.parseFloat(row![4]!), on).toBe(GROUND_DB[on]);
+    }
   });
 });
 
