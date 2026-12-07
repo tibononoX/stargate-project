@@ -140,7 +140,8 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   const balance = g.panner(0);
   byBlock(balance.pan);
-  chain(out, balance, outs.dry);
+  chain(out, balance);
+  g.rounded(balance, outs.dry);
   const hissHigh = g.filter('lowpass', 8000);
   const hiss = g.gain();
   chain(hissHigh, hiss, out);
@@ -230,7 +231,8 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       }
       // Far off over open water the rain has no thrum under its hiss: nothing there to drum on.
       const open = p.water ?? 0;
-      for (const body of bodies) to(body.frequency, 60 * 8 ** open, t);
+      // (Nor one to be heard under a violent wind's roar and howl: what is heard there is its hiss and its drops.)
+      for (const body of bodies) to(body.frequency, Math.max(60 * 8 ** open, 60 * 9 ** (p.fury ?? 0)), t);
       const film = p.puddle ?? 0;
       [open * (0.35 + 0.25 * r), 0.6 * open * clamp01((r - 0.08) / 0.5), 0.55 * open * clamp01((r - 0.5) / 0.4), film * (0.4 + 0.35 * r), 0.6 * film * clamp01((r - 0.4) / 0.4)].forEach((loud, i) => {
         const field = water[i]!.on(loud > 0.01, t);
@@ -241,8 +243,8 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       const pours = muffled * (p.deluge ?? 0) * r;
       const masses = deluge.on(pours > 0.01, t);
       if (masses) {
-        to(masses.gain.gain, 0.4 * pours, t);
-        to(masses.drum.gain, 0.7 * pours, t);
+        to(masses.gain.gain, 0.4 * pours * (1 - 0.5 * (p.fury ?? 0)), t);
+        to(masses.drum.gain, 0.7 * pours * (1 - 0.7 * (p.fury ?? 0)), t);
       }
       const sleet = ticks.on((p.sleet ?? 0) > 0, t);
       if (sleet) to(sleet.gain, 1.5 * (p.sleet ?? 0), t);

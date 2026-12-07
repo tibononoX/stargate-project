@@ -2,7 +2,7 @@
 // ordinary gale, a roar and a howl that follow every gust, blows as the gusts land, things flying and falling.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, seededRandom, windAt, windSpeed, type Environment, type Weather } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { bedsOf, conditionsAt, furyOf, hitsBetween, sheetOf, tempestHits, thundersBetween, type Conditions } from '../src/lib/ambience/score.ts';
+import { bedsOf, conditionsAt, furyOf, hitsBetween, rainInFury, sheetOf, tempestHits, thundersBetween, type Conditions } from '../src/lib/ambience/score.ts';
 import { TEMPEST_SECONDS, overGale, shaken, tempestEvent, tempestLevel, tempestLoop, type TempestEvent } from '../src/lib/ambience/tempest.ts';
 import { roundOff } from '../src/lib/ambience/kit.ts';
 import { howlAt } from '../src/lib/ambience/tempestVoices.ts';
@@ -107,13 +107,17 @@ describe("the wind's change on what falls", () => {
     expect(sheetOf(100, 50, 1)).toBeCloseTo(7, 9);
   });
 
-  it('reaches the rain and the hail of any storm, the same for both, from the side the wind blows from', () => {
+  it('reaches the rain and the hail of any storm, from the side the wind blows from', () => {
     for (const power of [1, 5]) {
       const heard = Array.from({ length: 120 }, (_, t) => when(power, NOW + t * 1000)).map((c) => ({ c, rain: bed(c, 'rain')!.params, hail: bed(c, 'hail')!.params }));
-      for (const { rain, hail } of heard) expect([hail.sheet, hail.next, hail.lean]).toEqual([rain.sheet, rain.next, rain.lean]);
+      for (const { rain, hail } of heard) {
+        expect(hail.lean).toBe(rain.lean);
+        if (power === 1) expect([hail.sheet, hail.next]).toEqual([rain.sheet, rain.next]);
+      }
       const rising = heard.reduce((a, b) => (b.c.change.now > a.c.change.now ? b : a));
       const dropping = heard.reduce((a, b) => (b.c.change.now < a.c.change.now ? b : a));
-      expect(rising.rain.sheet! - dropping.rain.sheet!).toBeGreaterThan(power === 1 ? 4 : 8);
+      expect(rising.rain.sheet! - dropping.rain.sheet!).toBeGreaterThan(4);
+      expect(rising.hail.sheet! - dropping.hail.sheet!).toBeGreaterThan(power === 1 ? 4 : 8);
       // A gust still upwind: more of it on that side.
       const coming = heard.reduce((a, b) => (b.c.change.upwind - b.c.change.downwind > a.c.change.upwind - a.c.change.downwind ? b : a));
       expect(Math.sign(coming.rain.lean!)).toBe(-Math.sign(Math.cos(coming.c.wind.direction)));
@@ -121,7 +125,22 @@ describe("the wind's change on what falls", () => {
     }
   });
 
-  it("rounds off the hail's peaks alone", () => {
+  it("keeps a violent storm's rain heard all the time, its waves only adding to it; an ordinary one's as it was", () => {
+    const still = { sheet: 0, next: 0, lean: 0 };
+    expect(rainInFury(0, 60, { sheet: -3, next: 4, lean: 0.2 })).toEqual({ level: 1, steady: 0, sheeting: { sheet: -3, next: 4, lean: 0.2 } });
+    expect(20 * Math.log10(rainInFury(1, 50, still).level)).toBeCloseTo(7, 0);
+    expect(rainInFury(1, 50, { ...still, sheet: -6 }).sheeting.sheet).toBeCloseTo(0, 9);
+    expect(rainInFury(1, 50, { ...still, sheet: 7 }).sheeting.sheet).toBeGreaterThan(5);
+    // Over three minutes of the worst storm: never more than 2 dB between its quietest and its loudest but for the waves, always well over an ordinary downpour.
+    const levels = Array.from({ length: 180 }, (_, t) => bed(when(5, NOW + t * 1000), 'rain')!);
+    const db = levels.map((b) => 20 * Math.log10(b.level));
+    expect(Math.max(...db) - Math.min(...db)).toBeLessThan(5);
+    for (const b of levels) expect(b.params.sheet).toBeGreaterThan(-1);
+    const ordinary = Array.from({ length: 180 }, (_, t) => bed(when(1, NOW + t * 1000), 'rain')!.level);
+    expect(Math.min(...levels.map((b) => b.level))).toBeGreaterThan(2 * Math.max(...ordinary));
+  });
+
+  it("rounds off the hail's and the rain's peaks alone", () => {
     for (const v of [0, 0.2, -0.5]) expect(roundOff(v)).toBe(v);
     expect(roundOff(0.6)).toBeLessThan(0.6);
     expect(roundOff(-4)).toBeGreaterThan(-0.901);

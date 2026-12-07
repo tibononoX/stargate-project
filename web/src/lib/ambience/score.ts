@@ -7,7 +7,7 @@ import { activity, chorusPace, songOf, type Chorus, type Drone, type LifeMoment,
 import { auroraStrike, boomStrike, caveStrike, chimeStrike, eventsPerMinute, geyserStrike, iceStrike, seaIce, snowStrike, surfSalt, surfWave, textureLevel, tempestStrike, tickStrike, tremorStrike, waveOf, woodStrike, type GroundMoment, type Strike, type Texture } from './ground.ts';
 import { auroraActivity, auroraOval } from '../aurora.ts';
 import { GALE, PLANTS, inWind, type Plant } from './plants.ts';
-import { shaken, tempestLevel } from './tempest.ts';
+import { overGale, shaken, tempestLevel } from './tempest.ts';
 import { airCutoff } from './thunder.ts';
 import type { Bolt, ThunderTuning } from './thunder.ts';
 import { SEA_DEPTH, WATER_SPEED, absorbOf, speedOfSound, type SoundWorld } from './world.ts';
@@ -210,6 +210,17 @@ function sheets(c: Conditions, fury: number): { sheet: number; next: number; lea
   return { sheet: of(c.change.now), next: of(c.change.soon), lean: Math.min(0.5, Math.max(-0.5, (of(c.change.upwind) - of(c.change.downwind)) / 14)) * -Math.cos(c.wind.direction) };
 }
 
+/**
+ * The rain of a violent wind (the owner, 2026-12-07: "I can't hear it enough in violent storms, it should be constant but amplify in
+ * waves like you did"): heard over it all the time, never thinning out in a lull or behind a gust, its sheets only adding to it.
+ * `level`: a factor on its loudness (7 dB in a 50 m/s wind, a little more as it blows); `steady`: the least of its usual swing left.
+ */
+export function rainInFury(fury: number, speed: number, sheeting: { sheet: number; next: number; lean: number }) {
+  const steady = Math.sqrt(clamp01(fury));
+  const kept = (dB: number) => (dB < 0 ? dB * (1 - steady) : Math.min(dB, 7 - 1.5 * steady));
+  return { level: 10 ** ((steady * (5.5 + 0.2 * overGale(speed))) / 20), steady, sheeting: { ...sheeting, sheet: kept(sheeting.sheet), next: kept(sheeting.next) } };
+}
+
 /** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const w = c.weather;
@@ -251,8 +262,9 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
       plant,
     });
   }
-  const rain = clamp01(w.rain * c.rainSwing);
-  // A violent wind flings it: harder in each gust, held off in the lulls.
+  const pours = rainInFury(violent.wind, speed, sheeting);
+  const rain = clamp01(w.rain * Math.max(c.rainSwing, pours.steady));
+  // A violent wind flings the hail: harder in each gust, held off in the lulls.
   const driven = Math.min(1.5, Math.max(0.6, c.wind.gust)) ** (0.4 * violent.wind);
   if (rain > 0.005) {
     const methane = w.liquid === 'methane' ? 1 : 0;
@@ -263,7 +275,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
       id: 'rain',
       voice: 'rain',
       // Heavy rain about 65 dB SPL: about -34 dB of full scale in the game (gameLevel), well under thunder.
-      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1) * downpour(w) * driven,
+      level: 0.16 * rain ** 0.75 * (methane ? 0.8 : 1) * downpour(w) * pours.level,
       params: {
         rain,
         gust: c.wind.gust,
@@ -276,12 +288,13 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
         methane,
         sleet: w.rain > 0 ? clamp01(w.sleet / w.rain) : 0,
         deluge: methane ? 0 : violent.rain,
-        ...sheeting,
+        fury: pours.steady,
+        ...pours.sheeting,
       },
     });
   }
   // A violent world's storm, past any ordinary gale (tempest.ts): the roar and the howl, the driven rain, the sky's growl.
-  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, ahead: c.windAhead, wet: rain, ...sheeting } });
+  if (violent.wind > 0) beds.push({ id: 'tempest', voice: 'tempest', level: tempestLevel(violent.wind, speed), params: { speed, ahead: c.windAhead, wet: rain, ...pours.sheeting } });
   if (violent.sky > 0) beds.push({ id: 'growl', voice: 'growl', level: 0.17 * violent.sky ** 0.7, params: {} });
   // Big drops from the leaves: under the rain, and after it while they are wet (and in a fog, a cloud forest's drip).
   const canopy = ground.leaves + 0.5 * cover.needles;
