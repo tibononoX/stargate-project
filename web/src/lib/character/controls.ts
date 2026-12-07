@@ -2,7 +2,7 @@
 // keyboard), running; Left Alt tapped to walk, and again to run; Shift held to sprint, which ends the walking (the owner's
 // request, 2026-12-07); Space to jump, C to crouch (not Ctrl: Ctrl+W closes the tab); or a controller if one is
 // connected: the left stick (its tilt the speed) or the cross, the left bumper to walk or run, the right trigger to sprint,
-// A (Cross) to jump, B (Circle) to crouch. Not while typing. The readings are pure (tested); `Controls` listens to the page.
+// A (Cross) to jump, B (Circle) to crouch. E or X (Square) uses the DHD he stands at. Not while typing. The readings are pure (tested); `Controls` listens to the page.
 import { STILL, type Input } from './moves.ts';
 
 const WAYS: Record<string, [number, number]> = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
@@ -10,15 +10,18 @@ const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight'];
 const WALK_KEY = 'AltLeft';
 const JUMP_KEY = 'Space';
 const CROUCH_KEY = 'KeyC';
+/** Uses what he stands at (the DHD). */
+const USE_KEY = 'KeyE';
 /** The keys he listens to (`KeyboardEvent.code`: where the key is, whatever the keyboard's letters). */
 export const isHis = (code: string) => Object.hasOwn(WAYS, code) || SPRINT_KEYS.includes(code) || code === JUMP_KEY || code === CROUCH_KEY;
 
 /** A stick's rest is never quite its middle: nothing below this, all of it a little before its end. */
 const DEAD = 0.18;
 const FULL = 0.95;
-/** A standard controller's buttons: A (Cross) and B (Circle), the left bumper, the right trigger, the cross (up, down, left, right). */
+/** A standard controller's buttons: A (Cross) and B (Circle), X (Square), the left bumper, the right trigger, the cross (up, down, left, right). */
 const A = 0;
 const B = 1;
+const X = 2;
 const BUMPER = 4;
 const TRIGGER = 7;
 const CROSS: [number, number, number][] = [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]];
@@ -98,6 +101,9 @@ export class Controls {
   private alt: 'tap' | 'held' | null = null;
   /** A left bumper held last time. (As he comes: let go first.) */
   private bumper = true;
+  /** E pressed since he was last asked; X held last time. */
+  private use = false;
+  private x = true;
 
   constructor() {
     window.addEventListener('keydown', this.press);
@@ -123,6 +129,7 @@ export class Controls {
       if (!e.repeat) this.alt = 'tap';
       return;
     }
+    if (e.code === USE_KEY && !e.repeat && !e.altKey) this.use = true;
     if (!isHis(e.code)) {
       if (this.alt) this.alt = 'held';
       return;
@@ -148,6 +155,15 @@ export class Controls {
     this.down.clear();
     this.alt = null;
   };
+
+  /** Whether the player asked to use what he stands at, since last asked. */
+  used(): boolean {
+    const x = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).some((p) => isGamepad(p) && !!p.buttons[X]?.pressed);
+    const used = this.use || (x && !this.x);
+    this.x = x;
+    this.use = false;
+    return used;
+  }
 
   read(): Input {
     // (A key still held as a text field takes the keyboard: let go.)

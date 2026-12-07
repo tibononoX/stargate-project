@@ -1,27 +1,40 @@
 // The DHD drawn by the graphics card (docs/DHD_PLAN.md; WebGL2 only): a layer of the scene's canvas, dark bronze in flat,
 // crisp tones; arcs engraved in the dish, straight-cut patches of blue, violet and ochre on the keys (never marbled, the owner's
-// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts): a dialled key's edge and symbol in orange, the
-// next one to press in blue, the dome. Drawn again only when something of it changes: a key going down, a light coming
+// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts), as in the owner's picture of them: a dialled key's
+// edge a thin line of copper, its symbol pale and warm, the rest of it as it was; the next one to press the same in blue; the
+// dome red-orange round a yellow heart, its light on what is round it. Drawn again only when something of it changes: a key going down, a light coming
 // up, the hour.
 import { Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
-import { releaseSurface, surfaceFor, type Surface } from '../glSurface.ts';
-import { HEAD, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
+import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
+import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
 import type { DhdLook } from './look.ts';
 import { DHD_CORNER, LEAN, PART, STANDS, dhdMesh } from './mesh.ts';
-import { ATLAS, symbolAtlas, symbolOf } from './symbols.ts';
-import { eyeAt, viewMatrix, type DhdPanel } from './view.ts';
+import { eyeOfPose, poseMatrix, type Pose } from './pose.ts';
+import { ATLAS, symbolOf, symbolPicture } from './symbols.ts';
 
 /** How much its lights give off for the bloom. */
 const BLOOM = 0.55;
+
+/** Straight up, in the head's frame: it leans. */
+const UP = `vec3(0.0, ${Math.cos(LEAN).toFixed(5)}, ${(-Math.sin(LEAN)).toFixed(5)})`;
+/** The symbols have at least this much light, the rest of it the place's alone: one dials by night too. */
+const READ = 0.3;
+/** How high the lamp in the dome is, m. */
+const DOME_LAMP = 0.163;
+/** Its shadow goes this far, m, fading from the first. */
+const CAST = [1.6, 3.4] as const;
 
 const VS = `#version 300 es
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec2 a_part;
 uniform mat4 u_view;
-// Each key: its orange light, its blue one, how far down it is, whether it is pointed at.
+// Each key: its orange light, its blue one, how far down it is, whether the keyboard is on it.
 uniform vec4 u_keys[${MAX_KEYS}];
+// 1: its shadow, each place of it sent along the sun's light to the ground.
+uniform float u_cast;
+uniform vec3 u_sun;
 out vec3 v_at;
 out vec3 v_out;
 flat out int v_part;
@@ -30,7 +43,11 @@ void main() {
   vec3 at = a_at;
   v_part = int(a_part.x + 0.5);
   v_key = int(a_part.y + (a_part.y < 0.0 ? -0.5 : 0.5));
-  if (v_key >= 0 && v_part != ${PART.leg}) at.y -= 0.0065 * u_keys[v_key].z;
+  if (v_key >= 0 && v_part != ${PART.leg}) at.y -= ${KEY_PRESS.toFixed(4)} * u_keys[v_key].z;
+  if (u_cast > 0.5) {
+    vec3 up = ${UP};
+    at -= u_sun * (dot(at, up) + ${STANDS.toFixed(3)}) / max(0.05, dot(u_sun, up));
+  }
   v_at = at;
   v_out = a_out;
   gl_Position = u_view * vec4(at, 1.0);
@@ -51,17 +68,28 @@ uniform vec3 u_eye;
 uniform vec3 u_from;
 uniform vec3 u_light;
 uniform vec3 u_shade;
-// The open gate's light, from behind it.
+// The open gate's light, and the way to it.
 uniform vec3 u_horizon;
-// The dome: waiting for its press, lit, pointed at, the blue of the next thing to press.
+uniform vec3 u_shine;
+// The air before it: its colour, how much. Its shadow: its colour, how dark. The ground under it: how dark.
+uniform vec4 u_veil;
+uniform vec4 u_shadow;
+uniform float u_under;
+uniform float u_cast;
+// The dome: waiting for its press, lit, the keyboard on it, the blue of the next thing to press.
 uniform vec4 u_dome;
 uniform float u_lights;
 out vec4 o;
 
-// Straight up, the head leaning as it does.
-const vec3 UP = vec3(0.0, ${Math.cos(LEAN).toFixed(5)}, ${(-Math.sin(LEAN)).toFixed(5)});
+const vec3 UP = ${UP};
 const vec3 ORANGE = vec3(1.0, 0.44, 0.12);
 const vec3 BLUE = vec3(0.35, 0.74, 1.0);
+// What a lit line or symbol is itself, and its edge seen from the side: ORANGE and BLUE are the light round it.
+const vec3 PEACH = vec3(1.0, 0.82, 0.57);
+const vec3 COPPER = vec3(0.74, 0.39, 0.22);
+const vec3 ICE = vec3(0.68, 0.9, 1.0);
+// The lamp in the dome: where, m.
+const vec3 LAMP = vec3(0.0, ${DOME_LAMP.toFixed(3)}, 0.0);
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 // A line's cover: so far from its middle, half as wide.
@@ -71,11 +99,16 @@ float past(float v, float edge) { float f = max(fwidth(v), 1e-5); return smooths
 float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
 
 void main() {
+  if (u_cast > 0.5) {
+    float k = u_shadow.a * (1.0 - smoothstep(${CAST[0].toFixed(1)}, ${CAST[1].toFixed(1)}, length(v_at + UP * ${STANDS.toFixed(3)})));
+    o = vec4(u_shadow.rgb * k, k);
+    return;
+  }
   if (v_part == ${PART.floor}) {
     // The base's shade on the ground, none towards its edge (v_out: how far out, across and deep).
     vec3 away = vec3(v_out.x, 0.0, dot(v_out, vec3(0.0, ${Math.sin(LEAN).toFixed(5)}, ${Math.cos(LEAN).toFixed(5)})));
     float near = 1.0 - smoothstep(0.55, 1.0, length(away));
-    o = vec4(0.0, 0.0, 0.0, u_lights > 0.5 ? 0.0 : 0.5 * near);
+    o = vec4(0.0, 0.0, 0.0, u_under * near);
     return;
   }
   vec3 n = normalize(v_out);
@@ -84,7 +117,12 @@ void main() {
   float shine = dot(n, normalize(u_from + eye));
   vec2 p = v_at.xz;
   vec3 c;
+  // What it is made of, the light's own highlights on it aside.
+  vec3 body = vec3(-1.0);
+  // Its own light, and what of it spreads.
   vec3 glow = vec3(0.0);
+  vec3 halo = vec3(0.0);
+  float symbol = 0.0;
   // How much of the light side's tone.
   float tone = past(lit, 0.42);
 
@@ -111,15 +149,19 @@ void main() {
     }
     if (v_part == ${PART.bevel}) {
       c = mix(vec3(0.11, 0.092, 0.08), vec3(0.6, 0.48, 0.35), smoothstep(0.3, 0.95, lit));
-      glow = ORANGE * k.x * 1.15 + BLUE * k.y;
+      c *= 1.0 - max(k.x, k.y);
+      glow = mix(COPPER, PEACH, 0.35 * past(lit, 0.6)) * k.x + mix(BLUE * 0.8, ICE, 0.35 * past(lit, 0.6)) * k.y;
+      halo = 0.35 * (ORANGE * k.x + BLUE * k.y);
     } else {
       // Its edge: how far inside it.
       float r = length(p);
       float da = abs(atan(dot(p, right), dot(p, outward)));
       float edge = min(min(place.w - r, r - place.z), r * sin(max(0.0, place.y - da))) - 0.006;
-      float frame = 1.0 - past(edge, 0.0052);
+      float on = max(k.x, k.y);
+      // (Lit, a thin line, but never too thin to show.)
+      float frame = 1.0 - past(edge, mix(0.0052, max(0.0024, 1.5 * fwidth(edge)), on));
       // Its symbol, upright for whoever faces it from its side; its shadow under it, crisp.
-      float size = v_key >= 0 && place.w > 0.3 ? 0.088 : 0.06;
+      float size = v_key >= 0 && place.w > 0.3 ? 0.081 : 0.054;
       vec2 cell = vec2(float(v_key % ${ATLAS.across}), float(v_key / ${ATLAS.across}));
       vec2 uv = vec2(q.x, -q.y - (place.w > 0.3 ? 0.0 : 0.005)) / size + 0.5;
       vec2 grid = vec2(${ATLAS.across}.0, ${ATLAS.down}.0);
@@ -129,18 +171,16 @@ void main() {
       vec2 atUnder = (cell + clamp(under, 0.02, 0.98)) / grid;
       float ink = smoothstep(0.3, 0.7, texture(u_symbols, at).r);
       float dark = smoothstep(0.3, 0.7, texture(u_symbols, atUnder).r);
-      float on = max(k.x, k.y);
       c *= 1.0 + 0.16 * hash(seed + 5.0);
       c = mix(c, c * 1.45 + 0.03, k.w);
       c = mix(c, vec3(0.06, 0.05, 0.05), 0.75 * dark * (1.0 - 0.8 * on));
       c = mix(c, mix(vec3(0.8, 0.69, 0.5), vec3(0.95, 0.88, 0.72), k.w), ink);
       c = mix(c, c * 1.5, 0.6 * frame * (1.0 - ink));
-      vec3 color = ORANGE * k.x + BLUE * k.y;
       float bright = max(ink, frame);
-      glow = color * (bright * 1.15 + 0.2 * (1.0 - bright));
-      c = mix(c, vec3(0.0), bright * min(1.0, on));
-      // The light's heart, nearly white.
-      glow += bright * (k.x * vec3(0.0, 0.1, 0.07) + k.y * vec3(0.2, 0.14, 0.02));
+      symbol = ink;
+      c = mix(c, vec3(0.0), bright * on);
+      glow = bright * (mix(mix(COPPER, PEACH, 0.62), PEACH, ink) * k.x + mix(mix(BLUE, ICE, 0.4), ICE, ink) * k.y);
+      halo = mix(0.6 * bright, 1.0, ink) * (ORANGE * k.x + BLUE * k.y);
     }
     tone = 1.0;
   } else if (v_part == ${PART.dish}) {
@@ -161,6 +201,7 @@ void main() {
     strokes = max(strokes, max(max(line(at0 - 0.23, 0.0016), line(at0 - 0.86, 0.0016)), max(line(at0 + 0.84, 0.0016), line(at0 + 0.9, 0.0016))));
     c = mix(c, vec3(0.56, 0.45, 0.31), 0.6 * strokes);
     tone = past(lit, 0.5);
+    body = c;
     // The light along its top: one crisp band, a narrower one in it.
     c = mix(c, vec3(0.42, 0.34, 0.262), past(shine, 0.94));
     c = mix(c, vec3(0.74, 0.63, 0.48), past(shine, 0.985));
@@ -199,34 +240,53 @@ void main() {
     c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
     tone = 1.0;
   } else if (v_part == ${PART.collar}) {
-    c = mix(vec3(0.05, 0.045, 0.045), vec3(0.16, 0.135, 0.12), step(0.35, lit));
-    c = mix(c, vec3(0.4, 0.33, 0.26), step(0.8, lit));
+    // The pleats: nearly black, each with a side to the light (with the light behind it, to the open sky: never one flat black).
+    c = mix(vec3(0.045, 0.04, 0.038), vec3(0.15, 0.127, 0.11), step(0.26, max(lit, 0.6 * dot(n, vec3(-0.696, 0.398, 0.597)))));
+    c = mix(c, vec3(0.28, 0.235, 0.19), step(0.5, lit));
+    c = mix(c, vec3(0.42, 0.35, 0.275), step(0.86, lit));
     tone = 1.0;
-    glow = vec3(0.75, 0.22, 0.06) * (0.1 * u_dome.x + 0.34 * u_dome.y) * step(0.2, -dot(normalize(p), n.xz));
-    // The next thing to press: the fold of the collar towards it.
-    glow += 0.7 * BLUE * u_dome.w * step(0.0, -dot(normalize(p), n.xz));
+  } else if (v_part == ${PART.band}) {
+    // The band and its teeth, a dark line where the dome goes in; lit by the dome, blue when it is the next thing to press.
+    c = mix(vec3(0.05, 0.043, 0.04), vec3(0.4, 0.34, 0.275), past(length(p), ${(0.1163).toFixed(4)}));
+    tone = 1.0;
+    glow = 0.85 * BLUE * u_dome.w;
+    halo = 0.4 * glow;
   } else {
-    // The dome: red stone, a band of light and the window's shine on it; lit, orange from within.
+    // The dome: red stone, a band of light and the window's shine on it; lit, red-orange round the lamp in it, seen through it.
     float up = clamp(n.y, 0.0, 1.0);
     c = mix(vec3(0.27, 0.075, 0.06), vec3(0.42, 0.115, 0.085), past(lit, 0.45));
     c = mix(c, vec3(0.52, 0.16, 0.115), past(lit, 0.88));
     c = mix(c, vec3(0.86, 0.55, 0.47), 0.75 * past(shine, 0.9935));
     c *= 1.0 + 0.2 * u_dome.z;
-    vec3 ember = mix(vec3(0.5, 0.07, 0.02), vec3(0.86, 0.2, 0.06), up * up);
-    vec3 fire = mix(vec3(0.7, 0.1, 0.02), mix(vec3(0.98, 0.3, 0.09), vec3(1.0, 0.58, 0.3), smoothstep(0.7, 1.0, up)), smoothstep(0.1, 0.8, up));
-    glow = mix(ember * u_dome.x * 0.62, fire, u_dome.y);
+    float off = length(cross(LAMP - v_at, eye)) / ${HEAD.dome.toFixed(3)};
+    vec3 ember = mix(vec3(0.4, 0.05, 0.018), vec3(0.72, 0.17, 0.04), 1.0 - smoothstep(0.1, 0.75, off));
+    vec3 fire = mix(vec3(1.0, 0.27, 0.11), vec3(1.0, 0.8, 0.24), 1.0 - smoothstep(0.36, 0.74, off));
+    fire = mix(fire, vec3(1.0, 0.98, 0.7), 1.0 - smoothstep(0.24, 0.54, off));
+    fire *= mix(0.86, 1.0, smoothstep(0.0, 0.3, up));
+    glow = mix(ember * u_dome.x * 0.7, fire, u_dome.y);
+    halo = mix(ember * u_dome.x * 0.25, vec3(0.42, 0.13, 0.03), u_dome.y);
     c *= 1.0 - max(0.55 * u_dome.x, u_dome.y);
+    // The open gate in it, at the back.
+    glow += vec3(0.6, 0.6, 0.95) * min(1.0, 7.0 * u_horizon.b) * smoothstep(0.9, 0.975, dot(reflect(-eye, n), normalize(u_shine - vec3(0.0, 0.5, 0.0))));
     glow += BLUE * u_dome.w * (1.0 - past(up, 0.3));
   }
 
   if (u_lights > 0.5) {
-    o = vec4(glow, 1.0);
+    o = vec4(halo * (1.0 - 0.5 * u_veil.a), 1.0);
     return;
   }
-  vec3 seen = c * mix(u_shade, u_light, tone);
-  // (Hardly on the keys' tops: a blue key is the next one to press.)
-  seen += (c * 2.2 + 0.035) * u_horizon * past(dot(n, normalize(vec3(0.0, 0.25, -1.0))), 0.36) * (v_part == ${PART.key} ? 0.12 : 1.0);
-  o = vec4(min(seen + glow, vec3(1.0)), 1.0);
+  vec3 seen = c * max(mix(u_shade, u_light, tone), vec3(${READ.toFixed(2)} * symbol));
+  // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
+  // a blue key is the next one to press).
+  if (body.r < 0.0) body = c;
+  seen += u_horizon * (2.4 * body * smoothstep(-0.3, 1.0, dot(n, u_shine)) + (v_part == ${PART.dome} ? 0.0 : 0.7) * (0.25 + body) * smoothstep(0.66, 0.98, dot(reflect(-eye, n), u_shine)));
+  // The lit dome's light on what is round it, less and less.
+  if (v_part != ${PART.dome}) {
+    vec3 way = LAMP + vec3(0.0, 0.05, 0.0) - v_at;
+    seen += (c + 0.012) * vec3(1.0, 0.41, 0.09) * (0.12 * u_dome.x + u_dome.y) * exp(-max(0.0, length(way) - 0.1) * 8.0) * max(0.0, 0.35 + dot(n, normalize(way)));
+  }
+  // (Its lights come through the air better than it does.)
+  o = vec4(min(mix(seen, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
 }`;
 
 /** How long a light takes to come up and to go, and a key to go down and come back, ms. */
@@ -236,9 +296,9 @@ const PRESSED = 130;
 
 /** The keys' and the dome's lights on their way to what the look asks. */
 export class DhdLights {
-  /** Four numbers a key: orange, blue, down, pointed at. */
+  /** Four numbers a key: orange, blue, down, the keyboard on it. */
   readonly keys = new Float32Array(MAX_KEYS * 4);
-  /** Waiting, lit, pointed at, next. */
+  /** Waiting, lit, the keyboard on it, next. */
   readonly dome = new Float32Array(4);
   private pressed = new Float64Array(MAX_KEYS).fill(-Infinity);
   private was: DhdLook | null = null;
@@ -285,6 +345,7 @@ export class DhdRenderer {
   private keys: readonly DhdKey[] | null = null;
   private drawn = '';
   private gone = false;
+  private hidden = false;
   /** It has been drawn, its symbols with it. */
   shown = false;
 
@@ -305,7 +366,7 @@ export class DhdRenderer {
   }
 
   /** The keys it has: its shape and their symbols made again when they change. */
-  private setKeys(keys: readonly DhdKey[]) {
+  prepare(keys: readonly DhdKey[]) {
     if (keys === this.keys) return;
     this.keys = keys;
     this.drawn = '';
@@ -313,7 +374,7 @@ export class DhdRenderer {
     this.mesh = uploadMesh(this.gl, dhdMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
     keys.forEach((k, i) => this.places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
     this.lights = new DhdLights();
-    void symbolAtlas(keys.map((k) => symbolOf(k.glyph))).then((picture) => {
+    void symbolPicture(keys.map(symbolOf)).then((picture) => {
       if (this.gone || keys !== this.keys || this.gl.isContextLost()) return;
       const gl = this.gl;
       if (this.symbols) gl.deleteTexture(this.symbols);
@@ -334,12 +395,21 @@ export class DhdRenderer {
     });
   }
 
-  /** Draws it if its place, its light or its lamps changed (once its program and its symbols are there). */
-  draw(keys: readonly DhdKey[], panel: DhdPanel, dpr: number, look: DhdLook, now: number) {
-    this.setKeys(keys);
+  /** Not shown (it is drawn again when it is). */
+  hide() {
+    if (this.hidden) return;
+    this.hidden = true;
+    this.drawn = '';
+    this.surface.gain?.(0);
+    this.samples.free();
+  }
+
+  /** Draws it in this pose, in this box (px), if that, its light or its lamps changed (once its program and its symbols are there). */
+  draw(keys: readonly DhdKey[], { pose, box }: { pose: Pose; box: Rect }, dpr: number, look: DhdLook, now: number) {
+    this.prepare(keys);
     const moving = this.lights.step(look, now);
     const { light } = look;
-    const key = [panel.width, panel.height, panel.view.focal, dpr, ...light.light, ...light.shade, ...light.from, ...light.horizon].join();
+    const key = [...pose.at, pose.focal, pose.far, ...pose.turned, box.x, box.y, box.w, box.h, dpr, ...Object.values(light).flat()].join();
     if (!moving && key === this.drawn) {
       this.samples.free();
       return;
@@ -348,15 +418,15 @@ export class DhdRenderer {
     const program = this.ref.get();
     if (!program || !this.symbols || !this.mesh || gl.isContextLost()) return;
     this.drawn = key;
-    const { box } = panel;
+    const { head, solid } = dhdMesh(keys);
     const w = Math.max(1, Math.round(box.w * dpr));
     const h = Math.max(1, Math.round(box.h * dpr));
     this.surface.place(w, h, box);
     this.samples.begin(w, h);
     gl.useProgram(program.program);
     const u = program.u;
-    gl.uniformMatrix4fv(u.u_view!, false, viewMatrix(panel.view, box));
-    gl.uniform3fv(u.u_eye!, eyeAt(panel.view) as [number, number, number]);
+    gl.uniformMatrix4fv(u.u_view!, false, poseMatrix(pose, box));
+    gl.uniform3fv(u.u_eye!, [...eyeOfPose(pose)]);
     gl.uniform4fv(u.u_keys!, this.lights.keys);
     gl.uniform4fv(u.u_place!, this.places);
     gl.uniform4fv(u.u_dome!, this.lights.dome);
@@ -364,17 +434,39 @@ export class DhdRenderer {
     gl.uniform3fv(u.u_light!, light.light);
     gl.uniform3fv(u.u_shade!, light.shade);
     gl.uniform3fv(u.u_horizon!, light.horizon);
+    gl.uniform3fv(u.u_shine!, light.shine);
+    gl.uniform4fv(u.u_veil!, light.veil);
+    gl.uniform3fv(u.u_sun!, light.sun);
+    gl.uniform4fv(u.u_shadow!, light.shadow);
+    gl.uniform1f(u.u_under!, light.under);
+    gl.uniform1f(u.u_cast!, 0);
     gl.uniform1f(u.u_lights!, 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.symbols);
     gl.uniform1i(u.u_symbols!, 0);
     gl.bindVertexArray(this.mesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
+    const corners = (from: number, to: number) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2);
+    // The ground first: the shade under it, its shadow (where two parts of it fall on the same place, no darker); then it, over them.
+    gl.disable(gl.DEPTH_TEST);
+    corners(solid, this.mesh.count);
+    if (light.shadow[3] > 0.01) {
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      gl.uniform1f(u.u_cast!, 1);
+      corners(0, solid);
+      gl.uniform1f(u.u_cast!, 0);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.disable(gl.BLEND);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    corners(0, solid);
     this.samples.end(this.surface);
     this.shown = true;
+    if (this.hidden) this.surface.gain?.(1);
+    this.hidden = false;
     const lights = this.surface.lights?.();
     if (!lights) return;
-    // Its lamps alone (nothing of it stands before them but what is drawn after).
+    // Its lamps alone, the head's (nothing of it stands before them but what is drawn after).
     const lit = this.lights.keys.some((v, i) => i % 4 < 2 && v > 0) || this.lights.dome.some((v, i) => i !== 2 && v > 0);
     lights.lit = lit;
     lights.weight = BLOOM;
@@ -387,7 +479,7 @@ export class DhdRenderer {
     gl.uniform1f(u.u_lights!, 1);
     gl.bindTexture(gl.TEXTURE_2D, this.symbols);
     gl.bindVertexArray(this.mesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
+    corners(0, head);
     gl.bindVertexArray(null);
   }
 

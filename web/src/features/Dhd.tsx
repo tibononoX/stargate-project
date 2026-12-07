@@ -6,6 +6,9 @@
 import { GLYPHS, planetEnvironment, skyClock, type Glyph, type Rgb } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Planet } from '../lib/api.ts';
+import { dhdKeys } from '../lib/dhd/layout.ts';
+import type { DhdLink } from '../lib/dhd/link.ts';
+import { domeOf } from '../lib/dhd/look.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
@@ -45,8 +48,26 @@ function usePlanetClock(planet: Planet | null): string | null {
   return env ? planetClock(skyClock(env, seed, serverNow()).hour) : null;
 }
 
-/** `card`: the graphics card draws the scene; `stone`: the hour's light, as on the gate's stone. */
-export function Dhd({ card, stone }: { card: boolean; stone: Rgb | null }) {
+/**
+ * The show's DHD on this planet: its keys, what is lit on them and on its dome, for the panel and the one standing by the gate. Null where
+ * there is none: on Earth and the planets that dial as it does, or where the graphics card doesn't draw (`card`).
+ */
+export function useDhdLook(card: boolean) {
+  const planet = useStore(currentPlanet);
+  const gate = useStore((s) => s.world.gate);
+  const cameFrom = useStore((s) => s.world.cameFrom);
+  const selected = useStore((s) => s.ui.selected);
+  const poo = card && planet?.dialMode === 'dhd' ? planet.poo : null;
+  const keys = useMemo(() => (poo === null ? null : dhdKeys(dhdGlyphs(GLYPHS, { poo }))), [poo]);
+  const look = useMemo(() => {
+    const dome = domeOf(gate);
+    return { keys: (keys ?? []).map((k) => dhdButton(k.glyph, gate, selected)), dome, domeNext: dome === 'armed' && redButtonClass(gate, cameFrom, selected).includes('next') };
+  }, [keys, gate, cameFrom, selected]);
+  return useMemo(() => keys && { keys, look }, [keys, look]);
+}
+
+/** `dhd`: the show's, to dial on (none: the grid), tied to the one in the scene by `link`; `stone`: the hour's light, as on the gate's stone. */
+export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDhdLook>; link: DhdLink; stone: Rgb | null; onLost: () => void }) {
   const planet = useStore(currentPlanet);
   const gate = useStore((s) => s.world.gate);
   const cameFrom = useStore((s) => s.world.cameFrom);
@@ -58,8 +79,7 @@ export function Dhd({ card, stone }: { card: boolean; stone: Rgb | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const clock = usePlanetClock(planet ?? null);
-  const [lost, setLost] = useState(false);
-  const face = card && !lost && planet?.dialMode === 'dhd';
+  const face = dhd !== null;
   const poo = planet?.poo;
   const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
 
@@ -110,7 +130,7 @@ export function Dhd({ card, stone }: { card: boolean; stone: Rgb | null }) {
       )}
       <form onSubmit={red}>
         {face ? (
-          <DhdFace glyphs={glyphs} gate={gate} selected={selected} red={redButtonClass(gate, cameFrom, selected)} open={open} stone={stone} onPress={press} onLost={() => setLost(true)} />
+          <DhdFace keys={dhd.keys} shown={dhd.look} shining={gate?.phase === 'open'} link={link} open={open} stone={stone} onPress={press} onLost={onLost} />
         ) : (
           <ul className="buttonList">
             {glyphs.map((glyph) => (

@@ -1,13 +1,13 @@
 // The symbols on the DHD's keys as one picture for the graphics card, a cell each, white on black. A symbol is a letter of
 // the glyph font, or a shape of its own: what a planet's point of origin will be once each gate has its own, drawn from
 // its seed (docs/BACKLOG.md). Nothing else of the DHD knows which.
-import type { Glyph } from '@stargate/shared';
+import type { DhdKey } from './layout.ts';
 
-/** A letter of the `sg1Glyph` font, or an SVG path in a square 100 units wide. */
-export type KeySymbol = { letter: string } | { path: string };
+/** A letter of the `sg1Glyph` font, turned so far (degrees clockwise), or an SVG path in a square 100 units wide. */
+export type KeySymbol = { letter: string; turn: number } | { path: string };
 
-/** What is drawn on a symbol's key. */
-export const symbolOf = (glyph: Pick<Glyph, 'letter'>): KeySymbol => ({ letter: glyph.letter });
+/** What is drawn on a key. */
+export const symbolOf = ({ glyph, turn }: Pick<DhdKey, 'glyph' | 'turn'>): KeySymbol => ({ letter: glyph.letter, turn });
 
 /** The picture: cells across and down, a cell's width in px. */
 export const ATLAS = { across: 8, down: 5, cell: 128 } as const;
@@ -53,6 +53,32 @@ export function solid(ink: Uint8ClampedArray, size: number): void {
   }
 }
 
+/** Where the ink is in a picture `size` px square (four numbers a pixel, its cover the last): its middle, its width and height. */
+export function inkBox(data: Uint8ClampedArray, size: number): { x: number; y: number; w: number; h: number } {
+  let [x0, x1, y0, y1] = [size, 0, size, 0];
+  for (let i = 0; i < size * size; i++) {
+    if (data[4 * i + 3]! < 64) continue;
+    const [x, y] = [i % size, Math.floor(i / size)];
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x + 1);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y + 1);
+  }
+  return x1 > x0 ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 } : { x: size / 2, y: size / 2, w: 0, h: 0 };
+}
+
+const pictures = new Map<string, Promise<HTMLCanvasElement>>();
+/** The picture of these symbols, kept: the panel and the DHD in the scene have the same. */
+export function symbolPicture(symbols: readonly KeySymbol[]): Promise<HTMLCanvasElement> {
+  const key = JSON.stringify(symbols);
+  const had = pictures.get(key);
+  if (had) return had;
+  const picture = symbolAtlas(symbols);
+  pictures.clear();
+  pictures.set(key, picture);
+  return picture;
+}
+
 /** The picture of these symbols, once the font is there (worked out a few at a time, not to hold the page). */
 export async function symbolAtlas(symbols: readonly KeySymbol[]): Promise<HTMLCanvasElement> {
   const { across, down, cell } = ATLAS;
@@ -66,6 +92,11 @@ export async function symbolAtlas(symbols: readonly KeySymbol[]): Promise<HTMLCa
   c.fillRect(0, 0, canvas.width, canvas.height);
   c.fillStyle = 'white';
   c.font = font;
+  // Where each letter is measured once turned.
+  const trial = document.createElement('canvas');
+  trial.width = trial.height = 2 * cell;
+  const t = trial.getContext('2d', { willReadFrequently: true })!;
+  t.font = font;
   for (const [i, s] of symbols.entries()) {
     if (i % 6 === 5) await new Promise((done) => setTimeout(done));
     const [x, y] = [(i % across) * cell, Math.floor(i / across) * cell];
@@ -74,11 +105,20 @@ export async function symbolAtlas(symbols: readonly KeySymbol[]): Promise<HTMLCa
     if ('letter' in s) {
       // Its ink in the middle of the cell, as big as fits.
       const m = c.measureText(s.letter);
-      const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-      const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-      const k = Math.min(1.5, (FILL * cell) / Math.max(w, h, 1));
+      const turned = (on: CanvasRenderingContext2D) => {
+        on.rotate((s.turn * Math.PI) / 180);
+        on.fillText(s.letter, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      };
+      t.clearRect(0, 0, 2 * cell, 2 * cell);
+      t.save();
+      t.translate(cell, cell);
+      turned(t);
+      t.restore();
+      const box = inkBox(t.getImageData(0, 0, 2 * cell, 2 * cell).data, 2 * cell);
+      const k = Math.min(1.5, (FILL * cell) / Math.max(box.w, box.h, 1));
       c.scale(k, k);
-      c.fillText(s.letter, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      c.translate(cell - box.x, cell - box.y);
+      turned(c);
     } else {
       c.scale((FILL * cell) / 100, (FILL * cell) / 100);
       c.translate(-50, -50);

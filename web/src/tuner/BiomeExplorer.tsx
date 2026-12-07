@@ -193,7 +193,7 @@ export function BiomeExplorer() {
   return (
     <div className="vw">
       <div className="vw-stage" ref={stage}>
-        <StageView className="be-scene" env={env} seed={seed} sky="#87ceeb" look={looked} set={set} moment={moment} card sound={!tiles} character={!tiles} />
+        <StageView className="be-scene" env={env} seed={seed} sky="#87ceeb" look={looked} set={set} moment={moment} card sound={!tiles} character={!tiles} dhd={!tiles} />
         {tiles && (
           <div className="be-sheet">
             {tiles.map((tile, i) => (

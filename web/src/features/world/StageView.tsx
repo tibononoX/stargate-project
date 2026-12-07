@@ -4,10 +4,12 @@
 // the world's soundscape under it, and the experimental character. With `screen`, that screen of the game's, scaled to fit;
 // without, the scene drawn at its box's shape (1080 game pixels high, as wide as the box makes it) and filling it, up to a
 // step of land cut on the right.
-import { biomeColors, type Environment, type GasGiant } from '@stargate/shared';
+import { GLYPHS, biomeColors, type Environment, type GasGiant } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import characterIconOn from '../../assets/icons/active/character.svg';
 import characterIcon from '../../assets/icons/character.svg';
+import { dhdKeys } from '../../lib/dhd/layout.ts';
+import type { SceneDhd } from '../../lib/dhd/link.ts';
 import type { Look } from '../../lib/look.ts';
 import { prepareMap } from '../../lib/mapRenderers.ts';
 import { useStore } from '../../lib/store.ts';
@@ -20,6 +22,8 @@ import { TimeBar } from './TimeBar.tsx';
 import type { Moment } from './useMoment.ts';
 import './world.css';
 
+/** A DHD's keys, none of them its planet's alone. */
+const KEYS = dhdKeys(GLYPHS.filter((g) => !g.exclusive));
 /** The filling scene's height, in the game's pixels. */
 const HEIGHT = 1080;
 /** Its width is rounded up to this many pixels, so a window resized a pixel at a time doesn't rebuild the land each time. */
@@ -49,11 +53,13 @@ type Props = {
   sound?: boolean;
   /** The character may be let in (the player's own setting: Settings > Experimental). */
   character?: boolean;
+  /** It dials with a DHD, which stands by its gate (docs/DHD_PLAN.md); else as Earth does. */
+  dhd?: boolean;
   /** The hour moved on a tidally locked world, where it never does by itself; none: it can't be. */
   onLockedHour?: (hour: number) => void;
 };
 
-export function StageView({ className, env, seed, sky, colors, look, set, moment, screen, card, systemEnv, giant, name, sound = false, character = false, onLockedHour }: Props) {
+export function StageView({ className, env, seed, sky, colors, look, set, moment, screen, card, systemEnv, giant, name, sound = false, character = false, dhd = true, onLockedHour }: Props) {
   const setting = useStore((s) => s.settings.graphicsCard);
   const cardHere = useMemo(() => webgl2Available(), []);
   const gl = card ?? setting;
@@ -82,6 +88,8 @@ export function StageView({ className, env, seed, sky, colors, look, set, moment
   // rendered each second while live.)
   const planet = useMemo(() => ({ seed, colors: colors ?? { ...biomeColors(env, seed), sky }, alarm: false }), [seed, colors, env, sky]);
   const gate = useMemo(() => ({ cx: W / 2, top: Math.round(H * 0.06), size: Math.min(650, W) }), [W, H]);
+  const dome = look.open ? 'lit' : look.chevrons >= 7 ? 'armed' : 'dark';
+  const standing = useMemo<SceneDhd | null>(() => (dhd ? { keys: KEYS, look: { keys: KEYS.map(() => 'idle'), dome, domeNext: false } } : null), [dhd, dome]);
   const tweaked = look.tweaks !== undefined && Object.keys(look.tweaks).length > 0;
   const onPlanet = look.view === 'planet';
   return (
@@ -114,6 +122,7 @@ export function StageView({ className, env, seed, sky, colors, look, set, moment
             {...(tweaked ? { tweaks: look.tweaks } : {})}
             open={look.open}
             chevrons={look.chevrons}
+            dhd={standing}
             // (Only one world here: through its gate, he comes back out of it.)
             character={character && walking ? { filled: look.open, open: look.open, empty: !look.open, deadly: look.open, bursts: false, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
           />

@@ -14,6 +14,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **Its legs** (asked for with the panel, from two more photographs): six thick, flared legs in pairs, two feet together then two tops,
   round a dark ribbed core; the head leans 31 degrees towards whoever stands at it, its dish's middle 0.82 m up (`mesh.ts` `LEAN`,
   `STANDS`, `LEGS`).
+- **Round the dome** (reworked at the owner's request, from the photographs close up): a flat band with 32 small teeth pointing out, and
+  under them a steep pleated skirt down to the keys, a ridge under each tooth (`mesh.ts` `BAND`, `SKIRT`).
 - **Room for each planet's own point of origin** (docs/BACKLOG.md, "A point of origin of its own for each stargate"); until that
   work, the keys stay as they are.
 - The look is the game's: flat, crisp tones; the keys' blue, violet and ochre in straight-cut patches, never marbled.
@@ -23,36 +25,50 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - `features/DhdFace.tsx` in the drawer of `features/Dhd.tsx`, on the planets that dial with a DHD. Drawn by `lib/dhd/glDhd.ts` as a
   layer of the scene's canvas (over the gate, `data-gl-z` 10), so its lights bloom with the rest and nothing needs a canvas of
   its own; drawn again only when something of it changes.
-- **The keys** (`lib/dhd/layout.ts` `dhdKeys`): 38 symbols, two rings of 19 as on the real one, in the gate's order clockwise from the
-  front (no chart of the prop's own order was found). Upright for whoever faces them from their side, as on the prop. The
-  font's outlined glyphs are made solid (`symbols.ts` `solid`).
-- **What lights** (`look.ts`): a dialled key's edge and symbol in orange, for everyone on the planet, the key going down as it is
-  pressed, whoever presses it; the next symbol of a picked address in blue; the dome glows low once the address is locked (a blue
-  collar if the address was picked) and is lit from its press until the gate has closed, on both worlds.
+- **The keys** (`lib/dhd/layout.ts` `dhdKeys`): 38 symbols, two rings of 19, each where it is on the prop and turned as it is there (`PROP`),
+  read off the production's own drawing of the dial, which the owner found, and checked on the photograph. That drawing has no
+  Aquila, but a point of origin, which no constellation of ours is: Aquila has its place, on the left. The font's outlined glyphs are made solid (`symbols.ts` `solid`).
+- **What lights** (`look.ts`): as in the owner's picture of them: a dialled key's edge a thin line of copper, its symbol pale and warm, the
+  rest of the key as it was, for everyone on the planet, the key going down as it is
+  pressed, whoever presses it, by little more than a millimetre (the owner's: nearly touch keys); the next symbol of a picked
+  address the same in blue; nothing under the mouse (the owner's: only where the keyboard is); the dome glows low once the address is locked (the band round it blue if the address was picked)
+  and is lit from its press until the gate has closed, on both worlds: red-orange round a yellow-white heart, the lamp in it, which
+  warms the keys round it, the open gate shining at its back.
 - **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind, its legs down to the ground
   in a tall window, their tops in an ordinary one (the keys stay big: `KEYS_WIDE`, `LEGS_SHOWN`); on a phone from above, as wide as
-  the screen (half its height at most). The hour lights it as it does the gate's stone, never too dark to read; an open
-  gate's blue falls on its rim.
+  the screen (half its height at most). The place lights it as it does the rest (the owner's rule): as much as the gate's
+  stone, from where the light falls on the one standing; its symbols alone have a little more by night (`READ`), to be read; an open
+  gate's light as much as on that one, soft round its rim, a sheen on the far keys.
 - **Buttons**: real ones over the keys, each cut to its key's shape, with the names they had; mouse, touch, Tab and Enter. Until the
   card has drawn it they show the symbols themselves. Put away, they are out of the keyboard's reach (`inert`).
 - The menus stand on it (`--dhd-rise`, app.css); in a low window, over its top rather than off the screen.
-- Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440.
+- Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
+  as many kinds.
 
 ### For a point of origin of its own, later
 
-- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own at the front of the outer ring, which then has
-  20: today only Abydos's, whose gate is gone, so no one sees it yet. The day every planet has its own, all its DHD needs is that
+- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own in the point of origin's place on the prop, the
+  outer ring then having 20: today only Abydos's, whose gate is gone, so no one sees it yet. The day every planet has its own, all its DHD needs is that
   symbol among the planet's glyphs.
 - What is drawn on a key is a `KeySymbol` (`lib/dhd/symbols.ts` `symbolOf`): a letter of the font, or an SVG path, what a generated
   symbol would be. Nothing else of the drawing knows which. The buttons' letters, shown while the card gets ready, would need
   that path too.
 
-## Phase 2: the DHD standing by the gate (waits on the owner's OK)
+## Phase 2: the DHD standing by the gate (done 2026-12-07, for the owner to try)
 
-In front of the gate and to one side, as in the owner's picture, on every world that dials with one: the same model,
-its base with it. Lit by the hour and the weather, its
-shadow under the sun, plants and stones kept clear of it. Its keys light for everyone there; a click opens the panel. The
-character bumps into it (`lib/character/ground.ts`), walks up and presses a key to use it.
+- **Its place** (`lib/dhd/place.ts` `SPOT`): 5 m in front of the gate and 2.8 m to its left, as in the owner's picture, past the wormhole's vortex,
+  turned a little towards the viewer. The same for everyone; on a narrow screen nearer the middle, so it shows whole. On every world that
+  dials with one, under the sea and in caves too; not where the browser draws the scene. The scene viewer, the planet editor and
+  sign-up show it (their `dhd`).
+- **One DHD** (`lib/dhd/link.ts`, `pose.ts`): a click on it, or "Show DHD", brings it up to the player, and it is the panel; put away, it goes
+  back to its place. With the experimental character on it also keeps its place while the panel is up: people stand about it.
+- **Drawn** by `features/DhdStands.tsx`, a layer over the ground and under the characters and the near weather, which is a layer of its own
+  wherever it stands now. Lit as the characters are: the hour, the sun's side, the air, the open gate; its shadow on the ground under the
+  sun, crisp, fading past 1.6 m (`glDhd.ts` `CAST`), as if the ground were level.
+- **The ground round it is clear** (`lib/mount.ts` `Clear`): what would lie there lies beside it, a tree or a rock nearer than it that would rise
+  before it isn't drawn, a lava world's lava keeps off; all the rest of each world stays as it was.
+- **The character** bumps into it, is hidden behind it, and within 1.35 m uses it with E (X or Square on a controller): it opens the
+  panel, or puts it away. He begins across from it, to the right of the steps.
 
 ## Later
 

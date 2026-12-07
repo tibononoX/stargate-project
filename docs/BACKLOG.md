@@ -76,10 +76,9 @@ planet editor. Waits on: the parity shipping, and what the owner wants in it.
 The gate ships as JSX (830 kB of JavaScript, 149 kB gzipped); SVGO would shrink it. A new dependency: needs the
 owner's OK.
 
-### The DHD standing by the gate (docs/DHD_PLAN.md phase 2)
-The dialling panel's DHD standing in front of the gate on every world that dials with one, its keys lit for everyone there,
-the character walking up to it. Its model is made (`web/src/lib/dhd/`), base and all; its place, its light and its shadow are
-to do. Waits on: the owner's OK, the panel tried.
+### The character's hand on the DHD's keys (docs/DHD_PLAN.md, "Later")
+He opens the DHD with E and the player presses its keys with the mouse: his own hand doesn't move yet. Every press is in the gate's
+state, so the others could see it too. Waits on: the owner's word.
 
 ## The scene
 

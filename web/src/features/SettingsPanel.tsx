@@ -208,14 +208,14 @@ function ExperimentalSettings() {
       <p className="settingsNote">
         Keyboard: W, A, S, D to run (by the keys&apos; place: Z, Q, S, D on a French keyboard). Tap Left Alt to walk, and again
         to run. Hold Shift to sprint; it ends the walking too. Space to jump (higher if you hold it, and on lighter worlds), C
-        to crouch.
+        to crouch. By the DHD, E opens it and puts it away.
         <br />
         Climbing: jump facing a platform&apos;s side, or the side of Earth&apos;s ramp, to get up on it; on the ramp, jump at the
         rail to vault it. While you hold on to the rail from outside, go sideways along it, towards it or jump to climb over,
         crouch or go back to let go.
         <br />
         Controller: the left stick to run (tilt it less to go slower), the left bumper to walk or run, the right trigger to
-        sprint, A or Cross to jump, B or Circle to crouch. Press one
+        sprint, A or Cross to jump, B or Circle to crouch, X or Square to use the DHD. Press one
         of its buttons first, so that your browser sees it.
         <br />
         Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other
