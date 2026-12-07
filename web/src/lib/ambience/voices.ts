@@ -295,6 +295,8 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
  * each surface by its share of the ground (built when first heard); three layers as it thickens (one from the first
  * stones, a second from 0.3, a third from 0.6, each from its own point in the texture, a shade faster or slower);
  * over a hiss of the countless far ones, fuller than the rain's. Lying snow takes the rock under it and muffles all.
+ * A violent world's (`fierce`) is faster and higher, not heavier (the owner, 2026-12-07: "heavy hail storm sounds much higher
+ * pitched and fast paced"): three more layers, all of them quicker, more and more of it ice clattering on the ice that lies there.
  */
 function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
@@ -312,10 +314,12 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   return {
     set(level, p, t) {
       const snow = clamp01(p.snow ?? 0);
-      const shares: Record<HailSurface | 'water' | 'puddle', number> = { hard: (p.hard ?? 0) * (1 - snow), soft: (p.soft ?? 0) + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0, puddle: p.puddle ?? 0 };
+      const fierce = clamp01(p.fierce ?? 0);
+      const bare = 1 - 0.7 * fierce * (1 - snow);
+      const shares: Record<HailSurface | 'water' | 'puddle', number> = { hard: (p.hard ?? 0) * (1 - snow) + (p.soft ?? 0) * (1 - bare), soft: (p.soft ?? 0) * bare + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0, puddle: p.puddle ?? 0 };
       const sum = Object.values(shares).reduce((a, b) => a + b, 0) || 1;
       const thick = clamp01(p.hail ?? 0);
-      const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3)];
+      const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3), ...[0.1, 0.3, 0.5].map((from) => clamp01((thick * fierce - from) / 0.3))];
       for (const surface of Object.keys(shares) as (keyof typeof shares)[]) {
         const share = shares[surface] / sum;
         let playing = surfaces.get(surface);
@@ -323,7 +327,7 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
           playing = { share: g.gain(), layers: [] };
           const into = playing.share;
           into.connect(muffle);
-          for (const rate of [1, 1.06, 0.95]) {
+          for (const rate of [1, 1.06, 0.95, 1.17, 1.24, 1.11]) {
             playing.layers.push(
               g.part((q, start) => {
                 const gain = q.gain();
@@ -339,14 +343,15 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
         // By power: the surfaces' stones are each their own, so their shares add as energies.
         to(playing.share.gain, Math.sqrt(share), t);
         playing.layers.forEach((part, k) => {
-          const layer = part.on(layers[k]! > 0, t);
+          // (The fierce ones only where enough of it falls.)
+          const layer = part.on(layers[k]! > 0 && (k < 3 || share > 0.15), t);
           if (!layer) return;
           to(layer.gain.gain, layers[k]!, t);
-          to(layer.source.playbackRate, layer.rate * (1 - 0.35 * clamp01(p.big ?? 0)), t);
+          to(layer.source.playbackRate, layer.rate * (1 + 0.32 * fierce), t);
         });
       }
       to(out.gain, level * 1.6, t);
-      to(hissBand.frequency, (shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + (shares.water + shares.puddle) * 5000) / sum, t);
+      to(hissBand.frequency, ((shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + (shares.water + shares.puddle) * 5000) / sum) * (1 + 0.5 * fierce), t);
       const hissLevel = 0.3 * (0.25 + 0.75 * thick);
       to(hiss.gain, hissLevel, t);
       to(hissWander.gain, 0.4 * hissLevel, t);

@@ -787,6 +787,21 @@ describe('the ambience mixer', () => {
     expect(present).toBeLessThan(4);
   });
 
+  it("plays a violent world's hail thicker and faster, on the ice that lies there; any other as it was", () => {
+    const loops = (fierce: number) => {
+      const ctx = new FakeContext();
+      const kit = new Kit(ctx as unknown as BaseAudioContext);
+      const out = ctx.createGain();
+      startBed(kit, 'hail', { dry: out, echo: out } as unknown as Outs, 100).set(0.2, { hail: 1, soft: 1, fierce }, 100);
+      // (A hail texture lasts 5 s, the shared noises 4.)
+      return ctx.sources.filter((s) => s.buffer?.duration === 5).map((s) => s.playbackRate.events.at(-1)?.value ?? s.playbackRate.value);
+    };
+    expect(loops(0)).toEqual([1, 1.06, 0.95]);
+    const violent = loops(1);
+    expect(violent).toHaveLength(12);
+    for (const pace of violent) expect(pace).toBeGreaterThan(1.2);
+  });
+
   it('keeps a voice silent until its buffers come from the worker, then sets it as it was last asked', () => {
     const ctx = new FakeContext();
     const waiting: (() => void)[] = [];

@@ -41,7 +41,7 @@ describe('how far past an ordinary storm one is', () => {
       const c = when(1, NOW + t * 1000);
       for (const id of ['tempest', 'growl']) expect(bed(c, id)).toBeUndefined();
       expect(bed(c, 'rain')!.params.deluge).toBe(0);
-      expect(bed(c, 'hail')!.params.big).toBe(0);
+      expect(bed(c, 'hail')!.params.fierce).toBe(0);
     }
     expect(tempestHits(JUNGLE.env, JUNGLE.world, when(1), NOW, NOW + 600_000)).toEqual([]);
     expect(shaken(0, 100)).toBe(1);

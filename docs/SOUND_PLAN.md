@@ -983,7 +983,9 @@ from a mean of 30 m/s, 80 mm an hour, a power of 1.5), grows with the storm, and
   follows every gust and lull, over some 15 dB.
 - **Blows** (`tempestHits`, the same for every player): each strong gust lands as it rises, as the plants bend under it; trees
   break and come down where there are tall ones; stones and broken wood fly past the way the wind blows, some of it into the gate.
-- **The sky** growls without a stop; the thunder is deeper and up to 7 dB louder; the hailstones bigger: deeper, slower, louder.
+- **The sky** growls without a stop; the thunder is deeper and up to 7 dB louder; its hail
+  denser, faster and higher, ice clattering on ice (first made deeper and slower, as bigger stones; the owner: "heavy hail storm sounds much higher pitched
+  and fast paced").
 - **The rain** a deluge, its water coming down in masses, harder in each gust. Trees, blown sand and snow, the surf and a cave's mouth louder with it.
 - Measured (the mixer rendered offline, a jungle): an ordinary storm at about -29 dB; a ×2 one 3 dB over it; a ×5 one about 10 over it, 8 in its
   lulls, 16 in its worst gusts. All of it through the limiter then. The audio thread's load in the desktop app: 8.9 % against 6.3.
