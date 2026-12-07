@@ -15,7 +15,8 @@ rules). No new dependency.
 - **The gate art**: the live app's SVG, unchanged (the owner's rule), as the source of its look. Drawn by the browser
   until phase 3, which draws it on the graphics card from that same SVG (the owner's request, 2026-12-05).
 - **The event horizon**: already WebGL (`features/gate/EventHorizon.tsx`).
-- **The page**: menus, DHD, chat, settings, editors: HTML.
+- **The page**: menus, DHD, chat, settings, editors: HTML (the show's DHD since 2026-12-07 drawn by the card, its buttons
+  HTML: docs/DHD_PLAN.md).
 - **Shapes as paths**: the land, flora and shapes are still written as SVG path strings (`lib/shapes.ts`,
   `lib/scene.ts`...) and flattened into triangles (`lib/glPath.ts`, `lib/triangulate.ts`), as the land already is.
   Only the drawing with SVG goes, not the paths as a way to describe shapes.

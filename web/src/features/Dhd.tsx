@@ -1,12 +1,15 @@
-// The DHD, as in the live app (components/stargate/Dhd.jsx): a drawer with a button per glyph (the
-// planet's exclusive glyph only on its own planet), the iris switch and the big red button. It only
-// sends intents; the server's gate state says what happened.
-import { GLYPHS, planetEnvironment, skyClock, type Glyph } from '@stargate/shared';
+// Dialling, in a drawer at the foot of the page: on a planet that dials with a DHD, the show's (./DhdFace.tsx; the owner's
+// request, 2026-12-07, docs/DHD_PLAN.md); on Earth and the planets that dial as it does, and where the graphics card
+// doesn't draw, the live app's grid (components/stargate/Dhd.jsx), a button per glyph (the planet's exclusive glyph only
+// on its own planet) and the big red button. The iris switch, the planet's clock. It only sends intents; the server's
+// gate state says what happened.
+import { GLYPHS, planetEnvironment, skyClock, type Glyph, type Rgb } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
+import { DhdFace, RED_BUTTON } from './DhdFace.tsx';
 
 const BUTTON_CLASS: Record<DhdButton, string> = {
   next: 'symbButton next',
@@ -42,7 +45,8 @@ function usePlanetClock(planet: Planet | null): string | null {
   return env ? planetClock(skyClock(env, seed, serverNow()).hour) : null;
 }
 
-export function Dhd() {
+/** `card`: the graphics card draws the scene; `stone`: the hour's light, as on the gate's stone. */
+export function Dhd({ card, stone }: { card: boolean; stone: Rgb | null }) {
   const planet = useStore(currentPlanet);
   const gate = useStore((s) => s.world.gate);
   const cameFrom = useStore((s) => s.world.cameFrom);
@@ -54,6 +58,10 @@ export function Dhd() {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const clock = usePlanetClock(planet ?? null);
+  const [lost, setLost] = useState(false);
+  const face = card && !lost && planet?.dialMode === 'dhd';
+  const poo = planet?.poo;
+  const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
 
   // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22)).
   useLayoutEffect(() => {
@@ -64,7 +72,7 @@ export function Dhd() {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [planet?.id]);
+  }, [planet?.id, face]);
 
   if (!planet) return null;
 
@@ -79,9 +87,19 @@ export function Dhd() {
     void send('gate:activate', {});
   };
   const irisClosed = gate?.iris?.closed === true || (gate?.iris?.movingUntil ?? null) !== null;
+  const iris = planet.hasIris && loggedIn && (!planet.privateIris || me.planetId === planet.id || me.superAdmin) && (
+    <button
+      type="button"
+      title={gate?.iris?.closed ? 'Click to open the iris' : 'Click to close the iris'}
+      className={irisClosed ? 'iris closed' : 'iris'}
+      onClick={() => void send('gate:iris', {})}
+    >
+      IRIS
+    </button>
+  );
 
   return (
-    <div ref={ref} className={open ? 'dhd open' : 'dhd'} style={{ bottom: open ? 0 : -(height - 22) }}>
+    <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}`} style={{ bottom: open ? 0 : -(height - 22) }}>
       <button type="button" className={open ? 'showHide hide' : 'showHide'} onClick={() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen }))}>
         {open ? 'Hide DHD' : 'Show DHD'}
       </button>
@@ -91,26 +109,21 @@ export function Dhd() {
         </time>
       )}
       <form onSubmit={red}>
-        <ul className="buttonList">
-          {dhdGlyphs(GLYPHS, planet).map((glyph) => (
-            <li className="buttonItem" key={glyph.id}>
-              <button type="button" className={BUTTON_CLASS[dhdButton(glyph, gate, selected)]} title={`${glyph.letter} - ${glyph.label}`} onClick={() => press(glyph)}>
-                {glyph.letter}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {planet.hasIris && loggedIn && (!planet.privateIris || me.planetId === planet.id || me.superAdmin) && (
-          <button
-            type="button"
-            title={gate?.iris?.closed ? 'Click to open the iris' : 'Click to close the iris'}
-            className={irisClosed ? 'iris closed' : 'iris'}
-            onClick={() => void send('gate:iris', {})}
-          >
-            IRIS
-          </button>
+        {face ? (
+          <DhdFace glyphs={glyphs} gate={gate} selected={selected} red={redButtonClass(gate, cameFrom, selected)} open={open} stone={stone} onPress={press} onLost={() => setLost(true)} />
+        ) : (
+          <ul className="buttonList">
+            {glyphs.map((glyph) => (
+              <li className="buttonItem" key={glyph.id}>
+                <button type="button" className={BUTTON_CLASS[dhdButton(glyph, gate, selected)]} title={`${glyph.letter} - ${glyph.label}`} onClick={() => press(glyph)}>
+                  {glyph.letter}
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-        <button type="submit" title="Big red button woosh woosh" className={redButtonClass(gate, cameFrom, selected)} />
+        {iris}
+        {!face && <button type="submit" title={RED_BUTTON} className={redButtonClass(gate, cameFrom, selected)} />}
       </form>
     </div>
   );

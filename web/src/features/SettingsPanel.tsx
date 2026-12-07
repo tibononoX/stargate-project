@@ -113,7 +113,7 @@ function DisplaySettings() {
           <HelpTip label="Draw the landscape with the graphics card">
             Your graphics card (WebGL2) draws the whole scene, the gate with it: far less work for the browser. Off, or if
             your browser can&apos;t, the browser draws it itself, a simpler picture: no clouds, only a grey sky when it is
-            overcast, no aurora, smoke or puddles, no waves on the sea.
+            overcast, no aurora, smoke or puddles, no waves on the sea, and a plain grid of symbols for the DHD.
           </HelpTip>
         </span>
         <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />
