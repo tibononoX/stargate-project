@@ -11,8 +11,14 @@ type V3 = readonly [number, number, number];
 /** An eye over the dial: `raised` above its plane (radians), so far from its middle (m); on the screen its middle and px a metre at one metre off. */
 export type DhdView = { raised: number; distance: number; cx: number; cy: number; focal: number };
 
-/** The panel: its height (px, the Show/Hide tab with it), how much of the drawing stands above it, the view in it, the drawing's box. */
-export type DhdPanel = { width: number; height: number; over: number; view: DhdView; box: Rect };
+/** The address book's place in the panel: from its left edge, and the air kept round it, px. */
+export type Book = { left: number; width: number; air: number };
+
+/**
+ * The panel: its height (px, the Show/Hide tab with it), how much of the drawing stands above it, the view in it, the drawing's box; where the
+ * address book is, on the DHD's left (null: a phone, no room there, it is over the DHD).
+ */
+export type DhdPanel = { width: number; height: number; over: number; view: DhdView; box: Rect; book: Book | null };
 
 /** What the eye looks at: the dial's middle, a little above the dish. */
 const AT = 0.06;
@@ -71,6 +77,15 @@ function bounds(points: readonly (readonly [number, number])[]) {
 const KEYS_WIDE = 400;
 const LEGS_SHOWN = 0.32;
 
+/** The address book (features/AddressBook.tsx): its width at least and at most, the air round it at least and at most (more where there is more room), px; what
+ * it takes at least. */
+const BOOK = { least: 210, most: 1100, air: [10, 36] } as const;
+const BESIDE = BOOK.least + 2 * BOOK.air[0];
+/** The menu's left column (app.css .navMenu): how far down its buttons go when it is at the window's top, and how wide they are, px: a low window's book is beside them. */
+const NAV = { down: 150, width: 32 } as const;
+/** How wide the grid of glyphs is, px (app.css .buttonList: eleven buttons). */
+const GRID = 760;
+
 /** The DHD laid out in a window of this size. */
 export function panelOf(width: number, height: number): DhdPanel {
   const phone = width < PHONE;
@@ -83,7 +98,9 @@ export function panelOf(width: number, height: number): DhdPanel {
   const below = 4;
   // (On a computer the tab stands over the arms' ends: app.css.)
   const above = phone ? TAB : 16;
-  const wide = (width - (phone ? 4 : 24)) / (dial.x1 - dial.x0);
+  const nav = height - room < NAV.down ? NAV.width : 0;
+  const taken = BESIDE + nav;
+  const wide = (width - (phone ? 4 : taken + 12)) / (dial.x1 - dial.x0);
   const tall = (foot: number) => (room - above - below) / (foot - dial.y0);
   let focal = Math.min(wide, tall(dial.y1));
   if (!phone) {
@@ -93,13 +110,30 @@ export function panelOf(width: number, height: number): DhdPanel {
     const feet = bounds(FEET.map((p) => project(unit, p))).y1;
     focal = Math.min(wide, Math.max(tall(feet), Math.min(KEYS_WIDE / (dial.x1 - dial.x0), tall(front + LEGS_SHOWN * (feet - front)))));
   }
-  const view: DhdView = { ...how, focal, cx: width / 2, cy: above - dial.y0 * focal };
+  // In the middle, but for the address book on its left: in a narrow window it makes room for it, its rim at least, else its dial.
+  const half = focal * bounds(RIM.map((p) => project(unit, p))).x1;
+  const cx = phone || width / 2 - half >= taken ? width / 2 : Math.min(taken + half, (taken + width) / 2);
+  const view: DhdView = { ...how, focal, cx, cy: above - dial.y0 * focal };
   const all = bounds([...RIM, ...BACK, ...FEET].map((p) => project(view, p)));
   // (The shade round its feet with them.)
   const x = Math.max(0, Math.floor(all.x0) - 2);
   const y = Math.floor(all.y0) - 2;
   const box = { x, y, w: Math.min(width, Math.ceil(all.x1) + 2) - x, h: Math.min(room, Math.ceil(all.y1 + (phone ? 2 : 0.2 * focal))) - y };
-  return { width, height: room, over: Math.max(0, -y), view, box };
+  return { width, height: room, over: Math.max(0, -y), view, box, book: phone ? null : bookIn(Math.max(taken, cx - half), nav) };
+}
+
+/** Where the address book goes in the `free` px on the left, `nav` of them the menu's: as much of them as it can use, against what is on its right. */
+function bookIn(free: number, nav = 0): Book {
+  const air = Math.round(Math.min(BOOK.air[1], Math.max(BOOK.air[0], 0.04 * free)));
+  const width = Math.min(BOOK.most, Math.floor(free) - nav - 2 * air);
+  return { left: Math.floor(free) - air - width, width, air };
+}
+
+/** The address book beside the grid of glyphs (Earth's), and where the grid begins when it must make room for it (null: in the middle, as ever); null on a phone. */
+export function besideGrid(width: number): { book: Book; from: number | null } | null {
+  if (width < PHONE) return null;
+  const free = (width - GRID) / 2;
+  return { book: bookIn(Math.max(free, BESIDE)), from: free < BESIDE ? BESIDE : null };
 }
 
 /** A button over a part of the DHD: its box in the panel (px) and the shape it is clicked in, from the box's corner. */

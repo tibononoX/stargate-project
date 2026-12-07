@@ -236,7 +236,7 @@ function fillStore(run: Run, list: Planet[]) {
       clockOffset: 0,
       arrivals: 2,
     },
-    ui: { ...s.ui, panels: { addressBook: true, chat: true, users: true, planet: false, system: false, galaxy: false, settings: false }, dhdOpen: true },
+    ui: { ...s.ui, panels: { chat: true, users: true, planet: false, system: false, galaxy: false, settings: false }, dhdOpen: true },
   }));
 }
 

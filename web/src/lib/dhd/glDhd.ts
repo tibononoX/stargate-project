@@ -9,7 +9,7 @@ import { requestProgram, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
 import type { DhdLook } from './look.ts';
-import { DHD_CORNER, LEAN, PART, STANDS, dhdMesh } from './mesh.ts';
+import { DHD_CORNER, DOME, LEAN, PART, STANDS, dhdMesh } from './mesh.ts';
 import { eyeOfPose, poseMatrix, type Pose } from './pose.ts';
 import { ATLAS, symbolOf, symbolPicture } from './symbols.ts';
 
@@ -111,7 +111,8 @@ void main() {
     o = vec4(0.0, 0.0, 0.0, u_under * near);
     return;
   }
-  vec3 n = normalize(v_out);
+  // (The dome's own roundness, not its triangles': a light's edge on it shows them.)
+  vec3 n = normalize(v_part == ${PART.dome} ? vec3(v_at.x, (v_at.y - ${DOME.base.toFixed(3)}) * ${((HEAD.dome / DOME.rise) ** 2).toFixed(4)}, v_at.z) : v_out);
   vec3 eye = normalize(u_eye - v_at);
   float lit = dot(n, u_from);
   float shine = dot(n, normalize(u_from + eye));

@@ -1,17 +1,12 @@
-// What ties the DHD standing in the scene (features/DhdStands.tsx) to the dialling panel (features/DhdFace.tsx) on the game's page: one DHD, which
-// comes up to the player as the panel is opened and goes back to its place as it is put away.
+// What ties the DHD standing in the scene (features/DhdStands.tsx) to the dialling panel (features/DhdFace.tsx) on the game's page: the light on it.
+// The panel slides up from the window's foot and the one standing keeps its place (the owner's choice, 2026-12-07).
 import type { DhdKey } from './layout.ts';
 import type { DhdLight, DhdLook } from './look.ts';
 import type { DhdPlace } from './place.ts';
-import type { Pose } from './pose.ts';
 
 export type DhdLink = {
-  /** How far up the panel is: 0 put away, 1 up. */
-  up: number;
-  /** The one standing, as it is seen now; none: the panel comes from under the screen's foot. */
-  standing: { pose: Pose; light: DhdLight } | null;
-  /** It keeps its place while the panel is up: the characters stand about it. */
-  stays: boolean;
+  /** The light on the one standing now (null: none stands). */
+  light: DhdLight | null;
 };
 
 /** A DHD for the scene: its keys, what is lit on it, its link to a panel (none: a preview's). */

@@ -1,7 +1,6 @@
 // How the DHD is held before an eye: where its middle is on the screen, how big, how near, how it is turned. The panel's and
-// the one standing by the gate are two poses of the same DHD, and it goes from one to the other as the panel is opened and
-// put away (features/DhdFace.tsx). Places in the head's frame (layout.ts), px on the screen. Pure.
-import { blend, facing, mix, turn, undo, type Quat } from '../character/rig/math.ts';
+// the one standing by the gate are two poses of the same DHD. Places in the head's frame (layout.ts), px on the screen. Pure.
+import { facing, turn, undo, type Quat } from '../character/rig/math.ts';
 import type { Rect } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
@@ -30,15 +29,6 @@ export function posed(p: Pose, at: V3): [number, number] {
 
 /** The eye's place in its frame. */
 export const eyeOfPose = (p: Pose): V3 => turn(undo(p.turned), [-p.skew[0] * p.far, -p.skew[1] * p.far, p.far]);
-
-/** From one pose to another, 0 to 1: as it grows, evenly to the eye. */
-export function between(a: Pose, b: Pose, t: number): Pose {
-  if (t <= 0) return a;
-  if (t >= 1) return b;
-  const far = mix(a.far, b.far, t);
-  const size = (a.focal / a.far) ** (1 - t) * (b.focal / b.far) ** t;
-  return { at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], focal: size * far, far, skew: [mix(a.skew[0], b.skew[0], t), mix(a.skew[1], b.skew[1], t)], turned: blend(a.turned, b.turned, t) };
-}
 
 /** The same as a matrix (by columns) into the clip space of a layer laid at `box`, px; nearest 0.3 m. */
 export function poseMatrix(p: Pose, box: Rect): Float32Array {

@@ -620,8 +620,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts;
                       place.ts + features/DhdStands.tsx (the one standing in front of the gate, on every world that dials with one: its
                       place `SPOT`, `dhdClear` what keeps clear of it, lib/mount.ts `Clear`: nothing else of the land changes; what the
-                      characters bump into; E uses it), pose.ts + link.ts (one DHD: opened, the one standing comes up to the player
-                      and is the panel)
+                      characters bump into; E uses it), link.ts (its light, the panel's too: opened, the panel
+                      slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`)
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

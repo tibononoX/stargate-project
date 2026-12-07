@@ -201,6 +201,9 @@ function key(shell: Shell, k: DhdKey, index: number) {
 const BAND = { inside: 0.111, between: 0.1195, point: 0.1305, top: 0.151 } as const;
 const SKIRT = { ridge: [[0.1305, 0.149], [0.1515, 0.111]], valley: [[0.1195, 0.147], [0.1405, 0.109]] } as const;
 
+/** The dome: how high over where it goes into the band, and that place's height, m. */
+export const DOME = { rise: 0.053, base: BAND.top - 0.004 } as const;
+
 function collar(shell: Shell) {
   const ring = (r: number, y: number, i: number): V3 => {
     const [x, z] = around(r, (i / (2 * PLEATS)) * 2 * Math.PI);
@@ -286,8 +289,7 @@ export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   shell.turned([[0.1, inner.y0], [inner.r0, inner.y0]], PART.dial);
   collar(shell);
   // The dome: a low cap.
-  const rise = 0.053;
-  const base = BAND.top - 0.004;
+  const { rise, base } = DOME;
   shell.turned(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * (Math.PI / 2)) * HEAD.dome, base + Math.cos((i / 12) * (Math.PI / 2)) * rise] as const), PART.dome, true);
   rim(shell);
   const head = shell.triangles.length;

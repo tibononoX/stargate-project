@@ -1,18 +1,25 @@
 // Dialling, in a drawer at the foot of the page: on a planet that dials with a DHD, the show's (./DhdFace.tsx; the owner's
 // request, 2026-12-07, docs/DHD_PLAN.md); on Earth and the planets that dial as it does, and where the graphics card
 // doesn't draw, the live app's grid (components/stargate/Dhd.jsx), a button per glyph (the planet's exclusive glyph only
-// on its own planet) and the big red button. The iris switch, the planet's clock. It only sends intents; the server's
-// gate state says what happened.
+// on its own planet) and the big red button. The iris switch, the planet's clock; the address book, on its left (the owner's
+// request, 2026-12-07), on a phone over it. It only sends intents; the server's gate state says
+// what happened.
 import { GLYPHS, planetEnvironment, skyClock, type Glyph, type Rgb } from '@stargate/shared';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { dhdKeys } from '../lib/dhd/layout.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
 import { domeOf } from '../lib/dhd/look.ts';
+import { besideGrid, panelOf } from '../lib/dhd/view.ts';
 import { send } from '../lib/socket.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
-import { DhdFace, RED_BUTTON } from './DhdFace.tsx';
+import { AddressBook } from './AddressBook.tsx';
+import { DhdFace, RED_BUTTON, SHOWN } from './DhdFace.tsx';
+import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
+
+/** How tall the address book over a phone's DHD is, px: about a quarter of the screen, so the gate still shows. */
+const bookTall = (tall: number) => Math.round(Math.min(230, Math.max(120, tall * 0.24)));
 
 const BUTTON_CLASS: Record<DhdButton, string> = {
   next: 'symbButton next',
@@ -82,8 +89,12 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
   const face = dhd !== null;
   const poo = planet?.poo;
   const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
+  const [wide, tall] = [useViewportWidth(), useViewportHeight()];
+  // Where the address book is, and the grid making room for it.
+  const grid = useMemo(() => (face ? null : besideGrid(wide)), [face, wide]);
+  const book = useMemo(() => (face ? panelOf(wide, tall).book : (grid?.book ?? null)), [face, grid, wide, tall]);
 
-  // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22)).
+  // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22), `SHOWN`).
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -119,10 +130,11 @@ export function Dhd({ dhd, link, stone, onLost }: { dhd: ReturnType<typeof useDh
   );
 
   return (
-    <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}`} style={{ bottom: open ? 0 : -(height - 22) }}>
+    <div ref={ref} className={`dhd${open ? ' open' : ''}${face ? ' face' : ''}${grid?.from ? ' tight' : ''}`} style={{ bottom: open ? 0 : -(height - SHOWN), paddingLeft: grid?.from ?? undefined }}>
       <button type="button" className={open ? 'showHide hide' : 'showHide'} onClick={() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen }))}>
         {open ? 'Hide DHD' : 'Show DHD'}
       </button>
+      <AddressBook place={book ? 'beside' : 'above'} open={open} style={book ? ({ left: book.left, width: book.width, '--air': `${book.air}px` } as CSSProperties) : { top: -bookTall(tall), height: bookTall(tall) }} />
       {clock && (
         <time className="planetClock" title={`Local time on ${planet.name}`} aria-label={`Local time on ${planet.name}: ${clock}`}>
           {clock}

@@ -65,11 +65,5 @@ export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunligh
   };
 }
 
-/** From one light to another, 0 to 1. */
-export function lightBetween(a: DhdLight, b: DhdLight, t: number): DhdLight {
-  const list = <T extends number[]>(x: T, y: T) => x.map((v, i) => v + (y[i]! - v) * part(t)) as T;
-  return { light: list(a.light, b.light), shade: list(a.shade, b.shade), from: list(a.from, b.from), horizon: list(a.horizon, b.horizon), shine: list(a.shine, b.shine), veil: list(a.veil, b.veil), sun: a.sun, shadow: [a.shadow[0], a.shadow[1], a.shadow[2], a.shadow[3] * (1 - part(t))], under: a.under + (b.under - a.under) * part(t) };
-}
-
 /** All it shows: each key in the layout's order, the key held down and the one the keyboard is on (its place in it, or the dome). */
 export type DhdLook = { keys: readonly DhdButton[]; dome: DomeLight; domeNext: boolean; down: number | 'dome' | null; over: number | 'dome' | null; light: DhdLight };

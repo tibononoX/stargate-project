@@ -17,7 +17,7 @@ import { DEFAULT_ADDRESS_FILTERS, type AddressFilters, type Layout } from './set
 
 export const CHAT_KEEP = 500;
 
-export type Panel = 'addressBook' | 'chat' | 'users' | 'planet' | 'system' | 'galaxy' | 'settings';
+export type Panel = 'chat' | 'users' | 'planet' | 'system' | 'galaxy' | 'settings';
 export type ChatChannel = 'global' | 'planet';
 
 export type World = {
@@ -128,10 +128,10 @@ export function addChat(world: World, ui: Ui, message: ChatMessage): { world: Wo
 // ----------------------------------------------------------------------------- panels
 
 /**
- * Panels that share a place on the screen: opening one closes the others (on the left, the address book, the planet
- * details, the star system and the galaxy map).
+ * Panels that share a place on the screen: opening one closes the others (on the left, the planet
+ * details, the star system and the galaxy map; the address book is the open DHD's: features/Dhd.tsx).
  */
-const PLACES: readonly (readonly Panel[])[] = [['addressBook', 'planet', 'system', 'galaxy']];
+const PLACES: readonly (readonly Panel[])[] = [['planet', 'system', 'galaxy']];
 
 /**
  * On a phone, one panel at a time (as in the old app); elsewhere, one per place. Opening the chat marks its
@@ -142,7 +142,7 @@ export function togglePanel(ui: Ui, panel: Panel, mobile: boolean): Ui {
   const others = open ? (PLACES.find((place) => place.includes(panel)) ?? []).filter((p) => p !== panel) : [];
   const panels =
     mobile && open
-      ? { addressBook: false, chat: false, users: false, planet: false, system: false, galaxy: false, settings: false, [panel]: true }
+      ? { chat: false, users: false, planet: false, system: false, galaxy: false, settings: false, [panel]: true }
       : { ...ui.panels, ...Object.fromEntries(others.map((p) => [p, false])), [panel]: open };
   const unread = panel === 'chat' && open ? { ...ui.unread, [ui.chatChannel]: 0 } : ui.unread;
   return { ...ui, panels, unread };
@@ -237,10 +237,10 @@ export function dhdButton(glyph: Glyph, gate: GateState | null, selected: string
   return 'idle';
 }
 
-/** After pressing a glyph: keep the highlight only if it was the next one; close the book (or the map) on a phone. */
+/** After pressing a glyph: keep the highlight only if it was the next one; close the galaxy map on a phone. */
 export function afterPress(ui: Ui, letter: string, dialedBefore: number, mobile: boolean): Ui {
   const onTrack = ui.selected !== '' && ui.selected.charAt(dialedBefore) === letter;
-  const panels = onTrack && dialedBefore === 0 && mobile ? { ...ui.panels, addressBook: false, galaxy: false } : ui.panels;
+  const panels = onTrack && dialedBefore === 0 && mobile ? { ...ui.panels, galaxy: false } : ui.panels;
   return { ...ui, selected: onTrack ? ui.selected : '', panels };
 }
 

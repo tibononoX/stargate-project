@@ -1,16 +1,15 @@
 // The show's DHD as the dialling panel (the owner's request, 2026-12-07; docs/DHD_PLAN.md): drawn by the graphics card in
 // the scene's canvas (lib/dhd/glDhd.ts), real buttons over its keys and its dome, each in its key's own shape
-// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's. Opened, the DHD
-// standing by the gate comes up to the player and is the panel; put away, it goes back (lib/dhd/link.ts).
+// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's. It slides up
+// from the window's foot with its drawer.
 import type { Glyph, Rgb } from '@stargate/shared';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ease } from '../lib/character/rig/math.ts';
 import type { DhdKey } from '../lib/dhd/layout.ts';
 import { DhdRenderer } from '../lib/dhd/glDhd.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
-import { lightBetween, panelLight, type DhdLook } from '../lib/dhd/look.ts';
-import { between } from '../lib/dhd/pose.ts';
+import { panelLight, type DhdLook } from '../lib/dhd/look.ts';
 import { TAB, domeSpot, keySpots, panelOf, panelPose, type DhdPanel, type Spot } from '../lib/dhd/view.ts';
+import { cubicBezier } from '../lib/gateMotion.ts';
 import type { DhdButton } from '../lib/state.ts';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
@@ -89,14 +88,17 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
   );
 }
 
-/** How long it takes to come up, ms (as the drawer's buttons do: app.css). */
+/** How it comes up, with its drawer and its buttons (app.css: 500 ms, CSS's own ease); what of the drawer shows put away, px. */
 const RISE = 500;
+const EASE = cubicBezier(0.25, 0.1, 0.25, 1);
+export const SHOWN = 22;
 
 /** Its layer of the scene's canvas, over the gate and what stands before it: the window's size, whatever the drawer does. */
 function Drawing({ panel, height, keys, look, stone, shining, link, open, onShown, onLost }: { panel: DhdPanel; height: number; keys: readonly DhdKey[]; look: Omit<DhdLook, 'light'>; stone: Rgb | null; shining: boolean; link: DhdLink; open: boolean; onShown: () => void; onLost: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const told = useRef(false);
-  const last = useRef<number | null>(null);
+  /** On its way up or down: from where, since when. */
+  const way = useRef({ open, at: open ? 1 : 0, from: open ? 1 : 0, since: -Infinity });
   // The panel's place in the window.
   const up = useMemo(() => {
     const pose = panelPose(panel.view);
@@ -107,24 +109,21 @@ function Drawing({ panel, height, keys, look, stone, shining, link, open, onShow
     holder,
     DhdRenderer.create,
     (r, now) => {
-      const to = open ? 1 : 0;
-      const gone = last.current === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : now - last.current;
-      last.current = now;
-      link.up = link.up < to ? Math.min(to, link.up + gone / RISE) : Math.max(to, link.up - gone / RISE);
-      if (link.up <= 0) {
+      const w = way.current;
+      if (w.open !== open) Object.assign(w, { open, from: w.at, since: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? -Infinity : now });
+      w.at = w.from + ((open ? 1 : 0) - w.from) * EASE(Math.min(1, (now - w.since) / RISE));
+      if (w.at <= 0) {
         r.prepare(keys);
         r.hide();
         return;
       }
       const dpr = window.devicePixelRatio || 1;
-      const light = panelLight(stone, shining, link.standing?.light);
-      if (link.up >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
+      const light = panelLight(stone, shining, link.light);
+      if (w.at >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
       else {
-        // On its way: from where it stands, or from under the screen's foot.
-        const t = ease(link.up);
-        const from = link.standing ?? { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + panel.height + panel.over + TAB] as const }, light };
-        const pose = between(from.pose, up.pose, t);
-        r.draw(keys, { pose, box: { x: 0, y: 0, w: panel.width, h: height } }, dpr, { ...look, light: lightBetween(from.light, light, t) }, now);
+        // As far as its drawer goes (the buttons the same).
+        const down = (1 - w.at) * (panel.height - SHOWN + panel.over + TAB);
+        r.draw(keys, { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + down] }, box: { x: up.box.x, y: up.box.y, w: up.box.w, h: height - up.box.y } }, dpr, { ...look, light }, now);
       }
       if (r.shown && !told.current) {
         told.current = true;

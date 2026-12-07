@@ -6,9 +6,9 @@ import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, ke
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
-import { between, eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
+import { eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
 import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
-import { domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
+import { besideGrid, domeSpot, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
 import { eyeOf, groundOf, onScreen, seen } from '../src/lib/character/ground.ts';
 import { moved, standing, STILL } from '../src/lib/character/moves.ts';
 import { gateShade } from '../src/lib/gateLight.ts';
@@ -58,6 +58,29 @@ describe("the DHD's keys", () => {
   it('hardly go down when pressed, and stay clear of the dial even at its outer edge', () => {
     expect(KEY_PRESS).toBeGreaterThan(0);
     expect(KEY_PRESS).toBeLessThan((KEY_HEIGHT - DIAL_LIP) / 2);
+  });
+});
+
+describe('the address book, on the left of the open DHD', () => {
+  it('is clear of the dial, or of the grid, in every window but a phone held upright, which has it over the DHD', () => {
+    for (const [w, h] of WINDOWS) {
+      const name = `${w}x${h}`;
+      const panel = panelOf(w, h);
+      const grid = besideGrid(w);
+      expect(panel.book === null, name).toBe(w < 650);
+      expect(grid === null, name).toBe(w < 650);
+      if (!panel.book || !grid) continue;
+      const dial = Math.min(...keySpots(panel.view, CHULAK).map((s) => s.left));
+      for (const [book, from] of [[panel.book, dial], [grid.book, grid.from ?? (w - 748) / 2]] as const) {
+        expect(book.left, name).toBeGreaterThanOrEqual(0);
+        expect(book.width, name).toBeGreaterThanOrEqual(210);
+        expect(book.left + book.width, name).toBeLessThan(from);
+      }
+      // All of the dial still in the window; on a computer's, the DHD in the middle and the whole of it clear.
+      expect(Math.max(...keySpots(panel.view, CHULAK).map((s) => s.left + s.width)), name).toBeLessThan(w);
+      if (w >= 1024) expect(panel.book.left + panel.book.width, name).toBeLessThan(panel.box.x);
+      if (w >= 1024) expect(panel.view.cx, name).toBe(w / 2);
+    }
   });
 });
 
@@ -275,16 +298,6 @@ describe('the DHD standing by the gate', () => {
     const way = toHead(place, [0.3, 0.8, -0.2]);
     const [a, b] = [toWorld(place, way), toWorld(place, [0, 0, 0])];
     expect([a[0] - b[0], a[1] - b[1], a[2] - b[2]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.3, 0.8, -0.2]);
-  });
-
-  it('comes up to the player from there, growing all the way', () => {
-    const from = at(desktop).pose;
-    const to = panelPose(panelOf(1440, 900).view);
-    const width = (t: number) => posed(between(from, to, t), [0.6, 0, 0])[0] - posed(between(from, to, t), [-0.6, 0, 0])[0];
-    const steps = Array.from({ length: 11 }, (_, i) => width(i / 10));
-    steps.slice(1).forEach((w, i) => expect(w).toBeGreaterThan(steps[i]!));
-    expect(between(from, to, 0)).toBe(from);
-    expect(between(from, to, 1)).toBe(to);
   });
 
   // (From behind its feet to their front: what grows nearer is too low to rise before them.)

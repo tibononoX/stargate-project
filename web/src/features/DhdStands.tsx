@@ -1,6 +1,6 @@
 // The DHD standing in front of the gate (docs/DHD_PLAN.md phase 2): a layer of the scene's canvas, over the ground and what grows there, under
 // the characters and the near weather. Lit as they are, by the hour, the air and the open gate; its shadow under the sun. Its keys and its
-// dome as the dialling panel has them. While that panel is up it is the panel (lib/dhd/link.ts), so it isn't here.
+// dome as the dialling panel has them.
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import type { Ground } from '../lib/character/ground.ts';
 import { characterLight, sunlightOf, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
@@ -45,7 +45,7 @@ export function DhdStands({ dhd, place, ground, light, air, sun, shine, flicker,
   }, [box, onPlaced]);
   useEffect(
     () => () => {
-      if (link) link.standing = null;
+      if (link) link.light = null;
     },
     [link],
   );
@@ -55,12 +55,7 @@ export function DhdStands({ dhd, place, ground, light, air, sun, shine, flicker,
     (r, now) => {
       const cast = sunlightOf(sun, light);
       const lit = standingLight(place, characterLight(light, air, sun, eye.distance - place.z, shineOn(shine, place, flicker.current)), cast);
-      if (link) link.standing = { pose, light: lit };
-      if (link && link.up > 0 && !link.stays) {
-        r.prepare(dhd.keys);
-        r.hide();
-        return;
-      }
+      if (link) link.light = lit;
       r.draw(dhd.keys, { pose, box: lit.shadow[3] > 0.01 ? roomy : box }, window.devicePixelRatio || 1, { ...dhd.look, down: null, over: null, light: lit }, now);
     },
     'dhd standing',

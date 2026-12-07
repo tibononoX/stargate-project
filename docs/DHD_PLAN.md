@@ -42,6 +42,10 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **Buttons**: real ones over the keys, each cut to its key's shape, with the names they had; mouse, touch, Tab and Enter. Until the
   card has drawn it they show the symbols themselves. Put away, they are out of the keyboard's reach (`inert`).
 - The menus stand on it (`--dhd-rise`, app.css); in a low window, over its top rather than off the screen.
+- **The address book is part of the drawer** (the owner's request, 2026-12-07; `features/addressBook.css`): in most of the space on the DHD's left,
+  its addresses as cards in as many columns as fit, the one lit on the DHD in its keys' blue; there whenever the DHD is up, on every world (beside
+  Earth's grid too); no button of its own, never closed. In a narrow window the DHD, or the grid, makes room for it (`view.ts` `BOOK`,
+  `besideGrid`); on a phone held upright there is none, so it is over the DHD, between the menu's buttons, a panel opened from them over it.
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
 
@@ -60,8 +64,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   turned a little towards the viewer. The same for everyone; on a narrow screen nearer the middle, so it shows whole. On every world that
   dials with one, under the sea and in caves too; not where the browser draws the scene. The scene viewer, the planet editor and
   sign-up show it (their `dhd`).
-- **One DHD** (`lib/dhd/link.ts`, `pose.ts`): a click on it, or "Show DHD", brings it up to the player, and it is the panel; put away, it goes
-  back to its place. With the experimental character on it also keeps its place while the panel is up: people stand about it.
+- **It keeps its place** (the owner's choice, 2026-12-07; it first came up to the player and was the panel): a click on it, or "Show DHD", slides the
+  panel up from the window's foot, lit as it is (`lib/dhd/link.ts`).
 - **Drawn** by `features/DhdStands.tsx`, a layer over the ground and under the characters and the near weather, which is a layer of its own
   wherever it stands now. Lit as the characters are: the hour, the sun's side, the air, the open gate; its shadow on the ground under the
   sun, crisp, fading past 1.6 m (`glDhd.ts` `CAST`), as if the ground were level.
