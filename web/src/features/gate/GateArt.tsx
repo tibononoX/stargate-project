@@ -1,13 +1,14 @@
 // The gate, drawn with the live app's art (./art), layered as its SG1Render.jsx: gradients, wormhole,
 // iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons. The
-// wormhole's surface ripples (EventHorizon, the owner's request), over the art's flat gradient.
+// wormhole's surface ripples (EventHorizon, the owner's request), over the art's flat gradient; it opens and closes as the
+// show's does (lib/vortex.ts, the owner's request; its vortex in front of the gate is the scene's: GateVortex.tsx).
 // Everything it shows comes from the server's gate state.
 // In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3), the graphics card draws it
 // from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
 // blades), unseen, and shows the browser's drawing only until the card's is ready.
 import { ringAngleAt, type GateState } from '@stargate/shared';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
+import { animating, lockChevron } from '../../lib/gateGeometry.ts';
 import { irisOver } from '../../lib/horizonGlow.ts';
 import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, gateTint, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
@@ -22,6 +23,7 @@ import Wormhole from './art/Wormhole.tsx';
 import { CompositorContext } from '../useGlCanvas.ts';
 import { EventHorizon, type HorizonHandle } from './EventHorizon.tsx';
 import { useGlGate } from './useGlGate.ts';
+import { useWormhole } from './useWormhole.ts';
 
 const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, ChevSeven, ChevEight];
 
@@ -32,7 +34,8 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
  * they cast falls on the land around (PlanetScene), not on the gate's own stone (the owner's choice).
  * `veil`: the air in front of the gate (fog, a dust storm, ash haze): it hides the stone and the iris, and the
  * gate's lights less (they shine through it).
- * `show`: a state to draw instead of the server's (the scene viewer): lit chevrons, the lock chevron, open.
+ * `show`: a state to draw instead of the server's (the scene viewer): lit chevrons, the lock chevron, open (it opens and
+ * closes as it changes).
  * `onLights`: told which chevrons it draws lit and whether it is open, whenever that changes: what the
  * landscape lights the ground and the air with comes from here, so a halo never shows on an unlit chevron.
  */
@@ -57,8 +60,11 @@ export function GateArt({
   const now = useServerClock(gate);
   const ring = useRingTransition(gate);
   const lock = lockChevron(gate, planet?.dialMode ?? 'dhd', now);
-  const lit = show ? show.chevrons : (gate?.chevrons ?? 0);
-  const lockLit = show ? show.lock : lock.lit;
+  const wormhole = useWormhole(gate, show ? show.open : null, now);
+  // (Shown by hand, its chevrons stay lit until the wormhole has closed, as a real gate's do.)
+  const shutting = show && !show.open && wormhole !== null;
+  const lit = shutting ? 7 : show ? show.chevrons : (gate?.chevrons ?? 0);
+  const lockLit = shutting || (show ? show.lock : lock.lit);
   const locking = show ? false : lock.locking;
   const uid = useId().replace(/:/g, '');
   // The stone: the hour's light and the veil; the iris: the veil; the lit chevrons and the event horizon: part of it.
@@ -69,13 +75,15 @@ export function GateArt({
   ] as const;
   const filterOf = (i: number) => (filters[i]![1] ? `url(#${filters[i]![0]})` : undefined);
   const horizonVeil = veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null;
-  const open = show ? show.open : wormholeVisible(gate);
+  const open = wormhole !== null;
+  const disc = wormhole?.disc ?? false;
+  const vortex = wormhole?.vortex ?? null;
   const horizon = useRef<HorizonHandle>(null);
   const report = useRef(onLights);
   report.current = onLights;
   useEffect(() => {
-    report.current?.(gateLights(lit, lockLit, open));
-  }, [lit, lockLit, open]);
+    report.current?.(gateLights(lit, lockLit, open, vortex));
+  }, [lit, lockLit, open, vortex]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
   // The iris in front of the event horizon keeps its light in (lib/horizonGlow.ts).
   const shut = gate?.iris?.closed === true;
@@ -108,7 +116,7 @@ export function GateArt({
       locking,
       lit,
       lockLit,
-      open,
+      open: disc,
       irisClosed: gate?.iris?.closed === true,
       stone: gateTint(shade, veil),
       iris: gateTint(null, veil),
@@ -133,7 +141,7 @@ export function GateArt({
     const at = horizon.current?.placeOf(e.clientX, e.clientY);
     void send('gate:enter', at ? { at } : {});
   };
-  const horizonOn = open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />;
+  const horizonOn = wormhole && <EventHorizon ref={horizon} size={size} veil={horizonVeil} passage={wormhole.passage} clock={serverNow} />;
 
   // One tree for both drawings, so that the browser's art stays put (not drawn again) while the card's gate comes:
   // - The browser's gate (`browser`): stacked layers, in the art's order: the wormhole (its rippling surface on a
@@ -174,14 +182,12 @@ export function GateArt({
                   </filter>
                 ),
             )}
-          {open &&
-            (browser ? (
+          {open && (
+            // (Nothing to press until people may step through.)
+            <g style={{ opacity: browser && disc ? 1 : 0, pointerEvents: wormhole.ready ? 'visible' : 'none' }}>
               <Wormhole onEnter={enter} />
-            ) : (
-              <g style={{ opacity: 0, pointerEvents: 'visible' }}>
-                <Wormhole onEnter={enter} />
-              </g>
-            ))}
+            </g>
+          )}
         </svg>
         {card && <div ref={back} className="scene-gate-gl" style={anchor} />}
         {/* The browser's gate: its event horizon on a canvas of its own, even with the scene's canvas above. */}

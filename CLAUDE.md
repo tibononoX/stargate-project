@@ -11,7 +11,9 @@ behind the gate, redone"; no buildings in it: ruins and civilization will be a l
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
 and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
-Earth and those that dial as it does keeping the live app's grid.
+Earth and those that dial as it does keeping the live app's grid;
+and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
+closing", 2026-12-07).
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
@@ -547,7 +549,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (a WebGL2 fragment shader over the art's wormhole disc, between it and the iris: a layer of the
                       scene's canvas or a canvas of its own; no WebGL2: the gradient);
                       its look is HORIZON_DEFAULTS (grouped in HORIZON_SLIDERS), tuned live on the dev page web/horizon.html
-                      (src/tuner, on the hub); web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
+                      (src/tuner, on the hub); lib/vortex.ts (how it opens and closes, pure, in time with the live app's sounds: `passageOf`
+                      what it is doing from the server's gate, VORTEX_DEFAULTS every moment and look, tuned on the same page, `ownOf` no
+                      two alike but the same for every player, `caught`, `clearOf` the iris), glVortex.ts + features/gate/GateVortex.tsx (the
+                      plume, in metres, a layer in front of the gate), features/gate/useWormhole.ts; web/skies.html (src/tuner/skies.ts, on the hub): dozens of real skies at once, the clouds alone
                       (?from, &count, &kinds, &hour, &towering, &crop); web/seas.html (src/tuner/Seas.tsx, on the hub): real beaches
                       at their own hours and weather, one filling the window, or a sheet of them (?sheet, ?seeds, &ats, &hour, &wind, &sun, &film, &gate, &view, &stage); web/land.html (src/tuner/Land.tsx, on the hub):
                       the biome explorer (BiomeExplorer.tsx, /tools/biomes: every biome and look on real worlds, one or all at once),
@@ -595,7 +600,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       each, in flat tones, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
-                      rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,
+                      rules: one-way, else he is lost, as into an open one's back, `intoItsBack`, or caught in the vortex; everyone hears the same whoosh and sees the ripple: `gate:touch`,
                       CueMessage `at`, `by`), the near weather drawn over them (PlanetScene `peopled`),
                       others.ts + features/OtherCharacters.tsx (the other players' on the planet, for those who have theirs on,
                       names over their heads: each page tells the server `character:move` when what its own does changes, the

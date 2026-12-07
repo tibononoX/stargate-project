@@ -1065,6 +1065,20 @@ Done. The site's home page, `/`, is the hub: every tool made so far, and whateve
   taken away cooled it further: one wet world in four cooled at the first slider moved. Vapour is now held by the world's warmest
   part, worked out once; a seed's own world is always possible; a sun dimmed then brightened gives the vapour back.
 
+### The wormhole opening and closing (the owner's request of 2026-12-07)
+
+After the owner's clips of the show, in time with the live app's own sounds, which are the show's.
+
+- **Opening** (`web/src/lib/vortex.ts`): flecks inside the ring with the sound's first boom, one side flaring white then the other,
+  the whole disc white with its second, the vortex out and drawn back in, the blue coming back from the rim. **Closing**: the glow
+  swells to white, azure at the rim, a tear down the middle, its last sparks. One rise of light and one fall, never a flicker.
+- No two are alike, and every player sees the same one. No splash is thrown off it and it doesn't turn (the owner's); under the
+  sea it comes less far, with bubbles. A shut iris, or one that moves meanwhile, holds it back.
+- **Two rules** (the owner's): the vortex kills a character standing in it (`gate:enter` `vortex`), and nobody steps through until
+  it is back in: the gate is `open` 3.3 s after the red button's opening (shared `timings.ts` `open` + `kawoosh`).
+- Every number of it has its slider on the event horizon's tool, /tools/horizon.
+- Left: the owner's own tuning made the default.
+
 ### Out of scope until parity ships
 
 Other gate types (Atlantis/Universe fonts already exist), chat saved in the database, an admin page.
