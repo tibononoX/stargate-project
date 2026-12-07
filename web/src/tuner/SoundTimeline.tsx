@@ -2,10 +2,9 @@
 // the opening or the closing as keys over it, moved by hand (dragged, or the arrows once picked), and where it is now (pressed or
 // dragged along the spectrum). What it works out is in timeline.ts.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import closeSound from '../assets/sounds/stargate/gateClose.mp3';
-import openSound from '../assets/sounds/stargate/gateOpen.mp3';
 import { onBeat } from '../lib/frameClock.ts';
 import type { Passage } from '../lib/vortex.ts';
+import { fileOf } from './gateSound.ts';
 import { KEYS, RATE, ROWS, SPAN, STEP, pitchOf, rowOf, shadeOf, spectrumOf, type Key, type Spectrum } from './timeline.ts';
 
 /** Its parts' heights, px: a line of names (there are three: close keys don't hide each other's), its loudness, the spectrum, the seconds. */
@@ -25,14 +24,14 @@ const sounds = new Map<Passage['kind'], Promise<Spectrum>>();
 function soundOf(kind: Passage['kind']): Promise<Spectrum> {
   let found = sounds.get(kind);
   if (!found) {
-    found = fetch(kind === 'opening' ? openSound : closeSound)
-      .then((r) => r.arrayBuffer())
+    found = fileOf(kind)
       .then((bytes) => new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes))
       .then((heard) => {
         const sides = Array.from({ length: heard.numberOfChannels }, (_, c) => heard.getChannelData(c));
         return spectrumOf(sides[0]!.map((_, i) => sides.reduce((sum, side) => sum + side[i]!, 0) / sides.length));
       });
     sounds.set(kind, found);
+    found.catch(() => sounds.delete(kind));
   }
   return found;
 }
@@ -58,6 +57,8 @@ type Props = {
   /** The default ones: a moved one is marked. */
   defaults: readonly Key[];
   picked: string | null;
+  /** Where the playbar was last put, ms from the sound's start: a small mark under the spectrum. */
+  mark: number;
   /** Where it is now, ms from the sound's start; null: nowhere (nothing is played or held). Read at each beat. */
   now: () => number | null;
   onPick: (key: string) => void;
@@ -65,7 +66,7 @@ type Props = {
   onSeek: (ms: number) => void;
 };
 
-export function SoundTimeline({ kind, keys, defaults, picked, now, onPick, onMove, onSeek }: Props) {
+export function SoundTimeline({ kind, keys, defaults, picked, mark, now, onPick, onMove, onSeek }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -73,6 +74,7 @@ export function SoundTimeline({ kind, keys, defaults, picked, now, onPick, onMov
   const [failed, setFailed] = useState(false);
   const [from, to] = SPAN[kind];
   const share = (ms: number) => (100 * (ms - from)) / (to - from);
+  const lasts = spectrum ? spectrum.columns * STEP : 0;
 
   useEffect(() => {
     let gone = false;
@@ -138,7 +140,7 @@ export function SoundTimeline({ kind, keys, defaults, picked, now, onPick, onMov
     <div style={{ padding: '0 44px 0 14px' }}>
       <div ref={box} style={{ position: 'relative', height: HEIGHT, userSelect: 'none' }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: NAMES, height: WAVE + BANDS, background: 'rgb(14, 16, 22)', cursor: 'crosshair', touchAction: 'none' }} title="Press or drag: go to that moment" onPointerDown={seek} onPointerMove={seek}>
-          {spectrum && <canvas ref={canvas} aria-label="How loud the sound is, and its spectrum" style={{ position: 'absolute', left: `${share(0)}%`, width: `${share(spectrum.columns * STEP) - share(0)}%`, height: '100%', clipPath: `inset(0 ${Math.max(0, 100 - (100 * to) / (spectrum.columns * STEP))}% 0 0)` }} />}
+          {spectrum && <canvas ref={canvas} aria-label="How loud the sound is, and its spectrum" style={{ position: 'absolute', left: `${share(0)}%`, width: `${share(lasts) - share(0)}%`, height: '100%', clipPath: `inset(0 ${Math.max(0, 100 - (100 * to) / lasts)}% 0 0)` }} />}
           {!spectrum && <span style={{ position: 'absolute', left: `${share(0)}%`, top: 12, paddingLeft: 8, color: '#9aa0aa' }}>{failed ? 'The sound could not be read.' : 'Reading the sound…'}</span>}
         </div>
         {PITCHES.map((hz) => (
@@ -179,6 +181,7 @@ export function SoundTimeline({ kind, keys, defaults, picked, now, onPick, onMov
             </div>
           );
         })}
+        <div title="Plays from here" style={{ position: 'absolute', left: `${share(mark)}%`, top: NAMES + WAVE + BANDS, marginLeft: -5, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderBottom: '8px solid #fff', zIndex: 3 }} />
         <div ref={head} style={{ position: 'absolute', top: NAMES, height: WAVE + BANDS, width: 2, marginLeft: -1, background: '#fff', boxShadow: '0 0 4px #000', pointerEvents: 'none', zIndex: 3 }} />
       </div>
     </div>

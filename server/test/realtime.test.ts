@@ -203,7 +203,8 @@ describe('joining', () => {
 
 describe('dialling, travel and the iris', () => {
   it('dials from Earth to Abydos: both rooms follow, the wormhole opens, the player travels and is saved there', async () => {
-    const s = await start();
+    // (The gates' sound later than a late timer: 4 ms after they open, scaled as the rest.)
+    const s = await start({ timings: { ...scaled(TIMINGS), openSound: 500 } });
     const { user, cookie } = s.account('Hammond', EARTH);
     const dialer = await s.join(cookie);
     const watcher = await s.join(s.account('Daniel', ABYDOS).cookie);
@@ -221,7 +222,10 @@ describe('dialling, travel and the iris', () => {
     await waitFor(() => watcher.seen.chat.find((m) => m.channel === ABYDOS && m.text === 'Incoming offworld activation !'));
     await watcher.waitGate(ABYDOS, (g) => g.phase === 'open');
     await waitFor(() => dialer.seen.chat.find((m) => m.text === 'Hammond opened wormhole to Abydos'));
-    expect(watcher.seen.cues.some((c) => c.name === 'gateOpen' && c.planetId === ABYDOS)).toBe(true);
+    // (By the server's clock, as the picture is: however late the page reads it.)
+    const opens = watcher.seen.cues.find((c) => c.name === 'gateOpen' && c.planetId === ABYDOS)!;
+    const opening = watcher.seen.states.find((m) => m.planetId === ABYDOS && m.gate.phase === 'opening')!;
+    expect(opens.due! - opening.gate.since).toBeCloseTo(500);
 
     expect(await dialer.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
     const arrived = await waitFor(() => dialer.seen.snapshots.at(-1)?.planetId === ABYDOS ? dialer.seen.snapshots.at(-1) : undefined);

@@ -160,7 +160,7 @@ export type Snapshot = {
 };
 
 /** `at`, `by` (stepping through the wormhole, `n` the whoosh everyone hears): where the event horizon ripples, and who it was, whose own page has rippled it already. */
-export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs: number; at?: OnHorizon; by?: string };
+export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs: number; /** When it is due (server time), one still to come: by the clock the picture goes by, however late the message is read. */ due?: number; at?: OnHorizon; by?: string };
 
 /** The characters on a planet: those that changed since the last time (null: gone), or `all` the others there, to one who has just come. */
 export type CharactersMessage = { planetId: number; all: boolean; characters: { id: string; state: CharacterState | null }[] };

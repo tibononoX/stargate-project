@@ -660,7 +660,11 @@ and clips (references only: nothing taken from them, none in the repo).
   (docs/CHARACTER_PLAN.md). An iris shut or moving lets nothing through (`clearOf`).
 - **Safe for photosensitive players**: one rise of light and one fall each, never more than a quarter of it in a frame or two
   (tested). With reduced motion, neither the foam nor the vortex: the surface fades in and out.
-- **Its tool**: /tools/horizon: Open, Close, pause, a frame at a time; a timeline across its foot (the owner's request), the spectrum of
+- **In step with its sound** (the owner's request): a sound still to come carries when it is due by the server's clock (`CueMessage.due`),
+  the picture's own, however late the page reads the message; and starts sooner by what the speakers add (`web/src/lib/soundDelay.ts`).
+- **Its tool**: /tools/horizon: Open, Close, play and pause (the space bar too; a pause puts the playbar back where it was last put),
+  a replay speed for the picture and the sound together (`tuner/gateSound.ts`: played from memory, drawn out at its own pitch), a
+  frame at a time; a timeline across its foot (the owner's request), the spectrum of
   the sound and how loud it is, each moment of `WHEN` and `SHUTS` a key to drag along it (`tuner/SoundTimeline.tsx`, `timeline.ts`:
   `moveMoments`, never the game's); eight sliders (the owner:
   forty-five were confusing), copied out to become the defaults.

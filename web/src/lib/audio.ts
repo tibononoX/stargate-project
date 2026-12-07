@@ -12,6 +12,7 @@ import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
 import { onCue } from './character/cues.ts';
 import { LOOPS } from './sounds.ts';
+import { startsSooner } from './soundDelay.ts';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -376,7 +377,7 @@ export class AudioManager {
     return { source };
   }
 
-  /** Plays a sound once, `delayMs` from now. */
+  /** Plays a sound once, heard `delayMs` from now (lib/soundDelay.ts). */
   play(key: string, delayMs = 0) {
     if (!this.running) return;
     const due = performance.now() + delayMs;
@@ -385,7 +386,7 @@ export class AudioManager {
       if (!buffer || !this.ctx || stops !== this.stops) return;
       const wait = due - performance.now();
       if (wait < -MAX_LATE_MS) return;
-      const source = this.start(key, buffer, this.ctx.currentTime + Math.max(0, wait) / 1000)?.source;
+      const source = this.start(key, buffer, this.ctx.currentTime + Math.max(0, wait / 1000 - startsSooner(this.ctx)))?.source;
       if (!source) return;
       this.once.add(source);
       source.onended = () => this.once.delete(source);

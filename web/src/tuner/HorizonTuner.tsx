@@ -1,12 +1,10 @@
 // Development page (web/horizon.html via main.tsx, /tools/horizon on the hub): the gate, its wormhole opened and closed with
-// their sounds (lib/vortex.ts), paused, stepped frame by frame, or moved along a timeline, the sound's spectrum on it and when
+// their sounds (gateSound.ts; lib/vortex.ts), paused (the space bar), replayed slower, stepped frame by frame, or moved along a timeline, the sound's spectrum on it and when
 // each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); a few sliders
 // for the vortex (the owner: more were confusing); folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
 // out, to become the defaults.
 import { memo, useEffect, useRef, useState } from 'react';
-import closeSound from '../assets/sounds/stargate/gateClose.mp3';
-import openSound from '../assets/sounds/stargate/gateOpen.mp3';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { GateVortex } from '../features/gate/GateVortex.tsx';
@@ -14,6 +12,7 @@ import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
 import { VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type VortexParams } from '../lib/vortex.ts';
+import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
 
@@ -33,9 +32,8 @@ const PLACES: Record<string, { footing: Footing; sea: boolean }> = {
 };
 /** A frame of the game's, ms. */
 const FRAME = 1000 / 60;
-const SLOW = 0.25;
-/** How loud the gate's sound is played along. */
-const LOUD = 0.35;
+/** The slowest it is replayed, of its own pace. */
+const SLOWEST = 0.1;
 
 const BACKDROPS: Record<string, string> = {
   Studio: 'radial-gradient(ellipse at 50% 40%, #b8bcc4 0%, #8a8e96 60%, #5d6168 100%)',
@@ -233,9 +231,12 @@ export function Tuner() {
   // (Another page of the site, opened from here without a reload, has the game's own.)
   useEffect(() => () => moveMoments(DEFAULT_MOMENTS.opens, DEFAULT_MOMENTS.shuts), []);
   const [picked, setPicked] = useState<string | null>(null);
+  // Where the playbar was last put, ms from the sound's start (null: the start of it all): it plays from there, and a pause puts it back there (the owner's request).
+  const [mark, setMark] = useState<number | null>(null);
   const [rest, setRest] = useState(false);
   const [place, setPlace] = useState(Object.keys(PLACES)[0]!);
-  const [slow, setSlow] = useState(false);
+  // How fast it is replayed, picture and sound, of its own pace.
+  const [pace, setPace] = useState(1);
   const [sound, setSound] = useState(true);
   const [run, setRun] = useState<Run | null>(null);
   const [moment, setMoment] = useState(0);
@@ -261,14 +262,8 @@ export function Tuner() {
   const [paste, setPaste] = useState('');
   // The opening shown last: held or moved, it stays the same one.
   const kept = useRef(1);
-  const heard = useRef<HTMLAudioElement | null>(null);
-  const due = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hush = () => {
-    clearTimeout(due.current);
-    heard.current?.pause();
-    heard.current = null;
-  };
-  useEffect(() => hush, []);
+  const [heard] = useState(() => new GateSound());
+  useEffect(() => () => heard.close(), [heard]);
   const shown = run?.passage ?? OPEN;
   const clock = () => (run ? run.passage.at + momentOf(run) : 0);
   useEffect(() => {
@@ -283,31 +278,32 @@ export function Tuner() {
     return () => clearInterval(timer);
   }, [run, end]);
   /** Plays one on from a moment of it, its sound with it. */
-  const playFrom = (kind: Passage['kind'], ms: number) => {
-    const pace = slow ? SLOW : 1;
+  const playFrom = (kind: Passage['kind'], ms: number, at = pace) => {
     setKind(kind);
-    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace });
-    hush();
-    if (!sound) return;
-    const audio = new Audio(kind === 'opening' ? openSound : closeSound);
+    setRun({ passage: { kind, at: kept.current }, from: ms, since: performance.now(), pace: at });
     // (The opening's comes a little after its first flecks.)
-    const into = ms - soundAt(kind, moments);
-    Object.assign(audio, { volume: LOUD, playbackRate: pace, currentTime: Math.max(0, into) / 1000 });
-    heard.current = audio;
-    due.current = setTimeout(() => void audio.play().catch(() => undefined), Math.max(0, -into) / pace);
+    if (sound) void heard.play(kind, ms - soundAt(kind, moments), at);
+    else heard.stop();
   };
   /** From its start, another one each time, as in the game. */
-  const play = (kind: Passage['kind']) => {
+  const play = (next: Passage['kind']) => {
+    if (next !== kind) setMark(null);
     kept.current = Math.floor(Math.random() * 1e9);
-    playFrom(kind, 0);
+    playFrom(next, 0);
   };
   const hold = (kind: Passage['kind'], ms: number, m = moments) => {
-    hush();
+    heard.stop();
     setKind(kind);
     setRun({ passage: { kind, at: kept.current }, from: Math.min(soundAt(kind, m) + SPAN[kind][1], Math.max(0, ms)), since: performance.now(), pace: 0 });
   };
+  /** The playbar put somewhere, ms from the sound's start. */
+  const put = (ms: number, m = moments) => {
+    const at = Math.min(SPAN[kind][1], Math.max(-soundAt(kind, m), ms));
+    setMark(at);
+    hold(kind, soundAt(kind, m) + at, m);
+  };
   /** A key picked or moved: the gate as it is then. */
-  const showKey = (key: string, m: Moments) => hold(kind, soundAt(kind, m) + keysOf(kind, m).find((k) => k.key === key)!.ms, m);
+  const showKey = (key: string, m: Moments) => put(keysOf(kind, m).find((k) => k.key === key)!.ms, m);
   const move = (key: string, ms: number) => {
     const m = withKeys(kind, moments, moveKey(kind, keysOf(kind, moments), key, ms, rest));
     putMoments(m);
@@ -321,6 +317,32 @@ export function Tuner() {
   const playing = !!run && run.pace > 0;
   /** Where it is now; the page's own number lags a little as it plays. */
   const now = () => (run ? momentOf(run) : moment);
+  /** Plays it from where the playbar was last put, or puts it back there. */
+  const marked = mark === null ? 0 : Math.max(0, starts + mark);
+  const toggle = () => (playing ? hold(kind, marked) : playFrom(kind, marked));
+  // The space bar does it, wherever the page was last pressed, but in what takes text or a choice of its own.
+  const latest = useRef(toggle);
+  latest.current = toggle;
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const on = e.target as HTMLElement | null;
+      if (e.code !== 'Space' || e.ctrlKey || e.altKey || e.metaKey || on?.closest?.('textarea, select, input[type=color]')) return;
+      // (Both ways: a button pressed last would be pressed again as the key comes up.)
+      e.preventDefault();
+      if (e.type === 'keydown' && !e.repeat) latest.current();
+    };
+    window.addEventListener('keydown', press);
+    window.addEventListener('keyup', press);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('keyup', press);
+    };
+  }, []);
+  /** Another speed: what plays goes on at it. */
+  const changePace = (to: number) => {
+    setPace(to);
+    if (playing) playFrom(kind, now(), to);
+  };
 
   // Only what is changed is kept: a default changed later is not hidden by an old save.
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(params)), [params]);
@@ -411,10 +433,6 @@ export function Tuner() {
             <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
             Sound
           </label>
-          <label style={{ display: 'flex', gap: 6 }}>
-            <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
-            Slow motion
-          </label>
         </div>
         <h2 style={HEAD}>The vortex</h2>
         {VORTEX_SLIDERS.map(({ key, ...slider }) => (
@@ -492,17 +510,16 @@ export function Tuner() {
      </div>
       <div style={{ borderTop: '1px solid #33373e', paddingTop: 8 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', padding: '0 14px 8px' }}>
-          {/* (The same one again: at its end, from its start.) */}
-          <button type="button" style={{ width: 64, padding: '4px 0' }} onClick={() => (playing ? hold(kind, now()) : playFrom(kind, run && moment < end ? moment : 0))}>
+          <button type="button" title="Or the space bar. Pausing puts the playbar back where you last put it" style={{ width: 64, padding: '4px 0' }} onClick={toggle}>
             {playing ? 'Pause' : 'Play'}
           </button>
           <button type="button" title="The same one again" style={{ padding: '4px 9px' }} onClick={() => playFrom(kind, 0)}>
             From the start
           </button>
-          <button type="button" title="A frame back" style={{ padding: '4px 9px' }} onClick={() => hold(kind, now() - FRAME)}>
+          <button type="button" title="A frame back" style={{ padding: '4px 9px' }} onClick={() => put(now() - FRAME - starts)}>
             ‹
           </button>
-          <button type="button" title="A frame on" style={{ padding: '4px 9px' }} onClick={() => hold(kind, now() + FRAME)}>
+          <button type="button" title="A frame on" style={{ padding: '4px 9px' }} onClick={() => put(now() + FRAME - starts)}>
             ›
           </button>
           <output title="From the start of the sound" style={{ width: 58, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
@@ -510,13 +527,18 @@ export function Tuner() {
           </output>
           {KINDS.map((k) => (
             <label key={k} style={{ display: 'flex', gap: 4, marginLeft: k === 'opening' ? 10 : 0 }}>
-              <input type="radio" name="kind" checked={kind === k} onChange={() => (setPicked(null), hold(k, 0))} />
+              <input type="radio" name="kind" checked={kind === k} onChange={() => (setPicked(null), setMark(null), hold(k, 0))} />
               {k === 'opening' ? 'Opening' : 'Closing'}
             </label>
           ))}
           <label style={{ display: 'flex', gap: 5, marginLeft: 10 }}>
             <input type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} />
             Move what follows too
+          </label>
+          <label title="How fast it is replayed here, picture and sound together; the game's own pace never changes" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 10 }}>
+            Replay speed
+            <input type="range" min={100 * SLOWEST} max={100} step={5} value={Math.round(100 * pace)} onChange={(e) => changePace(e.target.valueAsNumber / 100)} style={{ width: 110 }} />
+            <output style={{ width: 38, fontVariantNumeric: 'tabular-nums', color: pace < 1 ? '#7fc4ff' : undefined }}>{Math.round(100 * pace)} %</output>
           </label>
           <span style={{ color: '#9aa0aa', marginLeft: 10 }}>
             {pickedKey < 0 ? (
@@ -529,12 +551,12 @@ export function Tuner() {
             )}
           </span>
           {movedKeys && (
-            <button type="button" style={{ marginLeft: 'auto' }} onClick={() => (putMoments(withKeys(kind, moments, defaults)), setPicked(null), hold(kind, 0))}>
+            <button type="button" style={{ marginLeft: 'auto' }} onClick={() => (putMoments(withKeys(kind, moments, defaults)), setPicked(null), setMark(null), hold(kind, 0))}>
               Reset times
             </button>
           )}
         </div>
-        <SoundTimeline kind={kind} keys={keys} defaults={defaults} picked={picked} now={() => (run ? momentOf(run) - starts : null)} onPick={(key) => (setPicked(key), showKey(key, moments))} onMove={move} onSeek={(ms) => hold(kind, ms + starts)} />
+        <SoundTimeline kind={kind} keys={keys} defaults={defaults} picked={picked} now={() => (run ? momentOf(run) - starts : null)} onPick={(key) => (setPicked(key), showKey(key, moments))} onMove={move} onSeek={put} mark={marked - starts} />
       </div>
     </div>
   );

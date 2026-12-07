@@ -28,7 +28,7 @@ fades from the rim to the middle and what is left of it there is the kawoosh, th
 that appears on it, the disc's fabric, held by the ring, drawn to the middle as it grows (`pullAt`: hardly at the rim), let go as it is sucked back; it goes
 back churning inside, its form kept, never spiky, never as a film run backwards, into flakes that thin out into the calm surface's own glints, with a wave over it,
 out to the rim and back (the surface at rest never changes for it). It kills the character it catches, and only their smoking boots are left there;
-nobody steps through until it is back in (3.7 s). Its tool keeps a handful of sliders, and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
+nobody steps through until it is back in (3.7 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts). Its tool keeps a handful of sliders, and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
 ovals on the ground. Water is a mirror only in a dead calm; a hurricane blows the puddles away as a faint mist, and none
 fills until it calms down. The wind strikes plants in sudden fronts and lets go slowly, never springy. Clouds move only

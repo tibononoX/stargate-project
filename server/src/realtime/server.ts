@@ -241,7 +241,7 @@ export function attachRealtime(http: HttpServer, deps: RealtimeDeps): Realtime {
         whoosh(actor, cue.planetId);
         continue;
       }
-      const message = { planetId: cue.planetId, name: cue.name, delayMs: Math.max(0, cue.at - now), ...(cue.n === undefined ? {} : { n: cue.n }) };
+      const message = { planetId: cue.planetId, name: cue.name, delayMs: Math.max(0, cue.at - now), ...(cue.at > now ? { due: cue.at } : {}), ...(cue.n === undefined ? {} : { n: cue.n }) };
       if (cue.audience === 'actor') actor?.socket.emit('gate:cue', message);
       else io.to(room(cue.planetId)).emit('gate:cue', message);
     }
