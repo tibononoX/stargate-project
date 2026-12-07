@@ -5,7 +5,7 @@ import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
 import { gateMeshes, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, BLADES, DEG, RADIUS, RISE, SHOULDER, SHUTTING, SYMBOLS, WEDGE, swingFor } from '../src/lib/gate3d/layout.ts';
+import { ARM, BAND, BLADES, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, swingFor } from '../src/lib/gate3d/layout.ts';
 import { CHEVRON_SECTORS, Lamps, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { LETTERS, SIGNS, piecesOf, signBox } from '../src/lib/gate3d/signs.ts';
@@ -35,7 +35,7 @@ describe("the gate's signs", () => {
 
   it('grow evenly for their edge, none turned inside out', () => {
     for (const letter of LETTERS) {
-      const [thin, broad] = [piecesOf(letter), piecesOf(letter, SIGN.edge)];
+      const [thin, broad] = [piecesOf(letter, -SIGN.fine), piecesOf(letter, SIGN.edge)];
       thin.forEach((p, i) => {
         expect(broad[i]!.left).toHaveLength(p.left.length);
         for (const q of [...p.left, ...p.right, ...broad[i]!.left, ...broad[i]!.right]) expect(q.every(Number.isFinite), letter).toBe(true);
@@ -86,21 +86,64 @@ describe("the gate's shape", () => {
 
   it("has the pictures' proportions: shoulders outside the frame's edge, the wedge past them, the arms over the signs but not to the rim", () => {
     expect(Math.hypot(...SHOULDER.top)).toBeGreaterThan(BAND.outer + 0.015);
-    expect(Math.hypot(...SHOULDER.tip)).toBeCloseTo(BAND.outer, 2);
+    // (Its tip stands out past the frame's edge, its near end lies over it.)
+    expect(Math.hypot(...SHOULDER.tip)).toBeGreaterThan(BAND.outer + 0.005);
+    expect(Math.hypot(...SHOULDER.low)).toBeLessThan(BAND.outer - 0.005);
     expect(WEDGE.top).toBeGreaterThan(SHOULDER.top[1]);
+    // (Its rails are broad: a fifth of the wedge each, at its fold.)
+    expect((WEDGE.outer[1][0] - WEDGE.lamp[1][0]) / WEDGE.outer[1][0]).toBeGreaterThan(0.2);
+    // (What stands highest: the wedge, the shoulders, the V, the frame, its lip, the rim, the ring.)
+    const heights = [RISE.wedge, RISE.fin, RISE.arm, RISE.edge, RISE.frame, RISE.lip, RISE.rim, RISE.ring];
+    expect(heights).toEqual([...heights].sort((a, b) => b - a));
     expect(ARM.outer[1][1]).toBeLessThan(BAND.lip);
     expect(ARM.outer[1][1]).toBeGreaterThan(BAND.rim);
     // (The frame is cut clear of the arm, all the way.)
-    for (const r of [BAND.lip + 0.001, 0.94, 0.98]) expect(r * Math.sin(cutAngle(r))).toBeGreaterThan(ARM.outer[1][0] + (r - ARM.outer[1][1]) * 0.53);
+    for (const r of [BAND.lip + 0.001, 0.94, 0.98]) expect(r * Math.sin(cutAngle(r))).toBeGreaterThan(ARM.outer[1][0] + (r - ARM.outer[1][1]) * 0.553 + 0.015);
   });
 
-  it('has a lamp and slats in each chevron, and the back of its opening apart (hidden once the gate is open)', () => {
+  it("has the prop's patterns, whole all the way round", () => {
+    // The slots' runs and their screws fill the rim.
+    expect(RUNS.reduce((n, [slots, gaps]) => n + slots + gaps, 0)).toBe(COUNT.slots);
+    // Its zigzag goes round once and meets the next ninth's, its triangles over its flats.
+    const { corners: zig, round, triangles } = ZIGZAG;
+    expect([zig[0]![0], zig.at(-1)![0]]).toEqual([0, round]);
+    expect(zig[0]![1]).toBe(zig.at(-1)![1]);
+    zig.slice(1).forEach(([t], i) => expect(t).toBeGreaterThan(zig[i]![0]));
+    for (const t of triangles) {
+      const i = zig.findIndex(([to]) => to > t);
+      expect([zig[i - 1]![1], zig[i]![1]], `${t}`).toEqual([0, 0]);
+    }
+    // Between two chevrons, thirteen whole scales and twenty-five whole arches; the screws clear of the cut.
+    const whole = (step: number, r: number) => 2 * Math.floor((20 - cutAngle(r) / DEG) / step - 0.5) + 1;
+    expect(whole(STEP.scales, BAND.scales[1])).toBe(13);
+    expect(whole(STEP.arches, BAND.leaves[1])).toBe(25);
+    for (const a of [...SCREWS.after, ...SCREWS.before]) expect(a * DEG).toBeGreaterThan(cutAngle(SCREWS.at) + 0.01);
+    expect(CUT[0][0]).toBeGreaterThan(CUT[1][0]);
+  });
+
+  it('falls away from its edge to its lip, and its lines lie on it', () => {
+    for (let r: number = BAND.lip; r < BAND.outer; r += 0.001) expect(frameAt(r + 0.001)).toBeGreaterThan(frameAt(r));
+    for (const m of [sector, ring])
+      for (let i = 0; i < m.lines.length; i += LINE)
+        for (const [x, y, z] of [[m.lines[i]!, m.lines[i + 1]!, m.lines[i + 4]!], [m.lines[i + 2]!, m.lines[i + 3]!, m.lines[i + 8]!]] as const) {
+          const r = Math.hypot(x, y);
+          expect(r).toBeGreaterThan(BAND.opening - 0.001);
+          expect(r).toBeLessThan(WEDGE.top + 0.003);
+          expect(z).toBeGreaterThanOrEqual(RISE.ring - 1e-6);
+          expect(z).toBeLessThan(RISE.wedge + 0.001);
+          // (Past the gate's edge only the wedge's and the shoulders', which lean back there.)
+          if (r > BAND.outer + 0.012) expect(z).toBeLessThan(RISE.fin);
+        }
+  });
+
+  it("has a lamp and slats in each chevron, and nothing behind the ring: no inner side between the rim and the water (the owner's rule)", () => {
     const parts = corners(sector).map((c) => c[9]! % 10);
     for (const part of [PART.lamp, PART.slat]) expect(parts).toContain(part);
-    const behind = corners(sector).filter((c) => c[9] === PART.wall && c[10] === 1);
-    expect(behind.length).toBeGreaterThan(0);
-    for (const c of behind) expect(c[2]).toBeLessThanOrEqual(0);
-    for (const c of corners(sector).filter((c) => !(c[9] === PART.wall && c[10] === 1))) expect(c[2]).toBeGreaterThanOrEqual(0);
+    for (const m of [sector, ring])
+      for (const c of corners(m)) {
+        expect(c[2]).toBeGreaterThanOrEqual(RISE.ring - 1e-6);
+        if (Math.hypot(c[0]!, c[1]!) < BAND.opening + 0.005) expect(c[2]).toBeCloseTo(RISE.rim, 6);
+      }
   });
 });
 
@@ -151,7 +194,8 @@ describe('the gate moving', () => {
       for (let a = 0; a < 2 * Math.PI; a += 0.02) {
         const at = (r: number) => covered(r * Math.sin(a), r * Math.cos(a), swing);
         expect(at(hole * BAND.opening - 0.008), `${hole}`).toBe(false);
-        expect(at(hole * BAND.opening + 0.012), `${hole}`).toBe(true);
+        // (Until it is nearly shut, its edge is the points', hooked: a little ragged.)
+        expect(at(hole * BAND.opening + (hole > 0.3 ? 0.02 : 0.012)), `${hole}`).toBe(true);
       }
     }
     SHUTTING.slice(1).forEach(([t, open], i) => {

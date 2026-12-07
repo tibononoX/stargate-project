@@ -10,7 +10,7 @@ import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurfac
 import { IRIS } from '../gateMotion.ts';
 import type { GatePose } from '../glGate.ts';
 import { RING_METRES } from '../mount.ts';
-import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SHUTTING, SYMBOLS, swingFor } from './layout.ts';
+import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SHUTTING, SYMBOLS, WEDGE, swingFor } from './layout.ts';
 import { Lamps, litSectors, type GateLook } from './look.ts';
 import { CORNER, LINE, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
 import { LETTERS } from './signs.ts';
@@ -39,8 +39,10 @@ layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec3 a_color;
 layout(location = 3) in vec2 a_part;
 uniform vec3 u_from;
-// How far the iris's blades have swung in.
+// How far the iris's blades have swung in; how much it bulges (shut, it lies flatter); how far the gaps in its star have opened.
 uniform vec2 u_swung;
+uniform float u_bulge;
+uniform float u_star;
 ${PLACE_GLSL}
 vec2 swung(vec2 p) { return vec2(p.x * u_swung.x + p.y * u_swung.y, p.y * u_swung.x - p.x * u_swung.y); }
 out vec3 v_at;
@@ -54,15 +56,16 @@ void main() {
   v_part.x -= moves * 10;
   bool blade = v_part.x >= ${PART.blade};
   vec2 held = vec2(0.0, ${f(BLADES.pivot)});
-  vec3 at = vec3(turned(blade ? held + swung(a_at.xy - held) : slid(a_at.xy, moves)), a_at.z);
+  vec2 own = a_at.xy + (blade && v_part.y == 2 ? a_out.xy * u_star : vec2(0.0));
+  vec3 at = vec3(turned(blade ? held + swung(own - held) : slid(own, moves)), a_at.z);
   // (The shade round a sign falls away from the light.)
   if (v_part.x == ${PART.under}) at.xy -= u_from.xy / u_from.z * 0.0013;
   // (A blade's shadow, on the next blade, as deep as it stands over it.)
-  if (v_part.x == ${PART.cast}) at.xy -= u_from.xy / u_from.z * a_out.z;
+  if (v_part.x == ${PART.cast}) at.xy -= u_from.xy / u_from.z * a_out.z * (v_part.y == 0 ? u_bulge : 1.0);
   v_at = at;
   v_own = a_at.xy;
   v_color = a_color;
-  v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy), a_out.z);
+  v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy) * (blade ? u_bulge : 1.0), a_out.z);
   gl_Position = placed(at);
 }`;
 
@@ -78,10 +81,9 @@ uniform vec3 u_light;
 // How much light and dark sides differ, how dark its own shadows are.
 uniform vec2 u_relief;
 uniform vec4 u_veil;
-// Which ninth of the frame this is; whether its chevron is lit; whether the gate is open.
+// Which ninth of the frame this is; whether its chevron is lit.
 uniform float u_sector;
 uniform float u_lit;
-uniform float u_open;
 // How wide the iris's hole is: a blade's shadow falls on blades, not on what is seen through it.
 uniform float u_hole;
 // How far down the top chevron's V is.
@@ -96,15 +98,15 @@ float past(float v, float edge) { float w = max(fwidth(v), 1e-5); return smooths
 // How much of the light a place has: none under the frame's lip, or where a chevron stands before it.
 float open_(vec3 p) {
   vec2 way = u_from.xy / u_from.z;
-  float under = past(length(p.xy + way * (${f(RISE.frame)} - p.z)), ${f(BAND.lip)}) * step(p.z, ${f(RISE.frame - 0.006)}) * step(length(p.xy), ${f(BAND.lip)});
-  vec2 q = p.xy + way * (${f(RISE.arm)} - p.z);
+  float under = past(length(p.xy + way * (${f(RISE.lip)} - p.z)), ${f(BAND.lip)}) * step(p.z, ${f(RISE.lip - 0.006)}) * step(length(p.xy), ${f(BAND.lip)});
+  vec2 q = p.xy + way * (${f(RISE.arm - ARM.out)} - p.z);
   float ninth = ${f((2 * Math.PI) / CHEVRONS)};
   float a = atan(q.x, q.y);
   float which = floor(a / ninth + 0.5);
   a -= ninth * which;
   vec2 c = length(q) * vec2(abs(sin(a)), cos(a)) + vec2(0.0, which == 0.0 ? u_down : 0.0);
   float edge = ${f(ARM.outer[1][0])} + (c.y - ${f(ARM.outer[1][1])}) * ${f((ARM.outer[0][0] - ARM.outer[1][0]) / (ARM.outer[0][1] - ARM.outer[1][1]))};
-  float behind = past(edge - c.x, 0.0) * past(c.y, ${f(ARM.outer[1][1])}) * (1.0 - past(c.y, ${f(ARM.outer[0][1])})) * step(p.z, ${f(RISE.edge + 0.001)}) * step(${f(BAND.rim)}, length(p.xy));
+  float behind = past(edge - c.x, 0.0) * past(c.y, ${f(ARM.outer[1][1])}) * step(c.y, 1.03) * step(length(p.xy), 1.0) * step(p.z, ${f(RISE.edge + 0.001)}) * step(${f(BAND.rim)}, length(p.xy));
   return 1.0 - max(under, behind);
 }
 
@@ -116,30 +118,50 @@ vec3 patina(vec3 c, vec2 q, float seed, float size) {
     float a = hash(h + 0.1) * 6.2832;
     float which = hash(h + 0.3);
     vec3 patch_ = which < 0.45 ? vec3(0.385, 0.445, 0.535) : which < 0.7 ? vec3(0.455, 0.45, 0.535) : vec3(0.575, 0.555, 0.505);
-    c = mix(c, patch_, 0.34 * smoothstep(-w, w, dot(q, vec2(cos(a), sin(a))) - size * (0.1 + hash(h + 0.5))));
+    c = mix(c, patch_, 0.26 * smoothstep(-w, w, dot(q, vec2(cos(a), sin(a))) - size * (0.1 + hash(h + 0.5))));
   }
   return c;
 }
 
+// Little patches cut straight, each its own tone, as on galvanised steel: 0 to 1; w: how much of one a pixel is.
+float spangle(vec2 p, float w) {
+  vec2 c = floor(p);
+  vec2 near = vec2(9.0);
+  vec2 tone = vec2(0.5);
+  for (int i = 0; i < 9; i++) {
+    vec2 g = c + vec2(float(i % 3), float(i / 3)) - 1.0;
+    float h = hash(g.x * 1.31 + g.y * 17.17);
+    float d = length(g + vec2(h, hash(h * 61.7 + 0.3)) - p);
+    if (d < near.x) {
+      near = vec2(d, near.x);
+      tone = vec2(h, tone.x);
+    } else if (d < near.y) {
+      near.y = d;
+      tone.y = h;
+    }
+  }
+  return mix(0.5 * (tone.x + tone.y), tone.x, smoothstep(0.0, 1.4 * w, near.y - near.x));
+}
+
 void main() {
   int part = v_part.x;
-  if (part == ${PART.wall} && v_part.y == 1 && u_open > 0.5) discard;
   if (part == ${PART.cast} && length(v_at.xy) < u_hole) discard;
   vec3 glow = vec3(0.0);
   vec3 halo = vec3(0.0);
   vec3 c = v_color;
   if (part == ${PART.lamp} || part == ${PART.slat}) {
-    // As in the owner's pictures: the big lamp shines past its fold, yellow in the middle, red-orange round it, the glass below it dusky;
-    // the side ones shine between the slats on the slope towards the wedge, most at their foot.
+    // As in the owner's pictures: the big lamp shines each side of its fold, yellow in the middle, red-orange round it, the glass below that
+    // dusky; the side ones shine between the slats, along the ridge and on the slope towards the wedge, most at their foot.
     if (part == ${PART.lamp}) {
-      vec2 q = (v_own - vec2(0.0, 0.996)) / vec2(0.042, 0.027);
+      vec2 q = (v_own - vec2(0.0, 0.9905)) / vec2(0.043, 0.0275);
       float off = length(q);
       vec3 fire = mix(vec3(0.78, 0.13, 0.03), vec3(1.0, 0.4, 0.06), 1.0 - smoothstep(0.55, 1.1, off));
       fire = mix(fire, vec3(1.0, 0.83, 0.24), 1.0 - smoothstep(0.3, 0.7, off));
       fire = mix(fire, vec3(1.0, 0.97, 0.66), 1.0 - smoothstep(0.1, 0.42, off));
-      vec3 dusk = mix(vec3(0.3, 0.115, 0.14), vec3(0.62, 0.15, 0.07), smoothstep(0.945, 0.98, v_own.y));
-      glow = (v_part.y == 1 ? dusk : fire) * u_lit;
-      halo = v_part.y == 1 ? 0.12 * dusk * u_lit : vec3(1.0, 0.36, 0.07) * (1.0 - 0.5 * smoothstep(0.3, 1.0, off)) * u_lit;
+      vec3 dusk = mix(vec3(0.33, 0.12, 0.13), vec3(0.62, 0.15, 0.07), smoothstep(0.945, ${f(WEDGE.hot)}, v_own.y));
+      float up = smoothstep(${f(WEDGE.hot - 0.004)}, ${f(WEDGE.hot + 0.004)}, v_own.y);
+      glow = mix(dusk, fire, up) * u_lit;
+      halo = mix(0.12 * dusk, vec3(1.0, 0.36, 0.07) * (1.0 - 0.5 * smoothstep(0.3, 1.0, off)), up) * u_lit;
     } else {
       float y = v_own.y;
       float inner = ${f(ARM.inner[1][0])} + (y - ${f(ARM.inner[1][1])}) * ${f((ARM.inner[0][0] - ARM.inner[1][0]) / (ARM.inner[0][1] - ARM.inner[1][1]))};
@@ -151,8 +173,8 @@ void main() {
       glow = fire * u_lit;
       halo = vec3(1.0, 0.4, 0.1) * heat * u_lit;
     }
-    // (Unlit, dull glass: the window's shine on it, cut straight, as on the DHD's dome.)
-    if (part == ${PART.lamp}) c = mix(c, c * 1.35 + 0.02, past(v_own.y - 0.957 + 0.9 * v_own.x, 0.0) * (1.0 - past(v_own.y - 0.976 + 0.9 * v_own.x, 0.0)));
+    // (Unlit, dull glass, a little paler where the lamp behind it is.)
+    if (part == ${PART.lamp}) c = mix(c, vec3(0.53, 0.26, 0.2), 1.0 - smoothstep(0.1, 1.0, length((v_own - vec2(0.0, 0.977)) / vec2(0.034, 0.034))));
     c *= 1.0 - u_lit;
   } else if (u_lights > 0.5) {
     discard;
@@ -172,6 +194,10 @@ void main() {
     // (Its metal: patches a little lighter and darker, cut straight.)
     vec3 worn = patina(patina(c, v_own - vec2(-0.45, 0.72), u_sector * 7.3 + 3.0, 0.16), v_own - vec2(-0.7, 0.45), u_sector * 3.1 + 9.0, 0.12);
     c *= dot(worn, vec3(1.0)) / dot(c, vec3(1.0));
+    vec2 q = v_own * 34.0 + u_sector * 7.7;
+    float w = length(fwidth(q));
+    float spot = (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
+    c *= 1.0 + vec3(0.15, 0.16, 0.2) * spot;
   }
   vec3 n = part == ${PART.cast} ? vec3(0.0, 0.0, 1.0) : normalize(v_out);
   float lit = dot(n, u_from);
@@ -179,14 +205,15 @@ void main() {
   if (part == ${PART.wall}) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
   float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), part >= ${PART.blade} ? 0.26 : 0.5, 1.7);
   if (part == ${PART.blade} || part == ${PART.edge}) tone *= 0.94;
-  // (On the iris, its own shadow's the rim's alone.)
-  tone *= 1.0 - u_relief.y * (part >= ${PART.blade} ? past(length(v_at.xy + u_from.xy / u_from.z * (${f(RISE.rim - 0.007)} - v_at.z)), ${f(BAND.opening)}) : 1.0 - open_(v_at));
+  // (None on the iris: it lies right behind the rim, no dark line between, the owner's rule.)
+  if (part < ${PART.blade}) tone *= 1.0 - u_relief.y * (1.0 - open_(v_at));
   o = vec4(min(mix(c * tone * u_light, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
 }`;
 
 const LINE_VS = `#version 300 es
 layout(location = 0) in vec4 a_ends;
 layout(location = 1) in vec4 a_how;
+layout(location = 2) in float a_far;
 ${PLACE_GLSL}
 uniform vec2 u_size;
 // Device px a radius.
@@ -198,19 +225,21 @@ void main() {
   int moves = int(a_how.w) / 2;
   float fine = a_how.w - 2.0 * float(moves);
   vec4 a = placed(vec3(turned(slid(a_ends.xy, moves)), a_how.x + 0.0005));
-  vec4 b = placed(vec3(turned(slid(a_ends.zw, moves)), a_how.x + 0.0005));
+  vec4 b = placed(vec3(turned(slid(a_ends.zw, moves)), a_far + 0.0005));
   vec2 pa = a.xy / a.w * u_size * 0.5;
   vec2 pb = b.xy / b.w * u_size * 0.5;
   vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
   bool last = gl_VertexID > 1;
   float side = (gl_VertexID & 1) == 0 ? -1.0 : 1.0;
-  float half_ = a_how.y * u_px;
+  float half_ = abs(a_how.y) * u_px;
   // A line thinner than most of a pixel is drawn fainter, not thinner; a fine one only comes in as the gate is big.
   float wide = max(half_, 0.4);
   v_how = vec2(a_how.z, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, u_px), fine));
   v_half = wide;
   v_off = side * (wide + 0.5);
-  vec2 at = (last ? pb + along * 0.3 * wide : pa - along * 0.3 * wide) + vec2(-along.y, along.x) * v_off;
+  // (Its ends a little longer, but along a curve.)
+  float more = a_how.y < 0.0 ? 0.0 : 0.3 * wide;
+  vec2 at = (last ? pb + along * more : pa - along * more) + vec2(-along.y, along.x) * v_off;
   vec4 end = last ? b : a;
   gl_Position = vec4(at / (u_size * 0.5) * end.w, end.zw);
 }`;
@@ -231,7 +260,7 @@ void main() {
 }`;
 
 /** What of the gate shows, as the art's gate is told (lib/glGate.ts GatePose), and its light. */
-export type ModelPose = Pick<GatePose, 'open' | 'ring' | 'lockTop' | 'lockBottom' | 'lit' | 'lockLit' | 'iris'> & { look: GateLook };
+export type ModelPose = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom' | 'lit' | 'lockLit' | 'iris'> & { look: GateLook };
 
 /** Radii a unit of the art's. */
 const UNIT = RING_METRES / 756 / RADIUS;
@@ -255,6 +284,12 @@ export function swungOf(iris: number): number {
   const [[t0, a0], [t1, a1]] = [SHUTTING[i - 1]!, SHUTTING[i]!];
   return swingFor(a0 + ((a1 - a0) * (hi - t0)) / (t1 - t0));
 }
+
+/** How far into the last `part` of its way the iris is, its blades swung in so far, 0 to 1: a funnel till then, it lies flatter once shut, its star formed, as in the owner's pictures. */
+const shutBy = (swing: number, part: number) => {
+  const t = Math.min(1, Math.max(0, (swing / swingFor(0) - 1 + part) / part));
+  return t * t * (3 - 2 * t);
+};
 
 /** The box it takes, px, for a gate `size` px wide whose top left is the origin. */
 export function modelBox(size: number, footing: Footing): Rect {
@@ -310,9 +345,9 @@ export class GateModelRenderer {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.lines, gl.STATIC_DRAW);
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, LINE * 4, i * 16);
+      gl.vertexAttribPointer(i, i < 2 ? 4 : 1, gl.FLOAT, false, LINE * 4, i * 16);
       gl.vertexAttribDivisor(i, 1);
     }
     gl.bindVertexArray(null);
@@ -367,11 +402,12 @@ export class GateModelRenderer {
     start(faces);
     gl.uniform3fv(faces.u.u_from!, look.from);
     gl.uniform2f(faces.u.u_relief!, look.relief, look.shadow);
-    gl.uniform1f(faces.u.u_open!, pose.open ? 1 : 0);
     gl.uniform1f(faces.u.u_lights!, 0);
     gl.uniform1f(faces.u.u_down!, -slid[0]);
     const swing = swungOf(pose.iris);
     gl.uniform2f(faces.u.u_swung!, Math.cos(swing), -Math.sin(swing));
+    gl.uniform1f(faces.u.u_bulge!, 1 - 0.52 * shutBy(swing, 0.22));
+    gl.uniform1f(faces.u.u_star!, shutBy(swing, 0.4));
     gl.uniform1f(faces.u.u_hole!, BLADES.inner - 2 * BLADES.pivot * Math.sin(swing / 2));
     const own = (i: number) => {
       gl.uniform1f(faces.u.u_sector!, i);

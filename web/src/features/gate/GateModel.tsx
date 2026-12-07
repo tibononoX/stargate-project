@@ -32,7 +32,6 @@ export function GateModel({ size, still = false, light = null, veil = null, sun 
   const motion = useGateMotion(moves);
   const { lit, lockLit, wormhole } = moves;
   const open = wormhole !== null;
-  const disc = wormhole?.disc ?? false;
   const vortex = wormhole?.vortex ?? null;
   const report = useRef(onLights);
   report.current = onLights;
@@ -43,7 +42,7 @@ export function GateModel({ size, still = false, light = null, veil = null, sun 
     GateModelRenderer.create,
     (r, now) => {
       const { ring, lockTop, lockBottom, iris } = motionAt(motion, now);
-      r.draw(size, footing, window.devicePixelRatio || 1, { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, open: disc, look: gateLook(light, veil, sun) }, now);
+      r.draw(size, footing, window.devicePixelRatio || 1, { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, look: gateLook(light, veil, sun) }, now);
     },
     'gate model',
     undefined,

@@ -14,9 +14,17 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   (`lib/gate3d/layout.ts`). Found that way: the frame's face leans in towards the symbols and stands well above them; the arms reach nearly to
   its outer edge; only the outer end of a lit chevron's big lamp shines, the glass below it is dusky; the side lamps shine on
   the slope towards the wedge.
-- **Never blocky: the subtle details are there.** The small patterns (leaves, pyramids, slots, zigzag, the maze by the chevrons, the cuts on the panels),
-  the shoulders beside each chevron and its six slats are those of the full-size replica by Les Enfants de MacGyver, whose photographs
+- **Never blocky: the subtle details are there**, those of the show's close-ups and of the full-size replica by Les Enfants de MacGyver, whose photographs
   the owner pointed to. No picture is in the repo.
+- **Its chevrons, shoulders and patterns as accurate as can be** (their second round, the same day: "redo the proportions and the shoulders", "it's mostly
+  repeated patterns and forms"). A close-up of the top chevron from in front solved as the others were, its two sides agreeing within a few
+  thousandths; what repeats, counted on it and on the replica's panels (`layout.ts` `STEP`, `RUNS`, `ZIGZAG`, `SCREWS`). Found that way: the wedge's rails are broad;
+  the V is a slab floating over the ring, a ridge along it; the shoulders are thick plates leaning back over the edge, their tips out
+  past it; between two chevrons 25 arches under their comb and 13 scales, each parted by a slanting crest (the "rope"), on the slope
+  down to the symbols; the rim's 75 slots go in runs with screws between, its zigzag and triangles are not the same both ways; a
+  maze in relief beside each V, and all round the gate's side, seen on end past its edge. Its signs a little smaller and finer than the SVG's.
+- **The rim is thin at the opening** (the owner, twice): no inner side shows there, neither between it and the water nor when the gate is idle; the
+  water and the iris come right up to it.
 - **The symbols are our own drawing** (`lib/gate3d/signs.ts`): the show's signs, as strokes, for the ring now; the DHD, the keyboard and the address book
   could take them later in place of the font, which has no licence. How each lies on the ring (most are turned from how the
   address book has them) was measured on today's drawing, which the owner finds accurate; Bootes, Eridanus, Hydra and Sextans, mirrored
@@ -48,8 +56,9 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
   its wedge up a little, its shadow with it (`mesh.ts` `MOVES`). **The lamps** come up in a tenth of a second and go in four (`look.ts` `Lamps`).
 - **The iris is the show's**, from the owner's clip of one shutting (`layout.ts` `BLADES`, `SHUTTING`; the first one, with the SVG's clockwise swirl, blunt blades and even
   pace, was replaced the same day): twenty blades that hide behind the rim and swing in by one end, anticlockwise, leaving a round hole; their
-  long points come through on top, and shut they make a star, 0.4 of the way out. It bulges a little towards the viewer: bright at
-  the top, nearly black at the foot. Each blade's shadow falls on the next. In the same 3 s as today's it rushes in, slows, then shuts, the
+  long points come through on top, and shut they make a star, 0.4 of the way out, its points hooked, dark gaps between them. On its way it is a
+  funnel, bright at the top, nearly black at the foot; shut, it lies flatter, its light more even (their four pictures of it). Its metal is in
+  small patches cut straight, as galvanised steel; its seams are fine and dark. Each blade's shadow falls on the next. In the same 3 s as today's it rushes in, slows, then shuts, the
   hole as wide at each moment as in the clip (read ten times a second); opening is the same backwards.
 - **Tried on the tool**: "Dial them both" runs the game's own gate rules on the page (`src/tuner/dialler.ts`), as Earth does or with a DHD, with the game's
   sounds if wanted; the iris shut and opened; both gates move together.
@@ -61,7 +70,10 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 
 3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
    it; its back and its side. From the owner's pictures: the shoulders are pairs of blocks, front and back, a maze in relief between
-   them all round its edge; the big lamp goes over the edge, its front half lit; the back has panels of ribs and triangles, no symbols.
+   them all round its edge; the big lamp goes over the edge, its front half lit. The back is black-grey, with no symbols: the same comb, arches and
+   rim, then, where the symbols would be, panels of ribs (three thin ones between two broad, a small block at their ends) with a framed
+   triangle each side of the chevron, which is the same but unlit; the maze goes on under its V. (The pictures are kept outside the
+   repo, with the session's notes.)
 4. **The switch**: for everyone; what is clicked on it (stepping through, a ripple where one presses, the shut iris stopping both); the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture
    for players without the graphics card).
 

@@ -1,7 +1,7 @@
 // Our own gate's faces and engraved lines (docs/GATE_PLAN.md), from its measures (layout.ts): a ninth of the frame and the inner rim with
 // its chevron, drawn nine times round, and the symbol ring, which turns. Only what shows from in front. In radii. Pure.
 import { seededRandom } from '@stargate/shared/random';
-import { ARM, BAND, BLADES, CHEVRONS, COUNT, CUT, DEG, RISE, SHOULDER, SYMBOLS, WEDGE, frameAt, polar } from './layout.ts';
+import { ARM, BAND, BLADES, CHEVRONS, COUNT, CUT, DEG, RISE, RUNS, SCREWS, SHOULDER, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, polar } from './layout.ts';
 import { piecesOf, signBox } from './signs.ts';
 
 type V2 = readonly [number, number];
@@ -18,23 +18,26 @@ type Part = (typeof PART)[keyof typeof PART];
 export const MOVES = { none: 0, arms: 1, wedge: 2 } as const;
 /** Numbers a corner: its place, its way out, its colour, its part, its number. */
 export const CORNER = 11;
-/** Numbers an engraved line: from, to (x, y), how high, half its width, how light it is against the stone, how fine (1: only where the gate is big enough for it). */
-export const LINE = 8;
+/** Numbers an engraved line: from, to (x, y), how high, half its width, how light it is against the stone, how fine (1: only where the gate is big enough for it), how high its far end. */
+export const LINE = 9;
 
 /** The show's stone, cool and dark; the chevrons' paler steel; what lies deep. */
 export const STONE = {
-  frame: [0.478, 0.51, 0.548],
-  edge: [0.53, 0.562, 0.598],
-  ring: [0.452, 0.484, 0.522],
+  frame: [0.478, 0.505, 0.552],
+  edge: [0.54, 0.567, 0.612],
+  ring: [0.45, 0.477, 0.524],
   sign: [0.715, 0.74, 0.765],
   ridge: [0.61, 0.638, 0.668],
   rim: [0.505, 0.537, 0.574],
   wall: [0.43, 0.458, 0.495],
   deep: [0.165, 0.176, 0.195],
-  steel: [0.68, 0.705, 0.735],
+  steel: [0.588, 0.613, 0.655],
   dark: [0.36, 0.383, 0.415],
+  maze: [0.415, 0.438, 0.48],
+  slate: [0.44, 0.455, 0.54],
   blade: [0.5, 0.515, 0.555],
-  glass: [0.37, 0.185, 0.165],
+  glass: [0.43, 0.2, 0.17],
+  slat: [0.37, 0.225, 0.2],
 } as const satisfies Record<string, Rgb>;
 
 export type Mesh = { corners: Float32Array; triangles: Uint16Array; lines: Float32Array; count: number };
@@ -68,9 +71,9 @@ class Build {
   }
 
   /** A flat piece whose way out is given, for all of it or for each corner. */
-  plate(points: readonly V3[], out: V3 | readonly V3[], color: Rgb, part: Part) {
+  plate(points: readonly V3[], out: V3 | readonly V3[], color: Rgb, part: Part, seed = 0) {
     const each = (i: number): V3 => (typeof out[0] === 'number' ? (out as V3) : (out as readonly V3[])[i]!);
-    const ids = points.map((p, i) => this.corner(p, each(i), color, part, 0));
+    const ids = points.map((p, i) => this.corner(p, each(i), color, part, seed));
     for (let i = 2; i < ids.length; i++) this.triangles.push(ids[0]!, ids[i - 1]!, ids[i]!);
   }
 
@@ -89,14 +92,18 @@ class Build {
     }
   }
 
-  line(points: readonly V2[], z: number, half: number, light: number, fine = 0) {
-    for (let i = 1; i < points.length; i++) this.lines.push(...points[i - 1]!, points[i]![0], points[i]![1], z, half, light, fine + 2 * this.moves);
+  /** A line through some places, at a height, or each at its own (along a curve, half its width is made negative: its pieces then don't overlap, which would show). */
+  line(points: readonly (V2 | V3)[], z: number, half: number, light: number, fine = 0) {
+    for (let i = 1; i < points.length; i++) {
+      const [[x0, y0, z0 = z], [x1, y1, z1 = z]] = [points[i - 1]!, points[i]!];
+      this.lines.push(x0, y0, x1, y1, z0, half, light, fine + 2 * this.moves, z1);
+    }
   }
 
   /** A line along an arc. */
   arc(r: number, a0: number, a1: number, z: number, half: number, light: number, fine = 0) {
     const steps = Math.max(1, Math.ceil((a1 - a0) / (2.5 * DEG)));
-    this.line(Array.from({ length: steps + 1 }, (_, i) => polar(r, a0 + ((a1 - a0) * i) / steps)), z, half, light, fine);
+    this.line(Array.from({ length: steps + 1 }, (_, i) => polar(r, a0 + ((a1 - a0) * i) / steps)), z, -half, light, fine);
   }
 
   done(): Mesh {
@@ -110,7 +117,7 @@ const edgeAt = ([[x0, y0], [x1, y1]]: readonly [V2, V2], y: number) => mix(x0, x
 /** The angle at which the frame's cut crosses a circle. */
 export function cutAngle(r: number): number {
   let y = r;
-  for (let i = 0; i < 8; i++) y = Math.sqrt(r * r - edgeAt(CUT, y) ** 2);
+  for (let i = 0; i < 12; i++) y = Math.sqrt(r * r - edgeAt(CUT, y) ** 2);
   return Math.atan2(edgeAt(CUT, y), y);
 }
 
@@ -121,269 +128,390 @@ export function sectorMesh(): Mesh {
   const b = new Build();
   for (const side of [-1, 1] as const) {
     frame(b, side);
-    chevron(b, side);
+    shoulder(b, side);
+    maze(b, side);
+    arm(b, side);
+    wedge(b, side);
   }
   foot(b);
   rim(b);
   return b.done();
 }
 
+const scaled = ([x, y]: V2, side: 1 | -1): [number, number] => [x * side, y];
 /** Between two angles on one side of the chevron, in order. */
 const sided = (side: 1 | -1, a0: number, a1: number): [number, number] => (side > 0 ? [a0, a1] : [-a1, -a0]);
+const ring = ([x, y]: V2, r: number, steps = 12): V2[] => Array.from({ length: steps + 1 }, (_, i): V2 => [x + r * Math.sin((i * 2 * Math.PI) / steps), y + r * Math.cos((i * 2 * Math.PI) / steps)]);
+
+/**
+ * A scale between its corners (left and right at its top, then at its foot), parted by a curved crest from its top left to its foot's right: one half
+ * looks up and right, the other down and left. (One after the other, the rope one sees on the show's gate.)
+ */
+function scale(b: Build, [tl, tr, br, bl]: readonly [V3, V3, V3, V3], up: number, color: Rgb) {
+  const crest = (t: number, out: number, k: number): V3 => {
+    const on = (i: 0 | 1 | 2) => mix(tl[i], br[i], t) + (tr[i] - (tl[i] + br[i]) / 2) * out;
+    return [on(0), on(1), on(2) + up * k];
+  };
+  const [c1, c2] = [crest(0.36, 0.14, 0.85), crest(0.7, 0.1, 1)];
+  b.face([tr, br, c2, c1, tl], color);
+  b.face([bl, tl, c1, c2, br], color);
+  b.line([tl, c1, c2], 0, 0.0004, 1.4, 0.2);
+}
 
 function frame(b: Build, side: 1 | -1) {
-  const ends: readonly (readonly [number, number, Rgb])[] = [
-    [BAND.leaves[1], BAND.outer - 0.002, STONE.edge],
-    [BAND.leaves[0], BAND.leaves[1], STONE.frame],
-    [BAND.pyramids[1], BAND.leaves[0], STONE.edge],
-  ];
-  for (const [r0, r1, color] of ends) {
+  const [l0, l1] = BAND.leaves;
+  const [s0, s1] = BAND.scales;
+  const step = s1 + 0.0005;
+  // Its bands: a plain edge, the comb's, a plain one; (the cut leans: what a band leaves beside it).
+  for (const [r0, r1, color] of [[l1, BAND.outer - 0.002, STONE.edge], [l0, l1, STONE.frame], [step, l0, STONE.edge]] as const) {
     const [z0, z1] = [frameAt(r0), frameAt(r1)];
     b.band([r0, z0], [r1, z1], ...sided(side, cutAngle(r1), HALF), color, PART.frame, side);
-    // (The cut leans: what a band leaves beside it.)
     b.face([[...scaled(polar(r0, cutAngle(r0)), side), z0], [...scaled(polar(r0, cutAngle(r1)), side), z0], [...scaled(polar(r1, cutAngle(r1)), side), z1]], color, PART.frame, side);
   }
-  const [l0, l1] = BAND.leaves;
-  const [p0, p1] = BAND.pyramids;
   const round = (r: number, half: number, light: number, fine = 0) => b.arc(r, ...sided(side, cutAngle(r), HALF), frameAt(r), half, light, fine);
-  // (Behind them all: nothing shows between two.)
-  b.band([BAND.lip + 0.002, RISE.frame - 0.006], [BAND.outer, RISE.edge - 0.006], ...sided(side, cutAngle(l0), HALF), STONE.deep);
-  // Its outer edge, rounded in two; the grooves each side of the leaves, each with its lit edge.
-  b.band([BAND.outer - 0.002, frameAt(BAND.outer)], [BAND.outer + 0.002, RISE.edge - 0.003], ...sided(side, cutAngle(1), HALF), STONE.edge);
-  b.band([BAND.outer + 0.002, RISE.edge - 0.003], [BAND.outer + 0.004, RISE.edge - 0.011], ...sided(side, cutAngle(1), HALF), STONE.frame);
-  for (const [r, lit] of [[l0, -0.0016], [l1, 0.0016]] as const) {
-    round(r, 0.0009, 0.48);
-    round(r + lit, 0.0005, 1.35, 0.5);
+  const band = (from: V2, to: V2, color: Rgb, part: Part = PART.stone) => b.band(from, to, ...sided(side, cutAngle(from[0]), HALF), color, part);
+  // Its outer edge, rounded in two; past it, the maze all round the gate's side, seen on end.
+  band([BAND.outer - 0.002, frameAt(BAND.outer)], [BAND.outer + 0.002, RISE.edge - 0.003], STONE.edge);
+  band([BAND.outer + 0.002, RISE.edge - 0.003], [BAND.outer + 0.004, RISE.edge - 0.011], STONE.frame);
+  const random = seededRandom(17, side > 0 ? 2 : 3);
+  let rough = BAND.outer + 0.011;
+  for (let a = 12.5; a < 20; ) {
+    const next = Math.min(20, a + 0.2 + 0.55 * random());
+    const top = BAND.outer + 0.0085 + 0.0055 * random();
+    const corner = (r: number, at: number): V3 => [...scaled(polar(r, at * DEG), side), RISE.recess];
+    b.face([corner(BAND.outer, a), corner(rough, a), corner(top, mix(a, next, 0.25)), corner(top, next), corner(BAND.outer, next)], STONE.wall);
+    [a, rough] = [next, top];
   }
-  round((l0 + p1) / 2 + 0.0035, 0.0005, 0.7, 0.8);
-  // The lip over the symbols: its top, its bevel, its wall.
-  b.band([BAND.lip + 0.0018, RISE.frame], [p0, frameAt(p0)], ...sided(side, cutAngle(BAND.lip), HALF), STONE.ridge);
-  b.band([BAND.lip, RISE.frame - 0.0025], [BAND.lip + 0.0018, RISE.frame], ...sided(side, cutAngle(BAND.lip), HALF), STONE.ridge);
-  b.band([BAND.lip, RISE.ring], [BAND.lip, RISE.frame - 0.0025], ...sided(side, cutAngle(BAND.lip), HALF), STONE.dark, PART.wall);
-  b.band([p0, frameAt(p0) - 0.003], [p1, frameAt(p1) - 0.003], ...sided(side, cutAngle(p0), HALF), STONE.deep);
-  // The row of pyramids (the rope one sees on the show's), a thin rib between two; two leaves over each.
-  const from = cutAngle(p1) + 0.25 * DEG;
-  const step = (HALF - from) / COUNT.pyramids;
-  for (let i = 0; i < COUNT.pyramids; i++) {
-    const at = (r: number, a: number, up: number): V3 => [...scaled(polar(r, a), side), frameAt(r) + up];
-    const [a0, a1] = [from + (i + 0.06) * step, from + (i + 0.88) * step];
-    const corners = [at(p0 + 0.0008, a0, -0.0022), at(p1 - 0.0006, a0, -0.0022), at(p1 - 0.0006, a1, -0.0022), at(p0 + 0.0008, a1, -0.0022)];
-    const top = at((p0 + p1) / 2, (a0 + a1) / 2, 0.005);
-    corners.forEach((c, j) => b.face([c, corners[(j + 1) % 4]!, top], STONE.ridge));
-    const [u0, u1] = [from + (i + 0.915) * step, from + (i + 0.965) * step];
-    b.face([at(p0, u0, 0.0012), at(p1, u0, 0.0012), at(p1, u1, 0.0012), at(p0, u1, 0.0012)], STONE.ridge);
+  // The slope down to the symbols: a step, its scales, its lip, the wall under it.
+  band([s1, frameAt(s1 - 0.0001)], [step, RISE.frame], STONE.ridge);
+  band([s0, frameAt(s0) - 0.0012], [s1, frameAt(s1 - 0.0001) - 0.0012], STONE.deep);
+  band([BAND.lip, RISE.lip], [s0, frameAt(s0)], STONE.ridge);
+  band([BAND.lip, RISE.ring], [BAND.lip, RISE.lip], STONE.dark, PART.wall);
+  // (One scale halfway to the next chevron, whole; the last, cut off beside the maze.)
+  for (let i = side > 0 ? 0 : 1; i < 8; i++) {
+    const a = side * (20 - i * STEP.scales);
+    const at = (r: number, way: number, more = 0): V3 => {
+      const angle = (a + way * (STEP.scales / 2 - 0.13)) * DEG;
+      const edge = cutAngle(r) + 0.0008;
+      return [...polar(r, side * Math.max(side * angle, edge)), frameAt(Math.min(r, s1 - 0.0001)) + more];
+    };
+    scale(b, [at(s1 - 0.0004, -1), at(s1 - 0.0004, 1), at(s0 + 0.0004, 1), at(s0 + 0.0004, -1)], 0.0052, STONE.ridge);
+    // The rib past it, between two grooves (the middle one's is the next ninth's).
+    if (i === 0) continue;
+    const rib = (a + side * (STEP.scales / 2)) * DEG;
+    for (const [off, half, light] of [[-0.0011, 0.0006, 0.35], [0.0011, 0.0006, 0.35], [0, 0.0006, 1.3]] as const) b.line([polar(s0, rib + off), polar(s1, rib + off)], RISE.frame - 0.002, half, light);
   }
-  const leaves = COUNT.pyramids * COUNT.leaves;
-  const first = cutAngle(l1) + 0.2 * DEG;
-  const wide = (HALF - first) / leaves;
-  const z = frameAt((l0 + l1) / 2);
-  for (let i = 0; i < leaves; i++) {
-    const a = first + (i + 0.5) * wide;
-    const p = (across: number, up: number): V2 => scaled(polar(mix(l0 + 0.0012, l1 - 0.0012, up), a + across * wide), side);
-    const arch = (half: number, tall: number) => [-1, 1].map((s) => [0, 0.3, 0.55, 0.75, 0.9, 1].map((t) => p(s * half * Math.sqrt(1 - t * t * 0.98) * (1 - 0.25 * t), tall * t)));
-    for (const l of arch(0.46, 0.64)) b.line(l, z + 0.001, 0.0006, 0.5);
-    for (const l of arch(0.25, 0.33)) b.line(l, z + 0.001, 0.0005, 0.55, 0.8);
-    b.line([p(0, 0.64), p(0, 1)], z + 0.002, 0.0005, 0.5, 0.4);
-    b.line([p(0.1, 0.7), p(0.1, 1)], z + 0.002, 0.0004, 1.3, 1);
-    // (The last is also the next ninth's: drawn once.)
-    if (i < leaves - 1 || side > 0) b.line([p(0.5, 0.42), p(0.5, 1)], z + 0.002, 0.0006, 0.5);
+  // The grooves round the comb and over the scales, each with its lit edge; the lip's.
+  for (const [r, lit] of [[l0, -0.0014], [l1, 0.0014]] as const) {
+    round(r, 0.0008, 0.45);
+    round(r + lit, 0.0005, 1.3, 0.5);
   }
-  // The rings cut in its edge.
-  for (const a of [15, 16.1, 18.7]) {
-    const c = scaled(polar(0.9905, a * DEG), side);
-    for (const [r, light] of [[0.0044, 0.5], [0.0013, 0.35]] as const) b.line(Array.from({ length: 13 }, (_, i): V2 => [c[0] + r * Math.sin((i * Math.PI) / 6), c[1] + r * Math.cos((i * Math.PI) / 6)]), frameAt(0.9905) + 0.0005, 0.0006, light, 0.8);
+  round(step + 0.0004, 0.0006, 0.5);
+  round(step + 0.0016, 0.0005, 1.35, 0.4);
+  comb(b, side);
+  // The screws in its edge, the holes in its plain band, a few straight cuts.
+  const z = frameAt(SCREWS.at) + 0.0005;
+  for (const a of side > 0 ? SCREWS.after : SCREWS.before) {
+    const c = scaled(polar(SCREWS.at, a * DEG), side);
+    b.line(ring(c, 0.0048), z, -0.0007, 0.45, 0.4);
+    b.line(ring(c, 0.0034), z, -0.0004, 1.25, 1);
+    b.line(ring(c, 0.0021, 8), z, -0.0007, 0.4, 0.6);
   }
-  shoulder(b, side);
+  for (const a of side > 0 ? [6.2, 12.6] : [11.2, 17.4]) b.line(ring(scaled(polar(0.9295, a * DEG), side), 0.0007, 6), frameAt(0.9295), 0.0007, 0.35, 0.5);
+  for (const [r0, r1, from, to, many] of [[l1 + 0.002, 0.996, 8.5, 20, 5], [step + 0.002, l0 - 0.002, 6, 20, 5]] as const)
+    for (let i = 0; i < many; i++) {
+      const a = mix(from, to, (i + random()) / many);
+      b.line([polar(r0, side * a * DEG), polar(r1, side * (a + (random() < 0.5 ? -1 : 1) * (0.8 + 2 * random())) * DEG)].map(([x, y]): V2 => [x, y]), frameAt(r1), 0.0004, 0.6, 0.4);
+    }
 }
 
-/** The block on the frame's edge beside the chevron: its face towards the viewer, its long bevel along the top, the corner cut off it, its foot's dark line. */
+/** The comb: a bar between two arches, one down to each arch's top and on to the little one's inside it; each a groove with its lit edge. */
+function comb(b: Build, side: 1 | -1) {
+  const [l0, l1] = BAND.leaves;
+  const z = frameAt(l1);
+  const outer: readonly V2[] = [[0.452, 0], [0.442, 0.16], [0.405, 0.34], [0.325, 0.49], [0.2, 0.6], [0.085, 0.665], [0, 0.69]];
+  const inner: readonly V2[] = [[0.3, 0], [0.288, 0.11], [0.225, 0.22], [0.11, 0.295], [0, 0.315]];
+  for (let i = side > 0 ? 0 : 1; i < 14; i++) {
+    const a = side * (20 - i * STEP.arches);
+    const at = ([across, up]: V2): V2 => polar(mix(l0 + 0.0008, l1 - 0.0008, up), (a + across * STEP.arches) * DEG);
+    // (Beside the frame's cut, as much of each as it leaves.)
+    const whole = i < 12;
+    const there = ([x, y]: V2) => whole || Math.atan2(Math.abs(x), y) > cutAngle(Math.hypot(x, y)) + 0.0012;
+    const groove = (points: readonly V2[], half: number, light: number, fine: number) => {
+      const on = points.map(at);
+      for (let k = 1; k < on.length; k++) {
+        const ends: [V2, V2] = [on[k - 1]!, on[k]!];
+        const kept = ends.map(there);
+        if (!kept[0] && !kept[1]) continue;
+        if (kept[0] !== kept[1]) {
+          let [inside, outside] = kept[0] ? ends : [ends[1], ends[0]];
+          for (let n = 0; n < 10; n++) {
+            const half_: V2 = [(inside[0] + outside[0]) / 2, (inside[1] + outside[1]) / 2];
+            if (there(half_)) inside = half_;
+            else outside = half_;
+          }
+          ends[kept[0] ? 1 : 0] = inside;
+        }
+        b.line(ends, z, half, light, fine);
+      }
+    };
+    for (const s of [-1, 1]) {
+      groove(outer.map(([x, y]): V2 => [s * x, y]), -0.00068, 0.42, 0);
+      groove(inner.map(([x, y]): V2 => [s * x, y]), -0.0006, 0.46, 0.3);
+      groove(outer.slice(1).map(([x, y]): V2 => [s * x - 0.07, y - 0.03]), -0.00045, 1.28, 0.8);
+    }
+    groove([[0.03, 0.05], [0.03, 0.22]], 0.0021, 1.2, 0.4);
+    for (const x of [0, 0.5]) {
+      groove([[x, 1], [x, x ? 0 : 0.315]], 0.00062, 0.42, 0);
+      groove([[x + 0.085, 1], [x + 0.085, 0.72]], 0.00045, 1.28, 0.6);
+    }
+  }
+}
+
+/** The shoulder beside the chevron: its face leaning back over the gate's edge, the corner cut off it, its thick lower edge, the dark under it. */
 function shoulder(b: Build, side: 1 | -1) {
-  const z = RISE.plate;
-  const p = ([x, y]: V2, up = 0): V3 => [x * side, y, z + up];
-  const { top, cut, foot, tip } = SHOULDER;
-  const angle = Math.atan2(tip[0], tip[1]);
-  const first = Math.atan2(foot[0], foot[1]);
-  // (Its foot goes along the frame's edge.)
-  const along = Array.from({ length: 7 }, (_, i) => polar(mix(Math.hypot(...foot), Math.hypot(...tip), i / 6), mix(first, angle, i / 6)));
-  // The edge between its face and its bevel, as straight as its top.
-  const fold = (t: number): V2 => [mix(top[0] - 0.004, tip[0], t), mix(top[1] - 0.0085, tip[1], t)];
-  const near: V2 = [cut[0] + 0.004, cut[1] - 0.0075];
-  for (let i = 0; i < 6; i++) b.face([p(fold(i / 6), 0.005 * (1 - i / 6)), p(fold((i + 1) / 6), 0.005 * (1 - (i + 1) / 6)), p(along[i + 1]!, 0.001), p(along[i]!, 0.001)], STONE.frame, PART.frame, 2 * side);
-  b.face([p(near, 0.005), p(fold(0), 0.005), p(foot, 0.001)], STONE.frame, PART.frame, 2 * side);
-  b.face([p(top, -0.009), p(tip), p(fold(0), 0.005)], STONE.steel);
-  b.face([p(top, -0.009), p(fold(0), 0.005), p(near, 0.005), p(cut, -0.009)], STONE.ridge, PART.stone, 0, [-side, 1, 1]);
-  b.face([p(cut, -0.009), p(near, 0.005), p(foot, 0.001), p([foot[0] - 0.003, foot[1]], -0.012)], STONE.dark, PART.stone, 0, [-side, 0, 0.4]);
-  b.line(along.map((q): V2 => scaled([q[0], q[1] - 0.0012], side)), RISE.edge + 0.0045, 0.0013, 0.3);
-  b.line([scaled(fold(0), side), scaled(fold(0.5), side)], z + 0.0045, 0.0004, 1.5, 0.3);
-  // Cuts across it.
-  for (const [u, v] of [[0.1, 1], [0.2, 0], [0.38, 3]] as const) b.line([scaled(fold(u), side), scaled(along[v]!, side)], z + 0.005, 0.0004, 0.7, 0.6);
+  const p = ([x, y]: V2, z: number): V3 => [x * side, y, z];
+  const { tip, mid, top, corner, foot: end, near, low } = SHOULDER;
+  const z = RISE.fin;
+  const over = z - 0.028;
+  b.face([p(near, z), p(low, z), p(tip, z - 0.005), p(mid, over + 0.006), p(top, over)], STONE.edge);
+  b.face([p(near, z), p(top, over), p(corner, over - 0.002), p(end, z - 0.006)], STONE.ridge, PART.stone, 0, [-side, 0.4, 1]);
+  b.face([p(end, z - 0.006), p(corner, over - 0.002), p(corner, RISE.recess), p(end, RISE.recess)], STONE.deep, PART.stone, 0, [-side, 0, 0]);
+  // Its lower edge's thickness, cut back at its tip.
+  b.face([p(low, z), p(tip, z - 0.005), p([tip[0] - 0.02, tip[1] + 0.001], RISE.recess), p(low, RISE.edge - 0.004)], STONE.dark, PART.stone, 0, [0, -1, 0.2]);
+  b.face([p(near, z), p(low, z), p(low, RISE.edge - 0.004), p(near, RISE.recess)], STONE.dark, PART.stone, 0, [0, -1, 0.2]);
+  // What it keeps in the dark of the frame's edge; its worn edge; the cuts across it.
+  const under = (t: number, down: number): V3 => {
+    const [x, y] = [mix(low[0], tip[0], t), mix(low[1], tip[1], t) - down];
+    return [x * side, y, frameAt(Math.hypot(x, y)) + 0.0004];
+  };
+  b.face([under(0, 0), under(0.64, 0), under(0.3, 0.0034), under(0, 0.0036)], STONE.deep);
+  b.line([p(near, z), p(low, z), p(tip, z - 0.005)], z, 0.0005, 1.5, 0.2);
+  b.line([p(near, z), p(top, over)], z, 0.0004, 1.35, 0.4);
+  const on = ([t, up]: V2): V3 => p([mix(low[0], tip[0], t), mix(mix(low[1], tip[1], t), mix(1.0155, tip[1], t), up)], mix(z, over, up * (1 - t)) - 0.005 * t);
+  for (const [u, v] of [[[0.02, 0.1], [0.3, 0.95]], [[0.16, 0.95], [0.34, 0.1]], [[0.1, 0.6], [0.7, 0.4]], [[0.5, 0.1], [0.62, 0.95]]] as const) b.line([on(u), on(v)], z, 0.0004, 0.62, 0.4);
 }
 
-const scaled = ([x, y]: V2, side: 1 | -1): [number, number] => [x * side, y];
-
-function chevron(b: Build, side: 1 | -1) {
+/** What lies deep beside the V, between it and the frame's cut: a maze of short strokes standing on it. */
+function maze(b: Build, side: 1 | -1) {
   const p = (x: number, y: number, z: number): V3 => [x * side, y, z];
-  // What lies beside and behind it, deep, cut with a maze of short strokes.
   const deep = RISE.recess;
   const [[cx, cy], [dx, dy]] = CUT;
-  b.face([p(0, 1.004, deep), p(0.062, 1.0025, deep), p(cx, cy - 0.0035, deep), p(dx, dy, deep), p(0, dy, deep)], STONE.deep);
-  b.face([p(cx, cy - 0.006, RISE.edge), p(dx, dy, RISE.frame), p(dx, dy, deep), p(cx, cy - 0.006, deep)], STONE.frame, PART.stone, 0, [-side, 0, 0]);
-  b.face([p(0, dy, deep), p(dx, dy, deep), p(dx, dy, RISE.ring), p(0, dy, RISE.ring)], STONE.deep, PART.stone, 0, [0, -1, 0]);
-  const gap = (k: number, t: number): V2 => {
-    const y = mix(dy + 0.003, 0.985, t);
-    return [mix(edgeAt(ARM.outer, y), edgeAt(CUT, y), k) * side, y];
-  };
-  for (let i = 0; i < 9; i++) {
-    const t = i / 9;
-    const way = i % 2 ? 1 : -1;
-    b.line([gap(0.5 - 0.36 * way, t + 0.01), gap(0.5 - 0.36 * way, t + 0.06), gap(0.5 + 0.1 * way, t + 0.075), gap(0.5 + 0.1 * way, t + 0.1), gap(0.5 + 0.38 * way, t + 0.085)], deep + 0.0005, 0.0009, 1.36, 0.2);
-    b.line([gap(0.5 + 0.4 * way, t + 0.01), gap(0.5 + 0.4 * way, t + 0.05), gap(0.5 - 0.05 * way, t + 0.03)], deep + 0.0005, 0.0007, 1.28, 0.5);
-  }
+  // How far from the V the dark round it goes.
+  const dark = 0.0032;
+  const [vx, wx] = [edgeAt(ARM.outer, cy) + dark, edgeAt(ARM.outer, dy) + dark];
+  b.face([p(0, 1.004, deep), p(0.062, 1.0025, deep), p(vx, cy, deep), p(wx, dy, deep), p(0, dy + 0.002, deep)], STONE.deep);
+  b.face([p(vx, cy, deep), p(cx, cy, deep), p(dx, dy, deep), p(wx, dy, deep)], STONE.maze);
+  // The frame's end over it; its own, over the symbols.
+  const profile = [0.998, BAND.leaves[1], BAND.leaves[0], BAND.scales[1] + 0.0005, BAND.scales[1] - 0.0001, BAND.lip + 0.0001];
+  b.face([[...scaled(polar(0.998, cutAngle(0.998)), side), deep], ...profile.map((r): V3 => [...scaled(polar(r, cutAngle(r)), side), frameAt(r)]), [...scaled(polar(BAND.lip, cutAngle(BAND.lip)), side), deep]], STONE.dark, PART.stone, 0, [-side, 0, 0]);
+  b.face([p(0, dy + 0.002, deep), p(dx, dy, deep), p(dx, dy, RISE.ring), p(0, dy + 0.002, RISE.ring)], STONE.deep, PART.stone, 0, [0, -1, 0]);
+  b.line(profile.map((r): V3 => [...scaled(polar(r, cutAngle(r)), side), frameAt(r)]), 0, 0.0005, 1.4, 0.2);
+  const strokes: readonly (readonly V2[])[][] = [
+    [[[0.1, 0.12], [0.1, 0.88], [0.62, 0.88]], [[0.45, 0.12], [0.45, 0.5], [0.9, 0.5]]],
+    [[[0.1, 0.2], [0.5, 0.2], [0.5, 0.75], [0.9, 0.75]]],
+    [[[0.12, 0.88], [0.12, 0.15], [0.85, 0.15], [0.85, 0.6], [0.48, 0.6]]],
+    [[[0.1, 0.3], [0.45, 0.65], [0.9, 0.65]], [[0.5, 0.15], [0.88, 0.15]]],
+    [[[0.1, 0.12], [0.88, 0.5], [0.1, 0.88]], [[0.1, 0.4], [0.35, 0.5]]],
+    [[[0.15, 0.15], [0.15, 0.6], [0.5, 0.88]], [[0.5, 0.15], [0.5, 0.45], [0.88, 0.75]]],
+  ];
+  const random = seededRandom(5, side > 0 ? 4 : 6);
+  const [rows, columns] = [13, 2];
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < columns; j++) {
+      const turns = Math.floor(random() * 4);
+      const flip = random() < 0.5;
+      const spot = ([x, y]: V2): V2 => {
+        let [u, v] = [flip ? 1 - x : x, y];
+        for (let n = 0; n < turns; n++) [u, v] = [v, 1 - u];
+        const h = mix(dy + 0.007, 0.986, (i + v) / rows) - (j + u - 1) * 0.005;
+        return [mix(edgeAt(ARM.outer, h) + dark + 0.0006, edgeAt(CUT, h) - 0.0012, (j + u) / columns) * side, h];
+      };
+      for (const stroke of strokes[Math.floor(random() * strokes.length)]!) {
+        const on = stroke.map(spot);
+        b.line(on, deep, 0.0013, 0.42);
+        b.line(on, deep + 0.0003, 0.0007, 1.38);
+      }
+    }
+}
+
+/** Half of the V: a slab over the ring, its broad side falling away outwards from a ridge, the other down to the wedge; its slats, a lamp between two. */
+function arm(b: Build, side: 1 | -1) {
   b.moves = MOVES.arms;
-  // Its arm: flat outside with a bevelled edge, sloping in towards the wedge; its slats, a lamp between two; then solid to its foot.
-  const [outer, inner] = [ARM.outer, ARM.inner];
+  const p = (x: number, y: number, z: number): V3 => [x * side, y, z];
   const z = RISE.arm;
-  const [fall, bevel] = [0.013, 0.0024];
-  const at = (y: number) => {
-    const [o, i] = [edgeAt(outer, y), edgeAt(inner, y)];
-    return { o, e: o - bevel, m: mix(i, o, ARM.flat), i };
+  const at = (y: number, more = 0) => ({ o: edgeAt(ARM.outer, y) + more, m: edgeAt(ARM.ridge, y), i: edgeAt(ARM.inner, y) - more });
+  const [zo, zi, under] = [z - ARM.out, z - ARM.in, z - 0.019];
+  const walls = (o0: V2, o1: V2, i0: V2, i1: V2, low: number, color: Rgb, part: Part) => {
+    b.face([p(...o0, zo - low), p(...o1, zo - low), p(...o1, under), p(...o0, under)], color, part, side, [side, -0.5, 0]);
+    b.face([p(...i0, zi - low), p(...i1, zi - low), p(...i1, under - 0.006), p(...i0, under - 0.006)], STONE.deep, PART.stone, 0, [-side, 0, 0]);
   };
-  const arm = (y0: number, y1: number, low: number, color: Rgb, part: Part) => {
-    const [u, d] = [at(y0), at(y1)];
-    const top = z - low;
-    b.face([p(u.e, y0, top), p(u.m, y0, top), p(d.m, y1, top), p(d.e, y1, top)], color, part, side);
-    b.face([p(u.m, y0, top), p(u.i, y0, top - fall), p(d.i, y1, top - fall), p(d.m, y1, top)], color, part, side);
-    b.face([p(u.o, y0, top - bevel), p(u.e, y0, top), p(d.e, y1, top), p(d.o, y1, top - bevel)], part === PART.slat ? STONE.dark : color, PART.stone, 0, [side, -0.5, 1]);
-    b.face([p(u.o, y0, top - bevel), p(d.o, y1, top - bevel), p(d.o, y1, deep), p(u.o, y0, deep)], STONE.dark, PART.stone, 0, [side, -0.5, 0]);
-    b.face([p(u.i, y0, top - fall), p(d.i, y1, top - fall), p(d.i, y1, deep), p(u.i, y0, deep)], STONE.deep, PART.stone, 0, [-side, 0, 0]);
+  const piece = (y0: number, y1: number, low: number, color: Rgb, part: Part) => {
+    const [u, d] = part === PART.slat ? [at(y0), at(y1)] : [at(y0, 0.0009), at(y1, 0.0009)];
+    b.face([p(u.o, y0, zo - low), p(u.m, y0, z - low), p(d.m, y1, z - low), p(d.o, y1, zo - low)], color, part, side);
+    b.face([p(u.m, y0, z - low), p(u.i, y0, zi - low), p(d.i, y1, zi - low), p(d.m, y1, z - low)], color, part, side);
+    walls([u.o, y0], [d.o, y1], [u.i, y0], [d.i, y1], low, part === PART.slat ? STONE.deep : STONE.dark, PART.stone);
+    if (part === PART.slat) return;
     // (A slat's own thickness, over the lamp below it.)
-    if (part === PART.stone) b.face([p(d.e, y1, top), p(d.m, y1, top), p(d.m, y1, top - 0.005), p(d.e, y1, top - 0.005)], STONE.dark, PART.stone, 0, [0, -1, 0]);
+    const thick = 0.0034;
+    b.face([p(d.o, y1, zo), p(d.m, y1, z), p(d.m, y1, z - thick), p(d.o, y1, zo - thick)], STONE.dark, PART.stone, 0, [0, -1, 0]);
+    b.face([p(d.m, y1, z), p(d.i, y1, zi), p(d.i, y1, zi - thick), p(d.m, y1, z - thick)], STONE.deep, PART.stone, 0, [0, -1, 0]);
   };
-  const [head, end] = [outer[0][1], ARM.lamps];
+  const [head, end] = [ARM.outer[0][1], ARM.lamps];
   const slat = (head - end) / ARM.slats;
   for (let i = 0; i < ARM.slats; i++) {
     const y = head - i * slat;
-    arm(y, y - slat * 0.5, 0, STONE.steel, PART.stone);
-    arm(y - slat * 0.5, y - slat, 0.0045, STONE.glass, PART.slat);
+    piece(y, y - slat * 0.52, 0, STONE.steel, PART.stone);
+    piece(y - slat * 0.52, y - slat, 0.0032, STONE.slat, PART.slat);
   }
-  const [ix, iy] = inner[1];
-  const [fx, fy] = outer[1];
-  arm(end, iy, 0, STONE.steel, PART.stone);
-  // The foot, half of it: its top, its slope up to the wedge, its bevelled edge, its walls.
-  const [k, sill] = [at(iy), fy + bevel];
-  const fe = fx - bevel * 0.6;
-  b.face([p(k.m, iy, z), p(k.e, iy, z), p(fe, sill, z), p(0, sill, z), p(0, iy - 0.0085, z)], STONE.steel);
-  b.face([p(0, iy, z - fall), p(ix, iy, z - fall), p(k.m, iy, z), p(0, iy - 0.0085, z)], STONE.steel);
-  b.face([p(k.o, iy, z - bevel), p(k.e, iy, z), p(fe, sill, z), p(fx, fy, z - bevel)], STONE.steel, PART.stone, 0, [side, -0.5, 1]);
-  b.face([p(0, sill, z), p(fe, sill, z), p(fx, fy, z - bevel), p(0, fy, z - bevel)], STONE.steel, PART.stone, 0, [0, -0.5, 1]);
-  b.face([p(k.o, iy, z - bevel), p(fx, fy, z - bevel), p(fx, fy, RISE.ring), p(k.o, iy, RISE.ring)], STONE.dark, PART.stone, 0, [side, -0.5, 0]);
-  b.face([p(0, fy, z - bevel), p(fx, fy, z - bevel), p(fx, fy, RISE.ring), p(0, fy, RISE.ring)], STONE.dark, PART.stone, 0, [0, -1, 0]);
-
-  b.moves = MOVES.wedge;
-  // The wedge: a rail each side of the big lamp, bevelled, folded back over the frame's edge.
-  const w = RISE.wedge;
-  const back = (y: number) => (y > WEDGE.fold ? (y - WEDGE.fold) * 0.45 : 0);
-  const rail = ([x0, y0]: V2, [x1, y1]: V2, [x2, y2]: V2, [x3, y3]: V2) => {
-    const [e1, e2] = [x1 - 0.002, x2 - 0.002];
-    b.face([p(x0, y0, w - back(y0)), p(e1, y1, w - back(y1)), p(e2, y2, w - back(y2)), p(x3, y3, w - back(y3))], STONE.steel);
-    b.face([p(e1, y1, w - back(y1)), p(x1, y1, w - 0.0025 - back(y1)), p(x2, y2, w - 0.0025 - back(y2)), p(e2, y2, w - back(y2))], STONE.steel, PART.stone, 0, [side, -0.3, 1]);
-    b.face([p(x1, y1, w - 0.0025 - back(y1)), p(x2, y2, w - 0.0025 - back(y2)), p(x2, y2, deep), p(x1, y1, deep)], STONE.dark, PART.stone, 0, [side, -0.3, 0]);
-    b.face([p(x0, y0, w - back(y0)), p(x3, y3, w - back(y3)), p(x3, y3, w - 0.007 - back(y3)), p(x0, y0, w - 0.007 - back(y0))], STONE.deep, PART.stone, 0, [-side, 0, 0]);
-  };
-  const [[tx, ty], [bx], [lx, ly]] = WEDGE.lamp;
-  const bend = edgeAt(WEDGE.outer, WEDGE.fold);
-  rail([tx, ty], WEDGE.outer[0], [bend, WEDGE.fold], [bx, WEDGE.fold]);
-  rail([bx, WEDGE.fold], [bend, WEDGE.fold], [edgeAt(WEDGE.outer, ly), ly], [lx, ly]);
-  const g = w - 0.006;
-  b.face([p(0, ty - 0.002, g - back(ty)), p(tx, ty - 0.002, g - back(ty)), p(bx, WEDGE.fold, g), p(0, WEDGE.fold, g)], STONE.glass, PART.lamp);
-  b.face([p(0, WEDGE.fold, g), p(bx, WEDGE.fold, g), p(lx, ly, g), p(0, ly, g)], STONE.glass, PART.lamp, 1);
-  // Its foot, the stud on it, the small one under it.
-  const [wx, wy] = WEDGE.outer[1];
-  b.face([p(0, ly, w), p(edgeAt(WEDGE.outer, ly), ly, w), p(wx, wy + 0.002, w), p(0, wy + 0.002, w)], STONE.steel);
-  b.face([p(0, wy + 0.002, w), p(wx, wy + 0.002, w), p(wx, wy, w - 0.003), p(0, wy, w - 0.003)], STONE.steel, PART.stone, 0, [0, -0.5, 1]);
-  b.face([p(0, wy, w - 0.003), p(wx, wy, w - 0.003), p(wx, wy, deep), p(0, wy, deep)], STONE.dark, PART.stone, 0, [0, -1, 0]);
-  b.face([p(edgeAt(WEDGE.outer, ly), ly, w), p(wx, wy, w - 0.003), p(wx, wy, deep), p(edgeAt(WEDGE.outer, ly), ly, deep)], STONE.dark, PART.stone, 0, [side, -0.3, 0]);
-  const stud = p(0, 0.9065, w + 0.008);
-  b.face([p(0, 0.9185, w - 0.004), p(0.0078, 0.9115, w), stud], STONE.steel);
-  b.face([p(0.0078, 0.9115, w), p(0, WEDGE.stud, w), stud], STONE.ridge);
-  b.face([p(0.0048, wy - 0.0005, 0.079), p(0, wy - 0.0085, 0.075), p(0, wy - 0.0005, 0.085)], STONE.ridge);
-
-  // The edges that wear bright, and a few scratches on the steel.
-  b.moves = MOVES.arms;
-  const worn = (from: V2, to: V2, up: number, light = 1.5) => b.line([scaled(from, side), scaled(to, side)], up, 0.0004, light, 0.3);
-  worn([at(end).m, end], [k.m, iy], z);
-  worn([k.m, iy], [0, iy - 0.0085], z);
-  worn([at(head).e, head], [k.e, iy], z, 1.3);
-  worn([k.e, iy], [fe, sill], z);
-  worn([fe, sill], [0, sill], z);
-  for (const [a, c, y0, y1] of [[0.2, 0.9, 0.911, 0.898], [0.75, 0.15, 0.905, 0.889], [0.35, 0.8, 0.893, 0.884]] as const) b.line([scaled([mix(at(y0).m, at(y0).e, a), y0], side), scaled([mix(at(y1).m, at(y1).e, c), y1], side)], z, 0.0003, 0.72, 1);
-  b.moves = MOVES.wedge;
-  worn([bend - 0.002, WEDGE.fold], [edgeAt(WEDGE.outer, ly) - 0.002, ly], w);
+  // Solid from there to its foot; its foot, half of it: level across, its face falling away to the edge, a slope up from the wedge.
+  const [u, o, m, i] = [at(end), ARM.outer[1], ARM.ridge[1], ARM.inner[1]];
+  b.face([p(u.o, end, zo), p(u.m, end, z), p(...m, z), p(...o, zo)], STONE.steel);
+  b.face([p(u.m, end, z), p(u.i, end, zi), p(...i, zi), p(...m, z)], STONE.steel);
+  b.face([p(...m, z), p(...o, zo), p(0, o[1], zo), p(0, m[1], z)], STONE.steel);
+  b.face([p(...i, zi), p(...m, z), p(0, m[1], z), p(0, i[1], zi)], STONE.steel);
+  walls([u.o, end], o, [u.i, end], i, 0, STONE.dark, PART.stone);
+  b.face([p(...o, zo), p(0, o[1], zo), p(0, o[1], under), p(...o, under)], STONE.dark, PART.stone, 0, [0, -1, 0]);
+  // The edges that wear bright; a few scratches.
+  const worn = (points: readonly V3[], light = 1.45) => b.line(points, z, 0.00045, light, 0.2);
+  worn([p(u.m, end, z), p(...m, z), p(0, m[1], z)]);
+  worn([p(...m, z), p(...o, zo)], 1.3);
+  worn([p(u.o - 0.0003, end, zo), p(o[0] - 0.0003, o[1] + 0.0003, zo), p(0, o[1] + 0.0003, zo)]);
+  for (let n = 0; n < ARM.slats; n++) {
+    const y = head - n * slat - 0.0003;
+    const a = at(y);
+    b.line([p(a.o, y, zo), p(a.m, y, z), p(a.i, y, zi)], z, 0.0004, 1.35, 0.4);
+  }
+  const face = (k: number, y: number): V3 => p(mix(at(y).m, at(y).o, k), y, mix(z, zo, k));
+  for (const [a, c, y0, y1] of [[0.2, 0.9, 0.911, 0.898], [0.75, 0.15, 0.905, 0.889], [0.35, 0.8, 0.893, 0.88]] as const) b.line([face(a, y0), face(c, y1)], z, 0.0003, 0.72, 1);
   b.moves = MOVES.none;
 }
 
+/** Half of the wedge: a deep block, a broad rail each side of the big lamp, level then sloping in to it, folded back over the gate's edge; the stud at its crook, the spike under it. */
+function wedge(b: Build, side: 1 | -1) {
+  b.moves = MOVES.wedge;
+  const p = ([x, y]: V2, low = 0): V3 => [x * side, y, RISE.wedge - low - Math.max(0, y - WEDGE.fold) * WEDGE.back];
+  const floor = ([x, y]: V2): V3 => [x * side, y, RISE.recess];
+  const [top, fold, end] = WEDGE.outer;
+  const [glassTop, glassFold, glassEnd] = WEDGE.lamp;
+  // Across a rail: its outer edge, where it begins to slope, the lamp.
+  const across = (o: V2, g: V2) => [o, [mix(g[0], o[0], 0.45), mix(g[1], o[1], 0.45)] as V2, g] as const;
+  const crook: V2 = [edgeAt([fold, end], glassEnd[1]), glassEnd[1]];
+  const rows = [across(top, glassTop), across(fold, glassFold), across(crook, glassEnd)] as const;
+  const sunk = 0.0055;
+  for (const i of [0, 1] as const) {
+    const [[o0, e0, g0], [o1, e1, g1]] = [rows[i], rows[i + 1]!];
+    b.face([p(o0), p(e0), p(e1), p(o1)], STONE.steel);
+    b.face([p(e0), p(g0, sunk), p(g1, sunk), p(e1)], STONE.steel, PART.stone, 0, [-side, 0, 1]);
+    b.face([p(o0), p(o1), floor(o1), floor(o0)], STONE.dark, PART.stone, 0, [side, -0.3, 0]);
+  }
+  b.face([p([0, glassTop[1]], sunk), p(glassTop, sunk), p(glassFold, sunk), p([0, glassFold[1]], sunk)], STONE.glass, PART.lamp);
+  b.face([p([0, glassFold[1]], sunk), p(glassFold, sunk), p(glassEnd, sunk), p([0, glassEnd[1]], sunk)], STONE.glass, PART.lamp, 1);
+  // Its foot: the rails meeting round a hollow, the wall under it and its niche.
+  const bottom = rows[2][1];
+  const hollow: V2 = [0, 0.9105];
+  b.face([p(bottom), p(crook), p(end), p([0, end[1]]), p(hollow)], STONE.steel);
+  b.face([p(bottom), p(glassEnd, sunk), p([0, 0.9165], sunk), p(hollow)], STONE.dark, PART.stone, 0, [-side, 1, 1]);
+  b.face([p([0, glassEnd[1]], sunk), p(glassEnd, sunk), p([0, 0.9165], sunk)], STONE.dark);
+  b.face([p(end), p([0, end[1]]), floor([0, end[1]]), floor(end)], STONE.dark, PART.stone, 0, [0, -1, 0]);
+  b.face([p(crook), p(end), floor(end), floor(crook)], STONE.dark, PART.stone, 0, [side, -0.3, 0]);
+  // The stud, a shield with a ridge down it under its little roof; the spike.
+  const [peak, point] = [p([0, 0.927], -0.006), p([0, 0.9122], -0.0015)];
+  b.face([peak, p([0.0084, 0.9282], 0.003), p([0.0076, 0.9215], 0.003), point], STONE.slate);
+  b.face([p([0, 0.9322], 0.003), p([0.0084, 0.9282], 0.003), peak], STONE.ridge);
+  const spike = end[1] - 0.0006;
+  b.face([[0, spike, RISE.wedge - 0.008], [0.0058 * side, spike, RISE.wedge - 0.016], [0, spike - 0.0098, RISE.wedge - 0.018]], STONE.slate);
+  // The edges that wear bright.
+  const worn = (points: readonly V2[], light = 1.45) => b.line(points.map((q) => p(q)), 0, 0.00045, light, 0.2);
+  worn([rows[0][1], rows[1][1], bottom, hollow]);
+  worn([[top[0] - 0.0004, top[1]], fold, end, [0, end[1]]], 1.35);
+  worn([fold, rows[1][1]], 1.3);
+  b.moves = MOVES.none;
+}
+
+/** The notch down the V's foot, dark, its far side lit. */
 function foot(b: Build) {
   b.moves = MOVES.arms;
-  b.line([[0, ARM.inner[1][1] - 0.004], [0, ARM.outer[1][1] + 0.0005]], RISE.arm + 0.0006, 0.0011, 0.35);
+  const [from, to] = [ARM.ridge[1][1], ARM.outer[1][1] + 0.0004];
+  const [z0, z1] = [RISE.arm + 0.0002, RISE.arm - ARM.out + 0.0002];
+  b.line([[-0.0004, from + 0.002, z0 - 0.002], [-0.0004, from, z0], [-0.0004, to, z1]], z0, 0.0014, 0.3);
+  b.line([[0.0014, from - 0.001, z0], [0.0014, to, z1]], z0, 0.0005, 1.5);
   b.moves = MOVES.none;
 }
 
 function rim(b: Build) {
   const z = RISE.rim;
   const [a0, a1] = [-HALF, HALF];
-  const bevel = BAND.zigzag[1] + 0.003;
-  b.band([BAND.opening, z - 0.007], [bevel, z], a0, a1, STONE.rim);
-  b.band([bevel, z], [BAND.rim, z], a0, a1, STONE.rim);
-  const [s0, s1] = BAND.slots;
-  // Its outer edge, down to the symbols; the opening's wall, what is in front of the event horizon (the rest when nothing fills the gate).
-  b.band([BAND.rim, z], [BAND.rim + 0.001, RISE.ring], a0, a1, STONE.edge);
-  b.band([BAND.opening, 0], [BAND.opening, z - 0.007], a0, a1, STONE.wall, PART.wall);
-  b.band([BAND.opening, -z], [BAND.opening, 0], a0, a1, STONE.wall, PART.wall, 1);
   const [t0, t1] = BAND.tiles;
-  b.arc(t0, a0, a1, z, 0.0007, 0.48);
-  b.arc(t0 - 0.0014, a0, a1, z, 0.0004, 1.35, 0.5);
-  b.arc(s0 - 0.0022, a0, a1, z, 0.0005, 0.6, 0.6);
+  b.band([BAND.opening, z], [t0, z], a0, a1, STONE.rim);
+  b.arc(BAND.opening + 0.0006, a0, a1, z, 0.0005, 1.35, 0.2);
+  // Its outer slope, down to the symbols: small scales, a groove between two.
+  const slope = (r: number) => mix(z, RISE.tile, (r - t0) / (BAND.rim - t0));
+  b.band([t0, z - 0.0006], [BAND.rim, RISE.tile - 0.0006], a0, a1, STONE.dark);
+  b.band([t1, slope(t1)], [BAND.rim, RISE.tile], a0, a1, STONE.ridge);
+  b.band([BAND.rim, RISE.tile], [BAND.rim + 0.0004, RISE.ring], a0, a1, STONE.dark);
+  const tile = (2 * HALF) / COUNT.tiles;
   for (let i = 0; i < COUNT.tiles; i++) {
-    const a = a0 + ((i + 0.5) / COUNT.tiles) * (a1 - a0);
-    b.line([polar(t0, a), polar(t1 + 0.002, a)], z, 0.0008, 0.5);
-    b.line([polar(t0, a + 0.1 * DEG), polar(t1, a + 0.1 * DEG)], z, 0.0004, 1.3, 0.8);
+    const a = a0 + (i + 0.5) * tile;
+    const at = (r: number, way: number): V3 => [...polar(r, a + way * 0.45 * tile), slope(r)];
+    scale(b, [at(t1, -1), at(t1, 1), at(t0 + 0.0004, 1), at(t0 + 0.0004, -1)], 0.0032, STONE.rim);
+    b.line([polar(t0, a + tile / 2), polar(t1, a + tile / 2)], z - 0.0005, 0.0008, 0.35);
   }
-  // The slots, in runs, a small ring between two runs.
-  for (let i = 0; i < COUNT.slots; i++) {
-    const a = a0 + ((i + 0.5) / COUNT.slots) * (a1 - a0);
-    if (i % 18 === 9) {
-      const c = polar((s0 + s1) / 2, a);
-      b.line(Array.from({ length: 7 }, (_, j): V2 => [c[0] + 0.0026 * Math.sin((j * Math.PI) / 3), c[1] + 0.0026 * Math.cos((j * Math.PI) / 3)]), z, 0.0008, 0.45, 1);
-    } else {
-      b.line([polar(s0, a), polar(s1, a)], z, 0.0014, 0.46);
-      b.line([polar(s0 + 0.001, a + 0.12 * DEG), polar(s1 - 0.001, a + 0.12 * DEG)], z, 0.0004, 1.3, 1);
+  b.arc(t0, a0, a1, z, 0.0006, 0.5);
+  b.arc(t0 - 0.0012, a0, a1, z, 0.0004, 1.35, 0.4);
+  // The slots, hollow, each in its outline, its foot catching the light; the screws between two runs. From the seam under the chevron, anticlockwise.
+  const [s0, s1] = BAND.slots;
+  const pitch = (2 * HALF) / COUNT.slots;
+  let n = 0;
+  for (const [slots, gaps] of RUNS) {
+    for (let i = 0; i < slots; i++, n++) {
+      const a = -(n + 0.5) * pitch;
+      const at = (across: number, r: number): V2 => polar(r, a + across * pitch);
+      const end = 0.0029;
+      const cap = (r: number, way: 1 | -1): V2[] => [0, 1, 2, 3, 4].map((k) => at(-way * 0.41 * Math.cos((k * Math.PI) / 4), r + way * end * Math.sin((k * Math.PI) / 4)));
+      b.line([...cap(s1 - end, 1), ...cap(s0 + end, -1), at(-0.41, s1 - end)], z, -0.00035, 0.5, 0.8);
+      b.line([at(0, s0 + 0.0032), at(0, s1 - 0.0032)], z, 0.0017, 0.4);
+      b.line([at(0.14, s0 + 0.003), at(0.14, s1 - 0.005)], z, 0.0004, 1.22, 1);
+      b.line([at(-0.14, s0 + 0.0022), at(0.14, s0 + 0.0022)], z, 0.0005, 1.45, 0.3);
+    }
+    for (let i = 0; i < gaps; i++, n++) {
+      const c = polar((s0 + s1) / 2 - 0.0005, -(n + 0.5) * pitch);
+      b.line(ring(c, 0.0026, 10), z, -0.0005, 0.42, 0.5);
+      b.line(ring(c, 0.0009, 6), z, -0.0006, 0.4, 0.8);
     }
   }
-  b.arc(bevel, a0, a1, z, 0.0007, 0.55, 0.3);
-  // The zigzag on the slope down to the opening.
+  // The seam; the row of bricks, one to a slot.
+  b.line([polar(BAND.opening, 0), polar(t0, 0)], z, 0.0005, 0.35);
+  const [k0, k1] = BAND.bricks;
+  for (const r of [k0, k1]) b.arc(r, a0, a1, z, 0.00035, 0.5, 0.6);
+  for (let i = 0; i < COUNT.slots; i++) b.line([polar(k0, a0 + i * pitch), polar(k1, a0 + i * pitch)], z, 0.00045, 0.45, 0.7);
+  // The zigzag, two grooves with a worn edge between; the triangles over its flats, one in the other.
   const [g0, g1] = BAND.zigzag;
-  const zig = [0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0];
-  b.line(
-    zig.map((up, i) => polar(mix(g0, g1 - 0.001, up), a0 + (i / (zig.length - 1)) * (a1 - a0))),
-    z - 0.0005,
-    0.0009,
-    0.48,
-    0.3,
-  );
+  const zig = (t: number, r: number): V2 => polar(r, (-t / ZIGZAG.round) * 2 * HALF);
+  for (const [down, half, light, fine] of [[0, 0.0007, 0.4, 0], [0.0021, 0.0006, 0.45, 0.2], [0.00105, 0.0004, 1.4, 0.3]] as const)
+    b.line(ZIGZAG.corners.map(([t, up]) => zig(t, mix(g0 + 0.002, g1, up) - down)), z, half, light, fine);
+  for (const t of ZIGZAG.triangles)
+    for (const [k, half, light, fine] of [[1, 0.0005, 0.42, 0.2], [0.42, 0.0004, 0.45, 0.7]] as const) {
+      const mid = g1 - 0.0025;
+      const [l, r, d] = [zig(t - 0.46 * k, mid + 0.0025 * k), zig(t + 0.46 * k, mid + 0.0025 * k), zig(t, mid - 0.0043 * k)];
+      b.line([l, r, d, l], z, half, light, fine);
+    }
 }
 
 /** A blade's edges so far along it (degrees): an arc of the ring, then a long point. */
 export function bladeEdges(along: number): [number, number] {
   const { inner, outer, sweep, taper } = BLADES;
   const t = Math.max(0, (along - taper) / (sweep - taper));
-  const near = inner + 0.024 * Math.max(0, (t - 0.55) / 0.45) ** 2;
-  return [near, near + (outer - inner) * (1 - t ** 1.55)];
+  // (What of it goes past the middle, shut, is hooked the way it swirls.)
+  const near = inner + HOOK * Math.max(0, (t - 0.45) / 0.55) ** 2;
+  return [near, near + (outer - inner) * (1 - t ** 1.8)];
 }
+const HOOK = 0.085;
 
 /**
  * A blade of the iris, open, held at the top, going anticlockwise: its face, lit by where it is held (the iris bulges towards the viewer: bright at its
- * top, dark at its foot), its point turned more to the viewer, a thin bright bevel along both edges, and the shadow it casts on the
- * next, deeper towards its point.
+ * top, dark at its foot), its point turned more to the viewer, a thin bright bevel along both edges, and what it keeps in the dark: a seam all along it, the
+ * shadow it casts on the next, deeper towards its point, a gap that widens from the middle of the star out.
  */
 export function bladeMesh(): Mesh {
   const b = new Build();
@@ -413,15 +541,22 @@ export function bladeMesh(): Mesh {
     // (Their own way out: from the blade, across it.)
     b.plate([at(n0, i), at(n0 + w0, i), at(n1 + w1, i + 1), at(n1, i + 1)], leaning(-0.9, -alongAt(i + 0.5)), STONE.blade, PART.edge);
     b.plate([at(f0 - w0, i), at(f0, i), at(f1, i + 1), at(f1 - w1, i + 1)], leaning(0.9, -alongAt(i + 0.5)), STONE.blade, PART.edge);
-    // (How far it falls is in its way out's third number.)
-    const fall = (j: number) => 0.0035 + 0.0065 * Math.max(0, j / steps);
-    b.plate([at(n0 - 0.001, i, -0.0005), at(f0 + 0.001, i, -0.0005), at(f1 + 0.001, i + 1, -0.0005), at(n1 - 0.001, i + 1, -0.0005)], [0, 0, fall(i + 0.5)], STONE.deep, PART.cast);
+    // (How far it falls is in its way out's third number; `past`: how far past the middle, shut.)
+    const past = (j: number) => Math.max(0, (alongAt(j) - 64) / (sweep - 64));
+    const fall = 0.0035 + 0.004 * ((i + 0.5) / steps) + 0.004 * past(i + 0.5);
+    b.plate([at(n0 - 0.0012, i, -0.0005), at(f0 + 0.0012, i, -0.0005), at(f1 + 0.0012, i + 1, -0.0005), at(n1 - 0.0012, i + 1, -0.0005)], [0, 0, fall], STONE.deep, PART.cast, past(i + 1) > 0 ? 1 : 0);
+    // (The gap lies on the point before it, hardly lower than it; how far it opens, as the star forms, is in its way out.)
+    const gap = (j: number): V3 => {
+      const [x, y] = polar(-0.0155 * past(j) ** 1.2 * Math.min(1, 5 * (1 - past(j))), -alongAt(j) * DEG);
+      return [x, y, 0];
+    };
+    if (past(i + 1) > 0) b.plate([at(n0, i, 0.0001), at(n0, i, 0.0001), at(n1, i + 1, 0.0001), at(n1, i + 1, 0.0001)], [gap(i), [0, 0, 0], [0, 0, 0], gap(i + 1)], STONE.deep, PART.cast, 2);
   }
   return b.done();
 }
 
-/** How big a sign may be, and how far from the middle it is; its dark edge and its bevel, in its own units. */
-export const SIGN = { wide: 0.094, tall: 0.0665, most: 0.00086, at: 0.8595, edge: 3.5, bevel: 1.6 } as const;
+/** How big a sign may be, and how far from the middle it is; how much finer its strokes' tops are than the SVG's, its dark edge and its bevel, in its own units. */
+export const SIGN = { wide: 0.086, tall: 0.0615, most: 0.00079, at: 0.8595, fine: 1.1, edge: 2.8, bevel: 0.9 } as const;
 
 /** The symbol ring, the sign of slot 0 at the top; `letters`: each slot's, clockwise. */
 export function ringMesh(letters: string): Mesh {
@@ -466,7 +601,7 @@ function sign(b: Build, letter: string, a: number) {
     const [u, r] = [(x - box.x - box.w / 2) * k, SIGN.at - (y - box.y - box.h / 2) * k];
     return [u * c + r * s, r * c - u * s, up];
   };
-  const tops = piecesOf(letter, 0, true);
+  const tops = piecesOf(letter, -SIGN.fine, true);
   const feet = piecesOf(letter, SIGN.bevel, true);
   const shade = piecesOf(letter, SIGN.edge, true);
   tops.forEach((t, n) => {

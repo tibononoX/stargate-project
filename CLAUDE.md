@@ -652,7 +652,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       panels')
                       lib/gate3d/ + features/gate/GateModel.tsx (our own gate, the owner's request, 2026-12-07; docs/GATE_PLAN.md; not the game's yet: only the
                       tool web/gate.html shows it, src/tuner/GateTool.tsx, /tools/gate on the hub, beside the SVG's, through SceneStage's `model`):
-                      layout.ts (its measures, solved from two of the owner's pictures at once, in radii of its outer edge), signs.ts (the 40 signs, our own
+                      layout.ts (its measures, solved from the owner's pictures, in radii of its outer edge, and what repeats on it, counted on them; the rim thin
+                      at the opening: no inner side ever shows there, the owner's rule), signs.ts (the 40 signs, our own
                       strokes; `TURN`: how each lies on the ring), mesh.ts (a ninth of the frame, drawn nine times; the ring), look.ts (its light),
                       glGate3d.ts; PlanetScene's `onSun` tells it where the sun is; test/gate3d.test.ts; it moves by the same motions as the game's gate:
                       features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
