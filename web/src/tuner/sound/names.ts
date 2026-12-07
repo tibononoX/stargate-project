@@ -25,7 +25,7 @@ const LAYERS: Record<string, string> = {
   ...Object.fromEntries(Object.entries(MATERIAL_NAMES).map(([on, name]) => [`on:${on}`, `On ${/^The /.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name.toLowerCase()}`])),
   ...TEXTURES,
   ...PLANT_NAMES,
-  wind: 'Wind', rain: 'Rain', drip: 'Drops from the leaves', hail: 'Hail', drift: 'Blown sand or snow', ash: 'Falling ash', roomTone: 'Air handling', hum: "Mains' hum",
+  wind: 'Wind', rain: 'Rain', drip: 'Drops from the leaves', hail: 'Hail', drift: 'Blown sand or snow', tempest: 'Violent storm, its wind', growl: "The sky's growl", ash: 'Falling ash', roomTone: 'Air handling', hum: "Mains' hum",
   crickets: 'Crickets', katydids: 'Katydids', cicadas: 'Cicadas', grasshoppers: 'Grasshoppers', frogs: 'Frogs', frogs2: 'Frogs, another kind', caveCrickets: 'Cave crickets', clicks: 'Clicking chorus', ticks: 'Waves of ticks', glass: 'Glassy chorus',
   bees: 'Bees', bladders: 'Gas bladders humming', pipes: 'Wind in hollow towers', pillars: 'Wind in stone pillars',
   wash: 'Far surf', sea: 'The water', steam: 'Steam', falls: 'Falling meltwater', breath: "Cave mouth moaning", draught: 'Draught in the passages',
@@ -43,6 +43,7 @@ export const STRIKE_NAMES: Record<StrikeKind, string> = {
   wave: 'Wave breaking', geyser: 'Geyser erupting', boom: 'Far volcano', crack: 'Ice cracking', groan: 'Ice groaning', iceBoom: 'Frozen sea, boom', ping: 'Frozen sea, singing', creak: 'Creak', chime: 'Crystal ringing', tick: 'Glass plain ticking',
   snow: 'Snow off a branch', tremor: 'Tidal tremor', crackle: 'Aurora, crackle', clap: 'Aurora, clap', wings: 'Birds taking off', gust: "The kawoosh's gust", timber: 'Trunk creaking', branch: 'Branches knocking', deadFrond: 'Dead frond slapping', litter: 'Dry leaves scuttling',
   drop: 'A lone drop', stone: 'Pebbles, grit, the rock settling', spall: 'Hot rock cracking', sizzle: 'A drop on hot rock', frost: 'Frost tinkling down',
+  slam: 'A squall coming, then landing', onslaught: 'A great squall, the worst there is', strain: 'The gate straining under a squall', crash: 'A tree coming down', debris: 'Something torn loose, flying past', pelt: 'Something striking the gate',
 };
 
 /** An id as words, when it has no name of its own: "leafLitter" -> "Leaf litter". */

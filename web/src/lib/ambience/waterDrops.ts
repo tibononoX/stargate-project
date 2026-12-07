@@ -1,4 +1,4 @@
-// Drops, one by one, as they sound (the owner, 2026-12-06: "rework and improve the rain on water sounds and drops from
+// Drops (and hailstones in water), one by one, as they sound (the owner, 2026-12-06: "rework and improve the rain on water sounds and drops from
 // the leaves sound drastically"): rain falling on open water and in puddles, and the big drops the leaves let go of.
 // Nothing recorded. Pure: each a stereo loop made from a seeded random (render.ts, in the worker).
 //
@@ -19,7 +19,9 @@ export type DropField =
   /** Rain in puddles and on ground running with water: a thin film over something hard. */
   | 'puddle'
   /** The leaves' drops: on lower leaves, on the litter and the soil, into a puddle or a pool; a gust shaking many loose. */
-  | 'dripLeaves' | 'dripGround' | 'dripWater' | 'dripShower';
+  | 'dripLeaves' | 'dripGround' | 'dripWater' | 'dripShower'
+  /** Hailstones falling in open water, and in puddles. */
+  | 'hailWater' | 'hailPuddle';
 
 type Random = () => number;
 /** Between two figures, more often small (`skew` over 1) or evenly (1). */
@@ -149,6 +151,38 @@ export function plunge(field: Field, at: number, gain: number, pan: number, size
 }
 
 /**
+ * A hailstone into water, `size` its width (m): no raindrop (the owner, 2026-12-07: "sound of hail dropping in water needs
+ * rework"). It is solid and falls twice as fast or more, so the water is struck, not merged with: a hard slap, the bigger the
+ * stone the deeper. It drives a hollow into the water, which closes behind it after about twice the square root of its radius
+ * over gravity (30 ms a small stone, 70 a big one) on a ragged bubble about half the stone's size: a dull "tock", torn, never
+ * the clean note of a drop's round one. Then the crown it threw up falls back. A puddle (`shallow`) has no room for the hollow: the
+ * stone goes through and knocks on the ground under it, most of the water thrown up.
+ */
+export function hailPlunge(field: Field, at: number, gain: number, pan: number, size: number, high: number, shallow = false) {
+  const { random } = field;
+  const radius = size / 2;
+  // 0 the smallest (5 mm), 1 the biggest (25 mm).
+  const big = Math.min(1, Math.max(0, (size - 0.005) / 0.02));
+  const aside = () => Math.max(-1, Math.min(1, pan + 0.24 * (random() - 0.5)));
+  // The slap: its edge, and the water's weight thrown aside under it.
+  field.burst(at, 2.6 * gain * between(random, 0.75, 1.1), pan, scaled(random, 0.0006, 0.0013) * (1 + big), 1100 - 600 * big, high, 0.00008);
+  field.burst(at, 2.2 * gain * between(random, 0.7, 1), pan, scaled(random, 0.0025, 0.005) * (1 + 0.9 * big), 420 - 240 * big, 2600 - 1000 * big, 0.0004);
+  // The crown tearing into spray: a short hiss after it.
+  field.rub(at + 0.001, 0.02 + 0.05 * big * between(random, 0.7, 1.2), gain * (0.5 + 0.5 * big), aside(), 2400 - 700 * big, high, (u) => Math.min(1, 7 * u) * (1 - u) ** 1.7, 0.6, 260);
+  if (shallow) {
+    const f = scaled(random, 420, 950) * (1.2 - 0.5 * big);
+    field.knock(at + between(random, 0.0008, 0.003), 0.55 * gain, pan, [[f, 0.9, 1], [f * between(random, 2, 2.7), 1.2, 0.5]]);
+    for (let k = Math.round((1 + 4 * big) * random()); k > 0; k--) field.bubble(at + between(random, 0.004, 0.03), gain * between(random, 0.1, 0.4, 1.5), aside(), scaled(random, 0.0004, 0.0016), 0.06 * random(), 2);
+  } else if (random() < 0.62 + 0.38 * big) {
+    // The hollow closing (ice is smooth and wet: a small one sometimes takes no air down).
+    const closes = at + 2 * Math.sqrt(radius / 9.81) * between(random, 0.45, 0.8);
+    field.bubble(closes, gain * between(random, 0.6, 1.1) * (0.8 + 0.2 * big), pan, radius * between(random, 0.34, 0.6), 0.04 * random(), between(random, 3.5, 6));
+    for (let k = Math.round((1 + 5 * big) * random()); k > 0; k--) field.bubble(closes + between(random, 0, 0.03 + 0.04 * big), gain * between(random, 0.08, 0.35, 1.5), aside(), scaled(random, 0.0005, 0.0005 + 0.16 * size), 0.06 * random(), 2.2);
+  }
+  spray(field, at + (shallow ? 0.01 : 0.02), gain * (0.3 + 0.2 * big), pan, Math.round((shallow ? 1.5 : 1) * (3 + 16 * big) * between(random, 0.3, 1)), 0.12 + (shallow ? 0.12 : 0.28) * big);
+}
+
+/**
  * One leaf drop landing: on a leaf, the litter and the soil, or water. Soft (the owner, 2026-12-06: "drip still sounds a bit
  * weird, or maybe is it too loud?"): what it lands on gives under it, so a dull pat with hardly a click or a note, never
  * twice the same; no hiss trailing it.
@@ -199,10 +233,10 @@ function drips(field: Field, on: 'leaf' | 'ground' | 'water', seconds: number, p
 }
 
 /** Each field's loop (s). Long: no one knows a drop again. */
-export const DROP_SECONDS: Record<DropField, number> = { waterFine: 7, waterBig: 11, puddle: 9, dripLeaves: 13, dripGround: 14, dripWater: 16, dripShower: 7 };
+export const DROP_SECONDS: Record<DropField, number> = { waterFine: 7, waterBig: 11, puddle: 9, dripLeaves: 13, dripGround: 14, dripWater: 16, dripShower: 7, hailWater: 9, hailPuddle: 8 };
 /** The loops' loudness (RMS), and how far their peaks may stand over it (dB): a sparse one's drops are its peaks. */
 const LOUD = 0.08;
-const CREST: Record<DropField, number> = { waterFine: 16, waterBig: 19, puddle: 17, dripLeaves: 22, dripGround: 22, dripWater: 24, dripShower: 17 };
+const CREST: Record<DropField, number> = { waterFine: 16, waterBig: 19, puddle: 17, dripLeaves: 22, dripGround: 22, dripWater: 24, dripShower: 17, hailWater: 19, hailPuddle: 19 };
 
 /** A field of drops: a stereo loop. */
 export function dropField(kind: DropField, rate: number, random: Random, seconds = DROP_SECONDS[kind]): [Float32Array, Float32Array] {
@@ -231,6 +265,13 @@ export function dropField(kind: DropField, rate: number, random: Random, seconds
       if (random() < 0.4) field.bubble(at + between(random, 0.002, 0.012), gain * between(random, 0.2, 0.7), pan, scaled(random, 0.0003, 0.0012), 0.1 * random());
       spray(field, at, 0.4 * gain, pan, Math.floor(4 * random()), 0.09);
     });
+  } else if (kind === 'hailWater' || kind === 'hailPuddle') {
+    // Most stones small, their patter the texture; a big one now and then, near or far, over them.
+    each(130, (at) => {
+      const { pan, distance, gain } = place(random, 1.6, 12);
+      const size = 0.005 + 0.02 * random() ** 2.6;
+      hailPlunge(field, at, gain * (size / 0.025) ** 0.75, pan, size, 8000 / (1 + distance / 14), kind === 'hailPuddle');
+    });
   } else if (kind === 'dripShower') {
     each(60, (at) => {
       const { pan, distance, gain } = place(random, 5, 20);
@@ -242,6 +283,7 @@ export function dropField(kind: DropField, rate: number, random: Random, seconds
   // What gives way under a drop rounds it off: next to nothing of it in the highs.
   if (kind === 'dripLeaves' || kind === 'dripShower') soften(field, 2600);
   if (kind === 'dripGround') soften(field, 1500);
+  if (kind === 'hailWater' || kind === 'hailPuddle') soften(field, 9000);
 
   return even(field, CREST[kind]);
 }

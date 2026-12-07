@@ -11,6 +11,8 @@ import { soundWorld } from '../../lib/ambience/world.ts';
 export type Hand = {
   wind: number; rain: number; sleet: number; hail: number; snow: number; snowCover: number; wet: number; puddles: number; dust: number; ash: number; fog: number;
   lightning: number; farStorm: number; temperature: number; showery: number; methane: boolean;
+  /** How strong its weather is (shared stormPower: 0.4 to 5); none: the planet's own. */
+  power?: number;
 };
 export type Setup = {
   /** A planet made by hand (its biome, look and air), or the game's own world of this seed. */
@@ -72,6 +74,7 @@ function handWeather(env: Environment, seed: number, now: number, h: Hand): Weat
     rain: h.rain, sleet: Math.min(h.sleet, h.rain), hail: h.hail, snow: h.snow, dust: h.dust, ash: h.ash, fog: h.fog, wind: h.wind, lightning: h.lightning,
     liquid: h.methane ? 'methane' : 'water',
     temperature: h.temperature,
+    power: h.power ?? base.power,
     front: null,
     eclipse: 0,
     // The rain's swing reads the towering clouds: showers.

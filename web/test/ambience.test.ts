@@ -27,7 +27,7 @@ const CALM: Weather = {
 const at = (weather: Partial<Weather>, rest: Partial<Conditions> = {}): Conditions => {
   const w = { ...CALM, ...weather };
   const speed = windSpeed(w.wind);
-  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, sun: 30, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
+  return { weather: w, lightning: 0, snowCover: 0, wet: 0, puddles: 0, speed: 343, wind: { mean: speed, speed, gust: 1, direction: 0 }, windAhead: speed, windPast: speed, change: { now: 0, soon: 0, upwind: 0, downwind: 0 }, sun: 30, rising: true, season: null, aurora: 0, hush: 0, farStorm: 0, rainSwing: 1, ...rest };
 };
 const bed = (beds: ReturnType<typeof bedsOf>, id: string) => beds.find((b) => b.id === id);
 
@@ -290,7 +290,10 @@ describe('the wind', () => {
       expect(c.windAhead).toBe(windAt(FOREST.env, SEED, 2500, c.weather).speed);
       const w = bed(bedsOf(FOREST.world, c), 'wind')!;
       expect(w.params.speed).toBe(c.wind.speed);
-      expect(w.level).toBe(windLevel(c.wind.speed) * windUnderRain(c.weather.rain * c.rainSwing));
+      // (A thunderstorm's is louder: test/tempest.test.ts.)
+      const usual = windLevel(c.wind.speed) * windUnderRain(c.weather.rain * c.rainSwing);
+      if (kind === 'storm') expect(w.level).toBeGreaterThan(2 * usual);
+      else expect(w.level).toBeCloseTo(usual, 12);
     }
     // The gusts move with the real time, even when the moment (a frozen viewer's) does not.
     const a = conditionsAt(FOREST.world, FOREST.env, 0, 5000);
@@ -311,13 +314,13 @@ describe('the wind', () => {
     expect(windLevel(GALE)).toBeLessThan(bed(pouring, 'rain')!.level);
   });
 
-  it('rains louder still in a violent world’s downpours, by 4 dB at the very worst; as ever in any other rain', () => {
+  it('rains louder still in a violent world’s downpours, by 5 dB at the very worst; as ever in any other rain', () => {
     const louder = (rain: number, lightning: number, power: number) => 20 * Math.log10(downpour({ rain, snow: 0, lightning, power }));
     expect(louder(1, 1, 1)).toBeCloseTo(0, 6);
     expect(louder(1, 0, 5)).toBe(0);
     expect(louder(1, 1, 3)).toBeGreaterThan(1);
     expect(louder(1, 1, 5)).toBeGreaterThan(louder(1, 1, 3) + 1);
-    expect(louder(1, 1, 5)).toBeLessThan(4.1);
+    expect(louder(1, 1, 5)).toBeLessThan(5.1);
   });
 
   it('brings each gust from its side: the trees upwind hear it first', () => {
@@ -382,7 +385,8 @@ describe('the rain', () => {
     expect(bed(bedsOf(FOREST.world, at({ hail: 0.6 })), 'hail')!.level).toBeGreaterThan(0.12);
     // Hail lands on what is there, the puddles too; snow lying muffles it.
     const hail = bed(bedsOf(FOREST.world, at({ hail: 0.6 }, { puddles: 1, snowCover: 0.5 })), 'hail')!;
-    expect(hail.params.water).toBeGreaterThan(FOREST.world.ground.water);
+    expect(hail.params.water).toBe(FOREST.world.ground.water);
+    expect(hail.params.puddle).toBeCloseTo(0.5 * (1 - FOREST.world.ground.water));
     expect(hail.params.leaves).toBeLessThan(FOREST.world.ground.leaves);
     expect(hail.params.snow).toBe(0.5);
   });
@@ -791,7 +795,7 @@ describe('the raw material', () => {
   it('makes hail as a dense patter, harder than rain, by what it lands on', () => {
     // At the game's own rate for hail (voices.ts HAIL_RATE); safe at any (see the last lines).
     const rate = 24000;
-    const textures = (['hard', 'soft', 'leaves', 'water'] as const).map((surface) => [surface, hailstones(surface, rate, 1, 150, random())] as const);
+    const textures = (['hard', 'soft', 'leaves'] as const).map((surface) => [surface, hailstones(surface, rate, 1, 150, random())] as const);
     for (const [surface, [l, r]] of textures) {
       expect(l.length, surface).toBe(24000);
       expect(r.length, surface).toBe(24000);

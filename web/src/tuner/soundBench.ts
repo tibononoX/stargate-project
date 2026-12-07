@@ -33,6 +33,9 @@ export const SCENES: Record<string, Scene> = {
   'forest hail': { biome: 'forest', variant: 'summer', hour: 16, weather: { ...DOWNPOUR, hail: 1, sleet: 0.3 }, ground: WET, farStorm: 1 },
   'cliffs storm': { biome: 'beach', variant: 'cliffs', hour: 18, weather: DOWNPOUR, ground: WET, farStorm: 1 },
   'lava rain': { biome: 'volcanic', variant: 'lava', hour: 20, weather: { ...DOWNPOUR, ash: 0.6 }, farStorm: 1 },
+  'jungle tempest': { biome: 'jungle', hour: 6, weather: { ...DOWNPOUR, wind: 0.95, power: 5 }, ground: WET, farStorm: 1 },
+  'beach tempest': { biome: 'beach', hour: 23, weather: { kind: 'storm', rain: 0.9, wind: 0.84, lightning: 0.8, temperature: 25, power: 5 }, ground: WET, farStorm: 1 },
+  'jungle storm x1': { biome: 'jungle', hour: 6, weather: { ...DOWNPOUR, wind: 0.95, power: 1 }, ground: WET, farStorm: 1 },
   'forest gale': { biome: 'forest', variant: 'mixed', hour: 13, weather: { wind: 1, temperature: 16 } },
   'floaters wind': { biome: 'floaters', hour: 21, weather: { wind: 0.6, temperature: 20 } },
   'reef rain': { biome: 'undersea', variant: 'coral', hour: 12, weather: DOWNPOUR },
@@ -266,4 +269,55 @@ export async function workerCheck(): Promise<{ ms: number; same: boolean; inWork
   const here = runJob(job);
   const same = [...out.channels, ...out.roll!].every((side, k) => side.every((v, i) => v === [...here.channels, ...here.roll!][k]![i]));
   return { ms, same, inWorker: renderer.work?.onPage === 0 };
+}
+
+const OCTAVES = [[20, 60], [60, 120], [120, 250], [250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000], [8000, 16000]] as const;
+/**
+ * How loud a render is over time and in each octave (dB of full scale), a line every `every` s: its moment, its RMS, its peak, then the octaves from 40 Hz to 11 kHz. What the
+ * storms were measured with against the owner's references (docs/SOUND_PLAN.md).
+ */
+export async function octaves(buffer: AudioBuffer, every = 2): Promise<string> {
+  const ctx = new OfflineAudioContext(OCTAVES.length, buffer.length, buffer.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const merge = ctx.createChannelMerger(OCTAVES.length);
+  merge.connect(ctx.destination);
+  OCTAVES.forEach(([low, high], i) => {
+    let from: AudioNode = source;
+    for (const [type, frequency] of [['highpass', low], ['lowpass', high], ['highpass', low], ['lowpass', high]] as const) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      from.connect(filter);
+      from = filter;
+    }
+    const mono = ctx.createGain();
+    mono.channelCount = 1;
+    mono.channelCountMode = 'explicit';
+    from.connect(mono);
+    mono.connect(merge, 0, i);
+  });
+  source.start();
+  const bands = await ctx.startRendering();
+  const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  const n = Math.round(every * buffer.sampleRate);
+  const power = (x: Float32Array, from: number) => x.subarray(from, from + n).reduce((a, v) => a + v * v, 0) / n;
+  const dB = (v: number) => Math.round(10 * Math.log10(v + 1e-12));
+  const lines: string[] = [];
+  for (let at = 0; at + n <= buffer.length; at += n) {
+    const peak = Math.max(...[left, right].map((x) => x.subarray(at, at + n).reduce((a, v) => Math.max(a, Math.abs(v)), 0)));
+    lines.push([Math.round(at / buffer.sampleRate), dB((power(left, at) + power(right, at)) / 2), dB(peak * peak), '|', ...OCTAVES.map((_, i) => dB(power(bands.getChannelData(i), at)))].join(' '));
+  }
+  return lines.join('\n');
+}
+
+/** A scene with only some of its sounds: the beds and the one-off sounds that `bed` and `hit` let through. */
+export async function only(name: string, seconds: number, bed: (b: score.Bed) => boolean, hit: (h: score.Hit) => boolean): Promise<AudioBuffer> {
+  class Only extends engine.AmbienceEngine {
+    override setPlace(place: engine.Place | null) {
+      this.setByHand({ bed: (b) => (bed(b) ? 0 : -120), hit: (h) => (hit(h) ? 0 : -120), foley: () => 0, dip: 1, gateDip: 1 });
+      super.setPlace(place);
+    }
+  }
+  return (await render(name, seconds, { ...NOW, engine: { ...engine, AmbienceEngine: Only } })).buffer;
 }

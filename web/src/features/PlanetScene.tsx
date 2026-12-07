@@ -3,7 +3,7 @@
 // layers of the old app (unchanged), the biome's details, the light of the hour over all of it, and the
 // weather, and what the gate stands on (a platform or the ground, around the gate's real position).
 // The day is the server's: `serverNow()` and the planet's stored day. Earth (the SGC) has none.
-import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, variantOf, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
+import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, landCover, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, variantOf, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
@@ -28,6 +28,7 @@ import { GlDecks } from './GlDecks.tsx';
 import { cloudColors, sunsetOn, type DeckFrame } from '../lib/glDecks.ts';
 import { parseColor } from '../lib/glPath.ts';
 import { amongLooks, amongOf, gapsOf, humidityAt, openCurtain, type AmongLook, type AmongScene } from '../lib/among.ts';
+import { debrisOf } from '../lib/debris.ts';
 import { dropsOf, rainVeil, sprayIn, type DropsLook } from '../lib/drops.ts';
 import { plumeOf, rangeVeil, type PlumeScene } from '../lib/plumes.ts';
 import { springLook } from '../lib/springs.ts';
@@ -1124,7 +1125,7 @@ export function PlanetScene({
   const breeze = realm ? null : windAt(env, planet.seed, now, sky);
   const breezeMean = breeze ? Math.round(breeze.mean * 10) / 10 : 0;
   const breezeAcross = breeze ? Math.round(Math.cos(breeze.direction) * 20) / 20 : 0;
-  const breezeGusts = Math.round(gustIntensity(sky.wind) * 100) / 100;
+  const breezeGusts = Math.round(gustIntensity(sky.wind, sky.power) * 100) / 100;
   const swell = realm === 'undersea' ? Math.round((0.35 + 0.65 * sky.wind) * 20) / 20 : 0;
   const swayWind = useMemo(
     () => (swell > 0 ? { seed: planet.seed, mean: swell, intensity: 0, across: planet.seed % 2 ? 0.8 : -0.8, sea: true } : breezeMean > 0 ? { seed: planet.seed, mean: breezeMean, intensity: breezeGusts, across: breezeAcross } : null),
@@ -1566,7 +1567,7 @@ export function PlanetScene({
     ? (() => {
         // (Each one's part: the day/night bench's switches.)
         const partOf = (q: Pass): GroundPart =>
-          q.kind === 'drops' ? 'drops' : q.kind === 'water' || q.kind === 'sea' || q.kind === 'mist' ? 'water' : q.kind === 'snow' || q.kind === 'hail' ? 'lying' : q.kind === 'fall' || q.kind === 'bolt' || (q.kind === 'fill' && !q.clip && !q.pools) ? 'weather' : 'ground';
+          q.kind === 'drops' || q.kind === 'debris' ? 'drops' : q.kind === 'water' || q.kind === 'sea' || q.kind === 'mist' ? 'water' : q.kind === 'snow' || q.kind === 'hail' ? 'lying' : q.kind === 'fall' || q.kind === 'bolt' || (q.kind === 'fill' && !q.clip && !q.pools) ? 'weather' : 'ground';
         const passes = (list: (Pass | null | false | undefined)[]): SceneItem[] => list.filter((q): q is Pass => !!q).map((pass) => ({ kind: 'pass', pass, part: partOf(pass) }));
         const fall = (layer: FallLayer): Pass => ({ kind: 'fall', layer, view });
         const bank = (opacity: number): Pass | null => (opacity > 0.01 ? fall({ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }) : null);
@@ -1661,6 +1662,11 @@ export function PlanetScene({
         ];
         const drops = realm ? { far: [], near: [], ground: [] } : dropsOf(sky, { light: look.light, gravity: system.planet.gravity, density: airDensity, wind: breezeMean * breezeAcross, ground: mount?.cut ?? frontTop, horizon });
         const dropPass = (d: DropsLook): Pass => ({ kind: 'drops', view, ...d });
+        // What a violent world's storm tears loose (lib/debris.ts): past any ordinary gale only.
+        const loose = realm ? 0 : Math.min(1, Math.max(0, (breezeMean - 24) / 14));
+        const torn = loose > 0.02 ? landCover(env, planet.seed) : null;
+        const inLight = ({ r, g, b }: Rgb): Rgb => ({ r: (r * look.light.r) / 255, g: (g * look.light.g) / 255, b: (b * look.light.b) / 255 });
+        const debris: Pass | null = torn && { kind: 'debris', view, kinds: debrisOf(env.biome, torn.cover), plant: inLight(env.biome === 'beach' ? { r: 56, g: 98, b: 50 } : torn.forest), dry: inLight({ r: 128, g: 104, b: 66 }), stone: inLight(torn.cover === 'snow' ? torn.snow : torn.rock), amount: Math.round(loose * 20) / 20, way: breezeAcross < 0 ? -1 : 1, ground: mount?.cut ?? frontTop, horizon };
         // How much of what lies beyond a distance the rain or the snow hides on its way to the next (lib/drops.ts).
         const wetVeil = (from: number, to: number): SceneItem[] => passes([realm ? null : fogVeil(fog, rainVeil(sky, from, to), horizon * 0.12, horizon * 0.75, height)]);
         const nearWeatherItems = passes([
@@ -1668,6 +1674,7 @@ export function PlanetScene({
           rain.fog.near > 0.01 && { kind: 'fill', paint: { color: fog }, opacity: rain.fog.near * 0.45 },
           ...rain.near.filter((l) => !l.drops).map(fall),
           ...drops.near.map(dropPass),
+          debris,
           flashFill(0.22),
         ]);
         // Smoke and steam over the land (lib/plumes.ts), in the light and the wind of the moment.

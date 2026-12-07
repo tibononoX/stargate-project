@@ -8,6 +8,8 @@ export type SceneGroup = { name: string; scenes: Scene[] };
 const scene = (name: string, note: string, hears: string[], setup: Partial<Omit<Setup, 'hand'>>, hand: Partial<Hand> = {}): Scene => ({ name, note, hears, setup: { ...DEFAULTS, ...setup, hand: { ...CALM, ...hand } } });
 const DOWNPOUR: Partial<Hand> = { rain: 0.9, wind: 0.6, wet: 1, puddles: 0.7, showery: 0.6 };
 
+const VIOLENT: Partial<Hand> = { power: 5, rain: 1, wind: 0.95, wet: 1, puddles: 0.8, showery: 0.6, farStorm: 1 };
+
 export const SCENES: SceneGroup[] = [
   {
     name: 'Calm',
@@ -30,6 +32,18 @@ export const SCENES: SceneGroup[] = [
       scene('Hailstorm', 'Hail on rock and soil, thunder over it', ['hail', 'thunder'], { biome: 'rocky', variant: 'barren' }, { hail: 0.9, rain: 0.2, wind: 0.6, lightning: 0.6, temperature: 8 }),
       scene('Blizzard', 'Driven snow, everything hushed', ['wind', 'drift'], { biome: 'ice', variant: 'glacier' }, { snow: 1, snowCover: 1, wind: 0.95, temperature: -20 }),
       scene('Dust storm', 'Sand hissing over the ground', ['wind', 'drift'], { biome: 'desert', variant: 'erg', hour: 14 }, { dust: 1, wind: 0.9, temperature: 35 }),
+    ],
+  },
+  {
+    name: 'Violent storms (×5)',
+    scenes: [
+      scene('Hurricane in the jungle', 'The worst there is: the roar, the howl, trees coming down', ['tempest', 'growl', 'rain', 'thunder', 'slam', 'crash', 'debris'], { biome: 'jungle', variant: 'lowland', hour: 17 }, { ...VIOLENT, lightning: 1, temperature: 26 }),
+      scene('Hurricane on the coast', 'Seas breaking on the cliffs under it', ['tempest', 'wave', 'slam', 'pelt'], { biome: 'beach', variant: 'cliffs', hour: 18 }, { ...VIOLENT, lightning: 0.6, temperature: 24 }),
+      scene('Supercell, heavy hail', 'Ice clattering down, a sky that never stops growling', ['growl', 'hail', 'thunder'], { biome: 'plains', variant: 'grass', hour: 19 }, { ...VIOLENT, wind: 0.6, rain: 0.5, hail: 1, lightning: 1, temperature: 16 }),
+      scene('Hail in a violent wind', 'It comes in waves, as the wind rises and drops', ['tempest', 'hail', 'growl'], { biome: 'plains', variant: 'grass', hour: 19 }, { ...VIOLENT, rain: 0.5, hail: 1, lightning: 1, temperature: 16 }),
+      scene('Violent dust storm', 'Sand and stones flung past at 180 km/h', ['tempest', 'drift', 'debris'], { biome: 'desert', variant: 'erg', hour: 14 }, { power: 5, dust: 1, wind: 0.95, temperature: 38 }),
+      scene('Violent blizzard', 'No shelter anywhere', ['tempest', 'drift'], { biome: 'ice', variant: 'glacier' }, { power: 5, snow: 1, snowCover: 1, wind: 0.95, temperature: -30 }),
+      scene('The same storm, twice an ordinary one', 'A hard one, not yet a monster', ['rain', 'thunder'], { biome: 'jungle', variant: 'lowland', hour: 17 }, { ...VIOLENT, power: 2, lightning: 1, temperature: 26 }),
     ],
   },
   {

@@ -89,6 +89,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **What lights** (`glKeyboard.ts`): as on the DHD, a key's edge and its symbol alone: orange once dialled, blue for the next of a picked
   address; the iris's key green while it is shut. The three lamps: an address being dialled, locked, the gate open. The place lights the rest as
   it does the gate's stone. A key goes down under the finger, and for everyone as it is pressed.
+- **What is heard** (`clicks.ts`; the owner's request, 2026-12-07): each key clicks as it goes down and as it comes back up, someone else's
+  press fainter (docs/SOUND_PLAN.md, "The SGC's keyboard clicks").
 - **In a window** (`view.ts` `boardPanel`): whole on a computer, its main block alone where its keys would be too small (`KEYS`); on a phone, or in a
   narrow window, its symbols alone, in rows of eight. The address book is on its left, over it on a phone; the SGC's display of the
   address is smaller over it in a low window (`--sgc-display`), gone on a phone while it is up (the drawer hid it there before).

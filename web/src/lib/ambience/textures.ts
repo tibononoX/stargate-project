@@ -54,8 +54,8 @@ export function drops(kind: 'patter' | 'ash', sampleRate: number, seconds: numbe
   return normalize(out, 0.9);
 }
 
-/** What a hailstone lands on. */
-export type HailSurface = 'hard' | 'soft' | 'leaves' | 'water';
+/** What a hailstone lands on (in water: waterDrops.ts hailPlunge). */
+export type HailSurface = 'hard' | 'soft' | 'leaves';
 
 /**
  * Hailstones landing on `surface`: stereo, `seconds` long, about `perSecond` of them, looped without a seam. Heard as
@@ -66,10 +66,8 @@ export type HailSurface = 'hard' | 'soft' | 'leaves' | 'water';
  * - `hard` (rock): a click, a bright tick (2.5 to 7 kHz) and under it a stone's "tock" (600 Hz to 2 kHz), a few cycles
  *   each, and the grit it throws (a few ms); now and then a small rebound tens of ms later;
  * - `soft` (soil, grass): a click with a thud under it (150 to 400 Hz), the soil it sprays, the grass's tick;
- * - `leaves`: a slap (a struck leaf, 1.5 to 5 kHz) over a low knock, often a second tap as it falls through;
- * - `water`: a splash (a bright hiss of a few ms, a droplet or two falling back), now and then the plunk of the
- *   bubble it traps (Minnaert: 3.26 over its radius, 2 to 6 mm, so 550 to 1600 Hz).
- * Its loudness set by its RMS (0.08), so the four sit alike in a mix, its rarest peaks rounded off.
+ * - `leaves`: a slap (a struck leaf, 1.5 to 5 kHz) over a low knock, often a second tap as it falls through.
+ * Its loudness set by its RMS (0.08), so they sit alike in a mix, its rarest peaks rounded off.
  */
 export function hailstones(surface: HailSurface, sampleRate: number, seconds: number, perSecond: number, random: () => number): [Float32Array, Float32Array] {
   const length = Math.round(sampleRate * seconds);
@@ -180,27 +178,10 @@ export function hailstones(surface: HailSurface, sampleRate: number, seconds: nu
     } else if (surface === 'soft') {
       put(start, dull(mix([modes([knockOf((150 + 250 * random()) * low, 1.5 + 2 * random(), 1)]), 0.3], [dull(burst(0.0004 + 0.0006 * random()), 5000), 1], [ringing(1500 + 1000 * random(), 0.7, 0.001 + 0.0015 * random()), 0.6]), bright), amp, pan * 0.8);
       put(start, dull(ringing(3000 + 2000 * random(), 0.8, 0.0025), bright), amp * (0.2 + 0.3 * random()), pan * 0.8);
-    } else if (surface === 'leaves') {
+    } else {
       const tap = () => mix([ringing(1500 + 3500 * random(), 1.5, 0.0015 + 0.0025 * random()), 1], [modes([knockOf((400 + 500 * random()) * low, 2 + 2 * random(), 1)]), 0.25]);
       put(start, dull(tap(), bright), amp, pan);
       if (random() < 0.5) put(start + Math.round((0.03 + 0.06 * random()) * sampleRate), dull(tap(), bright * 0.8), amp * (0.3 + 0.2 * random()), pan + (random() - 0.5) * 0.1);
-    } else {
-      put(start, dull(ringing(2500 + 2500 * random(), 0.6, 0.002 + 0.005 * random()), bright), amp, pan);
-      const droplets = Math.floor(random() * 3);
-      for (let d = 0; d < droplets; d++) put(start + Math.round((0.02 + 0.06 * random()) * sampleRate), dull(burst(0.0003 + 0.0003 * random()), bright), amp * 0.15 * random(), pan + (random() - 0.5) * 0.1);
-      if (random() < 0.3) {
-        const radius = 0.002 + 0.004 * random();
-        const f0 = 3.26 / radius;
-        const tau = 0.006 + 0.012 * random();
-        const bubble = new Float32Array(n(tau * 5));
-        let phase = 0;
-        for (let i = 0; i < bubble.length; i++) {
-          const t = i / sampleRate;
-          phase += (2 * Math.PI * f0 * (1 + (0.15 * t) / (tau * 5))) / sampleRate;
-          bubble[i] = Math.sin(phase) * Math.exp(-t / tau);
-        }
-        put(start + Math.round((0.002 + 0.004 * random()) * sampleRate), dull(bubble, bright), amp * 0.4, pan);
-      }
     }
   }
   // Its loudness by its RMS; the rarest peaks, over 18 dB above it (a few big stones' first tenth of a ms), rounded

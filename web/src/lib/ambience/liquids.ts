@@ -204,13 +204,22 @@ export const WAVE_BREAKS = CRASH;
  * foam fizzes as it runs up the sand and dies, and the water drains back through it. Against cliffs: a boom, the
  * spray thrown up and raining back, the water sucked out of the rocks.
  */
-function wave(field: Field, size: number, cliffs: boolean) {
+function wave(field: Field, size: number, cliffs: boolean, heavy = 0) {
   const { random } = field;
   const way = random() < 0.5 ? -1 : 1;
   const start = -way * between(random, 0.3, 0.9);
   for (const pan of [-0.5, 0.5]) field.burst(0.1, 1.3, pan, 0.4, 70, 420, CRASH - 0.1);
   const stretches = cliffs ? 5 : 12;
   const sweep = cliffs ? 0.25 : between(random, 0.5, 1.5);
+  // A violent storm's: metres of water falling on the shore, the ground shaking under it, then tumbling on in a roar, one fall after another.
+  for (let k = Math.round(9 * heavy), t = CRASH; k > 0; k--, t += between(random, 0.12, 0.5)) {
+    const a = heavy * size * between(random, 0.5, 1) * Math.exp(-(t - CRASH) / 2.4);
+    const pan = side(start + way * (t - CRASH) * 0.7);
+    const low = scaled(random, 44, 62);
+    field.knock(t, 2 * a, pan * 0.4, [[low, 1.6, 0.7], [1.9 * low, 1.5, 1], [3.3 * low, 1.4, 0.7]]);
+    field.burst(t, 11 * a, pan * 0.6, scaled(random, 0.3, 0.9), 70, scaled(random, 260, 560), between(random, 0.015, 0.06));
+    field.burst(t, 2 * a, pan, scaled(random, 0.4, 1), 250, scaled(random, 900, 2400), between(random, 0.03, 0.12));
+  }
   for (let k = 0; k < stretches; k++) {
     const at = CRASH + (sweep * (k + 0.5 * random())) / stretches;
     const pan = side(start + (way * 1.5 * k) / stretches);
@@ -294,7 +303,7 @@ function rush(field: Field) {
 export function waterEvent(event: WaterEvent, rate: number): [Float32Array, Float32Array] {
   // (A tail of silence to wrap into: what rings past its end is faint.)
   const field = new Field(rate, waterSeconds(event) + 0.2, seededRandom(event.seed, 79));
-  if (event.of === 'wave') wave(field, 0.6 + 0.4 * event.size, event.cliffs);
+  if (event.of === 'wave') wave(field, 0.6 + 0.4 * Math.min(1, event.size), event.cliffs, Math.max(0, event.size - 1));
   else if (event.of === 'geyser') geyser(field, event.seed);
   else rush(field);
   return evented(field.left, field.right, rate);

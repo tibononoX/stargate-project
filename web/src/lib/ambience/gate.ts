@@ -152,6 +152,12 @@ export function kawooshHits(world: SoundWorld, at: number, random = seededRandom
 /** The soundscape under the SGC's alarms (about 4 dB down, the owner's decision 5) and under the kawoosh (6 dB, for 2.5 s). */
 export const DUCK = { alarm: 0.6, kawoosh: 0.5, kawooshSeconds: 2.5 };
 
+/**
+ * How far the soundscape gives way to the gate in a storm `loud` dB over a plain rain (score.ts stormLoud): the gate's own sounds were set against quieter worlds. While
+ * it dials, locks or closes, all of it; not while a wormhole only stands open.
+ */
+export const underStorm = (gate: GateState | null, loud: number) => (stirring(gate) && gate?.phase !== 'open' ? 10 ** (-loud / 20) : 1);
+
 /** Whether an alarm sounds (lib/sounds.ts loopsFor: the SGC's, on Earth). */
 export function alarmSounds(gate: GateState | null, alarm: boolean): boolean {
   return loopsFor(gate, alarm).some((key) => key === LOOPS.sgcAlarm || key === LOOPS.offworldAlarm);

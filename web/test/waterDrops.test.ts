@@ -1,7 +1,7 @@
 // The drops one by one (lib/ambience/waterDrops.ts): what rain on water and the leaves' drips are made of.
 import { seededRandom } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { DROP_SECONDS, bubbleDamping, bubblePitch, dropField, type DropField } from '../src/lib/ambience/waterDrops.ts';
+import { DROP_SECONDS, Field, bubbleDamping, bubblePitch, dropField, hailPlunge, type DropField } from '../src/lib/ambience/waterDrops.ts';
 
 const RATE = 24000;
 const field = (kind: DropField, seconds = 4, seed = 1) => dropField(kind, RATE, seededRandom(seed, 2), seconds);
@@ -33,6 +33,33 @@ describe('a trapped bubble', () => {
   });
 });
 
+describe('a hailstone in water', () => {
+  const stone = (size: number, shallow = false, seed = 1) => {
+    const field = new Field(RATE, 1, seededRandom(seed, 3));
+    hailPlunge(field, 0.01, 1, 0, size, 8000, shallow);
+    return field.left;
+  };
+  const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
+  const mean = (of: (seed: number) => number) => SEEDS.reduce((a, s) => a + of(s), 0) / SEEDS.length;
+  const peak = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
+  it('slaps it first, and is over soon: no plop singing on', () => {
+    for (const size of [0.006, 0.014, 0.025]) {
+      // Its first 4 ms as strong as anything after them, or nearly.
+      expect(mean((s) => peak(stone(size, false, s).subarray(0, 0.014 * RATE)) / peak(stone(size, false, s))), String(size)).toBeGreaterThan(0.8);
+      expect(mean((s) => power(stone(size, false, s).subarray(0.15 * RATE)) / power(stone(size, false, s))), String(size)).toBeLessThan(0.02);
+    }
+  });
+
+  it('sounds deeper the bigger it is; in a puddle it knocks on the ground at once instead of hollowing the water', () => {
+    const deep = (size: number) => mean((s) => octave(stone(size, false, s), 400) - octave(stone(size, false, s), 4000));
+    expect(deep(0.025)).toBeGreaterThan(deep(0.006) + 5);
+    // The hollow of a big stone closes some 30 to 60 ms after the slap.
+    const late = (shallow: boolean) => mean((s) => power(stone(0.022, shallow, s).subarray(0.038 * RATE, 0.08 * RATE)));
+    expect(late(false)).toBeGreaterThan(5 * late(true));
+  });
+});
+
 describe('the fields of drops', () => {
   it('are loops as loud as each other, each side its own, the same from the same seed', () => {
     for (const kind of Object.keys(DROP_SECONDS) as DropField[]) {
@@ -61,6 +88,8 @@ describe('the fields of drops', () => {
     expect(octave(fine, 8000) - octave(fine, 1000)).toBeGreaterThan(6);
     expect(octave(big, 1000) - octave(big, 8000)).toBeGreaterThan(octave(fine, 1000) - octave(fine, 8000) + 5);
     for (const x of [fine, big]) expect(octave(x, 4000) - octave(x, 125)).toBeGreaterThan(15);
+    // Hail is heavier than any rain there.
+    for (const kind of ['hailWater', 'hailPuddle'] as const) expect(octave(field(kind)[0], 400) - octave(field(kind)[0], 4000), kind).toBeGreaterThan(octave(big, 400) - octave(big, 4000) + 6);
   });
 
   it("land from the leaves as soft pats: a leaf's a little brighter than the soil's, only the water's with a note", () => {

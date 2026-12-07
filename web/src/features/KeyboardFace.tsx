@@ -1,11 +1,14 @@
 // The SGC's keyboard as the dialling panel of Earth and the planets that dial as it does (the owner's request, 2026-12-07; docs/DHD_PLAN.md):
-// drawn by the graphics card in the scene's canvas (lib/keyboard/glKeyboard.ts), real buttons over its keys, each in its key's own shape. The
+// drawn by the graphics card in the scene's canvas (lib/keyboard/glKeyboard.ts), real buttons over its keys, each in its key's own shape, which
+// click as they go down and come back up (lib/keyboard/clicks.ts), someone else's presses too. The
 // big Enter key is the red button; the spare key at the end of the last row works the iris, for who may.
 import type { Glyph, Rgb } from '@stargate/shared';
-import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { audio } from '../lib/audio.ts';
 import { panelLight } from '../lib/dhd/look.ts';
 import { Rise, SHOWN, wantsStill } from '../lib/dhd/rise.ts';
 import type { Spot } from '../lib/dhd/view.ts';
+import { KEY_HELD, KEY_LEAST, OTHERS_KEY, pressedByAnother } from '../lib/keyboard/clicks.ts';
 import { KeyboardRenderer, type BoardLook } from '../lib/keyboard/glKeyboard.ts';
 import { boardOf, type Board, type Cap } from '../lib/keyboard/layout.ts';
 import { boardPanel, capButton, type BoardPanel } from '../lib/keyboard/view.ts';
@@ -15,6 +18,9 @@ import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
 
 const placed = (s: Spot) => ({ left: s.left, top: s.top, width: s.width, height: s.height, clipPath: s.shape });
+
+/** A key lighting within this of one's own press on it (ms) is that press coming back from the server. */
+const OWN_MS = 3000;
 
 type Props = {
   glyphs: readonly Glyph[];
@@ -57,13 +63,53 @@ export function KeyboardFace({ glyphs, buttonOf, red, lamps, iris, shining, open
 
   const shows = (k: Cap): DhdButton => (k.glyph ? buttonOf(k.glyph) : k.does === 'iris' ? 'idle' : red);
   const look = { keys: board.keys.map(shows), down, over, iris: iris !== null, shut: iris?.shut ?? false, lamps };
+
+  useEffect(() => void audio.readyKeys(), []);
+  const stroke = (i: number, way: 'down' | 'up', level = 1, after = 0) => {
+    const k = board.keys[i]!;
+    audio.keyStroke({ way, key: i, big: k.w * k.d > 2, pan: (2 * (k.x + k.w / 2)) / board.width - 1, level, after });
+  };
+  const tap = (i: number, level = 1) => {
+    stroke(i, 'down', level);
+    stroke(i, 'up', level, KEY_HELD);
+  };
+  // The key under the finger, going down and coming back up.
+  const held = useRef<number | null>(null);
+  const since = useRef(0);
+  const hold = (i: number | null) => {
+    if (held.current !== null && held.current !== i) stroke(held.current, 'up', 1, Math.max(0, since.current + KEY_LEAST - performance.now()));
+    if (i !== null && held.current !== i) {
+      stroke(i, 'down');
+      since.current = performance.now();
+    }
+    held.current = i;
+    setDown(i);
+  };
+  // Someone else's press, as its key goes down here.
+  const own = useRef(new Map<number, number>());
+  const lit = board.keys.flatMap((k, i) => (k.glyph && look.keys[i] === 'active' ? [i] : [])).join();
+  const before = useRef(lit);
+  useEffect(() => {
+    const [was, now] = [before.current, lit].map((s) => (s === '' ? [] : s.split(',').map(Number)));
+    before.current = lit;
+    const pressed = pressedByAnother(was!, now!, [...own.current].flatMap(([k, at]) => (performance.now() - at < OWN_MS ? [k] : [])));
+    for (const k of now!) own.current.delete(k);
+    if (open && pressed !== null) tap(pressed, OTHERS_KEY);
+  }, [lit]);
+
   /** What the pointer and the keyboard do to a key. */
-  const touch = (i: number) => ({
+  const touch = (i: number, press?: () => void) => ({
     style: placed(spots[i]!),
-    onPointerLeave: () => setDown((d) => (d === i ? null : d)),
-    onPointerDown: () => setDown(i),
-    onPointerUp: () => setDown(null),
-    onPointerCancel: () => setDown(null),
+    onPointerLeave: () => held.current === i && hold(null),
+    onPointerDown: () => hold(i),
+    onPointerUp: () => hold(null),
+    onPointerCancel: () => hold(null),
+    onClick: (e: React.MouseEvent) => {
+      // (Pressed without a pointer: the keyboard, a screen reader.)
+      if (e.detail === 0) tap(i);
+      own.current.set(i, performance.now());
+      press?.();
+    },
     onFocus: (e: React.FocusEvent) => e.target.matches(':focus-visible') && setOver(i),
     onBlur: () => setOver((o) => (o === i ? null : o)),
   });
@@ -76,7 +122,7 @@ export function KeyboardFace({ glyphs, buttonOf, red, lamps, iris, shining, open
           {board.keys.map((k, i) =>
             k.glyph ? (
               <li key={k.glyph.id}>
-                <button type="button" className={KEY_CLASS[look.keys[i]!]} title={`${k.glyph.letter} - ${k.glyph.label}`} aria-label={`${k.glyph.letter} - ${k.glyph.label}`} aria-pressed={look.keys[i] === 'active'} onClick={() => onPress(k.glyph!)} {...touch(i)}>
+                <button type="button" className={KEY_CLASS[look.keys[i]!]} title={`${k.glyph.letter} - ${k.glyph.label}`} aria-label={`${k.glyph.letter} - ${k.glyph.label}`} aria-pressed={look.keys[i] === 'active'} {...touch(i, () => onPress(k.glyph!))}>
                   {k.glyph.letter}
                 </button>
               </li>
@@ -87,7 +133,7 @@ export function KeyboardFace({ glyphs, buttonOf, red, lamps, iris, shining, open
           k.does === 'enter' ? (
             <button key="enter" type="submit" className="faceDome" title={RED_BUTTON} aria-label={RED_BUTTON} {...touch(i)} />
           ) : k.does === 'iris' && iris ? (
-            <button key="iris" type="button" className="faceKey" title={iris.title} aria-label={iris.title} aria-pressed={iris.shut} onClick={iris.onClick} {...touch(i)} />
+            <button key="iris" type="button" className="faceKey" title={iris.title} aria-label={iris.title} aria-pressed={iris.shut} {...touch(i, iris.onClick)} />
           ) : null,
         )}
       </div>

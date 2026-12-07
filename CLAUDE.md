@@ -258,7 +258,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       now and then a spider flash's far runs, rendered per flash; limitThunder,
                       thunderLoudness, thunderEnvelope; THUNDER_TUNING fitted to the owner's recordings),
                       textures.ts (noise, drops, hailstones by what they land on, an echo's impulse, made by code:
-                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, drop by drop:
+                      nothing recorded), waterDrops.ts (rain on open water and in puddles, the leaves' drips, hail in water (`hailPlunge`), drop by drop:
                       a trapped bubble's pitch, damping and rise by its size; loops played at the context's own rate:
                       resampling a dozen doubled a storm's cost in Firefox), liquids.ts (every other water of those same
                       parts: lapping, marsh gas, springs, undersea bubbles, cave drips, meltwater; a torrent, the far surf; and
@@ -286,7 +286,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       every cave drips, the owner's; its events: a lone drop, pebbles, hot rock, frost), undersea.ts (the sea with one's head under it, the
                       owner's request, 2026-12-06: `seaLoop` its murk, `blub` its dull bubbles; world.ts `MURK` what the water
                       lets through, steeply, the mixer's filter twice over; at water's speed, `WATER_SPEED`: score.ts
-                      `inWater` a strike on the sea, no telling where a sound comes from), plantVoices.ts (a plant live: the gust upwind first, here, then gone by), ground.ts (phase 3,
+                      `inWater` a strike on the sea, no telling where a sound comes from), plantVoices.ts (a plant live: the gust upwind first, here, then gone by), tempest.ts +
+                      tempestVoices.ts (the violent worlds' storms, the owner's request, 2026-12-07: squalls that strike (shared weather.ts `squallsBetween`), heard coming, then landing; an ordinary thunderstorm is as loud and heavy as the
+                      owner's clip, the baseline (score.ts `thunderstorm`), a violent one far scarier, docs/SOUND_PLAN.md; only past an ordinary world's worst, score.ts `furyOf`; a shore's storm waves very loud, `seasOf`; a plain
+                      rain and a gale stay as the owner likes them), ground.ts (phase 3,
                       pure: the water and the ground, featuresOf: textures (lapping, marsh gas, springs, lava, shrimp, a
                       salt crust) and events (surf, geysers, far eruptions, the ice, shards, the glass plain, snow off
                       branches) by biome, look and seed, tidalHeat erupting oftener; the strikes, textureLevel,
@@ -384,6 +387,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       `underLight`; one shader into a picture kept `SEA_EVERY` 40 ms; no backticks in a shader's comments: they end
                       its string), snowCaps.ts (snow piled on what stands there, Shape `cap`; never on the gate), drops.ts
                       (rain, snow, sleet and hail drop by drop, as many, as big and as fast as fall; splashes, spray, `rainVeil`),
+                      debris.ts + glDebris.ts (what a violent world's squalls throw past),
+                      gusts.ts (each gust crossing them as a front, from the side the wind blows from, as it is heard to),
                       among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
                       `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),
@@ -660,7 +665,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed
                       on the keys), view.ts (`boardPanel`: which one a window has, the address book, how big the SGC's display is over it),
-                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps); test/keyboard.test.ts
+                      glKeyboard.ts (its desk, its light, what lights: a key's edge and symbol, the lamps), clicks.ts (its keys heard, down and up, made by
+                      code; audio.ts `keyStroke`: with the gate's own sounds, through the place); test/keyboard.test.ts
                       app.css: the live SCSS flattened (same class names and values, original radii); the game's one look
                       for sliders (`.ui-range` and the editor's `.vw-slider`: grey track filled orange to the thumb,
                       features/rangeFill.ts) and for every checkbox (grey box, orange with a white check), the owner's

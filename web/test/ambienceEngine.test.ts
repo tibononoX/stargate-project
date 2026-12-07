@@ -787,6 +787,21 @@ describe('the ambience mixer', () => {
     expect(present).toBeLessThan(4);
   });
 
+  it("plays a violent world's hail thicker and faster, on the ice that lies there; any other as it was", () => {
+    const loops = (fierce: number) => {
+      const ctx = new FakeContext();
+      const kit = new Kit(ctx as unknown as BaseAudioContext);
+      const out = ctx.createGain();
+      startBed(kit, 'hail', { dry: out, echo: out } as unknown as Outs, 100).set(0.2, { hail: 1, soft: 1, fierce }, 100);
+      // (A hail texture lasts 5 s, the shared noises 4.)
+      return ctx.sources.filter((s) => s.buffer?.duration === 5).map((s) => s.playbackRate.events.at(-1)?.value ?? s.playbackRate.value);
+    };
+    expect(loops(0)).toEqual([1, 1.06, 0.95]);
+    const violent = loops(1);
+    expect(violent).toHaveLength(12);
+    for (const pace of violent) expect(pace).toBeGreaterThan(1.2);
+  });
+
   it('keeps a voice silent until its buffers come from the worker, then sets it as it was last asked', () => {
     const ctx = new FakeContext();
     const waiting: (() => void)[] = [];
@@ -1087,6 +1102,14 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     expect(last(level.gain)).toBe(0);
   });
 
+  it("plays what is at hand (the SGC's keyboard) the same way, with less of the echo", () => {
+    const { gate, sends, air } = path();
+    const [dry, faint] = [...(gate.near as unknown as FakeNode).outputs] as (FakeNode & { gain: FakeParam })[];
+    expect(dry).toBe(air);
+    expect([...faint!.outputs]).toEqual(sends);
+    expect(faint!.gain.value).toBeLessThan(0.5);
+  });
+
   it("muffles the wormhole's hum through the shut iris, and lets it out as it opens", () => {
     const { from, gate, last } = path();
     const iris = only(gate.wormhole as unknown as FakeNode) as FakeNode & { gain: FakeParam };
@@ -1250,6 +1273,22 @@ describe('the audio manager', () => {
     manager.close();
     sayCue(cue);
     expect(contexts[0]!.sources.length).toBe(before + 1);
+  });
+
+  it("clicks with the SGC's keyboard's keys, whether the planets' sound is on or not; not before the page may sound", async () => {
+    const { contexts, click } = page();
+    const manager = new AudioManager();
+    const key = { key: 3, big: false, pan: 0 } as const;
+    manager.keyStroke({ ...key, way: 'down' });
+    await manager.readyKeys();
+    expect(contexts).toHaveLength(0);
+    click();
+    const before = contexts[0]!.sources.length;
+    manager.keyStroke({ ...key, way: 'down' });
+    manager.keyStroke({ ...key, way: 'up', after: 75 });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(contexts[0]!.sources.length).toBe(before + 2);
+    manager.close();
   });
 
   it('lets go of a planet left while nothing is heard: the volume at 0, the sound paused by the browser', () => {
