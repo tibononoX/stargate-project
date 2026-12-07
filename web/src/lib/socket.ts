@@ -7,6 +7,7 @@ import {
   type CharacterState,
   type ClientToServer,
   type CueMessage,
+  type OnHorizon,
   type ServerToClient,
 } from '@stargate/shared';
 import { io, type Socket } from 'socket.io-client';
@@ -84,6 +85,12 @@ export function tellCharacter(state: CharacterState | null): void {
   const { planetId } = useStore.getState().world;
   if (planetId !== null && socket?.connected) socket.emit('character:move', { planetId, state });
   if (!state) forgetOthers();
+}
+
+/** Tells the server our character steps into the event horizon here, or out of it: the others hear him, and see it ripple there. */
+export function tellTouch(way: 'in' | 'out', at: OnHorizon): void {
+  const { planetId } = useStore.getState().world;
+  if (planetId !== null && socket?.connected) socket.emit('gate:touch', { planetId, way, at });
 }
 
 /** A new server version speaks a new protocol: reload once to get the new page. */

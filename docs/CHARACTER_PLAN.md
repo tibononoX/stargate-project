@@ -78,11 +78,38 @@ figure, his gait and his drawing are our own code.
   shares of her size (`body.ts` BUILDS, `ground.ts` groundFor), her steps a little shorter and quicker; as fast as he is,
   and she jumps as high.
 
-## Phase 3: part of the scene (waits on the owner's OK)
+## Phase 3: part of the scene (done 2026-12-07, for the owner to try)
 
-The sun casts his real shadow; the lit chevrons and the event horizon light him, and the ramp; rain, snow and fog pass
-in front of him (his layer between the front layer's ground and its near weather). A small page of sliders to tune his
-speeds and his jump.
+- **The sun's shadow** (`lib/character/glShadow.ts`): the character seen from the sun (a depth map of 512 texels each),
+  looked up on the ground as it rolls, the platform, its steps. Crisp at the feet, softer further off and under a wide
+  sun; fainter as the sun gets low, none under clouds, in fog, indoors, under the sea or in a cave. Everyone's in one layer
+  under the characters; what falls behind the gate in another, under the gate.
+- **The gate's light** (`lib/gateShine.ts`): the event horizon lights them along their edges, flickering as it does, and the
+  lit chevrons close by; on Earth both light the ramp too (the event horizon's light a layer added as light, laid as
+  strong as it shines: `Surface.gain`). An iris keeps the light in as it closes (`lib/horizonGlow.ts` irisOver), on the
+  planets' ground too, which shone through it before.
+- **The near rain, snow, hail, dust and fog pass in front of them**: a layer of its own while there are characters.
+- **`web/character.html`** (`src/tuner/CharacterTuner.tsx`, development only): a slider for each of his speeds, his jump
+  and how he answers, changed live as he is played on Earth's ramp, a platform, a buried ring, a light and a heavy world;
+  copied out to become `MOVES_DEFAULTS` (`moves.ts`).
+- Cost in Edge (GTX 980, the development build): 0.1 to 0.25 ms of the page's time a frame; 24 others walking about, 1.6 ms.
+
+### Added by the owner with it (2026-12-07)
+
+- **Everyone hears the gate crossed, and sees it ripple.** The server picks the whoosh (`cue.n`), the same for everyone, and
+  says where on the event horizon (`cue.at`) and who (`cue.by`). A character's is heard as he is halfway in
+  (`gate:touch`), and on the other side as he steps out there, 3.5 s later at most; a click's, on both at once. Those
+  there also hear one who dies in it (only he did before).
+- **Out at the same place of the other gate** (`crossing.ts` comingOut): as far from its middle, on the other side of it
+  (one goes in with one's back to the viewer and comes out facing), as high if he jumped in, as fast.
+- **A few metres behind the gate** (4 m): round the ring, or through it while it is empty (not as a wormhole forms, nor
+  with its iris shut), as far as there is land (not the sea, nor a cave's wall). The gate hides him there. Walking
+  into an open gate from behind kills him (the owner's rule), iris or not: the server's `gate:enter` with `behind`.
+  Behind the ramp and the platforms are steps up to it (`ground.ts` stepsBehind), not drawn: the deck hides them. Where a
+  narrow window shows no way back round Earth's ramp or a platform, the ring stays shut.
+- **Walk, run, sprint** (`controls.ts`): he runs (3.8 m/s); Left Alt tapped (the left bumper) walks, and again runs; Shift
+  held (the right trigger) sprints (6.2 m/s), and ends the walking. Alt counts as it is let go, so Alt+Tab changes nothing.
+- **The scene viewer's button**, on the render's right edge: the character on or off.
 
 ## Left out for now
 
@@ -91,5 +118,5 @@ Touch controls; bumping into one another; suits for airless worlds and under the
 
 ## Not verified yet
 
-A real controller's presses (its readings are tested), a real phone, and many players on one planet at once (two were
-tried, in Edge).
+A real controller's presses (its readings are tested), a real phone, and many real players on one planet at once (three
+were tried, and 24 made up).

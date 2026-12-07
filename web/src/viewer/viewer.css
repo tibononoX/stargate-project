@@ -29,6 +29,42 @@
   z-index: 5;
 }
 
+/* The experimental character on or off, on the render's right edge: a button of the game's right-hand column. */
+.vw-character {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 37px;
+  height: 45px;
+  padding: 3px;
+  transform: translateY(-50%);
+  border: solid 2px rgb(61, 45, 37);
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  background-color: rgba(65, 63, 63, 0.9);
+  cursor: pointer;
+}
+
+.vw-character:hover {
+  border-color: rgb(116, 98, 83);
+}
+
+.vw-character-on {
+  border-color: rgb(231, 89, 26);
+}
+
+.vw-character:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.vw-character img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* The time at hand, over the foot of the render: playing or not, the day, the hour on a slider (the panel's own). */
 /* (Narrow, a phone's screen: the slider on a line of its own.) */
 .vw-timebar {

@@ -2,50 +2,56 @@
 // figure.ts) carried by his bones (lib/character/body.ts), seen from where the platform is seen from (lib/character/
 // ground.ts), flat and crisp as the scene: each colour in two tones, lit and shaded, an even line between them. What
 // stands between him and the eye (the platform or the ramp, when he is beside it) hides him: drawn first for its depth,
-// and for the soft shade he makes under him, which lies on whatever is there: the ground, a tread, the landing.
+// and for the soft shade he makes under him, which lies on whatever is there: the ground, a tread, the landing (his
+// shadow under the sun is lib/character/glShadow.ts's). The gate lights him too (lib/gateShine.ts): the event horizon
+// along his edges as he stands before it, the lit chevrons beside them, as crisp a line round him as the sun's.
 // A layer of the scene's canvas (lib/glCompositor.ts), no bigger than he is, drawn again only when he moves or his
 // light changes; antialiased by multisampling.
 import type { Figure } from '@stargate/shared';
 import { BONES, CHEST, HEAD, JOINTS, PELVIS, TAIL, armBones, carried, legBones } from './body.ts';
-import { scaleAt, seen, type Cover, type Eye, type Place } from './ground.ts';
+import { isBehind, scaleAt, seen, type Cover, type Eye, type Place } from './ground.ts';
 import { CORNER, figure } from './figure.ts';
+import type { Glow } from '../gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
 import { RING_METRES } from '../mount.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
-/** His light: the hour's (each channel 0 to 1), where it comes from, how dark his shaded side is (a share of the lit one). */
-export type CharacterLight = { light: V3; from: V3; shade: V3; veil: { color: V3; amount: number } | null };
+/**
+ * His light: the hour's (each channel 0 to 1), where it comes from, how dark his shaded side is (a share of the lit one),
+ * the air in front of him, the gate's lights on him, how deep the shade under him is (less where the sun casts a shadow).
+ */
+export type CharacterLight = { light: V3; from: V3; shade: V3; veil: { color: V3; amount: number } | null; glows: readonly [Glow, Glow]; under: number };
 
 /** How dark his shade is under his soles. */
 const SHADE = 0.62;
+
+/** GLSL: a point of his mesh (or a way, its last 0) where his bones carry it. */
+export const SKIN_GLSL = `uniform vec4 u_bones[${BONES * 3}];
+vec3 carry(int b, vec4 p) { return vec3(dot(u_bones[b], p), dot(u_bones[b + 1], p), dot(u_bones[b + 2], p)); }
+vec3 skinned(vec4 p) { return mix(carry(int(a_bone.x) * 3, p), carry(int(a_bone.y) * 3, p), a_bone.z); }`;
 
 const VS = `#version 300 es
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec3 a_color;
 layout(location = 3) in vec4 a_bone;
-uniform vec4 u_bones[${BONES * 3}];
+${SKIN_GLSL}
 ${EYE_GLSL}
 out vec3 v_out;
 out vec3 v_color;
 out vec3 v_dark;
-vec3 carry(int b, vec4 p) { return vec3(dot(u_bones[b], p), dot(u_bones[b + 1], p), dot(u_bones[b + 2], p)); }
 void main() {
-  int a = int(a_bone.x) * 3;
-  int b = int(a_bone.y) * 3;
-  vec4 p = vec4(a_at, 1.0);
-  vec3 at = mix(carry(a, p), carry(b, p), a_bone.z);
-  vec4 n = vec4(a_out, 0.0);
-  v_out = mix(carry(a, n), carry(b, n), a_bone.z);
+  vec3 at = skinned(vec4(a_at, 1.0));
+  v_out = skinned(vec4(a_out, 0.0));
   v_color = a_color;
   v_dark = vec3(a_bone.w, at.x, at.z);
   gl_Position = seen(at);
 }`;
 
 /** GLSL: how much shows of something at (x, z): none past the gate's plane when its event horizon or its iris fills it (`u_filled`), as far as the ring goes at his feet. */
-const GATE_GLSL = `uniform float u_filled;
+export const GATE_GLSL = `uniform float u_filled;
 float before(float x, float z) {
   float edge = clamp(z / max(fwidth(z), 1e-5) + 0.5, 0.0, 1.0);
   return u_filled > 0.5 && abs(x) < ${(RING_METRES * 0.407).toFixed(2)} ? edge : 1.0;
@@ -61,14 +67,24 @@ uniform vec3 u_light;
 uniform vec3 u_shade;
 uniform vec3 u_from;
 uniform vec4 u_veil;
+// The gate's lights on him: the way to each, how far round him it reaches; its colour.
+uniform vec4 u_glowFrom[2];
+uniform vec3 u_glow[2];
 out vec4 o;
+float tone(float lit) {
+  float edge = max(fwidth(lit), 0.002);
+  return smoothstep(-edge, edge, lit);
+}
 void main() {
   float shown = before(v_dark.y, v_dark.z);
-  float lit = dot(normalize(v_out), u_from) - v_dark.x;
-  float edge = max(fwidth(lit), 0.002);
-  vec3 c = v_color * mix(u_shade, u_light, smoothstep(-edge, edge, lit - 0.12));
+  vec3 n = normalize(v_out);
+  vec3 c = v_color * mix(u_shade, u_light, tone(dot(n, u_from) - v_dark.x - 0.12));
+  // (Half of it in its own colour, as on the land.)
+  vec3 own = mix(v_color, vec3(dot(v_color, vec3(0.3, 0.6, 0.1)) + 0.05), 0.5);
+  c += own * u_glow[0] * (0.2 + 1.7 * tone(dot(n, u_glowFrom[0].xyz) - 0.5 * v_dark.x + u_glowFrom[0].w));
+  c += own * u_glow[1] * (0.14 + 1.2 * tone(dot(n, u_glowFrom[1].xyz) - 0.5 * v_dark.x + u_glowFrom[1].w));
   if (shown <= 0.0) discard;
-  o = vec4(mix(c, u_veil.rgb, u_veil.a), 1.0) * shown;
+  o = vec4(mix(min(c, vec3(1.0)), u_veil.rgb, u_veil.a), 1.0) * shown;
 }`;
 
 // The shade under him on the ground and the platform: the sky he keeps from it, most right under his soles, thinner as
@@ -101,7 +117,7 @@ void main() {
     vec2 a = vec2(dot(d, u_ways[i]) / 0.34, dot(d, vec2(u_ways[i].y, -u_ways[i].x)) / 0.19);
     float near = max(0.0, 1.0 - dot(a, a));
     float up = max(0.0, u_soles[i].y - v_at.y);
-    s += 0.9 * near * near * max(0.0, 1.0 - up * 3.5) * step(v_at.y, u_soles[i].y + 0.1);
+    s += 0.9 * near * near * max(0.0, 1.0 - up * 7.0) * step(v_at.y, u_soles[i].y + 0.1);
   }
   vec2 b = (v_at.xz - u_body.xz) / ${SHADE_REACH.toFixed(2)};
   float near = max(0.0, 1.0 - dot(b, b));
@@ -130,11 +146,11 @@ const PARTS: [number, V3, number][] = [
     ];
   }),
 ];
-/** Those of one planet lie over the land in front of the gate (`data-gl-z` 3), the nearest last. */
-const orderOf = (z: number) => 3.1 + (Math.round(z * 20) / 20 + 1) * 0.005;
+/** Those of one planet lie over the land in front of the gate (`data-gl-z` 3), the nearest last; those behind it, under it (2), over the land there. */
+const orderOf = (p: Place) => (isBehind(p) ? 1 : 3.1) + (Math.round(p.z * 20) / 20 + 5) * 0.005;
 /** His mesh, and hers: one of each for all of a canvas. */
 const bodies = new WeakMap<WebGL2RenderingContext, Partial<Record<Figure, Buffers>>>();
-function bodyOn(gl: WebGL2RenderingContext, who: Figure): Buffers {
+export function bodyOn(gl: WebGL2RenderingContext, who: Figure): Buffers {
   const here = bodies.get(gl) ?? {};
   bodies.set(gl, here);
   return (here[who] ??= uploadMesh(gl, figure(who), [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9]], CORNER));
@@ -142,6 +158,13 @@ function bodyOn(gl: WebGL2RenderingContext, who: Figure): Buffers {
 /** The layer's sizes go in steps, px, and it only shrinks when it is this many too big: made again only now and then. */
 const SIZES = 128;
 const SLACK = 3;
+
+/** A layer's side, px, for what is `v` px long in it: in steps, the last one kept if it will do. */
+export function stepped(v: number, dpr: number, last = 0): number {
+  const steps = Math.max(1, Math.ceil((v * dpr + 2) / SIZES));
+  const had = Math.round((last * dpr) / SIZES);
+  return ((had >= steps && had <= steps + SLACK ? had : steps) * SIZES) / dpr;
+}
 
 /** The layer's box round him, scene px on the screen's pixels, what of him is in the view; `was`: its last size, kept if it will do. */
 export function boxOf(bones: Float32Array, ground: Place, eye: Eye, view: { width: number; height: number }, dpr: number, was?: { w: number; h: number }): Rect {
@@ -170,13 +193,8 @@ export function boxOf(bones: Float32Array, ground: Place, eye: Eye, view: { widt
   y0 = Math.max(0, y0);
   x1 = Math.min(view.width, x1);
   y1 = Math.min(view.height, y1);
-  const size = (v: number, last = 0) => {
-    const steps = Math.max(1, Math.ceil((v * dpr + 2) / SIZES));
-    const had = Math.round((last * dpr) / SIZES);
-    return ((had >= steps && had <= steps + SLACK ? had : steps) * SIZES) / dpr;
-  };
   const snap = (v: number) => Math.floor(v * dpr) / dpr;
-  return { x: snap(x0), y: snap(y0), w: size(x1 - x0, was?.w), h: size(y1 - y0, was?.h) };
+  return { x: snap(x0), y: snap(y0), w: stepped(x1 - x0, dpr, was?.w), h: stepped(y1 - y0, dpr, was?.h) };
 }
 
 /** A piece of ground about him, level, as far as his shade goes. */
@@ -230,18 +248,22 @@ export class CharacterRenderer {
     const w = Math.max(1, Math.round(box.w * frame.dpr));
     const h = Math.max(1, Math.round(box.h * frame.dpr));
     this.surface.place(w, h, box);
-    this.surface.order?.(orderOf(frame.ground.z));
+    this.surface.order?.(orderOf(frame.ground));
+    // (Behind the gate it is the gate's own layer that hides him.)
+    const filled = frame.filled && !isBehind(frame.ground);
     this.samples.begin(w, h);
     // (The air in front of it veils it, as it does him.)
-    this.drawShade(frame.bones, frame.ground, shade, eye, box, SHADE * (1 - (light.veil?.amount ?? 0)), frame.filled);
+    this.drawShade(frame.bones, frame.ground, shade, eye, box, light.under * SHADE * (1 - (light.veil?.amount ?? 0)), filled);
     gl.useProgram(program.program);
     const u = program.u;
     gl.uniform4fv(u.u_bones!, frame.bones);
     setEye(gl, program, eye, box);
-    gl.uniform1f(u.u_filled!, frame.filled ? 1 : 0);
+    gl.uniform1f(u.u_filled!, filled ? 1 : 0);
     gl.uniform3fv(u.u_light!, light.light as unknown as number[]);
     gl.uniform3fv(u.u_shade!, light.shade as unknown as number[]);
     gl.uniform3fv(u.u_from!, light.from as unknown as number[]);
+    gl.uniform4fv(u.u_glowFrom!, light.glows.flatMap((l) => [...l.from, l.round]));
+    gl.uniform3fv(u.u_glow!, light.glows.flatMap((l) => l.color));
     const veil = light.veil;
     gl.uniform4f(u.u_veil!, veil?.color[0] ?? 0, veil?.color[1] ?? 0, veil?.color[2] ?? 0, veil?.amount ?? 0);
     gl.bindVertexArray(body.vao);

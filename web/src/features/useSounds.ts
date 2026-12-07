@@ -1,8 +1,9 @@
-// Plays the game's sounds from what the server says: its cues (DHD, chevrons, gate, iris, travel), the
-// ring roll while the ring turns, the looped wormhole and SGC alarms from the gate's state, and the chat
+// Plays the game's sounds from what the server says: its cues (DHD, chevrons, gate, iris, travel; with another player's
+// step through the wormhole, the ripple it makes), the ring roll while the ring turns, the looped wormhole and SGC alarms from the gate's state, and the chat
 // notification when an unread count goes up (if the player left it on).
 import { useEffect } from 'react';
 import { audio } from '../lib/audio.ts';
+import { touchHorizon } from '../lib/eventHorizon.ts';
 import { onCue } from '../lib/socket.ts';
 import { heardVolume } from '../lib/settings.ts';
 import { CHAT_NOTIFICATION, cueSound, loopsFor, ringRoll } from '../lib/sounds.ts';
@@ -18,8 +19,11 @@ export function useSounds() {
   useEffect(
     () =>
       onCue((cue) => {
-        if (cue.planetId !== useStore.getState().world.planetId) return;
+        const { planetId, you } = useStore.getState().world;
+        if (cue.planetId !== planetId) return;
         audio.play(cueSound(cue.name, cue.n), cue.delayMs);
+        // Another player stepping through: the event horizon ripples where they do.
+        if (cue.at && cue.by !== you?.id) touchHorizon(cue.at.x, cue.at.y);
       }),
     [],
   );

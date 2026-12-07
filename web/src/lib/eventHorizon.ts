@@ -27,7 +27,8 @@ export function horizonAlpha(sinceShown: number, untilDark: number | null): numb
 export const MAX_WAVES = 4;
 export const WAVE_SECONDS = 3;
 
-// What touches the surface besides a click: the experimental character walking through it (features/CharacterLayer.tsx).
+// What touches the surface besides a click: the experimental character walking through it (features/CharacterLayer.tsx),
+// another player stepping through (features/useSounds.ts, from the server's cue).
 const touched = new Set<(x: number, y: number) => void>();
 /** Sends a ripple out from a point of the disc (its own coordinates: y up, 1 at its edge). */
 export function touchHorizon(x: number, y: number) {

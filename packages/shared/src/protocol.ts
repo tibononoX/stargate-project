@@ -20,9 +20,11 @@ export type Figure = (typeof FIGURES)[number];
  * what he is asked to do (`goX`, `goZ` the way to go, 1 long at most; what is held down) and who he is. The other pages go on from
  * there by the same rules, so it is sent when that changes, not at every step. The server passes it on and keeps nothing.
  */
+export const PACES = ['walk', 'run', 'sprint'] as const;
+export type Pace = (typeof PACES)[number];
 export const characterState = z.strictObject({
   x: within(-60, 60),
-  z: within(-1, 12),
+  z: within(-5, 12),
   over: within(0, 60),
   vx: within(-12, 12),
   vy: within(-60, 60),
@@ -30,12 +32,18 @@ export const characterState = z.strictObject({
   facing: within(-4, 4),
   goX: within(-1, 1),
   goZ: within(-1, 1),
-  run: z.boolean(),
+  pace: z.enum(PACES),
   jump: z.boolean(),
   crouch: z.boolean(),
   figure: z.enum(FIGURES),
 });
 export type CharacterState = z.infer<typeof characterState>;
+
+/** A place on the event horizon: from its middle, its radius 1, `x` to the right, `y` up. */
+const onHorizon = z.strictObject({ x: within(-1, 1), y: within(-1, 1) });
+export type OnHorizon = z.infer<typeof onHorizon>;
+/** The whoosh of stepping through is one of so many. */
+export const WHOOSHES = 7;
 
 // ------------------------------------------------------------------------------------------ client -> server
 
@@ -45,7 +53,13 @@ export const clientEvents = {
   'gate:queue': z.strictObject({ glyphs: z.array(z.number().int()).max(7) }),
   'gate:activate': z.strictObject({}),
   'gate:iris': z.strictObject({}),
-  'gate:enter': z.strictObject({}),
+  /** `at`: where on the event horizon it was clicked (a character's is said by `gate:touch`). `behind`: a character walked into its back, which kills. */
+  'gate:enter': z.strictObject({ at: onHorizon.optional(), behind: z.literal(true).optional() }),
+  /**
+   * A character steps into the event horizon (past turning back), or out of it on the world he has come to: the players
+   * there hear him and see it ripple then, where he does.
+   */
+  'gate:touch': z.strictObject({ planetId: z.number().int(), way: z.enum(['in', 'out']), at: onHorizon }),
   /** The player's character on this planet (their own, or it is late), seen by the players there who have theirs on; null: turned off. */
   'character:move': z.strictObject({ planetId: z.number().int(), state: characterState.nullable() }),
   'chat:send': z.strictObject({
@@ -127,7 +141,8 @@ export type Snapshot = {
   chat: ChatMessage[];
 };
 
-export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs: number };
+/** `at`, `by` (stepping through the wormhole, `n` the whoosh everyone hears): where the event horizon ripples, and who it was, whose own page has rippled it already. */
+export type CueMessage = { planetId: number; name: CueName; n?: number; delayMs: number; at?: OnHorizon; by?: string };
 
 /** The characters on a planet: those that changed since the last time (null: gone), or `all` the others there, to one who has just come. */
 export type CharactersMessage = { planetId: number; all: boolean; characters: { id: string; state: CharacterState | null }[] };

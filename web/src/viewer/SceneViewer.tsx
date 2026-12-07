@@ -30,6 +30,8 @@ import {
   type RingMaterial,
   type WeatherKind,
 } from '@stargate/shared';
+import characterIcon from '../assets/icons/character.svg';
+import characterIconOn from '../assets/icons/active/character.svg';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Pick, SeedRow, Slider } from '../features/world/controls.tsx';
 import { WorldPanel } from '../features/world/WorldPanel.tsx';
@@ -187,8 +189,10 @@ export function SceneViewer() {
   const [s, setS] = useState<Settings>(load);
   // What draws the scene: the viewer's choice, else the player's own setting (Settings > Display), as the game does.
   const playerCard = useStore((st) => st.settings.graphicsCard);
-  // The experimental character, as the player's own setting (Settings > Experimental).
+  // The experimental character, as the player's own setting (Settings > Experimental), turned on and off by a button on
+  // the render's right edge too (the owner's request, 2026-12-07).
   const character = useStore((st) => st.settings.character);
+  const setPlayerSettings = useStore((st) => st.setSettings);
   // Its sound plays under the game's master volume, and is muted with it.
   const { heard, toggle: toggleSound } = useMasterVolume();
   const card = s.gl ?? playerCard;
@@ -422,13 +426,31 @@ export function SceneViewer() {
             open={s.open}
             chevrons={s.chevrons}
             // (Only one world here: through its gate, he comes back out of it.)
-            character={character ? { filled: s.open, open: s.open, enter: () => Promise.resolve('back') } : null}
+            character={character ? { filled: s.open, open: s.open, empty: !s.open, deadly: s.open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
           />
         </div>
         {s.view === 'system' && <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />}
         {s.view !== 'system' && (
           // The game's master volume over the top of the render, as on the gate page (the owner's request).
           <VolumeControl className="vw-volume" style={{ top: (fit.h - H * scale) / 2 + 8 }} />
+        )}
+        {s.view !== 'system' && (
+          <button
+            type="button"
+            className={character ? 'vw-character vw-character-on' : 'vw-character'}
+            style={{ right: (fit.w - W * scale) / 2 }}
+            aria-pressed={character}
+            aria-label="The character"
+            title={!card || !cardHere ? 'The character shows only while the graphics card draws the scene' : character ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps, C crouches'}
+            disabled={!card || !cardHere}
+            onClick={(e) => {
+              // (The keyboard is his then.)
+              e.currentTarget.blur();
+              setPlayerSettings({ character: !character });
+            }}
+          >
+            <img src={character ? characterIconOn : characterIcon} alt="" />
+          </button>
         )}
         {s.view !== 'system' && (
           <TimeBar

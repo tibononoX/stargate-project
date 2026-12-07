@@ -6,7 +6,7 @@
 import type { CharacterState, CharactersMessage, Figure } from '@stargate/shared';
 import { walkerAt, walked, type Walker } from './body.ts';
 import { onScreen, sidesAt, surfaceAt, type Ground } from './ground.ts';
-import { standing, moved, type Input, type Mover } from './moves.ts';
+import { standing, moved, type Input, type Mover, type Way } from './moves.ts';
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const held = (v: number, most: number) => round(Math.min(most, Math.max(-most, v)));
@@ -20,7 +20,7 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
   const below = asked.z > 0 && m.grounded && !onScreen(g, { x: m.x, y: surfaceAt(g, m.x, near, m.y + 0.3), z: near });
   return {
     x: held(m.x, 60),
-    z: round(Math.min(12, Math.max(-1, m.z))),
+    z: round(Math.min(12, Math.max(-5, m.z))),
     over: round(over),
     vx: held(m.vx, 12),
     vy: m.grounded ? 0 : held(m.vy, 60),
@@ -28,7 +28,7 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
     facing: held(m.facing, 4),
     goX: aside ? 0 : held(asked.x, 1),
     goZ: below ? 0 : held(asked.z, 1),
-    run: asked.run,
+    pace: asked.pace,
     jump: asked.jump,
     crouch: asked.crouch,
     figure,
@@ -46,7 +46,7 @@ const STEADY = 400;
 export function worthSaying(last: CharacterState | null, now: CharacterState, since: number): boolean {
   if (!last) return true;
   if (since < SOONEST) return false;
-  if (last.run !== now.run || last.jump !== now.jump || last.crouch !== now.crouch || last.figure !== now.figure) return true;
+  if (last.pace !== now.pace || last.jump !== now.jump || last.crouch !== now.crouch || last.figure !== now.figure) return true;
   if (Math.hypot(last.goX - now.goX, last.goZ - now.goZ) > 0.08 || (last.goX === 0 && last.goZ === 0) !== (now.goX === 0 && now.goZ === 0)) return true;
   if ((last.vy === 0 && last.over === 0) !== (now.vy === 0 && now.over === 0)) return true;
   if (now.vx !== 0 || now.vz !== 0 || now.over !== 0) return since >= STEADY;
@@ -56,7 +56,7 @@ export function worthSaying(last: CharacterState | null, now: CharacterState, si
 /** Another's character as this page moves him; `x`, `y`, `z` how far from there he is still shown, eased out; `quiet`: how long since the last news of him, s. */
 export type Other = { m: Mover; w: Walker; asked: Input; x: number; y: number; z: number; quiet: number };
 
-const askedOf = (s: CharacterState): Input => ({ x: s.goX, z: s.goZ, run: s.run, jump: s.jump, crouch: s.crouch });
+const askedOf = (s: CharacterState): Input => ({ x: s.goX, z: s.goZ, pace: s.pace, jump: s.jump, crouch: s.crouch });
 function moverOf(s: CharacterState, g: Ground): Mover {
   const grounded = s.over === 0 && s.vy === 0;
   // (In the air, he has jumped already: what is still held doesn't make him jump again.)
@@ -84,12 +84,12 @@ export function otherTold(o: Other, state: CharacterState, g: Ground): Other {
 
 /**
  * Him `dt` s later, and as this screen shows him. `g`: the ground without the screen's limits (ground.ts `boundless`), `screen`:
- * with them. `open`: the gate lets him through.
+ * with them. `gate`: whether it lets him through.
  */
-export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, open: boolean, still: boolean): Other & { shown: Mover } {
+export function otherMoved(o: Other, g: Ground, screen: Ground, dt: number, gravity: number, gate: Way, still: boolean): Other & { shown: Mover } {
   const quiet = o.quiet + dt;
   const asked = quiet > QUIET ? { ...o.asked, x: 0, z: 0, jump: false } : o.asked;
-  const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, open) : o.m;
+  const m = dt > 0 ? moved(o.m, asked, g, dt, gravity, gate) : o.m;
   const k = Math.exp(-dt / EASE);
   const [x, y, z] = [o.x * k, o.y * k, o.z * k].map((v) => (Math.abs(v) < 1e-3 ? 0 : v)) as [number, number, number];
   let shown: Mover = x || y || z ? { ...m, x: m.x + x, y: m.y + y, z: m.z + z, vx: m.vx - x / EASE, vz: m.vz - z / EASE } : m;

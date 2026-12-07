@@ -39,6 +39,7 @@ import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
 import type { CharacterGate } from '../lib/character/crossing.ts';
 import { CharacterLayer } from './CharacterLayer.tsx';
+import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
@@ -1123,6 +1124,10 @@ export function PlanetScene({
   const flashBrightness = bolt && flashSeen ? Math.min(1, flashSeen.sky + 0.5 * (flashSeen.glow?.opacity ?? 0)) : 0;
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
+  // The gate's lights on what stands in front of it (lib/gateShine.ts): the characters, Earth's ramp.
+  const exposure = planet.alarm ? ROOM_EXPOSURE : 0.2 + 0.8 * look.night;
+  const shineKey = Math.round(exposure * 50) / 50;
+  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01), [lights, planet.alarm, env.mount, shineKey, horizonGlow]);
   if (planet.alarm)
     // Earth: no landscape, as in the live app; only the scene's canvas when the page's gate is drawn in it, and over
     // the gate the SGC's ramp (lib/sgcRamp.ts).
@@ -1134,8 +1139,8 @@ export function PlanetScene({
         {gate && (
           <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={{ width, height }} aria-hidden="true" data-gl-z={3}>
             <SceneCanvas on compositor={compositor}>
-              <SgcRamp gate={gate} view={view} onLost={onGlLost} />
-              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} light={null} veil={null} sun={null} onLost={onGlLost} />}
+              <SgcRamp gate={gate} view={view} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />
+              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
             </SceneCanvas>
           </div>
         )}
@@ -1393,7 +1398,6 @@ export function PlanetScene({
   // The gate's lights on the land: screen-blended glows, strongest at night.
   // Each light adds what it brings, times the colour of what it falls on: the ground (and the platform) is
   // drawn again, lit by that light only, masked by its falloff, and added (screen) on top.
-  const exposure = 0.2 + 0.8 * look.night;
   const shining = gate && lights && (lights.horizon || lights.chevrons.length > 0) ? lights : null;
   const fog = rgb(rain.fog.color);
   const frontTop = (horizon + laidFor * 0.53) / 2;
@@ -1402,6 +1406,8 @@ export function PlanetScene({
     opacity > 0.01 && <div className="scene-layer" style={{ background: `linear-gradient(to bottom, transparent ${from}px, ${fog} ${to}px, ${fog} 100%)`, opacity }} />;
   const fogBank = (opacity: number) =>
     opacity > 0.01 && <Fall layer={{ color: fog, opacity, tile: FOG, size: [1600, height], duration: 140, move: [1600, 0], angle: 0 }} view={view} />;
+  // With characters in front of the gate, the near weather is a layer of its own, over them.
+  const peopled = !!character && !!gate && oneCanvas && !!mount?.inFront;
   const nearWeather = (
     <>
       {rain.fog.near > 0.01 && (
@@ -1737,7 +1743,7 @@ export function PlanetScene({
                 // ground and the platform in its light.
                 ...pondMist(),
                 ...plumeItems(mount.plumes),
-                ...nearWeatherItems,
+                ...(peopled ? [] : nearWeatherItems),
               ]
             : [];
         // The glows of the gate's lights in thick air, drawn by hand: in the one canvas the bloom gives them instead
@@ -1755,7 +1761,7 @@ export function PlanetScene({
             box: { x: bloom.box.x, y: bloom.box.y, w: bloom.box.width, h: bloom.box.height },
           },
         ]);
-        return { back, middle, inFront, glows };
+        return { back, middle, inFront, glows, over: peopled ? nearWeatherItems : [] };
       })()
     : null;
 
@@ -2218,14 +2224,21 @@ export function PlanetScene({
                 footing={env.mount}
                 view={view}
                 edge={mount.puddles.edge}
-                land={{ seed: planet.seed, width, height, biome: yearRound.biome }}
+                land={{ seed: planet.seed, width, height, biome: yearRound.biome, horizon: geometry.horizon }}
                 through={character}
                 gravity={system.planet.gravity}
                 light={look.light}
-                veil={gateAir}
-                sun={{ across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) }}
+                air={{ veil: rain.fog.mid > 0.02 ? { color: rain.fog.color, amount: Math.min(0.85, rain.fog.mid * 0.5) } : null, wash: look.wash ? { color: look.wash.color, amount: 0.6 * look.wash.amount } : null }}
+                sun={{ across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize }}
+                shine={gateShine}
+                flicker={flickerLevel}
                 onLost={onGlLost}
               />
+            )}
+            {peopled && glGround.over.length > 0 && (
+              <div className="scene-layer" data-gl-z={4}>
+                <GlScene items={glGround.over} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} className="scene-layer scene-front" onLost={onGlLost} />
+              </div>
             )}
             {showCounter && <FpsCounter />}
           </SceneCanvas>

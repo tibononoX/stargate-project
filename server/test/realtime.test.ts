@@ -481,7 +481,7 @@ describe('new planets', () => {
 });
 
 describe('the characters (experimental)', () => {
-  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, run: false, jump: false, crouch: false, figure: 'man' };
+  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, pace: 'run', jump: false, crouch: false, figure: 'man' };
   type Player = Awaited<ReturnType<Awaited<ReturnType<typeof start>>['join']>>;
   /** What a page was told of the others' characters, and where it has them. */
   function watch(player: Player) {
@@ -547,6 +547,64 @@ describe('the characters (experimental)', () => {
     await waitFor(() => (seenThere.others.has(idA) ? true : undefined));
     a.socket.disconnect();
     await waitFor(() => (seenThere.others.has(idA) ? undefined : true));
+  });
+
+  it('are heard by everyone as they step into the wormhole and out of it, the event horizon rippling where they do', async () => {
+    const s = await start();
+    const a = await s.join(s.account('Hammond').cookie);
+    const b = await s.join();
+    const there = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const by = a.snapshot.you.id;
+    const whooshes = (p: Player) => p.seen.cues.filter((c) => c.name === 'travelWormhole');
+    const planet = (id: number) => toPlanetInfo(s.repos.planets.findById(id)!);
+    const touch = (way: 'in' | 'out', planetId: number, x = 0.3) => a.send('gate:touch', { planetId, way, at: { x, y: -0.2 } });
+    await move(a, standing);
+    expect(await touch('in', EARTH)).toEqual({ ok: false, error: 'ignored', reason: 'no_wormhole' });
+    await s.autoDial(a, dialSequence(planet(EARTH), planet(ABYDOS))!);
+    await a.waitGate(EARTH, (g) => g.phase === 'open', 5000);
+    // He steps in: all of them here hear it, him too, the same whoosh; nobody yet on the other side. Once.
+    expect(await touch('in', EARTH)).toEqual({ ok: true });
+    expect(await touch('in', EARTH)).toEqual({ ok: false, error: 'ignored', reason: 'too_soon' });
+    const heard = (await waitFor(() => whooshes(b)[0]))!;
+    expect(heard).toMatchObject({ planetId: EARTH, at: { x: 0.3, y: -0.2 }, by });
+    expect(heard.n).toBeGreaterThanOrEqual(1);
+    expect(heard.n).toBeLessThanOrEqual(7);
+    await waitFor(() => whooshes(a)[0]);
+    expect(await a.send('gate:enter', {})).toEqual({ ok: true, outcome: 'travel' });
+    await pause(40);
+    expect(whooshes(there)).toEqual([]);
+    // He steps out, on the other side of the gate's middle.
+    await move(a, { ...standing, x: -0.8, z: -0.5 }, ABYDOS);
+    expect(await touch('out', ABYDOS, -0.3)).toEqual({ ok: true });
+    expect(await waitFor(() => whooshes(there)[0])).toEqual({ ...heard, planetId: ABYDOS, at: { x: -0.3, y: -0.2 } });
+    expect(await touch('out', ABYDOS)).toEqual({ ok: false, error: 'ignored', reason: 'not_arriving' });
+    await pause(40);
+    expect([whooshes(a), whooshes(b), whooshes(there)].map((w) => w.length)).toEqual([1, 1, 1]);
+    expect(await a.send('gate:touch', { planetId: ABYDOS, way: 'in', at: { x: 4, y: 0 } })).toEqual({ ok: false, error: 'invalid' });
+  });
+
+  it('a click through the wormhole is heard on both worlds at once, the same whoosh, its ripple mirrored; one that kills, by those there', async () => {
+    const s = await start();
+    const a = await s.join(s.account('Hammond').cookie);
+    const b = await s.join();
+    const there = await s.join(s.account('Daniel', ABYDOS).cookie);
+    const whooshes = (p: Player) => p.seen.cues.filter((c) => c.name === 'travelWormhole');
+    const planet = (id: number) => toPlanetInfo(s.repos.planets.findById(id)!);
+    await s.autoDial(a, dialSequence(planet(EARTH), planet(ABYDOS))!);
+    await there.waitGate(ABYDOS, (g) => g.phase === 'open', 5000);
+    // The wrong way: those on that world hear it.
+    expect(await there.send('gate:enter', { at: { x: 0, y: 0 } })).toEqual({ ok: true, outcome: 'wrongWay' });
+    await waitFor(() => whooshes(there)[0]);
+    expect(whooshes(b)).toEqual([]);
+    // Into its back: the end of them too, on the world that dialled.
+    expect(await b.send('gate:enter', { at: { x: 0.2, y: 0 }, behind: true })).toEqual({ ok: true, outcome: 'wrongWay' });
+    await waitFor(() => whooshes(a)[0]);
+    expect(whooshes(there)).toHaveLength(1);
+    for (const p of [a, b]) p.seen.cues.length = 0;
+    expect(await a.send('gate:enter', { at: { x: 0.5, y: 0.1 } })).toEqual({ ok: true, outcome: 'travel' });
+    const [here, far] = [await waitFor(() => whooshes(b)[0]), await waitFor(() => whooshes(there)[1])];
+    expect(here).toMatchObject({ at: { x: 0.5, y: 0.1 }, by: a.snapshot.you.id });
+    expect(far).toEqual({ ...here, planetId: ABYDOS, at: { x: -0.5, y: 0.1 } });
   });
 
   it('are passed on together, however fast they come, and what makes no sense is refused', async () => {

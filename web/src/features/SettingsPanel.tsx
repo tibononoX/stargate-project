@@ -198,14 +198,18 @@ function ExperimentalSettings() {
       </label>
       {character && !graphicsCard && <p className="settingsNote">Your character only shows while the graphics card draws the landscape: turn that on under Display.</p>}
       <p className="settingsNote">
-        Keyboard: W, A, S, D to walk (by the keys&apos; place: Z, Q, S, D on a French keyboard), Shift to run, Space to
-        jump (higher if you hold it, and on lighter worlds), C to crouch.
+        Keyboard: W, A, S, D to run (by the keys&apos; place: Z, Q, S, D on a French keyboard). Tap Left Alt to walk, and again
+        to run. Hold Shift to sprint; it ends the walking too. Space to jump (higher if you hold it, and on lighter worlds), C
+        to crouch.
         <br />
-        Controller: the left stick to walk, the right trigger to run, A or Cross to jump, B or Circle to crouch. Press one
+        Controller: the left stick to run (tilt it less to go slower), the left bumper to walk or run, the right trigger to
+        sprint, A or Cross to jump, B or Circle to crouch. Press one
         of its buttons first, so that your browser sees it.
         <br />
-        Walk into an open event horizon to travel, as a click on it does. The players on the same planet who have turned
-        this on see your character, with your name, and you see theirs.
+        Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other
+        gate. You can go a few metres behind the gate, round it or through it while it is empty; walking into an open one from
+        behind kills. The players on the same planet who have turned this on see your character, with your name, and you see
+        theirs.
       </p>
     </div>
   );

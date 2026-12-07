@@ -54,6 +54,8 @@ class TextureSurface implements Surface {
   /** What lies behind it, once its renderer asks for it. */
   behind: (Mirror & { fbo: WebGLFramebuffer | null; seen: string }) | null = null;
   order?: (z: number) => void;
+  /** How much of it is laid. */
+  strength = 1;
   private touched: () => void;
   private format: number;
 
@@ -72,6 +74,13 @@ class TextureSurface implements Surface {
       if (this.width) this.light.place(this.width / 2, this.height / 2, this.box);
     }
     return this.light;
+  }
+
+  gain(k: number) {
+    if (k === this.strength) return;
+    this.strength = k;
+    this.draws++;
+    this.touched();
   }
 
   mirror(): Mirror {
@@ -159,13 +168,16 @@ type Layer = {
   at: { x: number; y: number };
   /** Its own pixels as light, times this (0: none). */
   emits: number;
+  /** Drawn after the others on a beat, wherever it is laid. */
+  last: boolean;
 };
 
 /**
  * How a layer is laid: `anchored`, from where its placeholder is in the page (the gate, which the page's layout places);
- * `emits`, its own pixels as light for the bloom, times this (the event horizon).
+ * `emits`, its own pixels as light for the bloom, times this (the event horizon); `last`, drawn after the others on each
+ * beat (the characters' shadows, once they have moved).
  */
-export type LayerOptions = { anchored?: boolean; emits?: number };
+export type LayerOptions = { anchored?: boolean; emits?: number; last?: boolean };
 
 /** A layer as its renderer sees it: its surface, its draw on the beat, how much of its own light blooms, its removal. */
 export type LayerHandle = { surface: Surface; setDraw(draw: (now: number) => void): void; setEmits(emits: number): void; remove(): void };
@@ -190,8 +202,9 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_tex;
+uniform float u_gain;
 out vec4 o;
-void main() { o = texture(u_tex, v_uv); }`;
+void main() { o = texture(u_tex, v_uv) * u_gain; }`;
 // A layer's lights laid for the bloom: its own pixels times u_own, plus its lights' texture, over the lights behind it,
 // which its own cover hides (a layer added as light hides nothing).
 const FS_LIGHT = `#version 300 es
@@ -283,7 +296,7 @@ export class Compositor {
       return program;
     };
     this.program = compile(FS);
-    for (const name of ['u_box', 'u_rect', 'u_m0', 'u_m1', 'u_tex']) this.u[name] = gl.getUniformLocation(this.program, name);
+    for (const name of ['u_box', 'u_rect', 'u_m0', 'u_m1', 'u_tex', 'u_gain']) this.u[name] = gl.getUniformLocation(this.program, name);
     this.lightProgram = compile(FS_LIGHT);
     for (const name of ['u_box', 'u_rect', 'u_m0', 'u_m1', 'u_tex', 'u_light', 'u_own', 'u_hasLight', 'u_add', 'u_weight']) this.ul[name] = gl.getUniformLocation(this.lightProgram, name);
     // No bloom if the card can't make it (the scene is drawn all the same).
@@ -317,7 +330,7 @@ export class Compositor {
    */
   add(holder: HTMLElement, options: LayerOptions = {}): LayerHandle {
     const z = Number(holder.closest('[data-gl-z]')?.getAttribute('data-gl-z') ?? 0) || 0;
-    const layer: Layer = { holder, surface: new TextureSurface(this.gl, () => this.touch()), draw: null, z, anchored: !!options.anchored, at: { x: 0, y: 0 }, emits: options.emits ?? 0 };
+    const layer: Layer = { holder, surface: new TextureSurface(this.gl, () => this.touch()), draw: null, z, anchored: !!options.anchored, at: { x: 0, y: 0 }, emits: options.emits ?? 0, last: !!options.last };
     if (layer.anchored) layer.at = this.placeOf(holder);
     layer.surface.order = (order) => {
       if (order === layer.z) return;
@@ -381,7 +394,7 @@ export class Compositor {
     // undrawn, as anything drawn now would wait for them, and hold the page (lib/glProgram.ts compiling).
     if (compiling(this.gl)) return;
     this.drawn++;
-    for (const l of this.layers) l.draw?.(now);
+    for (const last of [false, true]) for (const l of this.layers) if (l.last === last) l.draw?.(now);
     if (this.transformKey() !== this.transforms || this.switches !== layersChanged) this.dirty = true;
     for (const l of this.layers) {
       if (!l.anchored) continue;
@@ -425,7 +438,7 @@ export class Compositor {
   /** Whether a layer is laid: drawn, not hidden by its placeholder or the bench's switches. */
   private shown(l: Layer): boolean {
     const s = l.surface;
-    if (!s.tex || s.box.w <= 0 || s.box.h <= 0) return false;
+    if (!s.tex || s.box.w <= 0 || s.box.h <= 0 || s.strength <= 0) return false;
     if (l.holder.style.display === 'none') return false;
     return !(layersOff.size && [...layersOff].some((c) => l.holder.classList.contains(c)));
   }
@@ -484,6 +497,7 @@ export class Compositor {
     if (l.holder.style.mixBlendMode === 'screen') gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.place(l, this.u);
+    gl.uniform1f(this.u.u_gain!, l.surface.strength);
     gl.bindTexture(gl.TEXTURE_2D, l.surface.tex);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

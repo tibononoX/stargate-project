@@ -6,8 +6,9 @@
 // from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
 // blades), unseen, and shows the browser's drawing only until the card's is ready.
 import { ringAngleAt, type GateState } from '@stargate/shared';
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { animating, lockChevron, wormholeVisible } from '../../lib/gateGeometry.ts';
+import { irisOver } from '../../lib/horizonGlow.ts';
 import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, gateTint, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
 import { currentPlanet, serverNow, useStore } from '../../lib/store.ts';
@@ -76,6 +77,15 @@ export function GateArt({
     report.current?.(gateLights(lit, lockLit, open));
   }, [lit, lockLit, open]);
   useEffect(() => () => report.current?.(gateLights(0, false, false)), []);
+  // The iris in front of the event horizon keeps its light in (lib/horizonGlow.ts).
+  const shut = gate?.iris?.closed === true;
+  const irisOf = useRef<number | null>(null);
+  useEffect(() => {
+    // (A preview's gate has none, and says nothing of the game's.)
+    if (still) return;
+    irisOver(shut, irisOf.current !== (planet?.id ?? null));
+    irisOf.current = planet?.id ?? null;
+  }, [still, shut, planet?.id]);
 
   // On the graphics card when the scene's canvas is above it (and has not failed it): shown once its pictures are in,
   // the browser's drawing until then (`glShown`).
@@ -117,7 +127,12 @@ export function GateArt({
   );
   // A layer of the scene's canvas: its place in the page, the gate's top left.
   const anchor = { position: 'absolute', left: 0, top: 0, width: 0, height: 0 } as const;
-  const enter = () => (still ? undefined : void send('gate:enter', {}));
+  // (Where it was clicked, for the other players' event horizon to ripple there.)
+  const enter = (e: MouseEvent) => {
+    if (still) return;
+    const at = horizon.current?.placeOf(e.clientX, e.clientY);
+    void send('gate:enter', at ? { at } : {});
+  };
   const horizonOn = open && <EventHorizon ref={horizon} size={size} veil={horizonVeil} untilDark={() => (gate?.phase === 'closing' && gate.until !== null ? gate.until - serverNow() : null)} />;
 
   // One tree for both drawings, so that the browser's art stays put (not drawn again) while the card's gate comes:

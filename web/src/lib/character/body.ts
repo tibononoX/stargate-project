@@ -648,6 +648,8 @@ function holdOf(w: Walker, m: Mover, gait: Gait, speed: number, still: boolean):
   const { hips, clear } = BUILDS[w.figure];
   const going = between(0.05, 0.6, speed);
   const { run } = gait;
+  // Sprinting, he leans further into it, his arms swinging wider.
+  const sprint = between(4.2, 6, speed);
   const full = Math.min(1.08, gait.full);
   const p = w.phase * TAU;
   // Walking, the hips are highest over the standing leg; running, lowest.
@@ -660,7 +662,7 @@ function holdOf(w: Walker, m: Mover, gait: Gait, speed: number, still: boolean):
     const c = Math.cos(p + s * Math.PI);
     const late = Math.cos(p + s * Math.PI - 0.07 * TAU);
     const walking = { flex: (-5 - 18 * c * full) * RAD, out: (7 + clear) * RAD, turn: 14 * RAD, elbow: (19 - 9 * late * full) * RAD, fist: 26 * RAD };
-    const running = { flex: (-14 - 36 * c) * RAD, out: (12 - 3 * c) * RAD, turn: (24 - 12 * c) * RAD, elbow: (92 - 14 * late) * RAD, fist: 98 * RAD };
+    const running = { flex: (-14 - (36 + 12 * sprint) * c) * RAD, out: (12 - 3 * c) * RAD, turn: (24 - 12 * c) * RAD, elbow: (92 - 14 * late) * RAD, fist: 98 * RAD };
     const standing = { flex: -2 * RAD, out: (6 + clear + 0.5 * breathing) * RAD, turn: 12 * RAD, elbow: 13 * RAD, fist: 20 * RAD };
     // In the air: thrown up ahead of him as he leaves the ground, one ahead and one behind if he ran; then out to the sides.
     const other = s === w.lead ? -1 : 1;
@@ -676,7 +678,7 @@ function holdOf(w: Walker, m: Mover, gait: Gait, speed: number, still: boolean):
   const turn = hips * going * ground * mix(5 * full, 8, run) * RAD * Math.cos(p);
   const drop = hips * going * ground * side(mix(3.5 * full, 4, run) * RAD, mix(0.2, 0.13, run));
   const chestTurn = going * ground * mix(9 * full, 19, run) * RAD * Math.cos(p);
-  const forward = mix(1.5, mix(3, 12, run), going) * RAD + w.forward;
+  const forward = mix(1.5, mix(3, 12 + 6 * sprint, run), going) * RAD + w.forward;
   // Crouched, his hips behind his feet, his back over his knees, his head up.
   const low = w.low * ground;
   return {

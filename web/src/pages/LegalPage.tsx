@@ -161,6 +161,10 @@ export function LegalPage() {
               is now, in its memory, until you turn it off, travel or leave.
             </li>
             <li>
+              <strong>Going through a gate</strong>: the players on both planets hear it, and see the event horizon ripple where
+              you clicked it or stepped into it. Passed on as it happens, not kept.
+            </li>
+            <li>
               <strong>Your IP address</strong>, in the server&apos;s memory only, for an hour at most, to limit how often
               requests can be made (protection against abuse). The website does not store or log it.
             </li>
