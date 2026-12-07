@@ -303,7 +303,10 @@ void main() {
   o = vec4(c * a, a);
 }`;
 
-export const FRAGMENT_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
+export const FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+${PHASE}in vec2 v_p;
+out vec4 o;
 uniform float u_time;
 uniform float u_alpha;
 uniform float u_px;
@@ -339,6 +342,7 @@ uniform vec4 u_froth;
 // The wave the vortex sends over it as it sinks back in: how far its front has run, how high it is (0: none); how far the whole
 // surface is drawn to its middle, the vortex stretched out of it, and how fast that falls towards the ring.
 uniform vec4 u_swell;
+${ZERO_GLSL}
 ${NOISE}
 // The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
@@ -363,7 +367,7 @@ void main() {
   vec2 bend = vec2(0.0);
   float crest = 0.0;
   float swell = 0.0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + u_zero; i++) {
     vec4 w = u_waves[i];
     if (w.w <= 0.0) continue;
     vec2 d = p - w.xy;
@@ -372,11 +376,17 @@ void main() {
     // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
     // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
     float seed = w.x * 13.1 + w.y * 7.7;
-    float wobble = noise(vec3(dir * 1.2 + seed, w.z * 0.8)) - 0.5 + (noise(vec3(dir * 2.6 + seed + 4.0, w.z * 1.2)) - 0.5) * 0.25;
-    float eddy = noise(vec3(p * 9.0 + seed, w.z * 1.5)) - 0.5;
+    // (One noise written out, not four: each takes the compiler 30 to 60 ms.)
+    vec4 turb = vec4(0.0);
+    for (int j = 0; j < 4 + u_zero; j++) {
+      vec3 at = j == 0 ? vec3(dir * 1.2 + seed, w.z * 0.8) : j == 1 ? vec3(dir * 2.6 + seed + 4.0, w.z * 1.2) : j == 2 ? vec3(p * 9.0 + seed, w.z * 1.5) : vec3(dir * 2.2 + seed + 9.0, w.z * 0.6);
+      turb += noise(at) * vec4(j == 0, j == 1, j == 2, j == 3);
+    }
+    float wobble = turb.x - 0.5 + (turb.y - 0.5) * 0.25;
+    float eddy = turb.z - 0.5;
     float x = dist - w.z * u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * u_waveTurb;
     float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
-    float arcs = mix(1.0, clamp(0.2 + 1.6 * noise(vec3(dir * 2.2 + seed + 9.0, w.z * 0.6)), 0.0, 1.6), min(u_waveTurb, 1.0));
+    float arcs = mix(1.0, clamp(0.2 + 1.6 * turb.w, 0.0, 1.6), min(u_waveTurb, 1.0));
     float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
     float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
     // Bent outward, and a little sideways where it wobbles.
@@ -385,7 +395,7 @@ void main() {
     swell += band * fade;
   }
   // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
-  vec4 ph = texture2D(u_phaseMap, p * 0.5 + 0.5);
+  vec4 ph = textureLod(u_phaseMap, p * 0.5 + 0.5, 0.0);
   float phase = (ph.r * 255.0 + ph.g) / 255.0 * PHASE_SPAN - PHASE_LOW;
   vec2 outward = p / max(r, 0.04);
   // Broad rings from the middle to the rim, and back from it, weaker; their fronts uneven. The slope: how they tilt, for their light.
@@ -439,10 +449,11 @@ void main() {
   // last flakes are its glints.
   if (u_froth.x + u_froth.y > 0.0) {
     float k = mix(u_froth.x, u_froth.y, smoothstep(u_froth.w, max(1.0, u_froth.w + 0.45), r));
-    k += 0.55 * min(k, 0.6) * (noise(vec3(p * 3.4 + u_froth.z * 40.0, t * 0.07)) - 0.5);
-    // (As it is drawn to the middle, whole: no shimmer of its own.)
-    float big = noise(vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.1));
-    float f = mix(h, 0.7 * big + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));
+    // Its patches, and its own broad waves (as it is drawn to the middle, whole: no shimmer of its own).
+    vec2 wide = vec2(0.0);
+    for (int j = 0; j < 2 + u_zero; j++) wide += noise(j == 0 ? vec3(p * 3.4 + u_froth.z * 40.0, t * 0.07) : vec3(qa * 0.42 + u_froth.z * 40.0, t * 0.1)) * vec2(j == 0, j == 1);
+    k += 0.55 * min(k, 0.6) * (wide.x - 0.5);
+    float f = mix(h, 0.7 * wide.y + 0.3 * n1 + crest * 0.3, smoothstep(0.1, 0.5, k));
     float cut = mix(0.93, 0.13, k);
     // (A wave through it shows in its milk too.)
     col += vec3(0.16, 0.2, 0.22) * clamp(crest, -1.0, 1.0) * min(k, 1.0);
@@ -462,5 +473,5 @@ void main() {
   if (u_veil.a > 0.0) col = mix(col, u_veil.rgb + (u_body + u_core * u_glow * 0.5) * 0.8, u_veil.a);
 
   float a = u_alpha * edge;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);
+  o = vec4(clamp(col, 0.0, 1.0) * a, a);
 }`;

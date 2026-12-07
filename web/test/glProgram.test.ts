@@ -126,18 +126,17 @@ describe('programs wanted later', () => {
       await endOfTask();
       return f.programs.length;
     };
-    expect([await at(0), await at(7999), await at(8000), await at(8100), await at(20_000)]).toEqual([0, 0, 1, 1, 1]);
+    expect([await at(0), await at(7999), await at(8000), await at(8100)]).toEqual([0, 0, 1, 1]);
+    // (The scene holds still while it compiles: nothing asked meanwhile, however long, then ready at the next beat.)
     f.syncs[0]!.signaled = true;
-    expect([await at(20_100), await at(21_400), await at(21_500)]).toEqual([1, 1, 2]);
+    expect([await at(20_000), await at(21_499), await at(21_500)]).toEqual([1, 1, 2]);
     // One that fails holds none back.
     f.programs[1]!.ok = false;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     f.syncs[1]!.signaled = true;
-    expect(await at(40_000)).toBe(3);
-    expect(await at(60_000)).toBe(3);
-    expect(ahead.step(60_000, false)).toBe(false);
+    expect([await at(40_000), await at(41_500), await at(60_000)]).toEqual([2, 3, 3]);
     f.syncs[2]!.signaled = true;
-    expect(ahead.step(60_100, false)).toBe(true);
+    expect([60_100, 61_500, 61_600, 61_700].map((ms) => ahead.step(ms, false))).toEqual([false, false, true, true]);
   });
 
   it('are all asked for at once when they are wanted before, none twice', async () => {
@@ -149,6 +148,9 @@ describe('programs wanted later', () => {
     ahead.step(8100, true);
     ahead.step(8200, true);
     expect(f.programs.map((p) => p.shaders[1])).toEqual(['a', 'b', 'c']);
+    expect(ahead.step(8300, true)).toBe(false);
+    for (const p of f.programs) p.done = true;
+    expect(ahead.step(8400, true)).toBe(true);
   });
 });
 

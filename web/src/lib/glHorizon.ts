@@ -87,7 +87,7 @@ function lightMeter(gl: WebGL2RenderingContext) {
 
 /** Its programs: lib/glVortex.ts has them ready ahead, so that they are there as the gate opens. */
 export const HORIZON_SOURCES = {
-  surface: [VERTEX_SHADER, FRAGMENT_SHADER],
+  surface: [FOAM_VERTEX, FRAGMENT_SHADER],
   phase: [VERTEX_SHADER, PHASE_SHADER],
   foam: [FOAM_VERTEX, FOAM_SHADER],
 } as const satisfies Record<string, Sources>;

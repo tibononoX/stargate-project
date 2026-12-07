@@ -255,9 +255,10 @@ export type Sources = readonly [vs: string, fs: string];
 
 /**
  * Programs that will be wanted, but not yet, made ready in the quiet once the scene shows: one at a time, the first `first` ms
- * after it began, each next one `apart` ms after the last was ready (in Firefox the scene holds still while one compiles:
+ * after it began, each next one `apart` ms after the last was found ready (in Firefox the scene holds still while one compiles:
  * several short moments, spread out, not a long one as the page loads). `hurry`: all that is left, at once.
- * `step` runs on each beat, and says when they are all ready.
+ * `step` runs on each beat the scene draws (none while one compiles in Firefox), and says when they are all ready, as long
+ * after the last (what is then done with them is another such moment).
  */
 export class Ahead {
   private asked: ProgramRef[] = [];
@@ -275,11 +276,13 @@ export class Ahead {
     if (this.done) return true;
     const ask = () => this.asked.push(requestProgram(this.gl, ...this.sources[this.asked.length]!));
     if (hurry) while (this.asked.length < this.sources.length) ask();
-    if (this.asked.length === this.sources.length) return (this.done = this.asked.every((ref) => ref.get() || ref.failed));
-    this.next ??= now + this.first;
-    const last = this.asked.at(-1);
-    if (last && !last.get() && !last.failed) this.next = now + this.apart;
-    else if (now >= this.next) ask();
+    if (!this.asked.every((ref) => ref.get() || ref.failed)) return false;
+    if (hurry) return (this.done = true);
+    this.next ??= now + (this.asked.length > 0 ? this.apart : this.first);
+    if (now < this.next) return false;
+    this.next = null;
+    if (this.asked.length === this.sources.length) return (this.done = true);
+    ask();
     return false;
   }
 }
