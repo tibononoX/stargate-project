@@ -62,7 +62,7 @@ function OtherCharacter({ id, here, casters, onLost }: { id: string; here: RefOb
       if (!o.w.atRest || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
         const done = r.draw({ model, skin: o.w.skin, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
         drawn = done ? now : -Infinity;
-        cast(casters.current, id, { model, skin: o.w.skin, at: m });
+        cast(casters.current, id, { model, skin: o.w.skin, at: m, facing: m.facing });
         if (tag.current) {
           const [x, y, z] = pointOf(o.w, BONE.head, [0, 1.8 + NAME_UP, 0]);
           const at = seen(g.eye, { x, y, z });

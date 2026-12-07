@@ -38,6 +38,7 @@ import { auroraActivity, auroraColors, auroraDance, auroraGlow, auroraLightColor
 import { GlGiant } from './GlGiant.tsx';
 import { GlBeam } from './GlBeam.tsx';
 import type { CharacterGate } from '../lib/character/crossing.ts';
+import type { Traced } from '../lib/character/effects.ts';
 import { CharacterLayer } from './CharacterLayer.tsx';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
@@ -62,6 +63,12 @@ import { serverNow, useStore } from '../lib/store.ts';
 import { blendFill, tintFill, type Tint } from '../lib/tint.ts';
 import { flashLook, FOG, SNOW_PATCHES, tinted, weatherAir, weatherLayers, weatherLook, type FallLayer } from '../lib/weather.ts';
 import { SHIMMER_DEFAULTS as SHIMMER, sunFlattening, sunGrain, sunOutline, sunShimmer } from '../lib/sunShimmer.ts';
+
+/** The colours of what the characters throw up and leave (lib/character/effects.ts), in the hour's light. */
+function tracedIn(ground: Rgb, light: Rgb, rest: Omit<Traced, 'ground' | 'dust' | 'snow' | 'water' | 'air'>): Traced {
+  const lit = (c: readonly [number, number, number], k = 1) => [(c[0] * light.r * k) / 65025, (c[1] * light.g * k) / 65025, (c[2] * light.b * k) / 65025].map((v) => Math.min(1, v)) as [number, number, number];
+  return { ...rest, ground: lit([ground.r, ground.g, ground.b]), dust: lit([ground.r + (255 - ground.r) * 0.42, ground.g + (255 - ground.g) * 0.4, ground.b + (255 - ground.b) * 0.36]), snow: lit([244, 248, 252]), water: lit([196, 214, 226]), air: lit([232, 238, 242]) };
+}
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
@@ -2237,6 +2244,7 @@ export function PlanetScene({
                   celsius: realm === 'undersea' ? 15 : sky.temperature,
                   beaten: realm ? 0 : Math.min(1, sky.dust * 1.4 + sky.ash + 0.6 * sky.snow + 0.5 * sky.rain * Math.min(2, sky.power) + (soil.hail > 0.1 ? 0.5 : 0)),
                   under: { biome: env.biome, variant: variantOf(env, planet.seed), wet: soil.wet, snow: soil.snow, puddles: soil.puddles, ice: soil.ice },
+                  traced: tracedIn(averageColor(land.front), look.light, { celsius: realm === 'undersea' ? 15 : sky.temperature, wind: breeze ? { x: Math.cos(breeze.direction) * breeze.speed, z: Math.sin(breeze.direction) * breeze.speed } : { x: 0, z: 0 }, gravity: system.planet.gravity, thick: realm === 'undersea' ? 30 : airDensity, snowing: sky.snow }),
                 }}
                 onLost={onGlLost}
               />

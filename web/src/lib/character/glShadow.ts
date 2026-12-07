@@ -13,8 +13,8 @@ import { PLATFORM } from '../mount.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 
 type V3 = readonly [number, number, number];
-/** Someone who casts one: their shape, and their place (feet, m). */
-export type Caster = { model: Model; skin: Float32Array; at: Place };
+/** Someone who casts one: their shape, their place (feet, m), the way they face. */
+export type Caster = { model: Model; skin: Float32Array; at: Place; facing: number };
 /** The sun on them: the way to it, how dark a shadow it makes (0 to 1) and its colour, half how wide it is in the sky (radians). */
 export type Sunlight = { from: V3; strength: number; color: V3; spread: number };
 

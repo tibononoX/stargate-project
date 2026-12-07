@@ -26,6 +26,8 @@ import type { GateBox } from '../lib/mount.ts';
 import { realmOf } from '../lib/realms.ts';
 import { SEA_REACH } from '../lib/sea.ts';
 import { groundEdge } from '../lib/terrain.ts';
+import type { Traced } from '../lib/character/effects.ts';
+import { CharacterTraces } from './CharacterTraces.tsx';
 import { OtherCharacters } from './OtherCharacters.tsx';
 import { useGlCanvas } from './useGlCanvas.ts';
 
@@ -56,8 +58,8 @@ let lastWorld: number | null = null;
 let lastEntry: Entry | null = null;
 
 /** The weather where he stands: the wind (m/s, the way it blows), the warmth, what beats on him, 0 to 1; the ground now (none in the gate room), whether water stands at a place of it. */
-export type Around = Pick<Scene, 'wind' | 'celsius' | 'beaten'> & { under: Under | null; pooled?: (x: number, z: number) => boolean };
-const INDOORS: Around = { wind: { x: 0, z: 0 }, celsius: 18, beaten: 0, under: null };
+export type Around = Pick<Scene, 'wind' | 'celsius' | 'beaten'> & { under: Under | null; pooled?: (x: number, z: number) => boolean; /** What they throw up and leave is this colour here (none: nothing is). */ traced: Traced | null };
+const INDOORS: Around = { wind: { x: 0, z: 0 }, celsius: 18, beaten: 0, under: null, traced: null };
 
 let cues = 0;
 /** What someone did since the last beat, told to whoever plays it or draws its traces. */
@@ -133,8 +135,8 @@ export function CharacterLayer({
   // Who the player picked.
   const figure = useStore((s) => s.settings.figure);
   const burst = useRef(-Infinity);
-  const latest = useRef({ ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst });
-  latest.current = { ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst };
+  const latest = useRef({ ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced });
+  latest.current = { ground, through, gravity, light, air, sun, shine, flicker, world, figure, around, burst, traced: around.traced };
   // The gate bursts open: those before it start.
   useEffect(() => {
     if (through.bursts) burst.current = performance.now();
@@ -260,7 +262,7 @@ export function CharacterLayer({
       if (busy || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {
         const done = r.draw({ model, skin: w.skin, ground: { x: m.x, y: g.earth(m.x, m.z), z: m.z }, eye: g.eye, view: g.view, dpr: window.devicePixelRatio || 1, cover: g.cover, light: lit, filled: l.through.filled });
         drawn = done ? now : -Infinity;
-        cast(casters.current, ME, { model, skin: w.skin, at: m });
+        cast(casters.current, ME, { model, skin: w.skin, at: m, facing: m.facing });
       }
       him.current = { m, w, ground: g, world: l.world, trip, held, last: now, by: r, drawn, key };
     },
@@ -271,6 +273,7 @@ export function CharacterLayer({
     <>
       {sun && <Shadows side="behind" casters={casters} here={latest} {...(onLost ? { onLost } : {})} />}
       {sun && <Shadows side="front" casters={casters} here={latest} {...(onLost ? { onLost } : {})} />}
+      {around.traced && <CharacterTraces here={latest} casters={casters} {...(onLost ? { onLost } : {})} />}
       <div ref={holder} className="scene-layer scene-character" aria-hidden="true" />
       {through.shared && <OtherCharacters here={latest} casters={casters} {...(onLost ? { onLost } : {})} />}
     </>
