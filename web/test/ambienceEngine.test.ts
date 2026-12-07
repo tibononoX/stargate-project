@@ -3,7 +3,8 @@
 // clock, and leaving a planet takes every node down.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment, type GatePhase, type GateState, type WeatherKind } from '@stargate/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
+import { AmbienceEngine, DIP_FLOOR, DIP_MOST, LAND_PARTS, MAX_FOLEY, MAX_OTHERS, dipCurve, planetPlace } from '../src/lib/ambience/engine.ts';
+import { sayCue, type CharacterCue } from '../src/lib/character/cues.ts';
 import { Graph, Kit, held, to, type Outs } from '../src/lib/ambience/kit.ts';
 import { runJob } from '../src/lib/ambience/render.ts';
 import type { Renderer } from '../src/lib/ambience/renderer.ts';
@@ -1097,6 +1098,95 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
   });
 });
 
+describe("the characters' sounds (foley.ts)", () => {
+  const step = (over: Partial<CharacterCue> = {}): CharacterCue => ({ kind: 'step', who: '', figure: 'man', x: 0, y: 0, z: 6, behind: false, surface: 'gravel', wet: 0, force: 0.3, side: 0, part: 'heel', vx: 0, vz: 0, n: 5, ...over });
+  /** Strips that are a moment of silence, each made when asked or held back. */
+  const strips = (held?: (() => void)[]): Renderer => ({
+    run(job, done) {
+      const make = () => done(job.kind === 'foley' ? { channels: [new Float32Array(32000 * 4), new Float32Array(32000 * 4)], rate: 32000 } : runJob(job));
+      if (job.kind === 'foley' && held) held.push(make);
+      else make();
+    },
+  });
+  /** A silent place: nothing but them. */
+  const still = (s: ReturnType<typeof setup>, env = BARE, key = 'still') => ({ ...s.place('clear', env, key), beds: () => [] });
+  const reaches = (n: FakeNode, to: FakeNode): boolean => n === to || [...n.outputs].some((next) => reaches(next, to));
+
+  it('play at once, a take of their strip, through the place, and leave nothing behind', () => {
+    const s = setup(strips());
+    s.engine.setPlace(still(s));
+    expect(s.engine.report().tracks.map((t) => t.id)).not.toContain('character');
+    const before = s.ctx.nodes.length;
+    s.engine.cue(step());
+    const [source] = s.ctx.sources;
+    expect(s.ctx.sources).toHaveLength(1);
+    expect(source!.startedAt).toBe(s.ctx.currentTime);
+    expect(reaches(source!, s.out)).toBe(true);
+    expect(s.engine.report()).toMatchObject({ steps: 1 });
+    expect(s.engine.report().tracks.map((t) => t.id)).toContain('character');
+    // The same take never twice running.
+    s.engine.cue(step());
+    expect(s.ctx.sources[1]!.offset).not.toBe(source!.offset);
+    s.second(2);
+    expect(s.engine.report().steps).toBe(0);
+    expect(source!.disconnected).toBe(true);
+    s.engine.setPlace(null);
+    s.second(2);
+    for (const node of s.ctx.nodes.slice(before)) expect(node.disconnected, node.kind).toBe(true);
+  });
+
+  it("are the player's own first: the others capped, the quietest giving way", () => {
+    const s = setup(strips());
+    s.engine.setPlace(still(s));
+    s.engine.cue(step());
+    for (let k = 0; k < 40; k++) s.engine.cue(step({ who: `b${k}`, x: 8, n: k }));
+    expect(s.engine.report().steps).toBe(1 + MAX_OTHERS);
+    // One nearer takes the place of one far off.
+    s.engine.cue(step({ who: 'near', x: 1 }));
+    expect(s.engine.report().steps).toBe(1 + MAX_OTHERS);
+    expect(s.ctx.sources.at(-1)!.outputs.size).toBe(1);
+    for (let k = 0; k < 60; k++) s.engine.cue(step({ n: k }));
+    expect(s.engine.report().steps).toBe(MAX_FOLEY);
+  });
+
+  it('are dropped when their strip comes too late, and heard from the next on', () => {
+    const held: (() => void)[] = [];
+    const s = setup(strips(held));
+    s.engine.setPlace(still(s));
+    s.engine.cue(step());
+    s.ctx.currentTime += 0.2;
+    for (const make of held.splice(0)) make();
+    expect(s.ctx.sources).toHaveLength(0);
+    s.engine.cue(step());
+    expect(s.ctx.sources).toHaveLength(1);
+  });
+
+  it('need air, as every sound: without it only his own, through his body; muted or not on a planet, silent', () => {
+    const none: Environment = { ...BARE, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere };
+    const s = setup(strips());
+    s.engine.cue(step());
+    expect(s.ctx.sources).toHaveLength(0);
+    s.engine.setPlace(still(s, none));
+    s.engine.cue(step());
+    s.engine.cue(step({ who: 'b', x: 1 }));
+    expect(s.ctx.sources).toHaveLength(1);
+    s.engine.setMuted(['character']);
+    const track = s.ctx.nodes.filter((n) => n.kind === 'gain' && (n as unknown as { gain: FakeParam }).gain.events.at(-1)?.value === 0);
+    // (The track, its echo, the body's way.)
+    expect(track.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('are there at once on arriving through the gate, at the volume of the soundscape', () => {
+    const s = setup(strips());
+    s.engine.setVolume(0.5);
+    s.engine.setPlace(still(s, BARE, 'a'));
+    s.engine.setPlace(still(s, ENV, 'b'));
+    s.engine.cue(step());
+    const volume = [...s.ctx.nodes].reverse().find((n) => n.kind === 'gain' && n.outputs.has(s.out))!;
+    expect((volume as unknown as { gain: FakeParam }).gain.value).toBe(0.5);
+  });
+});
+
 describe('the audio manager', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -1144,6 +1234,20 @@ describe('the audio manager', () => {
     click();
     expect(contexts).toHaveLength(2);
     next.close();
+  });
+
+  it('hears what the characters do while it plays, and no longer once closed', () => {
+    const { contexts, click } = page();
+    const manager = new AudioManager();
+    manager.setAmbience({ ...there('a'), beds: () => [] });
+    click();
+    const cue: CharacterCue = { kind: 'cloth', who: '', figure: 'man', x: 0, y: 0, z: 6, behind: false, surface: 'soil', wet: 0, force: 0.3, side: 0, vx: 0, vz: 0, n: 5 };
+    const before = contexts[0]!.sources.length;
+    sayCue(cue);
+    expect(contexts[0]!.sources.length).toBe(before + 1);
+    manager.close();
+    sayCue(cue);
+    expect(contexts[0]!.sources.length).toBe(before + 1);
   });
 
   it('lets go of a planet left while nothing is heard: the volume at 0, the sound paused by the browser', () => {

@@ -7,8 +7,9 @@ import { STRIKE_TRIM } from '../src/lib/ambience/ground.ts';
 import { SONGS } from '../src/lib/ambience/life.ts';
 import { AUDIBLE, bedsOf, hitsBetween, thunderOf, type Hit } from '../src/lib/ambience/score.ts';
 import { LIBRARY } from '../src/tuner/sound/library.ts';
+import { MATERIALS, type FoleyStrip } from '../src/lib/ambience/foleySounds.ts';
 import { notesText } from '../src/tuner/sound/Mixer.tsx';
-import { GAME_MIX, bedFamily, byHand, hitFamily, mixLines, trimKey, type Mix } from '../src/tuner/sound/mix.ts';
+import { GAME_MIX, bedFamily, byHand, foleyKey, hitFamily, mixLines, trimKey, type Mix } from '../src/tuner/sound/mix.ts';
 import { describeHit, nameOf, recordedName } from '../src/tuner/sound/names.ts';
 import { ALL_SCENES } from '../src/tuner/sound/scenes.ts';
 import { CANON, DEFAULTS, placeOf } from '../src/tuner/sound/setup.ts';
@@ -104,6 +105,15 @@ describe("the tester's mix", () => {
       if (item.plays === 'on') expect(bedFamily(item.bed().voice), item.id).toBeDefined();
       if (item.plays === 'once') for (const hit of item.make(NOW, world)) expect(hitFamily(hit), item.id).toBeDefined();
     }
+  });
+
+  it("moves the character's sounds together, and each ground's, each with a name", () => {
+    const strips: FoleyStrip[] = [...MATERIALS.map((on): FoleyStrip => ({ of: 'step', on, act: 'heel' })), { of: 'cloth' }, { of: 'gear' }, { of: 'bubbles' }, { of: 'effort', who: 'man' }, { of: 'breath', who: 'man', way: 'in', hard: true, seconds: 0.45 }];
+    for (const strip of strips) expect(nameOf(foleyKey(strip)), foleyKey(strip)).not.toContain(':');
+    const mix = byHand({ ...GAME_MIX, families: { character: 3 }, trims: { 'on:gravel': -5 } });
+    expect(mix.foley!({ of: 'step', on: 'gravel', act: 'run' })).toBe(-2);
+    expect(mix.foley!({ of: 'cloth' })).toBe(3);
+    expect(byHand(GAME_MIX).foley!({ of: 'gear' })).toBe(0);
   });
 
   it('puts every fader moved in the notes, with the place it was heard in', () => {

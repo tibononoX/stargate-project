@@ -10,6 +10,7 @@ import type { Hit } from './ambience/score.ts';
 import { bufferOf } from './ambience/kit.ts';
 import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
+import { onCue } from './character/cues.ts';
 import { LOOPS } from './sounds.ts';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -145,6 +146,8 @@ export class AudioManager {
   private gatePath: GatePath | null = null;
   private gateWorld: SoundWorld | null = null;
   private gate: GateState | null = null;
+  /** What the characters do is part of the place's sound (ambience/foley.ts): heard with the soundscape, at its volume. */
+  private readonly deaf = onCue((cue) => this.ambience?.cue(cue));
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -163,6 +166,7 @@ export class AudioManager {
   close() {
     if (typeof window !== 'undefined') for (const type of GESTURES) window.removeEventListener(type, this.unlock, { capture: true });
     if (this.silence !== null) clearTimeout(this.silence);
+    this.deaf();
     this.setLoops([]);
     this.stopRoll();
     this.stopOnce();

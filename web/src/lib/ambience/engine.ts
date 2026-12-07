@@ -11,9 +11,12 @@ import { Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit
 import type { Rendered, Roll } from './render.ts';
 import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
-import { soundWorld, type LandEcho, type SoundWorld } from './world.ts';
+import { soundWorld, speedOfSound, type LandEcho, type SoundWorld } from './world.ts';
 import { DUCK, alarmSounds, gateEvents, hushOf, kawooshHits, startleHits } from './gate.ts';
+import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type FoleyPiece } from './foley.ts';
+import { stripOf, type FoleyStrip } from './foleySounds.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
+import type { CharacterCue } from '../character/cues.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -34,6 +37,8 @@ export type MixByHand = {
   /** How many dB over what the game plays: a layer, a one-off sound. */
   bed(bed: Bed): number;
   hit(hit: Hit): number;
+  /** One of the characters' sounds, by what it is of. */
+  foley?(strip: FoleyStrip): number;
   /** How much of the game's dips (1: as they are, 0: none): the beds' under a close thunder, the soundscape's under the gate's alarms and kawoosh. */
   dip: number;
   gateDip: number;
@@ -90,6 +95,13 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
 /** At most this many beds play, and this many hits at once: the quietest go first. */
 export const MAX_BEDS = 10;
 export const MAX_HITS = 32;
+/** At most this many of the characters' sounds at once, the other players' this many of them: a quieter one gives way to a louder. */
+export const MAX_FOLEY = 30;
+export const MAX_OTHERS = 14;
+/** A character's sound whose strip of takes was still being made is dropped when it comes later than this (s): a step out of step is worse than none. */
+const FOLEY_LATE = 0.07;
+/** Under this one is not played at all (about -76 dB). */
+const FOLEY_FAINT = 0.00015;
 /** How far ahead the hits are scheduled (ms): a timer a little late still finds them in time. */
 const LOOKAHEAD = 2500;
 /**
@@ -199,6 +211,9 @@ class Chain {
   private readonly mix: { air: BiquadFilterNode; level: GainNode; water: BiquadFilterNode | null };
   private readonly loud: { air: BiquadFilterNode; level: GainNode; water: BiquadFilterNode | null };
   readonly volume: GainNode;
+  /** The characters' sounds (built at the first): through the same air and water as everything, but there at once on arriving, as the player steps out of the gate. */
+  private foley: { through: ReturnType<Chain['throughAir']>; volume: GainNode; body: BiquadFilterNode; bones: GainNode } | null = null;
+  private foleyPlaying: { end: number; loud: number; own: boolean; gain: AudioParam; stop(at: number): void }[] = [];
   /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
   private readonly duck: GainNode;
   private readonly echo: ConvolverNode;
@@ -208,28 +223,11 @@ class Chain {
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly kit: Kit,
-    out: AudioNode,
+    private readonly out: AudioNode,
     private readonly world: SoundWorld,
   ) {
-    const throughAir = (gain: number) => {
-      const air = ctx.createBiquadFilter();
-      air.type = 'lowpass';
-      air.frequency.value = Math.min(20000, world.air.cutoff || 20000);
-      byBlock(air.frequency);
-      const level = ctx.createGain();
-      level.gain.value = world.air.level * gain;
-      // Under the sea, twice over: water muffles far more steeply than any air.
-      const water = world.kind === 'undersea' ? ctx.createBiquadFilter() : null;
-      if (water) {
-        water.type = 'lowpass';
-        water.frequency.value = air.frequency.value;
-        air.connect(water);
-        water.connect(level);
-      } else air.connect(level);
-      return { air, level, water };
-    };
-    this.mix = throughAir(LIMITER_GAIN);
-    this.loud = throughAir(1);
+    this.mix = this.throughAir(LIMITER_GAIN);
+    this.loud = this.throughAir(1);
     // A safety limiter: it keeps a storm's peaks from clipping, and leaves the rest alone.
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -1.5;
@@ -278,6 +276,124 @@ class Chain {
       });
     }
     this.nodes = [this.bedBus, ...Object.values(this.tracks), ...Object.values(this.trackEchoes), this.mix.air, this.mix.level, this.loud.air, this.loud.level, limiter, this.duck, this.volume, this.echo, this.echoIn, ...(this.rollOut ? [this.rollOut] : []), ...[this.mix.water, this.loud.water].filter((n) => n !== null)];
+  }
+
+  /** A way through the planet's air, or its sea: the highs it lets through, its loudness. */
+  private throughAir(gain: number) {
+    const { ctx, world } = this;
+    const air = ctx.createBiquadFilter();
+    air.type = 'lowpass';
+    air.frequency.value = Math.min(20000, world.air.cutoff || 20000);
+    byBlock(air.frequency);
+    const level = ctx.createGain();
+    level.gain.value = world.air.level * gain;
+    // Under the sea, twice over: water muffles far more steeply than any air.
+    const water = world.kind === 'undersea' ? ctx.createBiquadFilter() : null;
+    if (water) {
+      water.type = 'lowpass';
+      water.frequency.value = air.frequency.value;
+      air.connect(water);
+      water.connect(level);
+    } else air.connect(level);
+    return { air, level, water };
+  }
+
+  /** The characters' way out. */
+  private footsteps() {
+    if (this.foley) return this.foley;
+    const { ctx } = this;
+    const heard = this.muted.has('character') ? 0 : 1;
+    const gain = (value: number) => {
+      const node = ctx.createGain();
+      node.gain.value = value;
+      return node;
+    };
+    const through = this.throughAir(LIMITER_GAIN);
+    const volume = gain(this.foleyVolume);
+    const track = (this.tracks.character = gain(heard));
+    const echo = (this.trackEchoes.character = gain(heard));
+    chain(track, through.air);
+    chain(through.level, volume, this.out);
+    chain(echo, this.echoIn);
+    // Through his own boots and bones: whatever the air, next to nothing but the blow itself.
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = BODY.cutoff;
+    const bones = gain(heard);
+    chain(body, bones, volume);
+    this.nodes.push(track, echo, volume, body, bones, through.air, through.level, ...(through.water ? [through.water] : []));
+    this.foley = { through, volume, body, bones };
+    return this.foley;
+  }
+
+  /** The other players' steps under the cap, and the player's own: whether this one can play, the quietest of the others' stopped for it if need be. */
+  private room(own: boolean, loud: number, now: number): boolean {
+    this.foleyPlaying = this.foleyPlaying.filter((p) => p.end > now);
+    const others = this.foleyPlaying.filter((p) => !p.own);
+    if (this.foleyPlaying.length < MAX_FOLEY && (own || others.length < MAX_OTHERS)) return true;
+    const least = others.reduce<(typeof others)[number] | null>((a, b) => (a && a.loud <= b.loud ? a : b), null);
+    if (!least || (!own && least.loud >= 0.8 * loud)) return false;
+    least.gain.setTargetAtTime(0, now, 0.006);
+    least.stop(now + 0.03);
+    this.foleyPlaying = this.foleyPlaying.filter((p) => p !== least);
+    return true;
+  }
+
+  /** One of a character's sounds, now: a take cut out of its strip, once the strip is made. */
+  playFoley(piece: FoleyPiece, own: boolean) {
+    const loud = loudnessOf(piece) * Math.max(this.world.air.level, piece.body);
+    if (loud < FOLEY_FAINT) return;
+    const at = this.ctx.currentTime + piece.after;
+    // (Never the same take twice running.)
+    const key = stripKey(piece.strip);
+    const { takes } = stripOf(piece.strip);
+    const take = takes > 1 && this.lastTake.get(key) === piece.take ? (piece.take + 1) % takes : piece.take;
+    this.lastTake.set(key, take);
+    this.kit.rendered(key, { kind: 'foley', strip: piece.strip }, (buffer) => {
+      const now = this.ctx.currentTime;
+      if (this.closed || now - at > FOLEY_LATE || !this.room(own, loud, now)) return;
+      const { body } = this.footsteps();
+      const g = new Graph(this.ctx, this.kit);
+      const gain = g.gain(piece.level);
+      const start = Math.max(at, now);
+      const end = start + piece.seconds;
+      const whole = stripOf(piece.strip).seconds;
+      g.slice(buffer, start, take * whole, piece.seconds * piece.pace, piece.pace).connect(gain);
+      // (Cut short, a skid: faded, not chopped.)
+      if (piece.seconds * piece.pace < whole - 0.01) gain.gain.setTargetAtTime(0, end - 0.08, 0.025);
+      let last: AudioNode = gain;
+      if (piece.cutoff < 15000) chain(gain, (last = g.filter('lowpass', piece.cutoff)));
+      const panner = g.panner(piece.pan);
+      const wet = g.gain(piece.echo);
+      chain(last, panner, this.tracks.character!);
+      chain(panner, wet, this.trackEchoes.character!);
+      if (piece.body > 0) chain(panner, g.gain(piece.body), body);
+      g.stop(end);
+      this.foleyPlaying.push({ end, loud, own, gain: gain.gain, stop: (t) => g.stop(t) });
+    });
+  }
+
+  /** The strips a ground needs, made ready as someone first stands on it. */
+  readyFoley(strips: FoleyStrip[], key: string) {
+    if (this.foleyReady.has(key)) return;
+    this.foleyReady.add(key);
+    for (const strip of strips) this.kit.rendered(stripKey(strip), { kind: 'foley', strip }, () => {});
+  }
+
+  private readonly foleyReady = new Set<string>();
+  private readonly lastTake = new Map<string, number>();
+  private readonly muted = new Set<HitTrack>();
+  private foleyVolume = 0;
+
+  /** The characters' sounds playing now. */
+  get foleySounding(): number {
+    return this.foleyPlaying.filter((p) => p.end > this.ctx.currentTime).length;
+  }
+
+  /** The soundscape's volume, for the characters' sounds: theirs at once. */
+  setFoleyVolume(volume: number) {
+    this.foleyVolume = volume;
+    this.foley?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
   }
 
   /**
@@ -451,7 +567,8 @@ class Chain {
 
   /** A track heard or muted (the viewer's and the tuner's mixer). */
   muteTrack(track: HitTrack, muted: boolean) {
-    for (const node of [this.tracks[track], this.trackEchoes[track]]) node?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
+    this.muted[muted ? 'add' : 'delete'](track);
+    for (const node of [this.tracks[track], this.trackEchoes[track], track === 'character' ? this.foley?.bones : undefined]) node?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
   }
 
   /** A track's loudness now (dB of full scale, its RMS over the last 43 ms), measured from the first time it is asked. */
@@ -474,7 +591,12 @@ class Chain {
     return e > 0 ? 10 * Math.log10(e / samples.length) : -Infinity;
   }
 
-  setMix(level: number, cutoff: number, at: number) {
+  setMix(level: number, cutoff: number, at: number, hush = 0) {
+    if (this.foley) {
+      // (Snow hushes what is near far less.)
+      to(this.foley.through.level.gain, this.world.air.level * LIMITER_GAIN * (1 - 0.1 * hush), at, 1.5);
+      to(this.foley.through.air.frequency, Math.min(20000, Math.max(300, this.world.air.cutoff) * (1 - 0.2 * hush)), at, 1.5);
+    }
     to(this.mix.level.gain, level * LIMITER_GAIN, at, 1.5);
     to(this.loud.level.gain, level, at, 1.5);
     for (const { air } of [this.mix, this.loud]) to(air.frequency, Math.min(20000, cutoff), at, 1.5);
@@ -507,6 +629,8 @@ class Chain {
   close(at: number, after: (fn: () => void, ms: number) => void) {
     this.volume.gain.cancelScheduledValues(at);
     this.volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
+    this.foley?.volume.gain.setTargetAtTime(0, at, FADE_OUT / 6);
+    for (const step of this.foleyPlaying) if (step.end > at + FADE_OUT) step.stop(at + FADE_OUT);
     for (const bed of this.beds.values()) bed.player.stop(at + FADE_OUT + 0.1);
     this.beds.clear();
     // What is still sounding too (a thunder rolls on for most of a minute: its buffer let go).
@@ -533,7 +657,7 @@ function dippedAt(dip: Dip | null, t: number): number {
 }
 
 /** The one-off sounds' tracks in the mixer. */
-export type HitTrack = 'thunder' | 'base' | 'life' | 'ground';
+export type HitTrack = 'thunder' | 'base' | 'life' | 'ground' | 'character';
 type ThunderHit = Extract<Hit, { voice: 'thunder' }>;
 /** A thunder made ahead: its flash and, to the kilometre, where it struck (the air and the cloud drift a little from one second to the next: no reason to make it again). */
 const flashKey = ({ id, thunder }: ThunderHit) => `${id}:${Math.round(thunder.distance)}`;
@@ -548,8 +672,9 @@ export type AmbienceReport = {
   /** The one-off sounds' tracks this place has (thunder in the open air, the base's sounds in the gate room): their loudness now (dB), muted or not. */
   tracks: { id: HitTrack; level: number; muted: boolean }[];
   hits: number;
-  /** How many of them sound now. */
+  /** How many of them sound now, and how many of the characters' sounds. */
   sounding: number;
+  steps: number;
   lastHits: { id: string; voice: string; at: number; hit: Hit }[];
 };
 
@@ -614,6 +739,7 @@ export class AmbienceEngine {
     this.chain?.close(this.ctx.currentTime, this.after);
     this.chain = null;
     this.lastWorld = null;
+    this.me = null;
     this.place = place;
     this.lastBeds = [];
     this.lastHits = [];
@@ -630,6 +756,7 @@ export class AmbienceEngine {
   setVolume(volume: number) {
     this.volume = volume;
     this.chain?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, FADE_IN / 3);
+    this.chain?.setFoleyVolume(volume);
   }
 
   /** The viewer's mixer: beds muted by id. */
@@ -658,7 +785,7 @@ export class AmbienceEngine {
 
   private applyMutes() {
     if (!this.chain) return;
-    for (const track of ['thunder', 'base', 'life', 'ground'] as const) this.chain.muteTrack(track, this.muted.has(track));
+    for (const track of ['thunder', 'base', 'life', 'ground', 'character'] as const) this.chain.muteTrack(track, this.muted.has(track));
   }
 
   /** The mixer's own work on the page's thread so far (ms), and its longest (the performance log). */
@@ -691,6 +818,7 @@ export class AmbienceEngine {
       if (this.arriving) this.chain.volume.gain.setTargetAtTime(this.volume, at + ARRIVAL_DELAY, ARRIVAL_FADE);
       else this.chain.volume.gain.setTargetAtTime(this.volume, at, place.prompt ? PROMPT_FADE : FADE_IN);
       this.arriving = false;
+      this.chain.setFoleyVolume(this.volume);
       this.chain.hitsUntil = now;
       this.applyMutes();
     }
@@ -698,7 +826,9 @@ export class AmbienceEngine {
     chain.dipShare = this.byHand?.dip ?? 1;
     chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1, at);
     const mix = mixOf(world, conditions);
-    chain.setMix(mix.level, mix.cutoff, at);
+    chain.setMix(mix.level, mix.cutoff, at, mix.hush);
+    // What a throat sounds like by the gas in it, at a body's warmth.
+    this.foleyNow = { celsius: conditions.weather.temperature, breath: world.air.level > 0 ? Math.min(1.35, Math.max(0.75, speedOfSound(env.atmosphere, 37) / 353)) : 1 };
     chain.setLand(conditions, at);
     const byHand = this.byHand;
     const beds = place.beds?.() ?? bedsOf(world, conditions);
@@ -770,6 +900,26 @@ export class AmbienceEngine {
     }
   }
 
+  /** Where the player's own character was last heard, and the moment as the characters' sounds need it. */
+  private me: { x: number; y: number; z: number } | null = null;
+  private foleyNow: FoleyMoment = { celsius: 15, breath: 1 };
+
+  /** What a character does (lib/character/cues.ts), heard now. */
+  cue(cue: CharacterCue) {
+    const { chain, lastWorld: world } = this;
+    if (!chain || !world || this.ctx.state !== 'running' || this.volume === 0) return;
+    const own = cue.who === '';
+    if (own) this.me = { x: cue.x, y: cue.y, z: cue.z };
+    for (const piece of foleyOf(cue, world, this.foleyNow, this.me)) {
+      const byHand = this.byHand?.foley?.(piece.strip) ?? 0;
+      chain.playFoley(byHand ? { ...piece, level: piece.level * 10 ** (byHand / 20) } : piece, own);
+    }
+    if (own) {
+      const strips = stripsFor(cue.surface, cue.wet, this.foleyNow.celsius);
+      chain.readyFoley(strips, strips.map(stripKey).join());
+    }
+  }
+
   /** Plays a hit at its moment (`hit.at`, server time; now if past): the sound tuner's thunder on demand. */
   play(hit: Hit) {
     const chain = this.chain;
@@ -793,13 +943,14 @@ export class AmbienceEngine {
       place: this.place?.key ?? null,
       kind: this.place ? this.lastKind : null,
       beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(playing?.get(b.id) && playing.get(b.id)!.level > 0) })),
-      tracks: (this.lastKind === 'gateRoom' ? (['base'] as const) : this.lastKind === null ? [] : (['thunder', 'life', 'ground'] as const)).map((id) => ({
+      tracks: ([...(this.lastKind === 'gateRoom' ? (['base'] as const) : this.lastKind === null ? [] : (['thunder', 'life', 'ground'] as const)), ...(this.chain?.tracks.character ? (['character'] as const) : [])]).map((id) => ({
         id,
         level: this.chain && metered ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
         muted: this.muted.has(id),
       })),
       hits: this.hitCount,
       sounding: this.chain?.hitsPlaying.length ?? 0,
+      steps: this.chain?.foleySounding ?? 0,
       lastHits: this.lastHits.map((h) => ({ id: h.id, voice: h.voice, at: h.at, hit: h })),
     };
   }

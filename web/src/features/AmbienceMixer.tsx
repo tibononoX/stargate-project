@@ -8,7 +8,7 @@ import type { AmbienceReport } from '../lib/ambience/engine.ts';
 import { serverNow } from '../lib/store.ts';
 
 /** The one-off sounds' tracks: their loudness as they play (the layers above show their set level). */
-const TRACKS: Record<string, string> = { thunder: 'thunder', base: "the base's far sounds", life: 'animal calls', ground: 'waves, geysers, ice, eruptions' };
+const TRACKS: Record<string, string> = { thunder: 'thunder', base: "the base's far sounds", life: 'animal calls', ground: 'waves, geysers, ice, eruptions', character: "the characters' steps, gear and breath" };
 
 const KINDS: Record<string, string> = { open: 'the open air', undersea: "under the sea (its water and life; a storm's thunder through the water)", cavern: "a cave (its drips, echo and look; a storm's thunder through the rock or its opening)", gateRoom: "the SGC's gate room" };
 

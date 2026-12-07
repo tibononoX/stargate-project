@@ -12,6 +12,8 @@ const RENDERED_KEPT = 24;
 /** And how many of the creatures' phrases (a second or three each), and of the plants' loops (4 to 5 MB each: a planet or two's). */
 const SONGS_KEPT = 64;
 const PLANTS_KEPT = 8;
+/** And of the characters' sounds (a strip of takes each, a few hundred kB: a planet's grounds and what is done on them). */
+const FOLEY_KEPT = 48;
 
 type Use = (buffer: AudioBuffer) => void;
 
@@ -27,6 +29,7 @@ export class Kit {
   private readonly own = new Map<string, AudioBuffer>();
   private readonly songs = new Map<string, AudioBuffer>();
   private readonly plants = new Map<string, AudioBuffer>();
+  private readonly foley = new Map<string, AudioBuffer>();
   /** Being rendered: who waits for each. */
   private readonly asked = new Map<string, Use[]>();
   constructor(readonly ctx: BaseAudioContext, readonly renderer: Renderer = inPlace) {}
@@ -52,7 +55,7 @@ export class Kit {
    * while it is among the last RENDERED_KEPT asked for; given to `use` (at once when it is there).
    */
   rendered(key: string, job: Job, use: Use): void {
-    const [kept, most] = job.kind === 'song' ? [this.songs, SONGS_KEPT] : job.kind === 'plant' ? [this.plants, PLANTS_KEPT] : [this.own, RENDERED_KEPT];
+    const [kept, most] = job.kind === 'song' ? [this.songs, SONGS_KEPT] : job.kind === 'plant' ? [this.plants, PLANTS_KEPT] : job.kind === 'foley' ? [this.foley, FOLEY_KEPT] : [this.own, RENDERED_KEPT];
     const buffer = kept.get(key);
     if (buffer) {
       kept.delete(key);
@@ -178,6 +181,16 @@ export class Graph {
     const late = this.ctx.currentTime - at;
     if (late > 0) source.start(this.ctx.currentTime, late);
     else source.start(at);
+    this.sources.push(source);
+    return source;
+  }
+
+  /** A part of a buffer (from `offset`, `seconds` of it) played once at `at`, at `rate`. */
+  slice(buffer: AudioBuffer, at: number, offset: number, seconds: number, rate: number): AudioBufferSourceNode {
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.start(at, offset, seconds);
     this.sources.push(source);
     return source;
   }
