@@ -347,6 +347,12 @@ describe('what they climb', () => {
     expect(did).toContain('step');
     const walk = film(at(floor, -5, 4, Math.PI / 2), [[go(1, 0), 4]], floor).flatMap((f) => f.w.did);
     const steps = walk.filter((d) => d.kind === 'step');
+    // Told of before his first step, once; a landing alone, its gear and clothes heard with it.
+    expect(walk[0]).toMatchObject({ kind: 'cloth', force: 0.15 });
+    expect(walk.filter((d) => d.kind === 'cloth' && d.force === 0.15)).toHaveLength(1);
+    const jump = film(at(floor, 0, 4, 0), [[{ ...STILL, jump: true }, 0.3], [STILL, 1.2]], floor);
+    const landing = jump.find((f) => f.w.did.some((d) => d.kind === 'land'))!;
+    expect(landing.w.did.some((d) => d.kind === 'gear' || d.kind === 'cloth')).toBe(false);
     expect(steps.length).toBeGreaterThanOrEqual(6);
     expect(steps.every((d, i) => i === 0 || d.side !== steps[i - 1]!.side)).toBe(true);
     const run = film(at(floor, -7, 4, Math.PI / 2), [[go(1, 0, true), 2]], floor).flatMap((f) => f.w.did).filter((d) => d.kind === 'step');

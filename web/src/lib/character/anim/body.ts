@@ -133,7 +133,8 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   const { size } = model;
   const m = moverFor(at, size);
   const g = groundFor(ground, size);
-  const did: Did[] = [];
+  // (As he comes: what hears him gets this ground's sounds ready for his first step.)
+  const did: Did[] = w.time === 0 && dt > 0 ? [{ kind: 'cloth', at: w.pose.at[0]!, force: 0.15, side: 0 }] : [];
   const world = (f: { x: number; y: number; z: number }): V3 => [f.x * size, f.y * size, f.z * size];
   const time = w.time + dt;
   const speed = m.grounded ? Math.hypot(m.vx, m.vz) : 0;
@@ -183,9 +184,9 @@ export function walked(w: Walker, at: Mover, ground: Ground, dt: number, still =
   const landing = m.grounded && !w.grounded;
   if (landing) {
     feet = feet.map((f) => putFoot(f, g, m.y)) as [Foot, Foot];
+    // (Heard with his gear and his clothes: lib/ambience/foley.ts.)
     did.push({ kind: 'land', at: [at.x, at.y, at.z], force: clamp(m.landed / HARDEST, 0.15, 1), side: 0 });
     if (m.landed > HARD) did.push({ kind: 'effort', at: head, force: clamp(m.landed / HARDEST, 0.3, 1), side: 0 });
-    did.push({ kind: 'gear', at: w.pose.at[BONE.upperChest]!, force: clamp(m.landed / HARDEST, 0.2, 1), side: 0 });
   }
   if (moving && !w.moving && w.pace < 0.8) {
     // Off with the foot further behind, the other taking his weight. (Turning back at a run, he goes on with the step he is in.)
