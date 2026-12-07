@@ -28,9 +28,12 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **The keys** (`lib/dhd/layout.ts` `dhdKeys`): 38 symbols, two rings of 19, each where it is on the prop and turned as it is there (`PROP`),
   read off the production's own drawing of the dial, which the owner found, and checked on the photograph. That drawing has no
   Aquila, but a point of origin, which no constellation of ours is: Aquila has its place, on the left. The font's outlined glyphs are made solid (`symbols.ts` `solid`).
-- **What lights** (`look.ts`): a dialled key's edge and symbol in orange, for everyone on the planet, the key going down as it is
+- **What lights** (`look.ts`): as in the owner's picture of them: a dialled key's top nearly black, its edge a thin line of copper, its
+  symbol pale and warm, for everyone on the planet, the key going down as it is
   pressed, whoever presses it, by little more than a millimetre (the owner's: nearly touch keys); the next symbol of a picked
-  address in blue; the dome glows low once the address is locked (the band round it blue if the address was picked) and is lit from its press until the gate has closed, on both worlds.
+  address the same in blue; nothing under the mouse (the owner's: only where the keyboard is); the dome glows low once the address is locked (the band round it blue if the address was picked)
+  and is lit from its press until the gate has closed, on both worlds: red-orange round a yellow-white heart, the lamp in it, which
+  warms the keys round it, the open gate shining at its back.
 - **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind, its legs down to the ground
   in a tall window, their tops in an ordinary one (the keys stay big: `KEYS_WIDE`, `LEGS_SHOWN`); on a phone from above, as wide as
   the screen (half its height at most). The hour lights it as it does the gate's stone, never too dark to read; an open

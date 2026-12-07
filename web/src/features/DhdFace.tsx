@@ -59,13 +59,9 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
 
   const buttons = shown.keys;
   const look: DhdLook = { ...shown, down, over, light: panelLight(stone, shining) };
-  /** What the pointer and the keyboard do to a part of it. */
+  /** What the pointer and the keyboard do to a part of it (nothing lights up under the mouse, the owner's rule: only where the keyboard is). */
   const touch = (part: number | 'dome') => ({
-    onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && setOver(part),
-    onPointerLeave: () => {
-      setOver((o) => (o === part ? null : o));
-      setDown((d) => (d === part ? null : d));
-    },
+    onPointerLeave: () => setDown((d) => (d === part ? null : d)),
     onPointerDown: () => setDown(part),
     onPointerUp: () => setDown(null),
     onPointerCancel: () => setDown(null),
