@@ -113,7 +113,7 @@ function DisplaySettings() {
           <HelpTip label="Draw the landscape with the graphics card">
             Your graphics card (WebGL2) draws the whole scene, the gate with it: far less work for the browser. Off, or if
             your browser can&apos;t, the browser draws it itself, a simpler picture: no clouds, only a grey sky when it is
-            overcast, no aurora, smoke or puddles, no waves on the sea.
+            overcast, no aurora, smoke or puddles, no waves on the sea, and a plain grid of symbols for the DHD.
           </HelpTip>
         </span>
         <input type="checkbox" checked={graphicsCard} onChange={(e) => setSettings({ graphicsCard: e.target.checked })} />
@@ -220,7 +220,7 @@ function ExperimentalSettings() {
         <br />
         Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other
         gate. You can go a few metres behind the gate, round it or through it while it is empty; walking into an open one from
-        behind kills. The players on the same planet who have turned this on see your character, with your name, and you see
+        behind kills, and so does standing in the vortex that bursts out as a gate opens. The players on the same planet who have turned this on see your character, with your name, and you see
         theirs.
       </p>
     </div>

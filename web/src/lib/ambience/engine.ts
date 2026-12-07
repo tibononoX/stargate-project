@@ -12,7 +12,7 @@ import type { Rendered, Roll } from './render.ts';
 import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, speedOfSound, type LandEcho, type SoundWorld } from './world.ts';
-import { DUCK, alarmSounds, gateEvents, hushOf, kawooshHits, startleHits } from './gate.ts';
+import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits } from './gate.ts';
 import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type FoleyPiece } from './foley.ts';
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
@@ -894,7 +894,7 @@ export class AmbienceEngine {
     if (!chain || !place || !world || this.ctx.state !== 'running' || events.length === 0) return;
     const now = place.now();
     for (const event of events) {
-      const hits = event === 'startle' ? startleHits(world, now) : kawooshHits(world, now);
+      const hits = event === 'startle' ? startleHits(world, now) : gusts(gate) ? kawooshHits(world, now) : [];
       for (const hit of hits) this.play(hit);
       if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
     }

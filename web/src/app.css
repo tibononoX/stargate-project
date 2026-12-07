@@ -628,6 +628,90 @@ input[type='checkbox']:disabled {
   border: solid 2px green;
 }
 
+/* The show's DHD (features/DhdFace.tsx): drawn in the scene's canvas, under this; here its buttons, each in its key's shape. */
+.dhd.face {
+  padding: 0;
+  max-height: none;
+  pointer-events: none;
+}
+
+.dhd.face.open {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+.dhd.face button,
+.dhd.face time {
+  pointer-events: auto;
+}
+
+.dhd.face form {
+  width: 100%;
+}
+
+/* Over the DHD's arms, not across them. */
+@media screen and (min-width: 650px) {
+  .dhd.face.open .showHide,
+  .dhd.face.open .planetClock {
+    top: -24px;
+  }
+}
+
+.dhdFace {
+  position: relative;
+  transition: 500ms;
+}
+
+.dhdFace .dhdDrawing {
+  position: absolute;
+  inset: 0;
+}
+
+.dhdFace .faceKeys {
+  list-style: none;
+}
+
+.dhdFace .faceKey,
+.dhdFace .faceDome {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgb(160, 148, 130);
+  font-family: 'sg1Glyph';
+  font-size: 2rem;
+  line-height: 1;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.dhdFace .faceKey.active {
+  color: rgb(238, 127, 79);
+  cursor: default;
+}
+
+.dhdFace .faceKey.next {
+  color: rgb(169, 220, 236);
+}
+
+.dhdFace .faceKey.noClick {
+  cursor: default;
+}
+
+/* Until the card has drawn it: the symbols and the dome as they are. */
+.dhdFace:not(.drawn) .faceKey {
+  background-color: rgb(52, 45, 40);
+}
+
+.dhdFace:not(.drawn) .faceDome {
+  background-color: rgb(92, 28, 22);
+}
+
+.dhdFace.drawn .faceKey {
+  color: transparent;
+}
+
 /* ------------------------------------------------------------------ user/menu.scss */
 
 .menuContainer {
@@ -645,13 +729,19 @@ input[type='checkbox']:disabled {
   pointer-events: none;
 }
 
+/* (--dhd-rise: the show's DHD's height, when it is the one that is up.) */
 .menuContainer.dhdOpened {
-  transform: translateY(-100%);
+  transform: translateY(calc(-1 * var(--dhd-rise, 100%)));
   padding-bottom: 15px;
 }
 
 .menuContainer.dhdOpened .connectedInfo {
   display: none;
+}
+
+.menuContainer.dhdOpened .addressBook,
+.menuContainer.dhdOpened .planetDetails {
+  max-height: min(48vh, calc(100vh - var(--dhd-rise, 0px) - 40px));
 }
 
 .menuContainer .menuMid {
@@ -1756,7 +1846,7 @@ input[type='checkbox']:disabled {
   }
 
   .menuContainer.dhdOpened {
-    transform: translateY(-353px);
+    transform: translateY(calc(-1 * var(--dhd-rise, 353px)));
     margin-bottom: 0px;
   }
 

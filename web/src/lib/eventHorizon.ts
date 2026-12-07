@@ -4,11 +4,16 @@
 // Drawn by a fragment shader (WebGL, the GPU) on a canvas over the art's flat gradient, which stays as the
 // fallback and the click target. Every number of the look is a setting (`HORIZON_DEFAULTS`), tuned with the
 // sliders of the dev page web/horizon.html. Pure, so the timing is tested; EventHorizon.tsx runs it.
+// As the wormhole opens and closes, foam lies over it or instead of it (FOAM_SHADER), as lib/vortex.ts says for the moment.
+import { ZERO_GLSL } from './glProgram.ts';
 
 /** Where the art's wormhole disc is, in its 800 × 800 view box. */
 export const HORIZON = { cx: 400, cy: 398.305, r: 293.427 } as const;
 
-/** Fade in when the gate opens, out over the last half second of closing. */
+/**
+ * How long it fades in where it is found open (a player arriving), and, for those who asked for less motion, as the gate
+ * opens, and out as it closes.
+ */
 export const FADE_IN_MS = 400;
 export const FADE_OUT_MS = 500;
 
@@ -158,8 +163,8 @@ precision mediump float;
 #endif
 `;
 
-/** The noise both shaders use. */
-const NOISE = `
+/** The noise its shaders use (and lib/glVortex.ts). */
+export const NOISE = `
 // A random gradient for each corner of the noise's lattice.
 vec3 hash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -206,6 +211,105 @@ void main() {
   float v = clamp((phase + PHASE_LOW) / PHASE_SPAN, 0.0, 1.0) * 255.0;
   float hi = floor(v);
   gl_FragColor = vec4(hi / 255.0, v - hi, 0.0, 1.0);
+}`;
+
+export const FOAM_VERTEX = `#version 300 es
+layout(location = 0) in vec2 a_pos;
+out vec2 v_p;
+void main() {
+  v_p = a_pos;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+/**
+ * The foam on the disc (lib/vortex.ts DiscLook), after the owner's clips of the show: a white mass cut out of a broken noise,
+ * its edges torn, a fringe of light round it; small flecks in clusters, ahead of it as it forms and left behind as it goes.
+ * Never lines. Nothing where there is none: what lies behind the gate, or the surface, shows.
+ */
+export const FOAM_SHADER = `#version 300 es
+precision highp float;
+in vec2 v_p;
+uniform float u_time;
+uniform float u_px;
+uniform float u_alpha;
+uniform float u_patch;
+uniform float u_seed;
+// The side that goes first, as a direction; the middle it closes in on, or tears from; how long that hole is (less: longer).
+uniform vec2 u_side;
+uniform vec2 u_middle;
+uniform float u_long;
+uniform vec4 u_mask;
+// How far it has drawn back from the rim.
+uniform float u_rim;
+uniform vec3 u_white;
+uniform float u_soft;
+uniform float u_base;
+// The light round it and its last flecks, by how deep a blue: 0 pale as it forms, 1 azure as it goes.
+uniform float u_azure;
+// How strong that light is, how many flecks.
+uniform vec2 u_round;
+uniform vec4 u_veil;
+${ZERO_GLSL}
+out vec4 o;
+${NOISE}
+// Broken at every size, its small pieces as strong as its big ones: about -0.7 to 0.7.
+float torn(vec3 p, float gain) {
+  float s = 0.0;
+  float a = 0.62;
+  for (int i = 0; i < 5 + u_zero; i++) {
+    s += a * (noise(p) - 0.5);
+    p = vec3(mat2(1.48, 1.35, -1.35, 1.48) * p.xy, p.z * 1.4) + 7.3;
+    a *= gain;
+  }
+  return s;
+}
+void main() {
+  vec2 p = v_p;
+  float r = length(p);
+  float edge = 1.0 - smoothstep(1.0 - u_px * 1.5, 1.0, r);
+  if (edge <= 0.0) discard;
+  vec2 q = p * u_patch + u_seed * 40.0;
+  vec3 fringe = mix(vec3(0.60, 0.82, 1.0), vec3(0.10, 0.42, 0.96), u_azure);
+  float there = 1.0;
+  float halo = 0.0;
+  vec4 fleck = vec4(0.0);
+  if (u_mask.x < 3.0 || u_rim > 0.0) {
+    float rag = torn(vec3(q, u_time * 0.5), 0.72);
+    vec2 m = p - u_middle;
+    vec2 sided = vec2(dot(m, u_side), u_long * dot(m, vec2(-u_side.y, u_side.x)));
+    float d = u_mask.x + u_mask.y * length(sided) + u_mask.z * dot(p, u_side) + u_mask.w * 2.0 * rag;
+    if (u_rim > 0.0) d = min(d, (1.0 - u_rim - r) * 2.5 + 0.25 * rag);
+    there = smoothstep(-0.02, 0.02, d);
+    halo = smoothstep(-0.34, 0.0, d);
+    halo *= halo * 0.8 * u_round.x;
+    // The flecks: many near it, fewer further off, in clusters.
+    float near = u_round.y * smoothstep(-1.35, -0.1, d) * smoothstep(0.4, 0.62, noise(vec3(q * 1.25 + 3.0, u_time * 0.4)));
+    if (near > 0.0) {
+      float f = noise(vec3(q * 7.0, u_time * 1.6)) + 0.4 * (noise(vec3(q * 15.0, 5.0)) - 0.5);
+      float cut = mix(0.95, 0.56, near);
+      float a = smoothstep(cut - 0.03, cut + 0.03, f);
+      fleck = vec4(mix(mix(vec3(0.82, 0.92, 1.0), vec3(0.34, 0.36, 0.96), u_azure), vec3(0.97, 0.99, 1.0), smoothstep(cut + 0.05, cut + 0.14, f)), a);
+    }
+    if (there + halo + fleck.a <= 0.0) discard;
+  }
+  float n = torn(vec3(q * 0.8 + 11.0, u_time), 0.6);
+  float w = u_white.x + u_white.y * r + u_white.z * 2.0 * n;
+  float white = smoothstep(-u_soft, u_soft, w);
+  // Round the white, where the same foam thins out, a paler shade of it, broken by its own small pieces.
+  float thin = smoothstep(-0.03, 0.03, w + 0.16 + 0.5 * torn(vec3(q * 2.3 - 5.0, u_time), 0.6));
+  vec3 c = mix(vec3(0.50, 0.70, 0.92), vec3(0.77, 0.88, 0.98), thin);
+  float a = max(u_base, u_soft > 0.05 ? 0.0 : 0.7 * thin);
+  // (A glow's edge is the surface lit up, blue before it is white.)
+  if (u_soft > 0.05) c = vec3(0.36, 0.56, 0.96);
+  c = mix(c, vec3(0.97, 0.99, 1.0), u_soft > 0.05 ? smoothstep(0.35, 0.95, white) : white);
+  a = max(a, white) * there;
+  // Over what light there is round it, its flecks.
+  vec4 round = vec4(mix(fringe, fleck.rgb, fleck.a), max(halo, fleck.a));
+  c = mix(round.rgb, c, there);
+  a = max(a, round.a * (1.0 - there));
+  if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.2, 0.28, 0.4), u_veil.a);
+  a *= edge * u_alpha;
+  o = vec4(c * a, a);
 }`;
 
 export const FRAGMENT_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;

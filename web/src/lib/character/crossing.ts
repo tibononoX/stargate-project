@@ -21,11 +21,11 @@ export function crossedOf(ack: Ack): Crossed {
  * `empty`, it is a bare ring he can walk through to what is behind it (not as a wormhole forms in it); `deadly`, its event
  * horizon is there, and kills whoever walks into its back (the owner's rule, 2026-12-07), an iris in front of it or not; `bursts`, its wormhole is
  * forming;
- * `enter`, when he has (`behind`: into its back, and where). `shared`, in the game: the other players here are told of him (`say`, null: gone), as this
+ * `enter`, when he has (`how`: into its back, and where; or caught in the vortex as it opens, which kills too: lib/vortex.ts). `shared`, in the game: the other players here are told of him (`say`, null: gone), as this
  * player on this planet (`as`: another connection or planet, and they are told again), and of his steps into the event
  * horizon and out of it (`touch`).
  */
-export type CharacterGate = { filled: boolean; open: boolean; empty: boolean; deadly: boolean; bursts: boolean; enter: (behind?: OnHorizon) => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void; touch: (way: 'in' | 'out', at: OnHorizon) => void } };
+export type CharacterGate = { filled: boolean; open: boolean; empty: boolean; deadly: boolean; bursts: boolean; enter: (how?: OnHorizon | 'vortex') => Promise<Crossed>; shared?: { as: string; say: (state: CharacterState | null) => void; touch: (way: 'in' | 'out', at: OnHorizon) => void } };
 
 /** How he went in: how far to the right of the gate's middle and over its floor, m, his speed (m/s, `ahead` into it), his pace. */
 export type Entry = { x: number; over: number; vx: number; vy: number; ahead: number; pace: Pace };

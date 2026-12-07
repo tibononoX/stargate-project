@@ -7,7 +7,7 @@ import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosph
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
 import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
-import { CHEVRON_LIGHT, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
+import { CHEVRON_LIGHT, LIGHTS_THROUGH_VEIL, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
 import { DEFAULT_GLOW_COLOR, FLICKER_MAX, publishFlash, subscribeGlow, type Rgb01 } from '../lib/horizonGlow.ts';
 import { covered, depthOrder, outside, overlaps, type Disc } from '../lib/occlusion.ts';
@@ -45,6 +45,8 @@ import { characterLight, type CharacterAir, type CharacterSun } from '../lib/cha
 import { CharacterLayer } from './CharacterLayer.tsx';
 import { ROOM_EXPOSURE, shineOf } from '../lib/gateShine.ts';
 import { SgcRamp } from './SgcRamp.tsx';
+import { GateVortex } from './gate/GateVortex.tsx';
+import { ROOM } from '../lib/vortex.ts';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
 import { beamOutline, realmLook, realmOf, realmWeather, shaftBeam, waterRays, type ShaftBeam } from '../lib/realms.ts';
@@ -81,7 +83,7 @@ export const useViewportWidth = () => useSyncExternalStore(subscribe, () => wind
 
 /** How much a cave's daylight through its opening blooms (lib/glBloom.ts): the glare round the hole. */
 const CAVE_SKY_BLOOM = 1;
-const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
+export const useViewportHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
 
 /** Re-renders after `wait.current` ms (set during each render from how fast the sky changes), unless frozen. */
 function useSkyTicks(frozen: boolean, wait: { current: number }) {
@@ -844,6 +846,7 @@ export function PlanetScene({
   aurora: forcedAurora,
   tweaks,
   onCompositor,
+  onCard,
   character = null,
   course = null,
 }: {
@@ -877,6 +880,8 @@ export function PlanetScene({
    * gate is then drawn in the same canvas, over it. Told the canvas's compositor (null: none, the browser draws).
    */
   onCompositor?: (compositor: Compositor | null) => void;
+  /** Told whether the graphics card draws the scene (not when it is off, missing or lost). */
+  onCard?: (card: boolean) => void;
   /** The experimental character walks about in front of the gate (docs/CHARACTER_PLAN.md), where the page's gate is in the scene's canvas: the gate as he meets it, null without him. */
   character?: CharacterGate | null;
   /** What else stands in front of the gate for him, and the layer that draws it, under him (the test planet's obstacles: web/src/tuner/character). */
@@ -947,6 +952,9 @@ export function PlanetScene({
     toldCompositor.current?.(card ? compositor : null);
   }, [card, compositor]);
   useEffect(() => () => toldCompositor.current?.(null), []);
+  const toldCard = useRef(onCard);
+  toldCard.current = onCard;
+  useEffect(() => toldCard.current?.(card), [card]);
   useSkyTicks(time !== undefined, wait);
   const uid = useId().replace(/:/g, '');
   // The gas giant this planet orbits, if any: rolled from the seed, or chosen by hand (an admin's world; giant.ts).
@@ -1153,7 +1161,8 @@ export function PlanetScene({
           <div className={frame ? 'planet-scene planet-scene-front framed' : 'planet-scene planet-scene-front'} style={{ width, height }} aria-hidden="true" data-gl-z={3}>
             <SceneCanvas on compositor={compositor}>
               <SgcRamp gate={gate} view={view} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />
-              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
+              <GateVortex gate={gate} footing="sgc" view={view} lights={lights} medium={ROOM} />
+              {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} vortex={lights?.vortex ?? null} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
             </SceneCanvas>
           </div>
         )}
@@ -2242,6 +2251,16 @@ export function PlanetScene({
             <GlScene items={glGround.inFront} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
             {course && gate && course.layer({ eye: eyeOf(gate, env.mount), view, light: characterLight(look.light, characterAir, characterSun, 8) })}
+            {gate && (
+              <GateVortex
+                gate={gate}
+                footing={env.mount}
+                view={view}
+                lights={lights}
+                medium={{ gravity: system.planet.gravity, air: airDensity, wind: breeze ? Math.cos(breeze.direction) * breeze.speed : 0, sea: realm === 'undersea' }}
+                veil={veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null}
+              />
+            )}
             {character && gate && (
               <CharacterLayer
                 world={planet.seed}
@@ -2252,6 +2271,8 @@ export function PlanetScene({
                 edge={mount.puddles.edge}
                 land={{ seed: planet.seed, width, height, biome: yearRound.biome, horizon: geometry.horizon }}
                 through={character}
+                vortex={lights?.vortex ?? null}
+                undersea={realm === 'undersea'}
                 gravity={system.planet.gravity}
                 light={look.light}
                 air={characterAir}

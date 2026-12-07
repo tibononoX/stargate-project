@@ -166,7 +166,7 @@ void main() {
 }`;
 
 /** Those of one planet lie over the land in front of the gate (`data-gl-z` 3), the nearest last; those behind it, under it (2), over the land there. */
-const orderOf = (p: Place) => (isBehind(p) ? 1 : 3.1) + (Math.round(p.z * 20) / 20 + 5) * 0.005;
+export const orderOf = (p: Place) => (isBehind(p) ? 1 : 3.1) + (Math.round(p.z * 20) / 20 + 5) * 0.005;
 
 /** A model on the card: one for all of a canvas. */
 const bodies = new WeakMap<WebGL2RenderingContext, Map<Model, Buffers>>();

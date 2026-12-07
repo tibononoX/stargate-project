@@ -49,7 +49,9 @@ describe('DHD mode', () => {
     sim.red(ABYDOS.id);
     expect(sim.gate(ABYDOS.id).phase).toBe('opening');
     expect(sim.gate(EARTH.id).phase).toBe('opening');
-    sim.advance(TIMINGS.open);
+    sim.advance(TIMINGS.open + TIMINGS.kawoosh - 1);
+    expect(sim.gate(ABYDOS.id).phase).toBe('opening');
+    sim.advance(1);
     expect(sim.gate(ABYDOS.id).phase).toBe('open');
     expect(sim.gate(EARTH.id).phase).toBe('open');
     expect(sim.takeCues(ABYDOS.id)).toEqual(['dhdOpen', 'gateOpen']);
@@ -154,7 +156,7 @@ describe('EARTH mode: the auto-dial', () => {
     const cues = sim.takeCues(EARTH.id);
     expect(cues.filter((c) => c === 'earthChev')).toHaveLength(6);
     expect(cues.slice(-3)).toEqual(['earthLock', 'dhdOpen', 'gateOpen']);
-    sim.advance(TIMINGS.open);
+    sim.advance(TIMINGS.open + TIMINGS.kawoosh);
     expect(sim.gate(EARTH.id).phase).toBe('open');
   });
 
@@ -316,6 +318,29 @@ describe('travel and iris', () => {
     }
   });
 
+  it('nobody steps through while the wormhole forms and its vortex is out; it kills whoever it catches, on both worlds, but for a shut iris', () => {
+    const sim = new Sim();
+    lockAbydosToEarth(sim);
+    expect(sim.send({ type: 'enterWormhole', planetId: ABYDOS.id, vortex: true }).outcome).toEqual({ kind: 'ignored', reason: 'no_wormhole' });
+    sim.red(ABYDOS.id);
+    sim.clearCues();
+    for (const ms of [0, TIMINGS.open, TIMINGS.kawoosh - 1]) {
+      sim.advance(ms);
+      expect(sim.send({ type: 'enterWormhole', planetId: ABYDOS.id }).outcome).toEqual({ kind: 'ignored', reason: 'no_wormhole' });
+      for (const planetId of [ABYDOS.id, EARTH.id]) {
+        const result = sim.send({ type: 'enterWormhole', planetId, vortex: true });
+        expect(result.outcome).toEqual({ kind: 'wrongWay' });
+        expect(result.cues.map((c) => [c.planetId, c.name, c.audience])).toEqual([[planetId, 'death', 'actor']]);
+      }
+    }
+    sim.send({ type: 'toggleIris', planetId: EARTH.id });
+    expect(sim.send({ type: 'enterWormhole', planetId: EARTH.id, vortex: true }).outcome).toEqual({ kind: 'ignored', reason: 'no_wormhole' });
+    // Drawn back in: the wormhole is open, and the vortex gone.
+    sim.advance(1);
+    expect(sim.send({ type: 'enterWormhole', planetId: ABYDOS.id, vortex: true }).outcome).toEqual({ kind: 'ignored', reason: 'no_wormhole' });
+    expect(sim.send({ type: 'enterWormhole', planetId: ABYDOS.id }).outcome.kind).toBe('irisHit');
+  });
+
   it("a closed iris stops the traveller: death on their side, iris hit on both", () => {
     const sim = new Sim();
     expect(sim.send({ type: 'toggleIris', planetId: EARTH.id }).outcome).toEqual({ kind: 'done' });
@@ -399,7 +424,7 @@ describe('timeouts', () => {
     const sim = new Sim();
     lockAbydosToEarth(sim);
     sim.red(ABYDOS.id);
-    sim.advance(TIMINGS.open);
+    sim.advance(TIMINGS.open + TIMINGS.kawoosh);
     sim.advance(TIMINGS.wormholeMax - 1);
     expect(sim.gate(EARTH.id).phase).toBe('open');
     sim.advance(1);

@@ -218,7 +218,7 @@ export type DhdButton = 'next' | 'active' | 'disabled' | 'idle';
 const BUSY = new Set(['locking', 'sealing', 'locked', 'opening', 'open', 'closing', 'failing', 'resetting']);
 
 /** The glyphs this planet's DHD shows (an exclusive glyph only on its own planet). */
-export function dhdGlyphs(glyphs: readonly Glyph[], planet: Planet): Glyph[] {
+export function dhdGlyphs(glyphs: readonly Glyph[], planet: Pick<Planet, 'poo'>): Glyph[] {
   return glyphs.filter((g) => isOnDhd(g, planet.poo));
 }
 
