@@ -480,7 +480,7 @@ describe('new planets', () => {
 });
 
 describe('the characters (experimental)', () => {
-  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, run: false, jump: false, crouch: false, figure: 'man' };
+  const standing: CharacterState = { x: -2.6, z: 4.4, over: 0, vx: 0, vy: 0, vz: 0, facing: 0.35, goX: 0, goZ: 0, pace: 'run', jump: false, crouch: false, figure: 'man' };
   type Player = Awaited<ReturnType<Awaited<ReturnType<typeof start>>['join']>>;
   /** What a page was told of the others' characters, and where it has them. */
   function watch(player: Player) {
@@ -595,6 +595,11 @@ describe('the characters (experimental)', () => {
     expect(await there.send('gate:enter', { at: { x: 0, y: 0 } })).toEqual({ ok: true, outcome: 'wrongWay' });
     await waitFor(() => whooshes(there)[0]);
     expect(whooshes(b)).toEqual([]);
+    // Into its back: the end of them too, on the world that dialled.
+    expect(await b.send('gate:enter', { at: { x: 0.2, y: 0 }, behind: true })).toEqual({ ok: true, outcome: 'wrongWay' });
+    await waitFor(() => whooshes(a)[0]);
+    expect(whooshes(there)).toHaveLength(1);
+    for (const p of [a, b]) p.seen.cues.length = 0;
     expect(await a.send('gate:enter', { at: { x: 0.5, y: 0.1 } })).toEqual({ ok: true, outcome: 'travel' });
     const [here, far] = [await waitFor(() => whooshes(b)[0]), await waitFor(() => whooshes(there)[1])];
     expect(here).toMatchObject({ at: { x: 0.5, y: 0.1 }, by: a.snapshot.you.id });

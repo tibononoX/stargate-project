@@ -426,7 +426,7 @@ export function SceneViewer() {
             open={s.open}
             chevrons={s.chevrons}
             // (Only one world here: through its gate, he comes back out of it.)
-            character={character ? { filled: s.open, open: s.open, empty: !s.open, enter: () => Promise.resolve('back') } : null}
+            character={character ? { filled: s.open, open: s.open, empty: !s.open, deadly: s.open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') } : null}
           />
         </div>
         {s.view === 'system' && <StarMap env={systemEnv} seed={seed} giant={giant} at={time} name={planet?.name} place="stage" />}
@@ -441,7 +441,7 @@ export function SceneViewer() {
             style={{ right: (fit.w - W * scale) / 2 }}
             aria-pressed={character}
             aria-label="The character"
-            title={!card || !cardHere ? 'The character shows only while the graphics card draws the scene' : character ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Shift runs, Space jumps, C crouches'}
+            title={!card || !cardHere ? 'The character shows only while the graphics card draws the scene' : character ? 'Hide the character' : 'Walk about with a character (experimental): WASD or a controller, Left Alt walks or runs, Shift sprints, Space jumps, C crouches'}
             disabled={!card || !cardHere}
             onClick={(e) => {
               // (The keyboard is his then.)

@@ -104,6 +104,20 @@ export function seen(eye: Eye, p: Place): { x: number; y: number } {
 type Standing = Pick<Ground, 'solids' | 'blocks' | 'stairs' | 'cover'>;
 const NOTHING: Standing = { solids: [], blocks: [], stairs: null, cover: null };
 
+/**
+ * Steps up to the gate from behind, `top` m high at `z`: from there he gets back through the empty ring, or into an open
+ * gate's back. Not drawn: the deck, or the platform, hides them from where the gate is seen. (A tread deeper than
+ * `RADIUS`: the riser after it would keep him off it.)
+ */
+const BEHIND = { rise: 0.2, tread: 0.26 };
+export function stepsBehind(half: number, z: number, top: number): Solid[] {
+  const risers = Math.ceil(top / BEHIND.rise);
+  return Array.from({ length: risers - 1 }, (_, i) => {
+    const y = top * (1 - (i + 1) / risers);
+    return { x0: -half, x1: half, z0: z - (i + 1) * BEHIND.tread, z1: z - i * BEHIND.tread, top0: y, top1: y };
+  });
+}
+
 /** The platform as he meets it: the landing, the treads, the walls beside them (lib/mount.ts PLATFORM). */
 const platform = once((): Standing => {
   const { width: w, height: h, landing: l, stairWidth, rise, tread, wall } = PLATFORM;
@@ -118,7 +132,8 @@ const platform = once((): Standing => {
     const [a, b] = [side * half, side * (half + wall)];
     solids.push({ x0: Math.min(a, b), x1: Math.max(a, b), z0: l, z1: l + (treads + 1) * tread, top0: h + 0.12, top1: 0.3 });
   }
-  return { solids, blocks: solids, stairs: { half, top: h, from: l, rise, tread, treads, lead: 0 }, cover: coverOf(solids) };
+  const all = [...solids, ...stepsBehind(half, -1.4, h)];
+  return { solids: all, blocks: all, stairs: { half, top: h, from: l, rise, tread, treads, lead: 0 }, cover: coverOf(solids) };
 });
 
 /** Earth's ramp as he meets it: the deck, the treads; the rails, the stringers beside the steps and what holds the gate, which he can't stand on. */
@@ -127,9 +142,12 @@ const ramp = once((): Standing => {
   const top = deckAt(length);
   const solids: Solid[] = [{ x0: -half, x1: half, z0: -1, z1: length, top0: deckAt(-1), top1: top }];
   for (let i = 0; i < treads; i++) solids.push({ x0: -half, x1: half, z0: length + i * tread, z1: length + (i + 1) * tread, top0: top - (i + 1) * rise, top1: top - (i + 1) * rise });
+  // (As wide as the event horizon: beside the deck, the ring hides them.)
+  solids.push(...stepsBehind(1.8, -1, deckAt(-1)));
   const walls = [-1, 1].flatMap((side): Solid[] => {
     const wall = (from: number, to: number, z0: number, z1: number, top0: number, top1: number): Solid => ({ x0: side < 0 ? -to : from, x1: side < 0 ? -from : to, z0, z1, top0, top1 });
-    return [wall(clear, half, -1, length, deckAt(-1) + rail, top + rail), wall(half, FOOTPRINT.half, length, FOOTPRINT.near, top, 0.25), wall(BASE.from, BASE.to, -1, BASE.near, 9, 9)];
+    // (The rails begin at the ring: behind it he has the deck's whole width.)
+    return [wall(clear, half, -0.35, length, deckAt(-0.35) + rail, top + rail), wall(half, FOOTPRINT.half, length, FOOTPRINT.near, top, 0.25), wall(BASE.from, BASE.to, -1, BASE.near, 9, 9)];
   });
   // What hides him is the ramp as it is drawn, its rails' gaps with it.
   const mesh = rampMesh();

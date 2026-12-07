@@ -1,12 +1,13 @@
-// How the experimental character moves (docs/CHARACTER_PLAN.md): walking and running over the ground in front of the
+// How the experimental character moves (docs/CHARACTER_PLAN.md): walking, running and sprinting over the ground in front of the
 // gate (lib/character/ground.ts), up and down the platform's or the ramp's steps, off their edges, into the open gate;
 // jumping (higher the longer it is held, and the lighter the planet) and crouching. Screen directions: right is right, up
 // is away from the viewer. Pure: what the player asks and the time gone by make the next state.
+import type { Pace } from '@stargate/shared';
 import { OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, THROUGH, atSteps, farAt, isBehind, onScreen, sidesAt, standAt, surfaceAt, topOf, type Ground, type Place } from './ground.ts';
 
-/** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); what is held down. */
-export type Input = { x: number; z: number; run: boolean; jump: boolean; crouch: boolean };
-export const STILL: Input = { x: 0, z: 0, run: false, jump: false, crouch: false };
+/** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); how fast; what is held down. */
+export type Input = { x: number; z: number; pace: Pace; jump: boolean; crouch: boolean };
+export const STILL: Input = { x: 0, z: 0, pace: 'run', jump: false, crouch: false };
 
 export type Mover = Place & {
   vx: number;
@@ -28,15 +29,16 @@ export type Mover = Place & {
 /**
  * How he moves, the player's feel of him: a slider each on the development page web/character.html (src/tuner/
  * CharacterTuner.tsx), which changes `MOVES` live; the game's are these.
- * `walk`, `run`, `crouch`: his speeds, m/s. `start`, `stop`, `back`: how fast he gets there, stops, and turns back, m/s²;
- * in the air he steers less, `air`. `stepsWalk`, `stepsRun`: the share of his speed he takes steps at, up or down them.
+ * `walk`, `run`, `sprint`, `crouch`: his speeds, m/s. `start`, `stop`, `back`: how fast he gets there, stops, and turns back, m/s²;
+ * in the air he steers less, `air`. `stepsWalk`, `stepsRun`, `stepsSprint`: the share of his speed he takes steps at, up or down them.
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.7, run: 5, crouch: 0.95, start: 11, stop: 17, back: 28, stepsWalk: 0.58, stepsRun: 0.42, turn: 11, jump: 4.65, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = { walk: 1.7, run: 3.8, sprint: 6.2, crouch: 0.95, start: 11, stop: 17, back: 28, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 11, jump: 4.65, cut: 2.4, air: 6.5 };
 export type Moves = typeof MOVES_DEFAULTS;
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
-export const { walk: WALK, run: RUN, jump: JUMP } = MOVES_DEFAULTS;
+export const { walk: WALK, run: RUN, sprint: SPRINT, jump: JUMP } = MOVES_DEFAULTS;
+const ON_STEPS = { walk: 'stepsWalk', run: 'stepsRun', sprint: 'stepsSprint' } as const;
 /** A jump pressed this long before he lands, or this long after he left an edge, still counts, s. */
 const EARLY = 0.12;
 const LATE = 0.09;
@@ -129,7 +131,7 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
   const asked = Math.min(1, Math.hypot(input.x, input.z));
   const steep = asked > 0 && atSteps(g, m.x, m.z, input.z) ? Math.abs(input.z) / Math.hypot(input.x, input.z) : 0;
   const crouched = input.crouch && m.grounded;
-  const top = crouched ? MOVES.crouch * (1 - 0.3 * steep) : (input.run ? MOVES.run : MOVES.walk) * (1 - (1 - (input.run ? MOVES.stepsRun : MOVES.stepsWalk)) * steep);
+  const top = crouched ? MOVES.crouch * (1 - 0.3 * steep) : MOVES[input.pace] * (1 - (1 - MOVES[ON_STEPS[input.pace]]) * steep);
   const way = asked > 0 ? { x: input.x / Math.hypot(input.x, input.z), z: input.z / Math.hypot(input.x, input.z) } : { x: 0, z: 0 };
   const want = { x: way.x * asked * top, z: way.z * asked * top };
   // Towards what is asked, as fast as his legs can.

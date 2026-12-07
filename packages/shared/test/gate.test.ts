@@ -303,6 +303,19 @@ describe('travel and iris', () => {
     expect(sim.takeCues(EARTH.id)).toEqual(['death', 'travelWormhole']);
   });
 
+  it('walking into the back of an open gate kills you, whichever way the wormhole goes, iris or not', () => {
+    const sim = new Sim();
+    expect(sim.send({ type: 'enterWormhole', planetId: ABYDOS.id, behind: true }).outcome).toEqual({ kind: 'ignored', reason: 'no_wormhole' });
+    sim.send({ type: 'toggleIris', planetId: EARTH.id });
+    openAbydosToEarth(sim);
+    sim.takeCues(ABYDOS.id);
+    for (const planetId of [ABYDOS.id, EARTH.id]) {
+      const result = sim.send({ type: 'enterWormhole', planetId, behind: true });
+      expect(result.outcome).toEqual({ kind: 'wrongWay' });
+      expect(result.cues.map((c) => [c.planetId, c.name, c.audience])).toEqual([[planetId, 'death', 'actor'], [planetId, 'travelWormhole', 'planet']]);
+    }
+  });
+
   it("a closed iris stops the traveller: death on their side, iris hit on both", () => {
     const sim = new Sim();
     expect(sim.send({ type: 'toggleIris', planetId: EARTH.id }).outcome).toEqual({ kind: 'done' });

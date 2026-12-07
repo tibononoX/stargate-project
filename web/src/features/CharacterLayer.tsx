@@ -5,11 +5,11 @@
 // he them (lib/character/others.ts, features/OtherCharacters.tsx); he is kept nowhere. The sun casts their shadows in a
 // layer under them all (lib/character/glShadow.ts); the gate's lights fall on them (lib/gateShine.ts); the near rain,
 // snow and fog are drawn over them (features/PlanetScene.tsx).
-import type { Biome, CharacterState } from '@stargate/shared';
+import type { Biome, CharacterState, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { walkerAt, walked, type Walker } from '../lib/character/body.ts';
 import { Controls } from '../lib/character/controls.ts';
-import { comingOut, entryOf, onDisc, stillHeld, wayOf, type CharacterGate, type Crossed, type Entry } from '../lib/character/crossing.ts';
+import { comingOut, entryOf, intoItsBack, onDisc, stillHeld, wayOf, type CharacterGate, type Crossed, type Entry } from '../lib/character/crossing.ts';
 import { CharacterRenderer } from '../lib/character/glCharacter.ts';
 import { ShadowRenderer, type Side } from '../lib/character/glShadow.ts';
 import { OPENING, RING_FRONT, THROUGH, groundOf, isBehind, standAt, surfaceAt, type Footing, type Ground } from '../lib/character/ground.ts';
@@ -46,7 +46,7 @@ const CHEST_UP = 1.25;
 const IN = -0.05;
 
 /** On his way through a gate: past the event horizon, what became of him once it is known; then walking out of one. */
-type Trip = { kind: 'gone'; at: number; crossed: Crossed | null } | { kind: 'out'; run: boolean };
+type Trip = { kind: 'gone'; at: number; crossed: Crossed | null; behind: boolean } | { kind: 'out'; pace: Pace };
 
 /** The world he was last on, in this page: he comes to another through its gate, as he went into the last one. */
 let lastWorld: number | null = null;
@@ -140,9 +140,9 @@ export function CharacterLayer({
       const begin = (out: boolean) => {
         const start = g.footing === 'sgc' ? SGC_START : START;
         const m = out ? comingOut(lastEntry, g) : standing(standAt(g, start.x, start.z), start.facing);
-        const run = lastEntry?.run ?? false;
+        const pace = lastEntry?.pace ?? 'walk';
         lastEntry = null;
-        return { m, w: walkerAt(m, g, l.figure), ground: g, world: l.world, trip: out ? ({ kind: 'out', run } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
+        return { m, w: walkerAt(m, g, l.figure), ground: g, world: l.world, trip: out ? ({ kind: 'out', pace } as const) : null, held: out ? asked : null, last: now, by: r, drawn: -Infinity, key: '' };
       };
       let h = him.current;
       if (!h || h.world !== l.world) {
@@ -155,7 +155,7 @@ export function CharacterLayer({
         if (lost ? now - at > LOST : crossed === 'back' || now - at > NO_ANSWER) {
           // (The wormhole let him back out of the same gate: where he went in.)
           if (lastEntry && l.through.shared) lastEntry = { ...lastEntry, x: -lastEntry.x, vx: -lastEntry.vx };
-          h = begin(!lost && l.through.open);
+          h = begin(!lost && !h.trip.behind && l.through.open);
         }
       } else if (h.ground !== g) {
         // The screen or the ground changed: he stays if he still can.
@@ -174,7 +174,7 @@ export function CharacterLayer({
       const mine = held ? STILL : asked;
       if (trip && (h.m.z >= OUT || !l.through.open || (h.m.z > RING_FRONT && (mine.x !== 0 || mine.z !== 0)))) trip = null;
       // Out of the gate by himself; into it too, once he is halfway.
-      const input = trip ? { ...STILL, z: 1, run: trip.run } : l.through.open && h.m.z < IN && !isBehind(h.m) ? { ...mine, x: 0, z: -1 } : mine;
+      const input = trip ? { ...STILL, z: 1, pace: trip.pace } : l.through.open && h.m.z < IN && !isBehind(h.m) ? { ...mine, x: 0, z: -1 } : mine;
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const gone = Math.max(0, (now - h.last) / 1000);
       // (Nor does he go on before he can be drawn: the scene's programs are still compiling.)
@@ -190,10 +190,14 @@ export function CharacterLayer({
         }
         if (!trip && l.through.open && was.z >= IN && m.z < IN) l.through.shared?.touch('in', at);
       }
-      if (!trip && l.through.open && m.z <= THROUGH && !isBehind(m)) {
-        const left: Trip = { kind: 'gone', at: now, crossed: null };
-        lastEntry = entryOf(m, was, g, input.run);
-        void l.through.enter().then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
+      // Through it; or into its back, the end of him.
+      const behind = !trip && l.through.deadly && intoItsBack(m, input);
+      if (behind || (!trip && l.through.open && m.z <= THROUGH && !isBehind(m))) {
+        const left: Trip = { kind: 'gone', at: now, crossed: null, behind };
+        lastEntry = behind ? null : entryOf(m, was, g, input.pace);
+        const place = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP);
+        if (behind) touchHorizon(place.x, place.y);
+        void l.through.enter(behind ? place : undefined).then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
         r.hide();
         him.current = { ...h, m, w, trip: left, held, last: now, by: r };
         return;

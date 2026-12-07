@@ -1,11 +1,11 @@
 // The experimental character (docs/CHARACTER_PLAN.md): the ground he walks on and its perspective, how he moves, what the
 // player asks of him, the gate he walks through (his body: characterBody.test.ts).
 import { planetEnvironment, type Environment, type GateState } from '@stargate/shared';
-import { describe, expect, it } from 'vitest';
-import { characterGate, comingOut, crossedOf, entryOf, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { characterGate, comingOut, crossedOf, entryOf, intoItsBack, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
 import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, footingAt, groundOf, isBehind, onScreen, onSteps, scaleAt, seen, sidesAt, slopeAt, stairLine, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { MOVES, RUN, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
-import { fromKeys, fromPad, isGamepad, isHis, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
+import { MOVES, RUN, SPRINT, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
+import { Controls, fromKeys, fromPad, isGamepad, isHis, stillWalks, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
 import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
 import { groundEdge } from '../src/lib/terrain.ts';
@@ -32,7 +32,7 @@ const floor = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'floor
 const earth = (screen: Screen) => groundOf({ ...SCREENS[screen], footing: 'sgc' });
 /** Every ground of a screen that shows some (a whole ring's foot is past the bottom of a low window). */
 const grounds = (screen: Screen) => [world(screen, 'ramp').ground, world(screen, 'buried').ground, earth(screen), ...(screen === 'laptop' ? [] : [floor(screen)])];
-const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, run });
+const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, pace: run ? 'run' : 'walk' });
 /** Him after `seconds` of the same order, a beat of 60 at a time. */
 function after(m: Mover, input: Input, g: Ground, seconds: number, gravity = 1) {
   for (let t = 0; t < seconds - 1e-9; t += 1 / 60) m = moved(m, input, g, 1 / 60, gravity);
@@ -157,7 +157,7 @@ describe('his moves', () => {
   const sgc = earth('1440p');
 
   it('walks and runs the way he is asked, as far each way as diagonally, and stops', () => {
-    for (const [input, speed] of [[go(1, 0), WALK], [go(0, 1), WALK], [go(Math.SQRT1_2, Math.SQRT1_2), WALK], [go(-1, 0, true), RUN], [go(0.5, 0), WALK / 2]] as const) {
+    for (const [input, speed] of [[go(1, 0), WALK], [go(0, 1), WALK], [go(Math.SQRT1_2, Math.SQRT1_2), WALK], [go(-1, 0, true), RUN], [{ ...go(0, 1), pace: 'sprint' }, SPRINT], [go(0.5, 0), WALK / 2]] as const) {
       const m = after(standing(standAt(plain, 0, 3)), input, plain, 0.8);
       expect(Math.hypot(m.vx, m.vz)).toBeCloseTo(speed, 2);
       expect(Math.abs(turnTo(m.facing, Math.atan2(input.x, input.z)))).toBeLessThan(0.05);
@@ -415,10 +415,33 @@ describe('the gate he walks through', () => {
       walk(go(0, 1), 3, true);
       expect(m.z).toBeLessThanOrEqual(RING_BACK + 1e-6);
       expect(isBehind(m)).toBe(true);
+      // (Or the end of him, if its event horizon is there: up against it and going on, not along it, nor at the ring's stone.)
+      expect(intoItsBack(m, go(0, 1))).toBe(true);
+      expect([intoItsBack(m, STILL), intoItsBack(m, go(1, 0)), intoItsBack({ ...m, x: 2.4 }, go(0, 1)), intoItsBack({ ...m, z: -1 }, go(0, 1)), intoItsBack({ ...m, z: -0.3 }, go(0, 1)), intoItsBack({ ...m, z: 0.4 }, go(0, 1))]).toEqual([false, false, false, false, false, false]);
       walk(go(0, -1), 1.2);
       walk(go(1, 0, true), 1.6);
       walk(go(0, 1, true), 2);
       expect(m.z).toBeGreaterThan(1);
+    }
+  });
+
+  it('kills him from behind wherever he walks into the event horizon: up the steps nobody sees, or beside them', () => {
+    for (const g of [places.buried, places.ramp, places.sgc, floor('1440p')].map(boundless))
+      for (let x = -1.69; x <= 1.7; x += 0.1) {
+        let m = standing({ x, y: surfaceAt(g, x, -3.6), z: -3.6 });
+        let dead = false;
+        for (let t = 0; t < 4 && !dead; t += 1 / 60) dead = intoItsBack((m = moved(m, go(0, 1), g, 1 / 60, 1, true)), go(0, 1));
+        expect([g.footing, x, dead]).toEqual([g.footing, x, true]);
+      }
+    for (const [g, half, back] of [[places.ramp, PLATFORM.width / 2, -1.4], [places.sgc, RING_SIDE, 0]] as const) {
+      const edge = seen(g.eye, { x: half, y: surfaceAt(g, 0, back), z: back });
+      const steps = g.solids.filter((s) => s.z1 <= -0.9);
+      expect(steps.length).toBeGreaterThan(3);
+      for (const s of steps) for (const z of [s.z0, s.z1]) {
+        const p = seen(g.eye, { x: s.x1, y: s.top0, z });
+        expect(p.x).toBeLessThanOrEqual(edge.x);
+        expect(p.y).toBeGreaterThan(edge.y);
+      }
     }
   });
 
@@ -429,6 +452,9 @@ describe('the gate he walks through', () => {
       for (let t = 0; t < 4; t += 1 / 60) m = moved(m, go(0, -1), g, 1 / 60, 1, 'empty');
       expect(m.z).toBeCloseTo(FARTHEST, 2);
       expect(m.y).toBe(g.earth(m.x, m.z));
+      // And back.
+      for (let t = 0; t < 4; t += 1 / 60) m = moved(m, go(0, 1), g, 1 / 60, 1, 'empty');
+      expect(m.z).toBeGreaterThan(RING_FRONT);
     }
     for (const [from, to] of [[-0.3, RING_FRONT], [-0.55, RING_BACK]] as const) {
       let m = standing({ x: 0.4, y: 0, z: from });
@@ -452,7 +478,8 @@ describe('the gate he walks through', () => {
     const gate = (phase: GateState['phase'], iris: GateState['iris'] = null) => ({ phase, iris }) as GateState;
     const enter = () => Promise.resolve('back' as const);
     const meets = (g: GateState | null) => {
-      const { filled, open, empty } = characterGate(g, enter);
+      const { filled, open, empty, deadly } = characterGate(g, enter);
+      expect(deadly).toBe(g?.phase === 'open');
       expect(empty).toBe(!!g && !filled && g.phase !== 'opening');
       return [filled, open];
     };
@@ -504,14 +531,14 @@ describe('coming out of the next gate', () => {
       let m: Mover = { ...standing({ x: 0.83, y: surfaceAt(from, 0.83, 1.2), z: 1.2 }, Math.PI), vz: -RUN };
       let before = m;
       while (m.z > THROUGH) m = moved((before = m), go(0, -1, true), from, 1 / 60, 1, true);
-      const run = comingOut(entryOf(m, before, from, true), to);
+      const run = comingOut(entryOf(m, before, from, 'run'), to);
       expect(run.x).toBeCloseTo(-0.83, 6);
       expect(run.y).toBeCloseTo(surfaceAt(to, -0.83, THROUGH), 6);
       expect(run.z).toBe(THROUGH);
       expect(run.vz).toBeGreaterThan(RUN * 0.7);
       expect(run.grounded).toBe(true);
       const air: Mover = { ...m, x: -0.4, y: surfaceAt(from, -0.4, m.z) + 0.6, vx: 0.2, vy: 1.5, grounded: false };
-      const leapt = comingOut(entryOf(air, before, from, true), to);
+      const leapt = comingOut(entryOf(air, before, from, 'run'), to);
       expect(leapt.x).toBeCloseTo(0.4, 6);
       expect(leapt.y - surfaceAt(to, 0.4, THROUGH)).toBeCloseTo(0.6, 6);
       expect([leapt.vx, leapt.vy, leapt.grounded]).toEqual([-0.2, 1.5, false]);
@@ -532,9 +559,9 @@ describe('coming out of the next gate', () => {
 describe('what the player asks', () => {
   const pad = (axes: number[], held: Record<number, number> = {}): Pad => ({ connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: (held[i] ?? 0) > 0.5, value: held[i] ?? 0 })) });
 
-  it('takes WASD by the keys\' places, 1 long whichever way, and Shift to run', () => {
-    expect(fromKeys(new Set(['KeyW']))).toEqual(go(0, -1));
-    expect(fromKeys(new Set(['KeyS', 'ShiftLeft']))).toEqual(go(0, 1, true));
+  it('takes WASD by the keys\' places, 1 long whichever way, running, and Shift to sprint', () => {
+    expect(fromKeys(new Set(['KeyW']))).toEqual(go(0, -1, true));
+    expect(fromKeys(new Set(['KeyS', 'ShiftLeft']))).toEqual({ ...go(0, 1), pace: 'sprint' });
     const diagonal = fromKeys(new Set(['KeyD', 'KeyS']));
     expect(Math.hypot(diagonal.x, diagonal.z)).toBeCloseTo(1, 9);
     expect(fromKeys(new Set(['KeyA', 'KeyD']))).toEqual(STILL);
@@ -550,16 +577,70 @@ describe('what the player asks', () => {
     expect(half.x).toBeLessThan(0.6);
     const full = fromPad(pad([0.75, 0.75], { 7: 1 }));
     expect(Math.hypot(full.x, full.z)).toBeCloseTo(1, 6);
-    expect(full.run).toBe(true);
-    expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual(go(0, -1));
+    expect([half.pace, full.pace]).toEqual(['run', 'sprint']);
+    expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual(go(0, -1, true));
     expect(fromPad(pad([0, 0], { 0: 1 }))).toEqual({ ...STILL, jump: true });
     expect(fromPad(pad([0, 0], { 1: 1 }))).toEqual({ ...STILL, crouch: true });
     expect(fromPad({ connected: true, mapping: 'standard', axes: [], buttons: [] })).toEqual(STILL);
   });
 
   it('follows whichever asks the most', () => {
-    expect(strongest([{ ...STILL, run: true }, { ...STILL, x: 0.5, jump: true }, go(0, -1)])).toEqual({ ...go(0, -1, true), jump: true });
+    expect(strongest([{ ...STILL, pace: 'sprint' }, { ...STILL, x: 0.5, jump: true }, go(0, -1, true)])).toEqual({ ...go(0, -1), pace: 'sprint', jump: true });
     expect(strongest([])).toEqual(STILL);
+  });
+
+  it('walks once told to, until asked to sprint somewhere', () => {
+    const sprint: Input = { ...go(1, 0), pace: 'sprint' };
+    expect([go(1, 0, true), STILL, { ...STILL, pace: 'sprint' as const }, { ...sprint, crouch: true }].every((i) => stillWalks(true, i))).toBe(true);
+    expect(stillWalks(true, sprint)).toBe(false);
+    expect([STILL, sprint].some((i) => stillWalks(false, i))).toBe(false);
+  });
+
+  it('a tap of Left Alt walks or runs; Alt+Tab, another shortcut or typing changes nothing', () => {
+    const on = new Map<string, (e: object) => void>();
+    vi.stubGlobal('window', { addEventListener: (k: string, f: (e: object) => void) => on.set(k, f), removeEventListener: (k: string) => on.delete(k) });
+    vi.stubGlobal('document', { activeElement: null });
+    vi.stubGlobal('navigator', {});
+    try {
+      const c = new Controls();
+      let stopped = 0;
+      const key = (type: 'keydown' | 'keyup', code: string, more: object = {}) => on.get(type)!({ code, target: null, ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault: () => stopped++, ...more });
+      const tap = () => (key('keydown', 'AltLeft', { altKey: true }), key('keyup', 'AltLeft'));
+      key('keydown', 'KeyW');
+      expect(c.read()).toEqual(go(0, -1, true));
+      tap();
+      // (Both the press and the release kept from the browser's menu.)
+      expect([c.read(), stopped]).toEqual([go(0, -1), 2]);
+      tap();
+      expect(c.read().pace).toBe('run');
+      // D pressed before Alt is let go: his, not the address bar's.
+      key('keydown', 'AltLeft', { altKey: true });
+      stopped = 0;
+      key('keydown', 'KeyD', { altKey: true });
+      expect(stopped).toBe(1);
+      key('keyup', 'KeyW');
+      key('keyup', 'AltLeft');
+      expect(c.read()).toEqual(go(1, 0));
+      // Sprinting ends the walking, after Shift is let go too.
+      key('keydown', 'ShiftLeft');
+      expect(c.read().pace).toBe('sprint');
+      key('keyup', 'ShiftLeft');
+      expect(c.read().pace).toBe('run');
+      key('keydown', 'AltLeft', { altKey: true });
+      on.get('blur')!({});
+      key('keyup', 'AltLeft');
+      key('keydown', 'AltLeft', { altKey: true });
+      key('keydown', 'ArrowLeft', { altKey: true });
+      key('keyup', 'AltLeft');
+      key('keydown', 'AltLeft', { altKey: true, target: { tagName: 'INPUT', type: 'text' } });
+      key('keyup', 'AltLeft');
+      key('keydown', 'KeyS', { altKey: true });
+      expect(c.read()).toEqual(STILL);
+      c.dispose();
+      expect(on.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('listens to gamepads alone, not to flight sticks and throttles', () => {

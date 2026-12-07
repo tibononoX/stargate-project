@@ -103,8 +103,12 @@ figure, his gait and his drawing are our own code.
 - **Out at the same place of the other gate** (`crossing.ts` comingOut): as far from its middle, on the other side of it
   (one goes in with one's back to the viewer and comes out facing), as high if he jumped in, as fast.
 - **A few metres behind the gate** (4 m): round the ring, or through it while it is empty (not as a wormhole forms, nor
-  with its iris shut), as far as there is land (not the sea, nor a cave's wall). The gate hides him there. From behind, an
-  open gate is a wall. Where a narrow window shows no way back round Earth's ramp or a platform, the ring stays shut.
+  with its iris shut), as far as there is land (not the sea, nor a cave's wall). The gate hides him there. Walking
+  into an open gate from behind kills him (the owner's rule), iris or not: the server's `gate:enter` with `behind`.
+  Behind the ramp and the platforms are steps up to it (`ground.ts` stepsBehind), not drawn: the deck hides them. Where a
+  narrow window shows no way back round Earth's ramp or a platform, the ring stays shut.
+- **Walk, run, sprint** (`controls.ts`): he runs (3.8 m/s); Left Alt tapped (the left bumper) walks, and again runs; Shift
+  held (the right trigger) sprints (6.2 m/s), and ends the walking. Alt counts as it is let go, so Alt+Tab changes nothing.
 - **The scene viewer's button**, on the render's right edge: the character on or off.
 
 ## Left out for now

@@ -28,7 +28,7 @@ export function stateOf(m: Mover, asked: Input, g: Ground, figure: Figure = 'man
     facing: held(m.facing, 4),
     goX: aside ? 0 : held(asked.x, 1),
     goZ: below ? 0 : held(asked.z, 1),
-    run: asked.run,
+    pace: asked.pace,
     jump: asked.jump,
     crouch: asked.crouch,
     figure,
@@ -46,7 +46,7 @@ const STEADY = 400;
 export function worthSaying(last: CharacterState | null, now: CharacterState, since: number): boolean {
   if (!last) return true;
   if (since < SOONEST) return false;
-  if (last.run !== now.run || last.jump !== now.jump || last.crouch !== now.crouch || last.figure !== now.figure) return true;
+  if (last.pace !== now.pace || last.jump !== now.jump || last.crouch !== now.crouch || last.figure !== now.figure) return true;
   if (Math.hypot(last.goX - now.goX, last.goZ - now.goZ) > 0.08 || (last.goX === 0 && last.goZ === 0) !== (now.goX === 0 && now.goZ === 0)) return true;
   if ((last.vy === 0 && last.over === 0) !== (now.vy === 0 && now.over === 0)) return true;
   if (now.vx !== 0 || now.vz !== 0 || now.over !== 0) return since >= STEADY;
@@ -56,7 +56,7 @@ export function worthSaying(last: CharacterState | null, now: CharacterState, si
 /** Another's character as this page moves him; `x`, `y`, `z` how far from there he is still shown, eased out; `quiet`: how long since the last news of him, s. */
 export type Other = { m: Mover; w: Walker; asked: Input; x: number; y: number; z: number; quiet: number };
 
-const askedOf = (s: CharacterState): Input => ({ x: s.goX, z: s.goZ, run: s.run, jump: s.jump, crouch: s.crouch });
+const askedOf = (s: CharacterState): Input => ({ x: s.goX, z: s.goZ, pace: s.pace, jump: s.jump, crouch: s.crouch });
 function moverOf(s: CharacterState, g: Ground): Mover {
   const grounded = s.over === 0 && s.vy === 0;
   // (In the air, he has jumped already: what is still held doesn't make him jump again.)

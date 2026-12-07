@@ -7,7 +7,7 @@ import { forgetOthers, onOthers, otherAt, otherIds, otherMoved, otherNews, other
 
 const big = groundOf({ gate: { cx: 1259, top: 78, size: 650 }, footing: 'sgc', view: { width: 2518, height: 1298 } });
 const small = groundOf({ gate: { cx: 683, top: 39, size: 650 }, footing: 'sgc', view: { width: 1366, height: 800 } });
-const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, run });
+const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, pace: run ? 'run' : 'walk' });
 const jump = (i: Input): Input => ({ ...i, jump: true });
 
 /** One player's page, and another's that hears of him `late` s after: each beat, where he is and where he is shown. */
@@ -102,7 +102,7 @@ describe("another player's character", () => {
 
   it('stops where he is when no more is heard of him on his way, still crouched if he was', () => {
     const free = boundless(big);
-    const running = { ...stateOf(start, STILL, big), goX: -1, vx: -5, run: true };
+    const running = { ...stateOf(start, STILL, big), goX: -1, vx: -5, pace: 'sprint' as const };
     for (const crouch of [false, true]) {
       let o = otherAt({ ...running, crouch }, free);
       const xs: number[] = [];

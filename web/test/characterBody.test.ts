@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BODY, BONES, BUILDS, CHEST, HEAD, JOINTS, TAIL, armBones, carried, gaitOf, legBones, rocker, walkerAt, walked, type Walker } from '../src/lib/character/body.ts';
 import { CORNER, figure } from '../src/lib/character/figure.ts';
 import { groundFor, groundOf, standAt, surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { RUN, STILL, WALK, moved, standing, type Input, type Mover } from '../src/lib/character/moves.ts';
+import { RUN, SPRINT, STILL, WALK, moved, standing, turnTo, type Input, type Mover } from '../src/lib/character/moves.ts';
 import { buildMount, PLATFORM } from '../src/lib/mount.ts';
 
 const view = { width: 2518, height: 1298 };
@@ -41,7 +41,7 @@ function sole(w: Walker, side: 0 | 1) {
   return [carried(w.bones, b.foot, [x, 0, -BODY.heel]), carried(w.bones, b.foot, [x, 0, BODY.ball]), carried(w.bones, b.toes, [x, 0, BODY.toe])];
 }
 const lowest = (w: Walker, side: 0 | 1) => sole(w, side).reduce((a, b) => (b[1] < a[1] ? b : a));
-const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, run });
+const go = (x: number, z: number, run = false): Input => ({ ...STILL, x, z, pace: run ? 'run' : 'walk' });
 
 describe('his body', () => {
   it('stands 1.80 m tall, his soles on the ground, his bones joined', () => {
@@ -65,11 +65,11 @@ describe('his body', () => {
     expect(120 / walk.period).toBeCloseTo(113.7, 0);
     expect(walk.duty).toBeGreaterThan(0.58);
     expect(walk.run).toBe(0);
-    const run = gaitOf(RUN);
+    const run = gaitOf(5);
     expect(120 / run.period).toBeCloseTo(172, 0);
     expect(run.duty).toBeLessThan(0.3);
     expect(run.run).toBe(1);
-    for (let v = 0.1; v < 6; v += 0.1) expect(gaitOf(v).stride / gaitOf(v).period).toBeCloseTo(v, 6);
+    for (let v = 0.1; v < 7; v += 0.1) expect(gaitOf(v).stride / gaitOf(v).period).toBeCloseTo(v, 6);
   });
 
   it('rolls over his sole without sinking in the ground', () => {
@@ -83,9 +83,9 @@ describe('his body', () => {
     expect(rocker(0)).toEqual({ ahead: 0, up: BODY.ankle, bend: 0 });
   });
 
-  for (const [name, run, speed] of [['walking', false, WALK], ['running', true, RUN]] as const)
+  for (const [name, run, speed] of [['walking', false, WALK], ['running', true, RUN], ['sprinting', 'sprint', SPRINT]] as const)
     it(`keeps a foot where it was put while ${name}, and neither over nor under the ground`, () => {
-      const frames = film(at(floor, run ? -7 : -5, 4, Math.PI / 2), [[go(1, 0, run), run ? 2.6 : 5]], floor).slice(60);
+      const frames = film(at(floor, run ? -7 : -5, 4, Math.PI / 2), [[{ ...go(1, 0, !!run), ...(run === 'sprint' ? { pace: run } : {}) }, run ? 2.6 : 5]], floor).slice(60);
       let slid = 0;
       let off = 0;
       let touched = 0;
@@ -105,7 +105,7 @@ describe('his body', () => {
     });
 
   it('moves smoothly: no part of him jumps, whatever he is asked', () => {
-    const orders: [Input, number][] = [[go(1, 0), 1.3], [go(1, 0, true), 1], [go(-1, 0, true), 1.2], [go(0, 1), 0.7], [STILL, 0.8], [go(0, -1), 0.4], [go(-0.7, 0.7, true), 0.9], [go(1, 0), 0.6], [go(0.2, 0), 1], [STILL, 1]];
+    const orders: [Input, number][] = [[go(1, 0), 1.3], [go(1, 0, true), 1], [{ ...go(1, 0), pace: 'sprint' }, 0.7], [{ ...go(-1, 0), pace: 'sprint' }, 1], [go(1, 0, true), 0.7], [go(-1, 0, true), 1.2], [go(0, 1), 0.7], [STILL, 0.8], [go(0, -1), 0.4], [go(-0.7, 0.7, true), 0.9], [go(1, 0), 0.6], [go(0.2, 0), 1], [STILL, 1]];
     const frames = film(at(floor, -3, 4), orders, floor);
     let worst = 0;
     for (let i = 1; i < frames.length; i++) {
@@ -113,8 +113,10 @@ describe('his body', () => {
       for (const side of [0, 1] as const) {
         const [p, q] = [frames[i - 1]!.w.feet[side], frames[i]!.w.feet[side]];
         const moved = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
-        // A swinging foot goes at most some three and a half times as fast as he does.
-        worst = Math.max(worst, moved - (3.6 * Math.max(speed, 1.4)) / 60);
+        // A swinging foot goes at most some three and a half times as fast as he does, or did 0.05 s ago (braking hard to turn back), and swings round with him, half a metre out.
+        const before = frames[Math.max(0, i - 3)]!.m;
+        const round = Math.abs(turnTo(frames[i - 1]!.m.facing, frames[i]!.m.facing)) * 0.5;
+        worst = Math.max(worst, moved - round - (3.6 * Math.max(speed, Math.hypot(before.vx, before.vz), 1.4)) / 60);
       }
       const [h, k] = [frames[i - 1]!, frames[i]!].map((f) => carried(f.w.bones, HEAD, JOINTS.head));
       expect(Math.hypot(h![0] - k![0], h![1] - k![1], h![2] - k![2])).toBeLessThan(0.03 + (1.6 * Math.max(speed, 1)) / 60);
@@ -216,7 +218,7 @@ describe('his body', () => {
       expect(air.length).toBeGreaterThan(40);
       const gap = (f: Frame) => Math.abs(f.w.feet[0].x - f.w.feet[1].x);
       const widest = Math.max(...air.map(gap));
-      if (input.run) expect(widest).toBeGreaterThan(0.6);
+      if (input.x > 0 && input.pace === 'run') expect(widest).toBeGreaterThan(0.6);
       if (input === STILL) expect(widest).toBeLessThan(0.3);
       for (let i = 1; i < frames.length; i++) {
         const [a, b] = [frames[i - 1]!, frames[i]!];

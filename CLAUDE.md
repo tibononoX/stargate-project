@@ -556,7 +556,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       request, 2026-12-06; Settings > Experimental, off by default; a man or a woman, settings `figure`): ground.ts (the
                       ground in front of the gate in metres, the ring the ruler, seen as lib/mount.ts VIEW sees it: `eyeOf`,
                       `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
-                      another size; 4 m behind the gate, `farAt`, `isBehind`), moves.ts (pure: walk, run, jump, crouch; the ring,
+                      another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
                       web/character.html, src/tuner/CharacterTuner.tsx, not built), controls.ts (keys by their place, `standard` gamepads
                       only, never while typing), body.ts (bones, gait, feet that stay put; `BUILDS` his and her measures, her lengths
@@ -564,7 +564,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       layer of the scene's canvas each, in order of depth: Surface `order`; behind the gate, under it), light.ts (their
                       light), glShadow.ts (their shadows under the sun, from a depth map each), crossing.ts (into the open
                       event horizon and out of the next gate at the same place, mirrored, `comingOut`, by the server's `gate:enter`
-                      rules: one-way, else he is lost; everyone hears the same whoosh and sees the ripple: `gate:touch`,
+                      rules: one-way, else he is lost, as into an open one's back, `intoItsBack`; everyone hears the same whoosh and sees the ripple: `gate:touch`,
                       CueMessage `at`, `by`), the near weather drawn over them (PlanetScene `peopled`),
                       others.ts + features/OtherCharacters.tsx (the other players' on the planet, for those who have theirs on,
                       names over their heads: each page tells the server `character:move` when what its own does changes, the

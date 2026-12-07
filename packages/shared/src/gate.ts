@@ -127,7 +127,8 @@ export type GateEvent =
   /** The red button. `canCloseInbound`: the player came through this wormhole, so may close it from here. */
   | { readonly type: 'pressActivate'; readonly planetId: number; readonly canCloseInbound?: boolean }
   | { readonly type: 'toggleIris'; readonly planetId: number }
-  | { readonly type: 'enterWormhole'; readonly planetId: number }
+  /** `behind`: into the back of the event horizon, which kills, whichever way the wormhole goes. */
+  | { readonly type: 'enterWormhole'; readonly planetId: number; readonly behind?: boolean }
   /** Only plays due deadlines. */
   | { readonly type: 'tick' };
 
@@ -453,7 +454,7 @@ class Run {
       case 'toggleIris':
         return this.toggleIris(current);
       case 'enterWormhole':
-        return this.enterWormhole(current);
+        return this.enterWormhole(current, event.behind === true);
     }
   }
 
@@ -609,10 +610,10 @@ class Run {
     return DONE;
   }
 
-  private enterWormhole(current: GateState): Outcome {
+  private enterWormhole(current: GateState, behind: boolean): Outcome {
     if (current.phase !== 'open' || current.peer === null) return ignored('no_wormhole');
     const from = current.planetId;
-    if (current.direction === 'inbound') {
+    if (current.direction === 'inbound' || behind) {
       this.cue(from, 'death', this.now, { actor: true });
       this.cue(from, 'travelWormhole');
       return { kind: 'wrongWay' };

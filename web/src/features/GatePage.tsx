@@ -1,6 +1,6 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
 // the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
-import type { Rgb } from '@stargate/shared';
+import type { OnHorizon, Rgb } from '@stargate/shared';
 import { useEffect, useState } from 'react';
 import { characterGate, crossedOf } from '../lib/character/crossing.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
@@ -23,7 +23,7 @@ import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
 
 /** The experimental character has walked into the event horizon: as a click on it. */
-const stepThrough = () => send('gate:enter', {}).then(crossedOf);
+const stepThrough = (behind?: OnHorizon) => send('gate:enter', behind ? { at: behind, behind: true } : {}).then(crossedOf);
 
 export function GatePage() {
   const planet = useStore(currentPlanet);

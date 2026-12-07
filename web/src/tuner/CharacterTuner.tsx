@@ -19,10 +19,12 @@ const GROUPS: { title: string; sliders: Slider[] }[] = [
     title: 'Speeds',
     sliders: [
       { key: 'walk', label: 'Walk', min: 0.8, max: 3, step: 0.05, unit: 'm/s', hint: 'a brisk walk is 1.7' },
-      { key: 'run', label: 'Run', min: 2.5, max: 8, step: 0.1, unit: 'm/s', hint: 'a fit person over a short way: 5 to 6' },
+      { key: 'run', label: 'Run', min: 2, max: 6, step: 0.1, unit: 'm/s', hint: 'jogging is 3 to 4' },
+      { key: 'sprint', label: 'Sprint', min: 3.5, max: 9, step: 0.1, unit: 'm/s', hint: 'a fit person over a short way: 6 to 7' },
       { key: 'crouch', label: 'Crouched', min: 0.3, max: 2, step: 0.05, unit: 'm/s' },
       { key: 'stepsWalk', label: 'Walking on steps', min: 0.2, max: 1, step: 0.01, unit: 'of it' },
       { key: 'stepsRun', label: 'Running on steps', min: 0.2, max: 1, step: 0.01, unit: 'of it' },
+      { key: 'stepsSprint', label: 'Sprinting on steps', min: 0.2, max: 1, step: 0.01, unit: 'of it' },
     ],
   },
   {
@@ -69,6 +71,8 @@ function worlds(): World[] {
 function load(): Moves {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, unknown> | null;
+    // (Kept before there was a sprint: its run was one.)
+    if (saved && !('sprint' in saved)) for (const k of ['run', 'stepsRun']) delete saved[k];
     return { ...MOVES_DEFAULTS, ...(Object.fromEntries(Object.entries(saved ?? {}).filter(([k, v]) => k in MOVES_DEFAULTS && typeof v === 'number')) as Partial<Moves>) };
   } catch {
     return { ...MOVES_DEFAULTS };
@@ -139,12 +143,12 @@ export function CharacterTuner() {
           gl
           weather="clear"
           show={{ chevrons: open ? 7 : 0, lock: open, open }}
-          character={{ filled: open, open, empty: !open, enter: () => Promise.resolve('back') }}
+          character={{ filled: open, open, empty: !open, deadly: open, enter: (behind) => Promise.resolve(behind ? 'lost' : 'back') }}
         />
       </div>
       <div style={{ width: PANEL, padding: '14px 16px', overflowY: 'auto', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>
         <h1 style={{ fontSize: 16, margin: '0 0 4px' }}>How the character moves</h1>
-        <p style={{ margin: '0 0 12px', color: '#9aa0aa' }}>Play while you tune: WASD, Shift, Space, C, or a controller. Changes show live and are kept in this browser; one changed from the game&apos;s is marked •.</p>
+        <p style={{ margin: '0 0 12px', color: '#9aa0aa' }}>Play while you tune: WASD, Left Alt, Shift, Space, C, or a controller. Changes show live and are kept in this browser; one changed from the game&apos;s is marked •.</p>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
           <button type="button" onClick={() => void copy()}>
             Copy settings
@@ -168,7 +172,7 @@ export function CharacterTuner() {
         </Row>
         <label style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
           <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
-          The gate open (through it, he comes back out of it)
+          The gate open (through it, he comes back out of it; from behind, it kills him)
         </label>
         <Row label="Character">
           <select value={figure} onChange={(e) => setSettings({ figure: e.target.value as Figure })} style={{ width: '100%' }}>

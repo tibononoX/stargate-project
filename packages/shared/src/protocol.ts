@@ -20,6 +20,8 @@ export type Figure = (typeof FIGURES)[number];
  * what he is asked to do (`goX`, `goZ` the way to go, 1 long at most; what is held down) and who he is. The other pages go on from
  * there by the same rules, so it is sent when that changes, not at every step. The server passes it on and keeps nothing.
  */
+export const PACES = ['walk', 'run', 'sprint'] as const;
+export type Pace = (typeof PACES)[number];
 export const characterState = z.strictObject({
   x: within(-60, 60),
   z: within(-5, 12),
@@ -30,7 +32,7 @@ export const characterState = z.strictObject({
   facing: within(-4, 4),
   goX: within(-1, 1),
   goZ: within(-1, 1),
-  run: z.boolean(),
+  pace: z.enum(PACES),
   jump: z.boolean(),
   crouch: z.boolean(),
   figure: z.enum(FIGURES),
@@ -51,8 +53,8 @@ export const clientEvents = {
   'gate:queue': z.strictObject({ glyphs: z.array(z.number().int()).max(7) }),
   'gate:activate': z.strictObject({}),
   'gate:iris': z.strictObject({}),
-  /** `at`: where on the event horizon it was clicked (a character's is said by `gate:touch`). */
-  'gate:enter': z.strictObject({ at: onHorizon.optional() }),
+  /** `at`: where on the event horizon it was clicked (a character's is said by `gate:touch`). `behind`: a character walked into its back, which kills. */
+  'gate:enter': z.strictObject({ at: onHorizon.optional(), behind: z.literal(true).optional() }),
   /**
    * A character steps into the event horizon (past turning back), or out of it on the world he has come to: the players
    * there hear him and see it ripple then, where he does.
