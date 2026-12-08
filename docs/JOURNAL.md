@@ -1,0 +1,68 @@
+# Journal
+
+What was done on the rebuild, day by day: the highlights, for the owner to read. Started 2026-12-08 at the owner's request; the first five days
+were written from the git history. One entry is added at the end of each day, at the bottom.
+
+A day runs from one morning to the next: work done after midnight belongs to the evening before it.
+
+How to write an entry: what a player or the owner would notice, in plain words, a line each; then problems, decisions and what is still open.
+The details are in the plans beside this file and in the commits.
+
+## Thursday 3 December 2026: the rebuild starts, and the planets come alive
+
+- **The whole game rebuilt in one afternoon**: the dialling rules, the database, accounts, the gates run by the server, chat and travel,
+  with the live app's gate art, layout and sounds. The old app is kept in `legacy/`.
+- **The test site is up**, with a copy of the live site's 235 planets.
+- **Real landscapes**: biomes, trees, mountains, day and night, and a planet editor. Gates stand on a platform or sunk in the ground.
+- **The first weather**: rain, storms, fog, snow, dust and ash, puddles that fill and dry, snow that settles and melts.
+- **The event horizon ripples**, tuned by the owner on its own page, and ripples where it is clicked.
+- **In the sky**: gas giants, eclipses and planetshine.
+- Also: an Android app, the planet details panel, a search in the address book, the scene viewer.
+- **Problem**: a small fix pushed to the live app made the server build it and run out of memory. Questline was down for about 15 minutes.
+
+## Friday 4 December 2026: skies, accounts and speed
+
+- **A believable sun and sky**: the sun and the moons follow real paths, gas giants move and have rings, eclipses dim the day.
+- **Alien biomes**, fireflies, and plants that light up at dusk.
+- **Accounts**: password recovery by email, admins and a super admin, a full planet editor, one seed of its own for each planet.
+- **The legal page**: credits, licences, privacy, terms.
+- **Speed**: a frame rate limit, a performance log, a bench to measure every biome, and the night slowdown in Firefox fixed.
+- **Into the night**: all the land redone, with new biomes and seasons, drawn by the graphics card.
+- Also: the address book redrawn, the site's text in Exo 2, puddles that follow the ground's relief.
+
+## Saturday 5 December 2026: star systems, and the planets are heard
+
+- **Every planet has a real star system**, made from its seed: every kind of star, physically possible orbits, years and seasons.
+- **The canon worlds of the series** are in the game, with their own addresses. Very rare gates stand under the sea or in caves.
+- **Nearly all the scene is drawn by the graphics card**: sky, ground, weather, gate, and lights that bloom.
+- **The planets have their own sound**, all of it made by code: wind, rain, thunder worked out as real thunder is, animals, water, lava, caves,
+  the deep sea. The gate is heard through each place's air and echo.
+- **Clouds that rise** into towers, lava rivers and lakes, smoke, steam and hot springs.
+
+## Sunday 6 December 2026: weather, the sea, and 21,376 stargates
+
+- **The weather, far deeper**: clouds among the mountains, storms with a strength of their own on each world, lightning in cells, hail, ice and
+  floods, plants bending in the wind, skies that light the land at dawn and dusk.
+- **The sea**: real waves breaking on the beach, as they are heard to.
+- **Hidden worlds**: 21,376 stargates in the Milky Way, found by dialling their address.
+- **The star system map**, live, every body clickable; then the **galaxy map** and the **galaxy explorer**.
+- **A character to walk about with** (experimental): walking, jumping, climbing, seen by other players, through the gate, with
+  footsteps for every ground. The SGC's ramp stands at Earth's gate.
+- **The first load no longer freezes**, and the sound costs two to four times less.
+- Also: the real Earth and Solar System, the hub with every tool (admins only), the sounds of animals, plants and water all remade.
+
+## Monday 7 December 2026: the DHD, the kawoosh, and light
+
+- **The show's DHD**: as the dialling panel and standing by the gate, its symbols where they are on the prop. Earth dials on the SGC's keyboard.
+- **The wormhole opens and closes as in the show**: the flecks, the white, the kawoosh, the closing, timed on the sound and tuned by the owner.
+  The kawoosh kills, and leaves only smoking boots.
+- **The open event horizon redone** from the show's clips.
+- **The gate lights what is round it**: the event horizon, the kawoosh and the chevrons, on the land, the ramp and the gate room.
+- **The character moves as real people were recorded to**, his feet holding the ground.
+- **Violent storms**, with squalls heard coming, and thunder measured on 66 real strikes.
+- **The weather forecast and the planet's info** beside the open DHD, which shows only its keys, bigger, in a lower drawer. The planet's name and time are
+  small, at the bottom right.
+- **Rain, snow and hail cost the graphics card five times less.**
+- **Problem**: building the test site froze the server for about 20 minutes, the live site with it. **Solved**: GitHub builds the site now, and the
+  server only downloads it.
+- **Still open**: our own 3D Stargate, built this evening, is being put into the game in place of the old drawing.

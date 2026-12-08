@@ -55,6 +55,8 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 - One phase of `docs/REBUILD_PLAN.md` at a time; don't start the next one without an OK. Mark a phase done in the plan when it is.
   Work planned but not started, or put off by the owner, is in `docs/BACKLOG.md` (what it is, where it was planned,
   why it waits); an item leaves it when its work starts.
+- **The journal** (the owner's request, 2026-12-08): at the end of each day, its highlights go in `docs/JOURNAL.md`, at the bottom, in plain words; a day left out is
+  written first thing the next one, from the git history of every branch.
 - Ask before adding any dependency outside the plan's stack (TypeScript, Express 5, zod, helmet, express-rate-limit, argon2,
   better-sqlite3, socket.io, React 19, Vite 8, zustand, Vitest, supertest, tsx).
 - `npm run check` must pass before saying work is done. Every rule and route comes with tests.
