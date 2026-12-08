@@ -1,18 +1,18 @@
 // How the SGC's keyboard is seen as the dialling panel (features/KeyboardFace.tsx): on a desk, by someone sitting at it, the gate room before
 // them; on a phone from nearly above. Which keyboard a window has (lib/keyboard/layout.ts), how big, and the address book on its left. Pure.
 import { posed, poseFrom, type Pose } from '../dhd/pose.ts';
-import { BESIDE, PHONE, TAB, bookIn, type Book, type Spot } from '../dhd/view.ts';
+import { BESIDE, LOWER, PHONE, TAB, bookIn, sideIn, type Book, type Spot } from '../dhd/view.ts';
 import type { Rect } from '../glSurface.ts';
 import { KEY_M, boardOf, type Board, type BoardKind, type Cap } from './layout.ts';
 import { capSpot, caseOutline } from './mesh.ts';
 
 type V3 = readonly [number, number, number];
 
-/** The panel: which keyboard, its height (px: the desk's), how it is seen, the drawing's box, where the desk ends (m), the address book (null: over it), and how big the SGC's display of the address is while it is up (app.css --sgc-display; 0: gone). */
-export type BoardPanel = { kind: BoardKind; width: number; height: number; pose: Pose; box: Rect; deskBack: number; book: Book | null; display: number };
+/** The panel: which keyboard, its height (px: the desk's), how it is seen, the drawing's box, where the desk ends (m), the address book (null: over it), the planet's panel on the other side (null: no room), and how big the SGC's display of the address is while it is up (app.css --sgc-display; 0: gone). */
+export type BoardPanel = { kind: BoardKind; width: number; height: number; pose: Pose; box: Rect; deskBack: number; book: Book | null; side: Book | null; display: number };
 
-/** The whole keyboard where its keys are at least this wide, px, its main block where they are; never wider than that. */
-const KEYS = { whole: 35, main: 34, most: 58 } as const;
+/** The whole keyboard where its keys would be at least this wide, px, its main block where they would; never wider than that; `least`: as small as a lower drawer (lib/dhd/view.ts `LOWER`) makes them. */
+const KEYS = { whole: 35, main: 34, most: 58, least: 33 } as const;
 /** The address book's share of the window, at most so many px kept for it (it takes more where there is more). */
 const BOOK = { share: 0.26, kept: 400 } as const;
 /** The SGC's display (app.css .displayContainer): how tall it is, px, and how far from the window's top, of its height. */
@@ -58,8 +58,13 @@ export function boardPanel(width: number, height: number): BoardPanel {
   // The whole of it, else its main block; its symbols alone where theirs would be bigger than keys that small.
   const [whole, main, pad] = [fit('full', wide, tall), fit('main', wide, tall), fit('pad', wide, tall)];
   const f = phone ? pad : whole.key >= KEYS.whole ? whole : main.key >= KEYS.main || main.key >= pad.key ? main : pad;
-  // The drawer is as tall as it must be.
-  const tallness = Math.round(f.focal * (f.at.y1 - f.at.y0)) + over + under;
+  // The drawer is as tall as it must be; on a computer lower, as the DHD's is, but for a low window's.
+  const deep = f.at.y1 - f.at.y0;
+  if (!phone) {
+    const lower = Math.max(LOWER * (f.focal * deep + over + under), Math.min(290, 0.66 * height));
+    f.focal = Math.min(f.focal, Math.max((lower - over - under) / deep, (f.focal * KEYS.least) / f.key));
+  }
+  const tallness = Math.round(f.focal * deep) + over + under;
   const half = (f.focal * (f.at.x1 - f.at.x0)) / 2;
   // In the middle, or as near to it as the address book lets it be.
   const cx = Math.max(width / 2, left + ROOM.side * (phone ? 0 : 1) + half);
@@ -72,7 +77,7 @@ export function boardPanel(width: number, height: number): BoardPanel {
     if (posed(pose, [0, 0, m])[1] < 0) a = m;
     else b = m;
   }
-  return { kind: f.kind, width, height: tallness, pose, box: { x: 0, y: 0, w: width, h: tallness }, deskBack: b, book: phone ? null : bookIn(cx - half, nav), display: phone ? 0 : Math.min(1, (height * (1 - DISPLAY.from) - tallness - 6) / DISPLAY.tall) };
+  return { kind: f.kind, width, height: tallness, pose, box: { x: 0, y: 0, w: width, h: tallness }, deskBack: b, book: phone ? null : bookIn(cx - half, nav), side: phone ? null : sideIn(width, width - cx - half, height - tallness), display: phone ? 0 : Math.min(1, (height * (1 - DISPLAY.from) - tallness - 6) / DISPLAY.tall) };
 }
 
 /** A key's button over it. */

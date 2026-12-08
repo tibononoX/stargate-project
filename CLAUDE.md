@@ -10,6 +10,7 @@ its land redone from the far ranges to the near hills, the old seeded hills and 
 behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
 and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
+and the line over the gate says only what happens there: the planet's name and time are small in the window's bottom right corner (2026-12-08, features/Dhd.tsx `whereabouts`);
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
 Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
 and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
@@ -36,6 +37,8 @@ The open event horizon (the owner's request, 2026-12-07; eventHorizon.ts): water
 Its bubbles are merged into one mass, one pattern running over them all (vortex.ts `merge`), detailed as the open surface is, of the same fine water (`SLOPED`) catching the light inside it. It gives off its own light, as the event horizon does: never see-through, never lit from outside.
 Behind it the disc is never still: its flakes churn, its fabric trembles, and the flecks it began with are back, dense, denser at the ring, the tops of the surface's own waves (`stirAt`), from the moment the disc is all white.
 Closing, as in the owner's clip of the show (`whitenAt`): its glints gather, in arcs round the middle, the light there overexposes, and its white runs out to the ring, its edge uneven, its light spilling over a paling, crinkling blue; all white, then it tears. No flecks, no turbulence before the white (tried, refused).
+The gate lights what is round it (the owner's request, 2026-12-08, with a clip and pictures of the show; lib/gateSpill.ts): the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit;
+the kawoosh floods the place blue, once up and once down; the chevrons warm what is by them; violet-blue, strong at night, faint by day. Never a flicker of the whole view (photosensitive players).
 It kills the character it catches, and only their smoking boots are left there;
 nobody steps through until it is back in (4 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded, the opening's and the closing's (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
@@ -366,7 +369,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       on the beat, only when something moved), earthMap.ts (Earth's coasts); nothing of it kept in the browser; planetDetails.ts + features/PlanetDetails.tsx (the planet info
                       panel: About first (a canon world's description, then planetStory.ts: the planet in plain words,
                       its land, air, sun and sky, days and seasons, size, aurorae, life, what is unusual), then the
-                      overview, the world, the air, the star system, the gate; `worldOf`: Earth's from solar.ts); sections.ts + features/Section.tsx (the settings' sections, nested, open or closed as last left in
+                      overview, the world, the air, the star system, the gate; `worldOf`: Earth's from solar.ts; on the open DHD's right, `PlanetSide`, the picked address's world a tab beside it; in the menu where there is no room,
+                      the store's `planetDocked`; over it the weather now and to come, the owner's request, 2026-12-08: forecast.ts (pure: spells from the
+                      server's time, so it comes true; short ones told together, never a storm), features/Forecast.tsx, WeatherIcon.tsx); sections.ts + features/Section.tsx (the settings' sections, nested, open or closed as last left in
                       this browser: key `sectionsOpen`, on /legal); features/SessionLogPanel.tsx (Settings > Display: on/off, mark, save/delete each kept session),
                       features/PerfOverlay.tsx (the log's figures and a minute's graph in the counter's corner);
                       scripts/bench/sessionlog.mjs reads a saved log; svgImage.ts (shapes drawn once as a data:
@@ -393,7 +398,10 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       among.ts (what hangs among the ranges, each at its distance, drawn between the land's layers: cloud along the
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
                       `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),
-                      gateLight.ts (the gate's stone darkened by the hour; chevron and event-horizon light cast on the ground),
+                      gateLight.ts (the gate's stone darkened by the hour, `stoneLit` by its own lights at night; without the graphics card, the light cast on the ground),
+                      gateSpill.ts + glSpill.ts (the gate's light on all that is round it, in metres: `discOn`, vortex.ts `plumeLamp`, the waves' picture `Waves`; added to what is
+                      already drawn, its own colour found from the light it is in, nothing drawn twice: LandRenderer `spill`, SceneItem `spill`, the `spill` pass; things by where their foot is, FS_LAND u_pass 3),
+                      glRoom.ts + features/GateRoom.tsx (the same on Earth's plain wall, which dims a little), glRamp.ts `drawShine` (on the ramp),
                       horizonGlow.ts (the event horizon's light measured from its surface: colour and flicker; none past a shut
                       iris, `irisOver`), gateShine.ts (the gate's lights as lamps in metres, on the characters and Earth's ramp),
                       sunShimmer.ts (the low sun flattened by refraction, its edges rippling and pinched by the air
@@ -648,7 +656,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       only where the card doesn't draw):
                       layout.ts (its measures, read off the owner's photograph: `HEAD`, `OVAL`; `dhdKeys`: two rings of 19 as on the
                       prop, `PROP`: each symbol's place and turn; a planet's own symbol in the point of origin's place), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
-                      dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: seen standing at it, from above on a phone; the buttons' shapes), symbols.ts
+                      dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: the panel shows its dial alone, keys and dome, filling the drawer, the owner's request, 2026-12-08: mesh.ts
+                      `dial`; seen standing at it, from above on a phone; `LOWER`: the drawer low enough to see the gate over it; `sideIn` the planet's panel; the buttons' shapes), symbols.ts
                       (`KeySymbol`: a letter or a path; the font's outlines made solid), look.ts (what is lit, its light),
                       glDhd.ts (a layer of the scene's canvas, drawn only as something of it changes); test/dhd.test.ts;
                       place.ts + features/DhdStands.tsx (the one standing in front of the gate, on every world that dials with one: its

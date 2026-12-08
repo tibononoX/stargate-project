@@ -25,6 +25,7 @@ import {
   afterPress,
   applyGateState,
   applySnapshot,
+  destinationOf,
   dhdButton,
   dhdGlyphs,
   initialUi,
@@ -329,6 +330,15 @@ describe('panels', () => {
   });
 });
 
+describe("the planet's panel", () => {
+  it('shows the planet whose address is picked too, unless it is the one we are on', () => {
+    expect(destinationOf(PLANETS, 'MNOPQRA', EARTH.id)).toBe(CHULAK);
+    expect(destinationOf(PLANETS, 'MNOPQR', CHULAK.id)).toBeUndefined();
+    expect(destinationOf(PLANETS, 'MNOPQ', EARTH.id)).toBeUndefined();
+    expect(destinationOf(PLANETS, '', EARTH.id)).toBeUndefined();
+  });
+});
+
 describe('address book', () => {
   it('sorts by name, ignoring case, and filters one-way and unreachable addresses', () => {
     const tollan = planet(3, 'Tollan', 'FgakKR', 'B');
@@ -508,13 +518,14 @@ describe('gate drawing helpers', () => {
     expect(wormholeVisible({ ...gate, phase: 'open' })).toBe(true);
   });
 
-  it('writes the headline as the live app does', () => {
+  it('writes the headline as the live app does, but only while something happens', () => {
     const gate = restingGate(planetInfo(EARTH));
-    expect(topInfo({ ...gate, aborting: true, direction: 'outbound', phase: 'failing' }, EARTH, PLANETS)).toEqual({ text: 'ABORTING SEQUENCE', kind: 'abort' });
-    expect(topInfo(gate, EARTH, PLANETS)).toEqual({ text: 'Current planet: Earth', kind: 'planet' });
-    expect(topInfo({ ...gate, direction: 'inbound', phase: 'dialing' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD INCOMING', kind: 'offworld' });
-    expect(topInfo({ ...gate, direction: 'inbound', phase: 'open' }, EARTH, PLANETS)).toEqual({ text: 'OFFWORLD WORMHOLE', kind: 'offworld' });
-    expect(topInfo({ ...gate, direction: 'outbound', phase: 'open', peer: 2 }, EARTH, PLANETS).text).toBe('Wormhole open to Abydos');
+    expect(topInfo({ ...gate, aborting: true, direction: 'outbound', phase: 'failing' }, PLANETS)).toEqual({ text: 'ABORTING SEQUENCE', kind: 'abort' });
+    expect(topInfo(gate, PLANETS)).toBeNull();
+    expect(topInfo(null, PLANETS)).toBeNull();
+    expect(topInfo({ ...gate, direction: 'inbound', phase: 'dialing' }, PLANETS)).toEqual({ text: 'OFFWORLD INCOMING', kind: 'offworld' });
+    expect(topInfo({ ...gate, direction: 'inbound', phase: 'open' }, PLANETS)).toEqual({ text: 'OFFWORLD WORMHOLE', kind: 'offworld' });
+    expect(topInfo({ ...gate, direction: 'outbound', phase: 'open', peer: 2 }, PLANETS)?.text).toBe('Wormhole open to Abydos');
   });
 
   it('fills the SGC display with the auto-dial queue, lighting each glyph once its chevron locks', () => {

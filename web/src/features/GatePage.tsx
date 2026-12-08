@@ -62,7 +62,7 @@ export function GatePage() {
   const setUi = useStore((s) => s.setUi);
   const toggleDhd = useCallback(() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen })), [setUi]);
   const sceneDhd = useMemo<SceneDhd | null>(() => dhd && { ...dhd, link, onPlaced: placed, onNear: setNear, onUse: toggleDhd }, [dhd, link, placed, toggleDhd]);
-  const head = topInfo(gate, planet, planets);
+  const head = topInfo(gate, planets);
   // The star system's and the galaxy's maps ready before they are opened.
   useEffect(() => {
     prepareMap(true);
@@ -118,9 +118,11 @@ export function GatePage() {
               </div>
             </div>
           )}
-          <p className="topInfo">
-            <span className={`headText ${head.kind}`}>{head.text}</span>
-          </p>
+          {head && (
+            <p className="topInfo">
+              <span className={`headText ${head.kind}`}>{head.text}</span>
+            </p>
+          )}
           <div className="stargate" ref={gateRef}>
             <CompositorContext.Provider value={compositor}>
               <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />

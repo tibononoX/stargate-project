@@ -1,6 +1,6 @@
 // The menu, as in the live app (components/Menu.jsx): a button column on each side, the panels in the
 // middle (chat, players; the planet details, the star system, the galaxy map and the settings, new; the address book is in the
-// open DHD's drawer: Dhd.tsx), "Connected as ..." in the corner. It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
+// open DHD's drawer: Dhd.tsx, with the line in the corner, "Connected as ...", the planet, its time). It rises with the DHD. An admin's eye at the top of the right column: the game as a player sees it.
 import asPlayerIcon from '../assets/icons/asplayer.svg';
 import asPlayerIconOn from '../assets/icons/active/asplayer.svg';
 import chatIcon from '../assets/icons/chat.png';
@@ -33,16 +33,17 @@ export function Menu() {
   const dhdOpen = useStore((s) => s.ui.dhdOpen);
   const players = useStore((s) => s.world.players.length);
   const me = useStore((s) => s.me);
-  const you = useStore((s) => s.world.you);
   const toggle = useStore((s) => s.togglePanel);
   const asPlayer = useStore((s) => s.asPlayer);
+  const docked = useStore((s) => s.planetDocked);
   const setAsPlayer = useStore((s) => s.setAsPlayer);
   const chatCount = unread.global + unread.planet;
 
   return (
     <div className={dhdOpen ? 'menuContainer dhdOpened' : 'menuContainer'}>
       <ul className="navMenu left">
-        <NavButton label="Planet details" active={panels.planet} icon={panels.planet ? detailsIconOn : detailsIcon} onClick={() => toggle('planet')} />
+        {/* (On the open DHD's right where there is room: Dhd.tsx.) */}
+        {!docked && <NavButton label="Planet details and weather" active={panels.planet} icon={panels.planet ? detailsIconOn : detailsIcon} onClick={() => toggle('planet')} />}
         <NavButton label="Star system" active={panels.system} icon={panels.system ? systemIconOn : systemIcon} onClick={() => toggle('system')} />
         <NavButton label="Galaxy map" active={panels.galaxy} icon={panels.galaxy ? galaxyIconOn : galaxyIcon} onClick={() => toggle('galaxy')} />
       </ul>
@@ -77,7 +78,6 @@ export function Menu() {
           </>
         )}
       </ul>
-      <p className="connectedInfo">Connected as {you?.name ?? '...'}</p>
     </div>
   );
 }

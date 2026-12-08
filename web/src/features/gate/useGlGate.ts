@@ -7,6 +7,10 @@
 // at a new size, with those it has, scaled, until the new ones come). `onLost`: the card cannot draw it (the page
 // then shows the browser's art). `enabled`: drawn by the card at all. `onShown`: told once the card has drawn it
 // (until then the page shows the browser's art: the gate never blinks out as the scene's canvas comes in).
+import { stoneLit } from '../../lib/gateLight.ts';
+import { glowNow } from '../../lib/horizonGlow.ts';
+import { serverNow } from '../../lib/store.ts';
+import type { Vortex } from '../../lib/vortex.ts';
 import { useContext, useEffect, useRef, type RefObject } from 'react';
 import { IRIS, LOCK } from '../../lib/gateMotion.ts';
 import { GateRenderer, frontBox, type GatePose, type PartName, type Tint } from '../../lib/glGate.ts';
@@ -23,6 +27,8 @@ export type GateShown = {
   open: boolean;
   irisClosed: boolean;
   stone: Tint;
+  /** The opening whose kawoosh lights it. */
+  vortex: Vortex | null;
   iris: Tint;
   lights: Tint;
 };
@@ -79,7 +85,7 @@ export function useGlGate(
         open: s.open,
         lit: s.lit,
         lockLit: s.lockLit,
-        stone: s.stone,
+        stone: stoneLit(s.stone, s.vortex, glowNow(), serverNow()),
         irisTint: s.iris,
         lights: s.lights,
       };

@@ -323,7 +323,8 @@ void main() {
     a += (1.0 - a) * whip * (0.04 + 0.23 * threads * (0.8 + 0.4 * vnoise(vec2(w.x / 420.0, w.y / 1100.0 - 0.12 * race))));
   }
   // On the ground's plane (its depth, its cells): each a splash now and then, a little crown opening as it goes.
-  if (u_air.z > 0.003 && v_pos.y > u_ground.x) {
+  // (Not up by the horizon, where its depth no longer changes from a pixel to the next: a row of dashes there, the owner's bug, 2026-12-08.)
+  if (u_air.z > 0.003 && v_pos.y > max(u_ground.x, u_ground.y + 60.0)) {
     float z = 620.0 / max(60.0, v_pos.y - u_ground.y);
     vec2 g = vec2(d.x * z / 30.0, z * 21.0);
     vec2 cell = floor(g);

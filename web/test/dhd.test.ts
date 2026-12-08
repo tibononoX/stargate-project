@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
-import { ARM_END, DHD_CORNER, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
+import { ARM_END, DHD_CORNER, DIAL_FOOT, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
 import { eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
 import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
@@ -84,6 +84,24 @@ describe('the address book, on the left of the open DHD', () => {
   });
 });
 
+describe("the planet's panel, on the right of the open DHD", () => {
+  it('is in the window, clear of the dial or of the grid, and there only where it has room', () => {
+    for (const [w, h] of WINDOWS) {
+      const name = `${w}x${h}`;
+      const panel = panelOf(w, h);
+      const grid = besideGrid(w, h);
+      for (const [side, to] of [[panel.side, panel.box.x + panel.box.w - 2], [grid?.side ?? null, (w + 11 * (gridKey(h) + 8)) / 2]] as const) {
+        if (w < 1024) expect(side, name).toBeNull();
+        if (!side) continue;
+        expect(side.width, name).toBeGreaterThanOrEqual(240);
+        expect(side.left, name).toBeGreaterThanOrEqual(to);
+        expect(side.left + side.width, name).toBeLessThan(w);
+      }
+      if (w >= 1280) expect(panel.side, name).not.toBeNull();
+    }
+  });
+});
+
 describe("Earth's grid", () => {
   it("has the live app's buttons, smaller in a low window so that its drawer keeps to two fifths of it, the red button whole", () => {
     const drawer = (h: number) => 102 + 4 * (gridKey(h) + 8);
@@ -134,6 +152,11 @@ describe("the DHD's shape, as on the owner's photograph of the prop", () => {
       }
     }
     expect(topped.size).toBe(MAX_KEYS);
+    // The dial alone, as the panel shows it: its keys, the collar and the dome, all of them and nothing else.
+    const dial = new Set<number>([PART.dial, PART.key, PART.bevel, PART.collar, PART.dome, PART.band]);
+    mesh.triangles.forEach((corner, i) => {
+      if (dial.has(mesh.corners[corner * DHD_CORNER + 6]!) !== (i >= mesh.dial[0] && i < mesh.dial[1])) throw new Error(`triangle corner ${i}`);
+    });
   });
 
   it('stands on six legs, their feet on the ground, nothing of its base through the dish', () => {
@@ -166,22 +189,21 @@ describe('the dialling panel', () => {
       expect(s.top).toBeGreaterThanOrEqual(0);
       expect(s.top + s.height).toBeLessThanOrEqual(panel.height);
     }
-    // The drawing reaches down to the panel's foot at most, and over it by the arms.
+    // The drawing reaches down to the panel's foot at most.
     expect(panel.box.y + panel.box.h).toBeLessThanOrEqual(panel.height);
     expect(panel.over).toBeGreaterThanOrEqual(0);
   });
 
-  it('shows the legs down to their feet where there is room, else their tops, the keys kept big', () => {
-    const foot = (w: number, h: number) => {
-      const { view, height } = panelOf(w, h);
-      return { under: project(view, feetAt(0))[1] - height, rim: height - project(view, [0, rimAt(0).y, rimAt(0).z + rimAt(0).across])[1] };
-    };
-    expect(foot(1920, 1400).under).toBeLessThan(0);
-    for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720]] as const) {
-      expect(foot(w, h).under).toBeGreaterThan(0);
-      expect(foot(w, h).rim).toBeGreaterThan(40);
-      const outer = keySpots(panelOf(w, h).view, CHULAK).slice(0, 19);
-      expect(Math.max(...outer.map((s) => s.width))).toBeGreaterThan(50);
+  it("has the dial fill the drawer on a computer, its keys big, all of it drawn (the owner's request, 2026-12-08)", () => {
+    for (const [w, h] of [[2560, 1310], [1920, 950], [1440, 900], [1366, 768], [1280, 720]] as const) {
+      const { view, box, height, over } = panelOf(w, h);
+      expect(box.h).toBeGreaterThan(height - 24);
+      expect(over).toBe(0);
+      const foot = project(view, [0, DIAL_FOOT.y, DIAL_FOOT.r]);
+      expect(foot[1]).toBeLessThanOrEqual(height);
+      expect(foot[1]).toBeGreaterThan(height - 12);
+      const outer = keySpots(view, CHULAK).slice(0, 19);
+      expect(Math.max(...outer.map((s) => s.width))).toBeGreaterThan(70);
     }
   });
 

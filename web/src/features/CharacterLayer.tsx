@@ -301,7 +301,7 @@ export function CharacterLayer({
       }
       // Drawn as he moves; as he stands, now and then, for his breath; when his light changes.
       const busy = m.x !== was.x || m.y !== was.y || m.z !== was.z || m.facing !== was.facing || !w.atRest;
-      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - m.z, shineOn(l.shine, m, l.flicker.current));
+      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - m.z, shineOn(l.shine, m, l.flicker.current, serverNow()));
       const key = lightKey(lit, l.through.filled);
       // (A new canvas, its context lost and made again: drawn on it at once.)
       let drawn = h.by === r ? h.drawn : -Infinity;

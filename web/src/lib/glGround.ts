@@ -20,6 +20,8 @@ import { Glide } from './glide.ts';
 import { rushMost } from './rush.ts';
 import type { DropsLook } from './drops.ts';
 import { STEADY, frontPace, gustLater, type Gusts } from './gusts.ts';
+import type { Spill, SpillOn } from './gateSpill.ts';
+import { FS_SPILL, RAMP, VS_SPILL, setSpill, setStands, spillCells, wavesOf } from './glSpill.ts';
 import { DROP_LAYERS, DROP_ROWS, FS_AIR, FS_DROPS, SLANT_STEP, SPLASH_S, VS_AIR, VS_DROPS, airCells, airShows, placesAt, slantsIn, windsIn } from './glDrops.ts';
 import { FS_HAIL, FS_MIST, FS_SNOW, FS_SOIL, FS_WATER, snowHides, snowThreshold } from './glCover.ts';
 import { Debris, type DebrisLook } from './debris.ts';
@@ -98,6 +100,9 @@ export type AmongPass = { kind: 'among' } & AmongLook;
 /** Rain, snow or hail, drop by drop (lib/drops.ts), over the view; splashing on the ground in front. */
 export type Drops = { kind: 'drops'; view: { width: number; height: number } } & DropsLook;
 
+/** The gate's light on the ground (lib/gateSpill.ts): its paint as it is in itself, in its clip, `opacity` of it. */
+export type SpillPass = { kind: 'spill'; paint: Paint; clip: string; opacity: number; on: SpillOn };
+
 /** What a violent storm tears loose and throws past (lib/debris.ts). */
 export type DebrisPass = { kind: 'debris' } & DebrisLook;
 
@@ -114,7 +119,7 @@ export type HailCover = { kind: 'hail' } & HailLook;
 /** The patches of moss, lichen, silt or earth on it: the same. */
 export type SoilCover = { kind: 'soil' } & SoilLook;
 
-export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | DebrisPass | Water | SeaPass | Mist | SnowCover | HailCover | SoilCover;
+export type Pass = Fill | Fall | Bolt | Bloom | Plume | Spring | AmongPass | Drops | SpillPass | DebrisPass | Water | SeaPass | Mist | SnowCover | HailCover | SoilCover;
 
 /** How often the water is drawn again when only the wind or what it mirrors moves it, ms. */
 export const WATER_EVERY = 50;
@@ -231,6 +236,8 @@ export function passBox(pass: Pass, width: number, height: number): Rect | null 
       if (pass.pools?.length) r = intersect(r, unionOf(pass.pools.map((p) => ({ x: p.x - p.rx - 1, y: p.y - p.ry - 1, w: 2 * p.rx + 2, h: 2 * p.ry + 2 }))));
       return cut(r);
     }
+    case 'spill':
+      return passBox({ kind: 'fill', paint: pass.paint, opacity: pass.opacity, clip: pass.clip }, width, height);
     case 'fall':
       return pass.layer.opacity > 0 ? cut({ x: 0, y: 0, w: pass.view.width, h: pass.view.height }) : null;
     case 'bolt':
@@ -335,7 +342,6 @@ export function paintGradient(paint: Paint, width: number, height: number): { st
 
 // ------------------------------------------------------------------------------------------ the WebGL2 part
 
-const RAMP = 512;
 const MAX_POOLS = 8;
 const MAX_SEGMENTS = 32;
 const SAMPLES = 4;
@@ -876,7 +882,7 @@ const clipBoxes = new Map<string, Rect | null>();
  * `land`: the layer of land drawn last (the clouds' shadows fall on it); `hides`: what hangs among the ranges drawn as
  * what it hides (over the lights behind it: the bloom's). `mirror`: what the water mirrors (lib/glCompositor.ts).
  */
-export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; /** The gusts a few seconds round the moment (lib/gusts.ts): they cross what falls. */ gusts?: Gusts; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null; /** The server's time, ms: the sea's waves. */ clock?: number; /** Where the frame is drawn. */ target?: { fbo: WebGLFramebuffer | null; width: number; height: number } };
+export type PassFrame = { box: Rect; dpr: number; t: number; vars: Record<string, string>; flicker: number; still: boolean; gust?: number; /** The gusts a few seconds round the moment (lib/gusts.ts): they cross what falls. */ gusts?: Gusts; land?: { tex: WebGLTexture; box: Rect } | null; hides?: boolean; mirror?: Mirror | null; /** The server's time, ms: the sea's waves. */ clock?: number; /** The gate's light on the scene, if it is lit. */ spill?: Spill | null; /** Where the frame is drawn. */ target?: { fbo: WebGLFramebuffer | null; width: number; height: number } };
 
 /** A relief's texels: for the water (9 where it never lies), and for the snow (those places as their nearest neighbours: along their row, else their column). */
 export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'>): Float32Array {
@@ -906,8 +912,8 @@ export function reliefTexels(field: Pick<PuddleField, 'cols' | 'rows' | 'height'
 /** The pass drawer's programs (lib/glProgram.ts: compiled aside, shared by every drawer of the context). */
 type PassPrograms = 'fill' | 'fall' | 'bolt' | 'tex' | 'white' | 'blur';
 /** Those asked for when a planet first shows some (most have neither plumes nor hot springs; a clear dry sky nothing among its ranges). */
-type LatePrograms = 'plume' | 'spring' | 'among' | 'drops' | 'air' | 'debris' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
-const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, drops: FS_DROPS, air: FS_AIR, debris: FS_DEBRIS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
+type LatePrograms = 'plume' | 'spring' | 'among' | 'spill' | 'drops' | 'air' | 'debris' | 'water' | 'sea' | 'mist' | 'snow' | 'hail' | 'soil';
+const LATE: Record<LatePrograms, string> = { plume: FS_PLUME, spring: FS_SPRING, among: FS_AMONG, spill: FS_SPILL, drops: FS_DROPS, air: FS_AIR, debris: FS_DEBRIS, water: FS_WATER, sea: FS_SEA, mist: FS_MIST, snow: FS_SNOW, hail: FS_HAIL, soil: FS_SOIL };
 /** The units of the water's and the snow's textures: the ground's clip, its relief, what the water mirrors. */
 const COVER_UNITS = { u_clipTex: 1, u_field: 2, u_mirror: 0, u_from: 0, u_coast: 1, u_isles: 2 } as const;
 
@@ -1021,7 +1027,7 @@ export class PassDrawer {
 
   /** A late program, asked for when one of its kind is first drawn; null until it is ready. */
   private lateProgram(name: LatePrograms): Program | null {
-    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : name === 'debris' ? VS_DEBRIS : name === 'drops' ? VS_DROPS : name === 'air' ? VS_AIR : VS_QUAD, LATE[name], (made) => {
+    const ref = (this.late[name] ??= requestProgram(this.gl, name === 'sea' ? VS_SEA : name === 'debris' ? VS_DEBRIS : name === 'spill' ? VS_SPILL : name === 'drops' ? VS_DROPS : name === 'air' ? VS_AIR : VS_QUAD, LATE[name], (made) => {
       if (name === 'water' || name === 'sea' || name === 'mist' || name === 'snow' || name === 'hail' || name === 'soil') for (const [u, unit] of Object.entries(COVER_UNITS)) if (made.u[u]) this.gl.uniform1i(made.u[u], unit);
     }));
     const p = ref.get();
@@ -1064,6 +1070,10 @@ export class PassDrawer {
         const g = paintGradient(pass.paint, width, height);
         if (g) this.rampOf(pass.paint, g.stops);
         if (pass.tile) this.tileOf(pass.tile.url, pass.tile.size);
+      } else if (pass.kind === 'spill') {
+        this.clipOf(pass.clip, false);
+        const g = paintGradient(pass.paint, width, height);
+        if (g) this.rampOf(pass.paint, g.stops);
       } else if (pass.kind === 'fall') this.tileOf(pass.layer.tile, pass.layer.size);
       else if (pass.kind === 'bloom') this.bloomOf(pass);
       else if (pass.kind === 'water' || pass.kind === 'snow' || pass.kind === 'hail' || pass.kind === 'soil') {
@@ -1410,13 +1420,14 @@ export class PassDrawer {
   }
 
   /** Lays a texture (premultiplied, drawn the GL way up) over `rect`, masked by pools, at an opacity; `add`: added to what is there (two pictures' shares, fading one into the other). */
-  drawTexture(tex: WebGLTexture, rect: Rect, frame: PassFrame, opts: { pools?: Pool[] | null; opacity?: number; screen?: boolean; add?: boolean } = {}) {
+  drawTexture(tex: WebGLTexture, rect: Rect, frame: PassFrame, opts: { pools?: Pool[] | null; opacity?: number; screen?: boolean; add?: boolean; /** How much brighter than it shows it was drawn. */ bright?: number } = {}) {
     const gl = this.gl;
     gl.useProgram(this.tex.program);
     gl.uniform4f(this.tex.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
     gl.uniform4f(this.tex.u.u_rect!, rect.x, rect.y, rect.w, rect.h);
     gl.uniform4f(this.tex.u.u_texBox!, rect.x, rect.y, rect.w, rect.h);
-    gl.uniform4f(this.tex.u.u_tint!, 1, 1, 1, 1);
+    const k = 1 / (opts.bright ?? 1);
+    gl.uniform4f(this.tex.u.u_tint!, k, k, k, 1);
     gl.uniform1i(this.tex.u.u_red!, 0);
     gl.uniform1f(this.tex.u.u_opacity!, opts.opacity ?? 1);
     this.setPools(this.tex, opts.pools ?? null);
@@ -1426,6 +1437,66 @@ export class PassDrawer {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.bindVertexArray(this.quad);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /** The gate's light's program, given the light now; null while it is dark or its programs aren't ready. */
+  private spillProgram(frame: PassFrame, on: SpillOn): Program | null {
+    const gl = this.gl;
+    const { spill } = frame;
+    if (!spill) return null;
+    const p = this.lateProgram('spill');
+    const waves = wavesOf(gl).now(this.quad);
+    if (!p || !waves) {
+      this.awaiting = true;
+      return null;
+    }
+    // (The waves were drawn elsewhere.)
+    if (frame.target) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame.target.fbo);
+      gl.viewport(0, 0, frame.target.width, frame.target.height);
+    }
+    gl.useProgram(p.program);
+    gl.uniform4f(p.u.u_box!, frame.box.x, frame.box.y, frame.box.w, frame.box.h);
+    setSpill(gl, p, spill, frame.flicker, frame.clock ?? 0, waves, 2);
+    setStands(gl, p, spill, on);
+    gl.uniform1i(p.u.u_tex!, 0);
+    gl.uniform1i(p.u.u_clipTex!, 1);
+    gl.uniform1i(p.u.u_feet!, 1);
+    gl.uniform1i(p.u.u_footed!, 0);
+    return p;
+  }
+
+  /** Added as light, on what is there alone. */
+  private drawSpill({ u }: Program, rect: Rect, things: boolean) {
+    const gl = this.gl;
+    const cells: [number, number] = things ? [1, 1] : spillCells(rect.w, rect.h);
+    gl.uniform2f(u.u_cells!, ...cells);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE);
+    gl.bindVertexArray(this.quad);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cells[0] * cells[1]);
+  }
+
+  /** The gate's light on a layer of land just laid: `own`, what its colours are times to be the things' own; `feet`, where each thing's foot is. */
+  spillOn(tex: WebGLTexture, rect: Rect, frame: PassFrame, on: SpillOn, own: readonly [number, number, number], feet: WebGLTexture | null, opacity = 1) {
+    const gl = this.gl;
+    const p = this.spillProgram(frame, on);
+    if (!p) return;
+    gl.uniform4f(p.u.u_rect!, rect.x, rect.y, rect.w, rect.h);
+    gl.uniform4f(p.u.u_texBox!, rect.x, rect.y, rect.w, rect.h);
+    gl.uniform1i(p.u.u_paint!, -1);
+    gl.uniform1i(p.u.u_clip!, 0);
+    gl.uniform3f(p.u.u_own!, ...own);
+    if (feet) {
+      gl.uniform1i(p.u.u_footed!, 1);
+      gl.uniform2f(p.u.u_from!, Math.round((rect.x - frame.box.x) * frame.dpr), Math.round((frame.box.y + frame.box.h - rect.y - rect.h) * frame.dpr));
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, feet);
+    }
+    gl.uniform1f(p.u.u_opacity!, opacity);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    this.drawSpill(p, rect, on.on === 'things');
   }
 
   private blend(screen?: boolean) {
@@ -1599,6 +1670,30 @@ export class PassDrawer {
         this.blend(pass.blend === 'screen');
         gl.bindVertexArray(this.quad);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return;
+      }
+      case 'spill': {
+        const clip = this.clips.get(`n|${pass.clip}`);
+        const p = clip?.tex && pass.opacity > 0.003 ? this.spillProgram(frame, pass.on) : null;
+        if (!p || !clip?.tex) return;
+        gl.uniform4f(p.u.u_rect!, box.x, box.y, box.w, box.h);
+        const g = paintGradient(pass.paint, this.size.width, this.size.height);
+        gl.uniform1i(p.u.u_paint!, g ? (g.linear ? 1 : 2) : 0);
+        if (g?.linear) gl.uniform4f(p.u.u_lin!, ...g.linear);
+        if (g?.radial) gl.uniform3f(p.u.u_rad!, ...g.radial);
+        gl.activeTexture(gl.TEXTURE0);
+        if (g) gl.bindTexture(gl.TEXTURE_2D, this.rampOf(pass.paint, g.stops));
+        else {
+          const c = rgbaOf(readable('color' in pass.paint ? pass.paint.color : 'rgba(0, 0, 0, 0)')) ?? [0, 0, 0, 0];
+          gl.uniform4f(p.u.u_color!, c[0] * c[3], c[1] * c[3], c[2] * c[3], c[3]);
+        }
+        gl.uniform3f(p.u.u_own!, 1, 1, 1);
+        gl.uniform1i(p.u.u_clip!, 1);
+        gl.uniform4f(p.u.u_clipBox!, clip.box.x, clip.box.y, clip.box.w, clip.box.h);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, clip.tex);
+        gl.uniform1f(p.u.u_opacity!, pass.opacity);
+        this.drawSpill(p, box, pass.on.on === 'things');
         return;
       }
       case 'fall': {

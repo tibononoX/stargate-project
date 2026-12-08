@@ -157,6 +157,10 @@ export function showChannel(ui: Ui, channel: ChatChannel): Ui {
 /** An address in the book: the planet, the route to it, the sequence to dial, whether it is bookmarked. */
 export type AddressEntry = { planet: Planet; kind: RouteKind; sequence: string; favourite: boolean };
 
+/** The planet whose address is lit on the DHD (`selected`, its letters), if it isn't the one we are on (`here`). */
+export const destinationOf = (planets: readonly Planet[], selected: string, here: number | null): Planet | undefined =>
+  selected.length < 6 ? undefined : planets.find((p) => p.id !== here && p.address === selected.slice(0, 6));
+
 export function planetInfo(planet: Planet): PlanetInfo {
   return { id: planet.id, address: planet.address, poo: planet.poo, dialMode: planet.dialMode, hasIris: planet.hasIris };
 }
@@ -268,20 +272,19 @@ export function redButtonClass(gate: GateState | null, cameFrom: number | null, 
   return farSide ? 'dhdButton active offworld' : 'dhdButton active';
 }
 
-/** The headline above the gate (live app: Stargate.jsx handleTopInfo). */
+/** The headline above the gate, while something happens there (live app: Stargate.jsx handleTopInfo; the planet's name it had otherwise is in the corner, the owner's request, 2026-12-08: features/Dhd.tsx). */
 export function topInfo(
   gate: GateState | null,
-  planet: Planet | undefined,
   planets: readonly Planet[],
-): { text: string; kind: 'planet' | 'offworld' | 'abort' } {
+): { text: string; kind: 'open' | 'offworld' | 'abort' } | null {
   if (gate?.aborting) return { text: 'ABORTING SEQUENCE', kind: 'abort' };
   if (gate?.direction === 'inbound' && gate.phase === 'open') return { text: 'OFFWORLD WORMHOLE', kind: 'offworld' };
   if (gate?.direction === 'inbound' && gate.phase !== 'idle' && gate.phase !== 'closing') return { text: 'OFFWORLD INCOMING', kind: 'offworld' };
   if (gate?.direction === 'outbound' && gate.phase === 'open' && gate.peer !== null) {
     const to = planets.find((p) => p.id === gate.peer)?.name ?? 'an unknown planet';
-    return { text: `Wormhole open to ${to}`, kind: 'planet' };
+    return { text: `Wormhole open to ${to}`, kind: 'open' };
   }
-  return { text: `Current planet: ${planet?.name ?? ''}`, kind: 'planet' };
+  return null;
 }
 
 export type SgcBox = { letter: string; state: '' | 'active' | 'fail' | 'offworld' };

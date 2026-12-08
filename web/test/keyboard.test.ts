@@ -113,6 +113,16 @@ describe('the keyboard in a window', () => {
     expect(panel.book.left).toBeGreaterThanOrEqual(0);
     expect(panel.book.width).toBeGreaterThanOrEqual(210);
     expect(panel.book.left + panel.book.width).toBeLessThan(left);
+    // The planet's panel on its right, where there is room.
+    if (!panel.side) return;
+    expect(panel.side.width).toBeGreaterThanOrEqual(240);
+    expect(panel.side.left).toBeGreaterThan(right);
+    expect(panel.side.left + panel.side.width).toBeLessThan(width);
+  });
+
+  it("has the planet's panel beside it in a big window, and no room for it on a phone", () => {
+    for (const [w, h] of [[1920, 950], [2560, 1300]] as const) expect(boardPanel(w, h).side, `${w}`).not.toBeNull();
+    for (const [w, h] of [[390, 844], [844, 390]] as const) expect(boardPanel(w, h).side, `${w}`).toBeNull();
   });
 
   it('is the whole keyboard on a computer, its main block in a small window, its symbols alone in a narrow one and on a phone', () => {

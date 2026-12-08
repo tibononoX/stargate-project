@@ -8,6 +8,7 @@ import type { Rgb01 } from './horizonGlow.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES } from './mount.ts';
 import { RAMP } from './sgcRamp.ts';
 import type { Footing, Place } from './character/ground.ts';
+import { plumeLamp, type Vortex } from './vortex.ts';
 
 type V3 = [number, number, number];
 
@@ -19,7 +20,7 @@ export const HORIZON_RADIUS = HORIZON.r * UNIT;
 export const ROOM_EXPOSURE = 0.75;
 
 /** The gate's lamps: the event horizon's light at the flicker's top (null: none), its middle's height; where the lit chevrons are, and the light of one. */
-export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; orange: Rgb01 };
+export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; orange: Rgb01; /** The opening whose kawoosh shows. */ vortex: Vortex | null };
 
 /** How high over the ground the ring meets what it stands on. */
 const upOf = (footing: Footing) => (footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0);
@@ -37,6 +38,7 @@ export function shineOf(lights: GateLights | undefined, footing: Footing, exposu
     centre,
     chevrons: chevrons.map(([x, y]) => [(x - HORIZON.cx) * UNIT, centre - (y - HORIZON.cy) * UNIT, 0.12]),
     orange: CHEVRON_LIGHT.split(',').map((c) => (Number(c) / 255) * 0.9 * exposure) as Rgb01,
+    vortex: lights.vortex ?? null,
   };
 }
 
@@ -51,8 +53,11 @@ const unit = ([x, y, z]: V3): V3 => {
 /** A chevron's light is down to half this far from it, m. */
 const CHEVRON_REACH = 0.9;
 
-/** The event horizon's light and the chevrons' on someone whose feet are at `p`; `level`: the event horizon's flicker, 0 to 1. */
-export function shineOn(s: Shine | null, p: Place, level: number): readonly [Glow, Glow] {
+/** The kawoosh's blue on whoever stands by it. */
+const PLUME_ON: V3 = [0.6, 0.78, 1.15];
+
+/** The event horizon's light and the chevrons' on someone whose feet are at `p`; `level`: the event horizon's flicker, 0 to 1; `ms`, the server's time: the kawoosh's, as the gate opens. */
+export function shineOn(s: Shine | null, p: Place, level: number, ms?: number): readonly [Glow, Glow] {
   if (!s) return NO_GLOWS;
   const r = HORIZON_RADIUS;
   let horizon = NO_GLOWS[0];
@@ -66,6 +71,14 @@ export function shineOn(s: Shine | null, p: Place, level: number): readonly [Glo
     const near = Math.min(0.8 * r, Math.max(-0.8 * r, 0.6 * p.x));
     const k = arrives * level;
     horizon = { from: unit([near - p.x, s.centre - chest, p.z < -0.3 ? z : -z]), color: [s.horizon[0] * k, s.horizon[1] * k, s.horizon[2] * k], round: 0.12 + 0.34 * arrives };
+    // The kawoosh, out in front of it: a big lamp of its own, with the disc's light.
+    const plume = ms === undefined || !s.vortex ? null : plumeLamp(s.vortex, ms - s.vortex.at);
+    if (plume) {
+      const d: V3 = [-p.x, s.centre - chest, plume.z - p.z];
+      const by = (plume.power * plume.r ** 2) / (plume.r ** 2 + d[0] ** 2 + d[1] ** 2 + d[2] ** 2) * (p.z < 0 ? 0.35 : 1) * Math.max(...s.horizon);
+      const way = unit(d);
+      horizon = { from: unit([0, 1, 2].map((i) => horizon.from[i]! * k + way[i]! * by) as V3), color: horizon.color.map((c, i) => c + PLUME_ON[i]! * by) as V3, round: Math.max(horizon.round, 0.4) };
+    }
   }
   let sum = 0;
   const way: V3 = [0, 0, 0];

@@ -632,6 +632,18 @@ export const lastOf = (sea: boolean) => WHEN.flat + (sea ? BUBBLES : 0);
 
 /** The opening a scene shows the vortex of: when it began (server time), and whether the gate is clear (no iris in its way). */
 export type Vortex = { at: number; clear: boolean };
+/** The kawoosh's light, against the event horizon's at its brightest. */
+const PLUME_POWER = 0.8;
+/** The kawoosh as a lamp `ms` after it began to open: how far out its middle is (m), how big, how bright (0: none), its colour. */
+export function plumeLamp(vortex: Vortex | null, ms: number): { z: number; r: number; power: number } | null {
+  if (!vortex?.clear) return null;
+  const { shape } = ownOf(vortex.at);
+  const out = reachAt(ms, shape);
+  if (out <= 0.05) return null;
+  const grown = Math.min(1, out / shape.length);
+  return { z: 0.62 * out, r: shape.head * widthAt(ms), power: PLUME_POWER * grown * (2 - grown) };
+}
+
 /**
  * Whether the iris is out of the vortex's way, from what was seen of this opening so far: shut or moving at any moment of
  * it, nothing comes through (nor does it spring out of an iris that opens while it is out on the other side).

@@ -8,6 +8,7 @@ import { gustFactor } from '@stargate/shared';
 import { memo, useEffect, useRef } from 'react';
 import { LandRenderer, type SceneItem } from '../lib/glLand.ts';
 import { GustTrail, STEADY } from '../lib/gusts.ts';
+import type { Spill } from '../lib/gateSpill.ts';
 import type { Rush } from '../lib/rush.ts';
 import { serverNow } from '../lib/store.ts';
 import type { SwayWind } from '../lib/sway.ts';
@@ -19,6 +20,7 @@ export const GlScene = memo(function GlScene({
   width,
   height,
   flicker,
+  spill = null,
   wind = null,
   snow = 0,
   picked = 0,
@@ -32,6 +34,8 @@ export const GlScene = memo(function GlScene({
   vars: Record<string, string>;
   width: number;
   height: number;
+  /** The gate's light on what is round it (lib/gateSpill.ts), null while it is dark. */
+  spill?: Spill | null;
   /** The event horizon's flicker now (0 to 1), read each frame. */
   flicker?: { current: number };
   wind?: SwayWind | null;
@@ -48,8 +52,8 @@ export const GlScene = memo(function GlScene({
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const trail = useRef(new GustTrail());
-  const latest = useRef({ items, vars, width, height, flicker, wind, snow, picked, rush });
-  latest.current = { items, vars, width, height, flicker, wind, snow, picked, rush };
+  const latest = useRef({ items, vars, width, height, flicker, spill, wind, snow, picked, rush });
+  latest.current = { items, vars, width, height, flicker, spill, wind, snow, picked, rush };
   const setup = (r: LandRenderer) => {
     const l = latest.current;
     r.flicker = l.flicker ?? null;
@@ -63,6 +67,7 @@ export const GlScene = memo(function GlScene({
     r.gust = blows ? gustFactor(w.seed, ms, w.intensity) : 1;
     r.gusts = blows ? trail.current.about(w.seed, w.intensity, ms) : STEADY;
     r.wind = w;
+    r.spill = latest.current.spill;
     r.clock = ms;
     r.snow = latest.current.snow;
     r.picked = latest.current.picked;

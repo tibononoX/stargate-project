@@ -1,8 +1,8 @@
-// How the DHD is seen as the dialling panel (features/DhdFace.tsx): on a computer by someone standing at it, the gate
-// behind it; on a phone from straight above, as wide as the screen. The same view places the drawing (pose.ts, glDhd.ts)
+// How the DHD is seen as the dialling panel (features/DhdFace.tsx): its dial alone, its keys and its dome (the owner's request,
+// 2026-12-08), as big as the drawer takes; on a computer by someone standing at it, on a phone from straight above. The same view places the drawing (pose.ts, glDhd.ts)
 // and the buttons over its keys. Pure.
 import { HEAD, KEY_HEIGHT, OVAL, around, domeOutline, keyOutline, onOval, type DhdKey } from './layout.ts';
-import { ARM_END, feetAt, rimAt } from './mesh.ts';
+import { ARM_END, DIAL_FOOT, rimAt } from './mesh.ts';
 import { poseFrom, type Pose } from './pose.ts';
 import type { Rect } from '../glSurface.ts';
 
@@ -16,9 +16,9 @@ export type Book = { left: number; width: number; air: number };
 
 /**
  * The panel: its height (px, the Show/Hide tab with it), how much of the drawing stands above it, the view in it, the drawing's box; where the
- * address book is, on the DHD's left (null: a phone, no room there, it is over the DHD).
+ * address book is, on the DHD's left (null: a phone, no room there, it is over the DHD), and the planet's panel, on its right (null: no room).
  */
-export type DhdPanel = { width: number; height: number; over: number; view: DhdView; box: Rect; book: Book | null };
+export type DhdPanel = { width: number; height: number; over: number; view: DhdView; box: Rect; book: Book | null; side: Book | null };
 
 /** What the eye looks at: the dial's middle, a little above the dish. */
 const AT = 0.06;
@@ -63,19 +63,14 @@ const BACK: readonly V3[] = Array.from({ length: 13 }, (_, i) => {
 });
 /** The line round the head. */
 export const HEAD_OUTLINE: readonly V3[] = [...RIM, ...BACK, [0, HEAD.inner.y0 + 0.09, 0]];
-const FEET: readonly V3[] = Array.from({ length: 24 }, (_, i) => feetAt((i / 24) * 2 * Math.PI));
-/** The dial: what must all be on the screen. */
-const DIAL: readonly V3[] = [...circle(HEAD.outer.r1 + 0.014, 0), ...circle(HEAD.outer.r1, HEAD.outer.y1 + KEY_HEIGHT), ...circle(HEAD.inner.r0, HEAD.inner.y0 + 0.05)];
+/** The dial: what is shown, all of it on the screen. */
+const DIAL: readonly V3[] = [...circle(DIAL_FOOT.r, DIAL_FOOT.y), ...circle(HEAD.outer.r1, HEAD.outer.y1 + KEY_HEIGHT), ...circle(HEAD.inner.r0, HEAD.inner.y0 + 0.05)];
 
 function bounds(points: readonly (readonly [number, number])[]) {
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
-
-/** On a computer, how wide the dial is kept before the legs are all shown, px; how much of them is always shown. */
-const KEYS_WIDE = 400;
-const LEGS_SHOWN = 0.32;
 
 /** The address book (features/AddressBook.tsx): its width at least and at most, the air round it at least and at most (more where there is more room), px; what
  * it takes at least. */
@@ -92,40 +87,34 @@ const GRID = { across: 11, rows: 4, key: [40, 60], gap: 8, rest: 102 } as const;
 /** How big the grid's buttons are: as in the live app, smaller in a low window, so the drawer keeps to two fifths of it with its red button whole. */
 export const gridKey = (height: number) => Math.floor(Math.min(GRID.key[1], Math.max(GRID.key[0], (0.4 * height - GRID.rest) / GRID.rows - GRID.gap)));
 
+/** On a computer the drawer is this much of what it was: half the window, more of a low one (the owner's request, 2026-12-08: the gate seen over it). */
+export const LOWER = 0.85;
+
 /** The DHD laid out in a window of this size. */
 export function panelOf(width: number, height: number): DhdPanel {
   const phone = width < PHONE;
   const how = phone ? { raised: 1.5, distance: 2.4 } : { raised: 0.84, distance: 1.85 };
-  // A phone: the dial as wide as the screen, but never more than half its height. A computer: half the window, more of
-  // a low one, so the keys stay big enough to click.
-  const room = phone ? Math.min(width - 4, Math.round(height * 0.5)) + TAB : Math.round(Math.min(760, Math.max(height * 0.5, Math.min(420, height * 0.56), Math.min(290, height * 0.72))));
+  // A phone: the dial as wide as the screen, but never more than half its height. A computer: `LOWER`; more of a low
+  // window, so the keys stay big enough to click.
+  const room = phone ? Math.min(width - 4, Math.round(height * 0.5)) + TAB : Math.round(Math.max(LOWER * Math.min(760, Math.max(height * 0.5, Math.min(420, height * 0.56))), Math.min(290, height * 0.72)));
   const unit: DhdView = { ...how, cx: 0, cy: 0, focal: 1 };
   const dial = bounds(DIAL.map((p) => project(unit, p)));
   const below = 4;
-  // (On a computer the tab stands over the arms' ends: app.css.)
+  // (On a computer the tab stands over the drawer: app.css.)
   const above = phone ? TAB : 16;
   const nav = height - room < NAV.down ? NAV.width : 0;
   const taken = BESIDE + nav;
   const wide = (width - (phone ? 4 : taken + 12)) / (dial.x1 - dial.x0);
-  const tall = (foot: number) => (room - above - below) / (foot - dial.y0);
-  let focal = Math.min(wide, tall(dial.y1));
-  if (!phone) {
-    // On a computer, the oval rim in front of the dial and the legs: all of them where there is room, else their tops, the
-    // window's foot cutting them, rather than small keys.
-    const front = bounds(RIM.map((p) => project(unit, p))).y1;
-    const feet = bounds(FEET.map((p) => project(unit, p))).y1;
-    focal = Math.min(wide, Math.max(tall(feet), Math.min(KEYS_WIDE / (dial.x1 - dial.x0), tall(front + LEGS_SHOWN * (feet - front)))));
-  }
-  // In the middle, but for the address book on its left: in a narrow window it makes room for it, its rim at least, else its dial.
-  const half = focal * bounds(RIM.map((p) => project(unit, p))).x1;
+  const focal = Math.min(wide, (room - above - below) / (dial.y1 - dial.y0));
+  // In the middle, but for the address book on its left: in a narrow window it makes room for it.
+  const half = focal * dial.x1;
   const cx = phone || width / 2 - half >= taken ? width / 2 : Math.min(taken + half, (taken + width) / 2);
   const view: DhdView = { ...how, focal, cx, cy: above - dial.y0 * focal };
-  const all = bounds([...RIM, ...BACK, ...FEET].map((p) => project(view, p)));
-  // (The shade round its feet with them.)
+  const all = bounds(DIAL.map((p) => project(view, p)));
   const x = Math.max(0, Math.floor(all.x0) - 2);
   const y = Math.floor(all.y0) - 2;
-  const box = { x, y, w: Math.min(width, Math.ceil(all.x1) + 2) - x, h: Math.min(room, Math.ceil(all.y1 + (phone ? 2 : 0.2 * focal))) - y };
-  return { width, height: room, over: Math.max(0, -y), view, box, book: phone ? null : bookIn(Math.max(taken, cx - half), nav) };
+  const box = { x, y, w: Math.min(width, Math.ceil(all.x1) + 2) - x, h: Math.min(room, Math.ceil(all.y1) + 2) - y };
+  return { width, height: room, over: Math.max(0, -y), view, box, book: phone ? null : bookIn(Math.max(taken, cx - half), nav), side: phone ? null : sideIn(width, width - cx - half, height - room) };
 }
 
 /** Where the address book goes in the `free` px on the left, `nav` of them the menu's: as much of them as it can use, against what is on its right. */
@@ -135,11 +124,19 @@ export function bookIn(free: number, nav = 0): Book {
   return { left: Math.floor(free) - air - width, width, air };
 }
 
-/** The address book beside the grid of glyphs (Earth's), and where the grid begins when it must make room for it (null: in the middle, as ever); null on a phone. */
-export function besideGrid(width: number, height: number): { book: Book; from: number | null } | null {
+/** The planet's panel (features/PlanetDetails.tsx PlanetSide): its width at least and at most, px; how far down the menu's right column goes, with all its buttons. */
+const SIDE = { least: 240, most: 900, menu: 320 } as const;
+/** Where the planet's panel goes in the `free` px on the right of a window `width` wide, `over` px of it above the drawer: against what is on its left; null where there is too little room. */
+export function sideIn(width: number, free: number, over: number): Book | null {
+  const { air, width: wide } = bookIn(free, over < SIDE.menu ? NAV.width : 0);
+  return wide < SIDE.least ? null : { left: Math.ceil(width - free) + air, width: Math.min(SIDE.most, wide), air };
+}
+
+/** The address book beside the grid of glyphs (Earth's), and where the grid begins when it must make room for it (null: in the middle, as ever), the planet's panel on the other side; null on a phone. */
+export function besideGrid(width: number, height: number): { book: Book; from: number | null; side: Book | null } | null {
   if (width < PHONE) return null;
   const free = (width - GRID.across * (gridKey(height) + GRID.gap)) / 2 - 6;
-  return { book: bookIn(Math.max(free, BESIDE)), from: free < BESIDE ? BESIDE : null };
+  return { book: bookIn(Math.max(free, BESIDE)), from: free < BESIDE ? BESIDE : null, side: free < BESIDE ? null : sideIn(width, free, 0.6 * height) };
 }
 
 /** A button over a part of the DHD: its box in the panel (px) and the shape it is clicked in, from the box's corner. */

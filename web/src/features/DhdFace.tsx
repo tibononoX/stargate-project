@@ -1,7 +1,7 @@
 // The show's DHD as the dialling panel (the owner's request, 2026-12-07; docs/DHD_PLAN.md): drawn by the graphics card in
 // the scene's canvas (lib/dhd/glDhd.ts), real buttons over its keys and its dome, each in its key's own shape
-// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's. It slides up
-// from the window's foot with its drawer.
+// (lib/dhd/view.ts), so the mouse, a finger, the keyboard and screen readers find them as they did the grid's. Its dial alone, as
+// big as the drawer takes (the owner's request, 2026-12-08). It slides up from the window's foot with its drawer.
 import type { Glyph, Rgb } from '@stargate/shared';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DhdKey } from '../lib/dhd/layout.ts';
@@ -112,11 +112,11 @@ function Drawing({ panel, height, keys, look, stone, shining, link, open, onShow
       }
       const dpr = window.devicePixelRatio || 1;
       const light = panelLight(stone, shining, link.light);
-      if (at >= 1) r.draw(keys, up, dpr, { ...look, light }, now);
+      if (at >= 1) r.draw(keys, up, dpr, { ...look, light }, now, true);
       else {
         // As far as its drawer goes (the buttons the same).
         const down = (1 - at) * (panel.height - SHOWN + panel.over + TAB);
-        r.draw(keys, { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + down] }, box: { x: up.box.x, y: up.box.y, w: up.box.w, h: height - up.box.y } }, dpr, { ...look, light }, now);
+        r.draw(keys, { pose: { ...up.pose, at: [up.pose.at[0], up.pose.at[1] + down] }, box: { x: up.box.x, y: up.box.y, w: up.box.w, h: height - up.box.y } }, dpr, { ...look, light }, now, true);
       }
       if (r.shown && !told.current) {
         told.current = true;

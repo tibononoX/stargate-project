@@ -7,7 +7,7 @@ import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HOR
 import { requestProgram, resolveAll, type Program, type Sources } from './glProgram.ts';
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
-import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishGlow } from './horizonGlow.ts';
+import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishClock, publishGlow } from './horizonGlow.ts';
 import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
@@ -223,6 +223,7 @@ export class HorizonRenderer {
     const p = state.params;
     if (!this.still && this.drawnAt > -Infinity) this.clock += (Math.min(now - this.drawnAt, 100) / 1000) * p.speed;
     this.drawnAt = now;
+    if (this.meter) publishClock(this.clock);
     if (this.still) this.alpha = horizonAlpha(settled ? now - this.shown.at : kind === 'opening' ? ms - WHEN.white : Infinity, kind === 'closing' ? SHUTS.gone - ms : null);
     // (Found open, a player arriving: it fades in.)
     else this.alpha = this.shown.open ? horizonAlpha(now - this.shown.at, null) : 1;
