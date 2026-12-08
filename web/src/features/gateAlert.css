@@ -1,0 +1,152 @@
+/* What the player must know (features/GateAlert.tsx): the strip over the gate, and its words in the corner's line (app.css .whereabouts). */
+.alertHeard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gateStrip {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 20px);
+  padding: 4px 13px;
+  border: solid 1px rgb(96, 84, 76);
+  border-radius: 6px;
+  background-color: rgba(43, 40, 39, 0.94);
+  color: rgb(240, 240, 240);
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  visibility: hidden;
+  transition: opacity 400ms, transform 400ms, visibility 0s 400ms;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gateStrip.up {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: opacity 300ms, transform 300ms;
+}
+
+/* (A page connects in no time: said only when it doesn't.) */
+.gateStrip.link.up {
+  transition-delay: 1s;
+}
+
+.gateStrip button,
+.dhd .whereabouts button {
+  pointer-events: auto;
+}
+
+.gateStrip small {
+  overflow: hidden;
+  color: rgb(190, 184, 178);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.alertDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: rgb(229, 83, 61);
+}
+
+.open > .alertDot {
+  background-color: rgb(126, 172, 226);
+}
+
+.todo > .alertDot {
+  background-color: rgb(238, 127, 79);
+}
+
+.link > .alertDot,
+.abort > .alertDot {
+  background-color: rgb(255, 187, 0);
+}
+
+/* The seven chevrons, lit as the far gate locks them. */
+.stripChevrons {
+  display: flex;
+  gap: 3px;
+}
+
+.stripChevrons i {
+  width: 9px;
+  height: 9px;
+  background-color: rgb(96, 88, 82);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transition: background-color 250ms;
+}
+
+.stripChevrons i.lit {
+  background-color: rgb(255, 150, 60);
+}
+
+/* In the corner's line. */
+.dhd .whereabouts .cornerAlert {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dhd .whereabouts .cornerAlert .short {
+  display: none;
+}
+
+/* The planet's panel up, which says the rest: over it, at its end. */
+@media screen and (min-width: 650px) {
+  .dhd.open .whereabouts.told {
+    top: -22px;
+    bottom: auto;
+    right: 44px;
+  }
+}
+
+@media screen and (max-width: 649px) {
+  .gateStrip {
+    top: 6px;
+    padding: 3px 10px;
+    font-size: 14px;
+  }
+
+  /* From the left, in the account's place; the drawer up, on the other side of its tab, in a word. */
+  .dhd .whereabouts .cornerAlert {
+    margin-right: auto;
+  }
+
+  .dhd.open .whereabouts.alerted {
+    left: 8px;
+  }
+
+  .dhd.open .whereabouts .cornerAlert {
+    max-width: calc(50vw - 94px);
+  }
+
+  .dhd.open .whereabouts.alerted .currentPlanet {
+    max-width: calc(50vw - 134px);
+  }
+
+  .dhd.open .whereabouts .cornerAlert .long {
+    display: none;
+  }
+
+  .dhd.open .whereabouts .cornerAlert .short {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

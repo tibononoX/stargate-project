@@ -22,6 +22,7 @@ import { svgImage } from '../lib/svgImage.ts';
 import { FrameCounter, fpsColor } from '../lib/fps.ts';
 import { onBeat } from '../lib/frameClock.ts';
 import { GateRoom } from './GateRoom.tsx';
+import { SgcWarning } from './SgcWarning.tsx';
 import { GlScene } from './GlScene.tsx';
 import { GlCompositor, useCompositor } from './GlCompositor.tsx';
 import { GlAurora } from './GlAurora.tsx';
@@ -868,6 +869,7 @@ export function PlanetScene({
   onCard,
   character = null,
   dhd = null,
+  warning = 0,
   course = null,
 }: {
   planet: Pick<Planet, 'seed' | 'colors' | 'alarm'> & { environment?: Environment | null };
@@ -908,6 +910,8 @@ export function PlanetScene({
   character?: CharacterGate | null;
   /** The DHD that stands in front of the gate (docs/DHD_PLAN.md), where the page's gate is in the scene's canvas; null: none, as on Earth. */
   dhd?: SceneDhd | null;
+  /** How strong the SGC's warning light is, on Earth (lib/gateAlert.ts `warningOf`). */
+  warning?: number;
   /** What else stands in front of the gate for him, and the layer that draws it, under him (the test planet's obstacles: web/src/tuner/character). */
   course?: { props: Props; layer: (at: { eye: Eye; view: { width: number; height: number }; light: CharacterLight }) => ReactNode } | null;
 }) {
@@ -1196,7 +1200,7 @@ export function PlanetScene({
         <div className={frame ? 'planet-scene framed' : 'planet-scene'} style={{ width, height }} aria-hidden="true">
           <div ref={setCanvasHolder} className="scene-layer" />
           <SceneCanvas on compositor={compositor}>
-            <GateRoom view={view} spill={spill} flicker={flickerLevel} onLost={onGlLost} />
+            <GateRoom view={view} spill={spill} warned={warning > 0} flicker={flickerLevel} onLost={onGlLost} />
           </SceneCanvas>
         </div>
         {gate && (
@@ -1205,6 +1209,7 @@ export function PlanetScene({
               <SgcRamp gate={gate} view={view} shine={gateShine} spill={spill} flicker={flickerLevel} onLost={onGlLost} />
               <GateVortex gate={gate} footing="sgc" view={view} lights={lights} />
               {character && <CharacterLayer world={planet.seed} gate={gate} footing="sgc" view={view} through={character} vortex={lights?.vortex ?? null} light={null} air={null} sun={null} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
+              <SgcWarning gate={gate} view={view} level={warning} shines={(gateShine?.horizon ?? null) !== null} onLost={onGlLost} />
             </SceneCanvas>
           </div>
         )}

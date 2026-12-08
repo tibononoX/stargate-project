@@ -39,7 +39,6 @@ import {
   selectAddress,
   showChannel,
   sgcDisplay,
-  topInfo,
   withFound,
   togglePanel,
   untilNextPlanetMinute,
@@ -516,16 +515,6 @@ describe('gate drawing helpers', () => {
     expect(lockChevron(sealing, 'earth', 2100)).toEqual({ locking: false, lit: true });
     expect(wormholeVisible({ ...gate, phase: 'opening' })).toBe(false);
     expect(wormholeVisible({ ...gate, phase: 'open' })).toBe(true);
-  });
-
-  it('writes the headline as the live app does, but only while something happens', () => {
-    const gate = restingGate(planetInfo(EARTH));
-    expect(topInfo({ ...gate, aborting: true, direction: 'outbound', phase: 'failing' }, PLANETS)).toEqual({ text: 'ABORTING SEQUENCE', kind: 'abort' });
-    expect(topInfo(gate, PLANETS)).toBeNull();
-    expect(topInfo(null, PLANETS)).toBeNull();
-    expect(topInfo({ ...gate, direction: 'inbound', phase: 'dialing' }, PLANETS)).toEqual({ text: 'OFFWORLD INCOMING', kind: 'offworld' });
-    expect(topInfo({ ...gate, direction: 'inbound', phase: 'open' }, PLANETS)).toEqual({ text: 'OFFWORLD WORMHOLE', kind: 'offworld' });
-    expect(topInfo({ ...gate, direction: 'outbound', phase: 'open', peer: 2 }, PLANETS)?.text).toBe('Wormhole open to Abydos');
   });
 
   it('fills the SGC display with the auto-dial queue, lighting each glyph once its chevron locks', () => {
