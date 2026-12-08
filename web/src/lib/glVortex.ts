@@ -306,6 +306,14 @@ float billow(vec3 q) {
   }
   return sum;
 }
+// Its foam there: billows, or on its way back streaks, the one fading into the other (stretched into it, all of it shot outwards).
+float foamAt(vec3 q) {
+  float a = u_back < 1.0 ? billow(q) : 0.0;
+  if (u_back <= 0.0) return a;
+  float b = billow(q * vec3(1.0, 1.0, 0.36) + 23.0);
+  // (As strong half way.)
+  return 0.5 + (mix(a, b, u_back) - 0.5) * (1.0 + 0.4 * 4.0 * u_back * (1.0 - u_back));
+}
 void main() {
   vec3 n = normalize(v_out);
   vec3 dome = normalize(v_dome);
@@ -314,7 +322,7 @@ void main() {
   // How much it is seen from its side: from in front it keeps the look it was given there.
   float aside = max(u_steel.w, 1.0 - smoothstep(0.72, 0.95, abs(normalize(from - vec3(0.0, u_centre, 2.5)).z)));
   float foamy = aside * u_foam.x;
-  vec3 foam = v_foam * vec3(1.0, 1.0, mix(0.9, 0.3, u_back)) * 1.25 * u_foam.y;
+  vec3 foam = v_foam * vec3(1.0, 1.0, 0.9) * 1.25 * u_foam.y;
   // Fine streaks, the way it goes.
   float fine = 0.0;
   float a = 0.5;
@@ -351,7 +359,7 @@ void main() {
     whole = smoothstep(-0.24, 0.24, 1.35 * billow(foam) - 0.2 - 1.05 * length(v_tuft.xy) - 0.75 * (1.0 - come) + 0.6 * (u_spray.x - 0.5)) * aside;
   } else if (u_shell.y > 0.0 && aside > 0.0) {
     // Its own edges frayed as they turn away.
-    whole *= mix(1.0, 1.0 - smoothstep(-0.06, 0.06, turned - 0.93 + 0.9 * min(1.0, u_shell.y * 2.0) * (0.5 - billow(foam * 1.5 * u_spray.y + 11.0))), aside);
+    whole *= mix(1.0, 1.0 - smoothstep(-0.06, 0.06, turned - 0.93 + 0.9 * min(1.0, u_shell.y * 2.0) * (0.5 - foamAt(foam * 1.5 * u_spray.y + 11.0))), aside);
   }
   if (whole < 0.02) discard;
   // By its own light, whitest where the eye looks deep into it: as the dome it is, then as its puffs, blue where they come out from
@@ -398,9 +406,9 @@ void main() {
   }
   if (foamy > 0.0) {
     // Its billows: white on top, steel blue, a deep blue in the creases; the paler side of each towards the sky.
-    float top = billow(foam);
+    float top = u_shell.x > 0.0 ? billow(foam) : foamAt(foam);
     vec3 side = normalize(vec3(0.0, 1.0, 0.0) + 0.5 * eye);
-    float relief = billow(foam + 0.16 * side) - top;
+    float relief = (u_shell.x > 0.0 ? billow(foam + 0.16 * side) : foamAt(foam + 0.16 * side)) - top;
     // Pale on top and at its front, dark below: the whole of it as one cloud.
     float cloud = u_steel.y * (0.34 * dome.y + 0.3 * max(0.0, dome.z) - 0.06);
     float calm = 1.0 - 0.5 * u_steel.z * (1.0 - 0.6 * smoothstep(0.1, 0.7, max(dome.y, dome.z)));
