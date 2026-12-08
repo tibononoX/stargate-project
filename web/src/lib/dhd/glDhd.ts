@@ -6,7 +6,7 @@
 // up, the hour.
 import { SPANGLE_GLSL, Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
 import { RING_GLSL } from '../gate3d/shade.ts';
-import { requestProgram, type ProgramRef } from '../glProgram.ts';
+import { requestProgram, type ProgramRef, type Sources } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
 import type { DhdLook } from './look.ts';
@@ -24,7 +24,9 @@ const DOME_LAMP = 0.163;
 /** Its shadow goes this far, m, fading from the first. */
 const CAST = [1.6, 3.4] as const;
 
-const VS = `#version 300 es
+/** Its sources lit another way (src/tuner/camera/gateWorld.ts): what its corners and its pixels have more, and GLSL for its tone before its light, and for `o` after it. */
+export type DhdElsewhere = { vs: string; round: string; fs: string; tone: string; last: string };
+const vsOf = (w?: DhdElsewhere) => `#version 300 es
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec2 a_part;
@@ -38,6 +40,7 @@ out vec3 v_at;
 out vec3 v_out;
 flat out int v_part;
 flat out int v_key;
+${w?.vs ?? ''}
 void main() {
   vec3 at = a_at;
   v_part = int(a_part.x + 0.5);
@@ -49,10 +52,11 @@ void main() {
   }
   v_at = at;
   v_out = a_out;
+${w?.round ?? ''}
   gl_Position = u_view * vec4(at, 1.0);
 }`;
 
-const FS = `#version 300 es
+const fsOf = (w?: DhdElsewhere) => `#version 300 es
 precision highp float;
 in vec3 v_at;
 in vec3 v_out;
@@ -110,6 +114,7 @@ float grain(vec3 n) {
 ${RING_GLSL}
 // The engraved arcs: circles that cross the dish.
 float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
+${w?.fs ?? ''}
 
 void main() {
   if (u_cast > 0.5) {
@@ -289,6 +294,7 @@ void main() {
     o = vec4(halo * (1.0 - 0.5 * u_veil.a), 1.0);
     return;
   }
+${w?.tone ?? ''}
   vec3 seen = c * mix(u_shade, u_light, tone);
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).
@@ -301,7 +307,10 @@ void main() {
   }
   // (Its lights come through the air better than it does.)
   o = vec4(min(mix(seen, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
+${w?.last ?? ''}
 }`;
+export const dhdSources = (w?: DhdElsewhere): Sources => [vsOf(w), fsOf(w)];
+const OWN = dhdSources();
 
 /** How long a light takes to come up and to go, and a key to go down and come back, ms. */
 const PACE = { up: 130, down: 420, press: 60, back: 170 } as const;
@@ -352,6 +361,35 @@ export class DhdLights {
   }
 }
 
+/** The keys' symbols on the card, once drawn (null: no longer wanted). */
+export async function dhdSymbols(gl: WebGL2RenderingContext, keys: readonly DhdKey[], wanted: () => boolean): Promise<WebGLTexture | null> {
+  const picture = await symbolPicture(keys.map(symbolOf));
+  if (!wanted() || gl.isContextLost()) return null;
+  const symbols = gl.createTexture()!;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, symbols);
+  const flipped = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, picture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipped);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  return symbols;
+}
+
+/** Each key's place: its middle's angle, half of what it takes, its ring's inner and outer edge. */
+export function keyPlaces(keys: readonly DhdKey[]): Float32Array {
+  const places = new Float32Array(MAX_KEYS * 4);
+  keys.forEach((k, i) => places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
+  return places;
+}
+/** It on the card. */
+export const uploadDhd = (gl: WebGL2RenderingContext, keys: readonly DhdKey[]): Buffers => uploadMesh(gl, dhdMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
+
 export class DhdRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
@@ -359,7 +397,7 @@ export class DhdRenderer {
   private samples: Samples;
   private mesh: Buffers | null = null;
   private symbols: WebGLTexture | null = null;
-  private places = new Float32Array(MAX_KEYS * 4);
+  private places: Float32Array = new Float32Array(MAX_KEYS * 4);
   private lights = new DhdLights();
   private keys: readonly DhdKey[] | null = null;
   private drawn = '';
@@ -377,7 +415,7 @@ export class DhdRenderer {
     this.surface = surface;
     this.gl = surface.gl;
     this.samples = new Samples(this.gl);
-    this.ref = requestProgram(this.gl, VS, FS);
+    this.ref = requestProgram(this.gl, ...OWN);
   }
 
   get failed() {
@@ -390,26 +428,13 @@ export class DhdRenderer {
     this.keys = keys;
     this.drawn = '';
     freeMesh(this.gl, this.mesh);
-    this.mesh = uploadMesh(this.gl, dhdMesh(keys), [[0, 3, 0], [1, 3, 3], [2, 2, 6]], DHD_CORNER);
-    keys.forEach((k, i) => this.places.set([k.angle, k.half, HEAD[k.ring].r0, HEAD[k.ring].r1], 4 * i));
+    this.mesh = uploadDhd(this.gl, keys);
+    this.places = keyPlaces(keys);
     this.lights = new DhdLights();
-    void symbolPicture(keys.map(symbolOf)).then((picture) => {
-      if (this.gone || keys !== this.keys || this.gl.isContextLost()) return;
-      const gl = this.gl;
-      if (this.symbols) gl.deleteTexture(this.symbols);
-      this.symbols = gl.createTexture()!;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.symbols);
-      const flipped = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, picture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipped);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
-      if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    void dhdSymbols(this.gl, keys, () => !this.gone && keys === this.keys).then((symbols) => {
+      if (!symbols) return;
+      if (this.symbols) this.gl.deleteTexture(this.symbols);
+      this.symbols = symbols;
       this.drawn = '';
     });
   }

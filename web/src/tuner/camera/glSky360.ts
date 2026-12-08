@@ -16,7 +16,7 @@ const HIGH = Math.round((WIDE * ACROSS) / UP);
 export const MOONS = 4;
 
 /** A texture a renderer draws into, in this context. */
-class Picture implements Surface {
+export class Picture implements Surface {
   readonly gl: WebGL2RenderingContext;
   readonly canvas = null;
   readonly tex: WebGLTexture;

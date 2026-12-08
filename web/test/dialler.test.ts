@@ -1,5 +1,5 @@
 // The two gates' page dials by the game's own rules (src/tuner/dialler.ts).
-import type { GateState } from '@stargate/shared';
+import { seededAddress, type GateState } from '@stargate/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Dialler } from '../src/tuner/dialler.ts';
 
@@ -23,6 +23,16 @@ describe('the dialler', () => {
     dialler.close();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(dialler.gate.phase).toBe('idle');
+    dialler.dispose();
+  });
+
+  it("dials from another world, by its own point of origin (the free camera's)", async () => {
+    const { poo, address } = seededAddress(3000);
+    const dialler = new Dialler('dhd', () => undefined, poo, address);
+    dialler.dial();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(dialler.gate.phase).toBe('open');
+    expect(dialler.gate.dialed.at(-1)).toBe(poo);
     dialler.dispose();
   });
 

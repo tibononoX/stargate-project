@@ -1,6 +1,6 @@
 // A gate dialled on the two gates' page (GateTool.tsx) by the game's own rules (shared gate.ts), as the server runs them, its sounds the game's:
 // as Earth does, the ring turning to each symbol, or with a DHD. Only here: nothing is sent.
-import { EMPTY_WORLD, gateOf, glyphByLetter, nextWakeAt, step, type DialMode, type GateEvent, type GateState, type GateWorld, type PlanetInfo } from '@stargate/shared';
+import { EMPTY_WORLD, GLYPHS, gateOf, glyphByLetter, nextWakeAt, step, type DialMode, type GateEvent, type GateState, type GateWorld, type PlanetInfo } from '@stargate/shared';
 import { audio } from '../lib/audio.ts';
 import { heardVolume } from '../lib/settings.ts';
 import { cueSound, loopsFor, ringRoll } from '../lib/sounds.ts';
@@ -8,7 +8,7 @@ import { serverNow, useStore } from '../lib/store.ts';
 
 const HERE = 1;
 /** Abydos, dialled from Earth. */
-const ADDRESS = 'aGOfLdA';
+const ADDRESS = 'aGOfLd';
 /** Between two presses of a DHD's keys; before the red button, ms. */
 const PRESS = 700;
 const RED = 900;
@@ -19,16 +19,22 @@ export class Dialler {
   private wake: ReturnType<typeof setTimeout> | undefined;
   private hand: ReturnType<typeof setTimeout> | undefined;
   private going = false;
-  /** Whether it is heard. */
+  /** Whether it is heard, and how loud (the free camera's: as far as one is from it). */
   sound = false;
+  loud = 1;
+  private address: string;
 
   constructor(
     readonly mode: DialMode,
     private onGate: (gate: GateState) => void,
+    /** Its point of origin (Earth's) and its own address. */
+    poo = 1,
+    own = 'bZEjKc',
   ) {
+    this.address = ADDRESS + GLYPHS.find((g) => g.id === poo)!.letter;
     this.planets = new Map([
-      [HERE, { id: HERE, address: 'bZEjKc', poo: 1, dialMode: mode, hasIris: true }],
-      [2, { id: 2, address: ADDRESS.slice(0, 6), poo: 40, dialMode: 'dhd', hasIris: false }],
+      [HERE, { id: HERE, address: own, poo, dialMode: mode, hasIris: true }],
+      [2, { id: 2, address: ADDRESS, poo: 40, dialMode: 'dhd', hasIris: false }],
     ]);
   }
 
@@ -40,7 +46,7 @@ export class Dialler {
   dial() {
     if (this.gate.phase !== 'idle') return;
     this.going = true;
-    if (this.mode === 'earth') this.send({ type: 'queueGlyphs', planetId: HERE, glyphs: [...ADDRESS].map((l) => glyphByLetter(l)!.id) });
+    if (this.mode === 'earth') this.send({ type: 'queueGlyphs', planetId: HERE, glyphs: [...this.address].map((l) => glyphByLetter(l)!.id) });
     this.next();
   }
 
@@ -53,6 +59,17 @@ export class Dialler {
 
   iris() {
     this.send({ type: 'toggleIris', planetId: HERE });
+  }
+
+  /** As loud as it is heard from where one is. */
+  hear(loud: number) {
+    this.loud = loud;
+    audio.setVolume(heardVolume(useStore.getState().settings) * loud);
+  }
+
+  /** A sound of the gate's, if it is heard. */
+  say(cue: 'travelWormhole' | 'death') {
+    if (this.sound) audio.play(cueSound(cue));
   }
 
   dispose() {
@@ -70,7 +87,7 @@ export class Dialler {
     if (phase === 'opening' || phase === 'open') this.going = false;
     else if (phase === 'locked') this.hand = setTimeout(() => this.send({ type: 'pressActivate', planetId: HERE }), RED);
     else if (!auto && (phase === 'idle' || phase === 'dialing')) {
-      const key = ADDRESS[dialed.length];
+      const key = this.address[dialed.length];
       const keys = this.mode === 'dhd' && key !== undefined;
       this.hand = setTimeout(() => this.send(keys ? { type: 'pressGlyph', planetId: HERE, glyph: glyphByLetter(key)!.id } : { type: 'pressActivate', planetId: HERE }), keys ? PRESS : RED);
     }
@@ -81,7 +98,7 @@ export class Dialler {
     this.world = world;
     const gate = this.gate;
     if (this.sound) {
-      audio.setVolume(heardVolume(useStore.getState().settings));
+      this.hear(this.loud);
       for (const cue of cues) if (cue.planetId === HERE) audio.play(cueSound(cue.name, cue.n), Math.max(0, cue.at - serverNow()));
     }
     if (changed.includes(HERE)) {

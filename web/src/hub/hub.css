@@ -46,7 +46,7 @@
 .hub a:focus-visible {
   outline: solid 2px rgb(255, 160, 115);
 }
-/* The game itself: the one button on the page. */
+/* The game itself, in 2D and in 3D: the two buttons on the page. */
 .hub .hub-play {
   border: solid 2px rgb(231, 89, 26);
   background: rgb(200, 72, 17);

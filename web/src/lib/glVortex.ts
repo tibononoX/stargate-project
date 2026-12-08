@@ -16,7 +16,7 @@ import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
 import { BLUR_SOURCES, Blur } from './glBlur.ts';
 import { HAZE, HORIZON_SOURCES } from './glHorizon.ts';
-import { Ahead, ZERO_GLSL, requestProgram, type Program, type ProgramRef } from './glProgram.ts';
+import { Ahead, ZERO_GLSL, requestProgram, type Program, type ProgramRef, type Sources } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
 import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, hazeAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, smearAt, turbulentAt, widthAt, type Own, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
@@ -33,15 +33,17 @@ const MOST_ON_A_PHONE = 900_000;
 const PREPARED = 8000;
 const APART = 1500;
 /** How far its outline is blurred at the most, of the disc's width. */
-const EDGE = 0.05;
+export const EDGE = 0.05;
 /** An iris closing on it: it is gone in this long, ms. */
 const CUT = 250;
 /** How deep its puffs' tufts are, of their radius, at the most frayed; and how far their lumps and tufts stand out, m. */
 const TUFTS = 0.55;
 const RAGGED = 0.4;
 
+/** Its sources seen another way, from anywhere (src/tuner/camera/gateWorld.ts): GLSL that has `seen(vec3)`; what its corners and its pixels have more; the eye's place; GLSL for `o` after it. */
+export type VortexElsewhere = { eye: string; vs: string; round: string; fs: string; at: string; last: string };
 // Its body, behind its puffs, and its puffs: one program for both (two took twice as long to make ready, the same colours twice).
-const VS = `#version 300 es
+const vsOf = (w?: VortexElsewhere) => `#version 300 es
 precision highp float;
 // Its body: from its tip (0) to its foot (1); a puff: from its top to under its edge; round it, in turns.
 layout(location = 0) in vec2 a_st;
@@ -64,7 +66,7 @@ uniform float u_cap;
 // How frayed; how far it has boiled, dragged back in.
 uniform vec2 u_tufts;
 ${ZERO_GLSL}
-${EYE_GLSL}
+${w?.eye ?? EYE_GLSL}
 out vec3 v_at;
 // The way it faces: as the smooth dome, and as it is.
 out vec3 v_dome;
@@ -182,13 +184,15 @@ void puff() {
   }
   v_at.y += u_centre;
 }
+${w?.vs ?? ''}
 void main() {
   if (u_puffs) puff();
   else body();
+${w?.round ?? ''}
   gl_Position = seen(v_at);
 }`;
 
-const FS = `#version 300 es
+const fsOf = (w?: VortexElsewhere) => `#version 300 es
 precision highp float;
 in vec3 v_at;
 in vec3 v_dome;
@@ -196,7 +200,7 @@ in vec3 v_out;
 in vec3 v_streaks;
 in vec3 v_clumps;
 in vec2 v_in;
-uniform vec2 u_eye;
+${w?.fs ?? 'uniform vec2 u_eye;'}
 uniform float u_centre;
 // Its streaks, how blue it is, how frayed.
 uniform vec3 u_look;
@@ -215,7 +219,8 @@ ${SLOPED}
 void main() {
   vec3 n = normalize(v_out);
   vec3 dome = normalize(v_dome);
-  vec3 eye = normalize(vec3(0.0, u_eye) - v_at);
+  vec3 from = ${w?.at ?? 'vec3(0.0, u_eye)'};
+  vec3 eye = normalize(from - v_at);
   // Fine streaks, the way it goes.
   float fine = 0.0;
   float a = 0.5;
@@ -257,7 +262,7 @@ void main() {
   }
   light += detail * (0.52 * high - 0.13);
   // Whether it is before the white disc, or past it.
-  vec2 behind = vec2(0.0, u_eye.x) + (v_at.xy - vec2(0.0, u_eye.x)) * u_eye.y / (u_eye.y - v_at.z) - vec2(0.0, u_centre);
+  vec2 behind = from.xy + (v_at.xy - from.xy) * from.z / ${w ? 'max(0.001, from.z - v_at.z)' : '(from.z - v_at.z)'} - vec2(0.0, u_centre);
   float disc = 1.0 - smoothstep(-0.02, 0.02, length(behind) - ${HORIZON_RADIUS.toFixed(3)});
   // It is the disc stretching out: as white at first, its own shades coming with the way it goes, its edges lost in the disc last.
   float far = 1.0 - abs(dot(dome, eye));
@@ -281,9 +286,10 @@ void main() {
     c = mix(c, vec3(0.97, 0.99, 1.0), min(1.0, detail) * (1.0 - smoothstep(0.85 - 0.5 * soft, 1.0 + 0.5 * soft, d)));
   }
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
-  cover = vec4(0.0, 0.0, 0.0, whole);
-  o = vec4(min(c, vec3(1.0)), 1.0);
+${w?.last ?? '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(min(c, vec3(1.0)), 1.0);'}
 }`;
+export const vortexSources = (w?: VortexElsewhere): Sources => [vsOf(w), fsOf(w)];
+const OWN = vortexSources();
 
 // Under the sea: the bubbles it leaves, rising.
 const BUBBLE_VS = `#version 300 es
@@ -400,6 +406,74 @@ export type VortexFrame = {
   soon: boolean;
 };
 
+/** Its body and its puffs on the card, drawn by whoever sees them (its program in use, its eye set). */
+export class VortexBody {
+  private body: Buffers;
+  private puff: Buffers;
+  private placed: WebGLBuffer;
+  private readonly places = new Float32Array(PUFFS * PUFF_FLOATS);
+  /** This opening's puffs. */
+  private puffs: { at: number; all: Puff[] } | null = null;
+
+  constructor(private gl: WebGL2RenderingContext) {
+    this.body = uploadMesh(gl, skin(), [[0, 2, 0]], 2);
+    this.puff = uploadMesh(gl, skin(PUFF), [[0, 2, 0]], 2);
+    this.placed = gl.createBuffer()!;
+    gl.bindVertexArray(this.puff.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
+    gl.bufferData(gl.ARRAY_BUFFER, this.places.byteLength, gl.DYNAMIC_DRAW);
+    for (const i of [0, 1]) {
+      gl.enableVertexAttribArray(1 + i);
+      gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PUFF_FLOATS * 4, i * 16);
+      gl.vertexAttribDivisor(1 + i, 1);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  /** Its shape, `k` times as wide, and where it is. */
+  static shape(gl: WebGL2RenderingContext, { u }: Pick<Program, 'u'>, { shape: p, lean, seed }: Own, centre: number, k = 1) {
+    gl.uniform4f(u.u_shape!, k * p.head, k * p.neck, p.lumps, 1 / p.lumpSize);
+    gl.uniform4f(u.u_lean!, lean.x, lean.y, p.length, seed);
+    gl.uniform1f(u.u_centre!, centre);
+  }
+
+  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is. */
+  draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number) {
+    const gl = this.gl;
+    const { u } = program;
+    const { shape: p, lean, seed } = own;
+    if (this.puffs?.at !== at) this.puffs = { at, all: puffsOf({ seed }) };
+    const wide = widthAt(ms);
+    const rough = turbulentAt(ms);
+    // (Its body a little inside its puffs.)
+    VortexBody.shape(gl, program, own, centre, 0.94 * wide);
+    gl.uniform3f(u.u_look!, p.streaks + 0.12 * rough, p.blue, p.frayed);
+    gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.detail, meltAt(ms), joinedAt(ms));
+    gl.uniform2f(u.u_fine!, p.sparkle, p.fineness);
+    gl.uniform1f(u.u_white!, white);
+    gl.uniform1f(u.u_cap!, CAP * wide);
+    gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
+    gl.uniform1f(u.u_flux!, 3 * p.flow * fluxAt(ms, p));
+    gl.uniform2f(u.u_merge!, p.merge, p.patches);
+    gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
+    gl.uniform1i(u.u_puffs!, 0);
+    gl.bindVertexArray(this.body.vao);
+    gl.drawElements(gl.TRIANGLES, this.body.count, gl.UNSIGNED_SHORT, 0);
+    const count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
+    gl.uniform1i(u.u_puffs!, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
+    gl.bindVertexArray(this.puff.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
+  }
+
+  dispose() {
+    freeMesh(this.gl, this.body);
+    freeMesh(this.gl, this.puff);
+    this.gl.deleteBuffer(this.placed);
+  }
+}
+
 export class VortexRenderer {
   private gl: WebGL2RenderingContext;
   private surface: Surface;
@@ -408,12 +482,7 @@ export class VortexRenderer {
   private warm = false;
   /** Under the sea only. */
   private bubbles: ProgramRef | null = null;
-  private body: Buffers | null = null;
-  private puff: Buffers | null = null;
-  private placed: WebGLBuffer | null = null;
-  private readonly places = new Float32Array(PUFFS * PUFF_FLOATS);
-  /** This opening's puffs. */
-  private puffs: { at: number; all: Puff[] } | null = null;
+  private body: VortexBody | null = null;
   private empty: WebGLVertexArrayObject | null = null;
   private samples: Samples;
   private blur: Blur;
@@ -434,7 +503,7 @@ export class VortexRenderer {
     this.samples = new Samples(this.gl, true);
     this.blur = new Blur(this.gl);
     // (On a canvas of its own, the event horizon is on another: its programs are not shared.)
-    this.ahead = new Ahead(this.gl, [...(surface.order ? Object.values(HORIZON_SOURCES) : []), [VS, FS], BLUR_SOURCES], PREPARED, APART);
+    this.ahead = new Ahead(this.gl, [...(surface.order ? Object.values(HORIZON_SOURCES) : []), OWN, BLUR_SOURCES], PREPARED, APART);
   }
 
   private hide() {
@@ -506,64 +575,27 @@ export class VortexRenderer {
   }
 
   /** The vortex of the opening `at`, `ms` into it, into its samples; whether it could be. */
-  private paint(f: VortexFrame, { shape: p, lean, seed }: Own, at: number, ms: number, reach: number, w: number, h: number, box: Rect): boolean {
+  private paint(f: VortexFrame, own: Own, at: number, ms: number, reach: number, w: number, h: number, box: Rect): boolean {
     const gl = this.gl;
-    this.program ??= requestProgram(gl, VS, FS);
+    this.program ??= requestProgram(gl, ...OWN);
     const program = this.program.get();
     if (!program) return false;
-    this.body ??= uploadMesh(gl, skin(), [[0, 2, 0]], 2);
-    if (!this.puff) {
-      this.puff = uploadMesh(gl, skin(PUFF), [[0, 2, 0]], 2);
-      this.placed = gl.createBuffer();
-      gl.bindVertexArray(this.puff.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
-      gl.bufferData(gl.ARRAY_BUFFER, this.places.byteLength, gl.DYNAMIC_DRAW);
-      for (const i of [0, 1]) {
-        gl.enableVertexAttribArray(1 + i);
-        gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PUFF_FLOATS * 4, i * 16);
-        gl.vertexAttribDivisor(1 + i, 1);
-      }
-      gl.bindVertexArray(null);
-    }
+    this.body ??= new VortexBody(gl);
     this.empty ??= gl.createVertexArray()!;
-
-    if (this.puffs?.at !== at) this.puffs = { at, all: puffsOf({ seed }) };
     const v = f.veil;
-    const wide = widthAt(ms);
-    const use = (program: Program, k = 1) => {
+    const use = (program: Program) => {
       const { u } = program;
       gl.useProgram(program.program);
       setEye(gl, program, f.eye, box);
-      gl.uniform4f(u.u_shape!, k * p.head, k * p.neck, p.lumps, 1 / p.lumpSize);
-      gl.uniform4f(u.u_lean!, lean.x, lean.y, p.length, seed);
-      gl.uniform1f(u.u_centre!, f.centre);
+      VortexBody.shape(gl, program, own, f.centre);
       gl.uniform4f(u.u_veil!, v ? v.color.r / 255 : 0, v ? v.color.g / 255 : 0, v ? v.color.b / 255 : 0, v ? v.amount : 0);
       return u;
     };
     this.samples.begin(w, h);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (reach > 0.02) {
-      const rough = turbulentAt(ms);
-      // (Its body a little inside its puffs.)
-      const u = use(program, 0.94 * wide);
-      gl.uniform3f(u.u_look!, p.streaks + 0.12 * rough, p.blue, p.frayed);
-      gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.detail, meltAt(ms), joinedAt(ms));
-      gl.uniform2f(u.u_fine!, p.sparkle, p.fineness);
-      gl.uniform1f(u.u_white!, f.params.white);
-      gl.uniform1f(u.u_cap!, CAP * wide);
-      gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
-      gl.uniform1f(u.u_flux!, 3 * p.flow * fluxAt(ms, p));
-      gl.uniform2f(u.u_merge!, p.merge, p.patches);
-      gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
-      gl.uniform1i(u.u_puffs!, 0);
-      gl.bindVertexArray(this.body.vao);
-      gl.drawElements(gl.TRIANGLES, this.body.count, gl.UNSIGNED_SHORT, 0);
-      const count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
-      gl.uniform1i(u.u_puffs!, 1);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
-      gl.bindVertexArray(this.puff.vao);
-      gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
+      use(program);
+      this.body.draw(program, own, f.centre, at, ms, reach, f.params.white);
     }
     const bubbles = f.sea ? this.bubbles?.get() : null;
     if (bubbles) {
@@ -581,9 +613,7 @@ export class VortexRenderer {
   dispose() {
     const gl = this.gl;
     if (!gl.isContextLost()) {
-      freeMesh(gl, this.body);
-      freeMesh(gl, this.puff);
-      if (this.placed) gl.deleteBuffer(this.placed);
+      this.body?.dispose();
       if (this.empty) gl.deleteVertexArray(this.empty);
       this.samples.free();
       this.blur.dispose();

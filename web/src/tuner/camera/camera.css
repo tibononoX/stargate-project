@@ -137,3 +137,26 @@
 .camera-trial-figures dd {
   margin: 0;
 }
+/* Stepping through the gate. */
+.camera-trial-dark {
+  position: absolute;
+  inset: 0;
+  background: #0a1c30;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera-trial-told {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: rgb(12 14 18 / 72%);
+  color: #f2f2f2;
+  pointer-events: none;
+}
+.camera-trial-told:empty {
+  display: none;
+}

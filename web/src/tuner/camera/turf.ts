@@ -95,6 +95,8 @@ void main() {
   v_color = mix(v_color, grassAt(u_grass, turf.w), smoothstep(20.0, ${REACH - 6}.0, off) * 0.8);
   v_thin = up;
   round_(v_at);
+  // (Blades stand: they turn a side to the gate.)
+  gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);
   gl_Position = u_see * vec4(v_at, 1.0);
 }`;
 

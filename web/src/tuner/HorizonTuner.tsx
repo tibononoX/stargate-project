@@ -3,7 +3,7 @@
 // each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); the opening's
 // sliders, folded by phase, each as it looks and as it behaves (the owner's request), each phase played alone if wanted; folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
-// out, to become the defaults.
+// out, to become the defaults. "In 3D" (?3d): the same wormhole, the same sliders, on our gate in the free camera's world, seen from any side (camera/Kawoosh.tsx).
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
@@ -13,6 +13,7 @@ import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
 import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, inStep, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
+import { Kawoosh } from './camera/Kawoosh.tsx';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
@@ -265,6 +266,7 @@ export function Tuner() {
   // How fast it is replayed, picture and sound, of its own pace.
   const [pace, setPace] = useState(1);
   const [sound, setSound] = useState(true);
+  const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('3d'));
   const [run, setRun] = useState<Run | null>(null);
   const [moment, setMoment] = useState(0);
   // Which of the two the timeline is of.
@@ -443,8 +445,9 @@ export function Tuner() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
       <div ref={stage} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden' }}>
+        {solid && <Kawoosh params={params} vortex={vortex} passage={shown} clock={clock} />}
         {/* A press on the surface ripples it, as on the gate page. */}
-        <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
+        {!solid && <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
           <EventHorizon ref={horizon} size={shownSize} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
           <div style={{ position: 'absolute', left: 0, top: 0 }}>
             <StillGate size={shownSize} />
@@ -461,7 +464,7 @@ export function Tuner() {
               clock={clock}
             />
           </div>
-        </div>
+        </div>}
       </div>
       <div style={{ width: 360, padding: '14px 16px', overflowY: 'auto', boxSizing: 'border-box', borderLeft: '1px solid #33373e' }}>
         <h1 style={{ fontSize: 16, margin: '0 0 10px' }}>The wormhole</h1>
@@ -477,6 +480,10 @@ export function Tuner() {
           <label style={{ display: 'flex', gap: 6 }}>
             <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
             Sound
+          </label>
+          <label style={{ display: 'flex', gap: 6 }} title="The same wormhole and the same sliders, on our gate in the 3D world: drag to turn round it, the wheel to come nearer">
+            <input type="checkbox" checked={solid} onChange={(e) => setSolid(e.target.checked)} />
+            In 3D
           </label>
         </div>
         {KINDS.map((of) => (

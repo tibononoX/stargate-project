@@ -13,6 +13,10 @@ describe('the hub', () => {
     for (const t of tools) expect(!!t.open, t.path).toBe(t.path.startsWith('/tools/'));
   });
 
+  it('has "Play in 3D" next to Play', () => {
+    expect(TOOLS[0]!.tools.slice(0, 2).map((t) => t.name)).toEqual(['Play', 'Play in 3D']);
+  });
+
   it('opens the tool at an address, however it is typed, and none at another', () => {
     expect(toolAt('/Tools/Sound/')?.name).toBe('Sound tester');
     for (const path of ['/tools', '/tools/nothing', '/viewer']) expect(toolAt(path), path).toBeUndefined();

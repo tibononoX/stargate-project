@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut): as it opens.
-import { landCover, planetBody, seededPlanet, skyClock, weatherAt, windSpeed, type Rgb, type WeatherKind } from '@stargate/shared';
+import type { WeatherKind } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -17,64 +17,37 @@ import type { Ground, Solid } from '../../lib/character/ground.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { onBeat } from '../../lib/frameClock.ts';
-import { skyLook } from '../../lib/atmosphere.ts';
-import { parseColor } from '../../lib/glPath.ts';
-import { cloudColors } from '../../lib/glDecks.ts';
-import { decksOf } from '../../lib/skyDecks.ts';
-import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import type { SkyNow } from './glSky360.ts';
+import { audio } from '../../lib/audio.ts';
+import { soundWorld } from '../../lib/ambience/world.ts';
+import { domeOf } from '../../lib/dhd/look.ts';
+import { atDhd } from '../../lib/dhd/place.ts';
+import { HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type Wave } from '../../lib/eventHorizon.ts';
+import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
+import { dhdButton } from '../../lib/state.ts';
+import { serverNow } from '../../lib/store.ts';
+import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
+import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
+import { Dialler } from '../dialler.ts';
 import { timeAt } from '../../lib/look.ts';
-import { DHD_AT, TrialRenderer, type Colors } from './glTrial.ts';
+import { TrialRenderer } from './glTrial.ts';
+import { COLORS, ENV, GATE, SEED, skyAt } from './world.ts';
+import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
 import { groundAt, heightAt } from './land.ts';
-import { lightOf, type LandLight } from './light.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import './camera.css';
 
-const SEED = 3000;
-const ENV = seededPlanet(SEED);
-const BODY = planetBody(ENV, SEED);
 const WEATHERS = [['few', 'A few clouds'], ['scattered', 'Scattered clouds'], ['cloudy', 'Cloudy'], ['clear', 'Clear'], ['storm', 'Storm (its clouds only)']] as const;
-let picked = 0;
-const of = (c: Rgb, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
-const STILL_PLANTS = new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same). */
-function skyAt(time: number, kind: WeatherKind): SkyNow & { light: LandLight; shade: { cover: number; wind: [number, number] }; wind: [number, number, number] } {
-  const clock = skyClock(ENV, SEED, time);
-  const way = (b: { altitude: number; across: number; ahead: number }) => [b.across, Math.sin((b.altitude * Math.PI) / 180), b.ahead] as const;
-  const w = weatherAt(ENV, SEED, time, kind);
-  const look = weatherLook(skyLook(weatherAir(ENV, w), clock), w);
-  const moonless = weatherLook(skyLook(weatherAir(ENV, w), { ...clock, moons: [] }), w);
-  const decks = decksOf(w, ENV, SEED, BODY);
-  const { low, convection } = decks;
-  const blown = Math.hypot(...low.wind) || 1;
-  const moons = clock.moons.map((m) => ({ at: way(m), size: m.size, tint: m.tint }));
-  const c = cloudColors(look, { altitude: clock.sun.altitude, hidden: 0, planet: BODY.radiusKm });
-  const css = (v: Rgb) => `rgb(${Math.round(v.r)}, ${Math.round(v.g)}, ${Math.round(v.b)})`;
-  return {
-    look,
-    picked: ++picked,
-    clouds: {
-      // (Seen level, the clouds are all far ones: with the whole air before them they were the horizon's colour, not white.)
-      decks: { ...decks, air: { ...decks.air, gas: decks.air.gas * 0.35, dust: decks.air.dust * 0.35 } },
-      colors: { lit: css(c.lit), body: css(c.body), shade: css(c.shade), haze: css(look.horizon), sunset: look.sun.cast },
-      sun: [...way(clock.sun), look.sun.opacity * look.sun.reach],
-      planet: BODY.radiusKm,
-      veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
-    },
-    sun: way(clock.sun),
-    moons,
-    latitude: ENV.day.latitude,
-    turned: (clock.starRotation * Math.PI) / 180,
-    light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
-    shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: STILL_PLANTS ? [0, 0] : [low.wind[0] * 1000, -low.wind[1] * 1000] },
-    wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
-  };
-}
 /** The character's own rules end at the gate and the screen's sides: he walks this far in front of it, where there are none. */
 const FROM = 4000;
 const asked = new URLSearchParams(location.search);
+/** Stepping through, s: the view goes dark, then he is out again. */
+const THROUGH = { in: 0.28, out: 0.6 };
+/** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
+const pastDisc = (side: number) => (x: number, z: number) => (Math.abs(x) < 2.6 && z * Math.sign(side) < 0.12 ? 99 : heightAt(x, z));
+/** Nobody goes through the event horizon but from the front, once it is calm. */
+const SHUT: Solid = { x0: -2.5, x1: 2.5, z0: FROM - 0.06, z1: FROM + 0.06, top0: 99, top1: 99 };
 const WHO = asked.get('who') === 'woman' ? 'woman' : 'man';
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
 
@@ -97,10 +70,6 @@ const ground: Ground = {
   drawn: () => -4,
   round: false,
 };
-
-/** As the 2D scene paints this world in its summer. */
-const COVER = landCover({ ...ENV, variant: 'mixed' }, SEED);
-const COLORS: Colors = { grass: of(COVER.grass), soil: [0.4, 0.325, 0.22], leaf: of(COVER.forest, 1.3), leaf2: of(COVER.forest, 1.02), rock: of(COVER.rock), tuft: of(COVER.grass, 1.1), moss: of(COVER.grass, 0.78), bark: [0.29, 0.21, 0.155], floor: [0.33, 0.25, 0.155] };
 
 type Numbers = { [K in keyof RigSettings]: RigSettings[K] extends number ? K : never }[keyof RigSettings];
 type Boxes = Exclude<keyof RigSettings, Numbers>;
@@ -194,10 +163,32 @@ export function CameraTrial() {
   const [open, setOpen] = useState(!asked.has('bare'));
   const [error, setError] = useState('');
   const home = useRef(false);
+  const [told, setTold] = useState('');
+  const [sound, setSound] = useState(true);
+  const dark = useRef<HTMLDivElement>(null);
+  const [dialler, setDialler] = useState<Dialler | null>(null);
+  const [gate, setGate] = useState<Dialler['gate'] | null>(null);
+  useEffect(() => {
+    const d = new Dialler('dhd', setGate, GATE.poo, GATE.address);
+    audio.setGatePlace(soundWorld(ENV, SEED, false));
+    setGate(d.gate);
+    setDialler(d);
+    // (?dial: it dials by itself.)
+    if (asked.has('dial')) d.dial();
+    return () => {
+      d.dispose();
+      audio.setGatePlace(null);
+    };
+  }, []);
+  if (dialler) dialler.sound = sound;
+  const moves = useGateMoves(true, null, gate && { gate, dialMode: 'dhd' });
+  const motion = useGateMotion(moves);
+  const keys = useMemo(() => KEYS.map((k) => dhdButton(k.glyph, gate, '')), [gate]);
+  const gateNow = { moves, motion, keys, dome: domeOf(gate), phase: gate?.phase ?? 'idle', dialler };
   const time = useMemo(() => timeAt(ENV, hour, 0), [hour]);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, animation });
-  latest.current = { settings, room, sky, wide, animation };
+  const latest = useRef({ settings, room, sky, wide, animation, gateNow });
+  latest.current = { settings, room, sky, wide, animation, gateNow };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -236,8 +227,17 @@ export function CameraTrial() {
     /** When each beat of the last second was. */
     let beats: number[] = [];
     let last = 0;
+    /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
+    let ripples: Wave[] = [];
+    let passes: { for: number; out: boolean } | null = null;
+    let said = { text: '', until: Infinity };
+    let heard = 1;
+    const say = (text: string, until = Infinity) => {
+      if (said.text !== text) setTold(text);
+      said = { text, until };
+    };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky, wide, animation } = latest.current;
+      const { settings: s, room: size, sky, wide, animation, gateNow: g } = latest.current;
       const { slow } = animation;
       if (!size || size.w < 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -249,9 +249,11 @@ export function CameraTrial() {
         rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
       }
       const model = modelFor(WHO);
-      ground.blocks = [...BUILT, ...r.near(m.x, m.z - FROM).map((t) => post(t.x, t.z, t.r))];
+      const { wormhole } = g.moves;
+      const shut = wormhole && !(wormhole.ready && m.z > FROM) ? [SHUT] : [];
+      ground.blocks = [...BUILT, ...shut, ...r.near(m.x, m.z - FROM).map((t) => post(t.x, t.z, t.r))];
       // (Walking goes by the view, however it is turned.)
-      let way: Input = controls.read();
+      let way: Input = passes ? STILL : controls.read();
       const ask = height.read(s);
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
@@ -284,6 +286,7 @@ export function CameraTrial() {
       if (!ask.free) free = null;
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
+      const before = m.z;
       if (model) {
         w ??= walkerAt(m, ground, model, WHO);
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
@@ -300,9 +303,54 @@ export function CameraTrial() {
           belt = { m: on, w: walked(belt.w, on, flat, dt * slow), ground: flat };
         }
       }
+      // The gate: dialled at its DHD, stepped through, its vortex kept clear of.
+      const atKeys = !free && !passes && atDhd(DHD_AT, { x: m.x, y: m.y - DHD_AT.y, z: m.z - FROM });
+      const used = controls.used();
+      const busy = g.phase !== 'idle';
+      if (atKeys && used) {
+        if (busy) g.dialler?.close();
+        else g.dialler?.dial();
+      }
+      if (now > said.until) say('');
+      if (said.until === Infinity) say(atKeys ? (busy ? 'E, or X: close the gate' : 'E, or X: dial the gate') : '');
+      const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
+      if (ms > 0 && caught({ x: m.x, y: m.y, z: m.z - FROM }, CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
+        g.dialler?.say('death');
+        say('The kawoosh caught you. Only your boots would be left.', now + 5000);
+        m = start(1.6, 13);
+        w = null;
+        rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
+      }
+      const touch = () => {
+        const [x, y] = [m.x / HORIZON_RADIUS, (m.y + 1.1 - CENTRE) / HORIZON_RADIUS];
+        ripples = [...ripples.filter((v) => now - v.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
+      };
+      if (!passes && wormhole?.ready && Math.abs(m.x) < 2.4 && before > FROM && m.z < FROM + 0.12) {
+        touch();
+        g.dialler?.say('travelWormhole');
+        passes = { for: 0, out: false };
+      }
+      if (passes) {
+        passes.for += dt;
+        // (Only this world is made in 3D: he comes back out of the same gate.)
+        if (!passes.out && passes.for > THROUGH.in) {
+          const x = Math.max(-1.4, Math.min(1.4, -m.x));
+          m = standing({ x, y: groundAt(x, 2.4) + 0.008, z: FROM + 2.4 }, 0);
+          w = null;
+          rig = { ...rigAt({ x: m.x, y: m.y, z: m.z - FROM }), yaw: Math.PI, yawTo: Math.PI, far: 1.8 };
+          touch();
+          passes.out = true;
+        }
+        if (passes.for > THROUGH.in + THROUGH.out) passes = null;
+      }
+      if (dark.current) dark.current.style.opacity = String(!passes ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
+      // (As loud as it is far.)
+      const loud = Math.min(1, 14 / Math.max(14, Math.hypot(m.x, m.z - FROM)));
+      if (g.dialler && Math.abs(loud - heard) > 0.02 * heard) g.dialler.hear((heard = loud));
+      const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { keys: g.keys, dome: g.dome }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = { x: m.x, y: m.y, z: m.z - FROM };
       const speed = Math.hypot(m.vx, m.vz);
-      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, heightAt, dt);
+      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole ? pastDisc(who.z) : heightAt, dt);
       if (free) {
         // The free camera: it goes where it looks, the wheel its speed, sprinting five times as fast.
         if (ask.wheel) {
@@ -340,6 +388,7 @@ export function CameraTrial() {
         clouds: sky.shade,
         wind: sky.wind,
         sky,
+        gate: doing_,
         now,
         colors: COLORS,
       });
@@ -389,6 +438,10 @@ export function CameraTrial() {
       <div className="camera-trial-stage" ref={stage}>
         <canvas ref={canvas} aria-label="The land" />
         <div className="camera-trial-pin" ref={pin} aria-hidden="true" />
+        <div className="camera-trial-dark" ref={dark} aria-hidden="true" />
+        <p className="camera-trial-told" role="status">
+          {told}
+        </p>
         {debug && <dl className="camera-trial-figures" ref={figures} />}
         {error && <p className="camera-trial-error">{error}</p>}
       </div>
@@ -398,10 +451,19 @@ export function CameraTrial() {
         </button>
         {open && (
           <>
-            <h1>The free camera</h1>
+            <h1>Play in 3D</h1>
+            <Section id="camera:How to play" title="How to play" className="camera-trial-group" closed>
             <p>ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go.</p>
             <p>Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</p>
             <p>G, or Y: fly. It goes where you look; the wheel sets its speed, Shift is five times as fast, Space and C go up and down. Enter puts you there.</p>
+            <p>At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</p>
+            </Section>
+            <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
+              {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
+            </button>
+            <label>
+              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> The gate’s sounds
+            </label>
             {GROUPS.map((g) => (
               <Section key={g.title} id={`camera:${g.title}`} title={g.title} className="camera-trial-group" closed>
                 {g.boxes.map(({ key, label }) => (

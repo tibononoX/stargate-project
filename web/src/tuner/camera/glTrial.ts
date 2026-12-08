@@ -1,22 +1,22 @@
 // The rising camera's trial, drawn (CameraTrial.tsx): the land, what stands on it, our gate, the DHD and the character under one camera, with one
 // depth and one sun's shadows, in flat tones as the game's 3D things. The far land (far.ts) and the whole sky (glSky360.ts)
 // round them. Rough: a trial.
-import { GLYPHS } from '@stargate/shared';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
 import type { Model } from '../../lib/character/rig/model.ts';
-import { dhdKeys } from '../../lib/dhd/layout.ts';
 import { DHD_CORNER, PART as DHD, dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toWorld } from '../../lib/dhd/place.ts';
 import { gateMeshes } from '../../lib/gate3d/glGate3d.ts';
-import { CHEVRONS, RADIUS, RAISED } from '../../lib/gate3d/layout.ts';
+import { CHEVRONS, RADIUS } from '../../lib/gate3d/layout.ts';
 import { CORNER, PART, type Mesh } from '../../lib/gate3d/mesh.ts';
 import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
-import { centreOf } from '../../lib/gateShine.ts';
+import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, type GateNow, type Made } from './gateWorld.ts';
+import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FarLand, HIDDEN, RINGS, SECTORS, TILE, farTriangles, sectorSees, tilesRound, treesOf } from './far.ts';
 import { SKY_GLSL, Sky360, type SkyNow } from './glSky360.ts';
-import { PIECE, THING, groundOfPiece, heightAt, pieceAt, type Piece } from './land.ts';
+import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
 import type { LandLight } from './light.ts';
 import { heldTo } from './pieces.ts';
 import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
@@ -48,61 +48,27 @@ export type TrialView = {
   clouds: { cover: number; wind: readonly [number, number] };
   wind: readonly [x: number, z: number, hard: number];
   sky: SkyNow;
+  gate: GateNow;
   now: number;
   colors: Colors;
 };
-export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
 
-const SHADOWS = 4096;
-const FAR_SHADOWS = 2048;
 /** How far the second, coarser shadows go, m. */
 const FAR_REACH = 170;
-/** The shadow of whoever walks: its map, px; how far round them it goes, and how far on their shadow falls, m. */
-const OWN_SHADOWS = 1024;
+/** The shadow of whoever walks: how far round them it goes, and how far on it falls, m. */
 const OWN_REACH = 1.7;
 const OWN_DEEP = 60;
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
-uniform mat4 u_see;
-uniform mat4 u_sunsee;
-uniform mat4 u_sunsee2;
-uniform mat4 u_sunsee3;`;
+uniform mat4 u_see;`;
 /** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, its trees, the grass. */
 const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, farTree: 5, grass: 6 } as const;
-/** GLSL: the air before a place, the sun's glare in it, the clouds' shadow there (`u_clouds`: how much of the sky they cover, how far the wind has taken them, m). After TURF_GLSL. */
-const ROUND_GLSL = `
-uniform vec3 u_sun;
-uniform vec3 u_clouds;
-${SKY_GLSL}
-// What is behind it, how much of that; the mist low in the valleys.
-vec4 airAt(vec3 at, vec3 way, float off) {
-  vec3 behind = skyAlong(normalize(vec3(way.x, max(0.015, way.y * 0.5), -way.z)));
-  float low = exp(-max(0.0, at.y + 110.0) / 120.0);
-  return vec4(behind * vec3(0.97, 0.99, 1.0), 0.96 * (1.0 - exp(-off / 15000.0 - max(0.0, off - 220.0) * low / 4200.0)));
-}
-vec3 shineAt(vec3 way, float off) { return glareAt(vec3(way.x, way.y, -way.z)) * (0.35 + 0.65 * (1.0 - exp(-off / 260.0))); }
-float cloudsAt(vec3 at) {
-  if (u_clouds.x <= 0.02) return 1.0;
-  vec2 up = at.xz + u_sun.xz / max(u_sun.y, 0.15) * max(0.0, 900.0 - at.y) - u_clouds.yz;
-  float cloud = same(up / 520.0, 71) * 0.65 + same(up / 190.0, 72) * 0.35;
-  return 1.0 - 0.72 * smoothstep(-0.07, 0.07, cloud - 0.78 + 0.5 * u_clouds.x);
-}`;
-/** GLSL: the same at a corner, for all that is small enough: they hardly change over it. */
-const CORNER_GLSL = `
-out vec4 v_air;
-out vec4 v_shine;
-void round_(vec3 at) {
-  vec3 way = at - u_eyeAt;
-  float off = length(way);
-  way /= max(off, 0.001);
-  v_air = airAt(at, way, off);
-  v_shine = vec4(shineAt(way, off), cloudsAt(at));
-}`;
+type Drawn = Exclude<keyof typeof KIND, 'stone'>;
 /** GLSL: a far tree's light, the same all over each of its faces. */
 const FAR_TREE_GLSL = `
-  float facing = dot(n, u_sun);
-  float lit = (0.55 * smoothstep(-0.012, 0.012, facing - 0.02) + 0.45 * smoothstep(-0.012, 0.012, facing - 0.42)) * min(1.6, 0.85 / max(u_sun.y, 0.4));
+  float facing = dot(n, u_sunTo);
+  float lit = (0.55 * smoothstep(-0.012, 0.012, facing - 0.02) + 0.45 * smoothstep(-0.012, 0.012, facing - 0.42)) * min(1.6, 0.85 / max(u_sunTo.y, 0.4));
   vec3 light = u_ambient * (0.92 + 0.14 * n.y) + u_direct * lit * v_shine.w + u_direct * u_grass * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * v_shine.w);
   v_color = mix(mix(c * light, u_wash.rgb, u_wash.a), v_air.rgb, v_air.a);
   v_color = 1.0 - (1.0 - min(v_color, vec3(1.0))) * (1.0 - v_shine.rgb);`;
@@ -131,6 +97,7 @@ out vec3 v_out;
 out vec3 v_color;
 out float v_thin;
 ${depth ? '' : TURF_GLSL + ROUND_GLSL + CORNER_GLSL}
+${depth || kind !== KIND.thing ? '' : GATE_CORNER_GLSL}
 ${kind === KIND.farTree ? 'uniform vec3 u_direct;\nuniform vec3 u_ambient;\nuniform vec3 u_grass;\nuniform vec4 u_wash;' : ''}
 void main() {
   vec3 at = a_at;
@@ -158,7 +125,7 @@ void main() {
   v_at = at;
   v_out = n;
   v_color = c;
-${depth ? '' : '  round_(at);'}${kind === KIND.farTree ? FAR_TREE_GLSL : ''}
+${depth ? '' : '  round_(at);'}${kind === KIND.farTree ? FAR_TREE_GLSL : ''}${!depth && kind === KIND.thing ? '  gateOn(at, n, v_blue, v_orange);' : ''}
   // (The planet's curve.)
   vec2 away = at.xz - u_eyeAt.xz;
   vec3 seen = at - vec3(0.0, u_kind == 4 ? dot(away, away) / 12742000.0 : 0.0, 0.0);
@@ -173,7 +140,7 @@ out vec3 v_out;
 out vec3 v_color;
 out vec4 v_paint;
 out vec2 v_look;
-${depth ? '' : 'uniform vec3 u_eyeAt;' + TURF_GLSL + ROUND_GLSL + CORNER_GLSL}
+${depth ? '' : WORLD_CORNER_GLSL}
 void main() {
   v_at = skinned(vec4(a_at, 1.0)) - vec3(u_from.x, 0.0, u_from.y);
   v_out = skinned(vec4(a_out, 0.0));
@@ -185,18 +152,13 @@ ${depth ? '' : '  round_(v_at);'}
 }`;
 const fs = (kind: number) => `${HEAD}
 const int v_kind = ${kind};
-precision highp sampler2DShadow;
 in vec3 v_at;
 in vec3 v_out;
 in vec3 v_color;
 ${kind === KIND.thing || kind === KIND.grass ? 'in float v_thin;' : 'const float v_thin = 0.0;'}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far ? '' : 'in vec4 v_air;\nin vec4 v_shine;'}
-uniform sampler2DShadow u_shadow;
-uniform sampler2DShadow u_shadow2;
-uniform sampler2DShadow u_shadow3;
-uniform vec3 u_direct;
-uniform vec3 u_ambient;
+${kind === KIND.far ? '' : OPEN_GLSL}
 uniform vec4 u_wash;
 uniform vec3 u_floor;
 uniform vec3 u_leaf;
@@ -204,7 +166,7 @@ uniform vec3 u_rock;
 uniform vec3 u_snow;
 uniform vec3 u_grass;
 uniform vec3 u_soil;
-uniform vec3 u_eye;
+uniform vec3 u_eyeAt;
 out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
@@ -215,6 +177,10 @@ float noise(vec2 p) {
 }
 ${TURF_GLSL}
 ${ROUND_GLSL}
+${STONE_GLSL}
+${kind === KIND.far || kind === KIND.person ? '' : GATE_GLSL}
+${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
+${kind === KIND.far || kind === KIND.ground || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 // The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie.
 vec3 farLand(vec3 n, float off) {
@@ -272,27 +238,11 @@ vec3 nearGround(vec2 p, float steep, float px, out float wood) {
   }
   return c;
 }
-float shadowAt(sampler2DShadow map, vec3 q, float texel, float bias) {
-  float sum = 0.0;
-  for (int i = 0; i < 4; i++) sum += 0.25 * textureLod(map, vec3(q.xy + (vec2(float(i & 1), float(i >> 1)) - 0.5) * texel, q.z - bias), 0.0);
-  return sum;
-}
-// Our gate and the DHD, as the game lights them (lib/gate3d/look.ts): in the sun by how they face it; in the shade by the open sky, which still shows every relief.
-vec3 stone(vec3 c, vec3 n, vec3 all, float open_) {
-  vec3 to = normalize(vec3(u_eye.x - v_at.x, 0.0, u_eye.z - v_at.z));
-  vec3 sky = normalize(to * 0.6 + vec3(-0.2 * to.z, 0.8, 0.2 * to.x));
-  float shade = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
-  float sun = clamp(1.0 + 1.0 * (dot(n, u_sun) - 0.62), 0.55, 1.4);
-  float strong = clamp(dot(u_direct, vec3(1.0)) / max(dot(all, vec3(1.0)), 1e-4) / 0.44, 0.0, 1.0);
-  vec3 shaded = all * mix(vec3(1.0), vec3(0.77, 0.79, 0.84), strong) * shade;
-  // (Grazed by the sun it has the sky's light still: never darker than in the shade.)
-  return c * mix(shaded, max(shaded, all * 1.08 * sun), strong * open_ * tone(dot(n, u_sun) - 0.04, 0.02));
-}
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
 vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   vec3 own = mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002));
   float strong = clamp(dot(u_direct, vec3(1.0)) / max(dot(all, vec3(1.0)), 1e-4) / 0.44, 0.0, 1.0);
-  vec3 from = normalize(mix(vec3(0.0, 1.0, 0.0) + 0.25 * vec3(eye.x, 0.0, eye.z), u_sun * 1.6, strong));
+  vec3 from = normalize(mix(vec3(0.0, 1.0, 0.0) + 0.25 * vec3(eye.x, 0.0, eye.z), u_sunTo * 1.6, strong));
   float dark = v_look.x;
   float facing = dot(n, from);
   float seen_ = facing - 0.7 * dark;
@@ -307,17 +257,19 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   float rim = 1.0 - dot(n, eye);
   light += (all - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
   float glint = tone(dot(n, normalize(from + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
-  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6;
+  vec3 grey = mix(own, vec3(dot(own, vec3(0.3, 0.6, 0.1)) + 0.05), 0.5);
+  vec3 glow = grey * u_glow[0] * (0.2 + 1.7 * tone(dot(n, u_glowFrom[0].xyz) - 0.5 * dark + u_glowFrom[0].w, 0.002)) + grey * u_glow[1] * (0.14 + 1.2 * tone(dot(n, u_glowFrom[1].xyz) - 0.5 * dark + u_glowFrom[1].w, 0.002));
+  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6 + glow;
 }
 void main() {
   vec3 n = normalize(v_out);
   vec3 c = v_color;
-  float off = length(u_eye - v_at);
+  float off = length(u_eyeAt - v_at);
   float px = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
-  vec3 way = normalize(v_at - u_eye);
-  float facing = dot(n, u_sun);
+  vec3 way = normalize(v_at - u_eyeAt);
+  float facing = dot(n, u_sunTo);
   // Level ground has the light as it is; what is turned to a low sun more of it.
-  float level = max(u_sun.y, 0.3);
+  float level = max(u_sunTo.y, 0.3);
   float lit = v_kind == 0 || v_kind == 6 ? min(1.7, max(0.0, facing) / level) : v_kind == 4 ? (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45)) : (0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012)) * min(1.6, 0.85 / max(level, 0.4));
   float sky = v_kind == 1 || v_kind == 5 ? 0.92 + 0.14 * n.y : 1.0;
   if (v_kind == 0) {
@@ -327,32 +279,24 @@ void main() {
     sky *= 1.0 - 0.28 * wood;
   } else if (v_kind == 4) c = farLand(n, off);
   else if (v_kind == 6) sky = 0.84 + 0.2 * v_thin;
-  // What stands in the way of the light: finely near, coarsely further off; the clouds.
-  float open_ = 1.0;
-  if (v_kind != 4) {
-    vec3 q = (u_sunsee * vec4(v_at + n * 0.03, 1.0)).xyz * 0.5 + 0.5;
-    float in1 = smoothstep(0.0, 0.06, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y))) * step(q.z, 1.0);
-    if (in1 < 1.0) {
-      vec3 q2 = (u_sunsee2 * vec4(v_at + n * 0.15, 1.0)).xyz * 0.5 + 0.5;
-      float in2 = smoothstep(0.0, 0.08, min(min(q2.x, q2.y), min(1.0 - q2.x, 1.0 - q2.y))) * step(q2.z, 1.0);
-      if (in2 > 0.0) open_ = mix(1.0, shadowAt(u_shadow2, q2, 1.0 / ${FAR_SHADOWS}.0, 0.0012), in2);
-    }
-    if (in1 > 0.0) open_ = mix(open_, shadowAt(u_shadow, q, 1.0 / ${SHADOWS}.0, 0.00012), in1);
-    // (Whoever walks has a map of their own: the others are kept from beat to beat.)
-    vec3 q3 = (u_sunsee3 * vec4(v_at + n * 0.02, 1.0)).xyz * 0.5 + 0.5;
-    if (all(greaterThan(q3, vec3(0.01))) && all(lessThan(q3, vec3(0.99)))) open_ = min(open_, shadowAt(u_shadow3, q3, 1.0 / ${OWN_SHADOWS}.0, 0.0003));
-  }
+  // What stands in the way of the light; the clouds.
+  float open_ = ${kind === KIND.far ? '1.0' : 'openAt(v_at, n)'};
   open_ *= ${kind === KIND.far ? 'cloudsAt(v_at)' : 'v_shine.w'};
   vec3 light = u_ambient * sky + u_direct * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
-  float through = max(dot(way, u_sun), 0.0);
+  float through = max(dot(way, u_sunTo), 0.0);
   light += u_direct * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
   // (The sunlit ground lights what is turned to it.)
   light += u_direct * u_grass * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  vec3 own_ = c;
   if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
-  else if (v_kind == 3) c = stone(c, n, u_ambient + u_direct, open_);
   else c *= light;
   c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 || v_kind == 5 ? 1.0 : 0.6));
+${kind === KIND.far || kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
+  if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
+${kind === KIND.ground ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
+    c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
+  }`}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  vec4 v_air = airAt(v_at, way, off);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
   c = mix(c, v_air.rgb, v_air.a);
@@ -362,7 +306,6 @@ const FS_DEPTH = `#version 300 es
 precision lowp float;
 void main() {}`;
 
-type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 function asked(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
   const p = gl.createProgram()!;
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -408,7 +351,7 @@ const DHD_COLORS: Record<number, V3> = { [DHD.key]: [0.27, 0.25, 0.225], [DHD.be
 function built(): Float32Array {
   const out: number[] = [];
   const { palette } = textureNow();
-  const middle = centreOf('buried', RAISED);
+  const middle = CENTRE;
   const lay = (mesh: Mesh, turn: number, flip: 1 | -1) => {
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
     for (const t of mesh.triangles) {
@@ -428,7 +371,7 @@ function built(): Float32Array {
     lay(back, turn, -1);
   }
   lay(ring, 0, 1);
-  const dhd = dhdMesh(dhdKeys(GLYPHS.filter((g) => !g.exclusive)));
+  const dhd = dhdMesh(KEYS);
   const foot = toWorld(DHD_AT, [0, 0, 0]);
   for (const t of dhd.triangles.subarray(0, dhd.solid)) {
     const v = dhd.corners.subarray(t * DHD_CORNER, t * DHD_CORNER + DHD_CORNER);
@@ -472,7 +415,7 @@ const STONES: Ball = { x: -1, y: 3, z: 1.5, r: 7.5 };
 export class TrialRenderer {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
-  private main: Record<keyof typeof KIND, Made>;
+  private main: Record<Drawn, Made>;
   private depth: Record<'thing' | 'stone' | 'person', Made>;
   private built: Solid;
   private pieces = new Map<string, Held>();
@@ -502,6 +445,9 @@ export class TrialRenderer {
   /** And all that may cast a near shadow (put down somewhere else, it takes a few beats). */
   private close = false;
   private sky: Sky360;
+  private gate: GateWorld;
+  /** The pieces the eye saw last. */
+  private shown: readonly Held[] = [];
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null };
   private tiles = new Map<string, Ball & { places: WebGLBuffer; count: number }>();
   private farTrees: readonly Solid[];
@@ -511,14 +457,13 @@ export class TrialRenderer {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser has no WebGL2.');
     this.gl = gl;
-    const sources: Record<keyof typeof KIND, readonly [string, string]> = {
+    const sources: Record<Drawn, readonly [string, string]> = {
       ground: [vs(KIND.ground), fs(KIND.ground)],
       thing: [vs(KIND.thing), fs(KIND.thing)],
       person: [person(), fs(KIND.person)],
-      stone: [vs(KIND.stone), fs(KIND.stone)],
       far: [vs(KIND.far), fs(KIND.far)],
       farTree: [vs(KIND.farTree), FS_FAR_TREE],
-      grass: [`${HEAD}${grassVs(`${ROUND_GLSL}${CORNER_GLSL}`)}`, fs(KIND.grass)],
+      grass: [`${HEAD}${grassVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
     };
     // (All asked for, then read: the browser compiles them side by side.)
     const wanted = Object.entries(sources).map(([k, [v, f]]) => [k, asked(gl, v, f)] as const);
@@ -541,6 +486,7 @@ export class TrialRenderer {
     this.main = Object.fromEntries(wanted.map(([k, p]) => [k, ready(gl, p)])) as typeof this.main;
     this.depth = Object.fromEntries(shades.map(([k, p]) => [k, ready(gl, p)])) as typeof this.depth;
     this.sky = new Sky360(gl, program);
+    this.gate = new GateWorld(gl, ([v, f]) => program(gl, v, f));
   }
 
   private shadowMap(size: number): Shadow {
@@ -731,6 +677,11 @@ export class TrialRenderer {
     const u = this.use(made, see);
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
+    if (u.u_glow) {
+      const glows = this.gate.glows(v.who);
+      this.gl.uniform4fv(u.u_glowFrom!, glows.flatMap((l) => [...l.from, l.round]));
+      this.gl.uniform3fv(u.u_glow, glows.flatMap((l) => l.color));
+    }
     drawModel(this.gl, v.model);
   }
   private stones(made: Made, see: readonly number[]) {
@@ -746,8 +697,9 @@ export class TrialRenderer {
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
     const shown = this.sorted.filter(isIn);
+    if (beyond === 0) this.shown = shown;
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
-    if (isIn(STONES)) this.stones(this.main.stone, see);
+    if (isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light);
     const isNear = (p: Held) => Math.hypot(p.x - v.round.x, p.z - v.round.z) < NEAR;
     const things = this.use(this.main.thing, see);
     const [full, rough] = beyond > 0 ? [this.things2, this.rough2] : [this.things, this.rough];
@@ -877,6 +829,10 @@ export class TrialRenderer {
     const ahead3 = axes[2]!.map((b, i) => -b - axes[1]![i]! * wy * (1 - 2 * eye.level));
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     this.sky.prepare(v.sky, v.now, way);
+    const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - CENTRE, eye.z) - 1);
+    const disc = { ...STONES, x: 0, y: CENTRE, z: 0, r: HORIZON_RADIUS };
+    const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
+    this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     gl.disable(gl.BLEND);
     const back = v.light.from;
     this.shade(v, back);
@@ -895,7 +851,7 @@ export class TrialRenderer {
     const threes = {
       u_direct: v.light.direct,
       u_ambient: v.light.ambient,
-      u_sun: back,
+      u_sunTo: back,
       u_clouds: [v.clouds.cover, gone * v.clouds.wind[0], gone * v.clouds.wind[1]],
       u_tints: [...leaf, ...leaf2, ...rock, ...tuft, ...moss, ...bark],
       u_leaf: leaf,
@@ -904,21 +860,22 @@ export class TrialRenderer {
       u_grass: grass,
       u_soil: soil,
       u_floor: floor,
-      u_eye: [eye.x, eye.y, eye.z],
       u_eyeAt: [eye.x, eye.y, eye.z],
       u_whoAt: [v.who.x, v.who.y, v.who.z],
+      u_stands: [v.who.x, v.who.y, v.who.z],
     };
-    for (const made of Object.values(this.main)) {
+    for (const made of [...Object.values(this.main), ...this.gate.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
         const n = i ? i + 1 : '';
-        if (u[`u_shadow${n}`]) gl.uniform1i(u[`u_shadow${n}`]!, 3 + i);
+        if (u[`u_map${n}`]) gl.uniform1i(u[`u_map${n}`]!, 3 + i);
         if (u[`u_sunsee${n}`]) gl.uniformMatrix4fv(u[`u_sunsee${n}`]!, false, see);
       });
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
       if (u.u_wind) gl.uniform4f(u.u_wind, ...v.wind, gone);
+      if (u.u_gate) this.gate.shine(made);
       this.sky.setSky(made, v.sky);
     }
     const see = times(shape(0.5, 70_000), turn);
@@ -926,16 +883,48 @@ export class TrialRenderer {
     this.turf.prepare(eye, planes);
     if (v.close) {
       // (In two halves of the depth, or far ranges would show through nearer ones. What is 42 m ahead is farther off at the window's sides.)
+      const [near, far] = [times(shape(0.08, HALVES[0]), turn), times(shape(HALVES[1], 70_000), turn)];
       gl.depthRange(0, 0.5);
-      this.all(times(shape(0.08, HALVES[0]), turn), planes, v, HALVES[0] * Math.hypot(1, wx, 2 * wy));
+      this.all(near, planes, v, HALVES[0] * Math.hypot(1, wx, 2 * wy));
       gl.depthRange(0.5, 1);
-      this.all(times(shape(HALVES[1], 70_000), turn), planes, v, Infinity, HALVES[1]);
+      this.all(far, planes, v, Infinity, HALVES[1]);
       gl.depthRange(0, 1);
-    } else this.all(see, planes, v);
-    this.sky.draw(v.sky, way);
+      this.sky.draw(v.sky, way);
+      gl.depthRange(0.5, 1);
+      if (seesDisc) this.gate.disc(far);
+      gl.depthRange(0, 0.5);
+      if (seesDisc) this.gate.disc(near);
+      gl.depthRange(0, 1);
+    } else {
+      this.all(see, planes, v);
+      this.sky.draw(v.sky, way);
+      if (seesDisc) this.gate.disc(see);
+    }
+    const one = v.close ? times(shape(0.08, 900), turn) : see;
+    /** What may stand before the gate's lights, its depth alone. */
+    const hide = (grass: boolean) => {
+      if (!v.eyes) this.person(this.depth.person, one, v);
+      this.stones(this.depth.stone, one);
+      for (const { ground } of this.shown) {
+        gl.bindVertexArray(ground.vao);
+        gl.drawElements(gl.TRIANGLES, ground.count, gl.UNSIGNED_SHORT, 0);
+      }
+      const u = this.use(this.depth.thing, one);
+      gl.uniform1f(u.u_small!, 0);
+      for (const kind of CASTS) this.many(this.things[kind]);
+      for (const kind of TALL) this.many(this.rough[kind]);
+      if (!grass) return;
+      this.use(this.main.grass, one);
+      this.turf.draw();
+    };
+    this.gate.vortex(one, w, h, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    // What shines spreads, hidden by what stands before it.
+    if (!this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
+    this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false));
   }
 
   dispose() {
+    this.gate.dispose();
     for (const { ground } of this.pieces.values()) {
       this.gl.deleteVertexArray(ground.vao);
       ground.buffers.forEach((b) => this.gl.deleteBuffer(b));

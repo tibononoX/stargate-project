@@ -8,7 +8,7 @@ import { centreOf } from '../gateShine.ts';
 import { EYE_GLSL, SPANGLE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import type { Spill } from '../gateSpill.ts';
 import { SPILLED_GLSL, SPILL_GLSL, setSpill } from '../glSpill.ts';
-import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
+import { requestProgram, type Program, type ProgramRef, type Sources } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { IRIS } from '../gateMotion.ts';
 import type { GatePose } from '../glGate.ts';
@@ -26,8 +26,14 @@ const ROOM = 1.04;
 
 const f = (v: number, d = 5) => v.toFixed(d);
 
-const PLACE_GLSL = `
-${EYE_GLSL}
+/**
+ * Its sources seen and lit another way: in a world walked all round (src/tuner/camera/gateWorld.ts). `eye`: GLSL that has `seen(vec3)` in place of the
+ * game's eye; what the corners (`vs`, `round`: run once `v_out` is known, `world` its place, m) and the pixels have more; `light`: GLSL that gives `o` from its own colour `c`,
+ * the way `n` it faces in the world, what it gives off (`glow`) and how much of the open sky it has (`sky`).
+ */
+export type Elsewhere = { eye: string; vs: string; round: string; fs: string; light: string; line: string };
+const placeGlsl = (w?: Elsewhere) => `
+${w?.eye ?? EYE_GLSL}
 // Where it is put (m: its middle's height; the model viewer's: turned before the eye); how far this part is turned, clockwise.
 uniform mat4x3 u_place;
 uniform vec2 u_turn;
@@ -37,7 +43,7 @@ vec2 slid(vec2 p, int moves) { return p + vec2(0.0, moves == ${MOVES.arms} ? u_s
 vec2 turned(vec2 p) { return vec2(p.x * u_turn.x + p.y * u_turn.y, p.y * u_turn.x - p.x * u_turn.y); }
 vec4 placed(vec3 p) { return seen(u_place * vec4(p * ${f(RADIUS, 3)}, 1.0)); }`;
 
-const VS = `#version 300 es
+const vsOf = (w?: Elsewhere) => `#version 300 es
 precision highp float;
 precision highp int;
 layout(location = 0) in vec3 a_at;
@@ -52,7 +58,7 @@ uniform int u_first;
 uniform vec2 u_swung;
 uniform float u_bulge;
 uniform float u_star;
-${PLACE_GLSL}
+${placeGlsl(w)}
 vec2 swung(vec2 p) { return vec2(p.x * u_swung.x + p.y * u_swung.y, p.y * u_swung.x - p.x * u_swung.y); }
 out vec3 v_at;
 out vec2 v_own;
@@ -66,6 +72,7 @@ uniform float u_own;
 out vec3 v_blue;
 out vec3 v_orange;
 ${SPILL_GLSL}
+${w?.vs ?? ''}
 void main() {
   ivec3 what = ivec3(floor(a_what + 0.5));
   v_part = what.yz;
@@ -88,11 +95,12 @@ void main() {
   v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy) * (blade ? u_bulge : 1.0), a_out.z);
   v_blue = vec3(0.0);
   v_orange = vec3(0.0);
-  if (u_own > 0.5 && v_part.x < ${PART.lamp}) spillAt(u_place * vec4(at * ${f(RADIUS, 3)}, 1.0), normalize(v_out), v_blue, v_orange);
+  if (u_own > 0.5 && v_part.x < ${PART.lamp}) spillAt(u_place * vec4(at * ${f(RADIUS, 3)}, 1.0), normalize(mat3(u_place) * v_out), v_blue, v_orange);
+${w ? `  vec3 world = u_place * vec4(at * ${f(RADIUS, 3)}, 1.0);\n${w.round}` : ''}
   gl_Position = placed(at);
 }`;
 
-const FS = `#version 300 es
+const fsOf = (w?: Elsewhere) => `#version 300 es
 precision highp float;
 in vec3 v_at;
 in vec2 v_own;
@@ -177,7 +185,7 @@ float toneOf(int part, bool inside, vec3 n, vec3 from, vec2 relief) {
   if (part < ${PART.blade}) tone *= 1.0 - relief.y * (1.0 - open_(v_at, from));
   return tone;
 }
-
+${w?.fs ?? ''}
 void main() {
   int part = v_part.x;
   if (part == ${PART.cast} && length(v_at.xy) < u_hole) discard;
@@ -244,16 +252,17 @@ void main() {
     c *= 1.0 + u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
   }
   vec3 n = part == ${PART.cast} ? vec3(0.0, 0.0, 1.0) : normalize(v_out);
-  vec3 tone = vec3(toneOf(part, inside, n, u_from, u_relief));
-  if (u_weight2.r + u_weight2.g + u_weight2.b > 0.0 && part < ${PART.blade}) tone = mix(tone, vec3(toneOf(part, inside, n, u_from2, u_relief2)), u_weight2);
-  o = vec4(min(mix(c * tone * u_light + (part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0)), u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
+${w ? `  float sky = part < ${PART.blade} ? 1.0 - u_relief.y * (1.0 - open_(v_at, u_from)) : 1.0;\n${w.light}` : OWN_LIGHT}
 }`;
+const OWN_LIGHT = `  vec3 tone = vec3(toneOf(part, inside, n, u_from, u_relief));
+  if (u_weight2.r + u_weight2.g + u_weight2.b > 0.0 && part < ${PART.blade}) tone = mix(tone, vec3(toneOf(part, inside, n, u_from2, u_relief2)), u_weight2);
+  o = vec4(min(mix(c * tone * u_light + (part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0)), u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);`;
 
-const LINE_VS = `#version 300 es
+const lineVsOf = (w?: Elsewhere) => `#version 300 es
 layout(location = 0) in vec4 a_ends;
 layout(location = 1) in vec4 a_how;
 layout(location = 2) in float a_far;
-${PLACE_GLSL}
+${placeGlsl(w)}
 uniform vec2 u_size;
 // Device px a radius, a metre off.
 uniform float u_px;
@@ -280,6 +289,7 @@ void main() {
   } else light = 1.0 + (light - 1.0) * (light > 1.0 ? u_cut.w : u_cut.x);
   vec4 a = placed(vec3(from, a_how.x + 0.0005));
   vec4 b = placed(vec3(to, a_far + 0.0005));
+${w ? '  if (min(a.w, b.w) < 0.05) {\n    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n    return;\n  }' : ''}
   vec2 pa = a.xy / a.w * u_size * 0.5;
   vec2 pb = b.xy / b.w * u_size * 0.5;
   vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
@@ -299,7 +309,7 @@ void main() {
   gl_Position = vec4(at / (u_size * 0.5) * end.w, end.zw);
 }`;
 
-const LINE_FS = `#version 300 es
+const lineFsOf = (w?: Elsewhere) => `#version 300 es
 precision highp float;
 flat in vec2 v_how;
 in float v_off;
@@ -313,7 +323,10 @@ void main() {
   float cover = v_how.y * clamp(v_half + 0.5 - abs(v_off), 0.0, 1.0);
   bool pale = v_how.x > 1.0;
   o = vec4((pale ? u_worn * u_light * (1.0 - u_veil.a) : vec3(0.0)) + u_veil.rgb * u_veil.a, cover * min(1.0, abs(v_how.x - 1.0)));
+${w?.line ?? ''}
 }`;
+/** Its faces' sources, then its lines'. */
+export const gateSources = (w?: Elsewhere): readonly [Sources, Sources] => [[vsOf(w), fsOf(w)], [lineVsOf(w), lineFsOf(w)]];
 
 /** What of the gate shows, as the art's gate is told (lib/glGate.ts GatePose), how much of its opening the wormhole fills (look.ts `filledAt`), and its light. */
 export type ModelPose = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom' | 'lit' | 'lockLit' | 'iris'> & { filled: number; look: GateLook };
@@ -377,7 +390,7 @@ export function lightOn([x, y, z]: readonly [number, number, number], way: 1 | -
 /** Its own lights on its stone now: what gives them (lib/gateSpill.ts), the event horizon's level (0 to 1), the server's time; `key` changes with what shows of it. */
 export type OwnLight = { spill: Pick<Spill, 'shine' | 'vortex' | 'low'>; level: number; ms: number; key: string };
 
-type Piece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
+export type GatePiece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
 let meshes: { sector: Mesh; ring: Mesh; blade: Mesh } | null = null;
 /** The ring's signs in their slots (shared glyphs.ts: Earth's point of origin in the first). */
 export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS), blade: bladeMesh() });
@@ -386,7 +399,25 @@ export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMe
  * Its programs, asked for as the scene's canvas is made (features/GlCompositor.tsx), before the scene's own: where the browser compiles them one wave
  * after another (Firefox) they are in the first, and the gate shows before the sky and the land.
  */
-export const prepareOwnGate = (gl: WebGL2RenderingContext): [ProgramRef, ProgramRef] => [requestProgram(gl, VS, FS), requestProgram(gl, LINE_VS, LINE_FS)];
+const [FACES, LINES] = gateSources();
+export const prepareOwnGate = (gl: WebGL2RenderingContext): [ProgramRef, ProgramRef] => [requestProgram(gl, ...FACES), requestProgram(gl, ...LINES)];
+
+/** A part of it on the card: its faces, its lines. */
+export function uploadGate(gl: WebGL2RenderingContext, mesh: Mesh): GatePiece {
+  const faces = uploadMesh(gl, mesh, [[0, 3, 0], [1, 3, 3], [2, 3, 6]], CORNER);
+  const vao = gl.createVertexArray()!;
+  const buffer = gl.createBuffer()!;
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.lines, gl.STATIC_DRAW);
+  for (const i of [0, 1, 2]) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, i < 2 ? 4 : 1, gl.FLOAT, false, LINE * 4, i * 16);
+    gl.vertexAttribDivisor(i, 1);
+  }
+  gl.bindVertexArray(null);
+  return { faces, lines: { vao, buffer, count: mesh.count } };
+}
 
 export class GateModelRenderer {
   private gl: WebGL2RenderingContext;
@@ -394,10 +425,10 @@ export class GateModelRenderer {
   private faces: ProgramRef;
   private lines: ProgramRef;
   private samples: Samples;
-  private sector: Piece;
-  private ring: Piece;
-  private blade: Piece;
-  private round: { side: Piece; back: Piece } | null = null;
+  private sector: GatePiece;
+  private ring: GatePiece;
+  private blade: GatePiece;
+  private round: { side: GatePiece; back: GatePiece } | null = null;
   private lamps = new Lamps();
   private drawn = '';
   /** It has been drawn. */
@@ -414,26 +445,9 @@ export class GateModelRenderer {
     this.samples = new Samples(this.gl);
     [this.faces, this.lines] = prepareOwnGate(this.gl);
     const { sector, ring, blade } = gateMeshes();
-    this.sector = this.upload(sector);
-    this.ring = this.upload(ring);
-    this.blade = this.upload(blade);
-  }
-
-  private upload(mesh: Mesh): Piece {
-    const gl = this.gl;
-    const faces = uploadMesh(gl, mesh, [[0, 3, 0], [1, 3, 3], [2, 3, 6]], CORNER);
-    const vao = gl.createVertexArray()!;
-    const buffer = gl.createBuffer()!;
-    gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.lines, gl.STATIC_DRAW);
-    for (const i of [0, 1, 2]) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, i < 2 ? 4 : 1, gl.FLOAT, false, LINE * 4, i * 16);
-      gl.vertexAttribDivisor(i, 1);
-    }
-    gl.bindVertexArray(null);
-    return { faces, lines: { vao, buffer, count: mesh.count } };
+    this.sector = uploadGate(this.gl, sector);
+    this.ring = uploadGate(this.gl, ring);
+    this.blade = uploadGate(this.gl, blade);
   }
 
   get failed() {
@@ -469,7 +483,7 @@ export class GateModelRenderer {
     const turn = (p: Program, a: number) => gl.uniform2f(p.u.u_turn!, Math.cos(a), Math.sin(a));
     const slid = slidOf(pose);
     const slide = (p: Program, i: number) => gl.uniform2f(p.u.u_slid!, i === 0 ? slid[0] : 0, i === 0 ? slid[1] : 0);
-    const each = (p: Program, piece: (which: Piece) => void, sector?: (i: number) => void) => {
+    const each = (p: Program, piece: (which: GatePiece) => void, sector?: (i: number) => void) => {
       for (let i = 0; i < CHEVRONS; i++) {
         turn(p, (i * 2 * Math.PI) / CHEVRONS);
         slide(p, i);
@@ -480,7 +494,7 @@ export class GateModelRenderer {
       sector?.(-1);
       piece(this.ring);
     };
-    const solid = (piece: Piece) => {
+    const solid = (piece: GatePiece) => {
       gl.bindVertexArray(piece.faces.vao);
       gl.drawElements(gl.TRIANGLES, piece.faces.count, gl.UNSIGNED_SHORT, 0);
     };
@@ -513,7 +527,7 @@ export class GateModelRenderer {
     };
     each(faces, solid, ninth);
     // All round it, for the model viewer: its side, its back in its own shade.
-    const behind = (p: Program, piece: (which: Piece) => void) => {
+    const behind = (p: Program, piece: (which: GatePiece) => void) => {
       if (!round || !this.round) return;
       gl.uniformMatrix4x3fv(p.u.u_place!, false, round.place.map((v, i) => (i >= 6 && i < 9 ? -v : v)));
       gl.uniform2f(p.u.u_slid!, 0, 0);
@@ -524,7 +538,7 @@ export class GateModelRenderer {
       }
     };
     if (round) {
-      this.round ??= { side: this.upload(round.side), back: this.upload(round.back) };
+      this.round ??= { side: uploadGate(this.gl, round.side), back: uploadGate(this.gl, round.back) };
       for (let i = 0; i < CHEVRONS; i++) {
         turn(faces, (i * 2 * Math.PI) / CHEVRONS);
         ninth(i);
@@ -565,7 +579,7 @@ export class GateModelRenderer {
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     gl.depthMask(false);
-    const cut = (piece: Piece) => {
+    const cut = (piece: GatePiece) => {
       gl.bindVertexArray(piece.lines.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, piece.lines.count);
     };

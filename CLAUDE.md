@@ -689,6 +689,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       glGate3d.ts (`u_own`: its own light on its stone), shade.ts + glCast.ts, features/gate/GateShadow.tsx (its shadow and its platform's on the ground; others' no darker in it); it stands `RAISED` higher than the SVG's (GateBox `raised`);
                       PlanetScene's `onGateSky` tells it where the sun is, or a close pair's two; test/gate3d.test.ts; it moves by the same motions as the game's gate:
                       features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
+                      src/tuner/camera/ ("Play in 3D", next to Play on the hub, /tools/camera, web/camera.html, the owner's request, 2026-12-08; admins only; docs/GROUND_PLAN.md): one forest world walked all round under a
+                      free camera; world.ts its sky and colours, glTrial.ts its renderer, glsl.ts what its shaders share, gateWorld.ts its gate, DHD, event horizon and kawoosh (the game's own programs seen from anywhere:
+                      a change to glGate3d.ts's, glDhd.ts's or glVortex.ts's sources shows there too), Kawoosh.tsx the same in the event horizon's tool ("In 3D", ?3d)
                       src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
                       edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),
