@@ -3,7 +3,7 @@
 // (`setTexture`): only tools do.
 export type Rgb = readonly [number, number, number];
 
-/** What it is made of, in the tint of the owner's photograph of it outdoors (2026-12-08): warm weathered grey, the ring a little paler than the frame; the chevrons' dark brown metal, their orange-red glass; what lies deep; its back is of the same. */
+/** What it is made of, in the tint of the owner's photograph of it outdoors (2026-12-08): warm weathered grey, the ring a little paler than the frame; the chevrons' metal and their dull red glass, the owner's own colours; what lies deep; its back is of the same. */
 const STONES = {
   frame: [0.49, 0.465, 0.418],
   edge: [0.545, 0.518, 0.468],
@@ -12,7 +12,7 @@ const STONES = {
   signSide: [0.44, 0.416, 0.373],
   ridge: [0.635, 0.606, 0.55],
   rim: [0.53, 0.505, 0.456],
-  steel: [0.315, 0.284, 0.256],
+  steel: [0.514, 0.482, 0.435],
   slate: [0.36, 0.332, 0.325],
   plate: [0.425, 0.401, 0.359],
   floor: [0.36, 0.339, 0.303],
@@ -25,7 +25,7 @@ const STONES = {
   slab: [0.27, 0.25, 0.232],
   deep: [0.15, 0.14, 0.128],
   blade: [0.43, 0.435, 0.445],
-  glass: [0.66, 0.235, 0.16],
+  glass: [0.376, 0.243, 0.224],
   slat: [0.4, 0.18, 0.135],
 } as const satisfies Record<string, Rgb>;
 export type Stone = keyof typeof STONES;
