@@ -18,7 +18,7 @@ import { BLUR_SOURCES, Blur } from './glBlur.ts';
 import { HAZE, HORIZON_SOURCES } from './glHorizon.ts';
 import { Ahead, ZERO_GLSL, requestProgram, type Program, type ProgramRef, type Sources } from './glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from './glSurface.ts';
-import { CAP, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, hazeAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, smearAt, turbulentAt, widthAt, type Own, type Puff, type Vortex, type VortexParams } from './vortex.ts';
+import { BOILS, CAP, baseAt, placeBoils, NARROWS, PUFFS, PUFF_FLOATS, ROUGH, WHEN, fluxAt, hazeAt, inSea, joinedAt, lastOf, leant, meltAt, ownOf, placePuffs, puffsOf, radiusAt, reachAt, roomiest, smearAt, turbulentAt, widthAt, type Own, type Puff, type Vortex, type VortexParams } from './vortex.ts';
 import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
@@ -437,7 +437,7 @@ export class VortexBody {
   private body: Buffers;
   private puff: Buffers;
   private placed: WebGLBuffer;
-  private readonly places = new Float32Array(PUFFS * PUFF_FLOATS);
+  private readonly places = new Float32Array((PUFFS + BOILS) * PUFF_FLOATS);
   /** This opening's puffs. */
   private puffs: { at: number; all: Puff[] } | null = null;
 
@@ -478,11 +478,8 @@ export class VortexBody {
     gl.uniform2f(u.u_fine!, p.sparkle, p.fineness);
     gl.uniform1f(u.u_white!, white);
     gl.uniform1f(u.u_cap!, CAP * wide);
-    const neck = p.neck * wide;
-    // (Just out, or nearly back in, it has hardly a base.)
-    const based = Math.min(1, reach / 2.2) ** 2;
-    const long = Math.max(0.02, Math.min(p.baseLong, 0.65 * reach));
-    gl.uniform3f(u.u_base!, neck + Math.max(0, 0.97 * HORIZON_RADIUS - neck) * p.baseWide * based, long, p.baseCurve);
+    const { r: foot, long, based } = baseAt(p, wide, reach, HORIZON_RADIUS);
+    gl.uniform3f(u.u_base!, foot, long, p.baseCurve);
     gl.uniform1f(u.u_melts!, 0.6 * p.baseBlend * Math.min(1, long) * based);
     gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
     gl.uniform1f(u.u_flux!, 3 * p.flow * fluxAt(ms, p));
@@ -491,7 +488,8 @@ export class VortexBody {
     gl.uniform1i(u.u_puffs!, 0);
     gl.bindVertexArray(this.body.vao);
     gl.drawElements(gl.TRIANGLES, this.body.count, gl.UNSIGNED_SHORT, 0);
-    const count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
+    let count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
+    count += placeBoils(own, ms, reach, HORIZON_RADIUS, this.places, count);
     gl.uniform1i(u.u_puffs!, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);

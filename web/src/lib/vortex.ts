@@ -85,6 +85,7 @@ export const VORTEX_DEFAULTS = saved({
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
   size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, detail: 1, sparkle: 1, fineness: 1.3, flow: 1,
   length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
+  bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -102,7 +103,7 @@ export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'brea
 type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
-  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
+  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
   closing: ['Turns white', 'Tears', 'Last sparks'],
 } as const;
 export type Phase = (typeof PHASES)[Passage['kind']][number];
@@ -164,7 +165,7 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     looks: [
       { key: 'length', label: 'Length', min: 0.3, max: 2, step: 0.01, hint: 'how far out it comes (1: some 5 m)' },
       { key: 'neck', label: 'Behind its head', min: 0.4, max: 1.5, step: 0.01, hint: 'how wide the column it comes on is: left thin, right as wide as its head' },
-      { key: 'baseWide', label: 'Base: width', min: 0, max: 1, step: 0.01, hint: 'where it leaves the event horizon: left as thin as the column, right up to the ring' },
+      { key: 'baseWide', label: 'Base: width', min: 0, max: 1.2, step: 0.01, hint: 'where it leaves the event horizon: 0 as thin as the column, 1 up to the ring, more: spilling over it' },
       { key: 'baseLong', label: 'Base: how far out', min: 0.05, max: 4, step: 0.05, hint: 'how far from the ring it goes on widening into the event horizon (m)' },
       { key: 'baseCurve', label: 'Base: curve', min: 1, max: 5, step: 0.05, hint: 'left: a straight cone, right: flat on the event horizon, then up at once' },
       { key: 'baseBlend', label: 'Base: melts in', min: 0, max: 1, step: 0.01, hint: 'left: a clean edge, right: it breaks up into the event horizon’s own flakes' },
@@ -175,6 +176,15 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'widthBack', label: 'Width: drawn back', min: 0.3, max: 1.5, step: 0.01, hint: 'at the Drawn back marker' },
       { key: 'widthIn', label: 'Width: back in', min: 0.05, max: 1.5, step: 0.01, hint: 'as the last of it goes in, at the Back in marker' },
     ],
+  },
+  'Bubbles on its body': {
+    looks: [
+      { key: 'bodyBulge', label: 'Intensity', min: 0, max: 2, step: 0.01, hint: 'how far they swell out of the column behind its head (0: none)' },
+      { key: 'bodyCover', label: 'How many', min: 0, max: 1, step: 0.01, hint: 'left: one here and there, right: all over it' },
+      { key: 'bodySize', label: 'Size', min: 0.4, max: 2, step: 0.01, hint: 'left: small, right: as big as on its head, or bigger' },
+      { key: 'bodyBase', label: 'Down to the base', min: 0, max: 1, step: 0.01, hint: 'left: only behind its head, right: as strong down to the event horizon' },
+    ],
+    behaves: [{ key: 'bodySpeed', label: 'Boil', min: 0.1, max: 4, step: 0.05, hint: 'how fast they come up and sink back' }],
   },
   'Behind the kawoosh': {
     looks: [
@@ -466,7 +476,9 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base;
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils;
+/** The bubbles on its column. */
+export type Boils = Pick<VortexParams, 'bodyBulge' | 'bodyCover' | 'bodySize' | 'bodyBase' | 'bodySpeed'>;
 /** How wide it is at each of its moments, of its full width. */
 export type Widths = Pick<VortexParams, 'widthBurst' | 'widthOut' | 'widthBack' | 'widthIn'>;
 /** Its base, where it leaves the event horizon: how wide, how far out it goes on widening (m), how it curves, how much it breaks up into it. */
@@ -582,6 +594,66 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
   return n;
 }
 
+/** Its base at a moment, on a disc so wide: its radius there, how far out it goes on widening into it (m), how much of a base it has (just out, or nearly back in: hardly any). */
+export function baseAt(p: Shape, wide: number, reach: number, disc: number): { r: number; long: number; based: number } {
+  const neck = p.neck * wide;
+  const based = Math.min(1, reach / 2.2) ** 2;
+  return { r: neck + Math.max(0, 0.97 * disc - neck) * p.baseWide * based, long: Math.max(0.02, Math.min(p.baseLong, 0.65 * reach)), based };
+}
+
+/** The most bubbles on its column at once; how long one lasts, ms; how far it is carried along it meanwhile, m; how far it swells out, m. */
+export const BOILS = 190;
+const BOIL_LASTS = 620;
+const BOIL_GOES = 0.5;
+const BOIL_OUT = 0.34;
+/**
+ * The bubbles on its column (the owner's request, 2026-12-09: it boils behind its head too), written as placePuffs does: each comes up somewhere on it, swells
+ * over the others, carried along, and sinks back, then another elsewhere. `disc`: the event horizon's radius, m.
+ */
+export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' | 'seed'>, ms: number, reach: number, disc: number, into: Float32Array, from = 0): number {
+  const wide = widthAt(ms, p);
+  const end = reach - 0.75 * CAP * wide;
+  if (p.bodyBulge <= 0 || end < 0.4) return 0;
+  const { r: foot, long } = baseAt(p, wide, reach, disc);
+  // (Coming with it as it gets long enough to have a column.)
+  const comes = smooth(clamp01((end - 0.4) / 0.8));
+  const pace = p.bodySpeed / BOIL_LASTS;
+  // The way they are carried: out, then back.
+  const carried = (t: number) => Math.min(t, WHEN.back) - 1.6 * Math.max(0, t - WHEN.back);
+  let n = 0;
+  for (let i = 0; i < BOILS * p.bodyCover; i++) {
+    const own = (i * 0.6180339887 + seed) % 1;
+    const each = pace * (0.75 + 0.5 * ((i * 0.7548776662) % 1));
+    const turns = ms * each + own;
+    const which = Math.floor(turns);
+    const life = turns - which;
+    const chance = (k: number) => {
+      const v = Math.sin(i * 12.9898 + which * 78.233 + k * 37.719 + seed * 61.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const z = chance(0) * end + (BOIL_GOES * (carried(ms) - carried((which + 0.5 - own) / each))) / BOIL_LASTS;
+    if (z < 0.04 || z > end + 0.3) continue;
+    // The column there, and the way it faces.
+    const flat = 1 - Math.min(1, z / long);
+    const bare = radiusAt(reach - z, p, 0.97 * wide);
+    const more = flat > 0 && foot > bare ? (foot - bare) * flat ** p.baseCurve : 0;
+    const r = bare + more;
+    const phi = Math.atan2(1, more > 0 ? (more * p.baseCurve) / Math.max(flat, 0.05) / long : 0);
+    const up = Math.sin(Math.PI * life) ** 1.3;
+    const much = comes * mix(p.bodyBase, 1, smooth(clamp01(z / Math.max(0.8, 0.6 * end))));
+    const size = 0.7 + 0.6 * chance(2);
+    // (By the ring, never over it.)
+    const room = Math.max(0.1, 0.98 * disc - r) + 1.2 * z;
+    const radius = Math.min(room, 0.3 * p.lumpSize * p.bodySize * size * (0.5 + 0.5 * wide) * (1 + 0.35 * Math.max(0, p.bodyBulge - 1)) * mix(0.55, 1, up));
+    const lift = mix(-0.35 * radius, Math.min(1.1 * radius, BOIL_OUT * p.bodyBulge * size * much), up);
+    const turn = 2 * Math.PI * chance(1) + 0.25 * (chance(4) - 0.5) * (life - 0.5);
+    const k = leant(z, p.length);
+    const across = r + (lift - radius) * Math.sin(phi);
+    into.set([across * Math.cos(turn) + k * lean.x, across * Math.sin(turn) + k * lean.y, z + (lift - radius) * Math.cos(phi), radius, turn, phi, chance(3), up], (from + n++) * PUFF_FLOATS);
+  }
+  return n;
+}
+
 /**
  * One opening's or closing's own look: the vortex's shape, a little another each time; the way its tip leans (m, right and
  * up); the foam's pieces (how ragged, how fine); which side of the ring goes first (radians); the disc's middle for it (where
@@ -625,6 +697,11 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       baseLong: p.baseLong,
       baseCurve: p.baseCurve,
       baseBlend: p.baseBlend,
+      bodyBulge: p.bodyBulge,
+      bodyCover: p.bodyCover,
+      bodySize: p.bodySize,
+      bodyBase: p.bodyBase,
+      bodySpeed: p.bodySpeed,
     },
     // (It leans to either side, and up more than down: below is the ground.)
     lean: { x: SHAPE.lean * swing(), y: SHAPE.lean * (random() - 0.12) },

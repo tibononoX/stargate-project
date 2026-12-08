@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -116,6 +116,9 @@ describe('the disc', () => {
   });
 });
 
+/** Its widths as they were first measured in the clip: the owner's saved ones are theirs to choose. */
+const WIDTHS = { widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65 };
+
 describe('the vortex', () => {
   it('dissolves as it goes back in, whole until then', () => {
     expect([WHEN.burst, WHEN.full, WHEN.back].map((ms) => meltAt(ms))).toEqual([0, 0, 0]);
@@ -218,12 +221,12 @@ describe('the vortex', () => {
   });
 
   it('grows on the screen, seen from the ramp, from less than half the disc to well past it, without a step back', () => {
-    const shape = { length: 5.4, head: 2.25, neck: 1.7 };
+    const shape = { length: 5.4, head: 2.25, neck: 1.7, ...WIDTHS };
     const seen = moments(WHEN.back)
       .filter((ms) => ms >= WHEN.burst + 50)
       .map((ms) => {
         const reach = reachAt(ms, shape);
-        return Math.max(...moments(reach * 100).map((c) => (radiusAt(reach - c / 100, shape, widthAt(ms)) * 12) / (12 - c / 100))) / HORIZON_RADIUS;
+        return Math.max(...moments(reach * 100).map((c) => (radiusAt(reach - c / 100, shape, widthAt(ms, shape)) * 12) / (12 - c / 100))) / HORIZON_RADIUS;
       });
     expect(seen[0]).toBeLessThan(0.45);
     expect(seen.at(-1)).toBeGreaterThan(1.2);
@@ -232,7 +235,7 @@ describe('the vortex', () => {
 
   it('is as long and as wide, moment by moment, as it is set to be', () => {
     const p = { ...VORTEX_DEFAULTS, length: 1.5, widthBurst: 0.2, widthOut: 1.3, widthBack: 0.8, widthIn: 0.1 };
-    expect(ownOf(7, p).shape.length).toBeCloseTo(1.5 * ownOf(7).shape.length);
+    expect(ownOf(7, p).shape.length).toBeCloseTo(1.5 * ownOf(7, { ...p, length: 1 }).shape.length);
     expect(widthAt(WHEN.burst, p)).toBeCloseTo(0.2);
     expect(widthAt(WHEN.full, p)).toBeGreaterThan(1);
     expect(widthAt(WHEN.back, p)).toBeCloseTo(0.8, 1);
@@ -240,7 +243,21 @@ describe('the vortex', () => {
     // Never a jump from one to the next.
     const all = moments(WHEN.flat).map((ms) => widthAt(ms, p));
     for (const [i, wide] of all.entries()) if (i > 0) expect(Math.abs(wide - all[i - 1]!), `${i}`).toBeLessThan(0.05);
-    expect(widthAt(WHEN.flat)).toBeCloseTo(0.65);
+  });
+
+  it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
+    const into = new Float32Array(BOILS * PUFF_FLOATS);
+    const shape = ownOf(7, { ...VORTEX_DEFAULTS, bodyBulge: 1, bodyCover: 1 });
+    const boils = (ms: number, own = shape) => placeBoils(own, ms, reachAt(ms, own.shape), HORIZON_RADIUS, into);
+    expect(boils(WHEN.full + 200)).toBeGreaterThan(BOILS / 2);
+    expect(boils(WHEN.full + 200, ownOf(7, { ...VORTEX_DEFAULTS, bodyBulge: 0 }))).toBe(0);
+    for (const ms of moments(WHEN.flat + 100)) {
+      const n = boils(ms);
+      expect(n).toBeLessThanOrEqual(BOILS);
+      for (const v of into.subarray(0, n * PUFF_FLOATS)) expect(Number.isFinite(v), `${ms}`).toBe(true);
+    }
+    expect(boils(WHEN.burst)).toBe(0);
+    expect(boils(WHEN.flat)).toBe(0);
   });
 
   it('has its own look each time, the same for everyone who sees it', () => {
@@ -264,7 +281,7 @@ describe('the vortex', () => {
   });
 
   it('is blurred the way it moves: growing as it comes, the other way as it goes, not as it stands, never at rest', () => {
-    const by = (ms: number, motion = 1) => smearAt(ms, own.shape, motion).reduce((a, b) => a + b);
+    const by = (ms: number, motion = 1) => smearAt(ms, { ...own.shape, length: 5.2, ...WIDTHS }, motion).reduce((a, b) => a + b);
     expect(by(WHEN.burst + 100)).toBeGreaterThan(0.08);
     expect(Math.abs(by(WHEN.back - 60))).toBeLessThan(0.02);
     expect(by(WHEN.flat - 150)).toBeLessThan(-0.05);
