@@ -78,8 +78,8 @@ Moderation and the like. What exists: the super admin's Settings > Accounts (mak
 planet editor. Waits on: the parity shipping, and what the owner wants in it.
 
 ### The gate art made lighter: SVGO (REBUILD_PLAN phase 7)
-The gate ships as JSX (830 kB of JavaScript, 149 kB gzipped); SVGO would shrink it. A new dependency: needs the
-owner's OK.
+The old gate ships as JSX (470 kB of JavaScript, 38 kB gzipped), only to players whose graphics card doesn't draw the scene since
+2026-12-08 (docs/GATE_PLAN.md); SVGO would shrink it. A new dependency: needs the owner's OK. Pointless once the SVG goes (GL_PLAN phase 4).
 
 ### The character's hand on the DHD's keys (docs/DHD_PLAN.md, "Later")
 He opens the DHD with E and the player presses its keys with the mouse: his own hand doesn't move yet. Every press is in the gate's

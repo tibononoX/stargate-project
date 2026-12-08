@@ -1,9 +1,9 @@
-// The gate, drawn with the live app's art (./art), layered as its SG1Render.jsx: gradients, wormhole,
+// The old gate, for players whose graphics card doesn't draw the scene (Gate.tsx; else it is our own, GateModel.tsx), drawn with the live app's art (./art), layered as its SG1Render.jsx: gradients, wormhole,
 // iris, back rings, the glyph ring, the frame (with the moving lock chevron), then the lit chevrons. The
 // wormhole's surface ripples (EventHorizon, the owner's request), over the art's flat gradient; it opens and closes as the
 // show's does (lib/vortex.ts, the owner's request; its vortex in front of the gate is the scene's: GateVortex.tsx).
 // Everything it shows comes from the server's gate state.
-// In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3), the graphics card draws it
+// In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3; the tool that compares the two gates alone), the graphics card draws it
 // from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
 // blades), unseen, and shows the browser's drawing only until the card's is ready.
 import { useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';

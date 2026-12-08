@@ -4,7 +4,7 @@
 // placeholders hold nothing to see), the size of the scene.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Compositor } from '../lib/glCompositor.ts';
-import { prepareGate } from '../lib/glGate.ts';
+import { prepareOwnGate } from '../lib/gate3d/glGate3d.ts';
 import { maxSamples } from '../lib/glLimits.ts';
 import { CompositorContext } from './useGlCanvas.ts';
 
@@ -38,10 +38,10 @@ export function useCompositor(holder: HTMLDivElement | null, on: boolean, width:
       return;
     }
     c.size(width, height, window.devicePixelRatio || 1);
-    // The gate's program first, before the scene's (lib/glGate.ts prepareGate); what the scene's renderers will ask of
+    // The gate's program first, before the scene's (lib/gate3d/glGate3d.ts prepareOwnGate); what the scene's renderers will ask of
     // the card, asked now, before anything compiles (lib/glLimits.ts).
     maxSamples(c.gl);
-    prepareGate(c.gl);
+    prepareOwnGate(c.gl);
     let wait = 0;
     const off = c.onContextLost(() => {
       wait = window.setTimeout(() => latest.current?.(), RESTORE_WAIT_MS);

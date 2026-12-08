@@ -7,8 +7,9 @@ import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
 import { FRAME_CUTS, PLATES, RING_CUTS, RING_PANELS } from '../src/lib/gate3d/carving.ts';
 import { gateMeshes, lightOn, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
 import { ARM, BAND, BLADES, COLLAR, COUNT, CUT, DEG, RADIUS, RAISED, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
-import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
+import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors, skyLookOf } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
+import { SLAB, hides } from '../src/lib/gate3d/shade.ts';
 import { LETTERS, SIGNS, SIZE, grown, signBox, signOf } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { centreOf } from '../src/lib/gateShine.ts';
@@ -391,5 +392,34 @@ describe("the gate's light", () => {
     expect(gateLook({ r: 10, g: 10, b: 20 }, null, null).light[0]).toBeLessThan(0.2);
     expect(gateLook(noon, null, sun(-0.6)).shadow).toBeGreaterThan(gateLook(noon, null, sun(-0.6, 0.6, 0)).shadow);
     expect(gateLook(noon, { color: { r: 255, g: 0, b: 0 }, amount: 0.4 }, null).veil).toEqual([1, 0, 0, 0.4]);
+  });
+
+  it("is a close pair's two suns', each from where it is, by its share", () => {
+    const [left, right] = [{ ...sun(-0.6), across: -0.7 }, { ...sun(-0.6), across: 0.7 }];
+    const look = skyLookOf(noon, null, { sun: left, pair: { first: left, second: right, weight: [0.2, 0.3, 0.4] } });
+    expect(look.from[0]).toBeLessThan(0);
+    expect(look.second!.from[0]).toBeGreaterThan(0);
+    expect(look.second!.weight).toEqual([0.2, 0.3, 0.4]);
+    expect(skyLookOf(noon, null, { sun: left, pair: null }).second).toBeUndefined();
+  });
+});
+
+describe("the gate's shadow", () => {
+  const centre = centreOf('buried', RAISED);
+  const behind = (up: number): [number, number, number] => [0, Math.sin(up), -Math.cos(up)];
+
+  it('falls towards the viewer with the sun behind it: a ring on the ground, whole while the opening is filled', () => {
+    const way = behind(0.6);
+    // (Where the light through the gate's middle, then through its top, comes down.)
+    const down = (y: number): [number, number, number] => [0, 0, y / Math.tan(0.6)];
+    expect(hides(down(centre), way, centre, false)).toBe(false);
+    expect(hides(down(centre), way, centre, true)).toBe(true);
+    const stone = (SLAB.inner + SLAB.outer) / 2;
+    expect(hides(down(centre + stone), way, centre, false)).toBe(true);
+    expect(hides(down(centre + SLAB.outer + 0.5), way, centre, true)).toBe(false);
+  });
+
+  it('is never on the side the sun is on', () => {
+    for (const x of [-3, 0, 3]) expect(hides([x, 0, -4], behind(0.6), centre, true)).toBe(false);
   });
 });

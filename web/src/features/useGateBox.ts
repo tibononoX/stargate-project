@@ -7,8 +7,8 @@ export function useGateBox(): [(el: HTMLElement | null) => void, GateBox | null]
   const [box, setBox] = useState<GateBox | null>(null);
   const element = useRef<HTMLElement | null>(null);
   const measure = useCallback(() => {
-    // The gate art itself: its container is absolutely placed and has no size of its own.
-    const el = element.current?.querySelector('svg') ?? null;
+    // Where it is drawn, whichever gate is: its container is absolutely placed and has no size of its own.
+    const el = element.current?.querySelector('.gateSpot') ?? null;
     if (!el) return setBox(null);
     const r = el.getBoundingClientRect();
     if (r.width === 0) return;
@@ -22,7 +22,7 @@ export function useGateBox(): [(el: HTMLElement | null) => void, GateBox | null]
     (el: HTMLElement | null) => {
       observer.current?.disconnect();
       element.current = el;
-      const art = el?.querySelector('svg');
+      const art = el?.querySelector('.gateSpot');
       if (art) {
         observer.current = new ResizeObserver(measure);
         observer.current.observe(art);

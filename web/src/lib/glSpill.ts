@@ -47,6 +47,13 @@ void main() {
   o = vec4(clamp(0.5 + 0.62 * h + 0.35 * h * abs(h), 0.0, 1.0));
 }`;
 
+/** GLSL: that light on a thing. */
+export const SPILLED_GLSL = `// On a thing of its own colour: most of the blue in its own hue, or a warm ground turns it grey (the owner's request, 2026-12-04); however strong, as blue.
+vec3 spilled(vec3 own, vec3 blue, vec3 orange) {
+  vec3 hue = mix(own, vec3(dot(own, vec3(0.2126, 0.7152, 0.0722))), 0.75);
+  return 1.25 * hue * blue / (1.0 + max(blue.r, max(blue.g, blue.b))) + own * orange;
+}`;
+
 /** GLSL: the gate's light at a place (m) facing `n`. */
 export const SPILL_GLSL = `
 // The disc's light and its middle's height; its lowest point seen, the surface's waves' picture.
@@ -102,11 +109,7 @@ void spillAt(vec3 p, vec3 n, out vec3 blue, out vec3 orange) {
     orange += u_orange * max(0.0, 0.3 + 0.7 * dot(n, v) / sqrt(d2 + 0.01)) / (1.0 + d2 / 0.35);
   }
 }
-// On a thing of its own colour: most of the blue in its own hue, or a warm ground turns it grey (the owner's request, 2026-12-04); however strong, as blue.
-vec3 spilled(vec3 own, vec3 blue, vec3 orange) {
-  vec3 hue = mix(own, vec3(dot(own, vec3(0.2126, 0.7152, 0.0722))), 0.75);
-  return 1.25 * hue * blue / (1.0 + max(blue.r, max(blue.g, blue.b))) + own * orange;
-}`;
+${SPILLED_GLSL}`;
 
 /** How what is lit stands before the eye, for both halves of its program. */
 const STANDS_GLSL = `
@@ -267,7 +270,7 @@ export function wavesOf(gl: WebGL2RenderingContext): Waves {
 export const spillMoves = (s: Spill, level: number) => !!s.shine.horizon && level > 0.002;
 
 /** Gives a program (with SPILL_GLSL) the gate's light now: `level`, the event horizon's (0 to 1), `ms`, the server's time; the waves on texture unit `unit`. */
-export function setSpill(gl: WebGL2RenderingContext, { u }: Program, s: Spill, level: number, ms: number, waves: WebGLTexture, unit: number) {
+export function setSpill(gl: WebGL2RenderingContext, { u }: Program, s: Pick<Spill, 'shine' | 'vortex' | 'low'>, level: number, ms: number, waves: WebGLTexture | null, unit: number) {
   const { horizon, centre, chevrons, orange } = s.shine;
   const on = horizon ? level : 0;
   const [r, g, b] = SPILL_TINT.map((t, i) => t * (horizon?.[i] ?? 0) * on);
@@ -282,6 +285,8 @@ export function setSpill(gl: WebGL2RenderingContext, { u }: Program, s: Spill, l
   gl.uniform1i(u.u_lampCount!, lamps.length);
   if (lamps.length > 0) gl.uniform3fv(u.u_lamps!, lamps.flat());
   gl.uniform3f(u.u_orange!, orange[0], orange[1], orange[2]);
+  // (None for what is against it: our own gate's stone.)
+  if (!waves) return;
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, waves);
   gl.uniform1i(u.u_waves!, unit);

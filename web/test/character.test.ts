@@ -2,6 +2,7 @@
 // player asks of him, the gate he walks through (his body: characterBody.test.ts).
 import { planetEnvironment, type Environment, type GateState } from '@stargate/shared';
 import { describe, expect, it, vi } from 'vitest';
+import { RAISED } from '../src/lib/gate3d/layout.ts';
 import { characterGate, comingOut, crossedOf, entryOf, intoItsBack, onDisc, stillHeld } from '../src/lib/character/crossing.ts';
 import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, carriedAt, ceilingAt, gradeAt, groundOf, isBehind, onScreen, scaleAt, seen, sidesAt, standAt, steepAt, surfaceAt, RADIUS, TALL, type Ground } from '../src/lib/character/ground.ts';
 import { MOVES, RUN, SPRINT, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
@@ -517,6 +518,8 @@ describe('the gate he walks through', () => {
     expect(at.y).toBeLessThan(-0.1);
     expect(at.x ** 2 + at.y ** 2).toBeLessThan(1);
     expect(onDisc(0, 0.58 * 3.35).y).toBeCloseTo(0, 2);
+    // (Our own gate stands 20 cm higher: the ripple is as much lower on its water.)
+    expect(onDisc(0, 0.58 * 3.35 + 0.195, RAISED).y).toBeCloseTo(0, 2);
   });
 });
 

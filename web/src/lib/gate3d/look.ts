@@ -7,7 +7,9 @@ import { SHUTS, WHEN, type Passage } from '../vortex.ts';
 type V3 = [number, number, number];
 
 /** `from`: the way to the light (never from behind: its front then has the sky's); `relief`: how much light and dark sides differ; `shadow`: how dark what it casts on itself is: the light's doing alone (the owner's rule), dark under a clear sun, faint under clouds. */
-export type GateLook = { light: V3; from: V3; relief: number; shadow: number; veil: [number, number, number, number] };
+export type GateLook = { light: V3; from: V3; relief: number; shadow: number; veil: [number, number, number, number]; /** A close pair's other sun: from where, and how much of the light is its, channel by channel. */ second?: Pick<GateLook, 'from' | 'relief' | 'shadow'> & { weight: V3 } };
+/** What the scene tells it: the sun (null: none, a room), a close pair's two, how much of the light is the second's; how much its own lights show (the eye's adaptation). */
+export type GateSky = { sun: CharacterSun | null; pair: { first: CharacterSun; second: CharacterSun; weight: V3 } | null; exposure: number };
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -38,6 +40,14 @@ export function gateLook(light: { r: number; g: number; b: number } | null, veil
     shadow: sun ? 0.24 + 0.47 * front : 0.55,
     veil: veil ? [veil.color.r / 255, veil.color.g / 255, veil.color.b / 255, veil.amount] : [0, 0, 0, 0],
   };
+}
+
+/** The light on it in a scene: a close pair's two suns each from where it is, in its own colour. */
+export function skyLookOf(light: { r: number; g: number; b: number } | null, veil: Veil | null, sky: Pick<GateSky, 'sun' | 'pair'>): GateLook {
+  if (!sky.pair) return gateLook(light, veil, sky.sun);
+  const { weight } = sky.pair;
+  const [a, b] = [gateLook(light, veil, sky.pair.first), gateLook(light, veil, sky.pair.second)];
+  return { ...a, light: a.light.map((v, i) => v + (b.light[i]! - v) * weight[i]!) as V3, second: { from: b.from, relief: b.relief, shadow: b.shadow, weight } };
 }
 
 /** How long the water takes to hide what is behind it of the opening's inner side, ms. */

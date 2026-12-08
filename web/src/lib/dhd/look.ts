@@ -5,7 +5,7 @@ import type { CharacterLight } from '../character/glPerson.ts';
 import type { Sunlight } from '../character/glShadow.ts';
 import { gateShade } from '../gateLight.ts';
 import type { DhdButton } from '../state.ts';
-import { toHead, type DhdPlace } from './place.ts';
+import { toHead, toWorld, type DhdPlace } from './place.ts';
 
 type V3 = [number, number, number];
 type V4 = [number, number, number, number];
@@ -22,9 +22,11 @@ export function domeOf(gate: GateState | null): DomeLight {
 /**
  * The light on it, ways in the head's frame: the hour's and its shaded side's, the way to it; the open gate's and the way to that;
  * the air before it (its colour, how much); the sun's shadow of it on the ground (its way, colour and strength; 0: none); how dark the
- * ground is under it.
+ * ground is under it; our own gate's shadow, in which its own is no darker (`RingOver`; none: []).
  */
-export type DhdLight = { light: V3; shade: V3; from: V3; horizon: V3; shine: V3; veil: V4; sun: V3; shadow: V4; under: number };
+export type DhdLight = { light: V3; shade: V3; from: V3; horizon: V3; shine: V3; veil: V4; sun: V3; shadow: V4; under: number; ring: RingOver };
+/** From the head's frame to the world's (its three axes, where it is), then how high the gate's middle is, whether its opening is filled. */
+export type RingOver = readonly number[];
 
 /** Over the player's left shoulder: until the one standing by the gate is there to say where the light comes from. */
 const FROM: V3 = [-0.46, 0.83, 0.31];
@@ -41,13 +43,13 @@ export function panelLight(stone: { r: number; g: number; b: number } | null, op
   const light = k.map(near) as V3;
   // (Until that one is there to say: more of it by night, as the eye gets used to the dark.)
   const shine = open ? 0.2 * (1 - 0.8 * ((k[0] + k[1] + k[2]) / 3)) : 0;
-  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: standing?.from ?? FROM, horizon: standing?.horizon ?? [0.3 * shine, 0.6 * shine, 0.95 * shine], shine: BEHIND, veil: [0, 0, 0, 0], sun: FROM, shadow: [0, 0, 0, 0], under: 0.5 };
+  return { light, shade: [light[0] * 0.62, light[1] * 0.63, light[2] * 0.68], from: standing?.from ?? FROM, horizon: standing?.horizon ?? [0.3 * shine, 0.6 * shine, 0.95 * shine], shine: BEHIND, veil: [0, 0, 0, 0], sun: FROM, shadow: [0, 0, 0, 0], under: 0.5, ring: [] };
 }
 
 const near = (v: number) => Math.round(v * 250) / 250;
 const part = (v: number) => Math.min(1, Math.max(0, v));
 /** The DHD standing by the gate, lit as the characters are (lib/character/light.ts) and casting its shadow as they do. */
-export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunlight | null): DhdLight {
+export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunlight | null, gate: { centre: number; filled: boolean } | null = null): DhdLight {
   const way = (v: readonly [number, number, number]) => toHead(place, v).map(near) as V3;
   const glow = lit.glows[0];
   return {
@@ -62,6 +64,7 @@ export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunligh
     sun: sun ? way(sun.from) : way(lit.from),
     shadow: sun ? ([...sun.color, sun.strength].map(near) as V4) : [0, 0, 0, 0],
     under: 0.34 * lit.under,
+    ring: gate ? [...([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).flatMap((v) => toHead(place, v)), ...toWorld(place, [0, 0, 0]), gate.centre, gate.filled ? 1 : 0] : [],
   };
 }
 

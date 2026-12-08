@@ -6,6 +6,7 @@ import { HORIZON } from './eventHorizon.ts';
 import { CHEVRON_CENTERS, CHEVRON_LIGHT, type GateLights } from './gateLight.ts';
 import type { Rgb01 } from './horizonGlow.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES } from './mount.ts';
+import { RAISED } from './gate3d/layout.ts';
 import { RAMP } from './sgcRamp.ts';
 import type { Footing, Place } from './character/ground.ts';
 import { plumeLamp, type Vortex } from './vortex.ts';
@@ -102,7 +103,7 @@ float horizonOn(vec3 p, vec3 n) {
   for (int i = 0; i < 24; i++) {
     float r = sqrt((float(i) + 0.5) / 24.0) * ${HORIZON_RADIUS.toFixed(3)};
     float a = float(i) * 2.39996;
-    vec3 v = vec3(cos(a) * r, ${centreOf('sgc').toFixed(3)} + sin(a) * r, 0.0);
+    vec3 v = vec3(cos(a) * r, ${centreOf('sgc', RAISED).toFixed(3)} + sin(a) * r, 0.0);
     float shows = step(${RAMP.top.toFixed(3)}, v.y);
     v -= p;
     float d2 = dot(v, v) + 0.8;

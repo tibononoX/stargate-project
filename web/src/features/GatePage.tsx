@@ -4,6 +4,8 @@ import type { OnHorizon, Rgb } from '@stargate/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { characterGate, crossedOf } from '../lib/character/crossing.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
+import { RAISED } from '../lib/gate3d/layout.ts';
+import type { GateSky } from '../lib/gate3d/look.ts';
 import { lockChevron } from '../lib/gateGeometry.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
@@ -13,7 +15,7 @@ import { sgcDisplay, topInfo } from '../lib/state.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import type { DhdLink, SceneDhd } from '../lib/dhd/link.ts';
 import { Dhd, useDhdLook } from './Dhd.tsx';
-import { GateArt } from './gate/GateArt.tsx';
+import { Gate } from './gate/Gate.tsx';
 import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
@@ -52,6 +54,12 @@ export function GatePage() {
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   // Whether the graphics card draws the scene (the DHD with it).
   const [card, setCard] = useState(graphicsCard);
+  // Our own gate, as long as the card draws the scene and can draw it; it stands a little higher than the art's.
+  const [gateLost, setGateLost] = useState(false);
+  const ours = card && !gateLost;
+  const [sky, setSky] = useState<GateSky | null>(null);
+  const stands = useMemo(() => gateBox && (ours ? { ...gateBox, raised: RAISED } : gateBox), [gateBox, ours]);
+  const gateSize = width >= MOBILE_MAX ? 650 : width;
   // The DHD standing by the gate, and the panel (docs/DHD_PLAN.md).
   const [dhdLost, setDhdLost] = useState(false);
   const dhd = useDhdLook(card && !dhdLost);
@@ -75,7 +83,8 @@ export function GatePage() {
       {planet && (
         <PlanetScene
           planet={planet}
-          gate={gateBox}
+          gate={stands}
+          onGateSky={setSky}
           onLight={(l, v) => {
             setLight(l);
             setVeil(v);
@@ -124,8 +133,9 @@ export function GatePage() {
             </p>
           )}
           <div className="stargate" ref={gateRef}>
+            <div className="gateContainer gateSpot" style={{ width: gateSize, height: gateSize }} />
             <CompositorContext.Provider value={compositor}>
-              <GateArt size={width >= MOBILE_MAX ? 650 : width} light={light} veil={veil} onLights={setLights} />
+              <Gate ours={ours} size={gateSize} light={light} veil={veil} sky={sky} footing={planet.alarm ? 'sgc' : planet.environment.mount} onLights={setLights} onLost={() => setGateLost(true)} />
             </CompositorContext.Provider>
           </div>
           <CompositorContext.Provider value={compositor}>

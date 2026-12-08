@@ -5,6 +5,7 @@
 // dome red-orange round a yellow heart, its light on what is round it. Drawn again only when something of it changes: a key going down, a light coming
 // up, the hour.
 import { SPANGLE_GLSL, Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
+import { RING_GLSL } from '../gate3d/shade.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
@@ -76,6 +77,11 @@ uniform vec4 u_veil;
 uniform vec4 u_shadow;
 uniform float u_under;
 uniform float u_cast;
+uniform vec3 u_sun;
+// Our own gate, whose shadow may be there already: from here to the world; how high its middle is, its opening filled, whether it is there.
+uniform mat3 u_world;
+uniform vec3 u_stands;
+uniform vec3 u_ring;
 // The dome: waiting for its press, lit, the keyboard on it, the blue of the next thing to press.
 uniform vec4 u_dome;
 uniform float u_lights;
@@ -103,12 +109,14 @@ float grain(vec3 n) {
   float w = length(fwidth(q));
   return 1.0 + 0.08 * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
 }
+${RING_GLSL}
 // The engraved arcs: circles that cross the dish.
 float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
 
 void main() {
   if (u_cast > 0.5) {
     float k = u_shadow.a * (1.0 - smoothstep(${CAST[0].toFixed(1)}, ${CAST[1].toFixed(1)}, length(v_at + UP * ${STANDS.toFixed(3)})));
+    k *= 1.0 - u_ring.z * ring(v_at * u_world + u_stands, vec4(u_sun * u_world, 0.005), u_ring.xy);
     o = vec4(u_shadow.rgb * k, k);
     return;
   }
@@ -457,6 +465,11 @@ export class DhdRenderer {
     gl.uniform3fv(u.u_sun!, light.sun);
     gl.uniform4fv(u.u_shadow!, light.shadow);
     gl.uniform1f(u.u_under!, light.under);
+    if (light.ring.length) {
+      gl.uniformMatrix3fv(u.u_world!, false, light.ring.slice(0, 9));
+      gl.uniform3fv(u.u_stands!, light.ring.slice(9, 12));
+    }
+    gl.uniform3f(u.u_ring!, light.ring[12] ?? 0, light.ring[13] ?? 0, light.ring.length ? 1 : 0);
     gl.uniform1f(u.u_cast!, 0);
     gl.uniform1f(u.u_lights!, 0);
     gl.activeTexture(gl.TEXTURE0);

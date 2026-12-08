@@ -5,7 +5,7 @@
 // he them (lib/character/others.ts, features/OtherCharacters.tsx); he is kept nowhere. The sun casts their shadows in a
 // layer under them all (lib/character/glShadow.ts); the gate's lights fall on them (lib/gateShine.ts); the near rain,
 // snow and fog are drawn over them (features/PlanetScene.tsx).
-import type { Biome, CharacterState, Figure, Pace } from '@stargate/shared';
+import type { CharacterState, Figure, Pace } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { driven, walkerAt, walked, type Scene, type Walker } from '../lib/character/anim/body.ts';
 import { sayCue } from '../lib/character/cues.ts';
@@ -29,9 +29,7 @@ import { centreOf } from '../lib/gateShine.ts';
 import { shineOn, type Shine } from '../lib/gateShine.ts';
 import { cast, characterLight, lightKey, sunlightOf, uncast, type Casters, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
 import type { GateBox } from '../lib/mount.ts';
-import { realmOf } from '../lib/realms.ts';
-import { SEA_REACH } from '../lib/sea.ts';
-import { groundEdge } from '../lib/terrain.ts';
+import { behindIt, type LandBehind } from '../lib/character/landBehind.ts';
 import type { Traced } from '../lib/character/effects.ts';
 import { BootsLeft } from './BootsLeft.tsx';
 import { CharacterTraces } from './CharacterTraces.tsx';
@@ -46,8 +44,6 @@ const BREATH = 90;
 /** Where he stands to begin with: by the foot of the steps, aside from the gate (across from the DHD), turned a little towards it; on Earth clear of what holds it. */
 const START = { x: 2.6, z: 4.4, facing: -0.35 };
 const SGC_START = { x: -2.75, z: 6, facing: 0.45 };
-/** His feet stay this far under the horizon, px. */
-const SKYLINE = 12;
 /** Out of the gate he walks this far by himself, m. */
 const OUT = 0.95;
 /** Lost (he went in the wrong way, or the iris was shut at the other end): another stands there after a while; no answer at all: he comes back out. ms. */
@@ -120,7 +116,7 @@ export function CharacterLayer({
   view: { width: number; height: number };
   /** The near ground's far edge, px (lib/mount.ts PuddleSite); the scene whose land lies behind it, up to its horizon (px). None on Earth's floor. */
   edge?: readonly (readonly [number, number])[];
-  land?: { seed: number; width: number; height: number; biome: Biome; horizon: number };
+  land?: LandBehind;
   /** What else stands there. */
   props?: Props | null;
   /** The gate, for him to walk through. */
@@ -144,11 +140,7 @@ export function CharacterLayer({
   const holder = useRef<HTMLDivElement>(null);
   const { seed, width = 0, height = 0, biome, horizon = 0 } = land ?? {};
   const ground = useMemo(() => {
-    // (On a beach he keeps out of the waves: lib/sea.ts.)
-    const wet = biome === 'beach' ? SEA_REACH * Math.min(1, view.width / 638) : 0;
-    // (Behind the gate he walks on the land up to the horizon; but not on a sea, nor through a cave's walls.)
-    const ends = biome === 'beach' || (biome && realmOf({ biome })) ? Infinity : horizon + SKYLINE;
-    const behind = seed === undefined ? undefined : groundEdge(seed, view.width, biome, height).map((p): [number, number] => [(p.x / 100) * width, Math.min(ends, (p.y / 100) * height + wet)]);
+    const behind = seed === undefined || !biome ? undefined : behindIt({ seed, width, height, biome, horizon }, view);
     return groundOf({ gate, footing, view, ...(edge ? { edge } : {}), ...(behind ? { land: behind } : {}), ...(dhd ? { stands: { block: dhdBlock(dhd.place), cover: dhdCover(dhd.place, dhd.keys) } } : {}), props });
   }, [gate, footing, view, edge, seed, width, height, biome, horizon, dhd?.place, dhd?.keys, props]);
   // Who the player picked.
@@ -258,7 +250,7 @@ export function CharacterLayer({
       near.current = there;
       if (controls.current?.used() && there) l.dhd?.onUse?.();
       if (l.through.filled && Math.abs(m.x) <= OPENING + 0.01 && !isBehind(m)) {
-        const at = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP);
+        const at = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP, g.raised);
         if (was.z > 0.1 !== m.z > 0.1) {
           touchHorizon(at.x, at.y);
           if (trip) l.through.shared?.touch('out', at);
@@ -268,7 +260,7 @@ export function CharacterLayer({
       // Through it; or into its back, the end of him.
       const behind = !trip && l.through.deadly && intoItsBack(m, input);
       // The vortex has him: nothing is left of him but his boots, where he stood (in the game, the server tells everyone there).
-      if (l.vortex?.clear && caught(m, centreOf(g.footing), serverNow() - l.vortex.at, inSea(ownOf(l.vortex.at), l.undersea))) {
+      if (l.vortex?.clear && caught(m, centreOf(g.footing, g.raised), serverNow() - l.vortex.at, inSea(ownOf(l.vortex.at), l.undersea))) {
         const left: Trip = { kind: 'gone', at: now, crossed: null, behind: true, caught: now };
         lastEntry = null;
         const stood = stateOf({ ...m, vx: 0, vz: 0 }, STILL, g, l.figure);
@@ -283,7 +275,7 @@ export function CharacterLayer({
       if (behind || (!trip && l.through.open && m.z <= THROUGH && !isBehind(m))) {
         const left: Trip = { kind: 'gone', at: now, crossed: null, behind };
         lastEntry = behind ? null : entryOf(m, was, g, input.pace);
-        const place = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP);
+        const place = onDisc(m.x, m.y - surfaceAt(g, m.x, 0) + CHEST_UP, g.raised);
         if (behind) touchHorizon(place.x, place.y);
         void l.through.enter(behind ? place : undefined).then((crossed) => Object.assign(left, { crossed, at: performance.now() }));
         r.hide();

@@ -68,8 +68,8 @@ export function stillHeld(held: Input | null, asked: Input): Input | null {
   return a > 0 && b > 0 && (held.x * asked.x + held.z * asked.z) / (a * b) > 0.5 ? held : null;
 }
 
-/** A point of him on the event horizon's disc (its own coordinates: lib/eventHorizon.ts), `up` m over the ground at the gate. */
-export function onDisc(x: number, up: number): { x: number; y: number } {
+/** A point of him on the event horizon's disc (its own coordinates: lib/eventHorizon.ts), `up` m over the ground at the gate; `raised`: how much higher that stands. */
+export function onDisc(x: number, up: number, raised = 0): { x: number; y: number } {
   const unit = RING_METRES / 756;
-  return { x: x / (HORIZON.r * unit), y: (up - (GROUND_LINE * 800 - HORIZON.cy) * unit) / (HORIZON.r * unit) };
+  return { x: x / (HORIZON.r * unit), y: (up - ((GROUND_LINE + raised) * 800 - HORIZON.cy) * unit) / (HORIZON.r * unit) };
 }

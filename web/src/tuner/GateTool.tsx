@@ -6,7 +6,6 @@
 import { biomeColors, type DialMode, type GateState } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../app.css';
-import { GateModel } from '../features/gate/GateModel.tsx';
 import { SceneStage } from '../features/SceneStage.tsx';
 import { Dialler } from './dialler.ts';
 import { MOMENTS, WORLDS, momentOf, worldOf, type MomentName } from './gateWorlds.ts';
@@ -109,7 +108,7 @@ export function GateTool() {
   const stage = (which: 'new' | 'old') => (
     <figure key={which} className="two-gates-one" style={{ width: w * scale, height: h * scale, ...(turns ? { position: 'absolute', visibility: turns === which ? 'visible' : 'hidden' } : {}) }}>
       <div style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} {...(byHand ? { show } : {})} played={played} {...(which === 'new' ? { model: GateModel, turned: byHand ? ring : 0 } : {})} />
+        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} {...(byHand ? { show } : {})} played={played} {...(which === 'new' ? { turned: byHand ? ring : 0 } : { art: true })} />
       </div>
       <figcaption>{which === 'new' ? 'Ours' : 'SVG'}</figcaption>
     </figure>

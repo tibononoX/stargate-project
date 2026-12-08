@@ -14,8 +14,8 @@ and the line over the gate says only what happens there: the planet's name and t
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
 Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
 and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and
-closing", 2026-12-07). The gate itself: the owner is thinking of replacing the SVG with our own 3D one (docs/GATE_PLAN.md); until they say it is
-better, the game keeps the SVG's, unchanged.
+closing", 2026-12-07). The gate itself is our own 3D one (the owner's switch, 2026-12-08; docs/GATE_PLAN.md); players whose graphics card doesn't draw the scene
+keep the SVG's, unchanged, for now.
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
@@ -568,7 +568,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/assets/fonts: sg1-glyphs.ttf (the glyphs of addresses, DHD) and Exo 2 (the site's text, the
                       owner's choice: Fontsource's Latin 400 and 600 woff2, SIL OFL 1.1, Exo2-OFL.txt beside them,
                       credited on /legal; served by the site, as the CSP's font-src 'self' requires)
-                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it:
+                      src/features/gate/art: the live gate art copied unchanged from origin/dev; GateArt.tsx drives it (only without the graphics card, and in the tool that compares the gates):
                       the browser's SVG, or with a compositor above it the graphics card's gate (GL plan phase 3; the
                       browser's SVG until the card's has drawn once, in the same tree so it is not drawn again):
                       gate/gateRaster.tsx (the art rendered once hidden, measured, written out part by part, each part
@@ -666,15 +666,16 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       characters bump into; E uses it), link.ts (its light, the panel's too: opened, the panel
                       slides up from the window's foot, the address book part of its drawer, on its left: view.ts `BOOK`), rise.ts (the slide, both
                       panels')
-                      lib/gate3d/ + features/gate/GateModel.tsx (our own gate, the owner's request, 2026-12-07; docs/GATE_PLAN.md; not the game's yet: only the
-                      tool web/gate.html shows it, src/tuner/GateTool.tsx, /tools/gate on the hub, beside the SVG's, through SceneStage's `model`):
+                      lib/gate3d/ + features/gate/GateModel.tsx (our own gate, the owner's request, 2026-12-07; docs/GATE_PLAN.md; the game's
+                      since 2026-12-08: features/gate/Gate.tsx picks it, or the SVG's GateArt, a chunk of its own, without the graphics card; web/gate.html, src/tuner/GateTool.tsx, /tools/gate on the hub, shows the two, the SVG's through SceneStage's `art`):
                       layout.ts (its measures, solved from the owner's pictures of the show and of a replica, never from anyone's 3D model, the owner's rule: SGN's
                       screenshots only show angles; in radii of its outer edge; what repeats on it, counted on them; `INSIDE`: the opening's inner side, a thin patterned
                       band; never a dark ring between the rim and the water, the owner's rule; the ring hardly sunk in the frame, 2.7 cm under its lip, theirs too), signs.ts (the 40 signs: the DHD's,
                       redrawn as slim bars with small feet, all as broad and as big as one another; `TURN`: how each lies on the ring), carving.ts (the maze's flat plates beside
                       each chevron, traced on the replica's photographs; the long straight cuts: the owner's rules, no line of it ends in the middle of the stone, never many at the same place:
                       test/openEnds.ts), mesh.ts (a ninth of the frame, drawn nine times; the ring), texture.ts (its stone: the owner's numbers, the warm grey of their photograph; no coloured patches), look.ts (its light, which alone sets how dark its shadows are),
-                      glGate3d.ts; PlanetScene's `onSun` tells it where the sun is; test/gate3d.test.ts; it moves by the same motions as the game's gate:
+                      glGate3d.ts (`u_own`: its own light on its stone), shade.ts + glCast.ts, features/gate/GateShadow.tsx (its shadow and its platform's on the ground; others' no darker in it); it stands `RAISED` higher than the SVG's (GateBox `raised`);
+                      PlanetScene's `onGateSky` tells it where the sun is, or a close pair's two; test/gate3d.test.ts; it moves by the same motions as the game's gate:
                       features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
                       src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's

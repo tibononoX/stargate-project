@@ -25,6 +25,8 @@ export type Footing = 'ramp' | 'buried' | 'sgc' | 'floor';
 export type Ground = {
   eye: Eye;
   footing: Footing;
+  /** How much higher the gate stands (lib/mount.ts GateBox). */
+  raised: number;
   view: { width: number; height: number };
   /** Without the screen's limits: another player's, whose screen shows more. */
   free: boolean;
@@ -266,7 +268,7 @@ export function groundOf(input: {
     return z;
   };
   const standing = raised ? platform() : footing === 'sgc' ? ramp() : NOTHING;
-  const g: Ground = { eye, footing, view, free: false, ...(props ? withProps(standing, props) : standing), earth, back, line, drawn, round: footing === 'buried' };
+  const g: Ground = { eye, footing, raised: gate.raised ?? 0, view, free: false, ...(props ? withProps(standing, props) : standing), earth, back, line, drawn, round: footing === 'buried' };
   if (stands) {
     g.blocks = [...g.blocks, stands.block];
     g.cover = g.cover ? both(g.cover, stands.cover) : stands.cover;

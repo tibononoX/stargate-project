@@ -1,8 +1,8 @@
 # Our own Stargate (asked for by the owner, 2026-12-07)
 
-The owner is thinking of getting rid of the SVG gate and making our own: a Milky Way gate modelled by code, as the DHD and the SGC's ramp are.
-**The SVG gate (Alphathon's Stargate.svg, CC BY-SA 3.0) stays the game's until they say the new one is better**; only the tool that compares
-the two shows ours. One phase at a time, each on their OK. No new dependency.
+A Milky Way gate modelled by code, as the DHD and the SGC's ramp are. **It is the game's gate since 2026-12-08** (the owner: "implement it"), wherever the graphics card
+draws the scene. "Players without the graphics card can keep the old gate for now": the SVG gate (Alphathon's Stargate.svg, CC BY-SA 3.0), downloaded only then. "Today's" below is
+that one. No new dependency.
 
 ## What was chosen (the owner, 2026-12-07)
 
@@ -42,7 +42,7 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   ring), some going on over the frame, the shoulders and the outer side (`gateBack.ts` `EDGE_CUTS`). The ridges between symbols go from the rim to the lip; the V has no scratches.
   `web/test/openEnds.ts` looks at every line's ends on the front, the side and the back.
 - **It stands 20 cm higher than the SVG's** (the owner: it is thinner, "raise it a little bit from the ground and platforms"; `layout.ts` `RAISED`): its opening goes as deep under the platform as
-  the SVG's, and is as wide there as Earth's deck. Phase 3 takes the character's crossing and ripple there too (`crossing.ts` `onDisc`, `CharacterLayer`, `BootsLeft`), phase 4 `GROUND_LINE` itself.
+  the SVG's, and is as wide there as Earth's deck. The ground is lower on the screen for it (`GateBox.raised`).
 - **The maze round its edge** is as wide as between a chevron's front and back rails and as high as its glass (`COLLAR`); **the wedge leans as the V does** (`WEDGE`).
 - **Its stone** (`lib/gate3d/texture.ts`): first the owner's own dark grey, set with the texture tool they asked for; too dark once on worlds, so in the tint of a photograph they sent of a
   replica outdoors: warm weathered grey, the symbol ring a little paler than the frame, the chevrons of nearly the same grey, their unlit glass a dull red (the owner's own two colours); about as light on a world as today's gate. Their
@@ -98,16 +98,24 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
   something moves: 0.6 to 0.7 ms a picture.
 - Tests: the V short of the rim, the iris without a gap shut and hidden open, the lamps (`web/test/gate3d.test.ts`); `web/test/dialler.test.ts`.
 
-## Phases to come
+## Phases 3 and 4: it belongs to the place, and the switch (done 2026-12-08)
 
-3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
-   it. Its back and its side are made already (2026-12-08, `src/tuner/models/gateBack.ts`, `backCarving.ts`), for the model viewer, the only thing that shows them: the game sees the gate from in front.
+- **Which gate** (`features/gate/Gate.tsx`): ours once the scene's canvas is there, its programs asked for first; the SVG's with the graphics card off, missing or lost. Clicks: an unseen circle over the
+  event horizon (stepping through, a ripple where one presses), none while the iris is shut.
+- **At its height**: the ground, the platform, the characters, the kawoosh, the ripples, Earth's ramp's light (`centreOf`, `onDisc`, `Ground.raised`). The dark line at its foot lies under its two feet only (`mount.ts` `feetOf`).
+- **Its own light on its stone** (`glGate3d.ts` `u_own`): the event horizon's, the kawoosh's and the lamps', added as `lib/glSpill.ts` adds them to the land.
+- **The sky's**: a close pair's two suns each from where it is (`look.ts` `skyLookOf`); the aurora's light comes with the land's.
+- **Its shadow** (`glCast.ts`, `shade.ts`, `features/gate/GateShadow.tsx`), and its platform's, on the ground and the steps: a ring, whole while the gate is open. The characters' and the DHD's are no darker in it.
+- Played against a server in headless Edge: dialled from Earth, opened, clicked through, walked through to Chulak; the SVG's with the card off, clicked through too.
+
+## To come
+
+- The SVG art, `gateRaster.tsx` and their credit on /legal go with docs/GL_PLAN.md phase 4 (docs/BACKLOG.md).
+- Its back and its side are made already (2026-12-08, `src/tuner/models/gateBack.ts`, `backCarving.ts`), for the model viewer, the only thing that shows them: the game sees the gate from in front.
    Measured on the owner's pictures of the replica (kept outside the repo, with the session's notes). Along the edge each chevron is two, one behind the other: the front one's red glass as far as
    the middle, the back one's dark slab, each between its own rails; a pair of shoulder blocks beside them, the collar of plates between, right round. The back is of the front's stone, without symbols,
    scales or lamps: the same comb, arches and rim, and between them a slanted panel that bends twice on its way down: five bars each side of a chevron, each with a plate at its head and at
    its foot and two thin ridges before it, a framed triangle beside the maze, and halfway to the next chevron two framed plates, slanted rails and a broad piece whose round head is under a hood.
-4. **The switch**: for everyone; what is clicked on it (stepping through, a ripple where one presses, the shut iris stopping both); the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture
-   for players without the graphics card).
 
 Later: each planet's own point of origin on the ring, other gate types (docs/BACKLOG.md).
 
@@ -116,3 +124,5 @@ Later: each planet's own point of origin on the ring, other gate types (docs/BAC
 - The production's drawing of the DHD differs from the font on a few signs (Corona Australis, Orion, Andromeda): ours follow the font, as the DHD's keys
   do, so that a player finds them on both.
 - A real phone and a weaker graphics card.
+- The shut iris stopping a click, and the kawoosh catching someone at its new height, weren't tried in the game.
+- Someone standing in the gate's shadow is still lit by the sun.

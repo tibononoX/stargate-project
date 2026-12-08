@@ -5,6 +5,8 @@
 import { eyeOf, type Eye, type Footing } from '../character/ground.ts';
 import { centreOf } from '../gateShine.ts';
 import { EYE_GLSL, SPANGLE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
+import type { Spill } from '../gateSpill.ts';
+import { SPILLED_GLSL, SPILL_GLSL, setSpill } from '../glSpill.ts';
 import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { IRIS } from '../gateMotion.ts';
@@ -35,6 +37,8 @@ vec2 turned(vec2 p) { return vec2(p.x * u_turn.x + p.y * u_turn.y, p.y * u_turn.
 vec4 placed(vec3 p) { return seen(u_place * vec4(p * ${f(RADIUS, 3)}, 1.0)); }`;
 
 const VS = `#version 300 es
+precision highp float;
+precision highp int;
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 // What it is made of, its part, its number.
@@ -56,6 +60,11 @@ out vec2 v_grain;
 flat out vec3 v_color;
 out vec3 v_out;
 flat out ivec2 v_part;
+// Its own lights on its stone (lib/glSpill.ts): the event horizon's and the kawoosh's, the chevrons'.
+uniform float u_own;
+out vec3 v_blue;
+out vec3 v_orange;
+${SPILL_GLSL}
 void main() {
   ivec3 what = ivec3(floor(a_what + 0.5));
   v_part = what.yz;
@@ -76,6 +85,9 @@ void main() {
   float far = length(a_at.xy);
   v_grain = abs(a_out.z) > 0.5 ? a_at.xy : vec2(abs(dot(a_at.xy, a_out.xy)) > 0.6 * far ? atan(a_at.x, a_at.y) * far : far, a_at.z);
   v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy) * (blade ? u_bulge : 1.0), a_out.z);
+  v_blue = vec3(0.0);
+  v_orange = vec3(0.0);
+  if (u_own > 0.5 && v_part.x < ${PART.lamp}) spillAt(u_place * vec4(at * ${f(RADIUS, 3)}, 1.0), normalize(v_out), v_blue, v_orange);
   gl_Position = placed(at);
 }`;
 
@@ -87,12 +99,19 @@ in vec2 v_grain;
 flat in vec3 v_color;
 in vec3 v_out;
 flat in ivec2 v_part;
+in vec3 v_blue;
+in vec3 v_orange;
+${SPILLED_GLSL}
 // Its patina: how much, how big its patches, how much one panel differs from the next; what they make of the stone. Small patches: how much, how many to a radius.
 uniform vec3 u_patina;
 uniform vec3 u_patch[3];
 uniform vec2 u_mottle;
 uniform vec3 u_from;
 uniform vec3 u_light;
+// A close pair's other sun: from where, its relief and shadows, how much of the light is its.
+uniform vec3 u_from2;
+uniform vec2 u_relief2;
+uniform vec3 u_weight2;
 // How much light and dark sides differ, how dark its own shadows are.
 uniform vec2 u_relief;
 uniform vec4 u_veil;
@@ -112,8 +131,8 @@ float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float past(float v, float edge) { float w = max(fwidth(v), 1e-5); return smoothstep(edge - 0.5 * w, edge + 0.5 * w, v); }
 
 // How much of the light a place has: none under the frame's lip, or where a chevron stands before it.
-float open_(vec3 p) {
-  vec2 way = u_from.xy / u_from.z;
+float open_(vec3 p, vec3 from) {
+  vec2 way = from.xy / from.z;
   // (The lip's is short: the sky's light is broad.)
   float under = past(length(p.xy + way * 0.6 * (${f(RISE.lip)} - p.z)), ${f(BAND.lip)}) * step(p.z, ${f(RISE.lip - 0.001)}) * step(length(p.xy), ${f(BAND.lip)});
   // (The V leans: how high its edge is, so far out.)
@@ -142,6 +161,20 @@ vec3 patina(vec3 c, vec2 q, float seed, float size, float much) {
 }
 
 ${SPANGLE_GLSL}
+// How light its stone is under a light from there.
+float toneOf(int part, bool inside, vec3 n, vec3 from, vec2 relief) {
+  float lit = dot(n, from);
+  // (A round wall's light goes down in steps.)
+  if (part == ${PART.wall} && !inside) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
+  float tone = clamp(1.0 + relief.x * 1.15 * (lit - from.z), part >= ${PART.blade} ? 0.26 : inside ? 0.62 : 0.5, 1.7);
+  // (Bright stone held back, never burnt out to white.)
+  if (part < ${PART.blade}) tone -= 0.55 * max(0.0, tone - 1.12);
+  if (part == ${PART.blade} || part == ${PART.edge}) tone *= 0.94;
+  // (None on the iris: it lies right behind the rim, no dark line between, the owner's rule.)
+  if (part < ${PART.blade}) tone *= 1.0 - relief.y * (1.0 - open_(v_at, from));
+  return tone;
+}
+
 void main() {
   int part = v_part.x;
   if (part == ${PART.cast} && length(v_at.xy) < u_hole) discard;
@@ -206,16 +239,9 @@ void main() {
     c *= 1.0 + u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
   }
   vec3 n = part == ${PART.cast} ? vec3(0.0, 0.0, 1.0) : normalize(v_out);
-  float lit = dot(n, u_from);
-  // (A round wall's light goes down in steps.)
-  if (part == ${PART.wall} && !inside) lit = (floor(lit * 5.0) + smoothstep(0.5 - fwidth(lit) * 2.5, 0.5 + fwidth(lit) * 2.5, fract(lit * 5.0))) / 5.0;
-  float tone = clamp(1.0 + u_relief.x * 1.15 * (lit - u_from.z), part >= ${PART.blade} ? 0.26 : inside ? 0.62 : 0.5, 1.7);
-  // (Bright stone held back, never burnt out to white.)
-  if (part < ${PART.blade}) tone -= 0.55 * max(0.0, tone - 1.12);
-  if (part == ${PART.blade} || part == ${PART.edge}) tone *= 0.94;
-  // (None on the iris: it lies right behind the rim, no dark line between, the owner's rule.)
-  if (part < ${PART.blade}) tone *= 1.0 - u_relief.y * (1.0 - open_(v_at));
-  o = vec4(min(mix(c * tone * u_light, u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
+  vec3 tone = vec3(toneOf(part, inside, n, u_from, u_relief));
+  if (u_weight2.r + u_weight2.g + u_weight2.b > 0.0 && part < ${PART.blade}) tone = mix(tone, vec3(toneOf(part, inside, n, u_from2, u_relief2)), u_weight2);
+  o = vec4(min(mix(c * tone * u_light + (part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0)), u_veil.rgb, u_veil.a) + glow * (1.0 - 0.5 * u_veil.a), vec3(1.0)), 1.0);
 }`;
 
 const LINE_VS = `#version 300 es
@@ -343,10 +369,19 @@ export function lightOn([x, y, z]: readonly [number, number, number], way: 1 | -
   return { from: [x / size, y / size, ahead / size], much: 0.7 + 0.3 * Math.min(1, Math.max(0, (z * way + 0.3) / 0.6)) };
 }
 
+/** Its own lights on its stone now: what gives them (lib/gateSpill.ts), the event horizon's level (0 to 1), the server's time; `key` changes with what shows of it. */
+export type OwnLight = { spill: Pick<Spill, 'shine' | 'vortex' | 'low'>; level: number; ms: number; key: string };
+
 type Piece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
 let meshes: { sector: Mesh; ring: Mesh; blade: Mesh } | null = null;
 /** The ring's signs in their slots (shared glyphs.ts: Earth's point of origin in the first). */
 export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS), blade: bladeMesh() });
+
+/**
+ * Its programs, asked for as the scene's canvas is made (features/GlCompositor.tsx), before the scene's own: where the browser compiles them one wave
+ * after another (Firefox) they are in the first, and the gate shows before the sky and the land.
+ */
+export const prepareOwnGate = (gl: WebGL2RenderingContext): [ProgramRef, ProgramRef] => [requestProgram(gl, VS, FS), requestProgram(gl, LINE_VS, LINE_FS)];
 
 export class GateModelRenderer {
   private gl: WebGL2RenderingContext;
@@ -372,8 +407,7 @@ export class GateModelRenderer {
     this.surface = surface;
     this.gl = surface.gl;
     this.samples = new Samples(this.gl);
-    this.faces = requestProgram(this.gl, VS, FS);
-    this.lines = requestProgram(this.gl, LINE_VS, LINE_FS);
+    [this.faces, this.lines] = prepareOwnGate(this.gl);
     const { sector, ring, blade } = gateMeshes();
     this.sector = this.upload(sector);
     this.ring = this.upload(ring);
@@ -402,10 +436,10 @@ export class GateModelRenderer {
   }
 
   /** Draws it `size` px wide (or as `round` says), if anything of it changed (once its programs are there); `now`: the beat's time, ms. */
-  draw(size: number, footing: Footing, dpr: number, pose: ModelPose, now: number, round: Round | null = null) {
+  draw(size: number, footing: Footing, dpr: number, pose: ModelPose, now: number, round: Round | null = null, own: OwnLight | null = null) {
     const lit = this.lamps.step(litSectors(pose.lit, pose.lockLit), now);
     const { texture, palette, front: shades, back: shadesBehind, turn: which } = textureNow();
-    const key = JSON.stringify([size, footing, dpr, pose, lit, which, round && [round.place, round.box, round.eye, round.behind]]);
+    const key = JSON.stringify([size, footing, dpr, pose, lit, which, own?.key, round && [round.place, round.box, round.eye, round.behind]]);
     // (The samples' memory is only held while it changes.)
     if (key === this.drawn) return this.samples.free();
     const gl = this.gl;
@@ -448,6 +482,12 @@ export class GateModelRenderer {
     start(faces);
     gl.uniform3fv(faces.u.u_from!, front.from);
     gl.uniform2f(faces.u.u_relief!, look.relief * t.relief, look.shadow);
+    const { second } = look;
+    gl.uniform3fv(faces.u.u_from2!, second?.from ?? front.from);
+    gl.uniform2f(faces.u.u_relief2!, (second?.relief ?? 0) * t.relief, second?.shadow ?? 0);
+    gl.uniform3fv(faces.u.u_weight2!, second?.weight ?? [0, 0, 0]);
+    gl.uniform1f(faces.u.u_own!, own ? 1 : 0);
+    if (own) setSpill(gl, faces, own.spill, own.level, own.ms, null, 0);
     gl.uniform3fv(faces.u.u_stone!, palette);
     gl.uniform1i(faces.u.u_first!, 0);
     gl.uniform3f(faces.u.u_patina!, t.patina, t.patinaSize, t.panels);
@@ -461,11 +501,11 @@ export class GateModelRenderer {
     gl.uniform1f(faces.u.u_star!, shutBy(swing, 0.4));
     gl.uniform1f(faces.u.u_hole!, BLADES.inner - 2 * BLADES.pivot * Math.sin(swing / 2));
     gl.uniform1f(faces.u.u_back!, (pose.filled - 1) * (RISE.inside + 0.001));
-    const own = (i: number) => {
+    const ninth = (i: number) => {
       gl.uniform1f(faces.u.u_sector!, i);
       gl.uniform1f(faces.u.u_lit!, lit[i] ?? 0);
     };
-    each(faces, solid, own);
+    each(faces, solid, ninth);
     // All round it, for the model viewer: its side, its back in its own shade.
     const behind = (p: Program, piece: (which: Piece) => void) => {
       if (!round || !this.round) return;
@@ -481,7 +521,7 @@ export class GateModelRenderer {
       this.round ??= { side: this.upload(round.side), back: this.upload(round.back) };
       for (let i = 0; i < CHEVRONS; i++) {
         turn(faces, (i * 2 * Math.PI) / CHEVRONS);
-        own(i);
+        ninth(i);
         solid(this.round.side);
       }
       const of = round.behind ?? look;
@@ -489,12 +529,17 @@ export class GateModelRenderer {
       gl.uniform3fv(faces.u.u_from!, back.from);
       gl.uniform3fv(faces.u.u_light!, of.light.map((v) => v * back.much));
       gl.uniform2f(faces.u.u_relief!, of.relief * t.relief, of.shadow);
+      const two = round.behind?.second;
+      if (two) gl.uniform3fv(faces.u.u_from2!, two.from);
+      if (two) gl.uniform2f(faces.u.u_relief2!, two.relief * t.relief, two.shadow);
       gl.uniform1f(faces.u.u_lit!, 0);
       gl.uniform1i(faces.u.u_first!, STONE_NAMES.length);
       gl.uniform3fv(faces.u.u_patch!, shadesBehind.patches);
       behind(faces, solid);
       start(faces);
       gl.uniform2f(faces.u.u_relief!, look.relief * t.relief, look.shadow);
+      if (second) gl.uniform3fv(faces.u.u_from2!, second.from);
+      if (second) gl.uniform2f(faces.u.u_relief2!, second.relief * t.relief, second.shadow);
       gl.uniform3fv(faces.u.u_patch!, shades.patches);
       gl.uniform3fv(faces.u.u_from!, front.from);
       gl.uniform1i(faces.u.u_first!, 0);
@@ -545,7 +590,7 @@ export class GateModelRenderer {
       if (!lit[i]) continue;
       turn(faces, (i * 2 * Math.PI) / CHEVRONS);
       slide(faces, i);
-      own(i);
+      ninth(i);
       solid(this.sector);
     }
     gl.bindVertexArray(null);

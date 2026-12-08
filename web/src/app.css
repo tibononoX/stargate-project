@@ -379,6 +379,11 @@ input[type='checkbox']:disabled {
   position: absolute;
 }
 
+/* Where the gate is drawn, whichever it is (features/useGateBox.ts). */
+.gateSpot {
+  pointer-events: none;
+}
+
 @keyframes pulsate {
   0% { filter: brightness(50%); }
   30% { filter: brightness(90%); }

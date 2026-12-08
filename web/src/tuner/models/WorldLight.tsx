@@ -4,10 +4,17 @@ import { biomeColors, skyClock, type WeatherKind } from '@stargate/shared';
 import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { GateModel } from '../../features/gate/GateModel.tsx';
 import { SceneStage } from '../../features/SceneStage.tsx';
-import { gateLook, type GateLook } from '../../lib/gate3d/look.ts';
+import type { CharacterSun } from '../../lib/character/light.ts';
+import type { Veil } from '../../lib/gateLight.ts';
+import { skyLookOf, type GateLook, type GateSky } from '../../lib/gate3d/look.ts';
 import { momentOf, worldOf } from '../gateWorlds.ts';
 
 export type WorldLook = { front: GateLook; behind: GateLook };
+const turnedRound = (sun: CharacterSun): CharacterSun => ({ ...sun, ahead: -sun.ahead });
+function looksOf(light: { r: number; g: number; b: number } | null, veil: Veil | null, sky: GateSky | null): WorldLook {
+  const { sun = null, pair = null } = sky ?? {};
+  return { front: skyLookOf(light, veil, { sun, pair }), behind: skyLookOf(light, veil, { sun: sun && turnedRound(sun), pair: pair && { ...pair, first: turnedRound(pair.first), second: turnedRound(pair.second) } }) };
+}
 /** The scene's own size, px, and how wide it is shown. */
 const SCREEN = { w: 1366, h: 768, shown: 400 } as const;
 
@@ -23,9 +30,9 @@ export function WorldLight({ world, hour, weather, lit, tell }: { world: number;
   const Model = useMemo(
     () =>
       function Told(props: ComponentProps<typeof GateModel>) {
-        const { light = null, veil = null, sun = null } = props;
+        const { light = null, veil = null, sky = null } = props;
         // (Its back: the same sun, the other way round.)
-        useEffect(() => told.current({ front: gateLook(light, veil, sun), behind: gateLook(light, veil, sun && { ...sun, ahead: -sun.ahead }) }), [light, veil, sun]);
+        useEffect(() => told.current(looksOf(light, veil, sky)), [light, veil, sky]);
         return <GateModel {...props} />;
       },
     [],

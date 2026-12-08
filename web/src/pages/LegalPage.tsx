@@ -73,7 +73,7 @@ export function LegalPage() {
           <p>This website uses the work of others, under the licences they chose. Thank you to all of them.</p>
           <h3>The Stargate drawing</h3>
           <p>
-            The gate is drawn from{' '}
+            The gate in 3D is the author&apos;s own work. The one shown when the graphics card doesn&apos;t draw the landscape is drawn from{' '}
             <External href="https://commons.wikimedia.org/wiki/File:Stargate.svg">Stargate.svg</External> by{' '}
             <External href="https://commons.wikimedia.org/wiki/User:Alphathon">Alphathon</External> (Wikimedia Commons, 2013),
             whose glyphs are derived from Stargate-color.svg by RufusLynx, itself derived from Stargate-color.png by Stefan-Xp,
