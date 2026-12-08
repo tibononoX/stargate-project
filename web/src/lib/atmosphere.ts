@@ -551,8 +551,10 @@ export function skyLook(
 
   const x = normalizedGases(env.atmosphere);
   const tint: V3 = x.so2 > 1e-4 ? [1, 0.93, 0.72] : env.atmosphere.haze > 0.4 ? [1, 0.85, 0.6] : [1, 1, 1];
-  // (In the dark the eye has them from the moon's or the dusk's light more than the land; from the stars' alone no more: as dark as the sky.)
-  const catches = 1.08 * (1 + 0.8 * (1 - dayness) * (1 - clamp((nightSky * lum(nightHue)) / y)));
+  // (At dusk they catch more of the sun's last light than the land; by night no more than it does, the owner's choice: the moon behind
+  // them shines through, lib/cloudLamps.ts.)
+  const ofSun = (lum(ground) * dim) / Math.max(1e-9, noon) / y;
+  const catches = 1.08 * (1 + 0.8 * (1 - dayness) * clamp(ofSun));
   const cloud = map3((c) => clamp(direct[c] * catches * tint[c]));
   // The sky's own light on the land while the sun is low, as the eye sees that sky (the owner, 2026-12-06: at the golden
   // hours "the sky should light up and color the scene properly"; the eye had adapted to the sky alone, over black land):

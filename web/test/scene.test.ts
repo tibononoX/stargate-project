@@ -421,7 +421,11 @@ describe('the night', () => {
     expect(lum(dark.cloud)).toBeLessThan(1.4 * lum({ r, g, b }));
     const moonlit = skyLook(world('earth'), { ...night, moons: [{ ...skyClock({ ...world('earth'), moons: 1 }, 1, 0).moons[0]!, altitude: 45, illumination: 1, size: 1 }] });
     expect(lum(moonlit.light)).toBeGreaterThan(2 * lum(dark.light));
-    expect(lum(moonlit.cloud)).toBeGreaterThan(1.4 * lum(moonlit.light));
+    expect(lum(moonlit.cloud)).toBeLessThan(1.2 * lum(moonlit.light));
+    // At dusk the clouds still catch the sun.
+    const dusk = skyLook(world('earth'), at(-4));
+    const sinking = skyLook(world('earth'), at(-12));
+    expect(lum(dusk.cloud)).toBeGreaterThan(1.5 * lum(sinking.cloud));
   });
 });
 

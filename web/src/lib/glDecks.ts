@@ -13,6 +13,7 @@
 // second program, drawn far to near between two passes of the decks: behind them the mid and high decks, the lenses
 // (cut from smooth discs, lib/cloudCells.ts), the halo and a scattered low deck; in front of them the low deck as it
 // closes (it lies at their bases) and the overcast's veil.
+import { LAMPS_GLSL, type CloudLamp } from './cloudLamps.ts';
 import type { SkyLook } from './atmosphere.ts';
 import { GRID, LENS_PAST, LENS_SIZE, lensCells } from './cloudCells.ts';
 import { HEAP_FLOATS, heapSprites } from './heaps.ts';
@@ -217,6 +218,10 @@ vec3 tones(float lam, float base, float dark, float sunShows, float sunset, floa
   return mix(u_haze, col, max(tr, 0.08));
 }
 
+// The night's lights behind the clouds here.
+vec3 g_lamps = vec3(0.0);
+${LAMPS_GLSL}
+
 // The lenses, standing still: smooth, thickest at their middle, longer across than deep. And how high the line of sight
 // meets them (km; 1e9: not at all).
 // How far the line of sight at distance t is into a lens (km; negative: outside it), and the field there.
@@ -314,6 +319,7 @@ vec4 lensed(vec3 dir, float pixA, float toSun, out float at) {
   // (Seen from below, its thin rim is lit through, its thick middle in its own shade.)
   float deep = smoothstep(0.1, 0.7, bc.r);
   vec3 col = tones(y > 0.0 ? 0.5 : mix(0.4, -0.3, deep), smoothstep(0.0, -0.6 * th, y) * deep, 0.0, u_sun.w * sl.x, sl.y, tr, toSun);
+  col += g_lamps * letsThrough(1.0 - deep) * tr;
   // A crystal world's: its thin edges near the sun in pale colours, in bands round the sun (IRIS, iridescence).
   if (u_lnb.z > 0.5) {
     float deg = degrees(acos(clamp(toSun, -1.0, 1.0)));
@@ -346,6 +352,7 @@ void main() {
   float pixA = max(length(fwidth(dir)), 1e-5);
   if (min(dir.y, 10.0 - pixA) <= 0.0005) discard;
   float toSun = dot(dir, u_sun.xyz);
+  g_lamps = lampsAt(v_pos);
   vec4 acc = vec4(0.0);
   // The lenses, between the low deck and the mid one: worked out here, laid in there (inside the decks' loop, theirs
   // made the shader's compile half as long again).
@@ -438,6 +445,8 @@ void main() {
     vec2 sun2 = normalize(u_sun.xz + 1e-5);
     float side = 0.45 + 0.55 * max(0.0, dot(flat2, sun2));
     col = mix(col, u_sunset * (0.75 + 0.35 * (1.0 - thick)) * lumpy, sl.y * side * 0.8);
+    // The moons behind it, through its thin parts (a veil is thin all over).
+    col += g_lamps * letsThrough(max(1.0 - clamp(0.4 * body + 0.6 * thick, 0.0, 1.0), 0.85 * (1.0 - smoothstep(0.35, 0.8, b.w)) * (1.0 - d.w)));
     // A Titan's haze: the high deck's bands in amber.
     if (i == 2) col = mix(col, col * vec3(1.0, 0.72, 0.38) + vec3(0.1, 0.05, 0.0), u_amber);
     // The far air between: a far deck in its colour, a little of the sky behind it through it.
@@ -751,6 +760,9 @@ void main() {
   o = vec4(col * alpha + veil * rain * (1.0 - alpha), alpha + rain * (1.0 - alpha));
 }`;
 
+/** How far into a cloud the light behind it comes through its edge, in heights of the sky. */
+const RIM = 0.018;
+
 // One picture of the clouds fading into the next.
 const VS_FADE = `#version 300 es
 layout(location = 0) in vec2 a_unit;
@@ -765,8 +777,24 @@ in vec2 v_uv;
 uniform sampler2D u_from;
 uniform sampler2D u_to;
 uniform float u_share;
+// The sky's box, px.
+uniform vec2 u_box;
 out vec4 o;
-void main() { o = mix(texture(u_from, v_uv), texture(u_to, v_uv), u_share); }`;
+${LAMPS_GLSL}
+vec4 clouds(vec2 uv) { return mix(texture(u_from, uv), texture(u_to, uv), u_share); }
+void main() {
+  o = clouds(v_uv);
+  if (u_lampCount == 0 || o.a < 0.004) return;
+  // The night's lights behind the clouds as they stand together, shining through their thin edges: how much of what is round a place is cloud.
+  vec3 lamps = lampsAt(vec2(v_uv.x, 1.0 - v_uv.y) * u_box);
+  if (max(lamps.r, max(lamps.g, lamps.b)) < 0.004) return;
+  float round_ = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float a = float(i) * 2.39996;
+    round_ += clouds(v_uv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 10.0) * ${RIM.toFixed(3)} * u_lampSky / u_box).a;
+  }
+  o.rgb = min(o.rgb + lamps * o.a * (0.05 + 0.95 * smoothstep(0.0, 0.5, 1.0 - 0.1 * round_)), vec3(o.a));
+}`;
 
 /** What a frame draws with: the decks, the light's colours (CSS colours), the sun's direction and how much it shows. */
 export type DeckFrame = {
@@ -774,6 +802,8 @@ export type DeckFrame = {
   colors: { lit: string; body: string; shade: string; haze: string; sunset: string };
   /** The sun's direction (right, up, ahead) and how much of it shows (0 to 1: the overcast, an eclipse). */
   sun: [number, number, number, number];
+  /** The night's lights behind them (lib/cloudLamps.ts). */
+  lamps?: readonly CloudLamp[];
   /** The planet's radius, km: the shadow it casts on the clouds at dusk. */
   planet: number;
   /** The overcast's veil over them (a CSS colour, its opacity): drawn here, over the decks, under the clouds. */
@@ -1025,12 +1055,23 @@ export class DeckRenderer {
     gl.uniform1i(fade.u.u_from!, 0);
     gl.uniform1i(fade.u.u_to!, 1);
     gl.uniform1f(fade.u.u_share!, share);
+    gl.uniform2f(fade.u.u_box!, this.box.w, this.box.h);
+    this.setLamps(fade.u, frame);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  private setLamps(u: Record<string, WebGLUniformLocation | null>, { lamps = [] }: DeckFrame) {
+    const gl = this.gl;
+    gl.uniform1i(u.u_lampCount!, lamps.length);
+    gl.uniform1f(u.u_lampSky!, this.box.horizon);
+    if (lamps.length === 0) return;
+    gl.uniform3fv(u.u_lampAt!, lamps.flatMap((l) => [l.x, l.y, l.r]));
+    gl.uniform3fv(u.u_lampLight!, lamps.flatMap((l) => [l.color.r, l.color.g, l.color.b].map((c) => (c / 255) * l.strength)));
   }
 
   /** Draws the clouds as they will be at `moment` (ms) into a picture. */
@@ -1076,6 +1117,7 @@ export class DeckRenderer {
     const colors = Object.fromEntries((['lit', 'body', 'shade', 'haze', 'sunset'] as const).map((k) => [k, parseColor(frame.colors[k]).slice(0, 3)]));
     for (const [k, v] of Object.entries(colors)) gl.uniform3fv(this.u[`u_${k}`]!, v);
     gl.uniform4f(this.u.u_sun!, ...frame.sun);
+    this.setLamps(this.u, frame);
     const air = shown.air;
     gl.uniform4f(this.u.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
     gl.uniform4f(this.u.u_airB!, air.weather, air.weatherScale, frame.planet, 0);

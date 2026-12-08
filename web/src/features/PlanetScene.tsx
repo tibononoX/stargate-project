@@ -28,6 +28,7 @@ import { GlScene } from './GlScene.tsx';
 import { GlCompositor, useCompositor } from './GlCompositor.tsx';
 import { GlAurora } from './GlAurora.tsx';
 import { GlDecks } from './GlDecks.tsx';
+import { cloudLamps } from '../lib/cloudLamps.ts';
 import { cloudColors, sunsetOn, type DeckFrame } from '../lib/glDecks.ts';
 import { parseColor } from '../lib/glPath.ts';
 import { amongLooks, amongOf, gapsOf, humidityAt, openCurtain, type AmongLook, type AmongScene } from '../lib/among.ts';
@@ -2187,6 +2188,13 @@ export function PlanetScene({
             decks,
             colors: { lit: shownColors.current!.vars['--cloud-lit']!, body: shownColors.current!.vars['--cloud']!, shade: shownColors.current!.vars['--cloud-shade']!, haze: shownColors.current!.vars['--sky']!, sunset: look.sun.cast },
             sun: [allSun.across, Math.sin(allSun.altitude * (Math.PI / 180)), allSun.ahead, look.sun.shows * look.sun.reach * allSun.shows],
+            lamps: cloudLamps(
+              look.night,
+              horizon,
+              moonDiscs.map(({ moon, disc }) => ({ ...disc, lit: moon.illumination, color: mixRgb({ r: 222, g: 220, b: 214 }, { r: 222, g: 190, b: 140 }, moon.tint) })),
+              giant && giantAt && giantLight ? { ...giantAt, lit: giantLight.lit, color: giantColor(giant) } : null,
+              extraLights.filter((l) => l.o.role === 'companion' && l.o.altitude > 0).map((l) => ({ x: l.x, y: l.y, r: l.r, color: l.color, strength: l.o.flux / 2.5e-6 })),
+            ),
             planet: system.planet.radiusKm,
             veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
           }}

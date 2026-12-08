@@ -406,6 +406,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
                       `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),
                       gateLight.ts (the gate's stone darkened by the hour, `stoneLit` by its own lights at night; without the graphics card, the light cast on the ground),
+                      cloudLamps.ts (the moons, a lit gas giant, a far companion star behind the clouds, the owner's request, 2026-12-08: their light through a cloud's thin parts, a rim on a
+                      heaped one, a glow in a veil; at night only; drawn by glDecks.ts: in the decks, and over the finished picture),
                       gateLighting.ts (how strongly each of the gate's lights shows on the world and on the gate itself: the owner's numbers, tuned live with the viewer's "Gate light" sliders, src/viewer/GateLightControls.tsx),
                       gateSpill.ts + glSpill.ts (the gate's light on all that is round it, in metres: `discOn`, vortex.ts `plumeLamp`, the waves' picture `Waves`; added to what is
                       already drawn, its own colour found from the light it is in, nothing drawn twice: LandRenderer `spill`, SceneItem `spill`, the `spill` pass; things by where their foot is, FS_LAND u_pass 3),
