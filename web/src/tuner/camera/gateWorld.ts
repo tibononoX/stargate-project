@@ -570,8 +570,6 @@ export class GateWorld {
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-2, -4);
     this.disc(see, BLOOMS.horizon);
-    if (this.own) this.lay(BLOOMS.horizon);
-    gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     const { faces } = this.programs;
     const weigh = (k: number) => {
@@ -601,6 +599,8 @@ export class GateWorld {
     const whole = light.ambient.map((a, i) => a + light.direct[i]!);
     if (dhd) this.drawDhd(see, eye, light, 0, whole, true);
     gl.disable(gl.POLYGON_OFFSET_FILL);
+    // (Last: it hides the lamps behind it.)
+    if (this.own) this.lay(BLOOMS.horizon);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     this.bloom.finish(null, w, h, 1);

@@ -192,15 +192,15 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
   },
   'Foam and spray': {
     looks: [
-      { key: 'foamDepth', label: 'Depth', min: 0, max: 1, step: 0.01, hint: 'seen from the side: left white all over, right white billows with deep blue between them' },
+      { key: 'foamDepth', label: 'Depth', min: 0, max: 1, step: 0.01, hint: 'in 3D: left white all over, right white billows with the dark between them' },
       { key: 'foamSize', label: 'Billows', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: small' },
       { key: 'foamBlue', label: 'How dark', min: 0, max: 2, step: 0.01, hint: 'how much of it is the dark between the white' },
       { key: 'foamSteel', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: bright blue, right: steel grey, as in the show' },
       { key: 'foamTop', label: 'Pale on top', min: 0, max: 2, step: 0.01, hint: 'left: the same all round, right: pale on top and at its front, dark below' },
       { key: 'foamSoft', label: 'Soft', min: 0, max: 1, step: 0.01, hint: 'left: crisp, strong shades, right: soft as a cloud' },
-      { key: 'foamFront', label: 'From in front too', min: 0, max: 1, step: 0.01, hint: 'left: only seen from its side, right: the 2D game’s kawoosh has this look too' },
+      { key: 'foamFront', label: 'In the 2D game too', min: 0, max: 1, step: 0.01, hint: 'left: only in 3D, right: the 2D game’s kawoosh has this look as well' },
       { key: 'foamLight', label: 'Relief', min: 0, max: 1.5, step: 0.01, hint: 'how much the top of each billow is paler than its underside' },
-      { key: 'spray', label: 'Spray', min: 0, max: 1.2, step: 0.01, hint: 'how far its edges fray into wisps, seen from the side (m; 0: clean)' },
+      { key: 'spray', label: 'Spray', min: 0, max: 1.2, step: 0.01, hint: 'in 3D: how far its edges fray into wisps (m; 0: clean)' },
       { key: 'sprayThick', label: 'Spray: thick', min: 0, max: 1, step: 0.01, hint: 'left: a few wisps, right: a dense fringe' },
       { key: 'sprayFine', label: 'Spray: fine', min: 0.3, max: 3, step: 0.05, hint: 'left: broad tufts, right: fine ones' },
     ],

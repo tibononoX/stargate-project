@@ -281,7 +281,7 @@ uniform vec4 u_foam;
 uniform vec2 u_shell;
 uniform vec2 u_spray;
 uniform float u_mist;
-// How steel grey it is, how pale its top and its front are, how soft, how much of this look it has from in front too.
+// How steel grey it is, how pale its top and its front are, how soft, how much of this look it has in the 2D game.
 uniform vec4 u_steel;
 // How far it is on its way back, 0 to 1: its foam drawn out into streaks.
 uniform float u_back;
@@ -319,8 +319,8 @@ void main() {
   vec3 dome = normalize(v_dome);
   vec3 from = ${w?.at ?? 'vec3(0.0, u_eye)'};
   vec3 eye = normalize(from - v_at);
-  // How much it is seen from its side: from in front it keeps the look it was given there.
-  float aside = max(u_steel.w, 1.0 - smoothstep(0.72, 0.95, abs(normalize(from - vec3(0.0, u_centre, 2.5)).z)));
+  // How much of the look of a cloud it has: all of it where it is seen from all round, the same from every side; in the 2D game, seen from in front alone, as much as is set.
+  float aside = ${w ? '1.0' : 'u_steel.w'};
   float foamy = aside * u_foam.x;
   vec3 foam = v_foam * vec3(1.0, 1.0, 0.9) * 1.25 * u_foam.y;
   // Fine streaks, the way it goes.
@@ -410,7 +410,7 @@ void main() {
     vec3 side = normalize(vec3(0.0, 1.0, 0.0) + 0.5 * eye);
     float relief = (u_shell.x > 0.0 ? billow(foam + 0.16 * side) : foamAt(foam + 0.16 * side)) - top;
     // Pale on top and at its front, dark below: the whole of it as one cloud.
-    float cloud = u_steel.y * (0.34 * dome.y + 0.3 * max(0.0, dome.z) - 0.06);
+    float cloud = u_steel.y * (0.34 * dome.y + 0.3 * max(0.0, dome.z) * (0.45 + 0.55 * smoothstep(-0.5, 0.6, dome.y)) - 0.06);
     float calm = 1.0 - 0.5 * u_steel.z * (1.0 - 0.6 * smoothstep(0.1, 0.7, max(dome.y, dome.z)));
     float h = 0.47 + calm * (top - 0.47 + 0.16 * high) - 0.9 * calm * u_foam.w * relief + 0.2 * u_foam.w * dot(n - dome, side) + cloud - 0.5 * (u_foam.z - 0.5);
     // (A tuft: as pale as it is thick, its upper side paler.)
@@ -600,7 +600,7 @@ export class VortexBody {
     gl.uniform1f(u.u_centre!, centre);
   }
 
-  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is; `aside`: seen from its side, its spray with it. */
+  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is; `aside`: seen from all round, its spray with it. */
   draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number, aside = false) {
     const gl = this.gl;
     const { u } = program;
@@ -642,7 +642,7 @@ export class VortexBody {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
     gl.bindVertexArray(this.puff.vao);
     gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
-    // Its spray, seen from its side only.
+    // Its spray, where it is seen from all round.
     if (!aside || spray <= 0) return;
     gl.uniform1i(u.u_puffs!, 0);
     gl.uniform2f(u.u_shell!, ms / 1000, spray);
