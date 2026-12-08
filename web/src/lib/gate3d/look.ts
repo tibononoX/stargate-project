@@ -1,7 +1,7 @@
-// The light on our own gate (docs/GATE_PLAN.md): as much of it as today's gate's stone has (lib/gateLight.ts gateShade), from where the sun is,
+// The light on our own gate (docs/GATE_PLAN.md): the land's own (lib/gateLight.ts landLight), from where the sun is,
 // else from the open sky above; and which of its chevrons are lit. Pure.
 import type { CharacterSun } from '../character/light.ts';
-import { gateShade, type Veil } from '../gateLight.ts';
+import { landLight, type Veil } from '../gateLight.ts';
 import { SHUTS, WHEN, type Passage } from '../vortex.ts';
 
 type V3 = [number, number, number];
@@ -24,7 +24,7 @@ const SKY: V3 = unit([-0.2, 0.8, 0.6]);
 const ROOM: V3 = unit([-0.2, 0.85, 0.6]);
 
 export function gateLook(light: { r: number; g: number; b: number } | null, veil: Veil | null, sun: CharacterSun | null): GateLook {
-  const k = gateShade(light) ?? [1, 1, 1];
+  const k = landLight(light);
   // How much of the sun reaches its front: none once it is nearly down, or behind the gate.
   const shows = sun ? Math.min(1, Math.max(0, sun.shows)) * smooth(-0.02, 0.12, sun.up) : 0;
   const front = sun ? shows * smooth(-0.15, 0.3, -sun.ahead) : 0;

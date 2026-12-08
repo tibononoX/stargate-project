@@ -52,6 +52,7 @@ import { CharacterLayer } from './CharacterLayer.tsx';
 import { DhdStands } from './DhdStands.tsx';
 import type { SceneDhd } from '../lib/dhd/link.ts';
 import { dhdClear, dhdPlace } from '../lib/dhd/place.ts';
+import { lightingNow, onLighting, onWorld } from '../lib/gateLighting.ts';
 import { ROOM_EXPOSURE, shineOf, type Shine } from '../lib/gateShine.ts';
 import { RAMP } from '../lib/sgcRamp.ts';
 import { SgcRamp } from './SgcRamp.tsx';
@@ -161,7 +162,9 @@ const GLOW_COLORS: Record<GlowSlot, string> = {
 
 /** A colour (null: black) with its alpha times `k`. */
 const withAlpha = (c: [number, number, number, number] | null, k: number): [number, number, number, number] => (c ? [c[0], c[1], c[2], c[3] * k] : [0, 0, 0, 0]);
-const rgb = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
+/** (The darkest in sixteenths: the gate's light finds each thing's own colour from them.) */
+const level = (v: number) => (v < 24 ? Math.round(v * 16) / 16 : Math.round(v));
+const rgb = (c: Rgb) => `rgb(${level(c.r)}, ${level(c.g)}, ${level(c.b)})`;
 const times = (c: Rgb, light: Rgb): Rgb => ({ r: (c.r * light.r) / 255, g: (c.g * light.g) / 255, b: (c.b * light.b) / 255 });
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 
@@ -285,7 +288,7 @@ function slotColors(geometry: SceneGeometry, look: SkyLook, wet = 0, snow = 0, s
   vars['--cloud-ice'] = rgb(mixRgb(cloud, times({ r: 210, g: 228, b: 255 }, look.light), 0.45));
   vars['--night'] = look.night.toFixed(3);
   // Marine snow and a cave's dust: pale, in the light of where they drift.
-  const mote = mixRgb(look.light, { r: 255, g: 255, b: 255 }, 0.35);
+  const mote = { r: Math.min(255, look.light.r * 1.5), g: Math.min(255, look.light.g * 1.5), b: Math.min(255, look.light.b * 1.5) };
   vars['--mote'] = `rgba(${Math.round(mote.r)}, ${Math.round(mote.g)}, ${Math.round(mote.b)}, 0.55)`;
   return vars as CSSProperties;
 }
@@ -1198,7 +1201,8 @@ export function PlanetScene({
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   // The gate's lights on what stands in front of it (lib/gateShine.ts): the characters, Earth's ramp.
-  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01, gate?.raised), [lights, planet.alarm, env.mount, shineKey, horizonGlow, gate?.raised]);
+  const lighting = useSyncExternalStore(onLighting, lightingNow);
+  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01, gate?.raised, onWorld(lighting)), [lighting, lights, planet.alarm, env.mount, shineKey, horizonGlow, gate?.raised]);
   // And on all that is round it (lib/gateSpill.ts): the land, or the gate room.
   const [lightR, lightG, lightB] = planet.alarm ? [1, 1, 1] : [Math.round(look.light.r) / 255, Math.round(look.light.g) / 255, Math.round(look.light.b) / 255];
   const spill = useSpill(card && gate ? gate : null, planet.alarm ? 'sgc' : env.mount, gateShine, lights?.vortex ?? null, lightR!, lightG!, lightB!);

@@ -61,6 +61,8 @@ export function nightGlow(atmosphere: Environment['atmosphere']): V3 {
   return map3((c) => mixed[c] / l);
 }
 const EXPOSURE = 98;
+/** The land's, so that its days are as bright as the owner knows them. */
+const LAND_EXPOSURE = 1.1;
 
 const RAD = Math.PI / 180;
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
@@ -417,9 +419,10 @@ export function skyLook(
   const e2 = sunlight2 ? map3((c) => sunlight2[c] * secondLeft) : null;
   // The night's own light, from the air (or starlight alone, without air).
   const glow = airy > 0 ? nightGlow(env.atmosphere) : map3((c) => GLOW_HUES.starlight[c] / lum(GLOW_HUES.starlight));
-  // The land's darkest light, in the night's hue, softened (the land shows its own colours under it).
-  const floorHue = map3((c) => 0.6 * glow[c] + 0.4);
-  const floor = map3((c) => (floorHue[c] / lum(floorHue)) * 0.12 * 0.643);
+  // That light on the land, whose own colours it shows: a white stone under the night sky is as bright as it is (without air, under the
+  // stars alone, less). No light that comes from nowhere (the owner's rule, 2026-12-08): this is all a night without a moon has.
+  const nightHue = map3((c) => 0.6 * glow[c] + 0.4);
+  const nightSky = (lum(tone(map3((c) => (glow[c] * NIGHT_GLOW_LUM * (0.4 + 0.6 * airy)) / planetAdapt))) / LAND_EXPOSURE) ** 2.5 / lum(nightHue);
   const moonlight: V3 = [0, 0, 0];
   const planetshine: V3 = [0, 0, 0];
   for (const moon of clock.moons) {
@@ -536,10 +539,10 @@ export function skyLook(
   const dim = Math.pow(noon / lum(EARTH_NOON_LIGHT), 0.25);
   // The eye adapts to brightness, not to colour: the curve compresses the luminance and keeps each
   // channel's share, so a golden hour stays golden and a Martian noon stays ochre.
-  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c] + auroraLight[c]) * 150);
+  const relative = map3((c) => (ground[c] / Math.max(1e-9, noon)) * dim * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]) + (moonlight[c] + planetshine[c] + auroraLight[c]) * 150 + nightHue[c] * nightSky);
   const y = Math.max(1e-9, lum(relative));
   const seen = Math.pow(y, 0.4) / y;
-  const direct = map3((c) => clamp(relative[c] * seen + floor[c]));
+  const direct = map3((c) => clamp(LAND_EXPOSURE * relative[c] * seen));
 
   const horizon = tone(at(1, away(1)));
   const aerial = clamp(1 - Math.exp(-0.8 * (o.rayleigh[1] + o.dust[1] + o.haze[1])), 0, 0.6);
@@ -548,7 +551,9 @@ export function skyLook(
 
   const x = normalizedGases(env.atmosphere);
   const tint: V3 = x.so2 > 1e-4 ? [1, 0.93, 0.72] : env.atmosphere.haze > 0.4 ? [1, 0.85, 0.6] : [1, 1, 1];
-  const cloud = map3((c) => clamp(direct[c] * 1.08 * tint[c] + (1 - dayness) * 0.04));
+  // (In the dark the eye has them from the moon's or the dusk's light more than the land; from the stars' alone no more: as dark as the sky.)
+  const catches = 1.08 * (1 + 0.8 * (1 - dayness) * (1 - clamp((nightSky * lum(nightHue)) / y)));
+  const cloud = map3((c) => clamp(direct[c] * catches * tint[c]));
   // The sky's own light on the land while the sun is low, as the eye sees that sky (the owner, 2026-12-06: at the golden
   // hours "the sky should light up and color the scene properly"; the eye had adapted to the sky alone, over black land):
   // a white stone under a sky is as bright as it is, all of it together, with the clouds the low sun lights.

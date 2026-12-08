@@ -11,7 +11,7 @@ import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, to
 import { besideGrid, domeSpot, gridKey, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
 import { eyeOf, groundOf, onScreen, seen } from '../src/lib/character/ground.ts';
 import { moved, standing, STILL } from '../src/lib/character/moves.ts';
-import { gateShade } from '../src/lib/gateLight.ts';
+import { landLight } from '../src/lib/gateLight.ts';
 import { buildMount } from '../src/lib/mount.ts';
 import { dhdGlyphs } from '../src/lib/state.ts';
 
@@ -266,7 +266,7 @@ describe('what the DHD lights', () => {
 
   it("is lit as the gate's stone is, from where the light falls on the one standing, the open gate shining on it more by night", () => {
     const night = panelLight({ r: 10, g: 10, b: 20 }, true);
-    gateShade({ r: 10, g: 10, b: 20 })!.forEach((k, i) => expect(night.light[i]).toBeCloseTo(k, 2));
+    landLight({ r: 10, g: 10, b: 20 }).forEach((k, i) => expect(night.light[i]).toBeCloseTo(k, 2));
     expect(panelLight(null, false).light).toEqual([1, 1, 1]);
     const standing = { ...night, from: [0, 0.6, -0.8] as [number, number, number] };
     expect(panelLight(null, false, standing).from).toEqual([0, 0.6, -0.8]);

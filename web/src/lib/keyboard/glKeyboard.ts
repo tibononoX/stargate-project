@@ -18,8 +18,6 @@ export type BoardLook = { keys: readonly DhdButton[]; down: number | null; over:
 /** How much its lights give off for the bloom; how far a key goes down, key widths. */
 const BLOOM = 0.4;
 const PRESS = 0.17;
-/** The keys have at least this much light, the rest the place's alone: one dials by night too. */
-const READ = 0.26;
 
 const VS = `#version 300 es
 layout(location = 0) in vec3 a_at;
@@ -83,7 +81,6 @@ void main() {
   vec3 c;
   vec3 glow = vec3(0.0);
   vec3 halo = vec3(0.0);
-  float least = 0.0;
   if (v_part == ${PART.desk}) {
     c = vec3(0.2, 0.205, 0.215);
     // Its far edge, caught by the light.
@@ -125,7 +122,6 @@ void main() {
       color = GREEN;
       on = 1.0;
     }
-    least = v_key >= 0 ? ${READ.toFixed(2)} : 0.0;
     c = cap;
     if (v_part == ${PART.side}) {
       tone *= 0.82;
@@ -154,7 +150,7 @@ void main() {
     o = vec4(halo, 1.0);
     return;
   }
-  vec3 by = max(mix(u_shade, u_light, clamp(tone, 0.0, 1.0)) * tone, vec3(least * tone));
+  vec3 by = mix(u_shade, u_light, clamp(tone, 0.0, 1.0)) * tone;
   vec3 seen = c * by;
   // The open gate's light, from over the desk.
   vec3 eye = normalize(u_eye - v_at);

@@ -41,6 +41,8 @@ Behind it the disc is never still: its flakes churn, its fabric trembles, and th
 Closing, as in the owner's clip of the show (`whitenAt`): its glints gather, in arcs round the middle, the light there overexposes, and its white runs out to the ring, its edge uneven, its light spilling over a paling, crinkling blue; all white, then it tears. No flecks, no turbulence before the white (tried, refused).
 The gate lights what is round it (the owner's request, 2026-12-08, with a clip and pictures of the show; lib/gateSpill.ts): the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit;
 the kawoosh floods the place blue, once up and once down; the chevrons warm what is by them; violet-blue, strong at night, faint by day. Never a flicker of the whole view (photosensitive players).
+**No light comes from nowhere** (the owner's rule, 2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns, the moons, a giant, the aurora, the night sky as it is drawn,
+the gate's lamps): never a minimum, though a night without a moon or a dark cave be pitch black; the clouds and the weather keep their look.
 It kills the character it catches, and only their smoking boots are left there;
 nobody steps through until it is back in (4 s). Its sound stays in step with its picture: both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts), 150 ms after the button so that every page has it ready. Its tool keeps a few sliders a phase, folded, the opening's and the closing's (vortex.ts PHASES), and the moments as keys dragged along the spectrum of the sound (src/tuner/SoundTimeline.tsx).
 Weather and ground (the owner's rules, 2026-12-06): flat, crisp, one coherent art style, never photographic; no flat
@@ -404,6 +406,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       slopes, caps, an overcast on the summits, valley fog, far showers, the clouds' shadows; by the air's damp,
                       `humidityAt`, `liftingLevel`), glide.ts (numbers that follow others gently: the clouds' between two weathers),
                       gateLight.ts (the gate's stone darkened by the hour, `stoneLit` by its own lights at night; without the graphics card, the light cast on the ground),
+                      gateLighting.ts (how strongly each of the gate's lights shows on the world and on the gate itself: the owner's numbers, tuned live with the viewer's "Gate light" sliders, src/viewer/GateLightControls.tsx),
                       gateSpill.ts + glSpill.ts (the gate's light on all that is round it, in metres: `discOn`, vortex.ts `plumeLamp`, the waves' picture `Waves`; added to what is
                       already drawn, its own colour found from the light it is in, nothing drawn twice: LandRenderer `spill`, SceneItem `spill`, the `spill` pass; things by where their foot is, FS_LAND u_pass 3),
                       glRoom.ts + features/GateRoom.tsx (the same on Earth's plain wall, which dims a little), glRamp.ts `drawShine` (on the ramp),

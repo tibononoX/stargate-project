@@ -86,7 +86,7 @@ export class RoomRenderer {
     if (warned) this.warnedAt = now;
     const wall = now - this.warnedAt < FADES;
     const moves = !!spill && spillMoves(spill, level);
-    const key = spill ? [view.width, view.height, spill.eye.cx, spill.eye.horizon, spill.eye.focal, spill.shine.chevrons.length, moves].join() : wall ? [view.width, view.height].join() : '';
+    const key = spill ? [view.width, view.height, spill.eye.cx, spill.eye.horizon, spill.eye.focal, spill.shine.chevrons.length, ...spill.shine.orange, spill.shine.reach, moves].join() : wall ? [view.width, view.height].join() : '';
     if (key === this.drawn && (!moves || now - this.drawnAt < EVERY)) return;
     const program = this.ref.get();
     const waves = wavesOf(gl).now(this.quad);

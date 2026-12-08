@@ -8,6 +8,7 @@ import { LIGHTS_THROUGH_VEIL, gateLights, type GateLights, type Veil } from '../
 import { GateModelRenderer, type OwnLight } from '../../lib/gate3d/glGate3d.ts';
 import { BAND, RADIUS, RAISED } from '../../lib/gate3d/layout.ts';
 import { filledAt, skyLookOf, type GateSky } from '../../lib/gate3d/look.ts';
+import { lightingNow, onGate } from '../../lib/gateLighting.ts';
 import { shineOf } from '../../lib/gateShine.ts';
 import { FLICKER_MAX, glowColor, glowNow, type Rgb01 } from '../../lib/horizonGlow.ts';
 import { PLATFORM, RING_METRES } from '../../lib/mount.ts';
@@ -47,12 +48,12 @@ function ownLight(lights: GateLights, footing: Footing, exposure: number): OwnLi
   const ms = serverNow();
   const level = step(Math.min(1, glowNow() / FLICKER_MAX), 10 + 30 * exposure);
   const color = glowColor().map((c) => step(c, 25) * FLICKER_MAX) as Rgb01;
-  const shine = shineOf(lights, footing, exposure, color, RAISED);
+  const shine = shineOf(lights, footing, exposure, color, RAISED, onGate(lightingNow()));
   if (!shine) return null;
   const vortex = lights.vortex ?? null;
   const plume = plumeLamp(vortex, ms - (vortex?.at ?? 0));
   const low = footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0;
-  return { spill: { shine, vortex, low }, level, ms, key: [level, ...color, exposure, shine.chevrons.length, shine.horizon ? 1 : 0, ...(plume ? [plume.z, plume.r, plume.power].map((v) => step(v, 40)) : [])].join() };
+  return { spill: { shine, vortex, low }, level, ms, key: [...Object.values(lightingNow()), level, ...color, exposure, shine.chevrons.length, shine.horizon ? 1 : 0, ...(plume ? [plume.z, plume.r, plume.power].map((v) => step(v, 40)) : [])].join() };
 }
 
 export function GateModel({ size, still = false, light = null, veil = null, sky = null, footing, show = null, played = null, turned = 0, onLights, onLost }: Props) {

@@ -85,10 +85,10 @@ describe('the kawoosh as a lamp', () => {
 
 describe('what it lights', () => {
   it('is drawn brighter in the dark, by doubling, never past white', () => {
-    expect(brighter([[0.04, 0.06, 0.03, 1]])).toBe(8);
+    expect(brighter([[0.04, 0.06, 0.03, 1]])).toBe(16);
     expect(brighter([[0.2, 0.1, 0.1, 1]])).toBe(4);
     expect(brighter([[0.9, 0.5, 0.4, 1]])).toBe(1);
-    for (const v of [0.01, 0.12, 0.13, 0.3, 0.51, 1]) expect(brighter([[v, v, v, 1]]) * v).toBeLessThanOrEqual(1);
+    for (const v of [0.002, 0.01, 0.12, 0.13, 0.3, 0.51, 1]) expect(brighter([[v, v, v, 1]]) * v).toBeLessThanOrEqual(1);
   });
 
   it('has its light worked out on a small grid where it lies flat', () => {

@@ -40,7 +40,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   request, 2026-12-08; it first had its dish, rim and legs; the one standing by the gate keeps them); on a computer by someone standing at it,
   the drawer 15% lower than it was, the keyboard's too, so the gate shows over it (`LOWER`; a low window's as it was, for the keys); on a phone from above, as wide as
   the screen (half its height at most). The place lights it as it does the rest (the owner's rule): as much as the gate's
-  stone, from where the light falls on the one standing; its symbols alone have a little more by night (`READ`), to be read; an open
+  stone, from where the light falls on the one standing; no more than that, its symbols neither, however dark the place (the owner's rule, 2026-12-08: no light that comes from nowhere); an open
   gate's light as much as on that one, soft round its rim, a sheen on the far keys.
 - **Buttons**: real ones over the keys, each cut to its key's shape, with the names they had; mouse, touch, Tab and Enter. Until the
   card has drawn it they show the symbols themselves. Put away, they are out of the keyboard's reach (`inert`).

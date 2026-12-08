@@ -3,7 +3,7 @@
 // (lib/character/glShadow.ts). Pure.
 import type { CharacterLight } from './glPerson.ts';
 import type { Caster, Sunlight } from './glShadow.ts';
-import { gateShade, overVeil, type Veil } from '../gateLight.ts';
+import { landLight, overVeil, type Veil } from '../gateLight.ts';
 import { NO_GLOWS, type Glow } from '../gateShine.ts';
 
 /** The sun over the land: where it is (as lib/glSky.ts has it: across, up, ahead of the view), how much of it shows, 0 to 1, and how big it looks (Earth's 1). */
@@ -18,11 +18,11 @@ const unit = ([x, y, z]: V3): V3 => {
 };
 
 /**
- * His light, as the gate's stone has it (lib/gateLight.ts gateShade: the hour's, never quite black), from where the
+ * His light, as the gate's stone and the DHD have it (lib/gateLight.ts landLight: the land's own), from where the
  * sun is, else from the open sky above; indoors (`light` null: Earth's gate room), from over the viewer's shoulder.
  */
 export function characterLight(light: { r: number; g: number; b: number } | null, air: CharacterAir | null, sun: CharacterSun | null, distance: number, glows: readonly [Glow, Glow] = NO_GLOWS): CharacterLight {
-  const k = gateShade(light) ?? [1, 1, 1];
+  const k = landLight(light);
   const shows = sun ? Math.min(1, Math.max(0, sun.shows)) * Math.min(1, Math.max(0, sun.up * 8 + 0.4)) : 0;
   const open: V3 = sun ? [0, 1, 0.25] : [-0.45, 0.75, 0.5];
   const from = sun ? unit([open[0] + (sun.across * 1.6 - open[0]) * shows, open[1] + (Math.max(0.05, sun.up) * 1.6 - open[1]) * shows, open[2] + (-sun.ahead * 1.6 - open[2]) * shows]) : unit(open);

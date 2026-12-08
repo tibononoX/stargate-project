@@ -4,6 +4,7 @@
 // the ring's plane): the event horizon a wide blue disc, the lit chevrons small orange ones. Pure.
 import { HORIZON } from './eventHorizon.ts';
 import { CHEVRON_CENTERS, CHEVRON_LIGHT, type GateLights } from './gateLight.ts';
+import { LIGHTING_DEFAULTS, onWorld, type LampShares } from './gateLighting.ts';
 import type { Rgb01 } from './horizonGlow.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES } from './mount.ts';
 import { RAISED } from './gate3d/layout.ts';
@@ -21,25 +22,28 @@ export const HORIZON_RADIUS = HORIZON.r * UNIT;
 export const ROOM_EXPOSURE = 0.75;
 
 /** The gate's lamps: the event horizon's light at the flicker's top (null: none), its middle's height; where the lit chevrons are, and the light of one. */
-export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; orange: Rgb01; /** The opening whose kawoosh shows. */ vortex: Vortex | null };
+export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; orange: Rgb01; /** The opening whose kawoosh shows, and how strong its light is. */ vortex: Vortex | null; plume: number; /** How far a chevron's light goes (1: as it is), how much the waves show. */ reach: number; waves: number };
 
 /** How high over the ground the ring meets what it stands on. */
 const upOf = (footing: Footing) => (footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0);
 /** The gate's middle over the ground, m; `raised`: lib/mount.ts GateBox. */
 export const centreOf = (footing: Footing, raised = 0) => upOf(footing) + ((footing === 'floor' ? RING_BOTTOM : GROUND_LINE + raised) * 800 - HORIZON.cy) * UNIT;
 
-/** The gate's lamps as lit, or null when none is; `exposure`: the eye's adaptation, `horizon`: the event horizon's light at the flicker's top. */
-export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01, raised = 0): Shine | null {
+/** The gate's lamps as lit, or null when none is; `exposure`: the eye's adaptation, `horizon`: the event horizon's light at the flicker's top; `shares`: how strongly each shows there (lib/gateLighting.ts). */
+export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01, raised = 0, shares: LampShares = onWorld(LIGHTING_DEFAULTS)): Shine | null {
   if (!lights || (!lights.horizon && lights.chevrons.length === 0)) return null;
   const centre = centreOf(footing, raised);
   // (Those in the platform, under the deck or in the ground light nothing.)
   const chevrons = lights.chevrons.map((i) => CHEVRON_CENTERS[i]!).filter(([, y]) => footing === 'floor' || y < (GROUND_LINE + raised) * 800);
   return {
-    horizon: lights.horizon ? (horizon.map((c) => c * exposure) as Rgb01) : null,
+    horizon: lights.horizon ? (horizon.map((c) => c * exposure * shares.horizon) as Rgb01) : null,
     centre,
     chevrons: chevrons.map(([x, y]) => [(x - HORIZON.cx) * UNIT, centre - (y - HORIZON.cy) * UNIT, 0.12]),
-    orange: CHEVRON_LIGHT.split(',').map((c) => (Number(c) / 255) * 0.9 * exposure) as Rgb01,
+    orange: CHEVRON_LIGHT.split(',').map((c) => (Number(c) / 255) * 0.9 * exposure * shares.chevrons) as Rgb01,
     vortex: lights.vortex ?? null,
+    plume: lights.horizon ? Math.max(...horizon) * exposure * shares.kawoosh : 0,
+    reach: shares.reach,
+    waves: shares.waves,
   };
 }
 
@@ -76,7 +80,7 @@ export function shineOn(s: Shine | null, p: Place, level: number, ms?: number): 
     const plume = ms === undefined || !s.vortex ? null : plumeLamp(s.vortex, ms - s.vortex.at);
     if (plume) {
       const d: V3 = [-p.x, s.centre - chest, plume.z - p.z];
-      const by = (plume.power * plume.r ** 2) / (plume.r ** 2 + d[0] ** 2 + d[1] ** 2 + d[2] ** 2) * (p.z < 0 ? 0.35 : 1) * Math.max(...s.horizon);
+      const by = (plume.power * plume.r ** 2) / (plume.r ** 2 + d[0] ** 2 + d[1] ** 2 + d[2] ** 2) * (p.z < 0 ? 0.35 : 1) * s.plume;
       const way = unit(d);
       horizon = { from: unit([0, 1, 2].map((i) => horizon.from[i]! * k + way[i]! * by) as V3), color: horizon.color.map((c, i) => c + PLUME_ON[i]! * by) as V3, round: Math.max(horizon.round, 0.4) };
     }
@@ -87,7 +91,7 @@ export function shineOn(s: Shine | null, p: Place, level: number, ms?: number): 
     // From what of them is nearest to it.
     const at = Math.min(p.y + 1.7, Math.max(p.y + 0.2, y));
     const d: V3 = [x - p.x, y - at, z - (p.z < -0.3 ? p.z : Math.max(0.3, p.z))];
-    const k = 1 / (1 + (Math.hypot(...d) / CHEVRON_REACH) ** 2);
+    const k = 1 / (1 + (Math.hypot(...d) / (CHEVRON_REACH * Math.max(0.05, s.reach))) ** 2);
     sum += k;
     unit(d).forEach((v, i) => (way[i] = way[i]! + v * k));
   }

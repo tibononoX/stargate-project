@@ -98,11 +98,14 @@ const HAIL: Record<'far' | 'near', Layer[]> = {
   near: [{ z: 3, column: 30, period: 330, half: 1.7, opacity: 0.9 }, { z: 1.7, column: 58, period: 560, half: 2.7, opacity: 0.95 }],
 };
 
-/** A colour in the scene's light, `own` of it whatever the light. */
-const litBy = (light: Rgb, c: Rgb, own: number): Rgb => ({ r: c.r * (own + ((1 - own) * light.r) / 255), g: c.g * (own + ((1 - own) * light.g) / 255), b: c.b * (own + ((1 - own) * light.b) / 255) });
+/** A colour in the scene's light, `more` of it (it catches the light from all round). */
+const litBy = (light: Rgb, c: Rgb, more: number): Rgb => {
+  const k = (v: number) => Math.min(1, ((1 + more) * v) / 255);
+  return { r: c.r * k(light.r), g: c.g * k(light.g), b: c.b * k(light.b) };
+};
 
-/** Raindrops and spray in the light; a violent storm's (`white` 0 to 1) are torn white, and show at night. */
-export const sprayIn = (light: Rgb, white = 0): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.15 + 0.17 * white);
+/** Raindrops and spray in the light; a violent storm's (`white` 0 to 1) are torn white. */
+export const sprayIn = (light: Rgb, white = 0): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.25 + 0.3 * white);
 
 /** What falls in a weather, behind the gate, in front of it, and what it makes of the ground it lands on. `wind`: the wind across the view at the gate, m/s (its sign the way it blows: right positive). */
 export function dropsOf(
@@ -110,7 +113,7 @@ export function dropsOf(
   scene: { light: Rgb; gravity: number; density: number; wind: number; ground: number; horizon: number },
 ): { far: DropsLook[]; near: DropsLook[]; ground: DropsLook[] } {
   const out: { far: DropsLook[]; near: DropsLook[]; ground: DropsLook[] } = { far: [], near: [], ground: [] };
-  const lit = (c: Rgb, own: number) => litBy(scene.light, c, own);
+  const lit = (c: Rgb, more: number) => litBy(scene.light, c, more);
   const slant = (speed: number, reach: number) => -clamp((Math.atan2(scene.wind * reach, speed) * 180) / Math.PI, -72, 72);
   const rate = rainRate(w);
   const share = w.rain + w.snow > 0 ? w.rain / (w.rain + w.snow) : 0;
@@ -129,7 +132,7 @@ export function dropsOf(
       layers: layers
         .filter((l) => !l.pour || pour > 0)
         .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 2.8 : 0.92 + 0.16 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
-      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light, smooth(90, 220, rain)),
+      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.25) : sprayIn(scene.light, smooth(90, 220, rain)),
       // (A drop is carried nearly as fast as the wind blows at its height.)
       angle: slant(speed, 0.6),
       sheets: smooth(8, 70, rain),
@@ -156,7 +159,7 @@ export function dropsOf(
           const pace = (Math.hypot(speed, scene.wind * 0.6) * FOCAL) / l.z / (l.driven ? 1.6 : 2.4);
           return { column: l.column, period: l.period, half: l.half, speed: pace, length: l.driven ? Math.min(0.6 * l.period, pace * BLUR) : 0, density: density * (l.driven ? gale : 1 - gale), opacity: l.opacity };
         }),
-      color: lit({ r: 255, g: 255, b: 255 }, 0.16),
+      color: lit({ r: 255, g: 255, b: 255 }, 0.25),
       angle: slant(speed, 0.35),
       sheets: smooth(4, 14, snow) * smooth(6, 16, Math.abs(scene.wind)),
       splash: 0,
@@ -173,7 +176,7 @@ export function dropsOf(
     const look = (layers: Layer[]): DropsLook => ({
       what: 'hail',
       layers: layers.map((l) => ({ column: l.column, period: l.period, half: l.half * (0.8 + 0.4 * smooth(1, 4, w.power)), speed: (speed * FOCAL) / l.z, length: l.half * 9, density: clamp(0.1 + 0.5 * w.hail * Math.min(1.6, w.power ** 0.4)), opacity: l.opacity })),
-      color: lit({ r: 246, g: 250, b: 255 }, 0.25),
+      color: lit({ r: 246, g: 250, b: 255 }, 0.45),
       angle: slant(speed, 0.6),
       sheets: 0.4,
       splash: 0,

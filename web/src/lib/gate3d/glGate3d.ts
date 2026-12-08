@@ -3,6 +3,7 @@
 // shadows its lip and its chevrons cast on it, crisp. Seen as the ground before it is (lib/gl3d.ts). Drawn again only when something of
 // it changes.
 import { eyeOf, type Eye, type Footing } from '../character/ground.ts';
+import { lightingNow } from '../gateLighting.ts';
 import { centreOf } from '../gateShine.ts';
 import { EYE_GLSL, SPANGLE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import type { Spill } from '../gateSpill.ts';
@@ -125,6 +126,8 @@ uniform float u_hole;
 uniform float u_down;
 // 1: its lamps alone, for the bloom.
 uniform float u_lights;
+// How bright the lit chevrons' glass is, how much it blooms (lib/gateLighting.ts).
+uniform vec2 u_glass;
 out vec4 o;
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -210,6 +213,8 @@ void main() {
     // (Unlit, dull glass, a little paler where the lamp behind it is.)
     if (part == ${PART.lamp}) c = mix(c, c * 1.15 + 0.02, 1.0 - smoothstep(0.1, 1.0, length((v_own - vec2(0.0, 0.985)) / vec2(0.034, 0.034))));
     c *= 1.0 - u_lit;
+    glow *= u_glass.x;
+    halo *= u_glass.y;
   } else if (u_lights > 0.5) {
     discard;
   }
@@ -487,6 +492,7 @@ export class GateModelRenderer {
     gl.uniform2f(faces.u.u_relief2!, (second?.relief ?? 0) * t.relief, second?.shadow ?? 0);
     gl.uniform3fv(faces.u.u_weight2!, second?.weight ?? [0, 0, 0]);
     gl.uniform1f(faces.u.u_own!, own ? 1 : 0);
+    gl.uniform2f(faces.u.u_glass!, lightingNow().glass, lightingNow().bloom);
     if (own) setSpill(gl, faces, own.spill, own.level, own.ms, null, 0);
     gl.uniform3fv(faces.u.u_stone!, palette);
     gl.uniform1i(faces.u.u_first!, 0);

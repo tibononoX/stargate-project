@@ -19,8 +19,6 @@ const BLOOM = 0.55;
 
 /** Straight up, in the head's frame: it leans. */
 const UP = `vec3(0.0, ${Math.cos(LEAN).toFixed(5)}, ${(-Math.sin(LEAN)).toFixed(5)})`;
-/** The symbols have at least this much light, the rest of it the place's alone: one dials by night too. */
-const READ = 0.3;
 /** How high the lamp in the dome is, m. */
 const DOME_LAMP = 0.163;
 /** Its shadow goes this far, m, fading from the first. */
@@ -139,7 +137,6 @@ void main() {
   // Its own light, and what of it spreads.
   vec3 glow = vec3(0.0);
   vec3 halo = vec3(0.0);
-  float symbol = 0.0;
   // How much of the light side's tone.
   float tone = past(lit, 0.42);
   float grained = grain(n);
@@ -195,7 +192,6 @@ void main() {
       c = mix(c, mix(vec3(0.709, 0.662, 0.581), vec3(0.868, 0.838, 0.769), k.w), ink);
       c = mix(c, c * 1.5, 0.6 * frame * (1.0 - ink));
       float bright = max(ink, frame);
-      symbol = ink;
       c = mix(c, vec3(0.0), bright * on);
       glow = bright * (mix(mix(COPPER, PEACH, 0.62), PEACH, ink) * k.x + mix(mix(BLUE, ICE, 0.4), ICE, ink) * k.y);
       halo = mix(0.6 * bright, 1.0, ink) * (ORANGE * k.x + BLUE * k.y);
@@ -293,7 +289,7 @@ void main() {
     o = vec4(halo * (1.0 - 0.5 * u_veil.a), 1.0);
     return;
   }
-  vec3 seen = c * max(mix(u_shade, u_light, tone), vec3(${READ.toFixed(2)} * symbol));
+  vec3 seen = c * mix(u_shade, u_light, tone);
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).
   if (body.r < 0.0) body = c;

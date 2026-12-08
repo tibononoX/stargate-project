@@ -34,6 +34,7 @@ import { AllOpen } from '../features/Section.tsx';
 import { webgl2Available } from '../features/useGlCanvas.ts';
 import { useMasterVolume } from '../features/VolumeControl.tsx';
 import { api, type Planet } from '../lib/api.ts';
+import { lightingLines, validLighting, type GateLighting } from '../lib/gateLighting.ts';
 import { LIVE_LOOK, sameAir, type Look } from '../lib/look.ts';
 import { worldOf } from '../lib/planetDetails.ts';
 import { planetClock } from '../lib/state.ts';
@@ -43,6 +44,7 @@ import {
   GIANT_KINDS, GIANT_SIZE, changedControls, withGiant, controlValues, decodeShort, decodeView, earthOrNot, encodeShort, giantFor, hourAndDay, presetName, readPresets, savePreset,
   type GiantChoice, type Preset, type RingsChoice, type ShortView,
 } from './conditions.ts';
+import { GateLightControls, useGateLighting } from './GateLightControls.tsx';
 
 const STORE = 'stargate-scene-viewer';
 /** The presets saved in this browser: named sets of the viewer's choices. */
@@ -69,6 +71,8 @@ type Settings = Look & {
   preset?: string | null;
   /** The world kept to what it can be (shared limits.ts): on unless unticked. */
   possible?: boolean;
+  /** The gate's light by hand (lib/gateLighting.ts): what differs from the game's. */
+  lighting?: Partial<GateLighting>;
 };
 
 /** The choices a preset keeps (all of them but which preset is open). */
@@ -86,7 +90,7 @@ function validSettings(v: unknown): v is Settings {
 
 function loadPresets(): Preset<Settings>[] {
   try {
-    return readPresets(localStorage.getItem(PRESETS), validSettings).map((p) => ({ ...p, settings: { ...DEFAULTS, ...p.settings, water: { ...DEFAULTS.water, ...p.settings.water } } }));
+    return readPresets(localStorage.getItem(PRESETS), validSettings).map((p) => ({ ...p, settings: { ...DEFAULTS, ...p.settings, water: { ...DEFAULTS.water, ...p.settings.water }, lighting: validLighting(p.settings.lighting) } }));
   } catch {
     return [];
   }
@@ -137,7 +141,7 @@ function load(): Settings {
   if (shared) return shared;
   try {
     const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>;
-    return { ...DEFAULTS, ...kept, water: { ...DEFAULTS.water, ...kept.water }, tweaks: validTweaks(kept.tweaks) ? kept.tweaks : undefined };
+    return { ...DEFAULTS, ...kept, water: { ...DEFAULTS.water, ...kept.water }, tweaks: validTweaks(kept.tweaks) ? kept.tweaks : undefined, lighting: validLighting(kept.lighting) };
   } catch {
     return DEFAULTS;
   }
@@ -167,6 +171,7 @@ export function SceneViewer() {
   };
 
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(s)), [s]);
+  useGateLighting(s.lighting);
   // Kept out of search engines, and titled while it is open.
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -465,6 +470,16 @@ export function SceneViewer() {
 
         <Group closed id="viewer:gate" title="Gate" changed={ch('open', 'chevrons')}>
           <GateControls look={s} set={set} ch={ch} />
+        </Group>
+
+        <Group
+          closed
+          id="viewer:gatelight"
+          title="Gate light"
+          changed={!!lightingLines(s.lighting ?? {})}
+          tip="How strongly the event horizon, the kawoosh and the lit chevrons light the world and the gate itself; 100 % is what their lamps give. Open the gate or light its chevrons above, and go to a night hour to see it best. It only changes this viewer: Copy changes writes the numbers out, to be made the game's."
+        >
+          <GateLightControls lighting={s.lighting ?? {}} onChange={(lighting) => set({ lighting })} />
         </Group>
 
         <Group

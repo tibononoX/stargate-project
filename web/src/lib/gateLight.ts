@@ -7,14 +7,17 @@ import { plumeLamp, type Vortex } from './vortex.ts';
 
 /**
  * How much of each channel the stone keeps: the same light as the land around it, day and night (a golden
- * hour, a blue shade, an ochre Martian noon), with a small floor so the glyphs stay readable at night.
+ * hour, a blue shade, an ochre Martian noon), no more of it (the owner's rule, 2026-12-08: no light that comes from nowhere).
  * Null only under a white light (no filter at all).
  */
 export function gateShade(light: { r: number; g: number; b: number } | null): [number, number, number] | null {
   if (!light || (light.r > 254.5 && light.g > 254.5 && light.b > 254.5)) return null;
-  const k = (v: number) => Math.round(Math.min(1, 0.12 + 0.88 * (v / 255)) * 1000) / 1000;
+  const k = (v: number) => Math.round(Math.min(1, v / 255) * 1000) / 1000;
   return [k(light.r), k(light.g), k(light.b)];
 }
+
+/** The same as it is, for our own gate, the DHD and the characters. */
+export const landLight = (light: { r: number; g: number; b: number } | null): [number, number, number] => (light ? [light.r / 255, light.g / 255, light.b / 255] : [1, 1, 1]);
 
 /**
  * The air between the eye and the gate (fog, a dust storm, ash haze): its colour, and how much of the gate it

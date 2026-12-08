@@ -30,12 +30,15 @@ const waterOf = (env: Environment, seed: number) => {
   return WATERS[(variant as keyof typeof WATERS) in WATERS ? (variant as keyof typeof WATERS) : 'coral'];
 };
 
-/** A cave's own light by its look (0-255): what lights its walls when the sky can't. */
+/** No light at all, as good as black: not quite 0, so that the gate's own light still finds each thing's colour (lib/glLand.ts). */
+const PITCH: Rgb = { r: 1, g: 1, b: 1 };
+
+/** A cave's own light by its look (0-255): what lights its walls when the sky can't (the owner's rule, 2026-12-08: nothing where nothing shines). */
 export const CAVE_LIGHTS: Record<'crystals' | 'fungi' | 'magma' | 'dark', Rgb> = {
   crystals: { r: 66, g: 52, b: 92 },
   fungi: { r: 36, g: 70, b: 50 },
   magma: { r: 104, g: 50, b: 24 },
-  dark: { r: 16, g: 17, b: 22 },
+  dark: PITCH,
 };
 
 const css = (c: Rgb) => `rgb(${Math.round(Math.min(255, c.r))}, ${Math.round(Math.min(255, c.g))}, ${Math.round(Math.min(255, c.b))})`;
@@ -69,7 +72,7 @@ export function realmLook(look: SkyLook, env: Environment, seed: number): SkyLoo
     // The daylight under the surface, the light that reaches the floor (filtered, dimmed), the column between; the
     // far floor fading into the water's colour where the column meets it.
     const day = daylight(look);
-    const k = 0.04 + 0.96 * day;
+    const k = day;
     const floor: Rgb = { r: look.light.r * water.pass[0] * water.through, g: look.light.g * water.pass[1] * water.through, b: look.light.b * water.pass[2] * water.through };
     const surface = scale(mix(water.color, { r: 235, g: 250, b: 255 }, water.surface), k);
     const far = scale(water.deep, k);
@@ -98,9 +101,9 @@ export function realmLook(look: SkyLook, env: Environment, seed: number): SkyLoo
         ? { r: look.light.r * 0.3, g: look.light.g * 0.4, b: look.light.b * 0.48 }
         : scale(look.light, 0.45)
       : variant === 'blue'
-        ? { r: 6 + look.light.r * 0.12, g: 12 + look.light.g * 0.32, b: 20 + look.light.b * 0.55 }
+        ? { r: look.light.r * 0.14, g: look.light.g * 0.36, b: look.light.b * 0.62 }
         : variant === 'gloom'
-          ? { r: 12, g: 18, b: 28 }
+          ? PITCH
           : variant === 'fumarole'
             ? CAVE_LIGHTS.magma
             : CAVE_LIGHTS[(variant as keyof typeof CAVE_LIGHTS) in CAVE_LIGHTS ? (variant as keyof typeof CAVE_LIGHTS) : 'dark'];

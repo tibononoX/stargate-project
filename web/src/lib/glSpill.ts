@@ -67,13 +67,15 @@ uniform vec3 u_plumeLight;
 uniform vec3 u_lamps[${LAMPS}];
 uniform int u_lampCount;
 uniform vec3 u_orange;
+// How far one's light goes (its square), how much the waves show: 1 as they are.
+uniform vec2 u_shares;
 // The event horizon's waves, thrown from it, broader the farther: about 1.
 float shimmer(vec3 p) {
   float wide = 1.0 + abs(p.z) / ${SPREADS.toFixed(1)};
   // (Along the ground too: patches, not rays.)
   vec2 q = vec2(p.x, p.y - u_disc.w) / (${HORIZON_RADIUS.toFixed(3)} * wide);
   // (Less and less off to the side, where little of the light goes straight.)
-  float by = ${SHIMMER.toFixed(2)} * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
+  float by = u_shares.y * ${SHIMMER.toFixed(2)} * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
   q.y += ${(SPREADS / HORIZON_RADIUS / STRETCH).toFixed(3)} * log(wide);
   return 1.0 + by * (2.0 * textureLod(u_waves, q / ${(2 * WAVES_HOLD).toFixed(1)} + 0.5, 0.0).r - 1.0);
 }
@@ -106,7 +108,7 @@ void spillAt(vec3 p, vec3 n, out vec3 blue, out vec3 orange) {
   for (int i = 0; i < u_lampCount; i++) {
     vec3 v = u_lamps[i] - p;
     float d2 = dot(v, v);
-    orange += u_orange * max(0.0, 0.3 + 0.7 * dot(n, v) / sqrt(d2 + 0.01)) / (1.0 + d2 / 0.35);
+    orange += u_orange * max(0.0, 0.3 + 0.7 * dot(n, v) / sqrt(d2 + 0.01)) / (1.0 + d2 / (0.35 * u_shares.x));
   }
 }
 ${SPILLED_GLSL}`;
@@ -278,13 +280,12 @@ export function setSpill(gl: WebGL2RenderingContext, { u }: Program, s: Pick<Spi
   gl.uniform1f(u.u_low!, s.low);
   const plume = horizon ? plumeLamp(s.vortex, ms - (s.vortex?.at ?? 0)) : null;
   gl.uniform2f(u.u_plume!, plume?.z ?? 0, plume?.r ?? 0);
-  // (As strong as the eye makes the event horizon: its blue at its brightest.)
-  const eye = horizon ? Math.max(...horizon) : 0;
-  gl.uniform3f(u.u_plumeLight!, ...(PLUME_COLOR.map((c) => c * eye * (plume?.power ?? 0)) as [number, number, number]));
+  gl.uniform3f(u.u_plumeLight!, ...(PLUME_COLOR.map((c) => c * s.shine.plume * (plume?.power ?? 0)) as [number, number, number]));
   const lamps = chevrons.slice(0, LAMPS);
   gl.uniform1i(u.u_lampCount!, lamps.length);
   if (lamps.length > 0) gl.uniform3fv(u.u_lamps!, lamps.flat());
   gl.uniform3f(u.u_orange!, orange[0], orange[1], orange[2]);
+  gl.uniform2f(u.u_shares!, Math.max(0.05, s.shine.reach) ** 2, s.shine.waves);
   // (None for what is against it: our own gate's stone.)
   if (!waves) return;
   gl.activeTexture(gl.TEXTURE0 + unit);

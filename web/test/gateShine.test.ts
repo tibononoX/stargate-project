@@ -5,6 +5,7 @@ import { characterLight, sunlightOf, type CharacterSun } from '../src/lib/charac
 import { groundMesh, shadowBox, type Caster } from '../src/lib/character/glShadow.ts';
 import { groundOf, seen } from '../src/lib/character/ground.ts';
 import { gateLights } from '../src/lib/gateLight.ts';
+import { LIGHTING_DEFAULTS, LIGHTING_SLIDERS, lightingLines, onGate, onWorld, validLighting, type GateLighting } from '../src/lib/gateLighting.ts';
 import { HORIZON_RADIUS, NO_GLOWS, centreOf, shineOf, shineOn } from '../src/lib/gateShine.ts';
 import { pastIris } from '../src/lib/horizonGlow.ts';
 import { PLATFORM, RING_METRES } from '../src/lib/mount.ts';
@@ -12,6 +13,27 @@ import { RAMP } from '../src/lib/sgcRamp.ts';
 
 const sum = (c: readonly number[]) => c.reduce((a, b) => a + b, 0);
 const blue: [number, number, number] = [0.5, 0.8, 1.4];
+
+describe('how strongly the gate lights (lib/gateLighting.ts)', () => {
+  it('is set apart on the world and on the gate, each lamp on its own, none of it at 0', () => {
+    const at = (l: Partial<GateLighting>, where = onWorld) => shineOf(gateLights(7, true, true), 'buried', 1, [0.4, 0.6, 1], 0, where({ ...LIGHTING_DEFAULTS, worldHorizon: 1, worldKawoosh: 1, ...l }))!;
+    expect(at({ worldChevrons: 0 })).toMatchObject({ orange: [0, 0, 0], plume: 1 });
+    expect(at({ worldHorizon: 0 })).toMatchObject({ horizon: [0, 0, 0], plume: 1 });
+    expect(at({ worldKawoosh: 0 })).toMatchObject({ horizon: [0.4, 0.6, 1], plume: 0 });
+    expect(at({ selfChevrons: 0 }).orange[0]).toBeGreaterThan(0.1);
+    expect(at({ selfChevrons: 0 }, onGate).orange).toEqual([0, 0, 0]);
+  });
+
+  it('keeps only numbers its sliders can show, and writes out what was changed', () => {
+    expect(validLighting({ glass: 0.5, bloom: 99, reach: 'far', other: 1 })).toEqual({ glass: 0.5 });
+    expect(validLighting(null)).toEqual({});
+    expect(lightingLines({ bloom: LIGHTING_DEFAULTS.bloom })).toBe('');
+    expect(lightingLines({ waves: 0.35 })).toContain(`(waves): ${LIGHTING_DEFAULTS.waves} -> 0.35`);
+    const sliders = LIGHTING_SLIDERS.flatMap((g) => g.sliders);
+    expect(sliders.map((x) => x.key).sort()).toEqual(Object.keys(LIGHTING_DEFAULTS).sort());
+    for (const { key, max } of sliders) expect(LIGHTING_DEFAULTS[key], key).toBeLessThanOrEqual(max);
+  });
+});
 
 describe("the gate's lights on what stands in front of it", () => {
   it('are where the gate is: the event horizon in the ring, the lit chevrons round it, those under the floor left out', () => {
@@ -83,6 +105,8 @@ describe('his shadow', () => {
     expect(sunlightOf(null, null)).toBeNull();
     // A wide sun's has softer edges; the shade under him is lighter where the sun makes a shadow.
     expect(sunlightOf({ ...noon, size: 4 }, white)!.spread).toBeCloseTo(4 * 0.0047, 6);
+    // (A dark world's land and whoever stands on it: the same light.)
+    characterLight({ r: 10, g: 10, b: 20 }, null, null, 6).light.forEach((k, i) => expect(k).toBeCloseTo([10, 10, 20][i]! / 255, 6));
     expect(characterLight(white, null, noon, 6).under).toBeLessThan(characterLight(white, null, { ...noon, shows: 0 }, 6).under);
   });
 

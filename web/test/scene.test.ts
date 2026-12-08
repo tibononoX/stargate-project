@@ -411,13 +411,28 @@ describe('what the gate stands on', () => {
   });
 });
 
+describe('the night', () => {
+  it('has no light that comes from nowhere: the sky as dark as it looks, the moon, nothing else (the owner, 2026-12-08)', () => {
+    const lum = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const night = { ...at(-40), moons: [] };
+    const dark = skyLook(world('earth'), night);
+    const [r, g, b] = horizon(world('earth'), -40);
+    expect(lum(dark.light)).toBeLessThan(1.3 * lum({ r, g, b }));
+    expect(lum(dark.cloud)).toBeLessThan(1.4 * lum({ r, g, b }));
+    const moonlit = skyLook(world('earth'), { ...night, moons: [{ ...skyClock({ ...world('earth'), moons: 1 }, 1, 0).moons[0]!, altitude: 45, illumination: 1, size: 1 }] });
+    expect(lum(moonlit.light)).toBeGreaterThan(2 * lum(dark.light));
+    expect(lum(moonlit.cloud)).toBeGreaterThan(1.4 * lum(moonlit.light));
+  });
+});
+
 describe('the gate at night', () => {
-  it('keeps full daylight unfiltered, darkens with the land, stays readable at night, warms at sunset', () => {
+  it('keeps full daylight unfiltered, darkens with the land, as dark as it is at night, warms at sunset', () => {
     expect(gateShade(null)).toBeNull();
     expect(gateShade({ r: 255, g: 255, b: 255 })).toBeNull();
     const night = gateShade(skyLook(world('earth'), at(-30)).light)!;
-    expect(Math.max(...night)).toBeLessThan(0.35);
-    expect(Math.min(...night)).toBeGreaterThanOrEqual(0.12);
+    expect(Math.max(...night)).toBeLessThan(0.08);
+    expect(Math.min(...night)).toBeGreaterThan(0.02);
+    expect(gateShade({ r: 0, g: 0, b: 0 })).toEqual([0, 0, 0]);
     const [r, , b] = gateShade({ r: 200, g: 120, b: 80 })!;
     expect(r).toBeGreaterThan(b);
   });

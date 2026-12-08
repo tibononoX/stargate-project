@@ -3,7 +3,7 @@
 import type { GateState } from '@stargate/shared';
 import type { CharacterLight } from '../character/glPerson.ts';
 import type { Sunlight } from '../character/glShadow.ts';
-import { gateShade } from '../gateLight.ts';
+import { landLight } from '../gateLight.ts';
 import type { DhdButton } from '../state.ts';
 import { toHead, toWorld, type DhdPlace } from './place.ts';
 
@@ -35,11 +35,11 @@ const FROM: V3 = [-0.46, 0.83, 0.31];
 const BEHIND: V3 = [0, 0.2425, -0.9701];
 
 /**
- * The panel's light: the place's, as the gate's stone has it (lib/gateLight.ts gateShade; the owner's rule: the DHD is lit as the rest is), from
+ * The panel's light: the place's, as the gate's stone has it (lib/gateLight.ts landLight; the owner's rule: the DHD is lit as the rest is), from
  * where it falls on the one `standing` by the gate; `open`: the event horizon shines on it, as much as on that one.
  */
 export function panelLight(stone: { r: number; g: number; b: number } | null, open: boolean, standing: DhdLight | null = null): DhdLight {
-  const k = gateShade(stone) ?? [1, 1, 1];
+  const k = landLight(stone);
   const light = k.map(near) as V3;
   // (Until that one is there to say: more of it by night, as the eye gets used to the dark.)
   const shine = open ? 0.2 * (1 - 0.8 * ((k[0] + k[1] + k[2]) / 3)) : 0;

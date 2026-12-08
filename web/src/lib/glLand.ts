@@ -106,10 +106,10 @@ const union = (a: Rect | null, b: Rect | null): Rect | null => {
 };
 const rectOf = (b: [number, number, number, number] | null, pad = 0): Rect | null => (b ? { x: b[0] - pad, y: b[1] - pad, w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad } : null);
 
-/** How many times brighter than it shows a layer may be drawn, at most 8 (by doubling: the light of the hour hardly ever changes it). */
+/** How many times brighter than it shows a layer may be drawn, at most 64 (by doubling: the light of the hour hardly ever changes it). */
 export function brighter(colors: readonly (readonly number[])[]): number {
-  const most = Math.max(0.01, ...colors.flatMap((c) => c.slice(0, 3)));
-  return Math.min(8, 2 ** Math.max(0, Math.floor(Math.log2(1 / most))));
+  const most = Math.max(0.001, ...colors.flatMap((c) => c.slice(0, 3)));
+  return Math.min(64, 2 ** Math.max(0, Math.floor(Math.log2(1 / most))));
 }
 
 /** A box grown to whole device pixels and kept inside the scene, or null when nothing of it is in. */
@@ -1714,7 +1714,7 @@ export class LandRenderer {
         const b = this.lands[i];
         if (!b?.resolved || !b.shapes) return;
         this.passes.drawTexture(b.resolved.tex, b.shapes, frame, { ...(item.weight === undefined ? {} : { opacity: item.weight, add: true }), bright: b.bright });
-        if (item.spill && spill) this.passes.spillOn(b.resolved.tex, b.shapes, frame, item.spill, spill.ambient.map((a) => 1 / (Math.max(0.02, a) * b.bright)) as [number, number, number], b.feet?.tex ?? null, item.weight ?? 1);
+        if (item.spill && spill) this.passes.spillOn(b.resolved.tex, b.shapes, frame, item.spill, spill.ambient.map((a) => 1 / (Math.max(0.0035, a) * b.bright)) as [number, number, number], b.feet?.tex ?? null, item.weight ?? 1);
         frame.land = { tex: b.resolved.tex, box: b.shapes };
       } else if (item.kind === 'particles') {
         if (!p || !particlesMove) return;

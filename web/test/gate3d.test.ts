@@ -389,7 +389,8 @@ describe("the gate's light", () => {
   it("is as today's stone's, a little less with the sun behind it; its shadows sharpest in the sun", () => {
     expect(gateLook(noon, null, sun(-0.6)).light).toEqual([1, 1, 1]);
     expect(gateLook(noon, null, sun(0.8)).light[0]).toBeLessThan(0.9);
-    expect(gateLook({ r: 10, g: 10, b: 20 }, null, null).light[0]).toBeLessThan(0.2);
+    // (A dark world's land and the gate on it: the same light.)
+    gateLook({ r: 10, g: 10, b: 20 }, null, null).light.forEach((k, i) => expect(k).toBeCloseTo([10, 10, 20][i]! / 255, 6));
     expect(gateLook(noon, null, sun(-0.6)).shadow).toBeGreaterThan(gateLook(noon, null, sun(-0.6, 0.6, 0)).shadow);
     expect(gateLook(noon, { color: { r: 255, g: 0, b: 0 }, amount: 0.4 }, null).veil).toEqual([1, 0, 0, 0.4]);
   });
