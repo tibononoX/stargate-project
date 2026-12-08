@@ -19,7 +19,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   under them a steep pleated skirt down to the keys, a ridge under each tooth (`mesh.ts` `BAND`, `SKIRT`).
 - **Room for each planet's own point of origin** (docs/BACKLOG.md, "A point of origin of its own for each stargate"); until that
   work, the keys stay as they are.
-- The look is the game's: flat, crisp tones; the keys' blue, violet and ochre in straight-cut patches, never marbled.
+- The look is the game's: flat, crisp tones, never marbled. In line with the gate since 2026-12-08 (the owner's request: "dark and a little brownish compared to the gate"; the keys'
+  blue, violet and ochre patches "awful"): the gate's dark stone and grain (`gl3d.ts` `SPANGLE_GLSL`), a little browner, the keys' patches hardly apart, the unlit dome a little duller.
 
 ## Phase 1: the dialling panel (done 2026-12-07, for the owner to try)
 

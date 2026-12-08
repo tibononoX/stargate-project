@@ -79,3 +79,117 @@
     grid-template-rows: minmax(0, 1fr) 42%;
   }
 }
+
+/* The gate's textures (Textures.tsx). */
+.models-textures {
+  margin: 0 0 14px;
+  padding: 8px 10px 10px;
+  background: rgb(38, 37, 37);
+}
+.models-textures summary {
+  padding: 3px 0;
+  cursor: pointer;
+}
+.models-textures > summary {
+  font-size: 16px;
+}
+.textures > p {
+  margin: 4px 0 10px;
+}
+.textures details {
+  margin-top: 8px;
+}
+.textures label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.textures label .ui-range {
+  grid-column: 1 / -1;
+}
+.textures label[data-edited],
+.textures li button[data-edited] {
+  color: rgb(255, 160, 110);
+}
+.textures output {
+  opacity: 0.8;
+}
+.models-views button:disabled,
+.textures-part button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.models-panel .textures-part {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: rgb(52, 50, 50);
+}
+.textures-part legend {
+  float: left;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.textures-part input[type='color'] {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.textures-part button,
+.textures li button {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.textures-part button {
+  grid-column: 1 / -1;
+  text-decoration: underline;
+}
+.textures ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.textures li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+}
+.textures li button:hover,
+.textures li button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.textures li i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--part);
+}
+
+/* A real world's scene, whose light the gate has (WorldLight.tsx). */
+.models-world {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .models-world {
+    transform: scale(0.5);
+    transform-origin: 0 100%;
+  }
+}

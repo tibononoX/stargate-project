@@ -1,5 +1,5 @@
-// What is cut in our own gate's stone, as on the prop: the maze of plates beside each chevron, the long straight cuts. Traced by hand on the owner's
-// photographs of a full-size replica (2026-12-08; its camera solved first: the cuts end on the lip and the rim within a thousandth). Pure.
+// What is cut in our own gate's stone, as on the prop: the maze of plates beside each chevron, traced by hand on the owner's photographs of a full-size replica (2026-12-08), and the
+// long straight cuts. The owner's rules for those: each goes right across what it is cut in, none ends in the middle of the stone; never many at the same place. Pure.
 
 /**
  * The maze's plates, left and right of a chevron: each on the floor (1) or on another plate (2), then its corners, x and y in ten-thousandths of a radius.
@@ -51,25 +51,20 @@ export const PLATES = {
 } as const;
 
 /**
- * The symbol ring's cuts (the owner traced them in red): never straight across it, most going through a sign and on past the ridges, from the lip to the rim; many
- * begin where a ridge ends. Over three panels, again and again round the ring, every other time mirrored: from, to, each how far round (in panels, a ridge at every
- * whole number), how far from the rim to the lip (0 to 1).
+ * The symbol ring's: from the rim to the lip, never the shortest way, most going through a sign and on past the ridges; spread evenly, no three of them near one another. Over
+ * thirteen panels, three times round the ring: where each is at the rim, at the lip (in panels, a ridge at every whole number).
  */
+export const RING_PANELS = 13;
 export const RING_CUTS = [
-  [-1.95, 0.65, -1.37, 1], [-1.44, 1, -0.19, 0], [-1.98, 0, -1.04, 1], [-1.98, 0.8, -1.53, 0.36], [-1.96, 0.55, -0.68, 0], [-1.46, 0.37, -0.67, 0.03], [-1.26, 0, -0.09, 1],
-  [-1.03, 0.98, -0.05, 0.18], [-0.94, 1, -0.05, 0.28], [-0.02, 1, -0.62, 0], [0, 0.98, 1.26, 0], [-0.02, 1, 0.6, 0], [0.05, 0.65, 0.46, 1], [0.7, 1, 0.4, 0], [0, 0, 0.98, 0.69],
-  [0.35, 0, 1.15, 1], [0.79, 1, 1.38, 0.17], [1.09, 0, 1.35, 0.37],
+  [0.65, 1.45], [1.11, -0.44], [1.41, 2.72], [1.85, 0.99], [2.21, 3.7], [2.75, 1.8], [3.42, 4], [4, 5.4], [4.54, 3.07], [5.19, 4.4], [5.76, 6.48], [6.19, 4.81], [6.84, 5.72],
+  [7.14, 8.19], [7.48, 6.78], [7.95, 8.91], [8.4, 7.11], [8.76, 10.34], [9.23, 8.6], [10.06, 11.28], [10.54, 9.34], [11.23, 12.11], [11.69, 10.66], [11.99, 13.12], [12.35, 11.8], [12.98, 13.63],
 ] as const;
 
-/** The frame's, on its plain edge and on its plain band, beside a chevron: from, to, each degrees from it, how far from the middle. (Two on the band line up with two on the edge: one cut, under the comb.) */
-export const FRAME_CUTS = [
-  [-15, 0.9845, -13.34, 0.999], [-13.26, 0.984, -12.1, 0.9985], [-11.3, 0.9835, -10.79, 0.9982], [-10.89, 0.9982, -8.73, 0.9848], [-8.72, 0.9848, -8.45, 0.9925], [-19.1, 0.998, -16.9, 0.984], [6.85, 0.984, 7.3, 0.991], [11.85, 0.9995, 14.25, 0.9841],
-  [16.2, 0.984, 17.9, 0.999], [17.2, 0.999, 19.8, 0.9845], [-13.62, 0.9414, -12.72, 0.9299], [-13.62, 0.9285, -13, 0.9425], [-11.47, 0.943, -6.86, 0.9285], [-10.47, 0.9285, -10, 0.9429], [-10.07, 0.9285, -8.67, 0.9428], [-17.8, 0.9285, -15.9, 0.943],
-  [-19.4, 0.943, -18.3, 0.9285], [6.51, 0.9285, 9.23, 0.941], [8.29, 0.9423, 8.81, 0.9285], [9.41, 0.9285, 11.25, 0.943], [14.19, 0.9411, 15.14, 0.9297], [15.8, 0.9285, 19.3, 0.9425],
-] as const;
-
-/** A shoulder's, left of the chevron and right of it: from, to, each how far along its front edge from the chevron (0 to 1), how far from that edge to its back one. The first of each goes on over the corner cut off it. */
-export const SHOULDER_CUTS = {
-  left: [[0.026, 0.81, 0.323, 0.45], [0.211, 1, 0.048, 0], [0.128, 1, 0.242, 0], [0.084, 0.8, 0.107, 0.17], [0.746, 1, 0.708, 0], [0.572, 0, 0.381, 0.43]],
-  right: [[0.04, 0.91, 0.414, 0.02], [0.324, 1, 0.119, 0.03], [0.253, 1, 0.321, 0.02], [0.619, 1, 0.514, 0]],
+/** The frame's, across its plain band and across its plain edge, some of them where one of the ring's at rest would go on under the scales and the comb: degrees from the chevron, at its inner side, at its outer one. */
+export const FRAME_CUTS = {
+  band: [[7.1, 8.7], [12.6, 11.3], [19.1, 20.3], [-13.6, -15.3], [-9.8, -8.2]],
+  edge: [[8.9, 7.9], [17.5, 16.4], [-17.4, -16.5]],
 } as const;
+
+/** A shoulder's, left of the chevron and right of it, from its front edge to its back one: how far along it each is (0 to 1) at the one, at the other. */
+export const SHOULDER_CUTS = { left: [[0.1, 0.5], [0.36, 0.24], [0.708, 0.746]], right: [[0.42, 0.03], [0.115, 0.324], [0.514, 0.619]] } as const;

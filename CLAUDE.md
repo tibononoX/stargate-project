@@ -655,13 +655,15 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       layout.ts (its measures, solved from the owner's pictures of the show and of a replica, never from anyone's 3D model, the owner's rule: SGN's
                       screenshots only show angles; in radii of its outer edge; what repeats on it, counted on them; `INSIDE`: the opening's inner side, a thin patterned
                       band; never a dark ring between the rim and the water, the owner's rule; the ring hardly sunk in the frame, 2.7 cm under its lip, theirs too), signs.ts (the 40 signs: the DHD's,
-                      redrawn as slim bars with small feet, all as broad and as big as one another; `TURN`: how each lies on the ring), carving.ts (traced on the replica's photographs: the
-                      maze's flat plates beside each chevron, the long straight cuts, never straight across the ring), mesh.ts (a ninth of the frame, drawn nine times; the ring), look.ts (its light),
+                      redrawn as slim bars with small feet, all as broad and as big as one another; `TURN`: how each lies on the ring), carving.ts (the maze's flat plates beside
+                      each chevron, traced on the replica's photographs; the long straight cuts: the owner's rules, no line of it ends in the middle of the stone, never many at the same place:
+                      test/openEnds.ts), mesh.ts (a ninth of the frame, drawn nine times; the ring), texture.ts (its stone: the owner's own values), look.ts (its light, which alone sets how dark its shadows are),
                       glGate3d.ts; PlanetScene's `onSun` tells it where the sun is; test/gate3d.test.ts; it moves by the same motions as the game's gate:
                       features/gate/useGateMoves.ts, which both read; its iris is `BLADES`; the tool dials both by the game's own rules (src/tuner/dialler.ts)
                       src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
-                      edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between; a slanted panel of bars for the symbols)
+                      edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),
+                      Textures.tsx (the texture tool, /tools/textures, its changes kept in the browser; "Copy changes" pasted by the owner become texture.ts's), WorldLight.tsx (a real world's light on the gate)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
                       row's last key the iris's; whole, its main block, or `pad`: rows of eight on a phone), mesh.ts, prints.ts (what is printed

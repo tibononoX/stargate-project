@@ -55,8 +55,12 @@ export const frameAt = through([0.9262, 0.0555], [BAND.outer, RISE.edge]);
 /** The maze beside each chevron, sunk under the frame's face, so far out. */
 export const mazeAt = through([0.908, 0.0415], [0.985, 0.0595]);
 
-/** The collar of plates right round the gate's edge: how far out its floor is, how far from the middle of the gate's depth it goes; only its ends show from in front. */
-export const COLLAR = { floor: 1.0085, wide: 0.047 } as const;
+/**
+ * The rim of plates, a maze, right round the gate's edge, over the middle of its depth. The owner's measures (2026-12-08): as wide as between a chevron's front rails and its
+ * back ones, no wider anywhere, as high as its glass's top. How far out its floor is, how high a plate stands on it (two at most), how far from the middle it
+ * goes; how far along the edge from a chevron's middle it begins, then its plates.
+ */
+export const COLLAR = { floor: 1.0197, tall: 0.0015, wide: 0.0165, from: 0.0425, plates: 0.0555 } as const;
 
 /**
  * How many of each thing goes round a ninth of the gate, or how many degrees one takes, read off the owner's pictures (the show's top
@@ -99,14 +103,17 @@ export const ARM = {
 /** The frame's end beside it, what lies between them the maze; the frame's corner there is cut straight, at this height, as far round as this (degrees). */
 export const CUT = [[0.1181, 0.9851], [0.0716, 0.908]] as const;
 export const CORNER_CUT = { y: 0.9851, to: 9.85 } as const;
-/** The wedge between its arms, from its top, over its fold (it leans back over the gate's edge from there on), to its foot: its outer edge, its lamp's; the corner of the hollow at its crook; where its lamp shines from (y). */
+/**
+ * The wedge between its arms, from its top, over its fold (it leans back over the gate's edge from there on), to its foot: its outer edge, its lamp's; the corner of the
+ * hollow at its crook; where its lamp shines from (y). Below its fold it leans just as the V does, standing a little over it (the owner's request, 2026-12-08).
+ */
 export const WEDGE = {
-  outer: [[0.0502, 1.0265, 0.0645], [0.0402, 1.0008, RISE.wedge], [0.0123, 0.9102, 0.065]],
-  lamp: [[0.0389, 1.0225, 0.0635], [0.031, 1.0005, 0.0745], [0.011, 0.9397, 0.0655]],
-  hollow: [0.0078, 0.92, 0.066],
+  outer: [[0.0502, 1.0265, 0.0645], [0.0402, 1.0008, RISE.wedge], [0.0123, 0.9102, 0.0557]],
+  lamp: [[0.0389, 1.0225, 0.0635], [0.031, 1.0005, 0.0745], [0.011, 0.9397, 0.0606]],
+  hollow: [0.0078, 0.92, 0.0582],
   hot: 0.981,
 } as const;
-/** The shoulder beside it, a thick plate over the frame's edge, its face flat: its front edge straight, from `low` to its tip; its back edge, curved, from its tip to `top`; the corner cut off it towards the wedge, from `end` to `corner`. */
+/** The shoulder beside it, a thick plate over the frame's edge, its face flat: its front edge straight, from `low` to its tip; its back edge, curved, from its tip to `top`; the corner cut off it towards the wedge, from `end` to `corner`; `under`: where its tip, cut back, comes down to the gate's edge. */
 export const SHOULDER = {
   low: [0.0671, 0.9955, 0.067],
   tip: [0.243, 0.9868, 0.064],
@@ -114,6 +121,7 @@ export const SHOULDER = {
   top: [0.0719, 1.0169, 0.067],
   corner: [0.0645, 1.0179, 0.0635],
   end: [0.0555, 1.0016, 0.0606],
+  under: [0.219, 0.9797, 0.047],
 } as const;
 
 /**

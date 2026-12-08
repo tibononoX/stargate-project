@@ -1,9 +1,10 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
 // round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters. One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
-// &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). Nothing is kept.
-import { GLYPHS, type Figure } from '@stargate/shared';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+// &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
+// (Textures.tsx), the only thing it keeps. The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
+import { GLYPHS, WEATHERS, WEATHER_LABELS, type Figure, type WeatherKind } from '@stargate/shared';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import '../../app.css';
 import { walkerAt, walked, type Walker } from '../../lib/character/anim/body.ts';
 import { PersonRenderer } from '../../lib/character/glPerson.ts';
@@ -15,7 +16,7 @@ import { DhdRenderer } from '../../lib/dhd/glDhd.ts';
 import { dhdKeys } from '../../lib/dhd/layout.ts';
 import { panelLight } from '../../lib/dhd/look.ts';
 import { upright } from '../../lib/dhd/mesh.ts';
-import { GateModelRenderer, type Round } from '../../lib/gate3d/glGate3d.ts';
+import { GateModelRenderer, gateMeshes, type Round } from '../../lib/gate3d/glGate3d.ts';
 import { RADIUS } from '../../lib/gate3d/layout.ts';
 import { IRIS, LOCK } from '../../lib/gateMotion.ts';
 import { boardOf } from '../../lib/keyboard/layout.ts';
@@ -24,7 +25,11 @@ import { onBeat } from '../../lib/frameClock.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { useGlCanvas } from '../../features/useGlCanvas.ts';
 import { backMesh, sideMesh } from './gateBack.ts';
-import { before, eyeOf, focalOf, lightFrom, nearer, poseOf, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
+import { before, eyeOf, lightFrom, nearer, poseOf, rayAt, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
+import { stoneAt } from './pick.ts';
+import { WORLDS } from '../gateWorlds.ts';
+import { TexturePanel, useTextures } from './Textures.tsx';
+import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
 import './models.css';
 
 type V3 = [number, number, number];
@@ -58,6 +63,13 @@ const MODELS: Record<ModelName, { label: string; views: readonly { label: string
 const asked = new URLSearchParams(location.search);
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
 const dprNow = () => window.devicePixelRatio || 1;
+/** It was opened for the gate's textures. */
+const TEXTURES = asked.has('textures') || /\/tools\/textures/i.test(location.pathname);
+/** A press that moves less is a click, px. */
+const STILL = 5;
+let madeAround: { side: ReturnType<typeof sideMesh>; back: ReturnType<typeof backMesh> } | null = null;
+/** The gate's side and back, made once. */
+const gateAround = () => (madeAround ??= { side: sideMesh(), back: backMesh() });
 /** The view the address asks for, if it does. */
 const askedView = (): Orbit | null => {
   const [round, lift, far, x, y, z] = (asked.get('eye') ?? '').split(',').map(Number);
@@ -65,16 +77,16 @@ const askedView = (): Orbit | null => {
 };
 const boxOn = ({ width, height }: Stage) => ({ x: 0, y: 0, w: width, h: height });
 
-function Gate({ orbit, stage, from, show }: Shown & { show: GateShow }) {
+function Gate({ orbit, stage, from, show, world }: Shown & { show: GateShow; world: WorldLook | null }) {
   const holder = useRef<HTMLDivElement>(null);
-  const around = useMemo(() => ({ side: sideMesh(), back: backMesh() }), []);
+  const around = gateAround();
   useGlCanvas(
     holder,
     GateModelRenderer.create,
     (r, now) => {
       const o = orbit.current;
-      const round: Round = { ...before(o, stage), px: (RADIUS * focalOf(stage)) / o.far, box: boxOn(stage), ...around };
-      const look = { light: [1, 1, 1] as V3, from: from(o), relief: 0.85, shadow: 0.42, veil: [0, 0, 0, 0] as [number, number, number, number] };
+      const round: Round = { ...before(o, stage), box: boxOn(stage), ...around, behind: world?.behind ?? null };
+      const look = world?.front ?? { light: [1, 1, 1] as V3, from: from(o), relief: 0.85, shadow: 0.55, veil: [0, 0, 0, 0] as [number, number, number, number] };
       r.draw(0, 'floor', dprNow(), { ring: show.ring, lockTop: show.locked ? LOCK.top : 0, lockBottom: show.locked ? LOCK.bottom : 0, iris: show.iris * IRIS.closed, lit: Math.min(8, show.lit), lockLit: show.lit > 8, filled: 0, look }, now, round);
     },
     'model viewer',
@@ -147,8 +159,18 @@ export function ModelViewer() {
   const [gate, setGate] = useState<GateShow>({ lit: number('lit', 0), iris: number('iris', 0), ring: number('ring', 0), locked: asked.has('locked') });
   const [lit, setLit] = useState(asked.has('lit'));
   const [light, setLight] = useState({ round: number('from', -35), up: number('up', 48), along: !asked.has('from') });
+  // A real world's light on the gate: which (none: an even one), its hour, its weather; what it gives.
+  const [world, setWorld] = useState(() => {
+    const i = number('world', -1);
+    const which = i in WORLDS ? i : -1;
+    return { which, hour: which < 0 ? 12 : number('hour', firstHour(which)), weather: (WEATHERS as readonly string[]).includes(asked.get('weather') ?? '') ? (asked.get('weather') as WeatherKind) : ('' as const) } as { which: number; hour: number; weather: WeatherKind | '' };
+  });
+  const [worldLook, setWorldLook] = useState<WorldLook | null>(null);
+  const inWorld = name === 'gate' && world.which >= 0;
   const [spins, setSpins] = useState(asked.has('spins'));
   const [pale, setPale] = useState(asked.has('pale'));
+  const textures = useTextures();
+  const [texturing, setTexturing] = useState(TEXTURES);
   const box = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   useLayoutEffect(() => {
@@ -175,11 +197,16 @@ export function ModelViewer() {
 
   // The hands: one turns, two slide and come nearer.
   const hands = useRef(new Map<number, { x: number; y: number }>());
+  const press = useRef<{ x: number; y: number; still: boolean } | null>(null);
   const { reach, low } = model;
   const move = (e: React.PointerEvent) => {
     const was = hands.current.get(e.pointerId);
     if (!was || !stage) return;
     const to = { x: e.clientX, y: e.clientY };
+    // (A hand that trembles still clicks.)
+    const pressed = press.current;
+    if (pressed?.still && Math.hypot(to.x - pressed.x, to.y - pressed.y) < STILL) return;
+    if (pressed) pressed.still = false;
     const [dx, dy] = [to.x - was.x, to.y - was.y];
     const other = [...hands.current].find(([id]) => id !== e.pointerId)?.[1];
     if (other) {
@@ -189,7 +216,21 @@ export function ModelViewer() {
     else orbit.current = turned(orbit.current, dx, dy, low);
     hands.current.set(e.pointerId, to);
   };
-  const lift = (e: React.PointerEvent) => hands.current.delete(e.pointerId);
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    press.current = { x: e.clientX, y: e.clientY, still: hands.current.size === 0 && e.button === 0 };
+    hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  };
+  // A click on the gate, its textures open: what is there.
+  const lift = (e: React.PointerEvent<HTMLDivElement>) => {
+    const clicked = hands.current.delete(e.pointerId) && e.type === 'pointerup' && press.current?.still;
+    press.current = null;
+    if (!clicked || !texturing || name !== 'gate' || !stage) return;
+    const at = e.currentTarget.getBoundingClientRect();
+    const { from: eye, way } = rayAt(orbit.current, stage, e.clientX - at.left, e.clientY - at.top);
+    const { sector, ring } = gateMeshes();
+    textures.pick(stoneAt({ from: [eye[0] / RADIUS, eye[1] / RADIUS, eye[2] / RADIUS], way }, { sector, ring, ...gateAround() }, gate.ring, gate.iris > 0.5));
+  };
   // (Not passive: the page doesn't zoom or scroll with it.)
   useEffect(() => {
     const el = box.current!;
@@ -230,8 +271,9 @@ export function ModelViewer() {
   );
   return (
     <div className="models">
-      <div className="models-stage" ref={box} data-pale={pale || undefined} tabIndex={0} role="application" aria-label={`${model.label}, in 3D: the arrows turn it, + and - come nearer and go back`} onKeyDown={keys} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={(e) => e.preventDefault()}>
-        {shown && name === 'gate' && <Gate {...shown} show={gate} />}
+      <div className="models-stage" ref={box} data-pale={pale || undefined} tabIndex={0} role="application" aria-label={`${model.label}, in 3D: the arrows turn it, + and - come nearer and go back`} onKeyDown={keys} onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={(e) => e.preventDefault()}>
+        {shown && name === 'gate' && <Gate {...shown} show={gate} world={inWorld ? worldLook : null} />}
+        {inWorld && <WorldLight world={world.which} hour={world.hour} weather={world.weather} lit={gate.lit} tell={setWorldLook} />}
         {shown && name === 'dhd' && <Dhd {...shown} lit={lit} />}
         {shown && name === 'keyboard' && <Keyboard {...shown} lit={lit} />}
         {shown && (name === 'man' || name === 'woman') && <Person key={name} {...shown} figure={name} />}
@@ -248,6 +290,44 @@ export function ModelViewer() {
             ))}
           </select>
         </label>
+        <fieldset>
+          <legend>The light</legend>
+          {name === 'gate' && (
+            <select aria-label="The light" value={world.which} onChange={(e) => setWorld({ ...world, which: Number(e.target.value), hour: Number(e.target.value) < 0 ? 12 : firstHour(Number(e.target.value)) })}>
+              <option value={-1}>An even light</option>
+              {WORLDS.map((label, i) => (
+                <option key={label} value={i}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+          {inWorld && world.which < WORLDS.length - 1 && (
+            <>
+              {slider(`Hour: ${Math.floor(world.hour)}:${String(Math.floor((world.hour % 1) * 60)).padStart(2, '0')}`, world.hour, [0, 24, 0.1], (v) => setWorld({ ...world, hour: v }))}
+              <label>
+                Weather
+                <select value={world.weather} onChange={(e) => setWorld({ ...world, weather: e.target.value as WeatherKind | '' })}>
+                  <option value="">Its own</option>
+                  {WEATHERS.map((w) => (
+                    <option key={w} value={w}>
+                      {WEATHER_LABELS[w]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {!inWorld && slider(`From ${Math.abs(light.round)}° ${light.round < 0 ? 'left' : 'right'}`, light.round, [-180, 180, 1], (v) => setLight({ ...light, round: v }))}
+          {!inWorld && slider(`${light.up}° up`, light.up, [-20, 90, 1], (v) => setLight({ ...light, up: v }))}
+          {!inWorld && box_('It goes along with you', light.along, (v) => setLight({ ...light, along: v }))}
+        </fieldset>
+        {name === 'gate' && (
+          <details className="models-textures" open={texturing} onToggle={(e) => setTexturing(e.currentTarget.open)}>
+            <summary>Textures</summary>
+            <TexturePanel textures={textures} />
+          </details>
+        )}
         <fieldset>
           <legend>Seen</legend>
           <div className="models-views">
@@ -269,12 +349,6 @@ export function ModelViewer() {
           </fieldset>
         )}
         {(name === 'dhd' || name === 'keyboard') && box_('Lit', lit, setLit)}
-        <fieldset>
-          <legend>The light</legend>
-          {slider(`From ${Math.abs(light.round)}° ${light.round < 0 ? 'left' : 'right'}`, light.round, [-180, 180, 1], (v) => setLight({ ...light, round: v }))}
-          {slider(`${light.up}° up`, light.up, [-20, 90, 1], (v) => setLight({ ...light, up: v }))}
-          {box_('It goes along with you', light.along, (v) => setLight({ ...light, along: v }))}
-        </fieldset>
         {box_('On a pale background', pale, setPale)}
         <p>Drag to turn it, right-drag (or two fingers) to slide it, the wheel (or a pinch) to come nearer.</p>
       </form>

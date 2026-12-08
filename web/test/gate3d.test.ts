@@ -4,15 +4,16 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
-import { PLATES, RING_CUTS } from '../src/lib/gate3d/carving.ts';
+import { FRAME_CUTS, PLATES, RING_CUTS, RING_PANELS } from '../src/lib/gate3d/carving.ts';
 import { gateMeshes, lightOn, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, BLADES, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
+import { ARM, BAND, BLADES, COLLAR, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
 import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { LETTERS, SIGNS, SIZE, grown, signBox, signOf } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { RING_METRES, VIEW } from '../src/lib/mount.ts';
 import { SHUTS, WHEN, type Passage } from '../src/lib/vortex.ts';
+import { openEnds, turnedMesh, type View } from './openEnds.ts';
 
 /** Metres a unit of today's drawing. */
 const UNIT = RING_METRES / 756;
@@ -144,11 +145,11 @@ describe("the gate's shape", () => {
   });
 
   it("is carved as the replica is: the ring's cuts never straight across it, the maze of plates cut clean", () => {
-    for (const [u0, v0, u1, v1] of RING_CUTS) {
-      for (const v of [v0, v1]) expect(v >= 0 && v <= 1).toBe(true);
+    expect(SYMBOLS % RING_PANELS).toBe(0);
+    for (const [u0, u1] of RING_CUTS) {
       // (How far it leans from straight across, as it crosses the ring.)
       const across = Math.abs(u1 - u0) * ((2 * Math.PI) / SYMBOLS) * 0.869;
-      expect(Math.atan2(across, Math.abs(v1 - v0) * (BAND.lip - BAND.rim)) / DEG).toBeGreaterThan(20);
+      expect(Math.atan2(across, BAND.lip - BAND.rim) / DEG).toBeGreaterThan(20);
     }
     for (const list of [PLATES.left, PLATES.right])
       for (const [level, ...xy] of list as readonly (readonly number[])[]) {
@@ -165,6 +166,37 @@ describe("the gate's shape", () => {
           expect(y).toBeGreaterThan(CUT[1][1] - 0.001);
         }
       }
+  });
+
+  it("has no line that ends in the middle of the stone (the owner's rule)", () => {
+    const front: View = (x, y, z) => [x, y, z];
+    const ninths = Array.from({ length: 9 }, (_, i) => turnedMesh(sector, i));
+    expect(openEnds(sector, [ring, ...ninths], front, [ring, ...ninths.slice(1)])).toEqual([]);
+    expect(openEnds(ring, [ring, ...ninths], front, ninths)).toEqual([]);
+    // (It does see one: a cut that stops short of the lip.)
+    const short = { ...ring, lines: new Float32Array([0.05, 0.84, 0.03, 0.87, ringAt(0.84), -0.00045, 0.46, 0.1, ringAt(0.87)]), count: 1 };
+    expect(openEnds(short, [ring, ...ninths], front).length).toBeGreaterThan(0);
+  });
+
+  it("never has many cuts at the same place (the owner's rule): no three within 8 cm on the ring, a screw never cut through", () => {
+    const [reach, step] = [0.024, (2 * Math.PI) / SYMBOLS];
+    const at = (r: number, u: number): P => [r * Math.sin(u * step), r * Math.cos(u * step)];
+    const cuts = [-RING_PANELS, 0, RING_PANELS].flatMap((t) => RING_CUTS.map(([u0, u1]) => [at(BAND.rim, u0 + t), at(BAND.lip, u1 + t)] as const));
+    const within = ([px, py]: P, [[x0, y0], [x1, y1]]: readonly [P, P]) => {
+      const [dx, dy, long] = [x1 - x0, y1 - y0, Math.hypot(x1 - x0, y1 - y0)];
+      const along = ((px - x0) * dx + (py - y0) * dy) / long;
+      const half = Math.sqrt(Math.max(0, reach ** 2 - (px - x0) ** 2 - (py - y0) ** 2 + along ** 2));
+      return Math.max(0, Math.min(long, along + half) - Math.max(0, along - half));
+    };
+    for (let u = 0; u < RING_PANELS; u += 0.1) for (const r of [0.83, 0.85, 0.87, 0.89, 0.908]) expect(cuts.reduce((sum, c) => sum + within(at(r, u), c), 0) / (2 * reach), `${u}, ${r}`).toBeLessThan(2.1);
+    const screws = [...SCREWS.after, ...SCREWS.before.map((a) => -a)];
+    for (const [a0, a1] of FRAME_CUTS.edge) for (const a of screws) expect(Math.abs((a0 + a1) / 2 - a)).toBeGreaterThan(1);
+  });
+
+  it("has the maze round its edge between a chevron's rails, as high as its glass, and its wedge leaning as its V does (the owner's requests)", () => {
+    expect(COLLAR.floor + 2 * COLLAR.tall).toBeCloseTo(WEDGE.lamp[0][1], 2);
+    const lean = ([[, y0, z0], [, y1, z1]]: readonly [readonly [number, number, number], readonly [number, number, number]]) => Math.atan2(z0 - z1, y0 - y1) / DEG;
+    expect(Math.abs(lean([WEDGE.outer[1], WEDGE.outer[2]]) - lean(ARM.ridge))).toBeLessThan(2);
   });
 
   it("has the prop's patterns, whole all the way round", () => {
@@ -201,12 +233,12 @@ describe("the gate's shape", () => {
   });
 
   it("has a lamp and slats in each chevron; its opening's inner side is a thin band, the water in its middle, all else in front of it (no dark ring there: the owner's rule)", () => {
-    const parts = corners(sector).map((c) => c[9]! % 10);
+    const parts = corners(sector).map((c) => c[7]! % 10);
     for (const part of [PART.lamp, PART.slat]) expect(parts).toContain(part);
     expect(RISE.inside * RADIUS).toBeLessThan(0.05);
     for (const m of [sector, ring])
       for (const c of corners(m)) {
-        const inside = c[9] === PART.wall && c[10] === 1;
+        const inside = c[7] === PART.wall && c[8] === 1;
         if (inside) {
           expect(Math.abs(c[2]!)).toBeLessThanOrEqual(RISE.inside + 1e-6);
           expect(Math.hypot(c[0]!, c[1]!)).toBeLessThan(BAND.opening + 0.002);
@@ -224,7 +256,7 @@ describe("the gate's shape", () => {
 
 describe('the gate moving', () => {
   const { sector, blade } = gateMeshes();
-  const parts = Array.from({ length: sector.corners.length / CORNER }, (_, i) => sector.corners[i * CORNER + 9]!);
+  const parts = Array.from({ length: sector.corners.length / CORNER }, (_, i) => sector.corners[i * CORNER + 7]!);
 
   it('slides the top chevron as today: its V in over the symbol, short of the rim, its wedge out a little', () => {
     expect(slidOf({ lockTop: 0, lockBottom: 0 }).every((v) => v === 0 || Object.is(v, -0))).toBe(true);

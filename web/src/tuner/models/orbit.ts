@@ -20,6 +20,13 @@ export function eyeOf({ round, lift, far, at }: Orbit): { eye: V3; right: V3; up
   return { eye: plus(at, back, far), right: [c, 0, -s], up: [-s * t, d, -c * t], back };
 }
 
+/** The line from the eye through a px of the stage: from where, which way. */
+export function rayAt(o: Orbit, stage: Stage, x: number, y: number): { from: V3; way: V3 } {
+  const { eye, right, up, back } = eyeOf(o);
+  const way = plus(plus(plus([0, 0, 0], back, -focalOf(stage)), right, x - stage.width / 2), up, stage.height / 2 - y);
+  return { from: eye, way: plus([0, 0, 0], way, 1 / Math.sqrt(dot(way, way))) };
+}
+
 /** How many px a metre is at one metre off. */
 export const focalOf = ({ width, height }: Stage) => 1.45 * Math.min(height, width * 0.95);
 

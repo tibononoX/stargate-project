@@ -7,7 +7,7 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
 ## What was chosen (the owner, 2026-12-07)
 
 - **The show's gate, in the new DHD's style** ("Get the colors and details in line with the new DHD, and show accurate"; first proposed: today's
-  colours and black lines): cool, dark slate, paler steel on the chevrons, worn bright edges, flat tones, straight-cut patches of patina, never
+  colours and black lines): cool, dark slate, paler steel on the chevrons, worn bright edges, flat tones, straight-cut patches of patina (grey since 2026-12-08), never
   marbled; the lamps red-orange round a yellow heart.
 - **Its proportions are their pictures'** ("measure the references I gave you"). Two of them solved at once: both cameras and the gate's shape, from
   its circles, the ridges between its symbols (a 39th of a turn apart) and its chevrons; they agree within a pixel or two
@@ -37,6 +37,15 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   lies 2.7 cm under the frame's lip and 3.3 cm under the rim's edge, 3.2 and 1.8 cm further out than it was; the lip is 2.5 cm further out; the scales lean about 34°, not 50;
   the V's foot floats 1.3 cm over the signs; the maze is 1.3 to 3 cm deep, not 7.
 - **Its edge and its back are their own shapes** ("chevrons should be separated at the top", the back one dark; "the part replacing the back of the ring slanted, not just mirrored"): see phase 3.
+- **Its lines** (their fifth round, 2026-12-08): none ends in the middle of the stone, anywhere, and never many at the same place ("keep 4 out of 7", "NO LINES end up ABRUPTLY", "avoid crowded
+  lines"). Each straight cut goes right across what it is cut in; the traced ones were laid out again by a search that keeps any three apart (`carving.ts` `RING_CUTS`, 26 over a third of the
+  ring), some going on over the frame, the shoulders and the outer side (`gateBack.ts` `EDGE_CUTS`). The ridges between symbols go from the rim to the lip; the V has no scratches.
+  `web/test/openEnds.ts` looks at every line's ends on the front, the side and the back.
+- **The maze round its edge** is as wide as between a chevron's front and back rails and as high as its glass (`COLLAR`); **the wedge leans as the V does** (`WEDGE`).
+- **Its stone is the owner's own**, set with the texture tool they asked for and copied out (`lib/gate3d/texture.ts`): dark grey, hardly coloured, its patina three greys hardly apart (no coloured
+  patches), a fine grain, thin dark cuts; its back of the same stone as its front; its unlit lamps dull. **How dark its shadows are is the scene's light's alone** (`look.ts`), not a setting.
+- **The texture tool** (/tools/textures, the 3D model viewer's Textures; `src/tuner/models/`): a click on a part brings up its colour; sliders; undo, hold to see how it was, "Copy changes" to
+  paste to whoever makes them the gate's own. The gate is lit evenly, or as on a real world at an hour and in a weather picked (`WorldLight.tsx`): its scene in a corner, its light on the gate.
 - **Never a dark ring, nor a dark space, between the rim and the water**, nor inside the idle gate (the owner, twice); the water and the iris come right up to the rim.
   The opening's inner side is a thin band (9 cm deep, the water in its middle), patterned as they asked: two lips, a channel between them, a rail in
   uneven bars, blocks across it, notches: our own design (`layout.ts` `INSIDE`). Open, what is behind the water goes (`look.ts` `filledAt`).
@@ -91,7 +100,7 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 3. **It belongs to the place**: both suns apart, the aurora, its shadow on the ground, its own lights on its stone, the characters through and behind
    it. Its back and its side are made already (2026-12-08, `src/tuner/models/gateBack.ts`, `backCarving.ts`), for the model viewer, the only thing that shows them: the game sees the gate from in front.
    Measured on the owner's pictures of the replica (kept outside the repo, with the session's notes). Along the edge each chevron is two, one behind the other: the front one's red glass as far as
-   the middle, the back one's dark slab, each between its own rails; a pair of shoulder blocks beside them, the collar of plates between, right round. The back is black and grey, without symbols,
+   the middle, the back one's dark slab, each between its own rails; a pair of shoulder blocks beside them, the collar of plates between, right round. The back is of the front's stone, without symbols,
    scales or lamps: the same comb, arches and rim, and between them a slanted panel that bends twice on its way down: five bars each side of a chevron, each with a plate at its head and at
    its foot and two thin ridges before it, a framed triangle beside the maze, and halfway to the next chevron two framed plates, slanted rails and a broad piece whose round head is under a hood.
 4. **The switch**: for everyone; what is clicked on it (stepping through, a ripple where one presses, the shut iris stopping both); the SVG art, `gateRaster.tsx` and their credit on /legal go, with docs/GL_PLAN.md phase 4 (a still picture

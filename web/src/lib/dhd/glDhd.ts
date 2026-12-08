@@ -1,10 +1,10 @@
-// The DHD drawn by the graphics card (docs/DHD_PLAN.md; WebGL2 only): a layer of the scene's canvas, dark bronze in flat,
-// crisp tones; arcs engraved in the dish, straight-cut patches of blue, violet and ochre on the keys (never marbled, the owner's
-// rule), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts), as in the owner's picture of them: a dialled key's
+// The DHD drawn by the graphics card (docs/DHD_PLAN.md; WebGL2 only): a layer of the scene's canvas, the gate's dark stone, a little browner
+// (the owner's request, 2026-12-08), in flat, crisp tones, of the same grain; arcs engraved in the dish, straight-cut patches hardly apart on the keys (never marbled, never coloured, the
+// owner's rules), raised symbols. Its lights bloom with the scene's (lib/glBloom.ts), as in the owner's picture of them: a dialled key's
 // edge a thin line of copper, its symbol pale and warm, the rest of it as it was; the next one to press the same in blue; the
 // dome red-orange round a yellow heart, its light on what is round it. Drawn again only when something of it changes: a key going down, a light coming
 // up, the hour.
-import { Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
+import { SPANGLE_GLSL, Samples, freeMesh, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { HEAD, KEY_PRESS, MAX_KEYS, OVAL, type DhdKey } from './layout.ts';
@@ -95,6 +95,14 @@ float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 // A line's cover: so far from its middle, half as wide.
 float line(float far, float half_) { float f = max(fwidth(far), 1e-5); return 1.0 - smoothstep(half_ - 0.5 * f, half_ + 0.5 * f, abs(far)); }
 float past(float v, float edge) { float f = max(fwidth(v), 1e-5); return smoothstep(edge - 0.5 * f, edge + 0.5 * f, v); }
+${SPANGLE_GLSL}
+// The stone's grain, the gate's: patches of 2 cm, laid on what looks this way from above, from the side or from in front.
+float grain(vec3 n) {
+  vec3 a = abs(n);
+  vec2 q = (a.y > max(a.x, a.z) ? v_at.xz : a.x > a.z ? v_at.zy : v_at.xy) * 50.0;
+  float w = length(fwidth(q));
+  return 1.0 + 0.08 * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
+}
 // The engraved arcs: circles that cross the dish.
 float arc(vec2 p, vec2 c, float r) { return line(length(p - c) - r, 0.0017); }
 
@@ -126,6 +134,7 @@ void main() {
   float symbol = 0.0;
   // How much of the light side's tone.
   float tone = past(lit, 0.42);
+  float grained = grain(n);
 
   if (v_part == ${PART.key} || v_part == ${PART.bevel}) {
     vec4 k = u_keys[v_key];
@@ -137,19 +146,19 @@ void main() {
     vec2 right = vec2(co, s);
     float middle = 0.5 * (place.z + place.w);
     vec2 q = vec2(dot(p, right), middle - dot(p, outward));
-    // The patina: bronze, then up to three straight-cut patches.
-    c = mix(vec3(0.27, 0.225, 0.185), vec3(0.315, 0.26, 0.205), hash(seed));
+    // The patina: one key hardly unlike the next, up to three straight-cut patches, as faint.
+    c = mix(vec3(0.238, 0.219, 0.201), vec3(0.262, 0.24, 0.219), hash(seed)) * grained;
     float f = 0.5 * (fwidth(q.x) + fwidth(q.y));
     for (int i = 0; i < 3; i++) {
       float h = seed + float(i) * 11.3;
       float a = hash(h + 0.1) * 6.2832;
       float side = dot(q, vec2(cos(a), sin(a)));
       float which = hash(h + 0.3);
-      vec3 patch_ = which < 0.36 ? vec3(0.17, 0.215, 0.36) : which < 0.64 ? vec3(0.255, 0.185, 0.335) : vec3(0.46, 0.33, 0.15);
-      c = mix(c, patch_, 0.62 * smoothstep(-f, f, side - 0.012 - 0.03 * hash(h + 0.5)));
+      vec3 patch_ = which < 0.36 ? vec3(0.93, 0.94, 0.955) : which < 0.64 ? vec3(0.965, 0.95, 0.94) : vec3(1.06, 1.05, 1.03);
+      c *= mix(vec3(1.0), patch_, smoothstep(-f, f, side - 0.012 - 0.03 * hash(h + 0.5)));
     }
     if (v_part == ${PART.bevel}) {
-      c = mix(vec3(0.11, 0.092, 0.08), vec3(0.6, 0.48, 0.35), smoothstep(0.3, 0.95, lit));
+      c = mix(vec3(0.097, 0.09, 0.084), vec3(0.519, 0.467, 0.412), smoothstep(0.3, 0.95, lit));
       c *= 1.0 - max(k.x, k.y);
       glow = mix(COPPER, PEACH, 0.35 * past(lit, 0.6)) * k.x + mix(BLUE * 0.8, ICE, 0.35 * past(lit, 0.6)) * k.y;
       halo = 0.35 * (ORANGE * k.x + BLUE * k.y);
@@ -172,10 +181,10 @@ void main() {
       vec2 atUnder = (cell + clamp(under, 0.02, 0.98)) / grid;
       float ink = smoothstep(0.3, 0.7, texture(u_symbols, at).r);
       float dark = smoothstep(0.3, 0.7, texture(u_symbols, atUnder).r);
-      c *= 1.0 + 0.16 * hash(seed + 5.0);
+      c *= 1.0 + 0.07 * hash(seed + 5.0);
       c = mix(c, c * 1.45 + 0.03, k.w);
       c = mix(c, vec3(0.06, 0.05, 0.05), 0.75 * dark * (1.0 - 0.8 * on));
-      c = mix(c, mix(vec3(0.8, 0.69, 0.5), vec3(0.95, 0.88, 0.72), k.w), ink);
+      c = mix(c, mix(vec3(0.709, 0.662, 0.581), vec3(0.868, 0.838, 0.769), k.w), ink);
       c = mix(c, c * 1.5, 0.6 * frame * (1.0 - ink));
       float bright = max(ink, frame);
       symbol = ink;
@@ -185,37 +194,37 @@ void main() {
     }
     tone = 1.0;
   } else if (v_part == ${PART.dish}) {
-    c = vec3(0.21, 0.172, 0.145);
+    c = vec3(0.184, 0.168, 0.156) * grained;
     float lines = max(max(arc(p, vec2(-0.575, -0.03), 0.085), arc(p, vec2(-0.3, 0.62), 0.6)), max(arc(p, vec2(-0.98, 0.42), 0.56), arc(p, vec2(-0.2, -0.95), 0.62)));
     lines = max(lines, max(max(arc(p, vec2(0.18, 0.78), 0.82), arc(p, vec2(1.22, 0.62), 0.86)), max(arc(p, vec2(0.31, 0.02), 0.215), arc(p, vec2(0.9, -0.5), 0.6))));
-    c = mix(c, vec3(0.66, 0.54, 0.37), 0.8 * lines);
+    c = mix(c, vec3(0.573, 0.522, 0.449), 0.8 * lines);
     // The shade the dial and the rim make on it.
     float r = length(p);
     c *= 1.0 - 0.45 * (1.0 - past(r, 0.438));
     tone = past(lit, 0.7);
   } else if (v_part == ${PART.rim}) {
-    c = vec3(0.245, 0.2, 0.165);
+    c = vec3(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.
     vec2 oval = p / vec2(${OVAL.rim.across.toFixed(3)}, p.y > 0.0 ? ${OVAL.rim.front.toFixed(3)} : ${OVAL.rim.back.toFixed(3)});
     float at0 = 0.55 * (atan(-oval.x, oval.y) + 0.16 * dot(normalize(p), n.xz));
     float strokes = max(max(line(at0 + 0.1, 0.0016), line(at0 + 0.14, 0.0016)), max(line(at0 + 0.21, 0.0016), line(at0 - 0.17, 0.0016)));
     strokes = max(strokes, max(max(line(at0 - 0.23, 0.0016), line(at0 - 0.86, 0.0016)), max(line(at0 + 0.84, 0.0016), line(at0 + 0.9, 0.0016))));
-    c = mix(c, vec3(0.56, 0.45, 0.31), 0.6 * strokes);
+    c = mix(c, vec3(0.484, 0.437, 0.377), 0.6 * strokes);
     tone = past(lit, 0.5);
     body = c;
     // The light along its top: one crisp band, a narrower one in it.
-    c = mix(c, vec3(0.42, 0.34, 0.262), past(shine, 0.94));
-    c = mix(c, vec3(0.74, 0.63, 0.48), past(shine, 0.985));
+    c = mix(c, vec3(0.365, 0.331, 0.298), past(shine, 0.94));
+    c = mix(c, vec3(0.654, 0.607, 0.543), past(shine, 0.985));
     // The small pattern round its foot: a band of close-set cuts, outside and below.
     float outside = dot(normalize(p), n.xz);
     float low = past(outside, 0.0) * (1.0 - past(n.y, 0.02)) * step(v_at.y, 0.05);
     float round_ = atan(-oval.x, oval.y) * 22.0;
     float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));
     float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(round_));
-    c = mix(c, vec3(0.1, 0.084, 0.072), low * (0.35 + 0.5 * cut * fine));
-    c = mix(c, vec3(0.1, 0.084, 0.072), 0.8 * line(n.y - 0.02, 0.03) * past(outside, 0.0) * step(v_at.y, 0.05));
+    c = mix(c, vec3(0.088, 0.082, 0.076), low * (0.35 + 0.5 * cut * fine));
+    c = mix(c, vec3(0.088, 0.082, 0.076), 0.8 * line(n.y - 0.02, 0.03) * past(outside, 0.0) * step(v_at.y, 0.05));
   } else if (v_part == ${PART.leg}) {
-    c = vec3(0.215, 0.174, 0.144);
+    c = vec3(0.188, 0.17, 0.157);
     // Curves engraved round it: where leaning planes cut it, its own.
     float id = float(v_key);
     float tall = -dot(v_at, UP);
@@ -225,39 +234,39 @@ void main() {
     float lean2 = dot(flat_.xz, vec2(sin(way * 1.7), cos(way * 1.7)));
     float lines = max(line(tall - ${(STANDS * 0.72).toFixed(3)} + 1.5 * lean1 - 0.1 * hash(id), 0.0024), line(tall - ${(STANDS * 0.58).toFixed(3)} - 1.9 * lean2, 0.0024));
     lines = max(lines, line(tall - ${(STANDS * 0.8).toFixed(3)} - 0.9 * lean2 + 0.06, 0.0024));
-    c = mix(c, vec3(0.3, 0.24, 0.185), past(lit, 0.55));
-    c = mix(c, vec3(0.7, 0.57, 0.38), 0.75 * lines);
+    c = mix(c, vec3(0.26, 0.234, 0.211), past(lit, 0.55)) * grained;
+    c = mix(c, vec3(0.607, 0.551, 0.47), 0.75 * lines);
     // Under the dish's shadow, a crisp edge to it.
     c *= 1.0 - 0.42 * (1.0 - past(tall + 0.12 * flat_.x, ${(STANDS * 0.5).toFixed(3)}));
     c *= 1.0 - 0.45 * past(tall, ${(STANDS - 0.012).toFixed(3)});
     tone = past(lit, 0.2);
   } else if (v_part == ${PART.core}) {
     float tall = -dot(v_at, UP);
-    c = mix(vec3(0.055, 0.047, 0.042), vec3(0.12, 0.1, 0.085), line(fract(tall * 26.0) - 0.5, 0.18));
+    c = mix(vec3(0.049, 0.046, 0.043), vec3(0.106, 0.097, 0.091), line(fract(tall * 26.0) - 0.5, 0.18));
   } else if (v_part == ${PART.under}) {
-    c = vec3(0.06, 0.051, 0.045);
+    c = vec3(0.053, 0.05, 0.047);
   } else if (v_part == ${PART.dial}) {
     // Its top nearly black between the keys, a lighter edge, dark walls.
-    c = n.y > 0.97 ? vec3(0.055, 0.05, 0.048) : n.y > 0.3 ? vec3(0.27, 0.225, 0.175) : vec3(0.085, 0.074, 0.067);
+    c = n.y > 0.97 ? vec3(0.05, 0.048, 0.047) : n.y > 0.3 ? vec3(0.237, 0.218, 0.197) : vec3(0.076, 0.072, 0.069);
     tone = 1.0;
   } else if (v_part == ${PART.collar}) {
     // The pleats: nearly black, each with a side to the light (with the light behind it, to the open sky: never one flat black).
-    c = mix(vec3(0.045, 0.04, 0.038), vec3(0.15, 0.127, 0.11), step(0.26, max(lit, 0.6 * dot(n, vec3(-0.696, 0.398, 0.597)))));
-    c = mix(c, vec3(0.28, 0.235, 0.19), step(0.5, lit));
-    c = mix(c, vec3(0.42, 0.35, 0.275), step(0.86, lit));
+    c = mix(vec3(0.041, 0.039, 0.038), vec3(0.133, 0.123, 0.116), step(0.26, max(lit, 0.6 * dot(n, vec3(-0.696, 0.398, 0.597)))));
+    c = mix(c, vec3(0.247, 0.228, 0.208), step(0.5, lit));
+    c = mix(c, vec3(0.369, 0.339, 0.307), step(0.86, lit));
     tone = 1.0;
   } else if (v_part == ${PART.band}) {
     // The band and its teeth, a dark line where the dome goes in; lit by the dome, blue when it is the next thing to press.
-    c = mix(vec3(0.05, 0.043, 0.04), vec3(0.4, 0.34, 0.275), past(length(p), ${(0.1163).toFixed(4)}));
+    c = mix(vec3(0.045, 0.042, 0.04), vec3(0.354, 0.329, 0.301), past(length(p), ${(0.1163).toFixed(4)}));
     tone = 1.0;
     glow = 0.85 * BLUE * u_dome.w;
     halo = 0.4 * glow;
   } else {
     // The dome: red stone, a band of light and the window's shine on it; lit, red-orange round the lamp in it, seen through it.
     float up = clamp(n.y, 0.0, 1.0);
-    c = mix(vec3(0.27, 0.075, 0.06), vec3(0.42, 0.115, 0.085), past(lit, 0.45));
-    c = mix(c, vec3(0.52, 0.16, 0.115), past(lit, 0.88));
-    c = mix(c, vec3(0.86, 0.55, 0.47), 0.75 * past(shine, 0.9935));
+    c = mix(vec3(0.243, 0.079, 0.066), vec3(0.373, 0.122, 0.096), past(lit, 0.45));
+    c = mix(c, vec3(0.464, 0.167, 0.128), past(lit, 0.88));
+    c = mix(c, vec3(0.8, 0.545, 0.478), 0.75 * past(shine, 0.9935));
     c *= 1.0 + 0.2 * u_dome.z;
     float off = length(cross(LAMP - v_at, eye)) / ${HEAD.dome.toFixed(3)};
     vec3 ember = mix(vec3(0.4, 0.05, 0.018), vec3(0.72, 0.17, 0.04), 1.0 - smoothstep(0.1, 0.75, off));

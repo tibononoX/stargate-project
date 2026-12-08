@@ -123,3 +123,24 @@ export class Samples {
     this.made = null;
   }
 }
+
+/** The grain of the gate's stone and the DHD's (its `hash` is theirs). */
+export const SPANGLE_GLSL = `// Little patches cut straight, each its own tone, as on galvanised steel: 0 to 1; w: how much of one a pixel is.
+float spangle(vec2 p, float w) {
+  vec2 c = floor(p);
+  vec2 near = vec2(9.0);
+  vec2 tone = vec2(0.5);
+  for (int i = 0; i < 9; i++) {
+    vec2 g = c + vec2(float(i % 3), float(i / 3)) - 1.0;
+    float h = hash(g.x * 1.31 + g.y * 17.17);
+    float d = length(g + vec2(h, hash(h * 61.7 + 0.3)) - p);
+    if (d < near.x) {
+      near = vec2(d, near.x);
+      tone = vec2(h, tone.x);
+    } else if (d < near.y) {
+      near.y = d;
+      tone.y = h;
+    }
+  }
+  return mix(0.5 * (tone.x + tone.y), tone.x, smoothstep(0.0, 1.4 * w, near.y - near.x));
+}`;

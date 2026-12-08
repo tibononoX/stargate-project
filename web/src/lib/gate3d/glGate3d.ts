@@ -4,7 +4,7 @@
 // it changes.
 import { eyeOf, type Eye, type Footing } from '../character/ground.ts';
 import { centreOf } from '../gateShine.ts';
-import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
+import { EYE_GLSL, SPANGLE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type Program, type ProgramRef } from '../glProgram.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 import { IRIS } from '../gateMotion.ts';
@@ -14,6 +14,7 @@ import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SHUTTING, SYMBOLS, WEDG
 import { Lamps, litSectors, type GateLook } from './look.ts';
 import { CORNER, LINE, LIT, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
 import { LETTERS } from './signs.ts';
+import { STONE_NAMES, textureNow } from './texture.ts';
 
 /** How much its lit chevrons give off for the bloom. */
 const BLOOM = 0.8;
@@ -36,9 +37,12 @@ vec4 placed(vec3 p) { return seen(u_place * vec4(p * ${f(RADIUS, 3)}, 1.0)); }`;
 const VS = `#version 300 es
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
-layout(location = 2) in vec3 a_color;
-layout(location = 3) in vec2 a_part;
+// What it is made of, its part, its number.
+layout(location = 2) in vec3 a_what;
 uniform vec3 u_from;
+// The colours it is made of, its front's, then its back's (texture.ts); where those of what is drawn now begin.
+uniform vec3 u_stone[${2 * STONE_NAMES.length}];
+uniform int u_first;
 // How far the iris's blades have swung in; how much it bulges (shut, it lies flatter); how far the gaps in its star have opened.
 uniform vec2 u_swung;
 uniform float u_bulge;
@@ -47,11 +51,14 @@ ${PLACE_GLSL}
 vec2 swung(vec2 p) { return vec2(p.x * u_swung.x + p.y * u_swung.y, p.y * u_swung.x - p.x * u_swung.y); }
 out vec3 v_at;
 out vec2 v_own;
+// Where it is on the face it is on.
+out vec2 v_grain;
 flat out vec3 v_color;
 out vec3 v_out;
 flat out ivec2 v_part;
 void main() {
-  v_part = ivec2(floor(a_part + 0.5));
+  ivec3 what = ivec3(floor(a_what + 0.5));
+  v_part = what.yz;
   int moves = v_part.x / 10;
   v_part.x -= moves * 10;
   bool blade = v_part.x >= ${PART.blade};
@@ -64,7 +71,10 @@ void main() {
   if (v_part.x == ${PART.cast}) at.xy -= u_from.xy / u_from.z * a_out.z * (v_part.y == 0 ? u_bulge : 1.0);
   v_at = at;
   v_own = a_at.xy;
-  v_color = a_color;
+  v_color = u_stone[u_first + what.x];
+  // (On a wall that looks out of the middle or at it: how far round; on one across that: how far out.)
+  float far = length(a_at.xy);
+  v_grain = abs(a_out.z) > 0.5 ? a_at.xy : vec2(abs(dot(a_at.xy, a_out.xy)) > 0.6 * far ? atan(a_at.x, a_at.y) * far : far, a_at.z);
   v_out = vec3(turned(v_part.x == ${PART.edge} ? swung(a_out.xy) : a_out.xy) * (blade ? u_bulge : 1.0), a_out.z);
   gl_Position = placed(at);
 }`;
@@ -73,9 +83,14 @@ const FS = `#version 300 es
 precision highp float;
 in vec3 v_at;
 in vec2 v_own;
+in vec2 v_grain;
 flat in vec3 v_color;
 in vec3 v_out;
 flat in ivec2 v_part;
+// Its patina: how much, how big its patches, how much one panel differs from the next; what they make of the stone. Small patches: how much, how many to a radius.
+uniform vec3 u_patina;
+uniform vec3 u_patch[3];
+uniform vec2 u_mottle;
 uniform vec3 u_from;
 uniform vec3 u_light;
 // How much light and dark sides differ, how dark its own shadows are.
@@ -114,39 +129,19 @@ float open_(vec3 p) {
   return 1.0 - max(under, behind);
 }
 
-// Up to three straight-cut patches: blue, violet, ochre, as on the DHD's keys, fainter.
-vec3 patina(vec3 c, vec2 q, float seed, float size) {
+// Up to three straight-cut patches, as on the DHD's keys, fainter.
+vec3 patina(vec3 c, vec2 q, float seed, float size, float much) {
   float w = 0.5 * (fwidth(q.x) + fwidth(q.y));
   for (int i = 0; i < 3; i++) {
     float h = seed + float(i) * 11.3;
     float a = hash(h + 0.1) * 6.2832;
     float which = hash(h + 0.3);
-    vec3 patch_ = which < 0.45 ? vec3(0.385, 0.445, 0.535) : which < 0.7 ? vec3(0.455, 0.45, 0.535) : vec3(0.575, 0.555, 0.505);
-    c = mix(c, patch_, 0.26 * smoothstep(-w, w, dot(q, vec2(cos(a), sin(a))) - size * (0.1 + hash(h + 0.5))));
+    c *= mix(vec3(1.0), u_patch[which < 0.45 ? 0 : which < 0.7 ? 1 : 2], much * smoothstep(-w, w, dot(q, vec2(cos(a), sin(a))) - size * (0.1 + hash(h + 0.5))));
   }
   return c;
 }
 
-// Little patches cut straight, each its own tone, as on galvanised steel: 0 to 1; w: how much of one a pixel is.
-float spangle(vec2 p, float w) {
-  vec2 c = floor(p);
-  vec2 near = vec2(9.0);
-  vec2 tone = vec2(0.5);
-  for (int i = 0; i < 9; i++) {
-    vec2 g = c + vec2(float(i % 3), float(i / 3)) - 1.0;
-    float h = hash(g.x * 1.31 + g.y * 17.17);
-    float d = length(g + vec2(h, hash(h * 61.7 + 0.3)) - p);
-    if (d < near.x) {
-      near = vec2(d, near.x);
-      tone = vec2(h, tone.x);
-    } else if (d < near.y) {
-      near.y = d;
-      tone.y = h;
-    }
-  }
-  return mix(0.5 * (tone.x + tone.y), tone.x, smoothstep(0.0, 1.4 * w, near.y - near.x));
-}
-
+${SPANGLE_GLSL}
 void main() {
   int part = v_part.x;
   if (part == ${PART.cast} && length(v_at.xy) < u_hole) discard;
@@ -193,17 +188,22 @@ void main() {
     float a = float(v_part.y) * ${f((2 * Math.PI) / SYMBOLS)};
     vec2 q = vec2(v_own.x * cos(a) - v_own.y * sin(a), v_own.x * sin(a) + v_own.y * cos(a) - 0.8678);
     float seed = float(v_part.y) * 3.7 + 2.0;
-    c = patina(c * (0.95 + 0.1 * hash(seed)), q, seed, 0.06);
+    c = patina(c * (1.0 + u_patina.z * (hash(seed) - 0.5)), q, seed, 0.06 * u_patina.y, u_patina.x);
   } else if (part == ${PART.frame}) {
-    c = patina(c, v_own - vec2(0.22 * float(v_part.y), 0.93), u_sector * 5.1 + float(v_part.y) * 1.9 + 4.0, 0.13);
+    c = patina(c, v_own - vec2(0.22 * float(v_part.y), 0.93), u_sector * 5.1 + float(v_part.y) * 1.9 + 4.0, 0.13 * u_patina.y, u_patina.x);
   } else if (part == ${PART.blade}) {
     // (Its metal: patches a little lighter and darker, cut straight.)
-    vec3 worn = patina(patina(c, v_own - vec2(-0.45, 0.72), u_sector * 7.3 + 3.0, 0.16), v_own - vec2(-0.7, 0.45), u_sector * 3.1 + 9.0, 0.12);
+    vec3 worn = patina(patina(c, v_own - vec2(-0.45, 0.72), u_sector * 7.3 + 3.0, 0.16, 0.26), v_own - vec2(-0.7, 0.45), u_sector * 3.1 + 9.0, 0.12, 0.26);
     c *= dot(worn, vec3(1.0)) / dot(c, vec3(1.0));
     vec2 q = v_own * 34.0 + u_sector * 7.7;
     float w = length(fwidth(q));
     float spot = (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
     c *= 1.0 + vec3(0.15, 0.16, 0.2) * spot;
+  }
+  if (u_mottle.x > 0.0 && part < ${PART.under}) {
+    vec2 q = v_grain * u_mottle.y + u_sector * 7.7;
+    float w = length(fwidth(q));
+    c *= 1.0 + u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
   }
   vec3 n = part == ${PART.cast} ? vec3(0.0, 0.0, 1.0) : normalize(v_out);
   float lit = dot(n, u_from);
@@ -224,12 +224,14 @@ layout(location = 1) in vec4 a_how;
 layout(location = 2) in float a_far;
 ${PLACE_GLSL}
 uniform vec2 u_size;
-// Device px a radius.
+// Device px a radius, a metre off.
 uniform float u_px;
 uniform vec3 u_from;
+// Its cuts (texture.ts): how dark, how wide, their lit side; its worn edges.
+uniform vec4 u_cut;
 flat out vec2 v_how;
 out float v_off;
-flat out float v_half;
+out float v_half;
 void main() {
   int moves = int(a_how.w) / 2;
   float fine = a_how.w - 2.0 * float(moves);
@@ -240,10 +242,11 @@ void main() {
   float facing = dot(right, u_from.xy) / max(length(u_from.xy), 0.3);
   float light = a_how.z;
   if (light > ${f(LIT, 1)}) {
-    light = 1.0 + (light - ${f(LIT + 1, 1)}) * smoothstep(0.1, 0.6, abs(facing));
-    from -= right * sign(facing) * 0.00105;
-    to -= right * sign(facing) * 0.00105;
-  }
+    light = 1.0 + (light - ${f(LIT + 1, 1)}) * smoothstep(0.1, 0.6, abs(facing)) * u_cut.z;
+    vec2 past = right * sign(facing) * (0.00045 + 0.0006 * u_cut.y);
+    from -= past;
+    to -= past;
+  } else light = 1.0 + (light - 1.0) * (light > 1.0 ? u_cut.w : u_cut.x);
   vec4 a = placed(vec3(from, a_how.x + 0.0005));
   vec4 b = placed(vec3(to, a_far + 0.0005));
   vec2 pa = a.xy / a.w * u_size * 0.5;
@@ -251,16 +254,17 @@ void main() {
   vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
   bool last = gl_VertexID > 1;
   float side = (gl_VertexID & 1) == 0 ? -1.0 : 1.0;
-  float half_ = abs(a_how.y) * u_px;
+  vec4 end = last ? b : a;
+  float px = u_px / end.w;
+  float half_ = abs(a_how.y) * px * (light < 1.0 ? u_cut.y : 1.0);
   // A line thinner than most of a pixel is drawn fainter, not thinner; a fine one only comes in as the gate is big.
   float wide = max(half_, 0.4);
-  v_how = vec2(light, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, u_px), fine));
+  v_how = vec2(light, min(1.0, half_ / 0.4) * mix(1.0, smoothstep(150.0, 480.0, px), fine));
   v_half = wide;
   v_off = side * (wide + 0.5);
   // (Its ends a little longer, but along a curve.)
   float more = a_how.y < 0.0 ? 0.0 : 0.3 * wide;
   vec2 at = (last ? pb + along * more : pa - along * more) + vec2(-along.y, along.x) * v_off;
-  vec4 end = last ? b : a;
   gl_Position = vec4(at / (u_size * 0.5) * end.w, end.zw);
 }`;
 
@@ -268,25 +272,27 @@ const LINE_FS = `#version 300 es
 precision highp float;
 flat in vec2 v_how;
 in float v_off;
-flat in float v_half;
+in float v_half;
 uniform vec3 u_light;
 uniform vec4 u_veil;
+uniform vec3 u_worn;
 out vec4 o;
 void main() {
   // Engraved: the stone under it darker; a worn edge: paler.
   float cover = v_how.y * clamp(v_half + 0.5 - abs(v_off), 0.0, 1.0);
   bool pale = v_how.x > 1.0;
-  o = vec4((pale ? vec3(0.8, 0.825, 0.86) * u_light * (1.0 - u_veil.a) : vec3(0.0)) + u_veil.rgb * u_veil.a, cover * (pale ? v_how.x - 1.0 : 1.0 - v_how.x));
+  o = vec4((pale ? u_worn * u_light * (1.0 - u_veil.a) : vec3(0.0)) + u_veil.rgb * u_veil.a, cover * min(1.0, abs(v_how.x - 1.0)));
 }`;
 
 /** What of the gate shows, as the art's gate is told (lib/glGate.ts GatePose), how much of its opening the wormhole fills (look.ts `filledAt`), and its light. */
 export type ModelPose = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom' | 'lit' | 'lockLit' | 'iris'> & { filled: number; look: GateLook };
 
 /**
- * Seen from anywhere, for the model viewer (src/tuner/models/): the eye, the gate's place before it (a 4 by 3 matrix, by columns), px a radius, the layer's
- * box; `side` and `back`, a ninth of its outer side and of its back (made as one sees it from behind: drawn turned to its place, unlit).
+ * Seen from anywhere, for the model viewer (src/tuner/models/): the eye, the gate's place before it (a 4 by 3 matrix, by columns), the layer's
+ * box; `side` and `back`, a ninth of its outer side and of its back (made as one sees it from behind: drawn turned to its place, unlit); `behind`: a
+ * scene's light on its back (its front then has the pose's as it is), else one light from anywhere.
  */
-export type Round = { eye: Eye; place: readonly number[]; px: number; box: Rect; side: Mesh; back: Mesh };
+export type Round = { eye: Eye; place: readonly number[]; box: Rect; side: Mesh; back: Mesh; behind?: GateLook | null };
 
 /** Radii a unit of the art's. */
 const UNIT = RING_METRES / 756 / RADIUS;
@@ -376,7 +382,7 @@ export class GateModelRenderer {
 
   private upload(mesh: Mesh): Piece {
     const gl = this.gl;
-    const faces = uploadMesh(gl, mesh, [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 2, 9]], CORNER);
+    const faces = uploadMesh(gl, mesh, [[0, 3, 0], [1, 3, 3], [2, 3, 6]], CORNER);
     const vao = gl.createVertexArray()!;
     const buffer = gl.createBuffer()!;
     gl.bindVertexArray(vao);
@@ -398,7 +404,8 @@ export class GateModelRenderer {
   /** Draws it `size` px wide (or as `round` says), if anything of it changed (once its programs are there); `now`: the beat's time, ms. */
   draw(size: number, footing: Footing, dpr: number, pose: ModelPose, now: number, round: Round | null = null) {
     const lit = this.lamps.step(litSectors(pose.lit, pose.lockLit), now);
-    const key = JSON.stringify([size, footing, dpr, pose, lit, round && [round.place, round.box, round.eye]]);
+    const { texture, palette, front: shades, back: shadesBehind, turn: which } = textureNow();
+    const key = JSON.stringify([size, footing, dpr, pose, lit, which, round && [round.place, round.box, round.eye, round.behind]]);
     // (The samples' memory is only held while it changes.)
     if (key === this.drawn) return this.samples.free();
     const gl = this.gl;
@@ -411,7 +418,8 @@ export class GateModelRenderer {
     this.surface.place(w, h, box);
     this.samples.begin(w, h);
     const { look } = pose;
-    const front = round ? lightOn(look.from, 1) : { from: look.from, much: 1 };
+    const { numbers: t } = texture;
+    const front = round && !round.behind ? lightOn(look.from, 1) : { from: look.from, much: 1 };
     const start = (p: Program) => {
       gl.useProgram(p.program);
       setEye(gl, p, eye, box);
@@ -439,7 +447,12 @@ export class GateModelRenderer {
     };
     start(faces);
     gl.uniform3fv(faces.u.u_from!, front.from);
-    gl.uniform2f(faces.u.u_relief!, look.relief, look.shadow);
+    gl.uniform2f(faces.u.u_relief!, look.relief * t.relief, look.shadow);
+    gl.uniform3fv(faces.u.u_stone!, palette);
+    gl.uniform1i(faces.u.u_first!, 0);
+    gl.uniform3f(faces.u.u_patina!, t.patina, t.patinaSize, t.panels);
+    gl.uniform3fv(faces.u.u_patch!, shades.patches);
+    gl.uniform2f(faces.u.u_mottle!, t.mottle, (RADIUS * 100) / t.mottleSize);
     gl.uniform1f(faces.u.u_lights!, 0);
     gl.uniform1f(faces.u.u_down!, -slid[0]);
     const swing = swungOf(pose.iris);
@@ -471,14 +484,20 @@ export class GateModelRenderer {
         own(i);
         solid(this.round.side);
       }
-      // (Its back is black and grey, the owner's pictures.)
-      const back = lightOn(look.from, -1);
+      const of = round.behind ?? look;
+      const back = round.behind ? { from: of.from, much: 1 } : lightOn(look.from, -1);
       gl.uniform3fv(faces.u.u_from!, back.from);
-      gl.uniform3fv(faces.u.u_light!, look.light.map((v, i) => v * back.much * [0.74, 0.715, 0.69][i]!));
+      gl.uniform3fv(faces.u.u_light!, of.light.map((v) => v * back.much));
+      gl.uniform2f(faces.u.u_relief!, of.relief * t.relief, of.shadow);
       gl.uniform1f(faces.u.u_lit!, 0);
+      gl.uniform1i(faces.u.u_first!, STONE_NAMES.length);
+      gl.uniform3fv(faces.u.u_patch!, shadesBehind.patches);
       behind(faces, solid);
       start(faces);
+      gl.uniform2f(faces.u.u_relief!, look.relief * t.relief, look.shadow);
+      gl.uniform3fv(faces.u.u_patch!, shades.patches);
       gl.uniform3fv(faces.u.u_from!, front.from);
+      gl.uniform1i(faces.u.u_first!, 0);
     }
     // (Open, the iris is behind the ring.)
     for (let i = 0; swing > 0.001 && i < BLADES.count; i++) {
@@ -488,8 +507,10 @@ export class GateModelRenderer {
     }
     start(lines);
     gl.uniform3fv(lines.u.u_from!, front.from);
+    gl.uniform4f(lines.u.u_cut!, t.cutsDark, t.cutsWide, t.cutsLit, t.worn);
+    gl.uniform3fv(lines.u.u_worn!, shades.worn);
     gl.uniform2f(lines.u.u_size!, w, h);
-    gl.uniform1f(lines.u.u_px!, (round?.px ?? (RADIUS * eye.focal) / eye.distance) * dpr);
+    gl.uniform1f(lines.u.u_px!, RADIUS * eye.focal * dpr);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     gl.depthMask(false);
@@ -503,6 +524,7 @@ export class GateModelRenderer {
       slide(lines, i);
       cut(this.round.side);
     }
+    gl.uniform3fv(lines.u.u_worn!, shadesBehind.worn);
     behind(lines, cut);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

@@ -6,7 +6,7 @@ import { SHUTS, WHEN, type Passage } from '../vortex.ts';
 
 type V3 = [number, number, number];
 
-/** `from`: the way to the light (never from behind: its front then has the sky's); `relief`: how much light and dark sides differ; `shadow`: how dark what it casts on itself is. */
+/** `from`: the way to the light (never from behind: its front then has the sky's); `relief`: how much light and dark sides differ; `shadow`: how dark what it casts on itself is: the light's doing alone (the owner's rule), dark under a clear sun, faint under clouds. */
 export type GateLook = { light: V3; from: V3; relief: number; shadow: number; veil: [number, number, number, number] };
 
 const smooth = (a: number, b: number, v: number) => {
@@ -35,7 +35,7 @@ export function gateLook(light: { r: number; g: number; b: number } | null, veil
     light: [k[0] * (1 - 0.2 * shade), k[1] * (1 - 0.18 * shade), k[2] * (1 - 0.14 * shade)],
     from,
     relief: sun ? 0.55 + 0.4 * front : 0.8,
-    shadow: sun ? 0.24 + 0.3 * front : 0.42,
+    shadow: sun ? 0.24 + 0.47 * front : 0.55,
     veil: veil ? [veil.color.r / 255, veil.color.g / 255, veil.color.b / 255, veil.amount] : [0, 0, 0, 0],
   };
 }
