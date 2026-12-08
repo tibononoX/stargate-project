@@ -86,6 +86,8 @@ export const VORTEX_DEFAULTS = saved({
   size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, detail: 1, sparkle: 1, fineness: 1.3, flow: 1,
   length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
   bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
+  headLong: 1.2, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 0.75, foamLight: 0.75, foamRun: 0.6, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
+  behindWater: 1, behindMist: 0.9, behindSpread: 0.45,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -103,7 +105,7 @@ export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'brea
 type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
-  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
+  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Foam and spray', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
   closing: ['Turns white', 'Tears', 'Last sparks'],
 } as const;
 export type Phase = (typeof PHASES)[Passage['kind']][number];
@@ -165,6 +167,8 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     looks: [
       { key: 'length', label: 'Length', min: 0.3, max: 2, step: 0.01, hint: 'how far out it comes (1: some 5 m)' },
       { key: 'neck', label: 'Behind its head', min: 0.4, max: 1.5, step: 0.01, hint: 'how wide the column it comes on is: left thin, right as wide as its head' },
+      { key: 'headLong', label: 'Head: pointed', min: 0.6, max: 3, step: 0.05, hint: 'left: a round ball, right: tapering to its tip' },
+      { key: 'uneven', label: 'Uneven', min: 0, max: 2, step: 0.05, hint: 'left: an even column, right: swollen here, narrower there' },
       { key: 'baseWide', label: 'Base: width', min: 0, max: 1.2, step: 0.01, hint: 'where it leaves the event horizon: 0 as thin as the column, 1 up to the ring, more: spilling over it' },
       { key: 'baseLong', label: 'Base: how far out', min: 0.05, max: 4, step: 0.05, hint: 'how far from the ring it goes on widening into the event horizon (m)' },
       { key: 'baseCurve', label: 'Base: curve', min: 1, max: 5, step: 0.05, hint: 'left: a straight cone, right: flat on the event horizon, then up at once' },
@@ -186,8 +190,23 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     ],
     behaves: [{ key: 'bodySpeed', label: 'Boil', min: 0.1, max: 4, step: 0.05, hint: 'how fast they come up and sink back' }],
   },
+  'Foam and spray': {
+    looks: [
+      { key: 'foamDepth', label: 'Depth', min: 0, max: 1, step: 0.01, hint: 'seen from the side: left white all over, right white billows with deep blue between them' },
+      { key: 'foamSize', label: 'Billows', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: small' },
+      { key: 'foamBlue', label: 'How blue', min: 0, max: 1, step: 0.01, hint: 'how much of it is the deep blue between the white' },
+      { key: 'foamLight', label: 'Relief', min: 0, max: 1.5, step: 0.01, hint: 'how much the top of each billow is paler than its underside' },
+      { key: 'spray', label: 'Spray', min: 0, max: 1.2, step: 0.01, hint: 'how far its edges fray into wisps, seen from the side (m; 0: clean)' },
+      { key: 'sprayThick', label: 'Spray: thick', min: 0, max: 1, step: 0.01, hint: 'left: a few wisps, right: a dense fringe' },
+      { key: 'sprayFine', label: 'Spray: fine', min: 0.3, max: 3, step: 0.05, hint: 'left: broad tufts, right: fine ones' },
+    ],
+    behaves: [{ key: 'foamRun', label: 'Runs', min: 0, max: 2, step: 0.05, hint: 'how fast the billows run along it' }],
+  },
   'Behind the kawoosh': {
     looks: [
+      { key: 'behindWater', label: 'Deep water', min: 0, max: 1, step: 0.01, hint: 'left: white flakes and flecks (the sliders below), right: soft deep blue water, as in the show' },
+      { key: 'behindMist', label: 'Mist', min: 0, max: 1, step: 0.01, hint: 'how pale it is round the base of the kawoosh' },
+      { key: 'behindSpread', label: 'Mist: how far', min: 0.02, max: 1.2, step: 0.01, hint: 'left: close round the base, right: out to the ring' },
       { key: 'behind', label: 'How white', min: 0, max: 1, step: 0.01, hint: 'the flakes on the disc while the kawoosh is out' },
       { key: 'behindFlecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'how many small sparks over them, as before the flare' },
       { key: 'behindDense', label: 'Density', min: 0, max: 1, step: 0.01, hint: 'left: only in clusters, right: everywhere' },
@@ -476,7 +495,9 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils;
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils & Foam;
+/** Its foam and spray, how pointed its head is, how uneven it is all along. */
+export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'spray' | 'sprayThick' | 'sprayFine' | 'behindMist'>;
 /** The bubbles on its column. */
 export type Boils = Pick<VortexParams, 'bodyBulge' | 'bodyCover' | 'bodySize' | 'bodyBase' | 'bodySpeed'>;
 /** How wide it is at each of its moments, of its full width. */
@@ -502,8 +523,8 @@ export function widthAt(ms: number, p: Widths = VORTEX_DEFAULTS): number {
 export const CAP = 2;
 export const NARROWS = 2.8;
 /** Its radius `back` m behind its tip, `wide` of its full width. */
-export function radiusAt(back: number, p: Pick<Shape, 'head' | 'neck'>, wide = 1): number {
-  const cap = CAP * wide;
+export function radiusAt(back: number, p: Pick<Shape, 'head' | 'neck'> & { headLong?: number }, wide = 1): number {
+  const cap = CAP * (p.headLong ?? 1) * wide;
   if (back <= 0) return 0;
   if (back < cap) return wide * p.head * Math.sqrt(1 - (1 - back / cap) ** 2);
   return wide * mix(p.head, p.neck, smooth(clamp01((back - cap) / NARROWS)));
@@ -566,7 +587,7 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
   const given = most - fluxAt(ms, p);
   const gone = smooth(along(ms, WHEN.back, WHEN.flat));
   const wide = widthAt(ms, p);
-  const cap = CAP * wide;
+  const cap = CAP * p.headLong * wide;
   const rough = turbulentAt(ms);
   const lumps = p.lumps + ROUGH * rough;
   let n = 0;
@@ -612,7 +633,7 @@ const BOIL_OUT = 0.34;
  */
 export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' | 'seed'>, ms: number, reach: number, disc: number, into: Float32Array, from = 0): number {
   const wide = widthAt(ms, p);
-  const end = reach - 0.75 * CAP * wide;
+  const end = reach - 0.75 * CAP * p.headLong * wide;
   if (p.bodyBulge <= 0 || end < 0.4) return 0;
   const { r: foot, long } = baseAt(p, wide, reach, disc);
   // (Coming with it as it gets long enough to have a column.)
@@ -652,6 +673,12 @@ export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' 
     into.set([across * Math.cos(turn) + k * lean.x, across * Math.sin(turn) + k * lean.y, z + (lift - radius) * Math.cos(phi), radius, turn, phi, chance(3), up], (from + n++) * PUFF_FLOATS);
   }
   return n;
+}
+
+/** The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1; the radius of the vortex's base, of the disc's; the clock, s. */
+export function behindAt(ms: number, shape: Shape, disc: number, water: number): { water: number; base: number; clock: number } {
+  const level = smooth(along(ms, WHEN.burst + 60, WHEN.full - 60)) * (1 - smooth(along(ms, WHEN.back + 200, WHEN.flat)));
+  return { water: water * level, base: level > 0 ? baseAt(shape, widthAt(ms, shape), reachAt(ms, shape), disc).r / disc : 0, clock: Math.max(0, ms - WHEN.burst) / 1000 };
 }
 
 /**
@@ -702,6 +729,17 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       bodySize: p.bodySize,
       bodyBase: p.bodyBase,
       bodySpeed: p.bodySpeed,
+      headLong: p.headLong,
+      uneven: p.uneven,
+      foamDepth: p.foamDepth,
+      foamSize: p.foamSize,
+      foamBlue: p.foamBlue,
+      foamLight: p.foamLight,
+      foamRun: p.foamRun,
+      spray: p.spray,
+      sprayThick: p.sprayThick,
+      sprayFine: p.sprayFine,
+      behindMist: p.behindMist,
     },
     // (It leans to either side, and up more than down: below is the ground.)
     lean: { x: SHAPE.lean * swing(), y: SHAPE.lean * (random() - 0.12) },

@@ -405,6 +405,9 @@ uniform vec3 u_stir;
 // they have come (0: none, 1: to the middle); how small, their clock, how much they melt into its waves.
 uniform vec4 u_specks;
 uniform vec3 u_speck;
+// Behind the vortex, after the show (lib/vortex.ts behindAt): how much it is deep water there; the radius of the vortex's base, the mist round it, how far that spreads; its clock.
+uniform vec4 u_behind;
+uniform float u_behindClock;
 // As it closes (lib/vortex.ts whitenAt): how far its glints have gathered in the middle, how much they follow rings round it, the
 // rings' clock; how far the white has run out from there, how soft its edge is; how pale the blue is, how crinkled.
 uniform vec3 u_gather;
@@ -593,6 +596,26 @@ void main() {
       col = max(col, mix(col, vec3(0.72, 0.84, 0.97), smoothstep(top - soft, top, s)));
       col = max(col, mix(col, vec3(0.97, 0.99, 1.0), smoothstep(top + 0.4 * soft - 0.012, top + 1.2 * soft, s)));
     }
+  }
+
+  // Behind the vortex: soft deep water, nearly black at the ring, and a pale mist where the vortex leaves it.
+  if (u_behind.x > 0.0) {
+    float cloud = 0.0;
+    float a = 0.52;
+    // (Running out from the vortex, each size slower than the last.)
+    vec3 at = vec3(p * 2.3, 0.0) + u_froth.z * 33.0;
+    for (int i = 0; i < 4 + u_zero; i++) {
+      cloud += a * noise(at + vec3(0.0, 0.0, u_behindClock * (0.5 + 0.35 * float(i))));
+      at = vec3(0.8 * at.x + 0.6 * at.y, 0.8 * at.y - 0.6 * at.x, at.z) * 2.1 + 5.3;
+      a *= 0.55;
+    }
+    float m = smoothstep(0.22, 0.8, cloud);
+    vec3 sea = mix(vec3(0.3, 0.47, 0.78), vec3(0.06, 0.13, 0.33), smoothstep(0.45, 1.0, r + 0.22 * (0.5 - m)));
+    sea *= 0.78 + 0.46 * m;
+    float mist = 1.0 - smoothstep(u_behind.y - 0.06, u_behind.y + max(0.04, u_behind.w), r - 0.5 * u_behind.w * (m - 0.5));
+    sea = mix(sea, mix(vec3(0.5, 0.66, 0.9), vec3(0.8, 0.89, 0.985), m), mist * u_behind.z);
+    // (From the ring inward, as its white goes.)
+    col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - r)));
   }
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)

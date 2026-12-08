@@ -8,11 +8,13 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { BOILS, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, behindAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
-const own = ownOf(1);
+/** Its size as it was first measured in the clip: the owner's saved one is theirs to choose. */
+const WIDTHS = { widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65 };
+const own = ownOf(1, { ...VORTEX_DEFAULTS, ...WIDTHS, length: 1, neck: 1, headLong: 1 });
 
 describe('the moments', () => {
   it("are the show's, and fit the server's: the vortex back in before people may step through, dark as the gate resets", () => {
@@ -116,8 +118,6 @@ describe('the disc', () => {
   });
 });
 
-/** Its widths as they were first measured in the clip: the owner's saved ones are theirs to choose. */
-const WIDTHS = { widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65 };
 
 describe('the vortex', () => {
   it('dissolves as it goes back in, whole until then', () => {
@@ -243,6 +243,15 @@ describe('the vortex', () => {
     // Never a jump from one to the next.
     const all = moments(WHEN.flat).map((ms) => widthAt(ms, p));
     for (const [i, wide] of all.entries()) if (i > 0) expect(Math.abs(wide - all[i - 1]!), `${i}`).toBeLessThan(0.05);
+  });
+
+  it('has deep water behind it while it is out, not before it bursts out nor once it is back in', () => {
+    const water = (ms: number, much = 1) => behindAt(ms, own.shape, HORIZON_RADIUS, much).water;
+    for (const ms of [0, WHEN.white, WHEN.burst, WHEN.flat, WHEN.calm, Infinity]) expect(water(ms), `${ms}`).toBe(0);
+    expect(water(WHEN.full)).toBe(1);
+    expect(water(WHEN.full, 0)).toBe(0);
+    const all = moments(WHEN.calm).map((ms) => water(ms));
+    for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.05);
   });
 
   it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
@@ -395,7 +404,7 @@ describe('whom it catches', () => {
       for (const [x, z] of [[0, 1], [0.9, 2], [0, -0.3]] as const) expect(caught({ x, y, z }, c, ms, own), footing).toBe(true);
       for (const [x, z] of [[0, -1.5], [3.2, 2], [0, 6.5]] as const) expect(caught({ x, y, z }, c, ms, own), footing).toBe(false);
     }
-    // Where the characters begin (features/CharacterLayer.tsx START, SGC_START), however it leans.
+    // With the owner's own size: where the characters begin (features/CharacterLayer.tsx START, SGC_START), however it leans.
     for (let i = 0; i < 300; i++) {
       const each = ownOf(i * 104729);
       const there = [['ramp', -2.6, 4.4], ['buried', -2.6, 4.4], ['sgc', -2.75, 6]] as const;

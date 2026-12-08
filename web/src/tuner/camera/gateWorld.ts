@@ -475,7 +475,7 @@ export class GateWorld {
     gl.uniformMatrix4fv(made.u.u_see!, false, this.own ? see : new Array<number>(16).fill(0));
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     const shape = ownFor(v.vortex.at, this.now!);
-    if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white);
+    if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true);
     if (this.own && this.now!.sea) {
       const { bubbles } = this.programs;
       gl.useProgram(bubbles.p);

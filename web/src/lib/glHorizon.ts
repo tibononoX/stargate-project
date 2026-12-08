@@ -2,13 +2,14 @@
 // a layer of the scene's canvas between the wormhole's gradient and the iris (lib/glCompositor.ts, docs/GL_PLAN.md
 // phase 3), or a canvas of its own (the tuning page, the benches, the previews). It also measures the light the
 // surface gives off, for the ground and the air round the gate (lib/horizonGlow.ts).
+import { HORIZON_RADIUS } from './gateShine.ts';
 import type { Veil } from './gateLight.ts';
 import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HORIZON_UNIFORMS, PHASE_SHADER, VERTEX_SHADER, horizonAlpha, waveUniforms, type HorizonParams, type Wave } from './eventHorizon.ts';
 import { requestProgram, resolveAll, type Program, type Sources } from './glProgram.ts';
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishClock, publishGlow } from './horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -245,7 +246,7 @@ export class HorizonRenderer {
     const sinking = kind === 'opening' && !this.still && state.vortex.fineWaves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + state.vortex.waveStart + from)), strong: strong * state.vortex.fineWaves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
     const [run, high] = swellAt(ms, state.vortex);
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pullAt(ms, own.shape)] : [0, 0, 0, 1], look?.loose ?? 0);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pullAt(ms, own.shape)] : [0, 0, 0, 1], look?.loose ?? 0, kind === 'opening' && !this.still ? behindAt(ms, own.shape, HORIZON_RADIUS, state.vortex.behindWater) : null);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
     if (blurred) this.blur.lay(this.surface, smear!);
@@ -258,7 +259,7 @@ export class HorizonRenderer {
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
 
-  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number, number, number], loose: number) {
+  private drawSurface({ program, u }: Program, params: HorizonParams, state: HorizonState, now: number, veil: readonly [number, number, number, number], froth: readonly [number, number, number, number], swell: readonly [number, number, number, number], loose: number, behind: ReturnType<typeof behindAt> | null) {
     const gl = this.gl;
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
@@ -286,6 +287,8 @@ export class HorizonRenderer {
     gl.uniform4f(u.u_specks!, 0.65 * vortex.behindFlecks, vortex.behindDense, vortex.behindRim, vortex.behindFlecks > 0 ? flecked : 0);
     gl.uniform3f(u.u_speck!, vortex.behindFleckSize, 1.8 * vortex.behindTwinkle * stir[2], vortex.behindBlend);
     const { gather, edge, pale, crinkled, uneven, clock } = whitenAt(closing ? ms : 0, vortex);
+    gl.uniform4f(u.u_behind!, behind?.water ?? 0, behind?.base ?? 0, state.vortex.behindMist, state.vortex.behindSpread);
+    gl.uniform1f(u.u_behindClock!, behind?.clock ?? 0);
     gl.uniform3f(u.u_gather!, ...gather, clock);
     gl.uniform4f(u.u_whiten!, ...edge, pale, crinkled);
     gl.uniform2f(u.u_spill!, vortex.shutBloom, uneven);

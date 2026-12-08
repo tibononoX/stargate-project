@@ -25,6 +25,8 @@ import { orderOf } from './character/glPerson.ts';
 /** Its body's skin, rings from its tip to its foot, half of them on its head; a puff's. */
 const BODY = [52, 72] as const;
 const PUFF = [18, 40] as const;
+/** The tufts of its spray. */
+const TUFTS_OF_SPRAY = 1500;
 const BUBBLES = 900;
 /** At most this many pixels are drawn; fewer on a phone (its three pixels a px, on a card many times slower). */
 const MOST_PIXELS = 1_700_000;
@@ -67,12 +69,18 @@ uniform float u_cap;
 uniform vec2 u_tufts;
 // Its base: its radius on the event horizon, how far out it goes on widening into it, m, how it curves.
 uniform vec3 u_base;
+// How uneven it is, m; how far its foam has run, m; its spray: whether this is it (its time then, s), how far it goes, m.
+uniform vec2 u_uneven;
+uniform vec2 u_shell;
 ${ZERO_GLSL}
 ${w?.eye ?? EYE_GLSL}
 out vec3 v_at;
 // The way it faces: as the smooth dome, and as it is.
 out vec3 v_dome;
 out vec3 v_out;
+// Where its foam is taken from: one mass, running along it. A tuft of its spray: where on it, how far through its life, its number.
+out vec3 v_foam;
+out vec4 v_tuft;
 // Where its streaks and its clumps are taken from; how far it stands out, and how much is streaks.
 out vec3 v_streaks;
 out vec3 v_clumps;
@@ -107,21 +115,21 @@ vec3 clumpsAt(vec2 across, float back) {
 float streaked(float far) {
   return smoothstep(2.2, 3.4, far);
 }
-// A smooth round head and what follows it.
-void body() {
-  float turn = a_st.y * 6.2831853;
+// A smooth round head and what follows it (st: as a_st).
+void body(vec2 st) {
+  float turn = st.y * 6.2831853;
   vec2 round = vec2(cos(turn), sin(turn));
   float back;
   float r;
   vec3 n;
-  if (a_st.x < 0.5) {
-    float phi = a_st.x * 3.14159265;
+  if (st.x < 0.5) {
+    float phi = st.x * 3.14159265;
     back = u_cap * (1.0 - cos(phi));
     r = u_shape.x * sin(phi);
     n = normalize(vec3(round * sin(phi) / u_shape.x, cos(phi) / u_cap));
   } else {
     // (Closer rings towards its foot.)
-    float down = 2.0 - 2.0 * a_st.x;
+    float down = 2.0 - 2.0 * st.x;
     back = u_cap + (1.0 - down * down) * max(0.0, u_reach - u_cap);
     r = mix(u_shape.x, u_shape.y, smoothstep(0.0, ${NARROWS.toFixed(2)}, back - u_cap));
     n = vec3(round, 0.0);
@@ -196,9 +204,53 @@ void puff() {
   v_at.y += u_centre;
 }
 ${w?.vs ?? ''}
+// Swollen here, narrower there, all of it alike; not its base, held by the ring.
+void shaped() {
+  vec2 off = v_at.xy - vec2(0.0, u_centre);
+  if (u_uneven.x > 0.0) {
+    float there = smoothstep(0.3, 2.2, v_at.z);
+    vec3 q = vec3(off * 0.42, 0.55 * (v_at.z - 0.6 * u_uneven.y)) + u_lean.w * 47.0;
+    off *= 1.0 + u_uneven.x * there * (0.75 * (noise(q) - 0.5) + 0.35 * (noise(q * 2.3 + 5.0) - 0.5));
+    off += u_uneven.x * there * 0.5 * (vec2(noise(vec3(0.0, 3.0, q.z)), noise(vec3(7.0, 0.0, q.z))) - 0.5);
+  }
+  v_foam = vec3(off, v_at.z - u_uneven.y) + u_lean.w * 19.0;
+  v_at.xy = off + vec2(0.0, u_centre);
+  v_at.z = max(v_at.z, 0.0);
+}
+float chance(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+// A tuft of its spray: thrown off somewhere on it, swelling as it is left behind, gone; then another elsewhere. It turns to the eye.
+void tuft() {
+  float i = a_st.x;
+  float t = u_shell.x * (1.1 + 0.9 * chance(vec2(i, 3.0))) + chance(vec2(i, 7.0));
+  float life = fract(t);
+  float which = floor(t) + u_lean.w * 91.0;
+  float from = chance(vec2(i, which + 11.0));
+  float big = chance(vec2(i + 0.5, which + 23.0));
+  body(vec2(from < 0.3 ? 0.15 + from * 1.16 : 0.5 + 0.48 * sqrt((from - 0.3) / 0.7), chance(vec2(i, which + 37.0))));
+  shaped();
+  vec3 n = normalize(v_out);
+  float far = u_shell.y * (0.3 + 0.9 * big) * (0.25 + 0.75 * life) * smoothstep(0.2, 1.4, v_at.z);
+  float wide = (0.14 + 0.95 * u_shell.y * (0.35 + 0.65 * big)) * (0.7 + 0.4 * life) * smoothstep(0.0, 0.5, v_at.z);
+  // (Never off it: it has no splash, only frayed edges.)
+  v_at += n * 0.35 * far - vec3(0.0, 0.0, 0.4 * far);
+  vec3 to = normalize(${w?.at ?? 'vec3(0.0, u_eye)'} - v_at);
+  vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), to) + vec3(1e-4, 0.0, 0.0));
+  v_tuft = vec4(float(gl_VertexID & 1) * 2.0 - 1.0, float((gl_VertexID >> 1) & 1) * 2.0 - 1.0, life, chance(vec2(i, which + 53.0)));
+  v_at += (right * v_tuft.x + cross(to, right) * v_tuft.y) * wide;
+  v_at.z = max(v_at.z, 0.01);
+}
 void main() {
-  if (u_puffs) puff();
-  else body();
+  v_tuft = vec4(0.0);
+  if (u_shell.x > 0.0) tuft();
+  else {
+    if (u_puffs) puff();
+    else body(a_st);
+    shaped();
+  }
 ${w?.round ?? ''}
   gl_Position = seen(v_at);
 }`;
@@ -208,6 +260,8 @@ precision highp float;
 in vec3 v_at;
 in vec3 v_dome;
 in vec3 v_out;
+in vec3 v_foam;
+in vec4 v_tuft;
 in vec3 v_streaks;
 in vec3 v_clumps;
 in vec2 v_in;
@@ -221,6 +275,12 @@ uniform vec4 u_deep;
 uniform float u_white;
 // How far from the event horizon it breaks up into it, m.
 uniform float u_melts;
+// Its foam: how deep the blue between its billows, how small they are, how much of it is blue, its relief.
+uniform vec4 u_foam;
+// Its spray: whether this is it, how far it goes; how thick, how fine.
+uniform vec2 u_shell;
+uniform vec2 u_spray;
+uniform float u_mist;
 // Its small waves: how many of them glint, how small they are.
 uniform vec2 u_fine;
 uniform vec4 u_veil;
@@ -229,11 +289,28 @@ layout(location = 0) out vec4 cover;
 layout(location = 1) out vec4 o;
 ${NOISE}
 ${SLOPED}
+// Heaped billows, creased between them, of four sizes: 0 in a crease, about 1 on top.
+float billow(vec3 q) {
+  // (Curled a little, never in rows.)
+  q += 0.2 * vec3(noise(q * 0.7 + 1.7), noise(q * 0.7 + 8.3), noise(q * 0.7 + 4.9));
+  float sum = 0.0;
+  float a = 0.43;
+  for (int i = 0; i < 4 + u_zero; i++) {
+    sum += a * min(1.0, 3.4 * abs(noise(q) - 0.5));
+    q = vec3(0.8 * q.x + 0.6 * q.z, q.y, 0.8 * q.z - 0.6 * q.x) * 2.13 + 3.7;
+    a *= 0.64;
+  }
+  return sum;
+}
 void main() {
   vec3 n = normalize(v_out);
   vec3 dome = normalize(v_dome);
   vec3 from = ${w?.at ?? 'vec3(0.0, u_eye)'};
   vec3 eye = normalize(from - v_at);
+  // How much it is seen from its side: from in front it keeps the look it was given there.
+  float aside = 1.0 - smoothstep(0.72, 0.95, abs(normalize(from - vec3(0.0, u_centre, 2.5)).z));
+  float foamy = aside * u_foam.x;
+  vec3 foam = v_foam * vec3(1.0, 1.0, 0.9) * 1.25 * u_foam.y;
   // Fine streaks, the way it goes.
   float fine = 0.0;
   float a = 0.5;
@@ -258,6 +335,16 @@ void main() {
   if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
   // Its foot goes over into the event horizon flake by flake.
   if (u_melts > 0.0) whole *= smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine);
+  if (u_shell.x > 0.0) {
+    // Ragged, thinning out as it goes.
+    foam = vec3(v_tuft.x * 0.55 * u_spray.y, v_tuft.y * 0.95 * u_spray.y, v_tuft.w * 61.0 + 0.5 * v_tuft.z);
+    float come = smoothstep(0.0, 0.2, v_tuft.z) * (1.0 - v_tuft.z * v_tuft.z);
+    whole = smoothstep(-0.24, 0.24, 1.35 * billow(foam) - 0.2 - 1.05 * length(v_tuft.xy) - 0.75 * (1.0 - come) + 0.6 * (u_spray.x - 0.5)) * aside;
+  } else if (u_shell.y > 0.0 && aside > 0.0) {
+    // Its own edges frayed as they turn away.
+    whole *= mix(1.0, 1.0 - smoothstep(-0.06, 0.06, turned - 0.93 + 0.9 * min(1.0, u_shell.y * 2.0) * (0.5 - billow(foam * 1.5 * u_spray.y + 11.0))), aside);
+  }
+  if (whole < 0.02) discard;
   // By its own light, whitest where the eye looks deep into it: as the dome it is, then as its puffs, blue where they come out from
   // between the others.
   float light = 0.43 + 0.28 * dot(dome, eye) + u_deep.x * (0.3 * dot(n - dome, eye) + 0.9 * (min(v_in.x, 1.05) - 0.81));
@@ -299,6 +386,27 @@ void main() {
     float soft = min(0.6, fwidth(d));
     c = mix(c, vec3(0.72, 0.84, 0.97), 0.6 * min(1.0, detail) * (1.0 - smoothstep(1.0, 1.5 + soft, d)) * step(c.r, 0.72));
     c = mix(c, vec3(0.97, 0.99, 1.0), min(1.0, detail) * (1.0 - smoothstep(0.85 - 0.5 * soft, 1.0 + 0.5 * soft, d)));
+  }
+  if (foamy > 0.0) {
+    // Its billows: white on top, steel blue, a deep blue in the creases; the paler side of each towards the sky.
+    float top = billow(foam);
+    vec3 side = normalize(vec3(0.0, 1.0, 0.0) + 0.5 * eye);
+    float relief = billow(foam + 0.16 * side) - top;
+    float h = top - 0.9 * u_foam.w * relief + 0.22 * u_foam.w * dot(n, side) + 0.16 * high - 0.5 * (u_foam.z - 0.5) - 0.12 * turned * turned;
+    // (A tuft: as pale as it is thick, its upper side paler.)
+    if (u_shell.x > 0.0) h = 0.16 + 0.62 * top + 0.2 * u_foam.w * (v_tuft.y + n.y) - 0.5 * (u_foam.z - 0.5);
+    // (Still the white disc as it bursts out, and as it goes back into it.)
+    h += 0.75 * u_deep.w;
+    float e = max(0.045, 0.7 * fwidth(h));
+    vec3 f_ = mix(vec3(0.1, 0.19, 0.38), vec3(0.22, 0.36, 0.6), smoothstep(-e, e, h - 0.22));
+    f_ = mix(f_, vec3(0.42, 0.57, 0.79), smoothstep(-e, e, h - 0.36));
+    f_ = mix(f_, vec3(0.64, 0.77, 0.92), smoothstep(-e, e, h - 0.5));
+    f_ = mix(f_, vec3(0.85, 0.92, 0.985), smoothstep(-e, e, h - 0.64));
+    f_ = mix(f_, vec3(0.98, 0.99, 1.0), smoothstep(-e, e, h - 0.82));
+    // (At its foot, the mist it leaves there.)
+    float foot = 1.0 - smoothstep(0.0, 1.1, v_at.z - 0.5 * (top - 0.5));
+    f_ = mix(f_, mix(vec3(0.45, 0.6, 0.82), vec3(0.84, 0.91, 0.985), smoothstep(0.35, 0.75, top)), 0.8 * foot * u_mist);
+    c = mix(c, f_, min(1.0, foamy));
   }
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
 ${w?.last ?? '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(min(c, vec3(1.0)), 1.0);'}
@@ -436,6 +544,7 @@ export type VortexFrame = {
 export class VortexBody {
   private body: Buffers;
   private puff: Buffers;
+  private tufts: Buffers;
   private placed: WebGLBuffer;
   private readonly places = new Float32Array((PUFFS + BOILS) * PUFF_FLOATS);
   /** This opening's puffs. */
@@ -444,6 +553,8 @@ export class VortexBody {
   constructor(private gl: WebGL2RenderingContext) {
     this.body = uploadMesh(gl, skin(), [[0, 2, 0]], 2);
     this.puff = uploadMesh(gl, skin(PUFF), [[0, 2, 0]], 2);
+    // (A square each, all its corners told its number.)
+    this.tufts = uploadMesh(gl, { corners: Float32Array.from({ length: TUFTS_OF_SPRAY * 8 }, (_, i) => Math.floor(i / 8) + 1), triangles: Uint16Array.from({ length: TUFTS_OF_SPRAY * 6 }, (_, i) => 4 * Math.floor(i / 6) + [0, 1, 2, 1, 3, 2][i % 6]!) }, [[0, 2, 0]], 2);
     this.placed = gl.createBuffer()!;
     gl.bindVertexArray(this.puff.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
@@ -463,8 +574,8 @@ export class VortexBody {
     gl.uniform1f(u.u_centre!, centre);
   }
 
-  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is. */
-  draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number) {
+  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is; `aside`: seen from its side, its spray with it. */
+  draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number, aside = false) {
     const gl = this.gl;
     const { u } = program;
     const { shape: p, lean, seed } = own;
@@ -477,7 +588,13 @@ export class VortexBody {
     gl.uniform4f(u.u_deep!, Math.min(1, 0.3 + 1.9 * (p.lumps * wide * wide + 0.8 * ROUGH * rough)), p.detail, meltAt(ms), joinedAt(ms));
     gl.uniform2f(u.u_fine!, p.sparkle, p.fineness);
     gl.uniform1f(u.u_white!, white);
-    gl.uniform1f(u.u_cap!, CAP * wide);
+    gl.uniform1f(u.u_cap!, CAP * p.headLong * wide);
+    gl.uniform2f(u.u_uneven!, 0.6 * p.uneven, 3 * p.foamRun * fluxAt(ms, p));
+    gl.uniform4f(u.u_foam!, p.foamDepth, p.foamSize, p.foamBlue, p.foamLight);
+    gl.uniform1f(u.u_mist!, p.behindMist);
+    gl.uniform2f(u.u_spray!, p.sprayThick, p.sprayFine);
+    const spray = p.spray * Math.min(1, reach / 2.5);
+    gl.uniform2f(u.u_shell!, 0, spray);
     const { r: foot, long, based } = baseAt(p, wide, reach, HORIZON_RADIUS);
     gl.uniform3f(u.u_base!, foot, long, p.baseCurve);
     gl.uniform1f(u.u_melts!, 0.6 * p.baseBlend * Math.min(1, long) * based);
@@ -495,11 +612,18 @@ export class VortexBody {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
     gl.bindVertexArray(this.puff.vao);
     gl.drawElementsInstanced(gl.TRIANGLES, this.puff.count, gl.UNSIGNED_SHORT, 0, count);
+    // Its spray, seen from its side only.
+    if (!aside || spray <= 0) return;
+    gl.uniform1i(u.u_puffs!, 0);
+    gl.uniform2f(u.u_shell!, ms / 1000, spray);
+    gl.bindVertexArray(this.tufts.vao);
+    gl.drawElements(gl.TRIANGLES, this.tufts.count, gl.UNSIGNED_SHORT, 0);
   }
 
   dispose() {
     freeMesh(this.gl, this.body);
     freeMesh(this.gl, this.puff);
+    freeMesh(this.gl, this.tufts);
     this.gl.deleteBuffer(this.placed);
   }
 }
