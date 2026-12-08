@@ -17,6 +17,8 @@ describe('how much hangs among the ranges', () => {
     expect(humidityAt(damp, 4, 15)).toBeGreaterThan(humidityAt(damp, 22, 15));
     expect(humidityAt(dry, 15, 15)).toBeLessThan(0.3 * humidityAt(damp, 15, 15));
     expect(humidityAt({ ...damp, atmosphere: { ...damp.atmosphere, pressure: 0 } }, 15, 15)).toBe(0);
+    // (Past what water can be, 374 °C: an answer all the same.)
+    expect(humidityAt({ ...damp, atmosphere: { ...damp.atmosphere, pressure: 42 } }, 600, 590)).toBeLessThan(0.05);
     expect(liftingLevel(1, 15)).toBe(0);
     expect(liftingLevel(0.3, 15)).toBeGreaterThan(liftingLevel(0.8, 15));
     expect(at(dry, 'few', 0.05).bank).toBeLessThan(0.05);

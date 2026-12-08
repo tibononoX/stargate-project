@@ -5,10 +5,10 @@
 // overcast's base swallowing their tops; fog in the valleys, thickest at dawn, burnt off by the morning sun; showers of
 // rain or snow passing far off, as curtains; the clouds' shadows crossing the land on a sunny broken day.
 // How much of each comes from the weather and the air's own humidity: its water against what it can hold at the warmth
-// of the moment (shared limits.ts `saturation`), which sets how high rising air must go before it clouds (its lifting
+// of the moment (shared limits.ts `vapourHeld`), which sets how high rising air must go before it clouds (its lifting
 // level): damp air over mountains clouds low on their slopes, a desert's not at all; a still damp night fogs the
 // valleys. lib/glGround.ts draws them (its `among` pass), drifting with the low wind. Pure.
-import { normalizedGases, saturation, seededRandom, surfaceTemperature, type Environment, type Rgb, type Weather } from '@stargate/shared';
+import { normalizedGases, seededRandom, surfaceTemperature, vapourHeld, type Environment, type Rgb, type Weather } from '@stargate/shared';
 import { rangeVeil } from './plumes.ts';
 import type { Decks } from './skyDecks.ts';
 import type { Range } from './terrain.ts';
@@ -54,7 +54,7 @@ export function humidityAt(env: Environment, temperature: number, season: number
   if (air.pressure < 0.003) return 0;
   const mean = surfaceTemperature(env);
   const gas = mean < -150 ? 'ch4' : 'h2o';
-  const holds = (celsius: number) => saturation(gas, celsius + 273.15);
+  const holds = (celsius: number) => vapourHeld(gas, celsius + 273.15);
   return clamp(((air.pressure * normalizedGases(air)[gas]) / holds(mean)) * (holds(season) / holds(temperature)));
 }
 

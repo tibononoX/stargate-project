@@ -42,6 +42,9 @@ export function saturation(gas: Gas, kelvin: number): number {
   return SATURATION[gas](Math.max(1, kelvin));
 }
 
+/** The same for sums that need a number: past its critical point (water's, 374 °C), as much as just under it. */
+export const vapourHeld = (gas: Gas, kelvin: number): number => Math.min(270, saturation(gas, kelvin));
+
 /** The mean warmth of a world's warmest part, its equator (as `gateTemperature` has it), °C: what dries and dampens its air. */
 const warmest = (env: Environment) => surfaceTemperature(env) + 20 / (1 + 0.35 * Math.max(0, env.atmosphere.pressure));
 

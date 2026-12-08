@@ -53,6 +53,14 @@ describe('the heat the ground trades', () => {
     // (Water at 15 °C boils below 17 mbar.)
     expect(dries({}, thin(0.012))).toBeGreaterThan(5 * dries({}, thin(0.1)));
   });
+
+  it('is bare and dry, never without an answer, on a world hotter than water can be (a ground of NaN was drawn black)', () => {
+    const oven: Environment = { ...env, atmosphere: { ...env.atmosphere, pressure: 42 } };
+    for (const temperature of [360, 380, 600, 1200]) {
+      for (const v of Object.values(groundHeat(oven, { ...fair, temperature }))) expect(v, `${temperature}`).toSatisfy(Number.isFinite);
+      expect(after({ ...BARE_GROUND, wet: 1, puddles: 1, filled: 1, snow: 1, hail: 1 }, { temperature }, 8, oven), `${temperature}`).toEqual(BARE_GROUND);
+    }
+  });
 });
 
 describe('the hail on the ground', () => {

@@ -10,7 +10,7 @@
 // the weather is: every player sees the same ground. Pure.
 import { normalizedGases, skyClock, type Environment, type Season } from './environment.js';
 import { seasonalTemperature, seasonTurn } from './calendar.js';
-import { saturation } from './limits.js';
+import { vapourHeld } from './limits.js';
 import { letsWaterStand, partsOf, rainRate, spellMs, stormPower, tearsWater, weatherRound, windSpeed, type Weather, type WeatherKind } from './weather.js';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -86,7 +86,7 @@ export function groundHeat(env: Environment, m: GroundMoment): { snow: number; h
   const warm = sky + (moved + 8) * t + rained;
   // Drying: what the air could still take, as the wind carries it off (the psychrometric law: a thin air takes more),
   // and the sun's part; boiling, once the water's own vapour would lift the air.
-  const holds = saturation('h2o', kelvin);
+  const holds = vapourHeld('h2o', kelvin);
   const damp = Math.max(clamp01((p * normalizedGases(env.atmosphere).h2o) / holds), 0.97 * clamp01(4 * (m.rain + m.snow)), 0.95 * m.fog);
   const taken = (moved * holds * (1 - damp)) / (0.00066 * p);
   const boils = t > 0 ? 4000 * smooth01((holds / p - 0.8) / 0.3) : 0;
