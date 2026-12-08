@@ -57,6 +57,8 @@ The details are in the plans beside this file and in the commits.
 - **The wormhole opens and closes as in the show**: the flecks, the white, the kawoosh, the closing, timed on the sound and tuned by the owner.
   The kawoosh kills, and leaves only smoking boots.
 - **The open event horizon redone** from the show's clips.
+- **Our own 3D Stargate**, made by code in one evening, is the game's gate: lit by the suns, the aurora and its own lights, its shadow on the ground. Players
+  without the graphics card keep the old drawing.
 - **The gate lights what is round it**: the event horizon, the kawoosh and the chevrons, on the land, the ramp and the gate room.
 - **The character moves as real people were recorded to**, his feet holding the ground.
 - **Violent storms**, with squalls heard coming, and thunder measured on 66 real strikes.
@@ -65,4 +67,3 @@ The details are in the plans beside this file and in the commits.
 - **Rain, snow and hail cost the graphics card five times less.**
 - **Problem**: building the test site froze the server for about 20 minutes, the live site with it. **Solved**: GitHub builds the site now, and the
   server only downloads it.
-- **Still open**: our own 3D Stargate, built this evening, is being put into the game in place of the old drawing.
