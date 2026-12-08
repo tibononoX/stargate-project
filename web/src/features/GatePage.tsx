@@ -1,5 +1,5 @@
 // The main page, laid out as the live app's StargatePage + Stargate: the planet's landscape, the volume,
-// the SGC display (EARTH-mode planets), the headline, the gate, the DHD and the menu.
+// the SGC display (EARTH-mode planets), what happens at the gate, the gate, the DHD and the menu.
 import type { OnHorizon, Rgb } from '@stargate/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { characterGate, crossedOf } from '../lib/character/crossing.ts';
@@ -11,11 +11,13 @@ import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { navigate } from '../lib/router.ts';
 import { MOBILE_MAX } from '../lib/settings.ts';
 import { send, tellCharacter, tellTouch } from '../lib/socket.ts';
-import { sgcDisplay, topInfo } from '../lib/state.ts';
+import { gateAlert, pageAlert, warningOf } from '../lib/gateAlert.ts';
+import { sgcDisplay } from '../lib/state.ts';
 import { currentPlanet, serverNow, useStore } from '../lib/store.ts';
 import type { DhdLink, SceneDhd } from '../lib/dhd/link.ts';
 import { Dhd, useDhdLook } from './Dhd.tsx';
 import { Gate } from './gate/Gate.tsx';
+import { GateStrip, useStrip } from './GateAlert.tsx';
 import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
@@ -70,7 +72,10 @@ export function GatePage() {
   const setUi = useStore((s) => s.setUi);
   const toggleDhd = useCallback(() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen })), [setUi]);
   const sceneDhd = useMemo<SceneDhd | null>(() => dhd && { ...dhd, link, onPlaced: placed, onNear: setNear, onUse: toggleDhd }, [dhd, link, placed, toggleDhd]);
-  const head = topInfo(gate, planets);
+  const alert = pageAlert(connection, gateAlert(gate, planets, width < MOBILE_MAX), me != null && me.planetId === null);
+  const createPlanet = () => navigate('/signup');
+  // (A gate dialling Earth: the room says it, its warning light, its alarm and its display.)
+  const strip = useStrip(alert) && !(alert?.tone === 'incoming' && planet?.alarm && card);
   // The star system's and the galaxy's maps ready before they are opened.
   useEffect(() => {
     prepareMap(true);
@@ -94,26 +99,14 @@ export function GatePage() {
           onCompositor={setCompositor}
           onCard={setCard}
           dhd={sceneDhd}
+          warning={warningOf(gate)}
           character={character ? { ...characterGate(gate, stepThrough), shared: { as, say: tellCharacter, touch: tellTouch } } : null}
         />
       )}
       {width >= MOBILE_MAX && (
         <VolumeControl />
       )}
-      {(connection !== 'online' || (me && me.planetId === null)) && (
-        <p className="notice">
-          {connection === 'connecting' && 'Connecting...'}
-          {connection === 'offline' && 'Connection lost, retrying...'}
-          {connection === 'online' && (
-            <>
-              Your account has no planet yet.{' '}
-              <button type="button" className="noticeLink" onClick={() => navigate('/signup')}>
-                Create it
-              </button>
-            </>
-          )}
-        </p>
-      )}
+      <GateStrip alert={alert} up={strip} onAct={createPlanet} />
       {planet && (
         <div className="gameContainer">
           {planet.dialMode === 'earth' && (
@@ -127,11 +120,6 @@ export function GatePage() {
               </div>
             </div>
           )}
-          {head && (
-            <p className="topInfo">
-              <span className={`headText ${head.kind}`}>{head.text}</span>
-            </p>
-          )}
           <div className="stargate" ref={gateRef}>
             <div className="gateContainer gateSpot" style={{ width: gateSize, height: gateSize }} />
             <CompositorContext.Provider value={compositor}>
@@ -139,7 +127,7 @@ export function GatePage() {
             </CompositorContext.Provider>
           </div>
           <CompositorContext.Provider value={compositor}>
-            <Dhd dhd={dhd} card={card && !dhdLost} link={link} stone={light} onLost={() => setDhdLost(true)} />
+            <Dhd dhd={dhd} card={card && !dhdLost} link={link} stone={light} onLost={() => setDhdLost(true)} alert={strip ? null : alert} onAct={createPlanet} />
           </CompositorContext.Provider>
           {/* The one standing by the gate, clicked ("Show DHD" does the same: the keyboard and screen readers have that). */}
           {standsAt && (

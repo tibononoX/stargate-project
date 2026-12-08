@@ -64,6 +64,7 @@ The details are in the plans beside this file and in the commits.
 - **Violent storms**, with squalls heard coming, and thunder measured on 66 real strikes.
 - **The weather forecast and the planet's info** beside the open DHD, which shows only its keys, bigger, in a lower drawer. The planet's name and time are
   small, at the bottom right.
+- **Calmer alerts**: a slim strip says what happens at the gate, then moves to the corner. While a gate dials Earth, a red warning light turns in the gate room.
 - **Rain, snow and hail cost the graphics card five times less.**
 - **Problem**: building the test site froze the server for about 20 minutes, the live site with it. **Solved**: GitHub builds the site now, and the
   server only downloads it.

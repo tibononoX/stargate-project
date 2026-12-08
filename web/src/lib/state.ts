@@ -272,21 +272,6 @@ export function redButtonClass(gate: GateState | null, cameFrom: number | null, 
   return farSide ? 'dhdButton active offworld' : 'dhdButton active';
 }
 
-/** The headline above the gate, while something happens there (live app: Stargate.jsx handleTopInfo; the planet's name it had otherwise is in the corner, the owner's request, 2026-12-08: features/Dhd.tsx). */
-export function topInfo(
-  gate: GateState | null,
-  planets: readonly Planet[],
-): { text: string; kind: 'open' | 'offworld' | 'abort' } | null {
-  if (gate?.aborting) return { text: 'ABORTING SEQUENCE', kind: 'abort' };
-  if (gate?.direction === 'inbound' && gate.phase === 'open') return { text: 'OFFWORLD WORMHOLE', kind: 'offworld' };
-  if (gate?.direction === 'inbound' && gate.phase !== 'idle' && gate.phase !== 'closing') return { text: 'OFFWORLD INCOMING', kind: 'offworld' };
-  if (gate?.direction === 'outbound' && gate.phase === 'open' && gate.peer !== null) {
-    const to = planets.find((p) => p.id === gate.peer)?.name ?? 'an unknown planet';
-    return { text: `Wormhole open to ${to}`, kind: 'open' };
-  }
-  return null;
-}
-
 export type SgcBox = { letter: string; state: '' | 'active' | 'fail' | 'offworld' };
 
 const OFFWORLD = ['O', 'F', 'F', 'W', 'R', 'L', 'D'];

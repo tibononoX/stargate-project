@@ -54,7 +54,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   comes true), then the planet info, which was behind a button of the menu. An address picked in the book: its world in a tab of its own, to see its weather before going.
   Where there is no room for it (`view.ts` `sideIn`: phones, narrow windows, the whole keyboard in a small one) it stays behind that button.
 - **Who and where one is, and the time there**: one small line in the window's bottom right corner (the owner's request, 2026-12-08), in place of "Current planet: ..." over the
-  gate and the clock beside the Show/Hide tab; with the planet's panel up, in its header. What happens at the gate (offworld, aborting, wormhole open to...) is still said over it.
+  gate and the clock beside the Show/Hide tab; with the planet's panel up, in its header. What happens at the gate (a gate dialling in, its wormhole, ours, an abort), the connection lost and a planet still to make are told in a slim strip over it, a few seconds, then in that line
+  (`lib/gateAlert.ts`; the owner's request, the same day); on Earth a gate dialling in by the room itself, its alarm, its display and a red light turning (`lib/glWarning.ts`).
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
 

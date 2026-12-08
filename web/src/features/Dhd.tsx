@@ -11,9 +11,10 @@ import { dhdKeys } from '../lib/dhd/layout.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
 import { domeOf } from '../lib/dhd/look.ts';
 import { SHOWN } from '../lib/dhd/rise.ts';
-import { besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
+import { PHONE, besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
 import { boardPanel } from '../lib/keyboard/view.ts';
 import { send } from '../lib/socket.ts';
+import type { GateAlert } from '../lib/gateAlert.ts';
 import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
@@ -77,8 +78,8 @@ export function useDhdLook(card: boolean) {
   return useMemo(() => keys && { keys, look }, [keys, look]);
 }
 
-/** `dhd`: the show's, to dial on (none: the keyboard, or the grid where the graphics card doesn't draw, `card`), tied to the one in the scene by `link`; `stone`: the hour's light, as on the gate's stone. */
-export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof useDhdLook>; card: boolean; link: DhdLink; stone: Rgb | null; onLost: () => void }) {
+/** `dhd`: the show's, to dial on (none: the keyboard, or the grid where the graphics card doesn't draw, `card`), tied to the one in the scene by `link`; `stone`: the hour's light, as on the gate's stone; `alert`: what the player must know, for the corner, `onAct`: its link is clicked. */
+export function Dhd({ dhd, card, link, stone, onLost, alert, onAct }: { dhd: ReturnType<typeof useDhdLook>; card: boolean; link: DhdLink; stone: Rgb | null; onLost: () => void; alert: GateAlert | null; onAct: () => void }) {
   const planet = useStore(currentPlanet);
   const gate = useStore((s) => s.world.gate);
   const cameFrom = useStore((s) => s.world.cameFrom);
@@ -105,6 +106,7 @@ export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof
   const side = panel?.side ?? null;
   const setPlanetDocked = useStore((s) => s.setPlanetDocked);
   const docked = side !== null && planet !== undefined;
+  const told = open && side !== null;
   useLayoutEffect(() => {
     setPlanetDocked(docked);
     return () => setPlanetDocked(false);
@@ -160,10 +162,22 @@ export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof
       <AddressBook place={book ? 'beside' : 'above'} open={open} style={book ? ({ left: book.left, width: book.width, '--air': `${book.air}px` } as CSSProperties) : { top: -bookTall(tall), height: bookTall(tall) }} />
       {side && <PlanetSide open={open} style={{ left: side.left, width: side.width, '--air': `${side.air}px` } as CSSProperties} />}
       {/* (The planet's panel, where there is one, says the last two itself.) */}
-      <p className={`whereabouts${open && side ? ' told' : ''}${keyboard ? ' desk' : ''}`}>
-        {!open && <span className="connectedInfo">Connected as {name ?? '...'}</span>}
-        <span className="currentPlanet">{planet.name}</span>
-        {clock && <time aria-label={`Local time on ${planet.name}: ${clock}`}>{clock}</time>}
+      <p className={`whereabouts${told ? ' told' : ''}${keyboard ? ' desk' : ''}${alert ? ' alerted' : ''}`}>
+        {!open && !(alert && wide < PHONE) && <span className="connectedInfo">Connected as {name ?? '...'}</span>}
+        {alert && (
+          <span className={`cornerAlert ${alert.tone}`}>
+            <i className="alertDot" />
+            <span className="long">{alert.text}</span>
+            <span className="short">{alert.short}</span>
+            {alert.action && (
+              <button type="button" className="noticeLink" onClick={onAct}>
+                {alert.action}
+              </button>
+            )}
+          </span>
+        )}
+        {!told && <span className="currentPlanet">{planet.name}</span>}
+        {!told && clock && <time aria-label={`Local time on ${planet.name}: ${clock}`}>{clock}</time>}
       </p>
       <form onSubmit={red}>
         {keyboard ? (

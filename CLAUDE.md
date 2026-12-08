@@ -10,7 +10,9 @@ its land redone from the far ranges to the near hills, the old seeded hills and 
 behind the gate, redone"; no buildings in it: ruins and civilization will be a layer of their own, later); and the event
 horizon ripples (plan section "Event horizon"), drawn over the art's own flat gradient, which stays as the fallback;
 and the SGC's ramp stands in front of Earth's gate, with the clamps that hold it (docs/CHARACTER_PLAN.md, 2026-12-06);
-and the line over the gate says only what happens there: the planet's name and time are small in the window's bottom right corner (2026-12-08, features/Dhd.tsx `whereabouts`);
+and no text stays over the gate: the planet's name and time are small in the window's bottom right corner (2026-12-08, features/Dhd.tsx `whereabouts`), and what the player must know (a gate dialling in,
+a wormhole open, an abort, the connection lost, a planet to make) comes in a slim strip, then stays in that corner (lib/gateAlert.ts, features/GateAlert.tsx); while a gate dials Earth a red warning light turns in the room
+(lib/glWarning.ts, features/SgcWarning.tsx), in step with the alarm: only its hue moves, never its brightness (photosensitive players);
 and the planets that dial with a DHD have the show's, its proportions the owner's pictures' (docs/DHD_PLAN.md, 2026-12-07),
 Earth and those that dial as it does the SGC's keyboard, an old PC's with the symbols on its keys, as in the owner's photographs;
 and the wormhole opens and closes as in the show, its unstable vortex bursting out (plan section "The wormhole opening and

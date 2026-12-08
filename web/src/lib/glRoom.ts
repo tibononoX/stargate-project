@@ -13,6 +13,8 @@ const BEHIND = 3.2;
 const DIMS = 0.6;
 /** How much more of the gate's light it takes than open ground: the walls throw it back at one another. */
 const CLOSED_IN = 3.2;
+/** The wall is still drawn this long after the warning light is put out, as that fades (lib/glWarning.ts), ms. */
+const FADES = 1500;
 /** Drawn again this often as its light moves, ms. */
 const EVERY = 30;
 
@@ -53,6 +55,7 @@ export class RoomRenderer {
   private corners: WebGLBuffer;
   private drawnAt = -Infinity;
   private drawn = '';
+  private warnedAt = -Infinity;
 
   static create(target: HTMLCanvasElement | Surface): RoomRenderer | null {
     const surface = surfaceFor(target);
@@ -77,11 +80,13 @@ export class RoomRenderer {
     return this.ref.failed;
   }
 
-  /** Draws the room as the gate lights it: `level`, the event horizon's (0 to 1), `ms`, the server's time, `now`, the beat's. */
-  draw(view: { width: number; height: number }, spill: Spill | null, level: number, ms: number, now: number) {
+  /** Draws the room as the gate lights it, or plain for the warning light to fall on (`warned`): `level`, the event horizon's (0 to 1), `ms`, the server's time, `now`, the beat's. */
+  draw(view: { width: number; height: number }, spill: Spill | null, warned: boolean, level: number, ms: number, now: number) {
     const gl = this.gl;
+    if (warned) this.warnedAt = now;
+    const wall = now - this.warnedAt < FADES;
     const moves = !!spill && spillMoves(spill, level);
-    const key = spill ? [view.width, view.height, spill.eye.cx, spill.eye.horizon, spill.eye.focal, spill.shine.chevrons.length, moves].join() : '';
+    const key = spill ? [view.width, view.height, spill.eye.cx, spill.eye.horizon, spill.eye.focal, spill.shine.chevrons.length, moves].join() : wall ? [view.width, view.height].join() : '';
     if (key === this.drawn && (!moves || now - this.drawnAt < EVERY)) return;
     const program = this.ref.get();
     const waves = wavesOf(gl).now(this.quad);
@@ -91,7 +96,8 @@ export class RoomRenderer {
     // (Half its size: nothing in it is sharp.)
     this.surface.place(Math.round(view.width / 2), Math.round(view.height / 2), { x: 0, y: 0, w: view.width, h: view.height });
     this.surface.bind();
-    gl.clearColor(0, 0, 0, 0);
+    if (wall) gl.clearColor(...WALL, 1);
+    else gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (!spill) return;
     gl.disable(gl.BLEND);

@@ -495,6 +495,8 @@ export class Compositor {
     const gl = this.gl;
     // Screen: what is there, plus the light times what it leaves (CSS mix-blend-mode: screen).
     if (l.holder.style.mixBlendMode === 'screen') gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    // Multiply: what is there times it, as much as it covers.
+    else if (l.holder.style.mixBlendMode === 'multiply') gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.place(l, this.u);
     gl.uniform1f(this.u.u_gain!, l.surface.strength);
