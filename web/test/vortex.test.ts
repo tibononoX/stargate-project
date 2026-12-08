@@ -230,6 +230,19 @@ describe('the vortex', () => {
     for (const [i, wide] of seen.entries()) if (i > 0) expect(wide).toBeGreaterThan(seen[i - 1]! - 0.005);
   });
 
+  it('is as long and as wide, moment by moment, as it is set to be', () => {
+    const p = { ...VORTEX_DEFAULTS, length: 1.5, widthBurst: 0.2, widthOut: 1.3, widthBack: 0.8, widthIn: 0.1 };
+    expect(ownOf(7, p).shape.length).toBeCloseTo(1.5 * ownOf(7).shape.length);
+    expect(widthAt(WHEN.burst, p)).toBeCloseTo(0.2);
+    expect(widthAt(WHEN.full, p)).toBeGreaterThan(1);
+    expect(widthAt(WHEN.back, p)).toBeCloseTo(0.8, 1);
+    expect(widthAt(WHEN.flat, p)).toBeCloseTo(0.1);
+    // Never a jump from one to the next.
+    const all = moments(WHEN.flat).map((ms) => widthAt(ms, p));
+    for (const [i, wide] of all.entries()) if (i > 0) expect(Math.abs(wide - all[i - 1]!), `${i}`).toBeLessThan(0.05);
+    expect(widthAt(WHEN.flat)).toBeCloseTo(0.65);
+  });
+
   it('has its own look each time, the same for everyone who sees it', () => {
     const looks = Array.from({ length: 60 }, (_, i) => ownOf(1_796_651_000_000 + i * 7919));
     expect(ownOf(1_796_651_000_000)).toEqual(looks[0]);

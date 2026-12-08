@@ -13,7 +13,7 @@ import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
 import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, inStep, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
-import { Kawoosh } from './camera/Kawoosh.tsx';
+import { BEHIND, Kawoosh } from './camera/Kawoosh.tsx';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
@@ -169,6 +169,7 @@ const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
     case 'Flecks': return [w.flecks, w.flare + 60, w.flecks + 0.7 * (w.flare - w.flecks)];
     case 'Flare': return [w.flare - 80, w.white, (w.flare + w.white) / 2];
     case 'White disc': return [w.white - 100, w.burst + 350, w.burst + 130];
+    case 'Its length and width': return [w.burst - 50, w.flat + 50, w.full + 250];
     case 'Kawoosh': return [w.burst - 50, w.back + 100, w.full + 150];
     case 'Behind the kawoosh': return [w.burst, w.back + 100, w.full - 200];
     case 'Sucked back in': return [w.back - 150, w.flat + 100, w.flat - 100];
@@ -285,6 +286,9 @@ export function Tuner() {
   }, []);
   const shownSize = Math.min(size, room);
   const [backdrop, setBackdrop] = useState('Studio');
+  // In 3D, its own: in the forest, its gate in the ground, to begin with.
+  const [place3d, setPlace3d] = useState('In the ground');
+  const [behind, setBehind] = useState('The forest');
   const [resolution, setResolution] = useState(0);
   const horizon = useRef<HorizonHandle>(null);
   const [copied, setCopied] = useState('');
@@ -445,7 +449,7 @@ export function Tuner() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
       <div ref={stage} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden' }}>
-        {solid && <Kawoosh params={params} vortex={vortex} passage={shown} clock={clock} />}
+        {solid && <Kawoosh params={params} vortex={vortex} passage={shown} clock={clock} place={PLACES[place3d]!} behind={behind} />}
         {/* A press on the surface ripples it, as on the gate page. */}
         {!solid && <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
           <EventHorizon ref={horizon} size={shownSize} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
@@ -560,8 +564,8 @@ export function Tuner() {
           <summary style={{ ...HEAD, cursor: 'pointer' }}>More</summary>
           {(
             [
-              ['Where the gate stands', place, setPlace, Object.keys(PLACES)],
-              ['Background', backdrop, setBackdrop, Object.keys(BACKDROPS)],
+              ['Where the gate stands', solid ? place3d : place, solid ? setPlace3d : setPlace, Object.keys(PLACES)],
+              ['Background', solid ? behind : backdrop, solid ? setBehind : setBackdrop, Object.keys(solid ? BEHIND : BACKDROPS)],
             ] as const
           ).map(([label, value, put, all]) => (
             <label key={label} style={{ display: 'flex', justifyContent: 'space-between', margin: '0 0 8px' }}>
@@ -573,7 +577,7 @@ export function Tuner() {
               </select>
             </label>
           ))}
-          <label style={{ display: 'block', margin: '0 0 10px' }}>
+          {!solid && <><label style={{ display: 'block', margin: '0 0 10px' }}>
             <span style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Gate size</span>
               <output>{size} px</output>
@@ -590,7 +594,7 @@ export function Tuner() {
                 </option>
               ))}
             </select>
-          </label>
+          </label></>}
           <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: 11 }} placeholder="Paste copied settings here" />
           <button type="button" onClick={apply} disabled={!paste.trim()}>
             Apply

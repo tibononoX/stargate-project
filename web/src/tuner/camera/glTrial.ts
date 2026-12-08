@@ -2,6 +2,7 @@
 // depth and one sun's shadows, in flat tones as the game's 3D things. The far land (far.ts) and the whole sky (glSky360.ts)
 // round them. Rough: a trial.
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
+import type { Footing } from '../../lib/character/ground.ts';
 import type { Model } from '../../lib/character/rig/model.ts';
 import { DHD_CORNER, PART as DHD, dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toWorld } from '../../lib/dhd/place.ts';
@@ -11,7 +12,8 @@ import { CORNER, PART, type Mesh } from '../../lib/gate3d/mesh.ts';
 import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
-import { CENTRE, DHD_AT, GateWorld, KEYS, type GateNow, type Made } from './gateWorld.ts';
+import { STAND_GLSL, standMesh } from './stands.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } from './gateWorld.ts';
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FarLand, HIDDEN, RINGS, SECTORS, TILE, farTriangles, sectorSees, tilesRound, treesOf } from './far.ts';
@@ -49,6 +51,8 @@ export type TrialView = {
   wind: readonly [x: number, z: number, hard: number];
   sky: SkyNow;
   gate: GateNow;
+  /** No world round it, only these colours: up, level, and under (the event horizon's tool). */
+  plain?: readonly [V3, V3, V3] | null;
   now: number;
   colors: Colors;
 };
@@ -64,7 +68,7 @@ precision highp int;
 uniform mat4 u_see;`;
 /** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, its trees, the grass. */
 const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, farTree: 5, grass: 6 } as const;
-type Drawn = Exclude<keyof typeof KIND, 'stone'>;
+type Drawn = keyof typeof KIND;
 /** GLSL: a far tree's light, the same all over each of its faces. */
 const FAR_TREE_GLSL = `
   float facing = dot(n, u_sunTo);
@@ -180,7 +184,7 @@ ${ROUND_GLSL}
 ${STONE_GLSL}
 ${kind === KIND.far || kind === KIND.person ? '' : GATE_GLSL}
 ${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
-${kind === KIND.far || kind === KIND.ground || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
+${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 // The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie.
 vec3 farLand(vec3 n, float off) {
@@ -289,12 +293,13 @@ void main() {
   // (The sunlit ground lights what is turned to it.)
   light += u_direct * u_grass * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   vec3 own_ = c;
-  if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
+  if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
+  else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
   else c *= light;
   c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 || v_kind == 5 ? 1.0 : 0.6));
 ${kind === KIND.far || kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
   if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
-${kind === KIND.ground ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
+${kind === KIND.ground || kind === KIND.stone ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
     c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
   }`}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
@@ -348,7 +353,7 @@ type Many = Partial<Record<Kind, Things>>;
 
 const DHD_COLORS: Record<number, V3> = { [DHD.key]: [0.27, 0.25, 0.225], [DHD.bevel]: [0.4, 0.36, 0.32], [DHD.dome]: [0.36, 0.07, 0.05], [DHD.rim]: [0.3, 0.28, 0.26] };
 /** Our gate and the DHD where they stand: place, way out, colour. */
-function built(): Float32Array {
+function built(): { mesh: Float32Array; gate: number } {
   const out: number[] = [];
   const { palette } = textureNow();
   const middle = CENTRE;
@@ -371,6 +376,7 @@ function built(): Float32Array {
     lay(back, turn, -1);
   }
   lay(ring, 0, 1);
+  const gate = out.length / 9;
   const dhd = dhdMesh(KEYS);
   const foot = toWorld(DHD_AT, [0, 0, 0]);
   for (const t of dhd.triangles.subarray(0, dhd.solid)) {
@@ -378,7 +384,7 @@ function built(): Float32Array {
     const way = toWorld(DHD_AT, [v[3]!, v[4]!, v[5]!]);
     out.push(...toWorld(DHD_AT, [v[0]!, v[1]!, v[2]!]), way[0] - foot[0], way[1] - foot[1], way[2] - foot[2], ...(DHD_COLORS[Math.round(v[6]!)] ?? [0.2, 0.185, 0.17]).map((c) => c * 1.08));
   }
-  return new Float32Array(out);
+  return { mesh: new Float32Array(out), gate };
 }
 
 /** Two matrices as one, by columns: `b` first. */
@@ -410,7 +416,7 @@ const HALVES = [42, 40] as const;
 const SMALLS: readonly Kind[] = KINDS.filter((k) => !TALL.includes(k) && k !== 'log' && k !== 'stump');
 const CASTS: readonly Kind[] = KINDS.filter((k) => !SMALLS.includes(k) || k === 'fern');
 /** Where the gate and the DHD are. */
-const STONES: Ball = { x: -1, y: 3, z: 1.5, r: 7.5 };
+const STONES: Ball = { x: -1, y: 3, z: 1.5, r: 9.5 };
 
 export class TrialRenderer {
   private gl: WebGL2RenderingContext;
@@ -418,6 +424,11 @@ export class TrialRenderer {
   private main: Record<Drawn, Made>;
   private depth: Record<'thing' | 'stone' | 'person', Made>;
   private built: Solid;
+  /** How many of its corners are the gate's. */
+  private ofGate: number;
+  /** What it may stand on. */
+  private stands: Partial<Record<Footing, Solid>> = {};
+  private backdrop: Made;
   private pieces = new Map<string, Held>();
   /** The same, the nearest first. */
   private sorted: Held[] = [];
@@ -440,6 +451,9 @@ export class TrialRenderer {
   /** Goes up as the land held changes. */
   private changes = 0;
   private begun = false;
+  private footing: Footing = 'buried';
+  /** Its DHD is there. */
+  private dialled = true;
   /** All the near land there should be is made. */
   private whole = false;
   /** And all that may cast a near shadow (put down somewhere else, it takes a few beats). */
@@ -461,6 +475,7 @@ export class TrialRenderer {
       ground: [vs(KIND.ground), fs(KIND.ground)],
       thing: [vs(KIND.thing), fs(KIND.thing)],
       person: [person(), fs(KIND.person)],
+      stone: [vs(KIND.stone), fs(KIND.stone)],
       far: [vs(KIND.far), fs(KIND.far)],
       farTree: [vs(KIND.farTree), FS_FAR_TREE],
       grass: [`${HEAD}${grassVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
@@ -468,7 +483,10 @@ export class TrialRenderer {
     // (All asked for, then read: the browser compiles them side by side.)
     const wanted = Object.entries(sources).map(([k, [v, f]]) => [k, asked(gl, v, f)] as const);
     const shades = Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true) }).map(([k, v]) => [k, asked(gl, v, FS_DEPTH)] as const);
-    this.built = this.solid(built(), 9);
+    const { mesh, gate } = built();
+    this.built = this.solid(mesh, 9);
+    this.ofGate = gate;
+    this.backdrop = program(gl, ...STAND_GLSL);
     for (const kind of KINDS) this.things[kind] = this.instanced(thingMesh(kind));
     for (const kind of KINDS) this.things2[kind] = this.again(this.things[kind]!);
     for (const kind of CASTS) this.casts[kind] = this.again(this.things[kind]!);
@@ -685,9 +703,23 @@ export class TrialRenderer {
     drawModel(this.gl, v.model);
   }
   private stones(made: Made, see: readonly number[]) {
+    const { gl } = this;
+    const up = this.gate.centre - CENTRE;
+    this.use(made, up ? times(see, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, up, 0, 1]) : see);
+    gl.bindVertexArray(this.built.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, this.ofGate);
     this.use(made, see);
-    this.gl.bindVertexArray(this.built.vao);
-    this.gl.drawArrays(this.gl.TRIANGLES, 0, this.built.count);
+    if (this.dialled) gl.drawArrays(gl.TRIANGLES, this.ofGate, this.built.count - this.ofGate);
+    this.stand(made, see);
+  }
+  /** The platform or the ramp, where it stands on one. */
+  private stand(made: Made, see: readonly number[]) {
+    const footing = this.footing;
+    if (footing !== 'ramp' && footing !== 'sgc') return;
+    const s = (this.stands[footing] ??= this.solid(standMesh(footing), 9));
+    this.use(made, see);
+    this.gl.bindVertexArray(s.vao);
+    this.gl.drawArrays(this.gl.TRIANGLES, 0, s.count);
   }
 
   /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m. */
@@ -699,7 +731,9 @@ export class TrialRenderer {
     const shown = this.sorted.filter(isIn);
     if (beyond === 0) this.shown = shown;
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
-    if (isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light);
+    if (isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
+    if (isIn(STONES)) this.stand(this.main.stone, see);
+    if (v.plain) return;
     const isNear = (p: Held) => Math.hypot(p.x - v.round.x, p.z - v.round.z) < NEAR;
     const things = this.use(this.main.thing, see);
     const [full, rough] = beyond > 0 ? [this.things2, this.rough2] : [this.things, this.rough];
@@ -772,7 +806,8 @@ export class TrialRenderer {
     gl.polygonOffset(1.2, 2);
     const [s1, s2, s3] = [this.shadow, this.shadow2, this.shadow3];
     // (The far ones wait until all the land is made.)
-    const rest = [...back, reach, shines, this.close ? 1 : 0];
+    const stage = (v.plain ? 10 : 0) + ['buried', 'ramp', 'sgc', 'floor'].indexOf(this.footing);
+    const rest = [...back, reach, shines, this.close ? 1 : 0, stage];
     const drawn = isOld(s1.key, near, spare, rest);
     if (drawn) {
       s1.key = [...near, ...rest];
@@ -791,7 +826,7 @@ export class TrialRenderer {
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
     const round = [v.round.x, v.round.y, v.round.z];
-    const rest2 = [...back, far, shines];
+    const rest2 = [...back, far, shines, v.plain ? 1 : 0];
     // (Never both at one beat, but at first.)
     if (s2.key.length === 0 || (!drawn && this.whole && isOld(s2.key, round, 9, rest2))) {
       s2.key = [...round, ...rest2];
@@ -814,7 +849,11 @@ export class TrialRenderer {
     const gl = this.gl;
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
+    this.footing = v.gate.footing ?? 'buried';
+    this.dialled = !v.plain && this.footing !== 'sgc';
+    const centre = centreFor(this.footing);
     this.prepare(v);
+    if (v.plain) this.sorted = [];
     this.prepareFar(v.round);
     // The eye: level or looking down, turned.
     const { eye } = v;
@@ -829,8 +868,8 @@ export class TrialRenderer {
     const ahead3 = axes[2]!.map((b, i) => -b - axes[1]![i]! * wy * (1 - 2 * eye.level));
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     this.sky.prepare(v.sky, v.now, way);
-    const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - CENTRE, eye.z) - 1);
-    const disc = { ...STONES, x: 0, y: CENTRE, z: 0, r: HORIZON_RADIUS };
+    const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
+    const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS };
     const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     gl.disable(gl.BLEND);
@@ -897,7 +936,13 @@ export class TrialRenderer {
       gl.depthRange(0, 1);
     } else {
       this.all(see, planes, v);
-      this.sky.draw(v.sky, way);
+      if (v.plain) {
+        gl.useProgram(this.backdrop.p);
+        gl.uniformMatrix3fv(this.backdrop.u.u_way!, false, way);
+        gl.uniform3fv(this.backdrop.u.u_colors!, v.plain.flat());
+        gl.bindVertexArray(null);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      } else this.sky.draw(v.sky, way);
       if (seesDisc) this.gate.disc(see);
     }
     const one = v.close ? times(shape(0.08, 900), turn) : see;
@@ -905,6 +950,7 @@ export class TrialRenderer {
     const hide = (grass: boolean) => {
       if (!v.eyes) this.person(this.depth.person, one, v);
       this.stones(this.depth.stone, one);
+      if (v.plain) return;
       for (const { ground } of this.shown) {
         gl.bindVertexArray(ground.vao);
         gl.drawElements(gl.TRIANGLES, ground.count, gl.UNSIGNED_SHORT, 0);
@@ -917,10 +963,10 @@ export class TrialRenderer {
       this.use(this.main.grass, one);
       this.turf.draw();
     };
-    this.gate.vortex(one, w, h, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.
     if (!this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
-    this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false));
+    this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);
   }
 
   dispose() {

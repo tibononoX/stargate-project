@@ -23,7 +23,7 @@ import { scaleAt, type Eye } from './character/ground.ts';
 import { orderOf } from './character/glPerson.ts';
 
 /** Its body's skin, rings from its tip to its foot, half of them on its head; a puff's. */
-const BODY = [32, 72] as const;
+const BODY = [52, 72] as const;
 const PUFF = [18, 40] as const;
 const BUBBLES = 900;
 /** At most this many pixels are drawn; fewer on a phone (its three pixels a px, on a card many times slower). */
@@ -65,6 +65,8 @@ uniform float u_centre;
 uniform float u_cap;
 // How frayed; how far it has boiled, dragged back in.
 uniform vec2 u_tufts;
+// Its base: its radius on the event horizon, how far out it goes on widening into it, m, how it curves.
+uniform vec3 u_base;
 ${ZERO_GLSL}
 ${w?.eye ?? EYE_GLSL}
 out vec3 v_at;
@@ -118,7 +120,9 @@ void body() {
     r = u_shape.x * sin(phi);
     n = normalize(vec3(round * sin(phi) / u_shape.x, cos(phi) / u_cap));
   } else {
-    back = u_cap + (a_st.x - 0.5) * 2.0 * max(0.0, u_reach - u_cap);
+    // (Closer rings towards its foot.)
+    float down = 2.0 - 2.0 * a_st.x;
+    back = u_cap + (1.0 - down * down) * max(0.0, u_reach - u_cap);
     r = mix(u_shape.x, u_shape.y, smoothstep(0.0, ${NARROWS.toFixed(2)}, back - u_cap));
     n = vec3(round, 0.0);
   }
@@ -128,6 +132,13 @@ void body() {
     back = u_reach;
     z = 0.0;
     r = u_reach < u_cap ? u_shape.x * sqrt(max(0.0, 1.0 - pow(1.0 - u_reach / u_cap, 2.0))) : r;
+  }
+  // It is the event horizon's own water drawn out: it widens into it.
+  float flat_ = 1.0 - min(1.0, z / u_base.y);
+  if (flat_ > 0.0 && u_base.x > r) {
+    float more = (u_base.x - r) * pow(flat_, u_base.z);
+    n = normalize(n + vec3(0.0, 0.0, more * u_base.z / max(flat_, 0.05) / u_base.y));
+    r += more;
   }
   v_dome = n;
   v_out = n;
@@ -208,6 +219,8 @@ uniform vec3 u_look;
 uniform vec4 u_deep;
 // How white the disc is that it comes out of.
 uniform float u_white;
+// How far from the event horizon it breaks up into it, m.
+uniform float u_melts;
 // Its small waves: how many of them glint, how small they are.
 uniform vec2 u_fine;
 uniform vec4 u_veil;
@@ -243,6 +256,8 @@ void main() {
   float whole = u_look.z > 0.0 ? 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, u_look.z) + 1.3 * u_look.z * fine) : 1.0;
   // (Into flakes, its edges first.)
   if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
+  // Its foot goes over into the event horizon flake by flake.
+  if (u_melts > 0.0) whole *= smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine);
   // By its own light, whitest where the eye looks deep into it: as the dome it is, then as its puffs, blue where they come out from
   // between the others.
   float light = 0.43 + 0.28 * dot(dome, eye) + u_deep.x * (0.3 * dot(n - dome, eye) + 0.9 * (min(v_in.x, 1.05) - 0.81));
@@ -292,7 +307,8 @@ export const vortexSources = (w?: VortexElsewhere): Sources => [vsOf(w), fsOf(w)
 const OWN = vortexSources();
 
 // Under the sea: the bubbles it leaves, rising.
-const BUBBLE_VS = `#version 300 es
+/** `eye`: GLSL that has `seen(vec3)` and `u_view`, in place of the game's eye. */
+const bubbleVs = (eye = EYE_GLSL) => `#version 300 es
 precision highp float;
 uniform float u_ms;
 uniform vec4 u_shape;
@@ -302,7 +318,7 @@ uniform float u_centre;
 uniform float u_cut;
 // When it bursts out, when it is fully out, when it is back in, ms.
 uniform vec3 u_when;
-${EYE_GLSL}
+${eye}
 out vec2 v_corner;
 vec4 hash(float i, float s) {
   vec4 p = fract(vec4(i + s * 91.7) * vec4(0.1031, 0.1030, 0.0973, 0.1099));
@@ -354,6 +370,16 @@ void main() {
   cover = vec4(0.0, 0.0, 0.0, a);
   o = vec4(c, 1.0);
 }`;
+
+export const bubbleSources = (eye?: string): Sources => [bubbleVs(eye), BUBBLE_FS];
+const OWN_BUBBLES = bubbleSources();
+/** Its bubbles under the sea (its program in use, its shape set): `cut`, when an iris cut it off, ms. */
+export function drawBubbles(gl: WebGL2RenderingContext, { u }: Pick<Program, 'u'>, ms: number, cut = 1e6) {
+  gl.uniform1f(u.u_ms!, ms);
+  gl.uniform1f(u.u_cut!, cut);
+  gl.uniform3f(u.u_when!, WHEN.burst, WHEN.full, WHEN.flat);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, BUBBLES);
+}
 
 /** A skin's corners (its tip to its foot, round it) and triangles. */
 export function skin([rings, round]: readonly [number, number] = BODY): { corners: Float32Array; triangles: Uint16Array } {
@@ -443,7 +469,7 @@ export class VortexBody {
     const { u } = program;
     const { shape: p, lean, seed } = own;
     if (this.puffs?.at !== at) this.puffs = { at, all: puffsOf({ seed }) };
-    const wide = widthAt(ms);
+    const wide = widthAt(ms, p);
     const rough = turbulentAt(ms);
     // (Its body a little inside its puffs.)
     VortexBody.shape(gl, program, own, centre, 0.94 * wide);
@@ -452,6 +478,12 @@ export class VortexBody {
     gl.uniform2f(u.u_fine!, p.sparkle, p.fineness);
     gl.uniform1f(u.u_white!, white);
     gl.uniform1f(u.u_cap!, CAP * wide);
+    const neck = p.neck * wide;
+    // (Just out, or nearly back in, it has hardly a base.)
+    const based = Math.min(1, reach / 2.2) ** 2;
+    const long = Math.max(0.02, Math.min(p.baseLong, 0.65 * reach));
+    gl.uniform3f(u.u_base!, neck + Math.max(0, 0.97 * HORIZON_RADIUS - neck) * p.baseWide * based, long, p.baseCurve);
+    gl.uniform1f(u.u_melts!, 0.6 * p.baseBlend * Math.min(1, long) * based);
     gl.uniform1f(u.u_reach!, Math.max(0.02, reach - 0.08));
     gl.uniform1f(u.u_flux!, 3 * p.flow * fluxAt(ms, p));
     gl.uniform2f(u.u_merge!, p.merge, p.patches);
@@ -529,7 +561,7 @@ export class VortexRenderer {
     const { vortex, ms, sea, params } = f;
     const stirs = f.soon || !!vortex;
     const ready = this.ahead.step(now, stirs);
-    if (stirs && sea) this.bubbles ??= requestProgram(gl, BUBBLE_VS, BUBBLE_FS);
+    if (stirs && sea) this.bubbles ??= requestProgram(gl, ...OWN_BUBBLES);
     if (ready && !this.warm) this.warmUp(f);
     // (From a little before: its layer is there as it bursts out.)
     if (!vortex || ms < WHEN.flare || ms > lastOf(sea)) return this.hide();
@@ -599,12 +631,9 @@ export class VortexRenderer {
     }
     const bubbles = f.sea ? this.bubbles?.get() : null;
     if (bubbles) {
-      const u = use(bubbles);
-      gl.uniform1f(u.u_ms!, ms);
-      gl.uniform1f(u.u_cut!, this.cut?.ms ?? 1e6);
-      gl.uniform3f(u.u_when!, WHEN.burst, WHEN.full, WHEN.flat);
+      use(bubbles);
       gl.bindVertexArray(this.empty);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, BUBBLES);
+      drawBubbles(gl, bubbles, ms, this.cut?.ms);
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     return true;

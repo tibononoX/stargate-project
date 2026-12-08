@@ -6,6 +6,7 @@ import { dhdKeys } from '../../lib/dhd/layout.ts';
 import type { DhdLook } from '../../lib/dhd/look.ts';
 import { dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toHead, toWorld } from '../../lib/dhd/place.ts';
+import type { Footing } from '../../lib/character/ground.ts';
 import { HORIZON_DEFAULTS, type HorizonParams, type Wave } from '../../lib/eventHorizon.ts';
 import { Bloom } from '../../lib/glBloom.ts';
 import { Samples, type Buffers } from '../../lib/gl3d.ts';
@@ -22,11 +23,13 @@ import { HAZE, HorizonRenderer } from '../../lib/glHorizon.ts';
 import type { GatePose } from '../../lib/glGate.ts';
 import type { Sources } from '../../lib/glProgram.ts';
 import { Waves, setSpill } from '../../lib/glSpill.ts';
-import { EDGE, VortexBody, vortexSources } from '../../lib/glVortex.ts';
+import { EDGE, VortexBody, bubbleSources, drawBubbles, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, hazeAt, lastOf, ownOf, reachAt, smearAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
+import { PLATFORM } from '../../lib/mount.ts';
+import { RAMP } from '../../lib/sgcRamp.ts';
 import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import type { LandLight } from './light.ts';
@@ -34,7 +37,7 @@ import type { LandLight } from './light.ts';
 type V3 = readonly [number, number, number];
 export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What the gate does now: its moving parts, its lamps, its wormhole (the server's time), what touched it; the DHD's keys; how much its own lights show (the eye's adaptation). */
-export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'>; exposure: number };
+export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'>; exposure: number };
 
 export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
 export const CENTRE = centreOf('buried', RAISED);
@@ -94,12 +97,13 @@ const DISC: Sources = [
 precision highp float;
 precision highp int;
 layout(location = 0) in vec2 a_unit;
+uniform float u_centre;
 ${SEE_GLSL}
 out vec2 v_unit;
 ${FACING}
 void main() {
   v_unit = a_unit;
-  v_world = vec3((a_unit * 2.0 - 1.0) * ${HORIZON_RADIUS.toFixed(4)} + vec2(0.0, ${CENTRE.toFixed(4)}), 0.0);
+  v_world = vec3((a_unit * 2.0 - 1.0) * ${HORIZON_RADIUS.toFixed(4)} + vec2(0.0, u_centre), 0.0);
   round_(v_world);
   gl_Position = seen(v_world);
 }`,
@@ -159,8 +163,12 @@ class PlumePicture extends DiscPicture {
   }
 }
 
-const FRONT = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, CENTRE, 0] as const;
-const BEHIND = [1, 0, 0, 0, 1, 0, 0, 0, -1, 0, CENTRE, 0] as const;
+/** Its front, or its back, put there. */
+const placed = (way: 1 | -1, centre: number) => [1, 0, 0, 0, 1, 0, 0, 0, way, 0, centre, 0];
+/** The gate's middle, so standing, m over the ground; under this, what it stands on hides it. */
+export const centreFor = (footing: Footing = 'buried') => centreOf(footing, RAISED);
+const lowFor = (footing: Footing = 'buried') => (footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0);
+const ownFor = (at: number, now: GateNow) => inSea(ownOf(at, now.look), !!now.sea);
 const PUT = (() => {
   const at = toWorld(DHD_AT, [0, 0, 0]);
   return [...([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).flatMap((v) => toWorld(DHD_AT, v).map((c, i) => c - at[i]!)), ...at];
@@ -171,7 +179,7 @@ type Lit = { world: Shine; own: Shine; vortex: Vortex | null; level: number; ms:
 
 export class GateWorld {
   private gl: WebGL2RenderingContext;
-  private programs: Record<'faces' | 'cuts' | 'dhd' | 'vortex' | 'disc' | 'lay', Made>;
+  private programs: Record<'faces' | 'cuts' | 'dhd' | 'vortex' | 'disc' | 'lay' | 'bubbles', Made>;
   private pieces: Record<'sector' | 'ring' | 'side' | 'back', GatePiece>;
   private lamps = new Lamps();
   private levels: readonly number[] = [];
@@ -198,11 +206,14 @@ export class GateWorld {
   private shadesAt = '';
   private lit: Lit | null = null;
   private now: GateNow | null = null;
+  private empty: WebGLVertexArrayObject;
+  /** How many halves of the window a metre is, a metre off. */
+  private scale: readonly [number, number] = [1, 1];
   private own: { vortex: Vortex; ms: number; reach: number } | null = null;
 
   constructor(gl: WebGL2RenderingContext, make: (sources: Sources) => Made) {
     this.gl = gl;
-    this.programs = { faces: make(FACES), cuts: make(CUTS), dhd: make(DHD), vortex: make(VORTEX), disc: make(DISC), lay: make(LAY) };
+    this.programs = { faces: make(FACES), cuts: make(CUTS), dhd: make(DHD), vortex: make(VORTEX), disc: make(DISC), lay: make(LAY), bubbles: make(bubbleSources(`${SEE_GLSL}\nuniform vec4 u_view;`)) };
     const { sector, ring } = gateMeshes();
     this.pieces = { sector: uploadGate(gl, sector), ring: uploadGate(gl, ring), side: uploadGate(gl, sideMesh()), back: uploadGate(gl, backMesh()) };
     this.dhd = uploadDhd(gl, KEYS);
@@ -216,6 +227,7 @@ export class GateWorld {
     this.plume = new PlumePicture(gl);
     this.bloom = new Bloom(gl);
     this.shades = gl.createRenderbuffer()!;
+    this.empty = gl.createVertexArray()!;
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -223,6 +235,10 @@ export class GateWorld {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+  }
+
+  get centre() {
+    return centreFor(this.now?.footing);
   }
 
   /** Its programs, to be given the world's light, air and shadows. */
@@ -253,14 +269,15 @@ export class GateWorld {
     }
     // The kawoosh, while there is some of it.
     const out = vortex?.clear ? ms - vortex.at : -1;
-    const reach = vortex && out > WHEN.burst && out < lastOf(false) ? reachAt(out, ownOf(vortex.at, look).shape) : 0;
+    const reach = vortex && out > WHEN.burst && out < lastOf(!!now.sea) ? reachAt(out, ownFor(vortex.at, now).shape) : 0;
     // (Its picture is made as the gate stirs, not as it bursts out.)
     if (!passage && now.lit === 0 && !this.warm) this.plume.free();
-    this.own = vortex && reach > 0.02 ? { vortex, ms: out, reach } : null;
+    this.own = vortex && (reach > 0.02 || (now.sea && out > WHEN.burst && out < lastOf(true))) ? { vortex, ms: out, reach } : null;
     const color = glowColor().map((c) => c * FLICKER_MAX) as Rgb01;
     const lights = gateLights(now.lit, now.lockLit, !!passage, vortex);
-    const world = shineOf(lights, 'buried', now.exposure, color, RAISED, onWorld(lightingNow()));
-    const own = shineOf(lights, 'buried', now.exposure, color, RAISED, onGate(lightingNow()));
+    const footing = now.footing ?? 'buried';
+    const world = shineOf(lights, footing, now.exposure, color, RAISED, onWorld(lightingNow()));
+    const own = shineOf(lights, footing, now.exposure, color, RAISED, onGate(lightingNow()));
     this.lit = world && own ? { world, own, vortex, level: Math.min(1, glowNow() / FLICKER_MAX), ms } : null;
     if (this.lit) this.gl.disable(this.gl.DEPTH_TEST);
     const waves = this.lit ? this.waves.now(this.quad) : null;
@@ -284,11 +301,11 @@ export class GateWorld {
     const lit = this.lit;
     if (u.u_waves) gl.uniform1i(u.u_waves, WAVES_UNIT);
     if (u.u_gate) gl.uniform1f(u.u_gate, lit ? 1 : 0);
-    if (lit) setSpill(gl, { program: null as never, u }, { shine: own ? lit.own : lit.world, vortex: lit.vortex, low: 0 }, lit.level, lit.ms, null, 0);
+    if (lit) setSpill(gl, { program: null as never, u }, { shine: own ? lit.own : lit.world, vortex: lit.vortex, low: lowFor(this.now?.footing) }, lit.level, lit.ms, null, 0);
   }
 
   /** The gate and the kawoosh, then the DHD, as the eye at `eye` sees them (`see`: its matrix, `px`: device px a metre, a metre off). */
-  draw(see: readonly number[], eye: V3, px: number, w: number, h: number, light: LandLight) {
+  draw(see: readonly number[], eye: V3, px: number, w: number, h: number, light: LandLight, dhd = true) {
     const now = this.now;
     if (!now) return;
     const gl = this.gl;
@@ -341,7 +358,7 @@ export class GateWorld {
     gl.uniform2f(u.u_swung!, 1, 0);
     gl.uniform1f(u.u_back!, -(RISE.inside + 0.001));
     const side = (way: 1 | -1) => {
-      gl.uniformMatrix4x3fv(u.u_place!, false, way > 0 ? FRONT : BEHIND);
+      gl.uniformMatrix4x3fv(u.u_place!, false, placed(way, this.centre));
       gl.uniform1f(u.u_side!, way);
       gl.uniform1i(u.u_first!, way > 0 ? 0 : STONE_NAMES.length);
       gl.uniform3fv(u.u_patch!, way > 0 ? front.patches : back.patches);
@@ -352,7 +369,7 @@ export class GateWorld {
     ring(u, solid);
     side(-1);
     each(u, this.pieces.back, solid);
-    if (Math.hypot(eye[0], eye[1] - CENTRE, eye[2]) < LINES) {
+    if (Math.hypot(eye[0], eye[1] - this.centre, eye[2]) < LINES) {
       const l = cuts.u;
       gl.useProgram(cuts.p);
       gl.uniformMatrix4fv(l.u_see!, false, see);
@@ -366,7 +383,7 @@ export class GateWorld {
       // (Each side's worn edges as bright as that side is.)
       const start = (way: 1 | -1) => {
         const faced = strong * Math.min(1, Math.max(0, (light.from[2]! * way + 0.1) / 0.3));
-        gl.uniformMatrix4x3fv(l.u_place!, false, way > 0 ? FRONT : BEHIND);
+        gl.uniformMatrix4x3fv(l.u_place!, false, placed(way, this.centre));
         gl.uniform3fv(l.u_light!, whole.map((c) => c * (1 - 0.22 * (strong - faced))));
         gl.uniform3fv(l.u_worn!, way > 0 ? front.worn : back.worn);
       };
@@ -384,7 +401,7 @@ export class GateWorld {
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
-    this.drawDhd(see, eye, light, strong, whole, false);
+    if (dhd) this.drawDhd(see, eye, light, strong, whole, false);
     gl.bindVertexArray(null);
   }
 
@@ -393,9 +410,10 @@ export class GateWorld {
     return shineOn(this.lit?.world ?? null, who, this.lit?.level ?? 0, this.lit?.ms);
   }
 
-  /** The kawoosh over the view, its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px. */
-  vortex(see: readonly number[], w: number, h: number, across: number, hide: () => void) {
+  /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px. */
+  vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void) {
     const gl = this.gl;
+    this.scale = [(2 * px) / w, (2 * px) / h];
     const first = this.warmed < 3;
     if (!this.own && !first) return;
     const k = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
@@ -416,13 +434,13 @@ export class GateWorld {
     const seen = Math.min(across, h * 1.5) * k;
     const soft = own ? HAZE * look.haze * hazeAt(own.ms) * seen : 0;
     const edge = EDGE * look.edge * seen;
-    const [nearer, wider] = own ? smearAt(own.ms, ownOf(own.vortex.at, look).shape, look.motion) : [0, 0];
+    const [nearer, wider] = own ? smearAt(own.ms, ownFor(own.vortex.at, this.now!).shape, look.motion) : [0, 0];
     this.plume.place(pw, ph, { x: 0, y: 0, w, h });
     const blurred = soft > 0.3 || edge > 0.3 || Math.abs(nearer + wider) > 0.004 ? this.blur.target(pw, ph) : null;
     this.samples.end(blurred ?? this.plume);
     if (blurred) {
       // (It grows from the middle of its head, where that is seen.)
-      const at = own ? [0, CENTRE, own.reach, 1] : [0, 0, 0, 1];
+      const at = own ? [0, this.centre, own.reach, 1] : [0, 0, 0, 1];
       const [x, y, , d] = [0, 1, 2, 3].map((i) => at.reduce((s, v, j) => s + v * see[j * 4 + i]!, 0)) as [number, number, number, number];
       this.blur.lay(this.plume, { soft, edge, grows: d > 0.3 ? [0.5 + (0.5 * x) / d, 0.5 + (0.5 * y) / d, nearer + wider] : [0.5, 0.5, 0] });
     }
@@ -456,7 +474,17 @@ export class GateWorld {
     gl.useProgram(made.p);
     gl.uniformMatrix4fv(made.u.u_see!, false, this.own ? see : new Array<number>(16).fill(0));
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    this.body.draw(made, ownOf(v.vortex.at, this.now!.look), CENTRE, v.vortex.at, v.ms, v.reach, this.now!.look.white);
+    const shape = ownFor(v.vortex.at, this.now!);
+    if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white);
+    if (this.own && this.now!.sea) {
+      const { bubbles } = this.programs;
+      gl.useProgram(bubbles.p);
+      gl.uniformMatrix4fv(bubbles.u.u_see!, false, see);
+      gl.uniform4f(bubbles.u.u_view!, this.scale[0], this.scale[1], 0, 0);
+      VortexBody.shape(gl, bubbles, shape, this.centre);
+      gl.bindVertexArray(this.empty);
+      drawBubbles(gl, bubbles, v.ms);
+    }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   }
 
@@ -502,6 +530,7 @@ export class GateWorld {
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.u_see!, false, see);
     gl.uniform1f(u.u_gain!, gain);
+    gl.uniform1f(u.u_centre!, this.centre);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.picture.tex);
     gl.uniform1i(u.u_disc_!, 0);
@@ -521,7 +550,7 @@ export class GateWorld {
   }
 
   /** Its lights spread over what is round them, as in the game (lib/glBloom.ts); `hide` draws what may stand before them, its depth alone. */
-  spread(see: readonly number[], eye: V3, light: LandLight, w: number, h: number, hide: () => void) {
+  spread(see: readonly number[], eye: V3, light: LandLight, w: number, h: number, hide: () => void, dhd = true) {
     const gl = this.gl;
     const size = this.bloom.begin(w, h);
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.shades);
@@ -554,7 +583,7 @@ export class GateWorld {
       const u = faces.u;
       gl.useProgram(faces.p);
       gl.uniformMatrix4fv(u.u_see!, false, see);
-      gl.uniformMatrix4x3fv(u.u_place!, false, FRONT);
+      gl.uniformMatrix4x3fv(u.u_place!, false, placed(1, this.centre));
       gl.uniform1i(u.u_first!, 0);
       gl.uniform1f(u.u_lights!, 1);
       const slid = slidOf(this.now!);
@@ -570,7 +599,7 @@ export class GateWorld {
     }
     weigh(BLOOMS.dhd);
     const whole = light.ambient.map((a, i) => a + light.direct[i]!);
-    this.drawDhd(see, eye, light, 0, whole, true);
+    if (dhd) this.drawDhd(see, eye, light, 0, whole, true);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);

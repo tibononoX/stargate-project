@@ -84,6 +84,7 @@ export const VORTEX_DEFAULTS = saved({
   glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
   size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, detail: 1, sparkle: 1, fineness: 1.3, flow: 1,
+  length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -101,7 +102,7 @@ export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'brea
 type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
-  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
+  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
   closing: ['Turns white', 'Tears', 'Last sparks'],
 } as const;
 export type Phase = (typeof PHASES)[Passage['kind']][number];
@@ -158,6 +159,22 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'fineness', label: 'Fineness', min: 0.3, max: 3, step: 0.05, hint: 'how small its waves and glints are: left big, right small' },
     ],
     behaves: [{ key: 'flow', label: 'Flow', min: 0, max: 3, step: 0.05, hint: 'how fast those shades run over it' }],
+  },
+  'Its length and width': {
+    looks: [
+      { key: 'length', label: 'Length', min: 0.3, max: 2, step: 0.01, hint: 'how far out it comes (1: some 5 m)' },
+      { key: 'neck', label: 'Behind its head', min: 0.4, max: 1.5, step: 0.01, hint: 'how wide the column it comes on is: left thin, right as wide as its head' },
+      { key: 'baseWide', label: 'Base: width', min: 0, max: 1, step: 0.01, hint: 'where it leaves the event horizon: left as thin as the column, right up to the ring' },
+      { key: 'baseLong', label: 'Base: how far out', min: 0.05, max: 4, step: 0.05, hint: 'how far from the ring it goes on widening into the event horizon (m)' },
+      { key: 'baseCurve', label: 'Base: curve', min: 1, max: 5, step: 0.05, hint: 'left: a straight cone, right: flat on the event horizon, then up at once' },
+      { key: 'baseBlend', label: 'Base: melts in', min: 0, max: 1, step: 0.01, hint: 'left: a clean edge, right: it breaks up into the event horizon’s own flakes' },
+    ],
+    behaves: [
+      { key: 'widthBurst', label: 'Width: bursting out', min: 0.05, max: 1.5, step: 0.01, hint: 'at the Burst marker (1: its full size)' },
+      { key: 'widthOut', label: 'Width: all out', min: 0.3, max: 1.5, step: 0.01, hint: 'at the All out marker' },
+      { key: 'widthBack', label: 'Width: drawn back', min: 0.3, max: 1.5, step: 0.01, hint: 'at the Drawn back marker' },
+      { key: 'widthIn', label: 'Width: back in', min: 0.05, max: 1.5, step: 0.01, hint: 'as the last of it goes in, at the Back in marker' },
+    ],
   },
   'Behind the kawoosh': {
     looks: [
@@ -423,9 +440,9 @@ const SMEARED = 0.35;
 const AWAY = 12;
 const within = (v: number) => Math.min(SMEARED, Math.max(-SMEARED, v));
 /** How much bigger the vortex gets on the screen while the shutter is open, as it comes nearer and as it widens, of its size (under 0: smaller). */
-export function smearAt(ms: number, p: Pick<Shape, 'length'>, motion: number): [nearer: number, wider: number] {
+export function smearAt(ms: number, p: Pick<Shape, 'length'> & Widths, motion: number): [nearer: number, wider: number] {
   const over = (of: (t: number) => number) => within((motion * SHUTTER * Math.log(of(ms + 8) / of(ms - 8))) / 16);
-  return [over((t) => AWAY / (AWAY - reachAt(t, p))), over(widthAt)];
+  return [over((t) => AWAY / (AWAY - reachAt(t, p))), over((t) => widthAt(t, p))];
 }
 /** How far the disc is drawn inward meanwhile, of its radius: all over as the white closes in, in its middle with its fabric (and how fast that falls towards the ring). */
 export function discSmear(ms: number, p: Pick<Shape, 'length' | 'fabric'>, motion: number): [inward: number, middle: number, falls: number] {
@@ -449,7 +466,11 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 // ------------------------------------------------------------------------------------------ the plume
 
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
-export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number };
+export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base;
+/** How wide it is at each of its moments, of its full width. */
+export type Widths = Pick<VortexParams, 'widthBurst' | 'widthOut' | 'widthBack' | 'widthIn'>;
+/** Its base, where it leaves the event horizon: how wide, how far out it goes on widening (m), how it curves, how much it breaks up into it. */
+export type Base = Pick<VortexParams, 'baseWide' | 'baseLong' | 'baseCurve' | 'baseBlend'>;
 
 /** How far out it is, m (0: in). */
 export function reachAt(t: number, { length }: Pick<Shape, 'length'>): number {
@@ -459,7 +480,11 @@ export function reachAt(t: number, { length }: Pick<Shape, 'length'>): number {
 }
 
 /** How wide it is, of its full width: it starts as a small ball and widens as it comes (measured in the clip), and narrows as it goes. */
-export const widthAt = (ms: number): number => (0.36 + 0.64 * (1 - (1 - along(ms, WHEN.burst, WHEN.full + 350)) ** 1.6)) * (1 - 0.35 * smooth(along(ms, WHEN.back, WHEN.flat)));
+export function widthAt(ms: number, p: Widths = VORTEX_DEFAULTS): number {
+  const held = mix(p.widthOut, p.widthBack, smooth(along(ms, WHEN.full, WHEN.back)));
+  const out = mix(p.widthBurst, held, 1 - (1 - along(ms, WHEN.burst, WHEN.full + 350)) ** 1.6);
+  return mix(out, p.widthIn, smooth(along(ms, WHEN.back, WHEN.flat)));
+}
 
 /** Its head's length at its widest, m: a round cap; then it narrows to the neck over NARROWS. */
 export const CAP = 2;
@@ -528,7 +553,7 @@ export function placePuffs(puffs: readonly Puff[], { shape: p, lean }: Pick<Own,
   const most = ms > WHEN.back ? fluxAt(WHEN.back, p) : fluxAt(ms, p);
   const given = most - fluxAt(ms, p);
   const gone = smooth(along(ms, WHEN.back, WHEN.flat));
-  const wide = widthAt(ms);
+  const wide = widthAt(ms, p);
   const cap = CAP * wide;
   const rough = turbulentAt(ms);
   const lumps = p.lumps + ROUGH * rough;
@@ -577,9 +602,9 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
   const about = 2 * Math.PI * random();
   return {
     shape: {
-      length: SHAPE.length * Math.sqrt(p.size) * (1 - VARIES.length * random()),
+      length: SHAPE.length * p.length * Math.sqrt(p.size) * (1 - VARIES.length * random()),
       head: SHAPE.head * p.size * (1 - VARIES.head * random()),
-      neck: SHAPE.neck * Math.min(1.2, p.size) * share(VARIES.neck),
+      neck: SHAPE.neck * p.neck * Math.min(1.2, p.size) * share(VARIES.neck),
       lumps: 1.2 * p.billows * share(VARIES.lumps),
       lumpSize: 1.7 * share(VARIES.lumpSize),
       streaks: p.streaks,
@@ -592,6 +617,14 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       sparkle: p.sparkle,
       fineness: p.fineness,
       flow: p.flow,
+      widthBurst: p.widthBurst,
+      widthOut: p.widthOut,
+      widthBack: p.widthBack,
+      widthIn: p.widthIn,
+      baseWide: p.baseWide,
+      baseLong: p.baseLong,
+      baseCurve: p.baseCurve,
+      baseBlend: p.baseBlend,
     },
     // (It leans to either side, and up more than down: below is the ground.)
     lean: { x: SHAPE.lean * swing(), y: SHAPE.lean * (random() - 0.12) },
@@ -604,11 +637,12 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
 }
 /** How long the hole is that the white closes in on, for an opening's own `long`, coming this much from two sides. */
 export const sided = (long: number, sides: number): number => Math.max(0.08, 1 - ((1 - long) * sides) / FOAM.sides);
+const widest = (p: Widths) => Math.max(1, p.widthBurst, p.widthOut, p.widthBack, p.widthIn);
 /** The biggest one may be, for its layer to have room. */
 export const roomiest = (p: VortexParams): Pick<Shape, 'length' | 'head' | 'neck' | 'lumps'> & { lean: number } => ({
-  length: SHAPE.length * Math.sqrt(p.size),
-  head: SHAPE.head * p.size,
-  neck: SHAPE.neck * Math.min(1.2, p.size) * (1 + VARIES.neck),
+  length: SHAPE.length * p.length * Math.sqrt(p.size),
+  head: SHAPE.head * p.size * widest(p),
+  neck: SHAPE.neck * p.neck * Math.min(1.2, p.size) * (1 + VARIES.neck) * widest(p),
   lumps: 1.2 * p.billows * (1 + VARIES.lumps),
   lean: SHAPE.lean,
 });
@@ -628,7 +662,7 @@ export function caught(at: { x: number; y: number; z: number }, centre: number, 
   const k = leant(at.z, p.length);
   const middle = centre + k * lean.y;
   const near = Math.min(at.y + BODY[1], Math.max(at.y + BODY[0], middle));
-  return Math.hypot(at.x - k * lean.x, near - middle) < CORE * Math.max(at.z < 0.5 ? p.neck : 0, radiusAt(reach - Math.max(0, at.z), p, widthAt(ms)));
+  return Math.hypot(at.x - k * lean.x, near - middle) < CORE * Math.max(at.z < 0.5 ? p.neck : 0, radiusAt(reach - Math.max(0, at.z), p, widthAt(ms, p)));
 }
 
 /** Under the sea it comes less far (the water holds it), and its bubbles rise for a while after, ms. */
@@ -649,7 +683,7 @@ export function plumeLamp(vortex: Vortex | null, ms: number): { z: number; r: nu
   const out = reachAt(ms, shape);
   if (out <= 0.05) return null;
   const grown = Math.min(1, out / shape.length);
-  return { z: 0.62 * out, r: shape.head * widthAt(ms), power: PLUME_POWER * grown * (2 - grown) };
+  return { z: 0.62 * out, r: shape.head * widthAt(ms, shape), power: PLUME_POWER * grown * (2 - grown) };
 }
 
 /**
