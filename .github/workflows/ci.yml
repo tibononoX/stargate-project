@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+# A newer push takes over from the one before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/tibononox/stargate
+
 jobs:
   check:
     name: Typecheck, test, build
@@ -25,9 +33,16 @@ jobs:
   docker:
     name: Docker image builds and starts
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t stargate .
+      # (The layers that didn't change are the last image's own: the server has them already.)
+      - run: >-
+          docker build -t stargate
+          --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from "$IMAGE:rebuild"
+          --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
       - name: Health check
         run: |
           docker run -d --name stargate -p 8000:8000 stargate
@@ -37,3 +52,35 @@ jobs:
           done
           docker logs stargate
           exit 1
+      - name: Publish the image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$GITHUB_SHA" rebuild; do
+            docker tag stargate "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+  # CapRover follows the branch rebuild-image, which holds one file, the name of the image to run: the server downloads it and
+  # builds nothing. Only once every check has passed.
+  deploy:
+    name: Tell the test site
+    needs: [check, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          file=$(printf '{ "schemaVersion": 2, "imageName": "%s" }\n' "$IMAGE:$GITHUB_SHA" | git hash-object -w --stdin)
+          tree=$(printf '100644 blob %s\tcaptain-definition\n' "$file" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Run the image of $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/rebuild-image"

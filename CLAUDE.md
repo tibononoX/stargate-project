@@ -94,8 +94,9 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   taken away fails there until its text is read again; a change of behaviour alone it can't see, so search the texts for it.
 - **Branches:** work goes on `rebuild`, which the owner OK'd pushing to GitHub on 2026-12-03 (the repo is public, so nothing
   private goes in it: no dump data, secrets or emails). Never touch `main` unasked: a push to `main` deploys production
-  (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. The owner sets up
-  a CapRover test app for the rebuild when needed.
+  (CapRover webhook, which ignores other branches), and a build on that small VPS can take Questline down. **Nothing is built on the VPS** (the owner's request, 2026-12-08, after a build froze it:
+  1.9 GB of memory): a push to `rebuild` has GitHub build the image, check it and publish it (ghcr.io/tibononox/stargate), then name it in the branch
+  `rebuild-image`, written by GitHub alone, which the CapRover test app follows: it only downloads it. Never set that app back to `rebuild`.
 
 ## Rebuild layout (npm workspaces, Node >= 22, ESM)
 
@@ -685,8 +686,8 @@ mobile/               the Android app: a Trusted Web Activity (androidbrowserhel
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
                       once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the
                       signing key. Not a workspace, not in CI or Docker. Build: mobile\gradlew.bat assembleDebug
-Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000
-.github/workflows/ci.yml  npm ci, check, build, plus docker build + health check
+Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000; the server's packages a layer of their own
+.github/workflows/ci.yml  npm ci, check, build, plus docker build + health check; on `rebuild`, the image published and the test site told to download it
 ```
 
 # Legacy app (`legacy/`)
