@@ -598,7 +598,7 @@ void main() {
     }
   }
 
-  // Behind the vortex: soft deep water, nearly black at the ring, and a pale mist where the vortex leaves it.
+  // Behind the vortex: deep blue water streaked away from it, pale wisps by the ring, and a mist where the vortex leaves it.
   if (u_behind.x > 0.0) {
     float cloud = 0.0;
     float a = 0.52;
@@ -609,9 +609,13 @@ void main() {
       at = vec3(0.8 * at.x + 0.6 * at.y, 0.8 * at.y - 0.6 * at.x, at.z) * 2.1 + 5.3;
       a *= 0.55;
     }
-    float m = smoothstep(0.22, 0.8, cloud);
-    vec3 sea = mix(vec3(0.3, 0.47, 0.78), vec3(0.06, 0.13, 0.33), smoothstep(0.45, 1.0, r + 0.22 * (0.5 - m)));
-    sea *= 0.78 + 0.46 * m;
+    // (Never straight rays: bent by the same water.)
+    vec2 ray = p / max(r, 0.05) + 0.35 * (cloud - 0.5);
+    float streak = 0.62 * noise(vec3(ray * 4.2, 1.5 * r - 1.3 * u_behindClock)) + 0.38 * noise(vec3(ray * 11.0, 2.6 * r - 1.9 * u_behindClock) + 7.0);
+    float m = smoothstep(0.22, 0.8, mix(cloud, streak, 0.5 * smoothstep(0.25, 0.6, r)));
+    vec3 sea = mix(vec3(0.24, 0.38, 0.68), vec3(0.08, 0.15, 0.36), smoothstep(0.45, 1.0, r + 0.22 * (0.5 - m)));
+    sea *= 0.62 + 0.72 * m;
+    sea = mix(sea, vec3(0.72, 0.82, 0.96), 0.45 * smoothstep(0.72, 1.0, m) * smoothstep(0.55, 0.95, r));
     float mist = 1.0 - smoothstep(u_behind.y - 0.06, u_behind.y + max(0.04, u_behind.w), r - 0.5 * u_behind.w * (m - 0.5));
     sea = mix(sea, mix(vec3(0.5, 0.66, 0.9), vec3(0.8, 0.89, 0.985), m), mist * u_behind.z);
     // (From the ring inward, as its white goes.)

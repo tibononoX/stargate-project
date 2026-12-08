@@ -281,6 +281,10 @@ uniform vec4 u_foam;
 uniform vec2 u_shell;
 uniform vec2 u_spray;
 uniform float u_mist;
+// How steel grey it is, how pale its top and its front are, how soft, how much of this look it has from in front too.
+uniform vec4 u_steel;
+// How far it is on its way back, 0 to 1: its foam drawn out into streaks.
+uniform float u_back;
 // Its small waves: how many of them glint, how small they are.
 uniform vec2 u_fine;
 uniform vec4 u_veil;
@@ -308,9 +312,9 @@ void main() {
   vec3 from = ${w?.at ?? 'vec3(0.0, u_eye)'};
   vec3 eye = normalize(from - v_at);
   // How much it is seen from its side: from in front it keeps the look it was given there.
-  float aside = 1.0 - smoothstep(0.72, 0.95, abs(normalize(from - vec3(0.0, u_centre, 2.5)).z));
+  float aside = max(u_steel.w, 1.0 - smoothstep(0.72, 0.95, abs(normalize(from - vec3(0.0, u_centre, 2.5)).z)));
   float foamy = aside * u_foam.x;
-  vec3 foam = v_foam * vec3(1.0, 1.0, 0.9) * 1.25 * u_foam.y;
+  vec3 foam = v_foam * vec3(1.0, 1.0, mix(0.9, 0.3, u_back)) * 1.25 * u_foam.y;
   // Fine streaks, the way it goes.
   float fine = 0.0;
   float a = 0.5;
@@ -334,7 +338,12 @@ void main() {
   // (Into flakes, its edges first.)
   if (u_deep.z > 0.0) whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * u_deep.z);
   // Its foot goes over into the event horizon flake by flake.
-  if (u_melts > 0.0) whole *= smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine);
+  if (u_melts > 0.0) {
+    whole *= mix(smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine), 1.0, aside);
+    // (Seen from its side, it fades out of it, as in the show: softer than the samples of a pixel allow, so each pixel its own chance.)
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    whole *= mix(1.0, clamp(smoothstep(0.0, 2.6 * u_melts, v_at.z + u_melts * (1.2 * clumps + 0.3)) + 0.25 * (grain - 0.5), 0.0, 1.0), aside);
+  }
   if (u_shell.x > 0.0) {
     // Ragged, thinning out as it goes.
     foam = vec3(v_tuft.x * 0.55 * u_spray.y, v_tuft.y * 0.95 * u_spray.y, v_tuft.w * 61.0 + 0.5 * v_tuft.z);
@@ -392,20 +401,29 @@ void main() {
     float top = billow(foam);
     vec3 side = normalize(vec3(0.0, 1.0, 0.0) + 0.5 * eye);
     float relief = billow(foam + 0.16 * side) - top;
-    float h = top - 0.9 * u_foam.w * relief + 0.22 * u_foam.w * dot(n, side) + 0.16 * high - 0.5 * (u_foam.z - 0.5) - 0.12 * turned * turned;
+    // Pale on top and at its front, dark below: the whole of it as one cloud.
+    float cloud = u_steel.y * (0.34 * dome.y + 0.3 * max(0.0, dome.z) - 0.06);
+    float calm = 1.0 - 0.5 * u_steel.z * (1.0 - 0.6 * smoothstep(0.1, 0.7, max(dome.y, dome.z)));
+    float h = 0.47 + calm * (top - 0.47 + 0.16 * high) - 0.9 * calm * u_foam.w * relief + 0.2 * u_foam.w * dot(n - dome, side) + cloud - 0.5 * (u_foam.z - 0.5);
     // (A tuft: as pale as it is thick, its upper side paler.)
-    if (u_shell.x > 0.0) h = 0.16 + 0.62 * top + 0.2 * u_foam.w * (v_tuft.y + n.y) - 0.5 * (u_foam.z - 0.5);
+    if (u_shell.x > 0.0) h = 0.2 + calm * 0.62 * (top - 0.1) + 0.12 * u_foam.w * v_tuft.y + cloud - 0.5 * (u_foam.z - 0.5);
     // (Still the white disc as it bursts out, and as it goes back into it.)
     h += 0.75 * u_deep.w;
-    float e = max(0.045, 0.7 * fwidth(h));
+    float e = max(0.045 + 0.07 * u_steel.z, 0.7 * fwidth(h));
     vec3 f_ = mix(vec3(0.1, 0.19, 0.38), vec3(0.22, 0.36, 0.6), smoothstep(-e, e, h - 0.22));
     f_ = mix(f_, vec3(0.42, 0.57, 0.79), smoothstep(-e, e, h - 0.36));
     f_ = mix(f_, vec3(0.64, 0.77, 0.92), smoothstep(-e, e, h - 0.5));
     f_ = mix(f_, vec3(0.85, 0.92, 0.985), smoothstep(-e, e, h - 0.64));
     f_ = mix(f_, vec3(0.98, 0.99, 1.0), smoothstep(-e, e, h - 0.82));
+    vec3 steel = mix(vec3(0.17, 0.2, 0.3), vec3(0.29, 0.33, 0.45), smoothstep(-e, e, h - 0.22));
+    steel = mix(steel, vec3(0.42, 0.48, 0.6), smoothstep(-e, e, h - 0.36));
+    steel = mix(steel, vec3(0.57, 0.64, 0.73), smoothstep(-e, e, h - 0.5));
+    steel = mix(steel, vec3(0.78, 0.85, 0.89), smoothstep(-e, e, h - 0.66));
+    steel = mix(steel, vec3(0.96, 0.98, 0.98), smoothstep(-e, e, h - 0.86));
+    f_ = mix(f_, steel, u_steel.x);
     // (At its foot, the mist it leaves there.)
     float foot = 1.0 - smoothstep(0.0, 1.1, v_at.z - 0.5 * (top - 0.5));
-    f_ = mix(f_, mix(vec3(0.45, 0.6, 0.82), vec3(0.84, 0.91, 0.985), smoothstep(0.35, 0.75, top)), 0.8 * foot * u_mist);
+    f_ = mix(f_, mix(vec3(0.45, 0.6, 0.82), vec3(0.84, 0.91, 0.985), smoothstep(0.35, 0.75, top)), 0.8 * foot * u_mist * (1.0 - 0.75 * u_steel.x));
     c = mix(c, f_, min(1.0, foamy));
   }
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
@@ -592,8 +610,12 @@ export class VortexBody {
     gl.uniform2f(u.u_uneven!, 0.6 * p.uneven, 3 * p.foamRun * fluxAt(ms, p));
     gl.uniform4f(u.u_foam!, p.foamDepth, p.foamSize, p.foamBlue, p.foamLight);
     gl.uniform1f(u.u_mist!, p.behindMist);
+    gl.uniform4f(u.u_steel!, p.foamSteel, p.foamTop, p.foamSoft, p.foamFront);
+    const goes = turbulentAt(ms);
+    gl.uniform1f(u.u_back!, goes);
     gl.uniform2f(u.u_spray!, p.sprayThick, p.sprayFine);
-    const spray = p.spray * Math.min(1, reach / 2.5);
+    // (Coming, its edges are hardly frayed; going back, all of them.)
+    const spray = p.spray * Math.min(1, reach / 2.5) * (0.5 + 0.7 * goes);
     gl.uniform2f(u.u_shell!, 0, spray);
     const { r: foot, long, based } = baseAt(p, wide, reach, HORIZON_RADIUS);
     gl.uniform3f(u.u_base!, foot, long, p.baseCurve);

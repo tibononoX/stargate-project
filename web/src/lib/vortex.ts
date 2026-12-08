@@ -86,8 +86,8 @@ export const VORTEX_DEFAULTS = saved({
   size: 0.96, billows: 0.12, streaks: 1, blue: 0.44, frayed: 0.02, edge: 0.07, merge: 0.85, patches: 1, detail: 1, sparkle: 1, fineness: 1.3, flow: 1,
   length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
   bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
-  headLong: 1.2, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 0.75, foamLight: 0.75, foamRun: 0.6, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
-  behindWater: 1, behindMist: 0.9, behindSpread: 0.45,
+  headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
+  behindWater: 1, behindMist: 0.6, behindSpread: 0.3,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -194,7 +194,11 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     looks: [
       { key: 'foamDepth', label: 'Depth', min: 0, max: 1, step: 0.01, hint: 'seen from the side: left white all over, right white billows with deep blue between them' },
       { key: 'foamSize', label: 'Billows', min: 0.3, max: 3, step: 0.05, hint: 'left: big, right: small' },
-      { key: 'foamBlue', label: 'How blue', min: 0, max: 1, step: 0.01, hint: 'how much of it is the deep blue between the white' },
+      { key: 'foamBlue', label: 'How dark', min: 0, max: 2, step: 0.01, hint: 'how much of it is the dark between the white' },
+      { key: 'foamSteel', label: 'Colour', min: 0, max: 1, step: 0.01, hint: 'left: bright blue, right: steel grey, as in the show' },
+      { key: 'foamTop', label: 'Pale on top', min: 0, max: 2, step: 0.01, hint: 'left: the same all round, right: pale on top and at its front, dark below' },
+      { key: 'foamSoft', label: 'Soft', min: 0, max: 1, step: 0.01, hint: 'left: crisp, strong shades, right: soft as a cloud' },
+      { key: 'foamFront', label: 'From in front too', min: 0, max: 1, step: 0.01, hint: 'left: only seen from its side, right: the 2D game’s kawoosh has this look too' },
       { key: 'foamLight', label: 'Relief', min: 0, max: 1.5, step: 0.01, hint: 'how much the top of each billow is paler than its underside' },
       { key: 'spray', label: 'Spray', min: 0, max: 1.2, step: 0.01, hint: 'how far its edges fray into wisps, seen from the side (m; 0: clean)' },
       { key: 'sprayThick', label: 'Spray: thick', min: 0, max: 1, step: 0.01, hint: 'left: a few wisps, right: a dense fringe' },
@@ -497,7 +501,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
 export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils & Foam;
 /** Its foam and spray, how pointed its head is, how uneven it is all along. */
-export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'spray' | 'sprayThick' | 'sprayFine' | 'behindMist'>;
+export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'foamSteel' | 'foamTop' | 'foamSoft' | 'foamFront' | 'spray' | 'sprayThick' | 'sprayFine' | 'behindMist'>;
 /** The bubbles on its column. */
 export type Boils = Pick<VortexParams, 'bodyBulge' | 'bodyCover' | 'bodySize' | 'bodyBase' | 'bodySpeed'>;
 /** How wide it is at each of its moments, of its full width. */
@@ -736,6 +740,10 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       foamBlue: p.foamBlue,
       foamLight: p.foamLight,
       foamRun: p.foamRun,
+      foamSteel: p.foamSteel,
+      foamTop: p.foamTop,
+      foamSoft: p.foamSoft,
+      foamFront: p.foamFront,
       spray: p.spray,
       sprayThick: p.sprayThick,
       sprayFine: p.sprayFine,
