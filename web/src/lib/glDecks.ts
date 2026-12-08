@@ -897,6 +897,11 @@ export class DeckRenderer {
   private ran = 0;
   private beat = NaN;
   private shown = false;
+  /** Each picture drawn in so many strips, one a beat, ahead of when it is needed (1: whole, when it is): a big sky's then never holds a beat up. */
+  strips = 1;
+  /** The picture being drawn so, its strips left. */
+  private making: { into: Picture; moment: number; left: number; paint: (strip: number) => void } | null = null;
+  private spare: Picture | null = null;
   still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   static create(target: HTMLCanvasElement | Surface): DeckRenderer | null {
@@ -967,11 +972,13 @@ export class DeckRenderer {
   }
 
   private freePictures() {
-    for (const p of this.pictures ?? []) {
+    for (const p of [...(this.pictures ?? []), ...(this.spare ? [this.spare] : [])]) {
       this.gl.deleteFramebuffer(p.fbo);
       this.gl.deleteTexture(p.tex);
     }
     this.pictures = null;
+    this.spare = null;
+    this.making = null;
     this.until = -Infinity;
     this.shown = false;
   }
@@ -1040,12 +1047,29 @@ export class DeckRenderer {
       const next = turned > 0.02 ? Math.max(66, (this.until - this.from) * (0.02 / turned)) : Infinity;
       const ahead = this.shown ? Math.min(next, pictureMs(speed)) : 0;
       this.light = light;
-      this.pictures = [this.pictures[1], this.pictures[0]];
-      this.picture(this.pictures[1], now + ahead, frame);
+      // (Begun in strips: its last ones now. Not if what it was begun for was cut short.)
+      const made = this.shown ? this.making : null;
+      this.making = null;
+      const until = made ? Math.max(now + 33, made.moment) : now + ahead;
+      if (made) {
+        while (made.left > 0) made.paint(--made.left);
+        this.spare = this.pictures[0];
+        this.pictures = [this.pictures[1], made.into];
+      } else {
+        this.pictures = [this.pictures[1], this.pictures[0]];
+        this.picture(this.pictures[1], until, frame)();
+      }
       this.from = now;
-      this.until = now + ahead;
+      this.until = until;
       this.laid.share = -1;
       this.shown = true;
+    } else if (this.strips > 1 && this.shown) {
+      if (!this.making) {
+        const into = (this.spare ??= this.newPicture());
+        const moment = this.until + pictureMs(speed);
+        this.making = { into, moment, left: this.strips, paint: this.picture(into, moment, frame) };
+      }
+      if (this.making.left > 0) this.making.paint(--this.making.left);
     }
     const share = this.until > this.from ? Math.min(1, (now - this.from) / (this.until - this.from)) : 1;
     if (share === this.laid.share || (this.laid.share >= 0 && share < 1 && now - this.laid.at < fadeMs(speed))) return;
@@ -1079,8 +1103,8 @@ export class DeckRenderer {
     gl.uniform3fv(u.u_lampLight!, lamps.flatMap((l) => [l.color.r, l.color.g, l.color.b].map((c) => (c / 255) * l.strength)));
   }
 
-  /** Draws the clouds as they will be at `moment` (ms) into a picture. */
-  private picture(into: Picture, moment: number, frame: DeckFrame) {
+  /** The clouds as they will be at `moment` (ms), to draw into a picture: whole, or a strip of it. */
+  private picture(into: Picture, moment: number, frame: DeckFrame): (strip?: number) => void {
     const gl = this.gl;
     const since = Number.isFinite(this.moment) ? Math.max(0, (moment - this.moment) / 1000) : 0;
     this.moment = moment;
@@ -1093,10 +1117,18 @@ export class DeckRenderer {
     const t = this.still ? 0 : (moment - this.start) / 1000 + AGES * this.ran;
     if (!this.still) this.carried.to(moment, [...list, convection].map((d) => d.wind), this.run);
     this.run = 0;
+    const by = this.carried.by.map((b) => [b[0], b[1]] as const);
+    let sprites: Float32Array | null = null;
+    return (strip) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, into.fbo);
     gl.viewport(0, 0, this.surface.width, this.surface.height);
     // (The state a draw starts from: the scene's other renderers draw in this context too.)
     for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.SCISSOR_TEST, gl.CULL_FACE]) gl.disable(test);
+    if (strip !== undefined) {
+      const row = (i: number) => Math.round((i / this.strips) * this.surface.height);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, row(strip), this.surface.width, row(strip + 1) - row(strip));
+    }
     gl.colorMask(true, true, true, true);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1112,7 +1144,7 @@ export class DeckRenderer {
       const angle = Math.atan2(d.wind[1], d.wind[0]);
       a.push(d.height, d.cover, d.cell, d.stretch);
       b.push(d.lumps, d.soft, d.dark, d.opacity);
-      c.push(...this.carried.by[i]!, Math.cos(angle), Math.sin(angle));
+      c.push(...by[i]!, Math.cos(angle), Math.sin(angle));
       // The field changes slowly: a cell grows or goes in a few minutes.
       dd.push(d.ragged, 0, t / (240 + 60 * i) + i * 7.3, d.pouches);
     });
@@ -1146,10 +1178,11 @@ export class DeckRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // ... the clouds, far to near, carried by the low wind from where this planet's field starts ...
     const cv = convection;
-    const off = this.carried.by[3]!;
+    const off = by[3]!;
     // (They rise over the low deck: as it closes it hides them. Drawn through it they were ghosts.)
     const hidden = Math.min(1, Math.max(0, (shown.low.cover * shown.low.opacity - 0.55) / 0.33));
-    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP, behind: !!frame.behind }, air, 1 - hidden * hidden * (3 - 2 * hidden));
+    const fresh = sprites === null;
+    sprites ??= heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP, behind: !!frame.behind }, air, 1 - hidden * hidden * (3 - 2 * hidden));
     if (sprites.length > 0) this.heapsRef ??= requestProgram(gl, VS_HEAP, FS_HEAP);
     const heaps = sprites.length > 0 ? this.heapsRef!.get() : null;
     if (heaps) {
@@ -1167,7 +1200,7 @@ export class DeckRenderer {
       gl.uniform4f(this.hu.u_airA!, air.gas, air.gasScale, air.dust, air.dustScale);
       gl.uniform4f(this.hu.u_airB!, air.weather, air.weatherScale, frame.planet, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.heapBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, sprites, gl.DYNAMIC_DRAW);
+      if (fresh) gl.bufferData(gl.ARRAY_BUFFER, sprites, gl.DYNAMIC_DRAW);
       gl.bindVertexArray(this.heapVao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sprites.length / HEAP_FLOATS);
       gl.useProgram(this.program);
@@ -1177,6 +1210,8 @@ export class DeckRenderer {
     gl.uniform1i(this.u.u_pass!, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
+    if (strip !== undefined) gl.disable(gl.SCISSOR_TEST);
+    };
   }
 
   dispose() {

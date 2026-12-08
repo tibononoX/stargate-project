@@ -1,6 +1,7 @@
 // What the trial's ground is at each place, for its pixels and its blades alike (GLSL), and its grass: a field of blades round the eye, patch by patch, fewer and
 // wider the farther, bending in the wind and under whoever walks there. As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
+import { isSeen, type Plane } from './cull.ts';
 import { groundAt } from './land.ts';
 
 export const TURF_GLSL = `
@@ -38,7 +39,8 @@ const BLADES = 4;
 /** How much of the grass is there so far off (as the shader has it). */
 const share = (off: number) => Math.max(0.1, Math.min(1, 1.25 - off / 22) * 0.9 + 0.1);
 
-export const GRASS_VS = `
+/** `round`: GLSL that has `round_` (glTrial.ts). */
+export const grassVs = (round: string) => `
 // A corner of a blade: its tuft's place in the patch, its own turn; its side, how far up it, how late it thins out, its chance.
 layout(location = 0) in vec3 a_root;
 layout(location = 1) in vec4 a_blade;
@@ -54,14 +56,9 @@ out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
 out float v_thin;
-out vec4 v_paint;
-out vec2 v_look;
-flat out int v_kind;
 ${TURF_GLSL}
+${round}
 void main() {
-  v_kind = 6;
-  v_paint = vec4(0.0);
-  v_look = vec2(0.0);
   // (The ground under it, as its triangles lie.)
   vec2 g = a_root.xy / 2.0;
   ivec2 c = ivec2(min(floor(g), 1.0));
@@ -97,6 +94,7 @@ void main() {
   // (Afar, as the ground under it.)
   v_color = mix(v_color, grassAt(u_grass, turf.w), smoothstep(20.0, ${REACH - 6}.0, off) * 0.8);
   v_thin = up;
+  round_(v_at);
   gl_Position = u_see * vec4(v_at, 1.0);
 }`;
 
@@ -124,6 +122,7 @@ export class Turf {
   private gl: WebGL2RenderingContext;
   private bands: { vao: WebGLVertexArrayObject; places: WebGLBuffer; corners: number; count: number }[];
   private patches = new Map<string, Float32Array>();
+  private scratch = new Float32Array(INSTANCE * (2 * Math.ceil(REACH / PATCH) + 2) ** 2);
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
@@ -170,8 +169,8 @@ export class Turf {
     return p;
   }
 
-  /** The patches the eye sees, by band; `ahead`: the way it looks, on the flat. */
-  prepare(eye: { x: number; y: number; z: number }, ahead: { x: number; z: number }) {
+  /** The patches the eye sees, by band; `planes`: its sides. */
+  prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[]) {
     const gl = this.gl;
     const lists: Float32Array[][] = BANDS.map(() => []);
     const high = eye.y - groundAt(eye.x, eye.z);
@@ -180,22 +179,24 @@ export class Turf {
         for (let j = Math.floor((eye.z - REACH) / PATCH); j <= (eye.z + REACH) / PATCH; j++) {
           const [dx, dz] = [(i + 0.5) * PATCH - eye.x, (j + 0.5) * PATCH - eye.z];
           const off = Math.hypot(dx, dz);
-          // (Nothing behind: only what is at one's feet when one looks down.)
-          if (off > REACH || (off > 5 + high && dx * ahead.x + dz * ahead.z < 0.2 * off - 3)) continue;
-          lists[BANDS.findIndex((b) => off - 0.7 * PATCH <= b.to)]?.push(this.patch(i, j));
+          if (off > REACH) continue;
+          const p = this.patch(i, j);
+          if (isSeen(planes, (i + 0.5) * PATCH, p[6]!, (j + 0.5) * PATCH, 4.2)) lists[BANDS.findIndex((b) => off - 0.7 * PATCH <= b.to)]?.push(p);
         }
     this.bands.forEach((b, k) => {
-      const all = new Float32Array(lists[k]!.length * INSTANCE);
+      b.count = lists[k]!.length;
+      if (b.count === 0) return;
+      const all = this.scratch.subarray(0, b.count * INSTANCE);
       lists[k]!.forEach((p, i) => all.set(p, i * INSTANCE));
       gl.bindBuffer(gl.ARRAY_BUFFER, b.places);
       gl.bufferData(gl.ARRAY_BUFFER, all, gl.DYNAMIC_DRAW);
-      b.count = lists[k]!.length;
     });
   }
 
-  draw(only = Infinity) {
+  /** `within`, `beyond`: only the bands that have some so near, or farther, m. */
+  draw(within = Infinity, beyond = 0) {
     this.bands.forEach((b, i) => {
-      if (b.count === 0 || (i && BANDS[i - 1]!.to > only)) return;
+      if (b.count === 0 || (i && BANDS[i - 1]!.to > within) || BANDS[i]!.to + PATCH < beyond) return;
       this.gl.bindVertexArray(b.vao);
       this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, b.corners, b.count);
     });

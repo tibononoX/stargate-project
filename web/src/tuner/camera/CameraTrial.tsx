@@ -38,7 +38,7 @@ const BODY = planetBody(ENV, SEED);
 const WEATHERS = [['few', 'A few clouds'], ['scattered', 'Scattered clouds'], ['cloudy', 'Cloudy'], ['clear', 'Clear'], ['storm', 'Storm (its clouds only)']] as const;
 let picked = 0;
 const of = (c: Rgb, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
-const STILL_PLANTS = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL_PLANTS = new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same). */
 function skyAt(time: number, kind: WeatherKind): SkyNow & { light: LandLight; shade: { cover: number; wind: [number, number] }; wind: [number, number, number] } {
   const clock = skyClock(ENV, SEED, time);
@@ -68,7 +68,7 @@ function skyAt(time: number, kind: WeatherKind): SkyNow & { light: LandLight; sh
     latitude: ENV.day.latitude,
     turned: (clock.starRotation * Math.PI) / 180,
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
-    shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: [low.wind[0] * 1000, -low.wind[1] * 1000] },
+    shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: STILL_PLANTS ? [0, 0] : [low.wind[0] * 1000, -low.wind[1] * 1000] },
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }

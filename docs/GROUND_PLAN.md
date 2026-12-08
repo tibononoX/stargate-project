@@ -8,6 +8,8 @@ procedurally by real data and a believable ground in our art style."
 **Tried in the free camera's trial** (the owner's request, 2026-12-08: "improve the ground a lot now, and the lighting, to make it on par with the 2d version"; `web/src/tuner/camera/`, one forest world in its summer, nothing of it
 in the game): `turf.ts` (what the ground is at each place, one answer for its pixels and its blades; grass bending in the wind and underfoot), `things.ts` (firs, trees, ferns, flowers, mushrooms, stones, logs, made by code, rougher
 far off), `light.ts` (the 2D land's light shared between the sun or a moon and the sky; stone and people shaded by the game's own rules, the sky's blue as low as the 2D shows it, the sun's glare in the air), shadows near and far, the clouds' drifting over the land. Phase 0 can start from it.
+**Its cost** (the owner's request, 2026-12-08: "optimize ... without sacrificing visual quality"; an RTX 4060 Ti, 1920 x 1080, a frame): 8 to 12 ms down to 1.5 to 2.6, the same picture. Only what the eye sees is drawn (`cull.ts`), each kind by a
+program of its own, the air and the clouds' shadows worked out at the corners; the near and far shadows kept until one has gone some way, whoever walks in a map of their own; the sky's clouds a strip a beat (`lib/glDecks.ts` `strips`), only the half one sees.
 
 ## What was chosen (the owner, 2026-12-08)
 

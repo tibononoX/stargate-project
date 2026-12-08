@@ -1,6 +1,7 @@
 // The rising camera's far land: one mesh round whoever walks, finer near them, out to the mountains; and the far woods' trees, tile by tile. Made
 // a little at a time as one walks. In metres. Pure.
 import { seededRandom } from '@stargate/shared';
+import type { Plane } from './cull.ts';
 import { farHeight, heightAt, noise, wood } from './land.ts';
 
 export const FROM = 7;
@@ -11,15 +12,28 @@ export const RINGS = 210;
 const UNDER = 2.2;
 export const ringAt = (i: number) => FROM * (TO / FROM) ** (i / (RINGS - 1));
 
-/** The mesh's triangles, always the same. */
+/** Its first rings, all under the near land (which goes 240 m at least) once that is there. */
+export const HIDDEN = Math.floor((Math.log(150 / FROM) / Math.log(TO / FROM)) * (RINGS - 1));
+/** Drawn slice by slice, as one looks round. */
+export const SECTORS = 20;
+/** The mesh's triangles, always the same: slice by slice, each from its middle out. */
 export function farTriangles(): Uint32Array {
   const out = new Uint32Array((RINGS - 1) * ROUND * 6);
-  for (let i = 0, t = 0; i < RINGS - 1; i++)
-    for (let j = 0; j < ROUND; j++, t += 6) {
-      const k = (j + 1) % ROUND;
-      out.set([i * ROUND + j, i * ROUND + k, (i + 1) * ROUND + j, (i + 1) * ROUND + j, i * ROUND + k, (i + 1) * ROUND + k], t);
-    }
+  const each = ROUND / SECTORS;
+  let t = 0;
+  for (let s = 0; s < SECTORS; s++)
+    for (let i = 0; i < RINGS - 1; i++)
+      for (let j = s * each; j < (s + 1) * each; j++, t += 6) {
+        const k = (j + 1) % ROUND;
+        out.set([i * ROUND + j, i * ROUND + k, (i + 1) * ROUND + j, (i + 1) * ROUND + j, i * ROUND + k, (i + 1) * ROUND + k], t);
+      }
   return out;
+}
+/** Whether a slice of the mesh made round (x0, z0) may show: not all of it past one of the eye's sides. */
+export function sectorSees(s: number, x0: number, z0: number, planes: readonly Plane[]): boolean {
+  const ends = [s - 0.1, s + 1.1].map((k) => (k / SECTORS) * 2 * Math.PI);
+  const corners = [[x0, z0] as const, ...ends.map((e) => [x0 + 1.05 * TO * Math.cos(e), z0 + 1.05 * TO * Math.sin(e)] as const)];
+  return planes.every((p) => corners.some(([x, z]) => [-900, 3400].some((y) => p[0] * x + p[1] * y + p[2] * z + p[3] > 0)));
 }
 
 /** The mesh round (x0, z0), a ring at each step: places and ways up, done once `step` says so. */

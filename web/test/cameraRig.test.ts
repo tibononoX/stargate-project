@@ -1,6 +1,8 @@
 // The free camera's trial (src/tuner/camera/rig.ts, land.ts).
 import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
+import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
+import { ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees } from '../src/tuner/camera/far.ts';
 import { lightOf } from '../src/tuner/camera/light.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
 import { groundAt, groundOfPiece, heightAt, pieceAt, PIECE } from '../src/tuner/camera/land.ts';
@@ -157,6 +159,19 @@ describe('the free camera', () => {
     expect(at(-0.3, { moons }).direct[1]).toBeLessThan(1e-9);
     expect(at(-0.3, { moons, moonless: [0.2, 0.2, 0.2] }).direct[1]).toBeGreaterThan(0.1);
     expect(at(-0.3, { moons, moonless: [0.2, 0.2, 0.2] }).from[0]).toBeCloseTo(0.6);
+  });
+  it('draws all that the eye sees, and not what is behind it', () => {
+    // (An eye at 0, 2, 0 looking towards -z, as wide as it is high: 45° each side.)
+    const planes = planesOf([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, -2, -1, 0]);
+    expect([[0, 2, -50], [45, 2, -50], [0, 2, 50], [80, 2, -50]].map(([x, y, z]) => isSeen(planes, x!, y!, z!, 1))).toEqual([true, true, false, false]);
+    expect(isSeen(planes, 80, 2, -50, 30)).toBe(true);
+    const shown = Array.from({ length: SECTORS }, (_, s) => sectorSees(s, 0, 0, planes));
+    expect(shown.filter(Boolean).length).toBeLessThan(SECTORS / 2);
+    for (let j = 0; j < ROUND; j++) {
+      const a = (j / ROUND) * 2 * Math.PI;
+      for (const r of [300, 5000, ringAt(RINGS - 1)]) if (isSeen(planes, r * Math.cos(a), 0, r * Math.sin(a), 0)) expect(shown[Math.floor((j * SECTORS) / ROUND)], String(j)).toBe(true);
+    }
+    expect(new Set(farTriangles()).size).toBe(RINGS * ROUND);
   });
   it('has things whose every corner faces somewhere, far ones of far fewer faces', () => {
     for (const kind of KINDS) {

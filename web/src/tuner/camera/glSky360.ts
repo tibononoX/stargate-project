@@ -152,7 +152,7 @@ export class Sky360 {
   private gl: WebGL2RenderingContext;
   private made: Made;
   private vao: WebGLVertexArrayObject;
-  private halves: { picture: Picture; decks: DeckRenderer }[];
+  private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
 
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
     this.gl = gl;
@@ -168,13 +168,24 @@ export class Sky360 {
       const picture = new Picture(gl);
       const decks = DeckRenderer.create(picture)!;
       decks.place(WIDE, HIGH, WIDE, 1.2);
-      return { picture, decks };
+      // (A strip a beat: whole, the two of them held a frame up six times a second.)
+      decks.strips = 8;
+      return { picture, decks, drawn: 0, again: 0 };
     });
   }
 
-  /** The clouds' two pictures, as they move. */
-  prepare(sky: SkyNow, now: number) {
-    this.halves.forEach(({ decks }, i) => decks.draw(now, { ...sky.clouds, behind: i === 1 }, sky.picked));
+  /** The clouds' two pictures, as they move: a half only while the window shows some of it (`way`: `draw`'s), and at once when it does again. */
+  prepare(sky: SkyNow, now: number, way: readonly number[]) {
+    const sides = [-1, 1].flatMap((x) => [-1, 1].map((y) => {
+      const [a, b, c] = [0, 1, 2].map((i) => way[i]! * x + way[3 + i]! * y + way[6 + i]!) as [number, number, number];
+      return c / Math.hypot(a, b, c);
+    }));
+    this.halves.forEach((h, i) => {
+      if (i === 0 ? Math.max(...sides) < -0.1 : Math.min(...sides) > 0.1) return;
+      if (now - h.drawn > 600) h.again++;
+      h.drawn = now;
+      h.decks.draw(now, { ...sky.clouds, behind: i === 1 }, sky.picked * 10_000 + h.again);
+    });
   }
 
   /** What SKY_GLSL needs, for a program in use. */
