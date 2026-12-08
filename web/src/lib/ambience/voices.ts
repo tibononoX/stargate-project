@@ -17,6 +17,7 @@ import { chorusBed, droneBed, songHit, windHoles } from './lifeVoices.ts';
 import { breathBed, fallsBed, seaBed, steamBed, strikeHit, textureBed, washBed } from './groundVoices.ts';
 import type { Texture } from './ground.ts';
 import { plantBed } from './plantVoices.ts';
+import { growlBed, tempestBed } from './tempestVoices.ts';
 import { WATER_SPEED } from './world.ts';
 import type { Plant } from './plants.ts';
 
@@ -120,6 +121,12 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
+/** What falls in sheets (score.ts sheetOf): its loudness (`gain`, at `loud`) following them, now and half a second on; its side as each crosses. */
+function inSheets(gain: AudioParam, balance: AudioParam, loud: number, p: Record<string, number>, t: number) {
+  [p.sheet ?? 0, p.next ?? 0].forEach((dB, k) => to(gain, loud * 10 ** (dB / 20), t + 0.5 * k, 0.45));
+  to(balance, p.lean ?? 0, t, 0.9);
+}
+
 /**
  * Rain: the far rain's hiss (driven in sheets by the gusts), the near drops in three layers (left, right, middle,
  * joining as it pours, each wandering on its own), coloured by what they fall on (leaves patter, hard ground ticks,
@@ -131,7 +138,10 @@ function wind(g: Graph, outs: Outs, at: number): BedPlayer {
  */
 function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
-  out.connect(outs.dry);
+  const balance = g.panner(0);
+  byBlock(balance.pan);
+  chain(out, balance);
+  g.rounded(balance, outs.dry);
   const hissHigh = g.filter('lowpass', 8000);
   const hiss = g.gain();
   chain(hissHigh, hiss, out);
@@ -176,6 +186,14 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       return { source, gain };
     }),
   );
+  // A violent world's deluge: water coming down in masses and running off everything, its weight drumming.
+  const deluge = g.part((q, t) => {
+    const gain = q.gain();
+    chain(q.loop('torrent', t), q.filter('lowpass', 2600, 0.5), gain, out);
+    const drum = q.gain();
+    chain(q.loop('air', t), q.filter('lowpass', 150), drum, out);
+    return { gain, drum };
+  });
   const ticks = g.part((q, t) => {
     const gain = q.gain();
     chain(q.loop('patter', t, 1.7), q.filter('highpass', 4500), gain, out);
@@ -183,13 +201,18 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
   });
   return {
     set(level, p, t) {
-      const r = p.rain ?? 0;
+      // (A sheet is thicker, not only louder.)
+      const r = (p.rain ?? 0) * (1 + 0.035 * (p.sheet ?? 0));
       const methane = (p.methane ?? 0) > 0;
       const slow = methane ? 0.55 : 1;
       const muffled = 1 - 0.85 * (p.snow ?? 0);
       const gust = p.gust ?? 1;
-      to(out.gain, level * 2.2, t);
-      to(hissHigh.frequency, methane ? 3000 : 8000, t);
+      inSheets(out.gain, balance.pan, level * 2.2, p, t);
+      // (A violent storm's is heavy, not hissy: the storm the owner gave as the result to aim for has no more above 4 kHz than under 1.)
+      const heavy = p.heavy ?? 0;
+      // (Near full scale with its thunder: through the limiter.)
+      if (heavy > 0.05) outs.storm?.();
+      to(hissHigh.frequency, methane ? 3000 : 8000 - 3800 * heavy, t);
       to(hiss.gain, 0.5 * (0.25 + 0.75 * r) * Math.max(0.5, 0.8 + 0.35 * (gust - 1)), t);
       const density = [Math.min(1, r * 3), clamp01((r - 0.3) / 0.35), clamp01((r - 0.6) / 0.3)];
       layers.forEach(({ rate, part }, i) => {
@@ -201,7 +224,7 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
         to(layer.wander.gain, 1.1 * loud, t);
       });
       for (const [ground, pitch, loud] of [
-        [leaves, 2600, p.leaves ?? 0],
+        [leaves, 2600, (p.leaves ?? 0) * (1 - 0.35 * heavy)],
         [hard, 2800, 0.45 * (p.hard ?? 0)],
         [soft, 1100, 0.8 * (p.soft ?? 0)],
       ] as const) {
@@ -212,7 +235,7 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
       }
       // Far off over open water the rain has no thrum under its hiss: nothing there to drum on.
       const open = p.water ?? 0;
-      for (const body of bodies) to(body.frequency, 60 * 8 ** open, t);
+      for (const body of bodies) to(body.frequency, Math.max(60 * 8 ** (open * (1 - 0.6 * heavy)), 60 * 2.5 ** heavy), t);
       const film = p.puddle ?? 0;
       [open * (0.35 + 0.25 * r), 0.6 * open * clamp01((r - 0.08) / 0.5), 0.55 * open * clamp01((r - 0.5) / 0.4), film * (0.4 + 0.35 * r), 0.6 * film * clamp01((r - 0.4) / 0.4)].forEach((loud, i) => {
         const field = water[i]!.on(loud > 0.01, t);
@@ -220,6 +243,12 @@ function rain(g: Graph, outs: Outs, at: number): BedPlayer {
         to(field.source.playbackRate, slow, t);
         to(field.gain.gain, loud, t);
       });
+      const pours = muffled * (p.deluge ?? 0) * r;
+      const masses = deluge.on(pours > 0.01, t);
+      if (masses) {
+        to(masses.gain.gain, 0.4 * pours * (1 - 0.15 * heavy), t);
+        to(masses.drum.gain, 0.7 * pours * (1 - 0.35 * heavy), t);
+      }
       const sleet = ticks.on((p.sleet ?? 0) > 0, t);
       if (sleet) to(sleet.gain, 1.5 * (p.sleet ?? 0), t);
     },
@@ -274,22 +303,39 @@ function drip(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
+/** How loud a violent hail's shattering stones are over its patter. */
+const SHATTER = 2;
+
 /**
  * Hail: as the rain is made, but harder and fuller (the owner: "like rain but a bit more solid"). Its stones' patter on
- * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps, the water's splashes),
+ * what is there (textures.ts hailstones: rock's taps, the ground's thuds, the leaves' slaps; waterDrops.ts hailPlunge: the water's),
  * each surface by its share of the ground (built when first heard); three layers as it thickens (one from the first
  * stones, a second from 0.3, a third from 0.6, each from its own point in the texture, a shade faster or slower);
  * over a hiss of the countless far ones, fuller than the rain's. Lying snow takes the rock under it and muffles all.
+ * A violent world's (`fierce`) is faster and higher, not heavier (the owner, 2026-12-07: "heavy hail storm sounds much higher
+ * pitched and fast paced"): three more layers, all of them quicker, more and more of it ice clattering on the ice that lies there; and big stones shattering close by (tempest.ts).
  */
 function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
-  out.connect(outs.dry);
+  const balance = g.panner(0);
+  byBlock(balance.pan);
+  chain(out, balance);
+  g.rounded(balance, outs.dry);
   const muffle = g.filter('lowpass', 16000);
   muffle.connect(out);
-  const surfaces = new Map<HailSurface, { share: GainNode; layers: Part<GainNode>[] }>();
+  const surfaces = new Map<HailSurface | 'water' | 'puddle', { share: GainNode; layers: Part<{ gain: GainNode; source: AudioBufferSourceNode; rate: number }>[] }>();
   const hissBand = g.filter('lowpass', 6000);
   const hiss = g.gain();
   chain(hissBand, hiss, muffle);
+  // A violent world's: big stones close by, shattering as they hit.
+  const shattering = [1, 1.13].map((rate) =>
+    g.part((q, t) => {
+      const gain = q.gain();
+      const source = q.loop('shatter', t, rate);
+      chain(source, gain, muffle);
+      return { gain, source };
+    }),
+  );
   // The hiss swells and eases as the cells pass.
   const hissWander = g.wander(hiss.gain, 0.006, 0, at);
   // Each side its own hiss, down to the many stones' thrum, as the rain's.
@@ -297,23 +343,28 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
   return {
     set(level, p, t) {
       const snow = clamp01(p.snow ?? 0);
-      const shares: Record<HailSurface, number> = { hard: (p.hard ?? 0) * (1 - snow), soft: (p.soft ?? 0) + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0 };
+      const fierce = clamp01(p.fierce ?? 0);
+      const bare = 1 - 0.7 * fierce * (1 - snow);
+      const shares: Record<HailSurface | 'water' | 'puddle', number> = { hard: (p.hard ?? 0) * (1 - snow) + (p.soft ?? 0) * (1 - bare), soft: (p.soft ?? 0) * bare + (p.hard ?? 0) * snow, leaves: p.leaves ?? 0, water: p.water ?? 0, puddle: p.puddle ?? 0 };
       const sum = Object.values(shares).reduce((a, b) => a + b, 0) || 1;
-      const thick = clamp01(p.hail ?? 0);
-      const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3)];
-      for (const surface of Object.keys(shares) as HailSurface[]) {
+      // (A sheet is thicker and drives harder, not only louder.)
+      const thick = clamp01((p.hail ?? 0) * (1 + 0.035 * (p.sheet ?? 0)));
+      const quick = 1 + 0.01 * (p.sheet ?? 0);
+      const layers = [Math.min(1, thick * 3), clamp01((thick - 0.3) / 0.35), clamp01((thick - 0.6) / 0.3), ...[0.1, 0.3, 0.5].map((from) => clamp01((thick * fierce - from) / 0.3))];
+      for (const surface of Object.keys(shares) as (keyof typeof shares)[]) {
         const share = shares[surface] / sum;
         let playing = surfaces.get(surface);
         if (!playing && share > 0.03) {
           playing = { share: g.gain(), layers: [] };
           const into = playing.share;
           into.connect(muffle);
-          for (const rate of [1, 1.06, 0.95]) {
+          for (const rate of [1, 1.06, 0.95, 1.17, 1.24, 1.11]) {
             playing.layers.push(
               g.part((q, start) => {
-                const layer = q.gain();
-                chain(q.loop(HAIL[surface].buffer, start, rate), layer, into);
-                return layer;
+                const gain = q.gain();
+                const source = q.loop(surface === 'water' ? 'hailWater' : surface === 'puddle' ? 'hailPuddle' : HAIL[surface].buffer, start, rate);
+                chain(source, gain, into);
+                return { gain, source, rate };
               }),
             );
           }
@@ -323,12 +374,22 @@ function hail(g: Graph, outs: Outs, at: number): BedPlayer {
         // By power: the surfaces' stones are each their own, so their shares add as energies.
         to(playing.share.gain, Math.sqrt(share), t);
         playing.layers.forEach((part, k) => {
-          const layer = part.on(layers[k]! > 0, t);
-          if (layer) to(layer.gain, layers[k]!, t);
+          // (The fierce ones only where enough of it falls.)
+          const layer = part.on(layers[k]! > 0 && (k < 3 || share > 0.15), t);
+          if (!layer) return;
+          to(layer.gain.gain, layers[k]! * (1 - 0.45 * fierce), t);
+          to(layer.source.playbackRate, layer.rate * (1 + 0.32 * fierce) * quick, t);
         });
       }
-      to(out.gain, level * 1.6, t);
-      to(hissBand.frequency, (shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + shares.water * 5000) / sum, t);
+      const hits = thick * fierce * (1 - 0.8 * snow);
+      shattering.forEach((part, k) => {
+        const near = part.on(hits > 0.02, t);
+        if (!near) return;
+        to(near.gain.gain, SHATTER * hits, t);
+        to(near.source.playbackRate, [1, 1.13][k]! * quick, t);
+      });
+      inSheets(out.gain, balance.pan, level * 1.6, p, t);
+      to(hissBand.frequency, ((shares.hard * 7000 + shares.leaves * 6000 + shares.soft * 4000 + (shares.water + shares.puddle) * 5000) / sum) * (1 + 0.5 * fierce), t);
       const hissLevel = 0.3 * (0.25 + 0.75 * thick);
       to(hiss.gain, hissLevel, t);
       to(hissWander.gain, 0.4 * hissLevel, t);
@@ -416,7 +477,7 @@ function hum(g: Graph, outs: Outs, at: number): BedPlayer {
   };
 }
 
-const BEDS: Record<Exclude<BedVoice, 'plants' | 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum };
+const BEDS: Record<Exclude<BedVoice, 'plants' | 'chorus' | Drone['kind'] | 'texture' | 'wash' | 'tones' | 'sea' | 'steam' | 'falls' | 'breath'>, (g: Graph, outs: Outs, at: number) => BedPlayer> = { wind, rain, drip, hail, drift, ash, roomTone, hum, tempest: tempestBed, growl: growlBed };
 
 type Own = { chorus?: Chorus; drone?: Drone; texture?: Texture; tones?: { pitches: number[]; q: number }; plant?: Plant };
 

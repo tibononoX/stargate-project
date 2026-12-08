@@ -4,17 +4,19 @@
 import { useMemo, useRef, type RefObject } from 'react';
 import { eyeOf } from '../lib/character/ground.ts';
 import type { Shine } from '../lib/gateShine.ts';
+import type { Spill } from '../lib/gateSpill.ts';
 import { RampRenderer } from '../lib/glRamp.ts';
 import type { GateBox } from '../lib/mount.ts';
+import { serverNow } from '../lib/store.ts';
 import { useGlCanvas } from './useGlCanvas.ts';
 
 /** `flicker`: how bright the event horizon is now, 0 to 1, read at each beat. */
-export function SgcRamp({ gate, view, shine, flicker, onLost }: { gate: GateBox; view: { width: number; height: number }; shine: Shine | null; flicker: RefObject<number>; onLost?: () => void }) {
+export function SgcRamp({ gate, view, shine, spill, flicker, onLost }: { gate: GateBox; view: { width: number; height: number }; shine: Shine | null; spill: Spill | null; flicker: RefObject<number>; onLost?: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const lit = useRef<HTMLDivElement>(null);
   const eye = useMemo(() => eyeOf(gate, 'sgc'), [gate.cx, gate.top, gate.size]);
   useGlCanvas(holder, RampRenderer.create, (r) => r.draw(eye, view, window.devicePixelRatio || 1, shine), 'sgc ramp', onLost);
-  useGlCanvas(lit, RampRenderer.create, (r) => r.drawShine(eye, view, window.devicePixelRatio || 1, shine, flicker.current), 'sgc ramp light', onLost);
+  useGlCanvas(lit, RampRenderer.create, (r, now) => r.drawShine(eye, view, window.devicePixelRatio || 1, spill, flicker.current, serverNow(), now), 'sgc ramp light', onLost);
   return (
     <>
       <div ref={holder} className="scene-layer scene-sgc-ramp" aria-hidden="true" />

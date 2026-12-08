@@ -419,8 +419,11 @@ export class DhdRenderer {
     this.samples.free();
   }
 
-  /** Draws it in this pose, in this box (px), if that, its light or its lamps changed (once its program and its symbols are there). */
-  draw(keys: readonly DhdKey[], { pose, box }: { pose: Pose; box: Rect }, dpr: number, look: DhdLook, now: number) {
+  /**
+   * Draws it in this pose, in this box (px), if that, its light or its lamps changed (once its program and its symbols are there): all of it, or its
+   * dial alone, its keys and its dome (the dialling panel, the owner's request, 2026-12-08).
+   */
+  draw(keys: readonly DhdKey[], { pose, box }: { pose: Pose; box: Rect }, dpr: number, look: DhdLook, now: number, alone = false) {
     this.prepare(keys);
     const moving = this.lights.step(look, now);
     const { light } = look;
@@ -433,7 +436,7 @@ export class DhdRenderer {
     const program = this.ref.get();
     if (!program || !this.symbols || !this.mesh || gl.isContextLost()) return;
     this.drawn = key;
-    const { head, solid } = dhdMesh(keys);
+    const { dial, solid } = dhdMesh(keys);
     const w = Math.max(1, Math.round(box.w * dpr));
     const h = Math.max(1, Math.round(box.h * dpr));
     this.surface.place(w, h, box);
@@ -463,8 +466,8 @@ export class DhdRenderer {
     const corners = (from: number, to: number) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2);
     // The ground first: the shade under it, its shadow (where two parts of it fall on the same place, no darker); then it, over them.
     gl.disable(gl.DEPTH_TEST);
-    corners(solid, this.mesh.count);
-    if (light.shadow[3] > 0.01) {
+    if (!alone) corners(solid, this.mesh.count);
+    if (!alone && light.shadow[3] > 0.01) {
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.MAX);
       gl.uniform1f(u.u_cast!, 1);
@@ -474,14 +477,15 @@ export class DhdRenderer {
       gl.disable(gl.BLEND);
     }
     gl.enable(gl.DEPTH_TEST);
-    corners(0, solid);
+    if (alone) corners(...dial);
+    else corners(0, solid);
     this.samples.end(this.surface);
     this.shown = true;
     if (this.hidden) this.surface.gain?.(1);
     this.hidden = false;
     const lights = this.surface.lights?.();
     if (!lights) return;
-    // Its lamps alone, the head's (nothing of it stands before them but what is drawn after).
+    // Its lamps alone, all on the dial (nothing of it stands before them but what is drawn after).
     const lit = this.lights.keys.some((v, i) => i % 4 < 2 && v > 0) || this.lights.dome.some((v, i) => i !== 2 && v > 0);
     lights.lit = lit;
     lights.weight = BLOOM;
@@ -494,7 +498,7 @@ export class DhdRenderer {
     gl.uniform1f(u.u_lights!, 1);
     gl.bindTexture(gl.TEXTURE_2D, this.symbols);
     gl.bindVertexArray(this.mesh.vao);
-    corners(0, head);
+    corners(...dial);
     gl.bindVertexArray(null);
   }
 

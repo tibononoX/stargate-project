@@ -3,7 +3,7 @@
 import { around, union, type Box } from './bounds.ts';
 import { DEFAULT_GLOW_COLOR, type Rgb01 } from './horizonGlow.ts';
 import type { GateBox } from './mount.ts';
-import type { Vortex } from './vortex.ts';
+import { plumeLamp, type Vortex } from './vortex.ts';
 
 /**
  * How much of each channel the stone keeps: the same light as the land around it, day and night (a golden
@@ -62,6 +62,22 @@ export function gateTint(shade: [number, number, number] | null, veil: Veil | nu
   const c = veil ? [veil.color.r, veil.color.g, veil.color.b] : [0, 0, 0];
   const o = (i: number) => +(((c[i]! / 255) * v).toFixed(4));
   return { k: [k(0), k(1), k(2)], o: [o(0), o(1), o(2)] };
+}
+
+/** The ring's stone in the gate's own light: a little of the event horizon's, thrown back by what is round it; the kawoosh's, out in front of it. */
+const THROWN_BACK: Rgb01 = [0.05, 0.075, 0.13];
+const BY_PLUME: Rgb01 = [0.5, 0.66, 1];
+/**
+ * The stone's filter with the gate's own light on it: `glow`, the event horizon's (lib/horizonGlow.ts glowNow), `ms`, the
+ * server's time. The darker the hour, the more it shows; by day nothing of it does.
+ */
+export function stoneLit(stone: ReturnType<typeof gateTint>, vortex: Vortex | null, glow: number, ms: number): ReturnType<typeof gateTint> {
+  if (!stone || glow <= 0) return stone;
+  const plume = plumeLamp(vortex, ms - (vortex?.at ?? 0));
+  const lamp = plume ? plume.power * Math.min(1, plume.z) : 0;
+  const steps = (v: number) => Math.round(v * 40) / 40;
+  const k = stone.k.map((c, i) => Math.min(1, c + (1 - c) * (steps(Math.min(1, glow)) * THROWN_BACK[i]! + 0.75 * steps(lamp) * BY_PLUME[i]!))) as [number, number, number];
+  return { k, o: stone.o };
 }
 
 /**

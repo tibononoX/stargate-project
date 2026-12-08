@@ -46,6 +46,14 @@ describe('what falls, drop by drop', () => {
     expect(of({ snow: 0.8 }, { wind: 1 }).ground).toEqual([]);
   });
 
+  it('shows the gusts crossing it in a wind, not in a light air; a front crosses the near drops sooner', () => {
+    expect(of({ rain: 0.8 }, { wind: 1 }).near[0]!.gusty).toBe(0);
+    for (const w of [{ rain: 0.8 }, { snow: 0.8 }, { hail: 0.8 }]) {
+      const gale = of(w, { wind: -15 });
+      expect([gale.far[0]!.gusty, gale.far[0]!.near, gale.near[0]!.near]).toEqual([1, false, true]);
+    }
+  });
+
   it('splashes on the ground, its spray only in a downpour; hailstones among the drops', () => {
     expect(of({ rain: 0.6 }).ground[0]!.splash).toBeGreaterThan(0);
     expect(of({ rain: 0.6 }).ground[0]!.spray).toBe(0);

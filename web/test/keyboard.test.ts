@@ -2,6 +2,8 @@
 import { GLYPHS } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { poseMatrix, posed } from '../src/lib/dhd/pose.ts';
+import { loudest } from '../src/lib/ambience/foleySounds.ts';
+import { KEY_RATE, KEY_SPAN, keyStrip, pressedByAnother, strokeOf } from '../src/lib/keyboard/clicks.ts';
 import { BOARD_KEYS, boardOf, capOutline, type Board, type BoardKind, type Cap } from '../src/lib/keyboard/layout.ts';
 import { BOARD_CORNER, PART, boardMesh, capSpot, caseOutline } from '../src/lib/keyboard/mesh.ts';
 import { PRINTS, printOf } from '../src/lib/keyboard/prints.ts';
@@ -111,6 +113,16 @@ describe('the keyboard in a window', () => {
     expect(panel.book.left).toBeGreaterThanOrEqual(0);
     expect(panel.book.width).toBeGreaterThanOrEqual(210);
     expect(panel.book.left + panel.book.width).toBeLessThan(left);
+    // The planet's panel on its right, where there is room.
+    if (!panel.side) return;
+    expect(panel.side.width).toBeGreaterThanOrEqual(240);
+    expect(panel.side.left).toBeGreaterThan(right);
+    expect(panel.side.left + panel.side.width).toBeLessThan(width);
+  });
+
+  it("has the planet's panel beside it in a big window, and no room for it on a phone", () => {
+    for (const [w, h] of [[1920, 950], [2560, 1300]] as const) expect(boardPanel(w, h).side, `${w}`).not.toBeNull();
+    for (const [w, h] of [[390, 844], [844, 390]] as const) expect(boardPanel(w, h).side, `${w}`).toBeNull();
   });
 
   it('is the whole keyboard on a computer, its main block in a small window, its symbols alone in a narrow one and on a phone', () => {
@@ -146,5 +158,44 @@ describe('the keyboard in a window', () => {
       expect(box.y + ((1 - clip[1]! / clip[3]!) / 2) * box.h).toBeCloseTo(posed(pose, p)[1], 2);
     }
     expect(posed(pose, [0, 0, deskBack])[1]).toBeCloseTo(0, 3);
+  });
+});
+
+describe("the keyboard's clicks", () => {
+  const strip = keyStrip();
+  const span = Math.round(KEY_SPAN * KEY_RATE);
+  const takes = (way: 'down' | 'up', big: boolean) => {
+    const at = new Set(Array.from({ length: 40 }, (_, i) => strokeOf({ way, key: 1, big, pan: 0 }, () => i / 40).at));
+    return [...at].map((t) => strip.subarray(Math.round(t * KEY_RATE), Math.round(t * KEY_RATE) + span));
+  };
+
+  it('go down with a clack and come up lighter, Enter heavier, no two takes the same, none running into the next', () => {
+    const loud = (way: 'down' | 'up', big: boolean) => {
+      const all = takes(way, big).map((x) => loudest(x, x, KEY_RATE));
+      return all.reduce((a, b) => a + b, 0) / all.length;
+    };
+    expect([takes('down', false), takes('up', false), takes('down', true), takes('up', true)].map((t) => t.length)).toEqual([8, 8, 4, 4]);
+    expect(strip.length).toBe(24 * span);
+    expect(new Set(takes('down', false).map((x) => x[600])).size).toBe(8);
+    expect(loud('up', false)).toBeLessThan(0.7 * loud('down', false));
+    expect(loud('down', true)).toBeGreaterThan(loud('down', false));
+    for (const x of [...takes('down', false), ...takes('up', true)]) expect(Math.max(...x.subarray(span - 400).map(Math.abs))).toBeLessThan(1e-3);
+  });
+
+  it("give each key a pitch of its own, on its side of the board", () => {
+    const of = (key: number, pan = 0) => strokeOf({ way: 'down', key, big: false, pan }, () => 0.5);
+    expect(of(4).pace).toBe(of(4).pace);
+    expect(new Set(Array.from({ length: 41 }, (_, k) => of(k).pace)).size).toBeGreaterThan(38);
+    for (let k = 0; k < 41; k++) expect(Math.abs(of(k).pace - 1)).toBeLessThanOrEqual(0.061);
+    expect(of(1, -1).pan).toBeLessThan(0);
+    expect(of(1, 1).pan).toBeGreaterThan(0);
+  });
+
+  it("are heard for someone else's press, not twice for one's own, nor for a whole address at once", () => {
+    expect(pressedByAnother([2], [2, 7], [])).toBe(7);
+    expect(pressedByAnother([2], [2, 7], [7])).toBeNull();
+    expect(pressedByAnother([2], [2, 7], [5])).toBe(7);
+    expect(pressedByAnother([], [1, 2, 3, 4, 5, 6, 7], [])).toBeNull();
+    expect(pressedByAnother([1, 2], [], [])).toBeNull();
   });
 });

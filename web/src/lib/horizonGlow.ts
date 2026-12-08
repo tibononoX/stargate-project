@@ -13,7 +13,7 @@ export type HorizonGlow = { color: Rgb01; level: number };
 /** The strongest channel of the light's colour at strength 1 (as bright, on a white surface, as 1.1 × noon). */
 export const GLOW_PEAK = 1.1;
 /** How much larger than the surface's own the flicker is on the ground, and its bounds. */
-export const FLICKER_GAIN = 14;
+export const FLICKER_GAIN = 4;
 export const FLICKER_MIN = 0.55;
 export const FLICKER_MAX = 1.45;
 /** Seconds over which the surface's mean light is taken (the flicker is measured against it). */
@@ -92,6 +92,16 @@ export function irisOver(closed: boolean, already = false) {
   if (!already) setTimeout(() => publishGlow(current), IRIS_MS + 50);
 }
 const shown = (): HorizonGlow | null => (current && iris.at + IRIS_MS > performance.now() ? { ...current, level: current.level * pastIris(iris.closed, performance.now() - iris.at) } : current && iris.closed ? { ...current, level: 0 } : current);
+
+/** How bright the surface is now, past its iris (0: dark; 1: calm). */
+export const glowNow = () => shown()?.level ?? 0;
+
+let clock = 0;
+/** The surface's own clock (s, at its look's speed): what throws its waves on the scene (lib/glSpill.ts) keeps in step with it. */
+export const horizonClock = () => clock;
+export function publishClock(seconds: number) {
+  clock = seconds;
+}
 
 /** The surface's light now, or null when there is no open gate. */
 export function publishGlow(glow: HorizonGlow | null) {

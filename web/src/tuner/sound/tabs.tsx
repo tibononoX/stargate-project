@@ -1,6 +1,6 @@
 // The sound tester's panels: the planet (made by hand or one of the game's), its weather, the library of every sound.
 import {
-  ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, SEASON_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, isSeasonal, seasonAt, windSpeed,
+  ATMOSPHERE_PRESETS, BIOMES, BIOME_LABELS, SEASON_LABELS, VARIANTS, VARIANT_LABELS, WEATHERS, WEATHER_LABELS, isSeasonal, seasonAt, STORM_POWER, windSpeed,
   type AtmospherePreset, type Biome, type Environment, type Season,
 } from '@stargate/shared';
 import { useMemo, useState } from 'react';
@@ -193,7 +193,7 @@ export function WeatherTab({ s, set, world, c }: Props) {
     const w = c.weather;
     set({
       mode: 'hand',
-      hand: { wind: w.wind, rain: w.rain, sleet: w.sleet, hail: w.hail, snow: w.snow, dust: w.dust, ash: w.ash, fog: w.fog, lightning: c.lightning, temperature: Math.round(w.temperature), showery: Math.min(1, w.layers.convective * 1.4), methane: w.liquid === 'methane', snowCover: c.snowCover, wet: c.wet, puddles: c.puddles, farStorm: c.farStorm },
+      hand: { wind: w.wind, rain: w.rain, sleet: w.sleet, hail: w.hail, snow: w.snow, dust: w.dust, ash: w.ash, fog: w.fog, lightning: c.lightning, temperature: Math.round(w.temperature), showery: Math.min(1, w.layers.convective * 1.4), methane: w.liquid === 'methane', snowCover: c.snowCover, wet: c.wet, puddles: c.puddles, farStorm: c.farStorm, power: w.power },
     });
   };
   if (s.earth) return <p>No weather reaches the gate room, under the mountain. Pick another planet to hear some.</p>;
@@ -218,8 +218,9 @@ export function WeatherTab({ s, set, world, c }: Props) {
               <div key={title} style={{ breakInside: 'avoid' }}>
                 <h3>{title}</h3>
                 {rows.map(([key, label]) => (
-                  <Slider key={key} label={label} value={Number(s.hand[key])} step={key === 'lightning' ? 0.1 : 0.01} shown={key === 'wind' ? (v) => `${windSpeed(v).toFixed(1)} m/s` : pct} set={(v) => hand({ [key]: v })} />
+                  <Slider key={key} label={label} value={Number(s.hand[key])} step={key === 'lightning' ? 0.1 : 0.01} shown={key === 'wind' ? (v) => `${windSpeed(v, c.weather.power).toFixed(1)} m/s` : pct} set={(v) => hand({ [key]: v })} />
                 ))}
+                {title === 'Air' && <Slider label="How strong its weather is" value={c.weather.power} min={STORM_POWER[0]} max={STORM_POWER[1]} step={0.1} shown={(v) => `×${v.toFixed(1)}`} set={(power) => hand({ power })} />}
               </div>
             ))}
             <div style={{ breakInside: 'avoid' }}>

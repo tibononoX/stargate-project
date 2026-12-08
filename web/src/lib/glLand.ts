@@ -14,8 +14,11 @@ import { boundsOf, fans, flatten, lumOpacity, parseColor, strokes } from './glPa
 import { ringArea, triangulate } from './triangulate.ts';
 import { snowCaps } from './snowCaps.ts';
 import { PARTICLE_LOOK, particleReach } from './glParticles.ts';
-import { amongPace, PassDrawer, passBox, SEA_EVERY, WATER_EVERY, type Pass, type PassFrame, type Pool, type SeaPass, type Water } from './glGround.ts';
-import { plantsIn, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
+import { amongPace, PassDrawer, passBox, SEA_EVERY, WATER_EVERY, type Pass, type PassFrame, type SeaPass, type Water } from './glGround.ts';
+import type { Spill, SpillOn } from './gateSpill.ts';
+import { spillMoves } from './glSpill.ts';
+import { STEADY, type Gusts } from './gusts.ts';
+import { plantsIn, SQUALL_REACH, SWAY_TEXELS, Swaying, swayReach, type Plant, type Swayed, type SwayWind } from './sway.ts';
 import { canvasOf, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { requestProgram, resolveAll, type Program, type ProgramRef } from './glProgram.ts';
 import { maxSamples } from './glLimits.ts';
@@ -102,6 +105,12 @@ const union = (a: Rect | null, b: Rect | null): Rect | null => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 };
 const rectOf = (b: [number, number, number, number] | null, pad = 0): Rect | null => (b ? { x: b[0] - pad, y: b[1] - pad, w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad } : null);
+
+/** How many times brighter than it shows a layer may be drawn, at most 8 (by doubling: the light of the hour hardly ever changes it). */
+export function brighter(colors: readonly (readonly number[])[]): number {
+  const most = Math.max(0.01, ...colors.flatMap((c) => c.slice(0, 3)));
+  return Math.min(8, 2 ** Math.max(0, Math.floor(Math.log2(1 / most))));
+}
 
 /** A box grown to whole device pixels and kept inside the scene, or null when nothing of it is in. */
 export function snap(r: Rect | null, dpr: number, width: number, height: number): Rect | null {
@@ -229,7 +238,7 @@ export function planLand(layers: GlLayer[], width: number, height: number, dpr: 
         const swaying = parts.some((q) => q.plant);
         const cut = swaying ? parts.map((q) => ({ plant: plantOf(q.plant), polys: flatten(q.d) })) : [];
         const polys = swaying ? cut.flatMap((q) => q.polys) : flatten(s.d);
-        const reach = swaying ? Math.max(0, ...parts.map((q) => (q.plant ? swayReach(q.plant) : 0))) : 0;
+        const reach = swaying ? Math.max(0, ...parts.map((q) => (q.plant ? SQUALL_REACH * swayReach(q.plant) : 0))) : 0;
         const g = group({ motion, night: !!s.night, lum, glow: !!layer.glow });
         const clip = s.clip ? clipOf(s.clip) : -1;
         const opacity = s.opacity ?? 1;
@@ -409,6 +418,8 @@ const MAX_GROUPS = 64;
 const PLANT_COLS = 256;
 /** How far the plants of a layer move before it is drawn again, px; how long it waits at most to look at the wind again, ms. */
 const SWAY_PX = 0.5;
+/** The gate's shimmering light on the land is drawn again this often, ms. */
+const SPILL_EVERY = 30;
 const SWAY_WAIT = 400;
 
 const VS_LAND = `#version 300 es
@@ -429,6 +440,8 @@ flat out vec4 v_color;
 flat out vec4 v_param;
 flat out vec4 v_misc;
 flat out float v_emit;
+// Where its plant's foot is (px down; 0: no plant).
+flat out float v_foot;
 // Where a plant's point is moved to (lib/sway.ts swayedPoint is the same, and tested): its stem an arc as long as it was,
 // what it bears turned with it, its crown swept downwind; its boughs stirring, its leaves fluttering.
 vec2 swayed(vec2 p, int k) {
@@ -463,6 +476,7 @@ void main() {
   int plant = a_sway < 0.0 ? int(-a_sway / ${CAP_STEP}.0) : int(a_sway + 0.5);
   vec2 to = a_pos + vec2(g.y, a_sway < 0.0 ? (a_sway + float(plant) * ${CAP_STEP}.0) * g.z : 0.0);
   if (u_windy > 0 && plant > 0) to = swayed(to, plant - 1);
+  v_foot = u_windy > 0 && plant > 0 ? texelFetch(u_plants, ivec2(((plant - 1) % ${PLANT_COLS}) * 2, (plant - 1) / ${PLANT_COLS}), 0).y : 0.0;
   vec2 p = (to - u_box.xy) / u_box.zw * 2.0 - 1.0;
   float z = 1.0 - 2.0 * (float(i) + 1.0) / (u_count + 2.0);
   gl_Position = vec4(p.x, -p.y, z, 1.0);
@@ -476,12 +490,13 @@ flat in vec4 v_color;
 flat in vec4 v_param;
 flat in vec4 v_misc;
 flat in float v_emit;
+flat in float v_foot;
 uniform vec4 u_maskBox;
 uniform sampler2DArray u_masks;
 uniform sampler2DArray u_tiles;
 // 0: as drawn; 1: with the bloom (the halos drawn by hand round each glowing shape left out: the bloom spreads their
 // light instead; the glows in the air stay, the air lit by them); 2: its lights for the bloom (the glowing paints' light,
-// the rest dark, hiding the lights behind it).
+// the rest dark, hiding the lights behind it); 3: where the foot of each thing is, for the gate's light on it (lib/glSpill.ts).
 uniform int u_pass;
 out vec4 o;
 float layerAt(float code) {
@@ -509,6 +524,12 @@ void main() {
   if (v_misc.z > -0.5) a *= layerAt(v_misc.z);
   if (v_misc.w > -0.5) a *= layerAt(v_misc.w);
   float alpha = v_color.a * a;
+  if (u_pass == 3) {
+    if (alpha < 0.5) discard;
+    float foot = ((v_foot > 0.0 ? v_foot : v_pos.y) + 8.0) / 16.0;
+    o = vec4(floor(foot) / 255.0, fract(foot), 0.0, 1.0);
+    return;
+  }
   o = vec4((u_pass == 2 ? v_color.rgb * v_emit : v_color.rgb) * alpha, alpha);
 }`;
 
@@ -727,6 +748,8 @@ export type SceneItem = (
 ) & {
   /** Which part of the scene it is, for the bench to leave it out. */
   part?: GroundPart;
+  /** A layer of land the gate lights (lib/gateSpill.ts): how it stands. */
+  spill?: SpillOn;
   /**
    * Drawn with the items next to it of the same group, together, then laid as one: masked by light pools, as light
    * (screen), flickering with the event horizon (the gate's light on the ground and the platform, as one CSS layer).
@@ -735,7 +758,7 @@ export type SceneItem = (
 };
 
 /** A group of items laid as one (`SceneItem.cast`); `fade`: one season's land fading into the next's, no light of the gate's. */
-export type Cast = { id: number; pools: Pool[] | null; screen: boolean; flicker: boolean; fade?: boolean };
+export type Cast = { id: number; fade: true };
 
 /**
  * The parts of what the land's renderer draws that the day/night bench can switch off (bench/DayNight.tsx), as
@@ -754,6 +777,9 @@ export function setGroundPartOff(part: GroundPart, off: boolean) {
 type LandBuilt = {
   layers: GlLayer[];
   own: boolean;
+  /** How much brighter than it shows it is drawn (a dark night's colours, for the gate's light to find them: `brighter`). */
+  bright: number;
+  brightened: boolean;
   plan: Plan;
   /** The shapes' box, drawn multisampled, then resolved into `resolved`, laid on the canvas each frame. */
   shapes: Rect | null;
@@ -762,6 +788,8 @@ type LandBuilt = {
   /** Whether it has paints that give off light (lava, glowing life); their light drawn into `lights` (the bloom). */
   emits: boolean;
   lights: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null;
+  /** Where the foot of each thing in it is, while the gate lights it (FS_LAND u_pass 3). */
+  feet: { fbo: WebGLFramebuffer; tex: WebGLTexture; depth: WebGLRenderbuffer } | null;
   vao: WebGLVertexArrayObject;
   buffer: WebGLBuffer;
   table: WebGLTexture;
@@ -822,6 +850,10 @@ export class LandRenderer {
   private drewMoving = false;
   private lastFlicker = -1;
   private partsSeen = -1;
+  /** The gate's light on the scene (lib/gateSpill.ts), null while it is dark. */
+  spill: Spill | null = null;
+  private spilledAt = -Infinity;
+  private spilled: Spill | null = null;
   /** The event horizon's flicker now (0 to 1), read each frame by what flickers with it. */
   flicker: { current: number } | null = null;
   /** The wind on the plants and the server's time (ms), set before each frame; null: still air. */
@@ -830,6 +862,8 @@ export class LandRenderer {
   private swaying = new Swaying();
   /** The gusts now (shared `gustFactor`: 1 the mean wind), set before each frame: the rain's and the snow's slant. */
   gust = 1;
+  /** Those a few seconds round the moment, set before each frame: they cross what falls (lib/gusts.ts). */
+  gusts: Gusts = STEADY;
   /** How deep the snow piled on what stands on the ground is, 0 to 1 (lib/groundCover.ts `snowDepth`), set before each frame. */
   snow = 0;
   /** Goes up as something is picked by hand (GlScene): what hangs among the mountains jumps to it. */
@@ -1131,12 +1165,15 @@ export class LandRenderer {
     const b: LandBuilt = {
       layers,
       own,
+      bright: 1,
+      brightened: false,
       plan,
       shapes,
       shapesPx,
       resolved,
       emits: plan.paints.some((q) => (q.emits ?? 0) > 0 && q.mode !== MODE.radial && q.mode !== MODE.halo),
       lights: null,
+      feet: null,
       vao,
       buffer,
       table,
@@ -1481,6 +1518,52 @@ export class LandRenderer {
     gl.bindVertexArray(null);
   }
 
+  /** Where the foot of each thing in a layer is, drawn as the layer is (in the same wind), its edges as they fall. */
+  private renderFeet(b: LandBuilt) {
+    const gl = this.gl;
+    const [w, h] = b.shapesPx;
+    if (!b.feet) {
+      const tex = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      const depth = gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      b.feet = { fbo, tex, depth };
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b.feet.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.land.program);
+    gl.uniform1i(this.land.u.u_pass!, 3);
+    this.bindLandTextures(b);
+    gl.bindVertexArray(b.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, b.opaqueCount + b.translucentCount);
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+  }
+
+  private freeFeet(b: LandBuilt) {
+    if (!b.feet) return;
+    this.gl.deleteFramebuffer(b.feet.fbo);
+    this.gl.deleteTexture(b.feet.tex);
+    this.gl.deleteRenderbuffer(b.feet.depth);
+    b.feet = null;
+  }
+
   /** Draws the frame if anything in it changed: the light, a moving run, the particles, the weather, the flicker. */
   draw(now: number) {
     if (this.lost) return;
@@ -1510,16 +1593,33 @@ export class LandRenderer {
     // The plants in the wind (lib/sway.ts), moved when those of a layer are due.
     const sways = !this.still && !partsOff.has('sway');
     if (sways && this.lands.some((b) => b?.plants && now >= b.plants.next)) this.swaying.step(now, this.clock, this.wind);
+    // The gate's light: what it falls on, drawn again as it moves (its soft patches twice as slowly as the rest).
+    const spill = this.spill;
+    const litLands = new Set(spill ? this.items.flatMap((item, i) => (item.kind === 'land' && item.spill && this.lands[i] ? [this.lands[i]] : [])) : []);
+    const stands = new Set(spill ? this.items.flatMap((item, i) => (item.kind === 'land' && item.spill?.on === 'things' && this.lands[i] ? [this.lands[i]] : [])) : []);
+    const spills = !!spill && (litLands.size > 0 || this.items.some((i) => i.kind === 'pass' && i.pass.kind === 'spill'));
+    if (spill !== this.spilled || (spills && !this.still && now - this.spilledAt >= SPILL_EVERY && spillMoves(spill, this.flicker?.current ?? 1))) {
+      dirty = true;
+      this.spilledAt = now;
+      this.spilled = spill;
+    }
     // Each layer of land drawn again into its texture when its light or a motion in it changed.
     for (const b of this.lands) {
       if (!b) continue;
       const { plan } = b;
-      let changed = !b.drawn;
+      let changed = !b.drawn || (stands.has(b) && !b.feet);
+      if (b.feet && !stands.has(b)) this.freeFeet(b);
+      // (Drawn brighter while the gate lights it: in a dark night's few shades its own colours would be lost.)
+      const brightens = litLands.has(b) && !b.emits;
+      if (brightens !== b.brightened) b.paletteDirty = true;
       if (b.paletteDirty) {
         b.paletteDirty = false;
+        b.brightened = brightens;
         const vars = b.vars ?? this.vars;
         const data = new Float32Array(Math.max(1, plan.colors.length) * 4);
-        plan.colors.forEach((c, i) => data.set(this.colorOf(vars, c), i * 4));
+        const colors = plan.colors.map((c) => this.colorOf(vars, c));
+        b.bright = brightens ? brighter(colors) : 1;
+        colors.forEach(([r, g, bl, a], i) => data.set([r * b.bright, g * b.bright, bl * b.bright, a], i * 4));
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, b.palette);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.max(1, plan.colors.length), 1, gl.RGBA, gl.FLOAT, data);
@@ -1556,11 +1656,12 @@ export class LandRenderer {
         // its lights drawn too.
         this.renderLand(b, bloom ? 1 : 0);
         if (bloom && b.emits) this.renderLand(b, 2);
+        if (stands.has(b)) this.renderFeet(b);
         b.drawn = true;
         dirty = true;
       }
     }
-    const flickering = this.items.some((i) => i.cast?.flicker || (i.kind === 'pass' && i.pass.kind === 'fill' && i.pass.flicker));
+    const flickering = this.items.some((i) => (i.kind === 'pass' && i.pass.kind === 'fill' && i.pass.flicker) || (i.kind === 'pass' && i.pass.kind === 'spill' && this.still));
     const flicker = this.flicker?.current ?? 1;
     if (flickering && flicker !== this.lastFlicker) dirty = true;
     this.lastFlicker = flicker;
@@ -1588,14 +1689,14 @@ export class LandRenderer {
     this.surface.bind();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, mirror, clock: this.clock, target: { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height } };
+    const frame: PassFrame = { box: this.box, dpr: this.scene.dpr, t, vars: this.vars, flicker, still: this.still, gust: this.still ? 1 : this.gust, gusts: this.gusts, mirror, clock: this.clock, spill, target: { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height } };
     // A group: drawn into its target, laid on the canvas when the next item isn't of it.
     let open: Cast | null = null;
     const close = () => {
       if (!open || !this.groupTarget) return;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.surface.fbo);
-      const opacity = open.flicker ? flicker : 1;
-      if (opacity > 0.0005) this.passes.drawTexture(this.groupTarget.tex, this.box, frame, { pools: open.pools, opacity, screen: open.screen });
+      frame.target = { fbo: this.surface.fbo, width: this.surface.width, height: this.surface.height };
+      this.passes.drawTexture(this.groupTarget.tex, this.box, frame);
       open = null;
     };
     this.items.forEach((item, i) => {
@@ -1604,14 +1705,16 @@ export class LandRenderer {
       if (open && item.cast?.id !== open.id) close();
       if (item.cast && !open) {
         open = item.cast;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.groupFbo());
+        frame.target = { fbo: this.groupFbo(), width: this.surface.width, height: this.surface.height };
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame.target.fbo);
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
       if (item.kind === 'land') {
         const b = this.lands[i];
         if (!b?.resolved || !b.shapes) return;
-        this.passes.drawTexture(b.resolved.tex, b.shapes, frame, item.weight === undefined ? {} : { opacity: item.weight, add: true });
+        this.passes.drawTexture(b.resolved.tex, b.shapes, frame, { ...(item.weight === undefined ? {} : { opacity: item.weight, add: true }), bright: b.bright });
+        if (item.spill && spill) this.passes.spillOn(b.resolved.tex, b.shapes, frame, item.spill, spill.ambient.map((a) => 1 / (Math.max(0.02, a) * b.bright)) as [number, number, number], b.feet?.tex ?? null, item.weight ?? 1);
         frame.land = { tex: b.resolved.tex, box: b.shapes };
       } else if (item.kind === 'particles') {
         if (!p || !particlesMove) return;
@@ -1714,6 +1817,7 @@ export class LandRenderer {
 
   private freeLand(b: LandBuilt) {
     const gl = this.gl;
+    this.freeFeet(b);
     for (const t of [b.table, b.palette, b.masks, b.tiles, ...(b.plants ? [b.plants.tex] : [])]) gl.deleteTexture(t);
     for (const t of [b.resolved, b.lights]) {
       if (!t) continue;

@@ -1,8 +1,8 @@
 // Dialling, in a drawer at the foot of the page: on a planet that dials with a DHD, the show's (./DhdFace.tsx; the owner's
 // request, 2026-12-07, docs/DHD_PLAN.md); on Earth and the planets that dial as it does, the SGC's keyboard (./KeyboardFace.tsx,
 // the owner's request, the same day); where the graphics card doesn't draw, the live app's grid (components/stargate/Dhd.jsx), a
-// button per glyph (the planet's exclusive glyph only on its own planet) and the big red button. The iris switch, the planet's
-// clock; the address book, on its left (the owner's request, 2026-12-07), on a phone over it. It only sends intents; the server's
+// button per glyph (the planet's exclusive glyph only on its own planet) and the big red button. The iris switch; small, in the
+// window's corner, who and where one is and the time there (the owner's request, 2026-12-08), riding up with the drawer; the address book, on its left (the owner's request, 2026-12-07), on a phone over it; the planet's weather and info on its right where there is room (the owner's request, 2026-12-08). It only sends intents; the server's
 // gate state says what happened.
 import { GLYPHS, planetEnvironment, skyClock, type Glyph, type Rgb } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
@@ -19,6 +19,7 @@ import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/stor
 import { AddressBook } from './AddressBook.tsx';
 import { DhdFace, MENU, RED_BUTTON } from './DhdFace.tsx';
 import { KeyboardFace } from './KeyboardFace.tsx';
+import { PlanetSide } from './PlanetDetails.tsx';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 
 /** How tall the address book over a phone's DHD is, px: about a quarter of the screen, so the gate still shows. */
@@ -89,6 +90,7 @@ export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const clock = usePlanetClock(planet ?? null);
+  const name = useStore((s) => s.world.you?.name);
   const keyboard = card && planet?.dialMode === 'earth';
   // Drawn by the graphics card, the one or the other.
   const face = dhd !== null || keyboard;
@@ -97,7 +99,16 @@ export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof
   const [wide, tall] = [useViewportWidth(), useViewportHeight()];
   // Where the address book is, and the grid making room for it.
   const grid = useMemo(() => (face ? null : besideGrid(wide, tall)), [face, wide, tall]);
-  const book = useMemo(() => (keyboard ? boardPanel(wide, tall).book : face ? panelOf(wide, tall).book : (grid?.book ?? null)), [face, keyboard, grid, wide, tall]);
+  const panel = useMemo(() => (keyboard ? boardPanel(wide, tall) : face ? panelOf(wide, tall) : grid), [face, keyboard, grid, wide, tall]);
+  const book = panel?.book ?? null;
+  // And the planet's panel, on the other side where there is room; else it stays in the menu.
+  const side = panel?.side ?? null;
+  const setPlanetDocked = useStore((s) => s.setPlanetDocked);
+  const docked = side !== null && planet !== undefined;
+  useLayoutEffect(() => {
+    setPlanetDocked(docked);
+    return () => setPlanetDocked(false);
+  }, [docked, setPlanetDocked]);
 
   // Closed, only the "Show DHD" tab sticks out (live app: bottom = -(height - 22), `SHOWN`).
   useLayoutEffect(() => {
@@ -147,11 +158,13 @@ export function Dhd({ dhd, card, link, stone, onLost }: { dhd: ReturnType<typeof
         {open ? 'Hide DHD' : 'Show DHD'}
       </button>
       <AddressBook place={book ? 'beside' : 'above'} open={open} style={book ? ({ left: book.left, width: book.width, '--air': `${book.air}px` } as CSSProperties) : { top: -bookTall(tall), height: bookTall(tall) }} />
-      {clock && (
-        <time className="planetClock" title={`Local time on ${planet.name}`} aria-label={`Local time on ${planet.name}: ${clock}`}>
-          {clock}
-        </time>
-      )}
+      {side && <PlanetSide open={open} style={{ left: side.left, width: side.width, '--air': `${side.air}px` } as CSSProperties} />}
+      {/* (The planet's panel, where there is one, says the last two itself.) */}
+      <p className={`whereabouts${open && side ? ' told' : ''}${keyboard ? ' desk' : ''}`}>
+        {!open && <span className="connectedInfo">Connected as {name ?? '...'}</span>}
+        <span className="currentPlanet">{planet.name}</span>
+        {clock && <time aria-label={`Local time on ${planet.name}: ${clock}`}>{clock}</time>}
+      </p>
       <form onSubmit={red}>
         {keyboard ? (
           <KeyboardFace

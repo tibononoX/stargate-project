@@ -165,9 +165,12 @@ export function washBed(g: Graph, outs: Outs, at: number): BedPlayer {
   const out = g.gain();
   out.connect(outs.dry);
   const surf = g.loop('surf', at);
-  chain(surf, g.filter('lowpass', 900), out);
+  const far = g.filter('lowpass', 900);
+  chain(surf, far, out);
   return {
     set(level, p, t) {
+      // (A heavy sea breaks all along the shore, near too.)
+      to(far.frequency, 900 + 1700 * (p.heavy ?? 0), t, 2);
       to(out.gain, level * 1.5, t);
       to(surf.playbackRate, Math.min(1.15, Math.max(0.85, 10 / (p.period ?? 10))), t, 2);
     },

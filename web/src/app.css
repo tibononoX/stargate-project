@@ -471,7 +471,7 @@ input[type='checkbox']:disabled {
   color: rgb(255, 187, 0);
 }
 
-.topInfo .headText.planet {
+.topInfo .headText.open {
   background: none;
   color: rgb(228, 228, 228);
 }
@@ -524,18 +524,34 @@ input[type='checkbox']:disabled {
   color: rgb(238, 127, 79);
 }
 
-/* The planet's local time, beside the Show/Hide tab (the owner's request). */
-.dhd .planetClock {
+/* Who and where one is, and the time there: one small line in the window's bottom right corner (the owner's request, 2026-12-08), the drawer up too; over the SGC's desk when its keyboard is up. */
+.dhd .whereabouts {
   position: absolute;
   top: 0;
-  left: calc(50% + 96px);
-  background-color: rgba(61, 58, 58, 0.7);
-  border: solid 2px rgb(61, 45, 37);
-  border-radius: 6px 6px 0 0;
-  color: rgb(160, 155, 150);
-  padding: 2px 10px;
-  font-variant-numeric: tabular-nums;
+  right: 12px;
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: rgb(240, 240, 240);
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
   user-select: none;
+}
+
+.dhd .whereabouts.told {
+  display: none;
+}
+
+.dhd .whereabouts .currentPlanet {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dhd time {
+  font-variant-numeric: tabular-nums;
 }
 
 .dhd form {
@@ -670,8 +686,7 @@ input[type='checkbox']:disabled {
   backdrop-filter: none;
 }
 
-.dhd.face button,
-.dhd.face time {
+.dhd.face button {
   pointer-events: auto;
 }
 
@@ -679,11 +694,22 @@ input[type='checkbox']:disabled {
   width: 100%;
 }
 
-/* Over the DHD's arms, not across them. */
+/* Over the drawer, not across the dial. */
 @media screen and (min-width: 650px) {
-  .dhd.face.open .showHide,
-  .dhd.face.open .planetClock {
+  .dhd.face.open .showHide {
     top: -24px;
+  }
+
+  .dhd.open .whereabouts {
+    top: auto;
+    bottom: 2px;
+  }
+
+  /* (Clear of the menu's buttons.) */
+  .dhd.open .whereabouts.desk {
+    top: -22px;
+    bottom: auto;
+    right: 44px;
   }
 }
 
@@ -787,10 +813,6 @@ input[type='checkbox']:disabled {
   padding-bottom: 15px;
 }
 
-.menuContainer.dhdOpened .connectedInfo {
-  display: none;
-}
-
 .menuContainer.dhdOpened .planetDetails {
   max-height: min(48vh, calc(100vh - var(--dhd-rise, 0px) - 40px));
 }
@@ -873,14 +895,6 @@ input[type='checkbox']:disabled {
   display: flex;
   width: 32px;
   height: 32px;
-}
-
-.connectedInfo {
-  position: absolute;
-  bottom: 25px;
-  font-size: 12px;
-  right: 50%;
-  transform: translateX(50%);
 }
 
 /* The planet details, on the left: the address book's look (the owner's request). */
@@ -1694,13 +1708,6 @@ input[type='checkbox']:disabled {
     justify-content: center;
   }
 
-  .connectedInfo {
-    top: unset;
-    bottom: 4px;
-    right: 4px;
-    transform: translateX(0);
-  }
-
   .planetDetails {
     left: 0;
     bottom: 30px;
@@ -1742,6 +1749,26 @@ input[type='checkbox']:disabled {
     margin-top: 0;
     font-size: 1.5rem;
     top: 0;
+  }
+
+  /* Over the Show DHD tab, from side to side; the drawer up, beside the Hide one. */
+  .dhd .whereabouts {
+    top: -22px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .dhd .whereabouts .connectedInfo {
+    margin-right: auto;
+  }
+
+  .dhd.open .whereabouts {
+    top: 4px;
+    left: calc(50% + 86px);
+    right: 8px;
+    gap: 6px;
+    justify-content: flex-end;
+    font-size: 12px;
   }
 
   /* (A panel opened from the menus is over the address book, not under it.) */

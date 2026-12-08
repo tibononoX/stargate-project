@@ -70,7 +70,7 @@ function Pair({ boots: b, here, casters, pairs, onLost }: { boots: Boots; here: 
       }
       const { at, skin } = s;
       r.fade(Math.min(1, Math.max(0, (b.since + BOOTS_STAY - now) / FADES)));
-      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - at.z, shineOn(l.shine, at, l.flicker.current));
+      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - at.z, shineOn(l.shine, at, l.flicker.current, serverNow()));
       const key = lightKey(lit, l.through.filled);
       if (drawn.current?.by === r && drawn.current.ground === g && drawn.current.key === key) return;
       const { model } = bootsOf(modelFor(b.figure)!)!;

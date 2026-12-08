@@ -13,6 +13,8 @@ import {
   deriveEnvironment,
   lightningDrive,
   gustFactor,
+  gustIntensity,
+  squallsBetween,
   windAt,
   windSpeed,
   spellMs,
@@ -406,6 +408,35 @@ describe('the wind', () => {
     // Smooth, no jumps: a tenth of a second changes it little (a sharp gust rises about a tenth of the mean in it).
     for (let i = 0; i < 2000; i++) expect(Math.abs(gustFactor(5, NOW + i * 977 + 100, 0.3) - gustFactor(5, NOW + i * 977, 0.3))).toBeLessThan(0.15);
     expect(gustFactor(5, NOW, 0.3)).toBe(gustFactor(5, NOW, 0.3));
+  });
+
+  it("strikes in squalls in a violent world's storm, never in an ordinary one's", () => {
+    // An ordinary world's gusts as they were, whatever its weather.
+    for (const wind of [0, 0.4, 0.84, 1]) expect(gustIntensity(wind)).toBeCloseTo(0.22 + 0.15 * wind, 9);
+    expect(gustIntensity(0.84, 5)).toBeGreaterThan(0.75);
+    expect(windSpeed(0.84, 5)).toBeGreaterThan(38);
+    for (const seed of [5, 46, 240]) {
+      const all = Array.from({ length: 6000 }, (_, i) => gustFactor(seed, NOW + i * 100, 0.8));
+      expect(all.reduce((a, b) => a + b, 0) / all.length).toBeCloseTo(1, 0);
+      const sorted = [...all].sort((a, b) => a - b);
+      // Between two the wind is down to two thirds of its mean; in one, about double it.
+      expect(sorted[1800]!).toBeLessThan(0.75);
+      expect(sorted[5400]!).toBeGreaterThan(1.6);
+      const squalls = squallsBetween(seed, NOW, NOW + 600_000);
+      expect(squalls.length).toBeGreaterThan(55);
+      expect(squalls).toEqual([...squallsBetween(seed, NOW, NOW + 123_456), ...squallsBetween(seed, NOW + 123_456, NOW + 600_000)]);
+      // Now and then a great one, held for seconds.
+      const great = squalls.filter((q) => q.great);
+      expect(great.length).toBeGreaterThan(6);
+      expect(great.length).toBeLessThan(12);
+      for (const q of great) expect(gustFactor(seed, q.at + 4000, 0.8)).toBeGreaterThan(2.2);
+      for (const q of squalls) {
+        // Up in under a second, then held.
+        expect(q.rise).toBeLessThan(q.great ? 1201 : 901);
+        expect(gustFactor(seed, q.at + q.rise, 0.8)).toBeGreaterThan(q.great ? 2.2 : 1);
+        expect(Math.abs(gustFactor(seed, q.at + 10, 0.8) - gustFactor(seed, q.at, 0.8))).toBeLessThan(0.1);
+      }
+    }
   });
 
   it("blows the low clouds' way, and not at all without air", () => {

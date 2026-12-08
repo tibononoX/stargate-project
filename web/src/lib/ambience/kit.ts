@@ -82,7 +82,7 @@ export class Kit {
 }
 
 /** Where a voice plays into: the dry mix, the place's echo, and (in the open air) the long echo off the land and the cloud base that rolls a thunder on. */
-export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode };
+export type Outs = { dry: AudioNode; echo: AudioNode; roll?: AudioNode; /** A violent storm's way, through the limiter. */ storm?: () => AudioNode };
 
 export interface BedPlayer {
   /** Its level and figures from `at` (audio time, s), reached smoothly. */
@@ -106,6 +106,18 @@ export function byBlock<T extends AudioParam>(param: T): T {
   if ('automationRate' in param) param.automationRate = 'k-rate';
   return param;
 }
+
+/** A peak rounded off: itself up to 0.5, then easing to 0.9 at most. */
+export const roundOff = (v: number) => (Math.abs(v) <= 0.5 ? v : Math.sign(v) * (0.5 + 0.4 * Math.tanh((Math.abs(v) - 0.5) / 0.4)));
+/** The same as a shaper's curve, for peaks of up to `ROUND_FROM`. */
+const ROUND_FROM = 4;
+const ROUND_CURVE = Float32Array.from({ length: 4097 }, (_, i) => roundOff(ROUND_FROM * (i / 2048 - 1)));
+
+/** A storm's last peaks, past the limiter: as they are up to 0.75 of full scale, then eased under it, so nothing ever clips. (A shaper's curve, for what comes in halved.) */
+export const CEILING_CURVE = Float32Array.from({ length: 4097 }, (_, i) => {
+  const v = 2 * (i / 2048 - 1);
+  return Math.abs(v) <= 0.75 ? v : Math.sign(v) * (0.75 + 0.23 * Math.tanh((Math.abs(v) - 0.75) / 0.23));
+});
 
 /** A graph's parts: made here, all stopped and disconnected together. */
 export class Graph {
@@ -152,6 +164,14 @@ export class Graph {
     if (!fine) for (const param of [node.frequency, node.Q]) byBlock(param);
     this.nodes.push(node);
     return node;
+  }
+
+  /** Between the two: peaks over half of full scale rounded off one by one, under it all as it is (roundOff). What cracks keeps its strength, where a limiter would pull down everything round each crack. */
+  rounded(from: AudioNode, into: AudioNode): void {
+    const shaper = this.ctx.createWaveShaper();
+    shaper.curve = ROUND_CURVE;
+    this.nodes.push(shaper);
+    chain(from, this.gain(1 / ROUND_FROM), shaper, into);
   }
 
   panner(pan: number): StereoPannerNode {

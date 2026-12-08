@@ -59,4 +59,5 @@ through an ack). It receives `world:snapshot` (on arrival and after travel), `ga
 - `server`: Express API, realtime gates, serves the page
 - `web`: React + Vite page
 
-Deployed with CapRover from the `Dockerfile` (one image; data in a persistent volume at `/app/data`).
+One image (`Dockerfile`), data in a persistent volume at `/app/data`. GitHub builds it at each push to `rebuild` and, once every check has passed, names it in
+the branch `rebuild-image`, which CapRover follows: the server only downloads it (`.github/workflows/ci.yml`).

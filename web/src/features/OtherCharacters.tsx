@@ -11,7 +11,7 @@ import { wayOf, type CharacterGate } from '../lib/character/crossing.ts';
 import { boundless, isBehind, seen, type Ground } from '../lib/character/ground.ts';
 import { onOthers, otherAt, otherIds, otherMoved, otherNews, otherTold, type Other } from '../lib/character/others.ts';
 import { HORIZON_RADIUS, shineOn, type Shine } from '../lib/gateShine.ts';
-import { useStore } from '../lib/store.ts';
+import { useStore, serverNow } from '../lib/store.ts';
 import { ROLE_CLASS } from './Chat.tsx';
 import { cast, characterLight, lightKey, uncast, type Casters, type CharacterAir, type CharacterSun } from '../lib/character/light.ts';
 import { lookFor, tellCues, type Around } from './CharacterLayer.tsx';
@@ -67,7 +67,7 @@ function OtherCharacter({ id, here, casters, onLost }: { id: string; here: RefOb
       const o = otherMoved(h.o, free, g, dt > LONGEST ? 0 : dt, l.gravity, wayOf(l.through), still, { ...l.around, burst: (now - l.burst.current) / 1000, look: lookFor(l.through, h.o.m, casters.current, id) });
       const m = o.shown;
       if (dt > 0 && dt <= LONGEST) tellCues(o.w, m, g, l.around, id, news.state.figure);
-      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - m.z, shineOn(l.shine, m, l.flicker.current));
+      const lit = characterLight(l.light, l.air, l.sun, g.eye.distance - m.z, shineOn(l.shine, m, l.flicker.current, serverNow()));
       const key = [m.x, m.y, m.z, m.facing].map((v) => v.toFixed(3)).join() + lightKey(lit, l.through.filled);
       let drawn = h.by === r && h.from === g ? h.drawn : -Infinity;
       if (!o.w.atRest || key !== h.key || drawn === -Infinity || (!still && now - drawn >= BREATH)) {

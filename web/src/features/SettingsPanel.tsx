@@ -165,7 +165,8 @@ function SoundSettings() {
             lightning, the hush of its snow, its waters, its animals; quieter and duller under a thin air, none without air. Made by the game
             in your browser as you listen, from the planet&apos;s own rules: every player there hears the same. With the
             experimental character on, its steps on that ground, its gear and its breath too, and those of the other
-            players&apos; near it. Off, only the gate&apos;s own sounds and the chat&apos;s bell play.
+            players&apos; near it. Off, only the gate&apos;s own sounds (its DHD&apos;s and the SGC keyboard&apos;s with them) and the
+            chat&apos;s bell play.
           </HelpTip>
         </span>
         <input type="checkbox" checked={ambience} onChange={(e) => setSettings({ ambience: e.target.checked })} />

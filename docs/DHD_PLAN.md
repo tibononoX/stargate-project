@@ -36,8 +36,9 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   address the same in blue; nothing under the mouse (the owner's: only where the keyboard is); the dome glows low once the address is locked (the band round it blue if the address was picked)
   and is lit from its press until the gate has closed, on both worlds: red-orange round a yellow-white heart, the lamp in it, which
   warms the keys round it, the open gate shining at its back.
-- **How it is seen** (`view.ts` `panelOf`): on a computer by someone standing at it, the gate behind, its legs down to the ground
-  in a tall window, their tops in an ordinary one (the keys stay big: `KEYS_WIDE`, `LEGS_SHOWN`); on a phone from above, as wide as
+- **How it is seen** (`view.ts` `panelOf`): its dial alone, the two rings of keys and the dome, as big as the drawer takes (the owner's
+  request, 2026-12-08; it first had its dish, rim and legs; the one standing by the gate keeps them); on a computer by someone standing at it,
+  the drawer 15% lower than it was, the keyboard's too, so the gate shows over it (`LOWER`; a low window's as it was, for the keys); on a phone from above, as wide as
   the screen (half its height at most). The place lights it as it does the rest (the owner's rule): as much as the gate's
   stone, from where the light falls on the one standing; its symbols alone have a little more by night (`READ`), to be read; an open
   gate's light as much as on that one, soft round its rim, a sheen on the far keys.
@@ -48,6 +49,12 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   its addresses as cards in as many columns as fit, the one lit on the DHD in its keys' blue; there whenever the DHD is up, on every world (beside
   Earth's keyboard too); no button of its own, never closed. In a narrow window the DHD, or the grid, makes room for it (`view.ts` `BOOK`,
   `besideGrid`; the grid's buttons are smaller in a low window, `gridKey`, so its red button is never cut off); on a phone held upright there is none, so it is over the DHD, between the menu's buttons, a panel opened from them over it.
+- **The planet's panel is the other side of the drawer** (the owner's request, 2026-12-08; `features/PlanetDetails.tsx` `PlanetSide`, `planetSide.css`): the weather
+  now and to come (`lib/forecast.ts`, `features/Forecast.tsx`: two and a half hours of it, then the next storm within twelve; worked out from the server's time, so it
+  comes true), then the planet info, which was behind a button of the menu. An address picked in the book: its world in a tab of its own, to see its weather before going.
+  Where there is no room for it (`view.ts` `sideIn`: phones, narrow windows, the whole keyboard in a small one) it stays behind that button.
+- **Who and where one is, and the time there**: one small line in the window's bottom right corner (the owner's request, 2026-12-08), in place of "Current planet: ..." over the
+  gate and the clock beside the Show/Hide tab; with the planet's panel up, in its header. What happens at the gate (offworld, aborting, wormhole open to...) is still said over it.
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
 
@@ -90,6 +97,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - **What lights** (`glKeyboard.ts`): as on the DHD, a key's edge and its symbol alone: orange once dialled, blue for the next of a picked
   address; the iris's key green while it is shut. The three lamps: an address being dialled, locked, the gate open. The place lights the rest as
   it does the gate's stone. A key goes down under the finger, and for everyone as it is pressed.
+- **What is heard** (`clicks.ts`; the owner's request, 2026-12-07): each key clicks as it goes down and as it comes back up, someone else's
+  press fainter (docs/SOUND_PLAN.md, "The SGC's keyboard clicks").
 - **In a window** (`view.ts` `boardPanel`): whole on a computer, its main block alone where its keys would be too small (`KEYS`); on a phone, or in a
   narrow window, its symbols alone, in rows of eight. The address book is on its left, over it on a phone; the SGC's display of the
   address is smaller over it in a low window (`--sgc-display`), gone on a phone while it is up (the drawer hid it there before).

@@ -1,0 +1,202 @@
+/* The planet's panel on the open DHD's right (features/PlanetDetails.tsx PlanetSide; the owner's request, 2026-12-08): the address book's
+   look, on the other side; its weather now and to come (features/Forecast.tsx), then what the planet is like, beside it where there
+   is room. The weather is in the menu's panel too. */
+.planetDetails.planetSide {
+  container-type: inline-size;
+  inset: auto;
+  top: calc(28px + min(var(--air), 12px));
+  bottom: min(var(--air), 16px);
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 8px;
+  background-color: rgba(43, 40, 39, 0.94);
+  color: rgb(214, 214, 214);
+  text-align: left;
+  transform: none;
+  filter: none;
+  /* It slides with the drawer, and once that is down isn't there. */
+  visibility: hidden;
+  transition: visibility 0s 500ms;
+}
+
+.dhd.face .planetDetails.planetSide {
+  top: var(--air);
+  bottom: var(--air);
+}
+
+.planetDetails.planetSide.open {
+  visibility: visible;
+  transition: none;
+}
+
+.planetSide .detailsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+}
+
+.planetSide .detailsHeader time {
+  color: rgb(190, 184, 178);
+}
+
+.planetSide .detailsHeader h2 {
+  color: white;
+}
+
+.planetSide .detailsBody {
+  flex: 1;
+  min-height: 0;
+}
+
+@container (min-width: 640px) {
+  .planetSide .detailsBody {
+    display: grid;
+    grid-template-columns: minmax(330px, 2fr) 3fr;
+    gap: 0 18px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .planetSide .forecast,
+  .planetSide .detailsInfo {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 4px 12px 14px;
+  }
+
+  .planetSide .detailsInfo {
+    padding: 8px 14px 12px 0;
+  }
+}
+
+/* ---- Where we are, and the planet of the address lit on the DHD. */
+.planetDetails .psTabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.planetDetails .psTabs button {
+  min-width: 0;
+  padding: 1px 9px;
+  overflow: hidden;
+  border: solid 1px rgb(96, 88, 82);
+  border-radius: 10px;
+  background: none;
+  color: rgb(190, 184, 178);
+  font: inherit;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.planetDetails .psTabs button[aria-selected='true'] {
+  border-color: rgb(231, 89, 26);
+  background-color: rgb(96, 52, 32);
+  color: white;
+}
+
+.planetDetails .psTabs button:focus-visible {
+  outline: solid 2px rgb(172, 216, 241);
+}
+
+/* ---- The weather. */
+.forecast .weatherIcon {
+  flex: none;
+}
+
+.forecast + .detailsInfo {
+  margin-top: 8px;
+  border-top: solid 1px rgb(116, 98, 83);
+  padding-top: 6px;
+}
+
+@container (min-width: 640px) {
+  .planetSide .forecast + .detailsInfo {
+    margin-top: 0;
+    border-top: none;
+  }
+}
+
+.forecast .fcNow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border: solid 2px rgb(61, 45, 37);
+  border-radius: 5px;
+  background-color: rgb(57, 55, 55);
+}
+
+.forecast .fcNow div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.forecast .fcNow strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+}
+
+.forecast .fcFor,
+.forecast small {
+  color: rgb(170, 165, 160);
+}
+
+.forecast .fcList {
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forecast .fcList li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 6px 3px 8px;
+  border-left: solid 3px transparent;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.forecast .fcList li + li {
+  box-shadow: 0 -1px rgb(74, 69, 66);
+}
+
+.forecast .bad {
+  border-color: rgb(196, 84, 40);
+}
+
+.forecast .fcList li.bad {
+  background-color: rgba(120, 52, 24, 0.28);
+}
+
+.forecast .fcWhen {
+  flex: none;
+  width: 82px;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast .fcWhat {
+  min-width: 0;
+}
+
+.forecast small {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.forecast .fcAhead {
+  margin: 8px 0 0;
+  padding: 4px 9px;
+  border-left: solid 3px rgb(196, 84, 40);
+  font-size: 0.88rem;
+}

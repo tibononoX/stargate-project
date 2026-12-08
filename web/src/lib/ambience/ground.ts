@@ -12,6 +12,7 @@ import { planetBody, planetGiant, seededRandom, tidalHeat, type Environment, typ
 import { LIQUID_SECONDS, WAVE_BREAKS, waterSeconds, type WaterEvent } from './liquids.ts';
 import { CAVE_SECONDS, caveWater, type CaveEvent } from './caves.ts';
 import { WOOD_SECONDS, type WoodEvent } from './plants.ts';
+import { TEMPEST_SECONDS, TEMPEST_TAKES, type TempestEvent } from './tempest.ts';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (v: number, lo: number, hi: number) => clamp01((v - lo) / (hi - lo));
@@ -81,9 +82,9 @@ export function textureOf(id: TextureId, seed: number): Texture {
 export type Partial = { at: number; from: number; to: number; level: number; attack: number; hold: number; decay: number; wobble?: number };
 /** A burst of noise in a band (its middle gliding `band` to `to`, `band / q` wide), with the same envelope. */
 export type Burst = { at: number; band: number; to: number; q: number; level: number; attack: number; hold: number; decay: number };
-export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust' | WoodEvent['of'] | CaveEvent['of'];
-/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts), wood and dead leaves (plants.ts), a cave's (caves.ts). */
-export type MadeEvent = WaterEvent | WoodEvent | CaveEvent | { of: 'wings'; seed: number };
+export type StrikeKind = 'wave' | 'geyser' | 'boom' | 'crack' | 'groan' | 'iceBoom' | 'ping' | 'creak' | 'chime' | 'tick' | 'snow' | 'tremor' | 'crackle' | 'clap' | 'wings' | 'gust' | WoodEvent['of'] | CaveEvent['of'] | TempestEvent['of'];
+/** An event made whole in the worker: water's (liquids.ts), birds taking off (vocal.ts), wood and dead leaves (plants.ts), a cave's (caves.ts), a violent storm's (tempest.ts). */
+export type MadeEvent = WaterEvent | WoodEvent | CaveEvent | TempestEvent | { of: 'wings'; seed: number };
 
 /**
  * One event heard on its own: its tones and bursts, how long it lasts (s), and its kind's trim (dB, STRIKE_TRIM). Water's
@@ -96,7 +97,7 @@ export type Strike = { kind: StrikeKind; partials: Partial[]; bursts: Burst[]; l
  * over its loudest second, as every hit (a tick, a hundredth of a second, and the aurora's crackle and clap, only
  * 10 dB up: they stay faint). Water's, made, are at it already.
  */
-export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0, drop: 0, stone: 0, spall: 0, sizzle: 0, frost: 0 };
+export const STRIKE_TRIM: Record<StrikeKind, number> = { wave: 0, geyser: 0, boom: -6.7, crack: 4.7, groan: -10.1, iceBoom: -2, ping: 4, creak: -1.8, chime: -3.5, tick: 10, snow: 4.4, tremor: -11.1, crackle: 10, clap: 10, wings: 0, gust: -4.3, timber: 0, branch: 0, deadFrond: 0, litter: 0, drop: 0, stone: 0, spall: 0, sizzle: 0, frost: 0, slam: 0, onslaught: 0, crash: 0, debris: 0, pelt: 0, strain: 0 };
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
 const burst = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
@@ -112,14 +113,14 @@ const made = (kind: StrikeKind, event: WaterEvent, pace = 1): Strike => ({ kind,
 const WAVES = 5;
 
 /**
- * A wave on the shore, `size` 0 to 1 (the swell and the wind), made by liquids.ts: it heaves up, breaks along the
+ * A wave on the shore, `size` 0 to 1 (the swell and the wind; up to 2 a violent storm's), made by liquids.ts: it heaves up, breaks along the
  * beach, its foam fizzing up the sand, the water draining back; against cliffs, a boom and its spray.
  */
 export function waveStrike(size: number, cliffs: boolean, random: () => number): Strike {
   return waveOf(size, cliffs, 1 + Math.floor(WAVES * random()), between(random, 0.88, 1.12));
 }
 /** The same, one of its shore's waves (`take`) at its pace. */
-export const waveOf = (size: number, cliffs: boolean, take: number, pace: number): Strike => made('wave', { of: 'wave', size: Math.round(clamp01(size) * 3) / 3, cliffs, seed: take }, pace);
+export const waveOf = (size: number, cliffs: boolean, take: number, pace: number): Strike => made('wave', { of: 'wave', size: Math.round(Math.min(2, Math.max(0, size)) * 3) / 3, cliffs, seed: take }, pace);
 
 /**
  * A wave of a beach's swell, one each `period` s (its `slot`), the same for every player: when it is first heard and when
@@ -223,6 +224,14 @@ export function woodStrike(kind: WoodEvent['of'], planet: number, way: -1 | 1, r
   const event: WoodEvent = kind === 'litter' ? { of: kind, seed, way } : { of: kind, seed, tree: (planet % 100_000) * 4 + (seed % 4) };
   const pace = between(random, 0.92, 1.08);
   return { kind, partials: [], bursts: [], length: WOOD_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: event, pace };
+}
+
+/** What a violent storm does (tempest.ts): one of a few takes, a shade slower or faster each time; what is torn loose (`on`) goes the wind's `way`. */
+export function tempestStrike(kind: TempestEvent['of'], random: () => number, on: 'stone' | 'wood' = 'stone', way: -1 | 1 = 1): Strike {
+  // (The great squalls' are long: fewer of them kept.)
+  const seed = 1 + Math.floor((kind === 'onslaught' ? 3 : TEMPEST_TAKES) * random());
+  const pace = between(random, 0.88, 1.12);
+  return { kind, partials: [], bursts: [], length: TEMPEST_SECONDS[kind] / pace + 0.3, trim: STRIKE_TRIM[kind], made: kind === 'debris' ? { of: kind, seed, on, way } : kind === 'slam' || kind === 'onslaught' ? { of: kind, seed, way } : { of: kind, seed }, pace };
 }
 
 /** A cave's event (caves.ts): one of a few takes, or a drip point's own drop (`point`), a shade higher or lower each time. */

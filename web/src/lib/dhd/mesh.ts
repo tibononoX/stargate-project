@@ -15,8 +15,8 @@ export const PART = { dish: 0, rim: 1, dial: 2, key: 3, bevel: 4, collar: 5, dom
 /** Numbers a corner: its place, its way out, its part, its key's number (a leg's, for a leg). */
 export const DHD_CORNER = 8;
 
-/** `head`: how many of its triangles' corners are the head's (all its lights are there), `solid`: all but the ground's, which come last. */
-export type DhdMesh = { corners: Float32Array; triangles: Uint16Array; head: number; solid: number };
+/** `dial`: which of its triangles' corners are the dial's (its keys, the collar, the dome: all its lights), from and to; `solid`: how many are all but the ground's, which come last. */
+export type DhdMesh = { corners: Float32Array; triangles: Uint16Array; dial: readonly [number, number]; solid: number };
 
 const made = new WeakMap<readonly DhdKey[], DhdMesh>();
 
@@ -271,6 +271,9 @@ function floor(shell: Shell) {
   shell.sheet([-1, 1].map((z) => [-1, 1].map((x) => ({ at: upright([x * w, -STANDS, z * d]), out: upright([x, 0, z]) }))), PART.floor);
 }
 
+/** The foot of the dial's outer wall, just under the dish: its radius, its height, m. */
+export const DIAL_FOOT = { r: HEAD.outer.r1 + 0.016, y: -0.01 } as const;
+
 /** The whole DHD with these keys: its head, then its base. */
 export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   const had = made.get(keys);
@@ -279,11 +282,12 @@ export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   const shell = new Shell();
   const { outer, inner } = HEAD;
   dish(shell);
-  const step = (ring: 'outer' | 'inner', from: number) => {
+  const from = shell.triangles.length;
+  const step = (ring: 'outer' | 'inner', foot: number) => {
     const { r0, r1 } = HEAD[ring];
-    shell.turned([[r0 - 0.012, dialHeight(ring, r0 - 0.012)], [r1 + 0.004, dialHeight(ring, r1 + 0.004) + DIAL_LIP], [r1 + 0.012, dialHeight(ring, r1) - 0.004], [r1 + 0.016, from]], PART.dial, false, 96);
+    shell.turned([[r0 - 0.012, dialHeight(ring, r0 - 0.012)], [r1 + 0.004, dialHeight(ring, r1 + 0.004) + DIAL_LIP], [r1 + 0.012, dialHeight(ring, r1) - 0.004], [r1 + 0.016, foot]], PART.dial, false, 96);
   };
-  step('outer', -0.01);
+  step('outer', DIAL_FOOT.y);
   step('inner', outer.y0 - 0.004);
   keys.forEach((k, i) => key(shell, k, i));
   shell.turned([[0.1, inner.y0], [inner.r0, inner.y0]], PART.dial);
@@ -291,12 +295,12 @@ export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   // The dome: a low cap.
   const { rise, base } = DOME;
   shell.turned(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * (Math.PI / 2)) * HEAD.dome, base + Math.cos((i / 12) * (Math.PI / 2)) * rise] as const), PART.dome, true);
+  const dial = [from, shell.triangles.length] as const;
   rim(shell);
-  const head = shell.triangles.length;
   pedestal(shell);
   const solid = shell.triangles.length;
   floor(shell);
-  const mesh = { corners: new Float32Array(shell.corners), triangles: new Uint16Array(shell.triangles), head, solid };
+  const mesh = { corners: new Float32Array(shell.corners), triangles: new Uint16Array(shell.triangles), dial, solid };
   made.set(keys, mesh);
   return mesh;
 }

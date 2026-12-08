@@ -98,6 +98,7 @@ export function GateArt({
       open: disc,
       irisClosed,
       stone: gateTint(shade, veil),
+      vortex,
       iris: gateTint(null, veil),
       lights: gateTint(null, veil, LIGHTS_THROUGH_VEIL),
     },

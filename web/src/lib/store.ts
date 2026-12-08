@@ -26,6 +26,8 @@ export type Store = {
   me: Me | null | undefined;
   /** An admin seeing the game as a player sees it (the menu's toggle; this page only, forgotten on reload). */
   asPlayer: boolean;
+  /** The planet's panel is in the DHD's drawer (features/Dhd.tsx): no button for it in the menu. */
+  planetDocked: boolean;
   planets: Planet[];
   world: World;
   ui: Ui;
@@ -35,6 +37,7 @@ export type Store = {
 
   setMe(me: Me | null): void;
   setAsPlayer(asPlayer: boolean): void;
+  setPlanetDocked(docked: boolean): void;
   setPlanets(planets: Planet[]): void;
   /** Another account, or none: the hidden worlds of the last one are no longer known here. */
   forgetFound(): void;
@@ -63,6 +66,7 @@ export const isMobile = () => window.innerWidth < MOBILE_MAX;
 export const useStore = create<Store>()((set, get) => ({
   me: undefined,
   asPlayer: false,
+  planetDocked: false,
   planets: [],
   world: initialWorld,
   ui: initialUi(layoutFor(readLayout(localStorage), window.innerWidth < MOBILE_MAX), readAddressFilters(localStorage)),
@@ -72,6 +76,7 @@ export const useStore = create<Store>()((set, get) => ({
   // Another account (or none) starts by seeing the game as itself.
   setMe: (me) => set((s) => ({ me, asPlayer: me && s.me && me.id === s.me.id ? s.asPlayer : false })),
   setAsPlayer: (asPlayer) => set({ asPlayer }),
+  setPlanetDocked: (planetDocked) => set({ planetDocked }),
   setPlanets: (planets) => set((s) => ({ planets: withFound(planets, s.planets) })),
   forgetFound: () => set((s) => ({ planets: s.planets.filter((p) => !p.hidden) })),
   setConnection: (connection) => set((s) => ({ world: { ...s.world, connection } })),

@@ -55,8 +55,8 @@ export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunligh
     light: lit.light.map((c) => near(c * 1.3)) as V3,
     shade: lit.shade.map((c) => near(c * 1.2)) as V3,
     from: way(lit.from),
-    // (In steps the eye hardly sees: it flickers.)
-    horizon: glow.color.map((c) => Math.round(c * 60) / 60) as V3,
+    // (In steps the eye hardly sees: it flickers. Stronger than on a person: the dark bronze shines, and mostly its far side is lit.)
+    horizon: glow.color.map((c) => Math.round(c * 1.8 * 60) / 60) as V3,
     shine: way(glow.from),
     veil: lit.veil ? ([...lit.veil.color, lit.veil.amount].map(near) as V4) : [0, 0, 0, 0],
     sun: sun ? way(sun.from) : way(lit.from),

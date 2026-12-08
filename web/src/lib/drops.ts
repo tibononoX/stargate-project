@@ -3,7 +3,7 @@
 // much falls (shared weather.ts `rainRate`, mm an hour), as real rain's do: a drizzle's few fine slow drops, a steady
 // rain's, a downpour's dense streaks of big fast ones (Marshall and Palmer's sizes, their terminal speeds, faster under a
 // strong gravity and in thin air), sheets of it sweeping past in the gusts, splashing on the ground, its spray over it.
-// Slanted by the wind against their fall. Snow and hail the same way, each its own size and pace.
+// Slanted by the wind against their fall, each gust crossing the view as a front (lib/gusts.ts). Snow and hail the same way, each its own size and pace.
 // In layers by their distance from the eye: the far ones behind the gate, the near ones in front of it; their splashes
 // and spray on the ground itself, behind what stands on it. Also how far one sees through it (`rainVeil`): the far land
 // goes first. lib/glGround.ts draws them (its `drops` pass). Pure.
@@ -33,6 +33,11 @@ export type DropsLook = {
   /** How much it comes in sheets, 0 to 1, and how fast they sweep past (px/s, right positive). */
   sheets: number;
   sweep: number;
+  /** How much of the wind's gusts shows in it, 0 to 1 (none in a light air); whether it is near the eye: a gust's front crosses it sooner (lib/gusts.ts). */
+  gusty: number;
+  /** How much denser a violent storm's squalls make it, a mist of fine threads (a wind no ordinary world has). */
+  whips: number;
+  near: boolean;
   /** Splashes on the ground and the spray over it, 0 to 1 each; the ground's far edge (px) and the horizon (px). */
   splash: number;
   spray: number;
@@ -59,18 +64,19 @@ export const pourDensity = (rate: number) => clamp((rate - 25) / 165) ** 0.8;
  * (lib/glGround.ts DROP_LAYERS), no two periods alike.
  */
 type Layer = { z: number; column: number; period: number; half: number; opacity: number; pour?: boolean; driven?: boolean };
+// (Rain's are thin and faint, a pixel or less, however near: a drop is a millimetre or two of water, its streak mostly what is behind it. The owner, 2026-12-07: "more thin and realistic".)
 const RAIN: Record<'far' | 'near', Layer[]> = {
   far: [
-    { z: 16, column: 3.6, period: 66, half: 0.4, opacity: 0.3 },
-    { z: 9, column: 5, period: 100, half: 0.45, opacity: 0.4 },
-    { z: 5.5, column: 7.5, period: 150, half: 0.52, opacity: 0.5 },
-    { z: 7, column: 6, period: 120, half: 0.5, opacity: 0.46, pour: true },
+    { z: 16, column: 3.6, period: 66, half: 0.28, opacity: 0.28 },
+    { z: 9, column: 5, period: 100, half: 0.3, opacity: 0.34 },
+    { z: 5.5, column: 7.5, period: 150, half: 0.33, opacity: 0.4 },
+    { z: 7, column: 6, period: 120, half: 0.32, opacity: 0.37, pour: true },
   ],
   near: [
-    { z: 2.8, column: 12, period: 230, half: 0.65, opacity: 0.6 },
-    { z: 1.6, column: 21, period: 400, half: 0.9, opacity: 0.72 },
-    { z: 3.6, column: 9.5, period: 190, half: 0.6, opacity: 0.55, pour: true },
-    { z: 2.1, column: 16, period: 310, half: 0.78, opacity: 0.64, pour: true },
+    { z: 2.8, column: 12, period: 230, half: 0.38, opacity: 0.43 },
+    { z: 1.6, column: 21, period: 400, half: 0.48, opacity: 0.44 },
+    { z: 3.6, column: 9.5, period: 190, half: 0.36, opacity: 0.42, pour: true },
+    { z: 2.1, column: 16, period: 310, half: 0.43, opacity: 0.43, pour: true },
   ],
 };
 const SNOW: Record<'far' | 'near', Layer[]> = {
@@ -95,8 +101,8 @@ const HAIL: Record<'far' | 'near', Layer[]> = {
 /** A colour in the scene's light, `own` of it whatever the light. */
 const litBy = (light: Rgb, c: Rgb, own: number): Rgb => ({ r: c.r * (own + ((1 - own) * light.r) / 255), g: c.g * (own + ((1 - own) * light.g) / 255), b: c.b * (own + ((1 - own) * light.b) / 255) });
 
-/** Raindrops and spray in the light. */
-export const sprayIn = (light: Rgb): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.15);
+/** Raindrops and spray in the light; a violent storm's (`white` 0 to 1) are torn white, and show at night. */
+export const sprayIn = (light: Rgb, white = 0): Rgb => litBy(light, { r: 205, g: 215, b: 230 }, 0.15 + 0.17 * white);
 
 /** What falls in a weather, behind the gate, in front of it, and what it makes of the ground it lands on. `wind`: the wind across the view at the gate, m/s (its sign the way it blows: right positive). */
 export function dropsOf(
@@ -109,7 +115,7 @@ export function dropsOf(
   const rate = rainRate(w);
   const share = w.rain + w.snow > 0 ? w.rain / (w.rain + w.snow) : 0;
   const rain = rate * share;
-  const base = { ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
+  const base = { gusty: smooth(2, 12, Math.abs(scene.wind)), whips: smooth(21, 32, Math.abs(scene.wind)), near: false, ground: scene.ground, horizon: scene.horizon, sweep: (scene.wind < 0 ? -1 : 1) * (70 + 26 * Math.min(45, Math.abs(scene.wind))) };
   if (rain > 0.03) {
     // (Methane's drops are three times as big, and fall like snow under Titan's gravity.)
     const methane = w.liquid === 'methane';
@@ -122,8 +128,8 @@ export function dropsOf(
       what: 'rain',
       layers: layers
         .filter((l) => !l.pour || pour > 0)
-        .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 1.8 : 0.9 + 0.3 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
-      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light),
+        .map((l) => ({ column: l.column, period: l.period, half: l.half * (methane ? 2.8 : 0.92 + 0.16 * smooth(5, 120, rain)), speed: (speed * FOCAL) / l.z, length: Math.min(l.period * 0.62, (speed * FOCAL * BLUR) / l.z), density: l.pour ? pour : density, opacity: l.opacity * fine })),
+      color: methane ? lit({ r: 225, g: 170, b: 105 }, 0.15) : sprayIn(scene.light, smooth(90, 220, rain)),
       // (A drop is carried nearly as fast as the wind blows at its height.)
       angle: slant(speed, 0.6),
       sheets: smooth(8, 70, rain),
@@ -132,7 +138,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(RAIN.far));
-    out.near.push(look(RAIN.near));
+    out.near.push({ ...look(RAIN.near), near: true });
     out.ground.push({ ...look([]), splash: clamp(density * 1.15), spray: smooth(25, 190, rain) });
   }
   const snow = rate * (1 - share);
@@ -158,7 +164,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(SNOW.far));
-    out.near.push(look(SNOW.near));
+    out.near.push({ ...look(SNOW.near), near: true });
     if (gale > 0.01) out.ground.push({ ...look([]), spray: gale });
   }
   if (w.hail > 0.02) {
@@ -175,7 +181,7 @@ export function dropsOf(
       ...base,
     });
     out.far.push(look(HAIL.far));
-    out.near.push(look(HAIL.near));
+    out.near.push({ ...look(HAIL.near), near: true });
   }
   return out;
 }

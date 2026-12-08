@@ -5,14 +5,14 @@
 // fades it and takes it all down. A plain timer (the soundscape draws nothing: no frame clock).
 import type { Environment, GateState, WeatherKind } from '@stargate/shared';
 import { groundWetness, isSeasonal, seasonNow, seasonVariant, systemMs, weatherAt } from '@stargate/shared';
-import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, thunderThrough, thundersBetween, type Bed, type BedVoice, type Conditions, type Hit, type Through } from './score.ts';
+import { AUDIBLE, bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, mixOf, stormLoud, thunderThrough, thundersBetween, type Bed, type BedVoice, type Conditions, type Hit, type Through } from './score.ts';
 import { THUNDER_TUNING, airCutoff } from './thunder.ts';
-import { Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
+import { CEILING_CURVE, Graph, Kit, byBlock, chain, to, type BedPlayer, type Outs } from './kit.ts';
 import type { Rendered, Roll } from './render.ts';
 import type { Renderer } from './renderer.ts';
 import { THUNDER_LOUDNESS, figuresOf, makeThunder, playHit, playThunder, startBed, type Played } from './voices.ts';
 import { soundWorld, speedOfSound, type LandEcho, type SoundWorld } from './world.ts';
-import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits } from './gate.ts';
+import { DUCK, alarmSounds, gateEvents, gusts, hushOf, kawooshHits, startleHits, underStorm } from './gate.ts';
 import { WHEN } from '../vortex.ts';
 import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type FoleyPiece } from './foley.ts';
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
@@ -93,8 +93,8 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
   };
 }
 
-/** At most this many beds play, and this many hits at once: the quietest go first. */
-export const MAX_BEDS = 10;
+/** At most this many beds play (a violent storm's two with them), and this many hits at once: the quietest go first. */
+export const MAX_BEDS = 12;
 export const MAX_HITS = 32;
 /** At most this many of the characters' sounds at once, the other players' this many of them: a quieter one gives way to a louder. */
 export const MAX_FOLEY = 30;
@@ -196,7 +196,9 @@ class Chain {
   private readonly trackEchoes: Partial<Record<HitTrack, GainNode>> = {};
   private readonly meters = new Map<HitTrack, AnalyserNode>();
   private readonly bedBus: GainNode;
-  /** The beds' dip under the thunders (bedBus's gain). */
+  /** A violent storm's beds (tempest.ts), through the limiter: they can come near full scale. Built at the first. */
+  private stormBus: GainNode | null = null;
+  /** The beds' dip under the thunders (bedBus's gain, and stormBus's). */
   private dipped: Dip | null = null;
   /** A thunder's roll off the land and the cloud base (rendered with it): its figures, and its level live (by the enclosure, the wind). */
   private readonly roll: Roll | null = null;
@@ -255,7 +257,29 @@ class Chain {
     this.volume.connect(out);
     this.bedBus = ctx.createGain();
     this.bedBus.connect(this.mix.air);
-    this.outs = { dry: this.bedBus, echo: this.echoIn };
+    this.outs = {
+      dry: this.bedBus,
+      echo: this.echoIn,
+      storm: () => {
+        if (!this.stormBus) {
+          this.stormBus = ctx.createGain();
+          this.stormBus.connect(this.loud.air);
+          // (All of it through the limiter from now on: together they come near full scale.)
+          this.mix.level.disconnect(this.duck);
+          this.mix.level.connect(limiter);
+          const half = ctx.createGain();
+          half.gain.value = 0.5;
+          const ceiling = ctx.createWaveShaper();
+          ceiling.curve = CEILING_CURVE;
+          limiter.disconnect(this.duck);
+          limiter.connect(half);
+          half.connect(ceiling);
+          ceiling.connect(this.duck);
+          this.nodes.push(this.stormBus, half, ceiling);
+        }
+        return this.stormBus;
+      },
+    };
     for (const track of world.kind === 'gateRoom' ? (['base'] as const) : (['thunder', 'life', 'ground'] as const)) {
       (this.tracks[track] = ctx.createGain()).connect(LOUD.includes(track) ? this.loud.air : this.mix.air);
       (this.trackEchoes[track] = ctx.createGain()).connect(this.echoIn);
@@ -489,11 +513,15 @@ class Chain {
     const before = this.dipped;
     if (before && dip.start < before.start) {
       // One that comes before those already written: they are laid over it, each falling at its own moment.
-      this.bedBus.gain.cancelScheduledValues(dip.start);
+      for (const bus of this.beddings) bus.gain.cancelScheduledValues(dip.start);
       this.dipped = null;
       this.lay(dip);
       this.lay(before);
     } else this.lay(dip);
+  }
+
+  private get beddings(): GainNode[] {
+    return this.stormBus ? [this.bedBus, this.stormBus] : [this.bedBus];
   }
 
   /** Lays a dip over those that began before it: the deepest at each moment. */
@@ -503,15 +531,16 @@ class Chain {
     const values = new Float32Array(Math.max(wanted.length, Math.ceil((until - start) / step) + 1));
     for (let k = 0; k < values.length; k++) values[k] = Math.min(wanted[k] ?? 1, dippedAt(before, start + k * step));
     values[values.length - 1] = 1;
-    const gain = this.bedBus.gain;
-    // Whatever was to come from here on written again with this one's, from where it is then.
-    gain.cancelScheduledValues(start);
-    if (before && start > before.start && start < until) gain.linearRampToValueAtTime(dippedAt(before, start), start);
-    gain.setValueAtTime(values[0]!, start);
-    for (let k = 1; k < values.length; k++) {
-      // (Nothing to say while it stays at 1.)
-      if (values[k] === 1 && values[k - 1] === 1 && (values[k + 1] ?? 1) === 1) continue;
-      gain.linearRampToValueAtTime(values[k]!, start + k * step);
+    for (const { gain } of this.beddings) {
+      // Whatever was to come from here on written again with this one's, from where it is then.
+      gain.cancelScheduledValues(start);
+      if (before && start > before.start && start < until) gain.linearRampToValueAtTime(dippedAt(before, start), start);
+      gain.setValueAtTime(values[0]!, start);
+      for (let k = 1; k < values.length; k++) {
+        // (Nothing to say while it stays at 1.)
+        if (values[k] === 1 && values[k - 1] === 1 && (values[k + 1] ?? 1) === 1) continue;
+        gain.linearRampToValueAtTime(values[k]!, start + k * step);
+      }
     }
     this.dipped = { start, step, values };
   }
@@ -777,6 +806,13 @@ export class AmbienceEngine {
     return level ** (this.byHand?.gateDip ?? 1);
   }
 
+  /** How loud the storm is (score.ts stormLoud), as of the last tick. */
+  private stormy = 0;
+  /** Where the soundscape is held under the gate: an alarm's, a dialling's in a storm. */
+  private held(gate: GateState | null, world: SoundWorld): number {
+    return this.under((alarmSounds(gate, world.kind === 'gateRoom') ? DUCK.alarm : 1) * underStorm(gate, this.stormy));
+  }
+
   /** A hit as the mix by hand has it. */
   private mixed(hit: Hit): Hit {
     const k = 10 ** ((this.byHand?.hit(hit) ?? 0) / 20);
@@ -825,7 +861,8 @@ export class AmbienceEngine {
     }
     const chain = this.chain;
     chain.dipShare = this.byHand?.dip ?? 1;
-    chain.setDuck(alarmSounds(this.gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1, at);
+    this.stormy = world.kind === 'open' ? stormLoud(conditions) : 0;
+    chain.setDuck(this.held(this.gate, world), at);
     const mix = mixOf(world, conditions);
     chain.setMix(mix.level, mix.cutoff, at, mix.hush);
     // What a throat sounds like by the gas in it, at a body's warmth.
@@ -897,7 +934,7 @@ export class AmbienceEngine {
     for (const event of events) {
       const hits = event === 'startle' ? startleHits(world, now) : gusts(gate) ? kawooshHits(world, now) : [];
       for (const hit of hits) this.play(hit);
-      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh), DUCK.kawooshSeconds, this.ctx.currentTime + WHEN.sound / 1000, alarmSounds(gate, world.kind === 'gateRoom') ? this.under(DUCK.alarm) : 1);
+      if (event === 'kawoosh') chain.dip(this.under(DUCK.kawoosh * 10 ** (-this.stormy / 20)), DUCK.kawooshSeconds, this.ctx.currentTime + WHEN.sound / 1000, this.held(gate, world));
     }
   }
 

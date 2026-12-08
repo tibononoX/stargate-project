@@ -492,7 +492,9 @@ void main() {
 
   vec2 q = ps * 31.0;
   vec2 qa = mat2(0.877, 0.479, -0.479, 0.877) * q;
-  float n1 = noise(vec3(qa, t * 0.3 + phase + 1.0));
+  // (Only its froth and its white as it closes are made of these: not worked out while it is calm.)
+  float n1 = 0.5;
+  if (u_froth.x + u_froth.y > 0.0 || u_whiten.x > -3.0) n1 = noise(vec3(qa, t * 0.3 + phase + 1.0));
   float h = 0.5 + 0.9 * (n1 - 0.5) + crest * 0.18 + lift * 0.2;
 
   // The water, after the show (the owner's request, 2026-12-07): how it tilts here, from waves of three sizes and rings round the

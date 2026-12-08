@@ -86,6 +86,17 @@ describe("a storm's flashes", () => {
     expect(share(cells.map((c) => c.at(-1)!))).toBeGreaterThan(1.5 * share(cells.map((c) => c[0]!)));
   });
 
+  it("strike nearer and the ground more in a violent world's storm, never closer together than is safe", () => {
+    const of = (power: number) => SEEDS.flatMap((seed) => stormFlashes(seed, NOW, NOW + HOUR, 0.9, power));
+    const share = (flashes: Flash[]) => flashes.filter((f) => f.ground).length / flashes.length;
+    expect(median(of(5).map((f) => f.distance))).toBeLessThan(0.7 * median(of(1).map((f) => f.distance)));
+    expect(share(of(5))).toBeGreaterThan(0.25);
+    for (const seed of SEEDS) {
+      const flashes = stormFlashes(seed, NOW, NOW + HOUR, 1, 5);
+      for (let i = 1; i < flashes.length; i++) expect(flashes[i]!.at - flashes[i - 1]!.at).toBeGreaterThanOrEqual(FLASHES_APART);
+    }
+  });
+
   it('are the same for everyone, whatever moment they are asked from', () => {
     const whole = stormFlashes(7, NOW, NOW + 600_000, 0.8);
     expect(whole.length).toBeGreaterThan(20);

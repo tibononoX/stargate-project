@@ -97,7 +97,8 @@ what is under a given point.
 
 ## Proposal: which grounds each biome has
 
-Nothing in the code gives a biome its surfaces yet. This is drawn up from what the scenes show round the gate. "Mostly" is the
+The code gives each biome and look one surface, the same all over (`lib/character/surfaces.ts` `groundKind`, since 2026-12-07); nothing has
+patches yet. This is drawn up from what the scenes show round the gate. "Mostly" is the
 ground between things, "in patches" what breaks it up. Everywhere: `puddle` where water stands, `snow` where it lies, `ice` where
 a puddle has frozen, `slab` on a platform.
 

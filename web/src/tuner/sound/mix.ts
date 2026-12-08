@@ -23,7 +23,7 @@ export const GAME_MIX: Mix = { families: {}, far: 0, dip: 1, gateDip: 1, trims: 
 export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
   { id: 'thunder', name: 'Thunder', note: 'near and far' },
   { id: 'rain', name: 'Rain', note: 'rain, hail, drops from the leaves' },
-  { id: 'wind', name: 'Wind', note: 'the air itself, rock moaning, blown sand, hollow towers' },
+  { id: 'wind', name: 'Wind', note: 'the air itself, rock moaning, blown sand, hollow towers; a violent storm, what it throws' },
   { id: 'plants', name: 'Trees and grass', note: 'leaves, needles, reeds, trunks creaking' },
   { id: 'life', name: 'Wildlife', note: 'insects, frogs, birds, far animals' },
   { id: 'ground', name: 'Water and ground', note: 'surf, springs, lava, ice, drips' },
@@ -35,15 +35,17 @@ export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
 const BEDS: Record<BedVoice, Family> = {
   rain: 'rain', drip: 'rain', hail: 'rain',
   plants: 'plants',
-  wind: 'wind', drift: 'wind', ash: 'wind', pipes: 'wind', tones: 'wind', breath: 'wind',
+  wind: 'wind', drift: 'wind', ash: 'wind', pipes: 'wind', tones: 'wind', breath: 'wind', tempest: 'wind',
+  growl: 'thunder',
   chorus: 'life', bees: 'life', bladders: 'life',
   texture: 'ground', wash: 'ground', sea: 'ground', steam: 'ground', falls: 'ground',
   roomTone: 'base', hum: 'base',
 };
-const WOOD: ReadonlySet<string> = new Set<StrikeKind>(['timber', 'branch', 'deadFrond', 'litter']);
+const WOOD: ReadonlySet<string> = new Set<StrikeKind>(['timber', 'branch', 'deadFrond', 'litter', 'crash']);
+const BLOWN: ReadonlySet<string> = new Set<StrikeKind>(['gust', 'slam', 'onslaught', 'debris', 'pelt', 'strain']);
 export const bedFamily = (voice: BedVoice): Family => BEDS[voice];
 export const hitFamily = (hit: Hit): Family =>
-  hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice !== 'strike' ? 'base' : hit.strike.kind === 'wings' ? 'life' : hit.strike.kind === 'gust' ? 'wind' : WOOD.has(hit.strike.kind) ? 'plants' : 'ground';
+  hit.voice === 'thunder' ? 'thunder' : hit.voice === 'song' ? 'life' : hit.voice !== 'strike' ? 'base' : hit.strike.kind === 'wings' ? 'life' : BLOWN.has(hit.strike.kind) ? 'wind' : WOOD.has(hit.strike.kind) ? 'plants' : 'ground';
 
 /**
  * A one-off sound's own fader: a thunder `thunder`, the ground's events their kind (`wave`, `wings`, `gust`...), a
