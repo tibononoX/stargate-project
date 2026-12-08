@@ -8,10 +8,11 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
 import { GateVortex } from '../features/gate/GateVortex.tsx';
+import { SaveDefaults } from '../features/SaveDefaults.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
+import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, inStep, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
 import { DEFAULT_MOMENTS, KEYS, SPAN, keysOf, moveKey, readKeys, soundAt, withKeys, type Moments } from './timeline.ts';
@@ -514,6 +515,16 @@ export function Tuner() {
           <button type="button" onClick={() => void copy()}>
             Copy settings
           </button>
+          <SaveDefaults
+            editors={() => ({ horizon: { surface: params, vortex, ...inStep(moments.opens, moments.shuts) } })}
+            onSaved={() => {
+              const m = inStep(moments.opens, moments.shuts);
+              for (const [was, now] of [[HORIZON_DEFAULTS, params], [VORTEX_DEFAULTS, vortex], [DEFAULT_MOMENTS.opens, m.opens], [DEFAULT_MOMENTS.shuts, m.shuts]]) Object.assign(was!, now);
+              putMoments(m);
+              setVortex({ ...vortex });
+              setParams({ ...params });
+            }}
+          />
           <button type="button" title="The sliders; the times have their own" onClick={() => setVortex(VORTEX_DEFAULTS)}>
             Reset
           </button>

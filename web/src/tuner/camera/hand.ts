@@ -1,0 +1,125 @@
+// The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back), a drag, a finger, the arrows or the right stick.
+// V or the View button (Select): the next way of seeing. M or Menu (Start): the map. The middle button or the right stick held: looking back.
+// G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Not while typing.
+import { isGamepad, takesLetters, type Pad } from '../../lib/character/controls.ts';
+import { VIEWS, type Ask, type RigSettings, type View } from './rig.ts';
+
+/** The keys that walk (lib/character/controls.ts). */
+const WALKS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+/** A standard controller's: the right stick, across and up, and its press; View, Menu, Y. */
+const ACROSS = 2;
+const UP = 3;
+const PRESS = 11;
+const SELECT = 8;
+const START = 9;
+const Y = 3;
+
+/** Which way a controller asks, 1 up (or left) to -1, by its curve; nothing within `dead` of the stick's middle: its rest is never quite there. */
+export function padAsks(pad: Pad, axis = UP, curve = 1.6, dead = 0.18): number {
+  const v = -(pad.axes[axis] ?? 0);
+  return Math.abs(v) <= dead ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dead) / (0.95 - dead)) ** curve;
+}
+
+export class CameraHand {
+  private down = new Set<string>();
+  private held = new Set<number>([SELECT, START, Y]);
+  private view: View;
+  private map = false;
+  private free = false;
+  private here = false;
+  private back = false;
+  private turns = 0;
+  private drag = { x: 0, y: 0 };
+  private el: HTMLElement;
+
+  constructor(el: HTMLElement, view: View = 'middle') {
+    this.el = el;
+    this.view = view;
+    el.addEventListener('pointerdown', this.hold);
+    el.addEventListener('pointermove', this.slide);
+    el.addEventListener('wheel', this.wheel, { passive: false });
+    window.addEventListener('pointerup', this.up);
+    window.addEventListener('keydown', this.press);
+    window.addEventListener('keyup', this.release);
+    window.addEventListener('blur', this.letGo);
+  }
+
+  private next = () => {
+    this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!;
+  };
+  private press = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || takesLetters(e.target as HTMLInputElement | null)) return;
+    // (A slider keeps its arrows.)
+    if (e.code.startsWith('Arrow') && !(e.target instanceof HTMLInputElement)) {
+      e.preventDefault();
+      this.down.add(e.code);
+    }
+    if (e.repeat) return;
+    if (WALKS.includes(e.code)) this.down.add(e.code);
+    if (e.code === 'KeyV') this.next();
+    if (e.code === 'KeyM') this.map = !this.map;
+    if (e.code === 'KeyG') this.free = !this.free;
+    if (e.code === 'Enter' && this.free) this.here = true;
+  };
+  private release = (e: KeyboardEvent) => void this.down.delete(e.code);
+  private letGo = () => {
+    this.down.clear();
+    this.back = false;
+  };
+  private hold = (e: PointerEvent) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      this.back = true;
+      return;
+    }
+    if (e.pointerType !== 'mouse') this.el.setPointerCapture(e.pointerId);
+    // (Refused, or just given back with Esc: dragging still works.)
+    else if (document.pointerLockElement !== this.el) void Promise.resolve(this.el.requestPointerLock()).catch(() => undefined);
+  };
+  private up = (e: PointerEvent) => {
+    if (e.button === 1) this.back = false;
+  };
+  private slide = (e: PointerEvent) => {
+    if (document.pointerLockElement !== this.el && !(e.buttons & 1)) return;
+    this.drag.x += e.movementX;
+    this.drag.y += e.movementY;
+  };
+  private wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.turns += Math.sign(e.deltaY);
+  };
+
+  /** What is asked since last time; `keys`: whether one walks with the keyboard. */
+  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean } {
+    const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
+    const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
+    const pressed = (button: number) => {
+      const [was, is] = [this.held.has(button), on(button)];
+      if (is) this.held.add(button);
+      else this.held.delete(button);
+      return is && !was;
+    };
+    if (pressed(SELECT)) this.next();
+    if (pressed(START)) this.map = !this.map;
+    if (pressed(Y)) this.free = !this.free;
+    const { turns, here, drag } = this;
+    this.turns = 0;
+    this.here = false;
+    this.drag = { x: 0, y: 0 };
+    if (here) this.free = false;
+    const key = (code: string) => (this.down.has(code) ? 1 : 0);
+    const stick = (axis: number, curve: number) => pads.map((p) => padAsks(p, axis, curve, s.dead / 100)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+    return { keys: WALKS.some((k) => this.down.has(k)), free: this.free, here, wheel: turns, back: this.back || on(PRESS), view: this.view, map: this.map, drag, way: key('ArrowUp') - key('ArrowDown') || stick(UP, s.curveY), turn: key('ArrowLeft') - key('ArrowRight') || stick(ACROSS, s.curveX) };
+  }
+
+  dispose() {
+    if (document.pointerLockElement === this.el) document.exitPointerLock();
+    this.el.removeEventListener('pointerdown', this.hold);
+    this.el.removeEventListener('pointermove', this.slide);
+    this.el.removeEventListener('wheel', this.wheel);
+    window.removeEventListener('pointerup', this.up);
+    window.removeEventListener('keydown', this.press);
+    window.removeEventListener('keyup', this.release);
+    window.removeEventListener('blur', this.letGo);
+  }
+}

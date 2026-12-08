@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { NUMBERS, TEXTURE, setTexture, type ColorName, type NumberName, type Rgb, type Stone } from '../../lib/gate3d/texture.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
+import { SaveDefaults } from '../../features/SaveDefaults.tsx';
 import { NONE, PARTS, SLIDERS, fromHex, fromHsl, isEdited, isStone, keepEdits, keptEdits, toHex, toHsl, withColor, withEdits, withNumber, type Edits } from './textures.ts';
 
 /** How long a drag of one slider counts as one change to undo, ms; how long a part just clicked is pointed out. */
@@ -32,6 +33,15 @@ export function useTextures() {
     setEdits(p.now);
     setUndos(p.was.length);
   }, []);
+  /** Saved: the gate's own from now on, nothing changed of them. */
+  const saved = useCallback(() => {
+    const { numbers, colors } = withEdits(past.current.now);
+    Object.assign(TEXTURE.numbers, numbers);
+    Object.assign(TEXTURE.colors, colors);
+    past.current = { now: NONE, was: [], by: '', at: 0 };
+    setEdits(NONE);
+    setUndos(0);
+  }, []);
   useEffect(() => keepEdits(edits), [edits]);
   useEffect(() => setTexture(before ? TEXTURE : withEdits(edits), shown), [edits, shown, before]);
   useEffect(() => () => setTexture(), []);
@@ -45,13 +55,13 @@ export function useTextures() {
     clearTimeout(pointed.current);
     pointed.current = setTimeout(() => setShown(null), POINTED);
   }, []);
-  return { edits, change, undo, undos, part, setPart, setShown, setBefore, pick };
+  return { edits, change, saved, undo, undos, part, setPart, setShown, setBefore, pick };
 }
 
 const HSL = [['Hue', 360], ['Colour', 100], ['Light', 100]] as const;
 
 export function TexturePanel({ textures }: { textures: Textures }) {
-  const { edits, change, undo, undos, part, setPart, setShown, setBefore } = textures;
+  const { edits, change, saved, undo, undos, part, setPart, setShown, setBefore } = textures;
   const [copied, setCopied] = useState(false);
   const { numbers, colors } = withEdits(edits);
   useEffect(() => {
@@ -95,6 +105,7 @@ export function TexturePanel({ textures }: { textures: Textures }) {
         <button type="button" disabled={!isEdited(edits)} onPointerDown={() => setBefore(true)} onPointerUp={() => setBefore(false)} onPointerLeave={() => setBefore(false)} onPointerCancel={() => setBefore(false)}>
           Hold: before
         </button>
+        <SaveDefaults disabled={!isEdited(edits)} editors={() => ({ textures: withEdits(edits) })} onSaved={saved} />
         <button type="button" disabled={!isEdited(edits)} onClick={copy}>
           {copied ? 'Copied' : 'Copy changes'}
         </button>

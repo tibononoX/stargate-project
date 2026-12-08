@@ -16,7 +16,9 @@
 // No splash is thrown off it, and it does not turn (the owner, 2026-12-07). What is left to tune is a few numbers a phase (the owner:
 // more were confusing) and when each thing happens, on the event horizon's page (src/tuner/HorizonTuner.tsx, /tools/horizon).
 import { TIMINGS, seededRandom, type GateState } from '@stargate/shared';
+import kept from '../defaults/horizon.ts';
 import type { Rgb01 } from './horizonGlow.ts';
+import { saved } from './saved.ts';
 
 /** What the wormhole is doing, and since when (server time): opening, then open; or closing. */
 export type Passage = { kind: 'opening' | 'closing'; at: number };
@@ -47,7 +49,12 @@ const along = (ms: number, from: number, to: number) => (to <= from ? Number(ms 
  * have the sound ready meanwhile (TIMINGS.openSound).
  */
 const SOUND = TIMINGS.openSound;
-export const WHEN_DEFAULTS = {
+/** The gate's sound always comes when the server has it: the rest round it, none of it before the gate opens or after it has closed. */
+export const inStep = (opens: Opens, shuts: Shuts): { opens: Opens; shuts: Shuts } => ({
+  opens: Object.fromEntries(Object.entries(opens).map(([k, ms]) => [k, Math.max(0, ms - opens.sound + SOUND)])) as Opens,
+  shuts: Object.fromEntries(Object.entries(shuts).map(([k, ms]) => [k, Math.min(ms, TIMINGS.close)])) as Shuts,
+});
+const OPENS = {
   flecks: SOUND - 230,
   sound: SOUND,
   flare: SOUND + 440,
@@ -59,9 +66,10 @@ export const WHEN_DEFAULTS = {
   clear: SOUND + 5530,
   calm: SOUND + 6710,
 };
-export const SHUTS_DEFAULTS = { pale: 10, white: 2140, tear: 2160, torn: 2610, gone: TIMINGS.close };
-export type Opens = typeof WHEN_DEFAULTS;
-export type Shuts = typeof SHUTS_DEFAULTS;
+const CLOSES = { pale: 10, white: 2140, tear: 2160, torn: 2610, gone: TIMINGS.close };
+export type Opens = typeof OPENS;
+export type Shuts = typeof CLOSES;
+export const { opens: WHEN_DEFAULTS, shuts: SHUTS_DEFAULTS } = inStep(saved(OPENS, kept.opens), saved(CLOSES, kept.shuts));
 export const WHEN: Readonly<Opens> = { ...WHEN_DEFAULTS };
 export const SHUTS: Readonly<Shuts> = { ...SHUTS_DEFAULTS };
 /** They are moved by hand in the event horizon's tool (src/tuner/HorizonTuner.tsx), never by the game. */
@@ -71,7 +79,7 @@ export function moveMoments(opens: Opens, shuts: Shuts) {
 }
 
 /** The owner's settings (2026-12-07), by the opening's phases, then the closing's (`shut`...): what each is, VORTEX_SLIDERS says. */
-export const VORTEX_DEFAULTS = {
+export const VORTEX_DEFAULTS = saved({
   flecks: 1.55, fleckSize: 1, gather: 1.26, gatherRush: 1.9, fleckFront: 1.08, fleckSides: 0.58, twinkle: 1.8,
   glow: 0.8, softEdge: 0.01, torn: 0.33, pieces: 0.95, sides: 0.21, lead: 0, rush: 0.9,
   white: 1, whiteLeft: 0.69, whole: 0, breaks: 2.7,
@@ -85,7 +93,7 @@ export const VORTEX_DEFAULTS = {
   shutWhite: 1, shutLight: 0.46, shutBloom: 1.1, shutGlints: 0.15, shutCrinkles: 0.05, shutSoft: 0.59, shutUneven: 0.75, shutHolds: 0.62, shutBurst: 0.3, shutSpread: 2.75, shutRipples: 1.2,
   shutTorn: 0.85, shutPieces: 1, shutEdge: 0.04, shutHalo: 1, shutBlue: 0.16, shutSides: 0.18, shutLead: 0.24, shutTear: 0.9, shutChurn: 3.4,
   shutFlecks: 1.05, shutFleckSize: 1.1, shutReach: 0.75, shutTwinkle: 2.5,
-};
+}, kept.vortex);
 export type VortexParams = typeof VORTEX_DEFAULTS;
 /** What the disc's look at each moment is made of (discAt). */
 export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'breaks' | 'torn' | 'lead' | 'softEdge' | 'rush' | 'behind' | 'agitation' | 'toRim' | 'fills' | 'afterglow' | 'settle' | 'shutWhite' | 'shutLight' | 'shutHolds' | 'shutTorn' | 'shutEdge' | 'shutLead' | 'shutTear' | 'shutReach'>;

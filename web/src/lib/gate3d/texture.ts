@@ -1,6 +1,9 @@
 // What our own gate's stone looks like (docs/GATE_PLAN.md): the colour of each thing it is made of, its patina, its cuts and worn edges, how the light falls on it.
 // `TEXTURE` is the gate's own: its numbers mostly the owner's, set by hand with the texture tool, its tint their photograph's (2026-12-08). That tool (src/tuner/models/Textures.tsx) shows another while one changes it
 // (`setTexture`): only tools do.
+import kept from '../../defaults/textures.ts';
+import { saved } from '../saved.ts';
+
 export type Rgb = readonly [number, number, number];
 
 /** What it is made of, in the tint of the owner's photograph of it outdoors (2026-12-08): warm weathered grey, the ring a little paler than the frame; the chevrons' metal and their dull red glass, the owner's own colours; what lies deep; its back is of the same. */
@@ -38,7 +41,7 @@ export const behind = (stone: number) => stone + STONE_NAMES.length;
 const OTHERS = { patch1: [0.453, 0.479, 0.525], patch2: [0.444, 0.47, 0.515], patch3: [0.473, 0.501, 0.549], worn: [0.84, 0.812, 0.75] } as const satisfies Record<string, Rgb>;
 export type ColorName = Stone | keyof typeof OTHERS;
 
-export const NUMBERS = {
+export const NUMBERS = saved({
   /** All of its stone at once: how light, from cold to warm, how coloured. */
   light: 0.97,
   warm: 0,
@@ -60,11 +63,11 @@ export const NUMBERS = {
   /** Its back, against its front: how light, how grey. */
   backLight: 1,
   backGrey: 0,
-};
+}, kept.numbers);
 export type NumberName = keyof typeof NUMBERS;
 
 export type Texture = { numbers: Record<NumberName, number>; colors: Record<ColorName, Rgb> };
-export const TEXTURE: Texture = { numbers: NUMBERS, colors: { ...STONES, ...OTHERS } };
+export const TEXTURE: Texture = { numbers: NUMBERS, colors: saved<Record<ColorName, Rgb>>({ ...STONES, ...OTHERS }, kept.colors) };
 
 const grey = ([r, g, b]: Rgb) => 0.3 * r + 0.59 * g + 0.11 * b;
 /** A colour so much lighter, warmer, more coloured. */

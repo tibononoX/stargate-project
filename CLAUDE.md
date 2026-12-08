@@ -93,6 +93,9 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   none of the tools' code. Shared `tools.ts` says which addresses are tools (server `app.ts` `guardTools`); the web build puts
   what lies in `src/hub`, `viewer`, `galaxy`, `tuner` and `bench` in `assets/tools` (`web/toolsApart.ts`; it fails if the game
   imports from there): a tool made in another folder is added to its list. In development nothing is guarded.
+- **The owner's saved defaults** (their request, 2026-12-08): every editor of the game's numbers has "Save as new defaults" (web `features/SaveDefaults.tsx`; in development only, `web/saveDefaults.ts`),
+  which writes them to `web/src/defaults/*.ts`, read over the code's own (`lib/saved.ts`): those files win, so a number is changed there once it is in one; never reset them, commit them with the rest.
+  A new editor gets the button, its file and its name in `EDITORS` in the same change.
 - **The "?" descriptions stay true** (the owner's rule, 2026-12-06): any change to what a setting does, to what a section
   holds or to how the game behaves updates the "?" texts about it in the same change (`<HelpTip>` in the settings window;
   `tip` on `Group` and `Pick`, and the `note`s of `features/world/WeatherEditor.tsx`, in the viewer and the planet editor). Figures

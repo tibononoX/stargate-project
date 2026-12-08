@@ -1,7 +1,7 @@
 // What the player asks of the experimental character (docs/CHARACTER_PLAN.md): WASD by the keys' places (ZQSD on a French
 // keyboard), running; Left Alt tapped to walk, and again to run; Shift held to sprint, which ends the walking (the owner's
 // request, 2026-12-07); Space to jump, C to crouch (not Ctrl: Ctrl+W closes the tab); or a controller if one is
-// connected: the left stick (its tilt the speed) or the cross, the left bumper to walk or run, the right trigger to sprint,
+// connected: the left stick (its tilt the speed) or the cross, the left bumper to walk or run, the left stick pressed to sprint until it is let go (the owner's request, 2026-12-08),
 // A (Cross) to jump, B (Circle) to crouch. E or X (Square) uses the DHD he stands at. Not while typing. The readings are pure (tested); `Controls` listens to the page.
 import { STILL, type Input } from './moves.ts';
 
@@ -18,12 +18,12 @@ export const isHis = (code: string) => Object.hasOwn(WAYS, code) || SPRINT_KEYS.
 /** A stick's rest is never quite its middle: nothing below this, all of it a little before its end. */
 const DEAD = 0.18;
 const FULL = 0.95;
-/** A standard controller's buttons: A (Cross) and B (Circle), X (Square), the left bumper, the right trigger, the cross (up, down, left, right). */
+/** A standard controller's buttons: A (Cross) and B (Circle), X (Square), the left bumper, the left stick pressed, the cross (up, down, left, right). */
 const A = 0;
 const B = 1;
 const X = 2;
 const BUMPER = 4;
-const TRIGGER = 7;
+const STICK = 10;
 const CROSS: [number, number, number][] = [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]];
 
 /** The keys held down, as a way to go: 1 long whichever way. */
@@ -45,12 +45,12 @@ export type Pad = { connected: boolean; mapping: string; axes: readonly number[]
  */
 export const isGamepad = (pad: Pad | null): pad is Pad => !!pad && pad.connected && pad.mapping === 'standard';
 
-/** A controller's left stick (or its cross), its right trigger, A and B. */
+/** A controller's left stick (or its cross), A and B; it sprints while the stick is pressed. */
 export function fromPad(pad: Pad): Input {
   const sx = pad.axes[0] ?? 0;
   const sz = pad.axes[1] ?? 0;
   const tilt = Math.hypot(sx, sz);
-  const held = { pace: (pad.buttons[TRIGGER]?.value ?? 0) > 0.3 ? 'sprint' : 'run', jump: !!pad.buttons[A]?.pressed, crouch: !!pad.buttons[B]?.pressed } as const;
+  const held = { pace: pad.buttons[STICK]?.pressed ? 'sprint' : 'run', jump: !!pad.buttons[A]?.pressed, crouch: !!pad.buttons[B]?.pressed } as const;
   if (tilt > DEAD) {
     const k = Math.min(1, (tilt - DEAD) / (FULL - DEAD)) / tilt;
     return { x: sx * k, z: sz * k, ...held };
@@ -101,6 +101,8 @@ export class Controls {
   private alt: 'tap' | 'held' | null = null;
   /** A left bumper held last time. (As he comes: let go first.) */
   private bumper = true;
+  /** The left stick was pressed: he sprints until it is let go. */
+  private dash = false;
   /** E pressed since he was last asked; X held last time. */
   private use = false;
   private x = true;
@@ -172,7 +174,10 @@ export class Controls {
     const bumper = pads.some((p) => p.buttons[BUMPER]?.pressed);
     if (bumper && !this.bumper) walking = !walking;
     this.bumper = bumper;
-    const asked = strongest([fromKeys(this.down), ...pads.map(fromPad)]);
+    const sticks = pads.map(fromPad);
+    const led = sticks.filter((i) => i.x !== 0 || i.z !== 0);
+    this.dash = led.length > 0 && (this.dash || led.some((i) => i.pace === 'sprint'));
+    const asked = strongest([fromKeys(this.down), ...sticks.map((i): Input => (this.dash ? { ...i, pace: 'sprint' } : i))]);
     walking = stillWalks(walking, asked);
     return walking ? { ...asked, pace: 'walk' } : asked;
   }

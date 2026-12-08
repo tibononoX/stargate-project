@@ -5,6 +5,7 @@
 // sounds are dropped, and loops and the soundscape are remembered, then started.
 import type { GateState } from '@stargate/shared';
 import { AmbienceEngine, type AmbienceReport, type MixByHand, type Place } from './ambience/engine.ts';
+import { GAME_MIX, gameMix } from './ambience/mix.ts';
 import { IRIS_MUFFLE, OPEN_GATE, gatePlaceOf, type GatePlace } from './ambience/gate.ts';
 import type { Hit } from './ambience/score.ts';
 import { bufferOf } from './ambience/kit.ts';
@@ -146,7 +147,9 @@ export class AudioManager {
   private ambienceVolume = 0.7;
   private meter: AnalyserNode | null = null;
   private output: AnalyserNode | null = null;
-  private byHand: MixByHand | null = null;
+  /** The mix (ambience/mix.ts): the game's, or the sound tester's; and the gate's own level. */
+  private byHand: MixByHand | null = gameMix();
+  private gateLevel = GATE_LEVEL * 10 ** ((GAME_MIX.families.gate ?? 0) / 20);
   /** Who makes the soundscape's buffers and the places' echoes: a worker, off the page's thread. */
   private readonly renderer = pageRenderer();
   private silence: ReturnType<typeof setTimeout> | null = null;
@@ -202,9 +205,9 @@ export class AudioManager {
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
-      this.gateBus.gain.value = GATE_LEVEL;
+      this.gateBus.gain.value = this.gateLevel;
       this.gatePath = new GatePath(this.ctx, this.gateBus, this.master, this.renderer);
-      this.gatePath.near.gain.value = GATE_LEVEL;
+      this.gatePath.near.gain.value = this.gateLevel;
       this.gatePath.place(this.gateWorld, 0);
       this.gatePath.iris(this.gate?.iris?.closed ?? false, 0);
       this.uiBus = this.ctx.createGain();
@@ -298,8 +301,9 @@ export class AudioManager {
   /** The sound tester's mix by hand: the soundscape's (engine.ts MixByHand), and the gate's own sounds so many dB over what they are. */
   setByHand(mix: MixByHand | null, gate = 0) {
     this.byHand = mix;
+    this.gateLevel = GATE_LEVEL * 10 ** (gate / 20);
     this.ambience?.setByHand(mix);
-    if (this.ctx) for (const bus of [this.gateBus, this.gatePath?.near]) bus?.gain.setTargetAtTime(GATE_LEVEL * 10 ** (gate / 20), this.ctx.currentTime, 0.02);
+    if (this.ctx) for (const bus of [this.gateBus, this.gatePath?.near]) bus?.gain.setTargetAtTime(this.gateLevel, this.ctx.currentTime, 0.02);
   }
 
   /** What comes out, for the sound tester's meter and spectrum: made the first time it is asked for. */

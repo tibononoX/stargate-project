@@ -6,7 +6,9 @@
 // fallback and the click target. Every number of the look is a setting (`HORIZON_DEFAULTS`), tuned with the
 // sliders of the dev page web/horizon.html. Pure, so the timing is tested; EventHorizon.tsx runs it.
 // As the wormhole opens and closes, foam lies over it or instead of it (FOAM_SHADER), as lib/vortex.ts says for the moment.
+import kept from '../defaults/horizon.ts';
 import { ZERO_GLSL } from './glProgram.ts';
+import { saved } from './saved.ts';
 
 /** Where the art's wormhole disc is, in its 800 × 800 view box. */
 export const HORIZON = { cx: 400, cy: 398.305, r: 293.427 } as const;
@@ -101,7 +103,7 @@ export type HorizonParams = {
 };
 
 /** The look, set against the owner's clips of the show, calm (never just after something went through: those rings are its own). */
-export const HORIZON_DEFAULTS: HorizonParams = {
+export const HORIZON_DEFAULTS: HorizonParams = saved<HorizonParams>({
   deep: [0.11, 0.185, 0.345],
   body: [0.215, 0.345, 0.605],
   core: [0.88, 0.97, 1],
@@ -127,7 +129,7 @@ export const HORIZON_DEFAULTS: HorizonParams = {
   waveSpeed: 0.56,
   waveLength: 0.145,
   waveTurb: 0.41,
-};
+}, kept.surface);
 
 export const HORIZON_COLORS: { key: 'deep' | 'body' | 'core' | 'glintColor' | 'tint'; label: string }[] = [
   { key: 'body', label: 'Blue, middle' },

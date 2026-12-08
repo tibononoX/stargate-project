@@ -1,0 +1,42 @@
+// The light on the trial's land (glTrial.ts), from the game's own sky (lib/atmosphere.ts): the 2D scene multiplies all by one colour; here the same light, as level ground
+// has it, is shared out between what shines from one way (the sun, or at night the brightest moon: shadows, warm sides) and the whole sky (the shade's blue). Nothing is added. Pure.
+import type { Rgb } from '@stargate/shared';
+
+export type V3 = readonly [number, number, number];
+export type LandLight = {
+  /** Which way it comes from (right, up, behind, as the land lies), a unit long. */
+  from: V3;
+  /** Its light on level ground; the sky's. Together: the 2D land's. */
+  direct: V3;
+  ambient: V3;
+  /** The low sun's sky shining off all that is there: its colour, how much. */
+  wash: { color: V3; amount: number };
+};
+const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const unit = (v: V3): V3 => {
+  const n = Math.hypot(...v) || 1;
+  return [v[0] / n, v[1] / n, v[2] / n];
+};
+
+/** `light`: the land's, 0 to 1 a channel; `moonless`: the same without the moons; `sky`: the colour overhead; `sun`, `moons`: where they are (right, up, ahead); `shows`: how much of the sun the weather lets through. */
+export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { light: V3; moonless: V3; sky: V3; sun: V3; moons: readonly { at: V3; size: number }[]; shows: number; wash: { color: Rgb; amount: number } | null }): LandLight {
+  const day = shows * smooth(0.005, 0.11, sun[1]);
+  const moon = moons.filter((m) => m.at[1] > 0.06).sort((a, b) => b.size * b.at[1] - a.size * a.at[1])[0];
+  const byMoon = moon && day === 0 ? Math.max(0, 1 - lum(moonless) / Math.max(1e-5, lum(light))) * smooth(-0.02, -0.12, sun[1]) : 0;
+  const from = byMoon > 0 ? moon!.at : sun;
+  // (As dark as the game's own shadows on the ground: lib/character/light.ts `SHADOW`; a low sun's longer: here one walks in them.)
+  const share = byMoon > 0 ? 0.44 * byMoon * smooth(0.06, 0.2, from[1]) : 0.44 * day;
+  const hue = sky.map((c) => 0.45 + (0.55 * c) / Math.max(1e-4, lum(sky))) as unknown as V3;
+  const tinted = hue.map((c) => c / lum(hue)) as unknown as V3;
+  const ambient = light.map((c, i) => Math.min(c, c * (1 - share) * (1 + 1.3 * (tinted[i]! - 1) * share))) as unknown as V3;
+  return {
+    from: unit(from[1] > 0.04 ? [from[0], from[1], -from[2]] : [0, 1, 0]),
+    direct: light.map((c, i) => c - ambient[i]!) as unknown as V3,
+    ambient,
+    wash: { color: wash ? [wash.color.r / 255, wash.color.g / 255, wash.color.b / 255] : [0, 0, 0], amount: wash?.amount ?? 0 },
+  };
+}

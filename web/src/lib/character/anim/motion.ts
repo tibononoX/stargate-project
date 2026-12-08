@@ -14,7 +14,8 @@ export const KEPT: readonly BoneName[] = ['hips', 'spine', 'chest', 'upperChest'
 export const WIDTH = 7 + KEPT.length * 3;
 /** A turn's numbers are kept in shares of this: steps of 0.03 of a degree. */
 export const TURN = 4096;
-export type MotionHead = { rate: number; clips: { name: string; from: number; count: number }[] };
+/** `walks`: they walk up to so fast, m/s (at any moment of a stride; none said: 1.75). */
+export type MotionHead = { rate: number; walks?: number; clips: { name: string; from: number; count: number; /** One stride of a steady walk or run, going straight on (z), this far in all, m: it goes round. */ loop?: number }[] };
 
 /** One moment: his place along the recording (m, radians), his hips from there, his feet down, his bones' turns. */
 export type Moment = { x: number; z: number; heading: number; hips: V3; down: readonly [boolean, boolean]; turns: readonly Quat[] };
@@ -23,14 +24,21 @@ export const AHEAD = [0.2, 0.4, 0.7, 1] as const;
 const TRAITS = 15 + AHEAD.length * 4;
 export type Motion = {
   rate: number;
+  /** Within a stride that goes round (over and over, `LOOPS` s of it): its speed, m/s, and how many moments it has; 0 elsewhere. Where there are some, one who goes straight on is on one (recorded.ts). */
+  loop: Float32Array;
+  period: Uint8Array;
+  /** The speeds of those there are. */
+  speeds: readonly number[];
   /** How many moments, and their numbers one after another (`momentOf`): arrays alone, so that a worker hands them over. */
   count: number;
   numbers: Float32Array;
   /** For each moment, its clip's last one; whether its way ahead is known far enough to go on from it. */
   last: Int32Array;
   from: Int32Array;
-  /** Whether he runs then, or is about to. */
+  /** Whether he runs then, or is about to: 1 hardly more than a fast walk, 2 surely. */
   runs: Uint8Array;
+  /** Whether he is gathering speed, into a run or a sprint. */
+  launches: Uint8Array;
   traits: Float32Array;
   means: Float32Array;
   weigh: Float32Array;
@@ -61,6 +69,16 @@ export function momentOf(m: Pick<Motion, 'numbers'>, i: number): Moment {
   return { x: n[o]!, z: n[o + 1]!, heading: n[o + 2]!, hips: [n[o + 3]!, n[o + 4]!, n[o + 5]!], down: [(down & 1) > 0, (down & 2) > 0], turns: KEPT.map((_, b): Quat => [n[o + 7 + b * 4]!, n[o + 8 + b * 4]!, n[o + 9 + b * 4]!, n[o + 10 + b * 4]!]) };
 }
 
+/** A stride that goes round is laid out for so long, s: as far as his way ahead counts, and some. */
+const LOOPS = 4;
+/** Played so much slower or faster at most, a stride still looks itself. */
+const LOOP_RATES = [0.82, 1.35] as const;
+/** How far off a speed is for one going at another. */
+const apart = (a: number, b: number) => Math.abs(Math.log(a / b));
+/** The stride that goes round nearest to a speed, by its own; 0: none can go so fast. */
+export function loopFor(m: Motion, speed: number): number {
+  return m.speeds.reduce((best, v) => (speed > v * LOOP_RATES[0] && speed < v * LOOP_RATES[1] && (!best || apart(v, speed) < apart(best, speed)) ? v : best), 0);
+}
 /** The file read: some 50 ms, in a worker (reader.ts). */
 export function motionOf(file: ArrayBuffer): Motion {
   const long = new Uint32Array(file, 0, 1)[0]!;
@@ -69,11 +87,15 @@ export function motionOf(file: ArrayBuffer): Motion {
   const moments: Moment[] = [];
   const last: number[] = [];
   const from: number[] = [];
+  const loops: [speed: number, period: number][] = [];
   for (const mirror of [false, true])
     for (const clip of head.clips) {
       const first = moments.length;
-      for (let i = 0; i < clip.count; i++) {
-        const o = (clip.from + i) * WIDTH;
+      const rounds = clip.loop ? Math.ceil((LOOPS * head.rate) / clip.count) : 1;
+      const all = clip.count * rounds;
+      for (let i = 0; i < all; i++) {
+        const o = (clip.from + (i % clip.count)) * WIDTH;
+        const on = (clip.loop ?? 0) * Math.floor(i / clip.count);
         const n = (k: number) => data[o + k]! / 3000;
         const turns = KEPT.map((_, b): Quat => {
           const [x, y, z] = [0, 1, 2].map((k) => data[o + 7 + b * 3 + k]! / TURN) as [number, number, number];
@@ -82,16 +104,17 @@ export function motionOf(file: ArrayBuffer): Motion {
         const down = [(data[o + 6]! & 1) > 0, (data[o + 6]! & 2) > 0] as const;
         moments.push(
           mirror
-            ? { x: -n(0), z: n(1), heading: -n(2) * 4, hips: [-n(4), n(3), n(5)], down: [down[1], down[0]], turns: turns.map((_, b) => mirrored(turns[b < 6 ? b : b < 14 ? b + 8 : b - 8]!)) }
-            : { x: n(0), z: n(1), heading: n(2) * 4, hips: [n(4), n(3), n(5)], down, turns },
+            ? { x: -n(0), z: n(1) + on, heading: -n(2) * 4, hips: [-n(4), n(3), n(5)], down: [down[1], down[0]], turns: turns.map((_, b) => mirrored(turns[b < 6 ? b : b < 14 ? b + 8 : b - 8]!)) }
+            : { x: n(0), z: n(1) + on, heading: n(2) * 4, hips: [n(4), n(3), n(5)], down, turns },
         );
-        last.push(first + clip.count - 1);
+        last.push(first + all - 1);
         from.push(first);
+        loops.push(clip.loop ? [(clip.loop * head.rate) / clip.count, clip.count] : [0, 0]);
       }
     }
   const numbers = new Float32Array(moments.length * READ);
   moments.forEach((m, i) => numbers.set([m.x, m.z, m.heading, ...m.hips, (m.down[0] ? 1 : 0) + (m.down[1] ? 2 : 0), ...m.turns.flat()], i * READ));
-  const motion: Motion = { rate: head.rate, count: moments.length, numbers, last: Int32Array.from(last), from: Int32Array.from(from), runs: new Uint8Array(moments.length), traits: new Float32Array(moments.length * TRAITS), means: new Float32Array(TRAITS), weigh: new Float32Array(TRAITS) };
+  const motion: Motion = { rate: head.rate, loop: Float32Array.from(loops, (l) => l[0]), period: Uint8Array.from(loops, (l) => l[1]), speeds: [...new Set(loops.map((l) => Math.fround(l[0])))].filter((v) => v > 0), count: moments.length, numbers, last: Int32Array.from(last), from: Int32Array.from(from), runs: new Uint8Array(moments.length), launches: new Uint8Array(moments.length), traits: new Float32Array(moments.length * TRAITS), means: new Float32Array(TRAITS), weigh: new Float32Array(TRAITS) };
   const feet = moments.map((m) => FEET.map((b) => jointAt(m.turns, m.hips, b)));
   for (let i = 0; i < moments.length; i++) {
     const [a, b] = [Math.max(from[i]!, i - 1), Math.min(last[i]!, i + 1)];
@@ -120,8 +143,17 @@ export function motionOf(file: ArrayBuffer): Motion {
       t.push(way[0], way[2], Math.sin(face), Math.cos(face));
     }
     motion.traits.set(t, i * TRAITS);
-    for (let j = i; j < Math.min(last[i]! - 3, i + head.rate * 1.1); j += 3) if ((Math.hypot(moments[j + 3]!.x - moments[j]!.x, moments[j + 3]!.z - moments[j]!.z) * head.rate) / 3 > 1.75) motion.runs[i] = 1;
+    for (let j = i; j < Math.min(last[i]! - 3, i + head.rate * 1.1); j += 3) {
+      const fast = (Math.hypot(moments[j + 3]!.x - moments[j]!.x, moments[j + 3]!.z - moments[j]!.z) * head.rate) / 3;
+      motion.runs[i] = Math.max(motion.runs[i]!, fast > Math.max(2.3, head.walks ?? 0) ? 2 : fast > (head.walks ?? 1.75) ? 1 : 0);
+    }
   }
+  // (Over half a second: a stride's own quickening is no launch.)
+  const pace = (i: number) => {
+    const [a, b] = [Math.max(from[i]!, i - 8), Math.min(last[i]!, i + 8)];
+    return (Math.hypot(moments[b]!.x - moments[a]!.x, moments[b]!.z - moments[a]!.z) * head.rate) / Math.max(1, b - a);
+  };
+  for (let i = 0; i < moments.length; i++) for (let j = i + 4; j <= Math.min(last[i]!, i + head.rate); j += 4) if (pace(j) > pace(i) + 0.6) motion.launches[i] = 1;
   // Each kind of trait on one scale: as much as it varies.
   const groups: [number, number, number][] = [[0, 6, COUNTS.foot], [6, 12, COUNTS.swing], [12, 15, COUNTS.hips]];
   AHEAD.forEach((_, k) => groups.push([15 + k * 4, 17 + k * 4, COUNTS.way], [17 + k * 4, 19 + k * 4, COUNTS.face]));
@@ -141,10 +173,10 @@ export function motionOf(file: ArrayBuffer): Motion {
   return motion;
 }
 
-let loaded: Motion | null = null;
-/** The motion everyone moves by, once it has come. */
-export const motionNow = () => loaded;
-export const setMotion = (m: Motion | null) => void (loaded = m);
+const loaded = new Map<string, Motion>();
+/** The motion a figure moves by (a man's, a woman's), once it has come. */
+export const motionNow = (whose: string) => loaded.get(whose) ?? null;
+export const setMotion = (m: Motion | null, whose: string) => void (m ? loaded.set(whose, m) : loaded.delete(whose));
 
 /** His way ahead in his own terms: for each of `AHEAD`, where he will be (to his left, ahead, m) and the way he will face from now (radians). */
 export type Way = readonly (readonly [left: number, ahead: number, turned: number])[];
@@ -174,11 +206,16 @@ export function differs(m: Motion, i: number, t: Float32Array, most = Infinity):
   for (let k = 0; k < TRAITS && sum < most; k++) sum += (m.traits[o + k]! - t[k]!) ** 2;
   return sum;
 }
-/** The moment nearest to what is asked, with a little of its recording left; `walks`: of those who walk. */
-export function best(m: Motion, t: Float32Array, walks = false): { i: number; off: number } {
+/** Whether a moment is on a stride that goes round, and as good as any for that speed. */
+export function fitsLoop(m: Motion, i: number, speed: number): boolean {
+  const near = loopFor(m, speed);
+  return near > 0 && m.loop[i]! > 0 && apart(m.loop[i]!, speed) < apart(near, speed) + 0.06;
+}
+/** The moment nearest to what is asked, with a little of its recording left; `walks`: of those who walk; `jogs`: of those who run; `steady`: not gathering speed; `loop`: of the stride that goes round at that speed, m/s (`loopFor`). */
+export function best(m: Motion, t: Float32Array, walks = false, jogs = false, steady = false, loop = 0): { i: number; off: number } {
   let [i, off] = [0, Infinity];
   for (let j = 0; j < m.count; j++) {
-    if (m.last[j]! - j < 8 || (walks && m.runs[j])) continue;
+    if (m.last[j]! - j < 8 || (walks && m.runs[j]) || (jogs && m.runs[j]! < 2) || (steady && m.launches[j]) || (loop > 0 && m.loop[j] !== loop)) continue;
     const d = differs(m, j, t, off);
     if (d < off) [i, off] = [j, d];
   }

@@ -1,15 +1,23 @@
 // Writes the recorded motion the characters walk and run by (src/assets/characters/motion.pack, read by lib/character/anim/motion.ts),
 // from Carnegie Mellon's Motion Capture Database (http://mocap.cs.cmu.edu: "free for all uses"; its files are not kept
 // here). From web/: npx tsx scripts/motion.ts <folder with 16.asf, 16_08.amc...>
+// With a second folder, ACCAD's Male2_bvh (bvh.ts): the man's own, motion-man.pack: his walks, runs, starts, stops and turns, and CMU's three sprints (he has none).
 // Every recording put on our skeleton (rig/skeleton.ts: standing straight, arms down), 30 moments a second.
 import { readFileSync, readdirSync } from 'node:fs';
-import { RAD, arc, cross, dot, facing, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, scale as scaled, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
+import { RAD, about, arc, cross, dot, facing, normal, times, turn, turnTo, turnX, turnY, turnZ, undo, unit, add, scale as scaled, sub, length, type Quat, type V3 } from '../src/lib/character/rig/math.ts';
 import { BODY } from '../src/lib/character/anim/feet.ts';
 import { KEPT, TURN, WIDTH, jointAt, type MotionHead } from '../src/lib/character/anim/motion.ts';
 import { BONE, REFERENCE_JOINTS } from '../src/lib/character/rig/skeleton.ts';
+import { limb } from '../src/lib/character/rig/pose.ts';
+import { performer } from './bvh.ts';
 import { writePacked } from './pack.ts';
 
 const folder = process.argv[2]!;
+const his = process.argv[3];
+/** The man's recordings: walking (B) and running (C). */
+const HIS = ['B1_StandToWalk', 'B2_WalkToStand', 'B3_Walk', 'B9_WalkTurnLeft90', 'B10_WalkTurnLeft45', 'B11_WalkTurnLeft135', 'B12_WalkTurnRight90', 'B13_WalkTurnRight135', 'B14_WalkTurnRight45', 'B15_WalkTurnAround', 'B16_WalkTurnChange', 'C1_StandToRun', 'C2_RunToStand', 'C3_Run', 'C4_RunToWalk', 'C5_WalkToRun', 'C11_RunTurnLeft90', 'C12_RunTurnLeft45', 'C13_RunTurnLeft135', 'C14_RunTurnRight90', 'C15_RunTurnRight45', 'C16_RunTurnAround', 'C16_RunTurnRight135', 'C17_RunChangeDirection'];
+/** Of CMU's, with them: sprints. */
+const SPRINTS = ['127_06', '127_07', '127_08'];
 /** Their lengths, in inches at 0.45, in metres. */
 const METRE = 0.0254 / 0.45;
 const RATE = 30;
@@ -96,13 +104,256 @@ const layFlat = ([ahead, aside]: readonly [number, number]): Quat => undo(times(
 /** Our man's thigh and shin, m. */
 const LEG = 0.855;
 
-const head: MotionHead = { rate: RATE, clips: [] };
+/** The man's feet point a little out as he stands on them (they pointed in), his knees as they do; flat until they are well behind him: his heels came up as soon as he was over them. */
+const TOES_OUT = 7 * RAD;
+function soles(turns: Quat[][], feet: readonly { down: boolean; ahead: number }[][]): void {
+  (['left', 'right'] as const).forEach((s, side) => {
+    const out = side ? -1 : 1;
+    const of = (b: 'UpperLeg' | 'LowerLeg' | 'Foot' | 'Toes') => KEPT.indexOf(`${s}${b}`);
+    const yaw = (q: Quat) => {
+      const z = turn(q, [0, 0, 1]);
+      return Math.atan2(z[0], z[2]) * out;
+    };
+    const flat = (i: number) => feet[i]![side]!.down && Math.abs(feet[i]![side]!.ahead) < 0.2;
+    const mean = part(turns.flatMap((t, i) => (flat(i) ? [yaw(t[of('Foot')]!)] : [])), 0.5);
+    const knee = part(turns.flatMap((t, i) => (flat(i) ? [yaw(t[of('LowerLeg')]!)] : [])), 0.5);
+    turns.forEach((t, i) => {
+      for (const b of ['Foot', 'Toes'] as const) t[of(b)] = times(turnY(out * (TOES_OUT - mean)), t[of(b)]!);
+      for (const b of ['UpperLeg', 'LowerLeg'] as const) t[of(b)] = times(turnY(out * (TOES_OUT * 0.7 - knee)), t[of(b)]!);
+      const { down, ahead } = feet[i]![side]!;
+      if (!down) return;
+      const z = turn(t[of('Foot')]!, [0, 0, 1]);
+      const dips = -Math.asin(z[1]);
+      // (Under him, none of it; from 0.16 m behind him more and more, all of it at 0.36.)
+      const left = Math.min(1, Math.max(0, (-ahead - 0.16) / 0.2));
+      if (dips > 0) t[of('Foot')] = times(about(unit(cross([0, 1, 0], z)), -dips * (1 - left * left * (3 - 2 * left))), t[of('Foot')]!);
+    });
+  });
+}
+/** The man's legs made to fit: each foot as low as a boot's ankle is when it is flat on the ground (his right was 2.5 cm lower than his left), his hips as high as has the leg he stands on nearly straight, his knees found again. */
+function onHisFeet(name: string, rows: number[][]): void {
+  const turnsOf = (r: number[]) => KEPT.map((_, b): Quat => {
+    const [x, y, z] = [0, 1, 2].map((k) => r[7 + b * 3 + k]! / TURN) as [number, number, number];
+    return normal([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]);
+  });
+  const all = rows.map((r) => {
+    const turns = turnsOf(r);
+    const hips: V3 = [r[4]! / 3000, r[3]! / 3000, r[5]! / 3000];
+    return { turns, hips, legs: (['left', 'right'] as const).map((s, side) => ({ s, down: (r[6]! >> side) % 2 === 1, hip: jointAt(turns, hips, BONE[`${s}UpperLeg`]), ankle: jointAt(turns, hips, BONE[`${s}Foot`]) })) };
+  });
+  soles(all.map((m) => m.turns), all.map((m) => m.legs.map((l) => ({ down: l.down, ahead: l.ankle[2] - l.hip[2] }))));
+  rows.forEach((r, i) => {
+    for (const s of ['left', 'right'] as const)
+      for (const b of ['Foot', 'Toes'] as const) {
+        const k = KEPT.indexOf(`${s}${b}`);
+        const q = normal(all[i]!.turns[k]!);
+        (q[3] < 0 ? q.map((v) => -v) : q).slice(0, 3).forEach((v, j) => (r[7 + k * 3 + j] = Math.round(v * TURN)));
+      }
+  });
+  const low = [0, 1].map((side) => part(all.filter((m) => m.legs[side]!.down).map((m) => m.legs[side]!.ankle[1]), 0.2) - BODY.ankle);
+  const reach = BODY.thigh + BODY.shin;
+  const spare = part(all.flatMap((m) => m.legs.flatMap((l, side) => (l.down && Math.abs(l.ankle[2] - l.hip[2]) < 0.12 ? [reach - 0.0035 - (l.hip[1] - l.ankle[1] + low[side]!)] : []))), 0.25);
+  const up = name.startsWith('B') ? Math.min(0.045, Math.max(0, spare)) : name.startsWith('C') ? 0.012 : 0.04;
+  console.log(name, 'feet too high by', low.map((v) => (v * 100).toFixed(1)).join(' '), 'cm; hips up', (up * 100).toFixed(1));
+  /** Soft over the moments round each. */
+  const soft = (v: readonly number[], wide: number) => v.map((_, i) => {
+    let [sum, n] = [0, 0];
+    for (let d = -6; d <= 6; d++) {
+      const k = Math.exp(-((d / wide) ** 2) / 2);
+      sum += v[Math.min(v.length - 1, Math.max(0, i + d))]! * k;
+      n += k;
+    }
+    return sum / n;
+  });
+  // Each ankle as high as its foot has it, its sole on the ground while it is down.
+  const ankles = [0, 1].map((side) => {
+    const by = all.map((m) => {
+      const { s, down, ankle } = m.legs[side]!;
+      const foot = m.turns[KEPT.indexOf(`${s}Foot`)]!;
+      const under = Math.min(turn(foot, [0, -BODY.ankle, -BODY.heel])[1], turn(foot, [0, -BODY.ankle, BODY.ball])[1]);
+      return down ? -under - ankle[1] : -low[side]!;
+    });
+    return soft(by, 0.8).map((v, i) => all[i]!.legs[side]!.ankle[1] + (all[i]!.legs[side]!.down ? by[i]! : v));
+  });
+  // His hips no higher than the legs he stands on reach, his heels down.
+  const over = all.map((m, i) => Math.max(0, ...m.legs.map((l, side) => (l.down ? l.hip[1] + up - ankles[side]![i]! - Math.sqrt((reach - 0.0035) ** 2 - (l.ankle[0] - l.hip[0]) ** 2 - (l.ankle[2] - l.hip[2]) ** 2) : 0))));
+  const sinks = soft(over.map((_, i) => Math.max(...over.slice(Math.max(0, i - 1), i + 2))), 1.6);
+  rows.forEach((r, i) => {
+    const { turns, legs } = all[i]!;
+    const rise = up - sinks[i]!;
+    r[3] = r[3]! + Math.round(rise * 3000);
+    legs.forEach(({ s, hip, ankle }, side) => {
+      const [thigh, shin] = [KEPT.indexOf(`${s}UpperLeg`), KEPT.indexOf(`${s}LowerLeg`)];
+      const leg = limb(add(hip, [0, rise, 0]), [ankle[0], ankles[side]![i]!, ankle[2]], BODY.thigh, BODY.shin, add(turn(turns[thigh]!, [0, 0, 1]), turn(turns[shin]!, [0, 0, 1]), 0.6), false);
+      for (const [b, q] of [[thigh, leg.upper], [shin, leg.lower]] as const) (q[3] < 0 ? q.map((v) => -v) : q).slice(0, 3).forEach((v, k) => (r[7 + b * 3 + k] = Math.round(v * TURN)));
+    });
+  });
+}
+/** His body as his arms meet it, m: half its width, how deep (his belt, holster and vest on), his arms' bones a little outside it. */
+const TRUNK_WIDE = 0.205 + 0.022;
+const TRUNK_DEEP = 0.145 + 0.022;
+/** His arms kept out of his hips, his holster and his vest: each swung out from its shoulder while it would go through them, as little as does, gently. */
+function clearOfHim(name: string, rows: number[][]): void {
+  const turnsOf = (r: number[]) => KEPT.map((_, b): Quat => {
+    const [x, y, z] = [0, 1, 2].map((k) => r[7 + b * 3 + k]! / TURN) as [number, number, number];
+    return normal([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]);
+  });
+  const all = rows.map((r) => ({ turns: turnsOf(r), hips: [r[4]! / 3000, r[3]! / 3000, r[5]! / 3000] as V3 }));
+  const most = (['left', 'right'] as const).map((s, side) => {
+    const out = side ? -1 : 1;
+    const need = all.map(({ turns, hips }) => {
+      const at = (b: 'UpperArm' | 'LowerArm' | 'Hand') => jointAt(turns, hips, BONE[`${s}${b}`]);
+      const [shoulder, elbow, wrist, chest] = [at('UpperArm'), at('LowerArm'), at('Hand'), jointAt(turns, hips, BONE.upperChest)];
+      const fist = add(wrist, turn(turns[KEPT.indexOf(`${s}Hand`)]!, [0, -0.1, 0]));
+      const points = [elbow, scaled(add(elbow, wrist), 0.5), wrist, fist].map((p) => sub(p, shoulder));
+      for (let a = 0; a < 40; a++) {
+        const q = turnZ(out * a * RAD);
+        const clear = points.every((p) => {
+          const v = add(shoulder, turn(q, p));
+          // (His trunk's middle at that height: he leans.)
+          const up = Math.min(1, (v[1] - hips[1]) / (chest[1] - hips[1]));
+          const [x, z] = [out * (v[0] - hips[0] - (chest[0] - hips[0]) * Math.max(0, up)), (v[2] - hips[2] - (chest[2] - hips[2]) * Math.max(0, up)) / TRUNK_DEEP];
+          return Math.abs(z) >= 1 || x >= TRUNK_WIDE * Math.cbrt(1 - Math.abs(z) ** 3);
+        });
+        if (clear) return a;
+      }
+      return 40;
+    });
+    const held = need.map((_, i) => Math.max(...need.slice(Math.max(0, i - 2), i + 3)));
+    const soft = held.map((_, i) => {
+      let [sum, n] = [0, 0];
+      for (let d = -5; d <= 5; d++) {
+        const k = Math.exp(-(d * d) / 8);
+        sum += held[Math.min(rows.length - 1, Math.max(0, i + d))]! * k;
+        n += k;
+      }
+      return sum / n;
+    });
+    rows.forEach((r, i) => {
+      for (const b of ['UpperArm', 'LowerArm', 'Hand'] as const) {
+        const k = KEPT.indexOf(`${s}${b}`);
+        const q = normal(times(turnZ(out * soft[i]! * RAD), all[i]!.turns[k]!));
+        (q[3] < 0 ? q.map((v) => -v) : q).slice(0, 3).forEach((v, j) => (r[7 + k * 3 + j] = Math.round(v * TURN)));
+      }
+    });
+    return `${part(soft, 0.5).toFixed(0)} to ${Math.max(...soft).toFixed(0)}`;
+  });
+  console.log(name, 'arms out of him by', most.join(', '), 'degrees');
+}
+/** The man's steady strides, of every recording: from a moment to the same one a stride later, straight on at one speed. */
+type Stride = { name: string; rows: number[][]; speed: number; off: number };
+const found: Stride[] = [];
+function strides(name: string, rows: number[][]) {
+  for (let i = 0; i < rows.length; i++)
+    for (let p = 16; p <= 42 && i + p + 1 < rows.length; p++) {
+      const [a, b] = [rows[i]!, rows[i + p]!];
+      const [dx, dz] = [b[0]! - a[0]!, b[1]! - a[1]!];
+      const far = Math.hypot(dx, dz) / 3000;
+      const speed = (far * RATE) / p;
+      // (A walk's stride takes 0.95 to 1.4 s, a run's 0.6 to 0.8.)
+      if (speed < 0.9 || (speed < 2.1 ? p < 28 : p > 25 || speed < 2.6)) continue;
+      const way = Math.atan2(dx, dz);
+      let off = 0;
+      for (const shift of [0, 1]) for (let k = 3; k < WIDTH; k++) if (k !== 6) off += ((rows[i + p + shift]![k]! - rows[i + shift]![k]!) / (k < 7 ? 3000 * 0.02 : TURN * 0.04)) ** 2 / 2 / WIDTH;
+      off += (Math.abs(b[2]! - a[2]!) * 4) / 3000 / 0.06;
+      for (let j = i; j < i + p; j++) off += Math.abs(turnTo(way, (rows[j]![2]! * 4) / 3000)) / p / 0.15;
+      // (At one speed: halfway, half the way.)
+      off += Math.abs(Math.hypot(rows[i + (p >> 1)]![0]! - a[0]!, rows[i + (p >> 1)]![1]! - a[1]!) / 3000 / far - (p >> 1) / p) / 0.02;
+      found.push({ name, rows: rows.slice(i, i + p + 1), speed, off });
+    }
+}
+/** One made to go round: straight along z, what differs at its end taken up little by little. */
+function rounded({ rows }: Stride): { rows: number[][]; long: number } {
+  const [a, b] = [rows[0]!, rows.at(-1)!];
+  const p = rows.length - 1;
+  const way = Math.atan2(b[0]! - a[0]!, b[1]! - a[1]!);
+  const [c, s] = [Math.cos(way), Math.sin(way)];
+  const mean = rows.slice(0, p).reduce((t, r) => t + r[2]!, 0) / p;
+  return {
+    long: Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!) / 3000,
+    rows: rows.slice(0, p).map((r, i) => r.map((v, k) => {
+      const [x, z] = [r[0]! - a[0]!, r[1]! - a[1]!];
+      if (k === 6) return v;
+      return Math.round(k === 0 ? x * c - z * s : k === 1 ? x * s + z * c : v - (k === 2 ? mean : 0) - ((b[k]! - a[k]!) * (i / p - (k === 2 ? 0.5 : 0))));
+    })),
+  };
+}
+/**
+ * A sprint, made of one of his runs (no recording goes faster than 4.8 m/s): his trunk's as it was, leaning more; his legs and arms as sprinters' go. Long strides, a short
+ * time on the ball of each foot, the heel up to the seat, the knee up high in front; his elbows at about a right angle, his hands from his hip to his chin.
+ */
+const SPRINT = { rows: 16, long: 3.2, lean: 8, thigh: [-24, -14, 4, 24, 44, 58, 66, 66, 58, 47, 37], knee: [38, 72, 102, 120, 124, 112, 92, 70, 47, 29, 19], foot: [15, 12, 8, 4, 0, -4, -6, -8, -6, -2, 6] } as const;
+function sprinting(run: number[][]): number[][] {
+  const lands = run.findIndex((r, i) => r[6]! % 2 === 1 && run.at(i - 1)![6]! % 2 === 0);
+  const pitched = (a: number) => turnX(a * RAD);
+  return Array.from({ length: SPRINT.rows }, (_, i) => {
+    const at = i / SPRINT.rows;
+    const from = lands + at * run.length;
+    const [a, b] = [run[Math.floor(from) % run.length]!, run[(Math.floor(from) + 1) % run.length]!];
+    const r = a.map((v, k) => v + (b[k]! - v) * (from % 1));
+    const turns = KEPT.map((_, n): Quat => {
+      const [x, y, z] = [0, 1, 2].map((k) => r[7 + n * 3 + k]! / TURN) as [number, number, number];
+      return normal([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]);
+    });
+    const put = (b: (typeof KEPT)[number], q: Quat) => void (turns[KEPT.indexOf(b)] = normal(q));
+    for (const [b, k] of [['spine', 0.5], ['chest', 1], ['upperChest', 1]] as const) put(b, times(pitched(k * SPRINT.lean), turns[KEPT.indexOf(b)]!));
+    // (His hips lowest over each foot, highest between two.)
+    const hips: V3 = [r[4]! / 3000, 0, r[5]! / 3000];
+    const joints = [BONE.leftUpperLeg, BONE.rightUpperLeg].map((b) => jointAt(turns, hips, b)[1]);
+    hips[1] = 0.91 - 0.02 * Math.cos(4 * Math.PI * (at - 0.115)) - (joints[0]! + joints[1]!) / 2;
+    let down = 0;
+    (['left', 'right'] as const).forEach((s, side) => {
+      const out = side ? -1 : 1;
+      const n = (i + (side * SPRINT.rows) / 2) % SPRINT.rows;
+      const hip = jointAt(turns, hips, BONE[`${s}UpperLeg`]);
+      let [ankle, dips, knee]: [V3, number, V3] = [[0, 0, 0], 0, [0, 0, 1]];
+      if (n < 5) {
+        // On the ground: the ball of his foot stays where it is, his heel comes up as he pushes off.
+        down |= 1 << side;
+        dips = [0, 0, 2, 18, 48][n]!;
+        ankle = sub([0, 0, hips[2] + 0.4 - (SPRINT.long * n) / SPRINT.rows], turn(pitched(dips), [0, -BODY.ankle, BODY.ball]));
+      } else {
+        const [thigh, bent] = [SPRINT.thigh[n - 5]!, SPRINT.knee[n - 5]!];
+        dips = bent - thigh + SPRINT.foot[n - 5]!;
+        ankle = add(add(hip, turn(pitched(-thigh), [0, -BODY.thigh, 0])), turn(pitched(bent - thigh), [0, -BODY.shin, 0]));
+        knee = turn(pitched(bent / 2 - thigh), [0, 0, 1]);
+      }
+      ankle = [hips[0] + out * 0.06, ankle[1], ankle[2]];
+      const leg = limb(hip, ankle, BODY.thigh, BODY.shin, knee, false);
+      put(`${s}UpperLeg`, leg.upper);
+      put(`${s}LowerLeg`, leg.lower);
+      put(`${s}Foot`, times(turnY(out * 5 * RAD), pitched(dips)));
+      put(`${s}Toes`, times(turnY(out * 5 * RAD), pitched(n < 5 ? 0 : dips)));
+      // Each arm goes with the other leg.
+      const swing = Math.cos(2 * Math.PI * (at + side / 2 - 0.23));
+      const [arm, elbow] = [-14 + 46 * swing, 95 + 15 * swing];
+      put(`${s}UpperArm`, times(turnZ(out * 12 * RAD), pitched(-arm)));
+      const fore = times(turnY(-out * (12 + 12 * swing) * RAD), times(turnZ(out * 6 * RAD), pitched(-arm - elbow)));
+      for (const b of ['LowerArm', 'Hand'] as const) put(`${s}${b}`, fore);
+    });
+    return [0, at * SPRINT.long * 3000, r[2]!, hips[1] * 3000, r[4]!, r[5]!, down, ...turns.flatMap((q) => (q[3] < 0 ? q.map((v) => -v) : q).slice(0, 3).map((v) => v * TURN))].map(Math.round);
+  });
+}
+/** The speeds he has one for, m/s; `short`: its steps made this much shorter, for slower ones (his bones nearer to how he stands: his steadiest walk is a brisk one, and his run no jog: shorter, quicker, more upright, as a jog is). */
+const SPEEDS: readonly { at: number; short?: number; /** His trunk this much more upright, degrees. */ upright?: number; /** Made a sprint (`sprinting`). */ sprint?: boolean }[] = [{ at: 1.68, short: 0.68 }, { at: 1.68, short: 0.87 }, { at: 1.68 }, { at: 3.65, short: 0.88, upright: 7 }, { at: 4.75 }, { at: 3.65, sprint: true }];
+function shortened(rows: number[][], by: number): number[][] {
+  const mean = rows[0]!.map((_, k) => rows.reduce((t, r) => t + r[k]!, 0) / rows.length);
+  const tall = Math.max(...rows.map((r) => r[3]!));
+  const leg = (k: number) => k >= 7 && /Leg|Foot|Toes/.test(KEPT[Math.floor((k - 7) / 3)]!);
+  return rows.map((r) => r.map((v, k) => (k === 6 || k === 0 ? v : k === 1 ? Math.round(v * by) : Math.round((k === 3 ? tall : leg(k) ? 0 : mean[k]!) * (1 - by) + v * by))));
+}
+
+/** How far ahead his arms are turned at a speed, degrees: his shoulders' joints lie off where they are, and his arms hung and swung behind him (the owner: more ahead than behind). */
+const ARMS_AHEAD = (v: number) => (v < 1.5 ? 4 + (9 * v) / 1.5 : 13 + 21 * Math.min(1, (v - 1.5) / 1.7));
+
+const head: MotionHead = { rate: RATE, ...(his ? { walks: 2.15 } : {}), clips: [] };
 const out: number[] = [];
-for (const subject of ['16', '127', '09']) {
-  const sk = skeleton(`${folder}/${subject}.asf`);
-  const files = readdirSync(folder).filter((f) => f.startsWith(`${subject}_`) && f.endsWith('.amc')).sort();
+for (const subject of his ? ['Male2', ...new Set(SPRINTS.map((f) => f.split('_')[0]!))] : ['16', '127', '09']) {
+  const him = subject === 'Male2' ? performer(his!, subject) : null;
+  const sk = him ?? skeleton(`${folder}/${subject}.asf`);
+  const files = him ? HIS : readdirSync(folder).filter((f) => f.startsWith(`${subject}_`) && f.endsWith('.amc') && (!his || SPRINTS.includes(f.replace('.amc', '')))).sort();
   const scale = LEG / (sk.bones.get('lfemur')!.long + sk.bones.get('ltibia')!.long);
-  const clips = files.map((f) => ({ name: f.replace('.amc', ''), all: moments(`${folder}/${f}`, sk) }));
+  const clips = files.map((f) => ({ name: f.replace('.amc', ''), all: him ? him.take(`${subject}_${f}`) : moments(`${folder}/${f}`, sk as Skeleton) }));
   // Where a boot is on the ground, and how its bone lies then.
   const floors = clips.map(({ all }) => part(all.flatMap((m) => ['lfoot', 'rfoot'].map((b) => m.ends.get(b)![1])), 0.04));
   const down = clips.map(({ all }, c) =>
@@ -141,7 +392,7 @@ for (const subject of ['16', '127', '09']) {
     return smoothed(yaw, 0.14);
   });
   // (Their markers sit at an angle on them: on the whole he leans to neither side, looks ahead, and leans ahead as much as goes with his speed.)
-  const straight = Object.fromEntries(Object.entries(LEANS).map(([b, lean]) => {
+  const straight: Record<string, Quat> = Object.fromEntries(Object.entries(LEANS).map(([b, lean]) => {
     const off = clips.map(({ all }, c) => {
       const [first, last] = [pelvis(all[0]!), pelvis(all.at(-1)!)];
       const speed = (Math.hypot(last[0] - first[0], last[2] - first[2]) * 120) / all.length;
@@ -183,10 +434,12 @@ for (const subject of ['16', '127', '09']) {
       const row = [x[i]! - x[0]!, z[i]! - z[0]!, heading[i]! / 4, (hips[1] - floors[c]!) * scale, off[0], off[2]].map((v) => Math.round(v * 3000));
       row.push((down[c]![0]![i] ? 1 : 0) + (down[c]![1]![i] ? 2 : 0));
       // His arms by the way theirs point: turned about the elbow's own hinge (nearly straight, about his side to side).
+      const [a0, a1] = [Math.max(0, i - 36), Math.min(all.length - 1, i + 36)];
+      const ahead = his ? turnX(-ARMS_AHEAD((Math.hypot(x[a1]! - x[a0]!, z[a1]! - z[a0]!) * 120) / (a1 - a0)) * RAD) : turnX(0);
       const arms = [0, 1].map((side) => {
         const [a, f] = ['humerus', 'radius'].map((b) => {
           const their = `${side ? 'r' : 'l'}${b}`;
-          return turn(turnZ((side ? -1 : 1) * armsOut[side]!), turn(times(back, m.turns.get(their)!), sk.bones.get(their)!.dir));
+          return turn(ahead, turn(turnZ((side ? -1 : 1) * (him && name.startsWith('C') ? 0 : armsOut[side]!)), turn(times(back, m.turns.get(their)!), sk.bones.get(their)!.dir)));
         }) as [V3, V3];
         const hinge = add(cross(f, a), [1, 0, 0], 0.2);
         return [a, f].map((way) => {
@@ -237,13 +490,37 @@ for (const subject of ['16', '127', '09']) {
     rows.forEach((row, i) => (row[6] = (feet[0]![i] ? 1 : 0) + (feet[1]![i] ? 2 : 0)));
     const share = (f: boolean[]) => ((f.filter(Boolean).length / f.length) * 100).toFixed(0);
     console.log(name, 'feet down', feet.map(share).join(' '), '% of the time');
-    for (const row of rows) out.push(...row.map((v, k) => (k === 3 ? v - over : v)));
+    for (const row of rows) row[3] = row[3]! - over;
+    if (him) onHisFeet(name, rows);
+    // (Running, his elbows bent: walking, they hang clear of him.)
+    if (his && !name.startsWith('B')) clearOfHim(name, rows);
+    for (const row of rows) out.push(...row);
     head.clips.push({ name, from, count: out.length / WIDTH - from });
+    if (his) strides(name, rows);
   }
   console.log(subject, files.length, 'recordings, scale', scale.toFixed(3), 'boots lie', lies.flat().map((l) => (l / RAD).toFixed(0)).join(' '), 'floors', part(floors, 0).toFixed(3), part(floors, 1).toFixed(3));
+}
+for (const { at: speed, short = 1, upright = 0, sprint = false } of his ? SPEEDS : []) {
+  const best = found.filter((f) => Math.abs(f.speed - speed) < 0.05 * speed).sort((a, b) => a.off - b.off)[0];
+  if (!best) throw new Error(`no stride at ${speed}`);
+  const made = rounded(best);
+  const [rows, long] = sprint ? [sprinting(made.rows), SPRINT.long] : [short < 1 ? shortened(made.rows, short) : made.rows, made.long * short];
+  for (const r of rows)
+    for (const [b, k] of [['spine', 0.5], ['chest', 1], ['upperChest', 1]] as const) {
+      const o = 7 + KEPT.indexOf(b) * 3;
+      const [x, y, z] = [0, 1, 2].map((j) => r[o + j]! / TURN) as [number, number, number];
+      const q = normal(times(turnX(-k * upright * RAD), [x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))]));
+      (q[3] < 0 ? q.map((v) => -v) : q).slice(0, 3).forEach((v, j) => (r[o + j] = Math.round(v * TURN)));
+    }
+  // (The ground is not quite level all along a recording: on his feet here.)
+  if (!sprint) onHisFeet(best.name, rows);
+  if (!best.name.startsWith('B')) clearOfHim(best.name, rows);
+  head.clips.push({ name: `${best.name}@${((long * RATE) / rows.length).toFixed(2)}`, from: out.length / WIDTH, count: rows.length, loop: long });
+  for (const row of rows) out.push(...row);
+  console.log('round and round', best.name, best.speed.toFixed(2), 'm/s', rows.length, 'moments, off by', best.off.toFixed(2));
 }
 const text = new TextEncoder().encode(JSON.stringify(head));
 const pad = (4 - (text.length % 4)) % 4;
 const file = Buffer.concat([Buffer.from(new Uint32Array([text.length + pad]).buffer), Buffer.from(text), Buffer.alloc(pad, 32), Buffer.from(new Int16Array(out).buffer)]);
-const sent = writePacked('src/assets/characters/motion.pack', file, [{ at: 4 + text.length + pad, rows: out.length / WIDTH, width: WIDTH, bytes: 2, moves: true }]);
+const sent = writePacked(`src/assets/characters/${his ? 'motion-man' : 'motion'}.pack`, file, [{ at: 4 + text.length + pad, rows: out.length / WIDTH, width: WIDTH, bytes: 2, moves: true }]);
 console.log(head.clips.length, 'clips,', out.length / WIDTH, 'moments,', Math.round(sent / 1024), 'KB');

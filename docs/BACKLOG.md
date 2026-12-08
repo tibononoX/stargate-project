@@ -113,6 +113,11 @@ and the springs' at first need: Chulak's whole scene drawn at 3.1 s in Floorp, f
   The gate art (26 % of the chunk) is the SVGO item above.
 Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen).
 
+### The ground, redone in 3D (docs/GROUND_PLAN.md; the owner, 2026-12-08: "add it to the plan but don't start any work yet")
+One ground in metres worked out from the planet's own data (bedrock, warmth, rain, wind, life), read by the picture, the
+sound, the feet and the weather alike; its stones, litter and plants as 3D assets made by code, lit and shadowed for real;
+the lava lighting what is round it. First a sample, a forest clearing, for the owner to judge. Waits on: the owner's go.
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines

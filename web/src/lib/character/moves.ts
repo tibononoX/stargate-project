@@ -3,6 +3,8 @@
 // jumping (higher the longer it is held, and the lighter the planet), crouching, and getting up on things (acts.ts). Screen directions: right is right, up
 // is away from the viewer. Pure: what the player asks and the time gone by make the next state.
 import type { Pace } from '@stargate/shared';
+import kept from '../../defaults/moves.ts';
+import { saved } from '../saved.ts';
 import { ACTS, ALONG, actAhead, edgeAhead, edgeAlong, endOf, type Act } from './acts.ts';
 import { DUCK, OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, TALL, THROUGH, ceilingAt, farAt, inWay, isBehind, onScreen, sidesAt, standAt, steepAt, surfaceAt, type Ground, type Place } from './ground.ts';
 
@@ -44,7 +46,7 @@ export type Mover = Place & {
  * `turn`: how fast he turns, radians a second. `jump`: he leaves the ground at this speed, m/s: 1.1 m up on Earth, just enough for a
  * platform; 2.75 m where he weighs 0.4 of it; `wind`: how long his knees bend before it, s. `cut`: a jump let go on the way up is cut short, gravity pulling this many times as hard.
  */
-export const MOVES_DEFAULTS = { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 14, stop: 15, back: 20, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 15, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 };
+export const MOVES_DEFAULTS = saved({ walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95, start: 14, stop: 15, back: 20, stepsWalk: 0.58, stepsRun: 0.5, stepsSprint: 0.4, turn: 15, jump: 4.65, wind: 0.06, cut: 2.4, air: 6.5 }, kept);
 export type Moves = typeof MOVES_DEFAULTS;
 export const MOVES: Moves = { ...MOVES_DEFAULTS };
 /** How fast time goes for the player's own character: the development page's slow motion; 1 in the game. */
@@ -58,6 +60,8 @@ const LATE = 0.09;
 const TURN_EASE = 13;
 /** How much faster or slower than his legs he may go, m/s. */
 export const LEAD = { by: 1.6 };
+/** Asked to go slower than this, m/s, he walks, never jogs; `above`: and faster, never walks (the camera trial's; the game's: whichever fits best). */
+export const JOGS = { from: 2.1, above: false };
 /** How much of his push he has with both feet off the ground in a stride. */
 const FLIES = 0.25;
 /** How fast he slows down onto steps, m/s²: his feet find the first treads. */

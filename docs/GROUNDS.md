@@ -5,7 +5,7 @@ the ground. Written for the procedural generation's rework (the owner, 2026-12-0
 as it'll help with procedural gen rework later on").
 
 - **In the code today**: the next four sections. `web/test/foley.test.ts` fails if a ground is missing from this file.
-- **Proposals for the rework**: the sections marked so. Nothing uses them yet.
+- **Proposals for the rework**: the sections marked so. Nothing uses them yet. The rework's plan: docs/GROUND_PLAN.md (not started).
 
 Where it lives: the surfaces are `SURFACES` in `web/src/lib/character/cues.ts`; what wet and cold make of them is `underfoot` in
 `web/src/lib/ambience/foley.ts`, with their loudness (`GROUND_DB`); how each sounds is `GROUNDS` in

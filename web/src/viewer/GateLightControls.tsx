@@ -1,6 +1,7 @@
 // The scene viewer's "Gate light" sliders (lib/gateLighting.ts; the owner's request, 2026-12-08): how strongly the gate lights the world and
-// itself, live; "Copy changes" writes them out to paste to whoever keeps the game's numbers.
+// itself, live; saved as the game's where it is made, or copied out.
 import { useEffect, useState } from 'react';
+import { SaveDefaults } from '../features/SaveDefaults.tsx';
 import { Slider } from '../features/world/controls.tsx';
 import { LIGHTING_DEFAULTS, LIGHTING_SLIDERS, lightingLines, setLighting, type GateLighting } from '../lib/gateLighting.ts';
 
@@ -20,6 +21,15 @@ export function GateLightControls({ lighting, onChange }: { lighting: Partial<Ga
           })}
         </div>
       ))}
+      <SaveDefaults
+        className="vw-reset"
+        disabled={!lines}
+        editors={() => ({ gateLight: { ...LIGHTING_DEFAULTS, ...lighting } })}
+        onSaved={() => {
+          Object.assign(LIGHTING_DEFAULTS, lighting);
+          onChange({});
+        }}
+      />
       <button type="button" className="vw-reset" disabled={!lines} onClick={() => void navigator.clipboard.writeText(lines).then(() => setCopied(lines), () => setCopied(null))}>
         {lines && copied === lines ? 'Copied' : 'Copy changes'}
       </button>

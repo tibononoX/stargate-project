@@ -9,7 +9,8 @@ import { AUDIBLE, bedsOf, hitsBetween, thunderOf, type Hit } from '../src/lib/am
 import { LIBRARY } from '../src/tuner/sound/library.ts';
 import { MATERIALS, type FoleyStrip } from '../src/lib/ambience/foleySounds.ts';
 import { notesText } from '../src/tuner/sound/Mixer.tsx';
-import { GAME_MIX, bedFamily, byHand, foleyKey, hitFamily, mixLines, trimKey, type Mix } from '../src/tuner/sound/mix.ts';
+import { PLAIN_MIX as GAME_MIX, bedFamily, byHand, foleyKey, hitFamily, trimKey, type Mix } from '../src/lib/ambience/mix.ts';
+import { mixLines } from '../src/tuner/sound/mix.ts';
 import { describeHit, nameOf, recordedName } from '../src/tuner/sound/names.ts';
 import { ALL_SCENES } from '../src/tuner/sound/scenes.ts';
 import { CANON, DEFAULTS, placeOf } from '../src/tuner/sound/setup.ts';

@@ -33,7 +33,7 @@ export type Place = {
   beds?(): Bed[];
 };
 
-/** The sound tester's: the mix by hand, over the game's own (which never sets it). */
+/** The mix by hand (mix.ts): the one saved for the game, or the sound tester's. */
 export type MixByHand = {
   /** How many dB over what the game plays: a layer, a one-off sound. */
   bed(bed: Bed): number;

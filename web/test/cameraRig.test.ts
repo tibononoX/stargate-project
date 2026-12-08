@@ -1,0 +1,183 @@
+// The free camera's trial (src/tuner/camera/rig.ts, land.ts).
+import { describe, expect, it } from 'vitest';
+import { padAsks } from '../src/tuner/camera/hand.ts';
+import { lightOf } from '../src/tuner/camera/light.ts';
+import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
+import { groundAt, groundOfPiece, heightAt, pieceAt, PIECE } from '../src/tuner/camera/land.ts';
+import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
+
+const WHO: Who = { x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: Math.PI, sprints: false, crouches: false };
+const ASK: Ask = { turn: 0, way: 0, drag: { x: 0, y: 0 }, view: 'middle', map: false };
+const flat = () => 0;
+const run = (r: Rig, seconds: number, who: Partial<Who> = {}, ask: Partial<Ask> = {}, land: (x: number, z: number) => number = flat) => {
+  for (let i = 0; i < seconds * 60; i++) r = rigged(r, RIG_DEFAULTS, { ...WHO, ...who }, { ...ASK, ...ask }, land, 1 / 60);
+  return r;
+};
+const start = rigAt(WHO);
+
+describe('the free camera', () => {
+  it('stands behind whoever walks, where they leave it while they stand still', () => {
+    const eye = eyeFor(run(start, 3), RIG_DEFAULTS, flat);
+    expect(eye.x).toBeCloseTo(0);
+    expect(Math.hypot(eye.z, eye.y - RIG_DEFAULTS.high)).toBeCloseTo(RIG_DEFAULTS.far, 1);
+    const turned = run(start, 0.5, {}, { turn: 1 });
+    expect(run(turned, 6).yaw).toBeCloseTo(turned.yawTo, 2);
+  });
+  it('comes round behind whoever runs across it, not who runs towards it', () => {
+    expect(run(start, 9, { vx: 3.8 }).yaw).toBeCloseTo(-Math.PI / 2, 1);
+    expect(Math.abs(run({ ...start, alone: 0 }, 1, { vx: 3.8 }).yaw)).toBeLessThan(0.01);
+    expect(Math.abs(run(start, 5, { vz: 3.8 }).yaw)).toBeLessThan(0.01);
+    expect(run(start, 5, { vx: 3.8 }, { view: 'eyes' }).yaw).toBeCloseTo(0);
+  });
+  it('leaves the view alone while they walk, whichever way; and past the angle it follows within', () => {
+    const up = run(start, 0.4, {}, { way: 1 });
+    const walks = run(up, 8, { vx: 1.5 });
+    expect([walks.yaw, walks.pitch]).toEqual([expect.closeTo(0), expect.closeTo(up.pitchTo)]);
+    const back = (150 * Math.PI) / 180;
+    expect(run(start, 5, { vx: 3.8 * Math.sin(back), vz: -3.8 * Math.cos(back) }).yaw).toBeCloseTo(0);
+  });
+  it('comes back to its slant as they walk, not while they stand', () => {
+    const down = run(start, 2, {}, { way: -1 });
+    expect(run(down, 6).pitch).toBeCloseTo(down.pitchTo, 2);
+    expect((run(down, 8, { vz: -3.8 }).pitch * 180) / Math.PI).toBeCloseTo(RIG_DEFAULTS.rest, 0);
+  });
+  it('lets them drift on the screen, then comes over their shoulder, and back near the middle as they go forward', () => {
+    const s = RIG_DEFAULTS;
+    const going = (aside: number, v = 3.8) => ({ vx: v * Math.sin((aside * Math.PI) / 180), vz: -v * Math.cos((aside * Math.PI) / 180), facing: Math.PI - (aside * Math.PI) / 180 });
+    const to = (r: Rig, seconds: number, aside: number, drift = 2, v = 1.5) => {
+      for (let i = 0; i < seconds * 60; i++) r = rigged(r, { ...s, drift }, { ...WHO, ...going(aside, v) }, ASK, flat, 1 / 60);
+      return r;
+    };
+    // Forward and aside: they drift on the screen that way, no shoulder.
+    const drifts = to(start, 6, 45);
+    expect([drifts.side[0], drifts.slack[0]]).toEqual([expect.closeTo(0, 1), expect.closeTo(s.slack, 1)]);
+    expect(eyeFor(drifts, s, flat).x).toBeLessThan(-0.8 * s.slack);
+    // Sideways: first they drift, then the shoulder.
+    const first = to(start, 0.7, 90);
+    expect(first.side[0]).toBeCloseTo(0);
+    expect(first.slack[0]).toBeGreaterThan(0.1);
+    const right = to(start, 9, 90);
+    expect([right.side[0], right.slack[0]]).toEqual([expect.closeTo(s.side, 1), expect.closeTo(0, 1)]);
+    expect(to(start, 2, 90, 1).side[0]).toBeGreaterThan(2 * to(start, 2, 90, 4).side[0]);
+    // Forward: gently back to the middle. They stop: at rest where it is.
+    expect(to(right, 0.5, 0).side[0]).toBeGreaterThan(0.7 * s.side);
+    const forward = to(right, 9, 0);
+    expect([forward.side[0], forward.slack[0]]).toEqual([expect.closeTo(s.keep, 1), expect.closeTo(0, 1)]);
+    expect(eyeFor(to(drifts, 9, 0), s, flat).x).toBeCloseTo(-s.keep, 1);
+    // (From the one, then the other: on the side it came from last.)
+    expect(eyeFor(to(to(forward, 6, 45), 9, 0), s, flat).x).toBeCloseTo(-s.keep, 1);
+    const rest = run(right, 4);
+    expect(Math.abs(rest.side[0] - right.side[0])).toBeLessThan(0.1);
+  });
+  it('looks no higher and no lower than it may, and never from up high', () => {
+    const down = run(start, 5, {}, { way: -1 });
+    expect((down.pitch * 180) / Math.PI).toBeCloseTo(RIG_DEFAULTS.down, 0);
+    expect(eyeFor(run(down, 2, {}, { view: 'far', way: -1 }), RIG_DEFAULTS, flat).y).toBeLessThan(RIG_DEFAULTS.high + 1.8 * RIG_DEFAULTS.far * Math.sin((RIG_DEFAULTS.down * Math.PI) / 180) + 0.3);
+    expect((run(start, 5, {}, { way: 1 }).pitch * 180) / Math.PI).toBeCloseTo(-RIG_DEFAULTS.up, 0);
+  });
+  it('is brought closer by the land behind it, never into it', () => {
+    const hill = (_: number, z: number) => Math.max(0, (z - 1) * 2);
+    const r = run(start, 3, {}, {}, hill);
+    expect(r.far).toBeLessThan(RIG_DEFAULTS.far / 2);
+    const eye = eyeFor(r, RIG_DEFAULTS, hill);
+    expect(eye.y).toBeGreaterThan(hill(0, eye.z) + 0.2);
+  });
+  it('sees through their eyes, and goes up to the map and back from there', () => {
+    const eyes = run(start, 3, {}, { view: 'eyes' });
+    const eye = eyeFor(eyes, RIG_DEFAULTS, flat);
+    expect([eye.x, eye.y, eye.z]).toEqual([0, RIG_DEFAULTS.eyes, 0].map((v) => expect.closeTo(v, 2)));
+    const map = run(eyes, 5, {}, { view: 'eyes', map: true });
+    expect(eyeFor(map, RIG_DEFAULTS, flat).y).toBeGreaterThan(800);
+    expect(eyeFor(run(map, 5, {}, { view: 'eyes' }), RIG_DEFAULTS, flat).y).toBeCloseTo(RIG_DEFAULTS.eyes, 1);
+  });
+  it('keeps their speed between the slowest and the fastest', () => {
+    const s = { ...RIG_DEFAULTS, slowest: 1, fastest: 3, jogs: 2.5, jogLeast: 2.5 };
+    expect([0.001, 1].map((t) => speedFor(s, t, null))).toEqual([expect.closeTo(1, 1), 3]);
+    expect([0.2, 2, Infinity].map((v) => speedFor(s, 1, v))).toEqual([1, 2, 3]);
+    expect([speedFor(s, 1, Infinity, 1.5), speedFor(s, 1, null, 1.5)]).toEqual([1.5, 1.5]);
+  });
+  it('jogs from so much asked, never slower than its slowest jog; the wheel goes past the gap both ways', () => {
+    const s = { ...RIG_DEFAULTS, slowest: 1, fastest: 3.8, jogs: 2.5, jogLeast: 3.5 };
+    expect([2.4, 2.5, 3.6, 5].map((v) => speedFor(s, 1, v))).toEqual([2.4, 3.5, 3.6, 3.8]);
+    const at = ((2.4 - 1) / 2.8) ** (1 / s.curveWalk);
+    expect([speedFor(s, at, null), speedFor(s, at, null, Infinity, true)]).toEqual([expect.closeTo(2.4), 3.5]);
+    expect([wheeled(s, 3.5, -0.35), wheeled(s, 2.45, 0.35), wheeled(s, 3.5, 0.35)]).toEqual([expect.closeTo(2.45), 3.5, Infinity]);
+  });
+  it('goes slower up a slope, and down a steep one; a jog stays a jog', () => {
+    const s = { ...RIG_DEFAULTS, jogs: 2.2, uphill: 40, downhill: 25, level: 5 };
+    const five = Math.tan((4.9 * Math.PI) / 180);
+    expect([0, five, -five, 1 / 3].map((g) => onSlope(s, 3.8, g))).toEqual([3.8, 3.8, 3.8, expect.closeTo(2.4, 1)]);
+    expect(onSlope(s, 1.5, 1 / 3)).toBeCloseTo(0.9);
+    expect(onSlope(s, 1.5, -1 / 3)).toBeLessThan(1.3);
+    expect(onSlope(s, 1.5, -1 / 3)).toBeGreaterThan(onSlope(s, 1.5, 1 / 3));
+    expect(onSlope(s, 3.2, 2)).toBeCloseTo(2.4);
+  });
+  it('sprints up no slope of 18° or more, down none of 24°, and again once it is 3° less', () => {
+    const s = { ...RIG_DEFAULTS, sprintUp: 18, sprintDown: 24 };
+    const at = (degrees: number, was = false) => tooSteep(s, Math.tan((degrees * Math.PI) / 180), was);
+    expect([0, 17.9, 18.1, -18.1, -23.9, -24.1].map((d) => at(d))).toEqual([false, false, true, false, false, true]);
+    expect([16, 14.9, -22, -20.9].map((d) => at(d, true))).toEqual([true, false, true, false]);
+  });
+  it('sees wider in a jog, and wider still in a sprint', () => {
+    const s = { ...RIG_DEFAULTS, widerJog: 3 };
+    expect([run(start, 6, { vz: -2 }), run(start, 6, { vz: -3.6 }), run(start, 6, { vz: -6, sprints: true })].map((r) => widened(r, s))).toEqual([0, s.widerJog, s.widerJog + s.wider].map((v) => expect.closeTo(v, 1)));
+  });
+  it('goes from a walk to a jog, and the view from one width to another, without a jolt', () => {
+    let gear: Sprung = [0, 0];
+    gear = shifted(gear, 3.8, RIG_DEFAULTS, 1 / 60);
+    expect(gear[0]).toBeGreaterThan(2);
+    gear = [1.5, 0];
+    for (let i = 0; i < 120; i++) {
+      const was = gear;
+      gear = shifted(gear, 3.8, RIG_DEFAULTS, 1 / 60);
+      expect(gear[0] - was[0]).toBeLessThan(0.1);
+      expect(gear[0]).toBeLessThan(3.81);
+    }
+    expect(gear[0]).toBeCloseTo(3.8, 1);
+    const first = run(start, 0.1, { vz: -6, sprints: true });
+    expect(widened(first, RIG_DEFAULTS)).toBeLessThan(0.2 * RIG_DEFAULTS.wider);
+  });
+  it('reads a stick: nothing at rest, gentle near its middle', () => {
+    const pad = (v: number) => padAsks({ connected: true, mapping: 'standard', axes: [0, 0, 0, v], buttons: [] });
+    expect([pad(-1), pad(0.1), pad(1)]).toEqual([1, 0, -1]);
+    expect(pad(-0.5)).toBeGreaterThan(0.1);
+    expect(pad(-0.5)).toBeLessThan(0.4);
+  });
+  it('lights level ground as the 2D land is, shared between the sun or a moon and the sky; nothing from nowhere', () => {
+    const at = (up: number, more: object = {}) => lightOf({ light: [0.9, 0.8, 0.6], moonless: [0.9, 0.8, 0.6], sky: [0.3, 0.5, 0.8], sun: [0.4, up, Math.sqrt(0.84 - up * up)], moons: [], shows: 1, wash: null, ...more });
+    for (const l of [at(0.6), at(0.08), at(-0.3), at(0.6, { shows: 0 })]) [0.9, 0.8, 0.6].forEach((c, i) => {
+      expect(l.direct[i]! + l.ambient[i]!).toBeCloseTo(c, 6);
+      expect(l.direct[i]).toBeGreaterThanOrEqual(0);
+    });
+    expect(at(0.6).direct[0]).toBeGreaterThan(0.25);
+    // (The sun's is the warmer; none of it once it is down, or behind the clouds.)
+    expect(at(0.6).direct[0] / at(0.6).direct[2]).toBeGreaterThan(at(0.6).ambient[0] / at(0.6).ambient[2]);
+    expect([...at(-0.3).direct, ...at(0.6, { shows: 0 }).direct].every((c) => c < 1e-9)).toBe(true);
+    const moons = [{ at: [0.6, 0.8, 0] as const, size: 1 }];
+    expect(at(-0.3, { moons }).direct[1]).toBeLessThan(1e-9);
+    expect(at(-0.3, { moons, moonless: [0.2, 0.2, 0.2] }).direct[1]).toBeGreaterThan(0.1);
+    expect(at(-0.3, { moons, moonless: [0.2, 0.2, 0.2] }).from[0]).toBeCloseTo(0.6);
+  });
+  it('has things whose every corner faces somewhere, far ones of far fewer faces', () => {
+    for (const kind of KINDS) {
+      const meshes = [thingMesh(kind), ...(TALL.includes(kind) ? [farMesh(kind)] : [])];
+      for (const m of meshes) {
+        expect(m.length % 27).toBe(0);
+        for (let i = 0; i < m.length; i += 9) expect(Math.hypot(m[i + 3]!, m[i + 4]!, m[i + 5]!), kind).toBeCloseTo(1, 3);
+      }
+      if (meshes[1]) expect(meshes[1].length).toBeLessThan(meshes[0]!.length / 3);
+    }
+  });
+  it('walks a land that is the same each time, flat at the gate, without a step between its pieces', () => {
+    expect(pieceAt(2, -3)).toEqual(pieceAt(2, -3));
+    expect(Math.abs(heightAt(0, 4))).toBeLessThan(0.1);
+    const { corners, triangles } = groundOfPiece(pieceAt(3, -2));
+    for (let t = 0; t < triangles.length; t += 93) {
+      const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, c) => sum + corners[triangles[t + c]! * 6 + k]! / 3, 0)) as [number, number, number];
+      expect(groundAt(x, z)).toBeCloseTo(y, 3);
+    }
+    const [a, b] = [pieceAt(1, 1), pieceAt(2, 1)];
+    expect(a.x + PIECE).toBe(b.x);
+    expect(a.heights[5 * 23 + 21]).toBeCloseTo(b.heights[5 * 23 + 1]!, 4);
+  });
+});

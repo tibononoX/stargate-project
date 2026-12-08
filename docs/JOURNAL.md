@@ -68,3 +68,12 @@ The details are in the plans beside this file and in the commits.
 - **Rain, snow and hail cost the graphics card five times less.**
 - **Problem**: building the test site froze the server for about 20 minutes, the live site with it. **Solved**: GitHub builds the site now, and the
   server only downloads it.
+
+## Tuesday 8 December 2026: no light from nowhere, and a world to walk in
+
+- **No light comes from nowhere**: nights, caves, the gate and the characters have only what shines there. Moons and a lit gas giant glow through the clouds.
+- **A free camera**, as in GTA, on one forest world: walk away from the gate in any direction, in third or first person, or fly. A trial, on a branch of its own (`free-roam-3d`).
+- **The man has his own walk, jog and sprint**, from a man's recordings, tuned by the owner; he reacts by himself to slopes, turns and braking, and can't sprint up a steep hill.
+- **That world's ground in 3D**: grass in the wind, flowers, ferns, firs, long shadows at sunset, lit as the 2D scene is.
+- **"Save as new defaults"** in every editor: no more pasting settings.
+- **Planned**: the ground of every world redone in 3D (`docs/GROUND_PLAN.md`).

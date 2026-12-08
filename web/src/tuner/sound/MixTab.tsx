@@ -6,7 +6,8 @@ import { audio } from '../../lib/audio.ts';
 import { stormBase, inWater, thunderAir, thunderOf, type Conditions } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import { cellBreaking } from './cell.ts';
-import { FAMILIES, dipShown, gateDipShown, type Mix } from './mix.ts';
+import { GAME_MIX, type Mix } from '../../lib/ambience/mix.ts';
+import { FAMILIES, dipShown, gateDipShown } from './mix.ts';
 import { Choices, Slider, dB, whenHeard } from './parts.tsx';
 
 /** How long between two strikes, or two outbreaks of a cell (s): the last one's roll mostly gone. */
@@ -53,21 +54,21 @@ export function MixTab({ mix, set, which, hear, world, env, seed, c, rain, makeR
   return (
     <>
       <h2>The mix</h2>
-      <p className="note">Set it until it sounds right, then press Copy my notes (under the mixer) and paste them to Claude: they hold every figure you moved.</p>
+      <p className="note">Set it until it sounds right, then save it as the game&apos;s, or copy your notes (under the mixer). What you move of one world&apos;s own birds or fish stays in your notes: another&apos;s are not the same.</p>
       <div className="st-figures st-families">
         <div className="st-faders">
           <h3>Louder or quieter</h3>
           {FAMILIES.map((f) => (
-            <Slider key={f.id} label={f.name} title={`${f.name}: ${f.note}`} value={mix.families[f.id] ?? 0} min={-18} max={18} step={1} shown={(v) => (v === 0 ? 'as it is' : dB(v))} set={(v) => set({ families: { ...mix.families, [f.id]: v } })} />
+            <Slider key={f.id} label={f.name} title={`${f.name}: ${f.note}`} value={mix.families[f.id] ?? 0} min={-18} max={18} step={1} shown={(v) => (v === (GAME_MIX.families[f.id] ?? 0) ? 'as it is' : dB(v))} set={(v) => set({ families: { ...mix.families, [f.id]: v } })} />
           ))}
         </div>
         <div className="st-faders">
           <h3>Dampening</h3>
-          <Slider label="Under thunder" title="How far the rain, the wind and the rest drop while a close strike sounds" value={mix.dip} max={2} step={0.125} shown={(v) => (v === 1 ? `${dipShown(1)}, as it is` : dipShown(v))} set={(dip) => set({ dip })} />
-          <Slider label="Under the gate" title="How far the soundscape drops under the kawoosh, and the gate room's under the alarm" value={mix.gateDip} max={2} step={0.25} shown={(v) => (v === 1 ? `${gateDipShown(1)}, as it is` : gateDipShown(v))} set={(gateDip) => set({ gateDip })} />
+          <Slider label="Under thunder" title="How far the rain, the wind and the rest drop while a close strike sounds" value={mix.dip} max={2} step={0.125} shown={(v) => (v === GAME_MIX.dip ? `${dipShown(v)}, as it is` : dipShown(v))} set={(dip) => set({ dip })} />
+          <Slider label="Under the gate" title="How far the soundscape drops under the kawoosh, and the gate room's under the alarm" value={mix.gateDip} max={2} step={0.25} shown={(v) => (v === GAME_MIX.gateDip ? `${gateDipShown(v)}, as it is` : gateDipShown(v))} set={(gateDip) => set({ gateDip })} />
           <p className="note">All the way left is off. Under thunder: only strikes within 2.5 km, heard from the next strike on.</p>
           <h3>Far thunder</h3>
-          <Slider label="At 10 km" title="Thunder far off, louder or quieter; as it is at 1 km and nearer" value={mix.far} min={-18} max={18} step={1} shown={(v) => (v === 0 ? 'as it is' : dB(v))} set={(far) => set({ far })} />
+          <Slider label="At 10 km" title="Thunder far off, louder or quieter; as it is at 1 km and nearer" value={mix.far} min={-18} max={18} step={1} shown={(v) => (v === GAME_MIX.far ? 'as it is' : dB(v))} set={(far) => set({ far })} />
           <p className="note">The closest strikes already play near the loudest the game allows: to bring them out, lower the rain rather than raise the thunder.</p>
         </div>
       </div>

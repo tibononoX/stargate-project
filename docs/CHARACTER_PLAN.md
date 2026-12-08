@@ -110,7 +110,7 @@ figure, his gait and his drawing are our own code.
   Behind the ramp and the platforms are steps up to it (`ground.ts` stepsBehind), not drawn: the deck hides them. Where a
   narrow window shows no way back round Earth's ramp or a platform, the ring stays shut.
 - **Walk, run, sprint** (`controls.ts`): he runs (3.8 m/s); Left Alt tapped (the left bumper) walks, and again runs; Shift
-  held (the right trigger) sprints (6.2 m/s), and ends the walking. Alt counts as it is let go, so Alt+Tab changes nothing.
+  held (the left stick pressed, until it is let go: the owner, 2026-12-08) sprints (6.2 m/s), and ends the walking. Alt counts as it is let go, so Alt+Tab changes nothing.
 - **The scene viewer's button**, on the render's right edge: the character on or off.
 
 ## Phase 4: better people (done 2026-12-07, for the owner to try)
@@ -197,6 +197,18 @@ taken out. He now walks, runs, starts, stops and turns as people were recorded t
 - **Made to fit** (the owner's idea): the recordings straightened (markers sit crooked on people, and a mirrored recording
   leaned the other way), his hips between his hip joints, his arms by the way theirs point, clear of his vest, his hands
   at ease; the characters a centimetre broader at the shoulders, the vest's side pouches ahead of where the arms swing.
+- **A man's recordings for the man** (the owner's request, 2026-12-08: he walked as a woman does; bending her recordings looked unnatural): Ohio State University's ACCAD, Male 2 (accad.osu.edu, CC BY 3.0, credited
+  on /legal; `web/scripts/bvh.ts`), in `motion-man.pack` (`holds.ts` `MANNERS.motion`; each player downloads their own figure's). The woman keeps hers as they are. Made to fit by `scripts/motion.ts`: his knees' and
+  shoulders' joints lay off where they are (legs never straight, arms swinging behind him), one foot lower than the other, his hands through his holster.
+- **Strides that go round** (`motion.ts` `loop`): straight on or turning gently, he stays on one steady stride made to repeat (three walks, a jog, a sprint), never hopping between recordings; those are for setting off, stopping and turning.
+- **Fine tuning** (the owner's request, 2026-12-08; `anim/style.ts`): the camera trial (`web/camera.html`) has a slider each for how he walks, jogs and stands (feet apart, step length, hips, back, arms...), live, with a slow
+  motion; what the owner copies from there becomes `STYLE_DEFAULTS`. His boots, both figures', as in the owner's photographs (`person.ts`).
+- **What he is like** (the owner's request, 2026-12-08: their saved settings are the baseline, the rest simplified and procedural; `anim/style.ts`): the gaits' settings lie along one line by his speed (`VIGOUR`: 0 a walk, 1 a jog,
+  2 a sprint). Over it, seven traits (`TRAITS`: energy, step length, weight, width, lean, elbows, how much he reacts), each changing all that goes with it, standing too; and what he feels (`Felt`): gathering speed, braking,
+  turning, a slope, walking off a long run. Steady on flat ground with the traits as they are, he goes by the baseline. Pace by pace, the details are folded under them. The woman goes by her recordings.
+- **Slopes** (the owner's request, 2026-12-08): soles along the ground, as the first gait laid them (`recorded.ts` `tilts`), both figures'; down, as recorded, back upright; up, leaning in, shorter steps. In the camera trial
+  one goes slower up and down them (`rig.ts` `onSlope`, two sliders), a jog staying a jog.
+- **Standing**: after a walk everyone's feet stayed 2 cm over the ground, their knees bent (`body.ts`, `stands`): fixed. The man steps into his stance as he stops.
 - **Into a recording** from where his legs are (a landing, a crouch: `legsOf`); out of it, his steps go on in time.
 - **Still by formulas:** standing, steps, slopes' edges, crouching, jumps, climbs; and until the recordings have loaded.
 - The Character tool has a box to see him move as before.

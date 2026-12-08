@@ -2,13 +2,30 @@
 // as measured on people (the shoulders turn against the hips, each arm goes with the other side's leg, the elbows close as
 // they run, the head stays level); crouched; in the air; standing at ease on one leg, then the other. Each is a `Hold`
 // (rig/pose.ts), blended by lib/character/anim/body.ts. Angles in degrees here, radians out. Pure.
+import type { Figure } from '@stargate/shared';
+import kept from '../../../defaults/style.ts';
+import { saved } from '../../saved.ts';
 import { RAD, TAU, between, mix } from '../rig/math.ts';
 import { EASY_ARM, STRAIGHT, mixArm, type Arm, type Bend, type Hold } from '../rig/pose.ts';
-import { LEG, type Gait } from './feet.ts';
+import { BODY, LEG, type Gait } from './feet.ts';
+import { TRAITS_DEFAULTS, type Traits } from './style.ts';
 
-/** What of him is a person's own: how much their hips tip and turn at each step, in a man's; how much further out their arms hang. */
-export type Manner = { hips: number; clear: number };
-export const MANNERS: Record<string, Manner> = { man: { hips: 1, clear: 0 }, woman: { hips: 1.35, clear: 2.5 } };
+/**
+ * What of him is a person's own: how much their hips tip and turn at each step; how much further out their arms hang; standing, how far apart their feet are (m, from their
+ * middle), how much they tip their hips over one leg, and how short of straight their legs stay (m); `motion`: whose recordings they go by (motion.ts).
+ */
+export type Manner = { hips: number; clear: number; apart: number; ease: number; bent: number; motion: Figure };
+/** How short of straight a knee bent so much keeps a leg, m. */
+export const shortBy = (degrees: number) => (BODY.thigh + BODY.shin) * (1 - Math.cos((degrees * RAD) / 2));
+/** How the man stands, as set by hand; and with what he is like (style.ts). */
+type Stand = Pick<Manner, 'clear' | 'apart' | 'bent'>;
+export const STAND_DEFAULTS: Stand = saved({ clear: 0, apart: 0.14, bent: shortBy(2) }, kept.stand);
+export const stoodAs = (s: Stand, { width, weight }: Traits): Stand => ({ clear: s.clear + 8 * (width - 1), apart: s.apart * width, bent: s.bent + shortBy(12) * Math.max(0, weight) });
+export const MANNERS: Record<string, Manner> = {
+  // (The owner's request, 2026-12-08: he moved as a woman does. He has a man's recordings, and stands on both legs, straight.)
+  man: { hips: 0.6, ...stoodAs(STAND_DEFAULTS, TRAITS_DEFAULTS), ease: 0.12, motion: 'man' },
+  woman: { hips: 1.35, clear: 2.5, apart: 0.105, ease: 1.35, bent: 0.004, motion: 'woman' },
+};
 
 const deg = (...v: [number, number, number]): Bend => [v[0] * RAD, v[1] * RAD, v[2] * RAD];
 const arm = (a: Partial<Record<keyof Arm, number>>): Arm => {
@@ -117,13 +134,15 @@ export function airFoot(rising: number, apart: number, leads: boolean): { ahead:
 
 /** Standing at ease: his weight `on` his left leg (1) or his right (-1), his hips out over it, his shoulders the other way. */
 export function easyHold(on: number, manner: Manner): Hold {
-  const k = manner.hips;
+  const k = manner.ease;
+  // (The man's as high as his legs reach from where his feet are: body.ts lowers them by as much as it takes.)
+  const eased = manner.motion === 'man' ? 0 : Math.min(0.007, manner.bent * 1.75) * Math.abs(on);
   const arms = ([0, 1] as const).map((s) => arm({ flex: s ? 1 : -2, out: 8 + manner.clear + (s ? -1 : 1) * on * 1.5, turn: 22, elbow: s ? 19 : 15, roll: 34, wrist: 7, fist: 27, up: -1, ahead: 3 })) as [Arm, Arm];
   return {
     ...STRAIGHT,
     aside: 0.036 * on * k,
-    up: LEG - 0.004 - 0.007 * Math.abs(on),
-    hips: deg(1.5, 5 * on, 4 * on * k),
+    up: LEG - manner.bent - eased,
+    hips: deg(1.5, 5 * on * Math.min(1, k), manner.motion === 'man' ? 0 : 4 * on * k),
     spine: deg(-1, -2 * on, -3 * on * k),
     chest: deg(1, -1 * on, -2 * on * k),
     upper: deg(2.5, -2 * on, -1.6 * on * k),

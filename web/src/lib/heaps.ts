@@ -13,7 +13,7 @@
 import { airThrough, type Air, type Convection } from './skyDecks.ts';
 
 /** The view the sprites are placed in: its width (px) and horizon's height, the scene's width, the projection's scales. */
-export type HeapView = { vw: number; horizon: number; width: number; across: number; up: number };
+export type HeapView = { vw: number; horizon: number; width: number; across: number; up: number; /** Seen the other way (glDecks.ts DeckFrame). */ behind?: boolean };
 
 /**
  * A sprite's numbers, as the shader takes them: its base's middle on the screen (px), its half width and height (px);
@@ -300,6 +300,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
   if (cv.share < 0.0005 || open < 0.004) return new Float32Array(0);
   const scale = view.vw * view.across;
   const [ox, oz] = offset;
+  const face = view.behind ? -1 : 1;
   const wind = Math.hypot(cv.wind[0], cv.wind[1]);
   const wx = wind > 0 ? cv.wind[0] / wind : 0;
   const wz = wind > 0 ? cv.wind[1] / wind : 0;
@@ -323,9 +324,9 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
     const width = built.width * (1 + (SPREAD[towerOf(c.own(2))] - 1) * towering);
     const dist = Math.hypot(x, cv.base, z);
     if (dist > c.reach) return;
-    const dx = x / dist;
+    const dx = (face * x) / dist;
     const dy = cv.base / dist;
-    const dz = z / dist;
+    const dz = (face * z) / dist;
     // Behind the view (the projection's far side).
     if (dz < -0.6) return;
     const X = dx / (1 + dz);
@@ -394,7 +395,7 @@ export function heapSprites(cv: Convection, offset: readonly [number, number], v
   for (const { n, cell, share: all } of heapFields(cv)) {
     // As far as a cloud still shows as a few pixels (and no farther than the far air lets anything through).
     const reach = Math.min(110, 20 + 22 * cell);
-    for (let j = Math.floor((oz - 0.35 * reach) / cell); j <= Math.ceil((oz + reach) / cell); j++)
+    for (let j = Math.floor((oz - (view.behind ? 1 : 0.35) * reach) / cell); j <= Math.ceil((oz + (view.behind ? 0.35 : 1) * reach) / cell); j++)
       for (let i = Math.floor((ox - reach) / cell); i <= Math.ceil((ox + reach) / cell); i++) {
         const own = (k: number) => cellHash(i, j, k + 4096 * (n - 1));
         const id = own(0);

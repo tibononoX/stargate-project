@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { saveDefaults } from './saveDefaults.ts';
 import { toolsApart } from './toolsApart.ts';
 
 // Port 5180 so it can run next to Questline's web dev servers (5173 and 5174).
@@ -12,7 +13,7 @@ const target = 'http://localhost:8000';
 const api = { target, changeOrigin: false };
 
 export default defineConfig({
-  plugins: [react(), toolsApart()],
+  plugins: [react(), toolsApart(), saveDefaults()],
   server: {
     port: 5180,
     strictPort: true,

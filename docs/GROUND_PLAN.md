@@ -1,0 +1,93 @@
+# The ground, redone (asked for by the owner, 2026-12-08)
+
+"A whole redo of the ground, to put it up to date with the graphics, sounds etc. We'll need new assets, more detail and coherence, generation driven
+procedurally by real data and a believable ground in our art style."
+
+**Not started.** The owner, 2026-12-08: "Go 3D, add it to the plan but don't start any work yet". Every phase waits for their OK, the first one too.
+
+**Tried in the free camera's trial** (the owner's request, 2026-12-08: "improve the ground a lot now, and the lighting, to make it on par with the 2d version"; `web/src/tuner/camera/`, one forest world in its summer, nothing of it
+in the game): `turf.ts` (what the ground is at each place, one answer for its pixels and its blades; grass bending in the wind and underfoot), `things.ts` (firs, trees, ferns, flowers, mushrooms, stones, logs, made by code, rougher
+far off), `light.ts` (the 2D land's light shared between the sun or a moon and the sky; stone and people shaded by the game's own rules, the sky's blue as low as the 2D shows it, the sun's glare in the air), shadows near and far, the clouds' drifting over the land. Phase 0 can start from it.
+
+## What was chosen (the owner, 2026-12-08)
+
+- **3D assets, made by our own code**, as the gate, the DHD and the characters are: lit and shadowed for real, walked round. Not flat drawings done again.
+- Driven by real data, in our art style: flat, crisp, one coherent look, never photographic.
+
+The rest of this plan is a proposal until they say so.
+
+## What is wrong today (looked at on twelve real worlds, clear weather, 2026-12-08)
+
+- One flat colour with bits scattered on it: its patches are the same small dashes on every world, whatever they are meant to be.
+- It is flat: `lib/puddles.ts` gives it hollows, but only the water knows. No sun on its slopes, nothing lies in them.
+- What stands on it doesn't belong to it: trees and boulders cast no shadow, beside a gate and a DHD that do.
+- A hard line where the near ground meets the land behind (tundra and volcanic worlds the worst).
+- A list by biome (`lib/mount.ts` `groundDetails`), not a consequence of the world; and the picture, the steps, the rain's sound, the puddles and the
+  prints each have their own idea of what is there (docs/GROUNDS.md, "What else the code knows of the ground").
+
+## The idea: one ground, in metres
+
+Pure and from the seed, the same for every player. Anything asks one question, "what is the ground at this point?", and gets one answer: its height and
+slope, what it is made of, how wet it is, what lies and grows there. The scene, the sound, the feet, the prints and the weather all read it.
+
+What a ground says of itself is docs/GROUNDS.md's last proposal: hardness, loose or whole, water, traces, grip, how it sounds, how it looks, where it belongs.
+
+### From what the world already is
+
+Nothing new is invented about a planet. Its bedrock, warmth, year, rain, wind, gravity, air, age and life are simulated already; the ground follows from them, by
+real soil science and geology. Each figure's source is written down in the code or here when its phase is done.
+
+| What | Follows from |
+|---|---|
+| Soil: its kind, depth, colour | bedrock, warmth, rain, age, life (iron red where it is hot and wet, pale where it is leached, dark where things rot slowly) |
+| Slopes | how steep loose sand, scree or earth can lie; frost, water and wind wearing them |
+| Stones | size and shape by rock and what broke them: slabs of slate, rounded granite, basalt columns, river pebbles, frost-shattered blocks |
+| Water's way | rain and relief: where it gathers, and so mud, moss, reeds, salt left behind |
+| Patterns | cracked mud, frost polygons, dune ripples across the wind, desert pavement, roots and litter under trees |
+| What grows, and where | light, water and soil at each spot; only where life is possible (the owner's rule) |
+
+## The phases
+
+0. **The sample: a forest clearing**, whole (relief, materials, 3D assets, light, shadows), on a page of its own on the hub, beside today's. The owner judges the
+   style there. No world changes before that.
+1. **The model**: relief, materials, water's way, what lies and grows where; a map view to check it on many worlds at once. Tests: the same for everyone, believable
+   limits (no slope steeper than its material holds, no moss on a dry world).
+2. **The surface**: the ground as a mesh in the scene's own perspective (`lib/character/ground.ts`), each material in a few flat tones with its own pattern; its relief lit by
+   the suns, the moons, the aurora, the gate and **the lava** (which lights nothing round it today); joined to the land behind without a line.
+3. **The assets**: stones by rock, logs, stumps, roots, litter, grasses, ferns, shrubs, the alien worlds' own; each grown or broken from a seed, so that no two are the same;
+   nearer ones in more detail; their shadows under every sun and moon. Then the trees round the gate.
+4. **The weather on it**: puddles, floods, snow, ice, hail, wet and dust on the same relief, snow gathering on and behind things; plants bending in the wind as now.
+5. **The sound and the feet**: steps, rain, hail and wind by what is really there, patch by patch, through the place as every sound is; feet on the slopes, prints as deep as the ground is
+   soft; the missing grounds made (GROUNDS.md: needles, peat, lava crust, sinter, shells, wood).
+6. **Every biome**, a few at a time, each in all its looks and seasons, shown to the owner first; then the caves and the sea's floor.
+
+## Never a downgrade (the owner, 2026-12-08)
+
+"We'll need to make sure it won't be a downgrade, current weather features should work or be reworked to match the new ground." A biome only gets the new ground once
+everything below works on it, as well as today or better, compared side by side on the same worlds at the same moments (a page of the hub). Until then it keeps today's.
+
+- **Rain**: drops, splashes, spray, the wet ground darker and glossy, drying by the sun, the wind and the air.
+- **Standing water**: puddles filling from the lowest hollows, their rings under the rain, a mirror in a dead calm, ruffled by the wind, blown away by a hurricane, soaking away by what the ground is; floods.
+- **Cold**: puddles freezing from their shores in, snow settling, piling on things and melting by the heat it gets, hail lying, a spring thaw's last patches.
+- **Wind**: gusts crossing the view as fronts, every plant bending by its own build, dust, sand, ash and debris blown past, heard where they are seen.
+- **Light**: the low sun's colours, the clouds' shadows, lightning, aurorae, eclipses, the gate's light and its waves, lit chevrons, fireflies and plants that glow.
+- **The land's own**: hot springs, geysers, smoke, lava channels and lakes, the beach and its waves, caves, the sea's floor, seasons turning one into the next.
+- **The rest**: the character's prints, dust and splashes, what it bumps into, the gate's shadow, the sounds of each ground, the weather by hand in the viewer.
+
+## What must hold
+
+- A world keeps its biome, its seed, its gate, its platform and its DHD's place; its stones and plants move.
+- The owner's rules: believable, varied by seed; flat, crisp, never photographic, never marbled; no flat ovals, no repeated balls, no ruled flat bottoms, nothing standing on something else;
+  no buildings or ruins (the civilisation layer's); no light that comes from nowhere; a biome shown in one season is shown in all of them.
+- The way from the gate and to the DHD stays clear, and what the character bumps into is what one sees.
+- WebGL only, no new dependency, our own models (never copied or measured from anyone's). Players without the graphics card keep today's ground, as they keep the old gate.
+- **Its cost is measured at every phase** on the bench, against today's ground, on the owner's machine and a small screen; the limit is set with the owner at the sample. Built in a worker, so that
+  arriving on a world never freezes the page.
+
+## Not settled
+
+- **Leaving the gate, one day** (the owner's plans, 2026-12-08, undecided: walking further, planets of several biomes at real latitudes and longitudes). Proposed, whatever is chosen: the ground is worked out from a
+  place on the globe (latitude, longitude, then metres east and north), the gate being one such place, never from the screen.
+- How far the new ground goes: proposed, from the viewer to where the first range begins (some 60 m), the land behind kept as it is.
+- The trees round the gate: in phase 3, or a step of their own.
+- What an older phone gets: fewer things, or today's ground.

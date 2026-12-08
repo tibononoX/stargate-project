@@ -106,6 +106,13 @@ export function LegalPage() {
             Capture Database, created with funding from NSF EIA-0196217, and free for all uses. Some of its walks and
             runs were put on the characters&apos; own skeleton. The characters themselves are the website&apos;s own.
           </p>
+          <p>
+            The man&apos;s walks and runs are from the{' '}
+            <External href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data">Open Motion Project</External>{' '}
+            by ACCAD, The Ohio State University (Male 2), used under the{' '}
+            <External href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0 Unported licence</External>.
+            They were changed: put on his own skeleton, adjusted to fit him, and some of their strides made to repeat.
+          </p>
           <h3>The text font</h3>
           <p>
             The website&apos;s text is set in <External href="https://github.com/googlefonts/Exo-2.0">Exo 2</External>,

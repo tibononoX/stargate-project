@@ -86,7 +86,7 @@ const MAN: Look = {
   shoulder: 0.187,
   trunk: [[0.83, 0.188, 0.118, 0.137, 2.25], [0.87, 0.189, 0.118, 0.138, 2.25], [0.93, 0.186, 0.117, 0.133, 2.25], [1, 0.172, 0.116, 0.117, 2.25], [1.07, 0.16, 0.115, 0.105, 2.25], [1.14, 0.159, 0.117, 0.105, 2.3], [1.22, 0.166, 0.124, 0.115, 2.4], [1.3, 0.173, 0.129, 0.124, 2.4], [1.37, 0.172, 0.125, 0.127, 2.3], [1.43, 0.152, 0.104, 0.119, 2.15], [1.47, 0.12, 0.082, 0.104, 2], [1.505, 0.086, 0.066, 0.084, 2], [1.54, 0.062, 0.054, 0.066, 2]],
   sleeve: [[1.45, 0.048, 0.052, 0.054], [1.4, 0.06, 0.061, 0.063], [1.34, 0.061, 0.06, 0.062], [1.26, 0.057, 0.058, 0.057], [1.18, 0.052, 0.052, 0.055], [1.12, 0.053, 0.051, 0.054], [1.06, 0.053, 0.051, 0.05], [0.98, 0.046, 0.046, 0.045], [0.925, 0.041, 0.043, 0.042], [0.89, 0.042, 0.044, 0.043]],
-  leg: [[0.96, 0.1, 0.103, 0.118], [0.88, 0.104, 0.106, 0.117], [0.8, 0.1, 0.104, 0.106], [0.7, 0.09, 0.096, 0.093], [0.6, 0.077, 0.083, 0.079], [0.53, 0.07, 0.077, 0.069], [0.46, 0.066, 0.067, 0.073], [0.38, 0.069, 0.062, 0.083], [0.3, 0.063, 0.057, 0.076], [0.245, 0.062, 0.062, 0.07], [0.21, 0.06, 0.062, 0.064], [0.185, 0.047, 0.05, 0.052]],
+  leg: [[0.96, 0.1, 0.103, 0.118], [0.88, 0.104, 0.106, 0.117], [0.8, 0.1, 0.104, 0.106], [0.7, 0.09, 0.096, 0.093], [0.6, 0.077, 0.083, 0.079], [0.53, 0.07, 0.077, 0.069], [0.46, 0.066, 0.067, 0.073], [0.38, 0.069, 0.062, 0.083], [0.3, 0.063, 0.057, 0.076], [0.262, 0.061, 0.06, 0.073], [0.225, 0.06, 0.061, 0.076], [0.198, 0.05, 0.05, 0.068]],
   neck: 1,
   mass: 1,
   hand: 1,
@@ -101,7 +101,7 @@ const WOMAN: Look = {
   shoulder: 0.168,
   trunk: [[0.83, 0.201, 0.117, 0.15, 2.2], [0.87, 0.203, 0.117, 0.151, 2.2], [0.93, 0.195, 0.114, 0.142, 2.2], [1, 0.171, 0.108, 0.12, 2.2], [1.07, 0.149, 0.103, 0.1, 2.2], [1.13, 0.142, 0.104, 0.094, 2.2], [1.2, 0.146, 0.114, 0.1, 2.2], [1.265, 0.153, 0.133, 0.107, 2.2], [1.31, 0.156, 0.137, 0.111, 2.2], [1.36, 0.155, 0.12, 0.113, 2.2], [1.42, 0.14, 0.095, 0.108, 2.1], [1.46, 0.112, 0.076, 0.095, 2], [1.5, 0.077, 0.06, 0.075, 2], [1.54, 0.052, 0.047, 0.056, 2]],
   sleeve: [[1.45, 0.041, 0.045, 0.047], [1.4, 0.051, 0.052, 0.054], [1.34, 0.052, 0.051, 0.053], [1.26, 0.049, 0.05, 0.049], [1.18, 0.045, 0.045, 0.048], [1.12, 0.046, 0.044, 0.047], [1.06, 0.046, 0.044, 0.043], [0.98, 0.041, 0.041, 0.04], [0.925, 0.037, 0.039, 0.038], [0.89, 0.038, 0.04, 0.039]],
-  leg: [[0.96, 0.108, 0.101, 0.126], [0.88, 0.111, 0.104, 0.124], [0.8, 0.105, 0.102, 0.111], [0.7, 0.092, 0.094, 0.094], [0.6, 0.077, 0.08, 0.078], [0.53, 0.068, 0.074, 0.067], [0.46, 0.064, 0.064, 0.071], [0.38, 0.067, 0.059, 0.081], [0.3, 0.06, 0.054, 0.072], [0.245, 0.06, 0.059, 0.066], [0.21, 0.057, 0.059, 0.061], [0.185, 0.044, 0.047, 0.049]],
+  leg: [[0.96, 0.108, 0.101, 0.126], [0.88, 0.111, 0.104, 0.124], [0.8, 0.105, 0.102, 0.111], [0.7, 0.092, 0.094, 0.094], [0.6, 0.077, 0.08, 0.078], [0.53, 0.068, 0.074, 0.067], [0.46, 0.064, 0.064, 0.071], [0.38, 0.067, 0.059, 0.081], [0.3, 0.06, 0.054, 0.072], [0.262, 0.059, 0.058, 0.071], [0.225, 0.058, 0.06, 0.075], [0.198, 0.049, 0.049, 0.067]],
   neck: 0.88,
   mass: 0.84,
   hand: 0.96,
@@ -340,9 +340,9 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
       fold([kx - 0.055, ky - 0.1, 0.02], [kx + 0.03, ky - 0.15, 0.055], 0.02, 0.008, [0, -0.01, 0.01]),
       fold([kx + 0.065, 0.36, -0.01], [kx - 0.02, 0.3, 0.06], 0.024, 0.01),
       // Bloused over the boots.
-      fold([kx - 0.06, 0.28, 0.02], [kx + 0.055, 0.25, 0.04], 0.02, 0.014, [0, -0.014, 0.025]),
-      fold([kx - 0.05, 0.27, -0.05], [kx + 0.06, 0.25, -0.045], 0.022, 0.013, [0, -0.012, -0.02]),
-      fold([kx - 0.06, 0.225, 0.02], [kx + 0.06, 0.215, 0.03], 0.018, 0.011, [0, -0.006, 0.03]),
+      fold([kx - 0.06, 0.293, 0.02], [kx + 0.055, 0.265, 0.04], 0.02, 0.014, [0, -0.014, 0.025]),
+      fold([kx - 0.05, 0.285, -0.05], [kx + 0.06, 0.265, -0.045], 0.022, 0.013, [0, -0.012, -0.02]),
+      fold([kx - 0.06, 0.24, 0.02], [kx + 0.06, 0.232, 0.03], 0.018, 0.011, [0, -0.006, 0.03]),
       // Drawn from the crotch.
       fold([0.02, 0.82, 0.08], [0.15, 0.9, 0.085], 0.026, 0.011, [0, -0.014, 0.01]),
       fold([0.015, 0.77, 0.065], [0.12, 0.83, 0.09], 0.026, 0.01, [0, -0.012, 0.01]),
@@ -355,7 +355,7 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
   const seat = loft(([[0.82, 0.13, 0.09, 0.1], [0.86, 0.168, 0.11, 0.128], [0.93, 0.172, 0.112, 0.126], [1.01, 0.162, 0.108, 0.112]] as const).map(([y, s, a, b]): Section => [y, s * hipsWide, a, b * hipsDeep, 2.2]), 0.02);
   const trousers = melt(0.03, seat, both(pushed(leg(trouserLeg), legFolds)));
   solid.push(trousers);
-  part('trousers', [shell(trousers, [-0.26, 0.17, -0.2], [0.26, 0.99, 0.18], 0.0115, 0.33, (p) => (p[1] < 0.27 ? 8 : 1))], { bones: trousered, gloss: CLOTH, paint: plain(C.trousers) });
+  part('trousers', [shell(trousers, [-0.26, 0.15, -0.2], [0.26, 0.99, 0.18], 0.0115, 0.33, (p) => (p[1] < 0.285 ? 8 : 1))], { bones: trousered, gloss: CLOTH, paint: plain(C.trousers) });
   // Cargo pockets, with their flaps, on the outside of each thigh.
   const pocketAt = legged([hip[0] + along(look.leg, 0.67, 1) + 0.004, 0.675, 0.004]);
   const pocketTilt = turnZ(LEG_OUT + 6 * RAD);
@@ -367,44 +367,56 @@ export function sculpt(look: Look, fine = 1): { parts: Part[]; joints: Joints; e
 
   const [ax, , az] = made.Foot;
   const w = look.foot;
-  /** A boot's outline about the ankle, `z` ahead (30 cm long): half as wide as this, as high as that, its middle this far in. */
+  // As combat boots are: the outline from the side read off the owner's photograph (2026-12-08), in shares of its length. A low toe box, hardly rising; the instep curving up from it; a shaft a
+  // third as deep as the boot is long, over its back half; the heel round behind it, in quickly over that, then straight up. The sole thin under the toes, thicker at the heel, a block of its own.
+  /** A boot's outline about the ankle, `z` ahead (31 cm long): half as wide as this, as high as that, its middle this far in. */
+  const BACK = -0.079;
   const LONG = 0.955;
-  const wide = (z: number) => along([[-0.078, 0.012], [-0.068, 0.027], [-0.045, 0.034], [0, 0.034], [0.05, 0.036], [0.1, 0.044], [0.145, 0.047], [0.18, 0.043], [0.205, 0.033], [0.222, 0.018], [0.228, 0.008]], z, 1);
-  const high = (z: number) => along([[-0.08, 0.1], [-0.05, 0.13], [0, 0.135], [0.04, 0.12], [0.08, 0.096], [0.12, 0.078], [0.16, 0.068], [0.2, 0.057], [0.228, 0.038]], z, 1);
+  const wide = (z: number) => along([[BACK, 0.015], [-0.072, 0.025], [-0.06, 0.031], [-0.042, 0.034], [0, 0.034], [0.05, 0.036], [0.1, 0.043], [0.145, 0.047], [0.18, 0.045], [0.205, 0.038], [0.22, 0.027], [0.23, 0.013]], z, 1);
+  const high = (z: number) => along([[BACK, 0.045], [-0.068, 0.065], [-0.05, 0.085], [0, 0.13], [0.03, 0.155], [0.045, 0.151], [0.055, 0.14], [0.07, 0.124], [0.086, 0.111], [0.109, 0.094], [0.135, 0.079], [0.161, 0.0705], [0.184, 0.0695], [0.2, 0.0675], [0.213, 0.063], [0.223, 0.056], [0.23, 0.046]], z, 1);
   const inward = (z: number) => along([[-0.08, 0], [0.05, 0.001], [0.14, 0.003], [0.23, -0.008]], z, 1);
   const vamp: Field = (x, y, z) => {
-    const zz = clamp((z - az) / LONG, -0.078, 0.228);
+    const zz = clamp((z - az) / LONG, BACK, 0.23);
     const r = wide(zz) * w;
     const h = high(zz);
     const dx = Math.abs(x - ax - inward(zz)) / r;
-    const dy = y > 0.03 ? (y - 0.03) / (h - 0.03) : 0;
-    return Math.max(((dx ** 2.4 + dy ** 2.4) ** (1 / 2.4) - 1) * Math.min(r, h - 0.02) * 0.8, z - az - 0.228 * LONG, az - 0.078 * LONG - z);
+    const dy = y > 0.026 ? (y - 0.026) / (h - 0.026) : 0;
+    return Math.max(((dx ** 2.5 + dy ** 2.5) ** (1 / 2.5) - 1) * Math.min(r, h - 0.02) * 0.8, z - az - 0.23 * LONG, az + BACK * LONG - z);
   };
-  const shaft = loft([[0.06, 0.036 * w, 0.044, 0.056, 2, ax, az - 0.006], [0.1, 0.037 * w, 0.048, 0.056, 2, ax, az - 0.006], [0.15, 0.04 * w, 0.046, 0.052, 2, ax - 0.001, az - 0.004], [0.2, 0.046 * w, 0.048, 0.056, 2, ax - 0.004, az - 0.003], [0.25, 0.05 * w, 0.051, 0.06, 2, ax - 0.008, az - 0.003]], 0.006);
-  const boot = both(melt(0.03, vamp, shaft));
+  const shaft = loft(([[0.025, 0.031, 0.04, 0.073], [0.046, 0.034, 0.042, 0.077], [0.06, 0.035, 0.043, 0.0765], [0.075, 0.0355, 0.044, 0.0735], [0.09, 0.0355, 0.044, 0.068], [0.105, 0.036, 0.044, 0.0635], [0.125, 0.037, 0.043, 0.0605], [0.155, 0.039, 0.041, 0.061], [0.185, 0.042, 0.04, 0.0645], [0.215, 0.042, 0.038, 0.063]] as const).map(([y, side, ahead, behind]): Section => [y, side * w, ahead, behind, 2.15, ax - Math.max(0, y - 0.13) * 0.04, az]), 0.005);
+  const boot = both(melt(0.01, vamp, shaft));
   solid.push(boot);
-  part('boots', [shell(less(0.002, boot, half([0, 0.026, 0], [0, 1, 0])), [-0.22, 0.015, -0.1], [0.22, 0.26, 0.25], 0.0075, 0.22)], { bones: booted, gloss: LEATHER, paint: (p) => ({ a: C.boot, b: C.toeCap, edge: (az + 0.157 - p[2] - (left(p)[0] - ax) ** 2 * 6) / 0.03 }) });
-  // Laces up the front, over their tongue.
-  const front = (y: number) => {
-    let z = az + 0.14;
-    while (z > az && boot(ax, y, z) > 0) z -= 0.0008;
-    return z;
+  part('boots', [shell(less(0.002, boot, half([0, 0.022, 0], [0, 1, 0])), [-0.22, 0.012, -0.13], [0.22, 0.225, 0.25], 0.0062, 0.2)], { bones: booted, gloss: LEATHER, paint: (p) => ({ a: C.boot, b: C.toeCap, edge: (az + 0.157 - p[2] - (left(p)[0] - ax) ** 2 * 6) / 0.03 }) });
+  // Laces from the toe box up the front, over their tongue.
+  const laid = (from: V3, way: V3): V3 => {
+    let p = from;
+    for (let i = 0; i < 400 && boot(p[0], p[1], p[2]) > 0; i++) p = add(p, way, 0.0007);
+    return p;
   };
-  for (let i = 0; i < 6; i++) {
-    const y = 0.098 + i * 0.021;
-    const back = Math.atan2(front(y - 0.01) - front(y + 0.01), 0.02);
-    const s = block([ax, y, front(y) + 0.0005], [0.017, 0.0042, 0.004], 0.002, times(turnX(-back), turnZ(i % 2 ? 0.16 : -0.16)));
-    for (const one of [s, flipped(s)]) part('boots', [one], { bones: booted, gloss: CLOTH, paint: plain(C.lace) });
-  }
-  const sole = both((x, y, z) => {
-    const zz = clamp((z - az) / LONG, -0.078, 0.228);
-    const side = Math.abs(x - ax - inward(zz)) - (wide(zz) + 0.0045) * w;
-    const end = Math.max(z - az - 0.232 * LONG, az - 0.083 * LONG - z);
-    // A heel, then an arch, then the toes rising a little.
-    const under = (z - az > -0.012 && z - az < 0.05 ? 0.011 * ease(Math.min(z - az + 0.012, 0.05 - z + az) / 0.012) : 0) + 0.012 * ease((z - az - 0.17) / 0.07);
-    return furthest(0.006, side, end, y - 0.031, under - y);
+  // (Each on the line from over the instep towards the ankle's middle.)
+  const laces = Array.from({ length: 9 }, (_, i) => {
+    const t = (24 + i * 8.6) * RAD;
+    const out: V3 = [0, Math.sin(t), Math.cos(t)];
+    const inner: V3 = [ax, 0.075 + i * 0.0075, az + 0.045 - i * 0.004];
+    return laid(add(inner, out, 0.16), [0, -out[1], -out[2]]);
   });
-  part('boots', [shell(sole, [-0.22, -0.01, -0.1], [0.22, 0.04, 0.25], 0.0075)], { bones: booted, gloss: CLOTH, paint: plain(C.sole) });
+  laces.forEach((at, i) => {
+    const [low, up] = [laces[Math.max(0, i - 1)]!, laces[Math.min(laces.length - 1, i + 1)]!];
+    const back = Math.atan2(low[2] - up[2], up[1] - low[1]);
+    const one = block(at, [0.0155, 0.0032, 0.0035], 0.0015, times(turnX(-back), turnZ(i % 2 ? 0.16 : -0.16)));
+    for (const s of [one, flipped(one)]) part('boots', [s], { bones: booted, gloss: CLOTH, paint: plain(C.lace) });
+  });
+  const sole = both((x, y, z) => {
+    const zz = clamp((z - az) / LONG, BACK, 0.23);
+    const d = z - az;
+    const side = Math.abs(x - ax - inward(zz)) - (wide(zz) + 0.0045) * w;
+    const end = Math.max(d - 0.235 * LONG, (BACK - 0.003) * LONG - d);
+    // Its top: up from the toes to the heel. Under it: the heel's block, rounded behind; an arch; the toes rising.
+    const top = along([[-0.09, 0.043], [-0.04, 0.042], [0, 0.036], [0.05, 0.029], [0.12, 0.026], [0.18, 0.027], [0.225, 0.03]], d, 1);
+    const under = along([[-0.084, 0.007], [-0.07, 0.001], [-0.063, 0], [-0.018, 0], [-0.012, 0.009], [0.012, 0.011], [0.05, 0.001], [0.06, 0], [0.15, 0], [0.185, 0.003], [0.21, 0.009], [0.225, 0.015]], d, 1);
+    return furthest(0.004, side, end, (y - top) * 0.95, (under - y) * 0.85);
+  });
+  part('boots', [shell(sole, [-0.22, -0.01, -0.13], [0.22, 0.054, 0.25], 0.0062, 0.4)], { bones: booted, gloss: CLOTH, paint: plain(C.sole) });
 
   // ---------------------------------------------------------------------------------------- hands
 

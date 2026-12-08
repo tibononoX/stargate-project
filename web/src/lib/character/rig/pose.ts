@@ -71,7 +71,7 @@ export const bent = ([forward, left, roll]: Bend): Quat => times(times(turnY(lef
 /** A limb of two bones from its root to where its end should be (as near as it reaches), its middle joint towards `pole`; `back`: an elbow, which folds the other way from a knee. */
 export function limb(root: V3, end: V3, a: number, b: number, pole: V3, back: boolean): { upper: Quat; lower: Quat; end: V3 } {
   const line = sub(end, root);
-  const d = clamp(length(line), Math.abs(a - b) + 0.02, a + b - 0.0005);
+  const d = clamp(length(line), Math.abs(a - b) + 0.02, a + b - 0.0001);
   const down = unit(line);
   let front = across(pole, down);
   // (A pole along the limb says nothing: any way across will do.)

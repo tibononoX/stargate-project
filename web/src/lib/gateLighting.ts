@@ -1,6 +1,9 @@
 // How strongly the gate's lights show on the world round it and on the gate itself (the owner's request, 2026-12-08): each a share of what
 // its lamps give (lib/gateShine.ts). The game's numbers are LIGHTING_DEFAULTS, the owner's; the scene viewer's "Gate light" sliders
-// (src/viewer/GateLightControls.tsx) change them live, for the page they are on alone, and copy out those to keep here.
+// (src/viewer/GateLightControls.tsx) change them live, for the page they are on alone, and save them as the game's (src/defaults).
+
+import kept from '../defaults/gateLight.ts';
+import { saved } from './saved.ts';
 
 export type GateLighting = {
   /** On the land, the ramp, the DHD, the characters. */
@@ -20,7 +23,7 @@ export type GateLighting = {
   bloom: number;
 };
 
-export const LIGHTING_DEFAULTS: GateLighting = { worldHorizon: 1, worldKawoosh: 1, worldChevrons: 1, waves: 1, selfHorizon: 1, selfKawoosh: 1, selfChevrons: 0.35, reach: 1, glass: 1, bloom: 1 };
+export const LIGHTING_DEFAULTS: GateLighting = saved({ worldHorizon: 1, worldKawoosh: 1, worldChevrons: 1, waves: 1, selfHorizon: 1, selfKawoosh: 1, selfChevrons: 0.35, reach: 1, glass: 1, bloom: 1 }, kept);
 
 /** The sliders, in their groups: each from nothing to `max`. */
 export const LIGHTING_SLIDERS: readonly { title: string; sliders: readonly { key: keyof GateLighting; label: string; max: number }[] }[] = [

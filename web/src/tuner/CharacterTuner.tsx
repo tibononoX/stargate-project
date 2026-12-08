@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../app.css';
 import { SceneStage } from '../features/SceneStage.tsx';
 import { RECORDED } from '../lib/character/anim/body.ts';
+import { SaveDefaults } from '../features/SaveDefaults.tsx';
 import { CLOCK, G, MOVES, MOVES_DEFAULTS, type Moves } from '../lib/character/moves.ts';
 import { useStore } from '../lib/store.ts';
 import { timeAt } from '../viewer/conditions.ts';
@@ -178,6 +179,7 @@ export function CharacterTuner() {
           <button type="button" onClick={() => void copy()}>
             Copy settings
           </button>
+          <SaveDefaults editors={() => ({ moves })} onSaved={() => (Object.assign(MOVES_DEFAULTS, moves), setMoves({ ...moves }))} />
           <button type="button" onClick={() => setMoves({ ...MOVES_DEFAULTS })}>
             Reset all
           </button>

@@ -6,7 +6,7 @@ import { sayCue, type SurfaceKind } from '../../lib/character/cues.ts';
 import { underfoot } from '../../lib/ambience/foley.ts';
 import type { Conditions } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
-import type { Mix } from './mix.ts';
+import type { Mix } from '../../lib/ambience/mix.ts';
 import { MATERIAL_NAMES } from './names.ts';
 import { Choices, Slider, dB, whenHeard } from './parts.tsx';
 import { GROUNDS, ONCE, PACES, onceOf, stepOf, type Once, type Pace, type Timed, type Who } from './walks.ts';

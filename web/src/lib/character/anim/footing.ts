@@ -2,7 +2,7 @@
 // ground stays there, it is what moves him). Whatever says where his feet should be (a recording, his gait, a climb), each is
 // either down, and the part of its sole that touches the ground does not move, rolling from its heel to its ball to its
 // toes; or in the air, clear of the ground. One too far from where it should be steps there. Pure; m in the world.
-import { RAD, about, add, blend, clamp, cross, facing, length, sub, times, turn, turnX, turnY, undo, unit, type Quat, type V3 } from '../rig/math.ts';
+import { RAD, about, add, blend, clamp, cross, dot, facing, length, sub, times, turn, turnX, turnY, undo, unit, type Quat, type V3 } from '../rig/math.ts';
 import type { Model } from '../rig/model.ts';
 import { sided } from '../rig/skeleton.ts';
 import { BODY } from './feet.ts';
@@ -24,7 +24,7 @@ export type Footing = {
   since: number;
 };
 /** Where a foot should be: its ankle, how it and its toes are turned, how fast its ankle goes; whether it is down, and how long until it is, s (none: it is clear of the ground by itself); `bends`: its toes bend with the ground, not as said; `slack`: how much further its heel can come up, radians. */
-export type FootTo = { ankle: V3; foot: Quat; toes: Quat; goes: V3; down: boolean; until?: number; bends?: boolean; slack?: number };
+export type FootTo = { ankle: V3; foot: Quat; toes: Quat; goes: V3; down: boolean; until?: number; bends?: boolean; slack?: number; /** The way up from the ground there: a slope leans it. */ up?: V3; /** He stands: one that came down further off than this, m, steps there now, and right there. */ strict?: number };
 
 /** A foot on the ground further than this from where it should be, m, steps there. */
 const FAR = 0.24;
@@ -49,17 +49,20 @@ const BENDS = 48 * RAD;
 const ANKLE = { down: -36 * RAD, up: 24 * RAD, out: 16 * RAD };
 /** A number held between two, gently at its ends. */
 const within = (v: number, lo: number, hi: number, soft = 6 * RAD) => (v > hi ? hi + soft * (1 - Math.exp(-(v - hi) / soft)) : v < lo ? lo - soft * (1 - Math.exp(-(lo - v) / soft)) : v);
-/** A foot as an ankle can hold it under a shin, its sole level from side to side. */
-export function ankled(shin: Quat, foot: Quat): Quat {
+/** A foot as an ankle can hold it under a shin, its sole along the ground (`ground`: the way up from it) from side to side. */
+export function ankled(shin: Quat, foot: Quat, ground: V3 = [0, 1, 0]): Quat {
   const ahead = turn(undo(shin), turn(foot, [0, 0, 1]));
-  const up = within(Math.asin(clamp(ahead[1], -1, 1)), ANKLE.down, ANKLE.up);
+  // (Up a slope it gives further, his weight on it: his heel stays down.)
+  const z0 = turn(shin, [0, 0, 1]);
+  const rises = Math.max(0, -(z0[0] * ground[0] + z0[2] * ground[2]));
+  const up = within(Math.asin(clamp(ahead[1], -1, 1)), ANKLE.down, ANKLE.up + Math.min(14 * RAD, rises * 0.8));
   const out = within(Math.abs(ahead[1]) > 0.97 ? 0 : Math.atan2(ahead[0], ahead[2]), -ANKLE.out, ANKLE.out);
   const held = times(shin, times(turnY(out), turnX(-up)));
   // (Not with its heel up behind him: there it is as the shin has it.)
-  const level = clamp((turn(held, [0, 1, 0])[1] - 0.45) / 0.35, 0, 1);
+  const level = clamp((dot(turn(held, [0, 1, 0]), ground) - 0.45) / 0.35, 0, 1);
   if (level === 0) return held;
   const z = turn(held, [0, 0, 1]);
-  const side = unit(cross([0, 1, 0], z));
+  const side = unit(cross(ground, z));
   return blend(held, facing(side, cross(z, side), z), level);
 }
 
@@ -89,7 +92,7 @@ export function stepped(was: Footing | null, shown: { ankle: V3; goes: V3 }, to:
   let bend = was?.bend ?? 0;
   const toesOf = (): Quat => {
     if (!to.bends) return to.toes;
-    const down = -Math.asin(clamp(turn(foot, [0, 0, 1])[1], -1, 1));
+    const down = -Math.asin(clamp(dot(turn(foot, [0, 0, 1]), to.up ?? [0, 1, 0]), -1, 1));
     const flat = now?.down ? clamp(down, 0, BENDS) : 0.12;
     bend = (was?.bend ?? 0) + (flat - (was?.bend ?? 0)) * (1 - Math.exp(-(now?.down ? 40 : 12) * dt));
     return times(foot, turnX(-bend));
@@ -138,7 +141,7 @@ export function stepped(was: Footing | null, shown: { ankle: V3; goes: V3 }, to:
       }
     }
     const strained = length(sub(hip, ankle)) - leg;
-    if (Math.hypot(ankle[0] - to.ankle[0], ankle[2] - to.ankle[2]) < (needed ? 2 : 1) * FAR * k && strained < 0.01 * k) return { footing: { ...now, part, x, z, bend, raised, since: now.since + dt }, ankle, foot, toes };
+    if (Math.hypot(ankle[0] - to.ankle[0], ankle[2] - to.ankle[2]) < (needed ? 2 : 1) * (to.strict ?? FAR) * k && strained < 0.01 * k) return { footing: { ...now, part, x, z, bend, raised, since: now.since + dt }, ankle, foot, toes };
     shown = { ankle, goes: [0, 0, 0] };
   }
   // In the air: off the ground from where it was, or on its way.
@@ -157,7 +160,7 @@ export function stepped(was: Footing | null, shown: { ankle: V3; goes: V3 }, to:
   const far = Math.hypot(off[0], off[2]);
   // (Lifted the further it still has to go; clear of the ground but just after it left and just before it lands.)
   // It lands where it should, or near there if that takes long: he needs it.
-  const near = (since > LATE ? 0.19 : 0.05) * k;
+  const near = (to.strict !== undefined ? 0.02 : since > LATE ? 0.19 : 0.05) * k;
   const lift = Math.min(0.07 * k, 0.45 * Math.max(0, far - near + 0.01 * k)) * Math.min(1, (since + dt) / 0.05);
   const clear = Math.max(to.down ? lift : 0, to.until === undefined ? 0 : CLEAR * k * clamp((since + dt) / 0.05, 0, 1) * clamp(to.until / 0.07, 0, 1));
   let ankle: V3 = add(to.ankle, off);

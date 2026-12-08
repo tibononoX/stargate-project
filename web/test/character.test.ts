@@ -570,12 +570,12 @@ describe('what the player asks', () => {
     expect(['KeyE', 'ControlLeft', 'ArrowUp', 'toString'].some(isHis)).toBe(false);
   });
 
-  it('takes a stick by its tilt, none near its middle, and the cross and the right trigger', () => {
+  it('takes a stick by its tilt, none near its middle, and the cross, and sprints as it is pressed', () => {
     expect(fromPad(pad([0.1, -0.1]))).toEqual(STILL);
     const half = fromPad(pad([0.56, 0]));
     expect(half.x).toBeGreaterThan(0.4);
     expect(half.x).toBeLessThan(0.6);
-    const full = fromPad(pad([0.75, 0.75], { 7: 1 }));
+    const full = fromPad(pad([0.75, 0.75], { 10: 1 }));
     expect(Math.hypot(full.x, full.z)).toBeCloseTo(1, 6);
     expect([half.pace, full.pace]).toEqual(['run', 'sprint']);
     expect(fromPad(pad([0, 0], { 12: 1 }))).toEqual(go(0, -1, true));

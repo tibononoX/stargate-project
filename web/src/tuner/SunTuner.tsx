@@ -3,6 +3,7 @@
 // browser and can be copied out, to become SHIMMER_DEFAULTS.
 import { useEffect, useRef, useState } from 'react';
 import { onBeat } from '../lib/frameClock.ts';
+import { SaveDefaults } from '../features/SaveDefaults.tsx';
 import { SHIMMER_DEFAULTS, SHIMMER_GROUPS, SHIMMER_SLIDERS, sunFlattening, sunGrain, sunOutline, sunShimmer, type ShimmerParams } from '../lib/sunShimmer.ts';
 
 const STORE = 'stargate-sun-tuner';
@@ -178,6 +179,7 @@ export function SunTuner() {
           <button type="button" onClick={() => void copy()}>
             Copy settings
           </button>
+          <SaveDefaults editors={() => ({ sun: params })} onSaved={() => (Object.assign(SHIMMER_DEFAULTS, params), setParams({ ...params }))} />
           <button type="button" onClick={() => setParams(SHIMMER_DEFAULTS)}>
             Reset all
           </button>

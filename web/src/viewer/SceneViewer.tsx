@@ -477,7 +477,7 @@ export function SceneViewer() {
           id="viewer:gatelight"
           title="Gate light"
           changed={!!lightingLines(s.lighting ?? {})}
-          tip="How strongly the event horizon, the kawoosh and the lit chevrons light the world and the gate itself; 100 % is what their lamps give. Open the gate or light its chevrons above, and go to a night hour to see it best. It only changes this viewer: Copy changes writes the numbers out, to be made the game's."
+          tip="How strongly the event horizon, the kawoosh and the lit chevrons light the world and the gate itself; 100 % is what their lamps give. Open the gate or light its chevrons above, and go to a night hour to see it best. It only changes this viewer, until saved as new defaults, which can be done where the game is made; elsewhere, Copy changes writes the numbers out."
         >
           <GateLightControls lighting={s.lighting ?? {}} onChange={(lighting) => set({ lighting })} />
         </Group>

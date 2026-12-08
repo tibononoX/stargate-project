@@ -216,8 +216,8 @@ function ExperimentalSettings() {
         rail to vault it. While you hold on to the rail from outside, go sideways along it, towards it or jump to climb over,
         crouch or go back to let go.
         <br />
-        Controller: the left stick to run (tilt it less to go slower), the left bumper to walk or run, the right trigger to
-        sprint, A or Cross to jump, B or Circle to crouch, X or Square to use the DHD. Press one
+        Controller: the left stick to run (tilt it less to go slower, press it to sprint until you let it go), the left bumper to walk
+        or run, A or Cross to jump, B or Circle to crouch, X or Square to use the DHD. Press one
         of its buttons first, so that your browser sees it.
         <br />
         Walk into an open event horizon to travel, as a click on it does: you come out at the same place of the other

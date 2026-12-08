@@ -14,7 +14,8 @@ import { onBeat } from '../../lib/frameClock.ts';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../../lib/volume.ts';
 import { GateTab, useGate } from './Gate.tsx';
 import type { Item } from './library.ts';
-import { GAME_MIX, byHand, mixLines, type Mix } from './mix.ts';
+import { GAME_MIX, byHand, type Mix } from '../../lib/ambience/mix.ts';
+import { mixLines } from './mix.ts';
 import { CharacterTab } from './Character.tsx';
 import { Mixer, NotesPanel, notesText, type Notes } from './Mixer.tsx';
 import { MixTab, type Which } from './MixTab.tsx';
@@ -28,7 +29,7 @@ import { ThunderTab } from './Thunder.tsx';
 const STORE = 'stargate-sound-tester';
 const TABS = [['mix', 'Mix'], ['planet', 'Planet'], ['weather', 'Weather'], ['thunder', 'Thunder'], ['gate', 'Gate'], ['character', 'Character'], ['library', 'Every sound']] as const;
 type Kept = { setup: Setup; scene: string; changed: boolean; tab: (typeof TABS)[number][0]; volume: number; ambienceVolume: number; mix: Mix; notes: Notes; saved: { name: string; setup: Setup }[] };
-const FIRST: Kept = { setup: ALL_SCENES[0]!.setup, scene: ALL_SCENES[0]!.name, changed: false, tab: 'mix', volume: 0.5, ambienceVolume: 0.7, mix: GAME_MIX, notes: { text: '', flags: [] }, saved: [] };
+const FIRST: Kept = { setup: ALL_SCENES[0]!.setup, scene: ALL_SCENES[0]!.name, changed: false, tab: 'mix', volume: 0.5, ambienceVolume: 0.7, mix: { ...GAME_MIX }, notes: { text: '', flags: [] }, saved: [] };
 
 function load(): Kept {
   try {
@@ -109,7 +110,10 @@ export function SoundTester() {
     keep({ mix: { ...k.mix, ...patch } });
     setWhich('mine');
   };
-  useEffect(() => audio.setByHand(which === 'mine' ? byHand(k.mix) : null, which === 'mine' ? (k.mix.families.gate ?? 0) : 0), [k.mix, which, playing]);
+  useEffect(() => {
+    const mix = which === 'mine' ? k.mix : GAME_MIX;
+    audio.setByHand(byHand(mix), mix.families.gate ?? 0);
+  }, [k.mix, which, playing]);
 
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -285,10 +289,12 @@ export function SoundTester() {
         />
         <NotesPanel
           notes={k.notes}
+          mix={k.mix}
+          saved={() => keep({ mix: { ...k.mix } })}
           set={(notes) => keep({ notes })}
           copyText={() => notesText(`${name} (${about})`, s, k.mix, k.notes, world)}
           moved={moved}
-          clear={() => keep({ mix: GAME_MIX, notes: { text: '', flags: [] } })}
+          clear={() => keep({ mix: { ...GAME_MIX }, notes: { text: '', flags: [] } })}
         />
       </aside>
     </div>

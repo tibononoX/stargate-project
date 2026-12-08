@@ -100,6 +100,8 @@ in vec2 v_pos;
 ${ZERO_GLSL}
 // The view (its width, the horizon's height), the projection's ACROSS and UP.
 uniform vec4 u_view;
+// 1 ahead, -1 behind the gate's view.
+uniform float u_face;
 // Per deck (low, mid, high): a = height, cover, cell, stretch; b = lumps, soft, dark, opacity;
 // c = the wind's offset now (km, along its plane), its direction (cos, sin); d = ragged, -, evolution, pouches.
 uniform vec4 u_a[3];
@@ -341,6 +343,7 @@ void main() {
   float Y = (horizon - v_pos.y) / (horizon * u_view.w);
   float r2 = X * X + Y * Y;
   vec3 dir = vec3(2.0 * X, 2.0 * Y, 1.0 - r2) / (1.0 + r2);
+  dir.xz *= u_face;
   // How far a pixel spans on a plane a kilometre up (km, across and down the screen): taken here, as in the decks'
   // loop, which leaves some out (continue), Windows takes every derivative as 0 (the far clouds broke into specks).
   vec2 ground = dir.xz / max(dir.y, 1e-4);
@@ -804,6 +807,8 @@ export type DeckFrame = {
   sun: [number, number, number, number];
   /** The night's lights behind them (lib/cloudLamps.ts). */
   lamps?: readonly CloudLamp[];
+  /** The sky behind the gate's view instead (the rising camera's trial, src/tuner/camera/): the same clouds, seen the other way. */
+  behind?: boolean;
   /** The planet's radius, km: the shadow it casts on the clouds at dusk. */
   planet: number;
   /** The overcast's veil over them (a CSS colour, its opacity): drawn here, over the decks, under the clouds. */
@@ -1098,6 +1103,7 @@ export class DeckRenderer {
     gl.useProgram(this.program);
     gl.uniform4f(this.u.u_box!, 0, 0, this.box.w, this.box.h);
     gl.uniform4f(this.u.u_view!, this.box.vw, this.box.horizon, ACROSS, UP);
+    gl.uniform1f(this.u.u_face!, frame.behind ? -1 : 1);
     const a: number[] = [];
     const b: number[] = [];
     const c: number[] = [];
@@ -1143,7 +1149,7 @@ export class DeckRenderer {
     const off = this.carried.by[3]!;
     // (They rise over the low deck: as it closes it hides them. Drawn through it they were ghosts.)
     const hidden = Math.min(1, Math.max(0, (shown.low.cover * shown.low.opacity - 0.55) / 0.33));
-    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP }, air, 1 - hidden * hidden * (3 - 2 * hidden));
+    const sprites = heapSprites(cv, [cv.origin[0] + off[0], cv.origin[1] + off[1]], { vw: this.box.vw, horizon: this.box.horizon, width: this.box.w, across: ACROSS, up: UP, behind: !!frame.behind }, air, 1 - hidden * hidden * (3 - 2 * hidden));
     if (sprites.length > 0) this.heapsRef ??= requestProgram(gl, VS_HEAP, FS_HEAP);
     const heaps = sprites.length > 0 ? this.heapsRef!.get() : null;
     if (heaps) {

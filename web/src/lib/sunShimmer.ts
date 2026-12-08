@@ -13,6 +13,9 @@ const smooth01 = (v: number) => {
   return x * x * (3 - 2 * x);
 };
 
+import kept from '../defaults/sun.ts';
+import { saved } from './saved.ts';
+
 export type ShimmerParams = {
   /** Degrees above the horizon where it starts, for a sun of no size, and how many of its radii more. */
   reach: number;
@@ -60,7 +63,7 @@ export type ShimmerParams = {
   blurY: number;
 };
 
-export const SHIMMER_DEFAULTS: ShimmerParams = {
+export const SHIMMER_DEFAULTS: ShimmerParams = saved({
   reach: 6,
   reachRadii: 2.2,
   rise: 1.6,
@@ -91,7 +94,7 @@ export const SHIMMER_DEFAULTS: ShimmerParams = {
   rim: 0.06,
   blurX: 0.03,
   blurY: 0.055,
-};
+}, kept);
 
 export const SHIMMER_GROUPS = ['When', 'Size', 'Ripples', 'Pinches', 'Motion', 'Glare and blur'] as const;
 

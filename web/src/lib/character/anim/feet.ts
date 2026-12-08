@@ -228,8 +228,10 @@ export const lifted = (f: Foot, small = false): Foot => ({ ...f, planted: false,
 
 /** His legs reach this far, m, from the hip's joint to the ankle. */
 export const REACHES = BODY.thigh + BODY.shin - 0.004;
+/** Standing with their feet so far from their middle (m), the legs even. */
+export const evenAt = (apart: number): Stance => [[apart, 0.018, 9 * RAD], [-apart, -0.018, -9 * RAD]];
 /** How much too high a hip is to reach an ankle there. */
-export const tooHigh = (hip: V3, a: V3) => hip[1] - a[1] - Math.sqrt(Math.max(0.03, REACHES * REACHES - (hip[0] - a[0]) ** 2 - (hip[2] - a[2]) ** 2));
+export const tooHigh = (hip: V3, a: V3, reach = REACHES) => hip[1] - a[1] - Math.sqrt(Math.max(0.03, reach * reach - (hip[0] - a[0]) ** 2 - (hip[2] - a[2]) ** 2));
 /** Over its toes no further than this. */
 const TIPTOE = -70 * RAD;
 /** The sole's slope a foot on the ground needs for the hip to reach it: its heel up, as little as does. */

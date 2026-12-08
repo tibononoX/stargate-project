@@ -6,7 +6,9 @@ import type { AmbienceReport } from '../../lib/ambience/engine.ts';
 import type { Hit } from '../../lib/ambience/score.ts';
 import type { SoundWorld } from '../../lib/ambience/world.ts';
 import type { Which } from './MixTab.tsx';
-import { mixLines, trimKey, type Mix } from './mix.ts';
+import { GAME_MIX, forAll, trimKey, type Mix } from '../../lib/ambience/mix.ts';
+import { SaveDefaults } from '../../features/SaveDefaults.tsx';
+import { mixLines } from './mix.ts';
 import { describeHit, nameOf } from './names.ts';
 import { Choices, Slider, dB, whenHeard } from './parts.tsx';
 
@@ -23,10 +25,10 @@ function shortened(heard: readonly Heard[]): Heard[] {
   return heard.filter((h, i) => !flock(h) || !heard.slice(0, i).some((o) => trimKey(o.hit) === trimKey(h.hit) && o.at - h.at < 8000)).slice(0, 5);
 }
 
-function Level({ name, value, set }: { name: string; value: number; set: (v: number) => void }) {
+function Level({ name, value, game, set }: { name: string; value: number; /** What it is in the game. */ game: number; set: (v: number) => void }) {
   return (
     <Slider
-      label={value === 0 ? 'as it is' : <button type="button" className="changed" style={{ padding: '0 6px' }} title="Back to what it is in the game" onClick={() => set(0)}>reset</button>}
+      label={value === game ? 'as it is' : <button type="button" className="changed" style={{ padding: '0 6px' }} title="Back to what it is in the game" onClick={() => set(game)}>reset</button>}
       title={`${name}: louder or quieter than in the game`}
       value={value}
       min={-18}
@@ -84,7 +86,7 @@ export function Mixer({ world, place, name: scene, mix, set, which, hear, change
   useEffect(() => audio.setAmbienceMuted(silent), [silentKey, report?.on]);
   useEffect(() => () => audio.setAmbienceMuted([]), []);
 
-  const own = (key: string, name: string) => <Level name={name} value={mix.trims[key] ?? 0} set={(v) => set({ trims: { ...mix.trims, [key]: v } })} />;
+  const own = (key: string, name: string) => <Level name={name} value={mix.trims[key] ?? 0} game={GAME_MIX.trims[key] ?? 0} set={(v) => set({ trims: { ...mix.trims, [key]: v } })} />;
   const toggle = (id: string) =>
     setMuted((old) => {
       const next = new Set(old);
@@ -124,7 +126,7 @@ export function Mixer({ world, place, name: scene, mix, set, which, hear, change
           {switches(track.id, nameOf(track.id))}
           <span>{nameOf(track.id)}</span>
           <output>{Number.isFinite(track.level) && track.level > -80 ? `${track.level.toFixed(0)} dB` : 'silent'}</output>
-          {track.id === 'thunder' && <Level name="Thunder" value={mix.families.thunder ?? 0} set={(v) => set({ families: { ...mix.families, thunder: v } })} />}
+          {track.id === 'thunder' && <Level name="Thunder" value={mix.families.thunder ?? 0} game={GAME_MIX.families.thunder ?? 0} set={(v) => set({ families: { ...mix.families, thunder: v } })} />}
         </div>
       ))}
 
@@ -178,7 +180,7 @@ export function notesText(place: string, setup: unknown, mix: Mix, notes: Notes,
   ].join('\n');
 }
 
-export function NotesPanel({ notes, set, copyText, moved, clear }: { notes: Notes; set: (n: Notes) => void; copyText: () => string; moved: number; clear: () => void }) {
+export function NotesPanel({ notes, mix, set, copyText, moved, clear, saved }: { notes: Notes; mix: Mix; set: (n: Notes) => void; copyText: () => string; moved: number; clear: () => void; /** The mix is the game's now. */ saved: () => void }) {
   const [said, setSaid] = useState('');
   const copy = async () => {
     try {
@@ -203,6 +205,14 @@ export function NotesPanel({ notes, set, copyText, moved, clear }: { notes: Note
         </div>
       ))}
       <div className="st-row">
+        <SaveDefaults
+          disabled={moved === 0}
+          editors={() => ({ mix: forAll(mix) })}
+          onSaved={() => {
+            Object.assign(GAME_MIX, forAll(mix));
+            saved();
+          }}
+        />
         <button type="button" onClick={() => void copy()}>
           Copy my notes
         </button>
