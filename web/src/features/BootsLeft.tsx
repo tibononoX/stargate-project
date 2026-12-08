@@ -34,7 +34,7 @@ function stood(b: Boots, g: Ground): Stood | null {
   return { ground: g, at, skin, mouths: boots.mouths.map((m) => carried(skin, m.node, m.at)) };
 }
 /** Whether a vortex is over it now: its smoke, drawn over everything, is not there. */
-const covered = (at: Place, { vortex: v, ground, undersea }: Here) => !!v?.clear && caught(at, centreOf(ground.footing), serverNow() - v.at, inSea(ownOf(v.at), undersea));
+const covered = (at: Place, { vortex: v, ground, undersea }: Here) => !!v?.clear && caught(at, centreOf(ground.footing, ground.raised), serverNow() - v.at, inSea(ownOf(v.at), undersea));
 
 export function BootsLeft({ here, casters, onLost }: { here: RefObject<Here>; casters: RefObject<Casters>; onLost?: () => void }) {
   const all = useSyncExternalStore(onBoots, bootsHere);

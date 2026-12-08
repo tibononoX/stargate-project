@@ -14,7 +14,7 @@ import { useGlCanvas } from './useGlCanvas.ts';
 export function SgcRamp({ gate, view, shine, spill, flicker, onLost }: { gate: GateBox; view: { width: number; height: number }; shine: Shine | null; spill: Spill | null; flicker: RefObject<number>; onLost?: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const lit = useRef<HTMLDivElement>(null);
-  const eye = useMemo(() => eyeOf(gate, 'sgc'), [gate.cx, gate.top, gate.size]);
+  const eye = useMemo(() => eyeOf(gate, 'sgc'), [gate.cx, gate.top, gate.size, gate.raised]);
   useGlCanvas(holder, RampRenderer.create, (r) => r.draw(eye, view, window.devicePixelRatio || 1, shine), 'sgc ramp', onLost);
   useGlCanvas(lit, RampRenderer.create, (r, now) => r.drawShine(eye, view, window.devicePixelRatio || 1, spill, flicker.current, serverNow(), now), 'sgc ramp light', onLost);
   return (

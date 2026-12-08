@@ -13,13 +13,13 @@ import { HORIZON_BLOOM } from './EventHorizon.tsx';
 
 export function GateVortex({ gate, footing, view, lights, sea = false, veil = null, params = VORTEX_DEFAULTS, clock = serverNow }: { gate: GateBox; footing: Footing; view: { width: number; height: number }; lights: GateLights | undefined; sea?: boolean; veil?: Veil | null; params?: VortexParams; clock?: () => number }) {
   const holder = useRef<HTMLDivElement>(null);
-  const eye = useMemo(() => eyeOf(gate, footing), [gate.cx, gate.top, gate.size, footing]);
+  const eye = useMemo(() => eyeOf(gate, footing), [gate.cx, gate.top, gate.size, gate.raised, footing]);
   useGlCanvas(
     holder,
     VortexRenderer.create,
     (r, now) => {
       const vortex = lights?.vortex ?? null;
-      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing), view, dpr: window.devicePixelRatio || 1, sea, veil, params, soon: !!lights && lights.chevrons.length > 0 });
+      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing, gate.raised), view, dpr: window.devicePixelRatio || 1, sea, veil, params, soon: !!lights && lights.chevrons.length > 0 });
     },
     'vortex',
     undefined,

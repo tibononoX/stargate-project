@@ -2,65 +2,15 @@
 // SVG, the same scene round each, side by side or in turns, on real worlds (found by trying seeds, as the game rolls them) at moments
 // of their own days, on a computer's screen or a phone's, whole or close up; dialled together, as Earth does or with a DHD, by the game's own
 // rules and with its sounds (dialler.ts), their iris shut and opened. ?world=2&moment=dusk&screen=1&near=2&lit=3&open&turns=new (or
-// old)&dial (or iris): as it opens. Nothing is kept.
-import { biomeColors, seededPlanet, skyClock, starSystem, weatherAt, type DialMode, type Environment, type GateState } from '@stargate/shared';
+// old)&dial (or iris): as it opens. Ours is shown with the textures set in the 3D model viewer, if any; nothing else is kept.
+import { biomeColors, type DialMode, type GateState } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../app.css';
-import { GateModel } from '../features/gate/GateModel.tsx';
 import { SceneStage } from '../features/SceneStage.tsx';
-import { timeAt } from '../lib/look.ts';
 import { Dialler } from './dialler.ts';
+import { MOMENTS, WORLDS, momentOf, worldOf, type MomentName } from './gateWorlds.ts';
+import { useKeptTextures } from './models/useKeptTextures.ts';
 import './gate.css';
-
-type World = { label: string; seed: number; env: Environment; earth?: true };
-
-const WANTED: { label: string; ok: (env: Environment, seed: number) => boolean }[] = [
-  { label: 'Forest, a platform', ok: (e) => e.biome === 'forest' && e.mount === 'ramp' },
-  { label: 'Desert, a platform', ok: (e) => e.biome === 'desert' && e.mount === 'ramp' },
-  { label: 'Ice, in the ground', ok: (e) => e.biome === 'ice' && e.mount === 'buried' },
-  { label: 'Plains, in the ground', ok: (e) => e.biome === 'plains' && e.mount === 'buried' },
-  { label: 'Volcanic', ok: (e) => e.biome === 'volcanic' && e.mount === 'ramp' },
-  { label: 'Two suns', ok: (e, seed) => starSystem(e, seed).layout === 'close pair' && e.mount === 'ramp' && e.atmosphere.pressure > 0.4 && e.biome !== 'undersea' },
-  { label: 'A cave', ok: (e) => e.biome === 'cavern' },
-];
-
-function worlds(): World[] {
-  const found: World[] = [];
-  for (const { label, ok } of WANTED)
-    for (let seed = 1; seed < 20_000; seed++) {
-      const env = seededPlanet(seed);
-      if (env.day.locked !== undefined || !ok(env, seed)) continue;
-      found.push({ label, seed, env });
-      break;
-    }
-  return [...found, { label: "Earth, the SGC's ramp", seed: 1, env: seededPlanet(1), earth: true }];
-}
-
-const MOMENTS = {
-  day: 'Day, the sun on it',
-  behind: 'Day, the sun behind it',
-  dusk: 'Dusk',
-  night: 'Night',
-} as const;
-type MomentName = keyof typeof MOMENTS;
-
-/** A fixed day, so that a moment is the same again after a change. */
-const TODAY = 1_796_500_000_000;
-
-/** A world's own moment of a kind, under a sky as open as its first dozen days have (`ahead`: the sun before the viewer, behind the gate). */
-function momentOf({ env, seed }: World, kind: MomentName): number {
-  let best = { at: TODAY, miss: Infinity };
-  for (let day = 0; day < 12; day++)
-    for (let hour = 0; hour < 24; hour += 0.25) {
-      const at = timeAt(env, hour, day, TODAY);
-      const { sun } = skyClock(env, seed, at);
-      const high = { day: 38, behind: 25, dusk: 2.5, night: -22 }[kind];
-      const side = kind === 'day' ? Math.max(0, sun.ahead + 0.3) : kind === 'behind' ? Math.max(0, 0.5 - sun.ahead) : kind === 'dusk' && hour < 12 ? 1 : 0;
-      const miss = Math.abs(sun.altitude - high) / 20 + 2 * side + 1.5 * weatherAt(env, seed, at).cover;
-      if (miss < best.miss) best = { at, miss };
-    }
-  return best.at;
-}
 
 const SCREENS = [
   { label: 'Computer, 1920 × 1080', w: 1920, h: 1080 },
@@ -71,16 +21,17 @@ const SCREENS = [
 
 /** As the game places it, or nearer: so many times as big, what of it is in the middle (in gate sizes). */
 const NEAR = [
-  { label: 'As in the game', k: 1, y: 0 },
-  { label: 'The top half', k: 1.9, y: 0.3 },
-  { label: 'The top chevron', k: 4.5, y: 0.1 },
+  { label: 'As in the game', k: 1, x: 0.5, y: 0 },
+  { label: 'The top half', k: 1.9, x: 0.5, y: 0.3 },
+  { label: 'The top chevron', k: 4.5, x: 0.5, y: 0.1 },
+  { label: 'The left chevron, its inner side', k: 5.5, x: 0.1, y: 0.42 },
 ] as const;
 
 const asked = new URLSearchParams(location.search);
 const PANEL = 270;
 
 export function GateTool() {
-  const all = useMemo(worlds, []);
+  const all = useMemo(() => WORLDS.map((_, i) => worldOf(i)), []);
   const [world, setWorld] = useState(Math.min(all.length - 1, Number(asked.get('world') ?? 0)));
   const [moment, setMoment] = useState<MomentName>(((asked.get('moment') ?? 'day') in MOMENTS ? (asked.get('moment') ?? 'day') : 'day') as MomentName);
   const [screen, setScreen] = useState(Number(asked.get('screen') ?? 0));
@@ -90,6 +41,8 @@ export function GateTool() {
   const [ring, setRing] = useState(Number(asked.get('ring') ?? 0));
   const [turns, setTurns] = useState<null | 'new' | 'old'>(asked.get('turns') as 'new' | 'old' | null);
   const [alone, setAlone] = useState(false);
+  const [textured, setTextured] = useState(true);
+  const textures = useKeptTextures(textured);
   // The gate they both play, once dialled or its iris moved; its hand, kept while the way of dialling is.
   const [mode, setMode] = useState<DialMode>((asked.get('mode') as DialMode | null) ?? 'earth');
   const [heard, setHeard] = useState(false);
@@ -144,9 +97,9 @@ export function GateTool() {
   const planet = useMemo(() => ({ seed, alarm: !!earth, colors: { sky: '#87ceeb', ...biomeColors(env, seed) } }), [seed, env, earth]);
   const time = useMemo(() => momentOf(here, moment), [here, moment]);
   const gate = useMemo(() => {
-    const { k, y } = NEAR[near]!;
+    const { k, x, y } = NEAR[near]!;
     const size = Math.round(Math.min(650, w) * k);
-    return { cx: w / 2, top: Math.round(k === 1 ? h * 0.06 : h / 2 - y * size), size };
+    return { cx: w / 2 + Math.round((0.5 - x) * size), top: Math.round(k === 1 ? h * 0.06 : h / 2 - y * size), size };
   }, [near, w, h]);
   const frame = useMemo(() => ({ width: Math.max(1920, w), height: Math.max(1080, h), viewportWidth: w, viewportHeight: h }), [w, h]);
   const across = !turns && room.w * h > room.h * w * 0.9;
@@ -155,7 +108,7 @@ export function GateTool() {
   const stage = (which: 'new' | 'old') => (
     <figure key={which} className="two-gates-one" style={{ width: w * scale, height: h * scale, ...(turns ? { position: 'absolute', visibility: turns === which ? 'visible' : 'hidden' } : {}) }}>
       <div style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} {...(byHand ? { show } : {})} played={played} {...(which === 'new' ? { model: GateModel, turned: byHand ? ring : 0 } : {})} />
+        <SceneStage away={false} planet={planet} environment={env} frame={frame} gate={gate} gl time={time} {...(byHand ? { show } : {})} played={played} {...(which === 'new' ? { turned: byHand ? ring : 0 } : { art: true })} />
       </div>
       <figcaption>{which === 'new' ? 'Ours' : 'SVG'}</figcaption>
     </figure>
@@ -197,6 +150,11 @@ export function GateTool() {
             </label>
           )}
           {turns && <p>The space bar swaps them.</p>}
+          {textures && (
+            <label>
+              <input type="checkbox" checked={textured} onChange={(e) => setTextured(e.target.checked)} /> Ours with the textures you set
+            </label>
+          )}
         </fieldset>
         {choice('World', world, setWorld, all)}
         {!earth && choice('Moment', Object.keys(MOMENTS).indexOf(moment), (i) => setMoment(Object.keys(MOMENTS)[i] as MomentName), Object.values(MOMENTS).map((label) => ({ label })))}

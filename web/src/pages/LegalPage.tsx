@@ -73,7 +73,7 @@ export function LegalPage() {
           <p>This website uses the work of others, under the licences they chose. Thank you to all of them.</p>
           <h3>The Stargate drawing</h3>
           <p>
-            The gate is drawn from{' '}
+            The gate in 3D is the author&apos;s own work. The one shown when the graphics card doesn&apos;t draw the landscape is drawn from{' '}
             <External href="https://commons.wikimedia.org/wiki/File:Stargate.svg">Stargate.svg</External> by{' '}
             <External href="https://commons.wikimedia.org/wiki/User:Alphathon">Alphathon</External> (Wikimedia Commons, 2013),
             whose glyphs are derived from Stargate-color.svg by RufusLynx, itself derived from Stargate-color.png by Stefan-Xp,
@@ -118,7 +118,8 @@ export function LegalPage() {
             The DHD, the SGC&apos;s keyboard and the address book show the gate&apos;s symbols in the &ldquo;Stargate Address Glyphs SG1&rdquo; font,
             edited by AlexALX, freely downloadable from{' '}
             <External href="http://www.thescifiworld.net/fonts.htm">The Sci-Fi World</External>. No licence is given with it;
-            it is credited to its authors here and will be replaced if they ask.
+            it is credited to its authors here and will be replaced if they ask. The symbols on the ring of the new gate being made for the game are redrawn by
+            hand after them.
           </p>
           <h3>The canon worlds</h3>
           <p>
@@ -180,8 +181,8 @@ export function LegalPage() {
             <li>
               <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, and the tools&apos;), the addresses you bookmark in the address book and what it shows; and, in the
               website&apos;s tools, which only its admins can open, the scene viewer&apos;s last view and the presets saved in it,
-              under the names you give them, and what the pages that tune the sounds, the event horizon, the low sun and the
-              character are set to): stored in your own browser, never sent to the server. After an update of the game, a
+              under the names you give them, and what the pages that tune the sounds, the event horizon, the low sun, the
+              character and the gate&apos;s textures are set to): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
             <li>

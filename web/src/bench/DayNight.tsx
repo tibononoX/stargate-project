@@ -53,7 +53,9 @@ import { createRoot } from 'react-dom/client';
 import '../app.css';
 import { GatePage } from '../features/GatePage.tsx';
 import { EventHorizon } from '../features/gate/EventHorizon.tsx';
-import { GateArt } from '../features/gate/GateArt.tsx';
+import { Gate } from '../features/gate/Gate.tsx';
+import { RAISED } from '../lib/gate3d/layout.ts';
+import type { GateSky } from '../lib/gate3d/look.ts';
 import { PlanetScene } from '../features/PlanetScene.tsx';
 import { CompositorContext } from '../features/useGlCanvas.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
@@ -370,6 +372,7 @@ function Bench() {
   const [run, setRun] = useState<Run | null>(null);
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
+  const [sky, setSky] = useState<GateSky | null>(null);
   // The scene's canvas, the gate (and the open gate's event horizon) drawn in it too, as on the game page.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   const [status, setStatus] = useState('starting');
@@ -521,7 +524,8 @@ function Bench() {
         key={run.label}
         planet={planet!}
         environment={run.env}
-        gate={gate}
+        gate={GL ? { ...gate, raised: RAISED } : gate}
+        onGateSky={setSky}
         gl={GL}
         onLight={(l, v) => {
           setLight(l);
@@ -545,7 +549,7 @@ function Bench() {
           />
         )}
         <div style={{ position: 'absolute', left: 0, top: 0 }}>
-          <GateArt size={size} light={q.has('nogatelight') ? null : light} veil={q.has('nogatelight') ? null : veil} />
+          <Gate ours={GL} size={size} light={q.has('nogatelight') ? null : light} veil={q.has('nogatelight') ? null : veil} sky={sky} footing={run.env.mount} />
         </div>
         </CompositorContext.Provider>
       </div>

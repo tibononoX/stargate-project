@@ -5,7 +5,7 @@
 // sides, and on what stands there: a planet's platform (its steps, its landing, the walls beside them), Earth's ramp
 // (lib/sgcRamp.ts). And a few metres behind it (the owner's request, 2026-12-07), as far as the land's ground is drawn
 // there: round the ring, or through it while it is empty. Pure.
-import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES, VIEW, type GateBox } from '../mount.ts';
+import { PLATFORM, RING_BOTTOM, RING_METRES, VIEW, cutOf, type GateBox } from '../mount.ts';
 import { FACE_CORNER, KIND } from '../sgcMesh.ts';
 import { BASE, FOOTPRINT, RAMP, deckAt, rampMesh } from '../sgcRamp.ts';
 
@@ -25,6 +25,8 @@ export type Footing = 'ramp' | 'buried' | 'sgc' | 'floor';
 export type Ground = {
   eye: Eye;
   footing: Footing;
+  /** How much higher the gate stands (lib/mount.ts GateBox). */
+  raised: number;
   view: { width: number; height: number };
   /** Without the screen's limits: another player's, whose screen shows more. */
   free: boolean;
@@ -80,7 +82,7 @@ const RING = 756 / 800;
 /** The view of the ground in front of a gate (as lib/mount.ts draws its platform). */
 export function eyeOf(gate: GateBox, footing: Footing): Eye {
   const m = (RING * gate.size) / RING_METRES;
-  const level = gate.top + (footing === 'floor' ? RING_BOTTOM : GROUND_LINE) * gate.size;
+  const level = footing === 'floor' ? gate.top + RING_BOTTOM * gate.size : cutOf(gate);
   // The ring meets the platform's top there, or the ramp's, else the ground.
   const up = footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0;
   const eye = footing === 'sgc' ? RAMP.eye : VIEW.eye;
@@ -266,7 +268,7 @@ export function groundOf(input: {
     return z;
   };
   const standing = raised ? platform() : footing === 'sgc' ? ramp() : NOTHING;
-  const g: Ground = { eye, footing, view, free: false, ...(props ? withProps(standing, props) : standing), earth, back, line, drawn, round: footing === 'buried' };
+  const g: Ground = { eye, footing, raised: gate.raised ?? 0, view, free: false, ...(props ? withProps(standing, props) : standing), earth, back, line, drawn, round: footing === 'buried' };
   if (stands) {
     g.blocks = [...g.blocks, stands.block];
     g.cover = g.cover ? both(g.cover, stands.cover) : stands.cover;

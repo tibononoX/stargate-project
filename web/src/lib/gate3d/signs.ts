@@ -1,88 +1,86 @@
-// The gate's signs, drawn for this game: the show's constellations, each in strokes cut as with a chisel, straight from point to point,
-// fine, broader where they end. One drawing for whoever needs it (the gate's ring now; the DHD, the keyboard and the address book could
-// take it in place of the font). In a square 100 units wide, y down, upright as at the gate's top. Pure.
+// The signs on our own gate's ring: those on the DHD's keys, redrawn by hand as the prop's ring has them (the owner's request, 2026-12-07): slim bars, all as
+// broad, straight from joint to joint, their ends spread into small feet, with a few flat plates, all of them as big as one another. (The DHD's are outlines of
+// such bars; those in the owner's pictures of the show are carved so.) Drawn upright, in a square 100 units wide, y down. Pure.
 
 type P = readonly [number, number];
-/** A stroke through these points (`bent`: in one curve): its ends broad (`!`), plain (`-`), or lost in another stroke (`.`): first, then last; `o`: closed on itself. */
-type Stroke = { to: readonly P[]; ends: string; w?: number; bent?: true };
-/** A sign: its strokes, and its solid pieces. */
-type Sign = { strokes?: readonly Stroke[]; solid?: readonly (readonly P[])[] };
+/** A bar through these places (`bent`: in one curve); its ends, the first, then the last: a foot (`!`), cut straight (`-`), lost in another bar (`.`); `o`: closed on itself. */
+type Bar = { to: readonly P[]; ends: string; w?: number; bent?: true };
+/** A sign: its bars, its plates; `small`: so much smaller than the others, as on the prop. */
+type Sign = { bars?: readonly Bar[]; plates?: readonly (readonly P[])[]; small?: number };
+/** One edge of a piece of a sign: its corners, in order round it; `hole`: what is inside it is empty. */
+export type Edge = { at: readonly P[]; hole: boolean };
 
-const s = (ends: string, ...xy: number[]): Stroke => ({ ends, to: pairs(xy) });
-const wide = (w: number, stroke: Stroke): Stroke => ({ ...stroke, w });
-const bent = (stroke: Stroke): Stroke => ({ ...stroke, bent: true });
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const pairs = (xy: readonly number[]): P[] => Array.from({ length: xy.length / 2 }, (_, i): P => [xy[2 * i]!, xy[2 * i + 1]!]);
-const p = (...xy: number[]) => pairs(xy);
-const dot = (x: number, y: number, r: number, sides = 8) => Array.from({ length: sides }, (_, i): P => [x + r * Math.sin(((i + 0.5) / sides) * Math.PI * 2), y - r * Math.cos(((i + 0.5) / sides) * Math.PI * 2)]);
-const hoop = (x: number, y: number, r: number): Stroke => ({ ends: 'o', to: dot(x, y, r, 20) });
+/** How broad a bar is, how broad its foot, how far up the bar that goes, how hollow its sole. */
+const BAR = { wide: 6, foot: 13.5, long: 11, hollow: 1.4 } as const;
+/** How big a sign is as it lies on the ring: from corner to corner of its box, and its height at most, units. */
+export const SIZE = { across: 117, tall: 88 } as const;
+
+const p = (...xy: number[]): P[] => Array.from({ length: xy.length / 2 }, (_, i): P => [xy[2 * i]!, xy[2 * i + 1]!]);
+const s = (ends: string, ...xy: number[]): Bar => ({ ends, to: p(...xy) });
+const wide = (w: number, bar: Bar): Bar => ({ ...bar, w });
+const bent = (bar: Bar): Bar => ({ ...bar, bent: true });
+const dot = (x: number, y: number, r: number, sides = 8): P[] => Array.from({ length: sides }, (_, i): P => [x + r * Math.sin(((i + 0.5) / sides) * Math.PI * 2), y - r * Math.cos(((i + 0.5) / sides) * Math.PI * 2)]);
 
 /** By the glyph's letter (shared glyphs.ts). */
 export const SIGNS: Readonly<Record<string, Sign>> = {
   // Earth, Crater, Virgo, Bootes, Centaurus
-  A: { strokes: [hoop(50, 17, 10.5), s('.!', 50, 30, 17, 90), s('.!', 50, 30, 83, 90)], solid: [dot(50, 17, 3, 8)] },
-  B: { strokes: [s('o', 40, 47, 41, 11, 82, 13, 69, 47), s('.!', 40, 47, 29, 66, 33, 90), s('.!', 69, 47, 80, 67, 79, 90)] },
-  C: { strokes: [s('-.', 64, 9, 43, 11, 27, 25, 33, 42), s('o', 33, 42, 47, 45, 44, 60, 31, 58), s('.!', 47, 45, 86, 15), s('.!', 44, 60, 76, 80), s('.!', 31, 58, 14, 89)] },
-  D: { strokes: [s('-!', 57, 28, 24, 86), wide(6, s('--', 53, 12, 86, 45))] },
-  E: { strokes: [s('!!', 78, 9, 69, 52, 77, 91), s('.!', 69, 52, 33, 44), wide(6, s('--', 36, 75, 55, 62))], solid: [p(14, 78, 31, 78, 31, 94)] },
+  A: { bars: [{ ends: 'o', to: dot(50, 20, 10.5, 18) }, s('..', 22, 85, 50, 39.5, 78, 85)], plates: [p(8, 94, 20, 82, 26, 83.5, 33, 94), p(92, 94, 80, 82, 74, 83.5, 67, 94)] },
+  B: { bars: [s('..', 35, 45, 24, 64, 29, 84), s('..', 63, 45, 76, 69, 76.5, 84)], plates: [p(31, 7, 80, 9, 67, 47, 32, 47), p(16, 94, 26, 82, 32, 82, 40, 94), p(65, 94, 73.5, 82, 79.5, 82, 90, 94)] },
+  C: { bars: [s('..', 31.5, 41, 28, 25, 42, 12, 56, 11), s('o', 31, 41, 50, 42, 47, 62, 28, 60), s('.!', 50, 42, 88, 12), s('.!', 47, 62, 79, 79), s('.!', 28, 60, 15, 91)], plates: [p(48, 8.5, 69, 8, 54, 20, 47, 14)] },
+  D: { bars: [s('-!', 59, 28, 27, 85), s('--', 52, 9, 87, 46)] },
+  E: { bars: [s('!!', 78, 8, 69, 52, 76, 92), s('.!', 69, 52, 32, 45), s('--', 36, 75, 56, 62)], plates: [p(14, 77, 31, 76, 31, 93)] },
   // Libra, Serpens Caput, Norma, Scorpio, Corona Australis
-  F: { strokes: [s('.!', 31, 20, 64, 18, 82, 11), s('.!', 33, 84, 58, 65, 89, 64)], solid: [p(29, 16, 10, 53, 31, 93, 37, 82, 35, 24)] },
-  G: { strokes: [s('!.', 9, 64, 38, 47, 57, 53), s('.!', 55, 53, 76, 53, 91, 35)], solid: [p(37, 43, 62, 44, 56, 60)] },
-  H: { strokes: [s('o', 79, 23, 91, 48, 62, 44), s('o', 37, 63, 47, 90, 15, 87)] },
-  I: { strokes: [bent(s('..', 18, 71, 36, 68, 50, 57, 57, 38, 60, 11)), s('.!', 59.5, 12, 88, 13, 91, 32, 81, 46), s('!!', 18, 46, 17, 91)] },
-  J: { strokes: [wide(6.5, bent(s('.-', 60, 32, 78, 41, 87, 58, 82, 78, 70, 89, 46, 89)))], solid: [p(72, 7, 77, 34, 52, 34), p(23, 58, 37, 86, 7, 86)] },
+  F: { bars: [s('.!', 31, 21, 64, 19.5, 79, 9), s('.!', 31, 85, 58, 65, 90, 64.5)], plates: [p(28, 16, 35, 24, 35, 79, 30, 92, 10, 52)] },
+  G: { bars: [s('!.', 10, 64, 37, 46, 46, 47), s('.!', 54, 52, 73, 53, 90, 34)], plates: [p(36, 43.5, 61, 43.5, 54, 59)] },
+  H: { plates: [p(60, 33, 89, 38.5, 78, 11), p(10, 86, 39, 90.5, 28, 63)], small: 0.82 },
+  I: { bars: [bent(s('..', 18, 70, 32, 68, 43, 62, 51, 53, 56, 42, 59, 28, 61, 14)), s('.!', 60.5, 14.5, 86, 15, 89, 30, 77, 43), s('!!', 19, 41, 17, 92)] },
+  J: { bars: [wide(6.6, bent(s('.-', 66, 33, 78, 39.5, 85.5, 49, 87, 61, 82, 73, 73, 82, 61, 86.5, 45, 87)))], plates: [p(72, 7, 77, 34, 53, 35), p(22, 61, 34, 85, 10, 85)] },
   // Scutum, Sagittarius, Aquila, Microscopium, Capricorn
-  K: { strokes: [s('.!', 53, 58, 88, 35), wide(5.5, s('--', 32, 47, 55, 41))], solid: [p(5, 62, 52, 53, 60, 59, 56, 76)] },
-  L: { strokes: [s('.-', 43, 26, 43, 45, 49, 57, 34, 69, 41, 87, 82, 84, 87, 60), s('..', 43, 47, 24, 55)], solid: [p(22, 6, 66, 12, 86, 31, 43, 31), p(26, 36, 5, 68, 27, 60)] },
-  M: { strokes: [s('!.', 12, 29, 36, 72), s('.!', 36, 72, 56, 28, 94, 36)], solid: [p(31, 66, 42, 66, 47, 80, 27, 81)] },
-  N: { strokes: [s('!!', 22, 10, 15, 83, 93, 72)], solid: [p(56, 27, 78, 41, 54, 50)] },
-  O: { strokes: [s('o', 21, 36, 77, 13, 82, 38, 80, 82), s('.!', 80, 80, 84, 94), s('.-', 24, 35, 10, 39)] },
+  K: { bars: [s('.!', 55, 56, 88, 34), s('--', 31, 47, 57, 40)], plates: [p(6, 61, 50, 53, 59, 59, 56, 74)] },
+  L: { bars: [s('.!', 43, 28, 43, 47, 48, 57, 34, 71, 41, 88, 80, 84, 86, 58), s('..', 43, 47, 24, 53)], plates: [p(22, 8, 66, 13, 84, 30.5, 41, 30.5), p(27, 37, 7, 66, 27, 60)] },
+  M: { bars: [s('!.', 16, 27, 38, 65), s('.!', 38, 65, 54.5, 28, 93, 35), s('.!', 38, 62, 38, 79)] },
+  N: { bars: [s('!!', 23.5, 12, 14, 79, 93, 70)], plates: [p(56, 29, 75, 40, 54.5, 48)] },
+  O: { bars: [s('o', 24, 32.5, 78, 12, 80, 47, 79.5, 80), s('.!', 26, 32, 9, 37.5), s('.!', 79.5, 78, 83, 93)] },
   // Piscis Austrinus, Equuleus, Aquarius, Pegasus, Sculptor
-  P: { strokes: [s('o', 50, 11, 57, 27, 59, 50, 67, 70, 67, 82, 55, 88, 36, 78, 33, 58, 40, 18)] },
-  Q: { strokes: [s('!!', 39, 12, 12, 66, 86, 73, 87, 38)] },
-  R: { strokes: [s('!.', 10, 74, 31, 55, 31, 40, 42, 27, 54, 29), s('.!', 52, 29, 62, 27, 91, 53), s('.-', 31, 41, 15, 35), s('.!', 54, 28, 57, 46, 53, 66)] },
-  S: { strokes: [s('-!', 27, 42, 46, 41, 82, 31, 88, 12), s('.!', 36, 42, 50, 58, 85, 53, 92, 34), s('.!', 50, 57, 31, 86)], solid: [p(9, 54, 16, 67, 4, 69)] },
-  T: { strokes: [s('!.', 84, 11, 64, 74)], solid: [p(8, 70, 60, 70, 71, 78, 24, 94)] },
+  P: { bars: [s('o', 49.5, 10, 41, 17, 34.5, 56, 37, 77, 55, 87.5, 66.5, 80, 66, 69, 57.5, 48, 56, 25)] },
+  Q: { bars: [s('!!', 40, 27, 14.5, 64, 82.5, 70.5, 84, 40)] },
+  R: { bars: [s('!!', 10, 72, 30, 53, 30, 41, 41, 27, 51, 30, 60, 28, 89, 56), s('.!', 57, 30, 53, 44, 55, 63)], plates: [p(14.5, 35, 38, 24.5, 31, 43)] },
+  S: { bars: [s('-!', 27, 41, 46, 41.5, 81, 31.5, 86, 14), s('.!', 38, 41.5, 48.5, 57.5, 84, 51, 91, 36), s('.!', 48.5, 57.5, 29, 83)], plates: [p(4, 68, 17, 63, 9.5, 52.5)] },
+  T: { bars: [s('.!', 62, 72, 82, 10)], plates: [p(10, 70, 60, 70, 67, 76, 24, 92)] },
   // Pisces, Andromeda, Triangulum, Aries, Perseus
-  U: { strokes: [bent(s('..', 59, 20, 59, 44, 64, 64, 86, 91)), s('..', 86, 89, 28, 85)], solid: [p(59, 5, 69, 13, 68, 25, 55, 26, 49, 17), p(6, 84, 38, 75, 34, 86, 23, 94)] },
-  V: { strokes: [s('!!', 36, 7, 40, 30, 43, 53, 49, 72, 65, 88, 62, 44)] },
-  W: { strokes: [wide(5.5, s('o', 29, 14, 74, 81, 25, 89))] },
-  X: { strokes: [s('!!', 81, 9, 47, 42, 20, 91)] },
-  Y: { strokes: [wide(5.5, s('-.', 36, 93, 24, 88, 26, 53, 38, 27, 66, 13))], solid: [p(59, 20, 69, 6, 69, 28, 83, 78, 60, 73, 63, 58)] },
+  U: { bars: [bent(s('..', 59, 21, 59.5, 40, 63, 60, 72, 74.5, 86, 89)), s('..', 86, 89, 31, 84.5)], plates: [p(59, 7, 68, 13.5, 67.5, 23.5, 54.5, 24, 50, 16.5), p(9, 83, 36, 76, 34, 86, 23, 92.5)] },
+  V: { bars: [s('!!', 37, 7, 40.5, 24, 45.5, 52, 50.5, 71, 65, 88, 61.5, 62, 63, 43)], plates: [p(41, 17, 47.5, 22, 43.5, 29), p(47, 43, 53.5, 50, 49.5, 58), p(43, 45, 39, 51, 44, 57)] },
+  W: { bars: [wide(7.6, s('o', 29, 17, 24.5, 88.5, 73, 79))] },
+  X: { bars: [s('!!', 79, 10.5, 47.5, 40.5, 22.5, 90)] },
+  Y: { bars: [s('-.', 36, 92, 24, 86, 26, 53, 38, 28, 67, 13), s('..', 66, 12, 65, 45)], plates: [p(62, 40, 68, 36, 81, 75, 60, 72)] },
   // Cetus, Taurus, Auriga, Eridanus, Orion
-  Z: { strokes: [s('o', 23, 39, 59, 44, 64, 79, 36, 89), bent(s('.!', 59, 44, 73, 28, 76, 6))] },
-  a: { strokes: [s('!!', 6, 49, 93, 40), bent(s('.!', 44, 46, 70, 59, 94, 63))] },
-  b: { strokes: [s('!.', 92, 28, 42, 33, 18, 38), s('.!', 16, 36, 16, 62, 54, 75)], solid: [p(22, 20, 42, 28, 21, 43, 5, 36), p(83, 45, 95, 53, 83, 61)] },
-  c: { strokes: [s('!!', 6, 28, 25, 28, 39, 39, 48, 53, 58, 45, 83, 54, 89, 80)], solid: [p(22, 34, 40, 40, 44, 58)] },
-  d: { strokes: [s('!!', 14, 26, 14, 68), s('.-', 14, 34, 28, 38, 43, 40), s('.-', 14, 62, 30, 56, 46, 55), s('!!', 86, 23, 84, 77), s('.-', 86, 29, 63, 39), s('.-', 84, 71, 63, 60)], solid: [dot(53, 38, 4), dot(55, 47.5, 4), dot(55, 57, 4)] },
+  Z: { bars: [s('o', 24, 47, 59, 50, 64, 80, 36.5, 87), bent(s('.!', 59, 50, 68, 42.5, 73, 33, 75.5, 21, 75.5, 6))] },
+  a: { bars: [s('!!', 6.5, 49, 93, 39.5), bent(s('.!', 45, 46, 59, 53.5, 73, 58.5, 94, 62))] },
+  b: { bars: [s('.!', 33, 32, 75.5, 28), s('.!', 16, 40, 16, 62.5, 53, 75)], plates: [p(22, 21, 39, 28, 34, 35.5, 20, 42, 11.5, 42, 7, 36), p(81, 46, 94, 53.5, 81, 61)] },
+  c: { bars: [s('!!', 5.5, 29, 23, 29.5, 36, 39, 44.5, 54, 57, 46.5, 81.5, 55, 87.5, 79)], plates: [p(11, 31, 23, 31, 18.5, 40.5), p(27, 36, 39, 44, 31.5, 50)] },
+  d: { bars: [s('!!', 10, 26, 16, 36, 16, 60, 9.5, 69), s('.-', 15, 35.5, 32, 39, 46, 40.5), s('.-', 15, 60.5, 33, 55.5, 48, 55), s('!!', 91, 23, 84, 33, 83, 66, 86.5, 78), s('.-', 84, 32, 61, 40), s('.-', 83, 66, 62, 57.5)], plates: [dot(52, 38, 3.6), dot(54.5, 47.5, 3.6), dot(55.5, 57, 3.6)] },
   // Canis Minor, Monoceros, Gemini, Hydra, Lynx
-  e: { strokes: [s('o', 51, 12, 18, 34, 49, 49), s('o', 51, 51, 83, 67, 49, 88)] },
-  f: { strokes: [s('!.', 28, 8, 37, 20, 50, 57), s('.!', 12, 57, 50, 58, 86, 58, 84, 93)], solid: [p(7, 33, 8, 61, 47, 61)] },
-  g: { strokes: [s('o', 36, 28, 82, 57, 72, 77, 26, 46), s('.!', 36, 28, 35, 13), s('.!', 26, 46, 8, 57), s('.-', 82, 57, 95, 50)] },
-  h: { strokes: [s('-!', 8, 28, 10, 21, 21, 18, 48, 42), s('--', 58, 86, 60, 73, 70, 71, 77, 84, 95, 84)], solid: [p(41, 49, 41, 67, 30, 58), dot(48, 70, 5.5, 4)] },
-  i: { strokes: [bent(s('!!', 6, 28, 30, 31, 50, 47, 66, 71, 96, 73))] },
+  e: { plates: [p(53, 9, 14, 34, 51, 51.5), p(50, 49.5, 86, 68, 48.5, 91)], small: 0.82 },
+  f: { bars: [s('!.', 24, 11, 40, 22, 50.5, 58), s('.!', 30, 58.3, 85, 58.5, 82.5, 94)], plates: [p(11, 38, 44, 55.5, 44, 61, 11, 58)] },
+  g: { bars: [s('o', 36, 28, 84, 58, 75, 77.5, 24, 46), s('.!', 36, 30, 36, 14), s('.!', 25.5, 45, 9, 57), s('.!', 83, 58.5, 97, 53)] },
+  h: { bars: [s('-!', 11.5, 30, 13.5, 20, 21, 18, 48.5, 41), s('!-', 53.5, 77, 68.5, 69.5, 76, 82.5, 94, 82.5)], plates: [p(29, 57.5, 41, 50, 41, 66), dot(47.5, 67, 5, 4)] },
+  i: { bars: [bent(s('!!', 7, 29, 25.5, 32, 39.5, 38, 51, 46.5, 59, 58, 67, 69.5, 80, 71.5, 95, 70))] },
   // Cancer, Sextans, Leo Minor, Leo; Abydos
-  j: { strokes: [bent(s('!!', 6, 34, 34, 37, 49, 50, 59, 74))], solid: [p(87, 45, 96, 55, 82, 57)] },
-  k: { strokes: [s('!!', 8, 19, 60, 31), wide(6, s('--', 61, 46, 72, 62))], solid: [p(80, 70, 95, 81, 80, 93)] },
-  l: { strokes: [bent(s('!!', 11, 81, 29, 57, 52, 39, 94, 23))] },
-  m: { strokes: [s('!!', 13, 14, 25, 34, 38, 33, 46, 18, 58, 11, 83, 93), s('.!', 39, 32, 58, 74)] },
-  n: { strokes: [s('!.', 51, 7, 51, 50), s('.!', 51, 48, 14, 85), s('.!', 51, 48, 88, 85)], solid: [p(15, 45, 31, 41, 27, 60), p(87, 45, 71, 41, 75, 60)] },
+  j: { bars: [bent(s('!!', 7, 34, 28, 40, 44, 49.5, 59.5, 75))], plates: [p(79, 46.5, 94, 45, 84, 33.5)] },
+  k: { bars: [s('!!', 6, 18.5, 59, 31), s('--', 61, 46, 70.5, 62)], plates: [p(78, 71, 94, 79, 78, 88)] },
+  l: { bars: [bent(s('!!', 12.5, 79, 28.5, 59, 45, 44.5, 65.5, 32, 92, 25.5))] },
+  m: { bars: [s('!!', 14, 16, 26, 34, 37.5, 33, 44, 20, 57, 13, 83.5, 89), s('.!', 37.5, 33, 56, 74)] },
+  n: { bars: [s('!.', 51, 6, 51, 52), s('!!', 12, 88, 51, 51, 90, 88)], plates: [p(15.5, 45, 31, 41, 28, 59), p(86.5, 45, 71, 41, 74, 59)] },
 };
 
-/** A stroke's width, how broad its broad ends get, and over what length. */
-const WIDTH = 5.8;
-const BROAD = 12.5;
-const FLARE = 13;
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** A piece of a sign: places on its two sides, facing each other, from one end to the other; `loop`: the last joins the first. */
-export type Piece = { left: P[]; right: P[]; loop: boolean };
-
-/** Points on the curve through these (Catmull-Rom). */
+/** Places on the curve through these (Catmull-Rom). */
 function curve(to: readonly P[]): P[] {
   const at = (i: number) => to[Math.min(to.length - 1, Math.max(0, i))]!;
   const all: P[] = [to[0]!];
   for (let i = 0; i < to.length - 1; i++)
-    for (const t of [0.25, 0.5, 0.75, 1]) {
+    for (const t of [1 / 3, 2 / 3, 1]) {
       const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
       const on = (k: 0 | 1) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
       all.push([on(0), on(1)]);
@@ -90,73 +88,51 @@ function curve(to: readonly P[]): P[] {
   return all;
 }
 
-/** A stroke as a strip, `more` units broader all round. */
-function strip({ to, ends, w = WIDTH, bent }: Stroke, more: number): Piece {
+/** A bar's edges: one all round it, or, closed on itself, one on each side. */
+function edgesOf({ to, ends, w = BAR.wide, bent: curved }: Bar): Edge[] {
+  type Place = { x: number; y: number; half: number };
   const loop = ends === 'o';
-  const half = w / 2;
-  let line = (bent ? curve(to) : to).map(([x, y]) => ({ x, y, half }));
+  let line: Place[] = (curved ? curve(to) : to).map(([x, y]) => ({ x, y, half: w / 2 }));
+  const spread = (list: Place[], kind: string): Place[] => {
+    if (kind !== '!') return list;
+    // (A curve's short steps, as far as the foot goes, taken as one.)
+    const [end, ...rest] = list as [Place, ...Place[]];
+    while (rest.length > 1 && curved && Math.hypot(rest[0]!.x - end.x, rest[0]!.y - end.y) < BAR.long) rest.shift();
+    const far = Math.hypot(rest[0]!.x - end.x, rest[0]!.y - end.y);
+    const long = Math.min(BAR.long, far * 0.75);
+    const along = (d: number, half: number): Place => ({ x: mix(end.x, rest[0]!.x, d / far), y: mix(end.y, rest[0]!.y, d / far), half });
+    return [along(0, BAR.foot / 2), along(0.42 * long, mix(w / 2, BAR.foot / 2, 0.4)), along(long, w / 2), ...rest];
+  };
   if (!loop) {
-    const end = (at: 'first' | 'last') => {
-      const kind = ends[at === 'first' ? 0 : 1];
-      const list = at === 'first' ? line : [...line].reverse();
-      // (A curve's short steps, as far as the broad end goes, taken as one.)
-      while (kind === '!' && list.length > 2 && Math.hypot(list[1]!.x - list[0]!.x, list[1]!.y - list[0]!.y) < FLARE) list.splice(1, 1);
-      const [a, b] = [list[0]!, list[1]!];
-      const far = Math.hypot(b.x - a.x, b.y - a.y);
-      const along = (k: number, half_: number) => ({ x: a.x + ((b.x - a.x) * k) / far, y: a.y + ((b.y - a.y) * k) / far, half: half_ });
-      const made = kind === '!' ? [along(-more, BROAD / 2), along(Math.min(FLARE, far * 0.6) / 2, mix(BROAD / 2, half, 0.72)), along(Math.min(FLARE, far * 0.6), half)] : [along(kind === '-' ? -more : 0, half)];
-      const rest = [...made, ...list.slice(1)];
-      line = at === 'first' ? rest : rest.reverse();
-    };
-    end('first');
-    end('last');
+    line = spread(line, ends[0]!);
+    line = spread([...line].reverse(), ends[1]!).reverse();
   }
-  const left: P[] = [];
-  const right: P[] = [];
   const n = line.length;
-  line.forEach((q, i) => {
-    const way = (a: number, b: number): P => {
-      const [u, v] = [line[(a + n) % n]!, line[(b + n) % n]!];
-      const d = Math.hypot(v.x - u.x, v.y - u.y) || 1;
-      return [(v.x - u.x) / d, (v.y - u.y) / d];
-    };
+  const way = (a: number, b: number): P => {
+    const [u, v] = [line[(a + n) % n]!, line[(b + n) % n]!];
+    const d = Math.hypot(v.x - u.x, v.y - u.y) || 1;
+    return [(v.x - u.x) / d, (v.y - u.y) / d];
+  };
+  // Across each joint, as far out as keeps the bar as broad (a sharp one's point cut short).
+  const sides = line.map((q, i): [P, P] => {
     const before = loop || i > 0 ? way(i - 1, i) : way(i, i + 1);
     const after = loop || i < n - 1 ? way(i, i + 1) : before;
-    // Across the corner, as far out as keeps both sides as wide (a sharp one cut short).
     const across: P = [-(before[1] + after[1]), before[0] + after[0]];
     const size = Math.hypot(...across) || 1;
-    const k = ((q.half + more) / size) * Math.min(2.6, 2 / size);
-    left.push([q.x + across[0] * k, q.y + across[1] * k]);
-    right.push([q.x - across[0] * k, q.y - across[1] * k]);
+    const k = (q.half / size) * Math.min(3, 2 / size);
+    return [[q.x + across[0] * k, q.y + across[1] * k], [q.x - across[0] * k, q.y - across[1] * k]];
   });
-  return { left, right, loop };
-}
-
-/** A solid piece (no hollows in it), grown by `more`, as a strip from its first side to the opposite one. */
-function block(points: readonly P[], more: number): Piece {
-  const n = points.length;
-  const turn = Math.sign(points.reduce((sum, [x, y], i) => sum + x * points[(i + 1) % n]![1] - y * points[(i + 1) % n]![0], 0));
-  const grown = points.map((q, i): P => {
-    const normal = (a: P, b: P): P => {
-      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      return [((b[1] - a[1]) / d) * turn, (-(b[0] - a[0]) / d) * turn];
-    };
-    const [u, v] = [normal(points[(i + n - 1) % n]!, q), normal(q, points[(i + 1) % n]!)];
-    const size2 = (u[0] + v[0]) ** 2 + (u[1] + v[1]) ** 2;
-    const k = (2 * more) / Math.max(0.5, size2);
-    return [q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k];
-  });
-  const left: P[] = [];
-  const right: P[] = [];
-  for (let i = 0, j = n - 1; i <= j; i++, j--) {
-    left.push(grown[i]!);
-    right.push(grown[j]!);
+  const [left, right] = [sides.map((q) => q[0]), sides.map((q) => q[1])];
+  if (loop) {
+    const area = (r: readonly P[]) => Math.abs(r.reduce((sum, [x, y], i) => sum + x * r[(i + 1) % n]![1] - y * r[(i + 1) % n]![0], 0));
+    return area(left) > area(right) ? [{ at: left, hole: false }, { at: right, hole: true }] : [{ at: right, hole: false }, { at: left, hole: true }];
   }
-  return { left, right, loop: false };
+  const sole = (kind: string, end: Place, [x, y]: P): P[] => (kind === '!' ? [[end.x + x * BAR.hollow, end.y + y * BAR.hollow]] : []);
+  return [{ hole: false, at: [...left, ...sole(ends[1]!, line[n - 1]!, way(n - 1, n - 2)), ...right.reverse(), ...sole(ends[0]!, line[0]!, way(0, 1))] }];
 }
 
 /**
- * How each lies on the gate's ring: turned so far clockwise (degrees) from how it stands upright in the address book. Found by laying these over the
+ * How each lies on the gate's ring: turned so far clockwise (degrees) from how it stands upright in the address book. Found by laying them over the
  * ring's in today's drawing, which the owner finds accurate; but never mirrored, as Bootes, Eridanus, Hydra and Sextans fit it
  * best: the production's drawing of the DHD, and our DHD's keys, have them this way round.
  */
@@ -165,26 +141,56 @@ const TURN: Readonly<Record<string, number>> = {
   ...{ U: 276, V: 102, W: 318, X: 231, Y: 150, Z: 279, a: 6, b: 234, c: 144, d: 255, e: 243, f: 321, g: 0, h: 313, i: 312, j: 270, k: 174, l: 240, m: 321, n: 0 },
 };
 
-/** A sign's pieces, `more` units broader all round (its dark edge); `laid`: as it lies on the ring. */
-export function piecesOf(letter: string, more = 0, laid = false): Piece[] {
-  const sign = SIGNS[letter];
-  if (!sign) return [];
-  const pieces = [...(sign.strokes ?? []).map((st) => strip(st, more)), ...(sign.solid ?? []).map((b) => block(b, more))];
-  if (!laid) return pieces;
-  const a = ((TURN[letter] ?? 0) * Math.PI) / 180;
-  const lay = ([x, y]: P): P => {
-    const [u, v] = [x - 50, y - 50];
-    return [50 + u * Math.cos(a) - v * Math.sin(a), 50 + u * Math.sin(a) + v * Math.cos(a)];
-  };
-  return pieces.map((q) => ({ left: q.left.map(lay), right: q.right.map(lay), loop: q.loop }));
+/** The box round some pieces: its middle, its size. */
+function boxOf(pieces: readonly (readonly Edge[])[]) {
+  const all = pieces.flat().flatMap((e) => e.at);
+  const ends = (k: 0 | 1) => [Math.min(...all.map((q) => q[k])), Math.max(...all.map((q) => q[k]))] as const;
+  const [[x0, x1], [y0, y1]] = [ends(0), ends(1)];
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
 
-/** The box round a sign as it lies on the ring. */
-export function signBox(letter: string): { x: number; y: number; w: number; h: number } {
-  const all = piecesOf(letter, 0, true).flatMap((q) => [...q.left, ...q.right]);
-  const [x0, x1] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[0]))];
-  const [y0, y1] = [Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[1]))];
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+/** A sign's pieces as it lies on the ring, each with its edges, its middle at 0, 0: as big as the others are, its bars as broad. */
+export function signOf(letter: string): Edge[][] {
+  const sign = SIGNS[letter];
+  if (!sign) return [];
+  const a = ((TURN[letter] ?? 0) * Math.PI) / 180;
+  const made = (k: number): Edge[][] => {
+    const lay = ([x, y]: P): P => [k * ((x - 50) * Math.cos(a) - (y - 50) * Math.sin(a)), k * ((x - 50) * Math.sin(a) + (y - 50) * Math.cos(a))];
+    return [...(sign.bars ?? []).map((bar) => edgesOf({ ...bar, to: bar.to.map(lay) })), ...(sign.plates ?? []).map((plate): Edge[] => [{ hole: false, at: plate.map(lay) }])];
+  };
+  // (Its bars and feet don't grow with it: a few tries.)
+  let k = 1;
+  for (let i = 0; i < 4; i++) {
+    const { w, h } = boxOf(made(k));
+    k *= Math.min((SIZE.across * (sign.small ?? 1)) / Math.hypot(w, h), SIZE.tall / h);
+  }
+  const pieces = made(k);
+  const { x, y } = boxOf(pieces);
+  return pieces.map((edges) => edges.map((e) => ({ ...e, at: e.at.map(([u, v]): P => [u - x, v - y]) })));
+}
+
+/** An edge with so much more stone all along it, units (less: below 0), its corners kept one for one (a sharp one's cut short). */
+export function grown({ at, hole }: Edge, by: number): Edge {
+  const n = at.length;
+  const way = Math.sign(at.reduce((sum, [x, y], i) => sum + x * at[(i + 1) % n]![1] - y * at[(i + 1) % n]![0], 0)) * (hole ? -1 : 1);
+  const out = (a: P, b: P): P => {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [((b[1] - a[1]) / d) * way, (-(b[0] - a[0]) / d) * way];
+  };
+  return {
+    hole,
+    at: at.map((q, i): P => {
+      const [u, v] = [out(at[(i + n - 1) % n]!, q), out(q, at[(i + 1) % n]!)];
+      const k = (2 * by) / Math.max(0.7, (u[0] + v[0]) ** 2 + (u[1] + v[1]) ** 2);
+      return [q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k];
+    }),
+  };
+}
+
+/** How wide and tall a sign is as it lies on the ring. */
+export function signBox(letter: string): { w: number; h: number } {
+  const { w, h } = boxOf(signOf(letter));
+  return { w, h };
 }
 
 /** The ring's letters by slot, clockwise: Earth's point of origin in the first (shared glyphs.ts `ringSlot`). */

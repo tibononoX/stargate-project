@@ -6,6 +6,7 @@
 import { averageColor, type Biome, biomeColors, giantAngularRadius, giantAtmosphere, giantColor, giantNow, giantPhase, groundAfter, groundWetness, landCover, gustIntensity, letsWaterStand, lightningAt, nextLightning, isSeasonal, planetEnvironment, planetGiant, rainRate, seasonalTemperature, seasonTemperature, seasonTurn, seasonVariant, skyClock, starSystem, sunlightOn, systemSky, tearsWater, turnMs, variantOf, weatherAt, windAt, type Environment, type GasGiant, type Ground, type Rgb, type Season, type SkyClock, type Weather, type WeatherKind } from '@stargate/shared';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Planet } from '../lib/api.ts';
+import type { GateSky } from '../lib/gate3d/look.ts';
 import { LOOKAHEAD, airMass, bothSuns, nextWait, starColor, sunRadiusOf, skyLook, skySignature, type SkyLook } from '../lib/atmosphere.ts';
 import { CHEVRON_LIGHT, LIGHTS_THROUGH_VEIL, chevronBloom, gateEmitters, gateVeil, horizonBloom, type Emitter, type GateLights, gateLightAt, overVeil, type Veil } from '../lib/gateLight.ts';
 import { GasGiantSky, litShape } from './GasGiant.tsx';
@@ -53,6 +54,7 @@ import { dhdClear, dhdPlace } from '../lib/dhd/place.ts';
 import { ROOM_EXPOSURE, shineOf, type Shine } from '../lib/gateShine.ts';
 import { RAMP } from '../lib/sgcRamp.ts';
 import { SgcRamp } from './SgcRamp.tsx';
+import { GateShadow } from './gate/GateShadow.tsx';
 import { GateVortex } from './gate/GateVortex.tsx';
 import { GlSky } from './GlSky.tsx';
 import { aureoleStops, linearGradientOf, rgba01, rgbaOf, skyBands, sunGlare, sunIn, type SkyFrame, type SkyLight } from '../lib/glSky.ts';
@@ -806,7 +808,7 @@ const STANDING: SpillOn = { on: 'things', near: 11, far: 0.4 };
 
 /** The gate's light on the scene: the same object while nothing of it changes. */
 function useSpill(gate: GateBox | null, footing: Footing, shine: Shine | null, vortex: Vortex | null, r: number, g: number, b: number): Spill | null {
-  const eye = useMemo(() => gate && eyeOf(gate, footing), [gate?.cx, gate?.top, gate?.size, footing]);
+  const eye = useMemo(() => gate && eyeOf(gate, footing), [gate?.cx, gate?.top, gate?.size, gate?.raised, footing]);
   return useMemo(() => (eye && shine ? { shine, eye, vortex, ambient: [r, g, b], low: footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0 } : null), [eye, shine, vortex, r, g, b, footing]);
 }
 
@@ -856,7 +858,7 @@ export function PlanetScene({
   frame,
   gate,
   onLight,
-  onSun,
+  onGateSky,
   lights,
   weather,
   giant: giantOverride,
@@ -881,8 +883,8 @@ export function PlanetScene({
   gate?: GateBox | null;
   /** The light of the hour (null: none, as on Earth) and the air in front of the gate (null: clear), for the gate art. */
   onLight?: (light: Rgb | null, veil: Veil | null) => void;
-  /** Told where the sun is and how much of it shows, as that changes (our own gate's tool). */
-  onSun?: (sun: CharacterSun | null) => void;
+  /** Told where the light on our own gate comes from, as that changes. */
+  onGateSky?: (sky: GateSky) => void;
   /** The gate's own lights (lit chevrons, the event horizon), cast on the land around it. */
   lights?: GateLights;
   /** The editor's preview of one weather, instead of the planet's own. */
@@ -1034,7 +1036,7 @@ export function PlanetScene({
       const eye = eyeOf(gate, yearRound.mount);
       return buildMount({ seed: planet.seed, environment: yearRound, gate, width, height, viewportWidth: vw, viewportHeight: vh, ...(hasDhd ? { clear: dhdClear(eye, dhdPlace(eye, () => 0)) } : {}) });
     },
-    [gate?.cx, gate?.top, gate?.size, planet.seed, yearRound, width, height, vw, vh, hasDhd],
+    [gate?.cx, gate?.top, gate?.size, gate?.raised, planet.seed, yearRound, width, height, vw, vh, hasDhd],
   );
   const dhdGround = useMemo(() => (hasDhd && gate && mount ? groundOf({ gate, footing: yearRound.mount, view, edge: mount.puddles.edge }) : null), [hasDhd, gate?.cx, gate?.top, gate?.size, mount, yearRound.mount, view]);
   const dhdAt = useMemo(() => dhdGround && dhdPlace(dhdGround.eye, dhdGround.earth), [dhdGround]);
@@ -1167,9 +1169,19 @@ export function PlanetScene({
     onLight?.(lightKey ? look.light : null, gateAir);
   }, [lightKey, veilKey]);
   // The sun on those who stand there, and on our own gate (docs/GATE_PLAN.md), told as it moves.
-  const nearSun: CharacterSun = { across: allSun.across, up: Math.sin((allSun.altitude * Math.PI) / 180), ahead: allSun.ahead, shows: realm ? 0 : look.sun.shows * allSun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid), size: heavens.sunSize };
-  const sunKey = onSun ? [nearSun.across, nearSun.up, nearSun.ahead, nearSun.shows].map((v) => v.toFixed(2)).join() : '';
-  useEffect(() => onSun?.(planet.alarm ? null : nearSun), [sunKey, planet.alarm]);
+  const sunThrough = realm ? 0 : look.sun.shows * (1 - look.overcast.opacity) * Math.max(0, 1 - 1.6 * rain.fog.mid);
+  const nearSunOf = (body: { altitude: number; across: number; ahead: number }, shows: number): CharacterSun => ({ across: body.across, up: Math.sin((body.altitude * Math.PI) / 180), ahead: body.ahead, shows: sunThrough * shows, size: heavens.sunSize });
+  const nearSun = nearSunOf(allSun, allSun.shows);
+  const exposure = planet.alarm ? ROOM_EXPOSURE : 0.2 + 0.8 * look.night;
+  const shineKey = Math.round(exposure * 50) / 50;
+  const gateSky: GateSky = {
+    sun: planet.alarm ? null : nearSun,
+    // A close pair's two, each in its own light.
+    pair: !planet.alarm && pairSun && look.pair ? { first: nearSunOf(clock.sun, 1 - eclipsed), second: nearSunOf(pairSun, 1 - pairHidden), weight: [0, 1, 2].map((i) => { const [a, b] = [look.pair!.first[i]!, look.pair!.second[i]!]; return a + b > 1e-12 ? b / (a + b) : 0; }) as [number, number, number] } : null,
+    exposure: shineKey,
+  };
+  const skyKey = JSON.stringify(gateSky, (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v));
+  useEffect(() => onGateSky?.(gateSky), [skyKey]);
   useEffect(() => () => onLight?.(null, null), []);
   // The flash, for the event horizon to catch (it reads it every frame). Hooks: before the early return below.
   // As the scene shows it (lib/weather.ts flashLook): dimmer far off, a bolt only for a ground strike, as the thunder
@@ -1182,9 +1194,7 @@ export function PlanetScene({
   useEffect(() => publishFlash({ brightness: flashBrightness, side: flashSide }), [flashBrightness, flashSide]);
   useEffect(() => () => publishFlash({ brightness: 0, side: 0 }), []);
   // The gate's lights on what stands in front of it (lib/gateShine.ts): the characters, Earth's ramp.
-  const exposure = planet.alarm ? ROOM_EXPOSURE : 0.2 + 0.8 * look.night;
-  const shineKey = Math.round(exposure * 50) / 50;
-  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01), [lights, planet.alarm, env.mount, shineKey, horizonGlow]);
+  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01, gate?.raised), [lights, planet.alarm, env.mount, shineKey, horizonGlow, gate?.raised]);
   // And on all that is round it (lib/gateSpill.ts): the land, or the gate room.
   const [lightR, lightG, lightB] = planet.alarm ? [1, 1, 1] : [Math.round(look.light.r) / 255, Math.round(look.light.g) / 255, Math.round(look.light.b) / 255];
   const spill = useSpill(card && gate ? gate : null, planet.alarm ? 'sgc' : env.mount, gateShine, lights?.vortex ?? null, lightR!, lightG!, lightB!);
@@ -2299,6 +2309,7 @@ export function PlanetScene({
           <SceneCanvas on compositor={compositor}>
             <GlScene items={glGround.inFront} spill={spill} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} wind={swayWind} snow={pileDepth} className="scene-layer scene-front" onLost={onGlLost} />
             {glGround.glows.length > 0 && <GlScene items={glGround.glows} vars={shownColors.current!.vars} width={width} height={height} flicker={flickerLevel} screen className="scene-layer scene-glows" onLost={onGlLost} />}
+            {gate?.raised !== undefined && !realm && <GateShadow gate={gate} footing={env.mount} view={view} edge={mount.puddles.edge} land={{ seed: planet.seed, width, height, biome: yearRound.biome, horizon: geometry.horizon }} sky={gateSky} light={look.light} filled={!!lights?.horizon} onLost={onGlLost} />}
             {course && gate && course.layer({ eye: eyeOf(gate, env.mount), view, light: characterLight(look.light, nearAir, nearSun, 8) })}
             {gate && (
               <GateVortex
@@ -2310,7 +2321,7 @@ export function PlanetScene({
                 veil={veil ? { color: veil.color, amount: veil.amount * LIGHTS_THROUGH_VEIL } : null}
               />
             )}
-            {dhd && dhdAt && dhdGround && <DhdStands dhd={dhd} place={dhdAt} ground={dhdGround} light={look.light} air={nearAir} sun={nearSun} shine={gateShine} flicker={flickerLevel} onLost={onGlLost} />}
+            {dhd && dhdAt && dhdGround && <DhdStands dhd={dhd} place={dhdAt} ground={dhdGround} light={look.light} air={nearAir} sun={nearSun} shine={gateShine} flicker={flickerLevel} filled={!!lights?.horizon} onLost={onGlLost} />}
             {character && gate && (
               <CharacterLayer
                 {...(dhd && dhdAt ? { dhd: { place: dhdAt, keys: dhd.keys, ...(dhd.onNear ? { onNear: dhd.onNear } : {}), ...(dhd.onUse ? { onUse: dhd.onUse } : {}) } } : {})}

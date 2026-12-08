@@ -2,12 +2,13 @@
 // is shown in their place (`away`; the owner's request, 2026-12-06: coming back from the map made the scene, its canvas and
 // every shader again, over a second). Meanwhile it is hidden, asleep (lib/glCompositor.ts `sleep`: nothing drawn) and as it
 // was left: a world changed on the map is only made when one comes back to it.
-import { memo, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
-import type { CharacterSun } from '../lib/character/light.ts';
+import { memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import type { Compositor } from '../lib/glCompositor.ts';
+import { RAISED } from '../lib/gate3d/layout.ts';
+import type { GateSky } from '../lib/gate3d/look.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { serverNow } from '../lib/store.ts';
-import { GateArt } from './gate/GateArt.tsx';
+import { Gate } from './gate/Gate.tsx';
 import type { GateModel } from './gate/GateModel.tsx';
 import type { Played } from './gate/useGateMoves.ts';
 import { PlanetScene } from './PlanetScene.tsx';
@@ -18,10 +19,11 @@ type Scene = Omit<ComponentProps<typeof PlanetScene>, 'gate' | 'lights' | 'onLig
   time: number | undefined;
   gate: { cx: number; top: number; size: number };
   /** What is lit on the gate (none: at rest). */
-  show?: ComponentProps<typeof GateArt>['show'];
+  show?: ComponentProps<typeof GateModel>['show'];
   /** A gate a tool plays, in the server's place. */
   played?: Played | null;
-  /** Our own gate in place of the art's, its ring turned by hand (the tool that compares them: docs/GATE_PLAN.md). */
+  /** The live app's art, even where the card draws ours (the tool that compares them: docs/GATE_PLAN.md); in ours' place, a tool's; its ring turned by hand. */
+  art?: boolean;
   model?: ComponentType<ComponentProps<typeof GateModel>> | undefined;
   turned?: number;
 };
@@ -44,12 +46,18 @@ export function SceneStage({ away, ...now }: Scene & { away: boolean }) {
   return <Kept {...(left.current ?? now)} away={away} />;
 }
 
-const Kept = memo(function Kept({ away, time, gate, show, played = null, model: Model, turned = 0, ...scene }: Scene & { away: boolean }) {
+const Kept = memo(function Kept({ away, time, gate, show, played = null, art = false, model, turned = 0, ...scene }: Scene & { away: boolean }) {
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
-  const [sun, setSun] = useState<CharacterSun | null>(null);
+  const [sky, setSky] = useState<GateSky | null>(null);
+  // Our own gate, as long as the graphics card draws the scene and can draw it.
+  const [card, setCard] = useState(!!scene.gl);
+  const [lost, setLost] = useState(false);
+  const ours = card && !lost && !art;
   // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
+  // (Our own gate stands higher.)
+  const stands = useMemo(() => (ours ? { ...gate, raised: RAISED } : gate), [gate, ours]);
   // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   // (After its layers' own effects: back in view, what changed is drawn before the page paints.)
@@ -62,23 +70,20 @@ const Kept = memo(function Kept({ away, time, gate, show, played = null, model: 
         // Never keyed by the seed or the screen: a new scene in the same component keeps its graphics card's contexts
         // (a remount made them all again, every shader compiled anew: slow, and very slow in Firefox).
         {...scene}
-        gate={gate}
+        gate={stands}
         onLight={(l, v) => {
           setLight(l);
           setVeil(v);
         }}
-        {...(Model ? { onSun: setSun } : {})}
+        onGateSky={setSky}
+        onCard={setCard}
         lights={lights}
         {...(time === undefined ? {} : { time })}
         onCompositor={setCompositor}
       />
       <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
         <CompositorContext.Provider value={compositor}>
-          {Model ? (
-            <Model size={gate.size} light={light} veil={veil} sun={sun} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? 'ramp')} turned={turned} still played={played} {...(show ? { show } : {})} onLights={setLights} />
-          ) : (
-            <GateArt size={gate.size} still played={played} light={light} veil={veil} {...(show ? { show } : {})} onLights={setLights} />
-          )}
+          <Gate ours={ours} model={model} size={gate.size} light={light} veil={veil} sky={sky} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? scene.planet.environment?.mount ?? 'ramp')} turned={turned} still played={played} {...(show ? { show } : {})} onLights={setLights} onLost={() => setLost(true)} />
         </CompositorContext.Provider>
       </div>
     </div>

@@ -3,6 +3,7 @@
 // a stretch of near ground, the planet's ground colour from the gate's foot to the bottom of the screen.
 // Drawn around the gate's real position on the page (`GateBox`), in the scene's pixels.
 import { planetBody, ROCK_COLORS, rockOf, seededRandom, variantOf, type Biome, type Environment, type Rgb, type Rock, type Variant } from '@stargate/shared';
+import { BAND, RADIUS } from './gate3d/layout.ts';
 import { ridgeAt } from './landscape.ts';
 import { SEA_REACH } from './sea.ts';
 import { groundEdge as plainEdge, type PlumeSource } from './terrain.ts';
@@ -30,6 +31,8 @@ export type GateBox = {
   top: number;
   /** Its width and height, px. */
   size: number;
+  /** How much further down than GROUND_LINE the ground cuts it, in gate sizes: our own gate stands higher (lib/gate3d/layout.ts RAISED). */
+  raised?: number;
 };
 
 /** Where water can stand on the near ground: its top edge and the platform's footprint (lib/puddles.ts); `standing`: the share of it always under water (an ice cave's meltwater). */
@@ -95,9 +98,19 @@ export const RING_BOTTOM = 776 / 800;
  * ring's radius below its centre (the owner's ruler, 2026-12-03), hiding the bottom fifth of the ring.
  */
 export const GROUND_LINE = (398 + 0.58 * 378) / 800;
+/** Where that is on the screen, px. */
+export const cutOf = (gate: GateBox) => gate.top + (GROUND_LINE + (gate.raised ?? 0)) * gate.size;
 
 /** The ring's outer diameter, metres (the show's gate). */
 export const RING_METRES = 6.7;
+/** Where our own gate's two feet go into the ground, from x to x, px (the art's line goes right across). */
+function feetOf(gate: GateBox): [number, number][] | null {
+  if (gate.raised === undefined) return null;
+  const m = (0.945 * gate.size) / RING_METRES;
+  const deep = cutOf(gate) - gate.top - (398 / 800) * gate.size;
+  const [inner, outer] = [BAND.opening, 1.01].map((r) => Math.sqrt(Math.max(0, (r * RADIUS * m) ** 2 - deep ** 2))) as [number, number];
+  return [[gate.cx - outer, gate.cx - inner], [gate.cx + inner, gate.cx + outer]];
+}
 
 /**
  * The platform, in metres: a landing deep enough to step out of the gate, stairs at a comfortable rise and
@@ -1073,7 +1086,7 @@ export function nearLava(
   if (input.environment.biome !== 'volcanic' || variantOf(input.environment, input.seed) !== 'lava') return null;
   const { gate } = input;
   const m = (0.945 * gate.size) / RING_METRES;
-  const cut = gate.top + GROUND_LINE * gate.size;
+  const cut = cutOf(gate);
   const random = seededRandom(input.seed, 47);
   return layLava({
     view: { cx: gate.cx, horizon: cut - m * (VIEW.eye - level), focal: m * VIEW.distance, eye: VIEW.eye },
@@ -1146,7 +1159,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const random = seededRandom(input.seed, 20);
   const s = gate.size;
   // Where the ground (or the platform's top) cuts the ring: the owner's ruler, the bottom fifth of the ring hidden.
-  const cut = gate.top + GROUND_LINE * s;
+  const cut = cutOf(gate);
   const shapes: Shape[] = [];
   // The grass along the gate's foot, its own on each planet (`grassLine`).
   const sward = grassLine(input.seed, input.environment.biome);
@@ -1162,7 +1175,10 @@ export function buildMount(input: { seed: number; environment: Environment; gate
     const ground = [...edge, [width, height], [0, height]] as [number, number][];
     // A darker rim of disturbed earth where the ring goes in, and grass or stones along it.
     const rim = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.5 * s);
-    shapes.push({ d: `M${rim.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`, stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
+    const crest = edge.map(([x, y]) => ({ x, y }));
+    const along = (a: number, b: number) => Array.from({ length: 9 }, (_, i): [number, number] => [a + ((b - a) * i) / 8, ridgeAt(crest, a + ((b - a) * i) / 8)]);
+    const under = feetOf(gate)?.map(([a, b]) => along(a, b)) ?? [rim];
+    shapes.push({ d: under.map((l) => `M${l.map(([x, y]) => `${f(x)},${f(y + 2)}`).join('L')}`).join(''), stroke: 'f2', width: Math.max(2, s * 0.006), opacity: 0.8 });
     const near = edge.filter(([x]) => Math.abs(x - gate.cx) < 0.9 * s);
     const lava = nearLava(input, edge, view, 0, 0.62 * s, input.clear);
     if (lush) shapes.push({ d: tufts(near, 1, s * 0.022), fill: 'f0' });
@@ -1214,7 +1230,8 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   for (let x = -W / 2 + 0.95; x < W / 2; x += 0.95) flags += line(P(x, H, 0), P(x, H, L));
   shapes.push({ d: flags, stroke: 'stoneDark', width: 1, opacity: 0.35 });
   // A shadow line where the ring goes into the platform.
-  shapes.push({ d: `M${f(gate.cx - 0.47 * s)},${f(cut + 1)}H${f(gate.cx + 0.47 * s)}`, stroke: 'stoneDark', width: Math.max(1.5, s * 0.004), opacity: 0.7 });
+  const feet = feetOf(gate) ?? [[gate.cx - 0.47 * s, gate.cx + 0.47 * s]];
+  shapes.push({ d: feet.map(([a, b]) => `M${f(a!)},${f(cut + 1)}H${f(b!)}`).join(''), stroke: 'stoneDark', width: Math.max(1.5, s * 0.004), opacity: 0.7 });
 
   // The front face, solid from the landing's edge down to the ground, in courses of blocks.
   shapes.push({ d: quad(P(-W / 2, H, L), P(W / 2, H, L), P(W / 2, 0, L), P(-W / 2, 0, L)), fill: 'stone', cap: 0.011 * s });

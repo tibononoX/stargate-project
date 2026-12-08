@@ -2,13 +2,16 @@
 // they do, seen from the sun (a small depth map), falls on the ground as it rolls, the platform, its steps and its walls.
 // Crisp at their feet, softer further off, as wide a sun as the planet's makes it; fainter as the sun gets low or the
 // clouds hide it. All of them in one layer of the scene's canvas, under the characters themselves, drawn after they moved
-// (lib/glCompositor.ts `last`), and only when one did or the sun has. Two that fall on the same place are no darker.
+// (lib/glCompositor.ts `last`), and only when one did or the sun has. Two that fall on the same place are no darker,
+// nor what falls in our own gate's (lib/gate3d/glCast.ts).
 // What of them falls behind the gate is a second layer (`Side`), under the gate, which hides it.
 import { GATE_GLSL, MODEL_GLSL, SKIN_GLSL, drawModel, middleOf, stepped } from './glPerson.ts';
 import type { Model } from './rig/model.ts';
 import { scaleAt, seen, type Cover, type Ground, type Place } from './ground.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from '../gl3d.ts';
 import { requestProgram, type ProgramRef } from '../glProgram.ts';
+import { RING_GLSL } from '../gate3d/shade.ts';
+import { centreOf } from '../gateShine.ts';
 import { PLATFORM } from '../mount.ts';
 import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurface.ts';
 
@@ -71,6 +74,9 @@ uniform float u_upright;
 // 1: only what is in front of the gate's plane, -1: only what is behind it, 0: all of it.
 uniform float u_half;
 ${GATE_GLSL}
+// Our own gate, whose shadow is there already: how high its middle is, whether its opening is filled, whether it is there.
+uniform vec3 u_ring;
+${RING_GLSL}
 out vec4 o;
 void main() {
   float shown = before(v_at.x, v_at.z) * (u_half == 0.0 ? 1.0 : clamp(u_half * v_at.z / max(fwidth(v_at.z), 1e-5) + 0.5, 0.0, 1.0));
@@ -91,7 +97,7 @@ void main() {
     s /= 16.0;
   }
   float takes = v_at.w > 0.5 ? 1.0 : u_upright;
-  float k = shown * u_dark.a * s * takes * (1.0 - smoothstep(${FADE.toFixed(1)}, ${REACH.toFixed(1)}, far));
+  float k = shown * u_dark.a * s * takes * (1.0 - smoothstep(${FADE.toFixed(1)}, ${REACH.toFixed(1)}, far)) * (1.0 - u_ring.z * ring(v_at.xyz, vec4(u_from, u_spread), u_ring.xy));
   o = vec4(u_dark.rgb * k, k);
 }`;
 
@@ -264,6 +270,7 @@ export class ShadowRenderer {
     gl.uniform1i(u.u_map!, 0);
     gl.uniform1f(u.u_filled!, filled && this.side === 'front' ? 1 : 0);
     gl.uniform1f(u.u_spread!, sun.spread);
+    gl.uniform3f(u.u_ring!, centreOf(g.footing, g.raised), filled ? 1 : 0, g.raised ? 1 : 0);
     gl.uniform4f(u.u_dark!, sun.color[0], sun.color[1], sun.color[2], sun.strength);
     gl.uniform1f(u.u_upright!, Math.min(1, Math.max(0, sun.from[2] * 4)));
     const parts = () => {

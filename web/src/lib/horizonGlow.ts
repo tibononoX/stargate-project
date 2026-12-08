@@ -95,6 +95,8 @@ const shown = (): HorizonGlow | null => (current && iris.at + IRIS_MS > performa
 
 /** How bright the surface is now, past its iris (0: dark; 1: calm). */
 export const glowNow = () => shown()?.level ?? 0;
+/** Its colour now. */
+export const glowColor = (): Rgb01 => shown()?.color ?? DEFAULT_GLOW_COLOR;
 
 let clock = 0;
 /** The surface's own clock (s, at its look's speed): what throws its waves on the scene (lib/glSpill.ts) keeps in step with it. */

@@ -12,7 +12,7 @@ rules). No new dependency.
 
 ## What stays
 
-- **The gate art**: the live app's SVG, unchanged (the owner's rule), as the source of its look. Drawn by the browser
+- **The gate art** (since 2026-12-08 only for players without the graphics card: ours is docs/GATE_PLAN.md's): the live app's SVG, unchanged (the owner's rule), as the source of its look. Drawn by the browser
   until phase 3, which draws it on the graphics card from that same SVG (the owner's request, 2026-12-05).
 - **The event horizon**: already WebGL (`features/gate/EventHorizon.tsx`).
 - **The page**: menus, DHD, chat, settings, editors: HTML (the show's DHD since 2026-12-07 drawn by the card, its buttons

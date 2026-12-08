@@ -38,6 +38,11 @@ Once there are ships: nobody flies up to a magnetar (shared `stars.ts`, kind `ma
 field makes it the deadliest kind of star. The planet's description and the star map's card already say so. Waits on: space
 gameplay, which has no plan yet.
 
+### The iris red-hot (the owner, 2026-12-07: "take it into account for later")
+As in an episode where it heated up: its metal glows dull red, most low down and round the star, hardly at its rim, the gaps between the star's points
+brightest, its patches and seams still showing; smoke drifts off the clamps. Goes with our own gate's iris (docs/GATE_PLAN.md,
+`lib/gate3d/`). Waits on: something in the game that heats it, for the owner to say.
+
 ### A point of origin of its own for each stargate (the owner, 2026-12-06)
 A symbol generated for each planet, drawn from its seed, as in the show, where each gate has its own. Today a player's planet
 has one of the 38 glyphs every address is made of (shared `address.ts` `seededAddress`, `planets.poo_glyph_id`); only Earth
@@ -73,8 +78,8 @@ Moderation and the like. What exists: the super admin's Settings > Accounts (mak
 planet editor. Waits on: the parity shipping, and what the owner wants in it.
 
 ### The gate art made lighter: SVGO (REBUILD_PLAN phase 7)
-The gate ships as JSX (830 kB of JavaScript, 149 kB gzipped); SVGO would shrink it. A new dependency: needs the
-owner's OK.
+The old gate ships as JSX (470 kB of JavaScript, 38 kB gzipped), only to players whose graphics card doesn't draw the scene since
+2026-12-08 (docs/GATE_PLAN.md); SVGO would shrink it. A new dependency: needs the owner's OK. Pointless once the SVG goes (GL_PLAN phase 4).
 
 ### The character's hand on the DHD's keys (docs/DHD_PLAN.md, "Later")
 He opens the DHD with E and the player presses its keys with the mouse: his own hand doesn't move yet. Every press is in the gate's

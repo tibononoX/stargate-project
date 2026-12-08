@@ -6,6 +6,7 @@ import { HORIZON } from './eventHorizon.ts';
 import { CHEVRON_CENTERS, CHEVRON_LIGHT, type GateLights } from './gateLight.ts';
 import type { Rgb01 } from './horizonGlow.ts';
 import { GROUND_LINE, PLATFORM, RING_BOTTOM, RING_METRES } from './mount.ts';
+import { RAISED } from './gate3d/layout.ts';
 import { RAMP } from './sgcRamp.ts';
 import type { Footing, Place } from './character/ground.ts';
 import { plumeLamp, type Vortex } from './vortex.ts';
@@ -24,15 +25,15 @@ export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; ora
 
 /** How high over the ground the ring meets what it stands on. */
 const upOf = (footing: Footing) => (footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0);
-/** The gate's middle over the ground, m. */
-export const centreOf = (footing: Footing) => upOf(footing) + ((footing === 'floor' ? RING_BOTTOM : GROUND_LINE) * 800 - HORIZON.cy) * UNIT;
+/** The gate's middle over the ground, m; `raised`: lib/mount.ts GateBox. */
+export const centreOf = (footing: Footing, raised = 0) => upOf(footing) + ((footing === 'floor' ? RING_BOTTOM : GROUND_LINE + raised) * 800 - HORIZON.cy) * UNIT;
 
 /** The gate's lamps as lit, or null when none is; `exposure`: the eye's adaptation, `horizon`: the event horizon's light at the flicker's top. */
-export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01): Shine | null {
+export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01, raised = 0): Shine | null {
   if (!lights || (!lights.horizon && lights.chevrons.length === 0)) return null;
-  const centre = centreOf(footing);
+  const centre = centreOf(footing, raised);
   // (Those in the platform, under the deck or in the ground light nothing.)
-  const chevrons = lights.chevrons.map((i) => CHEVRON_CENTERS[i]!).filter(([, y]) => footing === 'floor' || y < GROUND_LINE * 800);
+  const chevrons = lights.chevrons.map((i) => CHEVRON_CENTERS[i]!).filter(([, y]) => footing === 'floor' || y < (GROUND_LINE + raised) * 800);
   return {
     horizon: lights.horizon ? (horizon.map((c) => c * exposure) as Rgb01) : null,
     centre,
@@ -102,7 +103,7 @@ float horizonOn(vec3 p, vec3 n) {
   for (int i = 0; i < 24; i++) {
     float r = sqrt((float(i) + 0.5) / 24.0) * ${HORIZON_RADIUS.toFixed(3)};
     float a = float(i) * 2.39996;
-    vec3 v = vec3(cos(a) * r, ${centreOf('sgc').toFixed(3)} + sin(a) * r, 0.0);
+    vec3 v = vec3(cos(a) * r, ${centreOf('sgc', RAISED).toFixed(3)} + sin(a) * r, 0.0);
     float shows = step(${RAMP.top.toFixed(3)}, v.y);
     v -= p;
     float d2 = dot(v, v) + 0.8;

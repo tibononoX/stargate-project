@@ -1,0 +1,195 @@
+/* The 3D model viewer (ModelViewer.tsx): the stage and its panel, beside it or under it on a phone. */
+.models {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  background: #15161a;
+  color: rgb(214, 214, 214);
+}
+.models-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(circle at 50% 42%, #343843, #15161a 78%);
+}
+.models-stage:active {
+  cursor: grabbing;
+}
+.models-stage:focus-visible {
+  outline: 2px solid rgb(255, 122, 51);
+  outline-offset: -2px;
+}
+.models-stage[data-pale] {
+  background: radial-gradient(circle at 50% 42%, #e6e8ec, #a9aeb8 82%);
+}
+.models-panel {
+  padding: 14px;
+  overflow-y: auto;
+  background: rgb(28, 27, 27);
+  font-size: 14px;
+}
+.models-panel h1 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.models-panel label {
+  display: block;
+  margin: 0 0 10px;
+}
+.models-panel fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+.models-panel legend {
+  margin: 0 0 6px;
+  padding: 0;
+}
+.models-panel select,
+.models-panel .ui-range {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.models-panel p {
+  margin: 12px 0 0;
+  opacity: 0.7;
+}
+.models-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.models-views button {
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid rgb(255, 122, 51);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .models {
+    grid-template-columns: none;
+    grid-template-rows: minmax(0, 1fr) 42%;
+  }
+}
+
+/* The gate's textures (Textures.tsx). */
+.models-textures {
+  margin: 0 0 14px;
+  padding: 8px 10px 10px;
+  background: rgb(38, 37, 37);
+}
+.models-textures summary {
+  padding: 3px 0;
+  cursor: pointer;
+}
+.models-textures > summary {
+  font-size: 16px;
+}
+.textures > p {
+  margin: 4px 0 10px;
+}
+.textures details {
+  margin-top: 8px;
+}
+.textures label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.textures label .ui-range {
+  grid-column: 1 / -1;
+}
+.textures label[data-edited],
+.textures li button[data-edited] {
+  color: rgb(255, 160, 110);
+}
+.textures output {
+  opacity: 0.8;
+}
+.models-views button:disabled,
+.textures-part button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.models-panel .textures-part {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: rgb(52, 50, 50);
+}
+.textures-part legend {
+  float: left;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.textures-part input[type='color'] {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.textures-part button,
+.textures li button {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.textures-part button {
+  grid-column: 1 / -1;
+  text-decoration: underline;
+}
+.textures ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.textures li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+}
+.textures li button:hover,
+.textures li button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.textures li i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--part);
+}
+
+/* A real world's scene, whose light the gate has (WorldLight.tsx). */
+.models-world {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .models-world {
+    transform: scale(0.5);
+    transform-origin: 0 100%;
+  }
+}
