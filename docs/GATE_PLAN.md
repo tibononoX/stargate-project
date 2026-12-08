@@ -42,8 +42,9 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   ring), some going on over the frame, the shoulders and the outer side (`gateBack.ts` `EDGE_CUTS`). The ridges between symbols go from the rim to the lip; the V has no scratches.
   `web/test/openEnds.ts` looks at every line's ends on the front, the side and the back.
 - **The maze round its edge** is as wide as between a chevron's front and back rails and as high as its glass (`COLLAR`); **the wedge leans as the V does** (`WEDGE`).
-- **Its stone is the owner's own**, set with the texture tool they asked for and copied out (`lib/gate3d/texture.ts`): dark grey, hardly coloured, its patina three greys hardly apart (no coloured
-  patches), a fine grain, thin dark cuts; its back of the same stone as its front; its unlit lamps dull. **How dark its shadows are is the scene's light's alone** (`look.ts`), not a setting.
+- **Its stone** (`lib/gate3d/texture.ts`): first the owner's own dark grey, set with the texture tool they asked for; too dark once on worlds, so in the tint of a photograph they sent of a
+  replica outdoors: warm weathered grey, the symbol ring a little paler than the frame, the chevrons dark brown, their unlit glass orange-red; about as light on a world as today's gate. Their
+  numbers kept for the rest: patina in tones only (no coloured patches), a fine grain, thin dark cuts. Its back of the same stone as its front. **How dark its shadows are is the scene's light's alone** (`look.ts`), not a setting.
 - **The texture tool** (/tools/textures, the 3D model viewer's Textures; `src/tuner/models/`): a click on a part brings up its colour; sliders; undo, hold to see how it was, "Copy changes" to
   paste to whoever makes them the gate's own. The gate is lit evenly, or as on a real world at an hour and in a weather picked (`WorldLight.tsx`): its scene in a corner, its light on the gate.
 - **Never a dark ring, nor a dark space, between the rim and the water**, nor inside the idle gate (the owner, twice); the water and the iris come right up to the rim.

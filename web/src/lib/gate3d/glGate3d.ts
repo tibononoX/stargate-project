@@ -175,7 +175,7 @@ void main() {
       halo = vec3(1.0, 0.4, 0.1) * heat * u_lit;
     }
     // (Unlit, dull glass, a little paler where the lamp behind it is.)
-    if (part == ${PART.lamp}) c = mix(c, vec3(0.53, 0.26, 0.2), 1.0 - smoothstep(0.1, 1.0, length((v_own - vec2(0.0, 0.985)) / vec2(0.034, 0.034))));
+    if (part == ${PART.lamp}) c = mix(c, c * 1.15 + 0.02, 1.0 - smoothstep(0.1, 1.0, length((v_own - vec2(0.0, 0.985)) / vec2(0.034, 0.034))));
     c *= 1.0 - u_lit;
   } else if (u_lights > 0.5) {
     discard;

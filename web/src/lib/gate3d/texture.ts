@@ -1,32 +1,32 @@
 // What our own gate's stone looks like (docs/GATE_PLAN.md): the colour of each thing it is made of, its patina, its cuts and worn edges, how the light falls on it.
-// `TEXTURE` is the gate's own: the owner's, set by hand with the texture tool (2026-12-08). That tool (src/tuner/models/Textures.tsx) shows another while one changes it
+// `TEXTURE` is the gate's own: its numbers mostly the owner's, set by hand with the texture tool, its tint their photograph's (2026-12-08). That tool (src/tuner/models/Textures.tsx) shows another while one changes it
 // (`setTexture`): only tools do.
 export type Rgb = readonly [number, number, number];
 
-/** What it is made of: the show's stone, cool and dark; the chevrons' paler steel; what lies deep; its back is of the same. */
+/** What it is made of, in the tint of the owner's photograph of it outdoors (2026-12-08): warm weathered grey, the ring a little paler than the frame; the chevrons' dark brown metal, their orange-red glass; what lies deep; its back is of the same. */
 const STONES = {
-  frame: [0.478, 0.505, 0.552],
-  edge: [0.54, 0.567, 0.612],
-  ring: [0.45, 0.477, 0.524],
-  sign: [0.6, 0.628, 0.664],
-  signSide: [0.478, 0.505, 0.552],
-  ridge: [0.61, 0.638, 0.668],
-  rim: [0.505, 0.537, 0.574],
-  steel: [0.533, 0.561, 0.608],
-  slate: [0.44, 0.455, 0.54],
-  plate: [0.46, 0.486, 0.532],
-  floor: [0.437, 0.462, 0.505],
-  collarPlate: [0.43, 0.455, 0.498],
-  collarFloor: [0.335, 0.355, 0.39],
-  wall: [0.43, 0.458, 0.495],
-  dark: [0.36, 0.383, 0.415],
-  panel: [0.45, 0.477, 0.524],
-  groove: [0.23, 0.244, 0.268],
-  slab: [0.341, 0.361, 0.4],
-  deep: [0.165, 0.176, 0.195],
-  blade: [0.5, 0.515, 0.555],
-  glass: [0.361, 0.255, 0.239],
-  slat: [0.345, 0.243, 0.227],
+  frame: [0.49, 0.465, 0.418],
+  edge: [0.545, 0.518, 0.468],
+  ring: [0.575, 0.549, 0.498],
+  sign: [0.665, 0.636, 0.578],
+  signSide: [0.44, 0.416, 0.373],
+  ridge: [0.635, 0.606, 0.55],
+  rim: [0.53, 0.505, 0.456],
+  steel: [0.315, 0.284, 0.256],
+  slate: [0.36, 0.332, 0.325],
+  plate: [0.425, 0.401, 0.359],
+  floor: [0.36, 0.339, 0.303],
+  collarPlate: [0.43, 0.406, 0.364],
+  collarFloor: [0.31, 0.292, 0.262],
+  wall: [0.42, 0.397, 0.356],
+  dark: [0.33, 0.31, 0.279],
+  panel: [0.5, 0.475, 0.428],
+  groove: [0.225, 0.21, 0.19],
+  slab: [0.27, 0.25, 0.232],
+  deep: [0.15, 0.14, 0.128],
+  blade: [0.43, 0.435, 0.445],
+  glass: [0.66, 0.235, 0.16],
+  slat: [0.4, 0.18, 0.135],
 } as const satisfies Record<string, Rgb>;
 export type Stone = keyof typeof STONES;
 export const STONE_NAMES = Object.keys(STONES) as Stone[];
@@ -34,13 +34,13 @@ export const STONE_NAMES = Object.keys(STONES) as Stone[];
 export const STONE = Object.fromEntries(STONE_NAMES.map((name, i) => [name, i])) as Record<Stone, number>;
 export const behind = (stone: number) => stone + STONE_NAMES.length;
 
-/** The rest: its patches of patina, three greys hardly apart, the colour of a worn edge. */
-const OTHERS = { patch1: [0.455, 0.486, 0.525], patch2: [0.459, 0.482, 0.51], patch3: [0.459, 0.478, 0.518], worn: [0.8, 0.825, 0.86] } as const satisfies Record<string, Rgb>;
+/** The rest: its patches of patina, a little darker or lighter than the stone, never of another colour (the owner's rule); the colour of a worn edge. */
+const OTHERS = { patch1: [0.453, 0.479, 0.525], patch2: [0.444, 0.47, 0.515], patch3: [0.473, 0.501, 0.549], worn: [0.84, 0.812, 0.75] } as const satisfies Record<string, Rgb>;
 export type ColorName = Stone | keyof typeof OTHERS;
 
 export const NUMBERS = {
   /** All of its stone at once: how light, from cold to warm, how coloured. */
-  light: 0.72,
+  light: 0.97,
   warm: 0,
   colour: 0.68,
   /** Its patina: how much of it, how big its patches are; how much one panel of the ring differs from the next. */
@@ -51,7 +51,7 @@ export const NUMBERS = {
   mottle: 0.06,
   mottleSize: 2,
   /** Its cuts: how dark, how wide, their far side, which catches the light; its worn edges. */
-  cutsDark: 1.44,
+  cutsDark: 1.25,
   cutsWide: 0.58,
   cutsLit: 1.58,
   worn: 1.42,
