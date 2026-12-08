@@ -2,9 +2,10 @@
 // is shown in their place (`away`; the owner's request, 2026-12-06: coming back from the map made the scene, its canvas and
 // every shader again, over a second). Meanwhile it is hidden, asleep (lib/glCompositor.ts `sleep`: nothing drawn) and as it
 // was left: a world changed on the map is only made when one comes back to it.
-import { memo, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import type { CharacterSun } from '../lib/character/light.ts';
 import type { Compositor } from '../lib/glCompositor.ts';
+import { RAISED } from '../lib/gate3d/layout.ts';
 import { gateLights, type GateLights, type Veil } from '../lib/gateLight.ts';
 import { serverNow } from '../lib/store.ts';
 import { GateArt } from './gate/GateArt.tsx';
@@ -50,6 +51,8 @@ const Kept = memo(function Kept({ away, time, gate, show, played = null, model: 
   const [sun, setSun] = useState<CharacterSun | null>(null);
   // What the gate art draws lit (its own report): the halos and the light on the ground follow it.
   const [lights, setLights] = useState<GateLights>(() => gateLights(0, false, false));
+  // (Our own gate stands higher.)
+  const stands = useMemo(() => (Model ? { ...gate, raised: RAISED } : gate), [gate, Model]);
   // The scene's canvas, the gate drawn in it too, when the graphics card draws the scene.
   const [compositor, setCompositor] = useState<Compositor | null>(null);
   // (After its layers' own effects: back in view, what changed is drawn before the page paints.)
@@ -62,7 +65,7 @@ const Kept = memo(function Kept({ away, time, gate, show, played = null, model: 
         // Never keyed by the seed or the screen: a new scene in the same component keeps its graphics card's contexts
         // (a remount made them all again, every shader compiled anew: slow, and very slow in Firefox).
         {...scene}
-        gate={gate}
+        gate={stands}
         onLight={(l, v) => {
           setLight(l);
           setVeil(v);

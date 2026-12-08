@@ -41,6 +41,8 @@ the two shows ours. One phase at a time, each on their OK. No new dependency.
   lines"). Each straight cut goes right across what it is cut in; the traced ones were laid out again by a search that keeps any three apart (`carving.ts` `RING_CUTS`, 26 over a third of the
   ring), some going on over the frame, the shoulders and the outer side (`gateBack.ts` `EDGE_CUTS`). The ridges between symbols go from the rim to the lip; the V has no scratches.
   `web/test/openEnds.ts` looks at every line's ends on the front, the side and the back.
+- **It stands 20 cm higher than the SVG's** (the owner: it is thinner, "raise it a little bit from the ground and platforms"; `layout.ts` `RAISED`): its opening goes as deep under the platform as
+  the SVG's, and is as wide there as Earth's deck. Phase 3 takes the character's crossing and ripple there too (`crossing.ts` `onDisc`, `CharacterLayer`, `BootsLeft`), phase 4 `GROUND_LINE` itself.
 - **The maze round its edge** is as wide as between a chevron's front and back rails and as high as its glass (`COLLAR`); **the wedge leans as the V does** (`WEDGE`).
 - **Its stone** (`lib/gate3d/texture.ts`): first the owner's own dark grey, set with the texture tool they asked for; too dark once on worlds, so in the tint of a photograph they sent of a
   replica outdoors: warm weathered grey, the symbol ring a little paler than the frame, the chevrons of nearly the same grey, their unlit glass a dull red (the owner's own two colours); about as light on a world as today's gate. Their

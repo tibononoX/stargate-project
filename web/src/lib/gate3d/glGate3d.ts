@@ -10,7 +10,7 @@ import { releaseSurface, surfaceFor, type Rect, type Surface } from '../glSurfac
 import { IRIS } from '../gateMotion.ts';
 import type { GatePose } from '../glGate.ts';
 import { RING_METRES } from '../mount.ts';
-import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RISE, SHUTTING, SYMBOLS, WEDGE, swingFor } from './layout.ts';
+import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RAISED, RISE, SHUTTING, SYMBOLS, WEDGE, swingFor } from './layout.ts';
 import { Lamps, litSectors, type GateLook } from './look.ts';
 import { CORNER, LINE, LIT, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
 import { LETTERS } from './signs.ts';
@@ -325,10 +325,10 @@ const shutBy = (swing: number, part: number) => {
 
 /** The box it takes, px, for a gate `size` px wide whose top left is the origin. */
 export function modelBox(size: number, footing: Footing): Rect {
-  const eye = eyeOf({ cx: size / 2, top: 0, size }, footing);
+  const eye = eyeOf({ cx: size / 2, top: 0, size, raised: RAISED }, footing);
   const k = eye.focal / (eye.distance - RISE.wedge * RADIUS);
   const r = Math.ceil(ROOM * RADIUS * k) + 2;
-  const [x, y] = [eye.cx, eye.horizon + (eye.eye - centreOf(footing)) * k];
+  const [x, y] = [eye.cx, eye.horizon + (eye.eye - centreOf(footing, RAISED)) * k];
   const [x0, y0] = [Math.floor(x - r), Math.floor(y - r)];
   return { x: x0, y: y0, w: Math.ceil(x + r) - x0, h: Math.ceil(y + r) - y0 };
 }
@@ -413,7 +413,7 @@ export class GateModelRenderer {
     if (!faces || !lines || gl.isContextLost()) return;
     this.drawn = key;
     const box = round?.box ?? modelBox(size, footing);
-    const eye = round?.eye ?? eyeOf({ cx: size / 2, top: 0, size }, footing);
+    const eye = round?.eye ?? eyeOf({ cx: size / 2, top: 0, size, raised: RAISED }, footing);
     const [w, h] = [Math.round(box.w * dpr), Math.round(box.h * dpr)];
     this.surface.place(w, h, box);
     this.samples.begin(w, h);
@@ -423,7 +423,7 @@ export class GateModelRenderer {
     const start = (p: Program) => {
       gl.useProgram(p.program);
       setEye(gl, p, eye, box);
-      gl.uniformMatrix4x3fv(p.u.u_place!, false, round?.place ?? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, centreOf(footing), 0]);
+      gl.uniformMatrix4x3fv(p.u.u_place!, false, round?.place ?? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, centreOf(footing, RAISED), 0]);
       gl.uniform3fv(p.u.u_light!, look.light.map((v) => v * front.much));
       gl.uniform4fv(p.u.u_veil!, look.veil);
     };

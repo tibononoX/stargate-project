@@ -23,15 +23,15 @@ export type Shine = { horizon: Rgb01 | null; centre: number; chevrons: V3[]; ora
 
 /** How high over the ground the ring meets what it stands on. */
 const upOf = (footing: Footing) => (footing === 'ramp' ? PLATFORM.height : footing === 'sgc' ? RAMP.top : 0);
-/** The gate's middle over the ground, m. */
-export const centreOf = (footing: Footing) => upOf(footing) + ((footing === 'floor' ? RING_BOTTOM : GROUND_LINE) * 800 - HORIZON.cy) * UNIT;
+/** The gate's middle over the ground, m; `raised`: lib/mount.ts GateBox. */
+export const centreOf = (footing: Footing, raised = 0) => upOf(footing) + ((footing === 'floor' ? RING_BOTTOM : GROUND_LINE + raised) * 800 - HORIZON.cy) * UNIT;
 
 /** The gate's lamps as lit, or null when none is; `exposure`: the eye's adaptation, `horizon`: the event horizon's light at the flicker's top. */
-export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01): Shine | null {
+export function shineOf(lights: GateLights | undefined, footing: Footing, exposure: number, horizon: Rgb01, raised = 0): Shine | null {
   if (!lights || (!lights.horizon && lights.chevrons.length === 0)) return null;
-  const centre = centreOf(footing);
+  const centre = centreOf(footing, raised);
   // (Those in the platform, under the deck or in the ground light nothing.)
-  const chevrons = lights.chevrons.map((i) => CHEVRON_CENTERS[i]!).filter(([, y]) => footing === 'floor' || y < GROUND_LINE * 800);
+  const chevrons = lights.chevrons.map((i) => CHEVRON_CENTERS[i]!).filter(([, y]) => footing === 'floor' || y < (GROUND_LINE + raised) * 800);
   return {
     horizon: lights.horizon ? (horizon.map((c) => c * exposure) as Rgb01) : null,
     centre,

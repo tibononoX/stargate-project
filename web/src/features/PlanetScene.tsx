@@ -1168,7 +1168,7 @@ export function PlanetScene({
   // The gate's lights on what stands in front of it (lib/gateShine.ts): the characters, Earth's ramp.
   const exposure = planet.alarm ? ROOM_EXPOSURE : 0.2 + 0.8 * look.night;
   const shineKey = Math.round(exposure * 50) / 50;
-  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01), [lights, planet.alarm, env.mount, shineKey, horizonGlow]);
+  const gateShine = useMemo(() => shineOf(lights, planet.alarm ? 'sgc' : env.mount, shineKey, horizonGlow.map((v) => v * FLICKER_MAX) as Rgb01, gate?.raised), [lights, planet.alarm, env.mount, shineKey, horizonGlow, gate?.raised]);
   if (planet.alarm)
     // Earth: no landscape, as in the live app; only the scene's canvas when the page's gate is drawn in it, and over
     // the gate the SGC's ramp (lib/sgcRamp.ts).

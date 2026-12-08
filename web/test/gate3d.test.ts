@@ -6,12 +6,14 @@ import { HORIZON } from '../src/lib/eventHorizon.ts';
 import { CHEVRON_CENTERS, GATE_CENTER } from '../src/lib/gateLight.ts';
 import { FRAME_CUTS, PLATES, RING_CUTS, RING_PANELS } from '../src/lib/gate3d/carving.ts';
 import { gateMeshes, lightOn, modelBox, slidOf, swungOf } from '../src/lib/gate3d/glGate3d.ts';
-import { ARM, BAND, BLADES, COLLAR, COUNT, CUT, DEG, RADIUS, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
+import { ARM, BAND, BLADES, COLLAR, COUNT, CUT, DEG, RADIUS, RAISED, RISE, RUNS, SCREWS, SHOULDER, SHUTTING, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, rimAt, ringAt, slopeAt, swingFor } from '../src/lib/gate3d/layout.ts';
 import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { LETTERS, SIGNS, SIZE, grown, signBox, signOf } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
-import { RING_METRES, VIEW } from '../src/lib/mount.ts';
+import { centreOf } from '../src/lib/gateShine.ts';
+import { GROUND_LINE, RING_METRES, VIEW, cutOf } from '../src/lib/mount.ts';
+import { RAMP } from '../src/lib/sgcRamp.ts';
 import { SHUTS, WHEN, type Passage } from '../src/lib/vortex.ts';
 import { openEnds, turnedMesh, type View } from './openEnds.ts';
 
@@ -108,6 +110,16 @@ describe("the gate's shape", () => {
     expect(Math.abs(seen / (377.86 * UNIT) - 1)).toBeLessThan(0.01);
     expect(HORIZON.r * UNIT).toBeGreaterThan(BAND.opening * RADIUS);
     expect(HORIZON.r * UNIT).toBeLessThan(BAND.rim * RADIUS);
+  });
+
+  it("stands a little higher than today's (the owner's request): its opening as wide at its foot as Earth's deck; today's where it was", () => {
+    const over = centreOf('sgc', RAISED) - centreOf('sgc');
+    expect(over).toBeCloseTo(0.195, 3);
+    const foot = Math.sqrt((BAND.opening * RADIUS) ** 2 - (centreOf('sgc', RAISED) - RAMP.top) ** 2);
+    expect(Math.abs(foot - RAMP.half)).toBeLessThan(0.05);
+    const gate = { cx: 400, top: 0, size: 800 };
+    expect(cutOf(gate)).toBeCloseTo(GROUND_LINE * 800, 9);
+    expect(cutOf({ ...gate, raised: RAISED }) - cutOf(gate)).toBeCloseTo(22, 9);
   });
 
   it("has the pictures' proportions: shoulders outside the frame's edge, the wedge past them, the arms over the signs but not to the rim", () => {

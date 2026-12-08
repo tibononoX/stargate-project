@@ -30,6 +30,8 @@ export type GateBox = {
   top: number;
   /** Its width and height, px. */
   size: number;
+  /** How much further down than GROUND_LINE the ground cuts it, in gate sizes: our own gate stands higher (lib/gate3d/layout.ts RAISED). */
+  raised?: number;
 };
 
 /** Where water can stand on the near ground: its top edge and the platform's footprint (lib/puddles.ts); `standing`: the share of it always under water (an ice cave's meltwater). */
@@ -95,6 +97,8 @@ export const RING_BOTTOM = 776 / 800;
  * ring's radius below its centre (the owner's ruler, 2026-12-03), hiding the bottom fifth of the ring.
  */
 export const GROUND_LINE = (398 + 0.58 * 378) / 800;
+/** Where that is on the screen, px. */
+export const cutOf = (gate: GateBox) => gate.top + (GROUND_LINE + (gate.raised ?? 0)) * gate.size;
 
 /** The ring's outer diameter, metres (the show's gate). */
 export const RING_METRES = 6.7;
@@ -1073,7 +1077,7 @@ export function nearLava(
   if (input.environment.biome !== 'volcanic' || variantOf(input.environment, input.seed) !== 'lava') return null;
   const { gate } = input;
   const m = (0.945 * gate.size) / RING_METRES;
-  const cut = gate.top + GROUND_LINE * gate.size;
+  const cut = cutOf(gate);
   const random = seededRandom(input.seed, 47);
   return layLava({
     view: { cx: gate.cx, horizon: cut - m * (VIEW.eye - level), focal: m * VIEW.distance, eye: VIEW.eye },
@@ -1146,7 +1150,7 @@ export function buildMount(input: { seed: number; environment: Environment; gate
   const random = seededRandom(input.seed, 20);
   const s = gate.size;
   // Where the ground (or the platform's top) cuts the ring: the owner's ruler, the bottom fifth of the ring hidden.
-  const cut = gate.top + GROUND_LINE * s;
+  const cut = cutOf(gate);
   const shapes: Shape[] = [];
   // The grass along the gate's foot, its own on each planet (`grassLine`).
   const sward = grassLine(input.seed, input.environment.biome);

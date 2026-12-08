@@ -14,6 +14,12 @@ export const DEG = Math.PI / 180;
  */
 export const RADIUS = 3.3;
 
+/**
+ * How much higher than the art's it stands, in gate sizes (20 cm; the owner's request, 2026-12-08: its stone is thinner, its opening bigger): its opening then goes as deep under the platform as the
+ * art's does, and is as wide there as Earth's deck. On the screen it stays where it was, the ground lower (lib/mount.ts GateBox `raised`).
+ */
+export const RAISED = 22 / 800;
+
 /** How far from the middle each band begins and ends. */
 export const BAND = {
   /** The frame, outwards in: a plain edge with its screws, the comb and its arches, a plain band, the scales on the slope down to its lip. */

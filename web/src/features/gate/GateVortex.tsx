@@ -19,7 +19,7 @@ export function GateVortex({ gate, footing, view, lights, sea = false, veil = nu
     VortexRenderer.create,
     (r, now) => {
       const vortex = lights?.vortex ?? null;
-      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing), view, dpr: window.devicePixelRatio || 1, sea, veil, params, soon: !!lights && lights.chevrons.length > 0 });
+      r.draw(now, { vortex, ms: vortex ? clock() - vortex.at : 0, eye, centre: centreOf(footing, gate.raised), view, dpr: window.devicePixelRatio || 1, sea, veil, params, soon: !!lights && lights.chevrons.length > 0 });
     },
     'vortex',
     undefined,
