@@ -869,7 +869,7 @@ export class TrialRenderer {
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     this.sky.prepare(v.sky, v.now, way);
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
-    const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS };
+    const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
     const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     gl.disable(gl.BLEND);

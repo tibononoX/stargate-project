@@ -89,7 +89,7 @@ export const VORTEX_DEFAULTS = saved({
   headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
   crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6, crestsEnd: 1,
   spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35, spikyVaries: 1,
-  behindWater: 1, behindMist: 0.6, behindSpread: 0.3, deepShows: 0, deepBare: 0, deepCalms: -0.12, deepCalm: 0.9, bend: 0.6, bendCurve: 2, bendSpring: 1, rippleHigh: 1,
+  behindWater: 1, behindMist: 0.6, behindSpread: 0.3, deepShows: 0, deepBare: 0, deepCalms: -0.12, deepCalm: 0.9, bend: 0.6, bendCurve: 2, bendSpring: 1, rippleHigh: 1, spiral: 1, spiralTwist: 1.4, spiralWhip: 0.5, spiralGlints: 1, spiralLasts: 1.2, spiralSpin: 1,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -247,8 +247,16 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'bend', label: 'Stretch', min: 0, max: 1.5, step: 0.01, hint: 'in 3D: how far the event horizon is pulled out towards the kawoosh, held by the ring (0: flat)' },
       { key: 'bendCurve', label: 'Curve', min: 1, max: 5, step: 0.05, hint: 'left: all of it, up to the ring, right: only close to the kawoosh' },
       { key: 'rippleHigh', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'in 3D: how high its ripples and its wave really stand (0: flat)' },
+      { key: 'spiral', label: 'Whirlpool', min: 0, max: 2, step: 0.01, hint: 'in 3D, as in the movie: how far it is sucked out through the back of the gate, right after Back in (0: not at all)' },
+      { key: 'spiralTwist', label: 'Whirlpool: twist', min: 0, max: 4, step: 0.05, hint: 'how many turns its water makes from the gate to its tip' },
+      { key: 'spiralWhip', label: 'Whirlpool: bends', min: 0, max: 1.5, step: 0.01, hint: 'left: a straight funnel, right: its tail winds like a corkscrew' },
+      { key: 'spiralGlints', label: 'Whirlpool: glints', min: 0, max: 2, step: 0.01, hint: 'left: deep blue, right: white all over' },
     ],
-    behaves: [{ key: 'bendSpring', label: 'Springs back', min: 0, max: 2.5, step: 0.05, hint: 'how far it swings in and out once the kawoosh is back in' }],
+    behaves: [
+      { key: 'bendSpring', label: 'Springs back', min: 0, max: 2.5, step: 0.05, hint: 'how far it swings in and out once the kawoosh is back in (after its whirlpool)' },
+      { key: 'spiralLasts', label: 'Whirlpool: lasts', min: 0.4, max: 2, step: 0.01, hint: 'from Back in until it is drawn in again (s)' },
+      { key: 'spiralSpin', label: 'Whirlpool: spin', min: -3, max: 3, step: 0.05, hint: 'how fast it turns, and which way' },
+    ],
   },
   'Sucked back in': {
     looks: [
@@ -720,12 +728,30 @@ export const tornAt = (ms: number, when: number): number => smooth(along(ms, mix
  * How far the event horizon is bent out of its plane in 3D (the owner's request, 2026-12-09): m at the rim of the vortex's base (less than 0: inward), drawn out as
  * that comes out, let go as it goes back in, then swinging; the base's radius, of the disc's; how it curves from the ring, which holds it. lib/eventHorizon.ts `BENT`.
  */
-export function bendAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'bend' | 'bendCurve' | 'bendSpring'>): [far: number, base: number, curve: number] {
+export function bendAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'bend' | 'bendCurve' | 'bendSpring' | 'spiral' | 'spiralLasts'>): [far: number, base: number, curve: number] {
   const base = Math.min(0.85, (p.bend > 0 ? shape.neck : 0) / disc);
   const reach = reachAt(ms, shape);
-  const after = Math.max(0, ms - WHEN.flat) / 1000;
-  const swings = ms > WHEN.flat && ms < WHEN.calm ? -0.3 * p.bendSpring * Math.sin(7.4 * after) * Math.exp(-2.1 * after) * (1 - along(ms, WHEN.clear - 400, WHEN.clear)) : 0;
+  // (Out of its whirlpool, it swings outward first.)
+  const whirls = p.spiral > 0;
+  const after = Math.max(0, (ms - WHEN.flat) / 1000 - (whirls ? p.spiralLasts : 0));
+  const swings = ms > WHEN.flat && ms < WHEN.calm ? (whirls ? 0.3 : -0.3) * p.bendSpring * Math.sin(7.4 * after) * Math.exp(-2.1 * after) * (1 - along(ms, WHEN.clear - 400, WHEN.clear)) : 0;
   return [p.bend * (1.1 * (1 - Math.exp(-0.32 * reach)) + swings), base, p.bendCurve];
+}
+
+/** How far out its whirlpool goes at 1, m; how long before Back in it starts, ms. */
+const WHIRL = 5.2;
+const WHIRL_EARLY = 60;
+/**
+ * The whirlpool, as in the movie (the owner's request, 2026-12-09; 3D only): carried on by what is sucked back in, the event horizon goes out through the back of the
+ * gate, a twisted funnel, and is drawn in again. How far out its tip is, m; how much of it there is, 0 to 1; its clock, s.
+ */
+export function whirlAt(ms: number, p: Pick<VortexParams, 'spiral' | 'spiralLasts'>): [far: number, much: number, clock: number] {
+  const from = WHEN.flat - WHIRL_EARLY;
+  const k = along(ms, from, WHEN.flat + 1000 * p.spiralLasts);
+  if (k <= 0 || k >= 1 || p.spiral <= 0) return [0, 0, 0];
+  // (Out fast, then slowly back.)
+  const much = Math.sin(Math.PI * k ** 0.62) ** 1.4;
+  return [WHIRL * p.spiral * much, much, (ms - from) / 1000];
 }
 
 /** The deep water's own moments (the owner's request, 2026-12-09): each so many seconds after one of the opening's, and moved along with it. */

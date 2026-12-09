@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -260,7 +260,7 @@ describe('the vortex', () => {
   });
 
   it('draws the event horizon out with it in 3D, then lets it swing to rest, gently, never past the vortex itself', () => {
-    const p = { ...VORTEX_DEFAULTS, bend: 1, bendCurve: 2, bendSpring: 1 };
+    const p = { ...VORTEX_DEFAULTS, bend: 1, bendCurve: 2, bendSpring: 1, spiral: 0, spiralLasts: 1.2 };
     const far = (ms: number, much = 1) => bendAt(ms, own.shape, HORIZON_RADIUS, { ...p, bend: much })[0];
     for (const ms of [0, WHEN.white, WHEN.burst, WHEN.clear, WHEN.calm, Infinity]) expect(Math.abs(far(ms)), `${ms}`).toBeLessThan(0.001);
     expect(far(WHEN.full)).toBeGreaterThan(0.5);
@@ -270,6 +270,15 @@ describe('the vortex', () => {
     const all = moments(WHEN.calm).map((ms) => far(ms));
     for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.08);
     for (const ms of moments(WHEN.flat)) expect(far(ms), `${ms}`).toBeLessThanOrEqual(reachAt(ms, own.shape));
+  });
+
+  it('whirls out through the back of the gate right after it is back in, as in the movie, and in again, unless told not to', () => {
+    const far = (ms: number, spiral = 1) => whirlAt(ms, { spiral, spiralLasts: 1.2 })[0];
+    for (const ms of [0, WHEN.full, WHEN.flat - 100, WHEN.flat + 1200, WHEN.calm, Infinity]) expect(far(ms), `${ms}`).toBe(0);
+    expect(Math.max(...moments(WHEN.calm).map((ms) => far(ms)))).toBeGreaterThan(4);
+    expect(far(WHEN.flat + 300, 0)).toBe(0);
+    const all = moments(WHEN.calm).map((ms) => far(ms));
+    for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.5);
   });
 
   it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
