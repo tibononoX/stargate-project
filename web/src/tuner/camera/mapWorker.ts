@@ -1,7 +1,8 @@
-// The planet's map made apart from the page (lod.ts; the owner's request, 2026-12-09): its first level and where its gate stands on it (globeMap.ts), then
+// The planet's map made apart from the page (lod.ts; the owner's request, 2026-12-09): its first level and where its gate stands on it (place.ts), then
 // its finer levels' tiles as they are asked for, the most needed first, each as soon as it is made. Nothing of it holds the page.
 import { seededPlanet, starSystem } from '@stargate/shared';
-import { crestsOf, globePlan, placeGate, tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type SceneRange, type TileKey } from './globeMap.ts';
+import { globePlan, tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { dangersOf, drawnOf, placeGate } from './place.ts';
 import type { FromMap, ToMap } from './mapClient.ts';
 
 let made: { plan: MapPlan; map: GlobeMap } | null = null;
@@ -16,10 +17,10 @@ self.onmessage = (e: MessageEvent<ToMap>) => {
     const system = starSystem(env, m.seed);
     made = globePlan(env, m.seed, system.planet, system.star.age);
     const { map } = made;
-    const place = m.scene ? placeGate(map, env, m.scene as SceneRange[], crestsOf(map)) : null;
+    const placed = placeGate(map, env, m.seed, system.planet.gravity, dangersOf(env, system), drawnOf(map));
     // (A copy of its cells goes: the tiles' rain is read from its own.)
     const cells = map.cells.slice();
-    post({ kind: 'map', map: { ...map, cells }, place }, [cells.buffer]);
+    post({ kind: 'map', map: { ...map, cells }, placed }, [cells.buffer]);
     return work();
   }
   queue = m.keys;

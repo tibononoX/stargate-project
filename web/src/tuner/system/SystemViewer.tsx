@@ -16,7 +16,7 @@ import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
 import { BodyCut } from './Body.tsx';
 import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
-import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, WATER_COLOURS, type Legend, type Made, type StepId } from './made.ts';
+import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewOf, wayOf, WATER_COLOURS, type Legend, type Made, type StepId } from './made.ts';
 import { WATER } from '../camera/water.ts';
 import './system.css';
 
@@ -24,6 +24,8 @@ const asked = new URLSearchParams(location.search);
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** The 3D planet's world (camera/planet.ts). */
 const THE_3D_WORLD = 3000;
+/** How far the arrow of the gate's view goes, km. */
+const VIEW_ARROW = 400;
 const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
 const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
@@ -71,7 +73,7 @@ export function SystemViewer() {
   useEffect(() => {
     if (!made) return;
     const l = new Lod(made.map, true, { reach: LOD_REACH, slots: LOD_SLOTS });
-    const client = new MapClient(made.seed, null);
+    const client = new MapClient(made.seed);
     l.onWant = (keys) => client.want(keys);
     client.onTile = (key, data) => {
       if (!l.add(key, data, -Infinity)) return;
@@ -510,22 +512,10 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
   if (ice) for (const lat of [ice.iceAge, -ice.iceAge]) stroke(parallel(lat), 'rgba(230, 245, 255, 0.85)', [8, 5]);
   if (step === 'warmth' || step === 'rain')
     for (const lat of [steps.tropics, -steps.tropics, steps.tropics + 22, -steps.tropics - 22]) stroke(parallel(lat), Math.abs(lat) === steps.tropics ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.35)', [6, 4]);
-  // The gate: where it stands on every map; in its own step, which way its view looks, and where it looks at each range.
+  // The gate: where it stands on every map; in its own step, which way its view looks.
   const { up, ahead } = viewOf(made);
   const gate = pixelOf(view, up, w, h);
-  if (step === 'gate') {
-    const dots = viewDots(made);
-    const farthest = dots.reduce((a, d) => Math.max(a, Math.acos(Math.min(1, up[0] * d.at[0] + up[1] * d.at[1] + up[2] * d.at[2]))), 0.002);
-    arrow(up, near(up, ahead, farthest * 1.15), 'rgba(255, 210, 120, 0.95)', 7);
-    for (const d of dots) {
-      const at = pixelOf(view, d.at, w, h);
-      if (!at) continue;
-      g.fillStyle = d.sea ? 'rgb(120, 190, 255)' : 'white';
-      g.beginPath();
-      g.arc(at[0], at[1], 2.5 * dpr, 0, 2 * Math.PI);
-      g.fill();
-    }
-  }
+  if (step === 'gate') arrow(up, near(up, ahead, VIEW_ARROW / made.map.radiusKm), 'rgba(255, 210, 120, 0.95)', 7);
   if (gate) {
     g.strokeStyle = 'rgb(255, 160, 40)';
     g.lineWidth = 2 * dpr;

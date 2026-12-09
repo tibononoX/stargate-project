@@ -118,7 +118,7 @@ uniform vec3 u_tints[${MOONS}];
 uniform float u_moonShows;
 uniform int u_moonCount;
 uniform vec4 u_stars;
-// How far the gate's view is turned from the 2D's, which faces the equator, to its right (globeMap.ts placeGate): radians.
+// How far the gate's view is turned from the 2D's, which faces the equator, to its right (place.ts placeGate): radians.
 uniform float u_facing;
 // How big the sun is (radians); how much the clouds seen from the ground show.
 uniform vec2 u_seen;
@@ -405,6 +405,8 @@ export class Sky360 {
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
+    // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
+    if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? [20, 1.2, 0.0065]), 0);
     if (!aloft) return gl.uniform4f(u.u_globe, 0, 0, 0, 0);
     const { globe, high, y, up } = aloft;
     this.setTables(globe);

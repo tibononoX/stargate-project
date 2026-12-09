@@ -22,10 +22,12 @@ import {
   type PlanetBody,
   type StarSystem,
 } from '@stargate/shared';
-import { gateOn } from '../camera/gateScene.ts';
+import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
-import { aside, biomeFit, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
+import { cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
+import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
+import { BY_WATER, dangersOf, drawnOf, KIND, placeGate, RIVER, STEEPEST, type Placed } from '../camera/place.ts';
 
 const RAD = Math.PI / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -50,10 +52,8 @@ export type Made = {
   body: PlanetBody;
   map: GlobeMap;
   steps: GlobeSteps;
-  /** What its 2D scene shows ahead of the gate, where the gate stands on the map, its crests' weight there (globeMap.ts gateOn). */
-  scene: SceneRange[];
-  place: GatePlace;
-  crests: number;
+  /** Where the gate stands on it, and what it is there (camera/place.ts). */
+  place: Placed;
   /** Each cell's middle, and its share of the sphere. */
   ways: V3[];
   areas: Float32Array;
@@ -65,7 +65,7 @@ export function madeOf(seed: number, size = FACE): Made {
   const system = starSystem(env, seed);
   const body = system.planet;
   const { map, steps } = globeSteps(env, seed, body, system.star.age, size);
-  const { scene, place, crests } = gateOn(map, env, seed, body);
+  const place = placeGate(map, env, seed, body.gravity, dangersOf(env, system), drawnOf(map));
   const n = 6 * size * size;
   const ways: V3[] = new Array(n);
   const areas = new Float32Array(n);
@@ -77,7 +77,7 @@ export function madeOf(seed: number, size = FACE): Made {
         ways[c] = faceWay(f, (i + 0.5) / size, (j + 0.5) / size);
         areas[c] = 1 / (1 + a * a + b * b) ** 1.5;
       }
-  return { seed, env, system, body, map, steps, scene, place, crests, ways, areas };
+  return { seed, env, system, body, map, steps, place, ways, areas };
 }
 
 /** The cell the way d is in. */
@@ -105,9 +105,9 @@ export const wayOf = (lat: number, lon: number): V3 => [Math.cos(lat * RAD) * Ma
 export const eastOf = (d: V3): V3 => unit(cross([0, 1, 0], d));
 export const northOf = (d: V3): V3 => cross(d, eastOf(d));
 
-/** Which way the gate's 2D view looks (`toMap`: its back's opposite), and its left (as globeMap.ts placeGate has it). */
+/** Which way the gate's view looks (`toMap`: its back's opposite), and its left. */
 export function viewOf(made: Made): { up: V3; ahead: V3; side: V3 } {
-  const t = toMap(made.place, made.env.day.latitude);
+  const t = toMap(made.place, made.place.latitude);
   const up: V3 = [t[3]!, t[4]!, t[5]!];
   const ahead: V3 = [-t[6]!, -t[7]!, -t[8]!];
   return { up, ahead, side: cross(up, ahead) };
@@ -121,9 +121,7 @@ export const compass = (bearing: number) => COMPASS[Math.round(bearing / 45) % 8
 
 // ------------------------------------------------------------------------------------------ its biomes
 
-/** The quick biomes the 3D planet draws (globeGlsl.ts groundAt), named. */
-export const BIOMES = ['sea', 'sea ice', 'ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
-export type QuickBiome = (typeof BIOMES)[number];
+export { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 /** Their colours on the map, the 3D planet's tones. */
 export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = {
   sea: [14, 44, 70],
@@ -139,25 +137,6 @@ export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]
   jungle: [24, 84, 34],
   desert: [206, 172, 112],
 };
-
-/**
- * Which of them a place is, by its map (height over the sea, m; yearly warmth, °C; rain, m a year) and its latitude: the thresholds globeGlsl.ts
- * groundAt blends by, without the noise that breaks their borders there (a change to one is a change to the other).
- */
-export function biomeAt(above: number, warm: number, rain: number, latitude: number): QuickBiome {
-  // Its summer's warmth: the further from the equator, the more the seasons swing.
-  const summer = warm + 4 + 14 * Math.abs(Math.sin(latitude * RAD));
-  if (above <= 0) return summer < 0.5 ? 'sea ice' : 'sea';
-  if (summer < -1) return 'ice';
-  if (summer < 4) return 'bare rock';
-  if (rain < 0.23) return 'desert';
-  const wet = smooth(0.32, 1.1, rain) * smooth(7, 10, summer);
-  const hot = warm > 18;
-  if (wet > 0.565) return warm < -1 ? 'taiga' : hot && rain > 1.7 ? 'jungle' : 'woods';
-  if (summer < 8) return 'tundra';
-  if (hot && rain < 1.15) return 'savanna';
-  return rain < 0.6 ? 'steppe' : 'meadows';
-}
 
 // ------------------------------------------------------------------------------------------ its steps
 
@@ -237,7 +216,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'gate',
     title: 'Its gate',
-    how: 'Where the gate stands: at its own latitude (its sky is its 2D scene’s), where the map is as warm as its 2D scene has it and as rainy as its biome wants, on land and inland enough; turned any way round so that what its view faces is what its 2D scene shows: its ranges as high and as far (the dots: each range looked at three ways across the view), sea where the 2D has some.',
+    how: `Where the gate stands, the planet made first and nothing of it changed for the gate (docs/TERRAIN_RULES.md section 0): drawn among the places it can stand (dry land as the 3D world draws it, out of its lakes, its own ground within ${APRON[0]} m under ${FLAT}° (the owner’s request), its land within ${REGION[1]} m round under ${STEEPEST}°), each as likely as its share of the planet, ${KIND} times where people could live unprotected (if the world has any such place), ${BY_WATER} times by a coast, a lake or a river (one of ${RIVER.toLocaleString('en')} m³/s or more); then anywhere in its cell, facing any way. Its biome, its warmth and its rain are its place’s; its sky its latitude’s. Nothing stands in front of it where its kawoosh comes out (${KAWOOSH.long.toFixed(1)} m long, ${(2 * KAWOOSH.wide).toFixed(1)} m wide). Bright: where it can stand; dim: where it cannot.`,
   },
 ];
 
@@ -451,6 +430,17 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
           const l = w.lake[c]! >= 0 ? w.lakes[w.lake[c]!]! : null;
           const tint = w.closed[c] ? WATER_COLOURS.closed : l?.plain || (l && !l.frozen && !l.closed && map.water[c * WATER]! === 0) ? WATER_COLOURS.plain : null;
           if (tint) for (let k = 0; k < 3; k++) out[o + k] = out[o + k]! + (tint[k]! - out[o + k]!) * 0.55;
+        },
+      };
+    }
+    case 'gate': {
+      const able = made.place.cells;
+      return {
+        colour: (d, out, o) => {
+          read(d);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, latOf(d))], out, o);
+          const k = able[cellOf(size, d)]! & 1 ? 1 : 0.3;
+          for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! * k;
         },
       };
     }
@@ -772,21 +762,22 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     case 'biomes':
       return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
     case 'gate': {
-      const { up, ahead, side } = viewOf(made);
-      const m = mapAt(map.cells, map.size, up);
+      const p = made.place;
+      const { up, ahead } = viewOf(made);
       const bearing = bearingOf(up, ahead);
+      const share = (k: number) => `${k.toLocaleString('en')} (${percent(k / Math.max(1, p.places))})`;
       const rows: Row[] = [
-        { label: 'Where', value: `${Math.abs(env.day.latitude).toFixed(1)}° ${env.day.latitude >= 0 ? 'N' : 'S'}, ${Math.abs(lonOf(up)).toFixed(1)}° ${lonOf(up) >= 0 ? 'E' : 'W'}` },
+        { label: 'Where', value: `${Math.abs(p.latitude).toFixed(1)}° ${p.latitude >= 0 ? 'N' : 'S'}, ${Math.abs(lonOf(up)).toFixed(1)}° ${lonOf(up) >= 0 ? 'E' : 'W'}` },
         { label: 'Its view looks', value: `${compass(bearing)} (${Math.round(bearing)}°)` },
-        { label: 'Height', value: `${metres(made.place.above)} over the sea` },
-        { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C here; its 2D scene’s ${map.gateWarmth.toFixed(1)} °C` },
-        { label: 'Rain', value: `${rainWords(m[2]!)} (fits ${BIOME_LABELS[env.biome].toLowerCase()} ${biomeFit(env.biome, map.gateWarmth, m[2]!) > -0.5 ? 'well' : 'poorly'})` },
-        { label: 'Biome here', value: `${biomeAt(m[0]!, m[1]!, m[2]!, env.day.latitude)}; its 2D scene’s ${BIOME_LABELS[env.biome].toLowerCase()}` },
+        { label: 'Height', value: `${metres(p.above)} over the sea` },
+        { label: 'Warmth', value: `${p.warmth.toFixed(1)} °C` },
+        { label: 'Rain', value: rainWords(p.rain) },
+        { label: 'Biome', value: `${p.quick} (the game’s ${BIOME_LABELS[p.biome].toLowerCase()}); its 2D scene’s today: ${BIOME_LABELS[env.biome].toLowerCase()}` },
+        { label: 'Its land round it', value: `${p.flat.toFixed(1)}° at its steepest within ${APRON[0]} m, ${p.steep.toFixed(1)}° within ${REGION[1]} m` },
+        { label: 'People there', value: p.livable ? 'could live unprotected' : 'could not live unprotected' },
+        { label: 'Water', value: p.byWater ? 'by a coast, a lake or a river' : 'none near' },
+        { label: 'Where it could stand', value: p.makeDo ? 'nowhere: it makes do with the gentlest dry land, or its highest ground' : `${p.places.toLocaleString('en')} of ${(6 * map.size * map.size).toLocaleString('en')} cells; kind ${share(p.kind)}; by water ${share(p.wet)}` },
       ];
-      for (const range of made.scene) {
-        const seen = seenAhead(map, { up, ahead, side, above: made.place.above }, range.distance, made.crests);
-        rows.push({ label: `${range.form}, ${Math.round(range.distance)} km`, value: `${metres(range.elevation * 1000)} up in its 2D scene, ${metres(Math.max(-300, seen.most))} here${seen.sea ? `, ${seen.sea} of 3 at sea` : ''}` });
-      }
       return rows;
     }
   }
@@ -805,19 +796,6 @@ export function iceEdges(made: Made): { today: number; iceAge: number } | null {
   return { today, iceAge: Math.max(0, today - h.iceReach) };
 }
 
-/** Where the gate's view looks at each range of its 2D scene: three ways across it (as placeGate does), for the map's dots. */
-export function viewDots(made: Made): { at: V3; sea: boolean }[] {
-  const { up, ahead, side } = viewOf(made);
-  const r = made.map.radiusKm;
-  const dots: { at: V3; sea: boolean }[] = [];
-  for (const range of made.scene)
-    for (const a of [-0.3, 0, 0.3]) {
-      const far = Math.max(20, range.distance) / r;
-      const at = unit(up.map((c, m) => c + (ahead[m]! * Math.cos(a) + side[m]! * Math.sin(a)) * far) as unknown as V3);
-      dots.push({ at, sea: mapAt(made.map.cells, made.map.size, aside(at, r))[0]! <= 0 });
-    }
-  return dots;
-}
 
 /** What its water does in a cell, in words (nothing in its sea, or where none runs). */
 export function waterHere(made: Made, c: number): string | null {

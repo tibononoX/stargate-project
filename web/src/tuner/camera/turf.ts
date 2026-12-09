@@ -2,6 +2,7 @@
 // wider the farther, bending in the wind and under whoever walks there. As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
 import { isSeen, type Plane } from './cull.ts';
+import { HERE_GLSL } from './globeGlsl.ts';
 import { groundAt } from './land.ts';
 
 export const TURF_GLSL = `
@@ -52,6 +53,7 @@ uniform vec3 u_grass;
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
 uniform vec4 u_wind;
+${HERE_GLSL}
 out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
@@ -73,7 +75,8 @@ void main() {
   vec4 turf = turfAt(p);
   float off = length(vec3(p.x, y, p.y) - u_eyeAt);
   float there = clamp(min(1.0, 1.25 - off / 22.0) * 0.9 + 0.1, 0.1, 1.0);
-  float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(${REACH - 16}.0, ${REACH - 3}.0, off)) * smoothstep(0.0, 0.25, turf.x * 1.2 - 0.12 - 0.85 * a_blade.w);
+  // (As much grass as the gate's climate grows so high: land.ts grassyAt.)
+  float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(${REACH - 16}.0, ${REACH - 3}.0, off)) * smoothstep(0.0, 0.25, turf.x * grassyHere(y) * 1.2 - 0.12 - 0.85 * a_blade.w);
   float tall = (0.09 + 0.25 * turf.z) * (0.65 + 0.7 * fract(a_blade.w * 7.3)) * shown;
   float wide = (0.011 + 0.007 * fract(a_blade.w * 3.1)) / sqrt(there) * min(1.0, shown * 2.0);
   vec2 to = vec2(cos(a_root.z), sin(a_root.z));

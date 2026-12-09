@@ -3,8 +3,8 @@
 // moving. Its plates and where they meet (sections 2.5 to 2.7: ranges where they push, rifts and ridges where they part, trenches and island arcs),
 // its continents, its hot spots' volcanoes (2.8), its sea filling the lowest land to its share (2.4); its warmth by latitude, the tilt and the height
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
-// shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
-// section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
+// shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Its gate is placed on it apart (place.ts,
+// section 0). Pure, from the seed.
 import { chordsOf, piecesNear, reliefOf, riverIn, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valleys } from './valleys.ts';
 import { HOLLOW, waterOf, type Water } from './water.ts';
 import { continentShare, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
@@ -25,8 +25,6 @@ export type GlobeMap = {
   cells: Float32Array;
   land: GlobeLand;
   radiusKm: number;
-  /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */
-  gateWarmth: number;
   history: History;
   water: Float32Array;
   wet: Float32Array;
@@ -652,7 +650,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   return {
-    map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history, water: water.channels, wet: drawn },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn },
     plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history, water, valleys, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)) },
   };
 }
@@ -808,41 +806,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   return out;
 }
 
-/** How well a climate suits a biome: 0 at best, less and less (TERRAIN_RULES 5.1's table; warmth °C, rain m a year). */
-export function biomeFit(biome: Biome, warmth: number, rain: number): number {
-  const range = (v: number, lo: number, hi: number, soft: number) => -Math.max(0, lo - v, v - hi) / soft;
-  const [w, r] = [(lo: number, hi: number) => range(warmth, lo, hi, 4), (lo: number, hi: number) => range(Math.log(Math.max(0.01, rain)), Math.log(lo), Math.log(hi), 0.4)];
-  switch (biome) {
-    case 'forest':
-      return w(3, 17) + r(0.6, 2.2);
-    case 'taiga':
-      return w(-6, 4) + r(0.3, 1.2);
-    case 'tundra':
-      return w(-14, -3) + r(0.1, 0.6);
-    case 'ice':
-    case 'icecave':
-      return w(-60, -10);
-    case 'jungle':
-      return w(20, 32) + r(1.8, 5);
-    case 'savanna':
-      return w(18, 30) + r(0.5, 1.5);
-    case 'desert':
-    case 'saltflat':
-      return w(-10, 40) + r(0.02, 0.25);
-    case 'plains':
-      return w(2, 18) + r(0.25, 0.6);
-    case 'mediterranean':
-      return w(12, 20) + r(0.3, 0.9);
-    case 'heath':
-    case 'swamp':
-      return w(5, 15) + r(0.9, 3);
-    default:
-      return 0;
-  }
-}
-
-/** What the gate's 2D scene shows ahead of it (web lib/terrain.ts `buildTerrain`): each range's landform, how far (km), how high over the gate (km). */
-export type SceneRange = { form: string; distance: number; elevation: number };
 /** Where the gate stands on the map: the way to it, which way it faces (radians round its up, from the 2D view's way, towards the equator), how high over the sea. */
 export type GatePlace = { up: V3; facing: number; above: number };
 
@@ -853,74 +816,6 @@ function viewAt(up: V3, latitude: number): [V3, V3] {
   const toEquator = unit(pole.map((c, m) => up[m]! * dot(up, pole) - c) as unknown as V3);
   return [toEquator, cross(toEquator, up)];
 }
-/** The way on the map from latitude and longitude (radians). */
-const onSphere = (latitude: number, longitude: number): V3 => [Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), Math.cos(latitude) * Math.sin(longitude)];
-
-/**
- * The gate placed (TERRAIN_RULES section 0, and the owner's request, 2026-12-09: "where the Gate is on the planet, it looks close to the 2D version of
- * it ... you can make it face the whole 360deg"): at its latitude (its sky is the 2D's), where its biome's climate is, on land, inland enough, and turned
- * so that what it faces is what its 2D scene shows: its ranges as high, as far, sea where the 2D has some.
- */
-export function placeGate(map: GlobeMap, env: Environment, scene: readonly SceneRange[], ridges: number): GatePlace {
-  const { cells, size } = map;
-  const latitude = env.day.latitude * RAD;
-  const at = new Float32Array(CHANNELS);
-  const wantsSea = env.biome === 'beach' || scene.some((r) => r.form === 'isles' || r.form === 'headland');
-  let best: GatePlace & { score: number } = { up: onSphere(latitude, 0), facing: 0, above: 0, score: -Infinity };
-  for (let k = 0; k < 360; k++) {
-    const up = onSphere(latitude, (k / 360) * 2 * Math.PI);
-    mapAt(cells, size, aside(up, map.radiusKm), at);
-    const [above, warmth, rain] = [at[0]!, at[1]!, at[2]!];
-    // On land, a little over the sea, not on a summit; as warm as its 2D scene has it, as rainy as its biome wants.
-    let base = -Math.abs(warmth - map.gateWarmth) / 3 + biomeFit(env.biome, map.gateWarmth, rain) - (above < 40 ? 6 : 0) - Math.max(0, 200 - above) / 60 - Math.max(0, above - 1500) / 800;
-    if (base < best.score - 4) continue;
-    const [toEquator, right] = viewAt(up, env.day.latitude);
-    // Inland enough: land round it.
-    let room = 0;
-    for (let s = 0; s < 6; s++) {
-      const a = (s / 6) * 2 * Math.PI;
-      room += mapAt(cells, size, aside(unit(up.map((c, m) => c + (right[m]! * Math.cos(a) + toEquator[m]! * Math.sin(a)) * (250 / map.radiusKm)) as unknown as V3), map.radiusKm), at)[0]! > 0 ? 1 : 0;
-    }
-    base += 0.25 * room;
-    for (let f = 0; f < 12; f++) {
-      const facing = (f / 12) * 2 * Math.PI;
-      // Which way it looks: the 2D's turned round by so much, to its right.
-      const ahead = unit(toEquator.map((c, m) => c * Math.cos(facing) + right[m]! * Math.sin(facing)) as unknown as V3);
-      const side = cross(up, ahead);
-      let score = base;
-      let sea = 0;
-      for (const range of scene) {
-        const seen = seenAhead(map, { up, ahead, side, above }, range.distance, ridges, at);
-        sea += seen.sea;
-        const want = range.elevation * 1000;
-        score -= Math.abs(Math.max(-300, seen.most) - want) / Math.max(600, want);
-      }
-      score += wantsSea ? Math.min(2, sea) * 0.5 : -0.3 * sea;
-      if (score > best.score) best = { up, facing, above, score };
-    }
-  }
-  return { up: best.up, facing: best.facing, above: best.above };
-}
-
-/**
- * What the gate's view has so far ahead (km), across it (some 40 degrees wide): the highest of it over the gate (m, its crests counted as `ridges` m each
- * share of mountains), and how many of the three ways looked along it end at sea. `side`: the view's left (up × ahead).
- */
-export function seenAhead(map: GlobeMap, view: { up: V3; ahead: V3; side: V3; above: number }, distance: number, ridges: number, at = new Float32Array(CHANNELS)): { most: number; sea: number } {
-  const { up, ahead, side, above } = view;
-  let [most, sea] = [-Infinity, 0];
-  for (const a of [-0.3, 0, 0.3]) {
-    const far = Math.max(20, distance) / map.radiusKm;
-    mapAt(map.cells, map.size, aside(unit(up.map((c, m) => c + (ahead[m]! * Math.cos(a) + side[m]! * Math.sin(a)) * far) as unknown as V3), map.radiusKm), at);
-    most = Math.max(most, at[0]! - above + at[3]! * ridges);
-    if (at[0]! <= 0) sea++;
-  }
-  return { most, sea };
-}
-
-/** How much a share of mountains counts as crests where the gate's view looks (`seenAhead`'s `ridges`), m. */
-export const crestsOf = (map: GlobeMap) => map.land.peak * 0.4;
-
 /**
  * From the gate's land's directions (x right, y up, z towards who faces the gate) to the map's, by columns: the gate's up is its place on the map; the
  * view it faces, `facing` round from the equator's way; the pole the map's up.

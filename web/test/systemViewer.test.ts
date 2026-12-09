@@ -94,10 +94,10 @@ describe('the star system viewer', () => {
       const shares = biomeShares(made);
       const land = BIOMES.filter((b) => b !== 'sea' && b !== 'sea ice').reduce((s, b) => s + shares[b], 0);
       expect(land).toBeCloseTo(1, 6);
-      // Its gate's view, as the gate placed it: on land, its rows each range of its 2D scene.
+      // Its gate: where it stands, and why there.
       expect(made.place.above).toBeGreaterThan(0);
       const gate = rowsOf(made, 'gate');
-      for (const range of made.scene) expect(gate.some((r) => r.label.startsWith(range.form))).toBe(true);
+      for (const label of ['Where', 'Biome', 'People there', 'Water', 'Where it could stand']) expect(gate.some((r) => r.label === label), label).toBe(true);
     }
   });
 });

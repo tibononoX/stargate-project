@@ -131,10 +131,10 @@ the lava lighting what is round it. First a sample, a forest clearing, for the o
 After it, the rest of the 3D world (the owner, 2026-12-09): far richer biomes, the weather in 3D, clouds as volumes, a planet of several biomes streamed
 as one travels ("What the 3D world is to become" there, with the room for each).
 
-### The terrain plan's phases 6 to 9 (docs/TERRAIN_PLAN.md; the owner, 2026-12-09: "create plans in phases to follow")
-The gate placed on the planet as it is, rivers' and lakes' shapes, the marks of deep time,
-water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, and phase 5, water in 3D, done
-2026-12-09).
+### The terrain plan's phases 7 to 9 (docs/TERRAIN_PLAN.md; the owner, 2026-12-09: "create plans in phases to follow")
+Rivers' and lakes' shapes, the marks of deep time,
+water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, and phase 6, the gate placed, done
+2026-12-09). The game's own worlds made the same way (TERRAIN_RULES section 0, its step 7): when the owner says.
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:

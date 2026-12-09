@@ -130,8 +130,8 @@ describe("the 3D planet's levels of detail", () => {
   });
 
   it('works out its first level and its tiles in place where there is no worker', async () => {
-    const client = new MapClient(SEED, [{ form: 'hills', distance: 4, elevation: 0.2 }]);
-    const { map: first, place } = await client.ready;
+    const client = new MapClient(SEED);
+    const { map: first, placed: place } = await client.ready;
     expect(first.size).toBe(96);
     expect(place?.above).toBeGreaterThan(0);
     const key = keyOf(2, place!.up);

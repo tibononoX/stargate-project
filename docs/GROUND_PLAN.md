@@ -131,7 +131,8 @@ trial's world), half a second in a worker as the page opens (`mapWorker.ts`). No
 - **Its biomes, quickly**: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.
 - **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
   coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
-  a little rise in a clearing. The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground, none under its sea or over 700 m above the gate.
+  its land as it is, its own ground flat within 3.5° (TERRAIN_PLAN phase 6). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
+  none under its sea, as its gate's climate grows them.
 - **Finer levels round where one is** (the owner, 2026-12-09: "can we get higher resolutions, aka LOD levels? The current one would be one of the low LODs"; `lod.ts`):
   four more, each cell a quarter of the last's side (some 30, 7, 1.9 and 0.5 km), each reaching 40 of its cells round the eye, all of it within half of that, fading out
   past it, and gone from high up once its cells are smaller than a pixel. Tile by tile (64 cells a side), made in the worker as they are needed, some 20 ms each:
@@ -143,8 +144,8 @@ trial's world), half a second in a worker as the page opens (`mapWorker.ts`). No
 - **Each step seen** (the owner, 2026-12-09: "a star system viewer ... so I can visualize each things that made the planet"): the star system viewer (/tools/system, src/tuner/system/) shows any
   seed's planet as it is made, its star system, its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, its
   gate and what its view looks at; flat or as a globe, what is under the pointer, the numbers behind each step (`globeMap.ts` `globeSteps`: what the map was made of).
-- **The gate placed** (TERRAIN_RULES section 0; `placeGate`): at its latitude, on land, as warm as its 2D scene has it, as rainy as its biome wants, inland, its view turned any way round to
-  face what its 2D scene shows (its ranges as high, as far; sea where the 2D has some); its sky turned with it (world.ts `faceTo`).
+- **The gate placed** (TERRAIN_RULES section 0; place.ts `placeGate`, TERRAIN_PLAN phase 6): drawn among the places it can stand, its biome and latitude its place's, its view any way
+  round; its sky turned with it (world.ts `faceTo`).
 - **Its cost** on the owner's card at 1920 x 1080: on the ground as before (1.7 ms); 2.5 ms at 3 km, 5.6 at 40 km (was 2.2 and 4.3): the map read a little aside, its uplands; 144 frames a second
   from 600 km.
 - **Not yet**: ranges along their belts (their crests are the same every way), rivers, lakes in hollows, dunes, craters, volcanoes drawn as cones, locked worlds' rings, the 2D scene reading

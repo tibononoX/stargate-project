@@ -1,8 +1,8 @@
 // A planet's map (src/tuner/camera/globeMap.ts, docs/TERRAIN_RULES.md): its plates, seas and climates from its own data, still; the gate placed on it.
 import { describe, expect, it } from 'vitest';
 import { seededPlanet, starSystem } from '@stargate/shared';
-import { planet } from '../src/tuner/camera/globe.ts';
-import { CHANNELS, biomeFit, faceWay, globeMap, mapAt, onMap, placeGate, toMap, wayFace, type GlobeMap, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, faceWay, globeMap, mapAt, onMap, toMap, wayFace, type GlobeMap, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { dangersOf, drawnOf, placeGate } from '../src/tuner/camera/place.ts';
 
 const maps = new Map<number, GlobeMap>();
 /** A world's map, small, made once. */
@@ -10,7 +10,7 @@ function mapOf(seed: number) {
   const env = seededPlanet(seed);
   const system = starSystem(env, seed);
   if (!maps.has(seed)) maps.set(seed, globeMap(env, seed, system.planet, system.star.age, 48));
-  return { env, body: system.planet, map: maps.get(seed)! };
+  return { env, system, body: system.planet, map: maps.get(seed)! };
 }
 const cells = (map: GlobeMap) => Array.from({ length: map.cells.length / CHANNELS }, (_, c) => Array.from(map.cells.subarray(c * CHANNELS, (c + 1) * CHANNELS)));
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * b[i]!, 0);
@@ -72,37 +72,20 @@ describe('a planet’s map', () => {
     if (high.length) expect(Math.min(...high.map((c) => c[1]!))).toBeLessThan(Math.max(...low.map((c) => c[1]!)));
   });
 
-  it('places the gate on land, where its biome is, its view turned any way round, the axis where the 2D sky has it', () => {
+  it("turns the gate's land onto the map where its gate stands: a turn, its up the place, the pole its sky turns about the map's", () => {
     for (const seed of [3000, 68, 99]) {
-      const { env, map } = mapOf(seed);
-      const place = placeGate(map, env, [{ form: 'alpine', distance: 40, elevation: 3 }], map.land.peak * 0.4);
-      const here = mapAt(map.cells, map.size, place.up);
-      expect(here[0]).toBeGreaterThan(30);
-      expect(Math.abs(Math.asin(place.up[1]) * (180 / Math.PI) - env.day.latitude)).toBeLessThan(0.01);
-      const turn = toMap(place, env.day.latitude);
+      const { env, system, map } = mapOf(seed);
+      const place = placeGate(map, env, seed, system.planet.gravity, dangersOf(env, system), drawnOf(map));
+      const turn = toMap(place, place.latitude);
       // Its ways: a turn, the gate's up its place.
       const columns = [0, 1, 2].map((i) => turn.slice(i * 3, i * 3 + 3));
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) expect(dot(columns[i]!, columns[j]!)).toBeCloseTo(i === j ? 1 : 0, 6);
       onMap(turn, [0, 1, 0]).forEach((v, i) => expect(v).toBeCloseTo(place.up[i]!, 6));
-      // The pole the 2D sky turns its stars about (glSky360.ts: below the horizon in front, turned with the view), the map's.
-      const lat = (Math.abs(env.day.latitude) * Math.PI) / 180;
+      // The pole the sky turns its stars about (glSky360.ts: below the horizon in front, turned with the view), the map's.
+      const lat = (Math.abs(place.latitude) * Math.PI) / 180;
       const f = place.facing;
       const pole: V3 = [-Math.sin(f) * Math.cos(lat), -Math.sin(lat), -Math.cos(f) * Math.cos(lat)];
-      onMap(turn, pole).forEach((v, i) => expect(v).toBeCloseTo([0, env.day.latitude < 0 ? 1 : -1, 0][i]!, 6));
-    }
-  });
-
-  it('puts the free camera’s gate where it is as warm as its 2D scene says, and as rainy as its forest wants', () => {
-    const p = planet();
-    const here = mapAt(p.map.cells, p.map.size, p.place.up);
-    expect(Math.abs(here[1]! - p.map.gateWarmth)).toBeLessThan(4);
-    expect(here[0]).toBeGreaterThan(30);
-    // (Its rain: none of the places as warm as it at its latitude is much better for its forest.)
-    for (let k = 0; k < 36; k++) {
-      const a = (k / 36) * 2 * Math.PI;
-      const r = Math.hypot(p.place.up[0], p.place.up[2]);
-      const there = mapAt(p.map.cells, p.map.size, [r * Math.cos(a), p.place.up[1], r * Math.sin(a)]);
-      if (there[0]! > 40 && Math.abs(there[1]! - p.map.gateWarmth) < 2) expect(biomeFit('forest', p.map.gateWarmth, here[2]!)).toBeGreaterThanOrEqual(biomeFit('forest', p.map.gateWarmth, there[2]!) - 3);
+      onMap(turn, pole).forEach((v, i) => expect(v).toBeCloseTo([0, place.latitude < 0 ? 1 : -1, 0][i]!, 6));
     }
   });
 });

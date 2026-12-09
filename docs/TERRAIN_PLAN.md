@@ -100,13 +100,36 @@ far land and from space. Its cost measured at the ground, 3 km, 40 km and from s
 - **Not yet**: the land under a lake is only coloured, not made level (the far land's mesh and land.ts's heights unchanged: they must stay the same);
   the gate's own country, near it on the ground, has no water drawn (phase 9); rivers narrower than a pixel only tint it.
 
-## Phase 6: the gate placed on the planet as it is
+## Phase 6: the gate placed on the planet as it is (done 2026-12-09)
 
 TERRAIN_RULES section 0, as the owner decided it (2026-12-09: "don't bend anything, just let the generation do its work and place the gate without
 altering the terrain"): the trial's gate placed by stream 2030 among the map's places a gate can stand (dry land, a gentle slope, never lava or sea
 ice), weighted towards places people could live unprotected and towards land near water (phase 3's rivers and lakes); its biome, look and warmth
 whatever that place has; the trial's own clearing and rise round the gate gone. The game's worlds (the biome-first draw) only with TERRAIN_RULES'
 own step 7, when the owner says.
+- **The owner's request, while it was built** (2026-12-09): "Make sure the area around the gate is flat +/- 3 or 4 degrees, and that there is an
+  exclusion zone in front of it to prevent stuff from appearing in front, where the kawoosh would be."
+- **How it went**: camera/place.ts. On stream 2030, in the map's worker after the map: every cell's middle as the 3D world draws it there; where the
+  gate can stand: dry land (its map, its rolling land and its own hills at the gate over the sea), out of its lakes, its own ground within 20 m under
+  3.5° (land.ts `FLAT`, `flatAround`: the trial's hills, uplands and massifs as much as the place has of them, and the planet's own slope), its
+  region within 300 m under 10° (`steepAround`); each as likely as its share of the sphere, 4 times where people could live unprotected (shared
+  `survival` at its warmth, and its sky's dangers, `dangersOf`, none), 2 times by a coast, a lake or a river of 1,000 m³/s; then anywhere in its
+  cell, facing any way. With none, the flattest dry land; with no land, its highest ground. Its biome the quick biome of its climate (biomes.ts, moved
+  from the viewer), the game's for it (`gameBiome`: a salt flat where its salt lies dry); the trial's world (planet.ts `ENV`) the seed's with that
+  biome and the place's latitude (`placedEnvironment`): its sky, its weather, its colours and its sound follow. Its ground at the gate is where its
+  land is (globe.ts `settle`: its sea under it by so much); no rise, no flat circle, no clearing; its finest bumps evened out to their height at the gate
+  within 20 m, in full again from 50 m (land.ts `APRON`), so its own ground is as flat as its larger relief there (first evened out to nothing,
+  which sank the gate 12.5 m into a pit, the owner saw; test/cameraPlace.test.ts keeps it out); trees, bushes, flowers and grass by the gate's climate (`woodyAt`,
+  `grassyAt`, GLSL `u_here`: its summer's warmth at its ground, its rain, its lapse), not up to 700 m over the gate any more; bare rock and snow
+  near it by the same climate; nothing within reach of the gate and its DHD, nor in front where the kawoosh comes out (`KAWOOSH`: as long and wide
+  as the owner's numbers make it, 7.8 by 7.2 m). The star system viewer's "Its gate": where it can stand, bright, the rest dim; why it stands there.
+  The 3D world's gate now stands in woods at 8° S, 1,252 m up, by water (it stood at 54.6° S, placed by its 2D scene). The placing: some 200 ms in
+  the worker after the map's 0.4 to 0.7 s. Its frames (uncapped, a headless Edge, 1920 x 1080) at its new place: 11.0 ms on the ground (7.7 at the old
+  place; not its trees by the gate: kept back as the old clearing kept them, the same 11.3), 2.4 at 3 km (2.4), 4.3 at 40 km (4.8), 3.9 at 600 km, 0.6
+  from space. test/cameraPlace.test.ts.
+- **Not yet**: lava (the map has none to keep it off); a tidally locked world's place towards its sun (its `day.locked` kept); the gate's warmth as
+  the map has it (its weather goes by its latitude's, `gateTemperature`, a few degrees off where the gate stands high); the near land's things are
+  still the forest's (its trees, ferns, flowers: fewer or none where the climate grows none, but no desert's or tundra's own); the game's worlds.
 
 ## Phase 7: rivers' and lakes' shapes
 

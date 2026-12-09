@@ -131,3 +131,6 @@ The details are in the plans beside this file and in the commits.
   on the keyboard), its speed on the triggers; staying over the ground, slowing near it and keeping level with the land can each be turned off.
 - **Phase 5 done, water in 3D**: the planet's lakes, rivers, salt lakes and salt flats are drawn in "Play in 3D", far off and from space, the
   rivers as wide as they really are; measured, it costs nothing that shows.
+- **Phase 6 done, the gate placed**: the planet is made first, then its gate is drawn among the places it can stand, likelier where people could
+  live and by water; its biome, latitude and sky are its place's. In "Play in 3D" it moved from 54.6° S to a forest at 8° S, by water. No more
+  rise or clearing round it: its own ground is kept within 3.5°, as the owner asked, and nothing stands in front where the kawoosh comes out.

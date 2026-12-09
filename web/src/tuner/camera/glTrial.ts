@@ -18,7 +18,7 @@ import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, HIDDEN, RINGS, SECTORS, TILE, TO, farTriangles, sectorSees, spanFor, tilesRound, treesOf, type Span } from './far.ts';
 import { MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, landReady, planetMade, wayTo } from './globe.ts';
-import { GLOBE_GLSL } from './globeGlsl.ts';
+import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
 import type { LandLight } from './light.ts';
@@ -211,13 +211,14 @@ float noise(vec2 p) {
 }
 ${TURF_GLSL}
 ${ROUND_GLSL}
-${kind === KIND.far ? GLOBE_GLSL : ''}
+${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
 ${STONE_GLSL}
 ${kind === KIND.far || kind === KIND.person ? '' : GATE_GLSL}
 ${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
 ${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
-// The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie.
+// The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie: as the gate's own climate has them so
+// high (land.ts woodyAt, its trees).
 vec3 farLand(vec3 n, float off) {
   vec2 p = v_at.xz;
   float px = max(length(fwidth(p)), 0.01);
@@ -225,17 +226,17 @@ vec3 farLand(vec3 n, float off) {
   // (A wood's edge is ragged, tree by tree.)
   float close = same(p / 38.0, 5) * 0.75 + same(p / 15.0, 6) * 0.25 + 0.2 * (same(p / 5.0, 7) - 0.5) * (1.0 - smoothstep(2.0, 8.0, px));
   float broad = noise(p / 420.0) * 0.6 + noise(p / 150.0 + 9.0) * 0.4;
-  float woods = max(near * tone(close - 0.4, 0.02), (1.0 - near) * tone(broad - 0.4, 0.02));
+  float woods = max(near * tone(close - 0.4, 0.02), (1.0 - near) * tone(broad - 0.4, 0.02)) * wetHere(v_at.y);
   // (Their tops: lumps, lost as they get too small to see.)
   float tops = noise(p / 11.0) * 0.6 + noise(p / 5.0 + 4.0) * 0.4;
   float groves = noise(p / 60.0 + 2.0);
   vec3 wood = u_leaf * (0.84 + 0.3 * mix(0.5, tone(tops - 0.5, 0.03), 1.0 - smoothstep(2.0, 9.0, px)) + 0.14 * mix(0.5, tone(groves - 0.5, 0.03), 1.0 - smoothstep(12.0, 50.0, px)));
   vec3 c = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), grassAt(u_grass, noise(p / 47.0)), 0.5), wood, woods);
   float rough = 260.0 * (noise(p / 900.0) - 0.5) + 120.0 * (noise(p / 230.0 + 5.0) - 0.5);
-  float bare = max(tone(v_at.y + rough - 760.0, 12.0), tone(0.74 - n.y + 0.00012 * (v_at.y - 300.0), 0.01));
+  float bare = max(tone(4.0 - summerHere(v_at.y + rough), 12.0 * u_here.z), tone(0.74 - n.y + 0.00012 * (v_at.y - 300.0), 0.01));
   vec3 stone = u_rock * (0.9 + 0.16 * tone(noise(vec2(p.x + p.y, v_at.y * 2.4) / 190.0) - 0.5, 0.03));
   c = mix(c, stone, bare);
-  return mix(c, u_snow, tone(v_at.y + 0.7 * rough - 1180.0 - 900.0 * max(0.0, 0.78 - n.y), 14.0));
+  return mix(c, u_snow, tone(-1.0 - summerHere(v_at.y + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * u_here.z));
 }
 // Small flat shapes strewn about, one in each square of a grid turned its own way: how much of one is here, its chance, which half of it.
 vec3 strewn(vec2 p, float size, float narrow, int n, float px) {
@@ -1076,6 +1077,8 @@ export class TrialRenderer {
       });
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
+      // (The gate's own climate, what grows round it: land.ts here.)
+      if (u.u_here) gl.uniform4f(u.u_here, ...(planetMade()?.here ?? [20, 1.2, 0.0065]), 0);
       if (u.u_wind) gl.uniform4f(u.u_wind, ...v.wind, gone);
       if (u.u_gate) this.gate.shine(made);
       this.sky.setSky(made, v.sky);

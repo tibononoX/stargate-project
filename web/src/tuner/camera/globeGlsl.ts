@@ -10,6 +10,14 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
 export const DAY = { wide: 128, low: -20, high: 90 } as const;
 
+/**
+ * The gate's own climate (globe.ts Planet `here`, land.ts `here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast its air
+ * cools with height, °C a m; and what grows by it so high over its ground (land.ts woodyAt, grassyAt).
+ */
+export const HERE_GLSL = `uniform vec4 u_here;
+float summerHere(float high) { return u_here.x - u_here.z * high; }
+float wetHere(float high) { return smoothstep(0.32, 1.1, u_here.y) * smoothstep(7.0, 10.0, summerHere(high)); }
+float grassyHere(float high) { return smoothstep(0.12, 0.45, u_here.y) * smoothstep(3.0, 7.0, summerHere(high)); }`;
 export const GLOBE_GLSL = `
 // How much of the planet's own drawing is seen; how high the eye is; its exposure; how much as from space.
 uniform vec4 u_globe;
@@ -44,6 +52,7 @@ uniform vec4 u_levelReach;
 uniform vec4 u_levelSeen;
 // Its sea, m over the gate's ground (under it: less than 0); its ranges' crests against the trial's; how fast its air cools with height, °C a m.
 uniform vec3 u_land;
+${HERE_GLSL}
 const float R_ = ${f(RADIUS)};
 float one3(ivec3 i, int n) {
   uint h = (uint(i.x) * 374761393u) ^ (uint(i.y) * 668265263u) ^ (uint(i.z) * 2246822519u) ^ (uint(n) * 1274126177u);
@@ -130,13 +139,13 @@ float midAt(vec3 d, float px, float over) {
 float homeAt(vec2 p) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, length(p)); }
 // How much the land the way d is cut into hills and valleys, 0 to 1 (globe.ts ruggedAt); m: its map there.
 float ruggedAt(vec3 d, vec4 m) { return min(1.0, smoothstep(0.42, 0.68, same3(d * ${f(RADIUS / 350_000)} + 4.4, 76)) + 0.5 * smoothstep(500.0, 2000.0, m.x)); }
-// land.ts farHeight but how high its map has it (overAt), m; land: how mountainous it is there (its map's), how cut into hills (ruggedAt).
+// land.ts farHeight but how high its map has it (overAt), m; land: how mountainous it is there (its map's), how cut into hills (ruggedAt). Nothing
+// made for the gate (docs/TERRAIN_PLAN.md phase 6).
 float highAt(vec2 p, vec2 land, float px) {
-  float off = length(p - vec2(0.0, 4.0));
   float relief = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
-  float h = -92.0 * smoothstep(22.0, 270.0, off) + smoothstep(180.0, 2400.0, off) * relief * (400.0 * (lod(p, 1900.0, 11, 3.0 * px) - 0.34) + 120.0 * (lod(p, 620.0, 12, 3.0 * px) - 0.5) + 34.0 * (lod(p, 210.0, 13, 3.0 * px) - 0.5));
-  float up = land.x * smoothstep(2300.0, 6800.0, off);
-  float cut = land.y * smoothstep(1200.0, 6000.0, off);
+  float h = relief * (400.0 * (lod(p, 1900.0, 11, 3.0 * px) - 0.34) + 120.0 * (lod(p, 620.0, 12, 3.0 * px) - 0.5) + 34.0 * (lod(p, 210.0, 13, 3.0 * px) - 0.5));
+  float up = land.x;
+  float cut = land.y;
   if (up <= 0.0 && cut <= 0.0) return h;
   vec2 q = p + 2600.0 * (vec2(lod(p, 3900.0, 18, px), lod(p, 3900.0, 19, px)) - 0.5);
   // Uplands cut by their valleys: hill country, dissected plateaus.
@@ -147,7 +156,7 @@ float highAt(vec2 p, vec2 land, float px) {
   return h + up * 2500.0 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged(q, 860.0, 16, px) + 0.06 * ridged(p, 340.0, 17, px));
 }
 // How high over the gate's ground its map has it the way d, at the flat place p, m (the rest of land.ts farHeight).
-float overAt(vec3 d, vec2 p, vec4 m, float px) { return smoothstep(180.0, 2400.0, length(p - vec2(0.0, 4.0))) * (m.x + u_land.x + midAt(d, px, m.x)); }
+float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + midAt(d, px, m.x); }
 // How much of it the sun leaves so high up, at that height of it (its sine).
 vec3 sunThrough(float high, float sun) {
   vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / u_airs.z, 0.0, 1.0)));
@@ -161,7 +170,7 @@ vec3 dayAt(float sun) {
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there and its rain, ice, tundra, taiga, woods and meadows, steppe,
 // savanna, jungle, desert; bare rock and snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
-// src/tuner/system/made.ts biomeAt: a change to one is a change to the other.)
+// biomes.ts biomeAt: a change to one is a change to the other.)
 vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
   // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
@@ -171,14 +180,14 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (4.0 + 0.05 * px)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it, its borders never the map's cells; its rain.
   float warm = m.y - u_land.z * (high - m.x - u_land.x) + wild * 3.0 * (mix(same3(d * ${f(RADIUS / 150_000)} + 3.1, 70), 0.5, lost(px, 150000.0)) - 0.5);
-  float rain = m.z * (1.0 + wild * 0.9 * (mix(same3(d * ${f(RADIUS / 90_000)} + 8.7, 71), 0.5, lost(px, 90000.0)) - 0.5));
-  // Its summer's: the further from the equator, the more the seasons swing (what trees, snow and sea ice go by).
-  float summer = warm + 4.0 + 14.0 * abs((u_toMap * d).y);
+  float rain = mix(m.z * (1.0 + wild * 0.9 * (mix(same3(d * ${f(RADIUS / 90_000)} + 8.7, 71), 0.5, lost(px, 90000.0)) - 0.5)), u_here.y, home);
+  // Its summer's: the further from the equator, the more the seasons swing (what trees, snow and sea ice go by). The gate's country by the gate's own.
+  float summer = mix(warm + 4.0 + 14.0 * abs((u_toMap * d).y), summerHere(high), home);
   float broad = mix(noise(p / 420.0), 0.5, lost(px, 420.0)) * 0.6 + mix(noise(p / 150.0 + 9.0), 0.5, lost(px, 150.0)) * 0.4;
   float country = 0.6 * lod(p, 26000.0, 97, px) + 0.4 * lod(p, 7300.0, 98, px);
   // Woods where it rains enough, none where it is too cold for trees.
   float wet = smoothstep(0.32, 1.1, rain + 0.25 * (country - 0.5)) * smoothstep(7.0, 10.0, summer);
-  float woods = smoothstep(-1.0, 1.0, (broad - mix(0.98 - wet * 0.85 + 0.5 * (country - 0.5), 0.4, home)) / (0.03 + 0.1 * lost(px, 420.0)));
+  float woods = smoothstep(-1.0, 1.0, (broad - mix(0.98 - wet * 0.85 + 0.5 * (country - 0.5), 0.4, home)) / (0.03 + 0.1 * lost(px, 420.0))) * mix(1.0, wetHere(high), home);
   float tops = mix(noise(p / 60.0 + 2.0), 0.5, lost(px, 60.0));
   float hot = wild * smoothstep(13.0, 23.0, warm);
   float cold = wild * smoothstep(2.0, -7.0, warm);
@@ -195,11 +204,11 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   vec3 c = mix(mix(grass, leaf, woods * (1.0 - dry)), sand, dry);
   float rough = 260.0 * (mix(noise(p / 900.0), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(noise(p / 230.0 + 5.0), 0.5, lost(px, 230.0)) - 0.5);
   float soft = 14.0 + 0.5 * px;
-  // Bare rock over the trees and on what is too steep for soil, snow over the snow line: the gate's country by its heights, the rest by its warmth there.
+  // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   float steep = smoothstep(-0.02, 0.02, 0.74 - n.y + 0.00012 * (high - 300.0));
-  float bare = max(mix(smoothstep(-1.0, 1.0, (4.0 - summer + 0.006 * rough) / (0.1 + 0.004 * soft)), smoothstep(-soft, soft, high + rough - 760.0), home), steep);
+  float bare = max(smoothstep(-1.0, 1.0, (4.0 - summer + 0.006 * rough) / (0.1 + 0.004 * soft)), steep);
   c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
-  float ice = mix(smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft)), smoothstep(-soft, soft, high + 0.7 * rough - 1180.0 - 900.0 * max(0.0, 0.78 - n.y)), home);
+  float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
   c = mix(c, u_snow, ice);
   // A salt lake's white shores and its flats, where the water has gone.
   float salt = clamp(w.z, 0.0, 1.0);

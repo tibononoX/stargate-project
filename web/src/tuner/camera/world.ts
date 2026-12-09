@@ -1,5 +1,6 @@
-// The forest world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its colours.
-import { landCover, seededAddress, skyClock, starSystem, systemBodies, weatherAt, windSpeed, type Rgb, type WeatherKind } from '@stargate/shared';
+// The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
+// colours; where its gate stands once its planet is made (planet.ts ENV).
+import { landCover, seededAddress, skyClock, starSystem, systemBodies, weatherAt, windSpeed, type Biome, type Rgb, type Variant, type WeatherKind } from '@stargate/shared';
 import { plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { cloudColors } from '../../lib/glDecks.ts';
 import { parseColor } from '../../lib/glPath.ts';
@@ -11,7 +12,7 @@ import { RADIUS, frameAt, outOf, type V3 } from './globe.ts';
 import { DAY } from './globeGlsl.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
-import { BODY, ENV, SEED } from './planet.ts';
+import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
 /** Its gate's address and point of origin. */
@@ -100,7 +101,8 @@ function dayTable(kind: WeatherKind, time: number): Float32Array {
   return out;
 }
 const AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
-const SYSTEM = systemBodies(starSystem(ENV, SEED), ENV, SEED);
+let system: ReturnType<typeof systemBodies> | null = null;
+const systemNow = () => (system ??= systemBodies(starSystem(ENV, SEED), ENV, SEED));
 /** How many times as big as it is the sky shows the sun and the moons from the ground (as the 2D scene does). */
 const SHOWN = 0.022 / 0.00465;
 /** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them: m, real sizes. */
@@ -116,7 +118,7 @@ export function globeAt(time: number, kind: WeatherKind) {
     exposure: skyExposure(ENV),
     sun: way(clock.sun),
     moons: clock.moons.map((m, i) => {
-      const body = SYSTEM.bodies.find((b) => b.skyMoon === i);
+      const body = systemNow().bodies.find((b) => b.skyMoon === i);
       const far = (body?.orbit?.distance ?? 0.0025) * 149_597_870_700;
       return { at: way(m).map((c) => c * far) as unknown as V3, radius: (body?.world?.radiusKm ?? 1700) * 1000, shown: SHOWN };
     }),
@@ -125,6 +127,15 @@ export function globeAt(time: number, kind: WeatherKind) {
   };
 }
 export type GlobeNow = ReturnType<typeof globeAt>;
-/** As the 2D scene paints this world in its summer. */
-const COVER = landCover({ ...ENV, variant: 'mixed' }, SEED);
-export const COLORS: Colors = { grass: of(COVER.grass), soil: [0.4, 0.325, 0.22], leaf: of(COVER.forest, 1.3), leaf2: of(COVER.forest, 1.02), rock: of(COVER.rock), tuft: of(COVER.grass, 1.1), moss: of(COVER.grass, 0.78), bark: [0.29, 0.21, 0.155], floor: [0.33, 0.25, 0.155] };
+/** A seasonal land's summer look (shared calendar.ts SEASONAL_BIOMES). */
+const SUMMER: Partial<Record<Biome, Variant>> = { forest: 'mixed', taiga: 'spruce', tundra: 'summer', savanna: 'green' };
+/** As the 2D scene paints its world in its summer: where its gate stands, once its planet is made (planet.ts ENV). */
+function coloursOf(): Colors {
+  const cover = landCover({ ...ENV, variant: SUMMER[ENV.biome] ?? ENV.variant }, SEED);
+  return { grass: of(cover.grass), soil: [0.4, 0.325, 0.22], leaf: of(cover.forest, 1.3), leaf2: of(cover.forest, 1.02), rock: of(cover.rock), tuft: of(cover.grass, 1.1), moss: of(cover.grass, 0.78), bark: [0.29, 0.21, 0.155], floor: [0.33, 0.25, 0.155] };
+}
+export const COLORS: Colors = coloursOf();
+onPlaced(() => {
+  Object.assign(COLORS, coloursOf());
+  system = null;
+});
