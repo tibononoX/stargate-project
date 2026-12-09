@@ -226,12 +226,14 @@ void main() {
     c = mix(c, vec3(0.654, 0.607, 0.543), past(shine, 0.985));
     // The small pattern round its foot: a band of close-set cuts, outside and below.
     float outside = dot(normalize(p), n.xz);
-    float low = past(outside, 0.0) * (1.0 - past(n.y, 0.02)) * step(v_at.y, 0.05);
+    // (It fades out as the rim lifts off the dish: the arms are smooth, as on the owner's photographs.)
+    float foot = 1.0 - smoothstep(1.35, 1.95, abs(atan(-oval.x, oval.y)));
+    float low = past(outside, 0.0) * (1.0 - past(n.y, 0.02)) * foot;
     float round_ = atan(-oval.x, oval.y) * 22.0;
     float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));
     float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(round_));
     c = mix(c, vec3(0.088, 0.082, 0.076), low * (0.35 + 0.5 * cut * fine));
-    c = mix(c, vec3(0.088, 0.082, 0.076), 0.8 * line(n.y - 0.02, 0.03) * past(outside, 0.0) * step(v_at.y, 0.05));
+    c = mix(c, vec3(0.088, 0.082, 0.076), 0.8 * line(n.y - 0.02, 0.03) * past(outside, 0.0) * foot);
   } else if (v_part == ${PART.leg}) {
     c = vec3(0.188, 0.17, 0.157);
     // Curves engraved round it: where leaning planes cut it, its own.
