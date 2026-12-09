@@ -38,6 +38,17 @@ Once there are ships: nobody flies up to a magnetar (shared `stars.ts`, kind `ma
 field makes it the deadliest kind of star. The planet's description and the star map's card already say so. Waits on: space
 gameplay, which has no plan yet.
 
+### A gate open to a black hole: P3W-451 (the owner, 2026-12-09, with a clip of the episode)
+As in "A Matter of Time": a wormhole to the world at the edge of a black hole, whose pull comes through the gate. In the clip the event horizon
+is drawn out through the back of the gate, for as long as it is open, in a deep indigo funnel: a smooth wide cone, then a long neck lost in a pale
+mist, fine wisps of water turning round it, its blue-violet light thrown on the walls; in the room, people hang from ropes, pulled towards it.
+- **What is there**: the canon world (shared `lore.ts`: "time runs slow there"; its sky has the black hole, `LORE_SKIES`), and the funnel itself in
+  the 3D world, which the kawoosh's whirlpool is made of (`tuner/camera/gateWorld.ts` `whirled`, "Whirlpool: water" at 1; vortex.ts `whirlAt`): here it
+  would stay open and grow instead of going back in.
+- **To settle with the owner**: what it does to the players (pulled in, the gate that won't close, time slowed near it), what ends it (in the episode, a
+  blast makes the wormhole jump to another gate), what those on the 2D page see of it, and whether anyone may dial it.
+Waits on: the owner's word; the funnel needs the 3D world.
+
 ### The iris red-hot (the owner, 2026-12-07: "take it into account for later")
 As in an episode where it heated up: its metal glows dull red, most low down and round the star, hardly at its rim, the gaps between the star's points
 brightest, its patches and seams still showing; smoke drifts off the clamps. Goes with our own gate's iris (docs/GATE_PLAN.md,

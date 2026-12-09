@@ -116,6 +116,7 @@ uniform vec4 u_waves[4];
 // Its whirlpool: how far its tip is, in its radius, how much of it there is, how far its tail winds, its clock.
 uniform vec3 u_ripple;
 uniform vec4 u_whirl;
+uniform vec4 u_whirled;
 ${SEE_GLSL}
 out vec2 v_unit;
 out vec2 v_st;
@@ -153,9 +154,11 @@ void main() {
   if (u_whirl.y > 0.0) {
     // A funnel to a point, swollen and pinched along it, its tail winding about.
     float f = 1.0 - a_st.x;
-    out_ = u_whirl.x * pow(f, 1.15);
+    // (Or a smooth wide cone, then a long neck.)
+    float soft = u_whirled.w;
+    out_ = u_whirl.x * mix(pow(f, 1.15), 0.56 * f + 0.44 * pow(f, 6.0), soft);
     float wind = 4.2 * f - 5.0 * u_whirl.w;
-    p *= 1.0 + u_whirl.y * smoothstep(0.0, 0.3, f) * (0.2 * sin(10.0 * f - 4.0 * u_whirl.w) + 0.25 * f + 0.3 * (noise(vec3(p * 3.2, 5.0 * f - 1.6 * u_whirl.w)) - 0.5));
+    p *= 1.0 + u_whirl.y * smoothstep(0.0, 0.3, f) * mix(1.0, 0.3, soft) * (0.2 * sin(10.0 * f - 4.0 * u_whirl.w) + 0.25 * f + 0.3 * (noise(vec3(p * 3.2, 5.0 * f - 1.6 * u_whirl.w)) - 0.5));
     p += u_whirl.z * f * f * vec2(cos(wind), sin(wind));
   }
   v_world = vec3(p * ${HORIZON_RADIUS.toFixed(4)} + vec2(0.0, u_centre), (bentAt(a_st.x, u_bent) + high - out_) * ${HORIZON_RADIUS.toFixed(4)});
@@ -171,12 +174,14 @@ in vec4 v_air;
 uniform sampler2D u_disc_;
 uniform float u_gain;
 uniform vec4 u_whirl;
-// Its twist, in turns; its glints; how fast it turns.
-uniform vec3 u_whirled;
+// Its twist, in turns; its glints; how fast it turns; which of its two looks it has.
+uniform vec4 u_whirled;
 out vec4 o;
 ${NOISE}
-// The whirlpool's water, after the owner's picture: white flecks drawn out along its twist, in clusters, over a very deep blue.
-vec3 whirled(vec2 st) {
+// The whirlpool's water, after the owner's picture of the movie and their clip of the show: white flecks drawn out along its twist, in clusters, over a very deep
+// blue; or (u_whirled.w) fine wisps curving round it, a deep indigo, darker at its neck, its tail lost in a pale mist.
+vec4 whirled(vec2 st) {
+  float soft = u_whirled.w;
   float f = 1.0 - st.x;
   float wide = max(0.06, st.x);
   float spun = 6.2831853 * st.y - 2.4 * u_whirled.z * u_whirl.w;
@@ -185,21 +190,48 @@ vec3 whirled(vec2 st) {
   vec3 at = vec3(round * wide, u_whirl.x * f - 0.7 * u_whirl.w) * 20.0;
   vec3 along = normalize(vec3(vec2(round.y, -round.x) * wide * 2.6 * u_whirled.x, max(0.3, u_whirl.x)));
   float flecks = 0.0;
-  for (int i = 0; i < 4; i++) flecks += 0.25 * noise(at + along * (1.1 * float(i) - 1.65));
+  if (soft < 1.0) for (int i = 0; i < 4; i++) flecks += 0.25 * noise(at + along * (1.1 * float(i) - 1.65));
   flecks += 0.3 * (noise(at * 2.3 + 7.0) - 0.5);
   // Their clusters, winding with it.
   float turn = spun + 6.2831853 * u_whirled.x * f;
   float broad = 0.65 * noise(vec3(vec2(cos(turn), sin(turn)) * 1.3, 1.6 * f + 0.5 * u_whirl.w)) + 0.35 * noise(at * 0.16 + 3.0);
   float cover = 0.72 - 0.21 * u_whirled.y * smoothstep(0.32, 0.72, broad + 0.1 * st.x);
-  vec3 c = mix(vec3(0.07, 0.1, 0.21), vec3(0.18, 0.26, 0.45), smoothstep(0.35, 0.65, flecks));
-  c = mix(c, vec3(0.42, 0.53, 0.8), smoothstep(cover - 0.07, cover, flecks));
-  return mix(c, vec3(0.95, 0.97, 1.0), smoothstep(cover - 0.005, cover + 0.03, flecks));
+  vec3 c = vec3(0.0);
+  if (soft < 1.0) {
+    c = mix(vec3(0.07, 0.1, 0.21), vec3(0.18, 0.26, 0.45), smoothstep(0.35, 0.65, flecks));
+    c = mix(c, vec3(0.42, 0.53, 0.8), smoothstep(cover - 0.07, cover, flecks));
+    c = mix(c, vec3(0.95, 0.97, 1.0), smoothstep(cover - 0.005, cover + 0.03, flecks));
+  }
+  float tail = 0.0;
+  float wisp = 0.5;
+  if (soft > 0.0) {
+    // (Long strands round it, slanting as they wind, hardly bent: more, and they were marbled.)
+    float lean = 2.2 * u_whirled.x * f;
+    float z = u_whirl.x * f - 0.35 * u_whirl.w + 0.16 * wide * dot(round, vec2(cos(lean), sin(lean))) + 0.03 * (noise(at * 0.14 + 11.0) - 0.5);
+    wisp = 0.55 * noise(vec3(round * 3.0 * wide, 24.0 * z)) + 0.45 * noise(vec3(round * 7.5 * wide + 4.0, 66.0 * z));
+    wisp = 0.5 + 1.5 * (wisp - 0.5);
+    tail = smoothstep(0.68, 0.95, f + 0.35 * (broad - 0.5) + 0.25 * (wisp - 0.5));
+    vec3 s = mix(vec3(0.09, 0.12, 0.33), vec3(0.2, 0.27, 0.55), smoothstep(0.2, 0.75, 0.55 * wisp + 0.45 * broad));
+    s *= 1.0 - 0.4 * smoothstep(0.3, 0.7, f);
+    float lit = u_whirled.y * smoothstep(0.46, 0.72, broad + 0.1 * st.x);
+    s = mix(s, vec3(0.5, 0.6, 0.88), 0.75 * smoothstep(0.52, 0.85, wisp) * min(1.0, 0.3 + lit));
+    s = mix(s, vec3(0.9, 0.94, 1.0), smoothstep(0.72, 0.98, wisp) * min(1.0, lit));
+    s = mix(s, mix(vec3(0.45, 0.52, 0.8), vec3(0.68, 0.75, 0.94), smoothstep(0.1, 0.9, wisp)), tail);
+    c = mix(c, s, soft);
+  }
+  return vec4(c, 1.0 - soft * smoothstep(0.84, 1.0, f + 0.06 * (wisp - 0.5)));
 }
 void main() {
   vec4 c = texture(u_disc_, v_unit);
   if (c.a < 0.004) discard;
   // (At the ring, still the surface it comes from.)
-  if (u_whirl.y > 0.0) c.rgb = mix(c.rgb, whirled(v_st) * c.a, smoothstep(0.0, 0.35, u_whirl.y) * smoothstep(0.0, 0.16, 1.0 - v_st.x));
+  if (u_whirl.y > 0.0) {
+    vec4 w = whirled(v_st);
+    float much = smoothstep(0.0, 0.35, u_whirl.y);
+    c.rgb = mix(c.rgb, w.rgb * c.a, much * smoothstep(0.0, 0.16, 1.0 - v_st.x));
+    c *= mix(1.0, w.a, much);
+    if (c.a < 0.02) discard;
+  }
   c.rgb = min(c.rgb * (1.0 + v_lit), vec3(c.a));
   o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain;
 }`,
@@ -287,7 +319,7 @@ export class GateWorld {
   private quad: WebGLVertexArrayObject;
   /** The event horizon: a sheet held by the ring, bent and rippling (the owner's request, 2026-12-09). */
   private sheet: Buffers;
-  private surface: { bent: readonly [number, number, number]; swell: readonly [number, number, number, number]; backwash: number; waves: Float32Array; ripple: readonly [number, number, number]; whirl: readonly [number, number, number, number]; whirled: readonly [number, number, number] } = { bent: [0, 0, 1], swell: [0, 0, 1, 1], backwash: 0, waves: new Float32Array(16), ripple: [0, 1, 1], whirl: [0, 0, 0, 0], whirled: [0, 0, 0] };
+  private surface: { bent: readonly [number, number, number]; swell: readonly [number, number, number, number]; backwash: number; waves: Float32Array; ripple: readonly [number, number, number]; whirl: readonly [number, number, number, number]; whirled: readonly [number, number, number, number] } = { bent: [0, 0, 1], swell: [0, 0, 1, 1], backwash: 0, waves: new Float32Array(16), ripple: [0, 1, 1], whirl: [0, 0, 0, 0], whirled: [0, 0, 0, 0] };
   private bloom: Bloom;
   private shades: WebGLRenderbuffer;
   private shadesAt = '';
@@ -356,7 +388,7 @@ export class GateWorld {
       this.horizon?.draw(beat, { params, vortex: look, waves: now.ripples, passage, ms: since, veil: null, px: this.size, size: this.size, bent });
       const [run, high] = opens ? swellAt(since, look) : [0, 0];
       const [tip, much, clock] = opens && vortex?.clear ? whirlAt(since, look) : [0, 0, 0];
-      this.surface = { whirl: [tip / HORIZON_RADIUS, much, 0.45 * look.spiralWhip * much, clock], whirled: [look.spiralTwist, look.spiralGlints, look.spiralSpin], bent, swell: [run, high * look.waves, 1 / look.waveWidth, 1 / (look.waveRings * look.waveWidth)], backwash: look.waveBack, waves: waveUniforms(opens ? wavesOf(since, beat, look, now.ripples) : now.ripples, beat), ripple: [look.rippleHigh, params.waveSpeed, params.waveLength] };
+      this.surface = { whirl: [tip / HORIZON_RADIUS, much, 0.45 * look.spiralWhip * much, clock], whirled: [look.spiralTwist, look.spiralGlints, look.spiralSpin, look.spiralWater], bent, swell: [run, high * look.waves, 1 / look.waveWidth, 1 / (look.waveRings * look.waveWidth)], backwash: look.waveBack, waves: waveUniforms(opens ? wavesOf(since, beat, look, now.ripples) : now.ripples, beat), ripple: [look.rippleHigh, params.waveSpeed, params.waveLength] };
       this.picture.shrink();
     } else if (this.horizon) {
       this.horizon.dispose();
@@ -650,7 +682,7 @@ export class GateWorld {
     gl.uniform4fv(u.u_waves!, s.waves);
     gl.uniform3f(u.u_ripple!, ...s.ripple);
     gl.uniform4f(u.u_whirl!, ...s.whirl);
-    gl.uniform3f(u.u_whirled!, ...s.whirled);
+    gl.uniform4f(u.u_whirled!, ...s.whirled);
     // (A whirlpool has a near side and a far one.)
     if (s.whirl[1] > 0) gl.depthMask(true);
     gl.bindVertexArray(this.sheet.vao);
