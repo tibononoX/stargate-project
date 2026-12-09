@@ -4,9 +4,14 @@
 of a planet or a moon, and have it make a set of rules to follow to get the most accurate terrain on our planets based on coherent data, all using
 our seeding system." Then, the same day: "add biome repartition to that, and if we miss any biomes, or need more sub-biome variants to make it
 coherent"; "that needs to take into account the weather, sunlight etc ... really study anything about planets that could help make ours as
-realistic as possible"; "focus on the 3d game, even tho the rules and data can apply to both".
+realistic as possible"; "focus on the 3d game, even tho the rules and data can apply to both". And after section 10's fixes: "what does a mountain
+range look like and why, how did the weather and atmosphere alter the landscape over millions of years, were there periods of heat and ice ages,
+did the sea level rise, creating erosion that could lead to canyons, what about rivers, how do lakes and rivers happen and what shapes them"
+(sections 3.8 to 3.11).
 
-**A study and a set of rules.** Section 10's fixes are done (2026-12-09); the rest is not started. It is written for the 3D world (docs/GROUND_PLAN.md, "What the 3D world is
+**A study and a set of rules.** Section 10's fixes are done (2026-12-09); the rest is not started. Sections 3.8 to 3.11 (ranges, deep time, rivers, lakes) were added the same day,
+and the owner took the decisions of section 13 that evening: the planet is made first and the gate placed on it (section 0), the 3D world alone
+(the 2D scene put aside), Earth only in the SGC. It is written for the 3D world (docs/GROUND_PLAN.md, "What the 3D world is
 to become": a whole planet, several biomes, streamed round whoever travels; the free camera's globe, `web/src/tuner/camera/globe.ts`), from the
 planet as a whole down to the ground under a boot. The 2D scene reads the same model at the gate's place (section 9).
 
@@ -16,38 +21,52 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 
 1. **What a world already has** (section 1): the seed's stars, the body, the air, the warmth, the year, the gate's biome.
 2. **Its geology** (section 2): its age and heat, its water, how its crust moves (plates or one lid), its crust, its heights.
-3. **What shapes the surface** (section 3): mountains, volcanoes, craters, water, ice, wind, each by its own rules.
+3. **What shapes the surface** (section 3): mountains, volcanoes, craters, water, ice, wind, each by its own rules; then mountain ranges' look
+   (3.8), the climates a world has lived through and what they left (3.9), rivers (3.10) and lakes (3.11) in depth.
 4. **Its climate over the whole globe** (section 4): sunlight by latitude and season, the air's belts, rain, winds, rain shadows.
 5. **Its biomes, where each lies** (section 5), with the biomes and looks the game still lacks (section 6).
 6. **Its colours** (section 7), **its seeds** (section 8), **how the 3D game carries it** (section 9).
 
 Each rule says **what it says**, its **numbers** (with units), **from** what data, its **source** (listed at the end, [S1] and so on) and how it is
 **seeded**. Where today's code says otherwise, section 10 lists it and what changing it would take. Section 11 is the order of work, section 12 the test
-worlds, section 13 what the owner must decide.
+worlds, section 13 what the owner decided.
 
 Figures are approximate where science is: a rule gives the range real worlds show, the seed picks within it. "Earth's" values are the yardstick:
 g in Earth's gravity, R in Earth's radius, ages in billions of years (Gyr).
 
-## 0. The first rule: no world changes, the gate is placed
+## 0. The first rule: the planet is made, then the gate is placed on it
+
+The owner's decision (2026-12-09): "Worlds can change, don't bend anything, just let the generation do its work and place the gate without altering
+the terrain."
 
 Today a world is made **biome first**: `seededPlanet` picks the gate's biome by its star's light, then `seededWorld` makes an air and a warmth that
-suit it, and the body follows (`system.ts`). Everything below comes after, from new seed streams of its own (section 8), so **no existing world
-changes its biome, look, air, star, warmth, day or gate address**: the geology and the climate are worked out round them.
+suit it, and the body follows (`system.ts`). That is turned round: **the whole planet is made from its seed by the rules, then the gate is put on
+it, and the gate's biome, look, rock, warmth and weather are whatever that place has.** Nothing of the land is changed to suit the gate, and no
+world's gate is promised a biome any more.
 
-The gate's biome becomes a **constraint, not a result**: the whole planet is made from its seed, then the gate is put on it where the planet itself
-makes the gate's biome, at the gate's latitude (`day.latitude`) or on a locked world at its place towards the sun (`day.locked`). The rule:
-
-- Among the places of the global map (section 9) at the gate's latitude (within 2°), keep those whose biome is the gate's (and its look, where the
-  look is a place, not a season: a canyon, a cliffed coast, a frozen sea); take the one the seed picks among them (stream 2030).
-- If there is none, the nearest place whose climate is within one step of it (section 5's table) is made the gate's country: its own climate nudged
-  over some 100 km, faded into the planet's own beyond (`globe.ts` `home` does this already for the trial: the gate's country blended into the planet
-  between 210 and 400 km).
-- A canon world (shared `loreWorlds.ts`, `loreFit.ts`) keeps what canon says of it the same way: Abydos's sands are the place its gate stands.
-
-This keeps every promise made to players (their seed is final, and with it their world) and still lets the rest of the planet be whatever its
-geology and climate make.
+- **The new order**: the stars (`seededStars`) → the orbit, its light and its tides → the body (radius, mass, core) → the air and the water the body
+  can hold under that light (Jeans escape, `withinLimits`, the water layer of 2.4) → the geology (section 2) → the global map (section 9: plates,
+  heights, rivers, lakes) → the climate on it (section 4) → its biomes (section 5) → the gate's place → the gate's own environment, read off its
+  place. This replaces `seededPlanet`'s biome-first draw; every world's look may change (the owner: "persistence isn't mandatory yet").
+- **What stays**: the seed (a player's is final), and with it the gate address and point of origin (`address.ts` `seededAddress`), the stars, and
+  every draw of a seed's existing streams that the new order still makes (kept in order, as `system.ts` says).
+- **Where the gate stands** (stream 2030): a draw among the map's places where a gate can stand: dry land, a slope its platform can sit on (under
+  some 10° at the region's scale), never in lava or on a sea's ice; weighted towards places people could live unprotected (`survival`) where the
+  world has any (a proposal: four times the weight; the builders chose kind places), and towards land near water (a coast, a river, a lake: twice).
+  On a world with no such place, anywhere the gate can stand.
+- **The rare gates** keep the owner's odds (`UNDERSEA_ODDS`, `CAVERN_ODDS`, about 1 world in 500 each): under the sea, a place of the map's sea
+  under some tens of metres of water (coral, kelp or abyss by the place's depth and warmth); in a cave, a place whose rock holds caves (3.6:
+  limestone, a lava shield, ice), `icecave` where the ground there is frozen.
+- **A world set by hand** (`world: 'chosen'`, the admins' full editor): what is set by hand is an input to the generation (an air set by hand is the
+  air). A biome picked by hand picks the gate's place among those that have it; if the planet has none, the editor says so and offers the nearest.
+- **Canon worlds** (`loreWorlds.ts`, `loreFit.ts`): a seed fits a canon world when its map has a place that fits canon (Abydos: a sand desert), and
+  the gate stands there; `scripts/lore-seeds.ts` searches the seeds again under the new order.
+- **Earth** is only the SGC (the owner's decision 7): no planet is made for it.
 
 ## 1. What a world already has
+
+Under section 0's order, the biome, look, bedrock, air and warmth below become **results** of the planet, read at the gate's place; the seed, the
+stars, the orbit and the body stay inputs.
 
 | Data | Where | What it drives below |
 |---|---|---|
@@ -61,7 +80,7 @@ geology and climate make.
 | Mean warmth and the gate's | `surfaceTemperature`, `gateTemperature` | Ice, permafrost, glaciers, biomes |
 | Year: length, tilt, offset | `calendar.ts` `yearOf` | Sunlight by latitude, seasons, the rain belts' swing |
 | Day: game minutes, latitude, locked place | `environment.ts` `day` | The gate's place; see section 4.2 for the planet's real spin |
-| Biome, look (variant), bedrock, mount, detail | `environment.ts` | The gate's country (section 0); the bedrock of its province |
+| Biome, look (variant), bedrock, mount, detail | `environment.ts` | Results now (section 0): read off the gate's place on the map |
 | Life, habitability | `PlanetBody` | Soils, karst, colours, where plants may grow |
 | Storm power, wind, rain rates | `weather.ts` | Erosion strength, dunes |
 | Moons and the giant | `moons.ts`, `giant.ts` | Tides, eclipses (the climate barely) |
@@ -226,7 +245,11 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
     `D_sc ≈ 3 km / g` (the Moon 18 km, Mars and Mercury 8, Earth 3; ice about half) [S14]: a flat floor, terraced walls, a central peak; past some ten
     times that a ring of peaks; past thirty, basins with rings. Fresh ones on an airless world are bright with rays for about a billion years, then
     darken (2.11). On ice, softer and flatter, the oldest ghosts ("palimpsests").
-- **From**: age, regime, air, g, rain. **Source**: [S12], [S13], [S14], [S15]. **Seeded**: stream 2010 (the system's rate); each crater by its cell's
+- **By the world's conditions** (the owner's decision 8): the rules above give each world its own count: a moon more (a giant's gravity draws
+  comets and debris onto its moons: the rate times 2 to 4, more on the side facing its way round, an estimate; its old ice or rock surfaces keep them),
+  an airless or thin-air world most of all, an Earth-like world few (young sea floors, air, water and life wear them) but never none: its largest and
+  youngest stay as worn rings, round lakes in old craters, a basin's arc of hills.
+- **From**: age, regime, air, g, rain, a giant. **Source**: [S12], [S13], [S14], [S15]. **Seeded**: stream 2010 (the system's rate); each crater by its cell's
   hash, the largest first, so streaming finds the same craters (section 8).
 
 ### 2.10 What breaks the rock: the bedrock
@@ -268,6 +291,7 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **Other liquids**: Titan's rivers and seas are methane and ethane; its land is carved by them the same way, more slowly.
 - **Coasts**: rocky and cliffed where land rises or waves are strong (westerly storms), sandy where rivers bring sand, muddy and marshy in calm deltas
   and estuaries; fjords where glaciers met the sea (high latitudes with mountains); coral reefs and atolls in warm clear shallow seas where life builds.
+- **In depth**: rivers in 3.10, lakes in 3.11, coasts drowned or built out by the sea's history in 3.9.
 - **Source**: [S16], [S9]. **Seeded**: by the global map (section 9), no draw.
 
 ### 3.2 Ice: glaciers and ice sheets
@@ -278,7 +302,8 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **Numbers**: ice stays above the line where the summer's mean is about 0 °C (the equilibrium line), which follows the lapse rate (4.6); an ice sheet
   where the yearly mean is under about −10 °C and snow falls; on a world whose whole year is under about −15 °C, ice to the coasts and frozen seas.
   Valleys that glaciers held lie where the mountains reach some 1,000 m over the summer snow line, and in the last ice age's reach on a world whose
-  climate the seed has swung (stream 2012: none, mild or strong, its ice reaching 10° to 20° nearer the equator than today's).
+  climate the seed has swung (stream 2012: none, mild or strong, its ice reaching 10° to 20° nearer the equator than today's; when a world may have
+  them at all, and what else they leave, in 3.9).
 - **Source**: [S16], [S9]. **Seeded**: stream 2012.
 
 ### 3.3 Frozen ground
@@ -321,6 +346,232 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **Rule** (3D): no slope steeper than its material holds (as GROUND_PLAN's tests ask); the heightfield worn by water's way (section 9) rather than
   pure noise; "no marbled patterns" (the owner's): warped noise kept to folds under a fifth of their length.
 
+### 3.8 Mountain ranges: what they look like, and why
+
+A range is a balance: rock pushed up by the plates, worn down by water, ice and gravity. Everything one sees in it follows from that balance, from
+the whole belt down to one valley's sides. The rules below take the range's kind and age (2.6, 2.7) and give it its shape.
+
+- **In plan**: a belt as long as the plate edge that made it (hundreds to thousands of km), its width by kind (2.6), curving as the edge curves (the
+  Alps, the Himalaya and the Andes are arcs, never straight). Its main crest (the divide) runs along it, but **not in its middle**: a range is a wedge,
+  short and steep on one side, long and gentle on the other [S25]. The steep side faces where the rock is pushed up fastest: the ocean and the trench
+  on a coast's cordillera (the Andes' Pacific side), the plate that dives under in a collision (the Himalaya's south front). If the wind brings its
+  rain to that side, it stays steep: rain wears it faster, the rock rises faster to make up for it (New Zealand's Southern Alps, wet and steep in the
+  west, broad and dry in the east) [S25].
+- **Its valleys, at the scale of the belt**: big rivers leave a linear range at **regular intervals**: their mouths at the range front are spaced at
+  about half the distance from the front to the main divide (the ratio 1.9 to 2.2 in 11 ranges) [S26]. So a range 200 km wide (100 km from front to
+  divide) sends out a large river some every 50 km, each draining a basin about twice as long as it is wide, set across the range. Inside the belt,
+  where the rock is folded in parallel ridges, rivers run **along** the ridges in the soft rock and cut **through** them now and then in narrow gaps
+  (the "trellis" pattern: the Appalachians, the Zagros).
+- **Its valleys, at the scale of a hillside**: small valleys are evenly spaced too, at a distance set by how fast soil creeps compared with how fast
+  running water cuts: 30 to 300 m in the places measured [S29]. Wet soft land, closely spaced; dry or hard land, wider spaced. Smooth rounded hills
+  where creep wins (little rain, much soil), a fine branching net of gullies where water wins (badlands).
+- **Its slopes**: in a range rising fast, the valley sides do not get steeper and steeper; they reach the angle the rock can hold (about 30 to 35° on
+  average, the threshold) and from there landslides take away what is pushed up [S28]. So young high ranges have straight steep sides of about that
+  angle, sharp crests, deep V valleys; more uplift makes them higher, not steeper. Only strong rock stands in cliffs, and only in pieces.
+- **Its height**: ranges are capped three ways, whichever comes first: the rock's strength (`H_max = 9 km / g`, 2.7); erosion catching up with
+  uplift; and, where glaciers have been, **the snow line**: ice wears down whatever rises much above it, so a glaciated range's land gathers within a
+  few hundred metres of the snow line of its last ice age and only its peaks stand a kilometre or two higher (the "glacial buzzsaw"; across Earth's
+  ranges, the highest peaks follow the snow line's height better than the tectonics) [S27]. So a cold world's ranges are lower, a warm world's higher,
+  all else equal. Behind a great collision lies a **plateau**, flat, high, dry (Tibet about 5 km, the Altiplano about 3.8 km): the thickened crust
+  cannot stand higher and spreads sideways. Rule: at most `0.55 × H_max`.
+- **By kind** (2.6), what one sees:
+  - **Collision** (Himalaya, Alps): the highest, glaciers and sharp horns, a steep front, a plateau behind if long-lived; parallel zones (foothills,
+    the high range, the plateau) each a few tens to 100 km wide.
+  - **Cordillera on a coast** (Andes, Cascades): a range with a line of volcanic cones standing over it 100 to 300 km from the trench, each cone its
+    own shape (2.8); a narrow coastal plain on the trench side, a broad low foreland on the other.
+  - **Fold-and-thrust belt** (Zagros, Jura): long parallel whaleback ridges, 5 to 15 km apart, tens to a couple of hundred km long, their ends
+    plunging into the plain like ships' hulls; rivers through their gaps.
+  - **Stretched crust** (Basin and Range): tilted blocks some 20 to 40 km apart, each a range with one steep straight face (its fault) and one gentle
+    back slope, between them flat dry basins filled with fans and salt flats; closed drainage is common (3.11).
+  - **Rift** (East Africa): a long trough 30 to 60 km wide, steep walls, lakes along its floor, volcanoes on its shoulders.
+  - **Old closed edges**, as they wear: first rounded ridges, the valleys broad; then only the hardest beds stand as long straight ridges with soft-rock
+    valleys between (the Appalachians' ridge and valley); in the end a plain with isolated hills (3.9, inselbergs).
+- **How fast**: active ranges wear away at about 0.5 to 2 mm a year, the fastest some 5 to 10 mm (Taiwan, the Himalaya's great bends); old ranges
+  some 0.02 mm (the Appalachians) [S31]. Because the crust floats, taking 1 km of rock off a range lifts the rest some 0.8 km: the mean height falls
+  only about a sixth as fast as rock is removed, and peaks between deepening valleys can even rise. That is why old ranges last hundreds of millions
+  of years (models give 1 to 10 Myr without it, hundreds of Myr with it and a threshold before water can erode) [S31]. The `τ` of 2.7 stands.
+- **Rain on the range** (4.4): in the middle latitudes the rain grows with height up to 2 to 3 km; in the tropics it peaks lower, at 1 to 1.5 km,
+  higher slopes drier [S51]. The windward side's forest climbs higher than the lee's; the lee may be a desert at the range's foot.
+- **From**: the plate edge (2.6), g, the belt's age (stream 2006), the climate (rain, wind, the last ice age's snow line: 3.9). **Source**: [S25] to
+  [S31], [S51]. **Seeded**: which side is steep by the edge (no draw); each range's ridges and valleys by the place's hash (salt 2050).
+- **For the 3D map** (section 9): the range is laid out at level 2 as an uplift field (a wedge across the belt, steep side by the rule above), not as
+  heights: the heights come from water's way (3.10), which then puts the valleys where they belong and the crests between them. Peaks are capped as
+  above. This is the approach of [S49]; kept to a few passes (section 9's rule).
+
+### 3.9 Deep time: what climate did to the land
+
+A landscape is the record of all the climates it has lived through, not only today's. Earth's land was shaped in turns by ice ages and warm ages,
+by seas rising and falling, by a sea that dried; the rules give each world a short history drawn from its facts, and its land shows it.
+
+- **Two clocks**:
+  - **Slow** (tens to hundreds of Myr): a world lives in a warm "greenhouse" age (no ice at the poles, high seas) or a cold "icehouse" one (ice caps,
+    ice ages). Earth has had some five icehouses in 3 Gyr; today's began some 34 Myr ago. What tips it: carbon dioxide (set over millions of years by
+    the weathering of rock, which pulls it out faster when warm: a thermostat that needs **water and rock exposed to rain**, so plates [S52]) and
+    land near a pole for ice to sit on. Twice Earth froze almost whole ("snowball", ice to the equator for millions of years) and thawed by the
+    volcanoes' gas building up while weathering stopped [S52].
+  - **Fast** (tens of thousands of years), only inside an icehouse: the orbit's slow swings, its tilt (Earth: 41,000 years), its eccentricity
+    (100,000), the wobble of its axis (some 20,000), make the ice sheets grow and melt again and again: dozens of ice ages in the last 2.6 Myr, every
+    41,000 years at first, every 100,000 since about 1 Myr ago (why, still argued) [S32].
+- **A world's tilt without a big moon**: a large moon holds a planet's axis steady; without one, the tilt can wander chaotically over tens of degrees
+  (Earth's could range from 0 to 85° without the Moon; Mars's swings by tens of degrees) [S33]. So a moonless world's climate swings harder: stronger
+  ice ages, its ice reaching farther and leaving more marks. The rule reads `moons.ts`: no moon over about a hundredth of the planet's mass, its ice
+  ages drawn one step stronger.
+- **The rule** (stream 2012, now with conditions): ice ages only for a world in an icehouse: liquid water, a mean warmth between about −5 and 20 °C,
+  and land within 30° of a pole or ranges over the cold snow line; then none, mild or strong by the draw (one step stronger without a big moon). A
+  greenhouse world (warmer, or no land near its poles) has none; a world colder than that is in a lasting ice age already (its ice where 3.2 puts it).
+  Stream 2013 draws the long phase: its seas high or low (below), whether a closed sea once dried (below).
+- **Sea level falls and rises**:
+  - **With the ice ages** the sea falls as the ice sheets take its water: some 120 to 130 m on Earth at the last one (26,000 to 19,000 years ago),
+    laying bare the shelves (which is why Earth's shelves end at about that depth: they were the coast again and again) [S34]. Rivers then ran out
+    across the shelves and **cut valleys into them**; as the ice melted the sea came back up and **drowned those valleys**: branching bays with
+    steep sides where the land was not glaciated (rias: Galicia, Brittany, Chesapeake Bay), fjords where glaciers had carved them [S34]. Islands
+    that were hills; straits that were land bridges. **Rule**: on a world with ice ages, coasts are drowned: rias, fjords, estuaries, many islands
+    close to shore, deltas small (the rivers have had only some 7,000 years to build them since the sea stopped rising). Without ice ages, coasts are
+    straighter, deltas built far out, coastal plains wide. The sea's fall is `ice volume / ocean area`: a strong ice age on a mostly-ocean world
+    lowers it less, on a land world more; from 30 m (mild) to 150 m (strong), held to the world's water.
+  - **Where the ice lay**, the land was pressed down by its weight and still rises once it is gone: beaches raised up to some 300 m over today's sea
+    round where the great sheets were (Scandinavia, Hudson Bay), stepped like stairs up the slopes [S34]. **Rule**: raised beaches within the last
+    ice sheets' reach, on coasts.
+  - **Over tens of Myr** the sea rises and falls by a few hundred metres as plates speed up or slow (fast plates, young swollen ridges, a high sea):
+    in Earth's warm Cretaceous it stood some 100 to 250 m higher and shallow seas covered the continents' insides. **Rule** (stream 2013): a world
+    in a high-sea phase has shallow inland seas over its continents' low middles (more coasts, wetter interiors); in a low-sea phase, wide plains
+    of limestone and chalk where such seas were (karst, 3.5, needs them).
+- **A sea that dried, and the canyons it left**: some 6 Myr ago the Mediterranean was cut off from the ocean and largely evaporated for some 600,000
+  years; the rivers falling into it cut deep canyons, the Nile's hundreds of metres to perhaps 2.5 km below today's sea (how far the sea really fell
+  is argued: 600 m to more than 2 km), then the ocean came back and filled them with sediment [S35]. Titan has canyons hundreds of metres deep, steep
+  walled, flooded by methane to the level of the sea they flow into: the land rose or its sea fell [S47]. **Rule** (stream 2013, rare): on a world
+  with a sea nearly closed by land and a dry climate round it, that sea once dried; the rivers falling into it have **gorges cut far below the sea's
+  level**, now drowned (long narrow deep inlets) or, if the sea is gone for good, dry (a salt basin far below the sea, its walls cut by canyons).
+- **Every fall of the base level cuts**: when the sea, a lake or a fault's block drops, the river steepens at its mouth and the steep part (a
+  knickpoint: rapids, a waterfall) travels up the river, the valley below it deepened and narrowed [S30]. Each swing leaves a **terrace**, a flat
+  step on the valley's side where the old floor was: valleys of worlds with ice ages have flights of terraces.
+- **Canyons**: a river cuts a canyon where the land rises under it faster than its sides wear back. The Grand Canyon: the plateau lifted flat, a
+  river from wetter mountains crossing it, some 1.5 km cut in some 6 Myr (90 to 300 m a Myr), in a dry climate that keeps its sides steep [S36].
+  **Rule**: canyons where (1) a plateau or block was raised (the regime's uplift, or a base-level fall above), (2) a river crosses it that is fed
+  from wetter land upstream (an "exotic" river), (3) the climate over the canyon is dry (rain under some 400 mm: in a wet climate the sides soften
+  to a V and fill with forest), (4) the rock is layered: hard beds stand as cliffs, soft ones as slopes between, so the walls go down in steps
+  (sandstone, limestone, basalt flows). Their depth: uplift × time, at most the plateau's height over the river's mouth. Rivers older than a range
+  rising across them keep their course and saw through it in a gorge (the Arun through the Himalaya).
+- **What the ice ages leave besides valleys**:
+  - **Megafloods**: ice dams a river, a lake fills behind it, the dam breaks: at the end of the last ice age, Lake Missoula emptied dozens of times
+    across Washington at up to some 10 million m³/s, stripping the soil to bare basalt, cutting dry canyons and dry falls (Dry Falls: some 120 m high,
+    5 km wide), leaving current ripples many metres high (the Channeled Scablands) [S37]. Mars's outflow channels are the same writ larger.
+    **Rule**: rare, on worlds with strong ice ages, downstream of where the ice sheet's edge crossed a river valley.
+  - **Pluvial lakes**: in cold wet phases, desert basins filled with great lakes (Lake Bonneville, some 300 m deep and 50,000 km², overflowed and
+    fell by 105 m in one flood; its remnant is the Great Salt Lake) [S37]. **Rule**: on a world with ice ages, a desert's closed basins have
+    **old shorelines** as level benches round the hills over their salt flats, the biggest ones some tens to hundreds of metres up.
+  - **Loess**: dust blown off the bare outwash plains of the ice and off deserts, laid as deep soft silt (the Chinese Loess Plateau, some 640,000 km²,
+    up to some 300 m thick, cut into steep gullies) [S53]. **Rule**: downwind of the old ice's edge or of a big desert, smooth hills of loess, steep
+    gullied valleys.
+- **What weather does to rock over millions of years**:
+  - **Hot and wet**: rock rots in place tens of metres deep (red and yellow laterites, 30 to 60 m and more); where the rotten rock is stripped, the
+    sound rock under it shows as smooth domes and isolated hills rising sharply from a plain (inselbergs, bornhardts: Uluru, Rio's Sugarloaf), on old
+    stable continents that have been warm and wet for tens of Myr (etchplains) [S45]. **Rule**: an old stable continent's inside (no plate edge for
+    some 100 Myr) in a warm wet or seasonally wet climate: a plain with inselbergs, red soil.
+  - **Cold**: frost splits rock along its cracks: angular blocks, screes under every cliff, boulder fields on flat tops, shattered crests (3.3).
+  - **Dry**: salt crystals and heat break rock grain by grain: honeycomb hollows, arches in sandstone, a dark varnish on old stones; the wind sands
+    rock into ridges along it (yardangs) where it blows one way and sand is about.
+  - **Semi-dry erodes most**: rain wears the land most where there is just enough to run off but too little for plants to hold the soil (some 250 to
+    350 mm a year), so the semi-arid lands have the sharpest gullies and the most badlands [S46].
+  - **No air**: nothing of this; only impacts, the sun's wind and the day's heat (2.11).
+- **From**: water, warmth, land near the poles, the regime, moons, the year's tilt. **Source**: [S32] to [S37], [S45], [S46], [S52], [S53].
+  **Seeded**: streams 2012, 2013; places by hash (salt 2051).
+
+### 3.10 Rivers: how they form, what shapes them
+
+- **Where a river begins**: rain that soaks in comes out lower as springs; what runs over the ground gathers in rills, rills in gullies. A channel
+  begins where enough water gathers on a steep enough slope: the area it drains times the slope squared stays about constant at the channel heads of
+  one place [S54]; on the ground, streams start from some 0.01 to 1 km² drained (sooner in wet, bare or steep land). Rivers that show on the global
+  map are those over 100 km² (wet) to 1,000 km² (dry) (3.1).
+- **The network**: rivers join in a tree. Counting from the sources up (Strahler's orders: two first-order streams make a second-order one, and so on),
+  each order has 3 to 5 times fewer streams than the one below, each 1.5 to 3.5 times longer, draining 3 to 6 times more [S42]. Its pattern shows
+  the rock: **branching like a tree** on even rock (the commonest); **trellis**, long parallel streams joined at right angles, on folded ridges;
+  **radial**, out from a volcano or a dome; **rectangular**, along a jointed rock's cracks (granite, sandstone); **centripetal**, into a closed
+  basin or a crater; **deranged**, lakes and swamps strung together without order, on land the ice left only lately (3.11). A river's length goes
+  with its basin by Hack's law (3.1).
+- **Its long profile**: steep at its head, flatter downstream, concave: its slope falls as a power of the area it drains, `S = k_s × A^(−θ)`, `θ`
+  about 0.45 (0.4 to 0.6); `k_s`, its steepness, is higher where the land rises faster or the rock is harder [S30]. A step in that curve (a
+  knickpoint: rapids, a waterfall) marks a hard bed, a fault, or a fall of the base level still travelling up (3.9). This is the rule the map carves
+  rivers with (below).
+- **Its size**: its water is the runoff (rain − evaporation, section 4) over the area it drains: 1 mm a year over 1 km² is some 0.00003 m³/s, so
+  300 mm over 10,000 km² is some 95 m³/s. Its width and depth grow with it: width ≈ `7.2 × Q^0.5` m, depth ≈ `0.27 × Q^0.39` m (Q in m³/s, the
+  year's mean) [S39]: a 100 m³/s river some 70 m wide and 1.6 m deep; 10,000 m³/s some 700 m and 9 m. Its speed hardly changes downstream.
+- **Its pattern** [S38], [S40]:
+  - **Meandering**: on gentle slopes, with fine sediment and banks held by roots or clay. Its bends repeat every 7 to 12 widths, each bend's radius
+    2 to 3 widths; bends grow and migrate, and when two meet the loop is cut off and left as an **oxbow lake** (3.11). A meandering river lies on a
+    flat floodplain some 10 to 20 times its width, with natural levees along it and swamps behind them.
+  - **Braided**: on steeper slopes with much coarse sediment and weak banks: many shallow channels splitting and joining across a wide bed of gravel
+    bars. In front of glaciers (outwash plains), on mountain fans, in deserts after a storm. At the same flow, braids need a steeper slope than
+    meanders do [S38].
+  - **Anastomosing**: in very flat wet lowlands, several stable channels round long wooded islands.
+  - **Straight**: only for short stretches, or held by rock or a fault.
+  - **Without land plants**: banks are weak, so rivers braid more, wander faster (up to ten times) and spread wider; meanders were long thought
+    impossible before plants, now only rarer (argued) [S40]. **Rule**: on a world whose land has no plants (no life, or life only in the sea),
+    rivers braided or wide and shallow, meanders few and loose; with plants, meandering wherever the slope is gentle.
+- **Where it ends**:
+  - **At the sea, a delta** if it brings more sediment than the sea takes away; its shape by what wins [S41]: the river (long fingers of land along
+    its branches, the "bird's foot": the Mississippi), the waves (a smooth arc or a point, its sides beaches: the Nile, the São Francisco), or the
+    tides (a wide funnel with long islands along the flow: the Ganges). Else an **estuary**, a drowned mouth (3.9). The tides come mostly from a
+    moon: their height goes as its mass over its distance cubed (the Moon makes about twice the Sun's on Earth); **rule**: a world with a big close
+    moon has wide funnel mouths and tidal flats; a moonless one smooth wave-built deltas and small tides (the sun's only).
+  - **At a mountain front, a fan**: where a steep valley opens on a flat basin, the river drops its load in a cone some 1 to 20 km across, sloping 2
+    to 10°, its channels shifting over it; in dry lands fans join along the whole front (bajadas).
+  - **In a closed basin**: a lake, a salt lake or a salt flat (3.11), or it dries out on the way (in deserts, rivers lose water to the ground and the
+    air; wadis run only after storms). Some 18 to 20 % of Earth's land drains to no sea [S44]; most of it in the dry belt behind ranges.
+  - **Exotic rivers** cross deserts fed from wet mountains far off (the Nile, the Colorado, the Indus): a green ribbon through dry land.
+- **Other worlds**: Titan's rivers are methane and ethane; they cut steep canyons into its ice bedrock and run into its polar seas (Vid Flumina: over
+  400 km long, canyons 240 to 570 m deep with walls over 40°) [S47]. Mars kept, from its wet youth, branching valley networks (rain or snowmelt),
+  hundreds of crater lakes (some 210 with an outlet, some 205 without), deltas in craters (Jezero), and huge outflow channels from floods [S48].
+  **Rule**: on a world that once had water and no longer does (Mars's kind: a solid core, thin air, its water gone), old dry valleys, deltas and
+  crater lakes as dry beds, worn and cratered as its age says.
+- **How the map makes rivers** (section 9, level 2 then 3), in a few passes, nothing iterated to convergence:
+  1. **Uplift, not heights**: from the plates (2.6), the volcanoes (2.8) and the rock: how fast each cell rises, and how hard its rock is.
+  2. **Where water goes**: flood the land inward from the sea (a "priority flood"), each cell taking as its downstream neighbour the one the flood
+     came from, ties broken by the cell's index; hollows found on the way are lakes or closed basins (3.11) [S50]. One pass, exact, the same in
+     every browser on rounded heights.
+  3. **How much water**: each cell's runoff (rounded to whole units) added down the tree: the drained area and the flow of every river, integers.
+  4. **Carve**: from every mouth up the tree, the river's height follows its steady-state profile (`S = k_s × A^(−θ)`, `k_s` from the uplift and
+     the rock): one pass, as in [S49] and [S30]. Cells off the rivers rise from their river at the slope their rock can hold (3.7, 3.8), so crests
+     form halfway between valleys by themselves.
+  5. **Shape**: meanders, braids, deltas, fans, canyons and lakes as above, by each place's hash (salt 2052): drawn at level 3 and on the ground,
+     never simulated.
+- **Source**: [S30], [S38] to [S42], [S44], [S47] to [S50], [S54]. **Seeded**: no draw of its own; places by hash (salt 2052).
+
+### 3.11 Lakes: how they form, what holds them
+
+- **Says**: a lake needs a hollow with no way out lower than its rim, and more water coming in than evaporates. Lakes are short-lived in geological
+  time: most fill with sediment in some 10,000 to 100,000 years, only rift lakes last millions (Baikal, some 25 Myr and 1,600 m deep). So a world's
+  lakes are mostly from its last ice age, its active rifts and volcanoes, its rivers' wandering.
+- **Kinds by what made the hollow** (Hutchinson counted 11 kinds and 76 types; glaciers, faults and rivers make some nine in ten) [S43]:
+  - **Glacial**, the most numerous: on old rock scoured by ice sheets, thousands of irregular lakes with many islands, strung along the scour
+    (Canada, Finland: lakes a tenth of the land); long deep narrow lakes in glacial troughs and behind moraines at their mouths (the Alps' and the
+    Finger Lakes); small round ones in mountain cirques (tarns); round kettle ponds in the outwash where buried ice melted. Only where the ice lay
+    (3.2, 3.9).
+  - **Tectonic**: long, narrow, very deep lakes on rift floors (Tanganyika, Baikal); great shallow or deep ones in basins between ranges (the
+    Caspian).
+  - **Volcanic**: round, deep, steep-walled lakes in craters and calderas (Crater Lake); lakes behind lava flows that dammed a valley.
+  - **Rivers'**: crescent oxbows beside meanders, floodplain lakes behind levees.
+  - **Dissolved rock**: round sinkhole lakes in limestone (Florida) (3.5).
+  - **Landslides**: a valley blocked by a fallen slope; deep, but short-lived (the dam breaks or is cut).
+  - **Wind**: pans scooped out between dunes or on dry plains, filling after rain.
+  - **Shore**: lagoons behind sand bars and spits along low coasts.
+  - **Impact**: round lakes in craters on worlds with water.
+  - **Thaw**: thousands of shallow lakes in frozen ground (3.3).
+- **Their shapes by origin**: round (craters, calderas, sinkholes, kettles), long and narrow (rifts, glacial troughs), crescent (oxbows), widest at
+  the dam (landslides, moraines, lava), ragged with many islands (scoured shields), long and parallel to the coast (lagoons).
+- **How many, how big**: many small, few large: the number bigger than an area `A` falls about as `1 / A` [S43]. Lakes cover some 3 % of Earth's land,
+  far more on glaciated shields, almost none on old dry land. **Rule**: the map places lakes by their kind's conditions; within a cell's land, by the
+  power law (salt 2053).
+- **Open or closed, fresh or salt**: where the rain over its basin can fill the hollow, the lake overflows at its lowest rim and a river leaves it:
+  it is fresh. Where evaporation wins, it shrinks until the water lost over its surface equals what comes in: its area is `A_lake = runoff × A_basin
+  / (E − P)` (E, the evaporation over open water, some 1 to 2.5 m a year in hot dry lands; P, the rain on it); if that area is less than the hollow's
+  at its rim, the lake is closed and **salty**, its shores white with salt; if it is tiny, the basin is a **salt flat** that floods now and then.
+  The map takes this rule at step 2 of 3.10: every hollow the flood finds is a lake at that level, or a full one spilling over. Closed lakes swing
+  with the climate (Lake Chad); old shorelines over them on worlds with ice ages (3.9).
+- **Other liquids**: Titan's methane lakes and seas lie round its poles, where its air's methane rains [S47]; the same rule with methane's
+  evaporation.
+- **Source**: [S43], [S44], [S47], [S50]. **Seeded**: by the map; each lake's shape by its place's hash (salt 2053).
+
 ## 4. Climate over the whole globe
 
 ### 4.1 Sunlight by latitude and season
@@ -340,8 +591,9 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **Says**: the air's belts depend on how fast the planet turns. The game's day (12 to 60 real minutes) is a clock for players, not the spin; the
   planet needs a physical day for its climate, as its year has a physical period beside the game's (`orbit.periodDays`).
 - **Numbers**: by seed, log-even between 10 and 60 hours; a giant's moon turns once per orbit round its giant (days); a locked world once per year;
-  now and then (5 %) slowly or backwards (a Venus: 100 to 250 days). **Seeded**: stream 2020. Shown in the facts beside the game's day (an owner's
-  decision, section 13).
+  now and then (5 %) slowly or backwards (a Venus: 100 to 250 days). **Seeded**: stream 2020. Shown in the facts beside the game's day (done:
+  `spinOf`, `PlanetBody.dayHours`), and taken into the generation from the start (the owner's decision 2): the cells' width (4.3), the winds' way,
+  the climate's map.
 
 ### 4.3 The air's belts: where it rains
 
@@ -441,6 +693,12 @@ same world are its kin (the same pigments, `alienPigment`).
 A whole planet needs places the game has no biome or look for. Proposed, as **looks of an existing biome** where the biome's plants and air fit, as
 **new biomes** where they don't. Any new seasonal look is shown in all its seasons (the owner's rule).
 
+The owner's decision 4: the work on biomes themselves is for later; **now the map needs their kinds and names**, so that it can tell every place
+what it is and the art can be built on them one by one. So: every name below joins the shared list of looks (`VARIANTS`, environment.ts) or of
+biomes as a name and a rule of where it lies (section 5), each drawn for now as the nearest look the game has (a `reg` as the desert's own, a
+`steppe` as the plains', a `craters` as the rocky `barren`), its own art later. Titans are looks of ice. The places that are not looks (an
+oasis, a river, a lakeshore, polygons, the twilight ring) are features on the map, not names in the list.
+
 | Missing | Where it comes from | Proposed |
 |---|---|---|
 | Stony desert (pebble pavement, bare rock, dry riverbeds) | Most of every desert (3.4) | Desert look `reg` |
@@ -464,7 +722,7 @@ A whole planet needs places the game has no biome or look for. Proposed, as **lo
 | Highlands and seas of an airless world | Airless worlds once molten (2.5) | Within `craters`: pale old highlands, dark lava seas |
 | Martian world (red dust, old channels, ice caps) | Hostile thin-air deserts, salt flats | Desert look `martian` (its craters, dust, yardangs) |
 | Venus-like (folded highlands, lava plains, coronae) | Hostile thick-air volcanic worlds | Volcanic look `hell` (under its overcast) |
-| Titan (hydrocarbon dunes, methane lakes, ice bedrock) | Hostile ice worlds | Ice looks `titan-dunes` and `titan-lakes`, or a biome of their own (section 13) |
+| Titan (hydrocarbon dunes, methane lakes, ice bedrock) | Hostile ice worlds | Ice looks `titan-dunes` and `titan-lakes` |
 | Io (sulphur plains, lava lakes, plumes) | Rocky worlds with Io's heat (2.2) | Volcanic look `sulphur` |
 | Locked world's night side (ice sheet in the dark) | Locked worlds (4.5) | Ice look `nightside` |
 | Twilight ring's own lands | Locked worlds (4.5) | Not a biome: the ordinary biomes, lit forever low |
@@ -505,10 +763,13 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2008 | Flood basalts |
 | 2010 | The system's bombardment factor |
 | 2011 | Each province's rock among the possible |
-| 2012 | Ice ages: none, mild, strong |
+| 2012 | Ice ages: none, mild, strong (only for a world in an icehouse, 3.9) |
+| 2013 | The long phase: seas high or low, whether a closed sea once dried (3.9) |
 | 2020 | The planet's real spin |
 | 2030 | The gate's place among the fitting ones (section 0) |
-| 2040 to 2099 | Kept for the rest |
+| 2041 | A giant's moon's orbital eccentricity, for its tides (in the code: calendar.ts `giantTides`) |
+| 2050 to 2053 | Salts of the places' hashes (below): ranges' ridges and valleys (2050), the climate's marks (2051), rivers' shapes (2052), lakes (2053) |
+| 2040, 2042 to 2049, 2054 to 2099 | Kept for the rest |
 
 **What lies at a place** (a crater, a volcano, a dune field's ridges, a boulder) is never drawn in a running sequence, which streaming would make
 depend on where the player went first: it comes from a hash of the planet's seed, a salt and the place's cell (a cube-sphere's face, level, column and
@@ -521,7 +782,8 @@ The planet in four levels, each from the one above, all pure, all from the seed:
 
 1. **The world's facts** (shared, once): age, heat, regime, water, spin, plates' count (sections 2 and 4). Microseconds.
 2. **The global map** (a worker, once a world): a cube-sphere of six faces, some 128 × 128 cells each (about 100,000 cells, some 80 km on an Earth):
-   plates, crust, uplift, heights, sea level, the climate's warmth and rain, rivers on the coarse cells, biomes, provinces, rocks. Laid out as a texture
+   plates, crust, uplift, heights, sea level, the climate's warmth and rain, rivers on the coarse cells (3.10's passes: uplift, the priority
+   flood, the flows, the carving), lakes (3.11), biomes, provinces, rocks. Laid out as a texture
    the globe's shaders read (`globeGlsl.ts` works out its land by noise at every pixel today: reading a map is cheaper). Proposed budget: under a second
    in a worker on arriving; the page never waits on it (GROUND_PLAN: "built in a worker").
 3. **The region** (a worker, on demand, round the eye): cells of some 1 km over a few hundred km: the global map's heights refined by noise shaped by
@@ -535,17 +797,22 @@ Rules for it:
   browser's `Math.exp` or `Math.sin` never tips a river one way in one browser and another in the next (JavaScript leaves those functions' last digits
   to each engine). No long chaotic simulation (no erosion run for thousands of steps): a few passes at most, each rounded. A test runs the map in Node
   twice and compares; another compares it with a stored copy of a few worlds' maps, so a change that moves the land says so.
-- **The gate first**: the gate's place (section 0) is chosen at level 2, and levels 3 and 4 round it agree with its biome, mount, rock and the 2D scene's
-  near ground.
-- **Real relief, real heights**: in 3D the heights are the rules' own (a 9 km peak / g); seen from space, relief is tiny against a planet (Everest is a
-  700th of Earth's radius): the owner decides whether it is ever exaggerated (section 13).
+- **The gate last**: the gate's place (section 0) is chosen at level 2, from what the map has made; levels 3 and 4 round it give it its mount,
+  rock and ground. Nothing round it is changed for it.
+- **Real heights everywhere, from space too** (the owner's decision 3: "from space a planet should look accurate and respect its relief, no x times
+  higher"): the heights are the rules' own (a 9 km peak / g) at every distance, never drawn higher. From orbit real relief is small against a planet
+  (Everest is a 700th of Earth's radius): what shows it there is what is true of it, the light (low sun shadows along the terminator, ranges' lit
+  and shaded slopes), the snow on the peaks, the colours of the climate zones by height, the coasts. The globe's outline and its shading are the
+  map's real heights; nothing is scaled for the eye.
+- **The same land at every quality level**: the global map decides the coasts, rivers and lakes for everyone; so its size is one number for all, never
+  a setting (two players on two quality levels must walk the same world: GROUND_PLAN's other players). Quality levels only change how much detail
+  is drawn and how far (section 13, decision 9).
 - **The art**: each province a few flat tones; edges by height, slope and climate, never by a noise's contour lines.
 - **Cost**: inside GROUND_PLAN's room (its "Biomes: more plants, kinds of ground, relief", 1.5 ms a frame): the maps are made in workers and only read
   on the graphics card; measured on the bench at each step.
 
-**The 2D scene** reads the same: its ranges are the land seen from the gate towards the equator (as the 2D's view faces it), sliced from levels 2 and 3
-at their distances, instead of today's recipe by biome (`terrain.ts` `recipe`). That changes every world's 2D look: the owner decides when (section 13).
-Until then it can take the cheap fixes of section 11, step 2.
+**The 2D scene is put aside** (the owner's decision 5): it keeps today's recipe by biome (`terrain.ts` `recipe`) with section 10's fixes, and reads
+the gate's environment as section 0 gives it. Reading the map (its ranges sliced from levels 2 and 3 at their distances) is for later, if ever.
 
 ## 10. Where the code said otherwise, and what was done (2026-12-09)
 
@@ -575,27 +842,34 @@ so whether a suit is needed there.
 
 ## 11. Order of work (cheapest and most visible first)
 
-Each step its own OK, as every plan's phases (the working rules).
+Each step its own OK, as every plan's phases (the working rules). The 3D world only (the owner's decision 5).
 
-1. **The trial's globe from the seed**: `globe.ts` and `globeGlsl.ts` take the planet's seed in their salts, so two worlds are two globes. Minutes;
-   seen at once from space. *Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 4 and 5 (docs/GROUND_PLAN.md, "Its land from its geology").*
-2. **Cheap fixes in what exists** (no world's biome or air changes): the lapse rate by g and the air (4.4), mountains by `1 / g` in 3D (2.7), the tilt
-   in the climate (4.1) for the globe only. The facts' plates by the regime (2.3).
-3. **`geology.ts`** (shared, pure, tested): age, heat, regime, water, spin; a page on the hub, "the atlas", showing many worlds' facts and maps at
-   once (every tool goes in the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.
-4. **The global map, its land**: plates, crust, heights by gravity, sea level from water (sections 2.4 to 2.7), in a worker, the globe reading it.
-   The most visible change from space: real continents and oceans, ranges where plates meet.
-5. **Climate and biomes on the map** (sections 4, 5), the gate placed (section 0); the share tests (5.2).
-6. **Craters** (2.9) on airless and thin-air worlds; **volcanoes** (2.8) by regime.
-7. **Water's way**: rivers, lakes, salt flats in closed basins, deltas (3.1); coasts by kind.
-8. **Ice, wind, karst, frozen ground** (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons.
-9. **Colours** by rock, weathering and oxygen (section 7).
-10. **The region and the ground** (level 3, then GROUND_PLAN's phases), the missing looks (section 6), one biome at a time, never a downgrade.
-11. **The 2D scene** reading the map (section 9), when the owner says.
+1. **The trial's globe from the seed**: `globe.ts` and `globeGlsl.ts` take the planet's seed in their salts, so two worlds are two globes (shared
+   `globeLand` is ready for it: its notes in the side sessions' folder, `globe-land.md`). Minutes; seen at once from space; its relief the real one (section 9).
+   *Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 5 and 7 (docs/GROUND_PLAN.md, "Its land from its geology"),
+   its finer levels round the eye and the map in a worker (lod.ts); sections 3.8 to 3.11 carried on in docs/TERRAIN_PLAN.md's phases.*
+2. ~~Cheap fixes in what exists~~: done (section 10), but for mountains by `1 / g` in 3D, which comes with step 1.
+3. **`geology.ts`**: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
+   the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.
+4. **The names** (decision 4): section 6's looks and biomes in the shared lists, each drawn as its nearest for now, so the map can name its places.
+5. **The global map, its land**: plates, crust, heights by gravity, sea level from water (sections 2.4 to 2.7), uplift for the carving (3.8), in a
+   worker, the globe reading it. The most visible change from space: real continents and oceans, ranges where plates meet.
+6. **Water's way, in one good pass** (decision 10): the rivers carved from the uplift (3.10's five passes), ranges shaped by them (3.8), lakes and
+   salt flats in the hollows the flood finds (3.11).
+7. **Climate and biomes on the map** (sections 4, 5) with the real spin (decision 2), then **the new order and the gate placed** (section 0): the
+   biome-first draw replaced; the lore seeds searched again; the share tests (5.2).
+8. **Craters** (2.9, by the world's conditions, decision 8); **volcanoes** (2.8) by regime.
+9. **Ice, wind, karst, frozen ground** (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons; then the world's history (3.9),
+   where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.
+10. **Colours** by rock, weathering and oxygen (section 7).
+11. **The region and the ground** (level 3, then GROUND_PLAN's phases), deltas, fans and meanders drawn, the missing looks' own art (section 6), one
+    biome at a time, never a downgrade.
 
 ## 12. Test worlds
 
-Found with today's code (seed: biome and look, then what matters here). Each should look like what it is on the atlas and in 3D:
+Found with today's code (seed: biome and look, then what matters here). Under section 0's new order these seeds' gates may land in other biomes:
+the table says what each planet should be; it is checked again, and the worlds found anew, at step 7 of section 11. Each should look like what it is
+on the atlas and in 3D:
 
 | Seed | World | What the rules should make of it |
 |---|---|---|
@@ -603,7 +877,7 @@ Found with today's code (seed: biome and look, then what matters here). Each sho
 | 78 | Forest (summer), slate, g 0.85, 4.9 Gyr, tilt 12° | The Earth-like yardstick: biome shares near Earth's (5.2) |
 | 68 | Volcanic, lava, basalt, g 0.84, 0.73 Gyr, no life | Young and hot: plates (water in the air), many active arcs and hot spots, few craters, fresh black lava, little soil |
 | 531 | Rocky, airless, slate, g 0.31, 9.8 Gyr | An old dead airless world: craters to saturation, regolith, highlands and lava seas, no pillars, mountains only crater rims and old basins' rings |
-| 771 | Rocky, airless, limestone, g 0.14, 8.3 Gyr | As 531, its limestone kept only at the gate (section 0), the rest anorthosite and basalt; huge simple craters (`D_sc` 21 km) |
+| 771 | Rocky, airless, limestone, g 0.14, 8.3 Gyr | As 531, its rock what a dead dry crust makes (anorthosite and basalt: no limestone without water, 2.10); huge simple craters (`D_sc` 21 km) |
 | 161 | Desert (canyons), granite, 0.07 bar, g 0.38, 7.3 Gyr, solid core | A Mars: dead lid, a few huge extinct shields (up to 25 km), old valleys and dry seas, dust, craters, polar caps |
 | 107 | Ice (frozen sea), Titan's air, g 0.77, solid core | A Titan: ice bedrock, linear dunes round the equator, methane seas at the poles, few craters, low hills |
 | 41 | Rocky, thin air, a close giant's moon (`tidalHeat` 1), g 0.57 | An Io: heat-pipe, no craters, lava lakes and paterae, sulphur colours |
@@ -612,20 +886,49 @@ Found with today's code (seed: biome and look, then what matters here). Each sho
 | 99 | Mediterranean, tilt 64°, g 0.93, 6.9 Gyr | High tilt: the poles warmer than the equator over the year, wild seasons, a possible ice belt at the equator |
 | 88 | Volcanic, hostile, 5 bar, g 2.6, 11.4 Gyr round a white dwarf | Heavy and old: low mountains (3.5 km at most), a volcanic province over an old lid; Venus-like look |
 
-## 13. What the owner must decide
+## 13. What the owner decided (2026-12-09)
 
-1. **The gate is placed, the world is not bent** (section 0): every world keeps what it has; the rest of its planet follows the rules. Or should some
-   worlds change (their bedrock, a Titan's look, a grassland with Io's heat)?
-2. **A real spin** beside the game's day (4.2): shown in the facts, or kept inside the model only.
-3. **Relief from space**: real (a planet nearly smooth from orbit) or exaggerated there only, never near the ground.
-4. **The new looks and biomes** (section 6): which, as looks or as biomes; Titans as an ice look or a biome of their own.
-5. **The 2D scene** reading the map (section 9): when, knowing it redraws every world's ranges.
-6. **The tilt in the gate's warmth** (section 10): it changes high-tilt worlds' weather and snow today.
-7. **Earth**: its real land from real elevation data (a large dataset, a new file to serve, credits on /legal), or Earth as its seed's rules would
-   make it, or no 3D Earth outside the SGC.
-8. **Craters on living worlds**: the rules keep few (erosion, air); whether old basins and impact lakes should still show now and then.
-9. **The map's size and the streaming's reach**: 100,000 cells and 1 km regions are proposals, to set with the bench and an ordinary laptop
-   (GROUND_PLAN's "quality levels").
+1. **The planet is made, the gate is placed** on it as it is: "Worlds can change, don't bend anything, just let the generation do its work and place
+   the gate without altering the terrain." Section 0 rewritten.
+2. **The real spin**: yes, in the facts (done) and in the generation from the start (4.2, 4.3).
+3. **Relief from space**: real, never drawn higher: "from space a planet should look accurate and respect its relief, no x times higher"
+   (section 9).
+4. **Biomes**: their work later; now their kinds and names, for variety to build on (section 6; section 11, step 4).
+5. **The 2D scene**: put aside; the 3D world first (section 9).
+6. **Accuracy**: "change whatever you need to make it accurate" (the tilt in the gate's warmth, done in section 10, and what comes).
+7. **Earth**: only the SGC; no planet made for it.
+8. **Craters**: yes, by each world's conditions: a moon more, an Earth-like world fewer (2.9).
+9. **The map's size and the streaming's reach**: **open**, to be decided later (the owner); the options are kept here. What it is about:
+   - **The global map** (level 2) is the whole planet at once: 6 faces of `n × n` cells. At `n` = 128, some 98,000 cells, each some 80 km on an
+     Earth (40 on a Mars, 20 on a small moon: the cells scale with the planet). It decides what anything smaller than a few cells cannot have: at
+     80 km, continents, seas, the great ranges and rivers; no island, lake or valley under some 150 km, which the region then makes up within each
+     cell. At `n` = 256 (some 390,000 cells, 40 km), twice as fine, about four times the work and memory (some 6 MB at 16 bytes a cell).
+   - **It must be one number for every player**: it decides where the coasts and rivers are, and two players together must stand on the same land.
+     So it is not a quality setting: it is fixed by what the slowest machine the game supports builds in about a second in a worker, measured on the
+     bench before it is set.
+   - **The region** (level 3) is the land round the eye in cells of some 1 km (the 3D trial makes 40 m pieces today), over a reach of some
+     100 to 300 km: on foot one sees some 5 km, from a 3 km summit some 200 km, from the free camera's height more. Its reach and detail can be
+     quality settings, since they only add detail inside the map's cells, the same for everyone wherever they are drawn.
+   - **The options**, to decide once step 5 runs on the bench:
+
+     | Map | Cells | A cell on an Earth | Smallest feature it decides | Work and memory |
+     |---|---|---|---|---|
+     | `n` = 128 | some 98,000 | some 80 km | some 150 km | 1 (some 1.6 MB) |
+     | `n` = 192 | some 221,000 | some 52 km | some 100 km | about 2.3 times |
+     | `n` = 256 | some 393,000 | some 40 km | some 80 km | about 4 times (some 6 MB) |
+     | `n` = 512 | some 1.6 million | some 20 km | some 40 km | about 16 times (some 25 MB): likely too slow to build in a second |
+
+     | Region | Its cells | Reach round the eye | For |
+     |---|---|---|---|
+     | Low | some 2 km | some 100 km | weak machines; enough on foot |
+     | Medium | some 1 km | some 200 km | the default proposed |
+     | High | some 500 m | some 300 km | summits and the free camera |
+
+     The map's row is one for everyone (above); the region's can be a quality level.
+10. **Rivers in one pass**: "Do a one pass, but make it good" (3.10). Good means: the flood's ties broken the same everywhere, lakes filled to their
+    outlets, the carving from real uplift and rock, hills from their rivers at the slope their rock holds, then each place's shape (meanders,
+    braids, fans, deltas) drawn at the region by its hash, never simulated.
+11. **The rare marks of history** (3.9): wanted, wherever a world's conditions make them.
 
 ## Sources
 
@@ -671,3 +974,79 @@ Found with today's code (seed: biome and look, then what matters here). Each sho
   (2013), https://arxiv.org/pdf/1307.0515; the substellar continent, https://arxiv.org/pdf/1802.00378.
 - [S23] R. Whittaker, Communities and Ecosystems (1975); L. Holdridge, Life Zone Ecology (1967), https://epa-dccs.ornl.gov/documents/Holdridge_LifeZones.pdf.
 - [S24] D. Olson et al., "Terrestrial ecoregions of the world", BioScience 51 (2001); FAO, Global Forest Resources Assessment 2020.
+- [S25] Critical-taper orogens and erosion: S. Willett, "Orogeny and orography: the effects of erosion on the structure of mountain belts", JGR 104
+  (1999), https://www.tectonics.caltech.edu/meetings/journal_club/session4/Willett1999JGR.pdf; J. Stolar, G. Roe and S. Willett, "Controls on the patterns
+  of topography and erosion rate in a critical orogen", JGR (2007), https://earthweb.ess.washington.edu/roe/Web/GerardWeb/Publications_files/StolarEtal_Patterns_JGR07.pdf;
+  G. Roe, K. Whipple and J. Fletcher, "Feedbacks among climate, erosion, and tectonics in a critical wedge orogen", AJS (2008),
+  https://earthweb.ess.washington.edu/roe/Publications/RoeEtal_ClimateWedge_08.pdf.
+- [S26] N. Hovius, "Regular spacing of drainage outlets from linear mountain belts", Basin Research 8 (1996),
+  https://scilit.com/publications/610d74ad091f2730f71a993377a6af90; P. Talling et al., Basin Research 9 (1997),
+  https://wpg.forestry.oregonstate.edu/sites/default/files/seminars/1997_Tallingetal.pdf.
+- [S27] D. Egholm et al., "Glacial effects limiting mountain height", Nature 460 (2009), https://doi.org/10.1038/nature08263; its critique in
+  Quaternary Research, https://www.cambridge.org/core/journals/quaternary-research/article/glacial-and-periglacial-buzzsaws-fitting-mechanisms-to-metaphors/4828F3C917E238FD0405E6A0B9AF51CF.
+- [S28] D. Montgomery and M. Brandon, "Topographic controls on erosion rates in tectonically active mountain ranges", Earth and Planetary Science
+  Letters 201 (2002) (threshold hillslopes); D. Burbank et al., "Bedrock incision, rock uplift and threshold hillslopes in the northwestern
+  Himalayas", Nature 379 (1996).
+- [S29] J. T. Perron, J. Kirchner and W. Dietrich, "Formation of evenly spaced ridges and valleys", Nature 460 (2009),
+  https://planetarygeoscience.uchicago.edu/doc/Perron_et_al_2009.pdf.
+- [S30] The stream power law and river profiles: K. Whipple and G. Tucker, JGR 104 (1999); J. T. Perron and L. Royden, "An integral approach to
+  bedrock river profile analysis", ESPL 38 (2013); B. Gailleton et al. on the concavity index, https://esurf.copernicus.org/articles/6/505/2018/.
+- [S31] J. Baldwin, K. Whipple and G. Tucker, "Implications of the shear stress river incision model for the timescale of postorogenic decay of
+  topography", JGR 108 (2003), https://umimpact.umt.edu/en/publications/implications-of-the-shear-stress-river-incision-model-for-the-tim/; the
+  Appalachians' erosion, https://authors.library.caltech.edu/46529.
+- [S32] NASA, "Milankovitch (orbital) cycles and their role in Earth's climate",
+  https://science.nasa.gov/earth/climate-change/milankovitch-orbital-cycles-and-their-role-in-earths-climate/; C. Berends et al., "The
+  Mid-Pleistocene Transition: a review", Reviews of Geophysics (2021), https://epic.awi.de/54254/1/berends2021rg.pdf.
+- [S33] J. Laskar, F. Joutel and P. Robutel, "Stabilization of the Earth's obliquity by the Moon", Nature 361 (1993); J. Laskar et al., "Long term
+  evolution and chaotic diffusion of the insolation quantities of Mars", Icarus 170 (2004).
+- [S34] The last glacial maximum's sea level and the shelves' incised and drowned valleys: https://en.wikipedia.org/wiki/Incised_valleys;
+  https://progearthplanetsci.springeropen.com/articles/10.1186/s40645-021-00411-0; the Sunda shelf, https://eprints.whiterose.ac.uk/143288/1/wang%20et%20al_2019_sedimentology.pdf;
+  glacial rebound and raised shorelines: W. R. Peltier, "Global glacial isostasy and the surface of the ice-age Earth", Annual Review of Earth and
+  Planetary Sciences 32 (2004).
+- [S35] The Messinian salinity crisis: https://en.wikipedia.org/wiki/Messinian_salinity_crisis; Z. Gvirtzman et al., "Limited Mediterranean
+  sea-level drop during the Messinian salinity crisis inferred from the buried Nile canyon", Communications Earth & Environment (2022),
+  https://www.nature.com/articles/s43247-022-00540-4.
+- [S36] Grand Canyon's incision: USGS, "Steady incision of Grand Canyon at the million year timeframe",
+  https://pubs.usgs.gov/publication/70155928; https://pubs.usgs.gov/publication/70204800; NPS, https://home.nps.gov/grca/learn/nature/grca-geology.htm.
+- [S37] USGS, "The Missoula and Bonneville floods: a review of ice-age megafloods in the Columbia River basin",
+  https://pubs.usgs.gov/publication/70217223; https://en.wikipedia.org/wiki/Bonneville_flood.
+- [S38] L. Leopold and M. G. Wolman, "River channel patterns: braided, meandering, and straight", USGS Professional Paper 282-B (1957),
+  https://pubs.usgs.gov/pp/0282b/report.pdf; "River meanders", GSA Bulletin 71 (1960), https://pubs.usgs.gov/publication/70185557.
+- [S39] L. Leopold and T. Maddock, "The hydraulic geometry of stream channels", USGS Professional Paper 252 (1953),
+  https://pubs.usgs.gov/publication/pp252; the global fit of width and depth: K. Andreadis, G. Schumann and T. Pavelsky, "A simple global river
+  bankfull width and depth database", Water Resources Research 49 (2013).
+- [S40] M. Gibling and N. Davies, "Palaeozoic landscapes shaped by plant evolution", Nature Geoscience 5 (2012),
+  https://sseh.uchicago.edu/doc/Gibling_and_Davies_2012.pdf; its challenge, M. Lapôtre et al., Nature Reviews Earth & Environment (2022),
+  https://www.nature.com/articles/s43017-021-00249-6; https://pmc.ncbi.nlm.nih.gov/articles/PMC6575162.
+- [S41] W. Galloway, "Process framework for describing the morphologic and stratigraphic evolution of deltaic depositional systems" (1975), as
+  presented in https://geo.libretexts.org/Bookshelves/Oceanography/Coastal_Dynamics_(Bosboom_and_Stive)/02%3A_Large-scale_geographical_variation_of_coasts/2.07%3A_Process-based_classification/2.7.3%3A_Classification_of_deltas.
+- [S42] R. Horton, "Erosional development of streams and their drainage basins", GSA Bulletin 56 (1945); A. Strahler (1957); D. Tarboton, "Fractal
+  river networks, Horton's laws and Tokunaga cyclicity", Journal of Hydrology 187 (1996), https://hydrology.usu.edu/dtarb/TarbotonFractalRiverNetworksJH96.pdf;
+  Britannica, "River: drainage patterns", https://britannica.com/science/river/Drainage-patterns.
+- [S43] G. E. Hutchinson, A Treatise on Limnology, vol. 1 (1957), its lake kinds as summarised in https://web.pdx.edu/~sytsmam/limno/Limno09.2.Origins,48.1mb.pdf;
+  J. Downing et al., "The global abundance and size distribution of lakes, ponds, and impoundments", Limnology and Oceanography 51 (2006),
+  https://www.caryinstitute.org/sites/default/files/public/reprints/Downing_et_al_2006_Limnol_Ocean.pdf.
+- [S44] Endorheic basins: https://en.wikipedia.org/wiki/Endorheic_basin; a global map of them, Scientific Data (2024),
+  https://www.nature.com/articles/s41597-023-02875-9.pdf.
+- [S45] Etchplains and inselbergs: https://en.wikipedia.org/wiki/Etchplain; lateritic regolith on tropical cratons,
+  https://horizon.documentation.ird.fr/exl-doc/pleins_textes/2023-08/010088131.pdf.
+- [S46] W. Langbein and S. Schumm, "Yield of sediment in relation to mean annual precipitation", Transactions AGU 39 (1958),
+  https://pubs.usgs.gov/publication/70212510; its test with global data, https://esurf.copernicus.org/preprints/esurf-2021-7/esurf-2021-7.pdf.
+- [S47] Titan's rivers and canyons: V. Poggiali et al., "Liquid-filled canyons on Titan", GRL (2016), as reported in
+  https://www.jpl.nasa.gov/news/cassini-finds-flooded-canyons-on-titan/; Titan's fluvial and lake landscapes, https://arxiv.org/html/2502.02556v1.
+- [S48] Mars's lakes and valleys: C. Fassett and J. Head, "Valley network-fed, open-basin lakes on Mars", Icarus 198 (2008); T. Goudge et al. (2015);
+  https://en.wikipedia.org/wiki/Lakes_on_Mars; Jezero's outlet, https://knowledge.uchicago.edu/record/15248/files/Sporadic-Fluvial-Regime-of-Pliva-Vallis-the-Outlet-Valley-of-Jezero-Crater-Lake-Mars.pdf.
+- [S49] Terrain from uplift and the stream power law, in computer graphics: G. Cordonnier et al., "Large scale terrain generation from tectonic
+  uplift and fluvial erosion", Computer Graphics Forum 35 (2016), https://hal.archives-ouvertes.fr/hal-01262376; H. Schott et al., "Large-scale
+  terrain authoring through interactive erosion simulation", ACM Transactions on Graphics 42 (2023), https://h-schott.github.io/publications/uplift/publi_uplift.html.
+- [S50] R. Barnes, C. Lehman and D. Mulla, "Priority-Flood: an optimal depression-filling and watershed-labeling algorithm for digital elevation
+  models", Computers & Geosciences 62 (2014), https://arxiv.org/abs/1511.04463.
+- [S51] G. Roe, "Orographic precipitation", Annual Review of Earth and Planetary Sciences 33 (2005),
+  https://earthweb.ess.washington.edu/roe/Publications/Roe_OrogPrec_AnnRev05.pdf; rain's height in the tropics and the middle latitudes:
+  S. Gnann et al., Reviews of Geophysics (2025), https://orca.cardiff.ac.uk/175231/.
+- [S52] The carbonate-silicate thermostat and snowball Earths: P. Hoffman et al., "Snowball Earth climate dynamics and Cryogenian geology-geobiology",
+  Science Advances 3 (2017), https://pmc.ncbi.nlm.nih.gov/articles/PMC5677351; J. Walker, P. Hays and J. Kasting, "A negative feedback mechanism for
+  the long-term stabilization of Earth's surface temperature", JGR 86 (1981).
+- [S53] The Chinese Loess Plateau and its dust: https://cp.copernicus.org/articles/14/271/2018/; https://sites.ualberta.ca/~abush/ppp2003.pdf.
+- [S54] D. Montgomery and W. Dietrich, "Where do channels begin?", Nature 336 (1988); "Channel initiation and the problem of landscape scale",
+  Science 255 (1992).
