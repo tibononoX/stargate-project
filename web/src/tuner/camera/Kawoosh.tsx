@@ -20,8 +20,19 @@ const VIEWS: readonly [string, Orbit][] = [
   ['Its side', { round: 82, up: 5, far: 14 }],
   ['Behind', { round: 160, up: 6, far: 15 }],
 ];
-/** It looks at this, m in front of the ring. */
+/** It looks at this, m in front of the ring; side by side, each in a narrower picture. */
 const AHEAD = 1.6;
+const AHEAD_EACH = 2.9;
+/** Side by side (the owner's request, 2026-12-09): the same opening, how much of the spikes that are set each has. */
+const SHARES: readonly [share: number, name: string][] = [
+  [0, 'No spikes'],
+  [0.25, 'A quarter'],
+  [0.5, 'Half'],
+  [0.75, 'Three quarters'],
+  [1, 'The most: all that is set'],
+];
+/** They are drawn at most this often, ms: five at once are a lot for the graphics card. */
+const EACH_MS = 40;
 /** It is drawn on this long after anything changed, ms: held, then nothing moves (it heated the owner's graphics card for nothing); open and calm, longer. */
 const SETTLES = 1200;
 const CALM = 30_000;
@@ -41,49 +52,59 @@ const SEA: (typeof BEHIND)[string] = { colors: [[0.16, 0.42, 0.5], [0.07, 0.25, 
 /** What the water leaves of the light. */
 const DEEP = [0.3, 0.6, 0.72] as const;
 
-/** `clock`: the passage's, read at each beat; `place`: where the gate stands; `behind`: of BEHIND. */
-export function Kawoosh({ params, vortex, passage, clock, place, behind }: { params: HorizonParams; vortex: VortexParams; passage: Passage; clock: () => number; place: { footing: Footing; sea: boolean }; behind: string }) {
+/** `clock`: the passage's, read at each beat; `place`: where the gate stands; `behind`: of BEHIND; `compare`: five side by side, in step, the least spiky to the most. */
+export function Kawoosh({ params, vortex, passage, clock, place, behind, compare }: { compare: boolean; params: HorizonParams; vortex: VortexParams; passage: Passage; clock: () => number; place: { footing: Footing; sea: boolean }; behind: string }) {
   const at = BEHIND[behind]!;
   const { colors, hour: lit } = place.sea && !at.colors ? SEA : at;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [orbit, setOrbit] = useState<Orbit>(VIEWS[1]![1]);
+  const stage = useRef<HTMLDivElement>(null);
+  const [orbit, setOrbit] = useState<Orbit>(VIEWS[compare ? 2 : 1]![1]);
+  const looks = useMemo(() => (compare ? SHARES.map(([k]) => ({ ...vortex, crests: k * vortex.crests, spiky: k * vortex.spiky, spikyVaries: 0 })) : [vortex]), [compare, vortex]);
   const [hour, setHour] = useState(11);
   const [error, setError] = useState('');
   const sky = useMemo(() => skyAt(timeAt(ENV, lit ?? hour, 0), 'scattered'), [lit ?? hour]);
-  const now = { params, vortex, passage, clock, orbit, sky, place, colors };
+  const now = { params, looks, passage, clock, orbit, sky, place, colors };
   const latest = useRef(now);
   latest.current = now;
 
   useEffect(() => {
-    const el = canvas.current!;
+    const el = stage.current!;
+    const shown = [...el.querySelectorAll('canvas')];
+    const first = shown[0]!;
+    // (Side by side, one renderer draws them in turn, each handed to its own canvas.)
+    const aside = compare ? new OffscreenCanvas(16, 16) : null;
+    const each = compare ? shown.map((c) => c.getContext('bitmaprenderer')!) : [];
     let r: TrialRenderer;
     try {
-      r = new TrialRenderer(el);
+      r = new TrialRenderer((aside as unknown as HTMLCanvasElement | null) ?? first);
     } catch (e) {
       setError(String(e));
       return;
     }
     let [last, changed]: [unknown[], number] = [[], 0];
+    let before = -Infinity;
     const began = performance.now();
     const stop = onBeat((now) => {
-      const { params, vortex, passage, clock, orbit, sky, place, colors } = latest.current;
-      const [width, height] = [el.clientWidth, el.clientHeight];
+      if (compare && now - before < EACH_MS) return;
+      const { params, looks, passage, clock, orbit, sky, place, colors } = latest.current;
+      const [width, height] = [first.clientWidth, first.clientHeight];
       if (width < 2 || height < 2) return;
       const [a, p] = [orbit.round * RAD, orbit.up * RAD];
-      const [x, z] = [Math.sin(a) * Math.cos(p) * orbit.far, AHEAD + Math.cos(a) * Math.cos(p) * orbit.far];
+      const [x, z] = [Math.sin(a) * Math.cos(p) * orbit.far, (compare ? AHEAD_EACH : AHEAD) + Math.cos(a) * Math.cos(p) * orbit.far];
       const eye = { x, y: Math.max(colors ? -99 : heightAt(x, z) + 0.4, centreFor(place.footing) + Math.sin(p) * orbit.far), z, pitch: p, yaw: a, level: 0.5 };
       const open = passage.kind === 'opening';
       const ms = clock();
-      const all = [params, vortex, passage, ms, orbit, sky, place, colors, width, height];
+      const all = [params, looks, passage, ms, orbit, sky, place, colors, width, height];
       if (all.some((v, i) => !Object.is(v, last[i]))) [last, changed] = [all, now];
       // (At first its programs are still being made ready.)
-      if (performance.now() - began > 12_000 && now - changed > (Number.isFinite(passage.at) && passage.at > 0 ? SETTLES : CALM)) return;
-      r.draw({
+      if (performance.now() - began > (compare ? 4000 : 12_000) && now - changed > (compare || (Number.isFinite(passage.at) && passage.at > 0) ? SETTLES : CALM)) return;
+      before = now;
+      looks.forEach((vortex, i) => {
+       r.draw({
         width,
         height,
-        dpr: Math.min(2, window.devicePixelRatio || 1),
+        dpr: Math.min(compare ? 1 : 2, window.devicePixelRatio || 1),
         eye,
-        focal: height / 2 / Math.tan(20 * RAD),
+        focal: Math.min(height / 2 / Math.tan(20 * RAD), width / 2 / Math.tan(17 * RAD)),
         who: { x: 0, y: -9999, z: 60 },
         round: { x: 0, y: 0, z: 4 },
         up: 0.35,
@@ -102,6 +123,8 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind }: { par
         gate: { footing: place.footing, sea: place.sea, ring: 0, lockTop: 0, lockBottom: 0, lit: 7, lockLit: true, passage, vortex: open && Number.isFinite(passage.at) ? { at: passage.at, clear: true } : null, ripples: [], ms, horizon: params, look: vortex, dhd: { keys: KEYS.map(() => 'idle' as const), dome: 'lit' }, exposure: 0.2 + 0.8 * sky.look.night },
         now,
         colors: COLORS,
+       });
+       if (aside) each[i]!.transferFromImageBitmap(aside.transferToImageBitmap());
       });
     }, 'kawoosh in 3D');
     // (React's own wheel can't keep the page from scrolling.)
@@ -114,22 +137,30 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind }: { par
       stop();
       el.removeEventListener('wheel', wheel);
       r.dispose();
+      aside?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, []);
+  }, [compare]);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <canvas
-        ref={canvas}
-        aria-label="The gate in 3D"
-        style={{ display: 'block', width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
+      <div
+        ref={stage}
+        style={{ display: 'grid', width: '100%', height: '100%', gap: 2, gridTemplate: compare ? '1fr 1fr / repeat(6, 1fr)' : '1fr / 1fr', background: '#141619', cursor: 'grab', touchAction: 'none' }}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
         onPointerMove={(e) => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
           const [x, y] = [e.movementX, e.movementY];
           setOrbit((o) => ({ ...o, round: o.round - x * 0.3, up: within(o.up + y * 0.2, -5, 80) }));
         }}
-      />
+      >
+        {looks.map((_, i) => (
+          // (Three over two, all as big.)
+          <div key={`${compare} ${i}`} style={{ position: 'relative', minWidth: 0, minHeight: 0, gridColumn: compare ? (i === 3 ? '2 / span 2' : 'span 2') : 'auto' }}>
+            <canvas aria-label={compare ? SHARES[i]![1] : 'The gate in 3D'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+            {compare && <span style={{ position: 'absolute', left: 8, top: 6, padding: '2px 7px', borderRadius: 4, background: 'rgb(20 22 26 / 75%)' }}>{SHARES[i]![1]}</span>}
+          </div>
+        ))}
+      </div>
       {error && <p style={{ position: 'absolute', left: 12, top: 12, margin: 0 }}>{error}</p>}
       <div style={{ position: 'absolute', left: 12, bottom: 12, display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', borderRadius: 4, background: 'rgb(20 22 26 / 75%)' }}>
         {VIEWS.map(([name, o]) => (

@@ -271,7 +271,9 @@ export function Tuner() {
   // How fast it is replayed, picture and sound, of its own pace.
   const [pace, setPace] = useState(1);
   const [sound, setSound] = useState(true);
-  const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('3d'));
+  // (?3d: in 3D; ?spikes: five of them side by side there.)
+  const [compare, setCompare] = useState(() => new URLSearchParams(location.search).has('spikes'));
+  const [solid, setSolid] = useState(() => compare || new URLSearchParams(location.search).has('3d'));
   const [run, setRun] = useState<Run | null>(null);
   const [moment, setMoment] = useState(0);
   // Which of the two the timeline is of.
@@ -292,7 +294,7 @@ export function Tuner() {
   const [backdrop, setBackdrop] = useState('Studio');
   // In 3D, its own: in the forest, its gate in the ground, to begin with.
   const [place3d, setPlace3d] = useState('In the ground');
-  const [behind, setBehind] = useState('The forest');
+  const [behind, setBehind] = useState(compare ? 'Dark' : 'The forest');
   const [resolution, setResolution] = useState(0);
   const horizon = useRef<HorizonHandle>(null);
   const [copied, setCopied] = useState('');
@@ -453,7 +455,7 @@ export function Tuner() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif', fontSize: 13, color: '#e6e8ec', background: '#202328' }}>
      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
       <div ref={stage} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: BACKDROPS[backdrop], overflow: 'hidden' }}>
-        {solid && <Kawoosh params={params} vortex={vortex} passage={shown} clock={clock} place={PLACES[place3d]!} behind={behind} />}
+        {solid && <Kawoosh key={`${compare}`} compare={compare} params={params} vortex={vortex} passage={shown} clock={clock} place={PLACES[place3d]!} behind={behind} />}
         {/* A press on the surface ripples it, as on the gate page. */}
         {!solid && <div style={{ position: 'relative', flexShrink: 0, width: shownSize, height: shownSize, cursor: 'pointer' }} onPointerDown={(e) => horizon.current?.ripple(e.clientX, e.clientY)}>
           <EventHorizon ref={horizon} size={shownSize} params={params} vortex={vortex} passage={shown} clock={clock} {...(resolution ? { resolution } : {})} />
@@ -492,6 +494,19 @@ export function Tuner() {
           <label style={{ display: 'flex', gap: 6 }} title="The same wormhole and the same sliders, on our gate in the 3D world: drag to turn round it, the wheel to come nearer">
             <input type="checkbox" checked={solid} onChange={(e) => setSolid(e.target.checked)} />
             In 3D
+          </label>
+          <label style={{ display: 'flex', gap: 6 }} title="In 3D: the same opening five times, in step, from no spikes to all that is set below. Every slider moves them all">
+            <input
+              type="checkbox"
+              checked={solid && compare}
+              onChange={(e) => {
+                setCompare(e.target.checked);
+                setSolid(true);
+                // (The forest five times over is a lot for the graphics card; it can be picked again.)
+                setBehind(e.target.checked ? 'Dark' : 'The forest');
+              }}
+            />
+            Spikes side by side
           </label>
         </div>
         {KINDS.map((of) => (
