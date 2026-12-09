@@ -36,6 +36,9 @@ const GLACIAL_FLOOR = 700;
 export const FJORD = 300;
 /** How long since its sea came back up, years (Earth's: some 7,000). */
 export const SEA_ROSE = 7000;
+const YEAR = 365.25 * 86_400;
+/** How much of a cell `box` m wide a river `wide` m on each side of its middle covers, `off` m off it (0 to 1). */
+export const riverIn = (off: number, wide: number, box: number) => Math.max(0, Math.min(1, (Math.min(off + box / 2, wide) - Math.max(off - box / 2, -wide)) / box));
 /** How far its rivers wander from its cells' middles, of a cell. */
 const WANDER = 0.3;
 
@@ -109,8 +112,8 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
 }
 
 /** A piece of a river's curve: from `a` to `b`, its bed at each end, its valley's sides and half its floor, how far off it its valley reaches at most
- * (m: `REACH` of its level's cell, so that a sample needs look no further than its own cell's neighbours). */
-export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number };
+ * (m: `REACH` of its level's cell, so that a sample needs look no further than its own cell's neighbours), half its own width (m). */
+export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number };
 /** How far a valley reaches off its river at most, of its level's cell: its rivers wander some 0.3 of one, so one a cell further off is always
  * further than this. */
 const REACH = 0.6;
@@ -187,6 +190,7 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
   const end = mid(here, there);
   const endBed = d >= 0 ? (Number.isNaN(v.bed[d]!) ? bedInto(cut, c, d) : (bed + v.bed[d]!) / 2) : v.mouth[c]!;
   const [side, floor] = [v.side[c]!, v.floor[c]!];
+  const wide = widthOf(w.flow[c]!) / 2;
   const reach = REACH * cut.cellRad * cut.radiusM;
   const curve = (start: V3, startBed: number) => {
     // A quadratic curve round its middle, cut in four.
@@ -196,7 +200,7 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
       const [a, b, e] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
       const q = unit([a * start[0] + b * here[0] + e * end[0], a * start[1] + b * here[1] + e * end[1], a * start[2] + b * here[2] + e * end[2]]);
       const qb = a * startBed + b * bed + e * endBed;
-      out.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach });
+      out.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach, wide });
       [p, pb] = [q, qb];
     }
   };
@@ -206,9 +210,9 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
     curve(mid(wanderOf(cut, u), here), (v.bed[u]! + bed) / 2);
     any = true;
   }
-  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach });
+  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide });
   // Its mouth: on under its sea, cut to its low sea of then.
-  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach });
+  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide });
   return out;
 }
 /** Where a river meets a lake's water: its level. */
@@ -224,7 +228,7 @@ function bedInto(cut: Cutter, c: number, d: number): number {
  * ground there before (its valleys cut into it, averaged as cut), so that rivers too far off to cut it are passed over at once. `d` already wandered
  * aside (`Cutter.warp`).
  */
-export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: number, h: number, out: { low: number; bed: number; off: number; floor: number }) {
+export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: number, h: number, out: { low: number; bed: number; off: number; floor: number; wide: number }) {
   out.low = Infinity;
   out.off = Infinity;
   const half = box / 2;
@@ -250,7 +254,7 @@ export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: num
       const side = Math.max(k.side, up / Math.max(1, k.reach - k.floor));
       const low = bed + (rise(off + half, k.floor, side, up) - rise(off - half, k.floor, side, up)) / box;
       if (low < out.low) out.low = low;
-      if (off < out.off) [out.off, out.bed, out.floor] = [off, bed, k.floor];
+      if (off < out.off) [out.off, out.bed, out.floor, out.wide] = [off, bed, k.floor, k.wide];
     }
   return out;
 }
@@ -345,6 +349,9 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, rivers: Chord[], cach
   // What each drains; each one's bed, from where it joins up.
   const order = Array.from({ length: n }, (_, k) => k).sort((x, y) => pot[x]! - pot[y]! || x - y);
   const area = new Float64Array(n).fill(cellM * cellM);
+  // (Their water: their first level's cell's runoff over what each drains.)
+  const up = SUB ** (level - 1);
+  const runoff = cut.water.runoff[(parent.face * cut.size + Math.floor(parent.j / up)) * cut.size + Math.floor(parent.i / up)] ?? 0;
   for (let o = n - 1; o >= 0; o--) {
     const k = order[o]!;
     if (down[k]! >= 0) area[down[k]!] = area[down[k]!]! + area[k]!;
@@ -358,7 +365,7 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, rivers: Chord[], cach
     const relief = reliefOf(mount[k]!);
     const ridge = ground[k]! + relief / 2;
     bed[k] = Math.max(base, Math.min(ridge, Math.max(base + rise, ridge - relief / 2 ** level)));
-    const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM };
+    const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2 };
     out.set(keyOf(cut, spots[k]!), { own, into: [] });
   }
   for (let k = 0; k < n; k++) if (down[k]! >= 0) out.get(keyOf(cut, spots[down[k]!]!))!.into.push(out.get(keyOf(cut, spots[k]!))!.own!);

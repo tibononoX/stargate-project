@@ -129,3 +129,5 @@ The details are in the plans beside this file and in the commits.
 - **The free camera, free**: in "Play in 3D" the flying camera is no longer tied to the planet: it turns about itself, rolls, looks any way (over
   the top too) and goes straight wherever it looks; its view narrows to a telescope's or widens to a fish-eye's on the controller's cross (+ and −
   on the keyboard), its speed on the triggers; staying over the ground, slowing near it and keeping level with the land can each be turned off.
+- **Phase 5 done, water in 3D**: the planet's lakes, rivers, salt lakes and salt flats are drawn in "Play in 3D", far off and from space, the
+  rivers as wide as they really are; measured, it costs nothing that shows.

@@ -157,8 +157,8 @@ export function planetReady(levels = true): Promise<Planet> {
     const shown = new Promise<void>((resolve) => (begin.start = resolve));
     // (Before it is shown, a tile is there at once: nothing to fade from.)
     let early = true;
-    client.onTile = (key: TileKey, data: Float32Array) => {
-      p.lod.add(key, data, early ? -Infinity : performance.now());
+    client.onTile = (key: TileKey, data: Float32Array, water: Float32Array) => {
+      p.lod.add(key, data, early ? -Infinity : performance.now(), water);
       p.lod.tick(performance.now());
       if (early && around.every((q) => p.lod.ready(q))) begin.start();
     };

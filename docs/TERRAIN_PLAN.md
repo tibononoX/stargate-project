@@ -84,10 +84,21 @@ and floodplain carved, as wide and deep as its flow. Seen in the viewer, zoomed 
 - **Not seen in 3D yet**: the 3D world's gate stands on low flat land, where its rivers hardly cut; checked from above on shaded maps of its ranges.
   The free camera can't yet be sent elsewhere on the planet.
 
-## Phase 5: water in 3D
+## Phase 5: water in 3D (done 2026-12-09)
 
 The second set of channels on the graphics card (the first level's cube, the tiles' layers): rivers, lakes, salt lakes and salt flats drawn in the
 far land and from space. Its cost measured at the ground, 3 km, 40 km and from space.
+- **How it went**: globeMap.ts `wet` (`WET` a cell): the surface of its sea or lake (the sea 0 in and next to its cells; a lake's level in its
+  water; next to a lake its ground less 50 m; else `DRY`, so that read between cells, shores lie where the ground goes under them), how much of it a
+  river covers, its salt (a closed lake's cells); `tileOf`'s `water`, the same in each finer tile, its rivers as wide as they are (Leopold's
+  7.2 Q^0.5; tributaries by their cell's runoff) over each cell as wide as it (`riverIn`), its land under a lake's water never over its floor.
+  On the graphics card a cube and an atlas of their own (glSky360.ts `WATER_UNITS`, 12 and 13), read with the land in `mapAt`; `groundAt`
+  draws the sea as before, a lake where the map's ground lies under its surface (under the noise drawn over it), rivers by their cover, a salt lake's
+  paler water, its white shores and flats; frozen where it is cold all year. Its cost (uncapped, a headless Edge, 1920 × 1080): within the noise of
+  one run to the next at the ground (7.7 ms a frame), 3 km (2.4), 40 km (4.8), 300 km (9.9 against 9.8) and from space (0.9); 600 km, 5.0 and 6.4
+  with it, 3.5 and 6.4 without. test/terrainWaterDrawn.test.ts.
+- **Not yet**: the land under a lake is only coloured, not made level (the far land's mesh and land.ts's heights unchanged: they must stay the same);
+  the gate's own country, near it on the ground, has no water drawn (phase 9); rivers narrower than a pixel only tint it.
 
 ## Phase 6: the gate placed on the planet as it is
 

@@ -1,16 +1,16 @@
 // The page's side of the map's worker (mapWorker.ts): its first level asked for, then the tiles its levels need (lod.ts), each handed over as it comes. Where
 // there is no worker, the same made on the page, a tile a beat.
 import { seededPlanet, starSystem } from '@stargate/shared';
-import { crestsOf, globePlan, placeGate, tileOf, type GatePlace, type GlobeMap, type MapPlan, type SceneRange, type TileKey } from './globeMap.ts';
+import { crestsOf, globePlan, placeGate, tileOf, TILE_SIDE, WET, type GatePlace, type GlobeMap, type MapPlan, type SceneRange, type TileKey } from './globeMap.ts';
 
 export type ToMap = { kind: 'start'; seed: number; scene: SceneRange[] | null } | { kind: 'want'; keys: TileKey[] };
-export type FromMap = { kind: 'map'; map: GlobeMap; place: GatePlace | null } | { kind: 'tile'; key: TileKey; data: Float32Array };
+export type FromMap = { kind: 'map'; map: GlobeMap; place: GatePlace | null } | { kind: 'tile'; key: TileKey; data: Float32Array; water: Float32Array };
 
 export class MapClient {
   /** Its first level, and where its gate stands on it (when its 2D scene was given). */
   readonly ready: Promise<{ map: GlobeMap; place: GatePlace | null }>;
-  /** Each tile, as it comes. */
-  onTile: ((key: TileKey, data: Float32Array) => void) | null = null;
+  /** Each tile, as it comes: its land, its water. */
+  onTile: ((key: TileKey, data: Float32Array, water: Float32Array) => void) | null = null;
   private worker: Worker | null = null;
   private inPlace: { plan: MapPlan; map: GlobeMap; queue: TileKey[]; timer: number } | null = null;
 
@@ -22,7 +22,7 @@ export class MapClient {
         worker.onmessage = (e: MessageEvent<FromMap>) => {
           const m = e.data;
           if (m.kind === 'map') resolve({ map: m.map, place: m.place });
-          else this.onTile?.(m.key, m.data);
+          else this.onTile?.(m.key, m.data, m.water);
         };
       });
       worker.postMessage({ kind: 'start', seed, scene } satisfies ToMap);
@@ -45,7 +45,8 @@ export class MapClient {
       const key = p.queue.shift();
       p.timer = 0;
       if (!key) return;
-      this.onTile?.(key, tileOf(p.plan, p.map, key));
+      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      this.onTile?.(key, tileOf(p.plan, p.map, key, water), water);
       // (Not an animation: a tile made, then the page's turn again.)
       p.timer = setTimeout(next, 0) as unknown as number;
     };

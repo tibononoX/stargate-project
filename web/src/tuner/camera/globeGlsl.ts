@@ -30,6 +30,10 @@ uniform sampler2D u_day;
 // Its map (globeMap.ts): its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous it is; the way from the gate's land to it.
 uniform samplerCube u_map;
 uniform mat3 u_toMap;
+// Its water as it is drawn (globeMap.ts wet), the first level's and its tiles': the surface of its sea or lake there (m over the sea; far under any
+// ground where there is none), how much of it a river covers, its salt.
+uniform samplerCube u_water;
+uniform highp sampler2DArray u_waterTiles;
 // Its finer levels round where one is (lod.ts): their tiles; which is where in each level (0: none; else its slot and one), how far each has faded in;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
 uniform highp sampler2DArray u_tiles;
@@ -65,13 +69,14 @@ float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
 float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
 float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
 // Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
-// over it round where one is, each within its reach, as lod.ts Lod.at has them.
-vec4 mapAt(vec3 d) {
+// over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
+vec4 mapAt(vec3 d, out vec4 w) {
   vec3 q = u_toMap * d;
   vec3 k = q * ${f(RADIUS / WARP.size)};
   vec3 aside = vec3(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
   q = normalize(q + ${f(WARP.by)} * aside);
   vec4 m = textureLod(u_map, q, 0.0);
+  w = textureLod(u_water, q, 0.0);
   float off = length(q - u_mapFocus);
   if (u_levelReach.x <= 0.0 || off >= ${f(NONE)} * u_levelReach.x) return m;
   // (Which face of the cube it is on, where on it: globeMap.ts wayFace.)
@@ -91,16 +96,18 @@ vec4 mapAt(vec3 d) {
   st = st * 0.5 + 0.5;
   for (int l = 0; l < ${LEVELS}; l++) {
     float r = u_levelReach[l];
-    float w = r > 0.0 ? (1.0 - smoothstep(${f(FULL)} * r, ${f(NONE)} * r, off)) * u_levelSeen[l] : 0.0;
-    if (w <= 0.0) break;
+    float w_ = r > 0.0 ? (1.0 - smoothstep(${f(FULL)} * r, ${f(NONE)} * r, off)) * u_levelSeen[l] : 0.0;
+    if (w_ <= 0.0) break;
     float size = ${f(FACE)} * exp2(2.0 * float(l + 1));
     vec2 x = clamp(st * size - 0.5, 0.0, size - 1.0);
     ivec2 tile = min(ivec2(floor(x / ${f(TILE)})), ivec2(int(size) / ${TILE} - 1));
     uint slot = texelFetch(u_where, ivec3(tile, l * 6 + face), 0).r;
     if (slot == 0u) continue;
     vec2 at = x - vec2(tile) * ${f(TILE)} + 1.0;
-    vec4 t = textureLod(u_tiles, vec3((at + 0.5) / ${f(TILE_SIDE)}, float(slot - 1u)), 0.0);
-    m = mix(m, t, w * u_fade[int(slot) - 1]);
+    vec3 st3 = vec3((at + 0.5) / ${f(TILE_SIDE)}, float(slot - 1u));
+    float k = w_ * u_fade[int(slot) - 1];
+    m = mix(m, textureLod(u_tiles, st3, 0.0), k);
+    w = mix(w, textureLod(u_waterTiles, st3, 0.0), k);
   }
   return m;
 }
@@ -155,9 +162,13 @@ vec3 dayAt(float sun) {
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there and its rain, ice, tundra, taiga, woods and meadows, steppe,
 // savanna, jungle, desert; bare rock and snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
 // src/tuner/system/made.ts biomeAt: a change to one is a change to the other.)
-vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m) {
+vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
-  float sea = 1.0 - smoothstep(-1.0, 1.0, (high - u_land.x) / (4.0 + 0.05 * px));
+  // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
+  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it.
+  float surface = w.x + u_land.x;
+  float lakes = smoothstep(1.0, 3.0, abs(w.x));
+  float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (4.0 + 0.05 * px)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it, its borders never the map's cells; its rain.
   float warm = m.y - u_land.z * (high - m.x - u_land.x) + wild * 3.0 * (mix(same3(d * ${f(RADIUS / 150_000)} + 3.1, 70), 0.5, lost(px, 150000.0)) - 0.5);
   float rain = m.z * (1.0 + wild * 0.9 * (mix(same3(d * ${f(RADIUS / 90_000)} + 8.7, 71), 0.5, lost(px, 90000.0)) - 0.5));
@@ -190,10 +201,19 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m) 
   c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
   float ice = mix(smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft)), smoothstep(-soft, soft, high + 0.7 * rough - 1180.0 - 900.0 * max(0.0, 0.78 - n.y)), home);
   c = mix(c, u_snow, ice);
-  // The sea: paler over its shallows, frozen where it is cold all year.
-  vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-600.0, 0.0, high - u_land.x));
-  float floes = smoothstep(2.0, -1.0, summer + u_land.z * (high - u_land.x) + 3.0 * (country - 0.5));
-  return vec4(mix(c, mix(water, u_snow, floes), sea), sea * (1.0 - floes));
+  // A salt lake's white shores and its flats, where the water has gone.
+  float salt = clamp(w.z, 0.0, 1.0);
+  c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
+  // The sea and the lakes: paler over their shallows, a salt lake's paler and greener; frozen where it is cold all year.
+  float under = mix(high - surface, m.x - w.x, lakes);
+  vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-600.0, 0.0, under));
+  water = mix(water, vec3(0.2, 0.46, 0.48), 0.7 * salt);
+  // Its rivers, as wide as they are: over a pixel wider than them, so much of it.
+  float river = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
+  float floes = smoothstep(2.0, -1.0, summer + u_land.z * under + 3.0 * (country - 0.5));
+  vec3 still = mix(water, u_snow, floes);
+  c = mix(c, mix(vec3(0.06, 0.16, 0.24), u_snow, floes), river);
+  return vec4(mix(c, still, sea), (sea + river) * (1.0 - floes));
 }
 // Its clouds the way d, 0 to 1 and more: drifting, in broad swirls, in bands by the latitude.
 float cloudAt(vec3 d, float px, int sizes) {
@@ -229,8 +249,8 @@ float cloudAt(vec3 d, float px, int sizes) {
   return (sum / norm - 0.67 + 0.3 * u_cloudy.x + bands) * 15.0;
 }
 // The ground or the sea the way d as it is lit: n as the land lies there, sun the sun as that has it; look: the way to the eye from there.
-vec3 litGround(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec3 sun, vec3 look) {
-  vec4 g = groundAt(d, p, high, n, px, home, m);
+vec3 litGround(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 sun, vec3 look) {
+  vec4 g = groundAt(d, p, high, n, px, home, m, w);
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
   // (Level ground has the light as it is; a low sun brings out every slope.)
   float share = mix(0.5, 0.82, u_globe.w) * smoothstep(-0.02, 0.08, sun.y);
@@ -317,7 +337,8 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     float wide = px * land.x * R_ / sqrt(grazing);
     vec2 p = flatAt(at);
     float home = homeAt(p);
-    vec4 m = mapAt(at);
+    vec4 w;
+    vec4 m = mapAt(at, w);
     vec2 high_ = vec2(m.w * u_land.y, ruggedAt(at, m));
     float e = max(70.0, wide);
     float h = highAt(p, high_, wide);
@@ -325,7 +346,7 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     vec3 n = vec3(0.0, 1.0, 0.0);
     if (wide < 4000.0) n = normalize(vec3(h - highAt(p + vec2(e, 0.0), high_, wide), e, h - highAt(p + vec2(0.0, e), high_, wide)));
     h += overAt(at, p, m, wide);
-    c = litGround(at, p, h, n, wide, home, m, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0)));
+    c = litGround(at, p, h, n, wide, home, m, w, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0)));
   }
   if (u_airs.w > 0.0) {
     vec2 deck = meets(up, d, ${f(3200 / RADIUS)});

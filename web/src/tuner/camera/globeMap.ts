@@ -5,7 +5,7 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
 // section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
-import { chordsOf, piecesNear, reliefOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valleys } from './valleys.ts';
+import { chordsOf, piecesNear, reliefOf, riverIn, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valleys } from './valleys.ts';
 import { HOLLOW, waterOf, type Water } from './water.ts';
 import { continentShare, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
@@ -17,9 +17,31 @@ export const CHANNELS = 4;
 /**
  * A planet's map: per cell, its height over the sea (m), its yearly mean warmth there (°C), its rain (m a year), how mountainous it is (0 to 1); its
  * history (shared history.ts: its climate's ages, its ice ages, its seas' long phase), as its land has it; its water on its land (water.ts: `WATER`
- * a cell: standing water's depth, its salt, its flow, whether it drains to no sea).
+ * a cell: standing water's depth, its salt, its flow, whether it drains to no sea); and as the graphics card draws it, `wet` (`WET` a cell, its finer
+ * levels' tiles the same: `tileOf`'s `water`).
  */
-export type GlobeMap = { size: number; cells: Float32Array; land: GlobeLand; radiusKm: number; /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */ gateWarmth: number; history: History; water: Float32Array };
+export type GlobeMap = {
+  size: number;
+  cells: Float32Array;
+  land: GlobeLand;
+  radiusKm: number;
+  /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */
+  gateWarmth: number;
+  history: History;
+  water: Float32Array;
+  wet: Float32Array;
+};
+/**
+ * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
+ * under it is water; far under any ground where there is none, `DRY`, but next to the sea, its level, and next to a lake, a little under its own
+ * ground: so that read between its cells, their shores lie where the ground goes under them), how much of it a river covers (0 to 1), whether it is
+ * salt (a salt lake's water, its white shores and flats), and one kept for later.
+ */
+export const WET = 4;
+/** Where there is no water, its surface, m. */
+export const DRY = -30_000;
+/** Next to a lake, its surface so far under its own ground, m. */
+const SHORE = 50;
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -165,6 +187,10 @@ export type MapPlan = {
   /** Where its rivers' rock settled in its hollows, for the finer levels: each cell's ground once settled (m over the sea), and 1 where it was raised. */
   settled: Float32Array;
   raised: Float32Array;
+  /** Its water's surface and its salt, each cell's (`GlobeMap.wet`), and 1 where a lake's water stands, for the finer levels. */
+  surface: Float32Array;
+  salt: Float32Array;
+  lakes: Float32Array;
 };
 /** How fast rock wears where water runs, mm a year (TERRAIN_RULES 2.7: some 0.02 on old flat land, 0.5 to 2 in young ranges), by how mountainous. */
 export const wearOf = (mountains: number, young: boolean) => 0.02 + mountains * (young ? 1.5 : 0.15);
@@ -609,9 +635,25 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     metres: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm * 1000,
   });
   if (steps) steps.valleys = valleys;
+  // Its water as the graphics card draws it.
+  const drawn = new Float32Array(n * WET);
+  const neighbours = neighboursOf(size);
+  const cellM = ((Math.PI / 2) * radiusKm * 1000) / size;
+  for (let c = 0; c < n; c++) {
+    const l = water.lake[c]! >= 0 ? water.lakes[water.lake[c]!]! : null;
+    const next = Array.from(neighbours.subarray(c * 8, c * 8 + 8)).filter((b) => b >= 0);
+    let surface = DRY;
+    if (water.ocean[c] || next.some((b) => water.ocean[b])) surface = 0;
+    else if (l && water.channels[c * 4]! > 0) surface = l.level;
+    else if (next.some((b) => water.channels[b * 4]! > 0)) surface = cells[c * CHANNELS]! - SHORE;
+    drawn[c * WET] = surface;
+    drawn[c * WET + 1] = water.ocean[c] ? 0 : Math.min(1, widthOf(water.flow[c]!) / cellM);
+    drawn[c * WET + 2] = l?.closed ? 1 : 0;
+  }
+  const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   return {
-    map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history, water: water.channels },
-    plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history, water, valleys, settled, raised },
+    map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history, water: water.channels, wet: drawn },
+    plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history, water, valleys, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)) },
   };
 }
 
@@ -637,7 +679,8 @@ export const tileId = (k: TileKey) => ((k.level * 6 + k.face) * 1024 + k.i) * 10
  */
 /** How much of half its relief its ridges stand over its mean before its valleys cut it, each level: so that its mean stays its first level's. */
 const RIDGES = [0, 1, 1, 1, 1];
-export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Array {
+/** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
+export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float32Array | null = null): Float32Array {
   const G = levelSize(key.level);
   const finer = finerFor(cellKm(key.level, plan.radiusKm), plan.radiusKm);
   const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
@@ -692,7 +735,7 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
     if (!k) nearBy.set(c, (k = piecesNear(cutter, chordsAt, c)));
     return k;
   };
-  const valley = { low: 0, bed: 0, off: 0, floor: 0 };
+  const valley = { low: 0, bed: 0, off: 0, floor: 0, wide: 0 };
   const { land, tropics } = plan;
   for (let b = 0; b < TILE_SIDE; b++)
     for (let a = 0; a < TILE_SIDE; a++) {
@@ -736,6 +779,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
       valleyAt(cutter, lists, wd, box, h, valley);
       if (valley.low < h) h = valley.low;
       if (valley.bed > 0 && h > -50) h += (1 - smooth(valley.floor, valley.floor + box, valley.off)) * Math.max(0, valley.bed - h);
+      // (Under a lake's water, never higher than its floor: its finer land's ridges and noise stay under its surface.)
+      const lake = oneAt(plan.lakes, base.size, d);
+      if (lake > 0) h += lake * Math.min(0, oneAt(plan.settled, base.size, d) - h);
       const warmth = here - (land.lapse * Math.max(0, h)) / 1000;
       // Its rain: the first level's, but for its own height on a slope the wind climbs (globeMap's `climbs`).
       mapAt(base.cells, base.size, d, m);
@@ -751,6 +797,13 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
       out[o + 1] = Math.round(warmth * 10) / 10;
       out[o + 2] = Math.round(Math.max(0, rain) * 1000) / 1000;
       out[o + 3] = Math.round(mount * 1000) / 1000;
+      if (water) {
+        // Its water: the surface of its sea or lake between the first level's cells, the river that covers so much of it, its salt.
+        const w = (b * TILE_SIDE + a) * WET;
+        water[w] = Math.round(oneAt(plan.surface, base.size, d));
+        water[w + 1] = Math.round(riverIn(valley.off, valley.wide, box) * 1000) / 1000;
+        water[w + 2] = Math.round(oneAt(plan.salt, base.size, d) * 1000) / 1000;
+      }
     }
   return out;
 }

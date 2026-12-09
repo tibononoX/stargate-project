@@ -7,7 +7,7 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { ACROSS, UP } from '../../lib/skyProjection.ts';
 import { TABLE, airMassTable } from './air.ts';
 import { DAY, GLOBE_GLSL } from './globeGlsl.ts';
-import { LEVELS, TILE, TILE_SIDE, levelSize } from './globeMap.ts';
+import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -87,6 +87,10 @@ export type Aloft = { up: Way; y: number; high: number; space: number; globe: Gl
 const GLOBE_UNITS = [7, 8, 9] as const;
 /** The map's finer levels' tiles, and which is where (lod.ts). */
 const TILE_UNITS = [10, 11] as const;
+/** Its water as it is drawn (globeMap.ts `wet`): the first level's, and its finer levels' tiles, in the same slots as their land. */
+const WATER_UNITS = [12, 13] as const;
+/** A tile that came without its water: dry. */
+const NO_WATER = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? DRY : 0));
 /** The widest of the levels' tile grids, a face's side: the finest's. */
 const WHERE_SIDE = levelSize(LEVELS) / TILE;
 /** How much less the air shines to an eye on the sunlit ground. */
@@ -226,7 +230,7 @@ export class Sky360 {
   private vao: WebGLVertexArrayObject;
   private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
   /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
-  private map: { tex: WebGLTexture; of: Planet | null } | null = null;
+  private map: { tex: WebGLTexture; water: WebGLTexture; of: Planet | null } | null = null;
   private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
 
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
@@ -294,40 +298,57 @@ export class Sky360 {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[2]);
     if (!this.map) {
-      this.map = { tex: gl.createTexture()!, of: null };
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
-      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array([500, 10, 1, 0]));
-    } else gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
+      this.map = { tex: gl.createTexture()!, water: gl.createTexture()!, of: null };
+      for (const [tex, unit, first] of [[this.map.tex, GLOBE_UNITS[2], [500, 10, 1, 0]], [this.map.water, WATER_UNITS[0], [DRY, 0, 0, 0]]] as const) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
+        for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(first));
+      }
+    }
+    const fill = (tex: WebGLTexture, unit: number, values: Float32Array) => {
+      const size = planet!.map.size;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, values.subarray(f * size * size * 4, (f + 1) * size * size * 4));
+    };
     if (planet && this.map.of !== planet) {
-      const { size, cells } = planet.map;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, cells.subarray(f * size * size * 4, (f + 1) * size * size * 4));
+      fill(this.map.tex, GLOBE_UNITS[2], planet.map.cells);
+      fill(this.map.water, WATER_UNITS[0], planet.map.wet);
       this.map.of = planet;
     }
+    gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[2]);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
+    gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[0]);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.water);
     gl.activeTexture(gl.TEXTURE0);
   }
 
   /** The map's finer levels: each tile the planet's levels hold, on the graphics card in its slot, and the slot in the grid of its level and face. */
-  private tiles: { atlas: WebGLTexture; where: WebGLTexture; shown: (LodTile | null)[] } | null = null;
+  private tiles: { atlas: WebGLTexture; where: WebGLTexture; water: WebGLTexture; shown: (LodTile | null)[] } | null = null;
   private bindTiles(planet: Planet | null) {
     const gl = this.gl;
     const [atlasUnit, whereUnit] = TILE_UNITS;
     if (!this.tiles) {
-      const [atlas, where] = [gl.createTexture()!, gl.createTexture()!];
-      gl.activeTexture(gl.TEXTURE0 + atlasUnit);
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+      const [atlas, where, water] = [gl.createTexture()!, gl.createTexture()!, gl.createTexture()!];
+      for (const [tex, unit] of [[atlas, atlasUnit], [water, WATER_UNITS[1]]] as const) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+      }
       gl.activeTexture(gl.TEXTURE0 + whereUnit);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, where);
       // (Nothing anywhere at first: WebGL's textures start at nought.)
       gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8UI, WHERE_SIDE, WHERE_SIDE, LEVELS * 6);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-      this.tiles = { atlas, where, shown: new Array(SLOTS).fill(null) };
+      this.tiles = { atlas, where, water, shown: new Array(SLOTS).fill(null) };
     }
     const t = this.tiles;
+    gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[1]);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.water);
     gl.activeTexture(gl.TEXTURE0 + atlasUnit);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.atlas);
     gl.activeTexture(gl.TEXTURE0 + whereUnit);
@@ -346,6 +367,8 @@ export class Sky360 {
         if (h) {
           gl.activeTexture(gl.TEXTURE0 + atlasUnit);
           gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.data);
+          gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[1]);
+          gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.water ?? NO_WATER);
           mark(h, slot + 1);
         }
         t.shown[slot] = h;
@@ -367,11 +390,13 @@ export class Sky360 {
     if (u.u_map) {
       this.bindMap(planet);
       gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
+      if (u.u_water) gl.uniform1i(u.u_water, WATER_UNITS[0]);
     }
     if (u.u_tiles) {
       this.bindTiles(planet);
       gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
       if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
+      if (u.u_waterTiles) gl.uniform1i(u.u_waterTiles, WATER_UNITS[1]);
       const lod = planet?.lod;
       if (u.u_fade && lod) gl.uniform1fv(u.u_fade, lod.fades);
       if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);

@@ -25,7 +25,8 @@ const unit = (v: V3): V3 => {
 };
 
 /** A tile held: its key, its numbers, its slot on the graphics card, when it came, how far faded in, when it was last wanted. */
-export type LodTile = { key: TileKey; data: Float32Array; slot: number; since: number; fade: number; asked: number };
+/** A tile held: its land, its water as the graphics card draws it (globeMap.ts tileOf; none: dry), its slot, since when, how far faded in, last asked. */
+export type LodTile = { key: TileKey; data: Float32Array; water: Float32Array | null; slot: number; since: number; fade: number; asked: number };
 type Held = LodTile;
 
 /** The levels' reach round the focus, in radii of the planet (1 to LEVELS): so many of their cells. */
@@ -135,7 +136,7 @@ export class Lod {
   }
 
   /** A tile made: kept, in a slot of its own (the one least wanted of late given up for it, if they are all taken). False: not wanted any more. */
-  add(key: TileKey, data: Float32Array, now: number): boolean {
+  add(key: TileKey, data: Float32Array, now: number, water: Float32Array | null = null): boolean {
     const id = tileId(key);
     if (this.held.has(id)) return false;
     let slot = this.slots.indexOf(null);
@@ -145,7 +146,7 @@ export class Lod {
       this.drop(oldest);
       slot = oldest.slot;
     }
-    const h: Held = { key, data, slot, since: now, fade: 0, asked: now };
+    const h: Held = { key, data, water, slot, since: now, fade: 0, asked: now };
     this.held.set(id, h);
     this.slots[slot] = h;
     this.fades[slot] = 0;

@@ -339,7 +339,8 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
   float planet = max(max(u_globe.x, 1.0 - home), 1.0 - step(u_land.x + 0.5, v_at.y));
   if (planet > 0.0) {
     vec3 d = wayTo(v_at.xz);
-    vec4 m = mapAt(d);
+    vec4 w;
+    vec4 m = mapAt(d, w);
     vec2 up = vec2(m.w * u_land.y, ruggedAt(d, m));
     vec3 high = u_frame[1];
     // (The slopes the mesh is too coarse for: as steep as they are, from space too; TERRAIN_RULES section 9, the owner's decision 3.)
@@ -348,7 +349,7 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     vec3 fine = normalize(vec3(h - highAt(v_at.xz + vec2(e, 0.0), up, px), e, h - highAt(v_at.xz + vec2(0.0, e), up, px)));
     // (Its coasts finer than the mesh.)
     h += overAt(d, v_at.xz, m, px);
-    c = mix(c, litGround(d, v_at.xz, h, normalize(mix(n, fine, u_globe.x)), px, home, m, carried(u_sunAt, d, vec3(0.0, 1.0, 0.0)), -way), planet);
+    c = mix(c, litGround(d, v_at.xz, h, normalize(mix(n, fine, u_globe.x)), px, home, m, w, carried(u_sunAt, d, vec3(0.0, 1.0, 0.0)), -way), planet);
   }` : ''}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(vec3(v_at.x, mix(1e4, v_at.y, homeAt(v_at.xz)), v_at.z), way, off);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
@@ -1070,7 +1071,8 @@ export class TrialRenderer {
       shadows.forEach(({ see }, i) => {
         const n = i ? i + 1 : '';
         if (u[`u_map${n}`]) gl.uniform1i(u[`u_map${n}`]!, 3 + i);
-        if (u[`u_sunsee${n}`]) gl.uniformMatrix4fv(u[`u_sunsee${n}`]!, false, see);
+        // (None made yet, flying high from the first: nothing to give.)
+        if (u[`u_sunsee${n}`] && see.length === 16) gl.uniformMatrix4fv(u[`u_sunsee${n}`]!, false, see);
       });
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
