@@ -530,7 +530,7 @@ export const hazeAt = (ms: number): number => (ms < WHEN.flecks ? 0 : 1 - smooth
 /** How much of the vortex has dissolved, 0 to 1: it goes back into the disc's flakes. */
 export const meltAt = (ms: number): number => along(ms, WHEN.flat - 230, WHEN.flat) ** 1.2;
 /** How much the vortex is still the disc it comes out of, or goes back into, 1 to 0: as white, its edges lost in it. */
-export const joinedAt = (ms: number): number => Math.max(1 - along(ms, WHEN.burst, WHEN.full + 30), 0.8 * along(ms, WHEN.back + 150, WHEN.flat));
+export const joinedAt = (ms: number): number => Math.max(1 - along(ms, WHEN.burst, WHEN.full + 30), 0.8 * along(ms, WHEN.back + 100, WHEN.flat) ** 1.5);
 
 /** The light of the white disc: nearly white, against the calm surface's blue (lib/horizonGlow.ts). */
 export const WHITE_GLOW: Rgb01 = [0.88, 1, 1.1];
@@ -550,11 +550,26 @@ export type Widths = Pick<VortexParams, 'widthBurst' | 'widthOut' | 'widthBack' 
 /** Its base, where it leaves the event horizon: how wide, how far out it goes on widening (m), how it curves, how much it breaks up into it. */
 export type Base = Pick<VortexParams, 'baseWide' | 'baseLong' | 'baseCurve' | 'baseBlend'>;
 
-/** How far out it is, m (0: in). */
+/** How far along its way back in it is, 0 to 1: from a stop, gently, then faster and faster. */
+const drawnBack = (ms: number): number => {
+  const k = along(ms, WHEN.back, WHEN.flat);
+  return k * k * (1.6 - 0.6 * k);
+};
+/** How much of its length is left to come once it is "all out". */
+const LAST = 0.05;
+/**
+ * How far out it is, m (0: in). One movement, however close its moments are set (the owner's request, 2026-12-09: it nearly stopped, crept on, then turned back at once):
+ * slower and slower, over "all out" without a jolt, to a stop as it starts to be drawn back.
+ */
 export function reachAt(t: number, { length }: Pick<Shape, 'length'>): number {
-  if (t <= WHEN.burst || t >= WHEN.flat) return 0;
-  if (t < WHEN.full) return 0.95 * length * (1 - (1 - along(t, WHEN.burst, WHEN.full)) ** 2);
-  return length * mix(0.95, 1, along(t, WHEN.full, WHEN.back)) * (1 - along(t, WHEN.back, WHEN.flat) ** 1.5);
+  const { burst, full, back, flat } = WHEN;
+  if (t <= burst || t >= flat) return 0;
+  if (t >= back) return length * (1 - drawnBack(t));
+  if (t >= full) return length * (1 - LAST * (1 - along(t, full, back)) ** 2);
+  const k = along(t, burst, full);
+  // (Its pace at "all out": what is left to come goes on from it.)
+  const pace = Math.min(1.5, (2 * LAST * (full - burst)) / (1 - LAST) / Math.max(1, back - full));
+  return (1 - LAST) * length * (1 - (1 - k) ** 2 + pace * k * k * (k - 1));
 }
 
 /** How wide it is, of its full width: it starts as a small ball and widens as it comes (measured in the clip), and narrows as it goes. */
@@ -614,7 +629,7 @@ const SUCKED = 2.1;
 const SLOWS = 0.25;
 const rolled = (k: number) => k - (0.5 * Math.max(0, k - 1 + SLOWS) ** 2) / SLOWS;
 export const fluxAt = (ms: number, p: Pick<Shape, 'length'>): number =>
-  ms < WHEN.back ? (WAY * reachAt(ms, p)) / p.length + ROLLS * rolled(along(ms, WHEN.burst, WHEN.back)) : WAY + ROLLS * rolled(1) - SUCKED * along(ms, WHEN.back, WHEN.flat) ** 1.4;
+  ms < WHEN.back ? (WAY * reachAt(ms, p)) / p.length + ROLLS * rolled(along(ms, WHEN.burst, WHEN.back)) : WAY + ROLLS * rolled(1) - SUCKED * drawnBack(ms);
 /** How turbulent it is, 0 to 1: dragged back in, it churns, but keeps its form (the owner: never spiky). */
 export const turbulentAt = (ms: number): number => smooth(along(ms, WHEN.back - 150, WHEN.back + 400));
 

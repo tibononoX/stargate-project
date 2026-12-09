@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearAt, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearAt, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, moveMoments, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -19,7 +19,8 @@ const own = ownOf(1, { ...VORTEX_DEFAULTS, ...WIDTHS, length: 1, neck: 1, headLo
 describe('the moments', () => {
   it("are the show's, and fit the server's: the vortex back in before people may step through, dark as the gate resets", () => {
     expect(OPEN_AT).toBe(TIMINGS.open + TIMINGS.kawoosh);
-    expect(WHEN.burst).toBe(TIMINGS.open);
+    // (The owner's to move, about when the server has it.)
+    expect(Math.abs(WHEN.burst - TIMINGS.open)).toBeLessThanOrEqual(300);
     // The flecks come just before the sound, and have half a second and more to themselves.
     expect(WHEN.sound).toBe(TIMINGS.openSound);
     // (The pages have time to have it ready.)
@@ -289,6 +290,18 @@ describe('the vortex', () => {
     expect([clearAt('closing', 0, p), clearAt('closing', SHUTS.white, p)]).toEqual([1, 0]);
   });
 
+  it('turns back without a jolt, however close its moments are: its pace never jumps', () => {
+    const was = { ...WHEN };
+    for (const full of [was.full, was.back - 260, was.back - 150, was.burst + 500]) {
+      moveMoments({ ...was, full }, SHUTS);
+      const at = (ms: number) => reachAt(ms, own.shape);
+      const pace = moments(was.flat - 200 - was.burst - 60, 4).map((i) => (at(was.burst + 60 + i + 4) - at(was.burst + 60 + i)) / 0.004);
+      for (const [i, v] of pace.entries()) if (i > 0) expect(Math.abs(v - pace[i - 1]!), `${full} ${i * 4}`).toBeLessThan(1);
+      expect(Math.abs((at(was.back + 2) - at(was.back - 2)) / 0.004)).toBeLessThan(0.5);
+    }
+    moveMoments(was, SHUTS);
+  });
+
   it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
     const into = new Float32Array(BOILS * PUFF_FLOATS);
     const shape = ownOf(7, { ...VORTEX_DEFAULTS, bodyBulge: 1, bodyCover: 1 });
@@ -342,7 +355,8 @@ describe('the vortex', () => {
   it('is blurred the way it moves: growing as it comes, the other way as it goes, not as it stands, never at rest', () => {
     const by = (ms: number, motion = 1) => smearAt(ms, { ...own.shape, length: 5.2, ...WIDTHS }, motion).reduce((a, b) => a + b);
     expect(by(WHEN.burst + 100)).toBeGreaterThan(0.08);
-    expect(Math.abs(by(WHEN.back - 60))).toBeLessThan(0.02);
+    // (As it turns back: the owner may have set that close to "all out", it still widens a little then.)
+    expect(Math.abs(by(WHEN.back))).toBeLessThan(0.05);
     expect(by(WHEN.flat - 150)).toBeLessThan(-0.05);
     for (const ms of moments(WHEN.calm)) expect(Math.abs(by(ms, 2)), `${ms}`).toBeLessThanOrEqual(0.7);
     expect(by(WHEN.burst + 100, 0)).toBe(0);
