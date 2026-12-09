@@ -140,7 +140,7 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
       >
         {number('radius', 'Its size, Earth’s radii', 0.3, 2.5, 0.01, (v) => `${v.toFixed(2)} × Earth’s`)}
         {choice('life', 'Its life', draft.life, LIVES.map((l) => [l, LIFE_WORDS[l]] as const), own.life && LIFE_WORDS[own.life], 'What lives on it: plants (complex life) hold its banks and carry its rain inland.')}
-        {choice('regime', 'How its crust moves', draft.regime, REGIMES.map((r) => [r, REGIME_WORDS[r]] as const), own.regime && REGIME_WORDS[own.regime], 'Plates raise ranges where they meet and open rifts and oceans where they part; a lid has broad swells and basins, its volcanoes where it is hot.')}
+        {choice('regime', 'How its crust moves', draft.regime, REGIMES.map((r) => [r, REGIME_WORDS[r]] as const), own.regime && REGIME_WORDS[own.regime], 'Plates raise ranges where they meet and open rifts and oceans where they part, a line of volcanoes along each edge where one dives and its hot spots carried off in chains; a still lid builds its giant volcanoes in one place (Mars), a lid that floods over great low shields (Venus), lava everywhere flat calderas (Io), a crust of ice none.')}
       </Group>
       <Group
         id={id('spin')}

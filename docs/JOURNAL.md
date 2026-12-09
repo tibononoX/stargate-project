@@ -155,3 +155,7 @@ The details are in the plans beside this file and in the commits.
   currents meander, so the edge wanders over some 15° of latitude.
 - **The tests twice as fast**: the whole check, run as one, from some 50 s to under 30, every test kept: sounds made once per file, loops checked
   once at their worst, a password hashed once.
+- **Volcanoes from the research**: the new research on volcanoes merged, and the planet's volcanoes redone by it: some 45 hot spots on an Earth,
+  each a chain carried off by its plate and worn as it ages, calderas on continents, an Iceland on a ridge; a volcano every some 40 km along the
+  arcs, seamounts on the sea floors; giants on a bulge where the crust never moves (Mars), great low shields where it floods over (Venus), flat
+  calderas everywhere on a world of lava (Io). They now stand over the land the glaciers and rivers wore, where they had been shaved off.

@@ -490,17 +490,18 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
     }
   }
   if (step === 'relief') {
-    // Its hot spots' volcanoes, each chain joined from its youngest.
-    g.strokeStyle = 'rgba(255, 120, 60, 0.9)';
-    steps.peaks.forEach((p, i) => {
-      const at = pixelOf(view, p.at, w, h);
+    // Its big volcanoes, by their state; each chain joined from its youngest.
+    const STATE_COLOURS = { active: 'rgba(255, 70, 40, 0.95)', dormant: 'rgba(255, 170, 60, 0.9)', extinct: 'rgba(200, 200, 200, 0.35)' } as const;
+    steps.volcanoes.forEach((v, i) => {
+      const at = pixelOf(view, v.at, w, h);
+      const next = steps.volcanoes[i + 1];
+      if (next && next.chain >= 0 && next.chain === v.chain) stroke([v.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
       if (!at) return;
-      const r = view.kind === 'flat' ? (p.wide * 180 * w) / (Math.PI * 360) : p.wide * globeRadius(w, h, view.zoom);
+      const r = view.kind === 'flat' ? (v.wide * 180 * w) / (Math.PI * 360) : v.wide * globeRadius(w, h, view.zoom);
+      g.strokeStyle = STATE_COLOURS[v.state];
       g.beginPath();
       g.arc(at[0], at[1], Math.max(2 * dpr, r), 0, 2 * Math.PI);
       g.stroke();
-      const next = steps.peaks[i + 1];
-      if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
     });
   }
   if (step === 'water' || step === 'valleys' || step === 'shapes') {

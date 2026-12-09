@@ -47,7 +47,8 @@ describe("mountain ranges' look", () => {
     expect(map.history.iceAges).not.toBe('none');
     let worn = 0;
     for (let c = 0; c < steps.raw.length; c++) {
-      const over = steps.raw[c]! - steps.level;
+      // (Its volcanoes stand over the land its glaciers wore.)
+      const over = steps.raw[c]! - steps.rose[c]! - steps.level;
       const [f, j, i] = [Math.floor(c / size / size), Math.floor(c / size) % size, c % size];
       const lat = Math.asin(faceWay(f, (i + 0.5) / size, (j + 0.5) / size)[1]) / RAD;
       const cap = iceCap(map.history, plan.land.lapse, plan.warmths[Math.round((lat + 90) * 10)]!, lat);

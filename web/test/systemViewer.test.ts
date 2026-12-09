@@ -26,8 +26,9 @@ describe('the star system viewer', () => {
       // Plates only where its crust moves in them; what they make only where they push or part.
       expect(steps.plates.length > 0, String(seed)).toBe(system.planet.regime === 'plates');
       for (let c = 0; c < steps.meet.length; c++) if (steps.meet[c]) expect(Math.abs(steps.push[c]!)).toBeGreaterThan(0.05);
-      // Its volcanoes in chains, each lower than the one before it.
-      for (let i = 1; i < steps.peaks.length; i++) if (steps.peaks[i]!.chain === steps.peaks[i - 1]!.chain) expect(steps.peaks[i]!.high).toBeLessThan(steps.peaks[i - 1]!.high);
+      // Its volcanoes in chains, each older than the one before it.
+      const vs = steps.volcanoes;
+      for (let i = 1; i < vs.length; i++) if (vs[i]!.chain >= 0 && vs[i]!.chain === vs[i - 1]!.chain) expect(vs[i]!.age).toBeGreaterThan(vs[i - 1]!.age);
     }
     expect(seededPlanet(PLATES).biome).toBeDefined();
     expect(starSystem(seededPlanet(PLATES), PLATES).planet.regime).toBe('plates');

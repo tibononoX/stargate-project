@@ -8,6 +8,7 @@
 import { chordsOf, leaving, piecesNear, reliefOf, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
+import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
 import { climateOf, windFrom, zonalOf, type Climate } from './climate.ts';
 import type { Tuning } from './tuning.ts';
 import { continentShare, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, surfaceTemperature, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
@@ -160,8 +161,6 @@ const fbm = (d: V3, k: number, octaves: number, n: number, finer = 0) => {
 
 /** A plate: its middle, how far it reaches (radians, taken off its places' distance), how it turns (an axis, its speed), whether it carries a continent. */
 type Plate = { at: V3; weight: number; spin: V3; continent: boolean };
-/** A hot spot's volcano: where, how wide (radians), how high (m), which of its hot spots' chains. */
-export type Peak = { at: V3; wide: number; high: number; chain: number };
 
 /** What two plates make where they meet (`GlobeSteps.meet`), by its number: none, then each kind. */
 export const MEETINGS = ['', 'two continents pushed together', 'an ocean going under a continent', 'an arc of volcanic islands', 'a trench', 'an ocean ridge', 'a rift valley'] as const;
@@ -189,7 +188,9 @@ export type GlobeSteps = {
   shapes: Shapes;
   /** How much the glaciers wore off, m (the glacial buzzsaw). */
   cut: Float32Array;
-  peaks: Peak[];
+  /** Its big volcanoes, those its first level shows (volcanoes.ts), and how much they raise each cell, m (its glaciers wear the land under them). */
+  volcanoes: Volcano[];
+  rose: Float32Array;
   level: number;
   continents: number;
   tropics: number;
@@ -207,7 +208,13 @@ export type MapPlan = {
   land: GlobeLand;
   radiusKm: number;
   plates: Plate[];
-  peaks: Peak[];
+  /** Its big volcanoes (volcanoes.ts `bigVolcanoes`); its small ones each tile's (`smallVolcanoes`), from its seed, its heat and its gravity. */
+  volcanoes: Volcano[];
+  /** Where each first-level cell may hold small ones (`VOLCANIC`'s bits): a cheap look before working out the plates at a lattice place. */
+  volcanic: Uint8Array;
+  seed: number;
+  heat: number;
+  gravity: number;
   level: number;
   tropics: number;
   /** Its jets a hemisphere and whether it spins backwards: which way its wind blows (climate.ts `windFrom`). */
@@ -416,21 +423,6 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // Its plates: as many big ones as its size makes (Earth's 7), as many small ones, each turning its own way.
   const majors = Math.min(16, Math.max(3, Math.round(7 * body.radius ** 2 * (0.7 + 0.7 * random()))));
   const list: Plate[] = Array.from({ length: plates ? majors * 2 : 0 }, (_, i) => ({ at: sphere(random), weight: i < majors ? 0.18 + 0.12 * random() : 0, spin: sphere(random).map((c) => c * (0.5 + random())) as unknown as V3, continent: false }));
-  // Hot spots: by its heat (geology.ts innerHeat), the biggest of them, each with the older, worn ones its plate carried off.
-  const heat = innerHeat(body.gravity, age, 0) / 0.09;
-  const spots = seededRandom(seed, 2007);
-  const peaks: Peak[] = [];
-  for (let i = 0, count = Math.round(Math.min(30, Math.max(2, 10 * body.radius ** 2 * heat))); i < count; i++) {
-    let at = sphere(spots);
-    const way = unit(cross(at, [spots() - 0.5, spots() - 0.5, spots() - 0.5]));
-    let high = land.shield * (0.25 + 0.5 * spots());
-    const wide = (60 + 120 * spots()) / radiusKm;
-    for (let k = 0; k < 5 && high > 300; k++, high *= 0.55) {
-      peaks.push({ at, wide: wide * (1 - 0.1 * k), high, chain: i });
-      at = unit(at.map((c, j) => c + way[j]! * wide * 2.2) as unknown as V3);
-    }
-  }
-
   const n = size * size * 6;
   const ways: V3[] = new Array(n);
   const areas = new Float32Array(n);
@@ -467,6 +459,25 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     list[k]!.continent = true;
     carried += owned[k]! / all;
   }
+  // Its big volcanoes (volcanoes.ts): by its regime, its size and its heat (geology.ts innerHeat, Earth's 1), on its plates as they move.
+  const heat = innerHeat(body.gravity, age, 0) / 0.09;
+  const under: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  const volcanoes = bigVolcanoes({
+    seed,
+    radiusKm,
+    regime: body.regime,
+    heat,
+    shield: land.shield,
+    plateAt: (d) => {
+      if (!plates) return { plate: -1, motion: [0, 0, 0], speed: 0, continent: false, parting: Infinity };
+      const [first, second, near, next] = nearest(list, d, 0);
+      const edge = ((next - near) / 2) * radiusKm;
+      shapeAt(land, list, d, first, second, edge, NONE, under);
+      // (Its motion there: its plate turning about its axis, some 6 cm a year for each of its units.)
+      const motion = cross(list[first]!.spin, d);
+      return { plate: first, motion, speed: 6 * Math.hypot(...motion), continent: under.crust > 0.5, parting: under.push < -0.05 ? edge : Infinity };
+    },
+  });
   if (steps)
     Object.assign(steps, {
       plates: list.map((p, i) => ({ at: p.at, spin: p.spin, continent: p.continent, major: i < majors })),
@@ -479,17 +490,23 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       crust: new Float32Array(n),
       cut: new Float32Array(n),
       raw,
-      peaks,
+      volcanoes,
       continents: share,
     });
   const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   // (What made its hollows: a rift's floor sinks as fast as it fills.)
   const kind = new Uint8Array(n);
+  // (Where its finer levels may stand small volcanoes, a cell's width either side: `VOLCANIC`.)
+  const volcanic = new Uint8Array(n);
+  const crusts = new Float32Array(n);
   for (let c = 0; c < n; c++) {
     shapeAt(land, list, ways[c]!, firsts[c]!, seconds[c]!, edges[c]!, NONE, shape);
     raw[c] = shape.raw;
     mount[c] = shape.mount;
+    crusts[c] = shape.crust;
     if (shape.meet === 6 && shape.shift < -200) kind[c] = HOLLOW.rift;
+    const e = edges[c]!;
+    if (((shape.meet === 2 || shape.meet === 3) && shape.push > 0.1 && e > 20 && e < 330) || (shape.meet === 6 && shape.push < -0.1 && e < 280)) volcanic[c] = volcanic[c]! | VOLCANIC.vents;
     if (steps && plates) {
       steps.push[c] = shape.push;
       steps.meet[c] = shape.meet;
@@ -497,15 +514,35 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       steps.crust[c] = shape.crust;
     }
   }
-  // Its volcanoes, over everything.
-  for (const p of peaks)
-    for (let c = 0; c < n; c++) {
-      const near = 1 - dot(ways[c]!, p.at);
-      if (near > p.wide * p.wide * 4) continue;
-      const off = Math.sqrt(2 * near) / p.wide;
-      raw[c] = raw[c]! + p.high * Math.exp(-off * off * 1.3);
-      mount[c] = Math.max(mount[c]!, 0.25 * Math.exp(-off * off));
-    }
+  // Its volcanoes, over everything: each face in blocks, each block with those that reach it. (How much they raise each cell kept: its glaciers wear the
+  // land under them, never them: they are built faster than ice cuts.)
+  const rose = new Float32Array(n);
+  {
+    const cell = Math.PI / 2 / size;
+    const blocks = Math.max(1, Math.round(size / 12));
+    const angle = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+    for (let f = 0; f < 6; f++)
+      for (let bj = 0; bj < blocks; bj++)
+        for (let bi = 0; bi < blocks; bi++) {
+          const middle = faceWay(f, (bi + 0.5) / blocks, (bj + 0.5) / blocks);
+          const reach = Math.max(...[0, 1].flatMap((x) => [0, 1].map((y) => angle(middle, faceWay(f, (bi + x) / blocks, (bj + y) / blocks)))));
+          const near = volcanoes.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cell));
+          if (!near.length) continue;
+          const [i0, i1, j0, j1] = [Math.floor((bi * size) / blocks), Math.floor(((bi + 1) * size) / blocks), Math.floor((bj * size) / blocks), Math.floor(((bj + 1) * size) / blocks)];
+          for (let j = j0; j < j1; j++)
+            for (let i = i0; i < i1; i++) {
+              const c = (f * size + j) * size + i;
+              for (const v of near) {
+                const off = angle(ways[c]!, v.at);
+                const up = riseOf(v, off, cell);
+                raw[c] = raw[c]! + up;
+                rose[c] = rose[c]! + up;
+                mount[c] = Math.max(mount[c]!, roughOf(v, off, cell));
+              }
+            }
+        }
+  }
+  if (steps) steps.rose = rose;
   // Its sea: the lowest of its land filled until the water covers its share (geology.ts seaShare).
   const order = Array.from(raw.keys()).sort((a, b) => raw[a]! - raw[b]!);
   const total = areas.reduce((s, v) => s + v, 0);
@@ -557,10 +594,11 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     ...(tuning.longSea !== undefined && { longSea: tuning.longSea }),
   });
   level += history.longSea;
+  for (let c = 0; c < n; c++) if (raw[c]! - level < -1000 && crusts[c]! < 0.5) volcanic[c] = volcanic[c]! | VOLCANIC.deep;
   if (steps) steps.level = level;
   // Its glaciers wore its ranges down to near their snow line (crests lower too: fewer of their heights stand as mountains).
   for (let c = 0; c < n; c++) {
-    const over = raw[c]! - level;
+    const over = raw[c]! - rose[c]! - level;
     if (over <= 300) continue;
     const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
     const cap = iceCap(history, land.lapse, warmths[Math.round((lat + 90) * 10)]!, lat);
@@ -719,7 +757,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   return {
     map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells },
-    plan: { land, radiusKm, plates: list, peaks, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), warmths, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)) },
+    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), warmths, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)) },
   };
 }
 
@@ -743,6 +781,41 @@ export const tileId = (k: TileKey) => ((k.level * 6 + k.face) * 1024 + k.i) * 10
  * its noises finer as its cells are (`finerFor`), its volcanoes over it. Its warmth by its latitude and height; its rain the first level's, with what its
  * own height changes on the slopes the wind climbs (the rest of it is the land round it, far bigger than a cell).
  */
+/** What a first-level cell may hold of the small volcanoes: an arc's or a rift's, a seamount (its floor some km under its sea). */
+export const VOLCANIC = { vents: 1, deep: 2 } as const;
+/** Each plan's small volcanoes, by their lattice place, worked out once (volcanoes.ts `smallVolcanoes`). */
+const KEPT = new WeakMap<MapPlan, Map<number, Volcano | null>>();
+const keptFor = (plan: MapPlan) => {
+  let kept = KEPT.get(plan);
+  if (!kept) KEPT.set(plan, (kept = new Map()));
+  return kept;
+};
+/** What its small volcanoes need of its map: its plates there, as its first level has them, and its floor under its sea. */
+export function smallFacts(plan: MapPlan): SmallFacts {
+  const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  return {
+    seed: plan.seed,
+    radiusKm: plan.radiusKm,
+    regime: plan.land.regime,
+    heat: plan.heat,
+    gravity: plan.gravity,
+    faceWay,
+    maybe: (d) => plan.volcanic[cellOf(d[0], d[1], d[2], Math.round(Math.sqrt(plan.volcanic.length / 6)))]!,
+    noise: (d, km, salt) => {
+      const k = plan.radiusKm / km;
+      return noise3(d[0] * k + 3.1, d[1] * k + 7.7, d[2] * k + 1.9, salt);
+    },
+    placeAt: (d) => {
+      let [first, second, edge] = [0, 0, 0];
+      if (plan.plates.length) {
+        const [f, s, near, next] = nearest(plan.plates, d, 0);
+        [first, second, edge] = [f, s, ((next - near) / 2) * plan.radiusKm];
+      }
+      shapeAt(plan.land, plan.plates, d, first, second, edge, NONE, shape);
+      return { meet: shape.meet, edge, push: shape.push, crust: shape.crust, below: plan.level - shape.raw };
+    },
+  };
+}
 /** How much of half its relief its ridges stand over its mean before its valleys cut it, each level: so that its mean stays its first level's. */
 const RIDGES = [0, 1, 1, 1, 1];
 /** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
@@ -751,8 +824,14 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   const finer = finerFor(cellKm(key.level, plan.radiusKm), plan.radiusKm);
   const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
   const middle = faceWay(key.face, ((key.i + 0.5) * TILE) / G, ((key.j + 0.5) * TILE) / G);
-  // (Only the volcanoes that reach it.)
-  const peaks = plan.peaks.filter((p) => Math.acos(Math.max(-1, Math.min(1, dot(p.at, middle)))) < (1.6 * TILE) / G + 2 * p.wide);
+  // (Only the volcanoes that reach it: its big ones, and its small ones those its cells show, volcanoes.ts.)
+  const cellRad = cellKm(key.level, plan.radiusKm) / plan.radiusKm;
+  const angle = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+  const reach = (1.6 * TILE) / G;
+  const volcanoes = [
+    ...plan.volcanoes.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cellRad)),
+    ...smallVolcanoes(smallFacts(plan), middle, reach, cellKm(key.level, plan.radiusKm), keptFor(plan)),
+  ];
   const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   const m = new Float32Array(CHANNELS);
   const step = 280 / plan.radiusKm;
@@ -820,13 +899,14 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         [first, second, edge] = [f, s, ((next - near) / 2) * plan.radiusKm];
       }
       shapeAt(land, plan.plates, d, first, second, edge, finer, shape);
-      let [raw, mount] = [shape.raw, shape.mount];
-      for (const p of peaks) {
-        const near = 1 - dot(d, p.at);
-        if (near > p.wide * p.wide * 4) continue;
-        const off = Math.sqrt(2 * near) / p.wide;
-        raw += p.high * Math.exp(-off * off * 1.3);
-        mount = Math.max(mount, 0.25 * Math.exp(-off * off));
+      let mount = shape.mount;
+      const raw = shape.raw;
+      // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved.)
+      let [rise, rough] = [0, 0];
+      for (const v of volcanoes) {
+        const off = angle(d, v.at);
+        rise += riseOf(v, off, cellRad);
+        rough = Math.max(rough, roughOf(v, off, cellRad));
       }
       const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
       // (Worn by its glaciers as the first level is.)
@@ -859,7 +939,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       // (Its rivers' mouths: deltas built out over the sea, funnels letting it in.)
       shaped.h = h;
       for (const l of mouths) shapedAt(l, d, cutter.radiusM, box, shaped);
-      h = shaped.h;
+      h = shaped.h + rise;
+      mount = Math.max(mount, rough);
       // Its warmth: the first level's, cooler or warmer as it stands higher or lower than the first level has it.
       mapAt(base.cells, base.size, d, m);
       const [rain0, h0] = [m[2]!, m[0]!];

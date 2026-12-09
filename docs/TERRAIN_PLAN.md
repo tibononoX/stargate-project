@@ -238,6 +238,43 @@ step 7, when the owner says).
   3D sky (worked out, `Climate.cloud`, not used); the far land's look by its class (cloud forest, heath, monsoon woods: the 3D world has its
   few quick biomes); the game's own worlds' weather and biome from their gate's cell (the order of TERRAIN_RULES section 0, its step 7).
 
+## Phase 7c: volcanoes, from the research (done 2026-12-09)
+
+The owner (2026-12-09): "before step 8, can you check the latest work from [the terrain rules' session] about volcanos, and improve ours?" The
+research (TERRAIN_RULES 2.12, merged that day) against what the map had: hot spots alone, at most 30, each a chain of 5 round bumps going any way,
+each 0.55 of the last; the same on every regime; nothing along the arcs. Now web camera/volcanoes.ts:
+
+- **Its big ones**, with the first level (`bigVolcanoes`, stream 2007), by its regime:
+  - **Plates**: `45 × R² × Q` hot spots (at most 80; Earth's some 45), many weak, few strong (up to its shields' height, 9.5 km over its gravity).
+    Each chain carried off along its plate's motion (its turning about its axis, some 6 cm a year a unit), an edifice every 40 to 80 km, each as old
+    as its distance over that speed, worn and sunk as it ages (a third of its height left at the last: guyots), up to 80 Myr, none past its plate's
+    edge; the youngest active, then dormant to 1.5 Myr. On a continent, a swell and its caldera after another every 80 to 120 km (Yellowstone's),
+    the old ones flattened and filled, 16 Myr at the most. Within 300 km of a parting edge, one great island (Iceland's), no chain.
+  - **A still lid**: 1 to 5 giants in a row over a bulge some 0.6 of its radius wide (at most 2,500 km, 0.3 of its shields' height), the last off
+    its edge (Tharsis and Olympus), their calderas 0.13 of their width; its other plumes each a shield where it rises, in two provinces.
+  - **A lid that floods over**: `60 × R² × Q` great shields (3 to 150), low and very broad, some young.
+  - **Lava everywhere**: a patera every 100,000 km² (Io's 417), 2.5 to 203 km across (some 22 most often), more and bigger towards the poles, half
+    active. **Ice**: none. **Dead**: its last shields, worn and extinct.
+- **Its small ones**, each finer level's tiles (`smallVolcanoes`), a lattice each, its places by hash (salts 2054, 2057, 2058), as many a km² all over
+  the cube's faces, each worked out once a plan; only on levels whose cells show them:
+  - **Arcs**: over where the sinking plate reaches some 100 km down: 120 to 220 km from the plates' edge by segment of some 400 km, a band 40 km
+    wide; one every some 40 km (Syracuse and Abers), strato-volcanoes 1.5 to 3.5 km over their gravity, concave, a caldera one in ten; active 60 %,
+    dormant 25 % on Earth's heat, the rest extinct and worn lower.
+  - **Continental rifts**: along their floor and shoulders, every 30 to 50 km. **Seamounts**: on floors 2 km and more under the sea, some 70 over a
+    km a million km², 1 to 4 km high (a power law). **A lid that floods over**: small shields by the tens of thousands, shown from 3 km cells.
+- **Their shapes** (`riseOf`): shields and giants broad domes with a summit caldera, strato-volcanoes concave cones with a crater, swells and calderas
+  low and broad with their bowl, paterae a low rim round a deep flat floor; one narrower than some of a level's cells spread over them, its volume
+  kept (so every level's mean stays its first level's), its crater only where its cells show it.
+- **Over the rest**: built faster than ice and rivers cut, on every level they are added after the glaciers wore the land and the valleys carved
+  it (they were shaved to the snow line and to the valleys' sides: a 2.8 km cone came out 300 m).
+- **In the 3D planet viewer**: "Its relief and volcanoes" rings each by its state (active, dormant, extinct), a chain joined from its youngest; its
+  rows count each kind, the active, the arcs' volcanoes along their length. Seed 3000: 80 hot spots, some 2,200 volcanoes along 89,000 km of arcs;
+  seed 6 (a lid that floods over) 150 great shields; seed 41 (lava everywhere) 3,890 paterae; seed 86 (a still lid) a giant on its bulge and its
+  shields round it.
+- **Not yet**: fields of small vents (cinder cones, maars where wet, rows along faults), tuyas where ice lay, flood basalts and their traps, hot
+  springs and geysers, mud volcanoes, the ash downwind and fresh lava's black (the 3D planet's colours), back-arc basins, a hot spot's bend where
+  its plate turned, coronae; the gate on a volcanic province, the soundscape's eruptions and the plumes from the volcanoes in sight.
+
 ## Phase 8: the marks of deep time
 
 TERRAIN_RULES 3.9, each where its conditions meet: terraces in valleys, raised beaches where the ice lay, old shorelines over closed basins, loess

@@ -25,6 +25,7 @@ import {
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
+import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
 import { CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HIGHS, jetsOf, KOPPEN, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
@@ -180,7 +181,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'relief',
     title: 'Its relief and volcanoes',
-    how: 'Its height before any water: continents some 300 m up, ocean floors deepening as they age away from the ridges where they were made (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its hot spots’ volcanoes over all, by its inner heat, each with the older, lower ones its plate carried off (the rings). The line: where its sea will stand.',
+    how: `Its height before any water: continents some 300 m up, ocean floors deepening as they age away from the ridges where they were made (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its big volcanoes over all (volcanoes.ts, TERRAIN_RULES 2.12): its hot spots, some ${SPOTS.perArea} on a world of Earth’s size and heat, each a chain its plate carried off along its motion, an edifice every ${SPOTS.gap} to ${SPOTS.gap + SPOTS.gapMore} km, each older as far as its plate’s speed took it, worn and sunk (atolls, then flat-topped seamounts); on a continent a caldera after another along its track (Yellowstone’s); on a ridge one great island (Iceland); on a still lid one to ${GIANTS.most} giants in a row over their bulge (Tharsis), on a lid that floods over great low shields (Venus), on a world of lava its paterae, one every ${PATERAE.area.toLocaleString('en')} km² (Io). The rings: its volcanoes, red if active, orange if dormant, grey if extinct; the lines join a chain from its youngest. Its small ones are in its finer levels: a volcano every some ${ARCS.spacing} km along its arcs (strato-volcanoes, a caldera one in ${Math.round(1 / ARCS.calderas)}), along its rifts, seamounts over its sea floors. The line: where its sea will stand.`,
   },
   {
     id: 'history',
@@ -735,6 +736,16 @@ export function overLand(made: Made, channel: number, band = 5): number[] {
   return Array.from(sums, (s, k) => (weights[k]! > 0 ? s / weights[k]! : NaN));
 }
 
+/** Each of its volcanoes' kinds in words (volcanoes.ts). */
+export const KIND_WORDS: Record<Kind, [one: string, many: string]> = {
+  shield: ['shield', 'shields'],
+  giant: ['giant', 'giants'],
+  swell: ['bulge', 'bulges'],
+  strato: ['strato-volcano', 'strato-volcanoes'],
+  caldera: ['caldera', 'calderas'],
+  patera: ['patera', 'paterae'],
+  seamount: ['seamount', 'seamounts'],
+};
 /** The numbers behind a step, in words (the star system's and the body's own are the planet info's, planetDetails.ts: SystemViewer shows them too). */
 export function rowsOf(made: Made, step: StepId): Row[] {
   const { env, seed, body, map, steps, system, tuning } = made;
@@ -804,11 +815,24 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       ];
     }
     case 'relief': {
-      const chains = new Set(steps.peaks.map((p) => p.chain)).size;
-      const highest = steps.peaks.reduce((a, p) => Math.max(a, p.high), 0);
+      const vs = steps.volcanoes;
+      const chains = new Set(vs.filter((v) => v.chain >= 0).map((v) => v.chain)).size;
+      const highest = vs.reduce((a, v) => Math.max(a, v.kind === 'swell' ? 0 : v.high), 0);
+      const kinds = KINDS.map((k) => [k, vs.filter((v) => v.kind === k).length] as const).filter(([, n]) => n);
+      // (Its arcs' small volcanoes, one every some 40 km along them: their length from its first level's cells over them.)
+      let arcs = 0;
+      const total = made.areas.reduce((s, a) => s + a, 0);
+      for (let c = 0; c < steps.meet.length; c++)
+        if ((steps.meet[c] === 2 || steps.meet[c] === 3) && steps.push[c]! > 0.15 && Math.abs(steps.edge[c]! - (ARCS.from + 50)) < 60) arcs += made.areas[c]!;
+      const arcKm = (arcs / total) * 4 * Math.PI * made.map.radiusKm ** 2 / 120;
       return [
-        { label: 'Hot spots', value: steps.peaks.length ? `${chains}, ${steps.peaks.length} volcanoes in their chains` : 'None' },
-        { label: 'Its volcanoes', value: `up to ${metres(highest)} (${metres(land.shield)} for its gravity)` },
+        { label: 'Hot spots', value: chains ? `${chains}, each a chain its plate carried off` : land.regime === 'plates' || !vs.length ? 'None' : 'Where they rise: nothing carries them off' },
+        { label: 'Its big volcanoes', value: vs.length ? kinds.map(([k, n]) => `${n.toLocaleString('en')} ${KIND_WORDS[k][n === 1 ? 0 : 1]}`).join(', ') : 'None' },
+        { label: 'Active', value: `${vs.filter((v) => v.state === 'active').length}, ${vs.filter((v) => v.state === 'dormant').length} dormant` },
+        { label: 'Along its arcs', value: arcKm > 100 ? `some ${Math.round(arcKm / ARCS.spacing)} volcanoes over some ${Math.round(arcKm).toLocaleString('en')} km` : 'None' },
+        land.regime === 'heatpipe'
+          ? { label: 'Its paterae', value: `their bowls up to ${metres(vs.reduce((a, v) => Math.max(a, v.deep), 0))} deep, up to ${Math.round((2 * vs.reduce((a, v) => Math.max(a, v.crater), 0) * made.map.radiusKm))} km across` }
+          : { label: 'Its volcanoes', value: `up to ${metres(highest)} (${metres(land.shield)} for its gravity)` },
         { label: 'Its sea will stand', value: `at ${metres(steps.level)} in these heights` },
       ];
     }
