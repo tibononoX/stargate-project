@@ -27,6 +27,7 @@ import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
 import { cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
+import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
 import { BY_WATER, dangersOf, drawnOf, KIND, placeGate, RIVER, STEEPEST, type Placed } from '../camera/place.ts';
 
 const RAD = Math.PI / 180;
@@ -140,7 +141,7 @@ export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'valleys' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -207,6 +208,11 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     id: 'valleys',
     title: 'Its valleys',
     how: 'Each river’s bed from its mouth up by the stream-power law (TERRAIN_RULES 3.10): its slope falls as what it drains grows, steeper where its land rises fast (a range: hundreds, quiet land some 30), never over its land, nor further under it than half its relief (its ridges as far over its mean as its valleys under it: 0.3 km in all on quiet land, 3 km in the highest ranges; steeper there, gorges). Its rivers gather as they run down an even slope. In its finer levels its valleys cut along each river, a curve through the map’s cells wandering off straight lines, and along its tributaries, two levels finer (some 30 km apart, then some 8: each cell’s water to the streams of the cell round it, each cutting half as deep): their sides up to their ridges halfway to the next valley, never steeper than their rock holds (31° in a range rising fast), their floors as wide as their floodplains where they are gentle; a glacier’s U where the last ice age’s ice lay on high land. On a world with ice ages its rivers cut down to its low sea of then, glaciers deeper (fjords), drowned since (rias) unless their rock has filled them (deltas). Shaded by its slopes, the light from the north-west: zoom in for the finer levels, where the valleys show.',
+  },
+  {
+    id: 'shapes',
+    title: 'Its rivers’ shapes',
+    how: `Each river’s pattern by its slope, its water and its banks (TERRAIN_RULES 3.10): braided where its channel would be steeper than ${BRAID} × Q^−0.44 (Leopold and Wolman; its valley’s slope over ${SINUOUS}, as much as it can wind), or just below a glacier, or at ${BARE_BANKS} of that without land plants to hold its banks; straight cut into its range’s rock; on flat wet lowland, several channels round long islands; else meandering. Where one of ${MOUTH_FLOW} m³/s or more meets the sea: a funnel drowned at its last ice age and not yet filled (an estuary), or a delta shaped by what wins, the river (long fingers), the waves (an arc) or the tides (a funnel with long islands; tides on its coasts from ${COAST_TIDES[0]} to ${COAST_TIDES[1]} times the world’s, by place, over ${TIDAL} times Earth’s). A fan where a valley opens from its range on a flat basin. Lake districts where its last ice age’s ice sheets lay on low land, and on frozen ground that thaws each summer: as many lakes of each size as the power law has them (3.11). Drawn in its finer levels; here, each cell.`,
   },
   {
     id: 'biomes',
@@ -278,6 +284,20 @@ const CRUST_RAMP: Ramp = [
 const WORN: Rgb = [150, 200, 240];
 /** Its rivers' and lakes' map: the sea, lakes fresh and salt, salt flats, the plains its rivers filled, the land that drains to no sea. */
 export const WATER_COLOURS = { sea: [16, 40, 72] as Rgb, lake: [56, 132, 214] as Rgb, salt: [120, 206, 214] as Rgb, flat: [238, 236, 226] as Rgb, plain: [120, 170, 90] as Rgb, closed: [214, 150, 70] as Rgb, river: [110, 180, 255] as Rgb };
+/** Its rivers' shapes on the map: each pattern's, each mouth's and a fan's, each lake district's. */
+export const SHAPE_COLOURS = {
+  straight: [40, 72, 170] as Rgb,
+  meandering: [80, 160, 240] as Rgb,
+  braided: [222, 210, 182] as Rgb,
+  anastomosing: [60, 196, 170] as Rgb,
+  river: [255, 120, 80] as Rgb,
+  wave: [255, 206, 90] as Rgb,
+  tide: [196, 120, 255] as Rgb,
+  estuary: [120, 210, 255] as Rgb,
+  fan: [230, 150, 60] as Rgb,
+  glacial: [150, 205, 240] as Rgb,
+  thaw: [176, 230, 214] as Rgb,
+};
 const DIM_RAMP: Ramp = [
   [0, [70, 74, 70]],
   [1500, [104, 104, 96]],
@@ -444,6 +464,25 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
         },
       };
     }
+    case 'shapes': {
+      const sh = steps.shapes;
+      return {
+        colour: (d, out, o) => {
+          const c = cellOf(size, d);
+          if (steps.water.ocean[c]) return put(WATER_COLOURS.sea, out, o);
+          if (sh.mouthOf[c]! >= 0) return put(SHAPE_COLOURS[sh.mouths[sh.mouthOf[c]!]!.kind], out, o);
+          if (sh.fanOf[c]! >= 0) return put(SHAPE_COLOURS.fan, out, o);
+          if (map.water[c * WATER]! > 0) return put(WATER_COLOURS.lake, out, o);
+          ramped(DIM_RAMP, read(d)[0]!, out, o);
+          const k = sh.district[c]!;
+          if (k) {
+            const tint = SHAPE_COLOURS[DISTRICTS[k] as 'glacial' | 'thaw'];
+            for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! + (tint[i]! - out[o + i]!) * 0.5;
+          }
+        },
+        line: coast,
+      };
+    }
     default:
       return {
         colour: (d, out, o) => {
@@ -502,6 +541,13 @@ export function legendOf(made: Made, step: StepId): Legend | null {
         ],
       };
     }
+    case 'shapes':
+      return {
+        swatches: (['meandering', 'braided', 'anastomosing', 'straight', 'river', 'wave', 'tide', 'estuary', 'fan', 'glacial', 'thaw'] as const).map((k) => ({
+          colour: SHAPE_COLOURS[k],
+          label: k === 'river' || k === 'wave' || k === 'tide' ? `${k} delta` : k === 'glacial' || k === 'thaw' ? `${k} lakes` : k,
+        })),
+      };
     case 'biomes':
     case 'gate': {
       const shares = biomeShares(made);
@@ -759,6 +805,8 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       return waterRows(made);
     case 'valleys':
       return valleyRows(made);
+    case 'shapes':
+      return shapeRows(made);
     case 'biomes':
       return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
     case 'gate': {
@@ -866,6 +914,27 @@ function waterRows(made: Made): Row[] {
 }
 
 /** Its valleys in numbers. */
+/** Its rivers' patterns, its mouths and fans, its lake districts, and why. */
+function shapeRows(made: Made): Row[] {
+  const { steps, env, seed, body } = made;
+  const sh = steps.shapes;
+  const w = steps.water;
+  // (Its rivers the map shows: from 1,000 m³/s.)
+  const big = Array.from(sh.pattern).filter((p, c) => p > 0 && w.flow[c]! >= 1000);
+  const byKind = (k: string) => sh.mouths.filter((m) => m.kind === k).length;
+  const land = Array.from({ length: w.ocean.length }, (_, c) => c).filter((c) => !w.ocean[c]).length;
+  const fans = sh.fans.map((f) => f.radius / 1000);
+  return [
+    { label: 'Its banks', value: body.life === 'complex' ? 'held by plants: meanders wherever the slope is gentle' : 'no land plants: braided, or wide and shallow' },
+    { label: 'Its tides', value: `× ${tidesOf(body, raisersOf(env, seed).raisers).toPrecision(2)} Earth’s` },
+    ...[2, 3, 4, 1].map((p) => ({ label: `${PATTERNS[p]} (its big rivers)`, value: percent(big.filter((q) => q === p).length / Math.max(1, big.length)) })),
+    { label: 'Deltas', value: `${byKind('river')} the river’s, ${byKind('wave')} the waves’, ${byKind('tide')} the tides’` },
+    { label: 'Estuaries', value: String(byKind('estuary')) },
+    { label: 'Fans', value: fans.length ? `${fans.length}, ${Math.min(...fans).toFixed(1)} to ${Math.max(...fans).toFixed(1)} km` : 'none' },
+    { label: 'Lake districts', value: `the ice’s ${percent(sh.district.filter((k) => k === 1).length / Math.max(1, land))} of its land, frozen ground’s ${percent(sh.district.filter((k) => k === 2).length / Math.max(1, land))}` },
+  ];
+}
+
 function valleyRows(made: Made): Row[] {
   const { map, steps } = made;
   const v = steps.valleys;

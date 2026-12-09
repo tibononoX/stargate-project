@@ -16,8 +16,9 @@ import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
 import { BodyCut } from './Body.tsx';
 import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
-import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewOf, wayOf, WATER_COLOURS, type Legend, type Made, type StepId } from './made.ts';
+import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewOf, wayOf, WATER_COLOURS, SHAPE_COLOURS, type Legend, type Made, type StepId } from './made.ts';
 import { WATER } from '../camera/water.ts';
+import { PATTERNS } from '../camera/shapes.ts';
 import './system.css';
 
 const asked = new URLSearchParams(location.search);
@@ -26,7 +27,7 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const THE_3D_WORLD = 3000;
 /** How far the arrow of the gate's view goes, km. */
 const VIEW_ARROW = 400;
-const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'shapes', 'biomes', 'gate']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
 const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
 /** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
@@ -484,19 +485,23 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
       if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
     });
   }
-  if (step === 'water' || step === 'valleys') {
+  if (step === 'water' || step === 'valleys' || step === 'shapes') {
     // Its rivers: from each place to where its water goes, as wide as their water (from 1,000 m³/s and some 25 of its cells drained, as their
     // basins have had room to gather their streams; none drawn across a lake).
     const water = steps.water;
     const wide = (25 * 4 * Math.PI * made.map.radiusKm ** 2) / water.flow.length;
-    g.strokeStyle = `rgb(${WATER_COLOURS.river.join(',')})`;
     g.lineCap = 'round';
+    // (In its own step, each its pattern's colour.)
+    const patterns = step === 'shapes' ? [2, 3, 4, 1] : [-1];
+    for (const pattern of patterns)
     for (const [from, to] of [[1000, 5000], [5000, 25_000], [25_000, 125_000], [125_000, Infinity]] as const) {
+      g.strokeStyle = `rgb(${(pattern < 0 ? WATER_COLOURS.river : SHAPE_COLOURS[PATTERNS[pattern] as 'meandering']).join(',')})`;
       g.lineWidth = dpr * (0.8 + 0.8 * Math.log(from / 1000) / Math.log(5));
       g.beginPath();
       for (let c = 0; c < water.flow.length; c++) {
         const [q, d] = [water.flow[c]!, water.down[c]!];
         if (q < from || q >= to || d < 0 || water.ocean[c] || water.drains[c]! < wide || made.map.water[c * WATER]! > 0) continue;
+        if (pattern >= 0 && steps.shapes.pattern[c] !== pattern) continue;
         const [a, b] = [pixelOf(view, made.ways[c]!, w, h), pixelOf(view, made.ways[d]!, w, h)];
         if (!a || !b || (view.kind === 'flat' && Math.abs(b[0] - a[0]) > w / 2)) continue;
         g.moveTo(a[0], a[1]);

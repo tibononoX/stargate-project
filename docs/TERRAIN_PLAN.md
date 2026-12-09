@@ -131,11 +131,34 @@ own step 7, when the owner says.
   the map has it (its weather goes by its latitude's, `gateTemperature`, a few degrees off where the gate stands high); the near land's things are
   still the forest's (its trees, ferns, flowers: fewer or none where the climate grows none, but no desert's or tundra's own); the game's worlds.
 
-## Phase 7: rivers' and lakes' shapes
+## Phase 7: rivers' and lakes' shapes (done 2026-12-09)
 
 TERRAIN_RULES 3.10 and 3.11: meanders where plants hold the banks, braids without them or on steep gravel; deltas by what wins, the river, the waves
 or the tides (phase 1's tides); fans at range fronts; lakes by kind (rift, crater, the glacial lake districts where ice lay, oxbows), their sizes by
 their power law.
+- **How it went**: camera/shapes.ts, worked out once with the map (`MapPlan.shapes`), drawn in the finer levels' tiles (globeMap.ts tileOf).
+  Each river cell's pattern: braided where its channel (its valley's slope over 2, as much as it can wind) is steeper than Leopold and Wolman's
+  0.012 × Q^−0.44, or just below a glacier (its outwash), or at 0.3 of that slope without land plants (life not complex); straight where cut into
+  its range's rock (mountainous, its valley's floor under 6 widths); anastomosing on very flat wet lowland; else meandering. Seed 3000's big
+  rivers: 55 % meandering, 45 % braided; seed 68 (no land plants): braided or straight. Meanders by a phase run up from each mouth
+  (valleys.ts `phase`, `MEANDER` 10 widths a bend, `SWAY` 2.5 widths either side), so they go on unbroken from cell to cell; braids over a bed
+  of bare gravel 5 widths wide (`WET`'s fourth channel, drawn in globeGlsl.ts groundAt). Mouths of 300 m³/s and more: an estuary where its
+  mouth was drowned at its last ice age and not yet filled, else a delta by what wins, the tides where its coast raises the world's tides
+  (0.3 to 1.7 times, by place) over 1.2 times Earth's, the river with 8,000 m³/s on a sea of small tides, else the waves; some 1.1 × √Q km
+  across by what it carries, at most 200 km; laid out from where its river's way crosses the shore (`laidOut`, `shapeAt`): an arc, fingers
+  with a channel down each, a funnel with long islands, an open funnel; built out over its shelf only (200 m deep at most: first over any
+  sea, which raised a deep sea's floor by a kilometre in a test), a delta's channels and islands its own plain, laid over land up to some
+  300 m (the map has hardly any coastal plain of its own: its cells are 100 km), its edges blended in; higher, the land as it is (first the
+  funnels cut through its hills). Fans where a valley opens from a range (mountains 0.4) on flat land
+  (0.2): its area 0.5 × A^0.9 km², 1 to 20 km across, 10° to 2° steep, a deposit up to 150 m thick at its apex, bare gravel where dry.
+  Lake districts where the last ice age's ice sheets lay on low land (12 % of it lake, ragged, with islands, 4 to 20 m deep) and on frozen
+  ground that thaws each summer (7 %, round, 1 to 3 m): three sizes, 16, 4 and 1 km cells, each as likely, so as many of each size as
+  N(>A) ∝ 1/A has them (salt 2053; `districtLake`), on the land as it is (their surface over it, nothing dug). The star system viewer's
+  "Its rivers' shapes". Their cost: a tile some 5 to 8 ms more in the worker, 52 to some 59 (the lake districts most of it); nothing on the
+  graphics card but a mix. test/terrainShapes.test.ts.
+- **Not yet**: crater and caldera lakes (no craters drawn yet), oxbows, rift lakes' own long shapes (the map's hollows as they are), fans
+  joining into bajadas by themselves (they do where many open side by side); a delta's funnel follows its river's way to its sea cell's middle,
+  so where the finer coast lies otherwise it cuts into land a little; the first level shows none of it (from space, only the finer levels).
 
 ## Phase 8: the marks of deep time
 

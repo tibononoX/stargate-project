@@ -210,6 +210,8 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
   float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
   c = mix(c, u_snow, ice);
+  // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
+  c = mix(c, mix(vec3(0.6, 0.57, 0.5), sand, 0.35 * dry), clamp(w.w, 0.0, 1.0));
   // A salt lake's white shores and its flats, where the water has gone.
   float salt = clamp(w.z, 0.0, 1.0);
   c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));

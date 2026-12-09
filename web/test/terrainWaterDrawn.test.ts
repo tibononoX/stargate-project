@@ -96,6 +96,7 @@ describe("the planet's water as it is drawn", () => {
     const [rf, rj, ri] = [Math.floor(river / size / size), Math.floor(river / size) % size, river % size];
     const wet = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
     tileOf(plan, map, { level: 4, face: rf, i: Math.floor(((ri + 0.5) / size) * (levelSize(4) / TILE)), j: Math.floor(((rj + 0.5) / size) * (levelSize(4) / TILE)) }, wet);
-    expect(Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, s) => wet[s * WET + 1]!).some((v) => v > 0.5)).toBe(true);
+    // (Its water, or its bed of bare gravel where it braids: docs/TERRAIN_PLAN.md phase 7.)
+    expect(Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, s) => wet[s * WET + 1]! + wet[s * WET + 3]!).some((v) => v > 0.5)).toBe(true);
   });
 });

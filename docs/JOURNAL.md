@@ -134,3 +134,7 @@ The details are in the plans beside this file and in the commits.
 - **Phase 6 done, the gate placed**: the planet is made first, then its gate is drawn among the places it can stand, likelier where people could
   live and by water; its biome, latitude and sky are its place's. In "Play in 3D" it moved from 54.6° S to a forest at 8° S, by water. No more
   rise or clearing round it: its own ground is kept within 3.5°, as the owner asked, and nothing stands in front where the kawoosh comes out.
+  A first try evened the ground round the gate out to nothing and sank it into a 12 m pit; the owner saw it, and it was fixed the same day.
+- **Phase 7 done, rivers' and lakes' shapes**: rivers meander, braid over gravel, run straight through rock or in several channels, by their
+  slope, their water and whether plants hold their banks; big ones end in deltas (the river's, the waves' or the tides') or drowned estuaries;
+  fans spread at range fronts; lake districts where the ice sheets lay and on thawing frozen ground. Seen in the star system viewer.
