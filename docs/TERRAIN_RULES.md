@@ -20,10 +20,12 @@ planet as a whole down to the ground under a boot. The 2D scene reads the same m
 The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the pyramid"):
 
 1. **What a world already has** (section 1): the seed's stars, the body, the air, the warmth, the year, the gate's biome.
-2. **Its geology** (section 2): its age and heat, its water, how its crust moves (plates or one lid), its crust, its heights.
+2. **Its geology** (section 2): its age and heat, its water, how its crust moves (plates or one lid), its crust, its heights; its volcanoes placed and
+   counted (2.12).
 3. **What shapes the surface** (section 3): mountains, volcanoes, craters, water, ice, wind, each by its own rules; then mountain ranges' look
    (3.8), the climates a world has lived through and what they left (3.9), rivers (3.10) and lakes (3.11) in depth.
-4. **Its climate over the whole globe** (section 4): sunlight by latitude and season, the air's belts, rain, winds, rain shadows.
+4. **Its climate over the whole globe** (section 4): sunlight by latitude and season, the air's belts, rain, winds, rain shadows; then the climate
+   map worked out cell by cell from the spin, the air, the sea's currents and the land (4.7) and read into classes (4.8).
 5. **Its biomes, where each lies** (section 5), with the biomes and looks the game still lacks (section 6).
 6. **Its colours** (section 7), **its seeds** (section 8), **how the 3D game carries it** (section 9).
 
@@ -220,6 +222,7 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **The volcanic biome**: today any world may be "volcanic". The rule: its gate stands on a volcanic province of its world (a hot spot, an arc, a rift,
   a heat-pipe world, a flood basalt), so the province exists, whatever the rest of the world is; a lava world's lava needs Q ≥ 3 or the province to be
   a hot spot's active centre.
+- **In depth**: where each kind stands, how many, their shapes, ages and what goes round them, in 2.12.
 - **From**: Q, regime, age, plates. **Source**: [S11], [S6], [S9], [S1]. **Seeded**: streams 2007 (hot spots, giants), 2008 (flood basalts); each
   edifice by its cell's hash (section 8).
 
@@ -277,6 +280,137 @@ tectonic regime, its crust, its volcanism, its surface age, its impact history, 
 - **Thin air (a Mars)**: dust, rocks sand-blasted, rust-red where there is oxygen to rust with even a little, yardangs (wind-carved ridges), dust devils'
   tracks, frost at night.
 - **With water**: soils (section 7), screes under cliffs, rounded stones in rivers.
+
+### 2.12 Volcanoes in depth: where, how many, what shape
+
+The owner's request (2026-12-09): "make a new research about volcano formations and all the details related to that, so we can distribute and place
+them accurately and in right numbers." 2.8 says which kinds a world's regime has; this is how the map (section 9) places each one, how many, how
+big, in what state, and what it leaves round it.
+
+#### Earth's yardstick
+
+- **Counts**: some 1,200 to 1,400 volcanoes have erupted in the last 12,000 years (the number moves between releases of the Smithsonian's list,
+  and with what one calls one volcano); some 64 to 89 eruptions a year since 2000, 78 on average [S76]. Of those volcanoes, about 54 % are
+  strato-volcanoes, 11 % fields of small vents, 9 % shields, 7 % calderas, the rest complexes, domes, cones and others [S76] (a secondary count
+  of the list).
+- **Under the sea**: tens of thousands of seamounts taller than 1 km (some 24,000 found from the gravity seen by satellites; estimates up to some
+  100,000), many more smaller [S77]: about 70 taller than 1 km per million km² of sea floor, more on older floor. Some 65,000 km of mid-ocean
+  ridges, volcanic all along, almost all under water.
+- **Sizes of eruptions** follow a power law: by the explosivity index (each step ten times the ash), size 4 or more every year or two, 5 about once
+  a decade, 6 a few times a century, 7 one or two a millennium, 8 about twice in 100,000 years [S78].
+- **A world's**: Earth's counts scaled by the area, the inner heat and the regime: `N_active ≈ 1,300 × R² × Q` for a world with plates (Q, the heat
+  of 2.2 in Earth's units), each setting's share below; for other regimes their own rules.
+
+#### Where each kind stands, and how many
+
+- **Arcs** (plates: where one sinks under another; 2.6):
+  - **Where**: on the upper plate, in a band some 20 to 50 km wide, above where the sinking plate reaches some 100 km down (65 to 130 km by arc
+    segment; the same to within a few km along one segment, jumping from one segment to the next) [S79]: some 150 to 300 km from the trench, nearer
+    where it dips steeply. Arcs are long ribbons, broken into segments of some 200 to 500 km.
+  - **How many**: Syracuse and Abers counted 839 volcanic centres along 33,000 km of arcs: one every 40 km on average [S79]. Not regularly spaced:
+    their gaps are scattered as if at random, with a minimum (a gamma distribution) [S80]. **Rule**: along each segment, centres placed by the
+    place's hash with a mean gap of 40 km and none closer than some 10 km.
+  - **What**: strato-volcanoes (most), calderas (some one in ten), domes, small cones round them; on an ocean plate over an ocean plate, a chain of
+    volcanic islands (Japan's, the Aleutians').
+  - **Behind the arc** (some 100 to 400 km further), fields of small vents and, where the upper plate is stretched, a back-arc basin.
+- **Hot spots** (a plume under any regime):
+  - **How many**: Earth's lists hold some 49, of which some 7 look deeply rooted [S81]; `≈ 45 × R² × Q` (2.8), at places drawn by stream 2007.
+  - **On a moving plate**: a chain. The plume stays, the plate moves over it, so a new volcano rises every so often while the last ones ride away
+    and die: Hawaii's chain young to the south-east, old to the north-west, made at some 9 cm a year, 81 Myr long, with a bend where the plate
+    turned [S82]. **Rule**: the chain runs from the plume against the plate's motion (stream 2003's pole); an edifice every some 40 to 80 km; its
+    age its distance over the plate's speed; its state by age (below). On a continent, a plume under thick plate makes great calderas instead,
+    one after the other along its track (Yellowstone's), and its first arrival a flood basalt.
+  - **On a lid that never moves** (stagnant): the plume builds in one place for billions of years: the giant shields of 2.8 (Mars's Tharsis: three
+    shields 9 to 25 km over their plains on a bulge thousands of km wide, Olympus Mons off its edge, some 600 km across) [S83].
+  - **Where one meets a ridge**: a great volcanic island on the ridge (Iceland), its rift running across it.
+- **Ridges and rifts** (plates parting):
+  - Under the sea, along every ridge: the sea floor itself; nothing stands out above it but where a hot spot sits.
+  - In a continent (a rift, 2.6): volcanoes along its floor and shoulders, some every 30 to 50 km, fissures, lava fields, maars; the biggest beside
+    it (Kilimanjaro beside East Africa's).
+- **Fields of small vents** (anywhere the crust lets small batches of magma through: behind arcs, round continental hot spots, on rifts' flanks,
+  over the stagnant lids' bulges):
+  - Hundreds of vents, each built in one eruption (a cinder cone, a maar, a small shield, a lava flow), the field alive for millions of years:
+    the San Francisco field, some 600 vents over some 5,000 km²; densities some 0.08 to 0.2 vents a km² [S84]. Vents gather in clusters of 10 to
+    100 and line up along faults (rows of some 10 cones over 20 to 40 km) [S84].
+  - **Rule**: a field 1,000 to 10,000 km², its vents by the place's hash in clusters, some rows along the field's strike, 0.02 to 0.2 a km²; the
+    youngest crisp and black, the oldest worn (below).
+- **Seamounts and volcanic islands** (all sea floors, more on old ones): by the sea floor's area and age, its sizes by a power law, only the
+  tallest reaching the surface as islands. Under-the-sea gates stand among them.
+- **Flood basalts** (rare, any convecting world): on Earth one every 20 to 30 Myr, without a rhythm, each over more than 100,000 km², some
+  1 to 2.5 million km³ (the Siberian traps 1.2 million, an ocean plateau up to 40 million), most of it in a million years [S85]. **Rule**: a world
+  shows those its surface has kept (2.9's surface age): 0 to 5, the youngest least worn; each a plateau of stepped flows (each step a flow 10 to
+  50 m thick: "traps").
+- **Heat-pipe worlds** (Io): everything is volcanic; its 417 known calderas ("paterae") are 2.5 to 203 km across, 41 km on average, most 15 to 20
+  km; more of them and bigger towards the poles; the largest a lava lake (Loki, some 200 km) [S86]. **Rule**: one patera per some 100,000 km² of
+  surface, their sizes from that list, half of them active at a time, lava flows between, plumes over some.
+- **Episodic lids** (Venus): some 85,000 edifices, 99 % under 5 km across, scattered over its lava plains, great shields and crowns of
+  fractures among them (2.8, [S11]). Under such thick air the gas hardly escapes from the lava: few explosive eruptions, little ash, mostly flows
+  and domes (a "pancake" dome's flat top) [S87] (by the physics; Venus's own record argued).
+- **Ice shells**: cracks, ridges, plumes of water vapour from the warmest cracks (Enceladus's south pole), flows of slush; for the star map's moons.
+
+#### Other volcanic things, and where they go
+
+- **Maars**: where rising magma meets groundwater, it explodes into a broad crater below the ground's level with a low rim: 60 m to 8 km across,
+  most 1 to 2 km, 10 to 200 m deep; most hold a lake (3.11) [S88]. **Rule**: a vent of a field or a rift becomes a maar where the ground is wet
+  (rain over some 500 mm, a valley floor, a coast or frozen ground): up to half of the vents there (the Eifel's 75 maars); none in a dry desert.
+  At the shore, tuff rings and cones.
+- **Under ice**: a volcano under an ice sheet melts a vault and builds into it; if it melts through, lava caps it: a **tuya**, flat-topped and
+  steep-sided, a table mountain as tall as the ice was thick [S89]. **Rule**: where a volcanic province lies under an ice sheet now or did in the
+  last ice age (3.9: Iceland's, British Columbia's); a volcano under ice now melts lakes under it and floods out now and then.
+- **Hot water**: hot springs, fumaroles and mud pots round almost every young volcano and caldera where the ground is wet; geysers need heat,
+  water and a rare plumbing of silica-rich rock, so they are rare: fewer than 1,000 on Earth, half of them in Yellowstone's caldera, the rest in
+  a handful of fields (Iceland, New Zealand, Chile, Kamchatka) [S90]. **Rule**: hot springs by the volcano's activity and the rain; geysers only in
+  a few fields a world (0 to 5), in calderas of continental hot spots and in arcs; the geothermal biome is such a place (5.1).
+- **Mud volcanoes** (not magma: mud and gas squeezed up from thick young sediments): some 700 to 1,800 on Earth, about half round the Caspian,
+  where thick sediments, gas and a closing range meet [S91]. Cones of grey mud metres to a few hundred metres high, mud flows, burning gas now and
+  then. **Rule**: in deep sedimentary basins at the foot of collision ranges and on shores of closed seas, on worlds with plates and life (gas).
+
+#### Shapes and sizes, by kind and by gravity
+
+| Kind | Shape | Size on Earth | Gravity and air |
+|---|---|---|---|
+| Shield | Broad, gentle, slopes some 2 to 6°, a summit caldera, rift zones radiating with lines of cones | 10 to 120 km across, up to 9 km from the sea floor (Mauna Loa); Mars's 600 km | Higher and broader as `1 / g` (2.7's `9.5 km / g`) |
+| Strato-volcano | Concave cone, 6 to 10° at its foot steepening to some 30° near the top, a summit crater; more than half ash and rubble; often a young cone on an older one's ruins, scars of flank collapse | 1.5 to 3.5 km over its base, up to some 20 km across | Taller on light worlds (`/ g`), held by the slope its rubble holds (3.7) |
+| Caldera | A collapsed bowl after a great eruption, steep walls, a flat floor, often a lake, a new cone inside | 1 to 20 km (Tambora's 6 km wide, 1.1 km deep), a few 30 to 100 km (Yellowstone's, Toba's) | Wider on light worlds |
+| Cinder cone | A small steep cone of cinders, 30 to 33° when fresh, a crater on top, a lava flow breaching its foot | 50 to 300 m high, 0.3 to 2 km wide; height over width some 0.11 when young, 0.09 after half a Myr, 0.06 after a few Myr; the crater some 0.4 of the cone's width [S92] | Wider and lower on light worlds (the cinders fly farther) |
+| Lava dome | A steep bulging pile of sticky lava, blocky | Tens to hundreds of metres | Flatter under thick air ("pancakes") |
+| Maar, tuff ring | Broad crater below the ground, low rim, lake | 0.06 to 8 km, most 1 to 2 km | As on Earth |
+| Fissure and lava field | Lines of spatter cones, flows spreading from them | Flows km to tens of km; in tubes tens to hundreds of km [S93] | Longer on light worlds (some 6 times on Mars for the same lava) [S94] |
+
+- **The lava's skin**: fluid basalt flows as smooth ropy **pahoehoe** when it comes out slowly, as rough clinker **aa** when it pours fast (in
+  Hawaii above some 5 to 10 m³/s) [S93]; sticky lava as blocky flows and domes. Fresh lava black, its oxides turning it brown and red in years to
+  centuries where there is oxygen and water (section 7).
+- **Its ash**: carried downwind of each volcano (the map's wind, 4.7 pass 4): a lobe of grey ash and pumice, fertile soil once weathered (the
+  volcanic slopes the greenest of their land where it rains); farther in thin air, little in thick air.
+
+#### Ages and states
+
+- **States**: active (erupted within some 10,000 years), dormant, extinct (worn). The share active goes with Q and falls with the world's age
+  (2.8); a dead world's are all extinct.
+- **Lifetimes**: a cinder cone one eruption (days to years); a strato-volcano some 100,000 years to a million; a shield's growth about a million
+  years over hundreds of thousands of eruptions [S95]; a field millions of years; a hot spot hundreds of millions.
+- **Wear**: young volcanoes wear fast (loose ash and cinders), then far slower: in the dry Andes some 10 m a Myr, a tenth of their first rate
+  after a few Myr; faster in the wet [S96]. A strato-volcano goes from a cone with its crater, to a cone cut by radial valleys, to a lowered
+  stump with deep valleys and flat remnants between, to the hard plugs and dykes of its throat standing alone over a plain (a volcanic neck).
+  A hot spot's island: steep cliffs and deep amphitheatre valleys within a few Myr in the wet (Kaua'i, some 5 Myr), then worn and sinking; in
+  warm seas, its reef left as an **atoll** once it has sunk; older than some 30 Myr, a flat-topped seamount under the sea (a guyot) [S82].
+- **Snow and ice on them**: by the lapse rate (4.4): high volcanoes carry caps and glaciers even in the tropics (Kilimanjaro's, Chimborazo's).
+
+#### How the map places them (section 9, levels 2 and 3)
+
+1. **From the plates** (level 2): arcs along every edge where a plate sinks, on its upper side at its segment's distance; ridges and rifts along
+   the parting edges; hot spots by stream 2007, each with its chain or its giant by the regime.
+2. **Fields, seamounts, flood basalts, paterae, Venus's edifices** by their rules, each as an area on the map.
+3. **Each edifice** (level 3, by the place's hash, salt 2054): its kind, its size within its kind's range (a power law: many small, few big), its
+   age and state, its shape by g and the air, its flows (their length by g and its lava), its crater or caldera, its lake where wet (3.11), its
+   snow by height, its wear by its age and the climate (4.7).
+4. **What goes round it** (salt 2055): its ash downwind, hot springs, geysers in their few fields, maars where wet, tuyas where ice lay, mud
+   volcanoes in their basins.
+5. **The gate**: placed like any other (section 0); a volcanic or geothermal gate is one whose place is in such a province, its lava only where
+   2.8 allows it. The soundscape's far eruptions (`ambience/ground.ts`) and the plumes (`plumes.ts`) take their rate and distance from the active
+   volcanoes the map has within sight of the gate.
+- **Source**: [S76] to [S96], [S11]. **Seeded**: stream 2007 (hot spots), 2008 (flood basalts), 2003 (the plates' motion, for chains); places by
+  hash (salts 2054, 2055).
 
 ## 3. What shapes the surface, place by place
 
@@ -639,13 +773,199 @@ by seas rising and falling, by a sea that dried; the rules give each world a sho
 - Its spin is its orbit (slow: a single cell, broad belts), its giant eclipses its sun daily (a little cooler), its tides heat it (2.2): more geysers and
   hot springs, more volcanoes, and with `tidalHeat` 1 on a hostile rocky world, an Io.
 
+### 4.7 The climate map, cell by cell: how the weather's averages place the biomes
+
+The owner's request (2026-12-09): "Do another research pass focused on weather, wind currents, effect of planet rotation on it etc, so the weather
+average influences the biome locations, rain map, warmth etc."
+
+Sections 4.1 to 4.6 say what shapes a climate; this is how the global map (section 9, level 2) works one out for every cell, in a fixed number of
+passes, nothing iterated to convergence (section 9's rule), every value rounded. Its result for each cell: the mean warmth of its warmest and coldest
+seasons, its rain in each season, the evaporation its sun and air can drive, its wind (way and strength) in each season, its clouds, its storms. The
+biome is read from those (5.1, 4.8); and the gate's weather (shared `weather.ts`) draws its days round the same averages, so the weather a player
+lives through at the gate **is** the climate that chose the gate's biome, not a second guess at it (today `climate` in `weather.ts` takes its
+averages from the biome: under section 0's order it takes them from the gate's place).
+
+**Seasons**: the map is worked out for four moments of the year (the two solstices, the two equinoxes), each a whole pass of the steps below; a
+cell's year is those four. Enough for the rain's season (mediterranean, monsoon, savanna) and for the warmth's swing.
+
+#### Pass 1: sunlight
+
+- Each cell's daily mean sunlight at each of the four moments, from its latitude, the sun's declination (± the tilt, `yearOf`) and the distance from
+  its star(s) (two suns add up, as the scene's do).
+- **An eccentric orbit** (new, stream 2014: most worlds under 0.05, a few up to 0.3, never so much that the planet leaves its star's habitable
+  band unless it already does): the sunlight swings by `((1 + e) / (1 − e))²` between the far and the near point; the year's mean grows as
+  `1 / √(1 − e²)`; one hemisphere's summer is short and hot, the other's long and mild [S61]. Earth's 0.017 swings it by some 7 %.
+- **A locked world**: the angle from the point under the sun, no seasons (4.5).
+
+#### Pass 2: what the ground sends back (its albedo)
+
+- Ocean some 0.06, forest some 0.12, grass and soil some 0.2, desert sand some 0.35, fresh snow and sea ice 0.6 to 0.8, clouds over all of it
+  (pass 6). The ice's whiteness feeds itself: a little colder, more ice, more sunlight sent back, colder still [S62]. Two rules come from it:
+  - **The ice line jumps**: a small polar cap (some 10 to 20° from the pole, by the models' numbers) is not stable in such models (it grows or melts away), so a world has
+    either a real cap or none; a world a little too far from its star freezes whole (a 2 % dimmer sun can do it for Earth in those models) [S62].
+  - **No iteration**: the map takes the ice line in one step from the first warmth (pass 3 without ice), lowers the warmth under the ice by its
+    albedo, and stops; if the ice reaches the tropics (within some 25° of the equator), the world is frozen over (a snowball: 3.9).
+
+#### Pass 3: warmth
+
+- **Along the latitude**: 4.1's `T(φ)`, its contrast `ΔT` set by how much heat the air and the sea carry to the poles: more air, smaller contrast
+  (Kaspi and Showman: the contrast falls as the air's mass grows; Venus's, under 90 bar, almost none) [S21]; a faster spin, a larger contrast (the
+  belts are narrower, heat crosses them less easily) [S21]. Rule: `ΔT = 60 °C / (1 + 0.35 × p) × (Ω / Ω_E)^0.15` (p in bar; today's
+  `gateTemperature` contrast, times the spin's), held between 2 and 90 °C. A sea carries some of the heat: a world with more sea, a little smaller
+  contrast (× `1 − 0.2 × sea share`).
+- **Height**: minus the lapse rate times the cell's height (4.4, `lapseRate`).
+- **Sea and land**: the sea warms and cools slowly, so a coast's seasons are small and an inland cell's large. The season's swing grows with the
+  distance from the windward sea (the sea the cell's wind comes from, pass 4), from the sea's own to some three times it some 2,000 km inland; a
+  coast whose wind comes off the land is continental even at the sea (Earth's east coasts in the middle latitudes) [S55].
+- **The day's swing** (for the ground, the plants and `weather.ts`'s daily course): large where the air is thin or dry and the day long (Mars: some
+  60 °C; a desert: 20 to 25; a wet coast: 5 to 8), small under thick air or over the sea [S63]. Rule: some `12 °C × √(day hours / 24) / (1 + p) ×
+  (1.5 if the cell is dry)`, held to 1 to 120 °C.
+
+#### Pass 4: winds and belts, from the spin
+
+- **The tropical cell's edge** `φ_H` (4.3). Theory gives it growing as the spin slows: as `1 / Ω` in the simplest model (Held and Hou), nearer
+  `Ω^(−1/3)` when eddies are counted (Mitchell and Hill), wider on a bigger hotter contrast [S57]. 4.3's `√(Ω_E / Ω)` sits between: kept, held
+  between 12° and 90°.
+- **Storm belts and jets**: beyond the tropical cell, the westerly jet and its storm track: one a hemisphere on Earth. On a fast spinner (or a big
+  world) the eddies are small against the planet and the jets multiply, banded like a giant's: `n ≈ round(√(Ω / Ω_E × R))` per hemisphere (Earth 1;
+  a 6-hour day 2; a 1.5-hour day 4: an estimate after the GCM runs of Chemke and Kaspi, up to 16 times Earth's spin) [S58]. Each jet a band of
+  westerlies and storms (wet), between them bands of high pressure (dry): the rain map in stripes, the biomes in more belts than Earth's.
+- **Slow spinners** (a day over some 100 Earth days, and locked worlds): one cell from the equator, or the point under the sun, to the poles; on the
+  day side a broad sheet of thick clouds where the sun is high, which keeps such worlds cooler than their light would make them (they stay habitable
+  nearer their star) [S59]; Venus's and Titan's air even outruns their ground (super-rotation). Rule: rain under the sun's path and its broad cloud
+  deck, deserts only near the poles or on the night side, small contrasts, weak surface winds.
+- **The surface winds**: from the east in the tropical cell (trade winds, curving towards the equator), from the west under each jet, from the east
+  round the poles. **A backwards spinner's all reversed** (east for west): its trade winds blow from the west, its west coasts and east coasts change
+  climates; a model of Earth turned backwards greened the Sahara and dried the Americas' east [S60].
+- **Strength**: stronger in thin air (the same push moves less mass) and faster near the jets; `weather.ts` keeps its own gusts and storms round it.
+
+#### Pass 5: the sea's currents
+
+- **In each ocean basin** (the sea between continents, found on the map by flooding the sea's cells from each other), the winds turn the water in
+  great loops: a subtropical one under the trade winds and the westerlies (turning clockwise in the north on a forward spinner), a subpolar one
+  beyond. They are lopsided by the spin: narrow, fast and warm along their western side, the ocean's west (the Gulf Stream, the Kuroshio), a broad
+  slow cool drift along the east [S64]. Along the ocean's east (continents' west coasts) in the subtropics, the wind pushes the surface water out
+  to sea and cold deep water rises (upwelling): cold sea, a low lid of cloud and fog, no rain (pass 6).
+- **Rule** (by coast side, latitude band and the spin's way):
+  - **Continents' west coasts, subtropics** (from `φ_H − 15°` to `φ_H + 5°`): sea 3 to 8 °C colder than its latitude; fog, low cloud, very little
+    rain: coastal fog deserts (the Atacama, the Namib, Baja) [S65].
+  - **Continents' east coasts, subtropics and tropics**: warm sea; wet, humid, hurricanes.
+  - **Continents' west coasts, storm belts**: mild winters and cool summers, rain all year, the sea's warmth brought by the westerlies (the main
+    reason western Europe is milder than Canada's east, more than the Gulf Stream itself) [S66].
+  - **Continents' east coasts, storm belts**: winds off the land, cold winters, hot summers (Boston, Beijing), wetter than the inland.
+  - **The equator's east ocean**: a cold tongue where water rises along the equator; drier islands.
+  - On a backwards spinner, east and west swap. On a world of one ocean with no continent across it, no loops: currents flow along the latitudes.
+- **Heat to the poles**: a world with oceans open towards a pole has its pole milder (pass 3's `ΔT` smaller by a little more where a warm current
+  reaches high latitudes).
+
+#### Pass 6: water in the air, and where it falls
+
+- **The world's water cycle**: the mean rain grows with the warmth, but slower than the air's water: some 2 to 3 % a degree, not the 7 % the air's
+  capacity grows (the rain is limited by the heat the air can lose) [S67]. Rule: `P_mean = 1,000 mm × exp(0.025 × (T_mean − 15)) × min(1,
+  sea share / 0.5)^0.5`, Earth's 1,000 mm; less on a world with little open water, none where there is no liquid (a dry world rains only from
+  its lakes, once). Methane on a Titan by the same rules with methane's numbers.
+- **The bands**: the rain over the year by latitude (4.3) as a share of `P_mean`, now with the belts of pass 4 (one rain peak under each jet, a dry
+  band between).
+- **The rain belt follows the sun**: under the warmest band, lagging the season by a month or so. Over the sea it swings little (some 5 to 10°);
+  over a big continent far more, up to some 20 to 25° on Earth, drawing the sea's wind in behind it: a **monsoon** (wind and rain reverse with the
+  season) [S68]. Its year's mean lies a few degrees towards the warmer hemisphere (Earth's at some 6° north, because the ocean carries heat north)
+  [S69]. Rule: each moment's rain belt at the latitude of the warmest cells of pass 3, over land up to `0.8 × tilt` from the equator (Earth: 19°);
+  a monsoon where a continent spans from the tropics to the subtropics: wet summers, dry winters.
+- **Carried by the wind over the land** (one sweep a row, along the season's wind of pass 4, from the windward sea): the air starts with the sea's
+  moisture (by the sea's warmth: a cold current's air carries little and rains less); each cell takes rain from it by its band and its uplift and
+  gives back what its plants and soil evaporate:
+  - **Inland**: the air's water falls off along the wind, by half in some 500 km over bare or dry land, over 1,500 km over forest that breathes it
+    out again (the forests' part is argued: some find no fall at all over the great forests) [S70].
+  - **Mountains**: rising air rains 2 to 3 times more on the windward slopes, highest at some 1 to 1.5 km in the tropics, 2 to 3 km in the middle
+    latitudes; what crosses the crest has lost most of its water: a third or less beyond (4.4, [S51]).
+  - **A cold sea**: air off it is stable, so its coast is dry even with an onshore wind (pass 5).
+- **Snow or rain**: by the season's warmth at the cell; snow lies where the coldest season is under 0 °C (`weather.ts` decides the day's own).
+- **Clouds**: the map's mean cloud cover by cell: high under the rain belts and the storm belts, low lids over cold seas, clear in the dry bands;
+  their albedo used by pass 3 in one step (no loop). `skyDecks.ts`'s decks take their year's mean from it.
+
+#### Pass 7: what the air can take back (evaporation)
+
+- What the sun and the air could evaporate from wet ground (potential evaporation, PET): for alien worlds a rule by the energy is safer than
+  Earth's temperature fits (Thornthwaite's, Hargreaves's `0.0023 × Ra × (T + 17.8) × √(Tmax − Tmin)`, fitted on Earth) [S71]: Priestley and
+  Taylor's, from the sunlight the ground absorbs and the warmth: `PET = 1.26 × Δ / (Δ + γ) × R_n / λ` (Δ the slope of the vapour's saturation
+  curve at the warmth, γ the air's constant by its pressure, R_n the absorbed sunlight less the heat radiated, λ the vapour's heat) [S72]. Earth's
+  deserts some 1,500 to 2,500 mm a year, its tundra some 200.
+- **The aridity**, rain over PET (UNEP's): under 0.05 hyper-arid, 0.05 to 0.2 arid, 0.2 to 0.5 semi-arid, 0.5 to 0.65 dry sub-humid, over 0.65
+  humid [S73]. With the warmth, this is what places deserts, steppes and savannas, more truly than rain alone: 300 mm is a steppe in the cold and a
+  desert in the heat.
+
+#### Pass 8: storms
+
+- **Tropical cyclones** (hurricanes, typhoons) form over seas warmer than some 26.5 °C, more than some 5° from the equator (they need the spin's
+  turning), where the winds aloft do not tear them, mostly in the oceans' warm west [S74]; they track west then poleward and drench coasts and
+  islands. None on a slow spinner (too little turning) or a world without warm seas. **Rule**: their tracks raise the coastal cells' rain in their
+  season and `stormPower` for `weather.ts` there; their coasts get the wind-thrown look and the floods.
+- **The storm belts' storms**: under each jet (pass 4), in its cold season.
+- **Thunderstorms**: where the land is warm and wet in summer and the air rises (the rain belt, monsoons, warm continents' interiors in summer).
+
+### 4.8 From the climate map to the biome: the classes
+
+The biome table of 5.1 is read from the map through the classes Köppen made for Earth's, which are built from exactly these averages (the warmth of
+the months and the rain and its season) and agree well with where the plants are [S75]. Thresholds, from pass 3 and pass 6:
+
+- **Dry** (B) when the year's rain `r` (mm) is under the threshold: `20 × T` if 70 % of it falls in the winter half, `20 × T + 280` if 70 % falls in
+  summer, else `20 × T + 140` (T the year's mean, °C); a **desert** (BW) under half of it, a **steppe** (BS) between [S75]. Hot (h) if `T` ≥ 18 °C,
+  cold (k) below. Pass 7's aridity confirms it (an alien world's sun may differ from Earth's: where the two disagree, the aridity wins).
+- **Tropical** (A): every month over 18 °C. Rainforest (Af) with every month wet (over 60 mm); monsoon (Am) with a short dry season; savanna (Aw)
+  with a long one.
+- **Temperate** (C): coldest month between −3 (or 0) and 18 °C. Summer-dry (Cs, mediterranean), winter-dry (Cw, monsoon), wet all year (Cf);
+  hot summers (a, warmest over 22), warm (b), cool (c).
+- **Continental** (D): coldest under −3 °C, warmest over 10 °C. The same s, w, f and a to d.
+- **Polar** (E): warmest month under 10 °C: tundra (ET) above 0, ice (EF) under.
+- **To the game's biomes and looks** (section 6's names where they are new):
+
+| Class | Biome (look) |
+|---|---|
+| Af | Jungle (lowland; cloud forest on mountains 1 to 3 km) |
+| Am | Jungle (`monsoon`) |
+| Aw, As | Savanna (rainy season), dry savanna towards the steppe |
+| BWh | Desert: `reg` mostly, sand seas where sand gathers (3.4), `badlands` on soft rock, `fog` on cold coasts (pass 5), canyons (3.9) |
+| BWk | Desert, cold: `reg`, sand, `steppe` at its edges |
+| BSh | Savanna (dry) or plains (grassland) |
+| BSk | Plains (`steppe`) |
+| Csa, Csb | Mediterranean |
+| Cwa, Cwb | Forest (warm, monsoon); savanna where drier |
+| Cfa | Forest (warm temperate, evergreen in the warm) |
+| Cfb, Cfc | Forest; `rainforest` on wet windward coasts (over some 1,500 mm); heath on wet windy poor rock (granite, sandstone) |
+| Dfa, Dfb, Dwa, Dwb, Dsa, Dsb | Forest (mixed, its seasons); plains where drier |
+| Dfc, Dfd, Dwc, Dwd | Taiga |
+| ET | Tundra |
+| EF | Ice (`sheet` inside, glaciers at its edges) |
+
+- **Then the place's own** overrides the class: swamp on flat waterlogged land (deltas, floodplains, coastal lowlands); salt flat on a dry closed
+  basin's floor (3.11); beach on the coast; geothermal and volcanic on their provinces (2.8); rocky where too steep, high, young or airless; the
+  height zones (montane forest, alpine meadow, snow) by the lapse rate; under the sea on the sea floor; alien flora in the niches of 5.3; crystal as
+  it is. Life decides what can grow at all (5.1).
+- **Alien light**: the thresholds are Earth's plants'; under a dim red star or a hot blue one the plants differ (shared `palette.ts`
+  `usableLight`), but where they can grow is still set by warmth and water: the classes stand.
+
+#### What this changes, and what to test
+
+- **The gate's weather** (`weather.ts`) takes its averages from the gate's cell: its season's rain, warmth, wind, cloud, storms; the daily weather
+  stays seeded as today round them. A desert gate on a cold coast gets fog; a monsoon gate, a wet and a dry season.
+- **Today's `yearOf`** raises the tilt to 12° for seasonal biomes: under section 0's order the biome is a result, so that clamp goes (the tilt is
+  drawn first, the seasons follow from it).
+- **Tests** on the atlas (section 11): the share of each class over Earth-like seeds near Earth's (Köppen's land shares, roughly: B some 30 %, A
+  some 19 %, D some 25 %, C some 13 %, E some 13 % [S75], the deserts' belt on west sides, the wettest coasts windward); a backwards spinner's deserts on
+  the other side; a fast spinner's banded climates; a slow spinner's even, cloudy day side; a thick-air world's small contrasts; a thin-air world's
+  big swings.
+- **Cost**: eight passes over some 100,000 cells (section 13, decision 9) four times, plus one sweep per row: tens of milliseconds in a worker;
+  measured on the bench at step 7 of section 11.
+- **Seeded**: stream 2014 (the orbit's eccentricity); nothing else is drawn: the climate is what the planet makes.
+
 ## 5. Biomes: where each lies
 
 ### 5.1 The rule
 
 Each place of the global map gets its climate (section 4: the year's mean warmth, its warmest and coldest seasons, its rain, how long its dry season),
 its height, its slope, its distance from the sea, its rock and its water; its biome is read from them, as Whittaker's and Holdridge's charts read
-Earth's [S23]. Life decides what can be there: a world without complex life has no forest, grass or alien flora, only its bare biomes (desert,
+Earth's [S23]. How the map works that climate out, and the classes that turn it into this table's rows, are 4.7 and 4.8; where the two differ in
+a threshold, 4.8's (Köppen's) is the one to use. Life decides what can be there: a world without complex life has no forest, grass or alien flora, only its bare biomes (desert,
 rocky, ice, salt flat, volcanic, crystal); its microbes colour its wet places (mats round springs, as today's).
 
 | Biome (look) | Its climate and place |
@@ -766,11 +1086,12 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2011 | Each province's rock among the possible |
 | 2012 | Ice ages: none, mild, strong (only for a world in an icehouse, 3.9) |
 | 2013 | The long phase: seas high or low, whether a closed sea once dried (3.9) |
+| 2014 | The planet's orbital eccentricity (4.7, pass 1) |
 | 2020 | The planet's real spin |
 | 2030 | The gate's place among the fitting ones (section 0) |
 | 2041 | A giant's moon's orbital eccentricity, for its tides (in the code: calendar.ts `giantTides`) |
-| 2050 to 2053 | Salts of the places' hashes (below): ranges' ridges and valleys (2050), the climate's marks (2051), rivers' shapes (2052), lakes (2053) |
-| 2040, 2042 to 2049, 2054 to 2099 | Kept for the rest |
+| 2050 to 2055 | Salts of the places' hashes (below): ranges' ridges and valleys (2050), the climate's marks (2051), rivers' shapes (2052), lakes (2053), each volcano (2054), what goes round volcanoes (2055) |
+| 2040, 2042 to 2049, 2056 to 2099 | Kept for the rest |
 
 **What lies at a place** (a crater, a volcano, a dune field's ridges, a boulder) is never drawn in a running sequence, which streaming would make
 depend on where the player went first: it comes from a hash of the planet's seed, a salt and the place's cell (a cube-sphere's face, level, column and
@@ -857,9 +1178,11 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
    worker, the globe reading it. The most visible change from space: real continents and oceans, ranges where plates meet.
 6. **Water's way, in one good pass** (decision 10): the rivers carved from the uplift (3.10's five passes), ranges shaped by them (3.8), lakes and
    salt flats in the hollows the flood finds (3.11).
-7. **Climate and biomes on the map** (sections 4, 5) with the real spin (decision 2), then **the new order and the gate placed** (section 0): the
-   biome-first draw replaced; the lore seeds searched again; the share tests (5.2).
-8. **Craters** (2.9, by the world's conditions, decision 8); **volcanoes** (2.8) by regime.
+7. **Climate and biomes on the map**: 4.7's eight passes (sunlight, albedo, warmth, winds and belts from the spin, the sea's currents, rain carried
+   by the wind, evaporation, storms) and 4.8's classes, with the real spin (decision 2); then **the new order and the gate placed** (section 0):
+   the biome-first draw replaced, `weather.ts` taking its averages from the gate's cell; the lore seeds searched again; the share tests (5.2, 4.8).
+8. **Craters** (2.9, by the world's conditions, decision 8); **volcanoes** (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
+   the plates and the regime, each edifice's kind, size, state and wear, and what goes round them (hot springs, geysers, maars, tuyas, ash).
 9. **Ice, wind, karst, frozen ground** (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons; then the world's history (3.9),
    where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.
 10. **Colours** by rock, weathering and oxygen (section 7).
@@ -1051,3 +1374,98 @@ on the atlas and in 3D:
 - [S53] The Chinese Loess Plateau and its dust: https://cp.copernicus.org/articles/14/271/2018/; https://sites.ualberta.ca/~abush/ppp2003.pdf.
 - [S54] D. Montgomery and W. Dietrich, "Where do channels begin?", Nature 336 (1988); "Channel initiation and the problem of landscape scale",
   Science 255 (1992).
+- [S55] Continentality from the year's range of warmth and the latitude: W. Gorczyński (1920s), V. Conrad and L. Pollak, Methods in Climatology (1950);
+  as discussed in https://www.erdkunde.uni-bonn.de/article/download/2172/2161/2175.
+- [S57] I. Held and A. Hou, "Nonlinear axially symmetric circulations in a nearly inviscid atmosphere", Journal of the Atmospheric Sciences 37
+  (1980); R. Caballero et al., "Axisymmetric, nearly inviscid circulations in non-condensing radiative-convective atmospheres", QJRMS (2008),
+  https://faculty.epss.ucla.edu/~mitch/Publications_files/Caballero%202008%20Axisymmetric%20nearly%20inviscid%20circulations%20in.pdf;
+  J. Mitchell and S. Hill, "Constraints from invariant subtropical vertical velocities on the scalings of Hadley cell strength and downdraft width
+  with planetary rotation rate", JAS (2021), https://shill.ccny.cuny.edu/papers/mitchell-hill_omega-gov_jas-2021.pdf.
+- [S58] R. Chemke and Y. Kaspi, "The latitudinal dependence of atmospheric jet scales and macroturbulent energy cascades", JAS (2015),
+  https://www.weizmann.ac.il/EPS/kaspi/sites/EPS.kaspi/files/publications/Chemke-Kaspi-2015b.pdf; I. Held on jets and eddy size,
+  https://www.gfdl.noaa.gov/?p=8203; A. Showman et al., https://arxiv.org/pdf/1306.2418.
+- [S59] J. Yang, G. Boué, D. Fabrycky and D. Abbot, "Strong dependence of the inner edge of the habitable zone on planetary rotation rate", ApJ
+  Letters 787 (2014), https://arxiv.org/abs/1404.4992; super-rotation on Venus and Titan: P. Read and S. Lebonnois, Annual Review of Earth and
+  Planetary Sciences 46 (2018), https://web.lmd.jussieu.fr/~sllmd/pub/REF/2018AREPS..46..175R.pdf.
+- [S60] U. Mikolajewicz et al., "The climate of a retrograde rotating Earth", Earth System Dynamics 9 (2018), https://doi.org/10.5194/esd-9-1191-2018;
+  https://eos.org/articles/reversing-earths-spin-moves-deserts-reshapes-ocean-currents.
+- [S61] I. Guendelman and Y. Kaspi, "Atmospheric dynamics on terrestrial planets with eccentric orbits", ApJ (2020), https://arxiv.org/abs/2004.14673.
+- [S62] M. Budyko and W. Sellers (1969), the ice-albedo feedback in energy balance models: G. North, "Energy balance climate models" (1981, [S19]);
+  K. Bowman (1982), https://people.tamu.edu/~k-bowman/pdf/Bowman_1982.pdf; G. Roe and M. Baker on snowball states,
+  https://earthweb.ess.washington.edu/roe/Web/GerardWeb/Publications_files/RoeBaker_snowball.pdf.
+- [S63] The day's swing and thermal inertia: N. Cowan et al., "Thermal phases of Earth-like planets", ApJ (2012), https://arxiv.org/pdf/1205.5034.
+- [S64] H. Stommel, "The westward intensification of wind-driven ocean currents", Transactions AGU 29 (1948); W. Munk (1950); Britannica,
+  "Ocean currents", https://www.britannica.com/print/article/1532838; https://en.wikipedia.org/wiki/Ocean_gyre.
+- [S65] Fog deserts over cold upwelling: the Namib's fog and its sea's warmth, Atmospheric Chemistry and Physics 26 (2026),
+  https://acp.copernicus.org/articles/26/12565/2026/.
+- [S66] R. Seager et al., "Is the Gulf Stream responsible for Europe's mild winters?", QJRMS 128 (2002),
+  https://ocp.ldeo.columbia.edu/res/div/ocp/gs/pubs/Seager_etal_QJ_2002.pdf.
+- [S67] I. Held and B. Soden, "Robust responses of the hydrological cycle to global warming", Journal of Climate 19 (2006); its numbers as reviewed in
+  https://link.springer.com/article/10.1007/s10712-012-9213-z.
+- [S68] R. Geen et al., "Monsoons, ITCZs and the concept of the global monsoon", Reviews of Geophysics (2020),
+  https://atmos.washington.edu/~david/Geen_etal_2020.pdf.
+- [S69] The rain belt's place and the energy crossing the equator: A. Donohoe et al., Journal of Climate (2013),
+  https://dspace.mit.edu/bitstream/1721.1/85073/2/Donohoe-2013-The%20relationship%20bet.pdf; https://authors.library.caltech.edu/47513.
+- [S70] Rain carried inland and recycled: R. van der Ent and H. Savenije, "Length and time scales of atmospheric moisture recycling", Atmospheric
+  Chemistry and Physics 11 (2011), https://acp.copernicus.org/articles/11/1853/2011/acp-11-1853-2011.pdf; A. Makarieva et al. (2009) on rain
+  over forests far inland, and its critics.
+- [S71] G. Hargreaves and Z. Samani, "Reference crop evapotranspiration from temperature", Applied Engineering in Agriculture 1 (1985);
+  https://dspace.uevora.pt/rdpc/bitstream/10174/7203/1/InTech-Hargreaves_and_other_reduced_set_methods_for_calculating_evapotranspiration.pdf.
+- [S72] C. Priestley and R. Taylor, "On the assessment of surface heat flux and evaporation using large-scale parameters", Monthly Weather Review 100
+  (1972).
+- [S73] UNEP, World Atlas of Desertification (1992): the aridity index's classes, https://en.wikipedia.org/wiki/Aridity_index;
+  https://cales.arizona.edu/oals/soils/surveys/legend.html.
+- [S74] W. Gray, "Global view of the origin of tropical disturbances and storms", Monthly Weather Review 96 (1968); its conditions as taught in
+  https://courses.ems.psu.edu/meteo3/book/export/html/2056.
+- [S75] W. Köppen's classes as given in Britannica, https://www.britannica.com/science/Koppen-climate-classification; M. Peel, B. Finlayson and
+  T. McMahon, "Updated world map of the Köppen-Geiger climate classification", Hydrology and Earth System Sciences 11 (2007) (the classes' shares
+  of the land); H. Beck et al., "Present and future Köppen-Geiger climate classification maps at 1-km resolution", Scientific Data 5 (2018).
+- [S76] Smithsonian Global Volcanism Program, "How many active volcanoes are there?", https://volcano.si.edu/faq/Active_Volcano_Eruption_Stats.cfm,
+  and "How is a volcano defined", https://volcano.si.edu/faq/Volcano_Definition_GVP.cfm; the share of each kind from a secondary count of its list,
+  https://volcanoatlas.vercel.app/types-of-volcanoes (to check against the list itself).
+- [S77] S.-S. Kim and P. Wessel, "New global seamount census from altimetry-derived gravity data", Geophysical Journal International (2011);
+  P. Wessel et al., "The global seamount census", Oceanography 23 (2010), https://tos.org/oceanography/article/the-global-seamount-census;
+  https://www.soest.hawaii.edu/soestwp/announce/news/more-than-19000-undersea-volcanoes-discovered/.
+- [S78] C. Newhall and S. Self, "The volcanic explosivity index (VEI)", JGR 87 (1982), https://www.osti.gov/biblio/5476675;
+  https://en.wikipedia.org/wiki/Volcanic_explosivity_index.
+- [S79] E. Syracuse and G. Abers, "Global compilation of variations in slab depth beneath arc volcanoes and implications", Geochemistry,
+  Geophysics, Geosystems 7 (2006), https://avo.alaska.edu/explore/reference/4313; P. England, R. Engdahl and W. Thatcher, "Systematic variation in
+  the depths of slabs beneath arc volcanoes", Geophysical Journal International 156 (2004), https://pubs.usgs.gov/publication/70027074.
+- [S80] N. de Bremond d'Ars, C. Jaupart and R. Sparks, "Distribution of volcanoes in active margins", JGR 100 (1995); U. ten Brink, "Volcano
+  spacing and plate rigidity", Geology 19 (1991), https://pubs.usgs.gov/publication/70190668.
+- [S81] V. Courtillot et al., "Three distinct types of hotspots in the Earth's mantle", Earth and Planetary Science Letters 205 (2003),
+  https://mantleplumes.awh.durham.ac.uk/WebDocuments/Courtillot2003.pdf.
+- [S82] USGS Hawaiian Volcano Observatory, "Evolution of Hawaiian volcanoes", https://www.usgs.gov/observatories/hvo/evolution-hawaiian-volcanoes;
+  "Volcano Watch: evolution of Hawaiian volcanoes", https://www.usgs.gov/news/volcano-watch-evolution-hawaiian-volcanoes; D. Clague and
+  G. B. Dalrymple on the chain's ages, as listed in https://en.wikipedia.org/wiki/List_of_volcanoes_in_the_Hawaiian%E2%80%93Emperor_seamount_chain.
+- [S83] Mars's volcanoes: USGS Professional Paper 1534, https://pubs.usgs.gov/pp/1534/report.pdf; the Tharsis quadrangle's map,
+  https://www.usgs.gov/data/geologic-map-tharsis-quadrangle-mars; https://volcano.oregonstate.edu/volcanic-cones-mars.
+- [S84] Monogenetic fields: USGS, "Distributed volcanic fields: patterns, products, processes and plumbing",
+  https://www.usgs.gov/publications/distributed-volcanic-fields-patterns-products-processes-and-plumbing; NPS, https://www.nps.gov/articles/000/monogenetic-volcanic-fields.htm;
+  the San Francisco field's vents and alignments, https://discovery.fiu.edu/display/etd-FI14060186; clustering, https://www.geol.umd.edu/undergraduate/paper/croll.pdf.
+- [S85] V. Courtillot and P. Renne, "On the ages of flood basalt events", Comptes Rendus Geoscience 335 (2003),
+  https://comptes-rendus.academie-sciences.fr/geoscience/articles/10.1016/S1631-0713(03)00006-3/; S. Bryan and R. Ernst, "Revised definition of
+  large igneous provinces", Earth-Science Reviews 86 (2008); https://en.wikipedia.org/wiki/Large_igneous_province.
+- [S86] J. Radebaugh et al., "Paterae on Io: a new type of volcanic caldera?", JGR 106 (2001), https://pirlwww.lpl.arizona.edu/~jani/radebaugh-pateraeio-jgr01.pdf;
+  https://en.wikipedia.org/wiki/Loki_Patera.
+- [S87] J. Head and L. Wilson, "Volcanic processes and landforms on Venus: theory, predictions, and observations", JGR 91 (1986).
+- [S88] Maars: https://en.wikipedia.org/wiki/Maar; NPS, "Maars and tuff rings", https://home.nps.gov/articles/000/maars-and-tuff-rings.htm;
+  a review of their explosions, https://www.frontiersin.org/articles/10.3389/feart.2017.00068/full.
+- [S89] Tuyas and subglacial volcanoes: https://en.wikipedia.org/wiki/Tuya; https://www.eoas.ubc.ca/~krussell/subglacial/pages/eruption_sequence.html.
+- [S90] USGS Yellowstone Volcano Observatory, "How do geysers work?", https://www.usgs.gov/observatories/yvo/news/how-do-geysers-work-knowledge-gained-two-centuries-scientific-research-and;
+  NPS, https://www.nps.gov/features/yell/ofvec/exhibits/treasures/global/index.htm.
+- [S91] Mud volcanoes: https://en.wikipedia.org/wiki/Mud_volcanoes_in_Azerbaijan; DLR, https://www.dlr.de/en/images/2020/2/active-mud-volcanoes-on-earth;
+  NASA Earth Observatory, https://science.nasa.gov/earth/earth-observatory/a-school-of-mud-volcano-islands-in-azerbaijan/.
+- [S92] C. Wood, "Morphometric analysis of cinder cone degradation", Journal of Volcanology and Geothermal Research 8 (1980),
+  https://people.wou.edu/~taylors/g407/wood_1980.pdf; the Chaîne des Puys's cones by age, https://meetings.copernicus.org/www.cosis.net/abstracts/EGU2008/05631/EGU2008-A-05631.pdf;
+  a review of the methods, https://www.frontiersin.org/articles/10.3389/feart.2025.1667680/full.
+- [S93] A. Harris and S. Rowland on lava flows, https://www.soest.hawaii.edu/GG/FACULTY/ROWLAND/pdfs/GPLW_Lavas.pdf; S. Rowland and G. Walker,
+  "Pahoehoe and aa in Hawaii: volumetric flow rate controls the lava structure", Bulletin of Volcanology 52 (1990); G. Walker, "Lengths of lava
+  flows", Phil. Trans. R. Soc. A 274 (1973).
+- [S94] L. Wilson and J. Head, "Mars: review and analysis of volcanic eruption theory and relationships to observed landforms", Reviews of
+  Geophysics 32 (1994), https://eprints.lancs.ac.uk/id/eprint/22551.
+- [S95] Volcano types, slopes and growth: Britannica, "Stratovolcanoes", https://www.britannica.com/science/volcano/Stratovolcanoes; British
+  Geological Survey, https://www.bgs.ac.uk/discovering-geology/earth-hazards/volcanoes/how-volcanoes-form/; S. Nelson, https://www2.tulane.edu/%7Esanelson/Natural_Disasters/volclandforms.pdf.
+- [S96] The wear of composite volcanoes: D. O'Hara et al., Earth Surface Dynamics 12 (2024), https://esurf.copernicus.org/articles/12/709/2024/;
+  USGS, https://www.usgs.gov/publications/long-term-erosion-dynamics-and-morphological-evolution-composite-volcanoes-insights; the Central Andes'
+  rates, https://meetingorganizer.copernicus.org/EGU2009/EGU2009-10547-1.pdf.
