@@ -495,6 +495,7 @@ function LandEditor({ env, seed, now, ch, setEnv }: { env: Environment; seed: nu
       <Pick
         label="Bedrock"
         changed={ch('rock')}
+        tip="The usual rock is the seed's, among its biome's rocks those its crust can make: granite and slate only where moving plates and water made them, limestone only where seas stood, sandstone only with air; basalt anywhere."
         value={env.rock ?? ''}
         options={[['', `Usual (${ROCK_LABELS[rockOf({ ...env, rock: undefined }, seed)]})`], ...ROCKS.map((r) => [r, ROCK_LABELS[r]] as const)] as const}
         onChange={(rock) => setEnv({ rock: rock || undefined })}

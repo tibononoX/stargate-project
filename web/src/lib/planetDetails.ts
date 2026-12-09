@@ -4,6 +4,8 @@
 // underground), the world itself and whether people can live there, the air, the star system, the gate.
 // Pure, so it is tested.
 import {
+  REGIME_WORDS,
+  spinWords,
   BIOME_LABELS,
   EARTH_ENVIRONMENT,
   EARTH_YEAR,
@@ -230,7 +232,7 @@ function overview(planet: Planet, env: Environment, now: number, system: StarSys
       : []),
     { label: 'Bedrock', value: ROCK_LABELS[rockOf(env, planet.seed)] },
     { label: 'Mean temperature', value: `${temperature} °C` },
-    { label: 'Warmth at the gate', value: `${Math.round(gateTemperature(env))} °C (its latitude${env.day.locked !== undefined ? ', its place towards the sun' : ''})` },
+    { label: 'Warmth at the gate', value: `${Math.round(gateTemperature(env, yearOf(env, planet.seed).tilt))} °C (its latitude and its axis's tilt${env.day.locked !== undefined ? ', its place towards the sun' : ''})` },
   ];
   const clock = skyClock(env, planet.seed, now);
   overview.push(
@@ -280,7 +282,8 @@ function worldSections(env: Environment, system: StarSystem, planet: Planet): De
     rows: [
       { label: 'Size', value: `× ${body.radius.toFixed(2)} Earth (${body.radiusKm.toLocaleString('en')} km in radius)` },
       { label: 'Gravity', value: `${body.gravity.toFixed(2)} g` },
-      { label: 'Core', value: `${body.core === 'molten' ? 'Molten' : 'Frozen'}${body.tectonics ? ', its crust in moving plates' : ''}` },
+      { label: 'Spin', value: `Turns ${spinWords(body.dayHours, body.retrograde)} (the gate's day is the game's own clock)` },
+      { label: 'Core', value: `${body.core === 'molten' ? 'Molten' : 'Frozen'}, ${REGIME_WORDS[body.regime]}` },
       { label: 'Magnetic field', value: body.magnetic >= 0.05 ? `× ${body.magnetic.toFixed(2)} Earth's` : 'None to speak of' },
       {
         label: 'Aurorae',

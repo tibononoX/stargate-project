@@ -297,7 +297,7 @@ export function describePlanet(planet: Planet, now: number): string[] {
     place.push(`Its gate stands in ${LAND[env.biome as keyof typeof LAND]}.`);
     if (!isSeasonal(env.biome) && LOOK[variant]) place.push(LOOK[variant]!);
   }
-  const warmth = Math.round(gateTemperature(env));
+  const warmth = Math.round(gateTemperature(env, system.orbit.tilt));
   if (env.biome !== 'undersea') place.push(`It is ${warmthWord(warmth)} there: about ${warmth} °C on average.`);
   const problems = gateSurvival(env, system);
   const above = problems.filter((p) => p !== 'underwater' && p !== 'gravity').map((p) => SURVIVAL_MESSAGES[p]);

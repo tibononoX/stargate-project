@@ -176,7 +176,7 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       `orbit.starlight`, `orbit.tides`; with two suns about, every planet keeps to an orbit that lasts,
                       Holman and Wiegert's limits: `aroundBoth`, `aroundOne`, `STABLE_MARGIN`, test/orbits.test.ts), the body (radius by seed held to its air by Jeans escape or set by hand
                       `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
-                      scale height, habitability, life), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
+                      scale height, habitability, life, its crust's `regime` and its real spin `dayHours`), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
                       winds (`starWinds`: activity over distance squared; the oval pushed in by them together), its
                       activity and cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
                       planet's warmth, its vapour by its warmest part and never chasing its own cooling (`dampest`), a seed's own
@@ -186,6 +186,12 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       stands, its stars' radiation and what shields it, `starDangers`, nothing from a magnetar; the owner's rules, 2026-12-07: a world
                       that needs a suit says so everywhere it is described (web lib/survivalWords.ts, planetStory.ts), and each danger is judged by what
                       really kills and what can stop it);
+                      geology.ts (what shapes a world's surface, docs/TERRAIN_RULES.md, the owner's request, 2026-12-09: its inner heat
+                      (`innerHeat`, a giant's tides `tidalFlux`: Io's, `IO_TIDES`, only on a volcanic hell), how its crust moves (`regimeOf`:
+                      plates only with water, a lid, Venus's, Io's, ice, dead), which rocks it can have (`rockPossible`: no water no granite;
+                      environment.ts `rockOf` keeps to them), how high its ranges stand (`peakHeight`: 1 over g), how fast its air cools
+                      with height (`lapseRate`), its real spin apart from the game's day (`spinOf`), its water and sea (`waterLayer`,
+                      `seaShare`), young or worn ranges (`youngRanges`), and the whole globe's inputs (`globeLand`); streams 2000 and up);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
                       moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
                       solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);

@@ -7,6 +7,7 @@
 // grown until it can hold that air; the rest follows. Pure: the same for every player.
 import { tidalHeat, yearOf } from './calendar.js';
 import { meanMolarMass, normalizedGases, seededRandom, surfaceTemperature, variantOf, ALIEN_BIOMES, type Environment } from './environment.js';
+import { regimeOf, spinOf, type Regime } from './geology.js';
 import { planetGiant, type GasGiant } from './giant.js';
 import { SOLAR_SYSTEM } from './solar.js';
 import { chosenStars, detached, mainStar, seededStars, type Star, type StarLayout, type Stars } from './stars.js';
@@ -22,8 +23,9 @@ export type Orbit = {
    */
   starlight: number;
   tides: number;
-  /** The game's year (calendar.ts): the clock the seasons run on, real hours. */
+  /** The game's year (calendar.ts): the clock the seasons run on, real hours; its axis's tilt, degrees. */
   yearHours: number;
+  tilt: number;
   /** Tidally locked to its star (`tidalLock`): its sun stands still in the gate's sky. */
   locked: boolean;
 };
@@ -40,9 +42,14 @@ export type PlanetBody = {
   /** Its iron's share of its mass. */
   iron: number;
   core: 'molten' | 'solid';
+  /** How its crust moves (geology.ts, docs/TERRAIN_RULES.md 2.3); `tectonics`: in plates. */
+  regime: Regime;
   /** Its magnetic field at the surface, Earth's = 1. */
   magnetic: number;
   tectonics: boolean;
+  /** Its real spin (geology.ts `spinOf`), apart from the game's day: one turn, hours, and whether backwards. */
+  dayHours: number;
+  retrograde: boolean;
   /** How fast its air thins with height, km per e-fold (Earth's about 8.5). */
   scaleHeight: number;
   /** 0 to 1: liquid water, enough air, a shield from its star's wind, a gravity life can stand. */
@@ -224,7 +231,7 @@ export function starWinds(system: Pick<StarSystem, 'stars' | 'layout' | 'separat
   return winds.sort((a, b) => b.wind - a.wind);
 }
 
-function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null, windSum = star.activity / (distance * distance)): PlanetBody {
+function bodyOf(env: Environment, seed: number, star: Star, distance: number, giant: GasGiant | null, windSum = star.activity / (distance * distance), orbit?: Pick<Orbit, 'locked' | 'periodDays'>): PlanetBody {
   const air = env.atmosphere;
   const p = air.pressure;
   const { random, iron, radius, density, mass } = bodySize(env, seed, giant !== null);
@@ -255,6 +262,8 @@ function bodyOf(env: Environment, seed: number, star: Star, distance: number, gi
   const shield = clamp(magnetic / 0.3 + p / 5, 0, 1);
   const bearable = gravity > 0.15 && gravity < 3 ? 1 - Math.abs(Math.log(gravity)) / 2 : 0;
   const habitability = Number(clamp(water * thick * (0.4 + 0.6 * shield) * bearable, 0, 1).toFixed(3));
+  const regime = regimeOf(env, { mass, radius, gravity, core: molten ? 'molten' : 'solid' }, star.age, heat);
+  const turning = spinOf(seed, orbit?.locked ?? env.day.locked !== undefined, orbit?.periodDays ?? 365, giant?.orbit ?? null);
   const LIVING = ['forest', 'jungle', 'plains', 'beach', 'swamp', 'savanna', 'taiga', 'tundra', 'mediterranean', 'heath', 'geothermal', 'undersea'];
   // (A cavern's life is what its cave holds: its luminous fungi, else microbes on its walls where there is water; an
   // ice cave's, microbes in its ice.)
@@ -271,8 +280,11 @@ function bodyOf(env: Environment, seed: number, star: Star, distance: number, gi
     escape: Number(escape.toFixed(2)),
     iron: Number(iron.toFixed(3)),
     core: molten ? 'molten' : 'solid',
+    regime,
     magnetic: Number(magnetic.toFixed(3)),
-    tectonics: molten && (mass > 0.4 || heat > 0.3 || env.biome === 'volcanic'),
+    tectonics: regime === 'plates',
+    dayHours: turning.hours,
+    retrograde: turning.retrograde,
     scaleHeight: Number(scaleHeight.toFixed(2)),
     habitability,
     life,
@@ -382,12 +394,13 @@ export function starSystem(env: Environment, seed: number): StarSystem {
     starlight: Number(starlight.toPrecision(3)),
     tides: starlight < warmth * 0.995 ? Number((1 - starlight / warmth).toFixed(3)) : 0,
     yearHours: yearOf(env, seed).hours,
+    tilt: yearOf(env, seed).tilt,
     locked: env.day.locked !== undefined,
   };
   const layout = own ? sky.layout : 'single';
   // Its oval pushed in by every star's wind together.
   const windSum = starWinds({ stars, layout, separation, star, orbit: { distance } }).reduce((sum, w) => sum + w.wind, 0);
-  const planet = bodyOf(env, seed, star, distance, giant, windSum);
+  const planet = bodyOf(env, seed, star, distance, giant, windSum, orbit);
   // How near the star its planets may be (outside its body, or a close pair's orbit), how far (a wide companion's pull).
   const inner = Math.max(0.01 * Math.sqrt(mass), 3 * 0.00465 * Math.max(...stars.slice(0, lit).map((s) => s.radius)), lit > 1 ? STABLE_MARGIN * aroundBoth(stars[1]!.mass / mass) * separation : 0);
   // (A triple's far one: wherever it leaves them room, sky.ts `systemMotion`.)
