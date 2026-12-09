@@ -44,6 +44,11 @@ export class CameraHand {
     window.addEventListener('blur', this.letGo);
   }
 
+  /** Flying, as it opens. */
+  fly() {
+    this.free = true;
+  }
+
   private next = () => {
     this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!;
   };

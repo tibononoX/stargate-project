@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&fly=400000&tilt=60 (the free camera, m up, degrees down; &moon=0: before its first moon): as it opens.
 import type { WeatherKind } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../../app.css';
@@ -30,7 +30,8 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { Dialler } from '../dialler.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { COLORS, ENV, GATE, SEED, skyAt } from './world.ts';
+import { COLORS, ENV, GATE, SEED, globeAt, skyAt } from './world.ts';
+import { LOOKS, MADE, RADIUS, flatAt, flown, flyerAt, frameAt, globeHeight, homeAt, outOf, spaceAt, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -136,12 +137,27 @@ function doing(m: Mover, w: Walker | null, dashes: boolean): string {
   const runs = w?.recorded && motionNow(w.manner.motion)?.runs[Math.floor(w.recorded.at)];
   return runs || fast > 3 ? (dashes && fast > 4 ? 'sprinting' : 'jogging') : 'walking';
 }
+const groundUnder = (x: number, z: number) => (homeAt(Math.hypot(x, z)) >= 1 ? heightAt(x, z) : globeHeight(x, z));
+/** As the sky has it: right, up, ahead. */
+const ahead = ([x, y, z]: V3): V3 => [x, y, -z];
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
 const round360 = (d: number) => ((d % 360) + 360) % 360;
 /** The box of figures is written this often, ms. */
 const FIGURES = 100;
 /** How wide the view is, degrees. */
 const WIDE = saved({ wide: 35 }, kept);
+/** The free camera's speed, m/s: the slowest and the fastest it is set to; near the ground (or a moon's) it goes no faster than this, higher up so much of its height a second: it never falls on it. */
+const FLIES = [2, 100_000_000] as const;
+const NEAR_GROUND = 5000;
+const OF_HEIGHT = 1.3;
+/** Light's own. */
+const LIGHT = 299_792_458;
+/** As far as it goes, m; as low as it goes far from the gate, where no land is made yet but its shape. */
+const OUT = 2_000_000_000;
+const LOW_AFAR = 400;
+/** The sky is worked out again for where it has flown to, each time it has gone so far round the planet (radians), more the higher it is. */
+const ANEW = 0.0025;
+const told_ = (m: number) => (m < 10_000 ? `${Math.round(m).toLocaleString('en')} m` : `${Math.round(m / 1000).toLocaleString('en')} km`);
 /** A notch of the wheel, m/s. */
 const NOTCH = 0.35;
 
@@ -187,8 +203,9 @@ export function CameraTrial() {
   const gateNow = { moves, motion, keys, dome: domeOf(gate), phase: gate?.phase ?? 'idle', dialler };
   const time = useMemo(() => timeAt(ENV, hour, 0), [hour]);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, animation, gateNow });
-  latest.current = { settings, room, sky, wide, animation, gateNow };
+  const globe = useMemo(() => globeAt(time, weather), [time, weather]);
+  const latest = useRef({ settings, room, sky, wide, animation, gateNow, globe, time, weather });
+  latest.current = { settings, room, sky, wide, animation, gateNow, globe, time, weather };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -215,6 +232,11 @@ export function CameraTrial() {
     let w: Walker | null = null;
     let rig: Rig = rigAt({ x: x0, y: m.y, z: z0 }, (number('turn', 0) * Math.PI) / 180);
     let free: ReturnType<typeof eyeFor> | null = null;
+    let flyer: Flyer | null = null;
+    /** The sky where it has flown to. */
+    let there: { up: V3; of: typeof sky; sky: typeof sky } | null = null;
+    const fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
+    if (fly) height.fly();
     /** How fast the keyboard makes him go, the wheel's; at first as fast as he may. */
     let stride = Infinity;
     /** On the spot: he goes over flat ground elsewhere, as he is steered or straight on at the slider's speed, and is drawn where he stands. */
@@ -227,6 +249,8 @@ export function CameraTrial() {
     /** When each beat of the last second was. */
     let beats: number[] = [];
     let last = 0;
+    /** How fast the free camera may go now, m/s. */
+    let flies = 0;
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
     let passes: { for: number; out: boolean; lost: boolean } | null = null;
@@ -237,7 +261,8 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky, wide, animation, gateNow: g } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, animation, gateNow: g, globe, time, weather } = latest.current;
+      let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -277,8 +302,24 @@ export function CameraTrial() {
         const k = speed / MOVES[pace] / tilt;
         way = { ...way, x: way.x * k, z: way.z * k, pace };
       }
-      if (ask.free && !free) free = { ...eyeFor(rig, s, heightAt) };
-      if (ask.here && free) {
+      if (ask.free && !free) {
+        free = { ...eyeFor(rig, s, heightAt) };
+        if (fly && !flyer) free = { ...free, ...fly };
+        flyer = flyerAt(free);
+        // (?moon=2: before the third of its moons, as near as four of its radii.)
+        const moon = asked.has('moon') && !there ? latest.current.globe.moons[number('moon', 0)] : null;
+        if (moon) {
+          const far = Math.hypot(...moon.at);
+          const at = moon.at.map((c) => c * (1 - (4 * moon.radius) / far)) as unknown as V3;
+          const from = [at[0], at[1] + RADIUS, at[2]] as const;
+          const up = from.map((c) => c / Math.hypot(...from)) as unknown as V3;
+          const look = outOf(frameAt(up), moon.at.map((c, i) => (c - at[i]!) / (4 * moon.radius)) as unknown as V3);
+          flyer = { up, y: Math.hypot(...from) - RADIUS, pitch: -Math.asin(look[1]), yaw: Math.atan2(-look[0], -look[2]) };
+          free = { ...free, ...flatAt(up), y: flyer.y, yaw: flyer.yaw, pitch: flyer.pitch };
+        }
+      }
+      // (Where there is land to stand on.)
+      if (ask.here && free && Math.hypot(free.x, free.z) < MADE) {
         m = start(free.x, free.z);
         w = null;
         rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM }, free.yaw, s);
@@ -367,21 +408,37 @@ export function CameraTrial() {
       if (free) {
         // The free camera: it goes where it looks, the wheel its speed, sprinting five times as fast.
         if (ask.wheel) {
-          paceNow.current = Math.min(5000, Math.max(2, paceNow.current * 1.18 ** -ask.wheel));
+          paceNow.current = Math.min(FLIES[1], Math.max(FLIES[0], paceNow.current * (paceNow.current > 2000 ? 1.35 : 1.18) ** -ask.wheel));
           setPace(Math.round(paceNow.current));
         }
         const yaw = free.yaw + ((ask.turn * s.turn * Math.PI) / 180) * dt - ask.drag.x * 0.004 * s.mouse;
-        const pitch = Math.min(1.54, Math.max(-1.2, free.pitch + (ask.drag.y * 0.004 * s.mouse - ask.way * 1.4 * dt) * (s.invert ? -1 : 1)));
-        const go = paceNow.current * (way.pace === 'sprint' ? 5 : way.pace === 'walk' ? 0.3 : 1) * dt;
+        const pitch = Math.min(LOOKS, Math.max(-LOOKS, free.pitch + (ask.drag.y * 0.004 * s.mouse - ask.way * 1.4 * dt) * (s.invert ? -1 : 1)));
+        // (Round the planet, or straight out into space.)
+        const from = flyer!.up.map((c, i) => c * (RADIUS + flyer!.y) - (i === 1 ? RADIUS : 0)) as unknown as V3;
+        const near = Math.min(free.y - groundUnder(free.x, free.z), ...globe.moons.map((m) => Math.hypot(...m.at.map((c, i) => c - from[i]!)) - m.radius));
+        const top = Math.min(LIGHT, Math.max(NEAR_GROUND, OF_HEIGHT * near));
+        flies = Math.min(top, paceNow.current * (way.pace === 'sprint' ? 5 : way.pace === 'walk' ? 0.3 : 1));
+        const go = flies * dt;
         const rise = (way.jump ? 1 : 0) - (way.crouch ? 1 : 0) + way.z * Math.sin(pitch);
-        const [x, z] = [free.x + (way.x * Math.cos(yaw) + way.z * Math.cos(pitch) * Math.sin(yaw)) * go, free.z + (way.z * Math.cos(pitch) * Math.cos(yaw) - way.x * Math.sin(yaw)) * go];
-        free = { x, z, yaw, pitch, level: 0.5, y: Math.max(heightAt(x, z) + 1.2, Math.min(12_000, free.y + rise * go)) };
+        flyer = flown({ ...flyer!, yaw, pitch }, [(way.x * Math.cos(yaw) + way.z * Math.cos(pitch) * Math.sin(yaw)) * go, rise * go, (way.z * Math.cos(pitch) * Math.cos(yaw) - way.x * Math.sin(yaw)) * go]);
+        const { x, z } = flatAt(flyer.up);
+        const least = groundUnder(x, z) + 1.2 + LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z));
+        flyer.y = Math.max(least, Math.min(OUT, flyer.y));
+        free = { x, z, yaw: flyer.yaw, pitch: flyer.pitch, level: 0.5, y: flyer.y };
+      }
+      // Elsewhere on the planet it is another hour: the sun is higher there, or it is night.
+      if (free && flyer && Math.hypot(free.x, free.z) > 5000) {
+        if (there?.of !== home_ || (flyer.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - flyer!.up[i]!)) > ANEW * Math.max(1, (flyer.y - groundUnder(free.x, free.z)) / 5000))) there = { up: flyer.up, of: home_, sky: skyAt(time, weather, { up: flyer.up, was: home_ }) };
+        sky = { ...there.sky, sun: ahead(outOf(frameAt(flyer.up), globe.sun)) };
       }
       const eye = free ?? eyeFor(rig, s, heightAt, ask.back);
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
-      const round = free ? { x: free.x, y: heightAt(free.x, free.z), z: free.z } : who;
+      const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
+      const high = free ? free.y - round.y : 0;
       const focal = Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((wide + (free ? 0 : widened(rig, s))) * Math.PI) / 360);
       r.draw({
+        // (Away from the gate's country the land and its air are the planet's own even near the ground.)
+        aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : null,
         width: size.w,
         height: size.h,
         dpr: Math.min(2, window.devicePixelRatio || 1),
@@ -406,7 +463,7 @@ export function CameraTrial() {
         colors: COLORS,
       });
       if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
-      if (where.current) where.current.textContent = `${Math.round(Math.hypot(round.x, round.z)).toLocaleString('en')} m from the gate, ${free ? `flying at ${Math.round(paceNow.current)} m/s, ${Math.round(free.y - round.y)} m up` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
+      if (where.current) where.current.textContent = `${told_(Math.hypot(round.x, round.z))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
       if (figures.current && now - told.at >= FIGURES) {
@@ -427,7 +484,8 @@ export function CameraTrial() {
           ['Heading', `${round360(180 - degrees(m.facing))}°`],
           ['Slope', `${degrees(Math.atan(heightAt(who.x + fx, who.z + fz) - heightAt(who.x - fx, who.z - fz)))}°`],
           ['Place', `${n(who.x)}, ${n(who.z)}, ${n(who.y)} m high`],
-          ['From the gate', `${n(Math.hypot(who.x, who.z))} m`],
+          ['From the gate', free ? told_(Math.hypot(round.x, round.z)) : `${n(Math.hypot(who.x, who.z))} m`],
+          ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`]] as [string, string][]) : []),
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
@@ -468,7 +526,8 @@ export function CameraTrial() {
             <Section id="camera:How to play" title="How to play" className="camera-trial-group" closed>
             <p>ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go.</p>
             <p>Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</p>
-            <p>G, or Y: fly. It goes where you look; the wheel sets its speed, Shift is five times as fast, Space and C go up and down. Enter puts you there.</p>
+            <p>G, or Y: fly. It goes where you look; the wheel sets its speed, Shift is five times as fast, Space and C go up and down. Enter puts you there, near the gate’s country.</p>
+            <p>Fly up and out into space: the planet is as big as it really is, its moons too. The higher you are, the faster you may go; coming back down, you slow by yourself.</p>
             <p>At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</p>
             </Section>
             <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
@@ -510,7 +569,7 @@ export function CameraTrial() {
             </label>
             <label>
               <span>
-                Flying speed <output>{`${pace} m/s`}</output>
+                Flying speed, at most <output>{`${told_(pace)}/s`}</output>
               </span>
               <input
                 type="range"
@@ -518,10 +577,10 @@ export function CameraTrial() {
                 min={0}
                 max={100}
                 step={1}
-                value={(100 * Math.log(pace / 2)) / Math.log(2500)}
-                style={rangeFill(Math.log(pace / 2), 0, Math.log(2500))}
+                value={(100 * Math.log(pace / FLIES[0])) / Math.log(FLIES[1] / FLIES[0])}
+                style={rangeFill(Math.log(pace / FLIES[0]), 0, Math.log(FLIES[1] / FLIES[0]))}
                 onChange={(e) => {
-                  paceNow.current = 2 * 2500 ** (e.target.valueAsNumber / 100);
+                  paceNow.current = FLIES[0] * (FLIES[1] / FLIES[0]) ** (e.target.valueAsNumber / 100);
                   setPace(Math.round(paceNow.current));
                 }}
               />

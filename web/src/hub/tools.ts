@@ -20,7 +20,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'The game',
     tools: [
       { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
-      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'A forest world to walk all round, its gate to dial: a trial, alone for now.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
+      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'A forest world to walk all round, its gate to dial, the whole planet to fly over and out into space: a trial, alone for now.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
       { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
     ],
   },

@@ -2,6 +2,7 @@
 // a little at a time as one walks. In metres. Pure.
 import { seededRandom } from '@stargate/shared';
 import type { Plane } from './cull.ts';
+import { SEA, carried, flatAt, frameAt, globeHeight, homeAt, horizonAt, wayTo, type V3 } from './globe.ts';
 import { farHeight, heightAt, noise, wood } from './land.ts';
 
 export const FROM = 7;
@@ -10,8 +11,21 @@ export const ROUND = 640;
 export const RINGS = 210;
 /** Under the near land where they overlap, m. */
 const UNDER = 2.2;
-export const ringAt = (i: number) => FROM * (TO / FROM) ** (i / (RINGS - 1));
+/** A corner: where it is from the mesh's middle (its height over the gate's ground), its way up, its place on the flat land (globe.ts). */
+export const FAR_CORNER = 8;
+/** Where the mesh begins and ends, m: from high up it is coarser in its middle and goes on to the horizon. */
+export type Span = readonly [from: number, to: number];
+const MOST = 800_000;
+/** From so high over the ground; nearly the one there is (`was`): that one. */
+export function spanFor(high: number, was: Span = [FROM, TO]): Span {
+  const span: Span = [Math.max(FROM, 0.05 * high), Math.min(MOST, Math.max(TO, 1.2 * horizonAt(high)))];
+  if (span[0] === FROM && span[1] === TO) return span;
+  return span.every((v, i) => v / was[i]! < 1.3 && was[i]! / v < 1.3) ? was : span;
+}
+export const ringAt = (i: number, [from, to]: Span = [FROM, TO]) => from * (to / from) ** (i / (RINGS - 1));
 
+/** So far from the gate (m) the flat land is as the planet has it, to a few metres. */
+const STRETCHED = 250_000;
 /** Its first rings, all under the near land (which goes 240 m at least) once that is there. */
 export const HIDDEN = Math.floor((Math.log(150 / FROM) / Math.log(TO / FROM)) * (RINGS - 1));
 /** Drawn slice by slice, as one looks round. */
@@ -30,37 +44,54 @@ export function farTriangles(): Uint32Array {
   return out;
 }
 /** Whether a slice of the mesh made round (x0, z0) may show: not all of it past one of the eye's sides. */
-export function sectorSees(s: number, x0: number, z0: number, planes: readonly Plane[]): boolean {
+export function sectorSees(s: number, x0: number, z0: number, planes: readonly Plane[], to = TO): boolean {
   const ends = [s - 0.1, s + 1.1].map((k) => (k / SECTORS) * 2 * Math.PI);
-  const corners = [[x0, z0] as const, ...ends.map((e) => [x0 + 1.05 * TO * Math.cos(e), z0 + 1.05 * TO * Math.sin(e)] as const)];
-  return planes.every((p) => corners.some(([x, z]) => [-900, 3400].some((y) => p[0] * x + p[1] * y + p[2] * z + p[3] > 0)));
+  const corners = [[x0, z0] as const, ...ends.map((e) => [x0 + 1.05 * to * Math.cos(e), z0 + 1.05 * to * Math.sin(e)] as const)];
+  const low = -900 - (to > TO ? to * 0.12 : 0);
+  return planes.every((p) => corners.some(([x, z]) => [low, 3400].some((y) => p[0] * x + p[1] * y + p[2] * z + p[3] > 0)));
 }
 
 /** The mesh round (x0, z0), a ring at each step: places and ways up, done once `step` says so. */
 export class FarLand {
-  readonly corners = new Float32Array(RINGS * ROUND * 6);
+  readonly corners = new Float32Array(RINGS * ROUND * FAR_CORNER);
   private ring = 0;
   readonly x0: number;
   readonly z0: number;
+  readonly span: Span;
+  /** Far round the planet, the flat land is stretched: each corner is put where it really is. */
+  private frame: readonly V3[] | null;
+  private up: V3;
 
-  constructor(x0: number, z0: number) {
+  constructor(x0: number, z0: number, span: Span = [FROM, TO]) {
     this.x0 = x0;
     this.z0 = z0;
+    this.span = span;
+    this.up = wayTo(x0, z0);
+    this.frame = Math.hypot(x0, z0) + span[1] < STRETCHED ? null : frameAt(this.up);
+  }
+
+  /** The flat land's place so far from its middle. */
+  private flat(dx: number, dz: number): [number, number] {
+    if (!this.frame) return [this.x0 + dx, this.z0 + dz];
+    const { x, z } = flatAt(carried(wayTo(dx, dz), [0, 1, 0], this.up));
+    return [x, z];
   }
 
   step(rings: number): boolean {
     for (let n = 0; n < rings && this.ring < RINGS; n++, this.ring++) {
-      const r = ringAt(this.ring);
-      const height = r < 700 ? heightAt : farHeight;
+      const r = ringAt(this.ring, this.span);
+      const home = homeAt(Math.hypot(this.x0, this.z0) + r) >= 1;
+      const height = !home ? globeHeight : r < 700 ? heightAt : farHeight;
       for (let j = 0; j < ROUND; j++) {
         // (Each ring half a step round from the last: no spokes.)
         const a = ((j + (this.ring % 2) / 2) / ROUND) * 2 * Math.PI;
-        const [x, z] = [this.x0 + r * Math.cos(a), this.z0 + r * Math.sin(a)];
+        const [dx, dz] = [r * Math.cos(a), r * Math.sin(a)];
+        const [x, z] = this.flat(dx, dz);
         const e = Math.max(4, r * 0.006);
         const y = height(x, z);
         const [nx, nz] = [(y - height(x + e, z)) / e, (y - height(x, z + e)) / e];
         const long = Math.hypot(nx, 1, nz);
-        this.corners.set([x, y - (r < 320 ? UNDER : 0), z, nx / long, 1 / long, nz / long], (this.ring * ROUND + j) * 6);
+        this.corners.set([dx, y - (r < 320 && y > SEA ? UNDER : 0), dz, nx / long, 1 / long, nz / long, x, z], (this.ring * ROUND + j) * FAR_CORNER);
       }
     }
     return this.ring >= RINGS;

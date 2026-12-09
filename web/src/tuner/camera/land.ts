@@ -36,17 +36,20 @@ const ridge = (x: number, z: number, n: number) => 1 - Math.abs(2 * noise(x, z, 
 export function range(x: number, z: number): number {
   return smooth(0.34, 0.72, noise(x / 11000 + 3.3, z / 11000 + 8.1, 21)) * smooth(2300, 6800, Math.hypot(x, z - 4));
 }
-/** The far land: hills, then mountains, m. */
-export function farHeight(x: number, z: number): number {
+/** The far land: hills, then mountains, m; `most`: how mountainous the planet is there (globe.ts). */
+export function farHeight(x: number, z: number, most = 1): number {
   const off = Math.hypot(x, z - 4);
   // (The gate stands on a rise over the valley: one sees far from it.)
   const drop = -92 * smooth(22, 270, off);
   if (off < 180) return drop;
   const hills = drop + smooth(180, 2400, off) * (400 * (noise(x / 1900, z / 1900, 11) - 0.34) + 120 * (noise(x / 620, z / 620, 12) - 0.5) + 34 * (noise(x / 210, z / 210, 13) - 0.5));
-  const up = range(x, z);
+  const up = most * range(x, z);
   if (up === 0) return hills;
-  const r = ridge(x / 5200, z / 5200, 14);
-  const peaks = 0.55 * r * r + 0.27 * r * ridge(x / 2100, z / 2100, 15) + 0.13 * r * ridge(x / 860, z / 860, 16) + 0.05 * ridge(x / 340, z / 340, 17);
+  // (A massif, its crests branching over it: seen from above, they were thin walls in loops.)
+  const [a, b] = [x + 2600 * (noise(x / 3900, z / 3900, 18) - 0.5), z + 2600 * (noise(x / 3900, z / 3900, 19) - 0.5)];
+  const r = ridge(a / 5200, b / 5200, 14);
+  const s = ridge(a / 2100, b / 2100, 15);
+  const peaks = 0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridge(a / 860, b / 860, 16) + 0.06 * ridge(x / 340, z / 340, 17);
   return hills + up * 2500 * peaks;
 }
 

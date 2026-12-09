@@ -98,6 +98,22 @@ its bubbles drawn the nearest first, the calm surface not worked out under the d
 - **Its cost is measured at every phase** on the bench, against today's ground, on the owner's machine and a small screen; the limit is set with the owner at the sample. Built in a worker, so that
   arriving on a world never freezes the page.
 
+## The first planet, whole (the owner, 2026-12-09: "build me the 1st planet then, I want to be able to take the freecam out in space, and see realistic light, like we do on the 2d sky so far")
+
+The free camera's world is now its planet, 7,589 km in radius as its seed has it, flown over and out into space without a cut (G, then up; ?fly=400000&tilt=60, ?moon=1).
+- **One land**: the trial's flat land laid on the sphere, as far from the gate and the same way round (`globe.ts` `wayTo`, `flatAt`); the gate's country as it was out to some 200 km (trees,
+  grass), then the planet's own: continents and seas, the other side of the world under water, mountains where it is mountainous, climates by latitude, warmth and rain (forest, meadows, desert,
+  tundra, ice, sea ice). The same in the far land's mesh and in the sky's shader beyond it (`globeGlsl.ts`): seen from the ground or from orbit, the same mountains.
+- **Its air**: the 2D sky's own optics (lib/atmosphere.ts `optics`) spread over its height by its scale height (7.4 km), the light that crosses it worked out step by step, the sun's left at each height
+  in a table; its blue limb, its sunsets from above, the planet's shadow at night; the light on the ground by the sun's height as the 2D scene has it near the ground, as it is out in space.
+- **Its sky**: elsewhere on the planet it is another hour, the sky and the light worked out again as one flies; the sun and the moons as big as the 2D sky has them near the ground, shrinking to their
+  real size as one rises; its three moons where they are, lit by the sun, cratered, as near as one likes.
+- **Its cost** on the owner's card at 1920 x 1080: on the ground as before; 2.2 ms at 3 km, 4.3 at 40 km, 3.4 at 600 km, 1.2 from far out (each pixel stops being worked out once its finer
+  sizes can no longer change it).
+- **Not yet**: land made piece by piece far from the gate (one flies over its shape and colours only, not under 400 m), its clouds in 3D (seen from below they are still the 2D sky's, from above a
+  layer of their own), cities, rivers, the neighbour planets and the other stars of its system, the gas giant some worlds have. The mountains near the gate were made broader from above (a massif
+  under their crests).
+
 ## What the 3D world is to become (the owner, 2026-12-09: "we'll come to that"; nothing started)
 
 - **Biomes far richer** than today's, in 3D.

@@ -1,0 +1,267 @@
+// The planet as the shaders have it (globe.ts has the same land): its seas, its climates and mountains at a place, what the light of its hour is there, its clouds from above,
+// its air from anywhere to anywhere. Used by the far land (glTrial.ts) and by the sky's shader, which draws all of it that is beyond (glSky360.ts): one look, one land.
+// Everything in radii of the planet but where it says m. Each noise goes to its mean as it gets smaller than a pixel: nothing shimmers. After TURF_GLSL (`same`).
+import { TABLE } from './air.ts';
+import { AXIS, COASTS, HOME, RADIUS, SEA } from './globe.ts';
+
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+/** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
+export const DAY = { wide: 128, low: -20, high: 90 } as const;
+
+export const GLOBE_GLSL = `
+// How much of the planet's own drawing is seen; how high the eye is; its exposure; how much as from space.
+uniform vec4 u_globe;
+// The land's right, up and back under the eye, as the planet has them; the sun there.
+uniform mat3 u_frame;
+uniform vec3 u_sunAt;
+// How fast the air and the dust thin out, where it ends; how much its clouds show from above.
+uniform vec4 u_airs;
+uniform vec3 u_gasScatters;
+uniform vec3 u_dustScatters;
+uniform vec3 u_gasTakes;
+uniform vec3 u_dustTakes;
+uniform vec3 u_star;
+// Its clouds: how much of the sky they cover, how far they have drifted.
+uniform vec2 u_cloudy;
+uniform sampler2D u_through;
+uniform sampler2D u_day;
+const float R_ = ${f(RADIUS)};
+float one3(ivec3 i, int n) {
+  uint h = (uint(i.x) * 374761393u) ^ (uint(i.y) * 668265263u) ^ (uint(i.z) * 2246822519u) ^ (uint(n) * 1274126177u);
+  h = (h ^ (h >> 13)) * 1103515245u;
+  return float(h ^ (h >> 16)) / 4294967296.0;
+}
+float same3(vec3 p, int n) {
+  ivec3 i = ivec3(floor(p));
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 a = vec4(one3(i, n), one3(i + ivec3(1, 0, 0), n), one3(i + ivec3(0, 1, 0), n), one3(i + ivec3(1, 1, 0), n));
+  vec4 b = vec4(one3(i + ivec3(0, 0, 1), n), one3(i + ivec3(1, 0, 1), n), one3(i + ivec3(0, 1, 1), n), one3(i + ivec3(1, 1, 1), n));
+  a = mix(a, b, f.z);
+  return mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y);
+}
+// Turned as little as takes the way a to the way b.
+vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
+// The flat land's place (m) the way d, and back.
+vec2 flatAt(vec3 d) { float r = length(d.xz); return r < 1e-7 ? vec2(0.0) : d.xz / r * atan(r, d.y) * R_; }
+vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) : vec3(p.x / r * sin(r / R_), cos(r / R_), p.y / r * sin(r / R_)); }
+// How much a noise of that size is smaller than a pixel.
+float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
+float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
+float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
+// px: a pixel there, m.
+float landAt(vec3 d, float px) {
+  float sum = 0.12 + 0.6 * exp(-(1.0 - d.y) * 90.0) - 1.2 * exp(-(1.0 + d.y) * 14.0);
+  float k = 1.7;
+  float a = 1.0;
+  for (int i = 0; i < ${COASTS}; i++) {
+    float gone = lost(px, R_ / k);
+    if (gone >= 1.0) break;
+    sum += a * (same3(d * k + vec3(11.3, 4.7, 7.9), 80 + i) - 0.5) * (1.0 - gone);
+    k *= 2.0;
+    a *= 0.57;
+    // (So far from a coast that the smaller sizes could never make one: nothing changes there.)
+    if (abs(sum) > 0.5 * a / 0.43 + 0.08) break;
+  }
+  return sum;
+}
+float mountainsAt(vec3 d) { return smoothstep(0.46, 0.62, 0.65 * same3(d * 7.0 + vec3(3.0, 5.0, 1.0), 95) + 0.35 * same3(d * 19.0 + vec3(3.0, 5.0, 1.0), 96)); }
+float homeAt(vec2 p) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, length(p)); }
+// land.ts farHeight, m; up: how mountainous it is there.
+float highAt(vec2 p, float up, float px) {
+  float off = length(p - vec2(0.0, 4.0));
+  float h = -92.0 * smoothstep(22.0, 270.0, off) + smoothstep(180.0, 2400.0, off) * (400.0 * (lod(p, 1900.0, 11, 3.0 * px) - 0.34) + 120.0 * (lod(p, 620.0, 12, 3.0 * px) - 0.5) + 34.0 * (lod(p, 210.0, 13, 3.0 * px) - 0.5));
+  up *= mix(smoothstep(0.34, 0.72, same(p / 11000.0 + vec2(3.3, 8.1), 21)), 0.45, lost(px, 11000.0)) * smoothstep(2300.0, 6800.0, off);
+  if (up <= 0.0) return h;
+  vec2 q = p + 2600.0 * (vec2(lod(p, 3900.0, 18, px), lod(p, 3900.0, 19, px)) - 0.5);
+  float r = ridged(q, 5200.0, 14, px);
+  float s = ridged(q, 2100.0, 15, px);
+  return h + up * 2500.0 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged(q, 860.0, 16, px) + 0.06 * ridged(p, 340.0, 17, px));
+}
+// How much of it the sun leaves so high up, at that height of it (its sine).
+vec3 sunThrough(float high, float sun) {
+  vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / u_airs.z, 0.0, 1.0)));
+  return textureLod(u_through, (at * vec2(${TABLE.sun - 1}.0, ${TABLE.high - 1}.0) + 0.5) / vec2(${TABLE.sun}.0, ${TABLE.high}.0), 0.0).rgb;
+}
+// The light on level ground at that height of the sun: as the 2D scene lights its land, for an eye used to it; from space, with no such eye.
+vec3 dayAt(float sun) {
+  float a = clamp((degrees(asin(clamp(sun, -1.0, 1.0))) - ${f(DAY.low)}) / ${f(DAY.high - DAY.low)}, 0.0, 1.0) * ${DAY.wide - 1}.0 + 0.5;
+  return mix(textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.25), 0.0).rgb, textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.75), 0.0).rgb, u_globe.w);
+}
+// What it is made of the way d, at the flat place p, so high (m), on ground facing n: its colour; a: how much of it is sea.
+vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, float up) {
+  float coast = max(landAt(d, px), home);
+  float sea = 1.0 - smoothstep(-0.002, 0.004 + 1.5 * px / R_, coast);
+  float lat = dot(d, vec3(${AXIS.map(f).join(', ')}));
+  float wet = 0.6 * same3(d * 4.3 + 2.0, 91) + 0.28 * same3(d * 11.0 + 5.0, 92) + 0.12 * same3(d * 37.0 + 9.0, 93);
+  float warm = mix(1.05 - 1.25 * lat * lat + 0.5 * (wet - 0.5) * (1.0 - home), 0.22, home);
+  // The gate's country: woods and meadows, as the far land has them. Elsewhere by warmth and rain: more woods where it is wet.
+  float broad = mix(noise(p / 420.0), 0.5, lost(px, 420.0)) * 0.6 + mix(noise(p / 150.0 + 9.0), 0.5, lost(px, 150.0)) * 0.4;
+  float country = 0.6 * lod(p, 26000.0, 97, px) + 0.4 * lod(p, 7300.0, 98, px);
+  float woods = smoothstep(-1.0, 1.0, (broad - mix(0.92 - wet * 0.8 + 0.5 * (country - 0.5), 0.4, home)) / (0.03 + 0.1 * lost(px, 420.0)));
+  float tops = mix(noise(p / 60.0 + 2.0), 0.5, lost(px, 60.0));
+  vec3 grass = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), u_grass, 0.5), u_grass * mix(vec3(1.12, 1.02, 0.8), vec3(0.8, 0.95, 0.8), smoothstep(0.3, 0.7, country)), 1.0 - home);
+  float hot = smoothstep(0.45, 0.8, warm);
+  float dry = (1.0 - home) * smoothstep(0.02, -0.1, wet - 0.36 - 0.2 * hot + 0.12 * (country - 0.5)) * smoothstep(0.3, 0.5, warm);
+  vec3 sand = mix(vec3(0.78, 0.64, 0.42), vec3(0.66, 0.42, 0.26), smoothstep(0.35, 0.7, country));
+  vec3 leaf = u_leaf * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops)) * mix(vec3(1.0), vec3(0.74, 0.95, 0.66), hot);
+  // (From high up the meadows are hardly paler than the woods.)
+  grass = mix(grass, leaf * 1.25, 0.45 * u_globe.x);
+  vec3 c = mix(mix(grass, leaf, woods * (1.0 - dry)), sand, dry);
+  // Cold: tundra, then ice.
+  c = mix(c, vec3(0.5, 0.47, 0.36), (1.0 - home) * smoothstep(0.16, 0.04, warm));
+  float rough = 260.0 * (mix(noise(p / 900.0), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(noise(p / 230.0 + 5.0), 0.5, lost(px, 230.0)) - 0.5);
+  float soft = 14.0 + 0.5 * px;
+  float bare = max(smoothstep(-soft, soft, high + rough - 760.0 - 1500.0 * hot), smoothstep(-0.02, 0.02, 0.74 - n.y + 0.00012 * (high - 300.0)));
+  c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
+  float ice = max(smoothstep(-soft, soft, high + 0.7 * rough - 1180.0 - 5200.0 * max(0.0, warm - 0.22) - 900.0 * max(0.0, 0.78 - n.y)), (1.0 - home) * smoothstep(0.02, -0.02, warm + 0.12 * (country - 0.5)));
+  c = mix(c, u_snow, ice);
+  // The sea: paler over its shallows, frozen at the poles.
+  vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-0.07, 0.0, coast));
+  float floes = smoothstep(-0.01, -0.05, warm + 0.14 * (wet - 0.5));
+  return vec4(mix(c, mix(water, u_snow, floes), sea), sea * (1.0 - floes));
+}
+// Its clouds the way d, 0 to 1 and more: drifting, in broad swirls, in bands by the latitude.
+float cloudAt(vec3 d, float px, int sizes) {
+  float lat = dot(d, vec3(${AXIS.map(f).join(', ')}));
+  vec3 q = d + 0.1 * (vec3(same3(d * 3.1 + u_cloudy.y, 101), same3(d * 3.1 + 7.0, 102), same3(d * 3.1 + 15.0 - u_cloudy.y, 103)) - 0.5);
+  q += 0.045 * (vec3(same3(q * 9.0, 121), same3(q * 9.0 + 7.0, 122), same3(q * 9.0 + 15.0, 123)) - 0.5);
+  float bands = 0.07 * cos(lat * 9.0) + 0.05 * smoothstep(0.75, 0.95, abs(lat));
+  float norm = 1.4706 * (1.0 - pow(0.66, float(sizes)));
+  // (Where it is a cloud's edge, before all is added up.)
+  float edge = (0.67 - 0.3 * u_cloudy.x - bands) * norm;
+  float sum = 0.0;
+  float k = 5.0;
+  float a = 0.5;
+  for (int i = 0; i < sizes; i++) {
+    float gone = lost(px, R_ / k);
+    float rest = a * (1.0 - pow(0.66, float(sizes - i))) / 0.34;
+    // (What is smaller than a pixel is its mean.)
+    if (gone >= 1.0) {
+      sum += 0.5 * rest;
+      break;
+    }
+    // (Clear sky, or the thick of a cloud, whatever the smaller sizes would add: no more of them.)
+    if (i >= 3 && (sum + rest < edge - 0.01 || sum > edge + 0.2 * norm)) {
+      sum += 0.5 * rest;
+      break;
+    }
+    sum += a * mix(same3(q * k + u_cloudy.y * (1.0 + 0.3 * float(i)), 104 + i), 0.5, gone);
+    q += 0.35 / k * (sum - 0.3);
+    k *= 2.3;
+    a *= 0.66;
+  }
+  // (As much whatever the sizes worked out.)
+  return (sum / norm - 0.67 + 0.3 * u_cloudy.x + bands) * 15.0;
+}
+// The ground or the sea the way d as it is lit: n as the land lies there, sun the sun as that has it; look: the way to the eye from there.
+vec3 litGround(vec3 d, vec2 p, float high, vec3 n, float px, float home, float up, vec3 sun, vec3 look) {
+  vec4 g = groundAt(d, p, high, n, px, home, up);
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
+  // (Level ground has the light as it is; a low sun brings out every slope.)
+  float share = mix(0.5, 0.82, u_globe.w) * smoothstep(-0.02, 0.08, sun.y);
+  vec3 day = dayAt(sun.y);
+  float shade = u_airs.w > 0.0 ? 1.0 - 0.6 * u_airs.w * smoothstep(0.0, 1.0, cloudAt(normalize(d + (u_sunAt - d * dot(u_sunAt, d)) * 0.0005 / max(0.25, sun.y)), max(px, 2500.0), 4)) : 1.0;
+  vec3 c = g.rgb * day * (1.0 - share + share * shade * clamp(max(0.0, dot(n, sun)) / max(0.22, sun.y), 0.0, 1.9));
+  // The sun in the sea.
+  if (g.a > 0.0 && sun.y > -0.02) {
+    float shine = max(0.0, dot(normalize(look + sun), vec3(0.0, 1.0, 0.0)));
+    c += g.a * shade * sunThrough(0.0, sun.y) * (0.5 * pow(shine, 90.0) + 0.5 * pow(shine, 900.0)) * smoothstep(-0.02, 0.1, sun.y);
+  }
+  return c;
+}
+// The clouds over the way d: their colour, how much they hide.
+vec4 litClouds(vec3 d, float px) {
+  float thick = cloudAt(d, px, 9);
+  if (thick <= 0.0) return vec4(0.0);
+  float sun = dot(d, u_sunAt);
+  // (Lit where they face the sun, the side away from it greyer.)
+  float ahead = cloudAt(normalize(d + (u_sunAt - d * sun) * max(0.0006, 1.5 * px / R_)), max(px, 1500.0), 5);
+  float faces = clamp(0.5 + 0.3 * (thick - ahead), 0.0, 1.0);
+  vec3 c = dayAt(sun) * mix(0.66, 1.0, mix(1.0, faces, 0.45 + 0.55 * smoothstep(0.9, 0.1, sun))) * vec3(0.96, 0.975, 1.0);
+  // (Crisp edges, thin there; whiter and thicker further in.)
+  return vec4(c * (0.9 + 0.1 * smoothstep(0.3, 2.2, thick)), 0.5 * smoothstep(0.0, 0.35, thick) + 0.46 * smoothstep(0.2, 2.4, thick));
+}
+// The air from o (its place, from the planet's middle) the way d, between t0 and t1: what it lets through, the light it sends to the eye as that sees it.
+void airAlong(vec3 o, vec3 d, float t0, float t1, int steps, out vec3 through, out vec3 shines) {
+  float c = dot(d, u_sunAt);
+  float gasPhase = 0.0596831 * (1.0 + c * c);
+  // (Its dust sends light on, blue the most: as the 2D sky's.)
+  vec3 g = vec3(0.62, 0.66, 0.7);
+  vec3 dustPhase = 0.0795775 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, vec3(1.5));
+  float bend = length(o) - 1.0 < u_airs.z ? 1.7 : 1.0;
+  vec2 deep = vec2(0.0);
+  vec3 sum = vec3(0.0);
+  float before = 0.0;
+  for (int i = 0; i < steps; i++) {
+    float to = pow((float(i) + 1.0) / float(steps), bend);
+    float dt = (to - before) * (t1 - t0);
+    vec3 at = o + d * (t0 + 0.5 * (before + to) * (t1 - t0));
+    before = to;
+    float r = length(at);
+    float high = max(0.0, r - 1.0);
+    vec2 air = exp(-high / u_airs.xy) * dt;
+    vec3 left = exp(-u_gasTakes * (deep.x + 0.5 * air.x) - u_dustTakes * (deep.y + 0.5 * air.y));
+    float sun = dot(at, u_sunAt) / r;
+    vec3 lit = sunThrough(high, sun);
+    // (What other air sends it, a little: it fills the day's sky, and the dusk's.)
+    vec3 round_ = 0.022 * smoothstep(-0.16, 0.25, sun) * vec3(0.7, 0.85, 1.0);
+    sum += left * (u_gasScatters * air.x * (gasPhase * lit + round_) + u_dustScatters * air.y * (dustPhase * lit + round_));
+    deep += air;
+  }
+  through = exp(-u_gasTakes * deep.x - u_dustTakes * deep.y);
+  // (The eye is used to the colour of the light: white stays nearly white under all that air, but where the sun is low.)
+  through = mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25);
+  shines = 1.0 - exp(-u_globe.z * u_star * sum);
+}
+vec3 throughAir(vec3 c, vec3 through, vec3 shines) { return 1.0 - (1.0 - min(c * through, vec3(1.0))) * (1.0 - shines); }
+// Where a way from the eye comes to a ball round the planet's middle (high: over the ground): the nearer and the farther; none: x > y.
+vec2 meets(vec3 up, vec3 d, float high) {
+  float r = 1.0 + u_globe.y;
+  float b = r * dot(up, d);
+  float c = (u_globe.y - high) * (r + 1.0 + high);
+  float s = b * b - c;
+  if (s < 0.0) return vec2(1.0, -1.0);
+  s = sqrt(s);
+  // (Never two near numbers taken from one another.)
+  float q = b > 0.0 ? -b - s : -b + s;
+  return b > 0.0 ? vec2(q, c / q) : vec2(c / q, q);
+}
+// All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
+vec3 globeOver(vec3 behind, vec3 d, float px) {
+  vec3 up = u_frame[1];
+  vec3 o = up * (1.0 + u_globe.y);
+  vec2 air = meets(up, d, u_airs.z);
+  if (air.x > air.y || air.y <= 0.0) return behind;
+  air.x = max(air.x, 0.0);
+  vec2 land = meets(up, d, ${f(-100 / RADIUS)});
+  bool hits = land.x <= land.y && land.x > 0.0;
+  vec3 c = behind;
+  if (hits) {
+    vec3 at = normalize(o + d * land.x);
+    float grazing = max(0.06, -dot(at, d));
+    float wide = px * land.x * R_ / sqrt(grazing);
+    vec2 p = flatAt(at);
+    float home = homeAt(p);
+    float high_ = home + (1.0 - home) * mountainsAt(at);
+    float e = max(70.0, wide);
+    float h = highAt(p, high_, wide);
+    // (Its slopes, while they are bigger than a pixel.)
+    vec3 n = vec3(0.0, 1.0, 0.0);
+    if (wide < 4000.0) n = normalize(vec3(h - highAt(p + vec2(e, 0.0), high_, wide), e / (1.0 + 0.6 * u_globe.w), h - highAt(p + vec2(0.0, e), high_, wide)));
+    c = litGround(at, p, h, n, wide, home, high_, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0)));
+  }
+  if (u_airs.w > 0.0) {
+    vec2 deck = meets(up, d, ${f(3200 / RADIUS)});
+    if (deck.x <= deck.y && deck.x > 0.0) {
+      vec3 at = normalize(o + d * deck.x);
+      vec4 clouds = litClouds(at, px * deck.x * R_ / sqrt(max(0.06, -dot(at, d))));
+      c = mix(c, clouds.rgb, clouds.a * u_airs.w);
+    }
+  }
+  vec3 through;
+  vec3 shines;
+  // (Down to the ground the air is even enough for fewer steps; along the limb, where it all changes, more.)
+  airAlong(o, d, air.x, hits ? land.x : air.y, hits ? 12 : 20, through, shines);
+  return throughAir(c, through, shines);
+}`;
