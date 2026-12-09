@@ -78,3 +78,17 @@ The details are in the plans beside this file and in the commits.
 - **That world's ground in 3D**: grass in the wind, flowers, ferns, firs, long shadows at sunset, lit as the 2D scene is.
 - **"Save as new defaults"** in every editor: no more pasting settings.
 - **Planned**: the ground of every world redone in 3D (`docs/GROUND_PLAN.md`).
+
+## Wednesday 9 December 2026: the kawoosh in 3D, after the show
+
+- **The kawoosh matched to the show's clips, from every side**: a steel blue cloud, pale on top, boiling all along. No two alike: each more or less spiky, up to the
+  owner's numbers.
+- **Deep water behind it**: churning foam, there from the moment the disc is white until it calms, in the 2D game too. The stretched "fabric" is gone.
+- **The event horizon is a real surface in 3D**: pulled out into the kawoosh, springing back, its ripples standing on it. Once calm, it is a little see-through from
+  behind, and its back kills whoever walks into it.
+- **One smooth movement**, out, to a stop and back in, on the owner's new timings.
+- **In its tool**: the 3D view, the deep water's moments on the sound's spectrum, five kawooshes side by side to tune the spikes.
+- **Kept for later**: the movie's whirlpool out of the back of the gate, made and switched off; a gate open to P3W-451's black hole, in the backlog.
+- **Problem**: the owner's graphics card froze during a test of the kawoosh, most likely because of it, and the PC had to be restarted. **Solved**: only the part of
+  it that shows is coloured now, and its tool draws nothing while a moment is held.
+- **Pushed** to the test site, with the 3D world and its gate.
