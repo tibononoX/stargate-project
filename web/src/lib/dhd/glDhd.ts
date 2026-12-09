@@ -211,6 +211,17 @@ void main() {
     float r = length(p);
     c *= 1.0 - 0.45 * (1.0 - past(r, 0.438));
     tone = past(lit, 0.7);
+    // Its edge behind, under the arms: the rim's foot going on, its small cuts with it.
+    float edge = dot(normalize(p), n.xz);
+    if (edge > 0.25 && v_at.y < 0.002) {
+      vec2 oval = p / vec2(${OVAL.rim.across.toFixed(3)}, p.y > 0.0 ? ${OVAL.rim.front.toFixed(3)} : ${OVAL.rim.back.toFixed(3)});
+      float round_ = atan(-oval.x, oval.y) * 22.0;
+      float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));
+      float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(round_));
+      c = mix(vec3(0.214, 0.195, 0.18) * grained, vec3(0.088, 0.082, 0.076), past(-v_at.y, 0.014) * (0.35 + 0.5 * cut * fine));
+      c = mix(c, vec3(0.088, 0.082, 0.076), 0.8 * line(v_at.y + 0.014, 0.0022));
+      tone = past(lit, 0.5);
+    }
   } else if (v_part == ${PART.rim}) {
     c = vec3(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.

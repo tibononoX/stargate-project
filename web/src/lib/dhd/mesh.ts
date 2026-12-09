@@ -26,7 +26,8 @@ export const ARM_END = 0.5;
 const RIM = [
   { across: 0.061, up: 0.061, y: -0.018 },
   { across: 0.047, up: 0.05, y: -0.008 },
-  { across: 0.019, up: 0.021, y: 0.1 },
+  // (In line with the rim's sides, seen from its side: the owner's request, 2026-12-09. Lower and further back by as much, they are where they were, seen from in front.)
+  { across: 0.019, up: 0.021, y: 0.032 },
 ] as const;
 const PLEATS = 32;
 
@@ -162,22 +163,26 @@ function rim(shell: Shell) {
   }
 }
 
+const sideOf = (turn: number) => Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
 /**
- * The dish's edge, so far round from the front (radians): in front inside the rim, thin; behind, where the rim lifts off it as the arms, as thick and as round as the rim
- * is there (the owner's request, 2026-12-09, after their photographs: one cast piece, not a thin plate). How deep it goes, m.
+ * The dish's edge, so far round from the front (radians): in front inside the rim, thin; behind, where the rim goes on over it as the arms, it is the rim's lower half, as
+ * thick and as round, its small cuts with it (the owner's request, 2026-12-09, after a picture of the show from the side: one thick, even ring). How deep it goes, m.
  */
-const edgeAt = (turn: number) => {
-  const side = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
-  return 0.05 + 0.034 * smooth((side - 1.15) / 0.75);
+const edgeAt = (turn: number) => 0.05 + 0.036 * smooth((sideOf(turn) - 1.15) / 0.75);
+/** How much further out than the dish's lip it is there, m: flush with the arm over it, which hides it from above. */
+const flushAt = (turn: number, lip: number) => {
+  const side = sideOf(turn);
+  const arm = rimAt(Math.min(side, Math.PI - ARM_END));
+  return Math.max(0, Math.hypot(arm.x, arm.z) + arm.across - 0.003 - lip) * smooth((side - 1.1) / 0.4) * (1 - smooth((side - Math.PI + ARM_END + 0.1) / 0.3));
 };
 const DISH_FOOT = 0.4;
 /** How far out (of the dish's width past the dial, 1 its lip), how high: a shallow hollow, the lip, a half round, under it. */
 const EDGE = 9;
-const dishProfile = (deep: number): (readonly [number, number])[] => [
+const dishProfile = (deep: number, flush: number): (readonly [number, number])[] => [
   [0, -0.004], [0.35, -0.006], [0.7, -0.002], [0.9, 0.003],
   ...Array.from({ length: EDGE }, (_, i) => {
     const a = (i / (EDGE - 1)) * Math.PI;
-    return [0.97 + 0.06 * Math.sin(a), -(deep + 0.001) / 2 + ((deep - 0.001) / 2) * Math.cos(a)] as const;
+    return [0.97 + (0.06 + flush) * Math.sin(a) ** 0.7, -(deep + 0.001) / 2 + ((deep - 0.001) / 2) * Math.cos(a)] as const;
   }),
 ];
 /** The dish: from under the dial out to its oval lip, then round its edge and under it. */
@@ -190,7 +195,7 @@ function dish(shell: Shell) {
     const far = Math.hypot(ox, oz);
     const way = [ox / far, oz / far] as const;
     const wide = far - foot;
-    const profile = dishProfile(edgeAt(turn));
+    const profile = dishProfile(edgeAt(turn), flushAt(turn, foot + 1.03 * wide) / wide);
     return profile.map(([t, y], j) => {
       const [p, n] = [profile[Math.max(0, j - 1)]!, profile[Math.min(profile.length - 1, j + 1)]!];
       const [run, rise] = [(n[0] - p[0]) * wide, n[1] - p[1]];
@@ -198,43 +203,6 @@ function dish(shell: Shell) {
     });
   });
   shell.sheet(rows, PART.dish);
-}
-
-/**
- * Where an arm leaves the dish: its round underside goes over into the dish's edge in a soft hollow, which closes to a notch as the arm lifts off (the owner's
- * photographs: there is no seam).
- */
-const WEB = { from: 1.0, to: 1.98, steps: 28, across: 7 } as const;
-function webs(shell: Shell) {
-  for (const side of [1, -1])
-    shell.sheet(
-      Array.from({ length: WEB.steps + 1 }, (_, i) => {
-        const k = i / WEB.steps;
-        const turn = side * (WEB.from + (WEB.to - WEB.from) * k);
-        const at = rimAt(turn);
-        const n = Math.hypot(at.x / OVAL.rim.across ** 2, at.z / (at.z > 0 ? OVAL.rim.front : OVAL.rim.back) ** 2);
-        const out = [at.x / OVAL.rim.across ** 2 / n, at.z / (at.z > 0 ? OVAL.rim.front : OVAL.rim.back) ** 2 / n] as const;
-        // From low on the arm's outer side (under it, where it lifts off), to the middle of the dish's edge (its lip there).
-        const a = -0.75 - 0.75 * smooth(k);
-        const top = [at.across * Math.cos(a) ** 0.8, at.y + at.up * -(Math.abs(Math.sin(a)) ** 0.8)] as const;
-        const [dx, dz] = onOval(OVAL.dish, turn);
-        const far = Math.hypot(dx, dz);
-        const lip = (far + 0.028 * (far - DISH_FOOT)) / far;
-        const foot = (dx * lip - at.x) * out[0] + (dz * lip - at.z) * out[1];
-        const low = [foot, -edgeAt(turn) * (0.8 - 0.75 * smooth(k))] as const;
-        // (Hollow: bent in towards both.)
-        const bend = [Math.min(top[0], low[0]), (top[1] + low[1]) / 2] as const;
-        const on = (t: number) => [0, 1].map((j) => (1 - t) ** 2 * top[j]! + 2 * t * (1 - t) * bend[j]! + t * t * low[j]!) as [number, number];
-        return Array.from({ length: WEB.across + 1 }, (_, j) => {
-          const t = j / WEB.across;
-          const [u, y] = on(t);
-          const [p, q] = [on(Math.max(0, t - 0.1)), on(Math.min(1, t + 0.1))];
-          const [du, dy] = [q[0] - p[0], q[1] - p[1]];
-          return { at: [at.x + out[0] * u, y, at.z + out[1] * u] as V3, out: unit([-dy * out[0], du - 1e-6, -dy * out[1]]) };
-        });
-      }),
-      PART.rim,
-    );
 }
 
 /** A key: its top a little inside its edge, the bevel down to the dial round it. */
@@ -357,7 +325,6 @@ export function dhdMesh(keys: readonly DhdKey[]): DhdMesh {
   shell.turned(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * (Math.PI / 2)) * HEAD.dome, base + Math.cos((i / 12) * (Math.PI / 2)) * rise] as const), PART.dome, true);
   const dial = [from, shell.triangles.length] as const;
   rim(shell);
-  webs(shell);
   pedestal(shell);
   const solid = shell.triangles.length;
   floor(shell);

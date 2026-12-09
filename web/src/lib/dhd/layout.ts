@@ -24,7 +24,7 @@ export const HEAD = {
  */
 export const OVAL = {
   dish: { across: 0.63, front: 0.48, back: 0.492 },
-  rim: { across: 0.656, front: 0.508, back: 0.452 },
+  rim: { across: 0.656, front: 0.508, back: 0.487 },
 } as const;
 
 /** A place on one of those ovals, `turn` radians clockwise from the front (a quarter turn is its side): x, z. */
