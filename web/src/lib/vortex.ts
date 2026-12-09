@@ -760,6 +760,16 @@ export const DEEP = { deepShows: 'white', deepBare: 'full', deepCalms: 'flat', d
 export const deepAt = (key: keyof typeof DEEP, p: Pick<VortexParams, keyof typeof DEEP>): number => WHEN[DEEP[key]] + 1000 * p[key];
 
 /**
+ * How much of its see-through back it has (3D only; the owner's rule, 2026-12-09: never while it is deep water): none as it opens, coming as that calms down, once the
+ * vortex is gone; gone again as it turns white, closing.
+ */
+export function clearAt(kind: Passage['kind'], ms: number, p: Pick<VortexParams, keyof typeof DEEP>, sea = false): number {
+  if (kind === 'closing') return 1 - smooth(along(ms, SHUTS.pale, SHUTS.white));
+  const from = Math.max(deepAt('deepCalms', p), lastOf(sea));
+  return smooth(along(ms, from, Math.max(from + 400, deepAt('deepCalm', p))));
+}
+
+/**
  * The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1: from the moment the disc is all white, under that
  * white, until it calms down once the vortex is back in; the radius of the vortex's base, of the disc's; the clock, s; `over`: how far the white over it has
  * broken up, from the ring to the middle, and how white its middle is again as the vortex goes back in.

@@ -163,7 +163,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
   { key: 'ringCount', group: 'Water', label: 'How many rings', min: 2, max: 25, step: 0.1, hint: 'from the middle to the rim' },
   { key: 'drift', group: 'Water', label: 'Drift', min: -3, max: 3, step: 0.05, hint: 'how fast the rings run outward (left: inward)' },
   { key: 'ripples', group: 'Water', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'how much its waves show between the glints' },
-  { key: 'seeThrough', group: 'Water', label: 'See-through from behind', min: 0, max: 0.9, step: 0.01, hint: 'in 3D, seen from behind the gate: left solid, right what is in front of the gate shows through it' },
+  { key: 'seeThrough', group: 'Water', label: 'See-through from behind', min: 0, max: 0.9, step: 0.01, hint: 'in 3D, open and calm, seen from behind the gate: left solid, right what is in front of the gate shows through it' },
   { key: 'speed', group: 'Water', label: 'Speed', min: 0, max: 12, step: 0.05, hint: 'how fast it all moves' },
   { key: 'waveStrength', group: 'Click ripples', label: 'Strength', min: 0, max: 3, step: 0.01, hint: 'how much a click ripples the surface (click the gate to try)' },
   { key: 'waveSpeed', group: 'Click ripples', label: 'Speed', min: 0.1, max: 2, step: 0.01, hint: 'how fast the ripple spreads (radii a second)' },

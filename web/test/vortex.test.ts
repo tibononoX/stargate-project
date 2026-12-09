@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearAt, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -279,6 +279,14 @@ describe('the vortex', () => {
     expect(far(WHEN.flat + 300, 0)).toBe(0);
     const all = moments(WHEN.calm).map((ms) => far(ms));
     for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.5);
+  });
+
+  it('is never see-through from behind while the vortex is out or it is deep water, nor all white as it closes', () => {
+    const p = { ...VORTEX_DEFAULTS, behindWater: 1 };
+    for (const ms of moments(WHEN.flat)) expect(clearAt('opening', ms, p), `${ms}`).toBe(0);
+    for (const ms of moments(WHEN.calm)) if (behindAt(ms, own.shape, HORIZON_RADIUS, p).water === 1) expect(clearAt('opening', ms, p), `${ms}`).toBe(0);
+    expect(clearAt('opening', Infinity, p)).toBe(1);
+    expect([clearAt('closing', 0, p), clearAt('closing', SHUTS.white, p)]).toEqual([1, 0]);
   });
 
   it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
