@@ -44,7 +44,7 @@ export const CENTRE = centreOf('buried', RAISED);
 /** Its keys, the planet's own symbol among them. */
 export const KEYS = dhdKeys(GLYPHS.filter((g: Glyph) => !g.exclusive));
 /** How big the event horizon's picture may be, px: as it is seen, twice over. */
-const SIZES = [256, 512, 1024, 1536] as const;
+const SIZES = [256, 384, 512, 768, 1024, 1280, 1536] as const;
 /** How much of their light blooms, as in the game (EventHorizon.tsx, glGate3d.ts, glDhd.ts). */
 const BLOOMS = { horizon: 0.3, chevrons: 0.8, dhd: 0.55 } as const;
 /** At most this many pixels of the kawoosh are drawn (lib/glVortex.ts). */
@@ -542,11 +542,13 @@ export class GateWorld {
 
   /** How see-through the event horizon is, seen from there: from behind only, coming as one walks round to its back. */
   from(eye: V3) {
+    this.eye = eye;
     const back = -eye[2] / Math.max(0.5, Math.hypot(eye[0], eye[1] - this.centre, eye[2]));
     const { now } = this;
     this.clear = now?.passage ? now.horizon.seeThrough * Math.min(1, Math.max(0, back * 5)) * clearAt(now.passage.kind, now.ms - now.passage.at, now.look, !!now.sea) : 0;
   }
   private clear = 0;
+  private eye: V3 = [0, 0, 0];
 
   /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px. */
   vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void) {
@@ -623,7 +625,7 @@ export class GateWorld {
     gl.uniform2f(made.u.u_over!, ...behind.over);
     gl.uniform3f(made.u.u_bent!, ...this.surface.bent);
     gl.uniform2f(made.u.u_behindClock!, behind.clock, shape.seed);
-    if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true);
+    if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true, this.eye);
     if (this.own && this.now!.sea) {
       const { bubbles } = this.programs;
       gl.useProgram(bubbles.p);

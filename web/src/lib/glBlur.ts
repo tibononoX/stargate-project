@@ -41,7 +41,10 @@ void main() {
   bool disc = u_disc.w > 0.0;
   vec2 way = disc ? 0.5 * q / max(r, 0.04) * (u_disc.x * smoothstep(0.0, 0.4, r) + u_disc.y * pow(max(0.0, 1.0 - r), u_disc.z) * smoothstep(0.0, 0.2, r)) : (v_at - u_grows.xy) * u_grows.z;
   vec4 sum = vec4(0.0);
-  for (int i = 0; i < ${TAPS} + u_zero; i++) {
+  // (Its outline alone blurred: the rest as it is.)
+  bool still = !disc && u_soft <= 0.0 && u_grows.z == 0.0;
+  if (still) sum = textureLod(u_drawn, v_at, 0.0) * ${TAPS.toFixed(1)};
+  else for (int i = 0; i < ${TAPS} + u_zero; i++) {
     float k = (float(i) + 0.5) / ${TAPS.toFixed(1)};
     float turn = float(i) * 2.399963;
     vec2 at = v_at + way * (fract(float(i) * 0.618034) - 0.5) + u_soft * sqrt(k) * vec2(cos(turn), sin(turn)) / u_size;

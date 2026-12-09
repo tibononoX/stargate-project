@@ -85,7 +85,8 @@ puts one back at the start. `Kawoosh.tsx`: the same in the event horizon's tool 
 
 Since 2026-12-09, after the owner's clips of the show: the event horizon is a real sheet there (`SHEET`), drawn out to the kawoosh, springing back, its ripples standing on it; open and calm, it is a little
 see-through from behind, and going in that way kills. The kawoosh looks the same from every side, its foot the event horizon's own water drawn out; it is drawn in two passes (the owner's graphics card froze:
-never again all its layers in colour). The whirlpool out of the back of the gate is made and switched off. At about 1600 x 1000, a frame: some 2 ms with the gate open and calm, 6 to 7 with the kawoosh out.
+never again all its layers in colour). The whirlpool out of the back of the gate is made and switched off. At 1600 x 900, a frame: 1.4 ms walking, some 2 with the gate open and calm, 3 to 4.5 with the kawoosh out (it was 3.3 to 6.4; the owner's request: the same picture for less):
+its bubbles drawn the nearest first, the calm surface not worked out under the deep water, only what is near enough to hide the gate's lights drawn again for them.
 
 ## What must hold
 

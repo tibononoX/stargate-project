@@ -246,6 +246,8 @@ export const DEEP_WATER = `// at: from the disc's middle, in its radius, z out o
 vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mist, float spread, vec2 over, vec3 bright) {
   float r = length(at.xy);
   float white = max(1.0 - smoothstep(0.0, 1.0, 2.0 * over.x - max(0.0, 1.0 - r)), over.y * (1.0 - smoothstep(0.0, 1.15, r)));
+  // (All white there: nothing more to work out.)
+  if (white >= 1.0) return bright;
   vec3 q = at * 2.7 + vec3(0.0, 0.0, 0.55 * clock) + seed * 33.0;
   // (Its small water never goes through that turmoil: it was drawn out into hairs.)
   vec3 s = q * 3.3 + vec3(0.0, 0.0, 0.5 * clock);
@@ -487,6 +489,14 @@ void main() {
   float r = length(p);
   float edge = 1.0 - smoothstep(1.0 - u_px * 1.5, 1.0, r);
   if (edge <= 0.0) discard;
+  // Behind the vortex: deep water, churning. (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
+  vec3 sea = vec3(0.0);
+  if (u_behind.x > 0.0) sea = deepWater(vec3(v_p, u_bent.x == 0.0 ? 0.0 : bentAt(r, u_bent)), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
+  // (All of it so: the calm surface under it, the dearest part, is not worked out.)
+  if (u_behind.x >= 1.0 && u_sheen.x <= 0.0 && u_veil.a <= 0.0) {
+    o = vec4(clamp(sea, 0.0, 1.0) * u_alpha * edge, u_alpha * edge);
+    return;
+  }
   float t = u_time;
 
   // Nothing flows: its waves stay in place and change through the noise's third axis, each place at its own moment (a slow, fixed
@@ -660,13 +670,8 @@ void main() {
     }
   }
 
-  // Behind the vortex: deep water, churning.
-  if (u_behind.x > 0.0) {
-    // (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
-    vec3 sea = deepWater(vec3(v_p, u_bent.x == 0.0 ? 0.0 : bentAt(length(v_p), u_bent)), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
-    // (From the ring inward, as its white goes.)
-    col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
-  }
+  // The deep water, from the ring inward, as its white goes.
+  if (u_behind.x > 0.0) col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)
   // and the bolt's side the most, with a faint sheen over the whole of it.

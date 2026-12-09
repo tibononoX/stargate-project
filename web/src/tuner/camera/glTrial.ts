@@ -343,6 +343,8 @@ function farTree(sides: number): Float32Array {
 
 /** Drawn in full this near, m (to a piece's middle). */
 const NEAR = 80;
+/** All that shines of the gate, the DHD and the kawoosh at its longest are this near the gate's middle, m. */
+const SHINES = 16;
 /** Small things are gone this far off, m. */
 const SMALL = 50;
 
@@ -422,7 +424,7 @@ export class TrialRenderer {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
   private main: Record<Drawn, Made>;
-  private depth: Record<'thing' | 'stone' | 'person', Made>;
+  private depth: Record<'thing' | 'stone' | 'person' | 'grass', Made>;
   private built: Solid;
   /** How many of its corners are the gate's. */
   private ofGate: number;
@@ -442,6 +444,8 @@ export class TrialRenderer {
   private casts2: Many = {};
   /** Which pieces' things those hold now. */
   private holds = new Map<Many, string>();
+  /** The pieces each has things of, in their order, and where each piece's end. */
+  private ends = new Map<Many, { from: readonly Held[]; ends: Partial<Record<Kind, number[]>> }>();
   private scratch = new Float32Array(1 << 16);
   private turf: Turf;
   /** The near shadows and the far ones, kept until something of them changes; whoever walks. */
@@ -482,7 +486,7 @@ export class TrialRenderer {
     };
     // (All asked for, then read: the browser compiles them side by side.)
     const wanted = Object.entries(sources).map(([k, [v, f]]) => [k, asked(gl, v, f)] as const);
-    const shades = Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true) }).map(([k, v]) => [k, asked(gl, v, FS_DEPTH)] as const);
+    const shades = Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${grassVs(null)}` }).map(([k, v]) => [k, asked(gl, v, FS_DEPTH)] as const);
     const { mesh, gate } = built();
     this.built = this.solid(mesh, 9);
     this.ofGate = gate;
@@ -649,11 +653,15 @@ export class TrialRenderer {
     const key = from.map((p) => `${p.piece.x},${p.piece.z}`).join(' ');
     if (this.holds.get(into) === key) return;
     this.holds.set(into, key);
+    const ends: Partial<Record<Kind, number[]>> = {};
+    this.ends.set(into, { from, ends });
     const gl = this.gl;
     for (const kind of kinds) {
       const t = into[kind]!;
       const long = from.reduce((n, p) => n + p.piece.things[kind].length, 0);
       t.many = long / THING;
+      let end = 0;
+      ends[kind] = from.map((p) => (end += p.piece.things[kind].length / THING));
       if (long === 0) continue;
       if (long > this.scratch.length) this.scratch = new Float32Array(long * 2);
       let at = 0;
@@ -680,6 +688,17 @@ export class TrialRenderer {
     return out;
   }
 
+  /** How many of the pieces it has things of, the nearest first, to have all that is within `reach` of the eye, m. */
+  private upTo(of: Many, eye: { x: number; y: number; z: number }, reach: number): number {
+    return (this.ends.get(of)?.from ?? []).reduce((last, p, i) => (Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - p.r < reach ? i + 1 : last), 0);
+  }
+  /** The things of a kind; of its first `pieces` alone. */
+  private some(of: Many, kind: Kind, pieces: number) {
+    const [t, many] = [of[kind], pieces > 0 ? (this.ends.get(of)?.ends[kind]?.[pieces - 1] ?? 0) : 0];
+    if (!t || many === 0) return;
+    this.gl.bindVertexArray(t.vao);
+    this.gl.drawElementsInstanced(this.gl.TRIANGLES, t.count, this.gl.UNSIGNED_SHORT, 0, many);
+  }
   private many(t: Things | undefined) {
     if (!t?.many) return;
     this.gl.bindVertexArray(t.vao);
@@ -738,9 +757,12 @@ export class TrialRenderer {
     const things = this.use(this.main.thing, see);
     const [full, rough] = beyond > 0 ? [this.things2, this.rough2] : [this.things, this.rough];
     this.fill(full, KINDS, shown.filter(isNear));
+    // (The small ones that are gone by there: not drawn at all.)
+    const small = this.upTo(full, eye, SMALL);
     for (const kind of KINDS) {
       gl.uniform1f(things.u_small!, SMALLS.includes(kind) ? SMALL : 0);
-      this.many(full[kind]);
+      if (SMALLS.includes(kind)) this.some(full, kind, small);
+      else this.many(full[kind]);
     }
     gl.uniform1f(things.u_small!, 0);
     this.fill(rough, TALL, shown.filter((p) => !isNear(p)));
@@ -904,7 +926,7 @@ export class TrialRenderer {
       u_whoAt: [v.who.x, v.who.y, v.who.z],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
-    for (const made of [...Object.values(this.main), ...this.gate.all]) {
+    for (const made of [...Object.values(this.main), this.depth.grass, ...this.gate.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -947,22 +969,25 @@ export class TrialRenderer {
       if (seesDisc) this.gate.disc(see);
     }
     const one = v.close ? times(shape(0.08, 900), turn) : see;
-    /** What may stand before the gate's lights, its depth alone. */
+    /** What may stand before the gate's lights, its depth alone: nothing that is farther off than all of them. */
+    const reach = toGate + 1 + SHINES;
     const hide = (grass: boolean) => {
       if (!v.eyes) this.person(this.depth.person, one, v);
       this.stones(this.depth.stone, one);
       if (v.plain) return;
-      for (const { ground } of this.shown) {
-        gl.bindVertexArray(ground.vao);
-        gl.drawElements(gl.TRIANGLES, ground.count, gl.UNSIGNED_SHORT, 0);
+      for (const p of this.shown) {
+        if (Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - p.r > reach) continue;
+        gl.bindVertexArray(p.ground.vao);
+        gl.drawElements(gl.TRIANGLES, p.ground.count, gl.UNSIGNED_SHORT, 0);
       }
       const u = this.use(this.depth.thing, one);
       gl.uniform1f(u.u_small!, 0);
-      for (const kind of CASTS) this.many(this.things[kind]);
-      for (const kind of TALL) this.many(this.rough[kind]);
+      const [full, rough] = [this.things, this.rough].map((of) => this.upTo(of, eye, reach)) as [number, number];
+      for (const kind of CASTS) this.some(this.things, kind, full);
+      for (const kind of TALL) this.some(this.rough, kind, rough);
       if (!grass) return;
-      this.use(this.main.grass, one);
-      this.turf.draw();
+      this.use(this.depth.grass, one);
+      this.turf.draw(reach);
     };
     this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.

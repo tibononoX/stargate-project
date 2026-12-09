@@ -39,8 +39,8 @@ const BLADES = 4;
 /** How much of the grass is there so far off (as the shader has it). */
 const share = (off: number) => Math.max(0.1, Math.min(1, 1.25 - off / 22) * 0.9 + 0.1);
 
-/** `round`: GLSL that has `round_` (glTrial.ts). */
-export const grassVs = (round: string) => `
+/** `round`: GLSL that has `round_` (glTrial.ts); null: only where it is. */
+export const grassVs = (round: string | null) => `
 // A corner of a blade: its tuft's place in the patch, its own turn; its side, how far up it, how late it thins out, its chance.
 layout(location = 0) in vec3 a_root;
 layout(location = 1) in vec4 a_blade;
@@ -57,7 +57,7 @@ out vec3 v_out;
 out vec3 v_color;
 out float v_thin;
 ${TURF_GLSL}
-${round}
+${round ?? ''}
 void main() {
   // (The ground under it, as its triangles lie.)
   vec2 g = a_root.xy / 2.0;
@@ -94,9 +94,9 @@ void main() {
   // (Afar, as the ground under it.)
   v_color = mix(v_color, grassAt(u_grass, turf.w), smoothstep(20.0, ${REACH - 6}.0, off) * 0.8);
   v_thin = up;
-  round_(v_at);
+${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
-  gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);
+  gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);`}
   gl_Position = u_see * vec4(v_at, 1.0);
 }`;
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FOAM_SHADER } from '../src/lib/eventHorizon.ts';
 import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
-import { skin, vortexBox } from '../src/lib/glVortex.ts';
+import { skin, vortexBox, nearestFirst } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
 import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearAt, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, moveMoments, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whirlAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
@@ -513,5 +513,16 @@ describe('its shaders', () => {
     for (const u of fed) expect(FOAM_SHADER).toMatch(new RegExp(`uniform \\w+ ${u};`));
     const source = readFileSync(new URL('../src/lib/glVortex.ts', import.meta.url), 'utf8');
     for (const text of [FOAM_SHADER, source]) for (const [, bound] of text.matchAll(/for \(int \w+ = 0; \w+ < ([^;]+);/g)) expect(bound).toContain('u_zero');
+  });
+});
+
+describe('the order its puffs are drawn in', () => {
+  it('is the nearest to the eye first, each kept whole, what is past the count left alone', () => {
+    const puff = (z: number, seed: number) => [0, 0, z, 0.5, 0, 0, seed, 1];
+    const places = Float32Array.from([...puff(1, 1), ...puff(5, 2), ...puff(3, 3), ...puff(9, 4)]);
+    nearestFirst(places, 3, [0, 0, 12]);
+    expect([...places]).toEqual([...puff(5, 2), ...puff(3, 3), ...puff(1, 1), ...puff(9, 4)]);
+    nearestFirst(places, 3, [0, 0, -12]);
+    expect([...places]).toEqual([...puff(1, 1), ...puff(3, 3), ...puff(5, 2), ...puff(9, 4)]);
   });
 });
