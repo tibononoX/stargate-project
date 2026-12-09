@@ -46,7 +46,7 @@ const asked = new URLSearchParams(location.search);
 const THROUGH = { in: 0.28, out: 0.6 };
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
 const pastDisc = (side: number) => (x: number, z: number) => (Math.abs(x) < 2.6 && z * Math.sign(side) < 0.12 ? 99 : heightAt(x, z));
-/** Nobody goes through the event horizon but from the front, once it is calm. */
+/** Nobody goes into the event horizon before it is calm. */
 const SHUT: Solid = { x0: -2.5, x1: 2.5, z0: FROM - 0.06, z1: FROM + 0.06, top0: 99, top1: 99 };
 const WHO = asked.get('who') === 'woman' ? 'woman' : 'man';
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
@@ -229,7 +229,7 @@ export function CameraTrial() {
     let last = 0;
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
-    let passes: { for: number; out: boolean } | null = null;
+    let passes: { for: number; out: boolean; lost: boolean } | null = null;
     let said = { text: '', until: Infinity };
     let heard = 1;
     const say = (text: string, until = Infinity) => {
@@ -250,7 +250,7 @@ export function CameraTrial() {
       }
       const model = modelFor(WHO);
       const { wormhole } = g.moves;
-      const shut = wormhole && !(wormhole.ready && m.z > FROM) ? [SHUT] : [];
+      const shut = wormhole && !wormhole.ready ? [SHUT] : [];
       ground.blocks = [...BUILT, ...shut, ...r.near(m.x, m.z - FROM).map((t) => post(t.x, t.z, t.r))];
       // (Walking goes by the view, however it is turned.)
       let way: Input = passes ? STILL : controls.read();
@@ -328,11 +328,24 @@ export function CameraTrial() {
       if (!passes && wormhole?.ready && Math.abs(m.x) < 2.4 && before > FROM && m.z < FROM + 0.12) {
         touch();
         g.dialler?.say('travelWormhole');
-        passes = { for: 0, out: false };
+        passes = { for: 0, out: false, lost: false };
+      }
+      // Into its back: the end of him, as in the game.
+      if (!passes && wormhole?.ready && Math.abs(m.x) < 2.4 && before <= FROM && m.z > FROM - 0.12 && m.vz > 0.05) {
+        touch();
+        g.dialler?.say('travelWormhole');
+        say('You went into the event horizon from behind. Nobody comes back from that.', now + 5000);
+        passes = { for: 0, out: false, lost: true };
       }
       if (passes) {
         passes.for += dt;
         // (Only this world is made in 3D: he comes back out of the same gate.)
+        if (passes.lost && !passes.out && passes.for > THROUGH.in) {
+          m = start(1.6, 13);
+          w = null;
+          rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
+          passes.out = true;
+        }
         if (!passes.out && passes.for > THROUGH.in) {
           const x = Math.max(-1.4, Math.min(1.4, -m.x));
           m = standing({ x, y: groundAt(x, 2.4) + 0.008, z: FROM + 2.4 }, 0);

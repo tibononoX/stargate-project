@@ -173,6 +173,8 @@ in vec2 v_st;
 in vec4 v_air;
 uniform sampler2D u_disc_;
 uniform float u_gain;
+// How much of it is there: less from behind, where it is a little see-through.
+uniform float u_solid;
 uniform vec4 u_whirl;
 // Its twist, in turns; its glints; how fast it turns; which of its two looks it has.
 uniform vec4 u_whirled;
@@ -233,7 +235,7 @@ void main() {
     if (c.a < 0.02) discard;
   }
   c.rgb = min(c.rgb * (1.0 + v_lit), vec3(c.a));
-  o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain;
+  o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain * u_solid;
 }`,
 ];
 
@@ -538,8 +540,19 @@ export class GateWorld {
     return shineOn(this.lit?.world ?? null, who, this.lit?.level ?? 0, this.lit?.ms);
   }
 
-  /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px. */
-  vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void) {
+  /** How see-through the event horizon is, seen from there: from behind only, coming as one walks round to its back. */
+  from(eye: V3) {
+    const back = -eye[2] / Math.max(0.5, Math.hypot(eye[0], eye[1] - this.centre, eye[2]));
+    this.clear = (this.now?.horizon.seeThrough ?? 0) * Math.min(1, Math.max(0, back * 5));
+  }
+  private clear = 0;
+  /** The kawoosh shows through it: the event horizon is drawn after it. */
+  get later() {
+    return this.clear > 0 && !!this.own;
+  }
+
+  /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px; `disc` draws the event horizon, over it where it is `later`. */
+  vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void, disc: () => void) {
     const gl = this.gl;
     this.scale = [(2 * px) / w, (2 * px) / h];
     const first = this.warmed < 3;
@@ -551,10 +564,12 @@ export class GateWorld {
     if (this.own) {
       gl.colorMask(false, false, false, false);
       hide();
-      gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(2, 8);
-      this.disc(see, 1, true);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
+      if (!this.later) {
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(2, 8);
+        this.disc(see, 1, true);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
       gl.colorMask(true, true, true, true);
     }
     this.drawVortex(this.programs.vortex, see);
@@ -577,6 +592,7 @@ export class GateWorld {
     gl.viewport(0, 0, w, h);
     if (own) this.lay(1);
     gl.enable(gl.DEPTH_TEST);
+    if (this.later) disc();
   }
 
   private lay(gain: number) {
@@ -663,11 +679,13 @@ export class GateWorld {
   /** The event horizon, over all that is behind it; `gain`: its light alone, for the bloom; `depth`: its place alone. */
   disc(see: readonly number[], gain = 1, depth = false) {
     if (!this.horizon) return;
+    const solid = 1 - this.clear;
     const gl = this.gl;
     const { p, u } = this.programs.disc;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.u_see!, false, see);
     gl.uniform1f(u.u_gain!, gain);
+    gl.uniform1f(u.u_solid!, solid);
     gl.uniform1f(u.u_centre!, this.centre);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.picture.tex);

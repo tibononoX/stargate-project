@@ -871,6 +871,7 @@ export class TrialRenderer {
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
     const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
+    this.gate.from([eye.x, eye.y, eye.z]);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     gl.disable(gl.BLEND);
     const back = v.light.from;
@@ -920,6 +921,8 @@ export class TrialRenderer {
     const see = times(shape(0.5, 70_000), turn);
     const planes = planesOf(see);
     this.turf.prepare(eye, planes);
+    /** Draws the event horizon. */
+    let sheet: () => void;
     if (v.close) {
       // (In two halves of the depth, or far ranges would show through nearer ones. What is 42 m ahead is farther off at the window's sides.)
       const [near, far] = [times(shape(0.08, HALVES[0]), turn), times(shape(HALVES[1], 70_000), turn)];
@@ -929,11 +932,13 @@ export class TrialRenderer {
       this.all(far, planes, v, Infinity, HALVES[1]);
       gl.depthRange(0, 1);
       this.sky.draw(v.sky, way);
-      gl.depthRange(0.5, 1);
-      if (seesDisc) this.gate.disc(far);
-      gl.depthRange(0, 0.5);
-      if (seesDisc) this.gate.disc(near);
-      gl.depthRange(0, 1);
+      sheet = () => {
+        gl.depthRange(0.5, 1);
+        this.gate.disc(far);
+        gl.depthRange(0, 0.5);
+        this.gate.disc(near);
+        gl.depthRange(0, 1);
+      };
     } else {
       this.all(see, planes, v);
       if (v.plain) {
@@ -943,8 +948,9 @@ export class TrialRenderer {
         gl.bindVertexArray(null);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else this.sky.draw(v.sky, way);
-      if (seesDisc) this.gate.disc(see);
+      sheet = () => this.gate.disc(see);
     }
+    if (seesDisc && !this.gate.later) sheet();
     const one = v.close ? times(shape(0.08, 900), turn) : see;
     /** What may stand before the gate's lights, its depth alone. */
     const hide = (grass: boolean) => {
@@ -963,7 +969,7 @@ export class TrialRenderer {
       this.use(this.main.grass, one);
       this.turf.draw();
     };
-    this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true), sheet);
     // What shines spreads, hidden by what stands before it.
     if (!this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
     this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);

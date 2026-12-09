@@ -96,6 +96,8 @@ export type HorizonParams = {
   drift: number;
   ripples: number;
   speed: number;
+  /** How see-through it is from behind, in 3D. */
+  seeThrough: number;
   waveStrength: number;
   waveSpeed: number;
   waveLength: number;
@@ -125,6 +127,7 @@ export const HORIZON_DEFAULTS: HorizonParams = saved<HorizonParams>({
   drift: 0.6,
   ripples: 0.6,
   speed: 8.35,
+  seeThrough: 0.35,
   waveStrength: 0.59,
   waveSpeed: 0.56,
   waveLength: 0.145,
@@ -160,6 +163,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
   { key: 'ringCount', group: 'Water', label: 'How many rings', min: 2, max: 25, step: 0.1, hint: 'from the middle to the rim' },
   { key: 'drift', group: 'Water', label: 'Drift', min: -3, max: 3, step: 0.05, hint: 'how fast the rings run outward (left: inward)' },
   { key: 'ripples', group: 'Water', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'how much its waves show between the glints' },
+  { key: 'seeThrough', group: 'Water', label: 'See-through from behind', min: 0, max: 0.9, step: 0.01, hint: 'in 3D, seen from behind the gate: left solid, right what is in front of the gate shows through it' },
   { key: 'speed', group: 'Water', label: 'Speed', min: 0, max: 12, step: 0.05, hint: 'how fast it all moves' },
   { key: 'waveStrength', group: 'Click ripples', label: 'Strength', min: 0, max: 3, step: 0.01, hint: 'how much a click ripples the surface (click the gate to try)' },
   { key: 'waveSpeed', group: 'Click ripples', label: 'Speed', min: 0.1, max: 2, step: 0.01, hint: 'how fast the ripple spreads (radii a second)' },
@@ -168,7 +172,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
 ];
 
 /** The uniforms of the shader, one per setting (but the speed, which scales the time given to it; the click ripples' timing comes in u_waves). */
-export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed')];
+export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed' && k !== 'seeThrough')];
 
 const PRECISION = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
