@@ -178,7 +178,9 @@ uniform float u_solid;
 uniform vec4 u_whirl;
 // Its twist, in turns; its glints; how fast it turns; which of its two looks it has.
 uniform vec4 u_whirled;
-out vec4 o;
+layout(location = 0) out vec4 o;
+// (Where it is drawn with the kawoosh: that has its colours second.)
+layout(location = 1) out vec4 also;
 ${NOISE}
 // The whirlpool's water, after the owner's picture of the movie and their clip of the show: white flecks drawn out along its twist, in clusters, over a very deep
 // blue; or (u_whirled.w) fine wisps curving round it, a deep indigo, darker at its neck, its tail lost in a pale mist.
@@ -236,6 +238,7 @@ void main() {
   }
   c.rgb = min(c.rgb * (1.0 + v_lit), vec3(c.a));
   o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain * u_solid;
+  also = o;
 }`,
 ];
 
@@ -546,13 +549,13 @@ export class GateWorld {
     this.clear = (this.now?.horizon.seeThrough ?? 0) * Math.min(1, Math.max(0, back * 5));
   }
   private clear = 0;
-  /** The kawoosh shows through it: the event horizon is drawn after it. */
+  /** The kawoosh shows through it: the event horizon is drawn with it, each before or behind the other (drawn out, it goes into the kawoosh). */
   get later() {
     return this.clear > 0 && !!this.own;
   }
 
-  /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px; `disc` draws the event horizon, over it where it is `later`. */
-  vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void, disc: () => void) {
+  /** The kawoosh over the view (`px`: device px a metre, a metre off), its outline blurred as the game's is (lib/glVortex.ts); `hide` draws what may stand before it, its depth alone; `across`: how big the disc is seen, px. */
+  vortex(see: readonly number[], w: number, h: number, px: number, across: number, hide: () => void) {
     const gl = this.gl;
     this.scale = [(2 * px) / w, (2 * px) / h];
     const first = this.warmed < 3;
@@ -573,6 +576,7 @@ export class GateWorld {
       gl.colorMask(true, true, true, true);
     }
     this.drawVortex(this.programs.vortex, see);
+    if (this.later) this.disc(see);
     const look = this.now!.look;
     const own = this.own;
     const seen = Math.min(across, h * 1.5) * k;
@@ -592,7 +596,6 @@ export class GateWorld {
     gl.viewport(0, 0, w, h);
     if (own) this.lay(1);
     gl.enable(gl.DEPTH_TEST);
-    if (this.later) disc();
   }
 
   private lay(gain: number) {
