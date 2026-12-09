@@ -2,7 +2,7 @@
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, globeMap, globeSteps } from '../src/tuner/camera/globeMap.ts';
-import { paint, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
+import { paint, Painter, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
 import { BIOMES, biomeAt, biomeShares, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
 
 /** Small maps: what is tested is how they are made, not how fine. */
@@ -97,6 +97,15 @@ describe('the star system viewer', () => {
         const data = new Uint8ClampedArray(w * h * 4);
         paint(data, w, h, { kind: 'flat', lon: 0 }, paintOf(made, step.id));
         for (let o = 0; o < data.length; o += 4) expect(data[o + 3]).toBe(255);
+        // (Made a few rows at a time, the page's beats between, the same picture: a globe's too, its line drawn once all its rows are there.)
+        const globe: View = { kind: 'globe', lat: 20, lon: 40, zoom: 1.5 };
+        const [whole, sliced] = [new Uint8ClampedArray(w * w * 4), new Uint8ClampedArray(w * w * 4)];
+        paint(whole, w, w, globe, paintOf(made, step.id));
+        const painter = new Painter(sliced, w, w, globe, paintOf(made, step.id));
+        let beats = 0;
+        while (!painter.rows(-Infinity)) beats++;
+        expect(beats, step.id).toBeGreaterThan(2);
+        expect(Array.from(sliced), step.id).toEqual(Array.from(whole));
       }
       for (const row of readout(made, viewOf(made).up)) expect(row.value, row.label).not.toMatch(/NaN|undefined/);
       // The biomes' shares, of its land and of its sea, add up.

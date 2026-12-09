@@ -252,6 +252,8 @@ export const PLAIN = 300;
 const plain = (h: number) => 1 - smooth(PLAIN / 4, PLAIN, h);
 
 /** A mouth or a fan at the way d (over a cell \`box\` m wide), over its ground \`out.h\`, as its kind shapes it (TERRAIN_RULES 3.10). */
+/** How soft a shape's edge is (m): its own, never sharper than one and a half of the cells that read it (`box` m). */
+const soft = (own: number, box: number) => Math.max(own, 1.5 * box);
 export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shaped): void {
   const rel: V3 = [d[0] - l.at[0], d[1] - l.at[1], d[2] - l.at[2]];
   const [v, u] = [dot(rel, l.way) * radiusM, dot(rel, l.across) * radiusM];
@@ -273,18 +275,19 @@ export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shape
       return;
     }
     case 'wave': {
-      // A smooth arc, its sides beaches, out over the sea; one channel through it (its river's own).
+      // A smooth arc, its sides beaches, out over the sea; one channel through it (its river's own). (Its edge never sharper than the cells that
+      // read it, `soft`: sharper, it came out in their steps.)
       if (v < -0.1 * R) return;
       const rho = Math.hypot(u / R, Math.max(0, v) / (0.55 * R)) * (1 + 0.12 * ragged(R / 4, 2));
       const land = 0.6 + 2.4 * (1 - Math.min(1, rho));
-      const blend = (1 - smooth(0.92, 1.02, rho)) * built(out.h);
+      const blend = (1 - smooth(1.02 - soft(0.1 * R, box) / R, 1.02, rho)) * built(out.h);
       if (blend > 0 && out.h < land) out.h += (land - out.h) * blend;
       return;
     }
     case 'river': {
       // Long fingers of land along its branches, out over the sea (the bird's foot), a channel down each.
       const k = l.fingers.length;
-      let land = -Infinity;
+      let [land, weight] = [-Infinity, 0];
       for (let i = 0; i < k; i++) {
         const t = l.fingers[i]!;
         const [s, c] = [Math.sin(t), Math.cos(t)];
@@ -292,11 +295,14 @@ export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shape
         const L = R * (0.7 + 0.3 * hashOf(l.cell, 20 + i));
         if (a < -0.05 * R || a > L) continue;
         const half = (R / 14) * (1 - 0.6 * (a / L)) * (1 + 0.4 * ragged(R / 10, 3)) + 2 * l.wide;
-        if (perp < half) land = Math.max(land, 0.5 + 1.5 * (1 - a / L));
+        // (Its sides as soft as the cells that read it: a finger narrower than them a low bank over them.)
+        const b = soft(0.15 * half, box);
+        const w = (1 - smooth(half - b, half + b, perp)) * (1 - smooth(L - b, L + b, a));
+        if (w > 0) [land, weight] = [Math.max(land, 0.5 + 1.5 * (1 - a / L)), Math.max(weight, w)];
         out.river = Math.max(out.river, channel(perp, l.wide / Math.sqrt(k)) * (a > 0 ? 1 : 0));
       }
-      if (Math.hypot(u, v) < 0.25 * R) land = Math.max(land, 2);
-      if (land > out.h) out.h += (land - out.h) * built(out.h);
+      if (Math.hypot(u, v) < 0.25 * R) [land, weight] = [Math.max(land, 2), Math.max(weight, 1 - smooth(0.25 * R - soft(0.02 * R, box), 0.25 * R, Math.hypot(u, v)))];
+      if (land > out.h) out.h += (land - out.h) * built(out.h) * weight;
       return;
     }
     case 'tide':
@@ -308,15 +314,19 @@ export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shape
       if (Math.abs(u) > half) return;
       // (Its edge blended into the land round it.)
       const edge = 1 - smooth(0.75, 1, Math.abs(u) / half);
-      const island = l.kind === 'tide' && ((u / (0.12 * R) + 0.6 * ragged(R / 3, 5)) % 1 + 1) % 1 < 0.6;
-      if (island) {
-        if (out.h < 1.2) out.h += (1.2 - out.h) * built(out.h);
-        else if (v < 0) out.h -= Math.max(0, out.h - (1.2 + 3 * (1 - Math.abs(u) / half))) * plain(out.h) * edge;
-        return;
+      // (Its islands long along the flow, each its own width, the channels between them too: never at even steps across it.)
+      // (How much of an island it is there: its sides as soft as the cells that read it.)
+      const e = l.kind === 'tide' ? Math.min(0.25, 0.03 + (0.25 * soft(0, box)) / (0.1 * R)) : 0;
+      const island = l.kind === 'tide' ? smooth(0.45 - e, 0.45 + e, noise(u / (0.1 * R) + 0.8 * ragged(R / 3, 5), v / (0.45 * R), l.cell * 0.37, 2064)) : 0;
+      const before = out.h;
+      // Its channels between them, drowned.
+      const k = plain(before) * edge * (1 - island);
+      if (k > 0) out.h -= Math.max(0, out.h - (-2 - 8 * (1 - Math.abs(u) / half) * smooth(from, 0, v))) * k;
+      // Its islands, low and flat.
+      if (island > 0) {
+        if (before < 1.2) out.h += (1.2 - out.h) * built(before) * island;
+        else if (v < 0) out.h -= Math.max(0, out.h - (1.2 + 3 * (1 - Math.abs(u) / half))) * plain(before) * edge * island;
       }
-      const k = plain(out.h) * edge;
-      if (k <= 0) return;
-      out.h -= Math.max(0, out.h - (-2 - 8 * (1 - Math.abs(u) / half) * smooth(from, 0, v))) * k;
       out.sea = out.h < 0;
       return;
     }

@@ -159,3 +159,9 @@ The details are in the plans beside this file and in the commits.
   each a chain carried off by its plate and worn as it ages, calderas on continents, an Iceland on a ridge; a volcano every some 40 km along the
   arcs, seamounts on the sea floors; giants on a bulge where the crust never moves (Mars), great low shields where it floods over (Venus), flat
   calderas everywhere on a world of lava (Io). They now stand over the land the glaciers and rivers wore, where they had been shaved off.
+- **The 3D planet viewer mended and quicker**: its finer levels asked for whole (tiles had been left out between the few ways it asked about, and
+  once its slots were full no more came), read seamlessly across the cube's faces, no longer laying low coasts in squares (whole-metre heights
+  and a noise square to the cube's faces), river mouths' edges soft to the cells that read them; its map drawn a few rows a frame so the page never
+  waits, small while turned; its globe round whatever the window, the wheel zooming towards the pointer, a scale, a double click to centre.
+- **The planet from space**: the 3D planet viewer's seventeenth and last step shows the planet's own ground colours, all of it, as the 3D world paints
+  them from its biomes (its plants coloured by their star, its sea by its depth, its ice and snow), no light or air, finer as it is zoomed.

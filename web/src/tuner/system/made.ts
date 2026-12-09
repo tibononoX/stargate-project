@@ -26,10 +26,11 @@ import {
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
+import { surfaceOf } from './surface.ts';
 import { CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HIGHS, jetsOf, KOPPEN, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
-import { cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
+import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
 import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
 import { BY_WATER, dangersOf, drawnOf, KIND, placeGate, RIVER, STEEPEST, type Placed } from '../camera/place.ts';
@@ -98,11 +99,10 @@ export function cellOf(size: number, d: V3): number {
 /** One number per cell, the way d, between the cells (as globeMap.ts mapAt reads the map). */
 export function valueAt(values: Float32Array, size: number, d: V3): number {
   const [face, s, t] = wayFace(d);
-  const [x, y] = [clamp(s * size - 0.5, 0, size - 1), clamp(t * size - 0.5, 0, size - 1)];
-  const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+  const [x, y] = [s * size - 0.5, t * size - 0.5];
+  const [i, j] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - i, y - j];
-  const base = face * size * size;
-  const at = (a: number, b: number) => values[base + b * size + a]!;
+  const at = (a: number, b: number) => values[cellAround(face, a, b, size)]!;
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 
@@ -150,7 +150,7 @@ export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'climate' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'climate' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate' | 'space';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -237,6 +237,11 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     id: 'gate',
     title: 'Its gate',
     how: `Where the gate stands, the planet made first and nothing of it changed for the gate (docs/TERRAIN_RULES.md section 0): drawn among the places it can stand (dry land as the 3D world draws it, out of its lakes, its own ground within ${APRON[0]} m under ${FLAT}° (the owner’s request), its land within ${REGION[1]} m round under ${STEEPEST}°), each as likely as its share of the planet, ${KIND} times where people could live unprotected (if the world has any such place), ${BY_WATER} times by a coast, a lake or a river (one of ${RIVER.toLocaleString('en')} m³/s or more); then anywhere in its cell, facing any way. Its biome, its warmth and its rain are its place’s; its sky its latitude’s. Nothing stands in front of it where its kawoosh comes out (${KAWOOSH.long.toFixed(1)} m long, ${(2 * KAWOOSH.wide).toFixed(1)} m wide). Bright: where it can stand; dim: where it cannot.`,
+  },
+  {
+    id: 'space',
+    title: 'From space',
+    how: 'Its ground as the 3D world paints it, all of it (surface.ts, by the same rule as globeGlsl.ts groundAt: a change to one is a change to the other): its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Its finer patterns come in as it is zoomed, as they do in the 3D world.',
   },
 ];
 
@@ -392,7 +397,8 @@ export function plateColour(made: Made, k: number): Rgb {
 }
 
 /** How one step's map is coloured: a pixel's colour the way d; where to draw a line (its sign changing), if anywhere. */
-export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number) => void; line?: (d: V3) => number };
+/** A step's map: each way's colour, its line where a value changes sign, and how big a pixel is, told before it is painted (in radii). */
+export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number) => void; line?: (d: V3) => number; look?: (radiiPerPixel: number) => void };
 
 /** `lod`: the map's finer levels where they are there (camera/lod.ts), for the steps from the sea on. */
 export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint {
@@ -526,6 +532,10 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
         },
       };
     }
+    case 'space': {
+      const s = surfaceOf(made, lod);
+      return { colour: s.colour, look: s.look };
+    }
     case 'shapes': {
       const sh = steps.shapes;
       return {
@@ -614,6 +624,8 @@ export function legendOf(made: Made, step: StepId): Legend | null {
           label: k === 'river' || k === 'wave' || k === 'tide' ? `${k} delta` : k === 'glacial' || k === 'thaw' ? `${k} lakes` : k,
         })),
       };
+    case 'space':
+      return { swatches: surfaceOf(made, null).swatches.map((s) => ({ colour: [s.colour[0] * 255, s.colour[1] * 255, s.colour[2] * 255] as Rgb, label: s.label })) };
     case 'biomes':
     case 'gate': {
       const shares = biomeShares(made);
@@ -978,6 +990,11 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       ];
       return rows;
     }
+    case 'space':
+      return [
+        { label: 'Its plants', value: `by its star’s light (${Math.round(made.env.star.temperature).toLocaleString('en')} K)` },
+        { label: 'Its sea', value: `${Math.round(100 * map.land.sea)} % of it` },
+      ];
   }
 }
 

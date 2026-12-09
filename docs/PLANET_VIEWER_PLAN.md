@@ -44,6 +44,48 @@ stuff for 3D planet generation, like tilt, rotation speed etc, so I can test the
 - The generation takes them as overrides of its draws (globeMap.ts and its parts take a `Tuning`; the game and Play in 3D never pass one).
 - Each control's "?" says what it does to the 3D planet (the help tips' rule); test/tips.test.ts follows.
 
+## Phase 3: its look, its speed, its finer levels mended (done 2026-12-09)
+
+The owner (2026-12-09): "improve the UX of the planet viewer, optimize it as much as you can, and fix the LOD issues"; then, with a picture of a
+coast broken into squares, "fix this grid pattern too".
+
+- **Its finer levels** (camera/lod.ts, the game's Play in 3D too):
+  - Every tile that reaches into a level's reach is asked for (`wanted`): it asked for those under 25 ways round its focus, and the tiles between
+    them were left out, the coarser level showing through with straight edges.
+  - A tile shown at once (`-Infinity`) is asked at its last beat: asked at `-Infinity`, once its slots were all given no tile came again, its
+    detail stopping after some turning and zooming.
+  - Each way read from the finest level that wholly covers it on (`at`), its face found once: the drawing five times faster.
+- **Seamless across the cube's faces**: the map read between its cells across a face's edge as the graphics card's cube map reads it
+  (globeMap.ts `cellAround`, in `mapAt`, `oneAt`, made.ts `valueAt`); a tile's cells one more all round the next face's land there, read to
+  its face's very edge (lod.ts, globeGlsl.ts mapAt): a biome's border no longer runs straight along a face's edge. Its maps changed a little
+  near every edge, so its worlds' gates may stand elsewhere (seed 3000's did).
+- **No squares on its low coasts**: its finer levels' heights kept to a tenth of a metre (whole metres put its low land at 0 in patches of
+  cells, the sea's); its low land, within 6 m of its sea, rising and falling by a metre or two in swells of 12 km down to 450 m, each where a
+  level's cells show it (globeMap.ts `LOW_COAST`); each finer size of its land's noise turned its own way (`turned`): a noise's cubes all square
+  to the cube's faces, a flat coast followed them. A river mouth's edges (its delta's arc, its fingers, a tidal delta's islands) never sharper
+  than the cells that read them (shapes.ts `soft`): sharper, they came out in their steps; its tidal islands each their own width, never at even
+  steps across it.
+- **Its drawing** (system/draw.ts `Painter`): made a few rows a beat (8 ms), so the page never waits for it; while it is turned, a small picture
+  from its first level alone, at once; again at most every 400 ms as tiles come; at its box's own pixels (to 1,024), the finer levels following
+  them. No task over 50 ms while it is zoomed.
+- **Its look**: the globe a square whatever the window (it was drawn as an ellipse in a tall stage); the wheel goes nearer towards the pointer;
+  − and + by the views; a double click puts a place in the middle; its scale in the corner; how many pieces of its finer levels are still coming.
+- **Not yet**: the planet made on the page still holds it some 1.2 s at each change (its steps hold functions: making it in the worker needs
+  them apart); the lake districts' lakes still in the cells of a grid (round, with the noise's edges).
+
+## Phase 4: its last step, from space (done 2026-12-09)
+
+The owner (2026-12-09): "add a preview of how it'll look from space in the planet viewer, as a 17 final step"; then "I just want to visualize the
+actual texture of the planet that comes out of the biomes, don't bother with light etc".
+
+- Step 17, "From space" (system/surface.ts): each way's colour as the 3D world paints its ground (camera/globeGlsl.ts groundAt, by the same rules:
+  a change to one is a change to the other), its biomes in their flat tones from its map and its climate, its world's own grass, woods, rock and
+  snow (shared palette.ts landCover, its plants by its star's light, in their summer), its sea by its depth and frozen where it is cold, its lakes,
+  rivers, salt and gravel; its map read a little aside as the 3D world reads it (globeMap.ts `aside`), its finer levels' land and water where they
+  are there (lod.ts `at`'s `water`); its finer patterns only where a pixel shows them (the shader's `lost`). No light, no air, no clouds.
+- Opened, it turns to the globe; its key its world's four colours; its rows its plants' star and its sea's share.
+- **Not yet**: the first level's lakes and salt flats are rounded blocks of its cells from far off, as in the 3D world.
+
 ## Later: the other planets
 
 Its system's other rocky planets and moons opened in the 3D planet viewer, their worlds made from what the map knows of them (their size, their

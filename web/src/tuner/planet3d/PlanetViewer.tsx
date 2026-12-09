@@ -17,7 +17,7 @@ import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
 import { Back } from '../system/Back.tsx';
 import { BodyCut } from '../system/Body.tsx';
-import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from '../system/draw.ts';
+import { meridian, parallel, Painter, pieces, pixelOf, wayAt, globeRadius, type View } from '../system/draw.ts';
 import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewOf, wayOf, WATER_COLOURS, SHAPE_COLOURS, type Legend, type Made, type StepId } from '../system/made.ts';
 import { FACE } from '../camera/globeMap.ts';
 import { tuningFrom, tuningQuery, TuningPanel } from './Tuning.tsx';
@@ -34,9 +34,9 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const THE_3D_WORLD = 3000;
 /** How far the arrow of the gate's view goes, km. */
 const VIEW_ARROW = 400;
-const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'climate', 'shapes', 'biomes', 'gate']);
+const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'climate', 'shapes', 'biomes', 'gate', 'space']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
-const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate', 'space']);
 /** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
 const LOD_REACH = 120;
 const LOD_SLOTS = 200;
@@ -82,13 +82,15 @@ export function PlanetViewer() {
   // The map's finer levels, round the globe's middle, as fine as its pixels; how many tiles have come.
   const [lod, setLod] = useState<Lod | null>(null);
   const [tiles, setTiles] = useState(0);
+  // (How many of its own pixels the map's box is across: how fine a level its pixels show.)
+  const [px, setPx] = useState(GLOBE);
   useEffect(() => {
     if (!made) return;
     const l = new Lod(made.map, true, { reach: LOD_REACH, slots: LOD_SLOTS });
     const client = new MapClient(made.seed, made.tuning);
     l.onWant = (keys) => client.want(keys);
-    client.onTile = (key, data) => {
-      if (!l.add(key, data, -Infinity)) return;
+    client.onTile = (key, data, water) => {
+      if (!l.add(key, data, -Infinity, water)) return;
       l.tick(performance.now());
       setTiles((n) => n + 1);
     };
@@ -101,10 +103,13 @@ export function PlanetViewer() {
   useEffect(() => {
     if (!lod || !made) return;
     if (view.kind === 'flat') return lod.follow(lod.focus, Infinity, performance.now());
-    const pixelKm = made.map.radiusKm / globeRadius(GLOBE, GLOBE, view.zoom);
+    const pixelKm = made.map.radiusKm / globeRadius(px, px, view.zoom);
     lod.follow(wayOf(view.lat, view.lon), SHARP * pixelKm * 1000, performance.now());
-  }, [lod, view, made]);
+  }, [lod, view, made, px]);
   const middle = lod && made && view.kind === 'globe' ? lod.finest(wayOf(view.lat, view.lon)) : 0;
+  const coming = lod && view.kind === 'globe' ? lod.missing : 0;
+  /** Nearer or further by so much, about the globe's middle. */
+  const zoomBy = (k: number) => view.kind === 'globe' && setView({ ...view, zoom: Math.min(ZOOM_MOST, Math.max(1, (view.zoom ?? 1) * k)) });
 
   useEffect(() => {
     // (A second's work on the page's thread: after the page has said so. A new seed: its gate in the middle of its map; numbers set by hand: the
@@ -167,7 +172,15 @@ export function PlanetViewer() {
         <ol>
           {SHOWN.map((s, i) => (
             <li key={s.id}>
-              <button type="button" aria-pressed={s.id === step} onClick={() => setStep(s.id)}>
+              <button
+                type="button"
+                aria-pressed={s.id === step}
+                onClick={() => {
+                  setStep(s.id);
+                  // (From space: on its globe.)
+                  if (s.id === 'space' && view.kind === 'flat' && made) setView({ kind: 'globe', lat: Math.round(latOf(viewOf(made).up)), lon: view.lon });
+                }}
+              >
                 <span>{i + 1}</span> {s.title}
               </button>
             </li>
@@ -184,7 +197,7 @@ export function PlanetViewer() {
           <BodyCut body={made.body} pressure={made.env.atmosphere.pressure} />
         ) : (
           <>
-            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} onView={setView} onUnder={setUnder} />
+            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} onView={setView} onUnder={setUnder} onSize={setPx} />
             <div className="sv-bar">
               <div className="sv-views" role="group" aria-label="How the map is laid out">
                 <button type="button" aria-pressed={view.kind === 'flat'} onClick={() => setView({ kind: 'flat', lon: view.lon })}>
@@ -196,11 +209,22 @@ export function PlanetViewer() {
                 <button type="button" aria-pressed={view.kind === 'globe' && (view.zoom ?? 1) > 1} onClick={() => setView({ kind: 'globe', lat: latOf(viewOf(made).up), lon: lonOf(viewOf(made).up), zoom: made.map.radiusKm / 70 })} title="Some 70 km round the gate, as its map has it: the wheel goes nearer or further">
                   The gate up close
                 </button>
+                {view.kind === 'globe' && (
+                  <>
+                    <button type="button" onClick={() => zoomBy(1 / 2)} disabled={(view.zoom ?? 1) <= 1} title="Further (the wheel too)" aria-label="Further">
+                      −
+                    </button>
+                    <button type="button" onClick={() => zoomBy(2)} disabled={(view.zoom ?? 1) >= ZOOM_MOST} title="Nearer (the wheel too, towards the pointer)" aria-label="Nearer">
+                      +
+                    </button>
+                  </>
+                )}
               </div>
               <Key legend={legend} />
               {view.kind === 'globe' && MAPPED.has(step) && (
                 <span className="sv-detail" title="The map's finer levels come in as the globe is zoomed in: each made in a worker, round its middle">
                   Detail in the middle: {middle ? `level ${middle}` : 'the first map'}, cells of some {Math.round(cellKm(middle, made.map.radiusKm) * 10) / 10} km
+                  {coming > 0 && `; ${coming} more piece${coming === 1 ? '' : 's'} coming`}
                 </span>
               )}
             </div>
@@ -237,7 +261,7 @@ export function PlanetViewer() {
                 <Rows rows={s.rows} />
               </section>
             ))}
-            {MAPS.has(step) && <p className="sv-hint">Drag to turn it; on the globe, the wheel goes nearer, its finer levels coming in; point at a place for what is there.</p>}
+            {MAPS.has(step) && <p className="sv-hint">Drag to turn it; on the globe, the wheel goes nearer towards the pointer, its finer levels coming in; a double click puts a place in the middle; point at a place for what is there.</p>}
           </>
         )}
         </div>
@@ -329,19 +353,35 @@ function LatChart({ made, line, dots, unit, floor }: { made: Made; line: (lat: n
   );
 }
 
-/** How big the map's picture is, pixels: flat; a globe's side, and while it is turned. */
-const FLAT = [1024, 512] as const;
-const GLOBE = 760;
-const GLOBE_TURNING = 380;
+/** How big the map's picture is at most, pixels (its box's own pixels when smaller): a globe's side, and while it is turned (from its first level alone). */
+const GLOBE = 1024;
+const GLOBE_TURNING = 320;
+/** How near the globe goes: some 40 m a pixel on an Earth. */
+const ZOOM_MOST = 400;
+/** How long its picture is made each beat (ms), the rest of the beat the page's; how often again while the finer levels come in (ms). */
+const SLICE = 8;
+const AGAIN = 400;
 
-function MapCanvas({ made, step, view, lod, tiles, onView, onUnder }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void }) {
+function MapCanvas({ made, step, view, lod, tiles, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null), [made, step, lod, tiles]);
-  const live = useRef({ made, step, view, colours, dirty: true, turning: false, painted: 0 });
+  // (While it is turned: its first level alone, quick.)
+  const quick = useMemo(() => paintOf(made, step, null), [made, step]);
+  const live = useRef({ made, step, view, colours, quick, dirty: true, turning: false, painted: -Infinity });
   // (Drawn again only when what it shows changes: not as the pointer moves over it.)
   const l = live.current;
-  if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, dirty: true };
+  if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, quick, dirty: true };
+  // Its own pixels across, told as its box changes.
+  useEffect(() => {
+    const o = over.current;
+    if (!o) return;
+    const seen = new ResizeObserver(() => onSize(Math.max(64, Math.round(o.clientWidth * (window.devicePixelRatio || 1)))));
+    seen.observe(o);
+    return () => seen.disconnect();
+  }, [onSize]);
+  // The picture being made, a few rows a beat.
+  const job = useRef<{ painter: Painter; image: ImageData; view: View } | null>(null);
   const drag = useRef<{ x: number; y: number; view: View } | null>(null);
   const settle = useRef(0);
   // (A moment after the globe is turned or the wheel stops, drawn again at its full size.)
@@ -358,23 +398,43 @@ function MapCanvas({ made, step, view, lod, tiles, onView, onUnder }: { made: Ma
       onBeat((now) => {
         const l = live.current;
         const [b, o] = [base.current, over.current];
-        if (!l.dirty || !b || !o || o.clientWidth === 0) return;
-        // (As tiles come in one after another, drawn again a few times a second, not at each.)
-        if (!l.turning && now - l.painted < 200) return;
-        l.dirty = false;
-        l.painted = now;
-        const [w, h] = l.view.kind === 'flat' ? FLAT : [l.turning ? GLOBE_TURNING : GLOBE, l.turning ? GLOBE_TURNING : GLOBE];
-        if (b.width !== w || b.height !== h) [b.width, b.height] = [w, h];
-        const ctx = b.getContext('2d')!;
-        const image = ctx.createImageData(w, h);
-        paint(image.data, w, h, l.view, l.colours);
-        ctx.putImageData(image, 0, 0);
-        overlay(o, l.made, l.step, l.view);
+        if (!b || !o || o.clientWidth === 0) return;
+        const flat = l.view.kind === 'flat';
+        const put = (image: ImageData) => {
+          if (b.width !== image.width || b.height !== image.height) [b.width, b.height] = [image.width, image.height];
+          b.getContext('2d')!.putImageData(image, 0, 0);
+          overlay(o, l.made, l.step, l.view);
+        };
+        if (l.dirty && l.turning) {
+          // Turned by hand: a small picture at once, from its first level alone.
+          l.dirty = false;
+          job.current = null;
+          const [w, h] = flat ? [2 * GLOBE_TURNING, GLOBE_TURNING] : [GLOBE_TURNING, GLOBE_TURNING];
+          const image = new ImageData(w, h);
+          new Painter(image.data, w, h, l.view, l.quick).rows(Infinity);
+          put(image);
+          return;
+        }
+        // Still: its whole picture at its box's own pixels, made a few rows a beat; again at most every so often as its finer levels come in.
+        const j = job.current;
+        if (l.dirty && (!j || j.view !== l.view || now - l.painted >= AGAIN)) {
+          l.dirty = false;
+          l.painted = now;
+          const side = Math.min(flat ? 2 * GLOBE : GLOBE, Math.round(o.clientWidth * (window.devicePixelRatio || 1)));
+          const [w, h] = flat ? [side, Math.round(side / 2)] : [side, side];
+          const image = new ImageData(w, h);
+          job.current = { painter: new Painter(image.data, w, h, l.view, l.colours), image, view: l.view };
+        }
+        const doing = job.current;
+        if (doing && doing.painter.rows(performance.now() + SLICE)) {
+          job.current = null;
+          put(doing.image);
+        }
       }, 'system viewer'),
     [],
   );
 
-  const pointAt = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+  const pointAt = (e: { currentTarget: HTMLCanvasElement; clientX: number; clientY: number }) => {
     const r = e.currentTarget.getBoundingClientRect();
     return wayAt(view, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
   };
@@ -409,9 +469,21 @@ function MapCanvas({ made, step, view, lod, tiles, onView, onUnder }: { made: Ma
         }}
         onWheel={(e) => {
           if (view.kind !== 'globe') return;
+          // (Towards the pointer: the place under it stays under it.)
+          const r = e.currentTarget.getBoundingClientRect();
+          const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+          const zoomed: View = { ...view, zoom: Math.min(ZOOM_MOST, Math.max(1, (view.zoom ?? 1) * Math.exp(-e.deltaY * 0.0015))) };
+          const [before, after] = [wayAt(view, x, y, r.width, r.height), wayAt(zoomed, x, y, r.width, r.height)];
+          const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
           live.current.turning = true;
-          onView({ ...view, zoom: Math.min(400, Math.max(1, (view.zoom ?? 1) * Math.exp(-e.deltaY * 0.0015))) });
+          onView(before && after ? { ...zoomed, lat: Math.max(-89, Math.min(89, zoomed.lat + latOf(before) - latOf(after))), lon: zoomed.lon + wrap(lonOf(before) - lonOf(after)) } : zoomed);
           settled();
+        }}
+        onDoubleClick={(e) => {
+          // (The place there in the middle.)
+          const at = pointAt(e);
+          if (!at) return;
+          onView(view.kind === 'flat' ? { kind: 'flat', lon: lonOf(at) } : { ...view, lat: Math.max(-89, Math.min(89, latOf(at))), lon: lonOf(at) });
         }}
         onPointerLeave={() => onUnder(null)}
       />
@@ -444,6 +516,25 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
     g.beginPath();
     g.arc(w / 2, h / 2, globeRadius(w, h, view.zoom), 0, 2 * Math.PI);
     g.stroke();
+    // Its scale at its middle, in the corner: some 80 to 200 of the page's pixels.
+    const kmPx = made.map.radiusKm / globeRadius(w, h, view.zoom);
+    const want = 100 * dpr * kmPx;
+    const ten = 10 ** Math.floor(Math.log10(want));
+    const km = [1, 2, 5, 10].map((k) => k * ten).find((k) => k >= want * 0.8)!;
+    const [x0, y0, len] = [14 * dpr, h - 14 * dpr, km / kmPx];
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    g.lineWidth = 2 * dpr;
+    g.beginPath();
+    g.moveTo(x0, y0 - 5 * dpr);
+    g.lineTo(x0, y0);
+    g.lineTo(x0 + len, y0);
+    g.lineTo(x0 + len, y0 - 5 * dpr);
+    g.stroke();
+    g.lineWidth = dpr;
+    g.font = `${11 * dpr}px 'Exo 2', sans-serif`;
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.fillText(`${km >= 1 ? km.toLocaleString('en') : km} km`, x0 + 4 * dpr, y0 - 7 * dpr);
   }
   const { steps } = made;
   const size = made.map.size;

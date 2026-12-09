@@ -2,7 +2,7 @@
 // mouths and fans, its lake districts; and the finer levels drawing them.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, faceWay, globePlan, globeSteps, levelSize, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, faceWay, globePlan, globeSteps, levelSize, neighboursOf, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
 import { ANASTOMOSING, BARE_BANKS, BRAID, BRAIDED, DISTRICT_SHARE, MEANDERING, MOUTH_FLOW, SINUOUS, STRAIGHT } from '../src/tuner/camera/shapes.ts';
 import { widthOf } from '../src/tuner/camera/valleys.ts';
 
@@ -149,15 +149,41 @@ describe('the finer levels drawing them', () => {
   }, 60_000);
 
   it('cuts a tidal delta’s channels and islands, and fills a lake district with many small lakes and few big ones', () => {
-    const tide = plan.shapes.mouths.find((m) => m.kind === 'tide' && m.flow > 3000)!;
-    const { land } = tileAt(tide.cell, 3);
-    const low = Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, k) => land[k * CHANNELS]!);
-    expect(low.some((h) => h === 1)).toBe(true);
-    expect(low.some((h) => h < -1)).toBe(true);
+    // (Its islands low, a metre or so: its low coasts rise and fall by a metre or two, globeMap.ts LOW_COAST; its channels drowned. Where they are
+    // narrower than a level's cells they blend into shallow water there: some of its big tidal deltas show both on level 3.)
+    const tides = plan.shapes.mouths.filter((m) => m.kind === 'tide' && m.flow > 3000).slice(0, 5);
+    const both = tides.some((tide) => {
+      const { land } = tileAt(tide.cell, 3);
+      const low = Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, k) => land[k * CHANNELS]!);
+      return low.some((h) => h > 0.3 && h < 3) && low.some((h) => h < -1);
+    });
+    expect(both).toBe(true);
     const district = cells.find((c) => plan.shapes.district[c] === 1 && plan.shapes.lakeShare[c]! > 0.1)!;
     const { land: l4, water } = tileAt(district, 4);
     const lakes = Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, k) => water[k * WET]! > l4[k * CHANNELS]! && l4[k * CHANNELS]! > 2).filter(Boolean).length;
     expect(lakes / (TILE_SIDE * TILE_SIDE)).toBeGreaterThan(plan.shapes.lakeShare[district]! / 4);
     expect(lakes / (TILE_SIDE * TILE_SIDE)).toBeLessThan(plan.shapes.lakeShare[district]! * 3);
   }, 60_000);
+  it('never lays a low coast in the squares of its cells: its heights to a tenth of a metre, its low land rising and falling', () => {
+    const nb = neighboursOf(size);
+    // (A low coast: land a few metres up with the sea round it.)
+    const low = cells.filter((c) => map.cells[c * CHANNELS]! > 0 && map.cells[c * CHANNELS]! < 15 && [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => nb[c * 8 + k]! >= 0 && map.cells[nb[c * 8 + k]! * CHANNELS]! <= 0).length >= 2);
+    expect(low.length).toBeGreaterThan(0);
+    for (const c of low.slice(0, 3)) {
+      const { land } = tileAt(c, 3);
+      const h = (a: number, b: number) => land[(b * TILE_SIDE + a) * CHANNELS]!;
+      let [near, blocks, whole] = [0, 0, 0];
+      for (let b = 0; b + 1 < TILE_SIDE; b++)
+        for (let a = 0; a + 1 < TILE_SIDE; a++) {
+          if (Math.abs(h(a, b)) >= 2) continue;
+          near++;
+          if (Number.isInteger(h(a, b))) whole++;
+          // (Four cells at one height by the sea's level: the sea or the land in their square.)
+          if (h(a, b) === h(a + 1, b) && h(a, b) === h(a, b + 1) && h(a, b) === h(a + 1, b + 1)) blocks++;
+        }
+      if (!near) continue;
+      expect(blocks / near, String(c)).toBeLessThan(0.05);
+      expect(whole / near, String(c)).toBeLessThan(0.3);
+    }
+  });
 });

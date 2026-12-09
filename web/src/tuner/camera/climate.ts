@@ -325,13 +325,14 @@ export function climateOf(f: ClimateFacts): Climate {
     const e2 = east[c]!;
     return [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
   });
-  type Swept = { far: number; rise: number; climb: number; hit: number };
-  const kept = new Map<number, Swept>();
+  type Swept = { far: number; rise: number; climb: number; hit: number; key: number };
+  // (Each cell's own few, looked through: one map of them all, its keys too big for small numbers, was much of the climate's time.)
+  const kept: Swept[][] = new Array(n);
   const sweep = (c: number, de: number, dn: number, reach = SWEEP.far): Swept => {
     // (Its way to a tenth of a degree: winds a few degrees apart never share a sweep.)
-    const key = (c * 3601 + Math.round((Math.atan2(dn, de) / Math.PI + 1) * 1800)) * 64 + Math.min(63, Math.round(reach / SWEEP.step));
-    const had = kept.get(key);
-    if (had) return had;
+    const key = Math.round((Math.atan2(dn, de) / Math.PI + 1) * 1800) * 64 + Math.min(63, Math.round(reach / SWEEP.step));
+    const mine = (kept[c] ??= []);
+    for (let i = 0; i < mine.length; i++) if (mine[i]!.key === key) return mine[i]!;
     const [d, e2, n2] = [f.ways[c]!, east[c]!, north[c]!];
     const l = Math.hypot(de, dn) || 1;
     const h = Math.max(0, f.above[c]!);
@@ -347,8 +348,8 @@ export function climateOf(f: ClimateFacts): Climate {
       }
       rise = Math.max(rise, g - h);
     }
-    const out = { far, rise, climb, hit };
-    kept.set(key, out);
+    const out = { far, rise, climb, hit, key };
+    mine.push(out);
     return out;
   };
   // Pass 5, the sea's currents by coast side: a continent's west coast in the subtropics cold (upwelling, fog, little rain), its east coast in the
@@ -378,14 +379,40 @@ export function climateOf(f: ClimateFacts): Climate {
   const turning = 1 - smooth(50, 70, f.tropics);
   /** How far land lies that way along its latitude from a cell of its ocean, km (past `HIGHS.ocean` if none): along the parallel itself, not a
    * great circle, which would drift towards the equator. */
+  // (Each latitude's ring once, every quarter of a degree: its places every `HIGHS.step` km round it, and how far land lies from each, east and
+  // west; each of its cells read off the nearest. Each cell walking its own way, two million steps, was most of the climate's time.)
+  const rings = new Map<number, { east: Float32Array; west: Float32Array; n: number; step: number }>();
+  const ringOf = (row: number) => {
+    let ring = rings.get(row);
+    if (ring) return ring;
+    const lat = (row / 4 - 90) * RAD;
+    const [y, cos] = [Math.sin(lat), Math.max(0.05, Math.cos(lat))];
+    const n = Math.max(8, Math.floor((2 * Math.PI * f.radiusKm * cos) / HIGHS.step));
+    const step = (2 * Math.PI * f.radiusKm * cos) / n;
+    const land = Array.from({ length: n }, (_, i) => !f.ocean[f.cellAt(cos * Math.sin((i * 2 * Math.PI) / n), y, cos * Math.cos((i * 2 * Math.PI) / n))]);
+    const [east, west] = [new Float32Array(n).fill(Infinity), new Float32Array(n).fill(Infinity)];
+    // (Round it twice, so that what is past its seam counts.)
+    let last = -Infinity;
+    for (let k = 2 * n - 1; k >= 0; k--) {
+      const i = k % n;
+      if (k < n) east[i] = Number.isFinite(last) ? (last - k) * step : Infinity;
+      if (land[i]) last = k;
+    }
+    last = Infinity;
+    for (let k = 0; k < 2 * n; k++) {
+      const i = k % n;
+      if (k >= n) west[i] = Number.isFinite(last) ? (k - last) * step : Infinity;
+      if (land[i]) last = k;
+    }
+    rings.set(row, (ring = { east, west, n, step }));
+    return ring;
+  };
   const toLand = (c: number, way: number, reach = HIGHS.ocean) => {
     const d = f.ways[c]!;
-    const [cos, lon] = [Math.max(0.05, Math.hypot(d[0], d[2])), Math.atan2(d[0], d[2])];
-    for (let km = HIGHS.step; km <= reach; km += HIGHS.step) {
-      const at = lon + (way * km) / (f.radiusKm * cos);
-      if (!f.ocean[f.cellAt(cos * Math.sin(at), d[1], cos * Math.cos(at))]) return km;
-    }
-    return reach + HIGHS.step;
+    const ring = ringOf(Math.round((Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD + 90) * 4));
+    const i = (((Math.round(Math.atan2(d[0], d[2]) / ((2 * Math.PI) / ring.n)) % ring.n) + ring.n) % ring.n);
+    const km = (way > 0 ? ring.east : ring.west)[i]!;
+    return km <= reach ? km : reach + HIGHS.step;
   };
   // (Its oceans first: where each of their cells lies across its ocean. The ocean's west, far from the land to its east, wet; its east, by that
   // land, dry; an ocean with no land round it along its latitude, neither. Then its coasts, each the side of the ocean its sea is: an east coast

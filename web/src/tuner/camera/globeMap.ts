@@ -118,13 +118,23 @@ export function aside(d: V3, radiusKm: number): V3 {
 /** A map's numbers the way d, between its cells (as the graphics card reads them, but at a face's edges). */
 export function mapAt(cells: Float32Array, size: number, d: V3, out = new Float32Array(CHANNELS)): Float32Array {
   const [face, s, t] = wayFace(d);
-  const [x, y] = [Math.min(size - 1, Math.max(0, s * size - 0.5)), Math.min(size - 1, Math.max(0, t * size - 0.5))];
-  const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+  const [x, y] = [s * size - 0.5, t * size - 0.5];
+  const [i, j] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - i, y - j];
-  const base = face * size * size;
-  const [a, b, c, e] = [(base + j * size + i) * CHANNELS, (base + j * size + i + 1) * CHANNELS, (base + (j + 1) * size + i) * CHANNELS, (base + (j + 1) * size + i + 1) * CHANNELS];
+  const [a, b, c, e] = [cellAround(face, i, j, size) * CHANNELS, cellAround(face, i + 1, j, size) * CHANNELS, cellAround(face, i, j + 1, size) * CHANNELS, cellAround(face, i + 1, j + 1, size) * CHANNELS];
   for (let k = 0; k < CHANNELS; k++) out[k] = (cells[a + k]! * (1 - u) + cells[b + k]! * u) * (1 - v) + (cells[c + k]! * (1 - u) + cells[e + k]! * u) * v;
   return out;
+}
+/**
+ * A face's cell (i, j), or one just past its edges: the next face's cell there. So the map is read between its cells across its faces' edges as
+ * the graphics card's cube map reads it (seamless): read only within each face, its numbers stepped along every edge of the cube, a biome's border
+ * straight there.
+ */
+export function cellAround(face: number, i: number, j: number, size: number): number {
+  if (i >= 0 && j >= 0 && i < size && j < size) return (face * size + j) * size + i;
+  const [a, b] = [(2 * (i + 0.5)) / size - 1, (2 * (j + 0.5)) / size - 1];
+  const w = ([[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]] as const)[face]!;
+  return cellOf(w[0], w[1], w[2], size);
 }
 
 const hash3 = (x: number, y: number, z: number, n: number) => {
@@ -132,6 +142,20 @@ const hash3 = (x: number, y: number, z: number, n: number) => {
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
+/** Each finer size's own turn (radians about its own axis): so that no noise lines up with the cube's faces nor with the next. */
+const TURNS: number[][] = Array.from({ length: 24 }, (_, i) => {
+  const [ax, ay, az] = [Math.sin(2.1 * i + 0.4), Math.cos(1.3 * i + 1.1), Math.sin(0.7 * i + 2.3)];
+  const l = Math.hypot(ax, ay, az);
+  const [x, y, z] = [ax / l, ay / l, az / l];
+  const t = 0.6 + 0.37 * i;
+  const [c, s, k] = [Math.cos(t), Math.sin(t), 1 - Math.cos(t)];
+  return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
+});
+/** The way d turned by the i-th of `TURNS`. */
+export function turned(d: V3, i: number): V3 {
+  const m = TURNS[i % TURNS.length]!;
+  return [m[0]! * d[0] + m[1]! * d[1] + m[2]! * d[2], m[3]! * d[0] + m[4]! * d[1] + m[5]! * d[2], m[6]! * d[0] + m[7]! * d[1] + m[8]! * d[2]];
+}
 /** Soft noise in space, 0 to 1 (globeGlsl.ts `same3`: the same numbers). */
 export function noise3(x: number, y: number, z: number, n: number): number {
   const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
@@ -150,7 +174,10 @@ export function noise3(x: number, y: number, z: number, n: number): number {
 const fbm = (d: V3, k: number, octaves: number, n: number, finer = 0) => {
   let [sum, a, all] = [0, 1, 0];
   for (let i = 0; i < octaves + finer; i++, k *= 2.03, a *= 0.5) {
-    const v = noise3(d[0] * k + 17.1 * i, d[1] * k + 3.3, d[2] * k - 9.7 * i, n + i);
+    // (Its finer levels' sizes each turned its own way: a noise's cubes all square to the cube's faces, a flat coast followed them, the sea in
+    // rows of rounded squares; the first level's as they were.)
+    const p = i < octaves ? d : turned(d, i);
+    const v = noise3(p[0] * k + 17.1 * i, p[1] * k + 3.3, p[2] * k - 9.7 * i, n + i);
     if (i < octaves) {
       sum += a * v;
       all += a;
@@ -240,11 +267,10 @@ export const wearOf = (mountains: number, young: boolean) => 0.02 + mountains * 
 /** A number a cell the way d, between the cells (as `mapAt`, one channel). */
 export function oneAt(values: Float32Array, size: number, d: V3): number {
   const [face, s, t] = wayFace(d);
-  const [x, y] = [Math.min(size - 1, Math.max(0, s * size - 0.5)), Math.min(size - 1, Math.max(0, t * size - 0.5))];
-  const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+  const [x, y] = [s * size - 0.5, t * size - 0.5];
+  const [i, j] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - i, y - j];
-  const base = face * size * size;
-  const at = (a: number, b: number) => values[base + b * size + a]!;
+  const at = (a: number, b: number) => values[cellAround(face, a, b, size)]!;
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 
@@ -816,6 +842,8 @@ export function smallFacts(plan: MapPlan): SmallFacts {
     },
   };
 }
+/** Its low coasts' relief (m): within so many metres of the sea's level, so much up and down, in swells of those sizes (km) with their salts. */
+export const LOW_COAST = { within: 6, by: 4, sizes: [[12, 1], [4, 2], [1.3, 3], [0.45, 4]] as const };
 /** How much of half its relief its ridges stand over its mean before its valleys cut it, each level: so that its mean stays its first level's. */
 const RIDGES = [0, 1, 1, 1, 1];
 /** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
@@ -890,8 +918,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   const { land, tropics } = plan;
   for (let b = 0; b < TILE_SIDE; b++)
     for (let a = 0; a < TILE_SIDE; a++) {
-      const gi = Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a));
-      const gj = Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b));
+      // (Its cells one more all round: past its face's edge, the next face's land there, so that it is read across the edge as within a face.)
+      const [gi, gj] = [key.i * TILE - 1 + a, key.j * TILE - 1 + b];
       const d = faceWay(key.face, (gi + 0.5) / G, (gj + 0.5) / G);
       let [first, second, edge] = [0, 0, 0];
       if (plan.plates.length) {
@@ -940,6 +968,18 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       shaped.h = h;
       for (const l of mouths) shapedAt(l, d, cutter.radiusM, box, shaped);
       h = shaped.h + rise;
+      // (Its low coasts never flat at the sea's level: river plains, deltas and filled basins there rise and fall by a metre or two, marshes and
+      // flats, each size only where this level's cells show it; flat, its coast followed its cells, the sea in their squares.)
+      const low = 1 - smooth(1.5, LOW_COAST.within, Math.abs(h));
+      if (low > 0) {
+        let wobble = 0;
+        for (const [km, n] of LOW_COAST.sizes)
+          if (box < (km * 1000) / 2.5) {
+            const p = turned(d, n + 7);
+            wobble += noise3(p[0] * (plan.radiusKm / km) + n, p[1] * (plan.radiusKm / km) - n, p[2] * (plan.radiusKm / km), 2070 + n) - 0.5;
+          }
+        h += low * LOW_COAST.by * wobble;
+      }
       mount = Math.max(mount, rough);
       // Its warmth: the first level's, cooler or warmer as it stands higher or lower than the first level has it.
       mapAt(base.cells, base.size, d, m);
@@ -953,7 +993,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       // (And as much more or less as its own height makes on a range.)
       const rain = (rain0 + oneAt(plan.baseRain, base.size, d) * 0.3 * (climb(h) - climb(h0))) * (rainUp(h, lat, tropics) / rainUp(h0, lat, tropics));
       const o = (b * TILE_SIDE + a) * CHANNELS;
-      out[o] = Math.round(h);
+      // (To a tenth of a metre: in whole metres a low coast's land came out at 0 in patches of cells, the sea's.)
+      out[o] = Math.round(h * 10) / 10;
       out[o + 1] = Math.round(warmth * 10) / 10;
       out[o + 2] = Math.round(Math.max(0, rain) * 1000) / 1000;
       out[o + 3] = Math.round(mount * 1000) / 1000;

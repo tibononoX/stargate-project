@@ -110,8 +110,9 @@ vec4 mapAt(vec3 d, out vec4 w) {
     float w_ = r > 0.0 ? (1.0 - smoothstep(${f(FULL)} * r, ${f(NONE)} * r, off)) * u_levelSeen[l] : 0.0;
     if (w_ <= 0.0) break;
     float size = ${f(FACE)} * exp2(2.0 * float(l + 1));
-    vec2 x = clamp(st * size - 0.5, 0.0, size - 1.0);
-    ivec2 tile = min(ivec2(floor(x / ${f(TILE)})), ivec2(int(size) / ${TILE} - 1));
+    // (To its face's very edge: a tile's cells one more all round are the next face's there, lod.ts Lod.at.)
+    vec2 x = st * size - 0.5;
+    ivec2 tile = clamp(ivec2(floor(x / ${f(TILE)})), ivec2(0), ivec2(int(size) / ${TILE} - 1));
     uint slot = texelFetch(u_where, ivec3(tile, l * 6 + face), 0).r;
     if (slot == 0u) continue;
     vec2 at = x - vec2(tile) * ${f(TILE)} + 1.0;
@@ -173,7 +174,7 @@ vec3 dayAt(float sun) {
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there, its rain and its climate (Köppen's thresholds, 4.8:
 // its seasons, its rain over its dry edge, its driest month), ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and
 // snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
-// biomes.ts biomeAt: a change to one is a change to the other.)
+// biomes.ts biomeAt, and the 3D planet viewer's From space paints them by these same rules, system/surface.ts: a change to one is a change to the other.)
 vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
   // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is

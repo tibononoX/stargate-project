@@ -7,6 +7,8 @@ import { globePlan } from '../src/tuner/camera/globeMap.ts';
 import { setOnly, tunedWorld, type Tuning } from '../src/tuner/camera/tuning.ts';
 import { worldMap } from '../src/tuner/camera/worldMap.ts';
 import { ownOf, tuningFrom, tuningQuery } from '../src/tuner/planet3d/Tuning.tsx';
+import { madeOf } from '../src/tuner/system/made.ts';
+import { surfaceOf } from '../src/tuner/system/surface.ts';
 
 const SEED = 3000;
 const SIZE = 32;
@@ -78,4 +80,32 @@ describe("the 3D planet viewer's numbers by hand", () => {
     // (The worker's code never names the worker: it would build itself into itself.)
     expect(readFileSync(new URL('../src/tuner/camera/worldMap.ts', import.meta.url), 'utf8')).not.toContain("from './mapClient");
   }, 60_000);
+});
+
+describe('its last step, from space', () => {
+  it("paints its ground as the 3D world does: its warm deep sea blue, its ice as white as its snow, no pixel left out", () => {
+    const made = madeOf(SEED, SIZE);
+    const paint = surfaceOf(made, null);
+    // (Seen from near: far off, its snow line is as soft as its pixels are big, as in the 3D world.)
+    paint.look(0.0001);
+    const px = new Uint8ClampedArray(4);
+    let [seas, ices] = [0, 0];
+    for (let c = 0; c < made.ways.length; c += 5) {
+      const [h, warm] = [made.map.cells[c * 4]!, made.map.cells[c * 4 + 1]!];
+      paint.colour(made.ways[c]!, px, 0);
+      const [r, g, b] = [px[0]!, px[1]!, px[2]!];
+      if (h < -2000 && warm > 12) {
+        seas++;
+        expect(b, String(c)).toBeGreaterThan(r);
+      }
+      if (h > 500 && warm + made.map.climate[c * 4]! < -10) {
+        ices++;
+        expect(Math.min(r, g, b), String(c)).toBeGreaterThan(190);
+      }
+    }
+    expect(seas).toBeGreaterThan(10);
+    expect(ices).toBeGreaterThan(0);
+    // (Its key: its world's own colours.)
+    expect(surfaceOf(made, null).swatches.map((s) => s.label)).toEqual(['its grass', 'its woods', 'its rock', 'its snow']);
+  });
 });

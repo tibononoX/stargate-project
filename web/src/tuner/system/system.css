@@ -138,10 +138,10 @@
   width: min(100%, (100vh - 120px) * 2);
   aspect-ratio: 2 / 1;
 }
+/* A square, as wide as the stage lets it and as tall as leaves room for its bar under it: the globe round whatever the window. */
 .sv-globe {
-  height: min(100vh - 120px, 100%);
+  width: min(100%, 100vh - 160px);
   aspect-ratio: 1 / 1;
-  max-width: 100%;
 }
 .sv-canvas canvas {
   position: absolute;

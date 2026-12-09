@@ -142,4 +142,46 @@ describe("the 3D planet's levels of detail", () => {
     expect(got.length).toBe(TILE_SIDE * TILE_SIDE * CHANNELS);
     client.close();
   });
+  it("asks for every tile within each level's reach, and takes new ones once its slots are all given", () => {
+    const lod = new Lod(map, true, { reach: 120, slots: 30 });
+    lod.follow(at, 0, 0);
+    const asked = new Set(lod.wanted().map(tileId));
+    // (Every way round the focus within where its levels count is in a tile asked for.)
+    const side = unit([at[2], 0, -at[0]]);
+    const other: V3 = [at[1] * side[2] - at[2] * side[1], at[2] * side[0] - at[0] * side[2], at[0] * side[1] - at[1] * side[0]];
+    for (let l = 1; l <= LEVELS; l++) {
+      const r = NONE * reachOf(map.radiusKm, 120)[l - 1]! * 0.98;
+      for (let k = 0; k < 64; k++)
+        for (const f of [0.3, 0.7, 1]) {
+          const a = (k / 64) * 2 * Math.PI;
+          const [c, s] = [Math.cos(a) * r * f, Math.sin(a) * r * f];
+          const d = unit([at[0] + side[0] * c + other[0] * s, at[1] + side[1] * c + other[1] * s, at[2] + side[2] * c + other[2] * s]);
+          expect(asked.has(tileId(lod.keyAt(l, d))), `level ${l}`).toBe(true);
+        }
+    }
+    // (Its slots all given, shown at once: the least wanted of late gives its slot up. Given at -Infinity, none came again.)
+    const blank = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+    for (const key of lod.wanted().slice(0, 30)) lod.add(key, blank, -Infinity);
+    lod.tick(1000);
+    lod.follow(unit([at[0] + 0.3, at[1], at[2]]), 0, 2000);
+    expect(lod.add(lod.wanted()[0]!, blank, -Infinity)).toBe(true);
+  });
+
+  it("reads its map across its faces' edges as within a face: no step along the cube's edges", () => {
+    // (Along an edge, either side of it: what it reads there closes up as the two ways do, as a step never would.)
+    const across = unit([1, 0, -1]);
+    const worst = (cells: number) => {
+      const e = (cells * Math.PI) / 2 / SIZE;
+      let most = 0;
+      for (let k = 0; k <= 40; k++) {
+        const edge = unit([1, -0.9 + (1.8 * k) / 40, 1]);
+        const a = mapAt(map.cells, SIZE, unit([edge[0] + across[0] * e, edge[1], edge[2] + across[2] * e]));
+        const b = mapAt(map.cells, SIZE, unit([edge[0] - across[0] * e, edge[1], edge[2] - across[2] * e]));
+        most = Math.max(most, Math.abs(a[1]! - b[1]!));
+      }
+      return most;
+    };
+    expect(worst(0.001)).toBeLessThan(0.05);
+    expect(worst(0.001)).toBeLessThan(worst(0.1) / 20);
+  });
 });
