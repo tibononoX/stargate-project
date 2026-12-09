@@ -242,6 +242,13 @@ const rgb = (c: readonly number[]) => `rgb(${Math.round(c[0]!)}, ${Math.round(c[
 
 function Key({ legend }: { legend: Legend | null }) {
   if (!legend) return null;
+  if (legend.ramp && legend.swatches?.length)
+    return (
+      <>
+        <Key legend={{ ramp: legend.ramp }} />
+        <Key legend={{ swatches: legend.swatches }} />
+      </>
+    );
   if (legend.swatches)
     return (
       <ul className="sv-key">

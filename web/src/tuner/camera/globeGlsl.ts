@@ -321,9 +321,9 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     vec2 high_ = vec2(m.w * u_land.y, ruggedAt(at, m));
     float e = max(70.0, wide);
     float h = highAt(p, high_, wide);
-    // (Its slopes, while they are bigger than a pixel.)
+    // (Its slopes, while they are bigger than a pixel: as steep as they are, never drawn steeper from space; TERRAIN_RULES section 9.)
     vec3 n = vec3(0.0, 1.0, 0.0);
-    if (wide < 4000.0) n = normalize(vec3(h - highAt(p + vec2(e, 0.0), high_, wide), e / (1.0 + 0.6 * u_globe.w), h - highAt(p + vec2(0.0, e), high_, wide)));
+    if (wide < 4000.0) n = normalize(vec3(h - highAt(p + vec2(e, 0.0), high_, wide), e, h - highAt(p + vec2(0.0, e), high_, wide)));
     h += overAt(at, p, m, wide);
     c = litGround(at, p, h, n, wide, home, m, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0)));
   }

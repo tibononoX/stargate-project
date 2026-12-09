@@ -29,6 +29,11 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 const bell = (v: number, width: number) => Math.exp(-(v * v) / (width * width));
+/**
+ * A range across its belt (TERRAIN_RULES 3.8: a wedge): highest at its crest, `crest` km from the plates' edge, falling over `steep` km on the side the
+ * rock is pushed up from (the trench, the plate that dives) and over `gentle` km on the other.
+ */
+export const wedge = (edge: number, crest: number, steep: number, gentle: number) => bell(edge - crest, edge < crest ? steep : gentle);
 const RAD = Math.PI / 180;
 
 /** A direction from a face and its place on it (s, t from 0 to 1), as WebGL lays out a cube map's faces (+x, -x, +y, -y, +z, -z). */
@@ -124,6 +129,8 @@ export type GlobeSteps = {
   shift: Float32Array;
   crust: Float32Array;
   raw: Float32Array;
+  /** How much the glaciers wore off, m (the glacial buzzsaw). */
+  cut: Float32Array;
   peaks: Peak[];
   level: number;
   continents: number;
@@ -137,7 +144,30 @@ export type GlobeSteps = {
  * volcanoes, its sea's level, its tropics and its rain's measure, its warmth by latitude (every tenth of a degree from the south pole). Any place's own
  * numbers come from it alone, at any level of detail (`tileOf`).
  */
-export type MapPlan = { land: GlobeLand; radiusKm: number; plates: Plate[]; peaks: Peak[]; level: number; tropics: number; rains: number; warmths: Float32Array };
+export type MapPlan = { land: GlobeLand; radiusKm: number; plates: Plate[]; peaks: Peak[]; level: number; tropics: number; rains: number; warmths: Float32Array; history: History };
+
+/** How much colder its ice ages' summers were than today's, °C (none: no glaciers wore its ranges, but on a world frozen for good). */
+const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
+/**
+ * How high glaciers let its land stand at a latitude, m over its sea (TERRAIN_RULES 3.8, the glacial buzzsaw): some 300 m over the snow line of its last
+ * ice age (where its summer was under 0 °C); none where it never had glaciers.
+ */
+export function iceCap(history: History, lapse: number, warmth: number, latitude: number): number {
+  if (history.iceAges === 'none' && history.climate !== 'frozen') return Infinity;
+  const summer = warmth + 4 + 14 * Math.abs(Math.sin(latitude * RAD)) - COOLING[history.iceAges];
+  return Math.max(0, (summer / lapse) * 1000) + 300;
+}
+/** The land worn down to that: what stands over it kept a quarter as high (only its peaks rise a kilometre or two over), m over its sea. */
+export const worn = (over: number, cap: number) => (over > cap ? cap + 0.25 * (over - cap) : over);
+/**
+ * Rain on a range against at its foot (TERRAIN_RULES 3.8, Roe 2005): growing with height up to some 2.5 km in the middle latitudes, to some 1.25 km in
+ * the tropics, drier above.
+ */
+export function rainUp(over: number, latitude: number, tropics: number): number {
+  if (over <= 0) return 1;
+  const top = 1250 + 1250 * smooth(tropics - 5, tropics + 5, Math.abs(latitude));
+  return over < top ? 1 + (0.6 * over) / top : Math.max(0.6, 1.6 - (0.5 * (over - top)) / top);
+}
 
 /** How many sizes finer each of a place's noises goes at a level whose cells are so many km (`finerFor`): none at the first level. */
 export type Finer = { warp: number; crust: number; interior: number; floor: number; worn: number; swell: number; rough: number };
@@ -191,13 +221,15 @@ function shapeAt(land: GlobeLand, list: readonly Plate[], d: V3, first: number, 
   if (push > 0.05) {
     const m = Math.min(1, push);
     if (continent > 0.5 && other.continent) {
-      // Two continents: the highest range, a plateau behind it (the Himalaya and Tibet).
-      up = m * (0.62 * bell(edge, 380) + 0.25 * bell(edge - 300, 600));
+      // Two continents: the highest range, its steep front over the plate that dives (the one listed after the other), a long slope and a plateau
+      // behind it over the other (the Himalaya and Tibet).
+      const dives = first > second;
+      up = m * (0.62 * bell(edge, dives ? 150 : 320) + 0.25 * bell(dives ? edge + 360 : edge - 360, 520));
       h += peak * 0.62 * up;
       meet = 1;
     } else if (continent > 0.5) {
-      // An ocean going under a continent: a cordillera on its coast (the Andes).
-      up = m * bell(edge - 170, 200);
+      // An ocean going under a continent: a cordillera on its coast (the Andes), steep towards the trench.
+      up = m * wedge(edge, 170, 110, 300);
       h += peak * 0.55 * up;
       meet = 2;
     } else if (other.continent) {
@@ -326,6 +358,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       meet: new Int8Array(n),
       shift: new Float32Array(n),
       crust: new Float32Array(n),
+      cut: new Float32Array(n),
       raw,
       peaks,
       continents: share,
@@ -383,6 +416,18 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const history = historyOf(env, seed, { regime: body.regime, gravity: body.gravity, coldLand: polarLand > 0.02 * polar || ranges, sea: sea / total, steadied: raisersOf(env, seed).steadied });
   level += history.longSea;
   if (steps) steps.level = level;
+  // Its glaciers wore its ranges down to near their snow line (crests lower too: fewer of their heights stand as mountains).
+  for (let c = 0; c < n; c++) {
+    const over = raw[c]! - level;
+    if (over <= 300) continue;
+    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
+    const cap = iceCap(history, land.lapse, warmths[Math.round((lat + 90) * 10)]!, lat);
+    const cut = over - worn(over, cap);
+    if (cut <= 0) continue;
+    raw[c] = raw[c]! - cut;
+    mount[c] = mount[c]! * (1 - 0.6 * smooth(0, 1500, cut));
+    if (steps) steps.cut[c] = cut;
+  }
   // Its rain in belts (TERRAIN_RULES 4.3): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); rain where the air rises
   // (the equator, the storms of the middle latitudes), little where it sinks (the deserts' belt) and at the poles. Its mean by its water and warmth.
   const tropics = Math.min(75, Math.max(12, (30 * Math.sqrt(body.dayHours / 24)) / Math.sqrt(body.radius)));
@@ -405,7 +450,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     const d = ways[c]!;
     const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
     const h = above[c]!;
-    let rain = rains * belt(lat);
+    let rain = rains * belt(lat) * rainUp(h, lat, tropics);
     if (h > 0) {
       // Inland, drier: how much sea there is round it, nearer counting more. The wind's way (from the east in the tropics and round the poles, from the
       // west between): what rises upwind keeps its rain, the slope it climbs gets more.
@@ -451,7 +496,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
           }
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
-  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths } };
+  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history } };
 }
 
 // ------------------------------------------------------------------------------------------ its finer levels
@@ -504,10 +549,17 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
         raw += p.high * Math.exp(-off * off * 1.3);
         mount = Math.max(mount, 0.25 * Math.exp(-off * off));
       }
-      const h = raw - plan.level;
       const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
       const k = Math.min(1799.999, (lat + 90) * 10);
-      const warmth = plan.warmths[Math.floor(k)]! + (plan.warmths[Math.floor(k) + 1]! - plan.warmths[Math.floor(k)]!) * (k - Math.floor(k)) - (land.lapse * Math.max(0, h)) / 1000;
+      const here = plan.warmths[Math.floor(k)]! + (plan.warmths[Math.floor(k) + 1]! - plan.warmths[Math.floor(k)]!) * (k - Math.floor(k));
+      // (Worn by its glaciers as the first level is.)
+      let h = raw - plan.level;
+      if (h > 300) {
+        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.warmths[Math.round((lat + 90) * 10)]!, lat));
+        h -= cut;
+        mount *= 1 - 0.6 * smooth(0, 1500, cut);
+      }
+      const warmth = here - (land.lapse * Math.max(0, h)) / 1000;
       // Its rain: the first level's, but for its own height on a slope the wind climbs (globeMap's `climbs`).
       mapAt(base.cells, base.size, d, m);
       const [rain0, h0] = [m[2]!, m[0]!];
@@ -515,7 +567,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
       const east = unit(cross([0, 1, 0], d));
       const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + east[i]! * from * step) as unknown as V3), m)[0]!;
       const climb = (high: number) => (high > 0 ? Math.max(0, Math.min(2, (high - Math.max(0, upwind)) / 1500)) : 0);
-      const rain = rain0 + plan.rains * beltAt(tropics, lat) * 0.3 * (climb(h) - climb(h0));
+      // (And as much more or less as its own height makes on a range.)
+      const rain = (rain0 + plan.rains * beltAt(tropics, lat) * 0.3 * (climb(h) - climb(h0))) * (rainUp(h, lat, tropics) / rainUp(h0, lat, tropics));
       const o = (b * TILE_SIDE + a) * CHANNELS;
       out[o] = Math.round(h);
       out[o + 1] = Math.round(warmth * 10) / 10;

@@ -114,3 +114,7 @@ The details are in the plans beside this file and in the commits.
 - **The terrain plan**: the terrain session's new research (mountain ranges, deep time, rivers, lakes) is turned into a plan in eight phases
   (docs/TERRAIN_PLAN.md). Phase 1 done: every world now has a history (a warm age, an ice age or frozen for good; its ice ages, stronger without a big
   moon; how far its sea fell; its seas high or low over millions of years) and its tides, shown in the star system viewer.
+- **The terrain research's update merged**: the owner's decisions (the planet made first and the gate placed on it as it is, relief real from space
+  too, rivers in one good pass). The 3D globe no longer draws slopes steeper from space. Phase 2 done: mountain ranges are wedges, steep towards
+  their trench or the plate that dives, gentle behind; where a world had ice ages its glaciers wore its ranges down to near their old snow line;
+  more rain falls up a range.

@@ -24,7 +24,7 @@ import {
 } from '@stargate/shared';
 import { gateOn } from '../camera/gateScene.ts';
 import type { Lod } from '../camera/lod.ts';
-import { aside, biomeFit, cellKm, CHANNELS, faceWay, globeSteps, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
+import { aside, biomeFit, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
 
 const RAD = Math.PI / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -181,7 +181,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'meet',
     title: 'Where they meet',
-    how: 'Along each edge two plates push together or part, by how they move across it. Two continents pushed together raise the highest ranges and a plateau behind them; an ocean going under a continent, a cordillera on its coast and a trench offshore; two oceans, an arc of volcanic islands and a trench before it; parting, an ocean ridge, or a rift valley in a continent. Brighter where it raises or lowers the land more.',
+    how: 'Along each edge two plates push together or part, by how they move across it. Two continents pushed together raise the highest ranges, steep over the plate that dives, a long slope and a plateau behind them over the other; an ocean going under a continent, a cordillera on its coast, steep towards the trench offshore; two oceans, an arc of volcanic islands and a trench before it; parting, an ocean ridge, or a rift valley in a continent. Brighter where it raises or lowers the land more.',
   },
   {
     id: 'crust',
@@ -206,7 +206,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'mountains',
     title: 'Its mountains',
-    how: 'How mountainous each place is: its ranges where plates push, the shoulders of its rifts, its old worn ranges, its volcanoes. The 3D planet raises its crests by it, as high as its rock bears them.',
+    how: 'How mountainous each place is: its ranges where plates push, each a wedge, steep on the side its rock is pushed up from, long and gentle on the other (TERRAIN_RULES 3.8); the shoulders of its rifts, its old worn ranges, its volcanoes. Where it had ice ages, its glaciers wore its land down to some 300 m over their snow line, only its peaks standing higher (the glacial buzzsaw: blue, by how much they took off). The 3D planet raises its crests by it, as high as its rock bears them.',
   },
   {
     id: 'warmth',
@@ -216,7 +216,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'rain',
     title: 'Its rain',
-    how: 'Rain in belts by its spin and its size: wet where the air rises, at its equator and in the storms of its middle latitudes; dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines); little at its poles. Its total by its water and warmth. Inland less, the sea round each place counting more the nearer it is; less again behind what rises upwind, more on the slopes the wind climbs; then smoothed a little.',
+    how: 'Rain in belts by its spin and its size, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above): wet where the air rises, at its equator and in the storms of its middle latitudes; dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines); little at its poles. Its total by its water and warmth. Inland less, the sea round each place counting more the nearer it is; less again behind what rises upwind, more on the slopes the wind climbs; then smoothed a little.',
   },
   {
     id: 'biomes',
@@ -284,6 +284,8 @@ const CRUST_RAMP: Ramp = [
   [0.5, [92, 96, 92]],
   [1, [196, 164, 112]],
 ];
+/** Worn down by its glaciers. */
+const WORN: Rgb = [150, 200, 240];
 const MOUNTAIN_RAMP: Ramp = [
   [-1, [16, 30, 48]],
   [-0.01, [22, 40, 60]],
@@ -382,6 +384,9 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
         colour: (d, out, o) => {
           read(d);
           ramped(MOUNTAIN_RAMP, m[0]! > 0 ? m[3]! : -1, out, o);
+          // (What its glaciers wore off, in ice blue.)
+          const cut = m[0]! > 0 ? Math.min(1, valueAt(steps.cut, size, d) / 1500) : 0;
+          if (cut > 0) for (let k = 0; k < 3; k++) out[o + k] = out[o + k]! + (WORN[k]! - out[o + k]!) * cut * 0.8;
         },
         line: coast,
       };
@@ -428,7 +433,7 @@ export function legendOf(made: Made, step: StepId): Legend | null {
     case 'sea':
       return { ramp: { stops: SEA_RAMP, from: '7 km deep', to: '6 km up' } };
     case 'mountains':
-      return { ramp: { stops: MOUNTAIN_RAMP.slice(2), from: 'flat', to: 'its highest ranges' } };
+      return { ramp: { stops: MOUNTAIN_RAMP.slice(2), from: 'flat', to: 'its highest ranges' }, swatches: made.steps.cut.some((v) => v > 0) ? [{ colour: WORN, label: 'worn down by its glaciers' }] : [] };
     case 'warmth':
       return { ramp: { stops: WARMTH_RAMP, from: '−50 °C', to: '45 °C' } };
     case 'rain':
@@ -482,6 +487,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
       { label: 'Crust', value: `${percent(steps.crust[c]!)} continental` },
     );
   }
+  if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
   rows.push(
     { label: 'Mountains', value: percent(m[3]!) },
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
@@ -644,9 +650,24 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     }
     case 'mountains': {
       const s = shares(made);
+      const h = map.history;
+      const snow = (lat: number) => iceCap(h, land.lapse, steps.warmthAt(lat), lat) - 300;
+      let [cut, most, all] = [0, 0, 0];
+      for (let c = 0; c < made.ways.length; c++) {
+        if (map.cells[c * CHANNELS]! <= 0) continue;
+        all += made.areas[c]!;
+        if (steps.cut[c]! > 0) cut += made.areas[c]!;
+        most = Math.max(most, steps.cut[c]!);
+      }
       return [
         { label: 'Mountainous', value: `${percent(s.mountains)} of its land` },
-        { label: 'Its ranges', value: land.young ? 'young and sharp' : 'old and worn' },
+        { label: 'Its ranges', value: `${land.young ? 'young and sharp' : 'old and worn'}; steep towards their trench or the plate that dives, gentle behind` },
+        ...(Number.isFinite(snow(0))
+          ? [
+              { label: 'Its glaciers’ snow line', value: `at its last ice age: ${metres(snow(0))} at the equator, ${metres(snow(45))} at 45°, ${metres(snow(70))} at 70°` },
+              { label: 'Worn down by them', value: cut ? `${percent(cut / all)} of its land, up to ${metres(most)} taken off` : 'none of its land: none stood over it' },
+            ]
+          : [{ label: 'Its glaciers', value: 'None ever wore its ranges: no ice ages' }]),
       ];
     }
     case 'warmth': {

@@ -28,11 +28,20 @@ TERRAIN_RULES 3.9's parameters and 3.10's tides, in shared `geology.ts`, for the
   world: an icehouse, mild ice ages made a step stronger by its lack of a big moon, its ice 12° nearer the equator at the last, its sea 90 m down then,
   its seas low by 50 m, its tides 8.4 times Earth's (three near moons).
 
-## Phase 2: mountain ranges' look
+## Phase 2: mountain ranges' look (done 2026-12-09)
 
 TERRAIN_RULES 3.8: each range a wedge, steep towards the trench or the plate that dives, long and gentle on the other side; a plateau behind a great
 collision, never over 0.55 of the highest its rock bears; where there were ice ages, the land held within some hundreds of metres of the ice age's
-snow line and only its peaks a kilometre or two over it (the glacial buzzsaw: a cold world's ranges lower). Seen on the viewer's mountains step.
+snow line and only its peaks a kilometre or two over it (the glacial buzzsaw: a cold world's ranges lower); rain on a range growing with height up
+to 2 to 3 km in the middle latitudes, peaking at 1 to 1.5 km in the tropics. Laid into the heights for now; phase 4 takes them as the uplift its
+rivers carve (TERRAIN_RULES 3.8, "for the 3D map"). Seen on the viewer's mountains step.
+- **How it went**: `globeMap.ts` `wedge` (a cordillera 110 km steep towards its trench, 300 km gentle inland; a collision's crest on the plates'
+  edge, 150 km steep over the plate that dives, 320 km and a plateau over the other, the plateau well under 0.55 of the highest its rock bears),
+  `iceCap` and `worn` (300 m over the snow line of its last ice age, a summer 4 °C colder for mild ones, 6 °C for strong ones, today's on a world
+  frozen for good; what stood over it kept a quarter as high; its crests lowered with it), `rainUp` (up to 1.6 times at its height, drier above);
+  the same on the finer levels (`tileOf`). The 3D world: its glaciers' snow line some 4 km at its equator, 1.8 km at 45°, its sea at 70°; 15 % of
+  its land worn, up to 4.5 km taken off; its ice from 11 % of its land to 6 %. Its gate's place moved with its heights (placed by its 2D scene).
+  test/terrainRanges.test.ts.
 
 ## Phase 3: water's way on the first level
 
@@ -53,24 +62,35 @@ and floodplain carved, as wide and deep as its flow. Seen in the viewer, zoomed 
 The second set of channels on the graphics card (the first level's cube, the tiles' layers): rivers, lakes, salt lakes and salt flats drawn in the
 far land and from space. Its cost measured at the ground, 3 km, 40 km and from space.
 
-## Phase 6: rivers' and lakes' shapes
+## Phase 6: the gate placed on the planet as it is
+
+TERRAIN_RULES section 0, as the owner decided it (2026-12-09: "don't bend anything, just let the generation do its work and place the gate without
+altering the terrain"): the trial's gate placed by stream 2030 among the map's places a gate can stand (dry land, a gentle slope, never lava or sea
+ice), weighted towards places people could live unprotected and towards land near water (phase 3's rivers and lakes); its biome, look and warmth
+whatever that place has; the trial's own clearing and rise round the gate gone. The game's worlds (the biome-first draw) only with TERRAIN_RULES'
+own step 7, when the owner says.
+
+## Phase 7: rivers' and lakes' shapes
 
 TERRAIN_RULES 3.10 and 3.11: meanders where plants hold the banks, braids without them or on steep gravel; deltas by what wins, the river, the waves
 or the tides (phase 1's tides); fans at range fronts; lakes by kind (rift, crater, the glacial lake districts where ice lay, oxbows), their sizes by
 their power law.
 
-## Phase 7: the marks of deep time
+## Phase 8: the marks of deep time
 
 TERRAIN_RULES 3.9, each where its conditions meet: terraces in valleys, raised beaches where the ice lay, old shorelines over closed basins, loess
 downwind of the ice or a desert, inselbergs on old warm wet continents, canyons through raised plateaus, a dried sea's gorges, megafloods' scablands.
-How rare the rare ones are is the owner's (TERRAIN_RULES' decision 11; proposed: about one world in some tens).
+Wherever a world's conditions make them (the owner's decision 11).
 
-## Phase 8: water at one's feet
+## Phase 9: water at one's feet
 
 The trial's near land: a river or a lake by the gate drawn as the land round it is (its surface, its banks, its sound through the place), and the
 far land's water meeting it.
 
-## Decisions for the owner
+## The owner's decisions (TERRAIN_RULES section 13)
 
-- **Carving or simulating** (TERRAIN_RULES decision 10): the plan carves the rivers' steady state in one pass (exact, the same in every browser).
-- **The rare marks' rarity** (decision 11), before phase 7.
+- **Carving in one pass** (decision 10): "Do a one pass, but make it good": the flood's ties broken the same everywhere, lakes filled to their
+  outlets, the carving from real uplift and rock, hills from their rivers at the slope their rock holds.
+- **The rare marks of history** (decision 11): wherever a world's conditions make them.
+- **Relief real from space too** (decision 3): never drawn higher; the 3D globe's and far land's shading took its slopes 1.6 times steeper from
+  space, now as steep as they are (2026-12-09).
