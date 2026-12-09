@@ -92,3 +92,10 @@ The details are in the plans beside this file and in the commits.
 - **Problem**: the owner's graphics card froze during a test of the kawoosh, most likely because of it, and the PC had to be restarted. **Solved**: only the part of
   it that shows is coloured now, and its tool draws nothing while a moment is held.
 - **Pushed** to the test site, with the 3D world and its gate.
+- **The DHD from its side**, after the owner's photographs of the prop and its bare casting: a curved dish rolling over at the back, the arms standing free of it,
+  level with the rim. The front, which the owner calls perfect, barely changed.
+- **The 3D game lighter**: the kawoosh up to 30 % cheaper for the graphics card, the same picture.
+- **The first planet, whole**: the 3D forest world is now a planet at its real size. One flies from the gate out into space and back without a cut: continents,
+  seas, deserts, ice, clouds, its blue limb, night on its far side, its three moons as near as one likes, the light worked out from the 2D sky's own air.
+- **Planned**: richer biomes, weather and clouds in 3D, land made as one travels (`docs/GROUND_PLAN.md`), with a graphics budget for keeping 60 frames a second.
+- **Two studies in their own sessions**: story ideas from SG-1's transcripts, and rules for realistic terrain from geology.
