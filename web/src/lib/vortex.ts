@@ -89,7 +89,7 @@ export const VORTEX_DEFAULTS = saved({
   headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
   crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6, crestsEnd: 1,
   spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35, spikyVaries: 1,
-  behindWater: 1, behindMist: 0.6, behindSpread: 0.3,
+  behindWater: 1, behindMist: 0.6, behindSpread: 0.3, deepShows: 0, deepBare: 0, deepCalms: -0.12, deepCalm: 0.9, bend: 0.6, bendCurve: 2, bendSpring: 1, rippleHigh: 1,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
   waves: 0.4, waveWidth: 1.9, waveRings: 2.2, waveRough: 1.4, fineWaves: 0.4, waveStart: -380, waveSpeed: 1.1, waveLasts: 5.6, waveBack: 0.1,
@@ -107,7 +107,7 @@ export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'brea
 type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
-  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Foam and spray', 'Spikes on its sides', 'Supergate spikes', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
+  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Foam and spray', 'Spikes on its sides', 'Supergate spikes', 'Behind the kawoosh', 'Bending', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
   closing: ['Turns white', 'Tears', 'Last sparks'],
 } as const;
 export type Phase = (typeof PHASES)[Passage['kind']][number];
@@ -144,7 +144,6 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'white', label: 'Whiteness', min: 0, max: 1, step: 0.01, hint: 'left: pale blue, right: pure white' },
     ],
     behaves: [
-      { key: 'whole', label: 'Stays whole', min: 0, max: 0.9, step: 0.01, hint: 'left: breaks up at once, right: whole until the kawoosh' },
       { key: 'breaks', label: 'Breaks up', min: 0.2, max: 3, step: 0.05, hint: 'left: suddenly, right: slowly, then fast' },
     ],
   },
@@ -236,7 +235,20 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'behindMist', label: 'Mist', min: 0, max: 1, step: 0.01, hint: 'how pale it is round the base of the kawoosh' },
       { key: 'behindSpread', label: 'Mist: how far', min: 0.02, max: 1.2, step: 0.01, hint: 'left: close round the base, right: out to the ring' },
     ],
-    behaves: [],
+    behaves: [
+      { key: 'deepShows', label: 'Shows from', min: 0, max: 1.2, step: 0.01, hint: 'the white starts to tear, the deep water under it (s after White)' },
+      { key: 'deepBare', label: 'White gone', min: -0.6, max: 1.2, step: 0.01, hint: 'no white left over it (s after All out)' },
+      { key: 'deepCalms', label: 'Starts to calm', min: -0.8, max: 2, step: 0.01, hint: 'it starts to turn into the open surface (s after Back in)' },
+      { key: 'deepCalm', label: 'Calm', min: -0.7, max: 2.3, step: 0.01, hint: 'it is the open surface (s after Back in)' },
+    ],
+  },
+  Bending: {
+    looks: [
+      { key: 'bend', label: 'Stretch', min: 0, max: 1.5, step: 0.01, hint: 'in 3D: how far the event horizon is pulled out towards the kawoosh, held by the ring (0: flat)' },
+      { key: 'bendCurve', label: 'Curve', min: 1, max: 5, step: 0.05, hint: 'left: all of it, up to the ring, right: only close to the kawoosh' },
+      { key: 'rippleHigh', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'in 3D: how high its ripples and its wave really stand (0: flat)' },
+    ],
+    behaves: [{ key: 'bendSpring', label: 'Springs back', min: 0, max: 2.5, step: 0.05, hint: 'how far it swings in and out once the kawoosh is back in' }],
   },
   'Sucked back in': {
     looks: [
@@ -705,18 +717,35 @@ export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' 
 export const tornAt = (ms: number, when: number): number => smooth(along(ms, mix(WHEN.burst, WHEN.back, when), mix(WHEN.full, WHEN.back + 350, when)));
 
 /**
+ * How far the event horizon is bent out of its plane in 3D (the owner's request, 2026-12-09): m at the rim of the vortex's base (less than 0: inward), drawn out as
+ * that comes out, let go as it goes back in, then swinging; the base's radius, of the disc's; how it curves from the ring, which holds it. lib/eventHorizon.ts `BENT`.
+ */
+export function bendAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'bend' | 'bendCurve' | 'bendSpring'>): [far: number, base: number, curve: number] {
+  const base = Math.min(0.85, (p.bend > 0 ? shape.neck : 0) / disc);
+  const reach = reachAt(ms, shape);
+  const after = Math.max(0, ms - WHEN.flat) / 1000;
+  const swings = ms > WHEN.flat && ms < WHEN.calm ? -0.3 * p.bendSpring * Math.sin(7.4 * after) * Math.exp(-2.1 * after) * (1 - along(ms, WHEN.clear - 400, WHEN.clear)) : 0;
+  return [p.bend * (1.1 * (1 - Math.exp(-0.32 * reach)) + swings), base, p.bendCurve];
+}
+
+/** The deep water's own moments (the owner's request, 2026-12-09): each so many seconds after one of the opening's, and moved along with it. */
+export const DEEP = { deepShows: 'white', deepBare: 'full', deepCalms: 'flat', deepCalm: 'flat' } as const;
+export const deepAt = (key: keyof typeof DEEP, p: Pick<VortexParams, keyof typeof DEEP>): number => WHEN[DEEP[key]] + 1000 * p[key];
+
+/**
  * The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1: from the moment the disc is all white, under that
  * white, until it calms down once the vortex is back in; the radius of the vortex's base, of the disc's; the clock, s; `over`: how far the white over it has
  * broken up, from the ring to the middle, and how white its middle is again as the vortex goes back in.
  */
-export function behindAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'behindWater' | 'whole' | 'breaks' | 'agitation' | 'fills'>): { water: number; base: number; clock: number; over: [broken: number, again: number] } {
-  const { white, burst, full, back, flat } = WHEN;
-  const level = ms < white ? 0 : 1 - smooth(along(ms, flat - 120, flat + 900));
+export function behindAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'behindWater' | 'breaks' | 'agitation' | 'fills' | keyof typeof DEEP>): { water: number; base: number; clock: number; over: [broken: number, again: number] } {
+  const { white, back, flat } = WHEN;
+  const [shows, bare, calms, calm] = [deepAt('deepShows', p), deepAt('deepBare', p), deepAt('deepCalms', p), deepAt('deepCalm', p)];
+  const level = ms < white ? 0 : 1 - smooth(along(ms, calms, Math.max(calms + 50, calm)));
   return {
     water: p.behindWater * level,
     base: level > 0 ? baseAt(shape, widthAt(ms, shape), reachAt(ms, shape), disc).r / disc : 0,
     clock: Math.max(0, ms - white) / 1000,
-    over: [along(ms, mix(white, burst + 220, p.whole), full) ** (0.4 * p.breaks), 0.8 * Math.min(1, p.agitation) * smooth(along(ms, back + 100, flat) ** p.fills)],
+    over: [along(ms, shows, Math.max(shows + 50, bare)) ** (0.4 * p.breaks), 0.8 * Math.min(1, p.agitation) * smooth(along(ms, back + 100, flat) ** p.fills)],
   };
 }
 

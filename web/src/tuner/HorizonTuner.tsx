@@ -12,7 +12,7 @@ import { SaveDefaults } from '../features/SaveDefaults.tsx';
 import { HORIZON_COLORS, HORIZON_DEFAULTS, HORIZON_GROUPS, HORIZON_SLIDERS, type Color, type HorizonParams } from '../lib/eventHorizon.ts';
 import type { Footing } from '../lib/character/ground.ts';
 import { gateLights } from '../lib/gateLight.ts';
-import { PHASES, VORTEX_DEFAULTS, SHUTS, VORTEX_SLIDERS, WHEN, inStep, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
+import { DEEP, PHASES, VORTEX_DEFAULTS, SHUTS, deepAt, VORTEX_SLIDERS, WHEN, inStep, moveMoments, type Passage, type Phase, type VortexParams, type VortexSlider } from '../lib/vortex.ts';
 import { BEHIND, Kawoosh } from './camera/Kawoosh.tsx';
 import { GateSound } from './gateSound.ts';
 import { SoundTimeline } from './SoundTimeline.tsx';
@@ -176,6 +176,7 @@ const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
     case 'Its length and width': return [w.burst - 50, w.flat + 50, w.full + 250];
     case 'Kawoosh': return [w.burst - 50, w.back + 100, w.full + 150];
     case 'Behind the kawoosh': return [w.burst, w.back + 100, w.full - 200];
+    case 'Bending': return [w.burst - 50, w.flat + 2400, w.full + 100];
     case 'Sucked back in': return [w.back - 150, w.flat + 100, w.flat - 100];
     case 'Wave': return [w.flat - 350, w.flat + 2400, w.flat + 500];
     case 'Settling': return [w.flat - 200, w.calm, w.flat + 350];
@@ -353,6 +354,15 @@ export function Tuner() {
     showKey(key, m);
   };
   const keys = keysOf(kind, moments);
+  // The deep water's moments: its sliders, on the timeline too.
+  const deepSliders = VORTEX_SLIDERS['Behind the kawoosh'].behaves.filter((s): s is VortexSlider & { key: keyof typeof DEEP } => s.key in DEEP);
+  const deep = kind === 'closing' ? [] : deepSliders.map(({ key, label, hint }) => ({ key, name: `Deep: ${label[0]!.toLowerCase()}${label.slice(1)}`, about: hint, ms: deepAt(key, vortex) - starts, moved: vortex[key] !== VORTEX_DEFAULTS[key] }));
+  const moveDeep = (key: string, ms: number) => {
+    const { key: one, min, max } = deepSliders.find((s) => s.key === key)!;
+    const after = Math.min(max, Math.max(min, Math.round((ms + starts - WHEN[DEEP[one]]) / 10) / 100));
+    setVortex((v) => ({ ...v, [one]: after }));
+    put(WHEN[DEEP[one]] + 1000 * after - starts);
+  };
   const defaults = keysOf(kind, DEFAULT_MOMENTS);
   const movedKeys = keys.some((k, i) => k.ms !== defaults[i]!.ms);
   const pickedKey = keys.findIndex((k) => k.key === picked);
@@ -669,7 +679,7 @@ export function Tuner() {
             </button>
           )}
         </div>
-        <SoundTimeline kind={kind} keys={keys} defaults={defaults} picked={picked} now={() => (run ? momentOf(run) - starts : null)} onPick={(key) => (setPicked(key), showKey(key, moments))} onMove={move} onSeek={put} mark={marked - starts} />
+        <SoundTimeline kind={kind} keys={keys} defaults={defaults} picked={picked} now={() => (run ? momentOf(run) - starts : null)} onPick={(key) => (setPicked(key), showKey(key, moments))} onMove={move} more={deep} onMore={moveDeep} onSeek={put} mark={marked - starts} />
       </div>
     </div>
   );

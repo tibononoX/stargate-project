@@ -10,7 +10,7 @@
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are made ready one by one once
 // the scene has been there for a while, or at once as the gate stirs; and drawn with once, unseen (`warm`): on Windows the browsers
 // compile a shader of two colours again the first time it is drawn with, which froze the first vortex for 0.3 s as it burst out.
-import { BLUEST, DEEP_WATER, NOISE, SLOPED } from './eventHorizon.ts';
+import { BENT, BLUEST, DEEP_WATER, NOISE, SLOPED } from './eventHorizon.ts';
 import type { Veil } from './gateLight.ts';
 import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
@@ -102,6 +102,7 @@ out vec3 v_streaks;
 out vec3 v_clumps;
 out vec2 v_in;
 ${NOISE}
+${w ? `${BENT}uniform vec3 u_bent;` : ''}
 // Rounded lumps with soft creases between them, of two sizes.
 float swollen(vec3 q) {
   float d = noise(q) - 0.5;
@@ -285,6 +286,9 @@ void shaped() {
   }
   v_at.xy = off + vec2(0.0, u_centre);
   v_at.z = max(v_at.z, 0.0);
+${w ? `  // (Its foot lies on the event horizon as that is bent.)
+  float low = 1.0 - min(1.0, v_at.z / max(0.05, u_base.y));
+  v_at.z += bentAt(min(1.0, length(off) / ${HORIZON_RADIUS.toFixed(4)}), u_bent) * ${HORIZON_RADIUS.toFixed(4)} * low * low;` : ''}
 }
 float chance(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -370,7 +374,9 @@ ${SLOPED}
 ${w ? `${DEEP_WATER}// The disc behind it, as it is drawn (lib/glHorizon.ts).
 uniform vec4 u_behind;
 uniform vec2 u_behindClock;
-uniform vec2 u_over;` : ''}
+uniform vec2 u_over;
+uniform vec3 u_bent;
+${BENT}` : ''}
 // Heaped billows, creased between them, of four sizes: 0 in a crease, about 1 on top.
 float billow(vec3 q) {
   // (Curled a little, never in rows.)
@@ -404,9 +410,13 @@ void main() {
   float turned = 1.0 - abs(dot(n, eye));
   // Whole there, as nearly everywhere on it: nothing more to work out.
   bool tuft = u_shell.x > 0.0;
+${w ? `  // How far over the event horizon, as that is bent.
+  float above = v_at.z - bentAt(min(1.0, length(v_at.xy - vec2(0.0, u_centre)) / ${HORIZON_RADIUS.toFixed(4)}), u_bent) * ${HORIZON_RADIUS.toFixed(4)};` : ''}
   bool frays = u_shell.y > 0.0 && aside > 0.0 && turned > 0.93 - 0.06 - 0.45 * min(1.0, u_shell.y * 2.0);
-  bool tears = (u_torn > 0.0 && v_spike > 0.05) || (u_sides.w > 0.0 && v_side > 0.05);
-  bool melts = u_melts > 0.0 && v_at.z < ${w ? '0.1' : '4.6 * u_melts'};
+  // (Along its outline alone: torn where it faces the eye, what is behind showed through.)
+  float outline = smoothstep(0.4, 0.75, turned);
+  bool tears = outline > 0.0 && ((u_torn > 0.0 && v_spike > 0.05) || (u_sides.w > 0.0 && v_side > 0.05));
+  bool melts = u_melts > 0.0 && ${w ? 'above < 0.1' : 'v_at.z < 4.6 * u_melts'};
 ${w ? '  // (Its far side: never seen.)\n  if (!tuft && dot(n, eye) < -0.3) discard;' : ''}
   if (u_pass == 0 && !tuft && !frays && !tears && !melts && u_deep.z <= 0.0 && (u_look.z <= 0.0 || turned < mix(1.3, 0.82, u_look.z) - 0.05 - 1.3 * u_look.z)) {
     cover = vec4(1.0);
@@ -444,7 +454,7 @@ ${w ? '  // (Its far side: never seen.)\n  if (!tuft && dot(n, eye) < -0.3) disc
   if (u_melts > 0.0) {
     if (u_pass == 0) whole *= mix(smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine), 1.0, aside);
     // (Seen from all round, it is the disc's own colours there: only its very rim, lying on it, fades.)
-    fade = ${w ? 'smoothstep(0.0, 0.1, v_at.z)' : 'mix(1.0, smoothstep(0.0, 3.4 * u_melts, v_at.z + 1.1 * u_melts * clumps), aside)'};
+    fade = ${w ? 'smoothstep(0.0, 0.1, above)' : 'mix(1.0, smoothstep(0.0, 3.4 * u_melts, v_at.z + 1.1 * u_melts * clumps), aside)'};
   }
   if (u_shell.x > 0.0) {
     // Ragged, thinning out as it goes.
@@ -455,7 +465,7 @@ ${w ? '  // (Its far side: never seen.)\n  if (!tuft && dot(n, eye) < -0.3) disc
     whole *= mix(1.0, 1.0 - smoothstep(-0.06, 0.06, turned - 0.93 + 0.9 * min(1.0, u_shell.y * 2.0) * (0.5 - foamAt(foam * 1.5 * u_spray.y + 11.0))), aside);
   }
   // A tongue, a crest frays towards its tip.
-  if (u_pass == 0 && tears && !tuft) whole *= smoothstep(-0.1, 0.1, billow(foam * vec3(1.7, 1.7, 1.2) + 31.0) + 0.75 - max(u_torn * (0.35 + 1.1 * v_spike) * step(0.05, v_spike), u_sides.w * (0.35 + 1.2 * v_side) * step(0.05, v_side)));
+  if (u_pass == 0 && tears && !tuft) whole *= smoothstep(-0.1, 0.1, billow(foam * vec3(1.7, 1.7, 1.2) + 31.0) + 0.75 - outline * max(u_torn * (0.35 + 1.1 * v_spike) * step(0.05, v_spike), u_sides.w * (0.35 + 1.2 * v_side) * step(0.05, v_side)));
   if (u_pass == 0) {
     if (whole < 0.02 || fade < 0.004) discard;
     cover = vec4(0.0, 0.0, 0.0, whole);
@@ -534,7 +544,7 @@ ${w ? '' : `    // (At its foot, the mist it leaves there.)
     f_ = mix(f_, mix(mix(vec3(0.3, 0.45, 0.76), vec3(0.5, 0.66, 0.9), smoothstep(0.1, 0.5, h)), vec3(0.8, 0.89, 0.985), smoothstep(0.45, 0.85, h)), 0.9 * foot);
 `}    c = mix(c, f_, min(1.0, foamy));
 ${w ? `    // It is the event horizon drawn out: at its foot its very water, going on up the column, then foam, patch by patch.
-    float drawn = 1.0 - smoothstep(0.0, 1.0, (v_at.z - 0.08) / max(0.05, 6.5 * u_melts) - 0.9 * (top - 0.45) * smoothstep(0.1, 0.8, v_at.z));
+    float drawn = 1.0 - smoothstep(0.0, 1.0, (above - 0.08) / max(0.05, 6.5 * u_melts) - 0.9 * (top - 0.45) * smoothstep(0.1, 0.8, above));
     if (u_melts > 0.0 && drawn > 0.0) {
       vec3 there = vec3(v_at.xy - vec2(0.0, u_centre), v_at.z) / ${HORIZON_RADIUS.toFixed(4)};
       vec3 water = deepWater(there, length(fwidth(there)), u_behindClock.x, u_behindClock.y, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));

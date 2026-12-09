@@ -7,9 +7,9 @@ import type { DhdLook } from '../../lib/dhd/look.ts';
 import { dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toHead, toWorld } from '../../lib/dhd/place.ts';
 import type { Footing } from '../../lib/character/ground.ts';
-import { HORIZON_DEFAULTS, type HorizonParams, type Wave } from '../../lib/eventHorizon.ts';
+import { BENT, HORIZON_DEFAULTS, waveUniforms, type HorizonParams, type Wave } from '../../lib/eventHorizon.ts';
 import { Bloom } from '../../lib/glBloom.ts';
-import { Samples, type Buffers } from '../../lib/gl3d.ts';
+import { Samples, freeMesh, uploadMesh, type Buffers } from '../../lib/gl3d.ts';
 import { gateMeshes, gateSources, slidOf, uploadGate, type GatePiece } from '../../lib/gate3d/glGate3d.ts';
 import { CHEVRONS, DEG, RADIUS, RAISED, RISE } from '../../lib/gate3d/layout.ts';
 import { Lamps, litSectors } from '../../lib/gate3d/look.ts';
@@ -19,13 +19,13 @@ import { gateLights } from '../../lib/gateLight.ts';
 import { lightingNow, onGate, onWorld } from '../../lib/gateLighting.ts';
 import { HORIZON_RADIUS, centreOf, shineOf, shineOn, type Shine } from '../../lib/gateShine.ts';
 import { Blur } from '../../lib/glBlur.ts';
-import { HAZE, HorizonRenderer } from '../../lib/glHorizon.ts';
+import { HAZE, HorizonRenderer, wavesOf } from '../../lib/glHorizon.ts';
 import type { GatePose } from '../../lib/glGate.ts';
 import type { Sources } from '../../lib/glProgram.ts';
 import { Waves, setSpill } from '../../lib/glSpill.ts';
-import { EDGE, VortexBody, bubbleSources, drawBubbles, vortexSources } from '../../lib/glVortex.ts';
+import { EDGE, VortexBody, bubbleSources, drawBubbles, skin, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, bendAt, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, swellAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
 import { PLATFORM } from '../../lib/mount.ts';
@@ -49,6 +49,8 @@ const SIZES = [256, 512, 1024, 1536] as const;
 const BLOOMS = { horizon: 0.3, chevrons: 0.8, dhd: 0.55 } as const;
 /** At most this many pixels of the kawoosh are drawn (lib/glVortex.ts). */
 const MOST_PIXELS = 1_100_000;
+/** The event horizon's sheet: rings from its middle to the gate, points round it (bending real points is far cheaper than looking for the depth at each pixel). */
+const SHEET = [72, 128] as const;
 /** The lines on its stone are drawn this near, m. */
 const LINES = 90;
 /** The texture units of the shadows, and of the event horizon's waves as it throws them. */
@@ -102,20 +104,54 @@ const DISC: Sources = [
   `#version 300 es
 precision highp float;
 precision highp int;
-layout(location = 0) in vec2 a_unit;
+// From its middle to the ring, round it in turns.
+layout(location = 0) in vec2 a_st;
 uniform float u_centre;
+// How it is bent; the wave over it: how far it has run, how high it is, how narrow, how fast it dies away; what comes back of it.
+uniform vec3 u_bent;
+uniform vec4 u_swell;
+uniform float u_backwash;
+// Its ripples, as lib/eventHorizon.ts has them; how high they stand, how fast they run, how long they are.
+uniform vec4 u_waves[4];
+uniform vec3 u_ripple;
 ${SEE_GLSL}
 out vec2 v_unit;
+out float v_lit;
 ${FACING}
+${BENT}
+float rings(float s) {
+  return sin(s * 17.0 * u_swell.z) * exp(-2.6 * s * u_swell.w) * smoothstep(0.0, 0.16, s * u_swell.z);
+}
+// How high its waves stand there, in its radius: none at the ring, which holds it.
+float waved(vec2 p) {
+  float r = length(p);
+  float high = u_swell.y > 0.0 ? 0.045 * u_swell.y * (rings(u_swell.x - r) + u_backwash * rings(u_swell.x - 2.0 + r)) : 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 w = u_waves[i];
+    if (w.w <= 0.0) continue;
+    vec2 d = p - w.xy;
+    float x = length(d);
+    // (Never perfect rings: their fronts wobble, more as they spread.)
+    float turn = atan(d.y, d.x);
+    x += x * (0.09 * sin(3.0 * turn + 2.0 * w.z + float(i)) + 0.06 * sin(5.0 * turn - 3.0 * w.z) + 0.04 * sin(11.0 * turn + 5.0 * float(i))) - w.z * u_ripple.y;
+    high += 0.035 * w.w * sin(x * 6.2832 / u_ripple.z) * exp(-x * x / (x < 0.0 ? 0.03 : 0.004)) * exp(-1.4 * w.z) * smoothstep(0.0, 0.08, w.z);
+  }
+  return u_ripple.x * high * (1.0 - smoothstep(0.86, 1.0, r));
+}
 void main() {
-  v_unit = a_unit;
-  v_world = vec3((a_unit * 2.0 - 1.0) * ${HORIZON_RADIUS.toFixed(4)} + vec2(0.0, u_centre), 0.0);
+  vec2 p = a_st.x * vec2(cos(a_st.y * 6.2831853), sin(a_st.y * 6.2831853));
+  v_unit = 0.5 + 0.5 * p;
+  float high = waved(p);
+  // (Their sides that face up a little lighter, those that face down darker.)
+  v_lit = u_ripple.x > 0.0 ? clamp(0.35 * (high - waved(p + vec2(0.0, 0.02))) / 0.02, -0.2, 0.2) : 0.0;
+  v_world = vec3(p * ${HORIZON_RADIUS.toFixed(4)} + vec2(0.0, u_centre), (bentAt(a_st.x, u_bent) + high) * ${HORIZON_RADIUS.toFixed(4)});
   round_(v_world);
   gl_Position = seen(v_world);
 }`,
   `#version 300 es
 precision highp float;
 in vec2 v_unit;
+in float v_lit;
 in vec4 v_air;
 uniform sampler2D u_disc_;
 uniform float u_gain;
@@ -123,6 +159,7 @@ out vec4 o;
 void main() {
   vec4 c = texture(u_disc_, v_unit);
   if (c.a < 0.004) discard;
+  c.rgb = min(c.rgb * (1.0 + v_lit), vec3(c.a));
   o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain;
 }`,
 ];
@@ -207,6 +244,9 @@ export class GateWorld {
   private blur: Blur;
   private plume: PlumePicture;
   private quad: WebGLVertexArrayObject;
+  /** The event horizon: a sheet held by the ring, bent and rippling (the owner's request, 2026-12-09). */
+  private sheet: Buffers;
+  private surface: { bent: readonly [number, number, number]; swell: readonly [number, number, number, number]; backwash: number; waves: Float32Array; ripple: readonly [number, number, number] } = { bent: [0, 0, 1], swell: [0, 0, 1, 1], backwash: 0, waves: new Float32Array(16), ripple: [0, 1, 1] };
   private bloom: Bloom;
   private shades: WebGLRenderbuffer;
   private shadesAt = '';
@@ -234,6 +274,7 @@ export class GateWorld {
     this.bloom = new Bloom(gl);
     this.shades = gl.createRenderbuffer()!;
     this.empty = gl.createVertexArray()!;
+    this.sheet = uploadMesh(gl, skin(SHEET), [[0, 2, 0]], 2);
     this.quad = gl.createVertexArray()!;
     gl.bindVertexArray(this.quad);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -266,7 +307,14 @@ export class GateWorld {
       const size = SIZES[wanted < 0 ? SIZES.length - 1 : wanted]!;
       // (Smaller only once well under it: not back and forth at each step.)
       if (size > this.size || across * 2.6 < size) this.size = size;
-      this.horizon?.draw(beat, { params, vortex: look, waves: now.ripples, passage, ms: ms - passage.at, veil: null, px: this.size, size: this.size });
+      const since = ms - passage.at;
+      const opens = passage.kind === 'opening' && Number.isFinite(since);
+      const [far, base, curve] = opens ? bendAt(since, ownFor(passage.at, now).shape, HORIZON_RADIUS, look) : [0, 0, 1];
+      // (An iris in the way: no vortex, nothing drawn out.)
+      const bent = [vortex?.clear || since > WHEN.flat ? far / HORIZON_RADIUS : 0, base, curve] as const;
+      this.horizon?.draw(beat, { params, vortex: look, waves: now.ripples, passage, ms: since, veil: null, px: this.size, size: this.size, bent });
+      const [run, high] = opens ? swellAt(since, look) : [0, 0];
+      this.surface = { bent, swell: [run, high * look.waves, 1 / look.waveWidth, 1 / (look.waveRings * look.waveWidth)], backwash: look.waveBack, waves: waveUniforms(opens ? wavesOf(since, beat, look, now.ripples) : now.ripples, beat), ripple: [look.rippleHigh, params.waveSpeed, params.waveLength] };
       this.picture.shrink();
     } else if (this.horizon) {
       this.horizon.dispose();
@@ -489,6 +537,7 @@ export class GateWorld {
     const behind = behindAt(v.ms, shape.shape, HORIZON_RADIUS, look);
     gl.uniform4f(made.u.u_behind!, behind.water, behind.base, look.behindMist, look.behindSpread);
     gl.uniform2f(made.u.u_over!, ...behind.over);
+    gl.uniform3f(made.u.u_bent!, ...this.surface.bent);
     gl.uniform2f(made.u.u_behindClock!, behind.clock, shape.seed);
     if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true);
     if (this.own && this.now!.sea) {
@@ -552,8 +601,14 @@ export class GateWorld {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(depth);
-    gl.bindVertexArray(this.quad);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const s = this.surface;
+    gl.uniform3f(u.u_bent!, ...s.bent);
+    gl.uniform4f(u.u_swell!, ...s.swell);
+    gl.uniform1f(u.u_backwash!, s.backwash);
+    gl.uniform4fv(u.u_waves!, s.waves);
+    gl.uniform3f(u.u_ripple!, ...s.ripple);
+    gl.bindVertexArray(this.sheet.vao);
+    gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -629,6 +684,7 @@ export class GateWorld {
     this.warm?.dispose();
     this.bloom.dispose();
     this.waves.dispose();
+    freeMesh(this.gl, this.sheet);
     this.body.dispose();
     this.samples.free();
     this.blur.dispose();

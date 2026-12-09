@@ -8,7 +8,7 @@ import { HORIZON_RADIUS, centreOf } from '../src/lib/gateShine.ts';
 import { skin, vortexBox } from '../src/lib/glVortex.ts';
 import { eyeOf } from '../src/lib/character/ground.ts';
 import { FLICKER_MAX } from '../src/lib/horizonGlow.ts';
-import { BOILS, behindAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
+import { BOILS, behindAt, bendAt, placeBoils, OPEN_AT, PHASES, PUFFS, PUFF_FLOATS, SHUTS, VORTEX_DEFAULTS, VORTEX_SLIDERS, WHEN, caught, clearOf, discAt, discSmear, flecksAt, fluxAt, glowOf, hazeAt, inSea, joinedAt, lastOf, meltAt, ownOf, passageOf, placePuffs, pullAt, pulledAt, puffsOf, radiusAt, reachAt, sided, smearAt, stirAt, swellAt, turbulentAt, whitenAt, widthAt, type Phase } from '../src/lib/vortex.ts';
 
 const gate = (phase: GateState['phase'], since = 5000, iris: GateState['iris'] = null) => ({ phase, since, iris });
 const moments = (to: number, step = 10) => Array.from({ length: Math.floor(to / step) + 1 }, (_, i) => i * step);
@@ -246,7 +246,7 @@ describe('the vortex', () => {
   });
 
   it('has deep water behind it from the moment the disc is all white, under that white, until it calms down', () => {
-    const at = (ms: number, behindWater = 1) => behindAt(ms, own.shape, HORIZON_RADIUS, { ...VORTEX_DEFAULTS, behindWater, whole: 0, breaks: 2.7 });
+    const at = (ms: number, behindWater = 1) => behindAt(ms, own.shape, HORIZON_RADIUS, { ...VORTEX_DEFAULTS, behindWater, breaks: 2.7, deepShows: 0, deepBare: 0, deepCalms: -0.12, deepCalm: 0.9 });
     const water = (ms: number, much = 1) => at(ms, much).water;
     for (const ms of [0, WHEN.white - 1, WHEN.clear, WHEN.calm, Infinity]) expect(water(ms), `${ms}`).toBe(0);
     for (const ms of [WHEN.white, WHEN.burst, WHEN.full, WHEN.back]) expect(water(ms), `${ms}`).toBe(1);
@@ -257,6 +257,19 @@ describe('the vortex', () => {
     expect(water(WHEN.full, 0)).toBe(0);
     const all = moments(WHEN.calm).filter((ms) => ms >= WHEN.white).map((ms) => water(ms));
     for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.05);
+  });
+
+  it('draws the event horizon out with it in 3D, then lets it swing to rest, gently, never past the vortex itself', () => {
+    const p = { ...VORTEX_DEFAULTS, bend: 1, bendCurve: 2, bendSpring: 1 };
+    const far = (ms: number, much = 1) => bendAt(ms, own.shape, HORIZON_RADIUS, { ...p, bend: much })[0];
+    for (const ms of [0, WHEN.white, WHEN.burst, WHEN.clear, WHEN.calm, Infinity]) expect(Math.abs(far(ms)), `${ms}`).toBeLessThan(0.001);
+    expect(far(WHEN.full)).toBeGreaterThan(0.5);
+    expect(far(WHEN.full, 0)).toBe(0);
+    // (Inward as it swings.)
+    expect(Math.min(...moments(WHEN.calm).map((ms) => far(ms)))).toBeLessThan(-0.05);
+    const all = moments(WHEN.calm).map((ms) => far(ms));
+    for (const [i, v] of all.entries()) if (i > 0) expect(Math.abs(v - all[i - 1]!), `${i}`).toBeLessThan(0.08);
+    for (const ms of moments(WHEN.flat)) expect(far(ms), `${ms}`).toBeLessThanOrEqual(reachAt(ms, own.shape));
   });
 
   it('boils behind its head too: bubbles on its column, none popping up or past the ring, none when set to none', () => {
@@ -303,7 +316,7 @@ describe('the vortex', () => {
     const phases: Phase[] = [...PHASES.opening, ...PHASES.closing];
     const all = phases.flatMap((phase) => [...VORTEX_SLIDERS[phase].looks, ...VORTEX_SLIDERS[phase].behaves]);
     // The old flakes and their fabric, only seen with "Deep water" at 0: no sliders any more (the owner's request, 2026-12-09).
-    const old = ['whiteLeft', 'behind', 'behindFlecks', 'behindDense', 'behindRim', 'behindFleckSize', 'behindBlend', 'fabric', 'stirs', 'behindTwinkle'];
+    const old = ['whiteLeft', 'whole', 'behind', 'behindFlecks', 'behindDense', 'behindRim', 'behindFleckSize', 'behindBlend', 'fabric', 'stirs', 'behindTwinkle'];
     expect([...all.map((s) => s.key), ...old].sort()).toEqual(Object.keys(VORTEX_DEFAULTS).sort());
     for (const phase of phases) expect(VORTEX_SLIDERS[phase].looks.length + VORTEX_SLIDERS[phase].behaves.length, phase).toBeLessThanOrEqual(12);
     for (const { key, min, max } of all) expect(VORTEX_DEFAULTS[key] >= min && VORTEX_DEFAULTS[key] <= max, key).toBe(true);

@@ -226,6 +226,12 @@ vec4 sloped(vec3 x) {
 }
 `;
 
+/** How far out of its plane it is bent, at `r` from its middle (lib/vortex.ts bendAt; all in its radius): nothing at the ring, which holds it. */
+export const BENT = `float bentAt(float r, vec3 bent) {
+  return bent.x * pow(max(0.0, 1.0 - r * r) / (1.0 - bent.y * bent.y), bent.z);
+}
+`;
+
 /**
  * The event horizon behind the vortex, after the owner's clip of the show (2026-12-09): churning water, torn patches of foam, fine specks and small pits,
  * deep blue between them; never rays. One pattern in space: the disc is a slice of it, the vortex's foot goes on with it (lib/glVortex.ts), at its real size.
@@ -458,6 +464,8 @@ uniform vec3 u_speck;
 uniform vec4 u_behind;
 uniform float u_behindClock;
 uniform vec2 u_over;
+// How it is bent, where it is seen so.
+uniform vec3 u_bent;
 // As it closes (lib/vortex.ts whitenAt): how far its glints have gathered in the middle, how much they follow rings round it, the
 // rings' clock; how far the white has run out from there, how soft its edge is; how pale the blue is, how crinkled.
 uniform vec3 u_gather;
@@ -466,7 +474,7 @@ uniform vec4 u_whiten;
 uniform vec2 u_spill;
 ${ZERO_GLSL}
 ${NOISE}
-${SLOPED}${DEEP_WATER}// The wave s behind its front: a few broad crests, each lower than the one before it.
+${SLOPED}${DEEP_WATER}${BENT}// The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
   return sin(s * 17.0 * u_ring.x) * exp(-2.6 * s * u_ring.y) * smoothstep(0.0, 0.16, s * u_ring.x);
 }
@@ -651,7 +659,7 @@ void main() {
   // Behind the vortex: deep water, churning.
   if (u_behind.x > 0.0) {
     // (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
-    vec3 sea = deepWater(vec3(v_p, 0.0), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
+    vec3 sea = deepWater(vec3(v_p, u_bent.x == 0.0 ? 0.0 : bentAt(length(v_p), u_bent)), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
     // (From the ring inward, as its white goes.)
     col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
   }

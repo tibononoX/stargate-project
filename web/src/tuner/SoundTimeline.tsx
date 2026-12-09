@@ -10,10 +10,12 @@ import { KEYS, RATE, ROWS, SPAN, STEP, pitchOf, rowOf, shadeOf, spectrumOf, type
 /** Its parts' heights, px: a line of names (there are three: close keys don't hide each other's), its loudness, the spectrum, the seconds. */
 const NAME = 21;
 const LINES = 3;
+/** The deep water's own names, a line under them. */
+const MORE = '#8fb4f2';
 const WAVE = 34;
 const BANDS = 110;
 const RULER = 16;
-const NAMES = LINES * NAME;
+const NAMES = (LINES + 1) * NAME;
 const HEIGHT = NAMES + WAVE + BANDS + RULER;
 /** The pitches written beside the spectrum, Hz. */
 const PITCHES = [100, 1000, 10000];
@@ -57,6 +59,9 @@ type Props = {
   /** The default ones: a moved one is marked. */
   defaults: readonly Key[];
   picked: string | null;
+  /** More moments, each a setting of its own, on a line of theirs: moved freely. */
+  more: readonly (Key & { name: string; about: string; moved: boolean })[];
+  onMore: (key: string, ms: number) => void;
   /** Where the playbar was last put, ms from the sound's start: a small mark under the spectrum. */
   mark: number;
   /** Where it is now, ms from the sound's start; null: nowhere (nothing is played or held). Read at each beat. */
@@ -66,7 +71,7 @@ type Props = {
   onSeek: (ms: number) => void;
 };
 
-export function SoundTimeline({ kind, keys, defaults, picked, mark, now, onPick, onMove, onSeek }: Props) {
+export function SoundTimeline({ kind, keys, defaults, picked, more, onMore, mark, now, onPick, onMove, onSeek }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -181,6 +186,38 @@ export function SoundTimeline({ kind, keys, defaults, picked, mark, now, onPick,
             </div>
           );
         })}
+        {more.map((k, i) => (
+          <div key={k.key} style={{ position: 'absolute', left: `${share(k.ms)}%`, top: LINES * NAME, height: NAME + WAVE + BANDS, zIndex: 2, pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', left: -0.5, top: 0, bottom: 0, width: 1, background: MORE, opacity: 0.75 }} />
+            <button
+              type="button"
+              title={`${k.name}: ${k.about}. Drag it, or the left and right arrows (with Shift, ten times as far)`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                held.current = { key: k.key, off: k.ms - msAt(e.clientX), x: e.clientX, moved: false };
+              }}
+              onPointerMove={(e) => {
+                const h = held.current;
+                if (!h) return;
+                h.moved ||= Math.abs(e.clientX - h.x) > 2;
+                if (h.moved) onMore(h.key, msAt(e.clientX) + h.off);
+              }}
+              onPointerUp={drop}
+              onPointerCancel={drop}
+              onKeyDown={(e) => {
+                const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                if (!way) return;
+                e.preventDefault();
+                onMore(k.key, k.ms + way * (e.shiftKey ? 100 : 10));
+              }}
+              // (The first of two that are close is written to the left of its line.)
+              style={{ position: 'absolute', [more[i + 1] && more[i + 1]!.ms - k.ms < 700 ? 'right' : 'left']: 0, top: 0, height: NAME - 2, padding: '0 6px', border: 0, borderRadius: 3, background: k.moved ? '#7fc4ff' : MORE, color: '#16181c', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'ew-resize', touchAction: 'none', pointerEvents: 'auto' }}
+            >
+              {k.name}
+            </button>
+          </div>
+        ))}
         <div title="Plays from here" style={{ position: 'absolute', left: `${share(mark)}%`, top: NAMES + WAVE + BANDS, marginLeft: -5, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderBottom: '8px solid #fff', zIndex: 3 }} />
         <div ref={head} style={{ position: 'absolute', top: NAMES, height: WAVE + BANDS, width: 2, marginLeft: -1, background: '#fff', boxShadow: '0 0 4px #000', pointerEvents: 'none', zIndex: 3 }} />
       </div>
