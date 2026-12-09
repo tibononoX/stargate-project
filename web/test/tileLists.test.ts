@@ -26,7 +26,7 @@ function found(lists: TileLists, level: number, d: V3): { count: number; first: 
   }
   return null;
 }
-const packed = (k: Piece) => [k.a[0], k.a[1], k.a[2], k.bedA, k.b[0], k.b[1], k.b[2], k.bedB, k.side, k.floor, k.reach, k.wide, k.pattern, k.phase, k.wave, 0].map(Math.fround);
+const packed = (k: Piece) => [k.a[0], k.a[1], k.a[2], k.bedA, k.b[0], k.b[1], k.b[2], k.bedB, k.side, k.floor, k.reach, k.wide, k.pattern, k.phase, k.wave, k.step].map(Math.fround);
 
 describe('a tile’s lists for the graphics card', () => {
   it('hold, for every cell of a tile, the rivers’ and streams’ pieces the processor’s loop reads there', { timeout: 60_000 }, () => {
@@ -74,6 +74,23 @@ describe('a tile’s lists for the graphics card', () => {
     expect(named.filter((u) => !set.includes(u))).toEqual([]);
     expect(set.filter((u) => !named.includes(u))).toEqual([]);
     expect(named.length).toBeGreaterThan(25);
+  });
+
+  it('stays cheap to compile: each big routine called from one place, the noise from few (Windows’ compiler pastes each call in whole)', () => {
+    // (7.4 s to compile with the noise called from 30 places and a mouth's shape from two, 3.1 s as it is: Firefox compiles on the thread that
+    // draws its canvases, and again at every load.)
+    const calls = (name: string) => TILE_FS.split(name + '(').length - 2;
+    for (const once of ['fbm', 'shaped', 'valleys', 'districtLake', 'domesAt', 'volcano', 'listOf']) expect(calls(once), once).toBe(1);
+    expect(calls('noise3')).toBeLessThanOrEqual(10);
+    expect(calls('plane')).toBeLessThanOrEqual(6);
+    // Its loops' ends the compiler cannot count: none of the lattices' copied out.
+    expect(TILE_FS).toContain('uniform int u_zero;');
+    expect(TILE_FS.match(/\+ u_zero/g)!.length).toBeGreaterThanOrEqual(4);
+    // One picture a draw, its land then its water: a program that writes two at once is compiled again at its first draw (ANGLE on Direct3D:
+    // 6 s more in Floorp, the worker held meanwhile; measured there, 2026-12-09).
+    expect(TILE_FS.match(/\bout vec4\b/g)).toHaveLength(1);
+    expect(TILE_FS).not.toContain('layout(location');
+    expect(TILE_FS).toContain('o_tile = u_pass == 0 ? land : water;');
   });
 
   it('makes none where there is no card: the processor’s tiles stay', () => {

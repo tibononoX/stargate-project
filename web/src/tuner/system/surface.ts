@@ -192,6 +192,8 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   c = mix3(c, mix3([0.6, 0.57, 0.5], sand, 0.35 * dry), clamp01(f[o + F.gravel]!));
   const salt = clamp01(f[o + F.salt]!);
   c = mix3(c, [0.88, 0.86, 0.8], 0.85 * salt * smooth(0.35, 0.9, salt));
+  // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
+  c = mix3(c, [0.72, 0.64, 0.44], 0.5 * clamp01(-f[o + F.salt]!) * (1 - 0.6 * woods * (1 - dry)) * (1 - ice));
   // The sea and the lakes: paler over their shallows, a salt lake's paler and greener; frozen where their summer stays under freezing (the map's warmth
   // over water is its surface's: never colder for its depth), their shallows a little sooner. Its rivers, as wide as they are.
   const under = mixN(high - surface, mx - surface, lakes);

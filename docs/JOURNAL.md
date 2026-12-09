@@ -172,3 +172,14 @@ The details are in the plans beside this file and in the commits.
 - **The finer levels on the graphics card**: each tile's 4,356 cells are now worked out by a shader, rule for rule as the processor's loop, from
   short lists the processor still makes (which rivers, streams, volcanoes and mouths reach the tile); read back as the same arrays, so nothing
   that uses them changed. 2.5 to 10 ms a tile against 55 to 90; the two agree to millimetres on average (docs/GPU_TERRAIN_PLAN.md).
+- **The marks of deep time** (terrain phase 8): what a world's past climates left on it, each only where its conditions meet: terraces up its
+  valleys' sides, raised beaches where its ice lay, old shorelines round its salt lakes, loess downwind of its old ice and its deserts, inselbergs on
+  its old warm continents, canyons where a river can cut deep through a dry plateau, a dried sea's gorges, megafloods' scablands. Worked out with the
+  first level, drawn by the finer ones on the graphics card and the processor by the same rules; the 3D planet viewer's step 15, "Its deep time".
+- **The card's tiles in Floorp**: the viewer "became very slow since the gpu migration": Firefox compiled the tiles' program seven times a world
+  (7.4 s each) on the thread that draws its canvases. Now one canvas and one program a worker for every planet, the map's worker kept from one world
+  to the next, the program never waited for and 3.1 s to compile, the baked ground's workers on the processor where the browser cannot compile aside.
+- **Floorp itself run from here**: "still works on the CPU in Floorp?" It did: run in Floorp (its own profile, no window, as the benches do), the
+  six bake workers were still compiling the program, and it was compiled a second time at its first draw. Now one card a page there, which the
+  baked ground asks for its tiles, and one picture a draw: three worlds in 20 s where they took 58, as in Chrome; every tile the card's once its
+  program is there (7 to 9 s after the page opens, the processor's meanwhile).

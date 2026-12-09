@@ -2,7 +2,7 @@
 // salt; the first level's cells and its finer levels' tiles.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, DRY, faceWay, globeSteps, levelSize, neighboursOf, oneAt, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, DRY, faceWay, globeSteps, levelSize, LOESS_SHOWS, neighboursOf, oneAt, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
 import { riverIn, widthOf } from '../src/tuner/camera/valleys.ts';
 import { WATER } from '../src/tuner/camera/water.ts';
 
@@ -45,7 +45,9 @@ describe("the planet's water as it is drawn", () => {
         dry++;
         expect(surface).toBe(DRY);
       }
-      expect(map.wet[c * WET + 2], String(c)).toBe(lake?.closed ? 1 : 0);
+      // (Its salt; under 0, its loess: marks.ts.)
+      const loess = steps.marks.loess[c]!;
+      expect(map.wet[c * WET + 2], String(c)).toBeCloseTo(lake?.closed ? 1 : loess > 0 ? -Math.min(1, loess / LOESS_SHOWS) : 0, 6);
       if (!w.ocean[c]) expect(map.wet[c * WET + 1]).toBeCloseTo(Math.min(1, widthOf(w.flow[c]!) / cellM), 6);
     }
     expect(lakes).toBeGreaterThan(0);

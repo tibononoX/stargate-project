@@ -14,7 +14,7 @@ import { planetDetails } from '../../lib/planetDetails.ts';
 import { cellKm, type V3 } from '../camera/globeMap.ts';
 import { jetsOf } from '../camera/climate.ts';
 import { Lod } from '../camera/lod.ts';
-import { MapClient } from '../camera/mapClient.ts';
+import { MapClient, prepareMap } from '../camera/mapClient.ts';
 import { SurfaceBake } from '../system/surfaceBake.ts';
 import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from '../system/surfaceTexture.ts';
 import { Back } from '../system/Back.tsx';
@@ -36,7 +36,7 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const THE_3D_WORLD = 3000;
 /** How far the arrow of the gate's view goes, km. */
 const VIEW_ARROW = 400;
-const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'climate', 'shapes', 'biomes', 'gate', 'space']);
+const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'climate', 'shapes', 'marks', 'biomes', 'gate', 'space']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
 const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate', 'space']);
 /** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
@@ -86,10 +86,13 @@ export function PlanetViewer() {
   const [tiles, setTiles] = useState(0);
   // (How many of its own pixels the map's box is across: how fine a level its pixels show.)
   const [px, setPx] = useState(GLOBE);
+  // (Its map's worker, whose graphics card makes its tiles, the baked ground's too: the page's one card, camera/glTiles.ts.)
+  const mapClient = useRef<MapClient | null>(null);
   useEffect(() => {
     if (!made) return;
     const l = new Lod(made.map, true, { reach: LOD_REACH, slots: LOD_SLOTS });
     const client = new MapClient(made.seed, made.tuning);
+    mapClient.current = client;
     l.onWant = (keys) => client.want(keys);
     client.onTile = (key, data, water) => {
       if (!l.add(key, data, -Infinity, water)) return;
@@ -99,6 +102,7 @@ export function PlanetViewer() {
     setLod(l);
     return () => {
       client.close();
+      mapClient.current = null;
       setLod(null);
     };
   }, [made]);
@@ -110,13 +114,15 @@ export function PlanetViewer() {
   }, [lod, view, made, px]);
   // Its ground from space (From space), baked once a world as it is made, on loading it and on Apply: apart from the page, each face shown as it comes.
   const [bake, setBake] = useState<SurfaceBake | null>(null);
-  const [baking, setBaking] = useState({ progress: 0, faces: 0 });
+  const [baking, setBaking] = useState({ progress: 0, faces: 0, fed: 0 });
+  // (Its map's worker made as the page opens: its card's program compiles while the world is made.)
+  useEffect(prepareMap, []);
   useEffect(() => {
     if (!made) return;
-    const b = new SurfaceBake(made);
-    b.onChange = () => setBaking({ progress: b.progress, faces: b.baked.count });
+    const b = new SurfaceBake(made, mapClient.current);
+    b.onChange = () => setBaking({ progress: b.progress, faces: b.baked.count, fed: b.fed });
     setBake(b);
-    setBaking({ progress: 0, faces: 0 });
+    setBaking({ progress: 0, faces: 0, fed: 0 });
     return () => {
       b.close();
       setBake(null);
@@ -244,8 +250,10 @@ export function PlanetViewer() {
                 </span>
               )}
               {step === 'space' && (
-                <span className="sv-detail" title="Its ground from space, baked once a world in workers apart from the page: each face as it comes; nearer, its finer levels over it">
-                  {baking.faces < 6 ? `Baking its ground: ${Math.round(baking.progress * 100)} %` : `Its ground baked: ${BAKED_SIDE.toLocaleString('en')} texels a face, from level ${BAKED_LEVEL} everywhere`}
+                <span className="sv-detail" title="Its ground from space, baked once a world in workers apart from the page: each face as it comes; nearer, its finer levels over it. Its pieces are made by the graphics card where it can, by the processor while the card's program is not ready yet or where there is none">
+                  {baking.faces < 6
+                    ? `Baking its ground: ${Math.round(baking.progress * 100)} %`
+                    : `Its ground baked: ${BAKED_SIDE.toLocaleString('en')} texels a face, from level ${BAKED_LEVEL} everywhere; ${baking.fed} of its ${bake?.total ?? 0} pieces made by the graphics card`}
                 </span>
               )}
             </div>

@@ -4,7 +4,7 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, LEVELS, TILE, TILE_SIDE, cellKm, faceWay, globeMap, globePlan, levelSize, mapAt, tileId, tileOf, wayFace, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { FADE, Lod, NONE, reachOf } from '../src/tuner/camera/lod.ts';
-import { MapClient } from '../src/tuner/camera/mapClient.ts';
+import { cardsAside, MapClient, prepareMap } from '../src/tuner/camera/mapClient.ts';
 
 /** A small first level, for speed: what is tested is how the levels are made and read. */
 const SIZE = 48;
@@ -140,6 +140,12 @@ describe("the 3D planet's levels of detail", () => {
       client.want([key]);
     });
     expect(got.length).toBe(TILE_SIDE * TILE_SIDE * CHANNELS);
+    // No worker, so no graphics card: none made ahead, no tile for the baked ground, and nobody told to have a card of its own.
+    prepareMap();
+    let baked = 0;
+    client.bake([key], () => baked++);
+    await new Promise((done) => setTimeout(done, 20));
+    expect([baked, client.card, cardsAside()]).toEqual([0, null, false]);
     client.close();
   });
   it("asks for every tile within each level's reach, and takes new ones once its slots are all given", () => {

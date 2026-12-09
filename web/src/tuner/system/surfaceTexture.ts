@@ -42,6 +42,10 @@ export class FaceGrids {
       wet.set(water.subarray(from * WET, (from + TILE_SIDE) * WET), to * WET);
     }
   }
+  /** Whether a tile has come. */
+  holds(key: TileKey): boolean {
+    return this.held[key.face]?.[key.j * this.T + key.i] === 1;
+  }
   /** Whether the tile of the cell the way q is in has come. */
   has(q: V3): boolean {
     const [face, s, t] = wayFace(q);

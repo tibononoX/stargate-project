@@ -2,7 +2,12 @@
 // planet's highest LOD on initial load, then regenerate it on Apply"): its six faces shared among a few workers, each making its faces' tiles of the
 // finer level, those along their edges sent on here to the workers of the faces next to them, then its faces' texels; each face shown as it comes.
 // Where there is no worker, nothing is baked: its colours stay worked out at each pixel.
+// Its tiles come from the graphics card where they can (the owner's request, 2026-12-09: in Floorp as in Chrome): the map's worker's card
+// (camera/glTiles.ts, mapClient.ts `bake`), the page's only one where the browser does not compile aside, is asked for them all, each sent on to
+// the workers that need it; those make theirs meanwhile (on a card of their own where the browser compiles aside, else on the processor: that
+// card's program may still compile, or there may be none), from the other end of the same list, the first to come kept.
 import { levelSize, TILE, type TileKey } from '../camera/globeMap.ts';
+import { cardsAside, type MapClient } from '../camera/mapClient.ts';
 import type { Made } from './made.ts';
 import { paletteOf } from './surface.ts';
 import type { FromBake, ToBake } from './surfaceWorker.ts';
@@ -17,11 +22,16 @@ export class SurfaceBake {
   /** How far it is, 0 to 1: its tiles, then its faces. */
   progress = 0;
   onChange: (() => void) | null = null;
+  /** How many of its tiles the graphics card made. */
+  fed = 0;
   private readonly workers: Worker[] = [];
-  private tiles = 0;
-  private readonly total: number;
+  private closed = false;
+  private readonly tiles = new Set<string>();
+  /** How many tiles it is made of. */
+  readonly total: number;
 
-  constructor(made: Made, side = SIDE, level = LEVEL) {
+  /** `client`: the same world's map's worker, whose card makes its tiles where it can. */
+  constructor(made: Made, private client: Pick<MapClient, 'bake'> | null = null, side = SIDE, level = LEVEL) {
     this.baked = new Baked(side, level);
     const T = levelSize(level) / TILE;
     this.total = 6 * T * T;
@@ -46,22 +56,44 @@ export class SurfaceBake {
           for (const to of needs.get(idOf(m.key)) ?? []) if (to !== w) this.workers[to]!.postMessage(m satisfies ToBake);
           return;
         }
-        if (m.kind === 'made') this.tiles++;
+        if (m.kind === 'made') this.tiles.add(idOf(m.key));
         else this.baked.faces[m.face] = m.mips;
-        this.progress = 0.75 * (this.tiles / this.total) + 0.25 * (this.baked.count / 6);
-        this.onChange?.();
+        this.moved();
       };
       this.workers.push(worker);
     }
+    // The card's tiles, the workers' own list from its end: each to its face's worker and to those of the faces next to it.
+    const all = [0, 1, 2, 3, 4, 5].map((f) => tilesFor(f, level).own);
+    const edges = 4 * T - 4;
+    client?.bake([...all.flatMap((own) => own.slice(0, edges)), ...all.flatMap((own) => own.slice(edges))], (key, data, water) => {
+      if (this.closed) return;
+      const id = idOf(key);
+      for (const to of new Set([owner(key.face), ...(needs.get(id) ?? [])])) this.workers[to]!.postMessage({ kind: 'tile', key, data, water } satisfies ToBake);
+      if (!this.tiles.has(id)) this.fed++;
+      this.tiles.add(id);
+      this.moved();
+    });
     this.workers.forEach((worker, w) =>
-      worker.postMessage({ kind: 'start', seed: made.seed, tuning: made.tuning, faces: [0, 1, 2, 3, 4, 5].filter((f) => owner(f) === w), side, level, palette } satisfies ToBake),
+      worker.postMessage({ kind: 'start', seed: made.seed, tuning: made.tuning, faces: [0, 1, 2, 3, 4, 5].filter((f) => owner(f) === w), side, level, palette, card: cardsAside() } satisfies ToBake),
     );
+  }
+  private moved() {
+    // (All its tiles there: the card asked for no more.)
+    if (this.tiles.size === this.total) this.enough();
+    this.progress = 0.75 * (this.tiles.size / this.total) + 0.25 * (this.baked.count / 6);
+    this.onChange?.();
   }
   /** Whether all of it is made. */
   get done(): boolean {
     return this.baked.count === 6;
   }
+  private enough() {
+    this.client?.bake([], () => {});
+    this.client = null;
+  }
   close(): void {
+    this.closed = true;
+    this.enough();
     this.onChange = null;
     for (const w of this.workers) w.terminate();
   }

@@ -79,7 +79,7 @@ coast broken into squares, "fix this grid pattern too".
 The owner (2026-12-09): "add a preview of how it'll look from space in the planet viewer, as a 17 final step"; then "I just want to visualize the
 actual texture of the planet that comes out of the biomes, don't bother with light etc".
 
-- Step 17, "From space" (system/surface.ts): each way's colour as the 3D world paints its ground (camera/globeGlsl.ts groundAt, by the same rules:
+- Step 17, "From space" (step 18 since the terrain's phase 8 added "Its deep time" before the biomes; system/surface.ts): each way's colour as the 3D world paints its ground (camera/globeGlsl.ts groundAt, by the same rules:
   a change to one is a change to the other), its biomes in their flat tones from its map and its climate, its world's own grass, woods, rock and
   snow (shared palette.ts landCover, its plants by its star's light, in their summer), its sea by its depth and frozen where it is cold, its lakes,
   rivers, salt and gravel; its map read a little aside as the 3D world reads it (globeMap.ts `aside`), its finer levels' land and water where they

@@ -275,36 +275,41 @@ each 0.55 of the last; the same on every regime; nothing along the arcs. Now web
   springs and geysers, mud volcanoes, the ash downwind and fresh lava's black (the 3D planet's colours), back-arc basins, a hot spot's bend where
   its plate turned, coronae; the gate on a volcanic province, the soundscape's eruptions and the plumes from the volcanoes in sight.
 
-## Phase 8: the marks of deep time
+## Phase 8: the marks of deep time (done 2026-12-09)
 
-TERRAIN_RULES 3.9, each where its conditions meet: terraces in valleys, raised beaches where the ice lay, old shorelines over closed basins, loess
-downwind of the ice or a desert, inselbergs on old warm wet continents, canyons through raised plateaus, a dried sea's gorges, megafloods' scablands.
-Wherever a world's conditions make them (the owner's decision 11).
+TERRAIN_RULES 3.9, each where its conditions meet (the owner's decision 11). The owner (2026-12-09): "Commit, and do phase 8".
 
-Started 2026-12-09 (the owner: "commit and merge, then start phase 8"). Each mark worked out once with the map where its conditions meet (a new
-module, camera/marks.ts, from the map, its water, valleys and climate), kept in the plan for the finer levels and drawn in their tiles (tileOf), shown
-in the star system viewer's 3D planet viewer as a step of its own, "Its deep time" (where each lies, how many):
-
-1. **Terraces** (3.9 "every fall of the base level cuts"): on a world with ice ages or a long sea phase, its river valleys' sides stepped where
-   their old floors were: two to four flat steps, each some 10 to 40 m over the last, by how far its sea fell; none in a glacier's U, none in a
-   canyon's walls (their own steps).
-2. **Raised beaches** ("where the ice lay"): on the coasts the last ice sheets covered, flights of level benches from the sea up to some 100 m
-   (mild ice ages) or 300 m (strong), the land rising since the ice's weight went.
-3. **Old shorelines** (pluvial lakes): round a dry climate's closed basins (its salt lakes and flats) on a world with ice ages, level benches at
-   the lake's old levels, up to its spill point (some tens to hundreds of metres over its floor).
-4. **Loess**: downwind of the old ice's edge (its outwash) and of its big deserts, a mantle of silt up to some 300 m: its land smoothed, cut by steep
-   gullies; a pale yellow-brown ground where the 3D planet can show it.
-5. **Inselbergs** (etchplains): inside an old stable continent (its plates' edges far, some 1,500 km and more) warm and wet or seasonally wet
-   (Köppen's A, and warm C), a plain worn flat with isolated steep domes rising from it (some 50 to 400 m).
-6. **Canyons**: where a river fed from wetter land crosses a raised plateau in a dry climate (under some 400 mm), on layered rock: its valley
-   deep (the plateau's height over its bed), narrow and steep, its walls in steps (hard beds as cliffs, soft as slopes).
-7. **A dried sea's gorges** (rare: `History.mayHaveDried` and a sea nearly closed by land in a dry climate): the rivers falling into it cut far
-   below its level, drowned now as long deep inlets.
-8. **Megafloods** (rare, strong ice ages): below where the old ice's edge crossed a river valley, its land stripped to bare rock and cut by dry
-   channels, a dry fall at their head.
-
-Each from its world's conditions alone (its history, its water, its climate, its plates), placed by hash (salt 2051, 3.9's), nothing drawn by hand.
-Tests on several worlds: each where its conditions meet and nowhere else; the tiles' relief as each says.
+- **Worked out once with the first level** (camera/marks.ts `marksOf`), from its history (shared history.ts), its water, its climate (Köppen's
+  classes), its plates and its wind; kept in the plan (`MapPlan.marks`, and what the finer levels read: `benches`, `mantle`); shown in the 3D planet
+  viewer as step 15, "Its deep time" (where each lies, how many), and under the pointer.
+  1. **Terraces**: on a world whose sea fell (a quarter of its ice ages' fall, or some of its seas' long phase's: 10 to 40 m a step), by every river
+     of 50 m³/s and more, the first 4 steps up its valley's sides; none in a glacier's valley nor a canyon.
+  2. **Raised beaches**: the land within 2 cells of the sea its last ice sheets lay on: level benches from the sea to 100 m (mild) or 300 m (strong).
+  3. **Old shorelines**: round each dry closed basin's lake on a world with ice ages: its old level 30 to 300 m higher (never over its rim), all the
+     basin it covered, 3 benches.
+  4. **Loess**: 90 m from each cell of its old ice's edge, 25 m from each desert cell (a million km² of desert at least), laid downwind over 8
+     cells where plants hold it, up to 300 m; in the first level's heights too (higher, a little cooler, smoother); its ground a pale yellow-brown
+     (the water's third number under 0, `LOESS_SHOWS`: globeGlsl.ts groundAt, system/surface.ts).
+  5. **Inselbergs**: a continent's crust 1,500 km and more from its plates' edges, Köppen's A, Cw or Cfa, low and flat: a lattice of domes 50 to
+     400 m high, some 12 km apart.
+  6. **Canyons**: a river of 500 m³/s and more across land over 1,500 m high under less than 400 mm of rain, 2 cells in a row at least, **where its
+     fall lets it cut 250 m and more**: its valleys made once with every river that might, then with those alone (valleys.ts `canyon`: its bed down
+     to its fall, 1,800 m at most; walls at 50°, no floodplain), their walls in steps of 100 to 150 m. 0 to 11 rivers a world on 20 seeds, 180 to
+     1,800 m deep.
+  7. **A dried sea's gorges**: `History.mayHaveDried`, a sea cut off from the ocean (0.2 to 15 % of all sea cells), its shores under 500 mm of rain:
+     its rivers' mouths cut 600 to 2,000 m under it (valleys.ts `dried`). None among the 20 seeds looked at: tested from facts made for it.
+  8. **Megafloods**: strong ice ages; three in ten of the rivers of 150 m³/s and more the old ice's edge crossed: 5 cells down them scoured (bare
+     rock: the water's gravel) and cut by dry channels up to 60 m.
+- **Drawn by the finer levels**, on the processor (globeMap.ts tileOf) and the graphics card (tileGlsl.ts) by the same five rules: the loess with
+  its gullies (cells under 1.6 km), a valley's steps (each piece of a river carries its step: `Chord.step`; where a tread is as wide as a cell and
+  the valley has cut a step's height at least), the benches (cells under 2 to 6 km; fading out at the edge of their first-level cells), the
+  scablands' channels, the inselbergs. On 20 seeds: terraces on 10 worlds, raised beaches and old shorelines on 5, loess on 16, inselbergs on 10,
+  canyons on 9, megafloods on 2.
+- **The card against the processor** (tileCompare.ts, worlds with each mark, tiles over their thickest loess, their domes, beaches, shorelines,
+  canyons and scablands): millimetres to centimetres on average. The first valley steps jumped at a valley's rim (land just inside it dropped a
+  whole step): the two makers disagreed on 3 % of such cells, which is how it was found; they now come in with the valley's depth.
+- **Not yet**: a megaflood's dry fall and giant ripples, a canyon's side canyons (its tributaries keep their own valleys), the cold's and the
+  desert's small marks (screes, yardangs: the near land's, GROUND_PLAN); a mark's ground under one's feet in Play in 3D.
 
 ## Phase 9: water at one's feet
 

@@ -1,11 +1,13 @@
 // The 3D planet viewer's baked ground (src/tuner/system/surfaceTexture.ts; the owner's requests, 2026-12-09): its faces, made from a finer level's tiles
 // and the faces next to them, continuous across the cube's edges; its smaller copies; read between its texels and its copies. And Apply (Tuning.tsx).
-import { describe, expect, it } from 'vitest';
-import { faceWay, levelSize, mapAt, TILE, TILE_SIDE, wayFace, WET, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { faceWay, levelSize, mapAt, TILE, TILE_SIDE, tileId, wayFace, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { Lod } from '../src/tuner/camera/lod.ts';
 import { changesOf } from '../src/tuner/planet3d/Tuning.tsx';
 import { madeOf } from '../src/tuner/system/made.ts';
 import { paletteOf } from '../src/tuner/system/surface.ts';
+import { SurfaceBake } from '../src/tuner/system/surfaceBake.ts';
+import type { ToBake } from '../src/tuner/system/surfaceWorker.ts';
 import { Baked, bakeFace, FaceGrids, mipsOf, tilesFor } from '../src/tuner/system/surfaceTexture.ts';
 
 const SEED = 3000;
@@ -107,6 +109,66 @@ describe('its baked ground', () => {
     expect(w[2]).toBeCloseTo(0.5, 5);
     expect(grids.read(unit(faceWay(2, 0.05, 0.05)), m, w)).toBe(false);
     expect(grids.read(unit(faceWay(0, 0.5, 0.5)), m, w)).toBe(false);
+    // (Which tiles have come: a worker never makes one it was sent.)
+    expect([grids.holds(key), grids.holds({ ...key, i: 4 }), grids.holds({ ...key, face: 0 })]).toEqual([true, false, false]);
+  });
+
+  it('takes its tiles from the map’s graphics card: each sent on to its face’s worker and to those of the faces next to it, counted once, no more asked for once all are there', () => {
+    // (Workers that only keep what they are sent: what is tested is the page's side.)
+    const posted: { to: number; m: ToBake }[] = [];
+    let workers = 0;
+    vi.stubGlobal(
+      'Worker',
+      class {
+        readonly id = workers++;
+        onmessage = null;
+        postMessage(m: ToBake) {
+          posted.push({ to: this.id, m });
+        }
+        terminate() {}
+      },
+    );
+    try {
+      const asked: TileKey[][] = [];
+      let each: (key: TileKey, data: Float32Array, water: Float32Array) => void = () => {};
+      const bake = new SurfaceBake(made, { bake: (keys, e) => (asked.push(keys), void (each = e)) }, SIDE, 1);
+      const starts = posted.flatMap((x) => (x.m.kind === 'start' ? [{ to: x.to, m: x.m }] : []));
+      expect(starts).toHaveLength(workers);
+      expect(starts.flatMap((s) => s.m.faces).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+      // (Nobody has said the browser compiles its programs aside: no worker has a card of its own.)
+      expect(starts.every((s) => !s.m.card)).toBe(true);
+      // Asked of the card: every tile of its level, once.
+      expect(asked).toHaveLength(1);
+      expect(new Set(asked[0]!.map(tileId)).size).toBe(bake.total);
+      expect(bake.total).toBe(6 * (levelSize(1) / TILE) ** 2);
+      const owner = (face: number) => starts.find((s) => s.m.faces.includes(face))!.to;
+      const [data, water] = [new Float32Array(4), new Float32Array(4)];
+      posted.length = 0;
+      for (const key of asked[0]!) each(key, data, water);
+      // Each to whoever needs it, and to nobody else.
+      const went = new Map<number, number[]>();
+      for (const x of posted) if (x.m.kind === 'tile') went.set(tileId(x.m.key), [...(went.get(tileId(x.m.key)) ?? []), x.to]);
+      const others = [0, 1, 2, 3, 4, 5].map((f) => new Set(tilesFor(f, 1).others.map(tileId)));
+      let wrong = 0;
+      for (const key of asked[0]!) {
+        const needs = new Set([owner(key.face)]);
+        others.forEach((ids, f) => ids.has(tileId(key)) && needs.add(owner(f)));
+        const to = went.get(tileId(key)) ?? [];
+        if (to.length !== needs.size || to.some((w) => !needs.has(w))) wrong++;
+      }
+      expect(wrong).toBe(0);
+      expect([bake.fed, bake.progress]).toEqual([bake.total, 0.75]);
+      // All there: the card asked for no more; one that still comes is not counted again; closed, nothing is sent on.
+      expect(asked.at(-1)).toEqual([]);
+      each(asked[0]![0]!, data, water);
+      expect(bake.fed).toBe(bake.total);
+      bake.close();
+      posted.length = 0;
+      each(asked[0]![1]!, data, water);
+      expect(posted).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows its finer levels over it only where they have more: none where none of their tiles has come', () => {

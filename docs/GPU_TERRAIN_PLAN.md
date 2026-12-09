@@ -40,9 +40,57 @@ rivers). What is not per cell is short: which rivers, streams, volcanoes and mou
     themselves step; and the four cells past a cube's corner, which belong to no face.
   - A tile: 1 ms on the card and 1.5 to 9 ms of lists on the processor (a level 4's 2.5 ms in all, a level 1's some 10), against 55 to 90 ms.
     The baked ground's 216 tiles 0.5 s instead of 3.5 (its bake 4.5 s instead of 7.5 on 16 cores).
-  - Its program: some 7 s to compile the first time a browser sees it, kept by the browser after (36 ms).
+  - Its program: some 7 s to compile the first time a browser sees it, kept by the browser after (36 ms). (3.1 s since phase 2.)
 - **Mended on the way**: a stream's parent's rivers were made again at every look-up though its streams were kept (valleys.ts `twigsOf`): on the
   processor's own path too.
+
+## Phase 2: Firefox (done 2026-12-09)
+
+The owner (2026-12-09): "Planet viewer on floorp became very slow since the gpu migration". Not tried in Floorp then: worked out from how
+Firefox differs, each part checked in Chrome with its compile-aside extension hidden (phase 3 ran Floorp itself).
+
+- **Why**: Firefox compiles a program on the thread that draws every canvas of the page, and keeps nothing between two loads (Chrome compiles aside
+  and keeps it: 36 ms the second time). Phase 1 made a canvas and a program in every worker: seven a world (the map's, six for the baked ground),
+  again at every Apply and every new seed, each 7.4 s to compile, and waited for where the browser has no KHR_parallel_shader_compile.
+- **Its program quicker to compile**: 7.4 s to 3.1 s (measured each time with a number changed in its source, so that nothing is kept). Windows'
+  compiler pastes every function in wherever it is called: the wander aside (nine noises) alone was some 4.5 s; the land's twelve noises, the fans
+  and mouths called from two places. Now each big routine is called from one place, in a loop whose end the compiler cannot count (`+ u_zero`):
+  the land's noises in one loop (`NOISES`), the wander and the low coasts each a loop, the fans and mouths two turns of one, a mouth's ragged
+  edge one noise chosen by its kind. test/tileLists.test.ts counts the calls.
+- **One canvas, one program a worker** (glTiles.ts `Card`): a new planet is new textures on the same card, never a new program.
+- **The map's worker kept from one world to the next** (mapClient.ts `spare`): an Apply or a new seed reuses it, and its card; each world its
+  own run, what an older one still sends passed over.
+- **Never waited for**: without the extension, a fence behind its program, asked whether it is passed (lib/glProgram.ts's way): 4 ms to ask for
+  it, 6 ms at most to ask again; the processor makes the tiles meanwhile.
+- **The baked ground's six workers** have a card only where the browser compiles aside; elsewhere they make their tiles on the processor, as
+  before phase 1 (`TileMaker.for`'s `alone`).
+- So in Firefox: one compile a page (some 3 s, once, in the background), not seven a world.
+- (Phase 3 found two of these wrong once Floorp itself was run: the six workers still compiled, and the compile is nearer 9 s there.)
+
+## Phase 3: Floorp itself (done 2026-12-09)
+
+The owner (2026-12-09): "The planet viewer still works on the CPU in Floorp? Can you make it work with the GPU like chrome?" This time measured in
+Floorp itself: the bench scripts' way (scripts/bench/daynight.ps1: its own profile, no window), a page that makes three worlds one after the
+other as the viewer does (its map's worker, forty tiles of the second level, its baked ground) and posts its timings to scripts/bench/collect.mjs.
+
+- **What it showed**: three worlds in 58 s. The baked ground's six workers each still made a canvas and compiled the program before finding they
+  should not (phase 2 looked for the extension after asking for the compile), so a world's bake began 15 to 20 s late and the map's worker's own
+  card was never ready: every tile on the processor, as the owner saw.
+- **One card a page where the browser does not compile aside**: the map's worker's. The baked ground asks it for all its tiles
+  (mapClient.ts `bake`, mapWorker.ts: after what is wanted, on the card only), the page sends each on to the workers that need it
+  (surfaceBake.ts), and those make theirs on the processor meanwhile from the other end of the same list, the first to come kept
+  (surfaceWorker.ts, between two of its own letting in what has come). They never ask for a canvas there: the page tells them whether they may
+  (`cardsAside`: only once the map's worker has said the browser compiles aside), since in Firefox even asking waits for the program being
+  compiled. Where it does compile aside (Chrome, Edge) they keep a card each: their lists are made side by side, a second quicker a bake.
+- **One picture a draw** (tileGlsl.ts `u_pass`, `o_tile`): the program wrote its land and its water at once, and ANGLE on Direct3D compiles a
+  pixel shader again at its first draw for any set of pictures but the plainest: 6.3 s more in Floorp, the worker held. Now its land, then its
+  water, two draws of one picture: the first draw 0.3 s. test/tileLists.test.ts keeps it to one output.
+- **Asked for as the page opens**: the map's worker is made before the first world is (mapClient.ts `prepareMap`), and asks for its program
+  before anything else (glTiles.ts `prepareCard`).
+- **Measured in Floorp after**: three worlds in 20 s, as Chrome (19.5 s). Its program takes 7 to 9 s to compile there (2.3 s in Chrome), once
+  a page, nothing waiting for it: the first world's tiles are the processor's (baked in 6.5 s), then every tile is the card's (2 to 10 ms
+  each for the map's, a world baked in some 6 s, all 216 of its tiles the card's when nothing else is asked). The viewer says how many of a
+  bake's tiles the card made.
 
 ## What stays double
 
@@ -56,4 +104,6 @@ the lists and the shader's text; only tileCompare.ts, in a browser, checks the n
   shader. Then level 2 everywhere (2,048 texels a face) is some 5 s of tiles.
 - **Its lists quicker**: a level 1 tile's are some 9 ms (its 361 first-level cells' pieces, each kept nine times over).
 - **No reading back in Play in 3D**: its tiles drawn straight into its atlas, read back only where its ground is walked on.
-- **Its program quicker to compile**.
+- **Its program quicker still to compile**: 7 to 9 s in Floorp, during which the first world's tiles are the processor's. Its six readings of
+  the first level (`plane`) were some 0.7 s of 3.1 in Chrome; one texture and one loop would take them to one. What costs most in Floorp is
+  to be found there, part by part (phase 3's way of measuring).

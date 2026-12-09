@@ -51,7 +51,7 @@ function putPieces(t: Texels, pieces: readonly Piece[]): number {
     t.set(o, k.a[0], k.a[1], k.a[2], k.bedA);
     t.set(o + 1, k.b[0], k.b[1], k.b[2], k.bedB);
     t.set(o + 2, k.side, k.floor, k.reach, k.wide);
-    t.set(o + 3, k.pattern, k.phase, k.wave, 0);
+    t.set(o + 3, k.pattern, k.phase, k.wave, k.step);
   });
   return at;
 }

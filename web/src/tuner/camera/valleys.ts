@@ -66,9 +66,12 @@ export type ValleyFacts = {
   young: boolean;
   seaFall: number;
   metres: (a: number, b: number) => number;
+  /** Its marks of deep time (marks.ts): the cells whose river runs in a canyon (cut as deep as its fall lets it, its walls steep, no floodplain: so deep at most, so steep); how far under its sea a river's mouth was cut when that sea dried, m. */
+  canyon?: { cells: Uint8Array; deep: number; side: number };
+  dried?: Float32Array;
 };
 
-export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young, seaFall, metres }: ValleyFacts): Valleys {
+export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young, seaFall, metres, canyon, dried }: ValleyFacts): Valleys {
   const n = w.down.length;
   const [bed, side, floor, mouth] = [new Float32Array(n).fill(NaN), new Float32Array(n), new Float32Array(n), new Float32Array(n).fill(NaN)];
   const wet = (c: number) => w.channels[c * WATER]! > 0;
@@ -94,7 +97,7 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
       length = metres(c, d);
     } else if (w.into[c]! >= 0) {
       // Its mouth: cut down to its low sea of its last ice age, glaciers deeper; drowned since, unless its rock has filled it (a delta).
-      const deep = seaFall > 0 ? seaFall + (glacial[c] ? FJORD : 0) : 0;
+      const deep = Math.max(dried?.[c] ?? 0, seaFall > 0 ? seaFall + (glacial[c] ? FJORD : 0) : 0);
       const drowned = deep > 0 ? (0.5 * deep * (deep / slope) * 2 * (floor[c]! + deep / (2 * side[c]!))) / 1e9 : 0;
       const filled = drowned > 0 ? Math.min(1, (w.silt[c]! * SEA_ROSE) / drowned) : 1;
       base = deep > 0 ? -deep * (1 - filled) : 0;
@@ -102,6 +105,13 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
       length = metres(c, w.into[c]!) / 2;
     }
     const relief = reliefOf(mountains[c]!);
+    if (canyon?.cells[c]) {
+      // A canyon: its river cut as far down as its fall to the next lets it, its plateau standing over it; its walls steep, its floor its river's own.
+      bed[c] = Math.min(ground[c]!, Math.max(base + slope * length, ground[c]! - canyon.deep));
+      side[c] = canyon.side;
+      floor[c] = 0.5 * widthOf(w.flow[c]!);
+      continue;
+    }
     bed[c] = Math.min(ground[c]!, Math.max(base + slope * length, ground[c]! - relief / 2));
     side[c] = sidesFor(side[c]!, ground[c]! + relief / 2, bed[c]!, spacing);
   }
@@ -130,7 +140,7 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
 /** A piece of a river's curve: from `a` to `b`, its bed at each end, its valley's sides and half its floor, how far off it its valley reaches at most
  * (m: `REACH` of its level's cell, so that a sample needs look no further than its own cell's neighbours), half its own width (m), its river's pattern
  * (shapes.ts `PATTERNS`, its first level's cell's), its meanders' phase at its lower end and their wavelength (m; none: 0). */
-export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number };
+export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number; step: number };
 /** How far a valley reaches off its river at most, of its level's cell: its rivers wander some 0.3 of one, so one a cell further off is always
  * further than this. */
 const REACH = 0.6;
@@ -171,6 +181,8 @@ export type Cutter = {
   warp: (d: V3) => V3;
   /** Each first level's cell's river's pattern (shapes.ts). */
   pattern: Uint8Array;
+  /** Each first level's cell's valley's steps, m (marks.ts Marks.step: terraces; under 0, a canyon's walls). */
+  steps: Float32Array;
 };
 
 /**
@@ -211,6 +223,7 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
   const [side, floor] = [v.side[c]!, v.floor[c]!];
   const wide = widthOf(w.flow[c]!) / 2;
   const pattern = cut.pattern[c] ?? 0;
+  const step = cut.steps[c] ?? 0;
   const reach = REACH * cut.cellRad * cut.radiusM;
   // (Its meanders' phase where it leaves the cell, halfway to the next's; each piece's at its lower end, back up from there.)
   const wave = MEANDER * 2 * wide;
@@ -225,7 +238,7 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
       const [a, b, e] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
       const q = unit([a * start[0] + b * here[0] + e * end[0], a * start[1] + b * here[1] + e * end[1], a * start[2] + b * here[2] + e * end[2]]);
       const qb = a * startBed + b * bed + e * endBed;
-      pieces.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach, wide, pattern, phase: 0, wave });
+      pieces.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach, wide, pattern, phase: 0, wave, step });
       [p, pb] = [q, qb];
     }
     let at = phaseEnd;
@@ -241,9 +254,9 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
     curve(mid(wanderOf(cut, u), here), (v.bed[u]! + bed) / 2);
     any = true;
   }
-  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave });
+  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave, step });
   // Its mouth: on under its sea, cut to its low sea of then.
-  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide, pattern, phase: 0, wave });
+  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide, pattern, phase: 0, wave, step });
   return out;
 }
 /** Where a river meets a lake's water: its level. */
@@ -255,7 +268,7 @@ function bedInto(cut: Cutter, c: number, d: number): number {
 
 /** What a sample has of its valleys (`valleyAt`): the lowest they let it be, the nearest river's bed, how far off it (m), its floor, half its width
  * (m), its pattern, which side of it the sample is (1: its left, looking downstream), and its meanders' phase beside it (radians). */
-export type Valley = { low: number; bed: number; off: number; floor: number; wide: number; pattern: number; side: number; phase: number };
+export type Valley = { low: number; bed: number; off: number; floor: number; wide: number; pattern: number; side: number; phase: number; step: number; slope: number };
 /** Where a cell's river leaves it: its middle, the way out (between its middle and the next's, where its chords end), the next cell's middle, its bed
  * where it leaves. */
 export function leaving(cut: Cutter, c: number): { from: V3; at: V3; next: V3; bed: number } | null {
@@ -301,7 +314,7 @@ export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: num
       const low = bed + (rise(off + half, k.floor, side, up) - rise(off - half, k.floor, side, up)) / box;
       if (low < out.low) out.low = low;
       if (off < out.off) {
-        [out.off, out.bed, out.floor, out.wide, out.pattern] = [off, bed, k.floor, k.wide, k.pattern];
+        [out.off, out.bed, out.floor, out.wide, out.pattern, out.step, out.slope] = [off, bed, k.floor, k.wide, k.pattern, k.step, side];
         out.phase = k.wave > 0 ? k.phase + (2 * Math.PI * (1 - t) * 2 * k.halfLen * R) / k.wave : 0;
         out.side = ox * k.left[0] + oy * k.left[1] + oz * k.left[2] < 0 ? -1 : 1;
       }
@@ -419,7 +432,7 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
     const ridge = ground[k]! + relief / 2;
     bed[k] = Math.max(base, Math.min(ridge, Math.max(base + rise, ridge - relief / 2 ** level)));
     // (Its streams too small to show a meander: a meandering river's run straight, shapes.ts MEANDERING being 2.)
-    const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2, pattern: cut.pattern[first] === 2 ? 1 : (cut.pattern[first] ?? 0), phase: 0, wave: 0 };
+    const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2, pattern: cut.pattern[first] === 2 ? 1 : (cut.pattern[first] ?? 0), phase: 0, wave: 0, step: Math.max(0, cut.steps[first] ?? 0) };
     out.set(keyOf(cut, spots[k]!), { own, into: [] });
   }
   for (let k = 0; k < n; k++) if (down[k]! >= 0) out.get(keyOf(cut, spots[down[k]!]!))!.into.push(out.get(keyOf(cut, spots[k]!))!.own!);

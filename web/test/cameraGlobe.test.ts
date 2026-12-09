@@ -43,7 +43,8 @@ describe('the free camera’s planet', () => {
     expect(out.y).toBeCloseTo(f.y + 5_000_000, 0);
   });
 
-  it('shows its own drawing only from some way up, its land the planet’s everywhere, down to its sea', () => {
+  // (The first to ask for the planet: a whole world made, some seconds when every test file runs at once.)
+  it('shows its own drawing only from some way up, its land the planet’s everywhere, down to its sea', { timeout: 20_000 }, () => {
     expect(spaceAt(0)).toBe(0);
     expect(spaceAt(400)).toBe(0);
     expect(spaceAt(10_000)).toBe(1);

@@ -1,11 +1,16 @@
 // A finer level's tile worked out by the graphics card (glTiles.ts; the owner's request, 2026-12-09: "Port to the graphics card now, it'll be MUCH
 // better going forward"): each of its cells in one fragment, by the very rules of the processor's loop (globeMap.ts tileOf, and what it calls:
 // its plates and its land's shape, its glaciers' wear, its volcanoes, volcanoes.ts; its valleys, valleys.ts valleyAt; its mouths, fans and lake
-// districts, shapes.ts; its low coasts, its warmth and its rain): A CHANGE TO ONE IS A CHANGE TO THE OTHER, and src/tuner/camera/tileCompare.ts
+// districts, shapes.ts; its marks of deep time, marks.ts; its low coasts, its warmth and its rain): A CHANGE TO ONE IS A CHANGE TO THE OTHER, and src/tuner/camera/tileCompare.ts
 // says how far apart they are. From the planet's own textures (its first level's numbers) and the tile's lists (tileLists.ts: what the processor
 // follows once a tile, its rivers' trees). The card's numbers are 32 bits, the processor's 64: its angles by their chord, never an arc cosine near 0.
 // (No backticks inside the shader: they would end its string.)
-import { CHANNELS, LOW_COAST, TILE, TURN_MATRICES } from './globeMap.ts';
+// Cheap to compile (the owner's Floorp, 2026-12-09: Firefox compiles on the thread that draws its canvases and keeps nothing between two loads; it
+// took 7.4 s): Windows' compiler pastes every function in wherever it is called and copies out every loop it can count, so each big one is called from
+// one place only, in a loop it cannot count (to N + u_zero): the land's noises all in one loop (NOISES), the fans and the mouths in one (two turns
+// of main's), a mouth's ragged edge one noise chosen by its kind.
+import { BENCHES_SHOWN, CHANNELS, LOW_COAST, TILE, TURN_MATRICES } from './globeMap.ts';
+import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
 import { SWAY } from './valleys.ts';
@@ -28,12 +33,16 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp sampler2DArray;
-layout(location = 0) out vec4 o_land;
-layout(location = 1) out vec4 o_water;
+// One picture a draw, its land or its water (u_pass): a program that writes two at once is compiled a second time at its first draw (ANGLE on
+// Direct3D makes its pixel shader again for each set of pictures but the plainest: 6 s more in Floorp, measured 2026-12-09).
+out vec4 o_tile;
+uniform int u_pass;
 
 // The tile: its level, its face, which along it and down it; its level's cells a face's side; the first level's.
 uniform ivec4 u_tile;
 uniform float u_G;
+// Nothing: what a loop's end is counted to, so that the compiler cannot copy its turns out.
+uniform int u_zero;
 uniform int u_size;
 // The planet: its radius (km), a cell of this level (m, and radians), the step upwind (radians), a face's side (m).
 uniform float u_radiusKm;
@@ -67,12 +76,17 @@ uniform int u_streams;
 uniform ivec2 u_volcanoes;
 uniform ivec2 u_fans;
 uniform ivec2 u_mouths;
-// A lake district's cells a face's side, each scale.
+// A lake district's cells a face's side, each scale; its inselbergs' lattice's.
 uniform int u_districtG[${DISTRICT_SCALES.length}];
+uniform int u_domesG;
 // The first level: its cells (height, warmth, rain, mountains); (raised, settled, lakes, surface); (salt, the belts' rain, lakes' share, district).
 uniform sampler2DArray u_cells;
 uniform sampler2DArray u_planeB;
 uniform sampler2DArray u_planeC;
+// Its marks of deep time (marks.ts): its benches (how much, from which level, to which, a bench every so many m); its loess (m), its inselbergs, its
+// scablands (how much).
+uniform sampler2DArray u_planeD;
+uniform sampler2DArray u_planeE;
 // Its warmth by latitude, every tenth of a degree from the south pole.
 uniform sampler2D u_warmths;
 uniform sampler2D u_lists;
@@ -138,6 +152,16 @@ float fbm(vec3 d, float k, int octaves, int n, int finer) {
   }
   return sum / all;
 }
+// marks.ts stepped, markHash, netAt.
+float stepped(float over, float high) {
+  float x = over / high;
+  return high * (floor(x) + smooth_(0.75, 1.0, x - floor(x)));
+}
+float markHash(int c, int n) {
+  uint h = ((uint(c + 1) * 0x9e3779b1u) ^ (uint(2051 + n) * 0x632be5abu)) * 0x85ebca6bu;
+  return float(h) / 4294967296.0;
+}
+float net(float v, float from, float to) { return smooth_(from, to, 1.0 - abs(2.0 * v - 1.0)); }
 float bell(float v, float width) { return exp(-(v * v) / (width * width)); }
 float wedge(float edge, float crest, float steep, float gentle) { return bell(edge - crest, edge < crest ? steep : gentle); }
 
@@ -198,9 +222,16 @@ vec4 plane(sampler2DArray tex, vec3 d) {
 vec4 listed(int at) { return texelFetch(u_lists, ivec2(at % ${LIST_WIDE}, at / ${LIST_WIDE}), 0); }
 
 // Which plate a place is on and the next one; how far each is (globeMap.ts nearest).
-void nearest(vec3 d, out int first, out int second, out float nearOff, out float nextOff) {
-  int finer = u_finer[0];
-  vec3 w = unit(d + 0.3 * (vec3(fbm(d, 2.2, 3, 41, finer), fbm(d, 2.2, 3, 42, finer), fbm(d, 2.2, 3, 43, finer)) - 0.5));
+// The noises of a place's land, each worked out once, in one loop (main): its plates' edges' three, its crust, its continents' insides, its ocean
+// floors, its old ranges, its rifts' basins; with one crust, its swells and its rough land. Each: from a radius over so much, so many sizes, its
+// salt, which of the finer counts (u_finer) it goes on by.
+const int NOISE_COUNT = 10;
+const vec4 NOISES[NOISE_COUNT] = vec4[NOISE_COUNT](
+  vec4(2.2, 3.0, 41.0, 0.0), vec4(2.2, 3.0, 42.0, 0.0), vec4(2.2, 3.0, 43.0, 0.0), vec4(2.4, 5.0, 51.0, 1.0), vec4(4.0, 3.0, 52.0, 2.0),
+  vec4(6.0, 2.0, 53.0, 3.0), vec4(5.5, 2.0, 54.0, 4.0), vec4(12.0, 2.0, 55.0, 7.0), vec4(1.6, 5.0, 0.0, 5.0), vec4(5.0, 3.0, 31.0, 6.0)
+);
+void nearest(vec3 d, float N[NOISE_COUNT], out int first, out int second, out float nearOff, out float nextOff) {
+  vec3 w = unit(d + 0.3 * (vec3(N[0], N[1], N[2]) - 0.5));
   first = 0;
   second = 0;
   nearOff = BIG;
@@ -219,10 +250,10 @@ void nearest(vec3 d, out int first, out int second, out float nearOff, out float
   }
 }
 // A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt).
-void landAt(vec3 d, int first, int second, float edge, out float raw, out float mount) {
+void landAt(vec3 d, float N[NOISE_COUNT], int first, int second, float edge, out float raw, out float mount) {
   if (u_plates == 0) {
-    raw = u_peak * 0.7 * (fbm(d, 1.6, 5, u_saltN, u_finer[5]) - 0.5);
-    mount = smooth_(0.55, 0.75, fbm(d, 5.0, 3, 31, u_finer[6]));
+    raw = u_peak * 0.7 * (N[8] - 0.5);
+    mount = smooth_(0.55, 0.75, N[9]);
     return;
   }
   vec3 toward = u_plateAt[second].xyz - u_plateAt[first].xyz;
@@ -232,10 +263,10 @@ void landAt(vec3 d, int first, int second, float edge, out float raw, out float 
   float push = clamp(-dot(a - b, across), -1.5, 1.5);
   bool mine = u_plateSpin[first].w > 0.5;
   bool other = u_plateSpin[second].w > 0.5;
-  float crust = (mine ? 0.64 : 0.1) + 1.9 * (fbm(d, 2.4, 5, 51, u_finer[1]) - 0.5);
+  float crust = (mine ? 0.64 : 0.1) + 1.9 * (N[3] - 0.5);
   float continent = smooth_(0.3, 0.7, crust);
-  float interior = 300.0 + 800.0 * (fbm(d, 4.0, 3, 52, u_finer[2]) - 0.5);
-  float floor_ = -(u_abyss - 2000.0) - 2000.0 * smooth_(0.0, 1800.0, push < 0.0 ? edge : 3000.0) - 600.0 * (fbm(d, 6.0, 2, 53, u_finer[3]) - 0.5);
+  float interior = 300.0 + 800.0 * (N[4] - 0.5);
+  float floor_ = -(u_abyss - 2000.0) - 2000.0 * smooth_(0.0, 1800.0, push < 0.0 ? edge : 3000.0) - 600.0 * (N[5] - 0.5);
   float h = floor_ + (interior - floor_) * continent;
   float up = 0.0;
   if (push > 0.05) {
@@ -257,11 +288,11 @@ void landAt(vec3 d, int first, int second, float edge, out float raw, out float 
     }
   } else if (push < -0.05) {
     float m = min(1.0, -push);
-    float basins = 0.25 + 0.75 * smooth_(0.35, 0.65, fbm(d, 12.0, 2, 55, u_finer[7]));
+    float basins = 0.25 + 0.75 * smooth_(0.35, 0.65, N[7]);
     h += (2300.0 * (1.0 - continent) * bell(edge, 420.0) + continent * (-1300.0 * basins * bell(edge, 90.0) + 600.0 * bell(edge - 170.0, 110.0))) * m;
     up = continent * 0.3 * m * bell(edge - 170.0, 110.0);
   }
-  float worn = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * fbm(d, 5.5, 2, 54, u_finer[4]) - 1.0)) * 0.35;
+  float worn = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * N[6] - 1.0)) * 0.35;
   raw = h + u_peak * 0.18 * worn;
   mount = min(1.0, up + worn);
 }
@@ -311,11 +342,13 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
   int kind = int(t0.w + 0.5);
   int cell = int(t3.w + 0.5);
   float wide = t3.z;
-#define ragged(k, n) (noise3(d * (radiusM / (k)), 2052 + (n)) - 0.5)
+  // (Its ragged edge: one noise, its size and its salt its kind's; a tide's islands a second.)
+  float size = kind == 0 ? R / 3.0 : kind == 1 ? R / 4.0 : kind == 2 ? R / 10.0 : R / 5.0;
+  float rag = noise3(d * (radiusM / size), 2052 + (kind == 0 ? 1 : kind == 1 ? 2 : kind == 2 ? 3 : 4)) - 0.5;
   if (kind == 0) {
     if (v <= 0.0) return;
     float ang = atan(abs(u), v);
-    float blend = (1.0 - smooth_(0.75 * R, R, dist * (1.0 + 0.3 * ragged(R / 3.0, 1)))) * (1.0 - smooth_(1.05, 1.45, ang));
+    float blend = (1.0 - smooth_(0.75 * R, R, dist * (1.0 + 0.3 * rag))) * (1.0 - smooth_(1.05, 1.45, ang));
     if (blend <= 0.0) return;
     H += blend * min(${f(FAN_THICK)}, t3.x * R * 0.25) * pow(max(0.0, 1.0 - dist / R), 1.5);
     gravel = max(gravel, blend * (t3.y > 0.5 ? 0.6 : 0.15));
@@ -323,7 +356,7 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
   }
   if (kind == 1) {
     if (v < -0.1 * R) return;
-    float rho = length(vec2(u / R, max(0.0, v) / (0.55 * R))) * (1.0 + 0.12 * ragged(R / 4.0, 2));
+    float rho = length(vec2(u / R, max(0.0, v) / (0.55 * R))) * (1.0 + 0.12 * rag);
     float land = 0.6 + 2.4 * (1.0 - min(1.0, rho));
     float blend = (1.0 - smooth_(1.02 - soft(0.1 * R, box) / R, 1.02, rho)) * built(H);
     if (blend > 0.0 && H < land) H += (land - H) * blend;
@@ -343,7 +376,7 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
       float perp = abs(u * c - v * s);
       float L = R * (0.7 + 0.3 * hashOf(cell, 20 + i));
       if (a < -0.05 * R || a > L) continue;
-      float half_ = (R / 14.0) * (1.0 - 0.6 * (a / L)) * (1.0 + 0.4 * ragged(R / 10.0, 3)) + 2.0 * wide;
+      float half_ = (R / 14.0) * (1.0 - 0.6 * (a / L)) * (1.0 + 0.4 * rag) + 2.0 * wide;
       float b = soft(0.15 * half_, box);
       float w = (1.0 - smooth_(half_ - b, half_ + b, perp)) * (1.0 - smooth_(L - b, L + b, a));
       if (w > 0.0) {
@@ -363,11 +396,11 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
   float from = tide ? -0.6 * R : -R;
   float to = tide ? 0.35 * R : 0.1 * R;
   if (v < from || v > to) return;
-  float half_ = R * (tide ? 0.06 + 0.34 * smooth_(from, to, v) : 0.03 + 0.2 * smooth_(from, to, v)) * (1.0 + 0.2 * ragged(R / 5.0, 4));
+  float half_ = R * (tide ? 0.06 + 0.34 * smooth_(from, to, v) : 0.03 + 0.2 * smooth_(from, to, v)) * (1.0 + 0.2 * rag);
   if (abs(u) > half_) return;
   float edge = 1.0 - smooth_(0.75, 1.0, abs(u) / half_);
   float e = tide ? min(0.25, 0.03 + (0.25 * soft(0.0, box)) / (0.1 * R)) : 0.0;
-  float island = tide ? smooth_(0.45 - e, 0.45 + e, noise3(vec3(u / (0.1 * R) + 0.8 * ragged(R / 3.0, 5), v / (0.45 * R), float(cell) * 0.37), 2064)) : 0.0;
+  float island = tide ? smooth_(0.45 - e, 0.45 + e, noise3(vec3(u / (0.1 * R) + 0.8 * (noise3(d * (radiusM / (R / 3.0)), 2057) - 0.5), v / (0.45 * R), float(cell) * 0.37), 2064)) : 0.0;
   float before = H;
   float k = plain_(before) * edge * (1.0 - island);
   if (k > 0.0) H -= max(0.0, H - (-2.0 - 8.0 * (1.0 - abs(u) / half_) * smooth_(from, 0.0, v))) * k;
@@ -379,7 +412,7 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
 }
 
 // Its valleys (valleys.ts valleyAt, rise): the lowest they let the ground be, the nearest river.
-struct Valley { float low; float bed; float off; float floor_; float wide; float phase; float side; int pattern; };
+struct Valley { float low; float bed; float off; float floor_; float wide; float phase; float side; int pattern; float stepHigh; float slope; };
 float rise(float x, float floor_, float side, float up) {
   float y = abs(x);
   float top = floor_ + up / side;
@@ -419,6 +452,8 @@ void valleys(ivec2 list, vec3 d, float box, float h, inout Valley o) {
       o.pattern = int(p3.x + 0.5);
       o.phase = p3.z > 0.0 ? p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / p3.z : 0.0;
       o.side = dot(ov, cross(p0.xyz, ab)) < 0.0 ? -1.0 : 1.0;
+      o.stepHigh = p3.w;
+      o.slope = side;
     }
   }
 }
@@ -473,6 +508,36 @@ float districtLake(vec3 d, float share, int kind, float box, float radiusM) {
   return deepest;
 }
 
+// Its inselbergs (marks.ts domesAt): how high they stand there.
+float domesAt(vec3 d, float box, float radiusM) {
+  if (box >= ${f(DOMES.shown)}) return 0.0;
+  int face;
+  vec2 st;
+  wayFace(d, face, st);
+  vec2 ab = 2.0 * st - 1.0;
+  float q = 1.0 + dot(ab, ab);
+  float js = radiusM * 2.0 * sqrt(1.0 + ab.y * ab.y) / q;
+  float jt = radiusM * 2.0 * sqrt(1.0 + ab.x * ab.x) / q;
+  int G = u_domesG;
+  ivec2 c = ivec2(floor(st * float(G)));
+  float up = 0.0;
+  for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+      int i = c.x + di;
+      int j = c.y + dj;
+      if (i < 0 || j < 0 || i >= G || j >= G) continue;
+      int id = (face * G + j) * G + i;
+      if (markHash(id, 20) > ${f(DOMES.share)}) continue;
+      float r = ${f(DOMES.least)} + ${f(DOMES.more)} * markHash(id, 23);
+      float wide = max(r, 1.2 * box);
+      float off = length(vec2(((float(i) + markHash(id, 21)) / float(G) - st.x) * js, ((float(j) + markHash(id, 22)) / float(G) - st.y) * jt));
+      if (off >= wide) continue;
+      float s = off / wide;
+      up += (${f(DOMES.low)} + ${f(DOMES.high)} * markHash(id, 24)) * sqrt(1.0 - s * s) * (r / wide) * (r / wide);
+    }
+  return up;
+}
+
 // globeMap.ts rainUp.
 float rainUp(float over, float lat) {
   if (over <= 0.0) return 1.0;
@@ -490,15 +555,18 @@ void main() {
   int first = 0;
   int second = 0;
   float edge = 0.0;
+  float N[NOISE_COUNT];
+  for (int q = 0; q < NOISE_COUNT; q++) N[q] = 0.5;
+  for (int q = u_plates > 0 ? 0 : 8; q < (u_plates > 0 ? 8 : NOISE_COUNT) + u_zero; q++) N[q] = fbm(d, NOISES[q].x, int(NOISES[q].y), q == 8 ? u_saltN : int(NOISES[q].z), u_finer[int(NOISES[q].w)]);
   if (u_plates > 0) {
     float nearOff;
     float nextOff;
-    nearest(d, first, second, nearOff, nextOff);
+    nearest(d, N, first, second, nearOff, nextOff);
     edge = ((nextOff - nearOff) / 2.0) * u_radiusKm;
   }
   float raw;
   float mount;
-  landAt(d, first, second, edge, raw, mount);
+  landAt(d, N, first, second, edge, raw, mount);
   // Its volcanoes stand over all the rest.
   float lift = 0.0;
   float rough = 0.0;
@@ -517,36 +585,79 @@ void main() {
   vec4 B = plane(u_planeB, d);
   vec4 C = plane(u_planeC, d);
   if (B.x > 0.0) h += B.x * max(0.0, B.y - h);
+  // Its loess: a mantle over its land, smoothing it, cut by steep gullies where its cells show them.
+  vec4 E = plane(u_planeE, d);
+  if (E.x > 0.0 && h > 0.0) {
+    mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
+    h += E.x * (1.0 - (box < ${f(GULLIES.shown)} ? ${f(GULLIES.cut)} * net(noise3(d * (radiusM / ${f(GULLIES.size)}), ${GULLIES.salt}), 0.82, 0.95) : 0.0));
+  }
   h += h > 0.0 ? (300.0 + 2700.0 * min(1.0, mount)) / 2.0 : 0.0;
-  // Its fans, before its rivers cut through them.
+  // Its fans, before its rivers cut through them; then its rivers' valleys; then its mouths (two turns of one loop: the compiler pastes a mouth's
+  // whole shape in wherever it is called from).
   float river = 0.0;
   float gravel = 0.0;
   bool sea = false;
-  for (int n = 0; n < u_fans.y; n++) shaped(u_fans.x + n * ${LAID_TEXELS}, d, radiusM, box, h, river, gravel, sea);
+  Valley valley = Valley(BIG, 0.0, BIG, 0.0, 0.0, 0.0, 1.0, 0, 0.0, 1.0);
+  for (int turn = 0; turn < 2 + u_zero; turn++) {
+  ivec2 laid = turn == 0 ? u_fans : u_mouths;
+  for (int n = 0; n < laid.y; n++) shaped(laid.x + n * ${LAID_TEXELS}, d, radiusM, box, h, river, gravel, sea);
+  if (turn > 0) break;
   // Its rivers' valleys, the way wandered aside so that none runs straight (globeMap.ts tileSetup's warp).
-#define wander(k, n) (noise3(vec3(d.x * (k) + float(n), d.y * (k) - float(n), d.z * (k) + 2.0 * float(n)), 2053 + (n)) - 0.5)
-#define wandered(i) ((12.0 * wander(u_radiusKm / 30.0, i) + (box < 10000.0 ? 4.0 * wander(u_radiusKm / 8.0, (i) + 3) : 0.0) + (box < 3000.0 ? 1.2 * wander(u_radiusKm / 2.5, (i) + 6) : 0.0)) / u_radiusKm)
-  vec3 wd = unit(d + vec3(wandered(0), wandered(1), wandered(2)));
-  Valley valley = Valley(BIG, 0.0, BIG, 0.0, 0.0, 0.0, 1.0, 0);
+// (Nine noises, three sizes each way: one after the other in a loop, the noise pasted in once.)
+  vec3 aside = vec3(0.0);
+  for (int i = 0; i < (box < 3000.0 ? 9 : box < 10000.0 ? 6 : 3) + u_zero; i++) {
+    float k = i < 3 ? u_radiusKm / 30.0 : i < 6 ? u_radiusKm / 8.0 : u_radiusKm / 2.5;
+    aside[i % 3] += (i < 3 ? 12.0 : i < 6 ? 4.0 : 1.2) * (noise3(vec3(d.x * k + float(i), d.y * k - float(i), d.z * k + 2.0 * float(i)), 2053 + i) - 0.5);
+  }
+  vec3 wd = unit(d + aside / u_radiusKm);
   int side = u_size;
   for (int l = 0; l <= u_streams; l++) {
     valleys(listOf(l, cellIn(wd, side)), wd, box, h, valley);
     side *= 4;
   }
-  if (valley.low < h) h = valley.low;
+  if (valley.low < h) {
+    float cut = h - valley.low;
+    h = valley.low;
+    // Its valley's sides in steps: its terraces, the first few up from its river; a canyon's walls, all the way; where a tread is as wide as its cells,
+    // and its valley has cut a step's height at least.
+    float s = abs(valley.stepHigh);
+    if (s > 0.0 && h > valley.bed) {
+      float rel = h - valley.bed;
+      float k = smooth_(0.5 * box, 1.5 * box, s / valley.slope) * smooth_(0.0, s, cut) * (valley.stepHigh > 0.0 ? 1.0 - smooth_(${f(TERRACES.steps - 1)} * s, ${f(TERRACES.steps)} * s, rel) : 1.0);
+      h += k * (valley.bed + stepped(rel, s) - h);
+    }
+  }
   if (valley.bed > 0.0 && h > -50.0) h += (1.0 - smooth_(valley.floor_, valley.floor_ + box, valley.off)) * max(0.0, valley.bed - h);
   // Under a lake's water, never higher than its floor.
   if (B.z > 0.0) h += B.z * min(0.0, B.y - h);
-  // Its rivers' mouths.
-  for (int n = 0; n < u_mouths.y; n++) shaped(u_mouths.x + n * ${LAID_TEXELS}, d, radiusM, box, h, river, gravel, sea);
+  }
+  // Its benches: raised beaches, a dried lake's old shorelines, level steps between two heights.
+  vec4 D = plane(u_planeD, d);
+  if (D.x > 0.0) {
+    vec4 own = texelFetch(u_planeD, cellIn(d, u_size), 0);
+    if (own.w > 0.0 && h > own.y && h < own.z) h += smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(${f(BENCHES_SHOWN[0])}, ${f(BENCHES_SHOWN[1])}, box)) * (1.0 - smooth_(0.2, 0.5, mount)) * (own.y + stepped(h - own.y, own.w) - h);
+  }
+  // A megaflood's scabland: bare rock, cut in dry channels.
+  if (E.z > 0.0 && h > 0.0) {
+    if (box < ${f(SCABS.shown)}) h -= E.z * ${f(FLOODS.deep)} * net(noise3(d * (radiusM / ${f(SCABS.size)}), ${SCABS.salt}), 0.55, 0.75);
+    gravel = max(gravel, 0.7 * E.z);
+  }
   h += lift;
+  // Its inselbergs: domes of sound rock over its worn plain.
+  if (E.y > 0.0 && h > 5.0 && !sea) h += E.y * domesAt(d, box, radiusM);
   // Its low coasts never flat at the sea's level (globeMap.ts LOW_COAST).
   float low = 1.0 - smooth_(1.5, ${f(LOW_COAST.within)}, abs(h));
   if (low > 0.0) {
     float wobble = 0.0;
-${LOW_COAST.sizes
-  .map(([km, n]) => `    if (box < ${f((km * 1000) / 2.5)}) { vec3 p = TURN[${(n + 7) % TURN_MATRICES.length}] * d; float k = u_radiusKm / ${f(km)}; wobble += noise3(vec3(p.x * k + ${f(n)}, p.y * k - ${f(n)}, p.z * k), ${2070 + n}) - 0.5; }`)
-  .join('\n')}
+    // (Its sizes one after the other in a loop: km, its number.)
+    for (int i = 0; i < ${LOW_COAST.sizes.length} + u_zero; i++) {
+      vec2 size = ${LOW_COAST.sizes.map(([km, n], i) => (i < LOW_COAST.sizes.length - 1 ? `i == ${i} ? vec2(${f(km)}, ${f(n)}) : ` : `vec2(${f(km)}, ${f(n)})`)).join('')};
+      if (box >= size.x * 400.0) continue;
+      int n = int(size.y);
+      vec3 p = TURN[(n + 7) % ${TURN_MATRICES.length}] * d;
+      float k = u_radiusKm / size.x;
+      wobble += noise3(vec3(p.x * k + size.y, p.y * k - size.y, p.z * k), 2070 + n) - 0.5;
+    }
     h += low * ${f(LOW_COAST.by)} * wobble;
   }
   mount = max(mount, rough);
@@ -561,7 +672,7 @@ ${LOW_COAST.sizes
 #define climb(high) ((high) > 0.0 ? clamp(((high) - upwind) / 1500.0, 0.0, 2.0) : 0.0)
   float rain = (m.z + C.y * 0.3 * (climb(h) - climb(m.x))) * (rainUp(h, lat) / rainUp(m.x, lat));
   // (As the processor rounds them.)
-  o_land = vec4(floor(h * 10.0 + 0.5) / 10.0, floor(warmth * 10.0 + 0.5) / 10.0, floor(max(0.0, rain) * 1000.0 + 0.5) / 1000.0, floor(mount * 1000.0 + 0.5) / 1000.0);
+  vec4 land = vec4(floor(h * 10.0 + 0.5) / 10.0, floor(warmth * 10.0 + 0.5) / 10.0, floor(max(0.0, rain) * 1000.0 + 0.5) / 1000.0, floor(mount * 1000.0 + 0.5) / 1000.0);
 
   // Its water: its sea's or its lake's surface, the river that covers so much of it by its pattern, its salt, its gravel.
   float surface = sea ? 0.0 : floor(B.w + 0.5);
@@ -586,5 +697,6 @@ ${LOW_COAST.sizes
       stream = 0.0;
     }
   }
-  o_water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(C.x * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
+  vec4 water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(C.x * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
+  o_tile = u_pass == 0 ? land : water;
 }`;

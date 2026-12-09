@@ -34,6 +34,7 @@ import { WATER } from '../camera/water.ts';
 import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
 import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
+import { BEACHES, CANYONS, DOMES, DRIED, FLOODS, INSELBERGS, LOESS, MARKS, SHORES, TERRACES } from '../camera/marks.ts';
 import { BY_WATER, dangersOf, drawnOf, KIND, placeGate, RIVER, STEEPEST, type Placed } from '../camera/place.ts';
 
 const RAD = Math.PI / 180;
@@ -151,7 +152,7 @@ export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'climate' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate' | 'space';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'climate' | 'water' | 'valleys' | 'shapes' | 'marks' | 'biomes' | 'gate' | 'space';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -228,6 +229,11 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     id: 'shapes',
     title: 'Its rivers’ shapes',
     how: `Each river’s pattern by its slope, its water and its banks (TERRAIN_RULES 3.10): braided where its channel would be steeper than ${BRAID} × Q^−0.44 (Leopold and Wolman; its valley’s slope over ${SINUOUS}, as much as it can wind), or just below a glacier, or at ${BARE_BANKS} of that without land plants to hold its banks; straight cut into its range’s rock; on flat wet lowland, several channels round long islands; else meandering. Where one of ${MOUTH_FLOW} m³/s or more meets the sea: a funnel drowned at its last ice age and not yet filled (an estuary), or a delta shaped by what wins, the river (long fingers), the waves (an arc) or the tides (a funnel with long islands; tides on its coasts from ${COAST_TIDES[0]} to ${COAST_TIDES[1]} times the world’s, by place, over ${TIDAL} times Earth’s). A fan where a valley opens from its range on a flat basin. Lake districts where its last ice age’s ice sheets lay on low land, and on frozen ground that thaws each summer: as many lakes of each size as the power law has them (3.11). Drawn in its finer levels; here, each cell.`,
+  },
+  {
+    id: 'marks',
+    title: 'Its deep time',
+    how: `What its past climates left on its land (marks.ts, TERRAIN_RULES 3.9), each where its world’s conditions meet, nothing placed by hand. Terraces: every fall of its sea (its ice ages’, or its seas’ long phase’s) left a step on the sides of its valleys, ${TERRACES.least} to ${TERRACES.most} m high, the first ${TERRACES.steps} up from each river of ${TERRACES.flow} m³/s and more; none in a glacier’s valley nor a canyon. Raised beaches: where its last ice sheets pressed its coasts down, level benches from its sea up to ${BEACHES.mild} m (mild ice ages) or ${BEACHES.strong} m (strong), the land risen since. Old shorelines: round its dry closed basins’ salt lakes, which stood ${SHORES.least} to ${SHORES.least + SHORES.more} m higher in its cold wet phases (never over their rim), ${SHORES.benches} benches. Loess: the dust off its old ice’s edge and its deserts (${(LOESS.big / 1e6).toFixed(0)} million km² of them at least), laid downwind over some ${LOESS.reach} cells where plants hold it, up to ${LOESS.most} m: its land higher and smoother, cut by steep gullies, its ground a pale yellow-brown. Inselbergs: inside its old quiet continents (${INSELBERGS.inside.toLocaleString('en')} km and more from its plates’ edges), warm and wet at least a season, low flat land with domes of sound rock ${DOMES.low} to ${DOMES.low + DOMES.high} m high. Canyons: where a river of ${CANYONS.flow} m³/s and more, fed from wetter land, crosses a plateau over ${CANYONS.over.toLocaleString('en')} m high under less than ${CANYONS.rain * 1000} mm of rain a year: cut down to its fall, at most ${CANYONS.deep.toLocaleString('en')} m, its walls steep and in steps. A dried sea’s gorges (rare): a sea cut off from its ocean in a dry land once dried; its rivers cut ${DRIED.deep} to ${(DRIED.deep + DRIED.deepMore).toLocaleString('en')} m under its level, drowned now. Megafloods (rare, strong ice ages): where its old ice’s edge crossed a river, a lake it dammed broke out: ${FLOODS.reach} cells down it scoured to bare rock and dry channels. The finer levels draw them, on the graphics card as on the processor; its steps and domes show from cells of a kilometre or two down.`,
   },
   {
     id: 'biomes',
@@ -342,6 +348,8 @@ const WORN: Rgb = [150, 200, 240];
 /** Its rivers' and lakes' map: the sea, lakes fresh and salt, salt flats, the plains its rivers filled, the land that drains to no sea. */
 export const WATER_COLOURS = { sea: [16, 40, 72] as Rgb, lake: [56, 132, 214] as Rgb, salt: [120, 206, 214] as Rgb, flat: [238, 236, 226] as Rgb, plain: [120, 170, 90] as Rgb, closed: [214, 150, 70] as Rgb, river: [110, 180, 255] as Rgb };
 /** Its rivers' shapes on the map: each pattern's, each mouth's and a fan's, each lake district's. */
+/** Its marks of deep time's colours, in `MARKS`' order. */
+export const MARK_COLOURS: readonly Rgb[] = [[0, 0, 0], [150, 190, 150], [120, 220, 255], [255, 240, 170], [214, 186, 110], [200, 90, 60], [255, 120, 30], [170, 60, 255], [255, 60, 110]];
 export const SHAPE_COLOURS = {
   straight: [40, 72, 170] as Rgb,
   meandering: [80, 160, 240] as Rgb,
@@ -537,6 +545,23 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       const s = surfaceOf(made, lod, baked);
       return { colour: s.colour, look: s.look };
     }
+    case 'marks': {
+      const mk = steps.marks;
+      return {
+        colour: (d, out, o) => {
+          const c = cellOf(size, d);
+          if (steps.water.ocean[c]) return put(WATER_COLOURS.sea, out, o);
+          if (map.water[c * WATER]! > 0) return put(WATER_COLOURS.lake, out, o);
+          ramped(DIM_RAMP, read(d)[0]!, out, o);
+          const k = mk.kind[c]!;
+          if (!k) return;
+          // (Its terraces, in nearly every valley, lighter than the rest: the rarer ones stand out.)
+          const tint = MARK_COLOURS[k]!;
+          for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! + (tint[i]! - out[o + i]!) * (k === 1 ? 0.35 : 0.8);
+        },
+        line: coast,
+      };
+    }
     case 'shapes': {
       const sh = steps.shapes;
       return {
@@ -625,6 +650,8 @@ export function legendOf(made: Made, step: StepId): Legend | null {
           label: k === 'river' || k === 'wave' || k === 'tide' ? `${k} delta` : k === 'glacial' || k === 'thaw' ? `${k} lakes` : k,
         })),
       };
+    case 'marks':
+      return { swatches: MARKS.map((label, k) => ({ colour: MARK_COLOURS[k]!, label, k })).filter((s) => s.k && made.steps.marks.cells[s.k]! > 0).map(({ colour, label }) => ({ colour, label })) };
     case 'space':
       return { swatches: surfaceOf(made, null).swatches.map((s) => ({ colour: [s.colour[0] * 255, s.colour[1] * 255, s.colour[2] * 255] as Rgb, label: s.label })) };
     case 'biomes':
@@ -694,6 +721,8 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
   if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
   const water = waterHere(made, c);
   if (water) rows.push({ label: 'Its water', value: water });
+  const mark = steps.marks.kind[c]!;
+  if (mark) rows.push({ label: 'Its deep time', value: `${MARKS[mark]}${steps.marks.loess[c]! > 0 && mark !== 4 ? `, loess ${metres(steps.marks.loess[c]!)}` : mark === 4 ? `, ${metres(steps.marks.loess[c]!)} thick` : ''}` });
   const bed = steps.valleys.bed[c]!;
   if (!Number.isNaN(bed) && m[0]! > 0) rows.push({ label: 'Its river’s bed', value: `${metres(bed)}${bed < 0 ? ' (under the sea: drowned)' : ''}, ${metres(Math.max(0, map.cells[c * CHANNELS]! - bed))} under its land round it${steps.valleys.glacial[c] ? ', a glacier’s valley' : ''}` });
   rows.push(
@@ -970,6 +999,24 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       return valleyRows(made);
     case 'shapes':
       return shapeRows(made);
+    case 'marks': {
+      const mk = made.steps.marks;
+      const h = map.history;
+      const cells = 6 * map.size * map.size;
+      const of = (k: number) => `${mk.cells[k]!.toLocaleString('en')} cells (${percent(mk.cells[k]! / cells)})`;
+      return [
+        { label: 'Its ice ages', value: h.iceAges === 'none' ? 'none' : `${h.iceAges}: its sea fell ${metres(h.seaFall)}` },
+        { label: 'Its seas’ long phase', value: h.longSea > 0 ? `high, ${metres(h.longSea)}` : h.longSea < 0 ? `low, ${metres(-h.longSea)}` : 'level' },
+        { label: 'Terraces', value: mk.cells[1] ? `${of(1)}, steps of ${metres(Math.max(...mk.step))}` : 'none: its sea never fell' },
+        { label: 'Raised beaches', value: mk.cells[2] ? `${of(2)}, up to ${metres(h.iceAges === 'strong' ? BEACHES.strong : BEACHES.mild)}` : 'none' },
+        { label: 'Old shorelines', value: mk.basins ? `round ${mk.basins} dry basin${mk.basins === 1 ? '' : 's'}, ${of(3)}` : 'none' },
+        { label: 'Loess', value: mk.cells[4] ? `${of(4)}, up to ${metres(Math.max(...mk.loess))} thick` : 'none' },
+        { label: 'Inselbergs', value: mk.cells[5] ? of(5) : 'none' },
+        { label: 'Canyons', value: mk.canyons ? `${mk.canyons} river${mk.canyons === 1 ? '' : 's'}, ${of(6)}` : 'none' },
+        { label: 'A dried sea', value: mk.cells[7] ? `its gorges at ${mk.cells[7]} river mouth${mk.cells[7] === 1 ? '' : 's'}` : h.mayHaveDried ? 'it could have one, but has no sea cut off in a dry land' : 'none' },
+        { label: 'Megafloods', value: mk.floods ? `${mk.floods}, ${of(8)}` : 'none' },
+      ];
+    }
     case 'biomes':
       return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
     case 'gate': {

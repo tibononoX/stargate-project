@@ -226,6 +226,8 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   // A salt lake's white shores and its flats, where the water has gone.
   float salt = clamp(w.z, 0.0, 1.0);
   c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
+  // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
+  c = mix(c, vec3(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: paler over their shallows, a salt lake's paler and greener; frozen where it is cold all year.
   float under = mix(high - surface, m.x - w.x, lakes);
   vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-600.0, 0.0, under));

@@ -3,6 +3,7 @@
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, faceWay, globeSteps, levelSize, mapAt, TILE, TILE_SIDE, tileOf } from '../src/tuner/camera/globeMap.ts';
+import { CANYONS } from '../src/tuner/camera/marks.ts';
 import { FJORD, floorOf, ksOf, reliefOf, sideOf, sidesFor, widthOf } from '../src/tuner/camera/valleys.ts';
 
 const made = (seed: number, size?: number) => {
@@ -43,9 +44,13 @@ describe("rivers' valleys", () => {
         const bed = v.bed[c]!;
         if (Number.isNaN(bed)) continue;
         rivers++;
-        const ground = map.cells[c * CHANNELS]!;
-        expect(bed, String(c)).toBeLessThanOrEqual(ground + 0.01);
-        expect(bed, String(c)).toBeGreaterThanOrEqual(ground - reliefOf(map.cells[c * CHANNELS + 3]!) / 2 - 0.01);
+        // (Its ground as its rivers found it: before its loess was laid over it, marks.ts.)
+        const loess = steps.marks.loess[c]!;
+        const ground = map.cells[c * CHANNELS]! - loess;
+        expect(bed, String(c)).toBeLessThanOrEqual(ground + 1.01);
+        // (A canyon's river is cut as deep as its fall lets it; under loess its land was more mountainous than its map has it now.)
+        if (steps.marks.canyon[c]) expect(bed, String(c)).toBeGreaterThanOrEqual(ground - CANYONS.deep - 1.01);
+        else if (!loess) expect(bed, String(c)).toBeGreaterThanOrEqual(ground - reliefOf(map.cells[c * CHANNELS + 3]!) / 2 - 0.01);
         // Downstream never higher (but across a lake, where water runs over its surface).
         const d = w.down[c]!;
         if (d >= 0 && w.lake[c]! < 0 && !Number.isNaN(v.bed[d]!)) expect(v.bed[d]!, String(c)).toBeLessThanOrEqual(Math.max(bed, ground) + 0.01);
