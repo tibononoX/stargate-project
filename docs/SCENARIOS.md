@@ -1,4 +1,120 @@
-<!--TOP-->
+# Scenario ideas, from the patterns of SG-1
+
+Ideas to choose from: **nothing here is planned or started.** Asked for by the owner on 2026-12-09, who then said what to look for: the patterns in the
+side stories, the "filler" episodes on other planets that end almost where they began, not the big story arcs.
+
+**Source**: the [SG-1 transcripts of the Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts): 213 pages, 214 episodes (the pilot is one page for two).
+
+**How they were read, and what wasn't**: no transcript was read in full (together they are some 11 MB). Each was read as extracts taken by a script from all along it, the longest
+lines of each tenth: some 5,000 to 8,000 characters for most side stories and all of seasons 1 and 2, about 1,200 for most arc and Earth episodes of seasons 3 to 10, only enough to
+sort them. General knowledge of the show filled the gaps. Small details of an episode may be off; the ideas are ours and don't depend on them. Everything is in our own words.
+Episode numbers are the usual ones; some lists swap a few.
+
+## The shape of a side story
+
+68 episodes are side stories on another world. Nearly all of them go through the same seven steps, which is already a recipe for a mission:
+
+1. **A small reason to go.** A survey, a trade, a signal, a favour. Never "save the galaxy".
+2. **The gate opens on one striking thing.** A dead village, an orange sky, a perfect town, a noise.
+3. **A welcome that is slightly off**, or no welcome at all.
+4. **The way home closes.** The DHD is broken, the gate guarded, a friend held, an illness nobody may carry home. From here on it is a story.
+5. **The obvious explanation is wrong.** The illness is a sound, the monster is a parent, the victims are the jailers, the fault is ours.
+6. **A choice with no perfect answer**, against a clock: a sunset, a flood, a trial, someone getting weaker.
+7. **Home again, almost as before.** The address stays in the book. What is left: a friend, a small object, a world one shouldn't go back to, a shut gate.
+
+**Why it suits this game**: a mission can begin and end at the gate, on one planet, in twenty minutes to an hour, and leave the galaxy as it was. Steps 1, 2 and 7 need almost nothing
+new: the worlds are striking already. Steps 4 to 6 are what has to be built.
+
+## The patterns
+
+What the trouble is. An episode often mixes two or three, so they add up to more than 68. The codes are used in the list below.
+
+| Pattern | How often | What happens | The turn that makes it work | What it asks of players |
+|---|---|---|---|---|
+| `CUSTOM` | 14 | You broke a law you didn't know, or want something their way of life forbids | The way out is inside their rules, not against them | Watch, ask, behave |
+| `AMONGUS` | 14 | Someone isn't who they seem, or a memory, a face or a teammate is false | The proof is a small detail that doesn't fit | Compare notes |
+| `CREATURE` | 13 | Something strange attacks, or seems to | It is defending, feeding, lost or afraid; force makes it worse | Stay calm, listen, test |
+| `STRANDED` | 12 | The gate won't take you home | Two groups each hold half of the answer | Describe, repair, hold out |
+| `RESCUE` | 12 | A friend is held, or the gate is guarded | What the captive learns inside matters more than the attack | Split up, sneak, time it |
+| `SECRET` | 11 | Generous hosts hide the price of what they have | The one who wandered off finds it, while the others are still trading | Doubt, explore, say no |
+| `SKY` | 10 | A sun, a storm, a flood or a black hole sets the clock | It can't be fought, only foreseen | Read the sky, plan, evacuate |
+| `MENDED` | 10 | We caused it, by arriving or by "helping" | Owning up comes first; the repair costs something | Work back to the cause |
+| `DIVIDED` | 8 | Two peoples, one world, and we landed on one side | Nobody is wholly wrong; a third way has to be found | Carry messages, bargain |
+| `CARRIED` | 8 | Something comes home with you | It wants to be understood, not destroyed | Isolate, decode, take it back |
+| `GIFT` | 8 | A marvel that makes you better, or happy | The price is leaving it; friends see it before you do | Resist, pull each other out |
+| `KEEPER` | 7 | An empty place, and the last one looking after it | They are lonely more than wicked | Help, then say goodbye |
+| `FALSEGOD` | 5 | Someone rules by a trick | Show how the trick works; don't fight the believers | Find the machine, put on a show |
+| `TRIAL` | 5 | An old door, test or tomb | It tests character or teamwork, not strength | Solve it together |
+
+### Pairs that come back
+
+- **`STRANDED` + `SKY`**: the way home fails just as the sky turns bad (1.11, 2.15, 3.17). The pair closest to what the game simulates today.
+- **`MENDED` + `SKY`**: we spoiled a world's weather or its sun, and must put it right (2.14, 5.05).
+- **`SECRET` + `GIFT`**: the present is the trap (2.05, 5.10, 6.10).
+- **`CREATURE` + `CUSTOM`**: the "animals" turn out to be the owners (2.13, 5.07, 7.07).
+- **`KEEPER` + `GIFT`**: a lonely host makes the place too pleasant to leave (2.04, 4.18).
+
+### What hardly ever happens in them
+
+They are seldom won by firepower, the team seldom brings home the treasure it came for, and the world usually isn't saved for good, only given a chance. So a mission's reward should be a
+story, a friend, a new address or an open door, more than loot; and losing should cost time and dignity, not progress.
+
+### Making missions from them
+
+A mission = **one world** (any seed) + **one or two patterns** + **a clock the world already has** (its sunset, its storm, its tide of fog, its eclipse) + **a reason the gate is shut** +
+**one wrong first explanation**. The world should choose the pattern: a locked world gives `DIVIDED`, a violent one `SKY`, a cave `TRIAL` or `KEEPER`, a forest `CREATURE`, a dead one
+`CARRIED`. That would give many different evenings from a few parts, the same for everyone who goes there, as the planets are.
+
+## The strongest ideas
+
+1. **Somewhere cold** (1.18): two lost players describe their sky, the others search real planets for it. Only this game can do it, since every world's day, warmth and sky are truly worked out.
+2. **The same ten minutes** (4.06): a time loop in which the same gust, bird and thunder come back, since all of it follows from a seed and a clock.
+3. **The castle in the storm** (1.11): real lightning to power the gate, waves taking the cliff, a book one can't finish. The storms, the sea and the sound are there.
+4. **The stolen weather** (2.14): a mystery spread over many planets and several days, followed by its wrong weather; everyone online can join in.
+5. **The second sunrise** (2.15): a repair read out by friends against a true double dawn. Short, tense, easy to understand.
+6. **The white village's hum** (2.19): a gentle mystery solved by ear, where the fault is ours.
+7. **The passenger** (3.16): a voice in your head with a list of wishes, which gives a reason to visit every kind of world. Also the best for one player.
+8. **Fire rain** (3.17): an evacuation, then days cut off, with friends digging from the other side. The most moving one.
+9. **The shrinking garden** (7.05): a town that is smaller at each visit, and only your own notes remember. Quiet and frightening, and it uses real days.
+10. **Every gate is wrong** (7.09): for one evening all the addresses are shuffled, and the whole community maps them and finds the cure.
+11. **The inspectors' tour** (9.17): beetles that hunt by footsteps, on grounds that already sound different underfoot.
+
+## The soonest to make
+
+With what exists today, and little more. None needs people, buildings or walking further than the gate.
+
+| Idea | What is missing |
+|---|---|
+| **The gate relay** (7.08): a race on foot across several worlds | A start, checkpoints, a clock |
+| **The passenger**, as plain text (3.16): "show me two moons", "show me a storm on a beach" | Wishes, and a check of what the planet shows now |
+| **Clever guests**, or the search half of **The ship that gardens** (1.17, 4.09): find a world that suits them | A request board reading the planets' own figures |
+| **Somewhere cold**, first version (1.18): no cave scene, just "you are lost; tell them what you see" | Landing on an unnamed world, hiding its name and figures until found |
+| **The armbands** (4.03): an hour of great speed and jumps, ending without warning | An effect over the movement numbers, a course in the game |
+| **A dozen voices** (7.06): one player acts several characters from cards | The cards; the rest is chat |
+
+Then **The second sunrise**, the first real mission: one world, one broken DHD, one dawn.
+
+## What is worth building first
+
+The parts many ideas share, the most useful first.
+
+1. **A mission's frame**: who is in the group, the steps, the clock, how it ends, kept by the server. Everything below hangs on it. Better an *instance* of a planet for the group, so that nobody else's world is upset.
+2. **A gate or DHD that can fail**: broken, stuck, guarded, buried, or sending you elsewhere, with a repair to do. It makes step 4, and `STRANDED` whole. The gate's rules are already the server's.
+3. **Conditions on a player**: cold, heat, sleepiness, illness, a craving, seen as gentle changes of picture, sound and movement. The worlds' dangers are worked out already (`gateSurvival`). Never a flicker.
+4. **Something to pick up, carry and put down**: a stone, a plant, a crystal.
+5. **Different things for different players**: a sound, a figure or a clue only one of you gets; a player the others can't see. Cheap, and it carries most of `AMONGUS`.
+6. **People to talk to**: a few figures with short choices, who remember. The widest gate of all: `CUSTOM`, `SECRET`, `DIVIDED` and `FALSEGOD` wait for them.
+7. **Places**: a ruin, a hall, a village, a town, in that order. This is the civilisation layer; a single ruin would already open a dozen ideas, and could hold the hidden worlds' clues.
+8. **Creatures that are seen**: today they are only heard.
+9. **Walking further than the gate**: the 3D world. Many ideas get better with it; those above don't wait for it.
+10. **Worlds that remember**: a village friendlier, a statue put back, a gate shut for good.
+
+Whatever is built keeps to the owner's rules: no flashing, sound through its medium, light from somewhere, life only where it can live, /legal told of anything new that is kept.
+
+## How to read the list
+
+Number, title, patterns, then the idea: who it suits, what the game **has** for it, what it **needs**. "(arc)", "(Earth)" or "(space)" after a title means it isn't an off-world side story: it gets a line, or a
+short idea when it has one to give, and isn't in the counts. The 68 others carry their patterns and nothing in brackets.
 
 ## Season 1
 
@@ -199,3 +315,157 @@
 **5.20 The Sentinel** `MENDED` `KEEPER`. **The flame that always burns.** A calm city trusts an old guardian nobody has checked for centuries. Travellers once took it apart, and raiders have found out. Work out from its tones how it goes together while others hold the cave. It lacks no part: it wants a keeper. *3 to 5. Has: overcast forests, sound made by code. Needs: a puzzle of tones (shown as light too), a defence.*
 
 **5.21 Meridian, 5.22 Revelations** (arc). Nothing for a world of its own.
+
+## Season 6
+
+**6.01-02 Redemption, 6.03 Descent** (arc). Nothing for a world of its own.
+
+**6.04 Frozen** (Earth) `CARRIED` `KEEPER`. **The sleeper in the ice.** A station in the polar night thaws someone very old. Everyone falls ill; she can cure them one by one, and each cure costs her. Who is last, and do you let her? *2 to 6. Has: ice worlds, blizzards, aurorae. Needs: a station, an ailment, a healer.*
+
+**6.05 Nightwalkers, 6.06 Abyss** (Earth or arc). Nothing for a world of its own.
+
+**6.07 Shadow Play** `DIVIDED` `AMONGUS`. **The resistance.** Three nations are an hour from war. An old teacher asks you to help his underground stop it: meetings, passwords, a knock at the door. Check each contact with a second person, because some of them exist only in his mind. The war is real all the same, and so is the one useful thing he knows. *2 to 4. Needs: a city, people only one player can see.*
+
+**6.08 The Other Guys** `RESCUE`. **The support team.** You are the ones who mind the equipment, and the heroes have just been captured in front of you. The orders are to go home. Sneak in with no skill and a tool bag, and find out the capture was part of their plan. *2 or 3 beginners, with older players as the heroes. Has: crouching, hiding. Needs: a fortress, guards who notice. Comic.*
+
+**6.09 Allegiance** `AMONGUS`. **Three camps, one gate.** Three peoples who dislike each other share a forest refuge, and things begin to be stolen and broken. Each blames the next. The culprit can't be seen: mud, leaves and rain give them away, but only if the three camps make a ring together. *6 to 12 in three teams, one player unseen. Has: prints, splashes, forests in the rain. Needs: an unseen player, sabotage, teams.*
+
+**6.10 Cure** `SECRET` `GIFT`. **The perfect medicine.** A courteous people offers a drug that ends all illness, in exchange for gate addresses. Whoever starts can never stop, and what it is made from is kept below, alive. A guide wants you to see it. Help them give it up without killing those who depend on it. *2 to 4. Has: addresses as something worth trading. Needs: a city, a hidden level, a choice with effects.*
+
+**6.11 Prometheus, 6.12 Unnatural Selection** (arc, ships). Nothing for a world of its own.
+
+**6.13 Sight Unseen** (mostly Earth) `CARRIED` `CREATURE`. **What was always there.** After you touch a device, harmless giant insects drift through walls, and anyone you shake hands with sees them too. Nothing is wrong except the panic. Trace who touched whom, and put back the part you took. *2 to many: it passes from player to player. Has: players meeting on a planet. Needs: the creatures, seen only by some.*
+
+**6.14 Smoke and Mirrors** (Earth). Nothing for a world of its own.
+
+**6.15 Paradise Lost** `STRANDED` `GIFT`. **Two in paradise.** A one-way door drops you and someone you don't trust on a lovely moon with a lake, fruit and an abandoned village. Day by day each hears the other plotting. The villagers went the same way. Work out which plant does it before one of you sets a trap, while friends work out that the place is in the sky over their heads. *2, with friends outside. Has: moons, lakes, the star map. Needs: false sounds for one player, food, a camp.*
+
+**6.16 Metamorphosis** `FALSEGOD` `RESCUE`. **The cure that makes you ill.** A healer in a fortress treats a village's strange gifts, and they get worse. One of the changed can read your thoughts: show him yours, and what the healer is really doing. *2 to 4. Has: taiga. Needs: a fortress, people with powers.*
+
+**6.17 Disclosure** (Earth, clips). Nothing to give.
+
+**6.18 Forsaken** `SECRET` `STRANDED`. **The stranded crew.** Three charming people need help to mend their ship, under attack by ugly strangers in the woods. A new star cloud lights the night. The ship's papers show which of the two groups were the passengers and which the prisoners. *2 to 4. Has: rare night skies, forests. Needs: a wreck, clues in its parts.*
+
+**6.19 The Changeling** (arc, a dream). **Which one is the dream?** Two lives take turns, and each calls the other a dream. *1.*
+
+**6.20 Memento** `STRANDED` `DIVIDED`. **The history they burned.** A proud nation has no records older than three centuries, by choice. You need its buried gate to get home, and officially there isn't one. An old archivist kept one scroll. Follow its landmarks in the real land, and dig before the cautious general decides you are a threat. *2 to 4. Has: land, hills and ranges from the seed, which can serve as landmarks. Needs: digging, a scroll drawn from that land, two officials.*
+
+**6.21 Prophecy** (partly Earth) `FALSEGOD`. **Seen in advance.** One player gets short glimpses of the next half hour: a burnt hand, a gate opening, a fall. The others go to free a mining village. Acting on a glimpse changes it, sometimes into itself. *2 to 5. Has: weather and eclipses known ahead, so some glimpses are always true. Needs: glimpses, a village.*
+
+**6.22 Full Circle** (arc). Nothing for a world of its own.
+
+## Season 7
+
+**7.01 Fallen, 7.02 Homecoming, 7.03 Fragile Balance** (arc or Earth). Nothing for a world of its own.
+
+**7.04 Orpheus** (arc). **The yard under the mountain.** Free a labour camp from the inside, without letting the guards see you plan. *3 to 6. Has: volcanic worlds. Needs: a camp.*
+
+**7.05 Revisions** `SECRET` `KEEPER` `AMONGUS`. **The shrinking garden.** Inside a dome on a poisoned world lies a perfect small town. Each time you come back there is a street less and nobody remembers it; yesterday's host says they never had a wife. The machine that keeps the dome is saving power the only way it knows. Measure the edge, keep your own list of names, and get people to believe your paper over their memory. *1 to 4, over several days. Has: poisonous air, the gate, real days. Needs: a town that loses houses, notes players keep.*
+
+**7.06 Lifeboat** `AMONGUS` `CARRIED`. **A dozen voices.** A crashed ship of sleepers has put its failing passengers into the nearest living mind: one of you. That player speaks for a child, a lord and an engineer by turns. The others learn from each what happened, and bargain for their friend's return. *3 to 5, one acting the parts from cards. Has: chat, names over heads. Needs: role cards, a wreck. Cheap to try.*
+
+**7.07 Enemy Mine** `CREATURE` `CUSTOM` `DIVIDED`. **Whose mine is it?** Miners are being driven off a hill by its first inhabitants, who remember being slaves there. Orders are to finish the dig. Learn enough of their signs to ask what the place means, then offer a bargain that lets both work. Come with weapons drawn and a whole ridge stands up. *2 to 5, after 4.08. Has: hills, dusk. Needs: creatures in numbers, a sign language, orders with a deadline.*
+
+**7.08 Space Race** (space). **The loop.** A no-rules race between ships waits for ships. A foot race doesn't: **the gate relay**, a course across several real planets, each runner dialling the next world, with weather nobody chose. *2 to 20. Has: everything but the start and finish lines. Needs: a race clock, checkpoints. One of the quickest to make.*
+
+**7.09 Avenger 2.0** (mostly Earth) `MENDED` `STRANDED`. **Every gate is wrong.** A clever trick on one gate spreads: each gate it dials catches it, and addresses lead to the wrong worlds. Everybody online is affected. Players map which address now goes where, work back to the first gate, and carry the remedy there on foot, through wrong doors. *Everyone, for an evening. Has: gates run by the server, hundreds of planets, chat. Needs: shuffled addresses for a while, a way to stop it, a warning first.*
+
+**7.10 Birthright** `CUSTOM` `RESCUE`. **The hidden camp.** A camp of women in the forest raids for a medicine their children need. You offer another, untested. Their leader will decide by how you fight, how you eat and whom you speak to first. *2 to 4. Has: forests. Needs: a camp, sparring.*
+
+**7.11-12 Evolution** (arc). Nothing for a world of its own.
+
+**7.13 Grace** (space) `STRANDED` `CREATURE`. **Alone in the cloud.** Waits for ships. On the ground: one player lost in a fog that is alive, with friends' voices that may be the fog's. *1. Has: thick fog, muffled sound.*
+
+**7.14 Fallout** (arc) `SKY` `DIVIDED`. **Three delegations and a drill.** The ground will blow up, and the three nations argue over places in the evacuation. Some dig, some negotiate. *4 to 8. Needs: a drill, delegations played by players.*
+
+**7.15 Chimera, 7.16 Death Knell, 7.17-18 Heroes, 7.19 Resurrection, 7.20 Inauguration, 7.21-22 Lost City** (arc or Earth). One idea from 7.16: **the thing that keeps coming.** Something slow that can't be stopped follows one player through a forest; only the land itself can be used against it. *1 to 3. Has: slopes, rivers, fog in the 3D world. Needs: a pursuer.*
+
+## Season 8
+
+**8.01-02 New Order, 8.03 Lockdown** (arc or Earth). From 8.03: a hidden-role game, where one player at a time is "it" and it passes by touch. *5 to 10.*
+
+**8.04 Zero Hour** (Earth) `CARRIED`. **The plant.** A potted gift grows with every bit of light until it fills the base. *2 to 6. Has: a light model that knows what lights each place. Needs: a growing plant. Goes with 2.07.*
+
+**8.05 Icon** `MENDED` `DIVIDED`. **The ring in the museum.** For centuries their gate was an old monument. You stepped out of it in front of a school visit, and a sleeping cult woke up. Come back a month later and the two halves of the country are at war over what you are. Undoing it takes someone from each side, and won't be complete. *2 to 5, in three visits. Has: the gate. Needs: a world whose state moves on between visits, two sides.*
+
+**8.06 Avatar** (Earth, simulated) `GIFT`. **The level that learns.** A training game gets harder each time you win, and won't let you stop until you find the one ending it accepts. *1 to 3. Has: the obstacle course. Needs: a course that adapts.*
+
+**8.07 Affinity, 8.08 Covenant** (Earth). Nothing for a world of its own.
+
+**8.09 Sacrifices** (arc). **A wedding at the base.** Guests, horses, two families, and an attack that mustn't spoil it. *Many. A pretext for a gathering of players.*
+
+**8.10 Endgame, 8.11 Gemini** (arc or Earth). From 8.10: **somebody stole the gate.** *Needs: the base.*
+
+**8.12 Prometheus Unbound** (space). Waits for ships.
+
+**8.13 It's Good to Be King** `FALSEGOD` `SKY`. **The king who read ahead.** A rogue you know has made himself a village's king by reading old ruins that tell the future. They say a flood comes tomorrow, and raiders after it. He could run. Use the ruin's lines, check them against the real forecast, and help him earn the crown. *2 to 4. Has: the canon world, floods, a forecast that always comes true. Needs: a village, the ruin, a higher ground to lead people to.*
+
+**8.14 Full Alert, 8.15 Citizen Joe, 8.16-17 Reckoning, 8.18 Threads** (arc or Earth). From 8.15: **the storyteller.** A quiet player receives short true accounts of other groups' adventures. *1. Has: a journal habit. Needs: logs people agreed to share.*
+
+**8.19-20 Moebius** (Earth's past). **What we left behind.** Something buried by one group in the past is dug up by another in the present. *2 groups. Goes with 2.21.*
+
+## Season 9
+
+**9.01-02 Avalon** (arc, Earth) `TRIAL`. **The room under the hill.** A treasure cave of patient riddles: one pot too many opened and the ceiling comes down. *2 to 4. Has: caves. Needs: riddles, a moving ceiling.*
+
+**9.03 Origin** (arc). Nothing for a world of its own.
+
+**9.04 The Ties That Bind** (arc) `CUSTOM`. **The chain of favours.** To get a thing you need, its owner wants another, whose owner wants another. A bored monk, two smugglers, a tinkerer: each on a different world. *1 to 4. Has: hundreds of worlds, dialling. Needs: a few people, things to carry. The simplest quest there is, and a good tour of the game.*
+
+**9.05 The Powers That Be** (arc) `FALSEGOD` `CUSTOM`. **You were their god once.** A village kept the treasure of a goddess one of you used to play. Confess, and be tried. *2 to 4. Needs: a village.*
+
+**9.06 Beachhead, 9.07 Ex Deus Machina** (arc). Nothing for a world of its own.
+
+**9.08 Babylon** `CUSTOM` `RESCUE`. **The duel in the mist.** Hidden warriors take the one of you who fought best. They heal them, train them day after day, and then there will be a duel to the death. Your teacher is the opponent. The friendship made on the training path decides how it ends. *1, with friends searching. Has: the obstacle course, forests, mist, recorded human movement. Needs: sparring, a timed run.*
+
+**9.09 Prototype** (mostly Earth) `KEEPER` `CARRIED`. **The gate that sends you elsewhere.** An address needs a code: without it you are passed on to another world. Work the code out from where it throws you. Someone is asleep behind it, and perhaps should stay so. *2 to 5. Has: the server decides where travellers come out. Needs: a diverting gate, the sleeper.*
+
+**9.10-11 The Fourth Horseman** (arc). Nothing for a world of its own.
+
+**9.12 Collateral Damage** `AMONGUS` `CUSTOM`. **I remember doing it.** On a world that can copy memories, one of you clearly remembers a crime. The memory was put there. No two memories are ever quite the same, so compare versions, find the one that is too exact, and whose it was. *2 to 4, an inquiry. Has: the sky, sun and weather of any past hour can be worked out, so a false memory can have the wrong sky. Needs: a town house, memory scenes.*
+
+**9.13 Ripple Effect** (Earth) `AMONGUS`. **Too many of us.** Your own group arrives through the gate. Then again. *4 to 12: several teams claim to be the real one. Has: several players, the same two figures. Needs: an inquiry. Comic.*
+
+**9.14 Stronghold** (arc). Nothing for a world of its own.
+
+**9.15 Ethon** (arc) `DIVIDED`. **The second visit.** The two sides of 8.05, years later, with a worse weapon. It can end badly, for good, and people should remember it. *4 to 8. Needs: a world that keeps its history.*
+
+**9.16 Off the Grid** (arc) `STRANDED`. **Where did the gate go?** You run for the gate with a crowd behind you, and there is only a round mark in the grass. *2 to 6. Has: the gate as a thing in the 3D world. Needs: another way off a planet.*
+
+**9.17 The Scourge** `CREATURE` `STRANDED`. **The inspectors' tour.** You show four grumpy visitors round a research camp when the beetles in the lab get out. They hunt by sound through the soil and can't pass rock. Lead the visitors from boulder to boulder, tread softly, and reach a place to call from. *2 to 5, some playing the visitors. Has: grounds that each sound different underfoot, walking, crouching, caves. Needs: a swarm that listens, visitors to lead.*
+
+**9.18 Arthur's Mantle** (partly Earth) `AMONGUS` `TRIAL`. **One key.** Two players are there but can't be seen or heard, and can press a single key. Elsewhere something unseen hunts a village. The others must guess the right questions. *3 to 5. Has: the keyboard, whose key could go down by itself. Needs: unseen players. See 3.21.*
+
+**9.19 Crusade, 9.20 Camelot** (arc). From 9.20: **the sword and the one who may draw it.** A village legend, a library with a guardian, a knight made of light. *1 to 4. Needs: a village, sparring.*
+
+## Season 10
+
+**10.01 Flesh and Blood** (arc). Nothing for a world of its own.
+
+**10.02 Morpheus** `CREATURE` `TRIAL`. **The sleeping village.** Everyone in a village lies where they dozed off, long ago. Now you yawn too: the picture dims at the edges and steps get heavier. Something in the cave doesn't get sleepy, and it is the cure. Keep each other awake and bring it back before dusk. *2 to 5. Has: caves, dusk, control of sound and light. Needs: sleepiness (soft, never flickering), a small animal to catch, a village.*
+
+**10.03 The Pegasus Project, 10.04 Insiders** (arc). Nothing for a world of its own.
+
+**10.05 Uninvited** (partly Earth) `CREATURE` `MENDED`. **The thing in the woods.** A device we used too often has let an animal in. It can't be seen, and it is frightened. The hunters in the next valley don't know that. *2 to 5. Has: prints, broken rain, forests at night, calls. Needs: an unseen animal.*
+
+**10.06 200** (Earth, a comedy). Nothing for a world of its own.
+
+**10.07 Counterstrike** (arc). **The banquet hall.** A whole town is gone in the middle of a meal. *1 to 3. Needs: a town, for the inquiry.*
+
+**10.08 Memento Mori** (Earth) `AMONGUS`. **Waitress, no name.** One player starts again with a new name and no list of friends, and the others must find them by how they act. *3 to 6. Has: chat, guests without an account.*
+
+**10.09 Company of Thieves** (arc, ships). Waits for ships.
+
+**10.10-11 The Quest** (arc) `TRIAL`. **The five virtues.** A village sends many down the path and nobody comes back. A maze where time stops, a chest that wants a gift and not a payment, a crying child, a riddle, a wall of fire that isn't there. One test each for caution, generosity, kindness, wit and trust, and rivals who need you for the last. *3 to 6, perhaps two teams. Has: caves, forests, wind (the riddle's answer). Needs: five small tests, each usable alone.*
+
+**10.12 Line in the Sand** (arc) `RESCUE`. **The village that isn't there.** Hide a whole village by a device that fails whenever somebody panics. *3 to 6. Needs: a village, a defence.*
+
+**10.13 The Road Not Taken** (Earth). See 1.20.
+
+**10.14 The Shroud, 10.15 Bounty** (arc or Earth). Nothing for a world of its own.
+
+**10.16 Bad Guys** `MENDED` `CUSTOM`. **Night at the museum.** The gate you came by is an exhibit, its DHD is a plaster copy, and a party is going on next door. You have been taken for robbers. Find a power source among the exhibits while keeping the guests calm and the police outside, and leave without proving them right. *3 to 5. Has: a gate that can be turned by hand, the DHD, the gate lighting the room. Needs: a museum, guests, a false DHD. Comic.*
+
+**10.17 Talion, 10.18 Family Ties, 10.19 Dominion** (arc). Nothing for a world of its own.
+
+**10.20 Unending** (space) `STRANDED`. **The long second.** Your group is stopped in one moment that would kill you, with all the time you like to think. Days pass inside, none outside; each of you finds something to do. One must remember what the others forget. *2 to 6, over some weeks, a few minutes at a time. Has: a world's clock that can be held, seasons. Needs: a held world, a shared notebook. A quiet place to meet.*
