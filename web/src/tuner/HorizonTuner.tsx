@@ -171,6 +171,8 @@ const spanOf = (phase: Phase): [from: number, to: number, best: number] => {
     case 'White disc': return [w.white - 100, w.burst + 350, w.burst + 130];
     case 'Bubbles on its body':
     case 'Foam and spray':
+    case 'Spikes on its sides':
+    case 'Supergate spikes':
     case 'Its length and width': return [w.burst - 50, w.flat + 50, w.full + 250];
     case 'Kawoosh': return [w.burst - 50, w.back + 100, w.full + 150];
     case 'Behind the kawoosh': return [w.burst, w.back + 100, w.full - 200];

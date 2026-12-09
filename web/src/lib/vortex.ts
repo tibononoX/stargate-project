@@ -87,6 +87,8 @@ export const VORTEX_DEFAULTS = saved({
   length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
   bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
   headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
+  crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6,
+  spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35,
   behindWater: 1, behindMist: 0.6, behindSpread: 0.3,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
@@ -105,7 +107,7 @@ export type Forming = Pick<VortexParams, 'white' | 'whiteLeft' | 'whole' | 'brea
 type Whitening = Pick<VortexParams, 'shutGlints' | 'shutCrinkles' | 'shutSoft' | 'shutUneven' | 'shutHolds' | 'shutBurst' | 'shutSpread' | 'shutRipples'>;
 /** The tool's sliders (src/tuner/HorizonTuner.tsx): a phase's, in order (the owner's request), how it looks and how it behaves. */
 export const PHASES = {
-  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Foam and spray', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
+  opening: ['Flecks', 'Flare', 'White disc', 'Kawoosh', 'Its length and width', 'Bubbles on its body', 'Foam and spray', 'Spikes on its sides', 'Supergate spikes', 'Behind the kawoosh', 'Sucked back in', 'Wave', 'Settling', 'Flakes on the disc', 'Blur'],
   closing: ['Turns white', 'Tears', 'Last sparks'],
 } as const;
 export type Phase = (typeof PHASES)[Passage['kind']][number];
@@ -205,6 +207,26 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'sprayFine', label: 'Spray: fine', min: 0.3, max: 3, step: 0.05, hint: 'left: broad tufts, right: fine ones' },
     ],
     behaves: [{ key: 'foamRun', label: 'Runs', min: 0, max: 2, step: 0.05, hint: 'how fast the billows run along it' }],
+  },
+  'Spikes on its sides': {
+    looks: [
+      { key: 'crests', label: 'Spikiness', min: 0, max: 1.5, step: 0.01, hint: 'in 3D: how far crests of foam are thrown up along its body (m; 0: none)' },
+      { key: 'crestsSize', label: 'How close', min: 0.4, max: 3, step: 0.05, hint: 'left: a few broad ones, right: many small ones' },
+      { key: 'crestsTorn', label: 'Ragged', min: 0, max: 1, step: 0.01, hint: 'how much they fray towards their tips' },
+      { key: 'crestsLean', label: 'Lean', min: -2, max: 2, step: 0.05, hint: 'left: swept back towards the gate, 0: straight out, right: facing forward' },
+    ],
+    behaves: [],
+  },
+  'Supergate spikes': {
+    looks: [
+      { key: 'spiky', label: 'Spikiness', min: 0, max: 2, step: 0.01, hint: 'in 3D: 0 as a Stargate’s, more: its front torn and thrown forward, as a Supergate’s' },
+      { key: 'spikySharp', label: 'Shape', min: 0, max: 1, step: 0.01, hint: 'left: ragged tongues of water, right: sharp spikes all over' },
+      { key: 'spikySize', label: 'How close', min: 0.4, max: 3, step: 0.05, hint: 'left: a few broad ones, right: many small ones' },
+      { key: 'spikyTorn', label: 'Ragged', min: 0, max: 1, step: 0.01, hint: 'how much they fray towards their tips' },
+      { key: 'spikyLean', label: 'Splayed', min: 0, max: 1.5, step: 0.05, hint: 'left: straight ahead, right: spreading out' },
+      { key: 'spikyDown', label: 'How far back', min: 0, max: 5, step: 0.05, hint: 'left: from the very front, right: from further down its body (m)' },
+    ],
+    behaves: [{ key: 'spikyWhen', label: 'When', min: 0, max: 1, step: 0.01, hint: 'left: torn as it bursts out, right: only as it is drawn back' }],
   },
   'Behind the kawoosh': {
     looks: [
@@ -501,7 +523,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
 export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils & Foam;
 /** Its foam and spray, how pointed its head is, how uneven it is all along. */
-export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'foamSteel' | 'foamTop' | 'foamSoft' | 'foamFront' | 'spray' | 'sprayThick' | 'sprayFine' | 'behindMist'>;
+export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'foamSteel' | 'foamTop' | 'foamSoft' | 'foamFront' | 'spray' | 'sprayThick' | 'sprayFine' | 'crests' | 'crestsSize' | 'crestsLean' | 'crestsTorn' | 'spiky' | 'spikySharp' | 'spikySize' | 'spikyLean' | 'spikyDown' | 'spikyTorn' | 'spikyWhen'>;
 /** The bubbles on its column. */
 export type Boils = Pick<VortexParams, 'bodyBulge' | 'bodyCover' | 'bodySize' | 'bodyBase' | 'bodySpeed'>;
 /** How wide it is at each of its moments, of its full width. */
@@ -679,6 +701,9 @@ export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' 
   return n;
 }
 
+/** How far its front is torn into tongues, 0 to 1: longer and longer from a moment between the burst (`when` 0) and the way back (1). */
+export const tornAt = (ms: number, when: number): number => smooth(along(ms, mix(WHEN.burst, WHEN.back, when), mix(WHEN.full, WHEN.back + 350, when)));
+
 /** The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1; the radius of the vortex's base, of the disc's; the clock, s. */
 export function behindAt(ms: number, shape: Shape, disc: number, water: number): { water: number; base: number; clock: number } {
   const level = smooth(along(ms, WHEN.burst + 60, WHEN.full - 60)) * (1 - smooth(along(ms, WHEN.back + 200, WHEN.flat)));
@@ -747,7 +772,17 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       spray: p.spray,
       sprayThick: p.sprayThick,
       sprayFine: p.sprayFine,
-      behindMist: p.behindMist,
+      crests: p.crests,
+      crestsSize: p.crestsSize,
+      crestsLean: p.crestsLean,
+      crestsTorn: p.crestsTorn,
+      spiky: p.spiky,
+      spikySharp: p.spikySharp,
+      spikySize: p.spikySize,
+      spikyLean: p.spikyLean,
+      spikyDown: p.spikyDown,
+      spikyTorn: p.spikyTorn,
+      spikyWhen: p.spikyWhen,
     },
     // (It leans to either side, and up more than down: below is the ground.)
     lean: { x: SHAPE.lean * swing(), y: SHAPE.lean * (random() - 0.12) },

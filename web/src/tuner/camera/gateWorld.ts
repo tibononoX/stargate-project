@@ -89,7 +89,7 @@ const VORTEX = vortexSources({
   round: '  v_world = v_at;\n  round_(v_at);',
   fs: AIR_FS,
   at: 'u_eyeAt',
-  last: '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(mix(min(c, vec3(1.0)), v_air.rgb, 0.5 * v_air.a), 1.0);',
+  last: '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(mix(min(c, vec3(1.0)), v_air.rgb, 0.5 * v_air.a), 1.0) * fade;',
 });
 /** The event horizon's picture where it is; `u_gain` under 1: its light for the bloom. */
 const DISC: Sources = [
@@ -416,7 +416,8 @@ export class GateWorld {
     this.scale = [(2 * px) / w, (2 * px) / h];
     const first = this.warmed < 3;
     if (!this.own && !first) return;
-    const k = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
+    // (Right up against it, all its layers fill the view: drawn smaller there.)
+    const k = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h))) * Math.min(1, Math.max(0.45, 1.3 - 0.75 * Math.max(0, across / h - 0.4)));
     const [pw, ph] = first ? [16, 16] : [Math.round(w * k), Math.round(h * k)];
     this.samples.begin(pw, ph);
     if (this.own) {
